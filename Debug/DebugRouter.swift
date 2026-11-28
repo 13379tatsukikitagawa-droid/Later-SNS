@@ -457,6 +457,7 @@ struct TripLeavePreviewV106: View {
 }
 #endif
 
+#if DEBUG
 extension TripHubItem {
     /// DEBUG:ひらいた 写真の 行の 見本(いまの Trip だけ ・ 4枚 + 鍵)
     static func debugSample(id: UUID, name: String, members: Int, memberImages: [UIImage?], memberNames: [String], cover: UIImage?, start: Date?, end: Date?, created: Date, color: Int, shotsToday: Int, photoCount: Int = 0) -> TripHubItem {
@@ -508,3 +509,4 @@ struct CaptureDebugV134: View {
         }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
     }
 }
+#endif
