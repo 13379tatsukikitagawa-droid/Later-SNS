@@ -162,9 +162,9 @@ struct HomeV134View: View {
                         Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
-                        Text("呼ぶ").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
+                        Text("追加").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("ともだちを呼ぶ")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("ともだちを追加")
             }.padding(.horizontal, 18)
         }
     }

@@ -66,23 +66,36 @@ enum TagWords {
 // MARK: - ルール
 
 enum TagRules {
-    /// 選べるタグの数(場所は別に自動で1つ)。あとで3に戻すときは、ここだけ直す
+    /// 選べるタグの数(場所は別に自動で1つ)。v135〜:3つまで(v133 の「2つまで」は古い)
     static let maxCount = 3
-    static let maxLength = 16
+    /// v143:10文字まで
+    static let maxLength = 10
 
-    /// 先頭の「#」「＃」と前後の空白を取り、16文字までに切る
+    /// 全角→半角(NFKC)・#/＃ を消す・空白を消す・10文字まで(打ったそばから直す)
     static func clean(_ raw: String) -> String {
-        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        while let first = text.first, first == "#" || first == "＃" {
-            text.removeFirst()
-            text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = raw.precomposedStringWithCompatibilityMapping
+        let kept = normalized.unicodeScalars.filter { scalar in
+            !(scalar == "#" || scalar == "＃" || CharacterSet.whitespacesAndNewlines.contains(scalar))
         }
-        return String(text.prefix(maxLength))
+        return String(String(String.UnicodeScalarView(kept)).prefix(maxLength))
     }
 
     /// 追加してよいか(からは追加しない・同じものは追加しない・上限まで)
     static func canAdd(_ tag: String, to tags: [String]) -> Bool {
         !tag.isEmpty && !tags.contains(tag) && tags.count < maxCount
+    }
+
+    enum AddResult: Equatable { case added, alreadyThere, full, empty }
+
+    /// 足す。同じタグが もう ある 時は、その シールを ゆらして 知らせるだけ(.alreadyThere・コツ)。
+    /// 4つ目は .full(できない:トン、トン + 欄が 横に ゆれる)。空は .empty(できない)
+    static func add(_ raw: String, to tags: inout [String]) -> AddResult {
+        let word = clean(raw)
+        guard !word.isEmpty else { return .empty }
+        if tags.contains(word) { return .alreadyThere }
+        guard tags.count < maxCount else { return .full }
+        tags.append(word)
+        return .added
     }
 }
 

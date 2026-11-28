@@ -78,7 +78,7 @@ struct GoodMorningV134: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            LTHaptics.play(.lightsOn)
+            LTHaptics.play(.nineAM)
             if reduceMotion { lit = true; rise = [true, true, true]; return }
             withAnimation(.easeOut(duration: 1.6)) { lit = true }
             for i in 0..<3 { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.7).delay(0.5 + 0.18 * Double(i))) { rise[i] = true } }

@@ -25,7 +25,7 @@ struct FriendsSheetV134: View {
                 segment.padding(.top, 16)
                 HStack(spacing: 12) {
                     bigButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.showQR() } }
-                    bigButton("link", "リンクで呼ぶ") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
+                    bigButton("link", "リンクで追加") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
                 }.padding(.top, 16)
                 Group {
                     switch seg {

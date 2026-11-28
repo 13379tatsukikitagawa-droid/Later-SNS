@@ -9,16 +9,19 @@ enum LTColor {
     static let surface1  = Color(hex6: 0x0E0E10)
     static let surface2  = Color(hex6: 0x151517)
     static let surface3  = Color(hex6: 0x1D1D20)
+    static let surface4  = Color(hex6: 0x28282C)       // v135〜 押した時の 台
     static let hairline  = Color.white.opacity(0.08)
     static let hairline2 = Color.white.opacity(0.14)
     static let ink       = Color(hex6: 0xF5F5F7)
     static let ink2      = Color(hex6: 0xA3A3AB)
-    static let ink3      = Color(hex6: 0x66666E)
+    static let ink3      = Color(hex6: 0x66666E)       // 飾りの 字だけ(小さい 字は ink2 以上)
 
     static let lime      = LattagPalette.lime          // 押せる 物だけ(定義は 1か所)
-    static let limeInk   = Color(hex6: 0x0B0D06)
+    static let limeHi    = Color(hex6: 0xE9FFB0)       // ライムの 光った 所(#レンズの ハイライト)
+    static let limeLo    = Color(hex6: 0x9DC93A)       // ライムの 影
+    static let limeInk   = Color(hex6: 0x0B0D06)       // ライムの 上の 文字 ・ # ・ QR の 点
     static let badge     = Color(hex6: 0xFF4F98)       // 通知の 数だけ
-    static let stamp     = Color(hex6: 0xFF9A3C)       // 写真の 日付スタンプだけ
+    static let stamp     = Color(hex6: 0xFF9A3C)       // 写真の 日付スタンプ ・ 24時間ダイヤルの「9」だけ
 
     static let tagPink   = Color(hex6: 0xFF7EB6)
     static let tagSky    = Color(hex6: 0x6FC6FF)
@@ -28,13 +31,32 @@ enum LTColor {
     static let milkTop    = Color(hex6: 0xECEAE3)
     static let milkBottom = Color(hex6: 0xD2CEC3)
     static let chekiFrame = Color(hex6: 0xF6F5F0)
+
+    // v135〜 Trip の 紙(搭乗券 ・ Trip の 見出し ・ QR カード ・ Recap の「DAY」)
+    static let paper      = Color(hex6: 0xF4F2EC)
+    static let paperInk   = Color(hex6: 0x111111)      // 紙の 上の 文字
+    static let paperInk2  = Color(hex6: 0x55524A)      // 紙の 上の 弱い 文字
+    static let paperLabel = Color(hex6: 0x726E65)      // 紙の 上の 小さい ラベル(4.5:1 以上)
+
+    /// v143 撮影:タップで ピントの 場所を えらんだ 時の カギ
+    static let focusTap   = Color(hex6: 0xFFD84D)
+
+    /// v143 Trip の フィルムの コマ(ミルク色)の 上に 書く、撮った 人の 頭文字の 色(4.5:1 以上)。
+    /// メンバーの 並び順で 順に 使う(名前は 入れない)
+    static let frameInitials: [Color] = [
+        Color(hex6: 0x3A5C07),   // 自分
+        Color(hex6: 0xA8225F), Color(hex6: 0x2850B8), Color(hex6: 0x4A2FB0),
+        Color(hex6: 0x7E4A08), Color(hex6: 0x1A6B44),
+    ]
 }
 
 enum LTFont {
     /// 英語の 大見出し(GOOD MORNING / FRIENDS / TRIP / 時刻の 大きい 数字)
     static func display(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", size: size) }
-    /// 写真の 日付スタンプ('26 11 25)
+    /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)
     static func stamp(_ size: CGFloat) -> Font { .custom("SpaceMono-Bold", size: size) }
+    /// 手書き:はじめての 設定で、プリントの フチに 書く 名前だけ
+    static func hand(_ size: CGFloat) -> Font { .custom("YuseiMagic-Regular", size: size) }
     /// それ以外は システム書体
     static func ui(_ size: CGFloat, weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight) }
 }
@@ -44,11 +66,14 @@ enum LTRadius {
     static let card: CGFloat = 24
     static let button: CGFloat = 18
     static let sheet: CGFloat = 34
+    static let pass: CGFloat = 26      // v135〜 搭乗券 ・ QR カード
+    static let cheki: CGFloat = 6      // チェキの 白い 枠
 }
 
 enum LTMotion {
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.82)
     static let out = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)
+    static let bounce = Animation.timingCurve(0.34, 1.5, 0.64, 1, duration: 0.45)   // ピントの カギが はずむ
 }
 
 /// 英語の 大見出し:大文字 ・ 白 → 灰の グラデ。1画面に 1つまで
@@ -76,6 +101,7 @@ struct DateStamp: View {
             .font(LTFont.stamp(size))
             .foregroundStyle(LTColor.stamp)
             .shadow(color: Color(hex6: 0xFF821E, opacity: 0.75), radius: 2.5)
+            .accessibilityHidden(true)   // 飾り。同じ 情報は 別の 所で 読む
     }
 }
 
@@ -104,5 +130,27 @@ struct LimeButtonStyle: ButtonStyle {
             .shadow(color: LTColor.lime.opacity(0.45), radius: 13, y: 8)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(LTMotion.spring, value: configuration.isPressed)
+    }
+}
+
+/// カード ・ 投稿 ・ ともだちの 丸を 押した 時に 少しだけ 縮む(振動は なし)
+struct PressShrinkStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(LTMotion.spring, value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// ガラスは「浮いている 操作」だけに 使う。iOS 26 は Liquid Glass、それより 前は マテリアル
+    @ViewBuilder
+    func ltGlass<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+        }
     }
 }

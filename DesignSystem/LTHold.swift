@@ -107,3 +107,36 @@ struct FilmDevelop: ViewModifier {
 extension View {
     func filmDevelop(_ progress: Double) -> some View { modifier(FilmDevelop(progress: progress)) }
 }
+
+// MARK: - まだ のせていない ともだちの 写真(v140)
+// 小さく ぼかした 画像(本人の スマホで 作った もの)を 強く ぼかし(20pt)、白い くもりを かける。
+// くもりは 3.6秒で ゆっくり 濃さが 変わる。元の 写真は のせるまで 送らない(送る 物は `LaterPhoto.mosaicTiny` だけ)。
+struct NotPostedYetPhoto: View {
+    let thumbnail: Image
+    @State private var breathe = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        thumbnail
+            .resizable()
+            .scaledToFill()
+            .blur(radius: 20)
+            .saturation(0.9).contrast(0.82).brightness(0.04)
+            .scaleEffect(1.16)   // ぼかしの ふちが 見えない ように 少し 大きく
+            .overlay(
+                ZStack {
+                    RadialGradient(colors: [Color(hex6: 0xFFFCF4, opacity: 0.30), Color(hex6: 0xFFFCF4, opacity: 0.12)],
+                                   center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 260)
+                    LinearGradient(colors: [Color(hex6: 0xECEAE3, opacity: 0.10), Color(hex6: 0xD2CEC3, opacity: 0.16)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                .opacity(reduceMotion ? 0.6 : (breathe ? 0.8 : 0.45))   // 3.6秒で 0.45 ↔ 0.8
+            )
+            .clipped()
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true }
+            }
+            .accessibilityLabel("まだひらいていない写真")
+    }
+}

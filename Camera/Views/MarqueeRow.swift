@@ -7,8 +7,8 @@ import SwiftUI
 
 /// 3段のわけ方と、流れの位置の計算(テストできるよう View から分けている)
 nonisolated enum MarqueeMath {
-    /// 段ごとの速さ(1周の秒数)と向き。上=左へ46秒 / 中=右へ38秒 / 下=左へ52秒
-    static let rowSeconds: [Double] = [46, 38, 52]
+    /// 段ごとの速さ(1周の秒数)と向き(v143)。上=左へ38秒 / 中=右へ46秒 / 下=左へ52秒
+    static let rowSeconds: [Double] = [38, 46, 52]
     static let rowReversed: [Bool] = [false, true, false]
     /// 「視差効果を減らす」のときは、とてもゆっくり
     static let reducedSeconds: Double = 200

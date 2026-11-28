@@ -1166,7 +1166,7 @@ private struct V17FriendsEmpty: View {
             }
             .buttonStyle(.plain)
             HStack(spacing: 18) {
-                link("合言葉で 呼ぶ")
+                link("合言葉で 追加")
                 link("QR を 見せる")
             }
             .frame(maxWidth: .infinity)
@@ -1235,13 +1235,13 @@ private struct V17FriendsRow: View {
                     Image(systemName: "plus").font(.system(size: 17, weight: .bold)).foregroundStyle(ink.ink)
                 }
                 .frame(width: 66, height: 66)
-                Text("呼ぶ").font(.system(size: 12.5, weight: .bold)).foregroundStyle(ink.ink)
+                Text("追加").font(.system(size: 12.5, weight: .bold)).foregroundStyle(ink.ink)
                 Text("あと \(max(0, FriendRules.maxFriends - friends.count))").font(V17Font.mono(8.5)).tracking(0.1 * 8.5).foregroundStyle(ink.sub)
             }
             .frame(width: 66)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("ともだちを呼ぶ")
+        .accessibilityLabel("ともだちを追加")
     }
 }
 

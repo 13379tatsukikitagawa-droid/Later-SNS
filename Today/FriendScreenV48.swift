@@ -276,7 +276,7 @@ struct FriendScreenV48: View {
         }
         .buttonStyle(.plain)
         .offset(x: point.x, y: point.y)
-        .accessibilityLabel("ともだちを呼ぶ")
+        .accessibilityLabel("ともだちを追加")
     }
 
     private func emptySeat(index: Int) -> some View {

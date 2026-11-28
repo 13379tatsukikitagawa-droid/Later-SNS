@@ -342,6 +342,8 @@
 		E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */; };
 		E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007A /* V134/InboxRulesV136.swift */; };
 		E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */; };
+		E6A000000000000000000002 /* ../DesignSystem/FrameClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000001 /* ../DesignSystem/FrameClock.swift */; };
+		E6A000000000000000000004 /* ../DesignSystem/TripQR.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000003 /* ../DesignSystem/TripQR.swift */; };
 		E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */; };
 		E5A000000000000000000083 /* V134/InviteCardSheetV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */; };
 		E5A0000000000000000000F3 /* Fonts/BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E5A0000000000000000000F1 /* Fonts/BarlowCondensed-ExtraBold.ttf */; };
@@ -747,6 +749,8 @@
 		E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV134Steps.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007A /* V134/InboxRulesV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InboxRulesV136.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/EmptyFriendsV134.swift; sourceTree = "<group>"; };
+		E6A000000000000000000001 /* ../DesignSystem/FrameClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/FrameClock.swift; sourceTree = "<group>"; };
+		E6A000000000000000000003 /* ../DesignSystem/TripQR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/TripQR.swift; sourceTree = "<group>"; };
 		E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTLensHaptics.swift; sourceTree = "<group>"; };
 		E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InviteCardSheetV136.swift; sourceTree = "<group>"; };
 		E5A0000000000000000000F1 /* Fonts/BarlowCondensed-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/BarlowCondensed-ExtraBold.ttf"; sourceTree = "<group>"; };
@@ -1142,6 +1146,8 @@
 				8B65E06F99EE28EDBF6A9F6E /* V64/RecapV86Model.swift */,
 				49028997E3DBDE8B3B4B28F8 /* V64/TripRoomView.swift */,
 				E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */,
+				E6A000000000000000000001 /* ../DesignSystem/FrameClock.swift */,
+				E6A000000000000000000003 /* ../DesignSystem/TripQR.swift */,
 				E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */,
 				E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */,
 				E5A00000000000000000007A /* V134/InboxRulesV136.swift */,
@@ -1806,6 +1812,8 @@
 				8A5236B97D5A98BF504683EE /* V64/RecapV86Model.swift in Sources */,
 				F82C8F8187D6C0E8E13DF4F5 /* V64/TripRoomView.swift in Sources */,
 				E5A000000000000000000083 /* V134/InviteCardSheetV136.swift in Sources */,
+				E6A000000000000000000002 /* ../DesignSystem/FrameClock.swift in Sources */,
+				E6A000000000000000000004 /* ../DesignSystem/TripQR.swift in Sources */,
 				E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */,
 				E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */,
 				E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */,

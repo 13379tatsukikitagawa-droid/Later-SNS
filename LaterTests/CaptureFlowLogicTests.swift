@@ -13,13 +13,20 @@ struct CaptureFlowLogicTests {
         #expect(TagRules.maxCount == 3)
         #expect(TagRules.clean("  #ねむい ") == "ねむい")
         #expect(TagRules.clean("＃＃ 空") == "空")
-        #expect(TagRules.clean("a#b") == "a#b")
-        #expect(TagRules.clean(String(repeating: "あ", count: 20)).count == 16)
+        #expect(TagRules.clean("a#b") == "ab")
+        #expect(TagRules.clean("ＡＢ　ｃ") == "ABc")   // 全角→半角・空白は消す
+        #expect(TagRules.clean(String(repeating: "あ", count: 20)).count == 10)
         #expect(!TagRules.canAdd("", to: []))
         #expect(!TagRules.canAdd("空", to: ["空"]))
         #expect(TagRules.canAdd("空", to: ["朝"]))
         #expect(TagRules.canAdd("空", to: ["朝", "電車"]))
         #expect(!TagRules.canAdd("空", to: ["朝", "電車", "夕方"]))
+        var tags: [String] = []
+        #expect(TagRules.add("朝", to: &tags) == .added)
+        #expect(TagRules.add("＃朝", to: &tags) == .alreadyThere)
+        #expect(TagRules.add("  ", to: &tags) == .empty)
+        _ = TagRules.add("電車", to: &tags); _ = TagRules.add("夕方", to: &tags)
+        #expect(TagRules.add("空", to: &tags) == .full)
     }
 
     @Test func dictionaryIsMostlyEmotions() {

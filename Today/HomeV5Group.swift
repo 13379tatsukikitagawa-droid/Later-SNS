@@ -1057,7 +1057,7 @@ struct TodayFriendsSection: View {
                         .frame(width: 76)
                     }
                     .buttonStyle(SquishButtonStyle())
-                    .accessibilityLabel("ともだちを呼ぶ")
+                    .accessibilityLabel("ともだちを追加")
                     ForEach(data.friends) { friend in
                         TodayFriendRing(
                             friend: friend,

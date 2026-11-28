@@ -11,7 +11,15 @@ enum LTHaptics {
         case tap        // ふつうの ボタン:トン
         case shutter    // 撮れた:カシャッ
         case land       // フィルムに 入った:トン
-        case lightsOn   // 9:00 あかり:ふわ×3 → ふくらむ
+        case nineAM     // 9:00(はじめての設定で 9:00 に なった 時も):ふわ×3 → ふくらむ
+        case sheet      // v143 シートが 出る/しまう:スッ。シートを 出す ボタンは tap を 鳴らさない
+        case peek       // v143 長押しで 写真だけに した:ふっ
+        case react      // v143 ダブルタップで タグを 送った:ポン
+        case keep       // v143 1年 のこす 1枚を 決めた:コトン×2
+        case friendPosted   // v143 見ている 間に ともだちが のせた:ふわっ
+        case printTicket    // v143 Trip の 発券:ジジジ
+        case tear           // v143 半券が ちぎれる:ビリッ
+        case developingPeek // v143 現像中の 写真を 見た:ふわ…
         case opened     // ひらいた:トトトン
         case posted     // のせた:トトン
         case warning    // できない:トン、トン
@@ -28,8 +36,27 @@ enum LTHaptics {
         case .shutter: Haptics.play(.shutter)
         case .land: Haptics.play(.land)
         case .opened, .posted: UINotificationFeedbackGenerator().notificationOccurred(.success)
-        case .warning: Haptics.play(.double)
-        case .lightsOn: playPattern(lightsOnPattern)
+        case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)   // v143:トン、トン
+        case .nineAM: playPattern(lightsOnPattern)
+        case .sheet: impact(.light, 0.45)
+        case .peek: impact(.soft, 0.5)
+        case .react: impact(.light, 0.7)
+        case .friendPosted: impact(.soft, 0.5)
+        case .keep:
+            impact(.medium, 0.7)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { impact(.medium, 0.7) }
+        case .printTicket:
+            playPattern { try CHHapticPattern(events: (0..<12).map { i in transientEvent(0.35, sharpness: 0.9, at: Double(i) * 0.065) }, parameters: []) }
+        case .tear:
+            impact(.rigid, 0.9)
+            playPattern { try continuous(duration: 0.12, intensity: 0.6, sharpness: 1.0, at: 0.02) }
+        case .developingPeek:
+            playPattern {
+                try CHHapticPattern(events: [continuousEvent(duration: 1.2, intensity: 1, sharpness: 0.1, at: 0)], parameterCurves: [
+                    CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+                        .init(relativeTime: 0, value: 0.1), .init(relativeTime: 0.6, value: 0.4), .init(relativeTime: 1.2, value: 0),
+                    ], relativeTime: 0)])
+            }
         case .lensPress:
             UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: LensChargeSpec.pressIntensity * CGFloat(AppHapticsSetting.scale))
         case .lensDone:
@@ -49,6 +76,34 @@ enum LTHaptics {
     static func updateHold(progress: Double) { ramp.update(progress) }
     static func endHold() { ramp.stop() }
 
+    /// 24時間ダイヤル:1時間 すすむ ごと(9:00 に 近づく ほど 強く)。progress 0〜1
+    static func hourTick(progress: Double) {
+        let p = Float(max(0, min(1, progress)))
+        transientNow(intensity: 0.25 + 0.6 * p, sharpness: 0.55)
+    }
+
+    /// 絞りが 閉じながら #の 奥へ:1/5段 こえる ごと。progress 0〜1
+    static func irisTick(progress: Double) {
+        let p = Float(max(0, min(1, progress)))
+        transientNow(intensity: 0.25 + 0.6 * p, sharpness: 0.4 + 0.4 * p)
+    }
+
+    private static func transientNow(intensity: Float, sharpness: Float) {
+        guard AppHapticsSetting.isEnabled else { return }
+        playPattern { try CHHapticPattern(events: [transientEvent(intensity * Float(AppHapticsSetting.scale), sharpness: sharpness, at: 0)], parameters: []) }
+    }
+
+    private static func transientEvent(_ intensity: Float, sharpness: Float, at t: Double) -> CHHapticEvent {
+        CHHapticEvent(eventType: .hapticTransient, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+        ], relativeTime: t)
+    }
+
+    private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, _ intensity: CGFloat) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity * CGFloat(AppHapticsSetting.scale))
+    }
+
     // MARK: パターン
 
     private static func playPattern(_ make: () throws -> CHHapticPattern) {
@@ -57,7 +112,7 @@ enum LTHaptics {
         if let player = try? engine.makePlayer(with: pattern) { try? player.start(atTime: CHHapticTimeImmediate) }
     }
 
-    /// ふわ・ふわ・ふわ(0.12秒 おき)→ 0.8秒 かけて ふくらんで 消える
+    /// 9:00:ふわ・ふわ・ふわ(0.12秒 おき)→ 0.8秒 かけて ふくらんで 消える
     private static func lightsOnPattern() throws -> CHHapticPattern {
         var events: [CHHapticEvent] = (0..<3).map { i in
             CHHapticEvent(eventType: .hapticTransient, parameters: [

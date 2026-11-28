@@ -4,7 +4,7 @@ import Foundation
 /// v136:画面に出る 文字に 使わない 言葉。アプリ ・ ウィジェット ・ Live Activity の ソース(文字列リテラルだけ。コメントは 見ない)と、
 /// 文字列カタログ(キー ・ 訳)を 調べる。9:00 の 通知の 本文(`notification.daily.body`)も カタログに あるので ここで 見る。
 struct BannedWordsV136Tests {
-    static let words = ["あかり", "消灯", "仕上が", "乗りこ", "まだ、ひとり", "ここに届く", "ふってつながる"]
+    static let words = ["あかり", "消灯", "仕上が", "乗りこ", "まだ、ひとり", "ここに届く", "ふってつながる", "呼ぶ", "呼べ"]   // v143 で 足した 禁止語:呼ぶ・呼べ
     private static let skipDirs: Set<String> = [".git", ".claude", ".wrangler", "node_modules", "worktrees", "Design", "Docs", "LaterTests", "LaterUITests", "server", "build", "DerivedData"]
 
     private static var root: URL {
