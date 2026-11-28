@@ -22,6 +22,7 @@ enum LTHaptics {
         case developingPeek // v143 現像中の 写真を 見た:ふわ…
         case opened     // ひらいた:トトトン
         case posted     // のせた:トトン
+        case success    // v143 のせた・申請した・承認した・Trip に 参加した・ブロックした:トトン
         case warning    // できない:トン、トン
         case enter      // はじめる:ブイッ
         case lensPress  // v136 レンズを 押した:ふにっ(soft)
@@ -35,7 +36,7 @@ enum LTHaptics {
         case .tap: Haptics.play(.tick)
         case .shutter: Haptics.play(.shutter)
         case .land: Haptics.play(.land)
-        case .opened, .posted: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .opened, .posted, .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)   // v143:トン、トン
         case .nineAM: playPattern(lightsOnPattern)
         case .sheet: impact(.light, 0.45)

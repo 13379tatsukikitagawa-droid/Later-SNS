@@ -64,12 +64,12 @@ struct GoodMorningV134: View {
                     }
                 }
                 VStack(spacing: 6) {
-                    Text("きのうの\(max(1, times.count))枚が、見られます。").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-                    Text("今日を1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
+                    Text("きのうの写真が\(max(1, times.count))枚ひらけます").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                    Text("今日1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
                 }.frame(maxWidth: .infinity).padding(.top, 24)
                 VStack(spacing: 14) {
                     Button { onShoot() } label: { HashLensView(size: 84) }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("撮る")
-                    Text("撮って、ひらく").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    Text("撮るとひらく").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     Button { LTHaptics.play(.tap); onLater() } label: {
                         Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
                     }.buttonStyle(.plain)
@@ -94,11 +94,11 @@ struct LightsOutV134: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("いまは撮れません").font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink3)
+            Text("9:00まで").font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
             Text(timerInterval: now...max(target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(86)).monospacedDigit()
                 .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 6)
-            Text("9:00にひらきます。\nきのうの3枚は、いま現像中。").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text("きのう撮った\(max(1, times.count))枚は、\n9:00から見られます").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
             HStack(spacing: 12) {
                 ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
@@ -108,6 +108,6 @@ struct LightsOutV134: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RadialGradient(colors: [Color(hex6: 0x2A2118).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 260).allowsHitTesting(false))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("24:00から9:00までは撮れません。9:00にひらきます。")
+        .accessibilityLabel("9:00まで。きのう撮った写真は、9:00から見られます。")
     }
 }

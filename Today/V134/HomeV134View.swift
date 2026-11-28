@@ -18,6 +18,11 @@ struct HomeV134View: View {
     @State private var showFriends = false
     @State private var showMorning = false
     @State private var story: Int?
+    // v143:投稿の「…」
+    @Environment(\.modelContext) private var modelContext
+    @State private var muted: Set<String> = MutedFriendsStore.ids
+    @State private var reporting: YesterdayV64Input.Post?
+    @State private var blocking: YesterdayV64Input.Post?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var compact: Bool { scrollY > 80 }
@@ -68,6 +73,11 @@ struct HomeV134View: View {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
                 .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
+        .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }
+        .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
+            Button("ブロック", role: .destructive) { if let p = blocking { block(p) }; blocking = nil }
+            Button("やめる", role: .cancel) { blocking = nil }
+        } message: { Text("おたがいに、投稿が見えなくなります。設定からもとにもどせます。") }
         .sheet(isPresented: $showFriends) {
             FriendsSheetV134(input: input, actions: actions) { showFriends = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
@@ -129,10 +139,12 @@ struct HomeV134View: View {
                 if !published.isEmpty {
                     feedHeader.padding(.horizontal, 20).padding(.top, 26)
                     ForEach(published) { p in
-                        PostV134(post: p, onReply: { actions.openChat(p.friendID, p.name) }).padding(.top, 14)
+                        PostV134(post: p, onReply: { actions.openChat(p.friendID, p.name) },
+                                 onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p }).padding(.top, 14)
                     }
                 }
                 if !pending.isEmpty { pendingSection.padding(.top, 34) }
+                if !muted.isEmpty { mutedRow.padding(.top, 24) }
                 endMark.padding(.top, 40)
                 Color.clear.frame(height: BarEdgeFadeV136.trailingSpace)
                 }
@@ -145,19 +157,23 @@ struct HomeV134View: View {
         .ignoresSafeArea(edges: .top)
     }
 
-    private var published: [YesterdayV64Input.Post] { input.posts.filter { $0.published && !$0.photos.isEmpty } }
-    private var pending: [YesterdayV64Input.Post] { input.posts.filter { !$0.published || $0.photos.isEmpty } }
+    /// ミュートした 人を 除いた 投稿(のせた 人 → まだの 人の 順)
+    private var visiblePosts: [YesterdayV64Input.Post] {
+        HomeV134Rules.orderedCircles(input.posts.filter { !muted.contains($0.friendID) }) { $0.published && !$0.photos.isEmpty }
+    }
+    private var published: [YesterdayV64Input.Post] { visiblePosts.filter { $0.published && !$0.photos.isEmpty } }
+    private var pending: [YesterdayV64Input.Post] { visiblePosts.filter { !$0.published || $0.photos.isEmpty } }
 
     private var circles: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
-                ForEach(input.posts) { p in
+                ForEach(visiblePosts) { p in
                     Button {
                         LTHaptics.play(.select)
                         if let i = input.posts.firstIndex(where: { $0.id == p.id }) { story = i }
                     } label: { circle(p) }.buttonStyle(HVPress(scale: 0.94))
                 }
-                Button { LTHaptics.play(.tap); actions.shareLink() } label: {
+                Button { LTHaptics.play(.tap); showFriends = true } label: {
                     VStack(spacing: 7) {
                         Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
@@ -191,40 +207,53 @@ struct HomeV134View: View {
             Text("きのう").font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white)
             if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink3) }
             Spacer()
-            Text("\(published.count)人がのせた").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3)
+            Text(HomeV134Rules.feedCaption(posted: published.count, notYet: pending.count)).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+        }
+    }
+
+    private func mute(_ p: YesterdayV64Input.Post) {
+        LTHaptics.play(.tap)
+        MutedFriendsStore.mute(p.friendID); muted = MutedFriendsStore.ids
+        actions.toast("\(p.name)をミュートしました")
+    }
+
+    /// ミュート中の 人が いる 時だけ、一番 下に「もどす」を 出す
+    private var mutedRow: some View {
+        HStack {
+            Text("ミュート中 \(muted.count)人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Spacer()
+            Button { LTHaptics.play(.tap); MutedFriendsStore.unmuteAll(); muted = [] } label: {
+                Text("もどす").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 44)
+                    .background(Color.white.opacity(0.1), in: Capsule())
+            }.buttonStyle(PressShrinkStyle())
+        }.padding(.horizontal, 20)
+    }
+
+    private func block(_ p: YesterdayV64Input.Post) {
+        guard !p.friendID.isEmpty else { return }
+        Task {
+            _ = try? await ModerationService.blockUser(cloudKitUserRecordName: p.friendID, displayName: p.name, modelContext: modelContext)
+            LTHaptics.play(.success)
+            actions.toast("\(p.name)をブロックしました")
         }
     }
 
     private var firstDate: Date? { published.first?.photos.first?.captured ?? input.mine.first?.captured }
 
     private var pendingSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack { Text("まだひらいていない").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white); Spacer(); Text("\(pending.count)人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack { Text("まだひらいていない").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white); Spacer() }.padding(.horizontal, 20)
             ForEach(pending) { p in
-                HStack(spacing: 12) {
-                    Group { if let a = p.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(p.name)) } }
-                        .frame(width: 44, height: 44).clipShape(Circle()).saturation(0.6)
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 6) { Text(p.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Text(p.when).font(LTFont.ui(12)).foregroundStyle(LTColor.ink3) }
-                        if let t = p.photos.first?.tag { TagChip(text: t, hashColor: HomeV134Parts.hashColor(t)) }
-                    }
-                    Spacer()
-                    // ひらく 前の 写真は 見せない(色の 板 + 鍵)
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 52, height: 68).overlay(Image(systemName: "lock.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85)))
-                }
-                .padding(12).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
-                .accessibilityElement(children: .combine).accessibilityLabel("\(p.name)。まだひらいていない")
+                PendingPostV143(post: p, onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p }).padding(.top, 10)
             }
-        }.padding(.horizontal, 14)
+        }
     }
 
     private var endMark: some View {
         VStack(spacing: 8) {
             HashLensView(size: 34, locked: false, glowing: false).accessibilityHidden(true)
-            Text("きのうは、ここまで。").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).padding(.top, 10)
-            Text("あしたの9:00に、また。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3)
+            Text(HomeV134Rules.endTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).padding(.top, 10)
+            Text(HomeV134Rules.endSub).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
         }.frame(maxWidth: .infinity)
     }
 

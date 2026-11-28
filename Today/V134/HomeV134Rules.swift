@@ -23,10 +23,10 @@ enum HomeV134Rules {
         let tomorrowNine = calendar.date(byAdding: .day, value: 1, to: todayNine) ?? now.addingTimeInterval(86400)
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
         if isNight(now, calendar: calendar) {
-            return .init(title: "いまは撮れません", sub: "9:00まで", shortLabel: "9:00まで", target: todayNine, lensLocked: true, night: true)
+            return .init(title: "今日のフィルム", sub: "9:00から撮れる", shortLabel: "9:00まで", target: todayNine, lensLocked: true, night: true)
         }
         if shots <= 0 {
-            return .init(title: "今日のフィルム", sub: "24:00まで、あと3枚", shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false)
+            return .init(title: "今日のフィルム", sub: "24:00まで、あと3枚撮れる", shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false)
         }
         let n = min(3, shots)
         return .init(title: "今日のフィルム \(n)/3", sub: "あしたの9:00にひらく", shortLabel: "ひらくまで", target: tomorrowNine, lensLocked: n >= 3, night: false)

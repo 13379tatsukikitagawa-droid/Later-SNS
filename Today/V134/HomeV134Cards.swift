@@ -79,8 +79,14 @@ struct YesterdayCardV134: View {
 struct PostV134: View {
     var post: YesterdayV64Input.Post
     var onReply: () -> Void
+    /// v143:「…」(ミュート / 報告 / ブロック)
+    var onMute: () -> Void = {}
+    var onReport: () -> Void = {}
+    var onBlock: () -> Void = {}
     @State private var index = 0
     @State private var pressed = false
+    /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ
+    @State private var peeking = false
 
     private var photo: YesterdayV64Input.Photo { post.photos[min(index, post.photos.count - 1)] }
 
@@ -94,7 +100,8 @@ struct PostV134: View {
                     if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3) }
                 }
                 Spacer()
-            }.padding(.horizontal, 14)
+                PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
+            }.padding(.leading, 14).padding(.trailing, 2)
             photoView.padding(.horizontal, 10).padding(.top, 10)
             chips.padding(.horizontal, 14).padding(.top, 12)
             if !post.friendID.isEmpty {
@@ -129,14 +136,14 @@ struct PostV134: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if p.opened, let c = p.captured {
+            if p.opened, !peeking, let c = p.captured {
                 Label("\(HomeV134Rules.waitedLabel(captured: c)) 待った", systemImage: "clock").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white)
                     .padding(.horizontal, 12).frame(height: 30).lgGlass(radius: 15)
                     .padding(.leading, 12).padding(.top, post.photos.count > 1 ? 26 : 14)
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if p.opened, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, 16).padding(.bottom, 14) }
+            if p.opened, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, 16).padding(.bottom, 14) }
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
@@ -152,6 +159,15 @@ struct PostV134: View {
             let next = location.x < w * 0.4 ? max(0, index - 1) : min(post.photos.count - 1, index + 1)
             if next != index { LTHaptics.play(.select); index = next }
         }
+        // v143:長押しの 間は 時間や 日付を 消して 写真だけ(ふっ)。指を はなすと 戻る
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.25)
+                .sequenced(before: DragGesture(minimumDistance: 0))
+                .onChanged { value in
+                    if case .second(true, _) = value, !peeking { peeking = true; LTHaptics.play(.peek) }
+                }
+                .onEnded { _ in peeking = false }
+        )
         .accessibilityLabel("\(post.name)の写真 \(min(index, post.photos.count - 1) + 1)/\(post.photos.count)")
     }
 
