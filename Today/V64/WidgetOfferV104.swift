@@ -52,7 +52,7 @@ struct WidgetGuideV96Sheet: View {
                 Spacer(minLength: 8)
                 Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain).accessibilityLabel("とじる")
             }.padding(.top, 14)
-            Text("ホーム画面に 置くと、撮りたくなる ・ 待ちたくなる。\n1つ えらんで ください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+            Text("アプリを開かなくても見られます。\n1つえらんでください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
             VStack(spacing: 8) {
                 ForEach(WidgetChoice.allCases) { c in row(c, m) }
             }.padding(.top, 16)

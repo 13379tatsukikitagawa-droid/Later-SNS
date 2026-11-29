@@ -146,6 +146,15 @@ enum MEPickStore {
         UIImage(contentsOfFile: fileURL(day: day).path)
     }
 
+    /// v143:のこした 1枚を はずす(その 日の 選びと 端末の 写しを 消す)
+    static func remove(day: String) {
+        var all = picks
+        all[day] = nil
+        picks = all
+        try? FileManager.default.removeItem(at: fileURL(day: day))
+        try? FileManager.default.removeItem(at: videoFileURL(day: day))
+    }
+
     /// 1年より前のものを消す
     static func prune(now: Date, calendar: Calendar = .current) {
         guard let limit = calendar.date(byAdding: .day, value: -keepDays, to: now) else { return }

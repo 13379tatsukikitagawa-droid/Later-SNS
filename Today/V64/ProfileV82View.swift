@@ -402,29 +402,60 @@ struct ProfileV82Host: View {
     @State private var showsScan = false
     @State private var shareItems: [Any]?
     @State private var openDay: Date?
+    @State private var showsHandle = false
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV82View(data: data, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share, onScan: { showsScan = true }, onQR: { showsQR = true }, onPhoto: { showsIcon = true }, onCopyID: { UIPasteboard.general.string = me?.username; Haptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onTrip: { id in onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .chatNotificationTapped, object: id) } })
+        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share, onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 })
             .overlay(alignment: .bottom) { if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 60) } }
             .sheet(isPresented: $showsSettings) {
-                SettingsV87Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
+                SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
                     .presentationDetents([.large]).presentationDragIndicator(.visible).presentationBackground(Color(hex: "0F1011"))
             }
-            .overlay { if editing { ProfileEditV88View(name: me?.name ?? "", tags: me?.selfTags ?? [], avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, onPhoto: { showsIcon = true }, onSave: { saveProfile($0, $1) }, onClose: { withAnimation(.easeOut(duration: 0.25)) { editing = false } }).transition(.opacity) } }
+            .sheet(isPresented: $editing) {
+                ProfileEditSheetV143(name: me?.name ?? "", username: me?.username ?? "", tags: me?.selfTags ?? [], avatar: me?.profileImageData.flatMap { UIImage(data: $0) },
+                                     onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1) }, onClose: { editing = false })
+                    .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+            }
+            .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
             .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) { _ in } }
-            .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
+            .sheet(isPresented: $showsQR) {
+                SelfQRSheetV143(name: me?.name ?? "", username: me?.username ?? "", link: FriendRules.shareLink(recordName: recordName ?? me?.cloudKitUserRecordName ?? me?.username ?? "").absoluteString,
+                                onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false })
+                    .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+            }
             .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
-            .fullScreenCover(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
-                ProfileDayPhotosView(day: openDay ?? Date(), photos: openDay.map { photos(on: $0) } ?? [], onClose: { openDay = nil })
+            .sheet(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
+                if let day = openDay {
+                    ProfileDaySheetV143(day: day, user: me, onClose: { openDay = nil }, onToast: { t in toast = t; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } })
+                        .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                }
             }
             .sheet(isPresented: $showsIcon) {
                 let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
                 let recent = (me?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(8).map { p in (id: p.id.uuidString, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil as String?) }
                 IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: Array(recent), onSave: { saveIcon($0) }, onClose: { showsIcon = false }).presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
             }
+    }
+
+    /// 月の カレンダーの 1マス(7日以内の ひらいた 写真 か、のこした 1枚)
+    private func dayInfo(_ day: Date) -> ProfileDayInfoV143 {
+        let cal = Calendar.current, now = Date()
+        let d0 = cal.startOfDay(for: day), t0 = cal.startOfDay(for: now)
+        if d0 > t0 { return .init(kind: .future) }
+        if d0 == t0 { return .init(kind: .today) }
+        let key = ExposureDayStore.dayKey(for: day, calendar: cal)
+        let keptID = MEPickStore.pick(day: key)
+        let ps = (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
+        if let first = ps.first {
+            let distinct = Set(ps.map { Int($0.captureDate.timeIntervalSince1970) }).count
+            let cover = keptID.flatMap { id in ps.first { $0.id.uuidString == id } } ?? first
+            return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil)
+        }
+        if let img = MEPickStore.image(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true) }
+        return .init(kind: .empty)
     }
 
     private var data: ProfileV82Data {
