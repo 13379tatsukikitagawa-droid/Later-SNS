@@ -10,8 +10,8 @@ struct OnboardingV64Tests {
         // v134:質問 → 理由 → 名前。はじめるから 通知へ もどれる
         #expect(OBStep.why.back == .q && OBStep.go.back == .nt)
         #expect(OBStep.mail.back == .signin && OBStep.sent.back == .mail)
-        #expect(OBStep.id.back == .name && OBStep.id.page == 1 && OBStep.tag.back == .id && OBStep.fr.back == .tag && OBStep.nt.back == .fr)
-        #expect(OBStep.name.page == 1 && OBStep.tag.page == 2 && OBStep.fr.page == 3 && OBStep.nt.page == 4)
+        #expect(OBStep.id.back == .name && OBStep.id.page == 2 && OBStep.tag.back == .id && OBStep.fr.back == .tag && OBStep.nt.back == .fr)
+        #expect(OBStep.name.page == 1 && OBStep.tag.page == 3 && OBStep.fr.page == 4 && OBStep.nt.page == 5)   // v144:全5段(ID が 2)
         #expect(OBStep.signin.page == nil && OBStep.go.page == nil)
         #expect(OBStep.tag.pageLabel == "TAG" && OBStep.fr.pageLabel == "FRIENDS")
         // 保存用の 文字は モックの 名前どおり(「in」は Swift の 予約語なので signin)

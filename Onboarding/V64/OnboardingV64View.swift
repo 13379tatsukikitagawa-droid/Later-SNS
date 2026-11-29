@@ -30,10 +30,7 @@ struct OnboardingV64View: View {
     @State private var step: OBStep = .signin
     @State private var handle = ""
     @State private var handleState: HandleService.Availability = .unknown
-    /// v143:名前から 自動で きまる ID(たつき → tatsuki)。同じ 画面で「使える / 使われてる」を 見せる
-    @State private var autoHandle = ""
-    @State private var autoHandleState: HandleService.Availability = .unknown
-    @State private var autoHandleTask: Task<Void, Never>?
+    @State private var idShake = 0
     @State private var started = false
     @State private var introStart: Date?
     @State private var entered = true
@@ -173,7 +170,7 @@ struct OnboardingV64View: View {
                 // ページの 目印「01 / 04  YOU」
                 if let n = step.page { pageMark(n).frame(width: W).offset(y: 66).transition(.opacity) }
                 // チェキ
-                OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags,
+                OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags, handle: step == .name || step == .signin ? "" : handle,
                         friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [])
                     .scaleEffect(editing ? 0.4 : step.chekiScale)
                     .rotationEffect(.degrees(step.chekiRotation))
@@ -223,7 +220,7 @@ struct OnboardingV64View: View {
         HStack(spacing: 10) {
             HStack(spacing: 0) {
                 Text(String(format: "%02d", n)).font(Typo.label(13)).tracking(0.78).foregroundStyle(.white)
-                Text(" / 04").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)
+                Text(" / 05").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)
             }
             Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18)
             Text(step.pageLabel).font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.stamp)
@@ -267,7 +264,6 @@ struct OnboardingV64View: View {
                         if v.count > OnboardingRules.nameMaxLength { name = String(v.prefix(OnboardingRules.nameMaxLength)) }
                         Haptics.play(.tick, gap: 0.04)
                         col = v.isEmpty ? 0 : OB.colorIndex(for: v)
-                        scheduleAutoHandle()
                     }
                     .frame(height: editing ? 50 : 58)
                 Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
@@ -295,15 +291,22 @@ struct OnboardingV64View: View {
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }.buttonStyle(.plain).frame(width: w).offset(x: 24, y: editing ? 340 : 592 + mid)
-            autoIDRow.frame(width: w).offset(x: 24, y: editing ? 416 : 752 + mid)
         case .id:
             VStack(spacing: 0) {
-                Text("ID").font(Typo.title(editing ? 44 : 64, italic: true)).tracking(editing ? -0.88 : -1.28).foregroundStyle(.white).frame(height: editing ? 44 : 64)
-                if !editing { Text("友だちが さがす ときに つかう ・ あとで かえられる").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
+                Text("ID").font(LTFont.display(editing ? 40 : 54)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).frame(height: editing ? 44 : 60)
+                    .accessibilityAddTraits(.isHeader)
             }
             .frame(width: W).offset(y: editing ? 214 : 453 + mid)
-            HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true) { handleState = $0 }
+            HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true) { handleState = $0 }
+                .modifier(IDFieldShakeV144(count: idShake))
                 .frame(width: w).offset(x: 24, y: editing ? 266 : 560 + mid)
+            // 下の 2行(キーボードが 出たら 消す)
+            if !editing {
+                VStack(spacing: 4) {
+                    Text("ともだちが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
+                    Text("半角の英数字と _ . ・3〜20文字・あとから変えられます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(OB.sub.opacity(0.8))
+                }.frame(width: W).offset(y: 700 + mid).transition(.opacity)
+            }
         case .tag:
             heading([("じぶんを、", false), ("タグ", true), ("で。", false)]).offset(y: 424 + mid)
             swatches.frame(width: W).offset(y: 488 + mid)
@@ -465,7 +468,7 @@ struct OnboardingV64View: View {
                 case .name:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 34)
                 case .id:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!(handleState == .ok || handleState == .mine) || busy).padding(.bottom, editing ? 10 : 34)
+                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity((handleState == .ok || handleState == .mine) && !busy ? 1 : 0.45).padding(.bottom, editing ? 10 : 34)
                 case .tag:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 34)
                 case .fr:
@@ -515,7 +518,7 @@ struct OnboardingV64View: View {
 
     private func arrive(_ s: OBStep) {
         if s == .nt { Haptics.play(.soft) }
-        if s == .name { scheduleAutoHandle() }
+        if s == .id, handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }     // 再開した 時も 最初の ID を 入れる
         if s == .fr { loadInviter(); Task { await ContactDiscoveryV143.shared.refresh() } }
         if s == .go { Haptics.play(.success) }
         if s == .name || s == .mail {
@@ -528,11 +531,14 @@ struct OnboardingV64View: View {
         Haptics.play(.click)
         switch step {
         case .name:
+            // v144 F5:ID は 名前と 別の 段。名前から 作った ID を 最初に 入れて おく(自分で 書きかえたら 名前に ついて いかない)
             confirmName()
-            handle = autoHandle.isEmpty ? (HandleRules.suggestions(fromName: name).first ?? "") : autoHandle
-            // 自動の ID が 使える なら この 画面で そのまま きめて 次へ(使われて いる / まだ 調べて いない 時だけ ID の 画面)
-            if autoHandleState == .ok || autoHandleState == .mine { confirmHandle() } else { go(.id) }
-        case .id: confirmHandle()
+            if handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }
+            go(.id)
+        case .id:
+            // v144 F5:使える ID に なるまで 進めない(押したら .warning + 欄が 横に ゆれる。文字の エラーは 出さない)
+            guard handleState == .ok || handleState == .mine, !busy else { LTHaptics.play(.warning); idShake += 1; return }
+            confirmHandle()
         case .tag:
             // v144 F1-4:TAG は 3つ そろうまで 進めない(押したら .warning)
             guard tags.count == 3 else { LTHaptics.play(.warning); say("タグを 3つ えらんで ください"); return }
@@ -540,46 +546,6 @@ struct OnboardingV64View: View {
         case .fr: sendFriendRequest(); go(.nt)
         default: break
         }
-    }
-
-    // MARK: - ID を 名前から 自動で(v143)
-
-    private func scheduleAutoHandle() {
-        autoHandleTask?.cancel()
-        let n = name
-        let candidate = HandleRules.suggestions(fromName: n).first ?? ""
-        autoHandle = candidate
-        autoHandleState = .unknown
-        guard !candidate.isEmpty else { return }
-        let owner = UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID
-        autoHandleTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))                 // 0.5秒ごと・最後に 送った 答えだけ 使う
-            guard !Task.isCancelled else { return }
-            let r = await HandleService.check(candidate, ownerKey: owner)
-            guard !Task.isCancelled, autoHandle == candidate else { return }
-            autoHandleState = r
-        }
-    }
-
-    private var autoIDRow: some View {
-        HStack(spacing: 10) {
-            Text("ID").font(Typo.label(11)).foregroundStyle(OB.sub)
-            Text(autoHandle.isEmpty ? "—" : "@\(autoHandle)").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1)
-            Spacer(minLength: 6)
-            switch autoHandleState {
-            case .ok, .mine: Text("使える").font(Typo.ui(800, 13)).foregroundStyle(HV.lime)
-            case .taken: Text("使われてる").font(Typo.ui(800, 13)).foregroundStyle(Color(hex: "FFB078"))
-            case .invalid: Text("つかえない").font(Typo.ui(800, 13)).foregroundStyle(Color(hex: "FFB078"))
-            case .unknown: Text(autoHandle.isEmpty ? "" : "…").font(Typo.ui(800, 13)).foregroundStyle(OB.sub)
-            }
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(OB.sub)
-        }
-        .padding(.horizontal, 14).frame(height: 44).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .onTapGesture { guard validName, !autoHandle.isEmpty else { return }; Haptics.play(.tick); confirmName(); handle = autoHandle; go(.id) }   // 変えたい 時や 候補を えらぶ 時
-        .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
-        .accessibilityLabel(autoHandle.isEmpty ? "ID。名前を入れると、自動できまります" : "ID。@\(autoHandle)。\(autoHandleState == .taken ? "使われています" : (autoHandleState == .ok || autoHandleState == .mine ? "使えます" : "しらべています"))。タップで変える")
-        .opacity(name.isEmpty ? 0.4 : 1)
     }
 
     // MARK: - 開始・再開
@@ -1067,5 +1033,17 @@ struct OBAppleCircle: View {
 private struct OBApplePress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.scaleEffect(configuration.isPressed ? 0.93 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+
+/// v144 F5:ID が 使えない 時に「つぎへ」を 押したら 欄が 横に ゆれる
+struct IDFieldShakeV144: ViewModifier {
+    var count: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: 0.0, trigger: count) { v, x in v.offset(x: reduceMotion ? 0 : x) } keyframes: { _ in
+            KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-8, duration: 0.05); LinearKeyframe(8, duration: 0.07); LinearKeyframe(-5, duration: 0.07); LinearKeyframe(0, duration: 0.06) }
+        }
     }
 }

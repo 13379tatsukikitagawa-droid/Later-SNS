@@ -8,6 +8,8 @@ struct HandleField: View {
     var ownerKey: String
     var suggestions: [String] = []
     var autofocus = false
+    /// v144 F5:状態を 右に 短い 言葉で(使える / 使われてる / 3文字から / 「.」は間だけ)。下の 説明の 行は 出さない
+    var shortStatus = false
     var onResult: (HandleService.Availability) -> Void = { _ in }
 
     @State private var state: HandleService.Availability = .unknown
@@ -37,11 +39,11 @@ struct HandleField: View {
             .padding(.horizontal, 16).frame(height: 56)
             .background(Color(hex: "1C1C1F"), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(bad ? red : (focus ? lime.opacity(0.65) : .white.opacity(0.08)), lineWidth: 1.5))
-            statusLine
+            if !shortStatus { statusLine }
             if case .taken = state, !altChips.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(altChips, id: \.self) { c in
-                        Button { Haptics.play(.tick); text = c } label: { Text(c).font(Typo.label(12)).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
+                        Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
                     }
                 }.transition(.opacity)
             }
@@ -51,7 +53,8 @@ struct HandleField: View {
     }
 
     @ViewBuilder private var trailing: some View {
-        if checking { ProgressView().tint(lime) }
+        if shortStatus { shortLabel }
+        else if checking { ProgressView().tint(lime) }
         else {
             switch state {
             case .ok, .mine: Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(HV.ink).frame(width: 26, height: 26).background(lime, in: Circle())
@@ -59,6 +62,29 @@ struct HandleField: View {
             case .invalid: if !text.isEmpty { Text("!").font(Typo.ui(900, 15)).foregroundStyle(.white).frame(width: 26, height: 26).background(red, in: Circle()) }
             case .unknown: EmptyView()
             }
+        }
+    }
+
+    /// v144 F5:右に 出す 短い 状態
+    @ViewBuilder private var shortLabel: some View {
+        if checking { Text("…").font(Typo.ui(800, 14)).foregroundStyle(.white.opacity(0.45)) }
+        else {
+            switch state {
+            case .ok, .mine: Text("使える").font(Typo.ui(800, 14)).foregroundStyle(lime)
+            case .taken: Text("使われてる").font(Typo.ui(800, 14)).foregroundStyle(red)
+            case .invalid(let p):
+                if text.isEmpty { EmptyView() }
+                else { Text(Self.short(p)).font(Typo.ui(800, 13)).foregroundStyle(.white.opacity(0.6)) }
+            case .unknown: EmptyView()
+            }
+        }
+    }
+
+    static func short(_ p: HandleRules.Problem) -> String {
+        switch p {
+        case .tooShort: return "\(HandleRules.minLength)文字から"
+        case .dotEdge, .doubleDot: return "「.」は間だけ"
+        default: return "使えない"
         }
     }
 

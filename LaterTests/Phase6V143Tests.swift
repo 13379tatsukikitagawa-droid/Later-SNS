@@ -65,3 +65,17 @@ struct F2V144Tests {
         m.disappear()
     }
 }
+
+struct F5V144Tests {
+    @Test func fiveStepsWithIdSeparate() {
+        #expect(OBStep.name.page == 1 && OBStep.id.page == 2 && OBStep.tag.page == 3 && OBStep.fr.page == 4 && OBStep.nt.page == 5)
+        #expect(OBStep.id.pageLabel == "ID" && OBStep.fr.pageLabel == "FRIENDS")
+        #expect(OBStep.id.back == .name && OBStep.tag.back == .id)
+    }
+
+    @Test func shortStatusWords() {
+        #expect(HandleField.short(.tooShort) == "3文字から")
+        #expect(HandleField.short(.dotEdge) == "「.」は間だけ" && HandleField.short(.doubleDot) == "「.」は間だけ")
+        #expect(HandleField.short(.badChar) == "使えない")
+    }
+}

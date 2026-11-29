@@ -47,9 +47,9 @@ enum OBStep: String, CaseIterable {
     }
     /// 「01 / 04」の 番号(なければ nil)
     var page: Int? {
-        switch self { case .name: return 1; case .id: return 1; case .tag: return 2; case .fr: return 3; case .nt: return 4; default: return nil }
+        switch self { case .name: return 1; case .id: return 2; case .tag: return 3; case .fr: return 4; case .nt: return 5; default: return nil }
     }
-    var pageLabel: String { ["", "NAME", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
+    var pageLabel: String { ["", "NAME", "ID", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
     /// チェキの 上の 位置・かたむき・大きさ(`.obc`)
     var chekiTop: CGFloat {
         switch self { case .mail, .sent: return 150; case .signin: return 128; case .nt: return 206; case .go: return 150; default: return 128 }
@@ -146,6 +146,8 @@ struct OBCheki: View {
     let colors: (Color, Color)
     let photo: UIImage?
     let tags: [String]
+    /// v144 F5:プリントの 名前の 下に 小さく 印字する @ID(ID の 段から)
+    var handle: String = ""
     let friendInitials: [(String, Color)]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -187,6 +189,10 @@ struct OBCheki: View {
                 .fixedSize()
                 .frame(width: 180 - 12, height: 12, alignment: .trailing)
                 .offset(y: 216 - 13 - 12)
+            if !handle.isEmpty {
+                Text("@\(handle)").font(LTFont.stamp(13)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(width: 92, alignment: .leading).offset(x: 12, y: 216 - 13 - 12)
+            }
             // 貼った タグ(最大 3)
             ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, tag in
                 let s = OB.tagStyle[i]
