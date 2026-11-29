@@ -421,11 +421,8 @@ struct ProfileV82Host: View {
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
             .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) { _ in } }
-            .sheet(isPresented: $showsQR) {
-                SelfQRSheetV143(name: me?.name ?? "", username: me?.username ?? "", link: FriendRules.shareLink(recordName: recordName ?? me?.cloudKitUserRecordName ?? me?.username ?? "").absoluteString,
-                                onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false })
-                    .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
-            }
+            // v144 F3:自分の QR は 前の チェキの 演出(SelfQRChekiV92View)に もどした。中身は 今の 自分の リンク
+            .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
             .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
             .sheet(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
                 if let day = openDay {

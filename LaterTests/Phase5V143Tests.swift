@@ -39,3 +39,23 @@ struct Phase5V143Tests {
         #expect(MEPickStore.pick(day: key) == nil)
     }
 }
+
+struct F3V144Tests {
+    @Test func waitWeekHasSevenDaysLastIsToday() {
+        var c = Calendar(identifier: .gregorian); c.locale = Locale(identifier: "ja_JP")
+        let now = c.date(from: DateComponents(year: 2026, month: 11, day: 26, hour: 12))!   // 木曜
+        let perDay = (0..<30).map { Double($0 % 5) * 3 }
+        let w = WaitWeekRulesV144.days(perDay: perDay, todayIndex: 25, now: now, calendar: c)
+        #expect(w.count == 7 && w.last?.label == "今日" && w.first?.label == "金")
+        // 月の はじめの 日は 7日 さかのぼると 月の 外 → データ なし
+        let early = WaitWeekRulesV144.days(perDay: perDay, todayIndex: 1, now: c.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 12))!, calendar: c)
+        #expect(early.prefix(5).allSatisfy { $0.hours == nil })
+    }
+
+    @Test func barHeightIsALowDotWithoutData() {
+        #expect(WaitWeekRulesV144.barHeight(hours: nil) == 4)
+        #expect(WaitWeekRulesV144.barHeight(hours: 0) == 4)
+        #expect(WaitWeekRulesV144.barHeight(hours: 19) == 56)
+        #expect(WaitWeekRulesV144.barHeight(hours: 1) >= 6)
+    }
+}

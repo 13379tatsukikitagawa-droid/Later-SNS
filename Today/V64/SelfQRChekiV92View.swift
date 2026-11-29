@@ -28,7 +28,7 @@ struct SelfQRChekiV92View: View {
     @State private var showsMessage = false
     @State private var rowsShown = false
 
-    private let paper = Color(hex: "F4F1EA"), ink = Color(hex: "0B0C0D")
+    private let paper = LTColor.paper, ink = LTColor.limeInk   // v144 F3:色は v143 の トークン(紙 #F4F2EC)
     private var matrix: [[Bool]] { QRMatrix.make(link) ?? [] }
     private static var dateStamp: String { let f = DateFormatter(); f.dateFormat = "yy MM dd"; return "'" + f.string(from: Date()) }
 
@@ -75,7 +75,7 @@ struct SelfQRChekiV92View: View {
             ZStack {
                 Color(hex: "0B0C0D")
                 Circle().fill(RadialGradient(colors: [HV.lime.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.4)).frame(width: g.size.width * 0.8, height: g.size.width * 0.8).scaleEffect(x: 1, y: 0.9).position(x: g.size.width / 2, y: g.size.height * 0.38)
-                Circle().fill(RadialGradient(colors: [Color(hex: "24A03C").opacity(0.32), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.6)).frame(width: g.size.width * 1.2, height: g.size.width * 1.2).scaleEffect(x: 1, y: 0.55).position(x: g.size.width / 2, y: g.size.height)
+                Circle().fill(RadialGradient(colors: [LTColor.lime.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.6)).frame(width: g.size.width * 1.2, height: g.size.width * 1.2).scaleEffect(x: 1, y: 0.55).position(x: g.size.width / 2, y: g.size.height)
             }.frame(width: g.size.width, height: g.size.height).clipped()
         }.ignoresSafeArea()
     }
@@ -122,7 +122,7 @@ struct SelfQRChekiV92View: View {
                         Text("@\(username)").font(Typo.label(11)).tracking(0.9).foregroundStyle(ink.opacity(0.55)).lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(Color(hex: "1F8F37"))
+                    Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(LTColor.stamp)
                 }.padding(.horizontal, 20).frame(maxHeight: .infinity)
             }
             .overlay(alignment: .top) {

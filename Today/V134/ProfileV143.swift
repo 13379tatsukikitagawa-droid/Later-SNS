@@ -59,24 +59,29 @@ struct ProfileV143View: View {
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var shown = false
     @State private var note: String?
+    @State private var scrollY: CGFloat = 0
 
     private var cal: Calendar { .current }
     private let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
+    /// v144 F3:まん中の @ID は 210pt スクロールした 時だけ(名前の 下と 二重に しない)
+    private var showsHandleInBar: Bool { scrollY > 210 }
 
     var body: some View {
         ZStack(alignment: .top) {
             LTColor.bg.ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 64)
-                    header.padding(.horizontal, 20).padding(.top, 12)
-                    tags.padding(.horizontal, 20).padding(.top, 18)
-                    buttons.padding(.horizontal, 20).padding(.top, 18)
-                    waited.padding(.horizontal, 16).padding(.top, 20)
-                    calendar.padding(.horizontal, 12).padding(.top, 28)
-                    Color.clear.frame(height: 60)
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 56)
+                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR).padding(.top, 10)
+                    waited.padding(.horizontal, 16).padding(.top, 22)
+                    calendar.padding(.horizontal, 12).padding(.top, 30)
+                    sevenDays.padding(.top, 30)
+                    Text(data.since.replacingOccurrences(of: " から", with: "から")).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        .frame(maxWidth: .infinity).padding(.top, 30)
+                    Color.clear.frame(height: 50)
                 }
             }
+            .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in scrollY = v }
             topBar
             if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }
         }
@@ -84,90 +89,36 @@ struct ProfileV143View: View {
         .onAppear { withAnimation(.easeOut(duration: 0.5)) { shown = true } }
     }
 
-    // MARK: 上
+    // MARK: 上(丸 40・押せる 範囲 44)
 
     private var topBar: some View {
-        HStack {
-            circle("chevron.down", "とじる") { LTHaptics.play(.sheet); onBack() }
-            Spacer()
-            Button { LTHaptics.play(.tap); onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minHeight: 44) }.buttonStyle(.plain)
-            Spacer()
-            circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
-        }.padding(.horizontal, 16).padding(.top, 8).background(LinearGradient(colors: [LTColor.bg, LTColor.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70).allowsHitTesting(false), alignment: .top)
+        ZStack {
+            HStack {
+                circle("chevron.down", "とじる") { LTHaptics.play(.sheet); onBack() }
+                Spacer()
+                circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
+            }
+            if showsHandleInBar {
+                Button { LTHaptics.play(.tap); onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
+                    .buttonStyle(.plain).transition(.opacity).accessibilityLabel("IDをコピー")
+            }
+        }
+        .padding(.horizontal, 12).padding(.top, 6).frame(height: 56)
+        .background(LinearGradient(colors: [LTColor.bg, LTColor.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 76).allowsHitTesting(false), alignment: .top)
+        .animation(.easeOut(duration: 0.2), value: showsHandleInBar)
     }
 
     private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
-            .buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
     }
 
-    private var header: some View {
-        HStack(spacing: 18) {
-            Group {
-                if let a = data.avatar { Image(uiImage: a).resizable().scaledToFill() }
-                else { Circle().fill(HomeV134Parts.color(data.name)).overlay(Text(String(data.name.prefix(1))).font(LTFont.ui(56, weight: .heavy)).foregroundStyle(.white)) }
-            }.frame(width: 170, height: 170).clipShape(Circle()).overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 4))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(data.name).font(LTFont.ui(38, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.5)
-                Text("@\(data.username) · \(data.since.replacingOccurrences(of: " から", with: "から"))").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.7)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private var tags: some View {
-        let colors = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow]
-        return HStack(spacing: 8) {
-            ForEach(Array(data.tags.prefix(3).enumerated()), id: \.offset) { i, t in
-                (Text("#").foregroundColor(colors[i % 3]) + Text(t).foregroundColor(.white)).font(LTFont.ui(17, weight: .heavy)).lineLimit(1)
-                    .padding(.horizontal, 14).frame(height: 44).background(LTColor.surface1, in: Capsule())
-            }
-        }
-    }
-
-    private var buttons: some View {
-        HStack(spacing: 10) {
-            Button { LTHaptics.play(.tap); onEdit() } label: {
-                Text("編集").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            }.buttonStyle(PressShrinkStyle()).frame(maxWidth: 110)
-            Button { LTHaptics.play(.tap); onShare() } label: {
-                HStack(spacing: 8) { Image(systemName: "square.and.arrow.up"); Text("プロフィールを送る").lineLimit(1).minimumScaleFactor(0.8) }.font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
-            }.buttonStyle(PressShrinkStyle())
-            Button { LTHaptics.play(.sheet); onQR() } label: {
-                Image(systemName: "qrcode").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white).frame(width: 56, height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            }.buttonStyle(PressShrinkStyle()).accessibilityLabel("自分のQR")
-        }
-    }
-
-    // 「見ないで待った」(自分だけに 見える 数字)
+    // 「見ないで待った」(自分だけに 見える 数字)+ 直近7日の 棒
     private var waited: some View {
-        HStack(alignment: .bottom, spacing: 14) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(data.waitedMonth)月、見ないで待った").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(shown ? data.waitedHours : 0)").font(LTFont.display(72)).contentTransition(.numericText()).monospacedDigit()
-                        .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).animation(.easeOut(duration: 0.6), value: shown)
-                    Text("h").font(LTFont.display(30)).foregroundStyle(LTColor.tagGray)
-                }
-                Text("自分だけに見える数字").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            }
-            bars.frame(maxWidth: .infinity, minHeight: 70, maxHeight: 70)
-        }
-        .padding(18).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(data.waitedMonth)月、見ないで待った\(data.waitedHours)時間。自分だけに見える数字")
-    }
-
-    private var bars: some View {
-        let per = data.waitedPerDay
-        let top = max(1, per.max() ?? 1)
-        return GeometryReader { g in
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(Array(per.enumerated()), id: \.offset) { i, v in
-                    Capsule().fill(i == data.todayIndex ? Color.white : Color.white.opacity(v > 0 ? 0.3 : 0.1)).frame(height: max(3, g.size.height * CGFloat(v / top) * (shown ? 1 : 0.1)))
-                }
-            }.frame(maxHeight: .infinity, alignment: .bottom).animation(.easeOut(duration: 0.6), value: shown)
-        }.accessibilityHidden(true)
+        let week = WaitWeekRulesV144.days(perDay: data.waitedPerDay, todayIndex: data.todayIndex, now: Date())
+        return WaitWeekCardV144(monthLabel: "\(data.waitedMonth)月、見ないで待った", totalHours: data.waitedHours, days: week, shown: shown)
     }
 
     // MARK: 月の カレンダー
@@ -175,14 +126,18 @@ struct ProfileV143View: View {
     private var calendar: some View {
         let cells = ProfileCalendarRulesV143.cells(of: month, cal: cal)
         let today = cal.startOfDay(for: Date())
-        return VStack(spacing: 10) {
-            HStack {
-                DisplayTitle(text: ProfileCalendarRulesV143.title(month), size: 52).padding(.leading, 8)
+        let year = cal.component(.year, from: month)
+        return VStack(spacing: 8) {
+            HStack(alignment: .lastTextBaseline) {
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text(ProfileCalendarRulesV143.title(month)).font(LTFont.display(30)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1)
+                    Text(String(year)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                }.padding(.leading, 8).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                 Spacer()
                 arrow("chevron.left", -1); arrow("chevron.right", 1)
             }
-            HStack(spacing: 6) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.top, 8)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+            HStack(spacing: 5) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(11, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.top, 6)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, d in
                     if let d { cell(d, today: today) } else { Color.clear.aspectRatio(3.0 / 4.0, contentMode: .fit) }
                 }
@@ -198,7 +153,7 @@ struct ProfileV143View: View {
             } else {
                 LTHaptics.play(.warning); flash(n < 0 ? "これより前の写真は、ありません" : "まだ、あしたのことです")
             }
-        } label: { Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
+        } label: { Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(PressShrinkStyle()).accessibilityLabel(n < 0 ? "前の月" : "次の月")
     }
 
@@ -220,7 +175,7 @@ struct ProfileV143View: View {
         let info = dayInfo(d)
         let n = cal.component(.day, from: d)
         let isToday = cal.startOfDay(for: d) == today
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         Button {
             if info.kind == .photo { LTHaptics.play(.select); onDay(d) } else if info.kind != .today { LTHaptics.play(.warning) }
         } label: {
@@ -229,12 +184,173 @@ struct ProfileV143View: View {
                     if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
                     else { Color(hex6: info.kind == .future ? 0x070708 : 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : LTColor.ink3).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(7)
-                if info.kept { Circle().fill(LTColor.lime).frame(width: 7, height: 7).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(6) }
+                Text("\(n)").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : LTColor.ink3).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
+                if info.kept { Circle().fill(LTColor.lime).frame(width: 6, height: 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5) }
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
         }.buttonStyle(.plain)
         .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : ""))
+    }
+
+    // MARK: 7 DAYS(見出しの 下の 行に 説明)
+
+    private var sevenDays: some View {
+        let today = cal.startOfDay(for: Date())
+        let days = (0..<7).compactMap { cal.date(byAdding: .day, value: -$0, to: today) }
+        return VStack(alignment: .leading, spacing: 6) {
+            DisplayTitle(text: "7 Days", size: 40).padding(.horizontal, 20)
+            Text("写真は7日で消えます。えらんだ1枚は1年のこります").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(days, id: \.self) { d in
+                        let info = dayInfo(d)
+                        if info.kind == .photo || info.kind == .today { weekCard(d, info) }
+                    }
+                }.padding(.horizontal, 16)
+            }.padding(.top, 12)
+        }
+    }
+
+    private func weekCard(_ d: Date, _ info: ProfileDayInfoV143) -> some View {
+        let isToday = info.kind == .today
+        let left = ProfileCalendarRulesV143.daysLeft(day: d, now: Date(), cal: cal)
+        let f = DateFormatter(); f.dateFormat = "M.dd"
+        return Button {
+            if info.kind == .photo { LTHaptics.play(.select); onDay(d) } else { LTHaptics.play(.warning) }
+        } label: {
+            ZStack(alignment: .bottomLeading) {
+                Group {
+                    if let c = info.cover, !isToday { Image(uiImage: c).resizable().scaledToFill() }
+                    else { LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom) }
+                }.frame(width: 184, height: 245).clipped()
+                if isToday { Image(systemName: "lock.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                LinearGradient(colors: [.clear, .black.opacity(isToday ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
+                Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(isToday ? LTColor.paperInk : .white).padding(12)
+            }
+            .overlay(alignment: .topTrailing) {
+                Text(isToday ? "今日" : (left.map { "あと\($0)日" } ?? "")).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white)
+                    .padding(.horizontal, 10).frame(height: 26).background(Color.black.opacity(0.55), in: Capsule()).padding(10)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }.buttonStyle(PressShrinkStyle())
+        .accessibilityLabel(isToday ? "今日。あしたの9:00にひらきます" : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (left.map { "あと\($0)日で消えます" } ?? ""))
+    }
+}
+
+/// v144 F3:Profile の 上半分。まん中ぞろえ・数字を 固定・文字は 1行(長い 名前は 小さく して、それでも 入らなければ …)
+struct ProfileHeaderV144: View {
+    let data: ProfileV82Data
+    var onEdit: () -> Void
+    var onSend: () -> Void
+    var onQR: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: { LTHaptics.play(.sheet); onEdit() }) {
+                Group {
+                    if let a = data.avatar { Image(uiImage: a).resizable().scaledToFill() }
+                    else { Circle().fill(HomeV134Parts.color(data.name)).overlay(Text(String(data.name.prefix(1))).font(LTFont.ui(40, weight: .heavy)).foregroundStyle(.white)) }
+                }
+                .frame(width: 98, height: 98).clipShape(Circle()).padding(3).overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 2))
+            }
+            .buttonStyle(PressShrinkStyle()).accessibilityLabel("アイコンの写真を変える")
+
+            Text(data.name).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
+            Text("@" + data.username).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 3)
+
+            let colors = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow]
+            HStack(spacing: 6) {
+                ForEach(Array(data.tags.prefix(3).enumerated()), id: \.offset) { i, t in
+                    (Text("#").foregroundColor(colors[i % 3]) + Text(t).foregroundColor(.white)).font(LTFont.ui(14, weight: .heavy)).lineLimit(1)
+                        .padding(.horizontal, 12).frame(height: 36).background(LTColor.surface1, in: Capsule())
+                }
+            }.padding(.top, 14)
+
+            // 3つが 入らない 時(文字を 大きく して いる 人)は QR だけ 下の 段へ
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { editButton; sendButton; qrButton }
+                VStack(spacing: 8) { HStack(spacing: 8) { editButton; sendButton }; qrButton }
+            }.padding(.top, 18)
+        }
+        .padding(.horizontal, 20).frame(maxWidth: .infinity)
+    }
+
+    private var editButton: some View {
+        Button { LTHaptics.play(.tap); onEdit() } label: {
+            Text("編集").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.surface2, in: Capsule())
+        }.buttonStyle(PressShrinkStyle())
+    }
+    private var sendButton: some View {
+        Button { LTHaptics.play(.tap); onSend() } label: {
+            Label("送る", systemImage: "square.and.arrow.up").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.lime, in: Capsule())
+        }.buttonStyle(PressShrinkStyle()).accessibilityLabel("プロフィールを送る")
+    }
+    private var qrButton: some View {
+        Button { LTHaptics.play(.sheet); onQR() } label: {
+            Image(systemName: "qrcode").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface2, in: Circle())
+        }.buttonStyle(PressShrinkStyle()).accessibilityLabel("QRを見せる")
+    }
+}
+
+enum WaitWeekRulesV144 {
+    struct Day: Equatable { var label: String; var hours: Int? }
+
+    /// 直近7日(最後が きょう)。月の はじめより 前の 日と、まだ 撮って いない 日は hours = nil(低い 点)
+    static func days(perDay: [Double], todayIndex: Int, now: Date, calendar: Calendar = .current) -> [Day] {
+        let names = ["日", "月", "火", "水", "木", "金", "土"]
+        return (0..<7).reversed().map { back in
+            let d = calendar.date(byAdding: .day, value: -back, to: now) ?? now
+            let label = back == 0 ? "今日" : names[calendar.component(.weekday, from: d) - 1]
+            let idx = todayIndex - back
+            let h: Int? = (idx >= 0 && idx < perDay.count && perDay[idx] > 0) ? Int(perDay[idx].rounded()) : nil
+            return Day(label: label, hours: h)
+        }
+    }
+
+    /// 棒の 高さ(データの ない 日は 低い 点 = 4)
+    static func barHeight(hours: Int?, maxHeight: CGFloat = 56) -> CGFloat {
+        guard let hours, hours > 0 else { return 4 }
+        return max(6, maxHeight * min(1, CGFloat(hours) / 19))
+    }
+}
+
+struct WaitWeekCardV144: View {
+    let monthLabel: String
+    let totalHours: Int
+    let days: [WaitWeekRulesV144.Day]
+    var shown = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(monthLabel).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Spacer(minLength: 8)
+                Label("自分だけ", systemImage: "lock.fill").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).labelStyle(.titleAndIcon).imageScale(.small)
+            }
+            HStack(alignment: .bottom, spacing: 18) {
+                (Text("\(shown ? totalHours : 0)").font(LTFont.display(58)) + Text("h").font(LTFont.display(26)))
+                    .foregroundStyle(LinearGradient(stops: [.init(color: .white, location: 0.35), .init(color: LTColor.tagGray, location: 1)], startPoint: .top, endPoint: .bottom)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                VStack(spacing: 6) {
+                    HStack(alignment: .bottom, spacing: 8) {
+                        ForEach(Array(days.enumerated()), id: \.offset) { i, d in
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(i == days.count - 1 ? Color.white : Color.white.opacity(d.hours == nil ? 0.08 : 0.22))
+                                .frame(height: shown ? WaitWeekRulesV144.barHeight(hours: d.hours) : 4)
+                        }
+                    }.frame(height: 56, alignment: .bottom).animation(.easeOut(duration: 0.6), value: shown)
+                    HStack(spacing: 8) {
+                        ForEach(Array(days.enumerated()), id: \.offset) { i, d in
+                            Text(d.label).font(LTFont.ui(10.5, weight: .heavy)).foregroundStyle(i == days.count - 1 ? Color.white : LTColor.ink2).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18))
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline))
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(monthLabel)、\(totalHours)時間。自分だけに見える数字")
     }
 }
 
