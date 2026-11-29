@@ -62,6 +62,7 @@ struct HashDiveArt: View {
                 if w < 2 { break }
             }
         }
+        .drawingGroup()                                   // v144 F2:Canvas を 1枚の 絵に まとめて 描く(動いて いる 時だけ 再描画される)
         .frame(height: Self.height)
         .overlay(IrisView(progress: iris, center: CGPoint(x: 0, y: Self.lensCenterY), centerIsRelativeX: true))
         .clipped()
@@ -162,6 +163,8 @@ final class HashDiveModel: ObservableObject {
     private var diveTime = 0.0
     private var lastDetent = 0
     private var userTouching = false
+    /// v144 F2:止まって いる 間は 時計(CADisplayLink)を 止める。8秒ごとの 1段は この タスクが 起こす
+    private var idleTask: Task<Void, Never>?
 
     private static let detents = 5.0, idle = 8.0, step = 1.3, intro = 1.1, dive = 1.4, pxPerLevel = 240.0, maxCoast = 2.8
 
@@ -169,19 +172,32 @@ final class HashDiveModel: ObservableObject {
         clock.onFrame = { [weak self] dt in self?.frame(dt) }
     }
 
+    /// 時計が 回って いるか(止まって いる 時に 回って いないか 確かめる ため)
+    var isClockRunning: Bool { clock.isRunning }
+
     func appear() {
         clock.start()
-        if reduceMotion { z = 0; mode = .rest; restTime = 0; return }
+        if reduceMotion { z = 0; setRest(); return }
         z = -0.55
         animate(to: 0, dur: Self.intro, ease: Self.easeOut)
     }
 
-    func disappear() { clock.stop(); mode = .off; setIris(0) }
+    func disappear() { clock.stop(); idleTask?.cancel(); idleTask = nil; mode = .off; setIris(0) }
+
+    /// 見えて いない(ほかの タブ・シート・アプリが うら)時は 止める。見える ように なったら 止まって いた 8秒の 数えを 再開
+    func setActive(_ on: Bool) {
+        isOnScreen = on
+        if !on { clock.stop(); idleTask?.cancel(); idleTask = nil }
+        else if mode == .rest { scheduleIdle() }
+        else if mode != .off { clock.start() }
+    }
 
     // なぞる（横）
     func scrub(deltaX: Double) {
         userTouching = true
+        idleTask?.cancel(); idleTask = nil
         mode = .rest; anim = nil
+        clock.stop()
         z += -deltaX / Self.pxPerLevel
         detent()
     }
@@ -189,13 +205,16 @@ final class HashDiveModel: ObservableObject {
     func scrubEnded(velocityX: Double) {
         velocity = max(-Self.maxCoast, min(Self.maxCoast, -velocityX / Self.pxPerLevel))
         mode = .coast
+        clock.start()
     }
 
     // 長押し（0.12秒 動かさなかったら始める）
     func beginDive() {
         LTHaptics.play(.lensPress)
         userTouching = true
+        idleTask?.cancel(); idleTask = nil
         diveTime = 0; mode = .dive; anim = nil
+        clock.start()
         caption = "長押しで招待"
     }
 
@@ -219,11 +238,11 @@ final class HashDiveModel: ObservableObject {
     private func frame(_ dt: Double) {
         switch mode {
         case .anim:
-            guard var a = anim else { mode = .rest; return }
+            guard var a = anim else { setRest(); return }
             a.t += dt; anim = a
             let k = min(1, a.t / a.dur)
             z = a.from + (a.to - a.from) * a.ease(k)
-            if k >= 1 { anim = nil; z = a.to; detent(); if let then = a.then { then() } else { mode = .rest; restTime = 0 } }
+            if k >= 1 { anim = nil; z = a.to; detent(); if let then = a.then { then() } else { setRest() } }
         case .coast:
             z += velocity * dt
             velocity *= pow(0.02, dt)
@@ -236,9 +255,7 @@ final class HashDiveModel: ObservableObject {
             setIris(p)
             if p >= 1 { finishDive(); return }
         case .rest:
-            guard !reduceMotion, isOnScreen else { restTime = 0; return }
-            restTime += dt
-            if restTime >= Self.idle { restTime = 0; userTouching = false; animate(to: (z).rounded() + 1, dur: Self.step, ease: Self.easeInOut) }
+            return
         case .off:
             return
         }
@@ -265,14 +282,40 @@ final class HashDiveModel: ObservableObject {
         settle()
     }
 
+    /// 止まった:時計を 止め、8秒 あとに 1段 すすむ ための タスクだけ 残す
+    private func setRest() {
+        mode = .rest
+        restTime = 0
+        clock.stop()
+        scheduleIdle()
+    }
+
+    private func scheduleIdle() {
+        idleTask?.cancel()
+        guard !reduceMotion else { idleTask = nil; return }
+        idleTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            try? await Task.sleep(for: .seconds(Self.idle))
+            guard !Task.isCancelled, self.mode == .rest else { return }
+            if self.isOnScreen {
+                self.userTouching = false
+                self.animate(to: (self.z).rounded() + 1, dur: Self.step, ease: Self.easeInOut)
+            } else {
+                self.scheduleIdle()
+            }
+        }
+    }
+
     private func settle() {
         let target = velocity >= 0 ? ceil(z - 0.15) : floor(z + 0.15)
         animate(to: target, dur: min(0.7, 0.26 + 0.42 * abs(target - z)), ease: Self.easeOut)
     }
 
     private func animate(to: Double, dur: Double, ease: @escaping (Double) -> Double, then: (() -> Void)? = nil) {
+        idleTask?.cancel(); idleTask = nil
         anim = (z, to, dur, 0, ease, then)
         mode = .anim
+        clock.start()
     }
 
     private func setIris(_ p: Double) { iris = p }

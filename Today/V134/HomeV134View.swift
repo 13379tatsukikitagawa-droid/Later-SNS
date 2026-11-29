@@ -26,6 +26,8 @@ struct HomeV134View: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var compact: Bool { scrollY > 80 }
+    /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
+    private var sheetOpen: Bool { showFilm || showFriends || showMorning || story != nil || reporting != nil || blocking != nil }
     private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now) }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
     private var yesterdayTimes: [Date] { input.mine.compactMap(\.captured) }
@@ -186,11 +188,11 @@ struct HomeV134View: View {
 
     private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
                     .padding(.horizontal, 14).padding(.top, safeTop + 66)
                 if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
-                    EmptyFriendsV134(screenHeight: screenHeight, actions: actions).padding(.top, 22)
+                    EmptyFriendsV134(screenHeight: screenHeight, actions: actions, isActive: tab == 0 && !night && !sheetOpen).padding(.top, 22)
                     Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 circles.padding(.top, 20)

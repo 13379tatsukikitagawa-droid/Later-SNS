@@ -147,7 +147,7 @@ struct PostV134: View {
         .overlay(alignment: .topLeading) {
             if p.opened, !peeking, let c = p.captured {
                 Label("\(HomeV134Rules.waitedLabel(captured: c)) 待った", systemImage: "clock").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).frame(height: 30).lgGlass(radius: 15)
+                    .padding(.horizontal, 12).frame(height: 30).background(Color.black.opacity(0.5), in: Capsule())   // v144 F2:投稿ごとの ガラスは やめる(重なる ガラスを 減らす)
                     .padding(.leading, 12).padding(.top, post.photos.count > 1 ? 26 : 14)
             }
         }

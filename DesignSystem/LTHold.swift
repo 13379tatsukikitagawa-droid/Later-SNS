@@ -117,10 +117,9 @@ struct NotPostedYetPhoto: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        thumbnail
+        thumbnail                                   // v144 F2:ぼかしは 小さい 画像に 1回だけ かけた 物を 渡す(毎フレーム blur を 作らない)
             .resizable()
             .scaledToFill()
-            .blur(radius: 20)
             .saturation(0.9).contrast(0.82).brightness(0.04)
             .scaleEffect(1.16)   // ぼかしの ふちが 見えない ように 少し 大きく
             .overlay(

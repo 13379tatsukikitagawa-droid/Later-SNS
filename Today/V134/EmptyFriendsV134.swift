@@ -7,6 +7,8 @@ import SwiftUI
 struct EmptyFriendsV134: View {
     var screenHeight: CGFloat
     var actions: YesterdayV64Actions
+    /// v144 F2:見えて いる 時だけ 動かす(ほかの タブ・シートが 出て いる・夜の 画面の 間は 止める)
+    var isActive = true
     @StateObject private var dive = HashDiveModel()
     @ObservedObject private var contacts = ContactDiscoveryV143.shared
     @State private var flash = 0.0
@@ -50,20 +52,21 @@ struct EmptyFriendsV134: View {
             dive.appear()
         }
         .onDisappear { dive.disappear() }
-        .onChange(of: scenePhase) { _, p in dive.isOnScreen = (p == .active) }
+        .onChange(of: scenePhase) { _, p in dive.setActive(p == .active && isActive) }
+        .onChange(of: isActive) { _, on in dive.setActive(on && scenePhase == .active) }
         .onChange(of: dive.caption) { _, _ in }
     }
 
     /// 閉じきった 瞬間:白く 光って 招待カード(光は 1回。「視差効果を減らす」の 時は 光らせない)
     private func openInvite() {
         phase = .done
-        dive.isOnScreen = false
+        dive.setActive(false)
         if !reduceMotion {
             flash = 0.9
             withAnimation(.easeOut(duration: 1.2)) { flash = 0 }
         }
         actions.openInviteCard()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { dive.isOnScreen = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { dive.setActive(isActive && scenePhase == .active) }
     }
 
     // MARK: なぞる ・ 長押し ・ タップ

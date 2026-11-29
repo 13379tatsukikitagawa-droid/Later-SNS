@@ -84,7 +84,7 @@ struct PendingPostV143: View {
                 Spacer()
                 PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
             }.padding(.leading, 14).padding(.trailing, 2)
-            NotPostedYetPhoto(thumbnail: Image(uiImage: Self.plate(for: post.name)))
+            NotPostedYetPhoto(thumbnail: Image(uiImage: Self.blurredPlate(for: post.name)))
                 .aspectRatio(3.0 / 4.0, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
                 .padding(.horizontal, 10).padding(.top, 10)
@@ -99,6 +99,11 @@ struct PendingPostV143: View {
                 .padding(.horizontal, 14).padding(.top, 12)
             }
         }.padding(.bottom, 8)
+    }
+
+    /// 小さな 板を 1回だけ ぼかして キャッシュ(V64Images)。大きく 引きのばして 使う
+    static func blurredPlate(for name: String) -> UIImage {
+        V64Images.blurred(key: "np-\(name)", source: plate(for: name), maxPixel: 48, radius: 5, saturation: 0.9)
     }
 
     /// 24×32 の 小さな 板(ともだちの 色 → ミルク色)。ぼかしは 表示側で かける
