@@ -199,7 +199,7 @@ struct RootView: View {
                 ZStack {
                     // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
                     // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
-                    if isSetupCompleted || onboardingCompleted || OnboardingRuntime.shared.finishing {
+                    if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
                         MainNavigationView().notifAskHost()
                     }
                     if !isSetupCompleted && (opening == nil || openingRevealed) {

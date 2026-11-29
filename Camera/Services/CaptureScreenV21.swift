@@ -518,20 +518,23 @@ struct CaptureScreenV21: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { if tapToken == token { tapShown = false } }
     }
 
-    /// ズーム .5 / 1× / 2(外カメで 写真モードの 間だけ)
+    /// ズーム .5 / 1× / 2(外カメで 写真・動画の どちらでも)。超広角が ない 機種と インカメラでは 列ごと 出さない。
+    /// 置き場所:ファインダーの 下の 行(左「写真|動画」・右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
     @ViewBuilder private var zoomRow: some View {
-        if mode == .photo, !front, !gesture.isBusy {
-            HStack(spacing: 2) {
-                ForEach(CaptureZoom.allCases.filter { $0 != .half || camera.hasUltraWide }, id: \.self) { z in
+        if !front, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
+            HStack(spacing: 0) {
+                ForEach(camera.zoomStops, id: \.self) { z in
                     Button { guard camera.zoom != z else { return }; LTHaptics.play(.select); camera.setZoom(z) } label: {
-                        Text(z.label).font(.system(size: 13, weight: .heavy)).foregroundStyle(camera.zoom == z ? .white : .white.opacity(0.7))
-                            .frame(minWidth: 44, minHeight: 36)
+                        Text(z.label).font(.system(size: 12, weight: .heavy)).foregroundStyle(camera.zoom == z ? .white : LTColor.ink2)
+                            .frame(width: 42, height: 36)
                             .background(camera.zoom == z ? Color.white.opacity(0.22) : .clear, in: Capsule())
+                            .frame(width: 43, height: 40).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("ズーム \(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
                 }
             }
-            .padding(3).ltGlass(in: Capsule())
-            .position(x: win.midX, y: win.maxY - 42)
+            .frame(width: CGFloat(camera.zoomStops.count) * 43 + (camera.zoomStops.count == 3 ? 1 : 0), height: 40)
+            .ltGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .position(x: win.midX, y: win.maxY - 76)
             .opacity(appearOpacity)
         }
     }

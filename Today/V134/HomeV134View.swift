@@ -112,11 +112,9 @@ struct HomeV134View: View {
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }
                     .badge(input.tripBadge)
-                    Tab(value: 2, role: .search) {
+                    // v144 F1-3:# の 画像が タブバーで 空に なる(SVG アセットは 出ない)ので SF シンボルに する。色は ライム(tint)
+                    Tab(status.lensLocked ? "9:00から" : "撮る", systemImage: "number", value: 2, role: .search) {
                         Color.clear
-                    } label: {
-                        Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 22)
-                        Text(status.lensLocked ? "9:00から撮れます" : "撮る")
                     }
                 }
                 .tint(LTColor.lime)
@@ -339,8 +337,15 @@ struct HomeV134View: View {
                     tabs
                     Spacer(minLength: 0)
                 }
-                Button { shoot() } label: { HashLensView(size: 64, locked: status.lensLocked) }
-                    .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(status.lensLocked ? "9:00から撮れます" : "撮る")
+                // v144 F1-3:iOS 26 より 前は 自前の ガラスの 丸ボタン(62pt・# ライム 27pt)。読み上げ名は「撮る」
+                Button { shoot() } label: {
+                    ZStack {
+                        Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 27).foregroundStyle(status.lensLocked ? LTColor.ink3 : LTColor.lime)
+                        if status.lensLocked { Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).offset(x: 16, y: 16) }
+                    }.frame(width: 62, height: 62)
+                }
+                .lgGlass(radius: 31, interactive: true)
+                .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(status.lensLocked ? "9:00から撮れます" : "撮る")
             }
         }
         .padding(.horizontal, 16).padding(.bottom, max(safeBottom, 10) + 2)

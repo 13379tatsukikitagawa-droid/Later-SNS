@@ -62,8 +62,8 @@ struct ProfileShelfTests {
         #expect(ProfileShelfEditRules.maxTags == 3)
     }
 
-    @Test func 名前は12文字まで_空ならゲスト() {
-        #expect(ProfileShelfEditRules.clampName("あいうえおかきくけこさしすせ").count == 12)
+    @Test func 名前は20文字まで_空ならゲスト() {   // v144:12 → 20
+        #expect(ProfileShelfEditRules.clampName("あいうえおかきくけこさしすせそたちつてとなに").count == 20)
         #expect(ProfileShelfEditRules.savedName("   ") == .ok("ゲスト"))
         #expect(ProfileShelfEditRules.savedName("") == .ok("ゲスト"))
         #expect(ProfileShelfEditRules.savedName("  そら ") == .ok("そら"))

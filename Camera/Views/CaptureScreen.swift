@@ -267,13 +267,15 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
         defer { session.commitConfiguration() }
         session.sessionPreset = .photo
         guard
-            let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+            let device = Self.openDevice(position: position),
             let input = try? AVCaptureDeviceInput(device: device),
             session.canAddInput(input),
             session.canAddOutput(photoOutput)
         else { return false }
         session.addInput(input)
         session.addOutput(photoOutput)
+        CameraZoomV144.resetToBase(device)   // v144 F1-2:仮想デバイスは はじめ 超広角。ふつうの「1×」に そろえる
+        publishZoomStops(for: device)
         // v107:処理を 強く しすぎない(.balanced)。撮る 時の 指定より 上限が 低いと 落ちるので 上限も そろえる
         if photoOutput.maxPhotoQualityPrioritization.rawValue < AVCapturePhotoOutput.QualityPrioritization.balanced.rawValue { photoOutput.maxPhotoQualityPrioritization = .balanced }
         if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
@@ -328,7 +330,7 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
             guard self.configured || self.session.inputs.contains(where: { ($0 as? AVCaptureDeviceInput)?.device.hasMediaType(.video) == true }) else { return }
             self.session.beginConfiguration()
             for input in self.session.inputs where (input as? AVCaptureDeviceInput)?.device.hasMediaType(.video) == true { self.session.removeInput(input) }
-            if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: new), let input = try? AVCaptureDeviceInput(device: device), self.session.canAddInput(input) { self.session.addInput(input) }
+            if let device = Self.openDevice(position: new), let input = try? AVCaptureDeviceInput(device: device), self.session.canAddInput(input) { self.session.addInput(input); if new == .back { CameraZoomV144.resetToBase(device) }; self.publishZoomStops(for: device, front: new == .front) }
             for out in [self.photoOutput as AVCaptureOutput, self.videoOutput] {
                 if let c = out.connection(with: .video) { if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = (new == .front) } }
             }
@@ -343,8 +345,20 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
     // MARK: v143 ピント ・ ズーム
 
     @Published private(set) var zoom: CaptureZoom = .one
-    /// 外カメに 超広角が ある 機種だけ「.5」を 出す
-    var hasUltraWide: Bool { AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil }
+    /// 画面に 出す ズームの ボタン。超広角が ない 機種と インカメラでは .5 を 出さない(空の 間は ズームの 列を 出さない)
+    @Published private(set) var zoomStops: [CaptureZoom] = []
+    var hasUltraWide: Bool { zoomStops.contains(.half) }
+
+    /// v144 F1-2:後ろは 仮想デバイス(トリプル → デュアルワイド → デュアル → 広角)で 開く。写真も 動画も この 同じ device で 撮る
+    static func openDevice(position: AVCaptureDevice.Position) -> AVCaptureDevice? {
+        position == .back ? (CameraZoomV144.backCamera() ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back))
+                          : AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
+    }
+
+    nonisolated private func publishZoomStops(for device: AVCaptureDevice, front: Bool = false) {
+        let stops: [CaptureZoom] = (front || device.position == .front) ? [] : CameraZoomV144.captureStops(for: device)
+        DispatchQueue.main.async { [weak self] in self?.zoomStops = stops; self?.zoom = .one }
+    }
 
     private func currentVideoInput() -> AVCaptureDeviceInput? {
         session.inputs.compactMap { $0 as? AVCaptureDeviceInput }.first { $0.device.hasMediaType(.video) }
@@ -366,29 +380,12 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
         }
     }
 
-    /// ズーム(.5 / 1× / 2)。外カメだけ。.5 は 超広角に 入れかえ、2 は 広角の 2倍
+    /// ズーム(.5 / 1× / 2)。外カメだけ。表示の 倍率 × 基準(1× の 位置)= videoZoomFactor。なめらかに(rate 6)
     func setZoom(_ z: CaptureZoom) {
         DispatchQueue.main.async { [weak self] in if self?.zoom != z { self?.zoom = z } }
         sessionQueue.async { [weak self] in
-            guard let self, self.position == .back else { return }
-            let type: AVCaptureDevice.DeviceType = z == .half ? .builtInUltraWideCamera : .builtInWideAngleCamera
-            guard let target = AVCaptureDevice.default(type, for: .video, position: .back) else { return }
-            let current = self.currentVideoInput()
-            if current?.device.uniqueID != target.uniqueID, let input = try? AVCaptureDeviceInput(device: target) {
-                self.session.beginConfiguration()
-                if let current { self.session.removeInput(current) }
-                if self.session.canAddInput(input) { self.session.addInput(input) } else if let current { self.session.addInput(current) }
-                for out in [self.photoOutput as AVCaptureOutput, self.videoOutput] {
-                    if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
-                }
-                self.session.commitConfiguration()
-                self.savedLook = nil
-                if self.videoLookOn { self.applyVideoLook() }
-            }
-            if let device = self.currentVideoInput()?.device, (try? device.lockForConfiguration()) != nil {
-                device.videoZoomFactor = min(z == .two ? 2 : 1, device.activeFormat.videoMaxZoomFactor)
-                device.unlockForConfiguration()
-            }
+            guard let self, self.position == .back, let device = self.currentVideoInput()?.device else { return }
+            CameraZoomV144.set(CameraZoomV144.displayValue(z), on: device)
         }
     }
 

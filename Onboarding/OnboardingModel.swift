@@ -174,7 +174,7 @@ enum OnboardingCopy {
 // MARK: - 入力ルール
 
 enum OnboardingRules {
-    static let nameMaxLength = 12
+    static let nameMaxLength = 20   // v144:1〜20文字
     static let tagMaxLength = 12
     static let maxSelfTags = 3
 

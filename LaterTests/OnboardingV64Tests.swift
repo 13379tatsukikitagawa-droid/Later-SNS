@@ -26,7 +26,7 @@ struct OnboardingV64Tests {
     @Test func 名前とタグのきまりはそのまま() {
         #expect(OnboardingRules.validateName("あや").problem == nil)
         #expect(OnboardingRules.validateName("").problem == .empty)
-        #expect(OnboardingRules.validateName("0123456789abc").problem == .tooLong)
+        #expect(OnboardingRules.validateName("0123456789abcdefghijk").problem == .tooLong)   // v144:20文字まで(21文字で 長すぎ)
         #expect(OnboardingRules.normalizedTag("#ねむい") == "ねむい")
         #expect(OnboardingRules.normalizedTag("ねむ い") == nil)
     }

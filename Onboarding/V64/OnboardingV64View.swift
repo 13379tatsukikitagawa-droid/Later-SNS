@@ -272,7 +272,7 @@ struct OnboardingV64View: View {
                     .frame(height: editing ? 50 : 58)
                 Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
                 // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
-                Text("\(name.count) / 12").font(Typo.label(11)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
+                Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(11)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
             }
             .frame(width: w).offset(x: 24, y: editing ? 268 : 691 + mid)
             Button { Haptics.play(.click); showsIcon = true } label: {
@@ -467,7 +467,7 @@ struct OnboardingV64View: View {
                 case .id:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!(handleState == .ok || handleState == .mine) || busy).padding(.bottom, editing ? 10 : 34)
                 case .tag:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).padding(.bottom, 34)
+                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 34)
                 case .fr:
                     Button { next() } label: { Text(requestedInvite ? "つぎへ" : "あとで") }.buttonStyle(OBButtonStyle()).padding(.bottom, 34)
                 case .nt:
@@ -533,7 +533,10 @@ struct OnboardingV64View: View {
             // 自動の ID が 使える なら この 画面で そのまま きめて 次へ(使われて いる / まだ 調べて いない 時だけ ID の 画面)
             if autoHandleState == .ok || autoHandleState == .mine { confirmHandle() } else { go(.id) }
         case .id: confirmHandle()
-        case .tag: confirmTags(); go(.fr)
+        case .tag:
+            // v144 F1-4:TAG は 3つ そろうまで 進めない(押したら .warning)
+            guard tags.count == 3 else { LTHaptics.play(.warning); say("タグを 3つ えらんで ください"); return }
+            confirmTags(); go(.fr)
         case .fr: sendFriendRequest(); go(.nt)
         default: break
         }
@@ -585,7 +588,8 @@ struct OnboardingV64View: View {
         guard !started else { return }
         started = true
         name = UserProfile.current(from: profiles)?.name ?? userName
-        if onboardingCompleted { markCompleted(); return }
+        // v144 F1-4:サインインして いる 人で、最後まで 終えた 人だけ Home へ(ログアウト中は サインインから)
+        if onboardingCompleted, !appleUserID.isEmpty || !firebaseUID.isEmpty { markCompleted(); return }
         #if DEBUG
         if let raw = UserDefaults.standard.string(forKey: "debugOnbStep") {
             UserDefaults.standard.removeObject(forKey: "debugOnbStep")   // 1回だけ(起動引数の ときは 残る)

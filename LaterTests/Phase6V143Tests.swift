@@ -28,3 +28,19 @@ struct Phase6V143Tests {
         #expect(OBStep.name.pageLabel == "NAME")
     }
 }
+
+struct F1V144Tests {
+    @Test func englishOnlyWhenNoJapaneseInPreferred() {
+        #expect(AppLanguage.isEnglish(preferred: ["en-JP", "ja-JP"], bundle: ["en"]) == false)      // 英語が 先頭でも 日本語が 入って いれば 日本語
+        #expect(AppLanguage.isEnglish(preferred: ["ja-JP"], bundle: ["ja"]) == false)
+        #expect(AppLanguage.isEnglish(preferred: ["en-US"], bundle: ["en"]) == true)
+    }
+
+    @Test func cityNameAvoidsPrefecture() {
+        #expect(CapturePlaceNaming.cityName(locality: "目黒区", subLocality: nil, subAdministrativeArea: nil, administrativeArea: "東京都") == "目黒区")
+        // 英語の 端末で 区が「Tokyo」(都道府県と 同じ)で 返る 時は 次の 候補
+        #expect(CapturePlaceNaming.cityName(locality: "Tokyo", subLocality: "Meguro", subAdministrativeArea: nil, administrativeArea: "Tokyo") == "Meguro")
+        #expect(CapturePlaceNaming.cityName(locality: nil, subLocality: nil, subAdministrativeArea: "横浜市", administrativeArea: "神奈川県") == "横浜市")
+        #expect(CapturePlaceNaming.cityName(locality: "Tokyo", subLocality: nil, subAdministrativeArea: nil, administrativeArea: "Tokyo") == "Tokyo")
+    }
+}

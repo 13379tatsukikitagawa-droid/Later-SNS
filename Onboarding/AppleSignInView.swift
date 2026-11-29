@@ -152,7 +152,9 @@ extension AppleSignInView {
             )
             if let existing = try? modelContext.fetch(descriptor).first {
                 defaults.set(existing.id.uuidString, forKey: "currentProfileID")
-                defaults.set(true, forKey: "isSetupCompleted")
+                // v144 F1-4:プロフィールが 端末に あるだけでは「終わった」に しない(はじめての 設定の 途中でも NAME の 段で 作られる)。
+                // 最後の「長押しで、あしたへ」を 終えた 人(onboardingCompleted)だけ、ログアウト → サインインで そのまま 戻る
+                if defaults.bool(forKey: OnboardingStorage.completedKey) { defaults.set(true, forKey: "isSetupCompleted") }
             }
             return nil
 

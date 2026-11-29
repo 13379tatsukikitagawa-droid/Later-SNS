@@ -25,6 +25,8 @@ struct TagScreenV134: View {
     @State private var showsMusic = false
     @State private var showsPlace = false
     @State private var closing = false
+    /// v144 F1-1:キーボードの 高さ。親が 画面の 下を 無視して いる(キーボードが よけられない)時だけ 自分で 持ち上げる
+    @State private var kbHeight: CGFloat = 0
     private static let space = "tagScreenV134"
 
     private var trimmed: String { TagRules.clean(input) }
@@ -33,19 +35,29 @@ struct TagScreenV134: View {
     private var place: String? { placeProvider.placeName }
 
     var body: some View {
+        GeometryReader { proxy in
+            // 親が キーボードを よけて くれる 時は safeAreaInsets.bottom が キーボードの 高さ ぶん ある。ない 時だけ 自分で よける
+            let lift: CGFloat = proxy.safeAreaInsets.bottom + 2 < kbHeight ? kbHeight : 0
+            screen
+                .padding(.bottom, lift)
+                .animation(.easeOut(duration: 0.22), value: lift)
+        }
+        .background(LTColor.bg.ignoresSafeArea())
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+            let h = UIScreen.main.bounds.height - end.minY
+            kbHeight = h > 1 ? h : 0
+        }
+    }
+
+    private var screen: some View {
         ZStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 0) {
-                topRow.padding(.horizontal, 16).padding(.top, 8)
-                dateRow.padding(.horizontal, 22).padding(.top, 22)
-                Text(verbatim: DailyQuestion.text(offset: questionOffset))
-                    .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
-                    .lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
-                    .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
-                    .accessibilityHint("タップで次のお題")
-                field.padding(.horizontal, 16).padding(.top, 20)
-                marquees.containerRelativeFrame(.horizontal).clipped().padding(.top, 18)
-                Spacer(minLength: 0)
+            // v144 F1-1:高さが 足りない 時は 流れる 候補を 下の 段から 減らす(3段 → 2段 → 1段)。「撮る」は 隠さない
+            ViewThatFits(in: .vertical) {
+                mainColumn(rows: 3)
+                mainColumn(rows: 2)
+                mainColumn(rows: 1)
+                mainColumn(rows: 0)
             }
             .coordinateSpace(name: Self.space)
             if let message {
@@ -53,8 +65,8 @@ struct TagScreenV134: View {
                     .lgGlass(radius: 19).padding(.top, 70).transition(.opacity)
             }
         }
-        .background(LTColor.bg.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) { shootButton.padding(.horizontal, 14).padding(.bottom, 8).padding(.top, 6) }
+        // 「撮る」は いつも キーボードの すぐ 上(10pt)。一番 外側の safeAreaInset に 置く
+        .safeAreaInset(edge: .bottom, spacing: 0) { shootButton.padding(.horizontal, 12).padding(.bottom, 10).padding(.top, 6) }
         .sheet(isPresented: $showsMusic) {
             MusicSheet(current: music) { pick in MusicDraft.save(pick); music = pick }
         }
@@ -71,6 +83,22 @@ struct TagScreenV134: View {
             if UserDefaults.standard.bool(forKey: "debugNoFocus") { return }
             #endif
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
+        }
+    }
+
+    private func mainColumn(rows count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            topRow.padding(.horizontal, 16).padding(.top, 8)
+            dateRow.padding(.horizontal, 22).padding(.top, 22)
+            Text(verbatim: DailyQuestion.text(offset: questionOffset))
+                .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
+                .lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
+                .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
+                .accessibilityHint("タップで次のお題")
+            field.padding(.horizontal, 16).padding(.top, 20)
+            if count > 0 { marquees(count: count).containerRelativeFrame(.horizontal).clipped().padding(.top, 18) }
+            Spacer(minLength: 0)
         }
     }
 
@@ -134,8 +162,9 @@ struct TagScreenV134: View {
                                     Text("#").foregroundStyle(LTColor.ink3); Text(t).foregroundStyle(LTColor.limeInk)
                                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.paperLabel)
                                 }
-                                .font(LTFont.ui(15, weight: .heavy)).padding(.horizontal, 12).frame(height: 44).background(Color.white, in: Capsule())
+                                .font(LTFont.ui(14, weight: .bold)).padding(.horizontal, 10).frame(height: 32).background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .modifier(SealShake(count: shakeCounts[t, default: 0]))
+                                .frame(minHeight: 44).contentShape(Rectangle())                   // 押せる 範囲は 44pt
                             }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
                         }
                     }
@@ -147,7 +176,7 @@ struct TagScreenV134: View {
                     .font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime)
                     .focused($focused).submitLabel(.done)
                     .frame(minHeight: 44)
-                    .onSubmit { commitInput() }
+                    .onSubmit { commitInput(); DispatchQueue.main.async { focused = true } }   // 完了キーの あとも 欄に フォーカスを 残す
                     .onChange(of: input) { _, v in
                         if v.contains("\n") { input = v.replacingOccurrences(of: "\n", with: ""); commitInput(); return }
                         // 打った そばから 直す(全角→半角・#と空白を 消す・10文字まで)
@@ -174,9 +203,9 @@ struct TagScreenV134: View {
 
     // MARK: 流れる 候補(3段:感情 38秒 / 場面 46秒(逆向き)/ 時間や 場所 52秒)
 
-    private var marquees: some View {
+    private func marquees(count: Int) -> some View {
         VStack(spacing: 8) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { i, words in
+            ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
                 MarqueeRow(words: words, secondsPerLoop: reduceMotion ? MarqueeMath.reducedSeconds : MarqueeMath.rowSeconds[min(i, 2)],
                            reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: tags, shakeCounts: shakeCounts,
                            coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 48)
@@ -186,9 +215,9 @@ struct TagScreenV134: View {
 
     private var shootButton: some View {
         Button { start() } label: {
-            Text("撮る").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                .frame(maxWidth: .infinity).frame(height: 56)
-                .background(canShoot ? Color.white : Color.white.opacity(0.3), in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+            Text("撮る").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.black)
+                .frame(maxWidth: .infinity).frame(height: 54)
+                .background(canShoot ? Color(hex6: 0xF5F5F7) : Color(hex6: 0xF5F5F7).opacity(0.3), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }.buttonStyle(PressShrinkStyle()).accessibilityLabel(canShoot ? "撮る" : "今日は、ここまで")
     }
 
@@ -200,7 +229,6 @@ struct TagScreenV134: View {
         case .added:
             LTHaptics.play(.select)
             withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tags = next }
-            if tags.count >= TagRules.maxCount { focused = false }
         case .alreadyThere:
             LTHaptics.play(.select); shakeCounts[word, default: 0] += 1          // 同じ タグは その シールが ゆれる だけ
         case .full: refuse(word)
@@ -228,6 +256,7 @@ struct TagScreenV134: View {
         case .added:
             withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tags = next; input = "" }
             LTHaptics.play(.select)
+            DispatchQueue.main.async { focused = true }                                    // 続けて 打てる ように フォーカスを 残す
         case .alreadyThere:
             LTHaptics.play(.select); shakeCounts[TagRules.clean(raw), default: 0] += 1; input = ""
         case .full: refuse(nil)

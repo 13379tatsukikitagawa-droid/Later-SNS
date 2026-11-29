@@ -203,10 +203,12 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
         Task { @MainActor [weak self] in
-            self?.geocoder.reverseGeocodeLocation(location) { placemarks, error in
+            // v144 F1-5:日本語の 端末では 日本語で(「目黒区」)。英語の 端末では 英語。区・市・町・村までで、都道府県は 出さない
+            let locale = Locale(identifier: AppLanguage.isEnglish ? "en_US" : "ja_JP")
+            self?.geocoder.reverseGeocodeLocation(location, preferredLocale: locale) { placemarks, error in
                 guard error == nil, let placemark = placemarks?.first else { return }
-                // 市区町村(例:渋谷区・横浜市)。それより細かい住所は使わない
-                let name = placemark.locality ?? placemark.subAdministrativeArea
+                let name = CapturePlaceNaming.cityName(locality: placemark.locality, subLocality: placemark.subLocality,
+                                                       subAdministrativeArea: placemark.subAdministrativeArea, administrativeArea: placemark.administrativeArea)
                 let area = placemark.administrativeArea
                 Task { @MainActor [weak self] in self?.cityName = name; self?.areaName = area }
             }
@@ -1051,5 +1053,16 @@ enum PlaceChoiceStore {
     /// 前後の 空白を 取り、14文字まで
     static func clean(_ text: String) -> String {
         String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxWordsLength))
+    }
+}
+
+
+/// 写真に つける 市区町村の 名前の えらびかた。英語の 端末では 東京の 区が 「Tokyo」(都道府県と 同じ)で 返る ことが ある ので、
+/// 都道府県と 同じ 名前の 時は つぎの 候補(市町村 → 地区)を 使う
+enum CapturePlaceNaming {
+    static func cityName(locality: String?, subLocality: String?, subAdministrativeArea: String?, administrativeArea: String?) -> String? {
+        let candidates = [locality, subAdministrativeArea, subLocality].compactMap { $0 }.filter { !$0.isEmpty }
+        if let ok = candidates.first(where: { $0 != administrativeArea }) { return ok }
+        return candidates.first
     }
 }
