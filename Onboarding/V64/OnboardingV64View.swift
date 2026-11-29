@@ -95,12 +95,12 @@ struct OnboardingV64View: View {
         ZStack {
             stage.ignoresSafeArea()
             bottomLayer.ignoresSafeArea(.container)
-            if step == .q || step == .why || step == .go { v134Layer.transition(.opacity) }
+            if step == .go { v134Layer.transition(.opacity) }
             if let introStart {
                 OBIntroView(start: introStart) { finishIntro() }.transition(.opacity)
             }
             if let finishStart {
-                OBFinishView(start: finishStart, onDone: completeFinish).ignoresSafeArea()
+                OBMorningV143(name: name, start: finishStart, onDone: completeFinish).ignoresSafeArea().transition(.opacity)
             }
             if let toast {
                 Text(toast).font(Typo.ui(700, 13)).foregroundStyle(.white)
@@ -136,13 +136,9 @@ struct OnboardingV64View: View {
         ZStack(alignment: .top) {
             LTColor.bg.ignoresSafeArea()
             Group {
-                switch step {
-                case .q: OBQuestionV134 { _ in go(.why) }
-                case .why: OBWhyV134 { go(.name) }
-                default: OBGoV134(onProgress: { holdLevel = $0 }, onFinish: beginFinish)
-                }
+                OBDialGoV143(name: name, onProgress: { holdLevel = $0 }, onFinish: beginFinish)
             }.id(step).transition(.opacity).padding(.top, 56)
-            OBProgressV134(filled: step == .q ? 1 : (step == .why ? 2 : 5), onBack: step.back.map { b in { go(b, back: true) } })
+            OBProgressV134(filled: 5, onBack: step.back.map { b in { go(b, back: true) } })
         }
         .opacity(slideOpacity)
         .offset(y: slideY)
@@ -178,7 +174,7 @@ struct OnboardingV64View: View {
                     .animation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.6), value: step)
                     .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: editing)
                     .onTapGesture { if step == .tag { Haptics.play(.pop); showPhotoPicker = true } }
-                if step == .nt { OBNoticeCard().frame(width: W).offset(y: 104).transition(.opacity.combined(with: .offset(y: -20))) }
+                if step == .nt { OBLockNoticeV143().frame(width: W).offset(y: 120).transition(.opacity.combined(with: .offset(y: -20))) }
                 // 戻る
                 if step.back != nil {
                     Button { Haptics.play(.tick); go(step.back!, back: true) } label: {
@@ -235,14 +231,14 @@ struct OnboardingV64View: View {
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
                     Circle().fill(OB.stamp).frame(width: 6, height: 6).shadow(color: OB.stamp, radius: 4)
-                    Text("FILM FOR TOMORROW").font(Typo.label(10)).tracking(2.4).foregroundStyle(OB.kicker)
+                    Text("あしたの9:00に、ひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(OB.kicker)
                 }
                 VStack(spacing: 0) {
-                    Text("昨日を").foregroundColor(.white).frame(height: 50)
-                    (Text("共有する ").foregroundColor(.white) + Text("SNS").foregroundColor(HV.lime)).frame(height: 50)
+                    Text("昨日を共有する").foregroundColor(.white).frame(height: 50)
+                    Text("SNS").foregroundColor(HV.lime).frame(height: 50)
                 }
                 .font(LGFont.mincho(46)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
-                .accessibilityElement(children: .ignore).accessibilityLabel("昨日を 共有する SNS")
+                .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS")
             }
             .frame(width: W).offset(y: 372 + mid)
         case .mail, .sent, .q, .why: EmptyView()   // v104:メールの リンクは やめた / v134:質問と 理由は 別の 層
@@ -461,7 +457,7 @@ struct OnboardingV64View: View {
                     Button { next() } label: { Text(requestedInvite ? "つぎへ" : "あとで") }.buttonStyle(OBButtonStyle()).padding(.bottom, 34)
                 case .nt:
                     VStack(spacing: 10) {
-                        Button { allowNotifications() } label: { Text("通知を うけとる") }.buttonStyle(OBButtonStyle())
+                        Button { allowNotifications() } label: { Text("通知をオンにする") }.buttonStyle(OBButtonStyle())
                         Button { Haptics.play(.soft); go(.go) } label: { Text("あとで") }.buttonStyle(OBButtonStyle(kind: .plain))
                     }.padding(.bottom, 34)
                 case .go:
@@ -601,7 +597,7 @@ struct OnboardingV64View: View {
     private func handleSignInChange() {
         guard step == .signin || step == .mail || step == .sent, !appleUserID.isEmpty || !firebaseUID.isEmpty, !isCheckingAccount else { return }
         if isSetupCompleted { markCompleted(); return }
-        go(.q)   // v134:質問 → 理由 → 名前
+        go(.name)   // v143:質問と 理由は なくした(サインイン → 名前)
         checkExistingAccountInBackground()
     }
 

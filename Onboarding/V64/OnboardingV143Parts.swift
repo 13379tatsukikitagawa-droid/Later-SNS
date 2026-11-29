@@ -1,0 +1,182 @@
+import SwiftUI
+
+// v143 Phase 6:はじめての設定の 最後。見本 09〜12。
+// 長押しで、あしたへ:#レンズの まわりに 24時間ダイヤル(上の 三角が「いま」・数字は 行き先の「9」だけ オレンジ)。
+// 長押しで いま → あしたの 9:00 まで 2.4秒で 回る(はじめと 終わりが ゆっくり)。1時間ごとに カチ(だんだん 強く)。
+// 9:00 の 手前(進み 55%)から プリントが 小さく ふるえる。途中で はなすと 巻きもどる(0.48秒)。
+// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」(1.2秒)→ Home。
+// VoiceOver では「あしたへ進む」の アクションで 長押し なしに 進める。「視差効果を減らす」の 時は 光らせない。
+
+enum OBDialRulesV143 {
+    static let holdSeconds = 2.4
+    static let rewindSeconds = 0.48
+    static let shakeStart = 0.55
+
+    /// はじめと 終わりが ゆっくり(smoothstep)
+    static func ease(_ p: Double) -> Double { let x = max(0, min(1, p)); return x * x * (3 - 2 * x) }
+
+    /// いまの 時刻から あしたの 9:00 まで 何時間か(1〜24)
+    static func hoursToNine(from now: Date, calendar: Calendar = .current) -> Int {
+        let h = calendar.component(.hour, from: now)
+        let diff = (9 - h + 24) % 24
+        return diff == 0 ? 24 : diff
+    }
+
+    /// 進み p(0〜1)で 何時間 すすんだか
+    static func hoursPassed(progress p: Double, total: Int) -> Int { Int(floor(ease(p) * Double(total) + 1e-9)) }
+}
+
+struct OBDialGoV143: View {
+    var name: String
+    var onProgress: (Double) -> Void = { _ in }
+    var onFinish: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var p = 0.0
+    @State private var holding = false
+    @State private var done = false
+    @State private var lastHour = 0
+    @State private var task: Task<Void, Never>?
+
+    private let total = OBDialRulesV143.hoursToNine(from: Date())
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            ZStack {
+                dial
+                HashLensView(size: 150).scaleEffect(1 - 0.05 * p)
+                    .offset(x: reduceMotion ? 0 : shake)
+                // 「いま」の 三角
+                Image(systemName: "triangle.fill").font(.system(size: 13)).foregroundStyle(.white).rotationEffect(.degrees(180)).offset(y: -140)
+            }
+            .frame(width: 300, height: 300)
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in begin() }.onEnded { _ in end() })
+            .accessibilityElement(children: .ignore).accessibilityLabel("長押しで、あしたへ").accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "あしたへ進む") { LTHaptics.play(.nineAM); complete() }
+            Text("長押しで、あしたへ").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 28)
+            Spacer(); Spacer()
+        }
+    }
+
+    /// 最後の 45% は 小さく ふるえる(最大 ±1.5pt)
+    private var shake: CGFloat {
+        guard p > OBDialRulesV143.shakeStart else { return 0 }
+        return CGFloat(sin(Date().timeIntervalSinceReferenceDate * 60)) * 1.5 * CGFloat((p - OBDialRulesV143.shakeStart) / 0.45)
+    }
+
+    private var dial: some View {
+        let nowH = Calendar.current.component(.hour, from: Date())
+        let angle = -OBDialRulesV143.ease(p) * Double(total) * 15
+        return ZStack {
+            Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1.5).frame(width: 268, height: 268)
+            ForEach(0..<24, id: \.self) { i in
+                let hour = (nowH + i) % 24
+                let big = hour % 3 == 0
+                Capsule().fill(Color.white.opacity(hour == 9 && i > 0 ? 0.9 : (big ? 0.5 : 0.25))).frame(width: 2, height: big ? 12 : 7).offset(y: -126)
+                    .rotationEffect(.degrees(Double(i) * 15))
+                if hour == 9 && i > 0 || (i % 3 == 0 && hour != 9) {
+                    Text("\(hour)").font(LTFont.stamp(11)).foregroundStyle(hour == 9 ? LTColor.stamp : LTColor.ink3)
+                        .offset(y: -108).rotationEffect(.degrees(Double(i) * 15))
+                }
+            }
+        }
+        .rotationEffect(.degrees(angle))
+    }
+
+    private func begin() {
+        guard !holding, !done else { return }
+        holding = true
+        task?.cancel()
+        LTHaptics.play(.lensPress)
+        task = Task { @MainActor in
+            var last = Date()
+            while !Task.isCancelled, holding, !done {
+                try? await Task.sleep(for: .milliseconds(16))
+                let now = Date(); let dt = now.timeIntervalSince(last); last = now
+                p = min(1, p + dt / OBDialRulesV143.holdSeconds)
+                onProgress(p)
+                let h = OBDialRulesV143.hoursPassed(progress: p, total: total)
+                if h != lastHour { lastHour = h; LTHaptics.hourTick(progress: OBDialRulesV143.ease(p)) }     // 1時間ごとの カチ(だんだん 強く)
+                if p >= 1 { LTHaptics.play(.nineAM); complete(); break }
+            }
+        }
+    }
+
+    private func end() {
+        guard holding else { return }
+        holding = false
+        guard !done else { return }
+        task?.cancel()
+        lastHour = 0
+        withAnimation(.easeOut(duration: OBDialRulesV143.rewindSeconds)) { p = 0 }            // 巻きもどる
+        onProgress(0)
+    }
+
+    private func complete() {
+        guard !done else { return }
+        done = true; holding = false; task?.cancel()
+        p = 1
+        onFinish()
+    }
+}
+
+/// 9:00 で 止まった あと:「おはよう、〇〇」→ 白く 光る → 黒に 白い「Lattag」→ Home
+struct OBMorningV143: View {
+    var name: String
+    var start = Date()
+    var onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fired = Set<Int>()
+
+    static let hello = 2.0, flash = 0.3, wordmark = 1.2
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { ctx in
+            let t = ctx.date.timeIntervalSince(start)
+            let hello = t < Self.hello
+            let flashK: Double = reduceMotion ? 0 : (t >= Self.hello && t < Self.hello + Self.flash ? 1 - (t - Self.hello) / Self.flash : (t >= Self.hello ? 0 : 0))
+            ZStack {
+                Color.black.ignoresSafeArea()
+                if hello {
+                    Text("おはよう、\(name)").font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 24)
+                        .opacity(min(1, t / 0.5))
+                } else {
+                    Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(width: 230).foregroundStyle(.white)
+                        .opacity(min(1, (t - Self.hello) / 0.25)).accessibilityLabel("Lattag")
+                }
+                Color.white.opacity(flashK).ignoresSafeArea().allowsHitTesting(false)
+            }
+            .onChange(of: Int(t * 10)) { _, _ in tick(t) }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("おはよう、\(name)")
+    }
+
+    private func tick(_ t: Double) {
+        if t >= Self.hello, fired.insert(1).inserted { LTHaptics.play(.enter) }                     // 白く 光る 瞬間に「ブイッ」
+        if t >= Self.hello + Self.wordmark + 0.3, fired.insert(2).inserted { onDone() }
+    }
+}
+
+/// 4つめ(NOTICE)の ロック画面の 見本。時計が 8:59 → 9:00、通知が 下から 出る。文面は いまの サーバーの 文面
+struct OBLockNoticeV143: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            let phase = Int(t / 2.5) % 2          // 8:59 → 9:00 を くりかえす(見本)
+            VStack(spacing: 14) {
+                Text(phase == 0 ? "8:59" : "9:00").font(LTFont.display(84)).foregroundStyle(.white).contentTransition(.numericText())
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack { Text("Lattag").font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(.white.opacity(0.6)) }
+                    Text("9:00になりました。きのうの写真が3枚ひらけます。").font(LTFont.ui(15)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .opacity(phase == 1 ? 1 : 0).offset(y: phase == 1 ? 0 : 24).animation(.easeOut(duration: 0.4), value: phase)
+            }
+            .padding(.horizontal, 20)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("あしたの9:00のロック画面の見本。9:00になりました。きのうの写真が3枚ひらけます。")
+    }
+}

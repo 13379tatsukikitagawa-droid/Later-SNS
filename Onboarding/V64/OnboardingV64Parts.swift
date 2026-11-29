@@ -49,7 +49,7 @@ enum OBStep: String, CaseIterable {
     var page: Int? {
         switch self { case .name: return 1; case .id: return 1; case .tag: return 2; case .fr: return 3; case .nt: return 4; default: return nil }
     }
-    var pageLabel: String { ["", "YOU", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
+    var pageLabel: String { ["", "NAME", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
     /// チェキの 上の 位置・かたむき・大きさ(`.obc`)
     var chekiTop: CGFloat {
         switch self { case .mail, .sent: return 150; case .signin: return 128; case .nt: return 206; case .go: return 150; default: return 128 }

@@ -27,6 +27,7 @@ enum OnboardingRouter {
         guard let s = OBStep(rawValue: saved) else { return signedIn ? .name : .signin }
         switch s {
         case .mail, .sent, .signin: return signedIn ? .name : .signin
+        case .q, .why: return signedIn ? .name : .signin   // v143:質問と 理由は なくした
         default: return signedIn ? s : .signin
         }
     }
