@@ -525,7 +525,7 @@ private struct _FlowLayout: Layout {
 // MARK: - 作る(LaterGroup + 共有)
 
 enum TripCreator {
-    struct Made { let name: String; let key: String; let link: String }
+    struct Made { let name: String; let key: String; let link: String; var groupID: UUID? = nil }
     enum Result { case success(Made), failure(String) }
 
     @MainActor static func create(draft: TripDraft, cover: UIImage?, friends: [GroupCreateFriend], context: ModelContext, user: UserProfile?) async -> Result {
@@ -562,7 +562,7 @@ enum TripCreator {
             let ok = await FriendCloud.sendInvites(to: Array(draft.invited), groupName: group.name, memberCount: group.members.count, shareURL: link, myName: user.name)
             if ok { GroupInviteSentStore.add(Array(draft.invited), to: group.id) }
         }
-        return .success(Made(name: name, key: key, link: share.absoluteString))
+        return .success(Made(name: name, key: key, link: share.absoluteString, groupID: group.id))
     }
 }
 

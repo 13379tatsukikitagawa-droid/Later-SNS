@@ -98,6 +98,8 @@ struct YesterdayV64Actions {
     var openInviteCard: () -> Void = {}
     // v143:自分の きのうの ビューア
     var openMyYesterday: () -> Void = {}
+    // v143:Trip の QR(一覧の 搭乗券の 半券から)
+    var openTripQR: (UUID) -> Void = { _ in }
 }
 
 struct YesterdayV64View: View {

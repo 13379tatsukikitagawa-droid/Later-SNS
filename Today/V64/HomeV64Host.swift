@@ -23,6 +23,8 @@ struct HomeV64Host: View {
     @State private var showScan = false
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
     @State private var showMine = false
+    @State private var qrTripID: UUID?
+    @Query private var allGroups: [LaterGroup]
     @State private var storyCard: MyYesterdayViewerV143.Item?
     @Environment(\.modelContext) private var modelContext
     /// v96:ウィジェットから 来た 行き先
@@ -84,6 +86,12 @@ struct HomeV64Host: View {
         .fullScreenCover(isPresented: $showMine) {
             MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
                                   onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } })
+        }
+        .sheet(isPresented: Binding(get: { qrTripID != nil }, set: { if !$0 { qrTripID = nil } })) {
+            if let id = qrTripID, let group = allGroups.first(where: { $0.id == id }) {
+                TripQRSheetV143(group: group, me: UserProfile.current(from: profiles)) { qrTripID = nil }
+                    .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+            }
         }
         .fullScreenCover(item: $storyCard) { item in
             ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }
@@ -177,6 +185,7 @@ struct HomeV64Host: View {
         a.openProfile = src.onOpenProfile
         a.scanQR = { showScan = true }
         a.openMyYesterday = { showMine = true }
+        a.openTripQR = { qrTripID = $0 }
         a.showQR = { showSelfQR = true }
         a.shareLink = { showShare = true }
         a.searchByID = { openSearch() }
@@ -184,7 +193,7 @@ struct HomeV64Host: View {
         a.openChat = { id, name in chatWith = (id, name) }
         a.openTrip = { id in src.onOpenChat(id) }
         a.newTrip = { src.onCreateGroup() }
-        a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) }
+        a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
         a.approve = { id in Task { if let r = incoming.first(where: { $0.id == id }) { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() } } }
         a.dismissRequest = { id in Task { if let r = incoming.first(where: { $0.id == id }) { _ = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName); await refreshRequests() } } }
         return a
@@ -304,7 +313,7 @@ struct HomeV64Host: View {
         a.openDevelop = { showDevelop = true }
         a.openTrip = src.onCreateGroup
         a.openTripHome = { id in src.onOpenChat(id) }
-        a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) }
+        a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
         return a
     }
 

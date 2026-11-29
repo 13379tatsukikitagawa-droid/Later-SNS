@@ -209,7 +209,7 @@ struct TripChatV129View: View {
             }
         case .photo:
             if let p = photo(named: m.photoRecordName) {
-                ChekiFrame(caption: p.tags.first.map { "#\($0)" } ?? Self.time(p.captureDate), captionSize: 15, tilt: Double(abs(m.id.hashValue % 5)) - 2) {
+                ChekiFrame(caption: p.tags.first.map { "#\($0)" } ?? Self.time(p.captureDate), captionSize: 15, tilt: 0) {   // v143:トークの 写真は かたむけない(0°)
                     ChatPhotoThumb(photo: p, maxPixel: 420)
                 }
                 .frame(width: 170)

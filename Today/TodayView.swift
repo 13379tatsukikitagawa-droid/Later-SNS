@@ -807,13 +807,13 @@ struct TodayView: View {
             }
 
             if let group = tripHome {
-                TripRoomView(
-                    data: tripHomeData(group),
+                TripRoomV143Host(
+                    group: group, me: currentUser, unread: tripHomeData(group).unread,
                     onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { tripHome = nil } },
                     onShoot: { tripHome = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { CaptureRequestStore.shared.pendingRequestID = UUID() } },
                     onChat: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = group } },
-                    onMore: { settingsGroup = group },
-                    onInvite: { sheetGroup = group }
+                    onInvite: { sheetGroup = group },
+                    onSettings: { settingsGroup = group }
                 )
                 .transition(.move(edge: .trailing))
                 .zIndex(8)
@@ -1163,15 +1163,15 @@ struct TodayView: View {
         }
         .fullScreenCover(isPresented: $showingNewGroup) {
             if UIFlag.v64 {
-                TripNewV83View(
+                TripNewV143View(
                     friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
                         GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
                     },
-                    photos: tripCoverCandidates(),
                     myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
                     onCreated: { name in
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」を つくりました") }
                     },
+                    onOpenTrip: { id in openChat(id) },
                     onClose: { showingNewGroup = false }
                 )
             } else {

@@ -139,3 +139,11 @@ enum SocialClient {
         }
     }
 }
+
+// v143:Trip の QR の 短い リンクを のばす(24時間)
+extension SocialClient {
+    /// 期限を いまから 24時間に のばす。ない / 自分の 物でない 時は false
+    static func extendTripLink(token: String) async -> Bool {
+        (try? await call("POST", "/v1/trip-links/extend", body: ["token": token])) != nil
+    }
+}

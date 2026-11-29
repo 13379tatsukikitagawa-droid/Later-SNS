@@ -78,7 +78,7 @@ struct HomeV134View: View {
                 ZStack {
                     feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
                         .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
-                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
+                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
                                 position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
                         .ignoresSafeArea(edges: .top)
                         .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
@@ -106,7 +106,7 @@ struct HomeV134View: View {
                     } label: { Label("Friends", systemImage: tab == 0 ? "person.2.fill" : "person.2") }
                     Tab(value: 1) {
                         tabLayer {
-                            TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
+                            TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
                                         position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
                                 .ignoresSafeArea(edges: .top)
                         }

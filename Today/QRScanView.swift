@@ -436,7 +436,7 @@ struct QRScanView: View {
 
         // 見出し(読みとれたら「見つけました。」)
         VStack(spacing: 8) {
-            Text(locked ? "見つけました。" : "QRコードを、窓にあわせて。")
+            Text(locked ? "みつけた" : "QRを、わくの中に入れる")
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.white)
                 .contentTransition(.opacity)
@@ -743,8 +743,10 @@ struct QRScanView: View {
             guard ignoredCode != code else { return }
             ignoredCode = code
             Task {
-                if let shareURL = try? await GroupInviteService.resolve(passphrase: key, timeout: 10) { lock(shareURL, haptic: true) }
-                else { showNotice("この KEY の Trip は 見つかりません") }
+                // v143:短い リンクの トークン(Worker)→ KEY → 参加。古い 形は トークンが そのまま KEY
+                let resolved = await SocialClient.resolveTripLink(token: key)?.key ?? key
+                if let shareURL = try? await GroupInviteService.resolve(passphrase: resolved, timeout: 10) { lock(shareURL, haptic: true) }
+                else { showNotice("リンクの期限が切れたか、Trip が見つかりません") }
             }
         } else if ignoredCode != code {
             // 触覚なし・音なし・揺れなし・リンクも開かない。同じQRで何度も出さない
@@ -804,7 +806,10 @@ struct QRScanView: View {
             showNotice("QRコードが見つかりません")
             return
         }
-        guard let url = URL(string: string), let shareURL = InviteConfig.shareURL(from: url) else {
+        var found: URL?
+        if let url = URL(string: string), let shareURL = InviteConfig.shareURL(from: url) { found = shareURL }
+        else { found = await TripLinkV143.shareURL(fromScanned: string) }      // v143:Trip の 短い リンクの QR
+        guard let shareURL = found else {
             showNotice("Lattag の招待ではありません")
             return
         }

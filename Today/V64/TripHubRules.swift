@@ -162,7 +162,8 @@ enum TripHubRules {
                 id: g.id, name: g.name, members: g.members.count,
                 memberImages: g.members.prefix(4).map { V64Images.image(key: "tm\($0.id)", data: $0.profileImageData, maxPixel: 96) },
                 memberNames: g.members.prefix(4).map(\.name),
-                cover: V64Images.image(key: "tg\(g.id)", data: g.iconImageData, maxPixel: 480),
+                cover: V64Images.image(key: "tg\(g.id)", data: g.iconImageData, maxPixel: 480)
+                    ?? photos.first.flatMap { V64Images.image(key: "tcv\($0.id)", data: $0.imageData, maxPixel: 480) },   // v143:表紙が なければ 最初の 写真
                 start: g.tripStart, end: g.tripEnd, created: g.creationDate, color: colors[g.id] ?? 0,
                 shotsToday: today, photoCount: g.photos.count)
             item.openedThumbs = sum.pick.map { V64Images.image(key: "to\(photos[$0].id)", data: photos[$0].imageData, maxPixel: 140) }
