@@ -341,8 +341,6 @@
 		E5A00000000000000000004D /* V134/ShareInviteV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004C /* V134/ShareInviteV134.swift */; };
 		E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */; };
 		E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007A /* V134/InboxRulesV136.swift */; };
-		E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */; };
-		E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */; };
 		E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */; };
 		E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */; };
 		E5A000000000000000000083 /* V134/InviteCardSheetV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */; };
@@ -369,6 +367,9 @@
 		E6A000000000000000000030 /* V134/ProfileV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000002F /* V134/ProfileV143.swift */; };
 		E6A000000000000000000032 /* ../Onboarding/V64/OnboardingV143Parts.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000031 /* ../Onboarding/V64/OnboardingV143Parts.swift */; };
 		E6A000000000000000000034 /* V134/ContactFinderV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000033 /* V134/ContactFinderV143.swift */; };
+		E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */; };
+		E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */; };
+		E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000039 /* V134/TripStubV144.swift */; };
 		E6ED73FB1405DA366C88B45C /* V64/HandleChangeSheetV94.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7570F235D7BDA9A5DBA8EF6 /* V64/HandleChangeSheetV94.swift */; };
 		E6F5FA8BB34DA0FC6BD6A419 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17B7C532BC0449E2A88C64A /* Brand.swift */; };
 		E701C379624FDE8F8C0E4E1C /* V64/SettingsV87Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EEF3EED2BF94B5FE07FB96 /* V64/SettingsV87Sheet.swift */; };
@@ -768,8 +769,6 @@
 		E5A00000000000000000004C /* V134/ShareInviteV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ShareInviteV134.swift; sourceTree = "<group>"; };
 		E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV134Steps.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007A /* V134/InboxRulesV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InboxRulesV136.swift; sourceTree = "<group>"; };
-		E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/CameraZoomV144.swift; sourceTree = "<group>"; };
-		E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/RecapVideoExporterV143.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/EmptyFriendsV134.swift; sourceTree = "<group>"; };
 		E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTLensHaptics.swift; sourceTree = "<group>"; };
 		E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InviteCardSheetV136.swift; sourceTree = "<group>"; };
@@ -794,6 +793,9 @@
 		E6A00000000000000000002F /* V134/ProfileV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ProfileV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000031 /* ../Onboarding/V64/OnboardingV143Parts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV143Parts.swift; sourceTree = "<group>"; };
 		E6A000000000000000000033 /* V134/ContactFinderV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ContactFinderV143.swift; sourceTree = "<group>"; };
+		E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/RecapVideoExporterV143.swift; sourceTree = "<group>"; };
+		E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/CameraZoomV144.swift; sourceTree = "<group>"; };
+		E6A000000000000000000039 /* V134/TripStubV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripStubV144.swift; sourceTree = "<group>"; };
 		E8ED391917F67A87CD691ABF /* Fonts/Caveat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Caveat-Bold.ttf"; sourceTree = "<group>"; };
 		EB054598475981D661E7F6F2 /* OnboardingV2Views.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingV2Views.swift; sourceTree = "<group>"; };
 		EB0762A3B8CFF1DAFAE1F061 /* InstaxShareFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstaxShareFrame.swift; sourceTree = "<group>"; };
@@ -1191,6 +1193,7 @@
 				E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */,
 				E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */,
 				E5A00000000000000000007A /* V134/InboxRulesV136.swift */,
+				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
 				E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */,
 				E6A000000000000000000033 /* V134/ContactFinderV143.swift */,
@@ -1877,6 +1880,7 @@
 				E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */,
 				E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */,
 				E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */,
+				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
 				E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */,
 				E6A000000000000000000034 /* V134/ContactFinderV143.swift in Sources */,

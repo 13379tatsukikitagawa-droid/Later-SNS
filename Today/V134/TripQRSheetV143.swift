@@ -26,7 +26,7 @@ struct TripQRSheetV143: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            card.padding(.top, 20)
+            card.padding(.top, 24)
             HStack(spacing: 8) {
                 Image(systemName: "lock").font(.system(size: 13, weight: .semibold))
                 Text("読みこんだ人は、このTripに参加できる").font(LTFont.ui(15, weight: .semibold))
@@ -55,27 +55,22 @@ struct TripQRSheetV143: View {
         }
     }
 
+    private var stubDates: String { TripStubRulesV144.dates(start: group.tripStart, end: group.tripEnd) }
+
+    /// v144 F4:半券(発券の あとと 同じ 物。幅 292・右上は コード・QR の 下は「N人が参加中」)
+    private func stub(_ r: TripLinkV143.Resolved) -> TripStubView {
+        TripStubView(code3: TripV143Rules.destinationCode(group.name), destination: group.name, dates: stubDates, shortCode: code, joinLink: r.text, correction: r.correction,
+                     style: .sheet(members: group.members.count), width: 292)
+    }
+
     private var card: some View {
-        VStack(spacing: 14) {
-            HStack {
-                Text("LATTAG TRIP").font(LTFont.ui(13, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.paperLabel)
-                Spacer()
-                Text(code).font(LTFont.stamp(17)).foregroundStyle(LTColor.paperInk)
-            }
-            ZStack {
-                if let resolved { TripQRView(text: resolved.text, correction: resolved.correction, size: 220) }
-                else if failed {
-                    VStack(spacing: 8) { Image(systemName: "wifi.exclamationmark").font(.system(size: 28)); Text("QRをつくれませんでした").font(LTFont.ui(14, weight: .heavy)) }
-                        .foregroundStyle(LTColor.paperInk2).frame(width: 240, height: 240)
-                } else { ProgressView().tint(LTColor.paperInk).frame(width: 240, height: 240) }
-            }
-            VStack(spacing: 4) {
-                Text(group.name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
-                Text(range).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
-            }
+        Group {
+            if let resolved { stub(resolved) }
+            else if failed {
+                VStack(spacing: 8) { Image(systemName: "wifi.exclamationmark").font(.system(size: 28)); Text("QRをつくれませんでした").font(LTFont.ui(14, weight: .heavy)) }
+                    .foregroundStyle(LTColor.paperInk2).frame(width: 292, height: 300).background(LTColor.paper, in: TripStubShape())
+            } else { ProgressView().tint(LTColor.paperInk).frame(width: 292, height: 300).background(LTColor.paper, in: TripStubShape()) }
         }
-        .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous))
-        .padding(.horizontal, 24)
     }
 
     private func action(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
@@ -93,17 +88,11 @@ struct TripQRSheetV143: View {
 
     @MainActor private func saveImage() {
         guard let resolved else { return }
-        let view = VStack(spacing: 14) {
-            Text("LATTAG TRIP  \(code)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
-            TripQRView(text: resolved.text, correction: resolved.correction, size: 280)
-            Text(group.name).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-            Text(range).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
-        }.padding(28).background(LTColor.paper)
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 3
-        guard let img = renderer.uiImage else { return }
+        let r = ImageRenderer(content: stub(resolved).padding(24).background(Color(hex6: 0x0B0B0D)))
+        r.scale = 3
+        guard let img = r.uiImage else { return }
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
-        LTHaptics.play(.success)
+        LTHaptics.play(.tap)
         flash("保存しました")
     }
 

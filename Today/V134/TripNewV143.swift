@@ -61,6 +61,13 @@ struct TripNewV143View: View {
     @State private var creating = false
     @State private var error: String?
     @State private var made: TripCreator.Made?
+    // v144 F4:発券の 流れ(印刷 → スタンプ → ちぎれる → 半券)
+    @StateObject private var seq = IssueSequenceV144()
+    @State private var link: TripLinkV143.Resolved?
+    @State private var issueStart = Date()
+    @State private var finalShown = false
+    @State private var showShare = false
+    @State private var toast: String?
     @FocusState private var focused: Bool
 
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
@@ -74,7 +81,7 @@ struct TripNewV143View: View {
     var body: some View {
         ZStack {
             LTColor.bg.ignoresSafeArea()
-            if let made { issued(made) } else { wizard }
+            if seq.phase != .rules { issueStage } else { wizard }
             if let error { Text(error).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10).background(Color(hex6: 0xFF4F4F), in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 100) }
         }
         .preferredColorScheme(.dark)
@@ -274,6 +281,9 @@ struct TripNewV143View: View {
     private func issue() {
         guard !creating else { return }
         creating = true
+        issueStart = Date()
+        focused = false
+        seq.lift()                                   // 0秒:説明と ボタンが 消えて、搭乗券が 上へ
         var draft = TripDraft()
         draft.name = cleanName
         draft.start = start ?? today
@@ -285,84 +295,116 @@ struct TripNewV143View: View {
             withAnimation(.easeOut(duration: 0.2)) { holdProgress = 0 }
             switch result {
             case .success(let m):
-                LTHaptics.play(.tear)               // 半券が ちぎれる
                 NotifAskCenter.post(.trip)
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { made = m }
+                made = m
+                link = await resolveLink(m)
+                await seq.run(reduceMotion: reduceMotion, elapsed: Date().timeIntervalSince(issueStart)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { finalShown = true }       // 振動は ない(v143 の トトンは やめた)
+                }
             case .failure(let message):
+                seq.reset()
                 LTHaptics.play(.warning); error = message
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { error = nil }
             }
         }
     }
 
-    // MARK: 発券のあと(WELCOME ABOARD)
-
-    private func issued(_ m: TripCreator.Made) -> some View {
-        IssuedTripV143(made: m, me: me, onShow: { if let id = m.groupID { onCreated(m.name); onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { onOpenTrip(id) } } else { onCreated(m.name); onClose() } },
-                       onClose: { onCreated(m.name); onClose() })
+    /// QR の 中身(短い リンク → だめなら 今の 長い リンク)。2.5秒で 待ちきれなければ 長い リンクで 先へ
+    private func resolveLink(_ m: TripCreator.Made) async -> TripLinkV143.Resolved {
+        let fallback = TripLinkV143.Resolved(text: m.link, correction: .m, isShort: false)
+        guard let id = m.groupID, let group = (try? modelContext.fetch(FetchDescriptor<LaterGroup>()))?.first(where: { $0.id == id }) else { return fallback }
+        return await withTaskGroup(of: TripLinkV143.Resolved?.self) { g in
+            g.addTask { @MainActor in await TripLinkV143.resolve(group: group, me: me, context: modelContext) }
+            g.addTask { try? await Task.sleep(for: .seconds(2.5)); return nil }
+            let first = await g.next() ?? nil
+            g.cancelAll()
+            return first ?? fallback
+        }
     }
-}
 
-private struct IssuedTripV143: View {
-    let made: TripCreator.Made
-    var me: UserProfile?
-    var onShow: () -> Void
-    var onClose: () -> Void
-    @Environment(\.modelContext) private var context
-    @State private var resolved: TripLinkV143.Resolved?
-    @State private var showShare = false
-    @State private var toast: String?
+    // MARK: 発券の 流れ ・ 最後の 画面(WELCOME ABOARD)
 
-    var body: some View {
-        VStack(spacing: 14) {
-            DisplayTitle(text: "Welcome aboard", size: 44).padding(.top, 24)
-            Text("「\(made.name)」のTripができました").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-            VStack(spacing: 10) {
-                Text(TripV143Rules.code(name: made.name, id: made.groupID ?? UUID())).font(LTFont.stamp(17)).foregroundStyle(LTColor.paperInk)
-                if let resolved { TripQRView(text: resolved.text, correction: resolved.correction, size: 200) }
-                else { ProgressView().tint(LTColor.paperInk).frame(width: 220, height: 220) }
+    private var stubDates: String { TripStubRulesV144.dates(start: start ?? today, end: end ?? (start ?? today)) }
+
+    private var issueStage: some View {
+        let phase = seq.phase
+        let lifted = phase >= .lifting
+        let torn = phase >= .torn
+        let id = made?.groupID ?? UUID()
+        let stubH: CGFloat = 392
+        return ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                // 最後の 画面の 見出し(2.05秒で 下から)
+                VStack(spacing: 6) {
+                    DisplayTitle(text: "Welcome aboard", size: 48)
+                    Text("「\(cleanName)」のTripができました").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+                }
+                .padding(.top, 70).frame(height: 168, alignment: .top)
+                .opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 24)
+                // 半券(搭乗券の 下から 印刷されて 出る。押す ISSUED は 半券だけ)
+                TripStubView(code3: TripV143Rules.destinationCode(cleanName), destination: cleanName, dates: stubDates,
+                             shortCode: TripV143Rules.code(name: cleanName, id: id), joinLink: link?.text ?? made?.link ?? "https://\(AppLinks.workerHost)",
+                             correction: link?.correction ?? .m, style: .issued(stamp: "ISSUED " + Self.nowClock), stampVisible: phase >= .stamped, width: 314)
+                    .mask(alignment: .top) { Rectangle().frame(height: reduceMotion ? stubH + 60 : stubH * seq.printed + 12 + (phase >= .stamped ? 60 : 0)) }
+                    .opacity(phase >= .printing || reduceMotion && phase >= .torn ? 1 : 0)
+                    .keyframeAnimator(initialValue: 0.0, trigger: torn) { v, r in v.rotationEffect(.degrees(reduceMotion ? 0 : r)) } keyframes: { _ in
+                        KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-2.2, duration: 0.2); LinearKeyframe(0.7, duration: 0.2); LinearKeyframe(0, duration: 0.2) }
+                    }
+                    .offset(y: torn || reduceMotion ? 0 : 16)
+                    .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.78), value: torn)
+                Spacer(minLength: 0)
+                VStack(spacing: 4) {
+                    HStack(spacing: 10) {
+                        Button { LTHaptics.play(.tap); showShare = true } label: {
+                            HStack(spacing: 8) { Image(systemName: "link"); Text("リンクで追加") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                                .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        }.buttonStyle(PressShrinkStyle())
+                        Button { saveStub() } label: {
+                            HStack(spacing: 8) { Image(systemName: "arrow.down.to.line"); Text("QRを保存") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                                .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+                        }.buttonStyle(PressShrinkStyle())
+                    }
+                    // 字だけの ボタン(「あとで」は なくした。同じ 所へ 行く ので)
+                    Button { LTHaptics.play(.tap); openTrip() } label: {
+                        Text("Tripを見る").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44)
+                    }.buttonStyle(.plain).padding(.top, 4)
+                }
+                .padding(.horizontal, 16).padding(.bottom, 14).opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 20)
+                .allowsHitTesting(finalShown)
             }
-            .padding(18).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous))
-            HStack(spacing: 10) {
-                Button { LTHaptics.play(.tap); showShare = true } label: { pill("link", "リンクで追加") }.buttonStyle(PressShrinkStyle())
-                Button { saveQR() } label: { pill("arrow.down.to.line", "QRを保存") }.buttonStyle(PressShrinkStyle()).disabled(resolved == nil)
-            }.padding(.horizontal, 16)
-            Spacer(minLength: 0)
-            Button { LTHaptics.play(.tap); onShow() } label: {
-                Text("Tripを見る").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56)
-                    .background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
-            }.buttonStyle(PressShrinkStyle()).padding(.horizontal, 16)
-            Button("あとで", action: onClose).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(height: 44).padding(.bottom, 8)
+            // 搭乗券:0秒で 上へ 36pt ・ 0.84倍。ちぎれたら 上へ 飛んで 消える
+            ticket.padding(.horizontal, 16).padding(.top, 64)
+                .scaleEffect(lifted && !reduceMotion ? 0.84 : 1, anchor: .top)
+                .offset(y: torn ? -700 : (lifted && !reduceMotion ? -36 : 0))
+                .opacity(torn ? 0 : 1)
+                .animation(reduceMotion ? nil : (torn ? .easeIn(duration: 0.55) : .easeOut(duration: 0.32)), value: lifted)
+                .animation(reduceMotion ? nil : .easeIn(duration: 0.55), value: torn)
+                .allowsHitTesting(false)
         }
-        .frame(maxWidth: .infinity)
         .overlay(alignment: .top) { if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 60) } }
-        .task { await load() }
         .sheet(isPresented: $showShare) {
-            ShareSheet(activityItems: [InviteConfig.shareMessage(groupName: made.name, url: URL(string: resolved?.text ?? made.link) ?? URL(string: made.link)!)]) { _ in showShare = false }
+            ShareSheet(activityItems: [InviteConfig.shareMessage(groupName: cleanName, url: URL(string: link?.text ?? made?.link ?? "") ?? URL(string: "https://\(AppLinks.workerHost)")!)]) { _ in showShare = false }
         }
     }
 
-    private func pill(_ symbol: String, _ title: String) -> some View {
-        HStack(spacing: 8) { Image(systemName: symbol); Text(title) }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 54)
-            .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+    private static var nowClock: String { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: Date()) }
+
+    private func openTrip() {
+        guard let m = made else { onClose(); return }
+        onCreated(m.name)
+        onClose()
+        if let id = m.groupID { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { onOpenTrip(id) } }
     }
 
-    private func load() async {
-        guard let id = made.groupID, let group = (try? context.fetch(FetchDescriptor<LaterGroup>()))?.first(where: { $0.id == id }) else { return }
-        resolved = await TripLinkV143.resolve(group: group, me: me, context: context)
-    }
-
-    @MainActor private func saveQR() {
-        guard let resolved else { return }
-        let card = VStack(spacing: 14) {
-            Text("LATTAG TRIP").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
-            TripQRView(text: resolved.text, correction: resolved.correction, size: 280)
-            Text(made.name).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-        }.padding(28).background(LTColor.paper)
-        let r = ImageRenderer(content: card); r.scale = 3
+    /// 「QRを保存」:半券ごと 画像に して 保存(ImageRenderer・scale 3)
+    @MainActor private func saveStub() {
+        guard let m = made else { return }
+        let stub = TripStubView(code3: TripV143Rules.destinationCode(cleanName), destination: cleanName, dates: stubDates, shortCode: TripV143Rules.code(name: cleanName, id: m.groupID ?? UUID()),
+                                joinLink: link?.text ?? m.link, correction: link?.correction ?? .m, style: .issued(stamp: "ISSUED " + Self.nowClock), width: 314).padding(24).background(Color(hex6: 0x0B0B0D))
+        let r = ImageRenderer(content: stub); r.scale = 3
         guard let img = r.uiImage else { return }
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
-        LTHaptics.play(.success)
+        LTHaptics.play(.tap)
         withAnimation { toast = "保存しました" }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
     }
