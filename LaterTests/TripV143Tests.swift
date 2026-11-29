@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import UIKit
+import AVFoundation
 @testable import Later_再度
 
 struct TripV143Tests {
@@ -64,5 +65,30 @@ struct TripV143Tests {
         let m = LattagQR.image(for: long, correction: .m), h = LattagQR.image(for: long, correction: .h)
         #expect(m != nil && h != nil)
         #expect(m!.size.width < h!.size.width)          // M は H より 点が 少ない(細かく なりすぎない)
+    }
+}
+
+struct RecapVideoV143Tests {
+    @Test func frameCountsFollowSceneSeconds() {
+        let photos = (0..<18).map { RecapPhotoV143(id: "\($0)", image: nil, takenBy: "a", place: "", time: "10:00") }
+        let scenes = RecapSceneV143.build(days: [(1, Date(), photos)], oneDay: true)
+        let counts = RecapVideoRulesV143.frameCounts(scenes)
+        #expect(counts.last == 0)                                         // おわりは 動画に 入れない
+        #expect(counts.first == 66)                                       // 2.2秒 × 30
+        #expect(Double(RecapVideoRulesV143.totalFrames(scenes)) / 30 > 12 && Double(RecapVideoRulesV143.totalFrames(scenes)) / 30 < 12.6)
+    }
+
+    @MainActor @Test func exportsAPlayableVideo() async throws {
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 90, height: 120)).image { c in UIColor.orange.setFill(); c.fill(CGRect(x: 0, y: 0, width: 90, height: 120)) }
+        let photos = (0..<4).map { RecapPhotoV143(id: "\($0)", image: img, takenBy: "あ", place: "目黒区", time: "10:00") }
+        let scenes = RecapSceneV143.build(days: [(1, Date(), photos)], oneDay: true)
+        let url = await RecapVideoExporterV143.export(scenes: scenes, destCode: "OSA", name: "大阪", range: "11.25 – 11.27", people: 4)
+        let u = try #require(url)
+        let asset = AVURLAsset(url: u)
+        let duration = try await asset.load(.duration).seconds
+        #expect(duration > 4 && duration < 12)
+        let track = try await asset.loadTracks(withMediaType: .video).first
+        #expect(try await track?.load(.naturalSize) == CGSize(width: 1080, height: 1920))
+        try? FileManager.default.removeItem(at: u)
     }
 }

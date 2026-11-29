@@ -106,6 +106,8 @@ struct TripRecapV143View: View {
     @State private var shareImage: UIImage?
     @State private var showShare = false
     @State private var toast: String?
+    @State private var exporting = false
+    @State private var videoURL: URL?
 
     init(destCode: String, name: String, range: String, people: Int, scenes: [RecapSceneV143], onClose: @escaping () -> Void = {}) {
         self.destCode = destCode; self.name = name; self.range = range; self.people = people; self.scenes = scenes; self.onClose = onClose
@@ -132,7 +134,7 @@ struct TripRecapV143View: View {
         .onAppear { model.play() }
         .onDisappear { model.stop() }
         .onKeyPress(.space) { model.togglePause(); return .handled }
-        .sheet(isPresented: $showShare) { if let shareImage { ShareSheet(activityItems: [shareImage]) { _ in showShare = false } } }
+        .sheet(isPresented: $showShare) { if let videoURL { ShareSheet(activityItems: [videoURL]) { _ in showShare = false } } else if let shareImage { ShareSheet(activityItems: [shareImage]) { _ in showShare = false } } }
     }
 
     private var bars: some View {
@@ -224,8 +226,8 @@ struct TripRecapV143View: View {
                 Text("\(count)枚 · \(people)人で撮った").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 HStack(spacing: 10) {
                     endButton("arrow.counterclockwise", "もう一度") { LTHaptics.play(.tap); model.restart() }
-                    endButton("arrow.down.to.line", "保存") { exportGrid(save: true) }
-                    endButton("paperplane", "ストーリー") { exportGrid(save: false) }
+                    endButton("arrow.down.to.line", exporting ? "書き出し中…" : "保存") { exportVideo(save: true) }
+                    endButton("paperplane", exporting ? "書き出し中…" : "ストーリー") { exportVideo(save: false) }
                 }.padding(.horizontal, 16).padding(.top, 14)
             }
         }
@@ -240,7 +242,26 @@ struct TripRecapV143View: View {
         }.buttonStyle(PressShrinkStyle())
     }
 
-    /// 「みんなの1日」を 1枚絵(9:16)に して 保存 / 共有
+    /// Recap を 動画(1080×1920・約12秒)に 書き出して 保存 / 共有。音楽は つけない
+    @MainActor private func exportVideo(save: Bool) {
+        guard !exporting else { return }
+        exporting = true; LTHaptics.play(.tap)
+        Task { @MainActor in
+            defer { exporting = false }
+            guard let url = await RecapVideoExporterV143.export(scenes: model.scenes, destCode: destCode, name: name, range: range, people: people) else {
+                LTHaptics.play(.warning); withAnimation { toast = "書き出せませんでした" }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { toast = nil } }
+                return
+            }
+            if save {
+                UISaveVideoAtPathToSavedPhotosAlbum(url.path, nil, nil, nil)
+                LTHaptics.play(.success); withAnimation { toast = "保存しました" }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
+            } else { videoURL = url; showShare = true }
+        }
+    }
+
+    /// 「みんなの1日」を 1枚絵(9:16)に して 保存 / 共有(動画の 書き出しが できない 時の 予備)
     @MainActor private func exportGrid(save: Bool) {
         guard let grid = model.scenes.compactMap({ s -> [RecapPhotoV143]? in if case .grid(let ps, _) = s { return ps } else { return nil } }).first else { return }
         let card = ZStack {
@@ -266,6 +287,8 @@ struct TripRecapV143View: View {
 /// 12枚の グリッド(0.07秒ずつ ずれて 出る)
 struct RecapGridV143: View {
     let photos: [RecapPhotoV143]
+    /// 書き出し用(動かさず 最後の 形で 描く)
+    var instant = false
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -274,7 +297,7 @@ struct RecapGridV143: View {
             ForEach(Array(photos.prefix(12).enumerated()), id: \.element.id) { i, p in
                 Group { if let img = p.image { Image(uiImage: img).resizable().scaledToFill() } else { Color(hex6: 0x2A2A2E) } }
                     .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped().clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .opacity(shown || reduceMotion ? 1 : 0).scaleEffect(shown || reduceMotion ? 1 : 0.9)
+                    .opacity(shown || reduceMotion || instant ? 1 : 0).scaleEffect(shown || reduceMotion || instant ? 1 : 0.9)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(Double(i) * 0.07), value: shown)
             }
         }.onAppear { shown = true }

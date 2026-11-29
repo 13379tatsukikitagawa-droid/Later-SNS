@@ -30,6 +30,10 @@ struct OnboardingV64View: View {
     @State private var step: OBStep = .signin
     @State private var handle = ""
     @State private var handleState: HandleService.Availability = .unknown
+    /// v143:名前から 自動で きまる ID(たつき → tatsuki)。同じ 画面で「使える / 使われてる」を 見せる
+    @State private var autoHandle = ""
+    @State private var autoHandleState: HandleService.Availability = .unknown
+    @State private var autoHandleTask: Task<Void, Never>?
     @State private var started = false
     @State private var introStart: Date?
     @State private var entered = true
@@ -263,6 +267,7 @@ struct OnboardingV64View: View {
                         if v.count > OnboardingRules.nameMaxLength { name = String(v.prefix(OnboardingRules.nameMaxLength)) }
                         Haptics.play(.tick, gap: 0.04)
                         col = v.isEmpty ? 0 : OB.colorIndex(for: v)
+                        scheduleAutoHandle()
                     }
                     .frame(height: editing ? 50 : 58)
                 Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
@@ -290,6 +295,7 @@ struct OnboardingV64View: View {
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }.buttonStyle(.plain).frame(width: w).offset(x: 24, y: editing ? 340 : 592 + mid)
+            autoIDRow.frame(width: w).offset(x: 24, y: editing ? 416 : 752 + mid)
         case .id:
             VStack(spacing: 0) {
                 Text("ID").font(Typo.title(editing ? 44 : 64, italic: true)).tracking(editing ? -0.88 : -1.28).foregroundStyle(.white).frame(height: editing ? 44 : 64)
@@ -509,6 +515,7 @@ struct OnboardingV64View: View {
 
     private func arrive(_ s: OBStep) {
         if s == .nt { Haptics.play(.soft) }
+        if s == .name { scheduleAutoHandle() }
         if s == .fr { loadInviter(); Task { await ContactDiscoveryV143.shared.refresh() } }
         if s == .go { Haptics.play(.success) }
         if s == .name || s == .mail {
@@ -520,12 +527,56 @@ struct OnboardingV64View: View {
     private func next() {
         Haptics.play(.click)
         switch step {
-        case .name: confirmName(); handle = HandleRules.suggestions(fromName: name).first ?? ""; go(.id)
+        case .name:
+            confirmName()
+            handle = autoHandle.isEmpty ? (HandleRules.suggestions(fromName: name).first ?? "") : autoHandle
+            // 自動の ID が 使える なら この 画面で そのまま きめて 次へ(使われて いる / まだ 調べて いない 時だけ ID の 画面)
+            if autoHandleState == .ok || autoHandleState == .mine { confirmHandle() } else { go(.id) }
         case .id: confirmHandle()
         case .tag: confirmTags(); go(.fr)
         case .fr: sendFriendRequest(); go(.nt)
         default: break
         }
+    }
+
+    // MARK: - ID を 名前から 自動で(v143)
+
+    private func scheduleAutoHandle() {
+        autoHandleTask?.cancel()
+        let n = name
+        let candidate = HandleRules.suggestions(fromName: n).first ?? ""
+        autoHandle = candidate
+        autoHandleState = .unknown
+        guard !candidate.isEmpty else { return }
+        let owner = UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID
+        autoHandleTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))                 // 0.5秒ごと・最後に 送った 答えだけ 使う
+            guard !Task.isCancelled else { return }
+            let r = await HandleService.check(candidate, ownerKey: owner)
+            guard !Task.isCancelled, autoHandle == candidate else { return }
+            autoHandleState = r
+        }
+    }
+
+    private var autoIDRow: some View {
+        HStack(spacing: 10) {
+            Text("ID").font(Typo.label(11)).foregroundStyle(OB.sub)
+            Text(autoHandle.isEmpty ? "—" : "@\(autoHandle)").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1)
+            Spacer(minLength: 6)
+            switch autoHandleState {
+            case .ok, .mine: Text("使える").font(Typo.ui(800, 13)).foregroundStyle(HV.lime)
+            case .taken: Text("使われてる").font(Typo.ui(800, 13)).foregroundStyle(Color(hex: "FFB078"))
+            case .invalid: Text("つかえない").font(Typo.ui(800, 13)).foregroundStyle(Color(hex: "FFB078"))
+            case .unknown: Text(autoHandle.isEmpty ? "" : "…").font(Typo.ui(800, 13)).foregroundStyle(OB.sub)
+            }
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(OB.sub)
+        }
+        .padding(.horizontal, 14).frame(height: 44).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .onTapGesture { guard validName, !autoHandle.isEmpty else { return }; Haptics.play(.tick); confirmName(); handle = autoHandle; go(.id) }   // 変えたい 時や 候補を えらぶ 時
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+        .accessibilityLabel(autoHandle.isEmpty ? "ID。名前を入れると、自動できまります" : "ID。@\(autoHandle)。\(autoHandleState == .taken ? "使われています" : (autoHandleState == .ok || autoHandleState == .mine ? "使えます" : "しらべています"))。タップで変える")
+        .opacity(name.isEmpty ? 0.4 : 1)
     }
 
     // MARK: - 開始・再開
@@ -673,7 +724,7 @@ struct OnboardingV64View: View {
             if r == .mine || r == .ok {
                 profile.username = h; profile.profileUpdatedAt = Date(); try? modelContext.save(); userID = h
                 go(.tag)
-            } else { Haptics.play(.warn); handleState = r }
+            } else { Haptics.play(.warn); handleState = r; if step == .name { go(.id) } }
         }
     }
 
