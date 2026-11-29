@@ -623,7 +623,7 @@ private struct GlassFill<S: InsettableShape>: View {
 /// - 選ぶまで 閉じない。下へ スワイプで 閉じると「まだ 決めていない」のまま(月に「昨日の1枚を選ぶ」)
 /// - 動きを減らす:モザイクを やめて、約1秒の フェード
 struct YesterdayRevealView: View {
-    enum Outcome { case posted, skipped, later }
+    enum Outcome { case posted, skipped, later, deleted }
 
     let image: UIImage?
     /// 22×48 の 小さな画像(モザイクの 元)

@@ -137,6 +137,8 @@ struct TodayView: View {
     @State private var revealRequest: RevealRequest?
     /// v134:のせた あと「ストーリーにのせる」(シェアカード)
     @State private var shareCardRequest: RevealRequest?
+    /// v143:のせた 後の 6秒の 帯
+    @State private var postedBand: RevealRequest?
     /// 保存の 成功を 待つ あいだの 黒い幕(最大3秒)
     @State private var revealCover = false
     /// 現像の画面の あとで、チェキを カードへ とばす
@@ -662,6 +664,28 @@ struct TodayView: View {
                 }
                 .transition(.opacity)
                 .zIndex(9)
+            }
+
+            // v143:のせた 後の 帯(6秒で 消える・×でも 消せる)
+            if let band = postedBand {
+                VStack {
+                    Spacer()
+                    HStack(spacing: 12) {
+                        Label("のせた", systemImage: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                        Rectangle().fill(Color.white.opacity(0.25)).frame(width: 1, height: 18)
+                        Button { LTHaptics.play(.tap); postedBand = nil; shareCardRequest = band } label: {
+                            HStack(spacing: 4) { Text("ストーリーにも"); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)) }
+                                .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white).frame(minHeight: 44)
+                        }.buttonStyle(.plain)
+                        Button { LTHaptics.play(.tap); withAnimation(.easeIn(duration: 0.2)) { postedBand = nil } } label: {
+                            Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 44, height: 44)
+                        }.accessibilityLabel("とじる")
+                    }
+                    .padding(.leading, 18).padding(.trailing, 2).frame(height: 48).ltGlass(in: Capsule(), interactive: true)
+                    .padding(.bottom, 168)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(8)
             }
 
             // v18.2:撮ったチェキが、物干しへ とぶ
@@ -1812,13 +1836,26 @@ struct TodayView: View {
     }
 
     /// 現像の画面を 閉じる(1回だけ)。選んだ 1枚の 写し(グループごと)だけを 投稿する / しない
+    private func showPostedBand(_ request: RevealRequest) {
+        LTHaptics.play(.success)
+        withAnimation(.easeOut(duration: 0.25)) { postedBand = request }
+        let id = request.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+            if postedBand?.id == id { withAnimation(.easeIn(duration: 0.25)) { postedBand = nil } }
+        }
+    }
+
     private func finishReveal(_ request: RevealRequest, outcome: YesterdayRevealView.Outcome) {
         guard revealRequest?.id == request.id else { return }
         let copies = yesterdayOwnPhotos(at: clock()).filter { abs($0.captureDate.timeIntervalSince(request.captureDate)) < 1 && !$0.isPosted }
         switch outcome {
         case .posted:
             if let currentUser, !copies.isEmpty { YesterdayPostStore.post(copies, user: currentUser, context: context) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { shareCardRequest = request }
+            // v143:のせたら すぐ Home。下に 小さい ガラスの 帯「✓ のせた ｜ ストーリーにも ›」を 6秒 出す(ストーリーは サブ)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showPostedBand(request) }
+        case .deleted:
+            let all = yesterdayOwnPhotos(at: clock()).filter { abs($0.captureDate.timeIntervalSince(request.captureDate)) < 1 }
+            YesterdayPostStore.deleteOwn(all, context: context)
         case .skipped:
             YesterdayPostStore.skip(copies, context: context)
         case .later:

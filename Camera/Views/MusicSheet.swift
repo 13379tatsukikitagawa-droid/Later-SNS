@@ -190,11 +190,10 @@ struct MusicSheet: View {
         ZStack(alignment: .bottom) {
             bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text("今日の 1曲").font(Typo.ui(900, 22)).foregroundStyle(.white)
-                    Spacer()
-                    Text("MUSIC").font(Typo.label(10)).tracking(1.5).foregroundStyle(grey)
-                }.padding(.top, 26).padding(.horizontal, 20)
+                VStack(alignment: .leading, spacing: 4) {
+                    DisplayTitle(text: "Music", size: 52)
+                    Text("ともだちが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.horizontal, 20)
                 content
             }
             if access == .ready { bottomBar }
@@ -226,8 +225,8 @@ struct MusicSheet: View {
                         .rotationEffect(.degrees([-12, 0, 12][i])).offset(x: CGFloat(i - 1) * 62, y: i == 1 ? -8 : 0)
                 }
             }.frame(height: 130)
-            Text("今日の 写真に、1曲").font(Typo.ui(900, 24)).foregroundStyle(.white)
-            Text("友だちが 写真を ひらくと、この曲が 流れます").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
+            Text("曲をつける").font(Typo.ui(900, 24)).foregroundStyle(.white)
+            Text("ともだちが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
             Button {
                 Task {
                     let r = await AppleMusicCatalog.requestAccess()
@@ -371,7 +370,7 @@ struct MusicSheet: View {
                 Text(selected == nil ? "曲を えらんでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
                     .frame(maxWidth: .infinity).frame(height: 56).background(selected == nil ? Color.white.opacity(0.08) : HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(selected == nil)
-            if current != nil { Button(action: remove) { Text("音楽を はずす").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.plain) }
+            if current != nil { Button(action: remove) { Text("曲をつけない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.plain) }
         }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
             .background(LinearGradient(colors: [bg.opacity(0), bg, bg], startPoint: .top, endPoint: .bottom))
     }

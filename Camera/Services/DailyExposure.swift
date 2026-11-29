@@ -349,7 +349,7 @@ enum YesterdayPostStore {
     static func post(_ photos: [LaterPhoto], user: UserProfile, context: ModelContext) {
         let pending = photos.filter { !$0.isPosted }
         guard let first = pending.first else { return }
-        for photo in pending { photo.isPosted = true }
+        for photo in pending { photo.isPosted = true; photo.postDeclined = false }   // v143:自分だけ → のせる で もう一度 のせられる
         try? context.save()
 
         guard let cloudKitManager = CloudKitManager.current else { return }
@@ -378,6 +378,26 @@ enum YesterdayPostStore {
         }
         try? context.save()
         Task { await manager?.sendPendingChangesNow() }
+    }
+
+    /// v143 のせるのを やめる:ともだちの Home から 外す(共有の 場所の 写しを 消す)。自分の 端末には「自分だけ」で 残す。
+    /// `isPosted` を false に して `postDeclined` を 立てる(次の 9:00 の 片づけで 消されない ように)
+    static func unpost(_ photos: [LaterPhoto], context: ModelContext) {
+        let posted = photos.filter(\.isPosted)
+        guard !posted.isEmpty else { return }
+        let manager = CloudKitManager.current
+        for photo in posted {
+            photo.isPosted = false
+            photo.postDeclined = true
+            manager?.markForDelete(photo: photo)
+        }
+        try? context.save()
+        Task { await manager?.sendPendingChangesNow() }
+    }
+
+    /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ Mondo の 公開を 消す
+    static func deleteOwn(_ photos: [LaterPhoto], context: ModelContext) {
+        delete(photos, context: context, cloudKitManager: CloudKitManager.current)
     }
 
     /// 決めないまま次の9:00になった自分の写真を、静かに消す(「投稿しない」と同じ扱い)。

@@ -96,6 +96,8 @@ struct YesterdayV64Actions {
     var toast: (String) -> Void = { _ in }
     // v136
     var openInviteCard: () -> Void = {}
+    // v143:自分の きのうの ビューア
+    var openMyYesterday: () -> Void = {}
 }
 
 struct YesterdayV64View: View {

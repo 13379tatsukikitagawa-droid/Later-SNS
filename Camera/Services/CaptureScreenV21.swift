@@ -44,6 +44,11 @@ struct CaptureScreenV21: View {
     @State private var screenFlash = false
     @AppStorage("capture.volChipSeen") private var volChipSeen = false
     @State private var showVolChip = false
+    // v143:ピント合わせ(タップで 場所を 変える ・ 長押しで カギが 寄る)
+    @State private var tapUnit = CGPoint(x: 0.5, y: 0.5)
+    @State private var tapShown = false
+    @State private var tapToken = 0
+    @State private var lockedFlash = false
     private var front: Bool { camera.cameraPosition == .front }
 
     private var ky: CGFloat { layout.ky }
@@ -58,16 +63,18 @@ struct CaptureScreenV21: View {
                 session: camera.session,
                 volumeEnabled: camera.status == .ready,
                 onVolumePress: { HintCenter.shared.touched(.shoot); gesture.press(.volume) },
-                onVolumeRelease: { gesture.release(.volume) }
+                onVolumeRelease: { gesture.release(.volume) },
+                onFocusTap: { layerPoint, devicePoint in focusTapped(layerPoint: layerPoint, devicePoint: devicePoint) }
             )
             .opacity(camera.status == .ready ? 1 : 0)
             .scaleEffect(reduceMotion ? 1 : 1 + 0.045 * photoEase, anchor: UnitPoint(x: 0.5, y: 0.42))
             .brightness(switchGlow)
             .rotation3DEffect(.degrees(flipRot), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .scaleEffect(1 - 0.1 * abs(flipRot) / 86)
-            .blur(radius: flipBlur)
+            .blur(radius: flipBlur + holdBlur)
             .onTapGesture(count: 2) { flipCamera() }
             windowMask
+            focusBrackets
             if screenFlash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
             topBar
             finderTop
@@ -75,6 +82,7 @@ struct CaptureScreenV21: View {
             stamp
             volChip
             tagRow
+            zoomRow
             sideButtons
             shutter
             hint
@@ -92,7 +100,7 @@ struct CaptureScreenV21: View {
         .statusBarHidden()
         .animation(.easeOut(duration: 0.3), value: toast)
         .onAppear(perform: appear)
-        .onDisappear { gesture.interrupt(); camera.recorder.setActive(false) }
+        .onDisappear { gesture.interrupt(); camera.recorder.setActive(false); camera.resetFocus() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { gesture.interrupt() } }
         .onChange(of: mode) { _, m in gesture.mode = m; camera.setVideoLook(m == .video) }   // v107:動画モードの 間だけ HDR オフ ・ sRGB ・ 手ぶれ補正 .standard
         .onChange(of: left) { _, _ in countFlick += 1 }
@@ -101,6 +109,8 @@ struct CaptureScreenV21: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { hintOverride = nil }
         }
         .onChange(of: gesture.snapToken) { _, _ in
+            lockedFlash = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) { lockedFlash = false; tapShown = false; tapUnit = CGPoint(x: 0.5, y: 0.5); camera.resetFocus() }
             snapRing = true
             if front { fireScreenFlash() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { snapRing = false }
@@ -411,12 +421,12 @@ struct CaptureScreenV21: View {
                 if video || recording {
                     ShutterIconV94(progress: video ? 0.06 * gesture.progress : gesture.progress, holding: gesture.phase != .idle && !recording, video: video, recording: recording, dead: dead, late: late, snapToken: gesture.snapToken, recordingProgress: ringProgress)
                 } else {
-                    // v134:白い 輪(90)・ 押している 間 まんなかが ちぢみ、ライムの 輪が 満ちる
+                    // v143:白い 輪(90)+ 白い 丸(70)。押している 間は 丸が 0.86倍(半押し)。リング・ゲージは 出さない
                     ZStack {
                         Circle().strokeBorder(.white, lineWidth: 4).frame(width: 90, height: 90)
-                        Circle().fill(.white).frame(width: 70, height: 70).scaleEffect(1 - 0.74 * gesture.progress)
-                        Circle().trim(from: 0, to: gesture.progress).stroke(LTColor.lime, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-                            .rotationEffect(.degrees(-90)).frame(width: 104, height: 104)
+                        Circle().fill(.white).frame(width: 70, height: 70)
+                            .scaleEffect(gesture.phase == .idle ? 1 : 0.86)
+                            .animation(gesture.phase == .idle ? LTMotion.spring : .timingCurve(0.16, 1, 0.3, 1, duration: 0.18), value: gesture.phase == .idle)
                     }.opacity(dead ? 0.35 : 1)
                 }
                 // 光の輪が1つ はじける
@@ -430,7 +440,6 @@ struct CaptureScreenV21: View {
             // はじめての 合図(shoot):「押しつづける」見本
             .overlay { if HintCenter.shared.active == .shoot && gesture.phase == .idle { ShutterHintDemo() } }
             .firstHint(.shoot, eligible: (appeared || !playsEntrance) && left > 0, edge: .top, shape: .circle, onDark: true, gap: 22)
-            .scaleEffect(reduceMotion ? 1 : (gesture.phase == .idle ? 1 : (video ? 1 : 0.95 + 0.09 * e)))
             .animation(.spring(response: 0.38, dampingFraction: 0.6), value: recording)
             .contentShape(Circle())
             .gesture(
@@ -439,7 +448,7 @@ struct CaptureScreenV21: View {
                     .onEnded { _ in pressedScreen = false; gesture.release(.screen) }
             )
             .accessibilityElement()
-            .accessibilityLabel(video ? (recording ? "録画をとめる" : "録画をはじめる") : "撮る")
+            .accessibilityLabel(video ? (recording ? "録画をとめる" : "録画をはじめる") : "長押しで撮る。ピントが合うと撮れます")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { gesture.accessibilityActivate() }
         }
@@ -458,7 +467,7 @@ struct CaptureScreenV21: View {
         let text: String = {
             if let hintOverride { return hintOverride }
             if gesture.isRecording { return VideoShutterRules.isWarning(elapsed: gesture.elapsed) ? "もうすぐ 10びょう" : "はなすと とまる" }
-            if case .holding = gesture.phase { return "そのまま…" }
+            if case .holding = gesture.phase { return "" }
             if case .charging = gesture.phase { return "○ ○ ○  そのまま" }
             if mode == .photo { return left <= 0 ? "今日は、ここまで" : "長押しで撮る" }
             return ShutterRules.idleHint(mode: mode, left: left)
@@ -475,6 +484,57 @@ struct CaptureScreenV21: View {
     }
 
     private var appearOpacity: Double { appeared || !playsEntrance ? 1 : 0 }
+
+    // MARK: v143 ピント合わせ ・ ズーム
+
+    /// 長押しの 間の ぼけ(p=0.3 で 3pt → くっきり)。写真モードだけ
+    private var holdBlur: CGFloat {
+        guard mode == .photo, !reduceMotion, case .holding = gesture.phase else { return 0 }
+        return FocusPullRules.blur(progress: gesture.progress)
+    }
+
+    private var bracketPhase: FocusBracketsV143.Phase {
+        if lockedFlash { return .locked }
+        if mode == .photo, case .holding = gesture.phase { return .pulling }
+        if tapShown { return .tapped }
+        return .idle
+    }
+
+    private var focusBrackets: some View {
+        FocusBracketsV143(phase: bracketPhase, progress: gesture.progress, focus: tapUnit)
+            .frame(width: win.width, height: win.height)
+            .position(x: win.midX, y: win.midY)
+    }
+
+    /// ファインダーを タップ:ピントの 場所を 変える(黄色の カギ・コツ・1.1秒で 消える)
+    private func focusTapped(layerPoint: CGPoint, devicePoint: CGPoint) {
+        guard camera.status == .ready, win.contains(layerPoint), !gesture.isBusy else { return }
+        tapUnit = CGPoint(x: min(max((layerPoint.x - win.minX) / win.width, 0.08), 0.92), y: min(max((layerPoint.y - win.minY) / win.height, 0.08), 0.92))
+        tapShown = true
+        tapToken += 1
+        let token = tapToken
+        LTHaptics.play(.select)
+        camera.focus(devicePoint: devicePoint)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { if tapToken == token { tapShown = false } }
+    }
+
+    /// ズーム .5 / 1× / 2(外カメで 写真モードの 間だけ)
+    @ViewBuilder private var zoomRow: some View {
+        if mode == .photo, !front, !gesture.isBusy {
+            HStack(spacing: 2) {
+                ForEach(CaptureZoom.allCases.filter { $0 != .half || camera.hasUltraWide }, id: \.self) { z in
+                    Button { guard camera.zoom != z else { return }; LTHaptics.play(.select); camera.setZoom(z) } label: {
+                        Text(z.label).font(.system(size: 13, weight: .heavy)).foregroundStyle(camera.zoom == z ? .white : .white.opacity(0.7))
+                            .frame(minWidth: 44, minHeight: 36)
+                            .background(camera.zoom == z ? Color.white.opacity(0.22) : .clear, in: Capsule())
+                    }.buttonStyle(.plain).accessibilityLabel("ズーム \(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
+                }
+            }
+            .padding(3).ltGlass(in: Capsule())
+            .position(x: win.midX, y: win.maxY - 42)
+            .opacity(appearOpacity)
+        }
+    }
 
     // MARK: 動き
 

@@ -351,6 +351,10 @@
 		E6A000000000000000000004 /* ../DesignSystem/TripQR.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000003 /* ../DesignSystem/TripQR.swift */; };
 		E6A000000000000000000012 /* V134/PostSafetyV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000011 /* V134/PostSafetyV143.swift */; };
 		E6A000000000000000000014 /* V134/HashDiveV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000013 /* V134/HashDiveV143.swift */; };
+		E6A000000000000000000016 /* ../Camera/Views/PlaceSheetV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000015 /* ../Camera/Views/PlaceSheetV143.swift */; };
+		E6A000000000000000000018 /* ../Camera/Views/FocusPullV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000017 /* ../Camera/Views/FocusPullV143.swift */; };
+		E6A00000000000000000001A /* V134/MyYesterdayViewerV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000019 /* V134/MyYesterdayViewerV143.swift */; };
+		E6A00000000000000000001C /* V134/DevelopingV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000001B /* V134/DevelopingV143.swift */; };
 		E6ED73FB1405DA366C88B45C /* V64/HandleChangeSheetV94.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7570F235D7BDA9A5DBA8EF6 /* V64/HandleChangeSheetV94.swift */; };
 		E6F5FA8BB34DA0FC6BD6A419 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17B7C532BC0449E2A88C64A /* Brand.swift */; };
 		E701C379624FDE8F8C0E4E1C /* V64/SettingsV87Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EEF3EED2BF94B5FE07FB96 /* V64/SettingsV87Sheet.swift */; };
@@ -758,6 +762,10 @@
 		E6A000000000000000000003 /* ../DesignSystem/TripQR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/TripQR.swift; sourceTree = "<group>"; };
 		E6A000000000000000000011 /* V134/PostSafetyV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/PostSafetyV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000013 /* V134/HashDiveV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HashDiveV143.swift; sourceTree = "<group>"; };
+		E6A000000000000000000015 /* ../Camera/Views/PlaceSheetV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/PlaceSheetV143.swift; sourceTree = "<group>"; };
+		E6A000000000000000000017 /* ../Camera/Views/FocusPullV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/FocusPullV143.swift; sourceTree = "<group>"; };
+		E6A000000000000000000019 /* V134/MyYesterdayViewerV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/MyYesterdayViewerV143.swift; sourceTree = "<group>"; };
+		E6A00000000000000000001B /* V134/DevelopingV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/DevelopingV143.swift; sourceTree = "<group>"; };
 		E8ED391917F67A87CD691ABF /* Fonts/Caveat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Caveat-Bold.ttf"; sourceTree = "<group>"; };
 		EB054598475981D661E7F6F2 /* OnboardingV2Views.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingV2Views.swift; sourceTree = "<group>"; };
 		EB0762A3B8CFF1DAFAE1F061 /* InstaxShareFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstaxShareFrame.swift; sourceTree = "<group>"; };
@@ -1155,6 +1163,10 @@
 				E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */,
 				E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */,
 				E5A00000000000000000007A /* V134/InboxRulesV136.swift */,
+				E6A00000000000000000001B /* V134/DevelopingV143.swift */,
+				E6A000000000000000000019 /* V134/MyYesterdayViewerV143.swift */,
+				E6A000000000000000000017 /* ../Camera/Views/FocusPullV143.swift */,
+				E6A000000000000000000015 /* ../Camera/Views/PlaceSheetV143.swift */,
 				E6A000000000000000000013 /* V134/HashDiveV143.swift */,
 				E6A000000000000000000011 /* V134/PostSafetyV143.swift */,
 				E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */,
@@ -1823,6 +1835,10 @@
 				E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */,
 				E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */,
 				E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */,
+				E6A00000000000000000001C /* V134/DevelopingV143.swift in Sources */,
+				E6A00000000000000000001A /* V134/MyYesterdayViewerV143.swift in Sources */,
+				E6A000000000000000000018 /* ../Camera/Views/FocusPullV143.swift in Sources */,
+				E6A000000000000000000016 /* ../Camera/Views/PlaceSheetV143.swift in Sources */,
 				E6A000000000000000000014 /* V134/HashDiveV143.swift in Sources */,
 				E6A000000000000000000012 /* V134/PostSafetyV143.swift in Sources */,
 				E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */,

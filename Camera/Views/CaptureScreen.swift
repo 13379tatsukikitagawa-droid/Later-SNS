@@ -45,11 +45,21 @@ struct CaptureCameraPreview: UIViewRepresentable {
     var volumeEnabled = true
     var onVolumePress: () -> Void = {}
     var onVolumeRelease: () -> Void = {}
+    /// v143:ファインダーを タップ(ピントの 場所)。layerPoint は この View の 中の 点、devicePoint は カメラの 0〜1 の 点
+    var onFocusTap: (_ layerPoint: CGPoint, _ devicePoint: CGPoint) -> Void = { _, _ in }
 
-    final class Coordinator {
+    final class Coordinator: NSObject {
         var onPress: () -> Void = {}
         var onRelease: () -> Void = {}
+        var onFocusTap: (CGPoint, CGPoint) -> Void = { _, _ in }
         var interaction: AVCaptureEventInteraction?
+        weak var view: CameraPreviewUIView?
+
+        @objc func tapped(_ g: UITapGestureRecognizer) {
+            guard let view else { return }
+            let p = g.location(in: view)
+            onFocusTap(p, view.previewLayer.captureDevicePointConverted(fromLayerPoint: p))
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -68,12 +78,17 @@ struct CaptureCameraPreview: UIViewRepresentable {
         }
         view.addInteraction(interaction)
         coordinator.interaction = interaction
+        coordinator.view = view
+        let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tapped(_:)))
+        tap.numberOfTapsRequired = 1
+        view.addGestureRecognizer(tap)
         return view
     }
 
     func updateUIView(_ uiView: CameraPreviewUIView, context: Context) {
         context.coordinator.onPress = onVolumePress
         context.coordinator.onRelease = onVolumeRelease
+        context.coordinator.onFocusTap = onFocusTap
         context.coordinator.interaction?.isEnabled = volumeEnabled
     }
 
@@ -306,7 +321,7 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
 
     /// 外カメ ⇄ 内カメ(sessionQueue の 上で 入れかえる。メインでは 待たない)。撮影画面を ひらく たびに 外カメから
     func setCameraPosition(_ new: AVCaptureDevice.Position) {
-        DispatchQueue.main.async { [weak self] in if self?.cameraPosition != new { self?.cameraPosition = new } }
+        DispatchQueue.main.async { [weak self] in if self?.cameraPosition != new { self?.cameraPosition = new }; self?.zoom = .one }
         sessionQueue.async { [weak self] in
             guard let self, self.position != new else { return }
             self.position = new
@@ -324,6 +339,58 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
     }
 
     func useBackCameraIfNeeded() { setCameraPosition(.back) }
+
+    // MARK: v143 ピント ・ ズーム
+
+    @Published private(set) var zoom: CaptureZoom = .one
+    /// 外カメに 超広角が ある 機種だけ「.5」を 出す
+    var hasUltraWide: Bool { AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil }
+
+    private func currentVideoInput() -> AVCaptureDeviceInput? {
+        session.inputs.compactMap { $0 as? AVCaptureDeviceInput }.first { $0.device.hasMediaType(.video) }
+    }
+
+    /// タップで ピントの 場所を 決める(sessionQueue の 上)
+    func focus(devicePoint: CGPoint) {
+        sessionQueue.async { [weak self] in
+            guard let device = self?.currentVideoInput()?.device else { return }
+            CameraFocus.focus(device, at: devicePoint)
+        }
+    }
+
+    /// 撮った あと・画面を 出る 時:ふつうの ピント(.continuousAutoFocus)に もどす
+    func resetFocus() {
+        sessionQueue.async { [weak self] in
+            guard let device = self?.currentVideoInput()?.device else { return }
+            CameraFocus.reset(device)
+        }
+    }
+
+    /// ズーム(.5 / 1× / 2)。外カメだけ。.5 は 超広角に 入れかえ、2 は 広角の 2倍
+    func setZoom(_ z: CaptureZoom) {
+        DispatchQueue.main.async { [weak self] in if self?.zoom != z { self?.zoom = z } }
+        sessionQueue.async { [weak self] in
+            guard let self, self.position == .back else { return }
+            let type: AVCaptureDevice.DeviceType = z == .half ? .builtInUltraWideCamera : .builtInWideAngleCamera
+            guard let target = AVCaptureDevice.default(type, for: .video, position: .back) else { return }
+            let current = self.currentVideoInput()
+            if current?.device.uniqueID != target.uniqueID, let input = try? AVCaptureDeviceInput(device: target) {
+                self.session.beginConfiguration()
+                if let current { self.session.removeInput(current) }
+                if self.session.canAddInput(input) { self.session.addInput(input) } else if let current { self.session.addInput(current) }
+                for out in [self.photoOutput as AVCaptureOutput, self.videoOutput] {
+                    if let c = out.connection(with: .video), c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
+                }
+                self.session.commitConfiguration()
+                self.savedLook = nil
+                if self.videoLookOn { self.applyVideoLook() }
+            }
+            if let device = self.currentVideoInput()?.device, (try? device.lockForConfiguration()) != nil {
+                device.videoZoomFactor = min(z == .two ? 2 : 1, device.activeFormat.videoMaxZoomFactor)
+                device.unlockForConfiguration()
+            }
+        }
+    }
 
     // MARK: v107 動画モードの 間だけ iPhone 8 らしい 撮り方(HDR オフ ・ sRGB ・ 手ぶれ補正 .standard)。写真の セッション(.photo)と activeFormat は 変えない
     private var videoLookOn = false

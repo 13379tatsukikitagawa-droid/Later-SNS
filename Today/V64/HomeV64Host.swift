@@ -21,6 +21,10 @@ struct HomeV64Host: View {
     @State private var showInvite = false
     @State private var showSelfQR = false
     @State private var showScan = false
+    // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
+    @State private var showMine = false
+    @State private var storyCard: MyYesterdayViewerV143.Item?
+    @Environment(\.modelContext) private var modelContext
     /// v96:ウィジェットから 来た 行き先
     @State private var widgetRoute = WidgetRouteStore.shared
     @Query private var profiles: [UserProfile]
@@ -77,13 +81,20 @@ struct HomeV64Host: View {
             FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
+        .fullScreenCover(isPresented: $showMine) {
+            MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
+                                  onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } })
+        }
+        .fullScreenCover(item: $storyCard) { item in
+            ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }
+        }
         .sheet(isPresented: $showShare) { ShareSheet(activityItems: myShare) { _ in showShare = false }.presentationDetents([.medium, .large]) }
         .fullScreenCover(isPresented: $showSelfQR) { SelfQRChekiHost(onScan: { showSelfQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showScan = true } }, onClose: { showSelfQR = false }) }
         .fullScreenCover(isPresented: $showScan) {
             FriendQRScanView(myName: src.avatarName, friendCount: src.layerData.friends.filter { !$0.isMe }.count, friendIDs: Set(src.layerData.friends.map(\.id)), myUsername: UserProfile.current(from: profiles)?.username ?? "", onSearchID: { openSearch() }) { src.layerActions.toast($0) }
         }
         .fullScreenCover(isPresented: $showDevelop) {
-            DevelopV64View(count: max(1, src.shotsToday), times: { let f = DateFormatter(); f.dateFormat = "HH:mm"; return src.todayShots.map { f.string(from: $0.takenAt) } }(), now: Date(), onShoot: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } }) { showDevelop = false }
+            DevelopingV143View(shots: src.todayShots.map(\.takenAt), now: Date()) { showDevelop = false }
         }
         .fullScreenCover(isPresented: $showYesterday) {
             YesterdayV64View(input: makeYesterdayInput(now: Date()), actions: makeYesterdayActions())
@@ -165,6 +176,7 @@ struct HomeV64Host: View {
         a.shoot = { makeActions().shoot() }
         a.openProfile = src.onOpenProfile
         a.scanQR = { showScan = true }
+        a.openMyYesterday = { showMine = true }
         a.showQR = { showSelfQR = true }
         a.shareLink = { showShare = true }
         a.searchByID = { openSearch() }

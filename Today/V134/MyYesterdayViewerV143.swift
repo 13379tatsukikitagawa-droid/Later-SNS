@@ -1,0 +1,245 @@
+import SwiftUI
+import SwiftData
+
+// v143 Phase 3:自分の きのうの ビューア(見本 56・57・58)。Home の「あなたのきのう」から。
+// ストーリーと 同じ 画面で 名前は「あなた」。
+// のせた 写真:下に「ともだちのHomeに出ています」+ [のせるのをやめる] [ストーリー] [🗑]
+// 自分だけの 写真:下に「自分だけ。ともだちには見えません」+ [のせる] [🗑]
+// 消す:確認は 1回だけ(警告の 振動)。最後の 1枚を 消したら 閉じる。
+// 中の 仕組みは 今の `YesterdayPostStore`(のせる / のせるのを やめる / 消す)を 使う。
+
+struct MyYesterdayViewerV143: View {
+    struct Item: Identifiable, Equatable {
+        let id: String                 // 撮った 時刻(グループごとの 写しを まとめる キー)
+        var image: UIImage?
+        var captured: Date
+        var tag: String?
+        var place: String?
+        var posted: Bool
+    }
+
+    let user: UserProfile?
+    var now: Date
+    var onClose: () -> Void
+    var onToast: (String) -> Void = { _ in }
+    var onStory: (Item) -> Void = { _ in }
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var items: [Item] = []
+    @State private var index = 0
+    @State private var progress = 0.0
+    @State private var paused = false
+    @State private var task: Task<Void, Never>?
+    @State private var dragY: CGFloat = 0
+    @State private var confirmDelete = false
+    @State private var loaded = false
+
+    static let seconds = 4.8
+    private var current: Item? { items.isEmpty ? nil : items[max(0, min(index, items.count - 1))] }
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack {
+                LTColor.bg.ignoresSafeArea()
+                VStack(spacing: 8) {
+                    ZStack {
+                        Color(hex6: 0x151517).overlay { photoLayer }.clipped()
+                        tapZones
+                        VStack(spacing: 0) { top; Spacer(); chips }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                    .padding(.top, max(g.safeAreaInsets.top, 8))
+                    caption
+                    actions.padding(.horizontal, 14).padding(.bottom, max(g.safeAreaInsets.bottom, 10))
+                }
+                .ignoresSafeArea(edges: .top)
+            }
+            .offset(y: max(0, dragY))
+            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; paused = true } }
+                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; paused = false } })
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { reload(); start() }
+        .onDisappear { task?.cancel() }
+        .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("消す", role: .destructive) { deleteCurrent() }
+            Button("やめる", role: .cancel) {}
+        } message: { Text("ともだちのHomeからも消えます。もとにもどせません。") }
+    }
+
+    // MARK: データ
+
+    private func ownCopies(at key: String) -> [LaterPhoto] {
+        guard let user else { return [] }
+        return YesterdayPostStore.yesterdayOwnPhotos(of: user, now: now).filter { Self.key($0.captureDate) == key }
+    }
+
+    private static func key(_ d: Date) -> String { String(Int(d.timeIntervalSince1970)) }
+
+    private func reload() {
+        guard let user else { return }
+        let all = YesterdayPostStore.yesterdayOwnPhotos(of: user, now: now).filter(\.isUnlocked)
+        let groups = Dictionary(grouping: all) { Self.key($0.captureDate) }
+        let next: [Item] = groups.values.compactMap { copies in
+            guard let first = copies.sorted(by: { $0.imageData.count > $1.imageData.count }).first else { return nil }
+            return Item(id: Self.key(first.captureDate), image: UIImage(data: first.imageData), captured: first.captureDate,
+                        tag: first.tags.first, place: first.locationName, posted: copies.contains(where: \.isPosted))
+        }.sorted { $0.captured < $1.captured }
+        items = next
+        index = min(index, max(0, next.count - 1))
+        loaded = true
+        if next.isEmpty { close() }
+    }
+
+    // MARK: 見た目
+
+    @ViewBuilder private var photoLayer: some View {
+        ZStack {
+            Color(hex6: 0x151517)
+            if let img = current?.image { Image(uiImage: img).resizable().scaledToFill() }
+        }
+        .clipped().id(current?.id ?? "-").transition(.opacity)
+    }
+
+    private var top: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 5) {
+                ForEach(0..<max(1, items.count), id: \.self) { i in
+                    GeometryReader { b in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.white.opacity(0.35))
+                            Capsule().fill(Color.white).frame(width: b.size.width * (i < index ? 1 : (i == index ? progress : 0)))
+                        }
+                    }.frame(height: 3)
+                }
+            }.padding(.horizontal, 10).padding(.top, 8)
+            HStack(spacing: 10) {
+                Circle().fill(HomeV134Parts.color(user?.name ?? "あなた")).frame(width: 38, height: 38)
+                    .overlay(Text(String((user?.name ?? "あ").prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    if let c = current {
+                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured)) 待った" : "自分だけ · ともだちには出ていない")
+                            .font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.75))
+                    }
+                }
+                Spacer()
+                Button { close() } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.black.opacity(0.35), in: Circle())
+                }.accessibilityLabel("とじる")
+            }.padding(.horizontal, 12)
+        }
+        .padding(.bottom, 24)
+        .background(LinearGradient(colors: [.black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
+    }
+
+    private var chips: some View {
+        HStack(spacing: 8) {
+            if let t = current?.tag { TagChip(text: t, hashColor: HomeV134Parts.hashColor(t)) }
+            if let p = current?.place, !p.isEmpty {
+                HStack(spacing: 6) { Image(systemName: "mappin").font(.system(size: 12, weight: .semibold)); Text(p).font(LTFont.ui(13, weight: .semibold)) }
+                    .foregroundStyle(.white).padding(.horizontal, 12).frame(height: 28).background(Color.white.opacity(0.12), in: Capsule())
+            }
+            Spacer()
+            if let c = current { DateStamp(text: HomeV134Rules.stamp(c.captured)) }
+        }
+        .padding(.horizontal, 14).padding(.bottom, 14)
+    }
+
+    private var tapZones: some View {
+        HStack(spacing: 0) {
+            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { back() }
+            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).layoutPriority(1).onTapGesture { next() }
+        }
+        .padding(.top, 110)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.2).onChanged { _ in paused = true }.onEnded { _ in paused = false })
+        .accessibilityHidden(true)
+    }
+
+    private var caption: some View {
+        Text(current?.posted == true ? "ともだちのHomeに出ています" : "自分だけ。ともだちには見えません")
+            .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            .frame(maxWidth: .infinity)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            if current?.posted == true {
+                Button { unpostCurrent() } label: {
+                    Text("のせるのをやめる").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
+                }.buttonStyle(PressShrinkStyle())
+                circleButton("square.and.arrow.up", label: "ストーリー") { if let c = current { LTHaptics.play(.tap); task?.cancel(); onStory(c) } }
+            } else {
+                Button { postCurrent() } label: {
+                    Text("のせる").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56)
+                        .background(LTColor.lime, in: Capsule())
+                }.buttonStyle(PressShrinkStyle())
+            }
+            circleButton("trash", label: "この写真を消す", tint: Color(hex6: 0xFF6B6B)) { LTHaptics.play(.warning); paused = true; confirmDelete = true }
+        }
+    }
+
+    private func circleButton(_ symbol: String, label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: 56, height: 56).overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
+        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+    }
+
+    // MARK: 操作(今の YesterdayPostStore を 使う)
+
+    private func unpostCurrent() {
+        guard let c = current else { return }
+        YesterdayPostStore.unpost(ownCopies(at: c.id), context: context)
+        LTHaptics.play(.tap)
+        onToast("ともだちのHomeから外しました")
+        reload()
+    }
+
+    private func postCurrent() {
+        guard let c = current, let user else { return }
+        YesterdayPostStore.post(ownCopies(at: c.id), user: user, context: context)
+        LTHaptics.play(.success)
+        onToast("ともだちのHomeにのせました")
+        reload()
+    }
+
+    private func deleteCurrent() {
+        guard let c = current else { return }
+        YesterdayPostStore.deleteOwn(ownCopies(at: c.id), context: context)
+        paused = false
+        reload()                              // 最後の 1枚なら reload の 中で 閉じる
+    }
+
+    // MARK: 進み
+
+    private func start() {
+        task?.cancel()
+        progress = 0
+        task = Task { @MainActor in
+            var last = Date()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(16))
+                let n = Date(); let dt = n.timeIntervalSince(last); last = n
+                if paused || confirmDelete || !loaded { continue }
+                progress = min(1, progress + dt / Self.seconds)
+                if progress >= 1 { next(); last = Date() }
+            }
+        }
+    }
+
+    private func next() {
+        if index + 1 < items.count { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { index += 1; progress = 0 } }
+        else { close() }
+    }
+
+    private func back() {
+        if progress > 0.15 || index == 0 { withAnimation(.easeOut(duration: 0.15)) { progress = 0 }; if index > 0, progress <= 0.15 { index -= 1 }; return }
+        LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { index -= 1; progress = 0 }
+    }
+
+    private func close() { task?.cancel(); onClose() }
+}

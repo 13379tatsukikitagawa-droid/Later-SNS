@@ -6,6 +6,9 @@ import SwiftUI
 struct YesterdayCardV134: View {
     var input: YesterdayV64Input
     var onShoot: () -> Void
+    /// v143:ひらいた 後は カードを タップして 自分の きのうを 大きく 見られる
+    var onOpen: () -> Void = {}
+    @State private var shake = 0
 
     private var opened: Int { input.mine.filter(\.opened).count }
     private var card: HomeV134Rules.YesterdayCard {
@@ -26,7 +29,13 @@ struct YesterdayCardV134: View {
         .padding(12).frame(minHeight: 100)
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+        .onTapGesture { if opened > 0 { onOpen() } else { LTHaptics.play(.warning); shake += 1 } }     // まだ 1枚も ひらいて いない 時は 小さく ゆれて「できない」
+        .keyframeAnimator(initialValue: 0.0, trigger: shake) { v, x in v.offset(x: x) } keyframes: { _ in
+            KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-6, duration: 0.05); LinearKeyframe(6, duration: 0.07); LinearKeyframe(-3, duration: 0.06); LinearKeyframe(0, duration: 0.05) }
+        }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "自分のきのうを見る") { if opened > 0 { onOpen() } }
     }
 
     private var thumbs: some View {

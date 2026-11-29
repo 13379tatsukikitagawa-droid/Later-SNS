@@ -44,6 +44,36 @@ enum TagWords {
     ]
     static var all: Set<String> { Set(row1 + row2) }
 
+    // v143:#設定の 3段(感情の ことば / 場面 / 時間や 場所)。値に「#」は 入れない・10文字まで
+    static let feelings = [
+        "エモい", "しあわせ", "ぴえん", "最高", "つかれた", "ねむい", "わくわく", "ほっとした", "ぼんやり", "がんばった",
+        "チル", "尊い", "しんどい", "ごきげん", "そわそわ", "おだやか", "ときめき", "じーん",
+    ]
+    static let scenes = [
+        "帰り道", "放課後", "雨上がり", "電車", "教室", "コンビニ", "バイト", "推し活", "部活", "ごはん", "コーヒー",
+        "散歩", "テスト前", "ライブ", "ひとり時間", "おやつ",
+    ]
+    static let whenWhere = [
+        "朝", "昼休み", "夕方", "夜", "深夜", "週末", "休みの日", "海", "公園", "駅", "家", "カフェ", "学校", "屋上", "雨の日", "夕焼け",
+    ]
+
+    /// 3段を つくる。毎回 少し ならびを かえる。昨日の 世界で 多かった ことば(world)は 1段目の 前の ほうに まぜる。
+    /// 同じ ことばは 段を またいで 重ねない
+    static func threeRows(world: [String] = [], shuffle: ([String]) -> [String] = { $0.shuffled() }) -> [[String]] {
+        var seen = Set<String>()
+        func unique(_ words: [String]) -> [String] {
+            words.compactMap { word in
+                let clean = TagRules.clean(word)
+                guard !clean.isEmpty, !seen.contains(clean) else { return nil }
+                seen.insert(clean)
+                return clean
+            }
+        }
+        let worldWords = unique(Array(world.prefix(4)))
+        let first = shuffle(worldWords + unique(feelings))
+        return [first, shuffle(unique(scenes)), shuffle(unique(whenWhere))]
+    }
+
     /// 2列を つくる。毎回 少し ならびを かえる(いつも 同じ ことばが 先頭に ならない)。
     /// 昨日の世界で 多かったことば(world)は、1列目の 前のほうに まぜる(同じものは 1回だけ・両方の列で 重ねない)
     static func rows(world: [String] = [], shuffle: ([String]) -> [String] = { $0.shuffled() }) -> (first: [String], second: [String]) {
@@ -129,7 +159,20 @@ enum TagDraft {
 /// 現在地から市区町村の名前だけを取る。緯度経度は、どこにも保存しない(ここでも持ちつづけない)。
 /// 許可がない・取れないときは nil のまま(止めない・エラーも出さない)。
 final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published private(set) var placeName: String?
+    /// いまいる 市区町村(例:目黒区)と、もっと 大まかな 地域(例:東京都)。緯度経度は 持たない
+    @Published private(set) var cityName: String?
+    @Published private(set) var areaName: String?
+    /// v143:写真に つける 場所の えらびかた(いつもの 設定。端末の 中だけ)
+    @Published var choice: PlaceChoiceV143 = PlaceChoiceStore.load() { didSet { PlaceChoiceStore.save(choice) } }
+    /// 写真に つける 場所の 名前(えらびかたに 合わせる)。つけない 時は nil
+    var placeName: String? {
+        switch choice {
+        case .city: return cityName
+        case .region: return areaName
+        case .words(let text): return text.isEmpty ? nil : text
+        case .none: return nil
+        }
+    }
 
     private let manager = CLLocationManager()
     private let geocoder = CLGeocoder()
@@ -164,7 +207,8 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
                 guard error == nil, let placemark = placemarks?.first else { return }
                 // 市区町村(例:渋谷区・横浜市)。それより細かい住所は使わない
                 let name = placemark.locality ?? placemark.subAdministrativeArea
-                Task { @MainActor [weak self] in self?.placeName = name }
+                let area = placemark.administrativeArea
+                Task { @MainActor [weak self] in self?.cityName = name; self?.areaName = area }
             }
         }
     }
@@ -962,5 +1006,50 @@ struct TagCardFace: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
         }
+    }
+}
+
+
+// MARK: - v143:場所の えらびかた(#設定の 右上「📍」)
+
+/// 写真に つける 場所。いつもの 設定として 端末の 中に 残す(CloudKit も Worker も 変えない)
+enum PlaceChoiceV143: Equatable {
+    case city            // いまいる 区・市・町・村
+    case region          // もっと 大まかに(都道府県)
+    case words(String)   // ことばで 書く(地図には 出ない)
+    case none            // 場所を つけない
+}
+
+enum PlaceChoiceStore {
+    private static let key = "capturePlaceChoice.v143"
+    static let maxWordsLength = 14
+
+    static func load() -> PlaceChoiceV143 { decode(UserDefaults.standard.string(forKey: key)) }
+    static func save(_ c: PlaceChoiceV143) { UserDefaults.standard.set(encode(c), forKey: key) }
+
+    static func encode(_ c: PlaceChoiceV143) -> String {
+        switch c {
+        case .city: return "city"
+        case .region: return "region"
+        case .none: return "none"
+        case .words(let t): return "words:" + t
+        }
+    }
+
+    static func decode(_ raw: String?) -> PlaceChoiceV143 {
+        guard let raw else { return .city }
+        switch raw {
+        case "city": return .city
+        case "region": return .region
+        case "none": return .none
+        default:
+            if raw.hasPrefix("words:") { return .words(clean(String(raw.dropFirst(6)))) }
+            return .city
+        }
+    }
+
+    /// 前後の 空白を 取り、14文字まで
+    static func clean(_ text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxWordsLength))
     }
 }

@@ -1,5 +1,5 @@
 // MusicPlayback.swift
-// v89 D:今日の 1曲の プレビュー(30秒 ・ くり返し)。シートを とじても 流れつづける。撮影画面では 小さく(45%)。
+// v89 D:今日の 1曲の プレビュー(v143:15秒 ・ くり返し)。シートを とじても 流れつづける。撮影画面では 小さく(45%)。
 // Apple Music に 入って いなくても 流れる(previewAssets)。ほかの 音楽は 止まって よい(.playback)。
 
 import AVFoundation
@@ -14,6 +14,8 @@ final class MusicPlayback {
     @ObservationIgnored private var loopObserver: NSObjectProtocol?
     @ObservationIgnored private var fadeTimer: Timer?
     @ObservationIgnored private(set) var volume: Float = 0.9
+    /// v143:ながれる 長さ(ともだちが 写真を ひらいた 時 ・ シートの 試聴)
+    static let clipSeconds: Double = 15
 
     var isPlaying: Bool { playingKey != nil }
 
@@ -31,6 +33,7 @@ final class MusicPlayback {
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         try? AVAudioSession.sharedInstance().setActive(true)
         let item = AVPlayerItem(url: url)
+        item.forwardPlaybackEndTime = CMTime(seconds: Self.clipSeconds, preferredTimescale: 600)   // v143:15秒ながれる
         let p = AVPlayer(playerItem: item)
         p.volume = volume
         loopObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak p] _ in

@@ -31,25 +31,7 @@ struct HomeV134View: View {
     private var yesterdayTimes: [Date] { input.mine.compactMap(\.captured) }
 
     var body: some View {
-        GeometryReader { g in
-            ZStack(alignment: .top) {
-                LTColor.bg.ignoresSafeArea()
-                ZStack {
-                    feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
-                        .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
-                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
-                                position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
-                        .ignoresSafeArea(edges: .top)
-                        .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
-                        .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
-                }
-                .animation(.easeOut(duration: 0.18), value: tab)
-                .blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
-                if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
-                header(safeTop: g.safeAreaInsets.top, width: g.size.width)
-                bottomBar(safeBottom: g.safeAreaInsets.bottom)
-            }
-        }
+        rootContent
         .preferredColorScheme(.dark)
         .onAppear {
             tab = startTab
@@ -82,6 +64,84 @@ struct HomeV134View: View {
             FriendsSheetV134(input: input, actions: actions) { showFriends = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
+    }
+
+    @ViewBuilder private var rootContent: some View {
+        if #available(iOS 26.0, *) { modernRoot } else { legacyRoot }
+    }
+
+    /// iOS 18〜25:これまでの 自作の ガラスの バー
+    private var legacyRoot: some View {
+        GeometryReader { g in
+            ZStack(alignment: .top) {
+                LTColor.bg.ignoresSafeArea()
+                ZStack {
+                    feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
+                        .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
+                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
+                                position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
+                        .ignoresSafeArea(edges: .top)
+                        .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
+                        .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
+                }
+                .animation(.easeOut(duration: 0.18), value: tab)
+                .blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
+                if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
+                header(safeTop: g.safeAreaInsets.top, width: g.size.width)
+                bottomBar(safeBottom: g.safeAreaInsets.bottom)
+            }
+        }
+    }
+
+    /// iOS 26〜:標準の TabView(Friends | Trip は 1つの ガラスの カプセル、# は 離れた ガラスの 丸 = Tab(role: .search))。
+    /// 「今日の フィルム」は tabViewBottomAccessory。下に スクロールすると タブが 小さくなり、アクセサリーが 横に 入る。
+    @available(iOS 26.0, *)
+    private var modernRoot: some View {
+        GeometryReader { g in
+            ZStack(alignment: .top) {
+                LTColor.bg.ignoresSafeArea()
+                TabView(selection: Binding(get: { tab }, set: { selectTab($0) })) {
+                    Tab(value: 0) {
+                        tabLayer { feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: 0, screenHeight: g.size.height, modern: true) }
+                    } label: { Label("Friends", systemImage: tab == 0 ? "person.2.fill" : "person.2") }
+                    Tab(value: 1) {
+                        tabLayer {
+                            TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
+                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
+                                .ignoresSafeArea(edges: .top)
+                        }
+                    } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }
+                    .badge(input.tripBadge)
+                    Tab(value: 2, role: .search) {
+                        Color.clear
+                    } label: {
+                        Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 22)
+                        Text(status.lensLocked ? "9:00から撮れます" : "撮る")
+                    }
+                }
+                .tint(LTColor.lime)
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory { FilmAccessoryV143(status: status, input: input) { LTHaptics.play(.tap); showFilm = true } }
+                header(safeTop: g.safeAreaInsets.top, width: g.size.width)
+            }
+        }
+    }
+
+    /// 1つの タブの 中身。夜(0:00〜9:00)は ぼかして 暗くし、上に「9:00まで」の 画面を 重ねる(タブの バーは 隠さない)
+    @available(iOS 26.0, *)
+    private func tabLayer<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        ZStack {
+            content().blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
+            if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
+        }
+    }
+
+    /// タブ・# の 選びかた。# は タブに ならず、撮影を はじめる(いまの タブは そのまま)
+    private func selectTab(_ v: Int) {
+        if v == 2 { shoot(); return }
+        guard v != tab else { return }
+        LTHaptics.play(.select)
+        tab = v
     }
 
     // MARK: 上
@@ -126,14 +186,14 @@ struct HomeV134View: View {
 
     // MARK: Friends
 
-    private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat) -> some View {
+    private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                YesterdayCardV134(input: input, onShoot: { shoot() })
+                YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
                     .padding(.horizontal, 14).padding(.top, safeTop + 66)
                 if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
                     EmptyFriendsV134(screenHeight: screenHeight, actions: actions).padding(.top, 22)
-                    Color.clear.frame(height: BarEdgeFadeV136.trailingSpace)
+                    Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 circles.padding(.top, 20)
                 if !published.isEmpty {
@@ -146,12 +206,12 @@ struct HomeV134View: View {
                 if !pending.isEmpty { pendingSection.padding(.top, 34) }
                 if !muted.isEmpty { mutedRow.padding(.top, 24) }
                 endMark.padding(.top, 40)
-                Color.clear.frame(height: BarEdgeFadeV136.trailingSpace)
+                Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
                 }
             }
         }
         .scrollPosition($feedPos)
-        .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: safeBottom)))
+        .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { scrollY = v } }
         .ignoresSafeArea(edges: .top)
@@ -364,6 +424,8 @@ enum HomeV134Parts {
 /// それより 前の OS は これまでどおり 黒い グラデーション(バーの 背景)。
 struct BarEdgeFadeV136: ViewModifier {
     var inset: CGFloat
+    /// false の 時は 何も しない(iOS 26 の 標準の タブでは システムが 下の ふちを 処理する)
+    var enabled = true
     static var usesSystemEdgeEffect: Bool { if #available(iOS 26.0, *) { return true } else { return false } }
     /// 最後の 要素の 下の 余白(バーの 余白を とる OS では 少しで よい)
     /// バーの うしろの 黒の 濃さ。明るい カードの 上でも タブの 字が 読める ように 少し 残す(システムの ぼかしが ある OS は 弱め)
@@ -371,7 +433,8 @@ struct BarEdgeFadeV136: ViewModifier {
     static var trailingSpace: CGFloat { usesSystemEdgeEffect ? 30 : 170 }
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if !enabled { content }
+        else if #available(iOS 26.0, *) {
             content
                 // 完全に 透明(Color.clear)だと 効果が 出ない。ほぼ 透明の 板を バーとして 登録する
                 .safeAreaBar(edge: .bottom, spacing: 0) { Rectangle().fill(Color.black.opacity(0.01)).frame(height: inset).allowsHitTesting(false) }
@@ -379,5 +442,53 @@ struct BarEdgeFadeV136: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+
+/// v143:「今日の フィルム」(tabViewBottomAccessory の 中身)。小さく なった 時(.inline)は 短い 文言だけ
+@available(iOS 26.0, *)
+struct FilmAccessoryV143: View {
+    var status: HomeV134Rules.FilmStatus
+    var input: YesterdayV64Input
+    var onTap: () -> Void
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    private var compact: Bool { placement == .inline }
+
+    var body: some View {
+        let range = input.now...max(status.target, input.now.addingTimeInterval(1))
+        Button(action: onTap) {
+            HStack(spacing: compact ? 8 : 12) {
+                frames
+                if compact {
+                    Text(status.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(timerInterval: range, countsDown: true).font(LTFont.display(22)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                } else {
+                    VStack(spacing: 2) {
+                        Text(status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                        Text(status.sub).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2)
+                    }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+                    Text(timerInterval: range, countsDown: true).font(LTFont.display(26)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 14).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(status.title)。\(status.sub)")
+    }
+
+    private var frames: some View {
+        HStack(spacing: compact ? 4 : 5) {
+            ForEach(0..<3, id: \.self) { i in
+                let used = i < min(3, input.shotsUsed)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(used ? AnyShapeStyle(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
+                    .frame(width: compact ? 14 : 18, height: compact ? 20 : 26)
+                    // 撮った チェキが とんで 入る 先(`ShotFlightOverlay`)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FilmLanding.shared.slotFrames[i] = $0 }
+            }
+        }.accessibilityHidden(true)
     }
 }

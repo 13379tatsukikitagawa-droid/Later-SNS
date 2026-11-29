@@ -235,8 +235,7 @@ struct RootView: View {
             }
             // 初回起動(初回設定がまだ)は、起動アニメーションではなくオンボーディング。
             if !isSetupCompleted { LaunchCoordinator.hasPlayedInProcess = true }
-            // v112:画面の フレーム(重ねた 窓)。オープニングが 終わったら ふわっと 出す
-            ScreenFrameInstaller.install()
+            // v143:画面の まわりの 色の ふち(v112 の フレーム)は 出さない。土台は 真っ黒(重ねる 窓を つけない)
             #if DEBUG
             DebugMenuInstaller.install()  // 3本指 長押しで 状態メニュー
             DebugRouter.runLaunchRoute()

@@ -12,7 +12,7 @@ enum ShutterSource: Equatable {
 }
 
 enum ShutterRules {
-    static let photoHold: Double = 1.5
+    static let photoHold: Double = FocusPullRules.hold   // v143:1.0秒(ピント合わせ)
     static let ticks = 24
 
     /// 写真:灯る目もりの数(進み = 時間^1.25)

@@ -98,7 +98,6 @@ struct SettingsV87Sheet: View {
                         }.padding(4).background(.white.opacity(0.07), in: Capsule())
                     }.padding(.horizontal, 16).frame(height: 64)
                     divider
-                    linkRow("フレームの色", value: frameStore.current.title) { showsFrame = true }
                 }
                 header("アカウント")
                 group {

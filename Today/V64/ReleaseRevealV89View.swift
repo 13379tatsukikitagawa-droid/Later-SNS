@@ -24,6 +24,7 @@ struct ReleaseRevealV89View: View {
     @State private var dragY: CGFloat = 0
     @State private var flying: Bool?    // true = のせる(上へ) / false = 自分だけ(下へ)
     @State private var task: Task<Void, Never>?
+    @State private var confirmDelete = false
 
     static let autoSeconds = 9.0
     static let fastSeconds = 1.4
@@ -46,7 +47,7 @@ struct ReleaseRevealV89View: View {
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
                     progressBar.padding(.top, 20).padding(.horizontal, 56)
-                    Text(opened ? " " : "おさえると、はやくひらく").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).padding(.top, 10)
+                    Text(opened ? " " : "長押しで早くひらく").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).padding(.top, 10)
                     Spacer(minLength: 0)
                     bottom.padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)
                         .opacity(opened ? 1 : 0).offset(y: opened ? 0 : 30)
@@ -79,7 +80,7 @@ struct ReleaseRevealV89View: View {
             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in press(pressing) })
-            .accessibilityLabel("きのうの写真。おさえるとはやくひらく")
+            .accessibilityLabel("きのうの写真。長押しで早くひらく")
             HStack {
                 if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(Color(hex6: 0x2A2A2E)).lineLimit(1) }
                 Spacer(minLength: 8)
@@ -113,7 +114,16 @@ struct ReleaseRevealV89View: View {
                         .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                 }.buttonStyle(HVPress(scale: 0.97))
             }
+            Text("のせると、ともだちのHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)
+            Button { LTHaptics.play(.warning); confirmDelete = true } label: {
+                Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(minWidth: 160, minHeight: 44)
+            }.buttonStyle(PressShrinkStyle())
         }
+        .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("消す", role: .destructive) { LTHaptics.play(.tap); finish(.deleted) }
+            Button("やめる", role: .cancel) {}
+        } message: { Text("ともだちのHomeからも消えます。もとにもどせません。") }
     }
 
     // MARK: 動き

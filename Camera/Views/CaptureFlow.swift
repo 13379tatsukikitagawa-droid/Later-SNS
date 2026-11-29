@@ -120,7 +120,7 @@ struct CaptureFlow: View {
             TagScreenV134(
                 left: left,
                 tags: $tags,
-                place: placeProvider.placeName,
+                placeProvider: placeProvider,
                 onClose: cancel,
                 onStart: { withTags in goCapture(withTags: withTags, layout: layout) }
             )
