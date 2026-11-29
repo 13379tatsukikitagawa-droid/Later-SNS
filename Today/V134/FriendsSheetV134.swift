@@ -8,6 +8,7 @@ struct FriendsSheetV134: View {
     var actions: YesterdayV64Actions
     var onClose: () -> Void
     @State private var seg = 0
+    @State private var showContacts = false
     @State private var dismissed: Set<String> = []
 
     private var requests: [YesterdayV64Input.Request] { input.requestItems.filter { !dismissed.contains($0.id) } }
@@ -27,6 +28,20 @@ struct FriendsSheetV134: View {
                     bigButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.showQR() } }
                     bigButton("link", "リンクで追加") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
                 }.padding(.top, 16)
+                // v144 F6 A:連絡先から 招待する(説明 → 許可 → 招待)。閉じたら この シートに もどる
+                Button { LTHaptics.play(.sheet); showContacts = true } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "person.badge.plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("連絡先からさがす").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                            Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
+                    }
+                    .padding(.horizontal, 14).frame(minHeight: 76).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+                }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
                 Group {
                     switch seg {
                     case 0: requestList
@@ -36,6 +51,11 @@ struct FriendsSheetV134: View {
                 }.padding(.top, 22)
                 Text("ともだちの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
+        }
+        .sheet(isPresented: $showContacts) {
+            ContactInviteV144View(link: actions.inviteLink(), onSearchID: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { actions.searchByID() } },
+                                  onShowQR: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { actions.showQR() } }) { showContacts = false }
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
     }
 

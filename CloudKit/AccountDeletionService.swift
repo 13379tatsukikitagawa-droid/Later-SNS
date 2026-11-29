@@ -35,7 +35,6 @@ enum AccountDeletionService {
         await MondoService.shared.withdrawAll()
         await MainActor.run { MondoService.isPublic = false }
         DailyOpenNotification.cancel()
-        await SocialClient.disableContacts()   // v143:連絡先で 見つかる ための 値(メールの HMAC)を 消す
 
         // Public DBの公開ディレクトリ(検索・QRプロフィール共有用)から自分を消す。
         let directoryRecordID = CKRecord.ID(recordName: "userdir_\(user.id.uuidString)")

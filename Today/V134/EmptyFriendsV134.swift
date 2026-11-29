@@ -10,7 +10,6 @@ struct EmptyFriendsV134: View {
     /// v144 F2:見えて いる 時だけ 動かす(ほかの タブ・シートが 出て いる・夜の 画面の 間は 止める)
     var isActive = true
     @StateObject private var dive = HashDiveModel()
-    @ObservedObject private var contacts = ContactDiscoveryV143.shared
     @State private var flash = 0.0
     @State private var phase: Phase = .idle
     @State private var lastDX = 0.0
@@ -40,12 +39,11 @@ struct EmptyFriendsV134: View {
             }
             Text(dive.caption).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
                 .frame(height: 20).padding(.top, 14).contentTransition(.opacity).id(dive.caption)
-            if contacts.configured { knownPeople.padding(.top, 22) }
+            knownPeople.padding(.top, 22)
             Text("ともだちの数は、ほかの人には表示されません")
                 .font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2).padding(.top, 22)
         }
         .frame(maxWidth: .infinity)
-        .task { await contacts.refresh() }
         .onAppear {
             dive.reduceMotion = reduceMotion
             dive.onInvite = { openInvite() }
@@ -118,34 +116,17 @@ struct EmptyFriendsV134: View {
         }.buttonStyle(PressShrinkStyle())
     }
 
-    /// 知りあいかも(連絡先から)。許可は ボタンを 押した 時に はじめて 聞く。見つかった 人が いれば 横に 並べる
+    /// 知りあいかも:右の「連絡先から」で 連絡先の 人に 招待を 送る(A)。「Lattagに いる 人」は 照らしあわせが できない ので 出さない
     private var knownPeople: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
                 Spacer()
                 Button { LTHaptics.play(.sheet); actions.openContacts() } label: {
                     Text("連絡先から").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minHeight: 44)
                 }.buttonStyle(.plain)
-            }.padding(.horizontal, 20)
-            if !contacts.visibleCandidates.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(contacts.visibleCandidates) { m in
-                            VStack(spacing: 8) {
-                                Circle().fill(HomeV134Parts.color(m.name)).frame(width: 56, height: 56).overlay(Text(String(m.name.prefix(1))).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white))
-                                Text(m.name).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                                Button {
-                                    LTHaptics.play(.tap)
-                                    Task { if await FriendRequests.send(to: m.recordName, toName: m.name, myName: "") { LTHaptics.play(.success); contacts.markRequested(m.id) } }
-                                } label: { Text("申請").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 44).background(LTColor.lime, in: Capsule()) }.buttonStyle(PressShrinkStyle())
-                            }
-                            .padding(12).frame(width: 148).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            .overlay(alignment: .topTrailing) { Button { LTHaptics.play(.select); contacts.dismiss(m.id) } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("\(m.name)をのぞく") }
-                        }
-                    }.padding(.horizontal, 20)
-                }
             }
-        }
+            Text("連絡先の人に、招待を送れます").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+        }.padding(.horizontal, 20)
     }
 }

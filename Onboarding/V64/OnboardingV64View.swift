@@ -66,7 +66,6 @@ struct OnboardingV64View: View {
     @State private var appleGlow = false
     @State private var showingShare = false
     @State private var showsContacts = false
-    @ObservedObject private var contactModel = ContactDiscoveryV143.shared
     @State private var isCheckingAccount = false
     @State private var holdLevel = 0.0
     @State private var finishStart: Date?
@@ -133,7 +132,7 @@ struct OnboardingV64View: View {
         }
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
         .sheet(isPresented: $showsContacts) {
-            ContactFinderV143View(myName: name) { showsContacts = false }
+            ContactInviteV144View(link: inviteLinkText) { showsContacts = false }         // 閉じたら FRIENDS の 段に もどる
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
     }
@@ -315,8 +314,8 @@ struct OnboardingV64View: View {
             heading([("ともだちを さがす", false)]).offset(y: 424 + mid)
             VStack(spacing: 8) {
                 if let invitedBy { inviteRow(invitedBy) }
-                // v143:連絡先から さがす(サーバーが 用意された 時だけ 出す。許可は ボタンを 押した 時に はじめて 聞く)
-                if contactModel.configured {
+                // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
+                do {
                     Button { Haptics.play(.click); showsContacts = true } label: {
                         HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から さがす") }
                             .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
@@ -519,7 +518,7 @@ struct OnboardingV64View: View {
     private func arrive(_ s: OBStep) {
         if s == .nt { Haptics.play(.soft) }
         if s == .id, handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }     // 再開した 時も 最初の ID を 入れる
-        if s == .fr { loadInviter(); Task { await ContactDiscoveryV143.shared.refresh() } }
+        if s == .fr { loadInviter() }
         if s == .go { Haptics.play(.success) }
         if s == .name || s == .mail {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { if step == s { focus = (s == .name ? .name : .mail) } }
@@ -811,6 +810,12 @@ struct OnboardingV64View: View {
     private func say(_ text: String) {
         withAnimation(.easeOut(duration: 0.2)) { toast = text }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { if toast == text { withAnimation(.easeIn(duration: 0.2)) { toast = nil } } }
+    }
+
+    /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ リンク)
+    private var inviteLinkText: String {
+        guard let rn = CloudKitManager.current?.currentUserRecordName else { return AppLinks.storeURL }
+        return FriendRules.shareLink(recordName: rn).absoluteString
     }
 
     private var shareItems: [Any] {

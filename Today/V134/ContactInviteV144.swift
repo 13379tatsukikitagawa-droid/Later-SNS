@@ -1,0 +1,232 @@
+internal import Combine
+import SwiftUI
+import Contacts
+import MessageUI
+
+// v144 F6 A:連絡先から「招待する」だけ(サーバーは 変えない)。見本 07b〜07f ・ 29 ・ 33。
+// 流れ:説明の シート → iOS の 許可 → 連絡先の 人に 招待の リンクを SMS(送れない 時は 共有シート)。
+// ・連絡先の データは この 端末の 中だけ。サーバーに 送らない ・ 保存しない ・ ログに 残さない
+// ・「Lattagに いる」の 欄は A では 出さない(照らしあわせる しくみが ない ので、出すと うそに なる)
+// ・Lattagに いる 人を 出す のは B(12/17 の あと・電話番号の 登録が 要る)。ここでは 書かない
+
+enum ContactInviteRulesV144 {
+    struct Person: Identifiable, Equatable, Sendable {
+        let id: String
+        let name: String
+        let phone: String
+    }
+
+    /// 電話番号が ある 人だけ。名前順(重複の 名前は そのまま)
+    static func invitable(_ people: [Person]) -> [Person] {
+        people.filter { !$0.phone.trimmingCharacters(in: .whitespaces).isEmpty && !$0.name.isEmpty }
+    }
+
+    /// 招待の 文(いまの「プロフィールを 送る」と 同じ リンク)
+    static func message(link: String) -> String { "Lattagで、ともだちになろう。\(link)" }
+
+    /// 説明の 1行目(A では「照らしあわせる」とは 書かない)
+    static let explainLines = ["連絡先は、招待を送るためだけに使います", "連絡先そのものは保存しません", "iPhoneの設定で、いつでもやめられます"]
+}
+
+@MainActor
+final class ContactInviteV144: ObservableObject {
+    enum State: Equatable { case explain, denied, loading, list }
+    @Published private(set) var state: State = .explain
+    @Published private(set) var people: [ContactInviteRulesV144.Person] = []
+    @Published private(set) var invited: Set<String> = []
+
+    /// すでに 許可ずみ なら 説明を とばして 一覧へ(説明は 毎回 見せなくて よい)
+    func start() async {
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .denied, .restricted: state = .denied
+        case .authorized: await load()
+        default: if #available(iOS 18.0, *), CNContactStore.authorizationStatus(for: .contacts) == .limited { await load() } else { state = .explain }
+        }
+    }
+
+    /// 説明の シートで「連絡先を ひらく」を 押した 時(iOS の 許可の ダイアログは ここで はじめて 出る)
+    func requestAccess() async {
+        let st = CNContactStore.authorizationStatus(for: .contacts)
+        if st == .denied || st == .restricted { state = .denied; return }
+        let ok = (try? await CNContactStore().requestAccess(for: .contacts)) ?? false
+        if ok { await load() } else { state = .denied }
+    }
+
+    func markInvited(_ id: String) { invited.insert(id) }
+
+    private func load() async {
+        state = .loading
+        // 読みこみは メインスレッドの 外で(連絡先が 多い 人で 画面が 止まらない ように)
+        let list: [ContactInviteRulesV144.Person] = await Task.detached(priority: .userInitiated) {
+            let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactPhoneNumbersKey] as [CNKeyDescriptor]
+            let req = CNContactFetchRequest(keysToFetch: keys)
+            req.sortOrder = .userDefault
+            var out: [ContactInviteRulesV144.Person] = []
+            try? CNContactStore().enumerateContacts(with: req) { c, _ in
+                let name = [c.familyName, c.givenName].filter { !$0.isEmpty }.joined(separator: " ")
+                guard !name.isEmpty, let phone = c.phoneNumbers.first?.value.stringValue else { return }
+                out.append(.init(id: c.identifier, name: name, phone: phone))
+            }
+            return out
+        }.value
+        people = ContactInviteRulesV144.invitable(list)
+        state = .list
+    }
+}
+
+/// 招待の SMS。送れない 端末では 呼ぶ 前に canSendText を 見て 共有シートに する
+struct InviteMessageV144: UIViewControllerRepresentable {
+    let phone: String
+    let body: String
+    var onFinish: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> MFMessageComposeViewController {
+        let vc = MFMessageComposeViewController()
+        vc.recipients = [phone]
+        vc.body = body
+        vc.messageComposeDelegate = context.coordinator
+        return vc
+    }
+    func updateUIViewController(_ vc: MFMessageComposeViewController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
+
+    final class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
+        let onFinish: (Bool) -> Void
+        init(onFinish: @escaping (Bool) -> Void) { self.onFinish = onFinish }
+        func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
+            controller.dismiss(animated: true)
+            onFinish(result == .sent)
+        }
+    }
+}
+
+/// 連絡先から 招待する(シート)。はじめての 設定の FRIENDS ・ ともだち シート ・ ともだち0人の Home から 開く
+struct ContactInviteV144View: View {
+    /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ)
+    var link: String
+    var onSearchID: (() -> Void)? = nil
+    var onShowQR: (() -> Void)? = nil
+    var onClose: () -> Void
+
+    @StateObject private var model = ContactInviteV144()
+    @State private var compose: ContactInviteRulesV144.Person?
+    @State private var shareText: String?
+    @State private var shareFor: ContactInviteRulesV144.Person?
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 0) {
+                switch model.state {
+                case .explain: explain
+                case .denied: denied
+                case .loading: ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.top, 120)
+                case .list: list
+                }
+            }.padding(.horizontal, 18).padding(.bottom, 30)
+        }
+        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .task { await model.start() }
+        .sheet(item: $compose) { p in
+            InviteMessageV144(phone: p.phone, body: ContactInviteRulesV144.message(link: link)) { sent in
+                if sent { model.markInvited(p.id); LTHaptics.play(.tap) }
+                compose = nil
+            }.ignoresSafeArea()
+        }
+        .sheet(isPresented: Binding(get: { shareText != nil }, set: { if !$0 { shareText = nil } })) {
+            ShareSheet(activityItems: [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id) }; shareText = nil }
+        }
+    }
+
+    // MARK: 説明(07b)
+
+    private var explain: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                circle("り", HomeV134Parts.color("りこ")).offset(x: -52, y: 10)
+                circle("さ", HomeV134Parts.color("さき")).offset(x: 52, y: 10)
+                circle("み", HomeV134Parts.color("みお")).offset(y: -8)
+                Image(systemName: "person.badge.plus").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 46, height: 46)
+                    .background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4)).offset(x: 38, y: 34)
+            }.frame(height: 130).padding(.top, 36).accessibilityHidden(true)
+            Text("連絡先から、招待する").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(Array(ContactInviteRulesV144.explainLines.enumerated()), id: \.offset) { i, t in
+                    HStack(spacing: 14) {
+                        Image(systemName: ["lock", "eye.slash", "gearshape"][i]).font(.system(size: 17, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(width: 28)
+                        Text(t).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }.padding(.top, 6)
+            Button { LTHaptics.play(.tap); Task { await model.requestAccess() } } label: {
+                Text("連絡先をひらく").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
+                    .background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
+            }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.plain)
+        }
+    }
+
+    private func circle(_ ch: String, _ color: Color) -> some View {
+        Text(ch).font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).frame(width: 84, height: 84).background(color, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4))
+    }
+
+    // MARK: 一覧(招待する の 欄だけ・07d の 下半分)
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                DisplayTitle(text: "Contacts", size: 48); Spacer()
+                Button { LTHaptics.play(.tap); onClose() } label: { Text("完了").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 22).frame(height: 48).background(LTColor.surface3, in: Capsule()) }.buttonStyle(PressShrinkStyle())
+            }.padding(.top, 22)
+            HStack { Text("招待する").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2); Spacer(); Text("\(model.people.count)人").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }.padding(.top, 14)
+            if model.people.isEmpty {
+                Text("電話番号のある連絡先が、見つかりませんでした。ID・QR・リンクでも招待できます。").font(LTFont.ui(14.5, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 20)
+            } else {
+                LazyVStack(spacing: 0) { ForEach(model.people) { row($0) } }
+            }
+        }
+    }
+
+    private func row(_ p: ContactInviteRulesV144.Person) -> some View {
+        let done = model.invited.contains(p.id)
+        return HStack(spacing: 14) {
+            Text(String(p.name.prefix(1))).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white).frame(width: 54, height: 54).background(LTColor.surface3, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                Text(done ? "招待ずみ" : "まだ招待していない").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            }
+            Spacer(minLength: 6)
+            Button { invite(p) } label: {
+                Text(done ? "招待ずみ" : "招待").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(done ? LTColor.ink2 : .white).frame(width: 96, height: 44).background(LTColor.surface3, in: Capsule())
+            }.buttonStyle(PressShrinkStyle()).accessibilityLabel(done ? "\(p.name)に招待ずみ" : "\(p.name)を招待")
+        }.padding(.vertical, 8).frame(minHeight: 68)
+    }
+
+    private func invite(_ p: ContactInviteRulesV144.Person) {
+        LTHaptics.play(.tap)
+        if MFMessageComposeViewController.canSendText() { compose = p }
+        else { shareFor = p; shareText = ContactInviteRulesV144.message(link: link) }       // 送れない 時は 共有シート
+    }
+
+    // MARK: 断られた 時(07e)
+
+    private var denied: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "person.crop.circle.badge.xmark").font(.system(size: 48)).foregroundStyle(LTColor.ink2).padding(.top, 50)
+            Text("連絡先が、ひらけません").font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
+            Text("ID・QR・リンクでも、ともだちを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            VStack(spacing: 10) {
+                if let onSearchID { deniedButton("magnifyingglass", "IDでさがす") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
+                if let onShowQR { deniedButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
+                deniedButton("gearshape", "設定をひらく") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+            }.padding(.top, 14)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.plain)
+        }
+    }
+
+    private func deniedButton(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+        Button { LTHaptics.play(.tap); run() } label: {
+            HStack(spacing: 10) { Image(systemName: symbol); Text(title) }.font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 58)
+                .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        }.buttonStyle(PressShrinkStyle())
+    }
+}

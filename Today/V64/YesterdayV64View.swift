@@ -102,6 +102,8 @@ struct YesterdayV64Actions {
     var openTripQR: (UUID) -> Void = { _ in }
     // v143:連絡先から さがす
     var openContacts: () -> Void = {}
+    /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ)
+    var inviteLink: () -> String = { "" }
 }
 
 struct YesterdayV64View: View {

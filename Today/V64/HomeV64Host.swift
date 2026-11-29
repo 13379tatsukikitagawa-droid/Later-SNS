@@ -95,7 +95,7 @@ struct HomeV64Host: View {
             }
         }
         .sheet(isPresented: $showContacts) {
-            ContactFinderV143View(myName: src.avatarName, existing: Set(src.layerData.friends.map(\.id))) { showContacts = false }
+            ContactInviteV144View(link: myLink.absoluteString, onSearchID: { openSearch() }, onShowQR: { showSelfQR = true }) { showContacts = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
         .fullScreenCover(item: $storyCard) { item in
@@ -192,6 +192,7 @@ struct HomeV64Host: View {
         a.openMyYesterday = { showMine = true }
         a.openTripQR = { qrTripID = $0 }
         a.openContacts = { showContacts = true }
+        a.inviteLink = { myLink.absoluteString }
         a.showQR = { showSelfQR = true }
         a.shareLink = { showShare = true }
         a.searchByID = { openSearch() }

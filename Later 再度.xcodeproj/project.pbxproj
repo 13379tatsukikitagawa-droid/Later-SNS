@@ -341,6 +341,7 @@
 		E5A00000000000000000004D /* V134/ShareInviteV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004C /* V134/ShareInviteV134.swift */; };
 		E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */; };
 		E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007A /* V134/InboxRulesV136.swift */; };
+		E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000003B /* V134/ContactInviteV144.swift */; };
 		E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */; };
 		E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */; };
 		E5A000000000000000000083 /* V134/InviteCardSheetV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */; };
@@ -769,6 +770,7 @@
 		E5A00000000000000000004C /* V134/ShareInviteV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ShareInviteV134.swift; sourceTree = "<group>"; };
 		E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV134Steps.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007A /* V134/InboxRulesV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InboxRulesV136.swift; sourceTree = "<group>"; };
+		E6A00000000000000000003B /* V134/ContactInviteV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ContactInviteV144.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/EmptyFriendsV134.swift; sourceTree = "<group>"; };
 		E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTLensHaptics.swift; sourceTree = "<group>"; };
 		E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InviteCardSheetV136.swift; sourceTree = "<group>"; };
@@ -1193,6 +1195,7 @@
 				E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */,
 				E5A00000000000000000007E /* V134/EmptyFriendsV134.swift */,
 				E5A00000000000000000007A /* V134/InboxRulesV136.swift */,
+				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
 				E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */,
@@ -1880,6 +1883,7 @@
 				E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */,
 				E5A00000000000000000007F /* V134/EmptyFriendsV134.swift in Sources */,
 				E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */,
+				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
 				E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */,
@@ -2323,7 +2327,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "撮った1枚に、その日の1曲をつけるために Apple Music の曲を検索します。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "思い出を記録し、グループで共有するためにカメラを使用します。";
-				INFOPLIST_KEY_NSContactsUsageDescription = "知っている人を探すために、連絡先のメールアドレスを使います。メールアドレスは暗号化して照合するだけで、保存しません。";
+				INFOPLIST_KEY_NSContactsUsageDescription = "連絡先の人に、Lattagの招待を送るために使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮影した場所の地名を写真に添えるために位置情報を使用します。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "動画に音声を記録するためにマイクを使用します。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "チェキ風の写真や Trip のパスを、写真アプリに保存するために使用します。";
@@ -2368,7 +2372,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "撮った1枚に、その日の1曲をつけるために Apple Music の曲を検索します。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "思い出を記録し、グループで共有するためにカメラを使用します。";
-				INFOPLIST_KEY_NSContactsUsageDescription = "知っている人を探すために、連絡先のメールアドレスを使います。メールアドレスは暗号化して照合するだけで、保存しません。";
+				INFOPLIST_KEY_NSContactsUsageDescription = "連絡先の人に、Lattagの招待を送るために使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮影した場所の地名を写真に添えるために位置情報を使用します。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "動画に音声を記録するためにマイクを使用します。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "チェキ風の写真や Trip のパスを、写真アプリに保存するために使用します。";
