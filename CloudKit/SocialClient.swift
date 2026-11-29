@@ -147,3 +147,38 @@ extension SocialClient {
         (try? await call("POST", "/v1/trip-links/extend", body: ["token": token])) != nil
     }
 }
+
+// v143:連絡先から さがす(Worker の /v1/contacts/*)。サーバーが まだ 用意されて いない 間は 503 → 機能を 出さない。
+extension SocialClient {
+    struct ContactStatus: Decodable { let enabled: Bool; let configured: Bool }
+    struct ContactMatch: Decodable, Identifiable, Equatable { let recordName: String; let name: String; let handle: String; var id: String { recordName } }
+
+    static func contactStatus() async -> ContactStatus? {
+        guard let d = try? await call("GET", "/v1/contacts/enable") else { return nil }
+        return try? JSONDecoder().decode(ContactStatus.self, from: d)
+    }
+
+    enum ContactEnableResult { case ok, noEmail, notConfigured, failed }
+
+    /// 自分を「連絡先で 見つかる」に する。メールは アプリから 送らない(サーバーが 署名ずみ トークンの 中の 値を 使う)
+    static func enableContacts() async -> ContactEnableResult {
+        do { _ = try await call("POST", "/v1/contacts/enable"); return .ok }
+        catch Failure.http(409) { return .noEmail }
+        catch Failure.http(503) { return .notConfigured }
+        catch { return .failed }
+    }
+
+    static func disableContacts() async { _ = try? await call("DELETE", "/v1/contacts/enable") }
+
+    enum ContactMatchResult { case matches([ContactMatch]), notEnabled, rateLimited, unavailable }
+
+    static func matchContacts(hashes: [String]) async -> ContactMatchResult {
+        do {
+            let d = try await call("POST", "/v1/contacts/match", body: ["hashes": hashes])
+            struct R: Decodable { let matches: [ContactMatch] }
+            return .matches((try? JSONDecoder().decode(R.self, from: d))?.matches ?? [])
+        } catch Failure.http(403) { return .notEnabled }
+        catch Failure.http(429) { return .rateLimited }
+        catch { return .unavailable }
+    }
+}

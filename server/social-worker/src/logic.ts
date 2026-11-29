@@ -102,3 +102,42 @@ export function chatPushDue(lastAtMs: number | null, nowMs: number): boolean {
 export function chatPreview(raw: unknown): string {
   return String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
+
+// v143:連絡先から さがす(メールの ハッシュ照合)。
+// ・自分の メールは アプリから 受けとらない。署名を 検証した トークンの 中の メールだけを 使う
+// ・Apple の「メールを かくす」(privaterelay)の アドレスは 使わない(照合に ならない)
+// ・保存するのは HMAC(秘密の ペッパー, SHA-256(メール))だけ。メールそのものは どこにも 置かない
+export const RELAY_DOMAIN = "privaterelay.appleid.com";
+export const MAX_CONTACT_HASHES = 300;
+export const CONTACT_LOOKUPS_PER_DAY = 5;
+export const MAX_CONTACT_RESULTS = 50;
+
+/** 空白を 取り 小文字に。形が おかしい / relay は null */
+export function normalizeEmail(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const e = raw.trim().toLowerCase();
+  if (e.length < 5 || e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
+  if (e.endsWith("@" + RELAY_DOMAIN)) return null;
+  return e;
+}
+
+export function isContactHash(h: unknown): h is string { return typeof h === "string" && /^[0-9a-f]{64}$/.test(h); }
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+
+/** アプリが 連絡先の メールに 対して 作る 値と 同じ もの:SHA-256(正規化した メール)の 16進 */
+export async function emailHash(email: string): Promise<string> {
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)));
+}
+
+/** サーバーが 保存・照合に 使う 値:HMAC-SHA256(ペッパー, emailHash) の 16進 */
+export async function contactKey(pepper: string, hash: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(hash)));
+}
+
+/** 受けとった ハッシュの 配列を 整える(形が 正しい 物だけ・重複なし・上限まで) */
+export function cleanHashes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter(isContactHash))].slice(0, MAX_CONTACT_HASHES);
+}

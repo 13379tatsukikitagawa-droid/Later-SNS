@@ -1,7 +1,7 @@
-import { verifyFirebaseToken } from "./auth.ts";
+import { verifyFirebaseClaims, verifyFirebaseToken } from "./auth.ts";
 import { sendPush, sendPushDetailed, type ApnsEnv } from "./apns.ts";
 import { LINK_TTL_MS, OG_ORIGIN, aasa, allowedHit, friendCard, newToken, renderPage, tripCard, validToken } from "./links.ts";
-import { CHAT_PUSH_INTERVAL_MS, DEFAULT_PREFS, MAX_TRIP_MEMBERS, chatPreview, chatPushDue, validTripId, PREF_KEYS, dayKey, decideRequest, isExpired, noticeText, normalizeHandle, pair, sanitizePrefs, shouldPush, useWorkerFor, validHandle, withinDailyLimit, type NoticeKind, type Prefs } from "./logic.ts";
+import { CONTACT_LOOKUPS_PER_DAY, MAX_CONTACT_RESULTS, cleanHashes, contactKey, emailHash, normalizeEmail, CHAT_PUSH_INTERVAL_MS, DEFAULT_PREFS, MAX_TRIP_MEMBERS, chatPreview, chatPushDue, validTripId, PREF_KEYS, dayKey, decideRequest, isExpired, noticeText, normalizeHandle, pair, sanitizePrefs, shouldPush, useWorkerFor, validHandle, withinDailyLimit, type NoticeKind, type Prefs } from "./logic.ts";
 
 interface Env extends ApnsEnv {
   DB: D1Database;
@@ -13,6 +13,7 @@ interface Env extends ApnsEnv {
   STORE_URL: string;
   USE_WORKER?: string;        // "1" で みんな オン(リモート設定)
   USE_WORKER_UIDS?: string;   // オンに する 人の uid(カンマ 区切り ・ テスト用)
+  CONTACT_PEPPER?: string;    // 連絡先の 照合用の 秘密(`wrangler secret put CONTACT_PEPPER`。ここに 書かない)
 }
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -25,9 +26,10 @@ export default {
     try { const pub = await publicRoute(request, url, env); if (pub) return pub; }
     catch (e) { console.log("public error", String(e)); return new Response("error", { status: 500 }); }
     const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    const uid = bearer ? await verifyFirebaseToken(bearer, env.FIREBASE_PROJECT_ID) : null;
+    const claims = bearer ? await verifyFirebaseClaims(bearer, env.FIREBASE_PROJECT_ID) : null;
+    const uid = claims?.uid ?? null;
     if (!uid) return err(401, "unauthorized");
-    try { return await route(request, url, uid, env, ctx); }
+    try { return await route(request, url, uid, env, ctx, claims?.email); }
     catch (e) { console.log("error", String(e)); return err(500, "server"); }
   },
 
@@ -38,6 +40,7 @@ export default {
     await env.DB.prepare("DELETE FROM trip_links WHERE expires_at < ?").bind(now - 86_400_000).run();
     await env.DB.prepare("DELETE FROM trip_chat_push WHERE last_at < ?").bind(now - 86_400_000).run();
     await env.DB.prepare("DELETE FROM rate_hits WHERE minute < ?").bind(Math.floor(now / 60_000) - 5).run();
+    await env.DB.prepare("DELETE FROM contact_lookups WHERE day < ?").bind(dayKey(now - 3 * 86_400_000)).run();
   },
 };
 
@@ -84,7 +87,7 @@ async function publicRoute(req: Request, url: URL, env: Env): Promise<Response |
   return null;
 }
 
-async function route(req: Request, url: URL, me: string, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function route(req: Request, url: URL, me: string, env: Env, ctx: ExecutionContext, tokenEmail?: string): Promise<Response> {
   const p = url.pathname;
   const body = req.method === "POST" || req.method === "DELETE" ? ((await req.json().catch(() => ({}))) as Record<string, any>) : {};
 
@@ -124,6 +127,39 @@ async function route(req: Request, url: URL, me: string, env: Env, ctx: Executio
   }
 
   // v111:リモート設定(useWorker を アプリの 外から 切りかえる)
+  // v143:連絡先から さがす。メールは トークンの 中の 検証ずみの 値だけ。保存は HMAC だけ
+  if (p === "/v1/contacts/enable") {
+    if (req.method === "GET") { const r = await env.DB.prepare("SELECT 1 x FROM contact_keys WHERE uid = ?").bind(me).first(); return json({ enabled: !!r, configured: !!env.CONTACT_PEPPER }); }
+    if (req.method === "DELETE") { await env.DB.prepare("DELETE FROM contact_keys WHERE uid = ?").bind(me).run(); return json({ ok: true }); }
+    if (req.method === "POST") {
+      if (!env.CONTACT_PEPPER) return err(503, "not_configured");
+      const email = normalizeEmail(tokenEmail);
+      if (!email) return err(409, "no_email");
+      const key = await contactKey(env.CONTACT_PEPPER, await emailHash(email));
+      await env.DB.prepare("INSERT INTO contact_keys (uid, key_hash, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(uid) DO UPDATE SET key_hash = excluded.key_hash").bind(me, key, Date.now()).run();
+      return json({ ok: true });
+    }
+  }
+  if (p === "/v1/contacts/match" && req.method === "POST") {
+    if (!env.CONTACT_PEPPER) return err(503, "not_configured");
+    const mine = await env.DB.prepare("SELECT 1 x FROM contact_keys WHERE uid = ?").bind(me).first();
+    if (!mine) return err(403, "not_enabled");                       // 自分も 見つかる 設定に した 人だけ さがせる
+    const hashes = cleanHashes(body.hashes);
+    if (!hashes.length) return json({ matches: [] });
+    const day = dayKey(Date.now());
+    const hit = await env.DB.prepare("INSERT INTO contact_lookups (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1 RETURNING n").bind(me, day).first<{ n: number }>();
+    if ((hit?.n ?? 1) > CONTACT_LOOKUPS_PER_DAY) return err(429, "rate_limited");
+    const keys = await Promise.all(hashes.map((h) => contactKey(env.CONTACT_PEPPER!, h)));
+    const out: { recordName: string; name: string; handle: string }[] = [];
+    for (let i = 0; i < keys.length && out.length < MAX_CONTACT_RESULTS; i += 80) {
+      const chunk = keys.slice(i, i + 80);
+      const q = `SELECT u.uid, u.name, u.handle, u.record_name FROM contact_keys c JOIN users u ON u.uid = c.uid WHERE c.key_hash IN (${chunk.map(() => "?").join(",")}) AND c.uid != ? AND u.record_name IS NOT NULL`;
+      const rows = await env.DB.prepare(q).bind(...chunk, me).all<{ uid: string; name: string; handle: string | null; record_name: string }>();
+      for (const r of rows.results) out.push({ recordName: r.record_name, name: r.name, handle: r.handle ?? "" });
+    }
+    return json({ matches: out.slice(0, MAX_CONTACT_RESULTS) });
+  }
+
   if (p === "/v1/config" && req.method === "GET") return json({ useWorker: useWorkerFor(me, env.USE_WORKER, env.USE_WORKER_UIDS) });
 
   // v111:通知の 種類ごとの 保存

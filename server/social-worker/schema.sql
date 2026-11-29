@@ -101,3 +101,17 @@ CREATE TABLE IF NOT EXISTS trip_chat_push (
   last_at INTEGER NOT NULL,
   PRIMARY KEY (trip_id, uid)
 );
+
+-- v143:連絡先から さがす(migrations/0003_contact_keys.sql と 同じ)
+CREATE TABLE IF NOT EXISTS contact_keys (
+  uid TEXT PRIMARY KEY,
+  key_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS contact_keys_hash ON contact_keys(key_hash);
+CREATE TABLE IF NOT EXISTS contact_lookups (
+  uid TEXT NOT NULL,
+  day TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (uid, day)
+);

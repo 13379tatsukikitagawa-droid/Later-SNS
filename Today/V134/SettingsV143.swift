@@ -44,6 +44,8 @@ struct SettingsV143Sheet: View {
     @State private var confirmLogout = false
     @State private var showsDelete = false
     @StateObject private var placeProvider = CapturePlaceProvider()
+    @ObservedObject private var contacts = ContactDiscoveryV143.shared
+    @State private var contactsNote: String?
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -72,6 +74,23 @@ struct SettingsV143Sheet: View {
                     row("通知", "9:00と、申請・Tripの招待") { LTHaptics.play(.sheet); showsNotif = true }
                     divider
                     row("場所", "写真につける場所の、いつもの設定") { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
+                    if contacts.configured {
+                        divider
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("連絡先で見つかる").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                                Text(contactsNote ?? "メールアドレスの照合だけに使います").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                            }
+                            Spacer(minLength: 8)
+                            Toggle("", isOn: Binding(get: { contacts.enabled }, set: { on in
+                                Task {
+                                    let r = await contacts.setEnabled(on)
+                                    if r == .noEmail { contactsNote = "メールをかくす設定のため、オンにできません" } else if r == .failed { contactsNote = "うまくいきませんでした" } else { contactsNote = nil }
+                                    LTHaptics.play(r == .ok ? .tap : .warning)
+                                }
+                            })).labelsHidden().toggleStyle(V87Toggle())
+                        }.padding(.horizontal, 16).frame(minHeight: 76)
+                    }
                 }.padding(.top, 14)
                 group {
                     row("ブロックした人", "ここから解除できます") { LTHaptics.play(.sheet); showsBlocked = true }
@@ -101,6 +120,7 @@ struct SettingsV143Sheet: View {
             }.padding(.horizontal, 16)
         }
         .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .task { await contacts.refresh() }
         .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }) }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }

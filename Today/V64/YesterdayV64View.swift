@@ -100,6 +100,8 @@ struct YesterdayV64Actions {
     var openMyYesterday: () -> Void = {}
     // v143:Trip の QR(一覧の 搭乗券の 半券から)
     var openTripQR: (UUID) -> Void = { _ in }
+    // v143:連絡先から さがす
+    var openContacts: () -> Void = {}
 }
 
 struct YesterdayV64View: View {

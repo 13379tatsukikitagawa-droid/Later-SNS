@@ -24,6 +24,7 @@ struct HomeV64Host: View {
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
     @State private var showMine = false
     @State private var qrTripID: UUID?
+    @State private var showContacts = false
     @Query private var allGroups: [LaterGroup]
     @State private var storyCard: MyYesterdayViewerV143.Item?
     @Environment(\.modelContext) private var modelContext
@@ -92,6 +93,10 @@ struct HomeV64Host: View {
                 TripQRSheetV143(group: group, me: UserProfile.current(from: profiles)) { qrTripID = nil }
                     .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
             }
+        }
+        .sheet(isPresented: $showContacts) {
+            ContactFinderV143View(myName: src.avatarName, existing: Set(src.layerData.friends.map(\.id))) { showContacts = false }
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
         .fullScreenCover(item: $storyCard) { item in
             ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }
@@ -186,6 +191,7 @@ struct HomeV64Host: View {
         a.scanQR = { showScan = true }
         a.openMyYesterday = { showMine = true }
         a.openTripQR = { qrTripID = $0 }
+        a.openContacts = { showContacts = true }
         a.showQR = { showSelfQR = true }
         a.shareLink = { showShare = true }
         a.searchByID = { openSearch() }

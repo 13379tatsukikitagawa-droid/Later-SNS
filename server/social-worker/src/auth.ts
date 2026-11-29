@@ -19,8 +19,15 @@ async function keys(): Promise<Jwk[]> {
   return j.keys;
 }
 
+export interface Claims { uid: string; email?: string }
+
 /** 正しければ uid、だめなら null */
 export async function verifyFirebaseToken(token: string, projectId: string, nowSec = Math.floor(Date.now() / 1000)): Promise<string | null> {
+  return (await verifyFirebaseClaims(token, projectId, nowSec))?.uid ?? null;
+}
+
+/** 正しければ uid と(あれば)メール。メールは 署名の 検証を 通った トークンの 中の 値だけ(アプリから 送られた 値は 使わない) */
+export async function verifyFirebaseClaims(token: string, projectId: string, nowSec = Math.floor(Date.now() / 1000)): Promise<Claims | null> {
   try {
     const [h, p, s] = token.split(".");
     if (!h || !p || !s) return null;
@@ -32,6 +39,6 @@ export async function verifyFirebaseToken(token: string, projectId: string, nowS
     if (!jwk) return null;
     const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlToBytes(s), new TextEncoder().encode(`${h}.${p}`));
-    return ok ? payload.sub : null;
+    return ok ? { uid: payload.sub, email: typeof payload.email === "string" ? payload.email : undefined } : null;
   } catch { return null; }
 }

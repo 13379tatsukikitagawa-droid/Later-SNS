@@ -63,3 +63,28 @@ test("trip-chat: ID ・ 2分に 1回 ・ 文の 整え", () => {
   assert.equal(chatPreview("のった〜!\n\n  ほんとに"), "のった〜! ほんとに");
   assert.equal(chatPreview("あ".repeat(100)).length, 60);
 });
+
+import { MAX_CONTACT_HASHES, cleanHashes, contactKey, emailHash, isContactHash, normalizeEmail } from "../src/logic.ts";
+test("連絡先: メールの 整え(relay ・ 形が おかしい 物は 使わない)", () => {
+  assert.equal(normalizeEmail("  Riko@Example.COM "), "riko@example.com");
+  assert.equal(normalizeEmail("abc@privaterelay.appleid.com"), null);
+  assert.equal(normalizeEmail("no-at-sign"), null);
+  assert.equal(normalizeEmail(null), null);
+});
+test("連絡先: ハッシュは 64文字の 16進だけ ・ 重複なし ・ 300まで", () => {
+  const ok = "a".repeat(64);
+  assert.equal(isContactHash(ok), true);
+  assert.equal(isContactHash("A".repeat(64)), false);
+  assert.deepEqual(cleanHashes([ok, ok, "bad", 5]), [ok]);
+  const many = Array.from({ length: 400 }, (_, i) => i.toString(16).padStart(64, "0"));
+  assert.equal(cleanHashes(many).length, MAX_CONTACT_HASHES);
+});
+test("連絡先: SHA-256 は 既知の 値 ・ HMAC は ペッパーで 変わる", async () => {
+  assert.equal(await emailHash("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");   // SHA-256 の 既知の 値
+  const h = await emailHash("riko@example.com");
+  assert.equal(h.length, 64);
+  const a = await contactKey("pepper-1", h), b = await contactKey("pepper-2", h);
+  assert.notEqual(a, b);
+  assert.equal(a, await contactKey("pepper-1", h));
+  assert.notEqual(a, h);                                           // 保存する 値は メールの ハッシュそのものでは ない
+});

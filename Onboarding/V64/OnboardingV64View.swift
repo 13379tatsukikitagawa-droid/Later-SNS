@@ -64,6 +64,8 @@ struct OnboardingV64View: View {
     @State private var appleError = false
     @State private var appleGlow = false
     @State private var showingShare = false
+    @State private var showsContacts = false
+    @ObservedObject private var contactModel = ContactDiscoveryV143.shared
     @State private var isCheckingAccount = false
     @State private var holdLevel = 0.0
     @State private var finishStart: Date?
@@ -129,6 +131,10 @@ struct OnboardingV64View: View {
                 .presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
         }
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
+        .sheet(isPresented: $showsContacts) {
+            ContactFinderV143View(myName: name) { showsContacts = false }
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+        }
     }
 
     /// v134:質問 ・ 理由 ・ はじめる(白と黒 ・ 上に 5つの 進みバー)
@@ -300,11 +306,14 @@ struct OnboardingV64View: View {
             heading([("ともだちを さがす", false)]).offset(y: 424 + mid)
             VStack(spacing: 8) {
                 if let invitedBy { inviteRow(invitedBy) }
-                Button { Haptics.play(.click); say("連絡先の 許可は このあと 友だちの 画面で") } label: {
-                    HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から さがす") }
-                        .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
-                        .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
-                }.buttonStyle(.plain)
+                // v143:連絡先から さがす(サーバーが 用意された 時だけ 出す。許可は ボタンを 押した 時に はじめて 聞く)
+                if contactModel.configured {
+                    Button { Haptics.play(.click); showsContacts = true } label: {
+                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から さがす") }
+                            .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
+                            .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
+                    }.buttonStyle(.plain)
+                }
                 HStack(spacing: 12) {
                     Button { Haptics.play(.pop); showingShare = true } label: { Text("リンクを おくる").frame(height: 44).padding(.horizontal, 12) }
                 }
@@ -500,7 +509,7 @@ struct OnboardingV64View: View {
 
     private func arrive(_ s: OBStep) {
         if s == .nt { Haptics.play(.soft) }
-        if s == .fr { loadInviter() }
+        if s == .fr { loadInviter(); Task { await ContactDiscoveryV143.shared.refresh() } }
         if s == .go { Haptics.play(.success) }
         if s == .name || s == .mail {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { if step == s { focus = (s == .name ? .name : .mail) } }
