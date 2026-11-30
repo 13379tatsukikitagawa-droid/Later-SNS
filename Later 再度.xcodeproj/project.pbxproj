@@ -410,6 +410,7 @@
 		E7B5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */; };
 		E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */; };
 		E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */; };
+		E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -841,6 +842,7 @@
 		E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentSupportV145.swift; sourceTree = "<group>"; };
 		E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingView.swift; sourceTree = "<group>"; };
 		E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingHostV145.swift; sourceTree = "<group>"; };
+		E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopHapticsV145.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1216,6 +1218,7 @@
 				E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */,
 				E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */,
 				E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */,
+				E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1911,6 +1914,7 @@
 				E7B5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift in Sources */,
 				E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */,
 				E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */,
+				E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
