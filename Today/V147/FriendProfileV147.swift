@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import UIKit
 
 // v147 S6:Friend の プロフィール。頭は 大きな チェキ(ProfileHeroCardV147)+ @ID ・ タグ ・ 関係の 行。数(フォロー・Friend・ピン)は 出さない。
@@ -245,5 +246,26 @@ struct FriendMenuSheetV147: View {
                 Spacer()
             }.padding(.horizontal, 16).frame(minHeight: 56)
         }
+    }
+}
+
+// MARK: - どの 画面からでも プロフィールを 開ける ように、アプリの 根もとで 作り方を 渡す
+
+/// アプリの 根もと(LaterApp)に 付ける。Trip の 中・シート・通知など Home の 外からも 同じ 作りで 開く
+struct FriendProfileEnvV147: ViewModifier {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var profiles: [UserProfile]
+
+    func body(content: Content) -> some View {
+        content.environment(\.profileBuilderV147, { id, close in
+            let myName = UserProfile.current(from: profiles)?.name ?? ""
+            var a = FriendProfileActionsV147()
+            a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: myName) } } }
+            a.accept = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: true, myName: myName) } } }
+            a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
+            a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
+            a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
+            return AnyView(FriendProfileV147View(personID: id, actions: a, onClose: close))
+        })
     }
 }

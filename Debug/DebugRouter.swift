@@ -23,6 +23,7 @@ enum DebugRouter {
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
+        case "tripinside": showRaw(TripInsideDebugV147.view())
         case "friends": showRaw(FriendsV68Preview())
         case "trip": showRaw(TripV83Preview())
         case "pop": showRaw(PopPreview())
@@ -555,6 +556,33 @@ enum FriendProfileDebugV147 {
         let pins = (0..<n).map { PinnedPhotoV147(id: "dbg-pin-\($0)", takenAt: Date().addingTimeInterval(-Double($0 + 4) * 86400), waited: 58_800 + Double($0) * 3000, tags: [["放課後", "ケーキ"], ["散歩"], ["夜型", "カフェ"]][$0 % 3]) }
         PeopleStoreV147.shared.upsert(PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: nil, tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : []))
         return FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", onClose: {}).environment(SeenPinsV147.shared)
+    }
+}
+
+/// v147 S12:Trip の 中の 確認用(`-debugRoute tripinside -debugDay 2`)。写真は 気配(色)だけの 見本
+enum TripInsideDebugV147 {
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard
+        let dayNo = d.object(forKey: "debugDay") != nil ? d.integer(forKey: "debugDay") : 2
+        let cal = Calendar.current
+        let today = Date()
+        let names = ["あなた", "ようこ", "れな", "かい"]
+        let members = names.enumerated().map { TripRoomV143Data.Member(id: "m\($0.offset)", name: $0.element, avatar: nil, index: $0.offset, profileID: $0.offset == 0 ? "" : "u\($0.offset)", isMe: $0.offset == 0) }
+        let counts = [3, 4, 4, 3]
+        var photos: [TripRoomV143Data.Photo] = []
+        var k = 0
+        for (mi, c) in counts.enumerated() { for j in 0..<c {
+            let t = cal.date(bySettingHour: 9 + (k % 10), minute: 10 + j * 7, second: 0, of: today) ?? today
+            let key = "dbgtrip-\(k)"
+            try? LatentStore.save(DevelopingDebugV145.grid(k), id: key)
+            photos.append(.init(id: key, captured: t, author: names[mi], authorIndex: mi, place: ["心斎橋", "道頓堀", "新世界"][k % 3], imageData: nil, developed: false, latentKey: key, isMine: mi == 0))
+            k += 1
+        } }
+        let states: [TripV143Rules.DayState] = [.opened, .today, .tomorrow]
+        let days = (0..<3).map { i in TripRoomV143Data.Day(number: i + 1, date: cal.date(byAdding: .day, value: i - 1, to: today) ?? today, state: states[i], photos: i == 1 ? photos : []) }
+        let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: cal.date(byAdding: .day, value: 1, to: today) ?? today) ?? today
+        let data = TripRoomV143Data(id: UUID(), name: "大阪", code: "OSA-LDNE", destCode: "OSA", start: days[0].date, end: days[2].date, dayTotal: 3, dayNumber: dayNo, members: members, days: days, unread: 2, nextOpen: nine)
+        return TripRoomV143View(data: data)
     }
 }
 #endif

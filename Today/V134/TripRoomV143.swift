@@ -59,7 +59,7 @@ enum TripV143Rules {
 // MARK: - データ
 
 struct TripRoomV143Data {
-    struct Member: Identifiable { let id: String; var name: String; var avatar: UIImage?; var index: Int }
+    struct Member: Identifiable { let id: String; var name: String; var avatar: UIImage?; var index: Int; var profileID: String = ""; var isMe = false }
     struct Photo: Identifiable, Equatable {
         let id: String
         var captured: Date
@@ -68,6 +68,8 @@ struct TripRoomV143Data {
         var place: String?
         var imageData: Data?
         var developed: Bool
+        var latentKey = ""
+        var isMine = false
         static func == (a: Photo, b: Photo) -> Bool { a.id == b.id }
     }
     struct Day: Identifiable {
@@ -99,7 +101,8 @@ enum TripRoomV143Builder {
         var ordered = group.members.sorted { $0.name < $1.name }
         if let myID, let i = ordered.firstIndex(where: { $0.id == myID }) { let m = ordered.remove(at: i); ordered.insert(m, at: 0) }
         let members: [TripRoomV143Data.Member] = ordered.enumerated().map { i, m in
-            .init(id: m.id.uuidString, name: m.id == myID ? "あなた" : m.name, avatar: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, index: i)
+            .init(id: m.id.uuidString, name: m.id == myID ? "あなた" : m.name, avatar: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, index: i,
+                  profileID: m.cloudKitUserRecordName ?? "", isMe: m.id == myID)
         }
         let index = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0.index) })
         let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: now, cal: cal)
@@ -107,9 +110,11 @@ enum TripRoomV143Builder {
         let days: [TripRoomV143Data.Day] = dates.enumerated().map { i, d in
             let ps = photos.filter { cal.isDate($0.captureDate, inSameDayAs: d) }.map { p -> TripRoomV143Data.Photo in
                 let owner = p.owner?.id.uuidString
+                let developed = PhotoDevelop.isDeveloped(takenAt: p.captureDate, now: now, calendar: cal)
+                // v147 S12:写真・サムネイルは 9:00 まで 読まない(ひらいた 写真だけ データを 持つ)
                 return .init(id: p.id.uuidString, captured: p.captureDate, author: p.owner.map { $0.id == myID ? "あなた" : $0.name } ?? (p.authorNameCache ?? "だれか"),
-                             authorIndex: owner.flatMap { index[$0] } ?? 1, place: p.locationName, imageData: p.imageData,
-                             developed: PhotoDevelop.isDeveloped(takenAt: p.captureDate, now: now, calendar: cal))
+                             authorIndex: owner.flatMap { index[$0] } ?? 1, place: p.locationName, imageData: developed ? p.imageData : nil,
+                             developed: developed, latentKey: LatentKey.of(p), isMine: owner == myID.map { $0.uuidString })
             }
             return .init(number: i + 1, date: d, state: TripV143Rules.state(of: d, now: now, cal: cal), photos: ps)
         }
@@ -134,16 +139,23 @@ struct TripRoomV143View: View {
     var onQR: () -> Void = {}
     var onRecap: (_ dayNumber: Int?) -> Void = { _ in }
     var onOpenPhoto: (_ day: Int, _ index: Int) -> Void = { _, _ in }
+    var onOpenMyProfile: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: Int?
     @State private var showAll = false
     @State private var shake = 0
+    @State private var scrolled = false
+    @State private var toast: String?
+    @State private var profileID: String?
+    @State private var introDone = false
 
     private var cal: Calendar { .current }
     private var now: Date { Date() }
     private var day: TripRoomV143Data.Day { data.days.first { $0.number == (selected ?? data.dayNumber) } ?? data.days.first ?? .init(number: 1, date: now, state: .today, photos: []) }
     private var today: TripRoomV143Data.Day? { data.days.first { $0.state == .today } }
+    /// 撮れる 日の「写真」タブだけ レンズを 出す
+    private var canShoot: Bool { day.state == .today }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -152,26 +164,39 @@ struct TripRoomV143View: View {
                 topBar.padding(.horizontal, 16).padding(.top, 8)
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
-                        titlePaper.padding(.horizontal, 14).padding(.top, 12)
-                        tabs.padding(.horizontal, 14).padding(.top, 12)
-                        dayChips.padding(.horizontal, 14).padding(.top, 12)
+                        TimelineView(.everyMinute) { ctx in ticket(now: ctx.date).padding(.horizontal, 14).padding(.top, 12) }
+                        tabs.padding(.top, 14)
+                        dayChips.padding(.horizontal, 14).padding(.top, 10)
                         content.padding(.horizontal, 14).padding(.top, 12)
-                        members.padding(.horizontal, 14).padding(.top, 28)
-                        Color.clear.frame(height: 60)
+                        TripMemberRowV147(members: memberItems, shotsToday: canShoot ? shotCounts : nil, onAdd: onInvite, onOpenMe: onOpenMyProfile, onOpenPerson: openPerson)
+                            .padding(.top, 26)
+                        Color.clear.frame(height: canShoot ? 150 : 60)
                     }
                 }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 70 } action: { _, v in withAnimation(.easeOut(duration: 0.2)) { scrolled = v } }
             }
+            if canShoot {
+                VStack { Spacer(); TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() }, onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") }) }
+            }
+            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10)
+                .ltGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 70).padding(.horizontal, 24).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
+        .friendProfileCoverV147(id: $profileID)
     }
 
-    // MARK: 上
+    private func flash(_ t: String) {
+        withAnimation { toast = t }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { withAnimation { toast = nil } }
+    }
+
+    // MARK: 上(「大阪」は チケットが 上に 隠れて から 出す)
 
     private var topBar: some View {
         HStack(spacing: 10) {
             circle("chevron.left", "もどる") { LTHaptics.play(.tap); onClose() }
             Spacer()
-            Text(data.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(data.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
             Spacer()
             circle("qrcode", "このTripのQR") { LTHaptics.play(.sheet); onQR() }
             Menu {
@@ -193,74 +218,70 @@ struct TripRoomV143View: View {
         }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
     }
 
-    // MARK: 見出しの 紙
+    // MARK: チケット(「大阪」が 主役・半券に ひらくまで)
 
-    private var titlePaper: some View {
-        let f = DateFormatter(); f.dateFormat = "M.d"
-        return HStack(alignment: .center, spacing: 12) {
-            Text(data.destCode).font(LTFont.display(64)).foregroundStyle(LTColor.paperInk)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(data.name).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.7)
-                if let s = data.start, let e = data.end {
-                    Text("\(f.string(from: s)) → \(f.string(from: e))").font(LTFont.display(22)).foregroundStyle(LTColor.paperInk2)
-                }
-            }
-            Spacer(minLength: 4)
-            HStack(spacing: 6) {
-                Circle().fill(LTColor.lime).frame(width: 9, height: 9)
-                Text(dayText).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            }.padding(.horizontal, 14).frame(height: 36).background(Color(hex6: 0x111111), in: Capsule())
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous))
-        .accessibilityElement(children: .combine)
+    private var tripStarted: Bool { data.days.first.map { $0.state != .tomorrow && $0.state != .future } ?? true }
+    private var allOpened: Bool { !data.days.isEmpty && data.days.allSatisfy { $0.state == .opened } }
+
+    private func ticket(now: Date) -> some View {
+        let f = DateFormatter(); f.dateFormat = "MM.dd"
+        let range = (data.start != nil && data.end != nil) ? "\(f.string(from: data.start!)) → \(f.string(from: data.end!))" : ""
+        let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: now) ?? now
+        let prev = nine > now ? (cal.date(byAdding: .day, value: -1, to: nine) ?? nine) : nine
+        let span = max(1, data.nextOpen.timeIntervalSince(prev))
+        let stub: TripTicketV147.Stub
+        if allOpened { stub = .finished(total: data.days.reduce(0) { $0 + $1.photos.count }) }
+        else if !tripStarted, let s = data.start {
+            let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: s)).day ?? 1)
+            let g = DateFormatter(); g.dateFormat = "MM.dd"
+            stub = .startsIn(days: days, date: g.string(from: s))
+        } else { stub = .opensIn(max(0, data.nextOpen.timeIntervalSince(now)), progress: min(1, max(0, now.timeIntervalSince(prev) / span))) }
+        return TripTicketV147(code: data.destCode, dest: data.name, range: range, status: dayText, live: day.state == .today, stub: stub)
     }
 
     private var dayText: String { data.dayTotal.map { "\(data.dayNumber)日目 / \($0)日間" } ?? "\(data.dayNumber)日目" }
 
-    // MARK: タブ ・ 日
+    // MARK: タブ(下線)・日
 
     private var tabs: some View {
         HStack(spacing: 0) {
-            tab("写真", on: true, badge: 0)
-            tab("トーク", on: false, badge: data.unread) { LTHaptics.play(.select); onChat() }
+            underlineTab("写真", on: true, badge: 0, action: nil)
+            underlineTab("トーク", on: false, badge: data.unread) { LTHaptics.play(.select); onChat() }
         }
-        .padding(4).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1) }
         .accessibilityElement(children: .contain)
     }
 
-    private func tab(_ title: String, on: Bool, badge: Int, action: (() -> Void)? = nil) -> some View {
+    private func underlineTab(_ title: String, on: Bool, badge: Int, action: (() -> Void)?) -> some View {
         Button { action?() } label: {
-            HStack(spacing: 8) {
-                Text(title).font(LTFont.ui(17, weight: .heavy))
-                if badge > 0 { Text("\(min(99, badge))").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).frame(minWidth: 22, minHeight: 22).background(LTColor.badge, in: Capsule()) }
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Text(title).font(LTFont.ui(17, weight: .heavy))
+                    if badge > 0 { Text("\(min(99, badge))").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).frame(minWidth: 22, minHeight: 22).background(LTColor.badge, in: Capsule()) }
+                }
+                .foregroundStyle(on ? Color.white : LTColor.ink2)
+                Capsule().fill(on ? Color.white : .clear).frame(width: 36, height: 2.5)
             }
-            .foregroundStyle(on ? LTColor.limeInk : LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
-            .background(on ? Color.white : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(maxWidth: .infinity).frame(minHeight: 48).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
     private var dayChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(data.days) { d in
-                    let on = d.number == day.number
-                    Button { guard d.number != day.number else { return }; LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { selected = d.number; showAll = false } } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(d.number)日目").font(LTFont.ui(17, weight: .heavy))
-                            Text(TripV143Rules.chipSub(day: d.date, now: now)).font(LTFont.ui(12.5, weight: .semibold))
-                        }
-                        .foregroundStyle(on ? LTColor.limeInk : .white).padding(.horizontal, 14).frame(minWidth: 112, minHeight: 64, alignment: .leading)
-                        .background(on ? Color(hex6: 0xF4F4F6) : LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? .clear : LTColor.hairline2, lineWidth: 1))
-                    }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                    let f: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MM.dd"; return f }()
+                    let st: TripDayChipV147.State = { switch d.state { case .opened: .opened; case .today: .today; case .tomorrow: .tomorrow; case .future: .later } }()
+                    TripDayChipV147(day: d.number, date: f.string(from: d.date), state: st, selected: d.number == day.number) {
+                        guard d.number != day.number else { return }
+                        LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { selected = d.number; showAll = false }
+                    }
                 }
             }
         }
     }
 
-    // MARK: 日の 中身
+    // MARK: 日の 中身(23コマの 列は 出さない)
 
     @ViewBuilder private var content: some View {
         switch day.state {
@@ -270,81 +291,60 @@ struct TripRoomV143View: View {
         }
     }
 
+    private var memberItems: [TripMemberV147] { data.members.map { .init(id: $0.profileID, name: $0.name, avatar: $0.avatar, isMe: $0.isMe, colorIndex: $0.index) } }
+    private var shotCounts: [Int: Int] { Dictionary(grouping: day.photos, by: \.authorIndex).mapValues(\.count) }
+
+    private func shots(for d: TripRoomV143Data.Day) -> [TripShotV147] {
+        d.photos.sorted { $0.captured < $1.captured }.enumerated().map { i, p in
+            // 気配は 端末の 中だけ。自分の 写真で 気配が 無い 時だけ 1回 作る(ほかの 人の 写真は 読まない)
+            var grid = LatentStore.load(id: p.latentKey)
+            if grid == nil, p.isMine, let dat = p.imageData ?? nil, let g = LatentGrid(imageData: dat) { grid = g; try? LatentStore.save(g, id: p.latentKey) }
+            return TripShotV147(index: i, takenBy: p.author, isMine: p.isMine, takenAt: p.captured, place: p.place, latent: grid)
+        }
+    }
+
     private var todayPanel: some View {
-        let shots = day.photos.count
-        let left = TripV143Rules.remaining(shots: shots)
-        return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .lastTextBaseline) {
-                    Text("\(shots)").font(LTFont.display(64)).foregroundStyle(.white).contentTransition(.numericText())
-                    Text("/ \(TripV143Rules.perDay)枚").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                    Spacer()
-                    (Text("あと").foregroundColor(LTColor.ink2) + Text("\(left)").foregroundColor(LTColor.lime).font(LTFont.display(24)) + Text("枚撮れる").foregroundColor(LTColor.ink2))
-                        .font(LTFont.ui(15, weight: .heavy)).accessibilityLabel("あと\(left)枚撮れる")
-                }
-                filmGrid(photos: day.photos)
-                shooters
-                Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1).overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundColor(Color.white.opacity(0.2)))
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("みんなの写真がひらくまで").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        Text(timerInterval: now...max(data.nextOpen, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(44)).monospacedDigit().foregroundStyle(.white)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("あしたの").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        Text("9:00").font(LTFont.display(36)).foregroundStyle(.white)
-                    }
-                }
-            }
-            .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
-            Button { LTHaptics.play(.tap); onShoot() } label: {
-                HStack(spacing: 10) { Image(systemName: "camera"); Text("\(data.name)のフィルムで撮る").lineLimit(1).minimumScaleFactor(0.7) }
-                    .font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 62)
-                    .background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button + 6, style: .continuous))
-                    .shadow(color: LTColor.lime.opacity(0.4), radius: 14, y: 8)
-            }.buttonStyle(PressShrinkStyle())
-        }
-    }
-
-    /// 23こまの フィルム。撮った こまは ミルク色 + 撮った 人の 頭文字(中身は 見せない)
-    private func filmGrid(photos: [TripRoomV143Data.Photo]) -> some View {
-        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 12)
-        let sorted = photos.sorted { $0.captured < $1.captured }
-        return LazyVGrid(columns: cols, spacing: 6) {
-            ForEach(0..<TripV143Rules.perDay, id: \.self) { i in
-                if i < sorted.count {
-                    let p = sorted[i]
-                    let c = TripV143Rules.initialColor(p.authorIndex)
-                    Text(String(p.author.prefix(1))).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(c)
-                        .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-                        .background(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .overlay(alignment: .bottom) { Rectangle().fill(c).frame(height: 3).clipShape(RoundedRectangle(cornerRadius: 1.5)) }
+        let used = day.photos.count
+        let list = shots(for: day)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 18) {
+                if list.isEmpty {
+                    emptyPile
                 } else {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
-                        .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
+                    TripDevelopingPileV147(shots: list, dateStamp: PinFormatV147.stamp(day.date), now: now, opensAt: data.nextOpen, introOnAppear: !introDone,
+                                           onHint: { flash("長押しで、あなたの写真をのぞける") })
                 }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 7) { Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 7, height: 7); Text("現像中").font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+                    (Text("\(used)").font(LTFont.display(48)).foregroundColor(.white) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .heavy)).foregroundColor(LTColor.ink2))
+                        .contentTransition(.numericText())
+                    TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
             }
+            .padding(14).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("フィルム。\(photos.count)枚撮影ずみ。あと\(TripV143Rules.remaining(shots: photos.count))枚撮れる")
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { introDone = true } }
     }
 
-    /// だれが 何枚(小さい 表示)
-    private var shooters: some View {
-        let counts = Dictionary(grouping: day.photos, by: \.authorIndex).mapValues(\.count)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
-                ForEach(data.members) { m in
-                    if let n = counts[m.index], n > 0 {
-                        HStack(spacing: 6) {
-                            face(m, 26)
-                            Text("\(m.name) \(n)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                        }
-                    }
-                }
-            }
+    private var emptyPile: some View {
+        RoundedRectangle(cornerRadius: 4).strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2).frame(width: 82, height: 114).padding(.top, 16).padding(.leading, 12)
+            .overlay { Text("まだ").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.top, 16).padding(.leading, 12) }.frame(width: 106, height: 130, alignment: .topLeading)
+    }
+
+    private var barParts: [TripFilmBarV147.Part] {
+        let counts = shotCounts
+        return data.members.compactMap { m in
+            guard let n = counts[m.index], n > 0 else { return nil }
+            return .init(id: m.id, name: m.isMe ? "あなた" : m.name, count: n, color: TripFilmColorV147.of(m.index, isMe: m.isMe))
         }
+    }
+
+    private func openPerson(_ m: TripMemberV147) {
+        guard !m.id.isEmpty else { return }
+        if PeopleStoreV147.shared.person(m.id) == nil { PeopleStoreV147.shared.upsert(PersonV147(id: m.id, name: m.name, avatar: m.avatar, relation: .none)) }
+        profileID = m.id
     }
 
     // ひらいた 日:Recap + グリッド
@@ -394,11 +394,7 @@ struct TripRoomV143View: View {
     private var waitingPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 12), spacing: 6) {
-                ForEach(0..<TripV143Rules.perDay, id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1).frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-                }
-            }
+            TripFilmBarV147(parts: [], capacity: TripV143Rules.perDay)                       // 空の 帯だけ(コマの 列は 出さない)
             Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
         }
         .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -410,44 +406,5 @@ struct TripRoomV143View: View {
     private func emptyDay(_ text: String) -> some View {
         Text(text).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.vertical, 40)
             .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    // MARK: メンバー
-
-    private var members: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("メンバー").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
-                Text("\(data.members.count)人").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                Spacer()
-                Button { LTHaptics.play(.sheet); onInvite() } label: {
-                    HStack(spacing: 6) { Image(systemName: "person.badge.plus"); Text("追加") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 18).frame(height: 48).background(LTColor.surface3, in: Capsule())
-                }.buttonStyle(PressShrinkStyle())
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 16) {
-                    ForEach(data.members) { m in
-                        VStack(spacing: 6) { face(m, 58); Text(m.name).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1) }.frame(width: 64)
-                    }
-                    Button { LTHaptics.play(.sheet); onInvite() } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.lime).frame(width: 58, height: 58)
-                                .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1.2))
-                            Text("追加").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        }.frame(width: 64)
-                    }.buttonStyle(.plain).accessibilityLabel("メンバーを追加")
-                }
-            }
-        }
-    }
-
-    private func face(_ m: TripRoomV143Data.Member, _ size: CGFloat) -> some View {
-        ZStack {
-            if let a = m.avatar { Image(uiImage: a).resizable().scaledToFill() }
-            else {
-                Circle().fill(HomeV134Parts.color(m.name)).overlay(Text(String(m.name.prefix(1))).font(LTFont.ui(size * 0.42, weight: .heavy)).foregroundStyle(.white))
-            }
-        }.frame(width: size, height: size).clipShape(Circle())
     }
 }

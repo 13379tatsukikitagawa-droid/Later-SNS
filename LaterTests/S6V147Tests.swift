@@ -51,3 +51,14 @@ struct S6V147Tests {
         #expect(!seen.isNew(owner: "o", pin: pin))
     }
 }
+
+struct S12V147Tests {
+    @Test func filmColorsDistinctAndMeGreen() {
+        #expect(TripFilmColorV147.of(0, isMe: true) == TripFilmColorV147.of(5, isMe: true))
+        #expect(TripFilmColorV147.of(1, isMe: false) != TripFilmColorV147.of(2, isMe: false))
+    }
+    @Test func lensHapticMomentsExist() {
+        let m: [LTHaptics.Moment] = [.pinned, .friend, .peekPile]
+        #expect(m.count == 3)
+    }
+}

@@ -15,6 +15,7 @@ struct TripRoomV143Host: View {
     var onSettings: () -> Void
 
     @State private var showQR = false
+    @State private var showMine = false
     @State private var viewer: ViewerRequest?
     @State private var recap: RecapRequest?
     @State private var toast: String?
@@ -30,11 +31,13 @@ struct TripRoomV143Host: View {
             data: d, onClose: onClose, onShoot: onShoot, onChat: onChat, onInvite: onInvite, onSettings: onSettings,
             onQR: { showQR = true },
             onRecap: { day in openRecap(day, data: d) },
-            onOpenPhoto: { day, index in viewer = ViewerRequest(day: day, index: index) }
+            onOpenPhoto: { day, index in viewer = ViewerRequest(day: day, index: index) },
+            onOpenMyProfile: { showMine = true }
         )
         .overlay(alignment: .top) {
             if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity) }
         }
+        .fullScreenCover(isPresented: $showMine) { ProfileV82Host(onBack: { showMine = false }, onShoot: { showMine = false }) }       // v147 S12:自分の 顔 → 自分の Profile(もどると 同じ 日・同じ 場所)
         .sheet(isPresented: $showQR) {
             TripQRSheetV143(group: group, me: me) { showQR = false }
                 .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))

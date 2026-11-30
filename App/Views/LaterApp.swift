@@ -447,6 +447,7 @@ struct RootView: View {
         .environment(themeClock)
         .environment(\.palette, Palette.for(.night))
         .preferredColorScheme(.dark)
+        .modifier(FriendProfileEnvV147())        // v147 S5:どの 画面からでも その 人の プロフィールを 開ける
         .onAppear { themeClock.start() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
