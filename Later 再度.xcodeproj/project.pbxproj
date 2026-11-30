@@ -382,6 +382,7 @@
 		E7B4486606E1BF9226BD5F46 /* V147/PinViewerV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A4486606E1BF9226BD5F46 /* V147/PinViewerV147.swift */; };
 		E7B482BCED8E8DB3D7C8989D /* V147/PinStageV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A482BCED8E8DB3D7C8989D /* V147/PinStageV147.swift */; };
 		E7B5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */; };
+		E7B5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */; };
 		E7B633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */; };
 		E7B86A15A71D6B335EEEFC44 /* V147/ProfileHeroCardV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A86A15A71D6B335EEEFC44 /* V147/ProfileHeroCardV147.swift */; };
 		E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */; };
@@ -420,7 +421,7 @@
 		FAAEA2F1A3E342D78B650153 /* OnThisDaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19EC05D3D634C0AAD1E8084 /* OnThisDaySection.swift */; };
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
-		E7B5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */; };
+		E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -823,6 +824,7 @@
 		E7A4486606E1BF9226BD5F46 /* V147/PinViewerV147.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/PinViewerV147.swift; sourceTree = "<group>"; };
 		E7A482BCED8E8DB3D7C8989D /* V147/PinStageV147.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/PinStageV147.swift; sourceTree = "<group>"; };
 		E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentSupportV145.swift; sourceTree = "<group>"; };
+		E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/ProfileBeRealV148.swift; sourceTree = "<group>"; };
 		E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/IMESafeTagField.swift; sourceTree = "<group>"; };
 		E7A86A15A71D6B335EEEFC44 /* V147/ProfileHeroCardV147.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/ProfileHeroCardV147.swift; sourceTree = "<group>"; };
 		E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingView.swift; sourceTree = "<group>"; };
@@ -862,7 +864,7 @@
 		FDDA929744097E460EF15420 /* Services/FirebaseConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Services/FirebaseConfigurator.swift; sourceTree = "<group>"; };
 		FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripPassV98.swift; sourceTree = "<group>"; };
 		FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PausesWhenHidden.swift; sourceTree = "<group>"; };
-		E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/ProfileBeRealV148.swift; sourceTree = "<group>"; };
+		E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripCodeV148.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1249,6 +1251,7 @@
 				E7A930D01D7E4D429DEAE701 /* V147/MyPinsV147.swift */,
 				E7ABB05312FD59894F507CCE /* V147/TripInsideV147.swift */,
 				E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */,
+				E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1955,6 +1958,7 @@
 				E7B930D01D7E4D429DEAE701 /* V147/MyPinsV147.swift in Sources */,
 				E7BBB05312FD59894F507CCE /* V147/TripInsideV147.swift in Sources */,
 				E7B5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift in Sources */,
+				E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,

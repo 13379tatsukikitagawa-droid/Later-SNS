@@ -15,7 +15,17 @@ struct SelfQRChekiV92View: View {
     var onScan: () -> Void = {}
     /// v147 S13:Trip の QR も この 画面を そのまま 使う(カードの 中身だけ Trip 用。まっすぐ・テープなし)
     var trip: TripQRContentV147? = nil
+    /// v148 S8:Trip を 作った 人の メニュー(コードを 作り直す / 止める)。押すと 実行して、出す ひとことを 返す
+    var codeActions: [CodeAction] = []
     var onClose: () -> Void
+
+    struct CodeAction: Identifiable {
+        let id = UUID()
+        var title: String
+        var icon: String
+        var destructive = false
+        var run: () async -> String
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fall = false
@@ -42,6 +52,16 @@ struct SelfQRChekiV92View: View {
                 HStack {
                     glassButton("xmark") { Haptics.play(.tick); onClose() }.accessibilityLabel("とじる")
                     Spacer()
+                    if !codeActions.isEmpty {
+                        Menu {
+                            ForEach(codeActions) { a in
+                                Button(role: a.destructive ? .destructive : nil) { Haptics.play(.tick); Task { let m = await a.run(); say(m) } } label: { Label(a.title, systemImage: a.icon) }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48)
+                                .background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+                        }.accessibilityLabel("コードの メニュー")
+                    }
                     glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QR を 読む" : "QR で 参加(読みとる)")
                 }.padding(.horizontal, 16).padding(.top, 54)
                 Spacer(minLength: 0)
@@ -166,6 +186,13 @@ struct SelfQRChekiV92View: View {
                     Text("LATTAG TRIP").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
                     Spacer()
                     Text(t.code).font(Typo.label(10.5)).tracking(1.2).foregroundStyle(ink.opacity(0.55))
+                        .frame(minHeight: 44)   // v148:長押しで コピー(押せる 大きさ)
+                        .contentShape(Rectangle())
+                        .onLongPressGesture(minimumDuration: 0.45) {
+                            guard !t.code.isEmpty else { return }
+                            UIPasteboard.general.string = t.code; Haptics.play(.success); say("コードを コピーしました")
+                        }
+                        .accessibilityLabel("Trip の コード \(t.code)").accessibilityHint("長押しで コピー")
                 }.padding(.horizontal, 20).padding(.top, 58)
                 Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20).padding(.top, 2)
                 HStack(spacing: 10) {
@@ -343,13 +370,16 @@ struct TripQRChekiHostV147: View {
     @Environment(\.modelContext) private var context
     @State private var resolved: TripLinkV143.Resolved?
     @State private var failed = false
+    /// v148:Worker の コード(OSA-7Q2K)。作った 人だけ。まだ 無い / 止めた 時は 空(カードには 出さない)
+    @State private var code = ""
+    @State private var maker = false
 
     private var content: TripQRContentV147 {
         let f = DateFormatter(); f.dateFormat = "MM.dd"
         let cal = Calendar.current
         let range = (group.tripStart != nil && group.tripEnd != nil) ? "\(f.string(from: group.tripStart!)) → \(f.string(from: group.tripEnd!))" : ""
         let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: Date(), cal: cal)
-        return .init(dest: group.name, code: TripV143Rules.code(name: group.name, id: group.id), code3: TripV143Rules.destinationCode(group.name), range: range,
+        return .init(dest: group.name, code: code, code3: TripV143Rules.destinationCode(group.name), range: range,
                      members: group.members.map { .init(name: $0.id == me?.id ? "あなた" : $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) },
                      days: dates.enumerated().map { "\($0.offset + 1)日目 \(f.string(from: $0.element))" })
     }
@@ -359,11 +389,33 @@ struct TripQRChekiHostV147: View {
             if let resolved {
                 SelfQRChekiV92View(name: group.name, username: "", link: resolved.text, photo: nil, tags: [],
                                    onScan: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
-                                   trip: content, onClose: onClose)
+                                   trip: content, codeActions: codeActions, onClose: onClose)
             } else if failed {
                 ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRをつくれませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("とじる") { onClose() }.foregroundStyle(LTColor.lime) } }
             } else { ZStack { Color.black.ignoresSafeArea(); ProgressView().tint(.white) } }
         }
-        .task { if let r = await TripLinkV143.resolve(group: group, me: me, context: context) { resolved = r } else { failed = true } }
+        .task {
+            maker = TripCodeV148.isMaker(group)
+            if let cached = TripCodeV148.cached(group.id) { code = cached }
+            if let r = await TripLinkV143.resolve(group: group, me: me, context: context) { resolved = r } else { failed = true }
+            if maker, case .code(let c) = await TripCodeV148.manage("create", group: group, context: context) { code = c }
+        }
+    }
+
+    /// 作った 人だけ(止めた あとは「作り直す」だけ)
+    private var codeActions: [SelfQRChekiV92View.CodeAction] {
+        guard maker else { return [] }
+        var items: [SelfQRChekiV92View.CodeAction] = [
+            .init(title: "コードを 作り直す", icon: "arrow.triangle.2.circlepath") {
+                if case .code(let c) = await TripCodeV148.manage("regenerate", group: group, context: context) { code = c; return "新しい コードに しました" }
+                return "作れませんでした"
+            }]
+        if !code.isEmpty {
+            items.append(.init(title: "コードを 止める", icon: "nosign", destructive: true) {
+                if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return "コードを 止めました" }
+                return "止められませんでした"
+            })
+        }
+        return items
     }
 }

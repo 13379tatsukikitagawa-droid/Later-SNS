@@ -305,6 +305,8 @@ struct PassphraseEntryView: View {
     @State private var passphraseFeedback: PassphraseFeedback = .none
     @State private var lockUntil: Date?
     @State private var shakes: CGFloat = 0
+    /// v148:Trip の コードを 引いた ばかりの 入力(同じ 入力で 2回 呼ばない)
+    @State private var lastCodeTried: String?
     @FocusState private var focused: Bool
 
     var body: some View { passphraseView }
@@ -335,7 +337,7 @@ struct PassphraseEntryView: View {
                     Text(passphraseNote)
                         .font(.system(size: 12.5))
                         .lineSpacing(3)
-                        .foregroundStyle(passphraseFeedback == .notFound ? Color(hex: "FF9D92") : Color(hex: "8E8E93"))
+                        .foregroundStyle(passphraseFeedback == .notFound || passphraseFeedback == .rateLimited ? Color(hex: "FF9D92") : Color(hex: "8E8E93"))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 14)
@@ -366,9 +368,8 @@ struct PassphraseEntryView: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(Color(hex: "8E8E93"))
                 .accessibilityHidden(true)
-            TextField("", text: $input, prompt: Text("例:hikari-2741").foregroundStyle(Color(hex: "4A4A50")))
-                .font(.system(size: 30, weight: .bold))
-                .tracking(-0.04 * 30)
+            TextField("", text: $input, prompt: Text("例:OSA-7Q2K").foregroundStyle(Color(hex: "4A4A50")))
+                .font(LTFont.stamp(22))
                 .foregroundStyle(.white)
                 .tint(.white)
                 .textInputAutocapitalization(.never)
@@ -378,14 +379,19 @@ struct PassphraseEntryView: View {
                 .onSubmit(search)
                 .disabled(isChecking || isLocked)
                 .padding(.trailing, input.isEmpty ? 96 : 38)
-                .onChange(of: input) { _, _ in
+                .onChange(of: input) { _, new in
                     // 直しはじめたら、赤い枠をもとにもどす(入力は消さない)
                     if passphraseFeedback != .none, !isLocked { passphraseFeedback = .none }
+                    // v148:Trip の コード(OSA-7Q2K)は 大文字 + 自動ハイフン。meadow95 の ような 合言葉は さわらない
+                    let formatted = TripCodeV148.autoFormat(new)
+                    if formatted != new { input = formatted; return }
+                    if let code = TripCodeV148.normalize(new), TripCodeV148.isKnownDest(code), lastCodeTried != code { resolveCode(code) }
+                    else if TripCodeV148.normalize(new) == nil { lastCodeTried = nil }
                 }
                 .accessibilityLabel("パスワード、入力欄")
         }
         .padding(.horizontal, 20)
-        .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom))
@@ -467,9 +473,10 @@ struct PassphraseEntryView: View {
 
     private var passphraseNote: String {
         switch passphraseFeedback {
-        case .none: return "ひらがなでも、カタカナでも大丈夫です。"
-        case .notFound: return "そのパスワードは、見つかりません。\nもう一度、確かめてください。"
+        case .none: return "ひらがなでも、カタカナでも大丈夫です。Tripのコードは、小文字でも、ハイフンなしでも通ります。"
+        case .notFound: return "見つかりません。\nもう一度、確かめてください。"
         case .network: return "通信できませんでした。もう一度お試しください。"
+        case .rateLimited: return "少し待ってから、もう一度。"
         case .locked: return "続けて見つからなかったので、\n少し待ってから、もう一度お試しください。"
         }
     }
@@ -477,10 +484,41 @@ struct PassphraseEntryView: View {
     private var isLocked: Bool { lockUntil.map { $0 > Date() } ?? false }
 
     private var canSearch: Bool {
-        !isChecking && !isLocked && GroupInviteService.normalizePassphrase(input).count >= 2
+        !isChecking && !isLocked && (GroupInviteService.normalizePassphrase(input).count >= 2 || TripCodeV148.normalize(input) != nil)
+    }
+
+    /// v148:Trip の コード → Worker で 招待リンクを 引く → 今の「リンクから 参加」へ(QR を 読んだ 時と 同じ 流れ)。
+    /// 見つからない / 止めた / 席が うまった は ぜんぶ 同じ「見つかりません」
+    private func resolveCode(_ code: String) {
+        guard !isChecking, !isLocked else { return }
+        lastCodeTried = code
+        isChecking = true
+        passphraseFeedback = .none
+        Task {
+            defer { isChecking = false }
+            switch await SocialClient.resolveTripCode(code) {
+            case .found(let link):
+                if let url = await TripLinkV143.shareURL(fromScanned: link.absoluteString) {
+                    haptics.playTransient(intensity: 1.0, sharpness: 0.7)
+                    focused = false
+                    onLink(url)
+                } else { codeFailed(.notFound) }
+            case .notFound: codeFailed(.notFound)
+            case .rateLimited: codeFailed(.rateLimited)
+            case .failed: codeFailed(.notFound)
+            }
+        }
+    }
+
+    private func codeFailed(_ f: PassphraseFeedback) {
+        passphraseFeedback = f
+        withAnimation(.linear(duration: 0.4)) { shakes += 1 }
+        LTHaptics.play(.warning)            // トン、トン
+        UIAccessibility.post(notification: .announcement, argument: passphraseNote)
     }
 
     private func search() {
+        if let code = TripCodeV148.normalize(input), TripCodeV148.isKnownDest(code) { resolveCode(code); return }
         guard canSearch else { return }
         haptics.playTransient(intensity: 0.3, sharpness: 0.5)
         isChecking = true
@@ -551,7 +589,7 @@ enum PassphraseAttempts {
 }
 
 enum PassphraseFeedback: Equatable {
-    case none, notFound, network, locked
+    case none, notFound, network, locked, rateLimited
 }
 
 // MARK: - 招待を受ける(長押しで入る)+ 加入アニメ
