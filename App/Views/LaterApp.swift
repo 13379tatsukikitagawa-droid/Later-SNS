@@ -173,6 +173,7 @@ struct RootView: View {
         backfillExposureDays()
         PhotoExpiryMaintenance.pruneExpired(context: modelContext, cloudKitManager: cloudKitManager)
         LatentService.sweep(context: modelContext)       // v145:もう ない 写真の 気配を 消す
+        LatentService.backfillRecent(context: modelContext)   // v148 S4:気配が ない 最近の 写真に 1回だけ 作る
     }
 
 

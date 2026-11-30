@@ -44,6 +44,15 @@ enum LatentService {
         }
     }
 
+    /// v148 S4:きのう・きょうの 写真で 気配が ない 物に、起動の たびに 1回だけ 作る(画面には 出さない。端末に ない 写真は とばす)
+    @MainActor static func backfillRecent(context: ModelContext, now: Date = Date()) {
+        let cutoff = now.addingTimeInterval(-40 * 3600)
+        var d = FetchDescriptor<LaterPhoto>(predicate: #Predicate { $0.captureDate > cutoff })
+        d.fetchLimit = 60
+        guard let list = try? context.fetch(d) else { return }
+        backfill(list)
+    }
+
     /// 写真が もう ない 気配は 消す(消した・24:00 に 消えた・7日で 消えた)
     @MainActor static func sweep(context: ModelContext) {
         guard let all = try? context.fetch(FetchDescriptor<LaterPhoto>()) else { return }
