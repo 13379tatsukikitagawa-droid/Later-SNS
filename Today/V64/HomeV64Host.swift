@@ -18,6 +18,7 @@ struct HomeV64Host: View {
     @State private var showShare = false
     @State private var showFriendsSheet = false
     @State private var showInviteCard = false
+    @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
     @State private var showInvite = false
     @State private var showSelfQR = false
     @State private var showScan = false
@@ -80,10 +81,10 @@ struct HomeV64Host: View {
         }
         .sheet(isPresented: $showInviteCard) {
             let me = UserProfile.current(from: profiles)
-            let first = src.layerData.yesterday.first
             InviteCardSheetV136(name: me?.name ?? src.avatarName, handle: HandleRules.normalize(me?.username ?? ""), link: myLink, text: myShareText,
-                                photo: first.flatMap { c in V64Images.image(key: "invc\(c.id)", data: c.imageData ?? c.mosaicTiny, maxPixel: 480) },
-                                onChangePhoto: { showInviteCard = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showInvite = true } })
+                                tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
+                                onChangePhoto: { showIconPicker = true })
+                .sheet(isPresented: $showIconPicker) { iconPicker }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
         .sheet(isPresented: $showFriendsSheet) {
@@ -120,6 +121,19 @@ struct HomeV64Host: View {
                     ProfileV82Host(onBack: { showProfileOverYesterday = false }, onShoot: { showProfileOverYesterday = false; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } })
                 }
         }
+    }
+
+    /// プロフィールの 写真を 変える(ProfileV82Host と 同じ 保存)
+    @ViewBuilder private var iconPicker: some View {
+        let me = UserProfile.current(from: profiles)
+        let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
+        let recent = (me?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(8).map { p in (id: p.id.uuidString, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil as String?) }
+        IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: Array(recent), onSave: { data in
+            guard let user = me else { return }
+            user.profileImageData = data; user.profileUpdatedAt = Date(); try? modelContext.save()
+            if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
+            Task { await UserDirectoryService.publish(user) }
+        }, onClose: { showIconPicker = false }).presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
     }
 
     // MARK: v147 プロフィール

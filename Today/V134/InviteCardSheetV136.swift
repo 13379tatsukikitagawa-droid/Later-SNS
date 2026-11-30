@@ -17,35 +17,42 @@ enum InviteCardRulesV136 {
     static func shownName(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "Friend" : name }
 }
 
-/// 9:16。ストーリー用の 画像は これを 1080×1920 に 書きだす。
+/// v148 S6:Home の 招待カード = 自分の チェキ(写真・手書きの 名前・右下に 小さく Lattag)+ @ID + タグ3つ。
+/// プロフィールの 写真・名前・@ID・タグを そのまま 読む(コピーを 持たない)。長い リンクは 見せない。
 struct InviteCardArtV136: View {
     var name: String
     var handle: String
-    var link: String
+    var tags: [String] = []
     var photo: UIImage?
-    static let size = CGSize(width: 270, height: 480)
+    var develop = false
 
     var body: some View {
-        ZStack {
-            if let photo {
-                Image(uiImage: photo).resizable().scaledToFill().frame(width: Self.size.width, height: Self.size.height).blur(radius: 28).scaleEffect(1.2)
-            } else {
-                LinearGradient(colors: [Color(hex6: 0x2A3A12), Color(hex6: 0x0B0B0D)], startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 0) {
+            ProfileHeroCardV147(name: InviteCardRulesV136.shownName(name), initial: String(InviteCardRulesV136.shownName(name).prefix(1)), hue: AvatarHueV147.of(handle.isEmpty ? name : handle),
+                                photo: photo, photoDate: nil, width: 224, nameSize: 26, develop: develop)
+                .overlay(alignment: .bottomTrailing) {
+                    Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 13)
+                        .foregroundStyle(Color(hex6: 0x2B2823)).opacity(0.42).padding(.trailing, 16).padding(.bottom, 20).accessibilityHidden(true)
+                }
+            if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 16) }
+            if !tags.isEmpty {
+                HStack(spacing: 6) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { _, t in ProfileTagChipV147(text: t) } }.padding(.top, 10)
             }
-            LinearGradient(colors: [.black.opacity(0.25), .black.opacity(0.62)], startPoint: .top, endPoint: .bottom)
-            VStack(spacing: 0) {
-                HashLensView(size: 64, glowing: false).padding(.top, 54)
-                Spacer()
-                Text(InviteCardRulesV136.shownName(name)).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white.opacity(0.7)).padding(.top, 4) }
-                Text("いっしょに、きのうを見せあおう").font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.85)).padding(.top, 14)
-                Text(link).font(LTFont.ui(11, weight: .semibold)).foregroundStyle(LTColor.limeInk).lineLimit(1).minimumScaleFactor(0.6)
-                    .padding(.horizontal, 12).frame(height: 26).background(LTColor.lime, in: Capsule()).padding(.top, 12)
-                Spacer().frame(height: 44)
-            }.padding(.horizontal, 18)
         }
-        .frame(width: Self.size.width, height: Self.size.height).clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+}
+
+/// ストーリー用の 画像(9:16 の 黒地に カード。ストーリーに 出す 時だけ 下に 1行 焼きこむ)
+struct InviteCardStoryV148: View {
+    var name: String; var handle: String; var tags: [String]; var photo: UIImage?
+    var body: some View {
+        ZStack {
+            Color.black
+            VStack(spacing: 22) {
+                InviteCardArtV136(name: name, handle: handle, tags: tags, photo: photo)
+                Text("あしたの 9:00 に、いっしょに見よう").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+            }
+        }.frame(width: 270, height: 480)
     }
 }
 
@@ -54,6 +61,7 @@ struct InviteCardSheetV136: View {
     var handle: String
     var link: URL
     var text: String
+    var tags: [String] = []
     var photo: UIImage?
     var onChangePhoto: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -63,18 +71,17 @@ struct InviteCardSheetV136: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            InviteCardArtV136(name: name, handle: handle, link: InviteCardRulesV136.displayLink(link), photo: photo)
-                .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
-                .scaleEffect(appear ? 1 : 0.92).opacity(appear ? 1 : 0)
-                .padding(.top, 28)
+            InviteCardArtV136(name: name, handle: handle, tags: tags, photo: photo, develop: true)
+                .scaleEffect(appear ? 1 : 0.94).offset(y: appear ? 0 : 30).opacity(appear ? 1 : 0)
+                .padding(.top, 36)
                 .accessibilityElement(children: .ignore).accessibilityLabel("\(InviteCardRulesV136.shownName(name))さんの招待カード")
             Spacer(minLength: 16)
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Button { LTHaptics.play(.tap); sendLine() } label: {
-                    Label("LINEで送る", systemImage: "paperplane.fill").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .frame(maxWidth: .infinity).frame(height: 54).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                    Label("LINEで送る", systemImage: "paperplane.fill").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                        .frame(maxWidth: .infinity).frame(height: 50).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
                 }.buttonStyle(HVPress(scale: 0.97))
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     secondary("square.and.arrow.up", "ストーリー") { LTHaptics.play(.tap); shareStory() }
                     secondary(copied ? "checkmark" : "link", copied ? "コピーしました" : "コピー") {
                         LTHaptics.play(.posted); UIPasteboard.general.string = text; copied = true
@@ -88,7 +95,7 @@ struct InviteCardSheetV136: View {
         }
         .frame(maxWidth: .infinity).background(Color(hex6: 0x0B0B0D).ignoresSafeArea())
         .preferredColorScheme(.dark)
-        .onAppear { withAnimation(.spring(response: 0.5, dampingFraction: 0.82)) { appear = true } }
+        .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { appear = true } }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large])
         }
@@ -97,7 +104,7 @@ struct InviteCardSheetV136: View {
     private func secondary(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity).frame(height: 50).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                .frame(maxWidth: .infinity).frame(height: 50).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
         }.buttonStyle(HVPress(scale: 0.97))
     }
 
@@ -108,7 +115,7 @@ struct InviteCardSheetV136: View {
 
     /// カードを 1080×1920 の 画像にして 共有シートへ(Instagram の ストーリーも ここから)
     private func shareStory() {
-        let r = ImageRenderer(content: InviteCardArtV136(name: name, handle: handle, link: InviteCardRulesV136.displayLink(link), photo: photo))
+        let r = ImageRenderer(content: InviteCardStoryV148(name: name, handle: handle, tags: tags, photo: photo))
         r.scale = 4
         if let img = r.uiImage { shareItems = [img, text] } else { shareItems = [text] }
     }

@@ -15,6 +15,7 @@ struct ProfileHeroCardV147: View {
     var ring: Ring = .none
     /// v148:BeReal の 順に したので 幅 240pt(写真 216×288・名前の ふち 54pt)。Friend も 同じ
     var width: CGFloat = 240
+    var nameSize: CGFloat = 30
     var develop = false               // はじめて 見る 写真だけ true(1.5秒)
     var action: (() -> Void)? = nil   // Friend:ストーリー(輪が ある 時だけ)/ 自分:写真を 変える
 
@@ -22,8 +23,8 @@ struct ProfileHeroCardV147: View {
     @State private var veil: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(name: String, initial: String, hue: AvatarHueV147, photo: UIImage?, photoDate: Date?, ring: Ring = .none, width: CGFloat = 240, develop: Bool = false, action: (() -> Void)? = nil) {
-        self.width = width
+    init(name: String, initial: String, hue: AvatarHueV147, photo: UIImage?, photoDate: Date?, ring: Ring = .none, width: CGFloat = 240, nameSize: CGFloat = 30, develop: Bool = false, action: (() -> Void)? = nil) {
+        self.width = width; self.nameSize = nameSize
         self.name = name; self.initial = initial; self.hue = hue; self.photo = photo; self.photoDate = photoDate
         self.ring = ring; self.develop = develop; self.action = action
         let d = develop && photo != nil
@@ -33,8 +34,8 @@ struct ProfileHeroCardV147: View {
     var body: some View {
         VStack(spacing: 0) {
             Button { action?() } label: { photoArea }.buttonStyle(PressScaleV147(scale: 0.985)).disabled(action == nil)
-            Text(name).font(LTFont.hand(30)).foregroundStyle(Color(hex6: 0x2B2823))
-                .lineLimit(1).minimumScaleFactor(20 / 30)
+            Text(name).font(LTFont.hand(nameSize)).foregroundStyle(Color(hex6: 0x2B2823))
+                .lineLimit(1).minimumScaleFactor(20 / nameSize)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 280 ? 60 : 54)
                 .accessibilityAddTraits(.isHeader)
         }
