@@ -248,6 +248,7 @@ enum PhotoExpiryMaintenance {
             cloudKitManager?.markForDelete(photo: photo)
             // v20 動画:本体も、ポスター(image)と同じタイミングで消す(えらんだ1つは MEPickStore に写しがある)
             LaterVideoStore.deleteLocal(photo.videoFileName)
+            LatentStore.remove(id: LatentKey.of(photo))
             context.delete(photo)
         }
         try? context.save()
@@ -319,6 +320,8 @@ enum DailyExposureStore {
         // プロフィールの「預けた日々」用に、その日の記録(色・小さなサムネイル)を1度だけ作る。
         // 色・サムネイルが先に(メインの外で)作ってあれば、それを使う(メインで写真をデコードしない)
         ExposureDayStore.record(imageData: imageData, captureDate: captureDate, locationName: locationName, context: context, extras: dayExtras)
+        // v145 D2:現像中の 画面に 使う「気配」(6×8 の 色)。端末の 中だけ。形は 入っていない
+        if let first = inserted.first?.photo { LatentService.record(imageData: imageData, key: LatentKey.of(first)) }
 
         // Mondo への公開は、翌日「投稿する」を選んだとき(YesterdayPostStore.post)。
 
@@ -427,6 +430,7 @@ enum YesterdayPostStore {
         let dayKeys = Set(photos.map { ExposureDayStore.dayKey(for: $0.captureDate) })
         for photo in photos {
             cloudKitManager?.markForDelete(photo: photo)
+            LatentStore.remove(id: LatentKey.of(photo))
             context.delete(photo)
         }
         if let days = try? context.fetch(FetchDescriptor<ExposureDay>()) {

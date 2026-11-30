@@ -55,3 +55,28 @@ struct D1V145Tests {
         #expect(LatentStore.load(id: id) == nil)
     }
 }
+
+struct D2V145Tests {
+    @Test func keyIsFileSafe() {
+        #expect(LatentKey.sanitize("_abc.DEF|123.45/x") == "_abc_DEF_123_45_x")
+    }
+
+    @Test func gridFromJPEGData() throws {
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 400))
+        let data = r.jpegData(withCompressionQuality: 0.9) { c in UIColor.green.setFill(); c.fill(CGRect(x: 0, y: 0, width: 300, height: 400)) }
+        let g = try #require(LatentGrid(imageData: data))
+        #expect(g.rgb.count == 144 && g.rgb[1] > 0.8 && g.rgb[0] < 0.3)
+    }
+
+    @Test func sweepKeepsOnlyListed() throws {
+        let g = try #require(LatentGrid(imageData: UIGraphicsImageRenderer(size: CGSize(width: 30, height: 40)).jpegData(withCompressionQuality: 1) { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 30, height: 40)) }))
+        let a = "sweepA-\(UUID().uuidString)", b = "sweepB-\(UUID().uuidString)"
+        try LatentStore.save(g, id: a); try LatentStore.save(g, id: b)
+        // 他の テストの ファイルを 消さない ように、keeping に 今ある 全部 + a を 入れる
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("latent")
+        var keep = Set((try FileManager.default.contentsOfDirectory(atPath: dir.path)).map { String($0.dropLast(5)) }); keep.remove(b)
+        LatentStore.sweep(keeping: keep)
+        #expect(LatentStore.load(id: a) != nil && LatentStore.load(id: b) == nil)
+        LatentStore.remove(id: a)
+    }
+}

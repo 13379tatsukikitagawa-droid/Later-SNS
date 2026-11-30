@@ -172,6 +172,7 @@ struct RootView: View {
     private func pruneExpiredPhotos() {
         backfillExposureDays()
         PhotoExpiryMaintenance.pruneExpired(context: modelContext, cloudKitManager: cloudKitManager)
+        LatentService.sweep(context: modelContext)       // v145:もう ない 写真の 気配を 消す
     }
 
 
