@@ -17,17 +17,20 @@ struct MarqueeFlow<Content: View>: View {
     @StateObject private var motion = MarqueeFlowMotion()
     @State private var rowWidth: CGFloat = 0
 
+    /// v148 S2:空の 言葉の チップは 作らない。幅は 字に 合わせる(HStack に 縮められて 字が 消え、黒い 箱に なっていた)
+    private var shown: [String] { words.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+
     var body: some View {
         if reduceMotion {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) { ForEach(words, id: \.self) { chip($0) } }.padding(.horizontal, 16)
+                HStack(spacing: 8) { ForEach(shown, id: \.self) { chip($0).fixedSize() } }.padding(.horizontal, 16)
             }.frame(height: rowHeight)
         } else {
             GeometryReader { _ in
                 HStack(spacing: 8) {
-                    HStack(spacing: 8) { ForEach(words, id: \.self) { chip($0) } }
+                    HStack(spacing: 8) { ForEach(shown, id: \.self) { chip($0).fixedSize() } }.fixedSize()
                         .background(GeometryReader { g in Color.clear.preference(key: MarqueeFlowWidthKey.self, value: g.size.width + 8) })
-                    HStack(spacing: 8) { ForEach(words, id: \.self) { chip($0) } }.accessibilityHidden(true)
+                    HStack(spacing: 8) { ForEach(shown, id: \.self) { chip($0).fixedSize() } }.fixedSize().accessibilityHidden(true)
                 }
                 .offset(x: -motion.phase * rowWidth)
             }
