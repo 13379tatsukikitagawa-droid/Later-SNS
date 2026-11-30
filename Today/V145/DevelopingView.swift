@@ -257,8 +257,10 @@ struct StepWedge: View, Animatable {
             guard let self, let m else { return }
             if self.reference == nil { self.reference = m.attitude.copy() as? CMAttitude }   // 開いた時の持ち方を 0 に
             if let r = self.reference { m.attitude.multiply(byInverseOf: r) }
-            self.x = max(-1, min(1, m.attitude.roll / 0.35))
-            self.y = max(-1, min(1, m.attitude.pitch / 0.35))
+            // 少ししか 動いて いない 時は 更新しない(画面を 無駄に 描きなおさない)
+            let nx = max(-1, min(1, m.attitude.roll / 0.35)), ny = max(-1, min(1, m.attitude.pitch / 0.35))
+            if abs(nx - self.x) > 0.01 { self.x = nx }
+            if abs(ny - self.y) > 0.01 { self.y = ny }
         }
     }
     func stop() { motion.stopDeviceMotionUpdates(); reference = nil; x = 0; y = 0 }
