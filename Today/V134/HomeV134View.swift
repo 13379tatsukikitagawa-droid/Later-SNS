@@ -77,6 +77,7 @@ struct HomeV134View: View {
         GeometryReader { g in
             ZStack(alignment: .top) {
                 LTColor.bg.ignoresSafeArea()
+                MorningGlowV147(level: night ? 0 : 0.8)
                 ZStack {
                     feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
                         .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
@@ -102,6 +103,7 @@ struct HomeV134View: View {
         GeometryReader { g in
             ZStack(alignment: .top) {
                 LTColor.bg.ignoresSafeArea()
+                MorningGlowV147(level: night ? 0 : 0.8)
                 TabView(selection: Binding(get: { tab }, set: { selectTab($0) })) {
                     Tab(value: 0) {
                         tabLayer { feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: 0, screenHeight: g.size.height, modern: true) }
@@ -211,6 +213,7 @@ struct HomeV134View: View {
             }
         }
         .scrollPosition($feedPos)
+        .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { scrollY = v } }
@@ -351,7 +354,7 @@ struct HomeV134View: View {
             }
         }
         .padding(.horizontal, 16).padding(.bottom, max(safeBottom, 10) + 2)
-        .background(alignment: .bottom) { LinearGradient(colors: [.black.opacity(0), .black.opacity(BarEdgeFadeV136.shadeOpacity)], startPoint: .top, endPoint: .bottom).frame(height: 190).ignoresSafeArea().allowsHitTesting(false) }
+        .background(alignment: .bottom) { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.97), location: 0.66), .init(color: .black.opacity(0), location: 1)], startPoint: .bottom, endPoint: .top).frame(height: 236).ignoresSafeArea().allowsHitTesting(false) }
         .animation(anim, value: compact)
     }
 
@@ -445,7 +448,7 @@ struct BarEdgeFadeV136: ViewModifier {
             content
                 // 完全に 透明(Color.clear)だと 効果が 出ない。ほぼ 透明の 板を バーとして 登録する
                 .safeAreaBar(edge: .bottom, spacing: 0) { Rectangle().fill(Color.black.opacity(0.01)).frame(height: inset).allowsHitTesting(false) }
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .scrollEdgeEffectStyle(.hard, for: .bottom)
         } else {
             content
         }

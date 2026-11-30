@@ -116,17 +116,26 @@ struct EmptyFriendsV134: View {
         }.buttonStyle(PressShrinkStyle())
     }
 
-    /// 知りあいかも:右の「連絡先から」で 連絡先の 人に 招待を 送る(A)。「Lattagに いる 人」は 照らしあわせが できない ので 出さない
+    /// v147 S2:候補が 0 の 間は、題と 空の 文を 出さず、1行だけ(今の Friends シートの「連絡先からさがす」と 同じ 部品)
     private var knownPeople: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
-                Spacer()
-                Button { LTHaptics.play(.sheet); actions.openContacts() } label: {
-                    Text("連絡先から").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minHeight: 44)
-                }.buttonStyle(.plain)
+        Button { LTHaptics.play(.sheet); actions.openContacts() } label: { ContactsRowV147() }
+            .buttonStyle(PressShrinkStyle()).padding(.horizontal, 20)
+    }
+}
+
+/// 「連絡先から」の 1行(Friends シートと Home の 0人で 共通)。連絡先は 招待を 送る ためだけ(v144 F6)なので、「Lattagに いる 人を さがす」とは 書かない
+struct ContactsRowV147: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "person.badge.plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("連絡先からさがす").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
-            Text("連絡先の人に、招待を送れます").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
-        }.padding(.horizontal, 20)
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 76).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
     }
 }

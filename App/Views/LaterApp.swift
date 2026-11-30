@@ -442,10 +442,11 @@ struct RootView: View {
             Text(groupJoinAlertMessage)
         }
         // アプリ全体の外観は、時刻(昼/夜)で決める唯一の場所。他の画面では preferredColorScheme を使わない。
-        .background(Palette.for(themeClock.mode).bg.ignoresSafeArea())
+        // v147 S2:アプリは 一日中 黒(11/26 に 決めた「基本は 黒」)。9:00 で 明るい テーマに 切りかえる 処理は 止める(昼の 白テーマの コードは 消さずに 使わない)
+        .background(Palette.for(.night).bg.ignoresSafeArea())
         .environment(themeClock)
-        .environment(\.palette, Palette.for(themeClock.mode))
-        .preferredColorScheme(themeClock.mode == .night ? .dark : .light)
+        .environment(\.palette, Palette.for(.night))
+        .preferredColorScheme(.dark)
         .onAppear { themeClock.start() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {

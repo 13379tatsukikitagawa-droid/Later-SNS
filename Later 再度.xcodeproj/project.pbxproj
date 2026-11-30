@@ -412,6 +412,7 @@
 		FAAEA2F1A3E342D78B650153 /* OnThisDaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19EC05D3D634C0AAD1E8084 /* OnThisDaySection.swift */; };
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
+		E7B185DD9D8E285F079D5F7E /* V134/MorningGlowV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A185DD9D8E285F079D5F7E /* V134/MorningGlowV147.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -845,6 +846,7 @@
 		FDDA929744097E460EF15420 /* Services/FirebaseConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Services/FirebaseConfigurator.swift; sourceTree = "<group>"; };
 		FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripPassV98.swift; sourceTree = "<group>"; };
 		FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PausesWhenHidden.swift; sourceTree = "<group>"; };
+		E7A185DD9D8E285F079D5F7E /* V134/MorningGlowV147.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/MorningGlowV147.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1222,6 +1224,7 @@
 				E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */,
 				E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */,
 				E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */,
+				E7A185DD9D8E285F079D5F7E /* V134/MorningGlowV147.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1919,6 +1922,7 @@
 				E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */,
 				E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */,
 				E7B633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift in Sources */,
+				E7B185DD9D8E285F079D5F7E /* V134/MorningGlowV147.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,

@@ -41,11 +41,14 @@ struct HashDiveArt: View {
             let aspect: CGFloat = 1490.0 / 1356.0   // HashGlyph.svg の縦横比
             for _ in 0..<Self.levels {
                 let h = w * aspect
-                var gl = glyph
-                gl.shading = .linearGradient(Gradient(colors: [Color(hex6: 0xD3F86A), Color(hex6: 0xBFEA4E)]),
-                                             startPoint: CGPoint(x: center.x, y: center.y - h / 2),
-                                             endPoint: CGPoint(x: center.x, y: center.y + h / 2))
-                g.draw(gl, in: CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h))
+                // v147 S2:Canvas の 中では 画像の shading が 効かず 白く 出る 実機が あったので、#の 形で 黄緑を 塗りぬく(sourceIn)
+                let rect = CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h)
+                g.drawLayer { layer in
+                    layer.draw(glyph, in: rect)
+                    layer.blendMode = .sourceIn
+                    layer.fill(Path(rect), with: .linearGradient(Gradient(colors: [Color(hex6: 0xD3F86A), Color(hex6: 0xBFEA4E)]),
+                                                                 startPoint: CGPoint(x: center.x, y: rect.minY), endPoint: CGPoint(x: center.x, y: rect.maxY)))
+                }
                 // レンズ（暗いガラス）。ふちは #0B0D06。中に次の段を描くので、ここで切りぬく
                 let d = w * Self.lensRatio
                 let lens = Path(ellipseIn: CGRect(x: center.x - d / 2, y: center.y - d / 2, width: d, height: d))

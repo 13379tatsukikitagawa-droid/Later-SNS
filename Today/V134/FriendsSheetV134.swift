@@ -29,19 +29,8 @@ struct FriendsSheetV134: View {
                     bigButton("link", "リンクで追加") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
                 }.padding(.top, 16)
                 // v144 F6 A:連絡先から 招待する(説明 → 許可 → 招待)。閉じたら この シートに もどる
-                Button { LTHaptics.play(.sheet); showContacts = true } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "person.badge.plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("連絡先からさがす").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                            Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
-                    }
-                    .padding(.horizontal, 14).frame(minHeight: 76).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-                }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
+                Button { LTHaptics.play(.sheet); showContacts = true } label: { ContactsRowV147() }
+                    .buttonStyle(PressShrinkStyle()).padding(.top, 12)
                 Group {
                     switch seg {
                     case 0: requestList
