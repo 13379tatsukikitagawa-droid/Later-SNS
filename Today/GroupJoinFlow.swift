@@ -16,7 +16,7 @@ enum JoinNotice {
 }
 
 extension Notification.Name {
-    /// 入るための画面(QR・合言葉)をひらく。object: JoinFlowStart
+    /// 入るための画面(QR・パスワード)をひらく。object: JoinFlowStart
     static let joinFlowRequested = Notification.Name("joinFlowRequested")
     /// グループに入った(object: UUID)。Home の列に「ぽんと入る」+ お知らせ
     static let groupJoined = Notification.Name("groupJoined")
@@ -28,7 +28,7 @@ extension Notification.Name {
 enum JoinFlowStart: Equatable {
     case scan
     case passphrase
-    /// 招待リンク(later://join)・QR・合言葉から取り出した CKShare の URL
+    /// 招待リンク(later://join)・QR・パスワードから取り出した CKShare の URL
     case link(URL)
 }
 
@@ -292,9 +292,9 @@ struct JoinFlowView: View {
     }
 }
 
-// MARK: - 合言葉(シートの中身)
+// MARK: - パスワード(シートの中身)
 
-/// 合言葉の入力(QRを読む画面の「合言葉」シートの中身)。見つかったら onLink に CKShare の URL を渡す。
+/// パスワードの入力(QRを読む画面の「パスワード」シートの中身)。見つかったら onLink に CKShare の URL を渡す。
 /// 判定・失敗・回数の制限は 5-3 / 6-2 のまま。
 struct PassphraseEntryView: View {
     let haptics: ExposureHaptics
@@ -309,14 +309,14 @@ struct PassphraseEntryView: View {
 
     var body: some View { passphraseView }
 
-    // MARK: 合言葉
+    // MARK: パスワード
 
     private var passphraseView: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
-                        Text("合言葉を、\n入れてください。")
+                        Text("パスワードを、\n入れてください。")
                             .font(.system(size: 27, weight: .bold))
                             .foregroundStyle(.white)
                         Text("教えてもらった言葉を、そのまま。")
@@ -362,7 +362,7 @@ struct PassphraseEntryView: View {
     private var passphraseField: some View {
         let border: Color = passphraseFeedback == .notFound ? Color(hex: "FF7A6E") : .white.opacity(0.5)
         return VStack(alignment: .leading, spacing: 2) {
-            Text("合言葉")
+            Text("パスワード")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Color(hex: "8E8E93"))
                 .accessibilityHidden(true)
@@ -382,7 +382,7 @@ struct PassphraseEntryView: View {
                     // 直しはじめたら、赤い枠をもとにもどす(入力は消さない)
                     if passphraseFeedback != .none, !isLocked { passphraseFeedback = .none }
                 }
-                .accessibilityLabel("合言葉、入力欄")
+                .accessibilityLabel("パスワード、入力欄")
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
@@ -468,7 +468,7 @@ struct PassphraseEntryView: View {
     private var passphraseNote: String {
         switch passphraseFeedback {
         case .none: return "ひらがなでも、カタカナでも大丈夫です。"
-        case .notFound: return "その合言葉は、見つかりません。\nもう一度、確かめてください。"
+        case .notFound: return "そのパスワードは、見つかりません。\nもう一度、確かめてください。"
         case .network: return "通信できませんでした。もう一度お試しください。"
         case .locked: return "続けて見つからなかったので、\n少し待ってから、もう一度お試しください。"
         }
@@ -513,7 +513,7 @@ struct PassphraseEntryView: View {
     }
 }
 
-/// 合言葉の失敗の回数(アプリ側の制限:5回続けて見つからない → 1分待つ)。
+/// パスワードの失敗の回数(アプリ側の制限:5回続けて見つからない → 1分待つ)。
 /// 画面を閉じてもリセットされないよう、端末に保存する。
 /// ※ アプリを入れ直す・別の端末を使うと回避できる(サーバー側の制限はない)。
 enum PassphraseAttempts {
@@ -1043,7 +1043,7 @@ struct JoinErrorView: View {
             VStack(spacing: 10) {
                 switch failure {
                 case .check(.unavailable):
-                    secondary("合言葉で入る", action: onPassphrase)
+                    secondary("パスワードで入る", action: onPassphrase)
                     primary("Home にもどる", action: onHome)
                 case .check(.alreadyMember):
                     primary("グループをひらく", action: onOpenGroup)
@@ -1122,7 +1122,7 @@ struct InvitePasteSheet: View {
                     if let message { Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")) }
                 }
                 route(1, "airplane", "Trip の コード") {
-                    Text("Trip の 合言葉(例 peach408)を 入れて 入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
+                    Text("Trip の パスワード(例 peach408)を 入れて 入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
                     Button { Haptics.play(.click); onTripCode() } label: {
                         Text("コードを 入れる").font(.system(size: 15, weight: .heavy)).foregroundStyle(HV.ink)
                             .frame(maxWidth: .infinity, minHeight: 48).background(HV.lime, in: Capsule())

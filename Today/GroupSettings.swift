@@ -630,7 +630,7 @@ struct GroupSettingsView: View {
                 }
                 Divider().overlay(.white.opacity(0.06)).padding(.leading, 16)
                 row(action: copyPassphrase) {
-                    Text("合言葉").foregroundStyle(.white)
+                    Text("パスワード").foregroundStyle(.white)
                     Text(passphrase ?? "…").font(.system(size: 14, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
                     Spacer()
                     Text(copied ? "コピーしました" : "コピー")

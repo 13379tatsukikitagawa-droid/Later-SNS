@@ -1166,7 +1166,7 @@ private struct V17FriendsEmpty: View {
             }
             .buttonStyle(.plain)
             HStack(spacing: 18) {
-                link("合言葉で 追加")
+                link("パスワードで 追加")
                 link("QR を 見せる")
             }
             .frame(maxWidth: .infinity)

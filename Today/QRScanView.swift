@@ -170,11 +170,11 @@ struct QRCameraPreview: UIViewRepresentable {
 
 // MARK: - QRを読む画面
 
-/// QRを読む画面(5-2 の置きかえ)。上に切りかえはなく、下のドックに 灯り / 写真から / 合言葉。
+/// QRを読む画面(5-2 の置きかえ)。上に切りかえはなく、下のドックに 灯り / 写真から / パスワード。
 /// 読みとれたら、窓が丸になって、招待を受ける画面の円(同じ264pt)の位置へ動いてつながる。
 struct QRScanView: View {
     let haptics: ExposureHaptics
-    /// はじめから合言葉のシートを出す
+    /// はじめからパスワードのシートを出す
     let startsWithPassphrase: Bool
     /// 招待の中身を取りに行く(ロックしてから。グループ名は、ロックするまで見せない)
     let prepare: (URL) async -> Result<PreparedInvitation, GroupJoinService.Failure>
@@ -182,7 +182,8 @@ struct QRScanView: View {
     let onResolved: (Result<PreparedInvitation, GroupJoinService.Failure>) -> Void
     let onClose: () -> Void
 
-    static let windowSide: CGFloat = 264
+    /// v148 S8:わく 250×250・角 32・中心は 上から 384pt
+    static let windowSide: CGFloat = 250
     static let orange = Color(hex: "FFB26E")
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -226,7 +227,7 @@ struct QRScanView: View {
             .sheet(isPresented: $showingPassphrase) {
                 PassphraseEntryView(haptics: haptics) { url in
                     showingPassphrase = false
-                    // 「見つかった」の強い1回は、合言葉の画面で鳴らしている
+                    // 「見つかった」の強い1回は、パスワードの画面で鳴らしている
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { lock(url, haptic: false) }
                 }
                 .presentationDetents([.height(max(320, size.height - 196))])
@@ -267,7 +268,7 @@ struct QRScanView: View {
         var headingTop: CGFloat { safeTop + 58 }
         /// 窓の中心(見出しにかからない範囲で、画面のまん中より少し上)
         var windowCenter: CGPoint {
-            CGPoint(x: size.width / 2, y: max(safeTop + 150 + QRScanView.windowSide / 2, size.height * 0.46))
+            CGPoint(x: size.width / 2, y: 384)
         }
         /// 招待を受ける画面の円の中心(×の行44 + INVITATION 約14 + 間14 + 半径132)
         var invitationCenter: CGPoint {
@@ -302,8 +303,7 @@ struct QRScanView: View {
 
         // まわりは、ぼかして暗く(黒58%+ぼかし)。窓の中だけ、カメラの絵がそのまま
         Rectangle()
-            .fill(.ultraThinMaterial)
-            .overlay(Color.black.opacity(0.58))
+            .fill(Color.black.opacity(lockStart == nil ? 0.52 : 0.62))                       // わくの 外だけ 黒 52%(ぼかさない)
             .mask(
                 Rectangle()
                     .overlay(
@@ -316,7 +316,7 @@ struct QRScanView: View {
             )
             .allowsHitTesting(false)
 
-        // 合言葉のシートの間は、後ろのカメラを、さらに暗く(78%)
+        // パスワードのシートの間は、後ろのカメラを、さらに暗く(78%)
         Color.black.opacity(showingPassphrase ? 0.78 : 0)
             .animation(.easeInOut(duration: 0.3), value: showingPassphrase)
             .allowsHitTesting(false)
@@ -324,7 +324,8 @@ struct QRScanView: View {
         // 角かっこ:QRに吸いつく(0.3秒)。Later のQRでなければ灰色。ロックでオレンジ
         let target = trackedRect(window: window) ?? CGRect(x: window.x - side / 2, y: window.y - side / 2, width: side, height: side)
         ScanBrackets(cornerRadius: 16)
-            .stroke(bracketColor(locked: tau != nil), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            .stroke(bracketColor(locked: tau != nil), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            .scaleEffect(reduceMotion || tau != nil ? 1 : 0.9875 + 0.0125 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 2.6))     // さがして いる 間、角が ゆっくり 息を する(2.6秒)
             .shadow(color: tau != nil ? Self.orange.opacity(0.8) : .clear, radius: 8)
             .frame(width: target.width, height: target.height)
             .position(x: target.midX, y: target.midY)
@@ -413,47 +414,30 @@ struct QRScanView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(Circle().fill(.white.opacity(0.12)).background(.ultraThinMaterial, in: Circle()))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("閉じる")
             Spacer()
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .frame(width: layout.size.width)
-        .position(x: layout.size.width / 2, y: layout.safeTop + 26)
+        .position(x: layout.size.width / 2, y: layout.safeTop + 28)
         .opacity(1 - m.chromeOut)
         .disabled(locked)
 
-        Text("JOIN")
-            .font(.system(size: 10, design: .monospaced))
-            .tracking(0.26 * 10)
-            .foregroundStyle(.white.opacity(0.5))
-            .position(x: layout.size.width / 2, y: layout.safeTop + 26)
-            .opacity(1 - m.chromeOut)
-            .accessibilityHidden(true)
-
-        // 見出し(読みとれたら「見つけました。」)
-        VStack(spacing: 8) {
-            Text(locked ? "みつけた" : "QRを、わくの中に入れる")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
-                .contentTransition(.opacity)
-            Text(locked ? "グループの招待を、ひらきます。" : "画面のどこに映っても、読みとれます。")
-                .font(.system(size: 13))
-                .foregroundStyle(Color(hex: "BCBBC0"))
-                .contentTransition(.opacity)
-        }
-        .multilineTextAlignment(.center)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .padding(.horizontal, 24)
-        .frame(width: layout.size.width)
-        .position(x: layout.size.width / 2, y: layout.headingTop + 26)
-        .opacity(1 - m.headingOut)
-        .animation(.easeInOut(duration: 0.25), value: locked)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        // 文字は「QRをわくに入れる」の 1行だけ(17pt・わくの 上 50pt)
+        Text(locked ? "みつけた" : "QRをわくに入れる")
+            .font(.system(size: 17, weight: .bold))
+            .foregroundStyle(.white)
+            .contentTransition(.opacity)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .frame(width: layout.size.width)
+            .position(x: layout.size.width / 2, y: layout.windowCenter.y - Self.windowSide / 2 - 50)
+            .opacity(1 - m.headingOut)
+            .animation(.easeInOut(duration: 0.25), value: locked)
+            .accessibilityAddTraits(.isHeader)
 
         // 窓の下:状態の一行 / お知らせのカプセル
         statusLine(now: now)
@@ -467,8 +451,8 @@ struct QRScanView: View {
                 .transition(.opacity.combined(with: .offset(y: 8)))
         }
 
-        dock(width: layout.size.width - 48, now: now)
-            .position(x: layout.size.width / 2, y: layout.dockY)
+        dock(width: layout.size.width - 32, now: now)
+            .position(x: layout.size.width / 2, y: layout.size.height - 34 - 34)
             .opacity(1 - m.chromeOut)
             .disabled(locked)
     }
@@ -484,13 +468,7 @@ struct QRScanView: View {
                 .background(Capsule().fill(.black.opacity(0.55)).background(.ultraThinMaterial, in: Capsule()))
                 .transition(.opacity)
         } else {
-            let blink = reduceMotion ? 1 : 0.55 + 0.45 * (0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 1.6))
-            HStack(spacing: 7) {
-                Circle().fill(.white).frame(width: 6, height: 6).opacity(blink)
-                Text(camera.isDark ? "暗いときは、灯りを。" : "さがしています")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.white.opacity(0.8))
-            }
+            EmptyView()       // v148:説明の 文は 出さない(文字は「QRをわくに入れる」の 1行だけ)
         }
     }
 
@@ -533,12 +511,12 @@ struct QRScanView: View {
             ? 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 1.8)
             : 0
         return HStack(spacing: 6) {
-            dockButton(icon: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", title: "灯り", filled: camera.isTorchOn, glow: hint, iconOnly: iconOnly) {
+            dockButton(icon: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", title: "ライト", filled: camera.isTorchOn, glow: hint, iconOnly: iconOnly) {
                 choose()
                 camera.setTorch(!camera.isTorchOn)
             }
             .disabled(!camera.hasTorch)
-            .accessibilityLabel("灯り")
+            .accessibilityLabel("ライト")
             .accessibilityValue(camera.isTorchOn ? "オン" : "オフ")
 
             PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
@@ -547,16 +525,16 @@ struct QRScanView: View {
             .simultaneousGesture(TapGesture().onEnded { choose() })
             .accessibilityLabel("写真から")
 
-            dockButton(icon: "character.cursor.ibeam", title: "合言葉", filled: false, glow: 0, iconOnly: iconOnly) {
+            dockButton(icon: "character.cursor.ibeam", title: "パスワード", filled: false, glow: 0, iconOnly: iconOnly) {
                 choose()
                 showingPassphrase = true
             }
-            .accessibilityLabel("合言葉")
+            .accessibilityLabel("パスワード")
         }
         .padding(6)
         .frame(width: width, height: 68)
-        .background(Capsule().fill(.white.opacity(0.08)).background(.ultraThinMaterial, in: Capsule()))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.black.opacity(0.46)).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous)))
+        .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
     }
 
     private func dockButton(icon: String, title: String, filled: Bool, glow: Double, iconOnly: Bool, action: @escaping () -> Void) -> some View {
@@ -575,7 +553,7 @@ struct QRScanView: View {
         }
         .foregroundStyle(filled ? Color.black : Color.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Capsule().fill(filled ? Color.white : Color.white.opacity(0.06 + 0.22 * glow)))
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(filled ? Color.white : Color.white.opacity(0.06 + 0.22 * glow)))
         .shadow(color: .white.opacity(0.5 * glow), radius: 10)
         .contentShape(Capsule())
     }
@@ -610,7 +588,7 @@ struct QRScanView: View {
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.white)
                 .padding(.top, 24)
-            Text("合言葉か、写真からなら、入れます。")
+            Text("パスワードか、写真からなら、入れます。")
                 .font(.system(size: 13))
                 .foregroundStyle(Color(hex: "BCBBC0"))
                 .padding(.top, 8)
@@ -620,7 +598,7 @@ struct QRScanView: View {
                     choose()
                     showingPassphrase = true
                 } label: {
-                    Text("合言葉で入る")
+                    Text("パスワードで入る")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 56)
@@ -660,7 +638,7 @@ struct QRScanView: View {
 
     /// ロックからの経過時間 τ(秒)で決まる見た目。Reduce Motion ではクロスフェードだけ
     struct Morph {
-        var cornerRadius: CGFloat = 44
+        var cornerRadius: CGFloat = 32
         var edgeGlow = 0.0
         var fill = 0.0
         var disc = 0.0
@@ -693,7 +671,7 @@ struct QRScanView: View {
             edgeGlow = tau < 0.25 ? seg(0, 0.25) : 1 - seg(0.25, 0.85)
             // +0.2秒〜:窓が丸に(0.35秒)。中のカメラが消え、グループの色の丸が現れる
             let round = ease(seg(0.2, 0.55))
-            cornerRadius = 44 + (132 - 44) * round
+            cornerRadius = 32 + (132 - 32) * round
             fill = seg(0.2, 0.55)
             disc = ease(seg(0.3, 0.7))
             bracketsOut = seg(0.2, 0.45)
@@ -849,7 +827,7 @@ struct ScanBrackets: Shape {
     var cornerRadius: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let arm: CGFloat = 30
+        let arm: CGFloat = 44
         let r = min(cornerRadius, arm - 2)
         var p = Path()
         // 左上

@@ -14,7 +14,7 @@ struct HomeGroupStrip: View {
     let entranceStart: Date?
     let onSelect: (UUID) -> Void
     let onCreate: () -> Void
-    /// 参加する(QR・合言葉・リンク)
+    /// 参加する(QR・パスワード・リンク)
     var onJoin: () -> Void = {}
     /// 「+ 追加」→ 追加シート(つくる / 参加する)
     var onAdd: () -> Void = {}
@@ -200,7 +200,7 @@ struct HomeGroupStrip: View {
                 LayerHaptics.light()
                 onJoin()
             } label: {
-                emptyCard(title: "参加する", note: "合言葉・QR・リンク", titleColor: colors.secondaryText, noteColor: colors.note) {
+                emptyCard(title: "参加する", note: "パスワード・QR・リンク", titleColor: colors.secondaryText, noteColor: colors.note) {
                     Circle()
                         .fill(colors.secondaryIconBg)
                         .overlay(Image(systemName: "qrcode").font(.system(size: 16, weight: .medium)).foregroundStyle(colors.secondaryIcon))
@@ -209,7 +209,7 @@ struct HomeGroupStrip: View {
                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(colors.secondaryLine, lineWidth: 1.5))
             }
             .buttonStyle(PressScaleStyle(scale: 0.97, duration: 0.15))
-            .accessibilityLabel("グループに参加する。合言葉・QR・リンク")
+            .accessibilityLabel("グループに参加する。パスワード・QR・リンク")
         }
     }
 
@@ -749,7 +749,7 @@ struct GroupAddSheet: View {
     /// 参加する(脇役・2番目):白い面に 1.5pt のふち。左の丸は うすい灰色に QR
     private var joinButton: some View {
         Button(action: onJoin) {
-            row(title: "参加する", note: "合言葉・QR・リンクで入る", titleColor: colors.secondaryText, noteColor: colors.note, chevron: colors.note) {
+            row(title: "参加する", note: "パスワード・QR・リンクで入る", titleColor: colors.secondaryText, noteColor: colors.note, chevron: colors.note) {
                 Circle()
                     .fill(colors.secondaryIconBg)
                     .overlay(Image(systemName: "qrcode").font(.system(size: 18, weight: .medium)).foregroundStyle(colors.secondaryIcon))
@@ -760,7 +760,7 @@ struct GroupAddSheet: View {
         .buttonStyle(PressScaleStyle(scale: 0.97, duration: 0.12))
         .disabled(isFull)
         .opacity(isFull ? 0.4 : 1)
-        .accessibilityHint("合言葉・QR・リンクで入ります")
+        .accessibilityHint("パスワード・QR・リンクで入ります")
     }
 
     private func row<Icon: View>(title: String, note: String, titleColor: Color, noteColor: Color, chevron: Color, @ViewBuilder icon: () -> Icon) -> some View {

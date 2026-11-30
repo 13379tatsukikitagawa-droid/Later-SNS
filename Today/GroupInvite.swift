@@ -8,10 +8,10 @@ import UIKit
 
 // MARK: - 設定
 
-/// グループの招待(リンク・合言葉・QR)。
+/// グループの招待(リンク・パスワード・QR)。
 ///
 /// - リンク:later://join?shareUrl=<CKShare の URL>(GroupJoinLink)。CKShare をそのまま使う
-/// - 合言葉:「hikari-2741」の形。CloudKit 公開 DB の invite_<合言葉> に、CKShare の URL を置く(重複したら選びなおす)
+/// - パスワード:「hikari-2741」の形。CloudKit 公開 DB の invite_<パスワード> に、CKShare の URL を置く(重複したら選びなおす)
 /// - QR:中身はリンクと同じ URL
 enum InviteConfig {
     /// 共有シートに渡す文面(あおる言葉は入れない)
@@ -40,10 +40,10 @@ extension Notification.Name {
     static let openGroupRequested = Notification.Name("openGroupRequested")
 }
 
-// MARK: - v46:合言葉の 英語の ことば
+// MARK: - v46:パスワードの 英語の ことば
 
 /// やさしい 英語の ことば(4〜6文字)。食べ物・空・色・もの・生きもの・自然 など、意味が はっきりして
-/// 悪い意味に ならない ものだけ。合言葉「#peach408」の 「peach」の ぶぶんに 使う
+/// 悪い意味に ならない ものだけ。パスワード「#peach408」の 「peach」の ぶぶんに 使う
 enum GroupPassphraseWords {
     static let list = [
         // 食べ物
@@ -75,7 +75,7 @@ enum GroupPassphraseWords {
     ]
 }
 
-// MARK: - リンク・合言葉
+// MARK: - リンク・パスワード
 
 @MainActor
 enum GroupInviteService {
@@ -92,14 +92,14 @@ enum GroupInviteService {
         return InviteConfig.joinLink(shareURL: shareURL)
     }
 
-    /// 合言葉の形。新しい形(v46:peach408・ハイフンなし・数字2〜3桁)と、
+    /// パスワードの形。新しい形(v46:peach408・ハイフンなし・数字2〜3桁)と、
     /// 古い形(hikari-2741・ハイフン+4桁)の どちらも 受けつける
     static func isPassphrase(_ code: String) -> Bool {
         code.range(of: #"^[a-z]+-\d{4}$"#, options: .regularExpression) != nil
             || code.range(of: #"^[a-z]+\d{2,3}$"#, options: .regularExpression) != nil
     }
 
-    /// v46:やさしい 英語の ことば(4〜6文字・食べ物・空・色・もの など)。合言葉「#peach408」に 使う
+    /// v46:やさしい 英語の ことば(4〜6文字・食べ物・空・色・もの など)。パスワード「#peach408」に 使う
     private static let words = GroupPassphraseWords.list
 
     /// v46:数字は 2〜3桁・2〜9だけ(0・1は o・l・i と まぎらわしいので 使わない)
@@ -108,7 +108,7 @@ enum GroupInviteService {
         return (0..<length).map { _ in String(Int.random(in: 2...9)) }.joined()
     }
 
-    /// グループの合言葉。まだ登録していなければ、公開 DB の invite_<合言葉> に登録する(重複したら選びなおす)
+    /// グループのパスワード。まだ登録していなければ、公開 DB の invite_<パスワード> に登録する(重複したら選びなおす)
     static func passphrase(for group: LaterGroup, context: ModelContext) async throws -> String {
         if isPassphrase(group.inviteCode) { return group.inviteCode }
         guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
@@ -121,7 +121,7 @@ enum GroupInviteService {
             record["shareURL"] = shareURL.absoluteString
             record["groupID"] = group.id.uuidString
             do {
-                // 同じ合言葉のレコードがすでにあれば失敗する保存で、重複を防ぐ
+                // 同じパスワードのレコードがすでにあれば失敗する保存で、重複を防ぐ
                 let (results, _) = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
                 if case .failure(let error) = results[record.recordID] {
                     if let ckError = error as? CKError, ckError.code == .serverRecordChanged { continue }
@@ -139,7 +139,7 @@ enum GroupInviteService {
     }
 
     /// 入力を照合できる形にそろえる:全角・半角(NFKC)/ 空白と「#」「＃」を取る / カタカナ → ひらがな → ローマ字
-    /// (古い合言葉の単語はローマ字なので、「ひかり」「ヒカリ」も「hikari」になる)/ 小文字 /
+    /// (古いパスワードの単語はローマ字なので、「ひかり」「ヒカリ」も「hikari」になる)/ 小文字 /
     /// 単語と数字のあいだの「-」が抜けていれば補う(古い形だけ。「hikari 2741」「hikari2741」)。
     /// v46:新しい形(peach408)は「#」つき(「#peach408」)で表示するので、前後の「#」「＃」も取りのぞく
     static func normalizePassphrase(_ input: String) -> String {
@@ -156,7 +156,7 @@ enum GroupInviteService {
         return text
     }
 
-    /// 合言葉 → CKShare の URL。`timeout` 秒で返らなければ通信の失敗として扱う
+    /// パスワード → CKShare の URL。`timeout` 秒で返らなければ通信の失敗として扱う
     static func resolve(passphrase input: String, timeout: Double) async throws -> URL {
         try await withThrowingTaskGroup(of: URL.self) { group in
             group.addTask { try await resolve(passphrase: input) }
@@ -170,7 +170,7 @@ enum GroupInviteService {
         }
     }
 
-    /// 合言葉 → CKShare の URL
+    /// パスワード → CKShare の URL
     static func resolve(passphrase input: String) async throws -> URL {
         guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
         let code = normalizePassphrase(input)
@@ -212,7 +212,7 @@ enum InviteQR {
 
 // MARK: - 招待カード(グループのシート)
 
-/// なかまを招待:主ボタン(招待リンクをおくる・オレンジ)+ 副ボタン2つ(合言葉のコピー / QRコード)。
+/// なかまを招待:主ボタン(招待リンクをおくる・オレンジ)+ 副ボタン2つ(パスワードのコピー / QRコード)。
 /// 白い「グループの昨日を見る」より主役にはしない。満員のときは、全体がグレーで押せない。
 struct InviteCard: View {
     let group: LaterGroup
@@ -249,7 +249,7 @@ struct InviteCard: View {
                     Text("なかまを招待")
                         .font(.system(size: 15.5, weight: .bold))
                         .foregroundStyle(.white)
-                    Text(isFull ? "いっぱいです。だれかが抜けると、また入れます。" : "リンクか合言葉で、すぐ入れます")
+                    Text(isFull ? "いっぱいです。だれかが抜けると、また入れます。" : "リンクかパスワードで、すぐ入れます")
                         .font(.system(size: 11))
                         .foregroundStyle(Color(hex: "C9B8AE"))
                         .fixedSize(horizontal: false, vertical: true)
@@ -328,7 +328,7 @@ struct InviteCard: View {
         .opacity(isFull ? 0.4 : 1)
     }
 
-    // MARK: 副ボタン:合言葉 / QRコード
+    // MARK: 副ボタン:パスワード / QRコード
 
     private var passphraseButton: some View {
         Button(action: copyPassphrase) {
@@ -337,7 +337,7 @@ struct InviteCard: View {
                 if copied {
                     Text("コピーしました").font(.system(size: 13, weight: .semibold))
                 } else {
-                    Text("合言葉").font(.system(size: 12.5))
+                    Text("パスワード").font(.system(size: 12.5))
                     Text(passphrase ?? (isFull ? "—" : passphraseUnavailable ? "準備中" : "…"))
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .lineLimit(1)
@@ -353,7 +353,7 @@ struct InviteCard: View {
         .buttonStyle(PressScaleStyle())
         .disabled(isFull || passphrase == nil)
         .opacity(isFull ? 0.4 : 1)
-        .accessibilityLabel(copied ? "コピーしました" : "合言葉、\(passphrase ?? "準備中")。タップでコピー")
+        .accessibilityLabel(copied ? "コピーしました" : "パスワード、\(passphrase ?? "準備中")。タップでコピー")
     }
 
     private var qrButton: some View {
@@ -408,7 +408,7 @@ struct InviteCard: View {
         }
     }
 
-    /// 合言葉だけをコピー。ごく軽く1回。1.8秒で元にもどる
+    /// パスワードだけをコピー。ごく軽く1回。1.8秒で元にもどる
     private func copyPassphrase() {
         guard let passphrase, !isFull else { return }
         UIPasteboard.general.string = passphrase
@@ -445,7 +445,7 @@ private struct ButtonShimmer: View {
 // MARK: - QR のオーバーレイ
 
 /// 画面いっぱい(暗く 78% + ぼかし)に、白い角丸のカードで QR。中央にグループの色の丸。
-/// v58 §4:Trip パス(チケット)。裏側は 今までと 同じ CKShare の 招待リンク/合言葉。見た目だけ チケット風に 包みなおす。
+/// v58 §4:Trip パス(チケット)。裏側は 今までと 同じ CKShare の 招待リンク/パスワード。見た目だけ チケット風に 包みなおす。
 struct InviteQROverlay: View {
     let group: LaterGroup
     let url: URL

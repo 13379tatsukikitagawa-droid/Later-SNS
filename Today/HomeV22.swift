@@ -1312,7 +1312,7 @@ struct HomeV22Groups: View {
                 HStack(spacing: 10) {
                     tile(dark: true, icon: "plus", title: "つくる", note: "4〜8人の グループ", action: onCreate)
                         .firstHint(.grp, eligible: createHintEligible, edge: .top, shape: .rounded(22), onDark: palette.isNight)
-                    tile(dark: false, icon: "qrcode", title: "参加する", note: "合言葉・QR・リンク", action: onJoin)
+                    tile(dark: false, icon: "qrcode", title: "参加する", note: "パスワード・QR・リンク", action: onJoin)
                 }
             } else {
                 HomeGroupStrip(summaries: summaries, canCreate: canCreate, isFrontmost: isFrontmost, entranceStart: nil,

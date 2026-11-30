@@ -103,7 +103,7 @@ struct GroupLeaveOverlay: View {
         if isEndingTrip {
             return ("『\(snapshot.name)』を\nおわりますか?", [
                 "みんなが、このTripに もう 入れなくなります。",
-                "招待リンク・合言葉も、使えなくなります。",
+                "招待リンク・パスワードも、使えなくなります。",
                 "写真は すぐには 消えません(撮ってから7日で、自然に消えます)。",
             ])
         }
