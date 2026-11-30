@@ -93,10 +93,9 @@ struct HomeV64Host: View {
             MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
                                   onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } })
         }
-        .sheet(isPresented: Binding(get: { qrTripID != nil }, set: { if !$0 { qrTripID = nil } })) {
+        .fullScreenCover(isPresented: Binding(get: { qrTripID != nil }, set: { if !$0 { qrTripID = nil } })) {
             if let id = qrTripID, let group = allGroups.first(where: { $0.id == id }) {
-                TripQRSheetV143(group: group, me: UserProfile.current(from: profiles)) { qrTripID = nil }
-                    .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripID = nil }
             }
         }
         .sheet(isPresented: $showContacts) {

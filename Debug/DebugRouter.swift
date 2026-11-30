@@ -24,6 +24,7 @@ enum DebugRouter {
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "tripinside": showRaw(TripInsideDebugV147.view())
+        case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())
         case "trip": showRaw(TripV83Preview())
         case "pop": showRaw(PopPreview())

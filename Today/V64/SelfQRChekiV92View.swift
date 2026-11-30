@@ -13,6 +13,8 @@ struct SelfQRChekiV92View: View {
     var tags: [String]
     var since = "2026"
     var onScan: () -> Void = {}
+    /// v147 S13:Trip の QR も この 画面を そのまま 使う(カードの 中身だけ Trip 用。まっすぐ・テープなし)
+    var trip: TripQRContentV147? = nil
     var onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,6 +32,7 @@ struct SelfQRChekiV92View: View {
 
     private let paper = LTColor.paper, ink = LTColor.limeInk   // v144 F3:色は v143 の トークン(紙 #F4F2EC)
     private var matrix: [[Bool]] { QRMatrix.make(link) ?? [] }
+    private var shareText: String { trip.map { "「\($0.dest)」のTripに参加しよう \(link)" } ?? shareText }
     private static var dateStamp: String { let f = DateFormatter(); f.dateFormat = "yy MM dd"; return "'" + f.string(from: Date()) }
 
     var body: some View {
@@ -39,14 +42,14 @@ struct SelfQRChekiV92View: View {
                 HStack {
                     glassButton("xmark") { Haptics.play(.tick); onClose() }.accessibilityLabel("とじる")
                     Spacer()
-                    glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel("QR を 読む")
+                    glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QR を 読む" : "QR で 参加(読みとる)")
                 }.padding(.horizontal, 16).padding(.top, 54)
                 Spacer(minLength: 0)
                 cheki
                     .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
                     .rotation3DEffect(.degrees(Double(tilt.width) * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.7)
                     .rotation3DEffect(.degrees(Double(-tilt.height) * 5), axis: (x: 1, y: 0, z: 0), perspective: 0.7)
-                    .rotationEffect(.degrees(fall || reduceMotion ? -2 : -9))
+                    .rotationEffect(.degrees(trip != nil ? 0 : (fall || reduceMotion ? -2 : -9)))      // Trip は まっすぐ
                     .scaleEffect(sinking ? 0.96 : (fall || reduceMotion ? 1 : 0.92))
                     .offset(y: fall || reduceMotion ? 8 : -90)
                     .gesture(DragGesture(minimumDistance: 0).onChanged { v in
@@ -67,7 +70,7 @@ struct SelfQRChekiV92View: View {
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showsMessage) { MessageComposeV92(body: "Lattag で つながろう \(link)", image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
+        .sheet(isPresented: $showsMessage) { MessageComposeV92(body: shareText, image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
     }
 
     private var background: some View {
@@ -101,14 +104,19 @@ struct SelfQRChekiV92View: View {
                 while y < s.height { var x: CGFloat = 2; while x < s.width { c.fill(Path(CGRect(x: x, y: y, width: 1, height: 1)), with: .color(.black.opacity(0.035))); x += 5 }; y += 5 }
             }.clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)).allowsHitTesting(false)
             content()
-            Rectangle().fill(HV.lime.opacity(0.85)).frame(width: 92, height: 28).rotationEffect(.degrees(-38))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, -14).padding(.top, 2).allowsHitTesting(false)
+            if trip == nil {
+                Rectangle().fill(HV.lime.opacity(0.85)).frame(width: 92, height: 28).rotationEffect(.degrees(-38))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, -14).padding(.top, 2).allowsHitTesting(false)
+            }
         }
         .frame(width: 310, height: 452)
         .shadow(color: .black.opacity(0.7), radius: 30, y: 24)
     }
 
-    private var front: some View {
+    @ViewBuilder private var front: some View { if let trip { tripFront(trip) } else { profileFront } }
+    @ViewBuilder private var back: some View { if let trip { tripBack(trip) } else { profileBack } }
+
+    private var profileFront: some View {
         paperBase {
             VStack(spacing: 0) {
                 ZStack {
@@ -132,7 +140,7 @@ struct SelfQRChekiV92View: View {
         }
     }
 
-    private var back: some View {
+    private var profileBack: some View {
         paperBase {
             VStack(spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
@@ -149,13 +157,72 @@ struct SelfQRChekiV92View: View {
         }
     }
 
+    // MARK: Trip 用の カード(同じ 紙・同じ QR・同じ レンズの バッジ)
+
+    private func tripFront(_ t: TripQRContentV147) -> some View {
+        paperBase {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("LATTAG TRIP").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
+                    Spacer()
+                    Text(t.code).font(Typo.label(10.5)).tracking(1.2).foregroundStyle(ink.opacity(0.55))
+                }.padding(.horizontal, 20).padding(.top, 58)
+                Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20).padding(.top, 2)
+                HStack(spacing: 10) {
+                    Text(t.code3).font(LTFont.display(18)).foregroundStyle(ink)
+                    Text(t.range).font(LTFont.stamp(11.5)).foregroundStyle(ink.opacity(0.55))
+                }.padding(.horizontal, 20)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(hex: "FBFAF6"))
+                        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.06), lineWidth: 1))
+                    StyledQRView(matrix: matrix, progress: reduceMotion ? 1 : dots)
+                }.frame(height: 226).padding(.horizontal, 18).padding(.top, 10)
+                // 切り取り線(左右に 丸ぬき)
+                ZStack {
+                    Rectangle().stroke(ink.opacity(0.18), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).frame(height: 1)
+                    HStack { Circle().fill(LTColor.bg).frame(width: 16, height: 16).offset(x: -8); Spacer(); Circle().fill(LTColor.bg).frame(width: 16, height: 16).offset(x: 8) }
+                }.padding(.top, 12)
+                HStack(spacing: 10) {
+                    HStack(spacing: -8) {
+                        ForEach(Array(t.members.prefix(4).enumerated()), id: \.offset) { _, m in
+                            AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30).overlay(Circle().strokeBorder(paper, lineWidth: 2))
+                        }
+                    }
+                    Text("\(t.members.count)人が参加中").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(ink)
+                    Spacer(minLength: 6)
+                    Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(LTColor.stamp)
+                }.padding(.horizontal, 20).frame(maxHeight: .infinity)
+            }
+            .overlay(alignment: .top) {
+                HashLensView(size: 80, glowing: false).padding(5).background(paper, in: Circle())
+                    .scaleEffect(iconPop || reduceMotion ? 1 : 0.01).padding(.top, -46)
+            }
+        }
+    }
+
+    private func tripBack(_ t: TripQRContentV147) -> some View {
+        paperBase {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(t.dest).font(LTFont.ui(26, weight: .black)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 26)
+                Text("MEMBERS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 4)
+                ForEach(Array(t.members.prefix(6).enumerated()), id: \.offset) { _, m in
+                    HStack(spacing: 10) { AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30); Text(m.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(ink).lineLimit(1) }
+                }
+                Text("DAYS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 6)
+                ForEach(Array(t.days.enumerated()), id: \.offset) { _, d in Text(d).font(LTFont.stamp(13)).foregroundStyle(ink) }
+                Spacer(minLength: 0)
+                Text("読みこんだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).padding(.bottom, 22)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
+        }
+    }
+
     // MARK: 下の 5つ
 
     private var actions: some View {
         HStack(spacing: 0) {
             action("コピー", "doc.on.doc", nil) { UIPasteboard.general.string = link; Haptics.play(.success); say("コピーしました") }
             action("LINE", "bubble.left.fill", Color(hex: "06C755")) { openLine() }
-            action("メッセージ", "message.fill", Color(hex: "34C759")) { if MFMessageComposeViewController.canSendText() { showsMessage = true } else { shareItems = ["Lattag で つながろう \(link)"] } }
+            action("メッセージ", "message.fill", Color(hex: "34C759")) { if MFMessageComposeViewController.canSendText() { showsMessage = true } else { shareItems = [shareText] } }
             action("保存", "arrow.down.to.line", nil) { save() }
             action("その他", "ellipsis", nil) { shareItems = [exportImage() as Any, URL(string: link) as Any].compactMap { $0 } }
         }
@@ -177,9 +244,9 @@ struct SelfQRChekiV92View: View {
     }
 
     private func openLine() {
-        let enc = "Lattag で つながろう \(link)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let enc = shareText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         if let u = URL(string: "line://msg/text/\(enc)"), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u) }
-        else { shareItems = ["Lattag で つながろう \(link)"] }
+        else { shareItems = [shareText] }
     }
 
     /// チェキ ぜんぶを 画像に(3倍)
@@ -210,7 +277,7 @@ struct SelfQRChekiV92View: View {
 
     private func begin() {
         guard !reduceMotion else { fall = true; iconPop = true; dots = 1; rowsShown = true; return }
-        Haptics.play(.pop)
+        if trip != nil { LTHaptics.play(.sheet) } else { Haptics.play(.pop) }
         withAnimation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.62)) { fall = true }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.55).delay(0.3)) { iconPop = true }
         withAnimation(.linear(duration: 0.78).delay(0.26)) { dots = 1 }
@@ -253,5 +320,50 @@ struct MessageComposeV92: UIViewControllerRepresentable {
         let done: () -> Void
         init(_ d: @escaping () -> Void) { done = d }
         func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) { done() }
+    }
+}
+
+
+/// v147 S13:Trip の QR カードの 中身(QR の 中身と 参加の しくみは 今の まま)
+struct TripQRContentV147 {
+    struct Member { var name: String; var avatar: UIImage? }
+    var dest: String
+    var code: String            // OSA-LDNE
+    var code3: String           // OSA
+    var range: String           // 11.25 → 11.27
+    var members: [Member]
+    var days: [String]          // 1日目 11.25 …
+}
+
+/// Trip の QR(プロフィール QR と 同じ 全画面)。リンクは 今の `TripLinkV143`(短い 24時間 / 長い)
+struct TripQRChekiHostV147: View {
+    let group: LaterGroup
+    var me: UserProfile?
+    var onClose: () -> Void
+    @Environment(\.modelContext) private var context
+    @State private var resolved: TripLinkV143.Resolved?
+    @State private var failed = false
+
+    private var content: TripQRContentV147 {
+        let f = DateFormatter(); f.dateFormat = "MM.dd"
+        let cal = Calendar.current
+        let range = (group.tripStart != nil && group.tripEnd != nil) ? "\(f.string(from: group.tripStart!)) → \(f.string(from: group.tripEnd!))" : ""
+        let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: Date(), cal: cal)
+        return .init(dest: group.name, code: TripV143Rules.code(name: group.name, id: group.id), code3: TripV143Rules.destinationCode(group.name), range: range,
+                     members: group.members.map { .init(name: $0.id == me?.id ? "あなた" : $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) },
+                     days: dates.enumerated().map { "\($0.offset + 1)日目 \(f.string(from: $0.element))" })
+    }
+
+    var body: some View {
+        Group {
+            if let resolved {
+                SelfQRChekiV92View(name: group.name, username: "", link: resolved.text, photo: nil, tags: [],
+                                   onScan: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
+                                   trip: content, onClose: onClose)
+            } else if failed {
+                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRをつくれませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("とじる") { onClose() }.foregroundStyle(LTColor.lime) } }
+            } else { ZStack { Color.black.ignoresSafeArea(); ProgressView().tint(.white) } }
+        }
+        .task { if let r = await TripLinkV143.resolve(group: group, me: me, context: context) { resolved = r } else { failed = true } }
     }
 }
