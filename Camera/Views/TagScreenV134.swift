@@ -89,7 +89,9 @@ struct TagScreenV134: View {
     private func mainColumn(rows count: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             topRow.padding(.horizontal, 16).padding(.top, 8)
-            dateRow.padding(.horizontal, 22).padding(.top, 22)
+            // v147 S3:日付・お題・書く欄・流れる候補を 1つの かたまりに して、上の ボタンと [撮る] の まん中に(空きを 上下で 分ける)
+            Spacer(minLength: 0)
+            dateRow.padding(.horizontal, 22)
             Text(verbatim: DailyQuestion.text(offset: questionOffset))
                 .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
                 .lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
@@ -139,8 +141,8 @@ struct TagScreenV134: View {
             HStack(spacing: 4) {
                 ForEach(0..<3, id: \.self) { i in
                     let used = i < FilmRoll.shotsPerDay - left
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(used ? Color.white : Color.clear)
-                        .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Color.white.opacity(used ? 0 : 0.4), lineWidth: 1.2))
+                    // v147 S3:のこりは うすく 塗った 四角(白 30%)・撮った コマは 白。線だけの 四角は やめる
+                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(used ? Color.white : Color.white.opacity(0.3))
                         .frame(width: 11, height: 16)
                 }
             }.accessibilityHidden(true)
@@ -198,7 +200,7 @@ struct TagScreenV134: View {
             ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
                 MarqueeRow(words: words, secondsPerLoop: reduceMotion ? MarqueeMath.reducedSeconds : MarqueeMath.rowSeconds[min(i, 2)],
                            reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: tags, shakeCounts: shakeCounts,
-                           coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 48)
+                           coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 52)
             }
         }
     }
