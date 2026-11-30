@@ -80,3 +80,21 @@ struct D2V145Tests {
         LatentStore.remove(id: a)
     }
 }
+
+struct D3V145Tests {
+    @Test func remainingAndNight() {
+        let cal = Calendar.current
+        let noon = cal.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+        let night = cal.date(bySettingHour: 3, minute: 0, second: 0, of: Date())!
+        #expect(DevelopingBuilderV145.remaining(shotCount: 1, now: noon) == TodayFilmRules.frameCount - 1)
+        #expect(DevelopingBuilderV145.remaining(shotCount: 1, now: night) == 0)
+    }
+
+    @Test func latentNeverExceedsCap() {
+        let shot = Date(timeIntervalSince1970: 1_700_000_000)
+        for h in stride(from: 0.0, through: 24.0, by: 1.0) {
+            let s = DevelopStep(shotAt: shot, opensAt: shot.addingTimeInterval(24 * 3600), now: shot.addingTimeInterval(h * 3600))
+            #expect(s.latentT <= Develop.latentMax + 1e-9)
+        }
+    }
+}

@@ -21,6 +21,7 @@ enum DebugRouter {
         case "home": show(HomeV64Preview())
         case "yesterday": show(YesterdayV64Preview())
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
+        case "developing": showRaw(DevelopingDebugV145.view())
         case "friends": showRaw(FriendsV68Preview())
         case "trip": showRaw(TripV83Preview())
         case "pop": showRaw(PopPreview())
@@ -507,6 +508,39 @@ struct CaptureDebugV134: View {
             CaptureScreenV21(camera: camera, layout: CaptureLayout(size: g.size, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom),
                              tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in })
         }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
+    }
+}
+#endif
+
+
+#if DEBUG
+import SwiftUI
+
+/// v145 D3/D4:現像中の 画面・ひらく 所の 確認用(`-debugRoute developing -debugHour 12`)。写真が なくても 動く 色の グラデーションの 気配
+enum DevelopingDebugV145 {
+    static func grid(_ k: Int) -> LatentGrid {
+        let palettes: [[(Float, Float, Float)]] = [[(0.95, 0.62, 0.35), (0.25, 0.35, 0.60)], [(0.30, 0.65, 0.45), (0.85, 0.80, 0.55)], [(0.90, 0.45, 0.55), (0.15, 0.15, 0.30)]]
+        let p = palettes[k % 3]
+        var rgb = [Float]()
+        for r in 0..<8 { for c in 0..<6 {
+            let f = Float(r) / 7 * 0.8 + Float(c) / 5 * 0.2
+            rgb += [p[0].0 + (p[1].0 - p[0].0) * f, p[0].1 + (p[1].1 - p[0].1) * f, p[0].2 + (p[1].2 - p[0].2) * f]
+        } }
+        return LatentGrid(rgb: rgb)
+    }
+
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard
+        let hour = d.object(forKey: "debugHour") != nil ? d.integer(forKey: "debugHour") : 12
+        let n = d.object(forKey: "debugShots") != nil ? d.integer(forKey: "debugShots") : 3
+        let cal = Calendar.current
+        let now = cal.date(bySettingHour: hour, minute: 12, second: 0, of: Date()) ?? Date()
+        let base = hour < 9 ? (cal.date(byAdding: .day, value: -1, to: now) ?? now) : now
+        let shots = (0..<n).map { i -> DevelopingShot in
+            let at = cal.date(bySettingHour: [9, 12, 15][i % 3], minute: 12, second: 0, of: base) ?? base
+            return DevelopingShot(id: "dbg\(i)", shotAt: at, opensAt: DevelopingRulesV143.nextOpen(after: at), tags: [["散歩", "朝型"], ["カフェ"], []][i % 3], place: "目黒区", stamp: HomeV134Rules.stamp(at), latent: grid(i))
+        }.filter { $0.shotAt < now }
+        return DevelopingView(shots: shots, remaining: max(0, 3 - shots.count), nowOverride: now)
     }
 }
 #endif

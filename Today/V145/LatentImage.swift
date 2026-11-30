@@ -13,6 +13,8 @@ struct LatentGrid: Codable, Equatable {
     /// 48 マス × RGB（0〜1・sRGB）
     var rgb: [Float]
 
+    init(rgb: [Float]) { self.rgb = rgb }
+
     /// 撮った直後に、端末の中で作る。photo は向きを直した CGImage（UIImage.imageOrientation を反映してから）
     init?(photo: CGImage) {
         let w = 60, h = 80
