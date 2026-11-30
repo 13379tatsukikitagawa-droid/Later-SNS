@@ -15,7 +15,7 @@ struct TagScreenV134: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var input = ""
-    @FocusState private var focused: Bool
+    @State private var focused = false          // v147 S1:書く欄は UITextField(IMESafeTagField)。外から 開く/閉じる を 切りかえる
     @State private var rows: [[String]] = []
     @State private var phases: [Double] = [Double.random(in: 0..<1), Double.random(in: 0..<1), Double.random(in: 0..<1)]
     @State private var shakeCounts: [String: Int] = [:]
@@ -172,18 +172,8 @@ struct TagScreenV134: View {
             }
             HStack(spacing: 10) {
                 Text("#").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.lime)
-                TextField("", text: $input, prompt: Text(isFull ? "3つまで" : "じぶんで書く").foregroundColor(LTColor.ink3))
-                    .font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime)
-                    .focused($focused).submitLabel(.done)
+                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "じぶんで書く") { commitInput() }
                     .frame(minHeight: 44)
-                    .onSubmit { commitInput(); DispatchQueue.main.async { focused = true } }   // 完了キーの あとも 欄に フォーカスを 残す
-                    .onChange(of: input) { _, v in
-                        if v.contains("\n") { input = v.replacingOccurrences(of: "\n", with: ""); commitInput(); return }
-                        // 打った そばから 直す(全角→半角・#と空白を 消す・10文字まで)
-                        let fixed = TagRules.clean(v)
-                        if fixed != v { input = fixed }
-                    }
-                    .accessibilityLabel("タグを入れる")
                 if trimmed.isEmpty {
                     Text("\(tags.count)/\(TagRules.maxCount)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.lime).monospacedDigit()
                         .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")

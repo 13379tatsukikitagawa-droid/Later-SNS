@@ -376,8 +376,13 @@
 		E701C379624FDE8F8C0E4E1C /* V64/SettingsV87Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EEF3EED2BF94B5FE07FB96 /* V64/SettingsV87Sheet.swift */; };
 		E7390D2B2CBE0B9D3FC410BD /* V64/OnboardingV64Parts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B219B02437086612F96FD945 /* V64/OnboardingV64Parts.swift */; };
 		E7B0695732129AF62522AA6A /* V145/DevelopReveal.ahap in Resources */ = {isa = PBXBuildFile; fileRef = E7A0695732129AF62522AA6A /* V145/DevelopReveal.ahap */; };
+		E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */; };
+		E7B5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */; };
+		E7B633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */; };
+		E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */; };
 		E7B9805422BF27E2876B43CB /* V145/InstaxDevelop.metal in Sources */ = {isa = PBXBuildFile; fileRef = E7A9805422BF27E2876B43CB /* V145/InstaxDevelop.metal */; };
 		E7BA4B3B9049FBBA78743C12 /* V145/DevelopEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AA4B3B9049FBBA78743C12 /* V145/DevelopEngine.swift */; };
+		E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */; };
 		E7BE9043683F3CD16F0DB033 /* V145/LatentImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AE9043683F3CD16F0DB033 /* V145/LatentImage.swift */; };
 		E802D66D1CB218A8C6626952 /* V64/TripHubRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */; };
 		EAC08A8B76AA4A101B83C188 /* UserDirectoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B4C22287B8F839F97B59D7 /* UserDirectoryService.swift */; };
@@ -407,10 +412,6 @@
 		FAAEA2F1A3E342D78B650153 /* OnThisDaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19EC05D3D634C0AAD1E8084 /* OnThisDaySection.swift */; };
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
-		E7B5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */; };
-		E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */; };
-		E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */; };
-		E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -807,8 +808,13 @@
 		E6A000000000000000000039 /* V134/TripStubV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripStubV144.swift; sourceTree = "<group>"; };
 		E6A00000000000000000003B /* V134/ContactInviteV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ContactInviteV144.swift; sourceTree = "<group>"; };
 		E7A0695732129AF62522AA6A /* V145/DevelopReveal.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = V145/DevelopReveal.ahap; sourceTree = "<group>"; };
+		E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopHapticsV145.swift; sourceTree = "<group>"; };
+		E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentSupportV145.swift; sourceTree = "<group>"; };
+		E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/IMESafeTagField.swift; sourceTree = "<group>"; };
+		E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingView.swift; sourceTree = "<group>"; };
 		E7A9805422BF27E2876B43CB /* V145/InstaxDevelop.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = V145/InstaxDevelop.metal; sourceTree = "<group>"; };
 		E7AA4B3B9049FBBA78743C12 /* V145/DevelopEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopEngine.swift; sourceTree = "<group>"; };
+		E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingHostV145.swift; sourceTree = "<group>"; };
 		E7AE9043683F3CD16F0DB033 /* V145/LatentImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentImage.swift; sourceTree = "<group>"; };
 		E8ED391917F67A87CD691ABF /* Fonts/Caveat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Caveat-Bold.ttf"; sourceTree = "<group>"; };
 		EB054598475981D661E7F6F2 /* OnboardingV2Views.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingV2Views.swift; sourceTree = "<group>"; };
@@ -839,10 +845,6 @@
 		FDDA929744097E460EF15420 /* Services/FirebaseConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Services/FirebaseConfigurator.swift; sourceTree = "<group>"; };
 		FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripPassV98.swift; sourceTree = "<group>"; };
 		FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PausesWhenHidden.swift; sourceTree = "<group>"; };
-		E7A5C3ED6405931C69E876A3 /* V145/LatentSupportV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentSupportV145.swift; sourceTree = "<group>"; };
-		E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingView.swift; sourceTree = "<group>"; };
-		E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopingHostV145.swift; sourceTree = "<group>"; };
-		E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/DevelopHapticsV145.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1219,6 +1221,7 @@
 				E7A8BB255961F42AF851B5A5 /* V145/DevelopingView.swift */,
 				E7AB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift */,
 				E7A1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift */,
+				E7A633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1915,6 +1918,7 @@
 				E7B8BB255961F42AF851B5A5 /* V145/DevelopingView.swift in Sources */,
 				E7BB8B4D833E3D5405F7917C /* V145/DevelopingHostV145.swift in Sources */,
 				E7B1597E10A1B0F42A7BA01E /* V145/DevelopHapticsV145.swift in Sources */,
+				E7B633F5FF2B1C2222FFC1B4 /* ../Camera/Views/IMESafeTagField.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
