@@ -35,12 +35,16 @@ final class ContactInviteV144: ObservableObject {
     @Published private(set) var people: [ContactInviteRulesV144.Person] = []
     @Published private(set) var invited: Set<String> = []
 
-    /// すでに 許可ずみ なら 説明を とばして 一覧へ(説明は 毎回 見せなくて よい)
+    /// v148 S3:許可の 状態を 全部 扱う。iOS 18 の「選んだ 人だけ」(.limited)も 読める 状態。
+    /// (これまでは requestAccess の 結果(Bool)だけ 見て、「選んだ 人だけ」を 選ぶと 拒否 あつかいに なって いた)
+    static func isReadable(_ s: CNAuthorizationStatus) -> Bool { s == .authorized || s == .limited }
+
+    /// すでに 読める 状態 なら 説明を とばして 一覧へ(説明は 毎回 見せなくて よい)
     func start() async {
         switch CNContactStore.authorizationStatus(for: .contacts) {
         case .denied, .restricted: state = .denied
-        case .authorized: await load()
-        default: if #available(iOS 18.0, *), CNContactStore.authorizationStatus(for: .contacts) == .limited { await load() } else { state = .explain }
+        case .authorized, .limited: await load()
+        default: state = .explain
         }
     }
 
@@ -48,8 +52,9 @@ final class ContactInviteV144: ObservableObject {
     func requestAccess() async {
         let st = CNContactStore.authorizationStatus(for: .contacts)
         if st == .denied || st == .restricted { state = .denied; return }
-        let ok = (try? await CNContactStore().requestAccess(for: .contacts)) ?? false
-        if ok { await load() } else { state = .denied }
+        if !Self.isReadable(st) { _ = try? await CNContactStore().requestAccess(for: .contacts) }
+        // 結果は Bool では なく、もう 一度 状態を 読んで きめる(.limited も OK)
+        if Self.isReadable(CNContactStore.authorizationStatus(for: .contacts)) { await load() } else { state = .denied }
     }
 
     func markInvited(_ id: String) { invited.insert(id) }
