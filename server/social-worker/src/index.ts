@@ -1,5 +1,6 @@
 import { verifyFirebaseClaims, verifyFirebaseToken } from "./auth.ts";
 import { sendPush, sendPushDetailed, type ApnsEnv } from "./apns.ts";
+import { handleTripCode } from "./tripcode.ts";
 import { LINK_TTL_MS, OG_ORIGIN, aasa, allowedHit, friendCard, newToken, renderPage, tripCard, validToken } from "./links.ts";
 import { CONTACT_LOOKUPS_PER_DAY, MAX_CONTACT_RESULTS, cleanHashes, contactKey, emailHash, normalizeEmail, CHAT_PUSH_INTERVAL_MS, DEFAULT_PREFS, MAX_TRIP_MEMBERS, chatPreview, chatPushDue, validTripId, PREF_KEYS, dayKey, decideRequest, isExpired, noticeText, normalizeHandle, pair, sanitizePrefs, shouldPush, useWorkerFor, validHandle, withinDailyLimit, type NoticeKind, type Prefs } from "./logic.ts";
 
@@ -41,6 +42,9 @@ export default {
     await env.DB.prepare("DELETE FROM trip_chat_push WHERE last_at < ?").bind(now - 86_400_000).run();
     await env.DB.prepare("DELETE FROM rate_hits WHERE minute < ?").bind(Math.floor(now / 60_000) - 5).run();
     await env.DB.prepare("DELETE FROM contact_lookups WHERE day < ?").bind(dayKey(now - 3 * 86_400_000)).run();
+    // v148:Trip の コード(終わった 次の 日で 消える)・ 回数の 制限の 古い 窓
+    await env.DB.prepare("DELETE FROM trip_codes WHERE expires_at < ?").bind(now).run();
+    await env.DB.prepare("DELETE FROM code_hits WHERE bucket < ?").bind(Math.floor(now / 600_000) - 3).run();
   },
 };
 
@@ -90,6 +94,10 @@ async function publicRoute(req: Request, url: URL, env: Env): Promise<Response |
 async function route(req: Request, url: URL, me: string, env: Env, ctx: ExecutionContext, tokenEmail?: string): Promise<Response> {
   const p = url.pathname;
   const body = req.method === "POST" || req.method === "DELETE" ? ((await req.json().catch(() => ({}))) as Record<string, any>) : {};
+
+  // v148:Trip の コード(/v2/*。今の /v1/* とは 別。足しただけ)
+  const v2 = await handleTripCode(req, url, me, body, env);
+  if (v2) return v2;
 
   if (p === "/v1/me" && req.method === "POST") {
     const handle = normalizeHandle(String(body.handle ?? ""));
