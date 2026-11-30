@@ -310,13 +310,18 @@ private struct TBoard: View {
     var body: some View {
         let landed = (0..<6).filter { i in i == 0 || t >= 0.9 + 0.34 * Double(i) + 0.34 }.count
         ZStack {
-            // メッセージの 吹き出し(左上)
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 5).fill(IntroPhoto.fill(0)).frame(width: 34, height: 40)
-                VStack(alignment: .leading, spacing: 1) { Text("Trip の 招待").font(Typo.ui(800, 12)).foregroundStyle(.white); Text("later-app-f2606.firebaseapp.com/t/meadow95").font(Typo.ui(600, 10)).foregroundStyle(.white.opacity(0.6)) }
+            // v148 S7:招待の バナー。左右 16pt の 中に 収める(はみ出さない)。長い リンクは 見せず「Tripの招待 · れなから」
+            HStack(spacing: 10) {
+                IAvatar(name: "れ", i: 1, d: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tripの招待").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1)
+                    Text("れなから").font(Typo.ui(600, 11)).foregroundStyle(Color(hex: "A3A3AB")).lineLimit(1)
+                }
+                Spacer(minLength: 0)
             }
-            .padding(10).background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: "2A2A2E")))
-            .position(x: 140, y: 60).offset(x: CGFloat(1 - M.ease(t, 0, 0.45)) * -40).opacity(M.ease(t, 0, 0.3)).scaleEffect(0.9 + 0.1 * M.pop(t, 0.1))
+            .padding(.horizontal, 12).frame(width: 326, height: 58)                                  // 390 − 左右 16pt×2 = 358 より 内側
+            .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: "2A2A2E")))
+            .position(x: 195, y: 60).offset(x: CGFloat(1 - M.ease(t, 0, 0.45)) * -40).opacity(M.ease(t, 0, 0.3)).scaleEffect(0.9 + 0.1 * M.pop(t, 0.1))
             // 座席表
             Text("FRONT").font(Typo.label(8)).tracking(2.4).foregroundStyle(Color(hex: "4A4A50")).position(x: 195, y: 218)
             ForEach(0..<8, id: \.self) { i in
@@ -331,7 +336,7 @@ private struct TBoard: View {
             // 吹き出しから 飛ぶ 人(弧)
             ForEach(1..<6, id: \.self) { i in
                 let a = 0.9 + 0.34 * Double(i), p = M.clamp((t - a) / 0.34)
-                let to = seat(i), from = CGPoint(x: 140, y: 60)
+                let to = seat(i), from = CGPoint(x: 195 - 163 + 12 + 19, y: 60)       // バナーの 左の 丸から 座席へ
                 let x = from.x + (to.x - from.x) * p, y = from.y + (to.y - from.y) * p - sin(p * .pi) * 60
                 IAvatar(name: names[i], i: i, d: 36).position(x: x, y: y).opacity(p > 0 && p < 1 ? 1 : 0)
             }
