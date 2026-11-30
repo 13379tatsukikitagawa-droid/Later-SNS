@@ -98,3 +98,23 @@ struct D3V145Tests {
         }
     }
 }
+
+struct D5V145Tests {
+    @Test func ahapShipsAndParses() throws {
+        let url = try #require(Bundle.main.url(forResource: "DevelopReveal", withExtension: "ahap"))
+        let obj = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        #expect((obj?["Pattern"] as? [Any])?.count == 4)
+    }
+
+    @Test func reducedMotionRateAlignsShadowAndColor() {
+        // 2.24秒から rate 3.26:影(4.20 → 1.96 先)= 0.6秒 ・ 色(6.81 → 4.57 先)= 1.4秒
+        let r = Double(RevealHapticsV145.reducedRate), o = RevealHapticsV145.reducedOffset
+        #expect(abs((4.20 - o) / r - 0.6) < 0.01)
+        #expect(abs((6.81 - o) / r - 1.4) < 0.01)
+    }
+
+    @Test func warmRateEightTimes() {
+        #expect(RevealTiming.warmRate == 8)
+        #expect(RevealTiming.endAt(reduceMotion: false) == 71)
+    }
+}
