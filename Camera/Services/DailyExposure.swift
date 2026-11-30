@@ -242,7 +242,9 @@ enum PhotoExpiryMaintenance {
         ChekiColorGrade.removeDiskCache(olderThan: retentionCutoff)
         CKAssetTempFiles.removeStale(now: now)
         guard let allPhotos = try? context.fetch(FetchDescriptor<LaterPhoto>()) else { return 0 }
-        let expired = allPhotos.filter { DailyExposureRules.isExpired(capturedAt: $0.captureDate, now: now) }
+        // v147 S9:ピンして いる 間は 7日で 消さない(端末の 中の 処理だけ。サーバーの 消す 処理は 触らない)
+        let pinned = Set(LocalPinSourceV147().myPins().map(\.id))
+        let expired = allPhotos.filter { DailyExposureRules.isExpired(capturedAt: $0.captureDate, now: now) && !pinned.contains($0.id.uuidString) }
         guard !expired.isEmpty else { return 0 }
         for photo in expired {
             cloudKitManager?.markForDelete(photo: photo)

@@ -54,12 +54,14 @@ struct ProfileV143View: View {
     var onQR: () -> Void = {}
     var onCopyID: () -> Void = {}
     var onDay: (Date) -> Void = { _ in }
+    var onFriends: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var shown = false
     @State private var note: String?
     @State private var scrollY: CGFloat = 0
+    @Query private var profiles: [UserProfile]
 
     private var cal: Calendar { .current }
     private let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
@@ -72,7 +74,8 @@ struct ProfileV143View: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: 56)
-                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR).padding(.top, 10)
+                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR, friends: PeopleStoreV147.shared.friends, onFriends: onFriends).padding(.top, 10)
+                    MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     waited.padding(.horizontal, 16).padding(.top, 22)
                     calendar.padding(.horizontal, 12).padding(.top, 30)
                     sevenDays.padding(.top, 30)
@@ -243,20 +246,15 @@ struct ProfileHeaderV144: View {
     var onEdit: () -> Void
     var onSend: () -> Void
     var onQR: () -> Void
+    var friends: [PersonV147] = []
+    var onFriends: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: { LTHaptics.play(.sheet); onEdit() }) {
-                Group {
-                    if let a = data.avatar { Image(uiImage: a).resizable().scaledToFill() }
-                    else { Circle().fill(HomeV134Parts.color(data.name)).overlay(Text(String(data.name.prefix(1))).font(LTFont.ui(40, weight: .heavy)).foregroundStyle(.white)) }
-                }
-                .frame(width: 98, height: 98).clipShape(Circle()).padding(3).overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 2))
-            }
-            .buttonStyle(PressShrinkStyle()).accessibilityLabel("アイコンの写真を変える")
-
-            Text(data.name).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
-            Text("@" + data.username).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 3)
+            // v147 S9:頭は 大きな チェキ(Friend と 同じ 部品)。写真を 押すと 写真を かえる。名前は チェキの 手書き
+            ProfileHeroCardV147(name: data.name, initial: String(data.name.prefix(1)), hue: AvatarHueV147.of(data.recordName ?? data.username),
+                                photo: data.avatar, photoDate: nil, action: { LTHaptics.play(.sheet); onEdit() })
+            Text("@" + data.username).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 18)
 
             let colors = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow]
             HStack(spacing: 6) {
@@ -265,6 +263,9 @@ struct ProfileHeaderV144: View {
                         .padding(.horizontal, 12).frame(height: 36).background(LTColor.surface1, in: Capsule())
                 }
             }.padding(.top, 14)
+
+            // [Friends](顔が 3つ 重なる。数は 出さない)→ Friends シートの「Friends」タブ
+            FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14)
 
             // 3つが 入らない 時(文字を 大きく して いる 人)は QR だけ 下の 段へ
             ViewThatFits(in: .horizontal) {

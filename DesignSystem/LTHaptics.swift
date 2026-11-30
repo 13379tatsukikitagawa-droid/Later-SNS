@@ -24,6 +24,9 @@ enum LTHaptics {
         case posted     // のせた:トトン
         case success    // v143 のせた・申請した・承認した・Trip に 参加した・ブロックした:トトン
         case warning    // できない:トン、トン
+        case pinned     // v147 ピンした(舞台に 着いた 時):カチッ(rigid 0.8)。ほかの 意味には 使わない
+        case friend     // v147 承認(Friend に なった):トトン(.success と 同じ。「のせた」と コード上で 分ける)
+        case peekPile   // v147 Trip の 山の 長押しで 全部 出た:トッ(rigid 0.5)。ほかの 意味には 使わない
         case enter      // はじめる:ブイッ
         case lensPress  // v136 レンズを 押した:ふにっ(soft)
         case lensDone   // v136 レンズの 長押しが できた:パキッ(rigid)→ 0.08秒 あと success。`opened`(9:00 に ひらく)とは 別の 意味なので 別の case
@@ -37,6 +40,9 @@ enum LTHaptics {
         case .shutter: Haptics.play(.shutter)
         case .land: Haptics.play(.land)
         case .opened, .posted, .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .pinned: impact(.rigid, 0.8)
+        case .peekPile: impact(.rigid, 0.5)
+        case .friend: UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .warning: UINotificationFeedbackGenerator().notificationOccurred(.warning)   // v143:トン、トン
         case .nineAM: playPattern(lightsOnPattern)
         case .sheet: impact(.light, 0.45)
