@@ -24,6 +24,8 @@ struct IMESafeTagField: UIViewRepresentable {
         f.returnKeyType = .done
         f.autocorrectionType = .no
         f.spellCheckingType = .no
+        f.setContentHuggingPriority(.required, for: .vertical)          // v148 S1:縦に のびて 大きな 箱に ならない(1行)
+        f.setContentCompressionResistancePriority(.required, for: .vertical)
         f.setContentHuggingPriority(.defaultLow, for: .horizontal)
         f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         f.accessibilityLabel = "ハッシュタグを書く"

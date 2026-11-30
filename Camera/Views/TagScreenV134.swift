@@ -175,7 +175,7 @@ struct TagScreenV134: View {
             HStack(spacing: 10) {
                 Text("#").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.lime)
                 IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "じぶんで書く") { commitInput() }
-                    .frame(minHeight: 44)
+                    .frame(height: 40)
                 if trimmed.isEmpty {
                     Text("\(tags.count)/\(TagRules.maxCount)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.lime).monospacedDigit()
                         .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")
@@ -187,9 +187,11 @@ struct TagScreenV134: View {
                 }
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
+        .padding(.horizontal, 14).padding(.vertical, tags.isEmpty ? 0 : 12)
+        .frame(minHeight: 56)                                   // v148 S1:書く 欄は 1行(56pt)。箱の 高さは 中身(えらんだ タグの 行 + 書く 欄)に 合わせる
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(focused || !tags.isEmpty ? LTColor.lime.opacity(0.7) : LTColor.hairline2, lineWidth: 1.5))
+        .fixedSize(horizontal: false, vertical: true)
         .modifier(FieldShake(count: fieldShake))
     }
 
