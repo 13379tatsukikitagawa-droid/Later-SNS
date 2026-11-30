@@ -25,6 +25,8 @@ struct HomeV64Host: View {
     @State private var showMine = false
     @State private var qrTripID: UUID?
     @State private var showContacts = false
+    /// v147 S5:その 人の プロフィール(Home の 投稿・ストーリー・Friends シート・通知から)
+    @State private var profileID: String?
     @Query private var allGroups: [LaterGroup]
     @State private var storyCard: MyYesterdayViewerV143.Item?
     @Environment(\.modelContext) private var modelContext
@@ -53,8 +55,11 @@ struct HomeV64Host: View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             HomeV134View(input: makeYesterdayInput(now: ctx.date), actions: makeHomeActions(), startTab: widgetStartTab)
         }
+        .environment(\.openProfileV147, { id in openFriendProfile(id) })
+        .environment(\.profileBuilderV147, { id, close in friendProfileView(id, close: close) })
+        .friendProfileCoverV147(id: $profileID)
         .accessibilityElement(children: .contain)
-        .task { await refreshRequests() }
+        .task { await refreshRequests(); syncPeople() }
         .onAppear { openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true } }
         .onReceive(NotificationCenter.default.publisher(for: .tripLinkOpened)) { _ in showInbox = true }
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }
@@ -115,6 +120,37 @@ struct HomeV64Host: View {
                     ProfileV82Host(onBack: { showProfileOverYesterday = false }, onShoot: { showProfileOverYesterday = false; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } })
                 }
         }
+    }
+
+    // MARK: v147 プロフィール
+
+    /// 今の データ(Friend・投稿・リクエスト)を PeopleStore に 入れる。名前と 写真が わかる 人だけ
+    private func syncPeople() {
+        let input = makeYesterdayInput(now: Date())
+        let store = PeopleStoreV147.shared
+        for f in input.friendList { store.upsert(PersonV147(id: f.id, name: f.name, avatar: f.avatar, relation: .friend)) }
+        for p in input.posts where !p.friendID.isEmpty { store.upsert(PersonV147(id: p.friendID, name: p.name, avatar: p.avatar, relation: .friend)) }
+        for r in input.requestItems { store.upsert(PersonV147(id: r.id, name: r.name, relation: .incoming)) }
+    }
+
+    private func openFriendProfile(_ id: String) {
+        guard !id.isEmpty else { src.onOpenProfile(); return }                        // 自分は 自分の Profile
+        syncPeople()
+        guard PeopleStoreV147.shared.person(id) != nil else { return }
+        profileID = id
+    }
+
+    private func friendProfileView(_ id: String, close: @escaping () -> Void) -> AnyView {
+        syncPeople()
+        let input = makeYesterdayInput(now: Date())
+        let post = input.posts.first { $0.friendID == id }
+        var a = FriendProfileActionsV147()
+        a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
+        a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName) } } }
+        a.accept = { pid in makeActions().approve(pid) }
+        a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
+        a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
+        return AnyView(FriendProfileV147View(personID: id, hasNewStory: post?.published == true, hasPendingStory: post != nil && post?.published == false, actions: a, onClose: close))
     }
 
     /// 申請を とりにいく(承認された 返事が あれば こちら側の つながりも つくる)

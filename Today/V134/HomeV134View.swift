@@ -10,12 +10,14 @@ struct HomeV134View: View {
     var actions = YesterdayV64Actions()
     var startTab = 0
 
+    @Environment(\.openProfileV147) private var openProfile      // v147 S5:その 人の プロフィールへ
     @State private var tab = 0
     @State private var scrollY: CGFloat = 0
     @State private var tripPos = ScrollPosition()
     @State private var feedPos = ScrollPosition()
     @State private var showFilm = false
     @State private var showFriends = false
+    @State private var friendsSeg = 0
     @State private var showMorning = false
     @State private var story: Int?
     // v143:投稿の「…」
@@ -47,8 +49,12 @@ struct HomeV134View: View {
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
         }
         .onChange(of: tab) { _, _ in scrollY = 0 }
+        .onReceive(NotificationCenter.default.publisher(for: .openFriendsSheetV147)) { _ in friendsSeg = 1; showFriends = true }      // 自分の Profile の [Friends]
+        .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
+            if let id = n.object as? String, let i = input.posts.firstIndex(where: { $0.friendID == id }) { story = i }
+        }
         .fullScreenCover(isPresented: Binding(get: { story != nil && !input.posts.isEmpty }, set: { if !$0 { story = nil } })) {
-            StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) })
+            StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
             GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
@@ -63,7 +69,7 @@ struct HomeV134View: View {
             Button("やめる", role: .cancel) { blocking = nil }
         } message: { Text("おたがいに、投稿が見えなくなります。設定からもとにもどせます。") }
         .sheet(isPresented: $showFriends) {
-            FriendsSheetV134(input: input, actions: actions) { showFriends = false }
+            FriendsSheetV134(input: input, actions: actions, startSeg: friendsSeg) { showFriends = false; friendsSeg = 0 }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
     }

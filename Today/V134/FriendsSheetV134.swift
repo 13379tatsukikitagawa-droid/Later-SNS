@@ -6,9 +6,13 @@ import SwiftUI
 struct FriendsSheetV134: View {
     var input: YesterdayV64Input
     var actions: YesterdayV64Actions
+    var startSeg = 0
     var onClose: () -> Void
-    @State private var seg = 0
+    @State private var seg: Int
+    init(input: YesterdayV64Input, actions: YesterdayV64Actions, startSeg: Int = 0, onClose: @escaping () -> Void) { self.input = input; self.actions = actions; self.startSeg = startSeg; self.onClose = onClose; _seg = State(initialValue: startSeg) }
+    private var _unusedSeg: Int { 0 }
     @State private var showContacts = false
+    @State private var profileID: String?          // v147 S5:その 人の プロフィール(もどると この シートの 同じ タブ)
     @State private var dismissed: Set<String> = []
 
     private var requests: [YesterdayV64Input.Request] { input.requestItems.filter { !dismissed.contains($0.id) } }
@@ -40,6 +44,11 @@ struct FriendsSheetV134: View {
                 }.padding(.top, 22)
                 Text("ともだちの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
+        }
+        .friendProfileCoverV147(id: $profileID)
+        .onAppear {
+            for f in input.friendList { PeopleStoreV147.shared.upsert(PersonV147(id: f.id, name: f.name, avatar: f.avatar, relation: .friend)) }
+            for r in input.requestItems { PeopleStoreV147.shared.upsert(PersonV147(id: r.id, name: r.name, relation: .incoming)) }
         }
         .sheet(isPresented: $showContacts) {
             ContactInviteV144View(link: actions.inviteLink(), onSearchID: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { actions.searchByID() } },
@@ -74,14 +83,20 @@ struct FriendsSheetV134: View {
         }.buttonStyle(HVPress(scale: 0.96))
     }
 
-    private func row(name: String, sub: String, avatar: UIImage?, trailing: some View) -> some View {
+    private func row(name: String, sub: String, avatar: UIImage?, profile: String? = nil, trailing: some View) -> some View {
         HStack(spacing: 12) {
+            HStack(spacing: 12) {
             Group { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)) } }
                 .frame(width: 44, height: 44).clipShape(Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
                 if !sub.isEmpty { Text(sub).font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3).lineLimit(2) }
             }
+            Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { if let profile { LTHaptics.play(.tap); profileID = profile } }
+            .accessibilityAddTraits(profile == nil ? [] : .isButton)
             Spacer(minLength: 6)
             trailing
         }.padding(.vertical, 8)
@@ -94,7 +109,7 @@ struct FriendsSheetV134: View {
             } else {
                 Text("リクエスト").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
                 ForEach(requests) { r in
-                    row(name: r.name, sub: r.sub, avatar: nil, trailing: HStack(spacing: 10) {
+                    row(name: r.name, sub: r.sub, avatar: nil, profile: r.id, trailing: HStack(spacing: 10) {
                         Button { LTHaptics.play(.posted); actions.approve(r.id); dismissed.insert(r.id) } label: {
                             Text("承認").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 44).background(LTColor.lime, in: Capsule())
                         }.buttonStyle(HVPress(scale: 0.95))
@@ -113,9 +128,7 @@ struct FriendsSheetV134: View {
                 Text("まだ、ともだちがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 12)
             }
             ForEach(input.friendList) { f in
-                Button { LTHaptics.play(.tap); onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.openChat(f.id, f.name) } } label: {
-                    row(name: f.name, sub: "", avatar: f.avatar, trailing: Image(systemName: "bubble.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44))
-                }.buttonStyle(.plain)
+                row(name: f.name, sub: "", avatar: f.avatar, profile: f.id, trailing: Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44))
             }
         }
     }

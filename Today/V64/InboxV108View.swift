@@ -41,6 +41,7 @@ struct InboxV108View: View {
     @State private var past: [Past] = Self.loadPast()
     @State private var loading = true
     @State private var burst: String?
+    @State private var profileID: String?          // v147 S5
 
     private static let pastKey = "inboxPastV108"
     private static func loadPast() -> [Past] {
@@ -50,7 +51,9 @@ struct InboxV108View: View {
     private func savePast() { UserDefaults.standard.set(try? JSONEncoder().encode(past), forKey: Self.pastKey) }
 
 
-    var body: some View {
+    var body: some View { content.friendProfileCoverV147(id: $profileID) }
+
+    private var content: some View {
         VStack(spacing: 0) {
             HStack {
                 Button { dismiss() } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(.white).frame(height: 44).padding(.horizontal, 4) }.buttonStyle(.plain)
@@ -129,11 +132,20 @@ struct InboxV108View: View {
         }.frame(maxWidth: .infinity).padding(.top, 50)
     }
 
+    private func openProfile(of r: Row) {
+        guard let q = r.request else { return }
+        PeopleStoreV147.shared.upsert(PersonV147(id: q.fromUserID, name: r.title, handle: q.fromUsername.isEmpty ? nil : q.fromUsername, relation: .incoming))
+        LTHaptics.play(.tap); profileID = q.fromUserID
+    }
+
     private func row(_ r: Row) -> some View {
         let done = r.state == .done
         return HStack(spacing: 12) {
             if r.kind == .friend {
-                Text(String(r.title.prefix(1))).font(Typo.ui(800, 18)).foregroundStyle(HV.ink).frame(width: 48, height: 48).background(Color(hex: "61DD7A"), in: Circle())
+                // v147 S4/S5:通知の アイコンも 同じ 部品(AvatarViewV147)。押すと その 人の プロフィール
+                AvatarViewV147(name: r.title, id: r.request?.fromUserID ?? r.id, image: nil, size: 48)
+                    .frame(width: 48, height: 48).contentShape(Circle())
+                    .onTapGesture { openProfile(of: r) }
             } else {
                 RoundedRectangle(cornerRadius: 10).fill(Color(hex: "2A2A2E")).frame(width: 48, height: 60)
                     .overlay(alignment: .bottomTrailing) { Image(systemName: "suitcase.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(HV.ink).frame(width: 20, height: 20).background(HV.lime, in: Circle()).offset(x: 5, y: 5) }

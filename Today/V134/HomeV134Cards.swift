@@ -104,10 +104,11 @@ struct PostV134: View {
             HStack(spacing: 10) {
                 Group { if let a = post.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(post.name)).overlay(Text(String(post.name.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)) } }
                     .frame(width: 36, height: 36).clipShape(Circle())
+                    .frame(width: 44, height: 44).opensProfile(post.friendID)           // v147 S5:アイコンを 押すと その 人の プロフィール
                 VStack(alignment: .leading, spacing: 1) {
                     Text(post.name).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
                     if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3) }
-                }
+                }.opensProfile(post.friendID)
                 Spacer()
                 PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
             }.padding(.leading, 14).padding(.trailing, 2)

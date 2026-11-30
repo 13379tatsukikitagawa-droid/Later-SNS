@@ -10,6 +10,8 @@ struct StoryV134View: View {
     var startIndex = 0
     var onClose: () -> Void
     var onReply: (_ friendID: String, _ name: String) -> Void
+    /// v147 S5:上の アイコン・名前を 押すと その 人の プロフィール(ストーリーの タイマーは 止める)
+    var onProfile: (_ friendID: String) -> Void = { _ in }
 
     @State private var person = 0
     @State private var photo = 0
@@ -24,6 +26,14 @@ struct StoryV134View: View {
     private var pending: Bool { !current.published || current.photos.isEmpty }
     private var shown: YesterdayV64Input.Photo? { pending ? nil : current.photos[min(photo, current.photos.count - 1)] }
     private var count: Int { pending ? 1 : current.photos.count }
+
+    /// 自分の ストーリーなら 自分の Profile(friendID が 空)。ほかの 人は その 人の プロフィール
+    private func openProfile() {
+        LTHaptics.play(.tap); task?.cancel()
+        let id = current.friendID
+        onClose()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onProfile(id) }
+    }
 
     var body: some View {
         if people.isEmpty { Color.black.ignoresSafeArea().onAppear { onClose() } } else { content }
@@ -91,8 +101,9 @@ struct StoryV134View: View {
             HStack(spacing: 10) {
                 Group { if let a = current.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(current.name)).overlay(Text(String(current.name.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)) } }
                     .frame(width: 38, height: 38).clipShape(Circle())
+                    .onTapGesture { openProfile() }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(current.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    Text(current.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).onTapGesture { openProfile() }
                     if let p = shown, let c = p.captured, p.opened {
                         Text("\(HomeV134Rules.clock(c))に撮った · \(HomeV134Rules.waitedLabel(captured: c)) 待った").font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.7))
                     }

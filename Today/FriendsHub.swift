@@ -78,6 +78,15 @@ enum FriendCloud {
         }
     }
 
+    /// v147:Friend を やめる(自分が 作った Friendship だけを 消す。相手には 知らせない。スキーマは 変えない)
+    static func disconnect(from other: String) async -> Bool {
+        guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return false }
+        do {
+            _ = try await database.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: "friend_\(me)_\(other)")])
+            return true
+        } catch { return false }
+    }
+
     /// 自分が出した相手 / 自分あての相手(recordName の集合)
     static func friendIDs() async -> (mine: Set<String>, theirs: Set<String>) {
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return ([], []) }
