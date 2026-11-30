@@ -55,18 +55,23 @@ struct ProfileV143View: View {
     var onCopyID: () -> Void = {}
     var onDay: (Date) -> Void = { _ in }
     var onFriends: () -> Void = {}
+    var onDevelop: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var shown = false
     @State private var note: String?
     @State private var scrollY: CGFloat = 0
+    @State private var idBottom: CGFloat = 9999
+    @State private var showMemories = false
     @Query private var profiles: [UserProfile]
 
     private var cal: Calendar { .current }
     private let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
     /// v144 F3:まん中の @ID は 210pt スクロールした 時だけ(名前の 下と 二重に しない)
-    private var showsHandleInBar: Bool { scrollY > 210 }
+    /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
+    private var showsHandleInBar: Bool { idBottom < 104 }
+    private var barShown: Bool { scrollY > 8 }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -74,11 +79,10 @@ struct ProfileV143View: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: 56)
-                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR, friends: PeopleStoreV147.shared.friends, onFriends: onFriends).padding(.top, 10)
+                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR, friends: PeopleStoreV147.shared.friends, onFriends: onFriends, idBottom: $idBottom).padding(.top, 10)
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
-                    waited.padding(.horizontal, 16).padding(.top, 22)
-                    calendar.padding(.horizontal, 12).padding(.top, 30)
-                    sevenDays.padding(.top, 30)
+                    SectionHeadV148(title: "Memories", note: "自分だけ")
+                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true })
                     Text(data.since.replacingOccurrences(of: " から", with: "から")).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity).padding(.top, 30)
                     Color.clear.frame(height: 50)
@@ -90,6 +94,21 @@ struct ProfileV143View: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(.easeOut(duration: 0.5)) { shown = true } }
+        .sheet(isPresented: $showMemories) { memoriesSheet.presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D)) }
+    }
+
+    /// 「Memories」シート:月の カレンダー・見ないで 待った 時間・7 Days(前の プロフィールの 下半分を そのまま 移した)
+    private var memoriesSheet: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                HStack { DisplayTitle(text: "Memories", size: 44); Spacer() }.padding(.horizontal, 20).padding(.top, 24)
+                waited.padding(.horizontal, 16).padding(.top, 18)
+                calendar.padding(.horizontal, 12).padding(.top, 30)
+                sevenDays.padding(.top, 30)
+                Color.clear.frame(height: 40)
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 
     // MARK: 上(丸 40・押せる 範囲 44)
@@ -107,8 +126,15 @@ struct ProfileV143View: View {
             }
         }
         .padding(.horizontal, 12).padding(.top, 6).frame(height: 56)
-        .background(LinearGradient(colors: [LTColor.bg, LTColor.bg.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 76).allowsHitTesting(false), alignment: .top)
+        // v148 S5:少しでも スクロールしたら、時計の 下(104pt)を 黒で ふさぐ(下に 22pt の フェード)
+        .background(alignment: .top) {
+            VStack(spacing: 0) {
+                Color.black.frame(height: 104)
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
+            }.ignoresSafeArea().opacity(barShown ? 1 : 0).allowsHitTesting(false)
+        }
         .animation(.easeOut(duration: 0.2), value: showsHandleInBar)
+        .animation(.easeOut(duration: 0.15), value: barShown)
     }
 
     private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -248,6 +274,7 @@ struct ProfileHeaderV144: View {
     var onQR: () -> Void
     var friends: [PersonV147] = []
     var onFriends: () -> Void = {}
+    @Binding var idBottom: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
@@ -255,6 +282,7 @@ struct ProfileHeaderV144: View {
             ProfileHeroCardV147(name: data.name, initial: String(data.name.prefix(1)), hue: AvatarHueV147.of(data.recordName ?? data.username),
                                 photo: data.avatar, photoDate: nil, action: { LTHaptics.play(.sheet); onEdit() })
             Text("@" + data.username).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 18)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { idBottom = $0 }      // 上の バーに @ID を 出す 目安
 
             let colors = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow]
             HStack(spacing: 6) {
@@ -264,14 +292,14 @@ struct ProfileHeaderV144: View {
                 }
             }.padding(.top, 14)
 
-            // [Friends](顔が 3つ 重なる。数は 出さない)→ Friends シートの「Friends」タブ
-            FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14)
-
             // 3つが 入らない 時(文字を 大きく して いる 人)は QR だけ 下の 段へ
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { editButton; sendButton; qrButton }
                 VStack(spacing: 8) { HStack(spacing: 8) { editButton; sendButton }; qrButton }
             }.padding(.top, 18)
+
+            // [Friends](顔が 3つ 重なる。数は 出さない)→ Friends シートの「Friends」タブ
+            if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }       // いない 時は 場所も とらない(間のびしない)
         }
         .padding(.horizontal, 20).frame(maxWidth: .infinity)
     }

@@ -23,6 +23,7 @@ enum DebugRouter {
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
+        case "profilebereal": showRaw(ProfileV143View(data: { var d = ProfileV82Data(); d.name = "たつき"; d.username = "tatsuki_1130"; d.tags = ["朝型", "散歩", "カフェ"]; d.since = "2026年11月 から"; d.waitedMonth = 11; d.waitedHours = 312; return d }(), dayInfo: { d in Calendar.current.isDateInToday(d) ? .init(kind: .today) : (Calendar.current.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) }))
         case "tripinside": showRaw(TripInsideDebugV147.view())
         case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())

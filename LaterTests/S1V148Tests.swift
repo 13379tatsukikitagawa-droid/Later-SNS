@@ -13,3 +13,11 @@ struct S1V148Tests {
         for row in TripNewV143Rules.Rows.all { #expect(!row.words.isEmpty && row.words.allSatisfy { !$0.isEmpty }) }
     }
 }
+
+@MainActor
+struct S5V148Tests {
+    @Test func pinRowAndHeroNumbers() {
+        let hero = ProfileHeroCardV147(name: "a", initial: "a", hue: .pink, photo: nil, photoDate: nil)
+        #expect(hero.width == 240)
+    }
+}

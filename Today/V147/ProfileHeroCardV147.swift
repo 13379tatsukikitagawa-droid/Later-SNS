@@ -13,6 +13,8 @@ struct ProfileHeroCardV147: View {
     let photo: UIImage?
     let photoDate: Date?
     var ring: Ring = .none
+    /// v148:BeReal の 順に したので 幅 240pt(写真 216×288・名前の ふち 54pt)。Friend も 同じ
+    var width: CGFloat = 240
     var develop = false               // はじめて 見る 写真だけ true(1.5秒)
     var action: (() -> Void)? = nil   // Friend:ストーリー(輪が ある 時だけ)/ 自分:写真を 変える
 
@@ -20,7 +22,8 @@ struct ProfileHeroCardV147: View {
     @State private var veil: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(name: String, initial: String, hue: AvatarHueV147, photo: UIImage?, photoDate: Date?, ring: Ring = .none, develop: Bool = false, action: (() -> Void)? = nil) {
+    init(name: String, initial: String, hue: AvatarHueV147, photo: UIImage?, photoDate: Date?, ring: Ring = .none, width: CGFloat = 240, develop: Bool = false, action: (() -> Void)? = nil) {
+        self.width = width
         self.name = name; self.initial = initial; self.hue = hue; self.photo = photo; self.photoDate = photoDate
         self.ring = ring; self.develop = develop; self.action = action
         let d = develop && photo != nil
@@ -32,11 +35,11 @@ struct ProfileHeroCardV147: View {
             Button { action?() } label: { photoArea }.buttonStyle(PressScaleV147(scale: 0.985)).disabled(action == nil)
             Text(name).font(LTFont.hand(30)).foregroundStyle(Color(hex6: 0x2B2823))
                 .lineLimit(1).minimumScaleFactor(20 / 30)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: 60)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 280 ? 60 : 54)
                 .accessibilityAddTraits(.isHeader)
         }
         .padding([.top, .horizontal], 12)
-        .frame(width: 280)
+        .frame(width: width)
         .background { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 32, y: 34) }
         .overlay { ringView }
         .onAppear {
@@ -46,22 +49,25 @@ struct ProfileHeroCardV147: View {
         }
     }
 
+    private var photoW: CGFloat { width - 24 }
+    private var photoH: CGFloat { (photoW * 4 / 3).rounded() }
+
     private var photoArea: some View {
         ZStack(alignment: .bottomTrailing) {
             if let photo {
-                Image(uiImage: photo).resizable().scaledToFill().frame(width: 256, height: 341).clipped()
+                Image(uiImage: photo).resizable().scaledToFill().frame(width: photoW, height: photoH).clipped()
                     .modifier(DevelopEffect(t: t))
                     .overlay(Develop.veilColor.opacity(veil))
             } else {
                 Rectangle().fill(hue.gradient)
-                    .overlay(Text(initial).font(.system(size: 104, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 10, y: 2))
+                    .overlay(Text(initial).font(.system(size: width >= 280 ? 104 : 96, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 10, y: 2))
             }
             FilmGrain(opacity: 0.18)
             if let photoDate, photo != nil {
                 Text(PinFormatV147.stamp(photoDate)).font(LTFont.stamp(13)).foregroundStyle(LTColor.stamp).padding(.trailing, 12).padding(.bottom, 10)
             }
         }
-        .frame(width: 256, height: 341)
+        .frame(width: photoW, height: photoH)
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .accessibilityElement()
         .accessibilityLabel(ring == .none ? "\(name)の写真" : "\(name)のきのうの写真を見る")

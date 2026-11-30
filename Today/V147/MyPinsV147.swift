@@ -57,18 +57,9 @@ struct MyPinsSectionV147: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("PINNED").font(LTFont.display(30))
-                Spacer()
-                Label("Friendだけ", systemImage: "lock").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            }
-            .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 12)
-
-            PinStageV147(owner: me, items: items, center: $center, namespace: ns, liftedPinID: viewerIndex.map { pins[$0].id },
-                     onOpen: { i in withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i } },
-                     onAdd: { picking = true })
-                .id(stageID)
-            caption
+            SectionHeadV148(title: "Pinned", note: "Friendだけ")
+            PinRowV147(owner: me, pins: pins, editable: true, liftedPinID: viewerIndex.map { pins[$0].id }, namespace: ns,
+                       onOpen: { i in withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i } }, onAdd: { picking = true })
         }
         .overlay {
             if let i = viewerIndex, pins.indices.contains(i) {
@@ -108,8 +99,7 @@ struct MyPinsSectionV147: View {
         guard pins.count < 3, !pins.contains(p) else { return }
         picking = false
         pins.append(p); source.setMyPins(pins)
-        center = pins.count - 1                      // 新しいピンを前に
-        stageID = UUID()                             // 作り直す → 新しい1枚は、はじめてなので現像される
+        center = pins.count - 1
         Task { try? await Task.sleep(for: .milliseconds(720)); landed += 1; LTHaptics.play(.pinned) }   // 舞台に着いた時（モックと同じ 0.72 秒）
     }
 

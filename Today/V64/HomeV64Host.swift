@@ -55,6 +55,7 @@ struct HomeV64Host: View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             HomeV134View(input: makeYesterdayInput(now: ctx.date), actions: makeHomeActions(), startTab: widgetStartTab)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openDevelopingV148)) { _ in if src.shotsToday > 0 { showDevelop = true } }
         .environment(\.openProfileV147, { id in openFriendProfile(id) })
         .environment(\.profileBuilderV147, { id, close in friendProfileView(id, close: close) })
         .friendProfileCoverV147(id: $profileID)

@@ -42,7 +42,7 @@ struct FriendProfileV147View: View {
                         if !p.tags.isEmpty { HStack(spacing: 6) { ForEach(p.tags.prefix(3), id: \.self) { ProfileTagChipV147(text: $0) } }.padding(.top, 14) }
                         relationLine(p).padding(.top, 14)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
-                        SectionTitleV147("Pinned").padding(.top, 30)
+                        SectionHeadV148(title: "Pinned", note: "Friendだけ")
                         pinsArea(p)
                     }
                     .padding(.top, 54).padding(.bottom, 84)
@@ -115,19 +115,10 @@ struct FriendProfileV147View: View {
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
         if !p.isFriend {
             GhostPrintsV147(lock: true, text: "ピンした写真は、Friendだけに見えます")
-        } else if p.pins.isEmpty {
-            GhostPrintsV147(lock: false, text: "まだ、ピンした写真はありません")
         } else {
-            PinStageV147(owner: p.id, items: p.pins.map(StageItemV147.pin), center: $center, namespace: ns, liftedPinID: viewerIndex.map { p.pins[$0].id }) { i in
+            PinRowV147(owner: p.id, pins: p.pins, editable: false, liftedPinID: viewerIndex.map { p.pins[$0].id }, namespace: ns) { i in
                 withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i }
             }
-            .id(stageID)
-            let c = p.pins[min(center, p.pins.count - 1)]
-            HStack(spacing: 10) {
-                Text(PinFormatV147.day(c.takenAt)).font(LTFont.stamp(12)).foregroundStyle(LTColor.ink)
-                Text(c.tags.map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-            }
-            .contentTransition(.opacity).animation(.easeOut(duration: 0.26), value: center)
         }
     }
 
