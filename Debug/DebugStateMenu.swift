@@ -16,7 +16,7 @@ struct DebugStateMenu: View {
     /// (名前, route, 一時の 起動フラグ)
     static let screens: [(String, String, [String: Any])] = [
         ("Friends:はじめて", "friends", ["debugFriendsMode": "first"]),
-        ("Friends:友だち 0人", "friends", ["debugFriendsMode": "nofriends"]),
+        ("Friends:Friend 0人", "friends", ["debugFriendsMode": "nofriends"]),
         ("Friends:自分の きのう なし", "friends", ["debugFriendsMode": "noown"]),
         ("Trip タブ", "yesterday", ["debugTab": 1]),
         ("ひらく(新)", "reveal", [:]),
@@ -47,14 +47,14 @@ struct DebugStateMenu: View {
                 }
                 Section("状態") {
                     Toggle("はじめての 日(⇄ いつも)", isOn: $state.firstDay)
-                    Picker("ともだち", selection: $state.friends) {
+                    Picker("Friend", selection: $state.friends) {
                         Text("0人").tag(0); Text("3人").tag(3)
                     }.pickerStyle(.segmented)
                     Toggle("申請が とどく", isOn: $state.requests)
                     Toggle("Trip を つくる(見本の Trip)", isOn: $state.trip)
                     Toggle("招待が とどく", isOn: $state.invite)
                     Toggle("翌朝 9:00 に する", isOn: $state.nextMorning)
-                    Toggle("見本データを 使う(写真・友だち)", isOn: $state.sampleData)
+                    Toggle("見本データを 使う(写真・Friend)", isOn: $state.sampleData)
                 }
                 Section("昼 ⇄ 夜") {
                     Picker("テーマ", selection: Binding(get: { state.theme }, set: { state.setTheme($0) })) {
@@ -90,7 +90,7 @@ struct DebugStateMenu: View {
                     Button("uid を コピー") { UIPasteboard.general.string = uid; Haptics.play(.success) }.disabled(uid.isEmpty)
                     Text("リモート設定 useWorker = \(UserDefaults.standard.bool(forKey: SocialFlag.remoteKey) ? "オン" : "オフ")").font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("友だちの Worker(v108)") {
+                Section("Friendの Worker(v108)") {
                     Toggle("Worker を つかう(切りかえ ・ 再起動)", isOn: Binding(get: { SocialFlag.useWorker }, set: { UserDefaults.standard.set($0, forKey: SocialFlag.key) }))
                 }
                 Section("質感(v107)") {

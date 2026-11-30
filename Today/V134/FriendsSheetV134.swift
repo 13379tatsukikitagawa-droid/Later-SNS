@@ -1,7 +1,7 @@
 import SwiftUI
 
-// v134 Phase 2:ともだちシート(見本 27)。リクエスト | ともだち | さがす。QRを見せる ・ リンクで呼ぶ。
-// 「ともだちの数は、どこにも出ません。」= 人数の 数字は 出さない(リクエストの 数だけ)。
+// v134 Phase 2:Friendシート(見本 27)。リクエスト | Friend | さがす。QRを見せる ・ リンクで呼ぶ。
+// 「Friendの数は、どこにも出ません。」= 人数の 数字は 出さない(リクエストの 数だけ)。
 
 struct FriendsSheetV134: View {
     var input: YesterdayV64Input
@@ -42,7 +42,7 @@ struct FriendsSheetV134: View {
                     default: searchPane
                     }
                 }.padding(.top, 22)
-                Text("ともだちの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
+                Text("Friendの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
         .friendProfileCoverV147(id: $profileID)
@@ -59,7 +59,7 @@ struct FriendsSheetV134: View {
 
     private var segment: some View {
         HStack(spacing: 0) {
-            ForEach(Array(["リクエスト", "ともだち", "さがす"].enumerated()), id: \.offset) { i, t in
+            ForEach(Array(["リクエスト", "Friends", "さがす"].enumerated()), id: \.offset) { i, t in
                 Button { if seg != i { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.18)) { seg = i } } } label: {
                     HStack(spacing: 6) {
                         Text(t).font(LTFont.ui(16, weight: .heavy))
@@ -125,7 +125,7 @@ struct FriendsSheetV134: View {
     private var friendList: some View {
         VStack(alignment: .leading, spacing: 4) {
             if input.friendList.isEmpty {
-                Text("まだ、ともだちがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 12)
+                Text("まだ、Friendがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 12)
             }
             ForEach(input.friendList) { f in
                 row(name: f.name, sub: "", avatar: f.avatar, profile: f.id, trailing: Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44))
@@ -135,7 +135,7 @@ struct FriendsSheetV134: View {
 
     private var searchPane: some View {
         VStack(spacing: 14) {
-            Text("IDで、ともだちをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
+            Text("IDで、Friendをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
             Button { LTHaptics.play(.tap); onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.searchByID() } } label: {
                 HStack(spacing: 8) { Image(systemName: "magnifyingglass"); Text("IDでさがす") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))

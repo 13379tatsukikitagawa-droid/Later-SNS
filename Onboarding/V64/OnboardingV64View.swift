@@ -302,7 +302,7 @@ struct OnboardingV64View: View {
             // 下の 2行(キーボードが 出たら 消す)
             if !editing {
                 VStack(spacing: 4) {
-                    Text("ともだちが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
+                    Text("Friendが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
                     Text("半角の英数字と _ . ・3〜20文字・あとから変えられます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(OB.sub.opacity(0.8))
                 }.frame(width: W).offset(y: 700 + mid).transition(.opacity)
             }
@@ -311,7 +311,7 @@ struct OnboardingV64View: View {
             swatches.frame(width: W).offset(y: 488 + mid)
             OBFlow(spacing: 8, rowSpacing: 8) { chips }.frame(width: w).offset(x: 24, y: 539 + mid)
         case .fr:
-            heading([("ともだちを さがす", false)]).offset(y: 424 + mid)
+            heading([("Friendを さがす", false)]).offset(y: 424 + mid)
             VStack(spacing: 8) {
                 if let invitedBy { inviteRow(invitedBy) }
                 // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
@@ -705,15 +705,15 @@ struct OnboardingV64View: View {
         if let manager = CloudKitManager.current { for group in profile.groups { manager.markForUpload(userProfile: profile, in: group) } }
     }
 
-    // MARK: - 友だち(O09)
+    // MARK: - Friend(O09)
 
-    /// 開いた 友だちリンクの 相手を 申請の 行に 出す(名前は 公開ディレクトリから)
+    /// 開いた Friendリンクの 相手を 申請の 行に 出す(名前は 公開ディレクトリから)
     private func loadInviter() {
         guard invitedBy == nil, let rn = UserDefaults.standard.string(forKey: "pendingFriendRecordName") else { return }
         invitedRecord = rn
         Task { @MainActor in
             let profile = await UserDirectoryService.fetchProfile(cloudKitUserRecordName: rn)
-            invitedBy = (profile?.name.isEmpty == false) ? profile!.name : "ともだち"
+            invitedBy = (profile?.name.isEmpty == false) ? profile!.name : "Friend"
         }
     }
 
@@ -819,7 +819,7 @@ struct OnboardingV64View: View {
     }
 
     private var shareItems: [Any] {
-        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name) で ともだちに なろう", title: "Lattag の 友だち申請")] }
+        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう", title: "Lattag の Friend申請")] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }
 }

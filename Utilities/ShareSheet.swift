@@ -32,7 +32,7 @@ enum LinkInviteGenerator {
     }
 }
 
-// MARK: - 共有の 中身(v111 §2 ・ 友だち と Trip で 1つ)
+// MARK: - 共有の 中身(v111 §2 ・ Friend と Trip で 1つ)
 
 /// 共有シートに 渡す 物。送る 中身は 文と URL のまま、共有シートの 左上の 絵だけ Lattag の アイコン(Assets の `AppIconShare` ・ 1024px ・ 角丸は iOS が つける)に する。
 final class LattagShareItem: NSObject, UIActivityItemSource {
@@ -46,9 +46,9 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
         self.url = url ?? Self.firstURL(in: text)
     }
 
-    /// 友だち:「たつき から Lattag の 友だち申請」
+    /// Friend:「たつき から Lattag の Friend申請」
     static func friend(text: String, name: String) -> LattagShareItem {
-        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の 友だち申請" : "\(name) から Lattag の 友だち申請")
+        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の Friend申請" : "\(name) から Lattag の Friend申請")
     }
 
     /// Trip:「『修学旅行』の Trip に 招待」

@@ -4,7 +4,7 @@ import SwiftUI
 /// v47:FRIENDS = 12の 席(時計の 文字盤)。v49:カードの 中に 大きく「Friend」+ 数。
 /// まんなかは なかまの イラスト。タップは すべて Friend 画面へ(そこで shake・席の えらぶ・poke が できる)。
 struct FriendsClockCard: View {
-    /// 自分を 除いた ともだち(友だちになった順)
+    /// 自分を 除いた Friend(Friendになった順)
     let friends: [HomeFriend]
     /// 見出し・まんなか・席・Add・Open のどれを 押しても Friend 画面
     let onOpenFriend: () -> Void

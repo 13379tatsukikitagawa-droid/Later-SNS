@@ -14,7 +14,7 @@ final class MusicPlayback {
     @ObservationIgnored private var loopObserver: NSObjectProtocol?
     @ObservationIgnored private var fadeTimer: Timer?
     @ObservationIgnored private(set) var volume: Float = 0.9
-    /// v143:ながれる 長さ(ともだちが 写真を ひらいた 時 ・ シートの 試聴)
+    /// v143:ながれる 長さ(Friendが 写真を ひらいた 時 ・ シートの 試聴)
     static let clipSeconds: Double = 15
 
     var isPlaying: Bool { playingKey != nil }

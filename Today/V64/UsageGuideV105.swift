@@ -13,7 +13,7 @@ struct UsageGuideV105Sheet: View {
 
     private let lime = HV.lime
     private let items: [(IntroKind?, String, String, String)] = [
-        (.friends, "Friends", "友だちと 1日 3枚 ・ 9:00 に ひらく", "4 場面"),
+        (.friends, "Friends", "Friendと 1日 3枚 ・ 9:00 に ひらく", "4 場面"),
         (.trip, "Trip", "旅の あいだ みんなで 23枚", "4 場面"),
         (nil, "ウィジェット", "ホーム画面に 置く", ""),
     ]

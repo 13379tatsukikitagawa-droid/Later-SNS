@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 友だちとの 1対1 チャット(F07)。明るい ベージュの 地 + 吹き出し + 下の 入力。5秒ごとに 読みなおす。
+/// Friendとの 1対1 チャット(F07)。明るい ベージュの 地 + 吹き出し + 下の 入力。5秒ごとに 読みなおす。
 /// 上:名前 + `ふたり ・ 7日で きえる` ・ 2人の 丸 + 7日の 点。7日で きえる メッセージの きまりは そのまま。
 struct DirectMessageView: View {
     let friendID: String
@@ -26,7 +26,7 @@ struct DirectMessageView: View {
                     VStack(spacing: 10) {
                         Text(Self.day(messages.first?.createdAt ?? Date())).font(Typo.label(12)).tracking(1.5).foregroundStyle(ink.opacity(0.45)).padding(.top, 14)
                         if yesterdayCount > 0 { yesterdayCard }
-                        Text("友だちに なりました ・ メッセージは 7日で きえます").font(Typo.ui(700, 13)).foregroundStyle(ink.opacity(0.45)).padding(.horizontal, 28).frame(height: 30).background(ink.opacity(0.07), in: Capsule()).padding(.top, 14)
+                        Text("Friendに なりました ・ メッセージは 7日で きえます").font(Typo.ui(700, 13)).foregroundStyle(ink.opacity(0.45)).padding(.horizontal, 28).frame(height: 30).background(ink.opacity(0.07), in: Capsule()).padding(.top, 14)
                         ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in bubble(m, first: i == 0 || messages[i - 1].senderID != m.senderID).id(m.id) }
                     }.padding(.horizontal, 16).padding(.bottom, 20)
                 }

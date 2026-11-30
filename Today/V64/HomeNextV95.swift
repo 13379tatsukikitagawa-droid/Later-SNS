@@ -26,11 +26,11 @@ enum HVNextBuilder {
         }()
         if i.shotsUsed == 0 { out.append(.init(id: "first", title: "最初の 1枚を 撮ろう", sub: left, icon: "camera.fill", go: .shoot)) }
         if let r = i.requests.first {
-            out.append(.init(id: "req", title: "\(r.name) から 申請", sub: i.requests.count > 1 ? "ほか \(i.requests.count - 1)人" : "友だちに なりたい", icon: "person.fill.badge.plus", alert: true, go: .friends))
+            out.append(.init(id: "req", title: "\(r.name) から 申請", sub: i.requests.count > 1 ? "ほか \(i.requests.count - 1)人" : "Friendに なりたい", icon: "person.fill.badge.plus", alert: true, go: .friends))
         } else if i.requestCount > 0 {
-            out.append(.init(id: "req", title: "友だち申請が \(i.requestCount)件", sub: "ひらいて 確認", icon: "person.fill.badge.plus", alert: true, go: .friends))
+            out.append(.init(id: "req", title: "Friend申請が \(i.requestCount)件", sub: "ひらいて 確認", icon: "person.fill.badge.plus", alert: true, go: .friends))
         }
-        if i.friendCount == 0 && i.friends.isEmpty { out.append(.init(id: "invite", title: "友だちを よぼう", sub: "QR ・ リンク ・ @ID", icon: "person.2.fill", go: .friends)) }
+        if i.friendCount == 0 && i.friends.isEmpty { out.append(.init(id: "invite", title: "Friendを よぼう", sub: "QR ・ リンク ・ @ID", icon: "person.2.fill", go: .friends)) }
         if i.shotsUsed >= 1 && i.shotsUsed < i.limit { out.append(.init(id: "left", title: "のこり \(i.remaining)こま", sub: left, icon: "camera.fill", go: .shoot)) }
         if i.shotsUsed >= i.limit { out.append(.init(id: "done", title: "今日は ここまで", sub: "あしたの 9:00 に ひらく", icon: "checkmark", go: .live)) }
         if i.shotsUsed >= 1 { out.append(.init(id: "dev", title: "現像中 ・ のぞいて みる", sub: "ねかせて ひらく", icon: "film", go: .develop)) }

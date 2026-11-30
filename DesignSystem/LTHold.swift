@@ -108,7 +108,7 @@ extension View {
     func filmDevelop(_ progress: Double) -> some View { modifier(FilmDevelop(progress: progress)) }
 }
 
-// MARK: - まだ のせていない ともだちの 写真(v140)
+// MARK: - まだ のせていない Friendの 写真(v140)
 // 小さく ぼかした 画像(本人の スマホで 作った もの)を 強く ぼかし(20pt)、白い くもりを かける。
 // くもりは 3.6秒で ゆっくり 濃さが 変わる。元の 写真は のせるまで 送らない(送る 物は `LaterPhoto.mosaicTiny` だけ)。
 struct NotPostedYetPhoto: View {

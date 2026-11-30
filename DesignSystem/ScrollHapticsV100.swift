@@ -97,7 +97,7 @@ private struct HapticSectionModifier: ViewModifier {
 extension View {
     /// `ScrollView` に つける(縦)。中の 区切りに `.hapticSection(...)`
     func scrollHaptics() -> some View { modifier(ScrollHapticsModifier()) }
-    /// 区切り(セクション ・ 友だち ・ 行)。`locked` = かぎ付き(knock)
+    /// 区切り(セクション ・ Friend ・ 行)。`locked` = かぎ付き(knock)
     func hapticSection(_ id: some Hashable, locked: Bool = false) -> some View { modifier(HapticSectionModifier(id: AnyHashable(id), locked: locked)) }
     /// v100 §8:バイブが 書かれて いない ボタンの 手ごたえ(押した 時に tick)。自分で 鳴らす ボタンには つけない
     func lgTap() -> some View { buttonStyle(LGButtonStyle()) }

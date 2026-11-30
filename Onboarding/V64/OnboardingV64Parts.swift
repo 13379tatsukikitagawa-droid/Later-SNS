@@ -28,7 +28,7 @@ enum OB {
     static func milk(_ s: OBStep) -> Double {
         switch s { case .signin, .mail, .sent: return 1; case .q, .why: return 0; case .name, .id: return 0.8; case .tag: return 0.5; case .fr: return 0.26; case .nt: return 0.1; case .go: return 0 }
     }
-    /// 友だちの 丸が ういている 位置(OBDOT)
+    /// Friendの 丸が ういている 位置(OBDOT)
     static let dots: [CGPoint] = [CGPoint(x: -148, y: 50), CGPoint(x: 148, y: 34), CGPoint(x: -150, y: 138), CGPoint(x: 150, y: 128), CGPoint(x: -140, y: 222), CGPoint(x: 142, y: 218)]
 
     /// モックの `hash`(名前 → 色の 番号)
@@ -206,7 +206,7 @@ struct OBCheki: View {
                     .offset(x: [-26, 30, -20][i], y: [-12, 70, 168][i])
                     .transition(.scale(scale: 2.4).combined(with: .opacity))
             }
-            // ういている 友だちの 丸(申請した 人)
+            // ういている Friendの 丸(申請した 人)
             ForEach(Array(friendInitials.prefix(6).enumerated()), id: \.offset) { i, f in
                 Text(f.0).font(Typo.ui(800, 13)).foregroundStyle(.white)
                     .frame(width: 34, height: 34).background(f.1, in: Circle())

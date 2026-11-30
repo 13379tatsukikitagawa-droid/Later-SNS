@@ -2,7 +2,7 @@ import CloudKit
 import Foundation
 
 // v94 B:ID(@ユーザー名)。きまり(純粋)と、CloudKit Public DB での 予約(同じ ID を ふせぐ)。
-// 注意:この アプリの 友だち / ディレクトリは CloudKit。Firebase は 認証だけ なので、`usernames` の かわりに
+// 注意:この アプリの Friend / ディレクトリは CloudKit。Firebase は 認証だけ なので、`usernames` の かわりに
 // Public DB の `UserHandle` レコード(recordName = handle_<id>)を ifServerRecordUnchanged で 作って 重ならない ように する。
 
 enum HandleRules {

@@ -28,7 +28,7 @@ struct GroupCreateV12Tests {
         #expect(GroupCreateName.status("あいうえおかきくけこさしすせ") == .ok) // ちょうど14
     }
 
-    @Test func つくるボタンの文字は友だちの数でかわる() {
+    @Test func つくるボタンの文字はFriendの数でかわる() {
         #expect(GroupCreateName.createTitle(friends: 0, creating: false) == "つくる")
         #expect(GroupCreateName.createTitle(friends: 3, creating: false) == "つくって 3人に おくる")
         #expect(GroupCreateName.createTitle(friends: 3, creating: true) == "つくっています…")

@@ -117,7 +117,7 @@ enum SocialClient {
         return r.friends
     }
 
-    // MARK: 1回 だけ:CloudKit の 友だちを 移す(両方向の Friendship が ある 組 だけ)
+    // MARK: 1回 だけ:CloudKit の Friendを 移す(両方向の Friendship が ある 組 だけ)
 
     private static let migratedKey = "socialMigratedV108"
     @MainActor static func migrateLegacyFriendsOnce(recordName: String) async {
@@ -129,7 +129,7 @@ enum SocialClient {
         UserDefaults.standard.set(true, forKey: migratedKey)
     }
 
-    /// Worker の 友だちを CloudKit の Friendship にも 反映(写真などの ほかの しくみが まだ CloudKit を 見る ため。v103 B〜E で なくす)
+    /// Worker の Friendを CloudKit の Friendship にも 反映(写真などの ほかの しくみが まだ CloudKit を 見る ため。v103 B〜E で なくす)
     @MainActor static func mirrorFriendsToCloudKit(myName: String) async {
         guard SocialFlag.useWorker else { return }
         let (outgoing, _) = await FriendCloud.friendIDs()

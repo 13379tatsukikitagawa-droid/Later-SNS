@@ -1,7 +1,7 @@
 import Foundation
 
 // v136:通知の画面(ベル)の 決まりごと。見た目から 切りはなして テストできる 形に する。
-// ベルの 数 = 友だち申請 + Trip の 招待。ともだちの 人数は どこにも 数えない。
+// ベルの 数 = Friend申請 + Trip の 招待。Friendの 人数は どこにも 数えない。
 enum InboxRulesV136 {
     static func badge(requests: Int, tripInvites: Int) -> Int { max(0, requests) + max(0, tripInvites) }
 
@@ -38,8 +38,8 @@ enum InboxRulesV136 {
         return (days > 0 && days < 7) ? .week : nil
     }
 
-    // MARK: ともだちが 0人 ・ 通知が ない 時に 「ここに 来るもの」
+    // MARK: Friendが 0人 ・ 通知が ない 時に 「ここに 来るもの」
 
     static let emptyTitle = "まだ通知はありません"
-    static let comingLines = ["ともだち申請", "Tripの招待", "9:00に写真がひらいたとき"]
+    static let comingLines = ["Friend申請", "Tripの招待", "9:00に写真がひらいたとき"]
 }

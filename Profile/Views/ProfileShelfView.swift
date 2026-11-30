@@ -946,7 +946,7 @@ struct ShelfPressStyle: ButtonStyle {
     }
 }
 
-/// v51:自分の QR(ともだち追加と同じ、FriendRules.link を そのまま使う)
+/// v51:自分の QR(Friend追加と同じ、FriendRules.link を そのまま使う)
 struct ProfileSelfQRSheet: View {
     let name: String
     let recordName: String?
@@ -965,7 +965,7 @@ struct ProfileSelfQRSheet: View {
             } else {
                 Text("QR を作れませんでした").foregroundStyle(.white.opacity(0.6))
             }
-            Text("この QR を 読みとると、ともだちに なれます").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.55))
+            Text("この QR を 読みとると、Friendに なれます").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.55))
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)

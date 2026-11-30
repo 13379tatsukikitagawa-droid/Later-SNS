@@ -36,9 +36,9 @@ struct HomeLayerTests {
         }
     }
 
-    @Test func ともだちの見出しは夜だけきのう_firstはわたしとよぶだけ() {
+    @Test func Friendの見出しは夜だけきのう_firstはわたしとよぶだけ() {
         for state in allStates {
-            #expect(HomeLayerRules.friendsTitle(state) == (state.isNight ? "きのう" : "ともだち"))
+            #expect(HomeLayerRules.friendsTitle(state) == (state.isNight ? "きのう" : "Friend"))
             #expect(HomeLayerRules.showsFriends(state) == (state != .first))
         }
     }

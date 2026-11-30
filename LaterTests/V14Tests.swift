@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import Later_再度
 
-/// v14:テーマの時刻 / 今日のフィルム / ためて つつく / 現像ページャー / 触覚 / 地球儀の回転 / カレンダー / ともだち / チェキ フィード
+/// v14:テーマの時刻 / 今日のフィルム / ためて つつく / 現像ページャー / 触覚 / 地球儀の回転 / カレンダー / Friend / チェキ フィード
 @MainActor
 struct V14Tests {
     private let calendar = Calendar.current
@@ -118,14 +118,14 @@ struct V14Tests {
         #expect(MEReelRules.note(MEReelDay(key: "t", ago: 0, date: Date(), kind: .locked)) == "LOCKED")
     }
 
-    // MARK: ⑤ ともだち
+    // MARK: ⑤ Friend
 
-    @Test func ともだちは12人まで_相手が12人でもつながれない() {
+    @Test func Friendは12人まで_相手が12人でもつながれない() {
         #expect(FriendRules.maxFriends == 12)
         #expect(FriendRules.canConnect(myCount: 11, theirCount: 3))
         #expect(!FriendRules.canConnect(myCount: 12, theirCount: 3))
         #expect(!FriendRules.canConnect(myCount: 3, theirCount: 12))
-        #expect(FriendRules.fullMessage == "ともだちは 12人まで")
+        #expect(FriendRules.fullMessage == "Friendは 12人まで")
         #expect(FriendRules.isMutual(mine: ["b"], theirs: ["b"], other: "b"))
         #expect(!FriendRules.isMutual(mine: ["b"], theirs: [], other: "b"))
         let url = FriendRules.link(recordName: "_abc")

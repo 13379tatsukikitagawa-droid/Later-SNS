@@ -1,7 +1,7 @@
 import Foundation
 import CloudKit
 
-/// P07:友だちと 1対1 の チャット。CloudKit の 公開DB に 宣言ずみの `DirectMessage`(Later.ckdb)を つかう。
+/// P07:Friendと 1対1 の チャット。CloudKit の 公開DB に 宣言ずみの `DirectMessage`(Later.ckdb)を つかう。
 enum DirectMessages {
     static let recordType = "DirectMessage"
 

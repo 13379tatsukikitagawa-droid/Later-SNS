@@ -31,18 +31,18 @@ enum ShareTextV108 {
 }
 
 extension FriendRules {
-    /// 自分の 友だちリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
+    /// 自分の Friendリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
     @MainActor static func shareLink(recordName: String) -> URL {
         let h = ShareTextV108.me.handle
         if !h.isEmpty, let u = AppLinks.friendURL(handle: h) { return u }
         return link(recordName: recordName)
     }
-    /// 共有シートに 渡す 物(友だち ・ v111 §2)
+    /// 共有シートに 渡す 物(Friend ・ v111 §2)
     @MainActor static func shareItem(myName: String, recordName: String) -> LattagShareItem {
         let me = ShareTextV108.me
         return .friend(text: shareText(myName: myName, recordName: recordName), name: myName.isEmpty ? me.name : myName)
     }
-    /// 送る 文(友だち)。ID が 無い 時だけ 名前 + リンクの 古い 文
+    /// 送る 文(Friend)。ID が 無い 時だけ 名前 + リンクの 古い 文
     @MainActor static func shareText(myName: String, recordName: String) -> String {
         let me = ShareTextV108.me
         return ShareTextV108.friend(name: myName.isEmpty ? me.name : myName, handle: me.handle) ?? "\(myName) と Lattag で つながろう\n\(link(recordName: recordName).absoluteString)"

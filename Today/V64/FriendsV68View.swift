@@ -3,7 +3,7 @@ import SwiftData
 
 // P12-B(v68):Friends 画面(BeReal 型の 黒い 一覧)。見本:F01〜F04。
 // データ ・ 申請 ・ チャット ・ ブロック ・ 通報の しくみは 今までの まま(`FriendRequests` `DirectMessageView` `ModerationService`)。
-// 友だちの 数は どこにも 出さない。キャラクターは 使わない。
+// Friendの 数は どこにも 出さない。キャラクターは 使わない。
 
 extension Notification.Name { static let friendsSearchFocus = Notification.Name("friendsSearchFocus") }
 
@@ -136,7 +136,7 @@ struct FriendsV68View: View {
         .sheet(item: $reportingFriend) { f in ReportSheet(targetType: .user, targetID: f.id) }
     }
 
-    // MARK: うしろ(友だちの 写真を ぼかして 上 400pt に)
+    // MARK: うしろ(Friendの 写真を ぼかして 上 400pt に)
 
     private var backdrop: some View {
         ZStack(alignment: .top) {
@@ -351,7 +351,7 @@ struct FriendsV68View: View {
     }
 
     private func requestRow(_ r: FriendRequests.Request) -> some View {
-        let name = r.fromName.isEmpty ? "ともだち" : r.fromName
+        let name = r.fromName.isEmpty ? "Friend" : r.fromName
         let secs = max(0, Int(Date().timeIntervalSince(r.createdAt)))
         let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
         return HStack(spacing: 14) {
@@ -438,10 +438,10 @@ struct FriendsV68View: View {
     private var footer: some View {
         Group {
             if empty {
-                Text("さいしょの 友だちを よぼう。\nつながると、あしたの 朝 9:00 に きのうを 見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text("さいしょの Friendを よぼう。\nつながると、あしたの 朝 9:00 に きのうを 見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
             }
-            Text("友だちの 数は どこにも 出ません ・ 名前で 見つかるのは「名前で 見つかる」が オンの 人だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center)
+            Text("Friendの 数は どこにも 出ません ・ 名前で 見つかるのは「名前で 見つかる」が オンの 人だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
     }
@@ -487,7 +487,7 @@ private struct MyQRSheet: View {
         VStack(spacing: 18) {
             Text(name).font(Typo.ui(900, 22)).foregroundStyle(.white)
             MiniQR(text: link, box: 260)
-            Text("会った 友だちに 読んで もらう").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6))
+            Text("会った Friendに 読んで もらう").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(hex: "0A0A0B"))

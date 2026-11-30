@@ -141,7 +141,7 @@ enum UserDirectoryService {
         return directoryProfile(from: record)
     }
 
-    /// v47:ともだちのQR/リンク(later://friend?u=<recordName>)から、名前を引く。
+    /// v47:FriendのQR/リンク(later://friend?u=<recordName>)から、名前を引く。
     /// "cloudKitUserRecordName"にQUERYABLEのインデックスが必要(開発環境では初回save時に自動生成。
     /// 本番デプロイ時は要確認)。相手が未publishなら nil(つながる処理自体は recordName だけで進められる)。
     static func fetchProfile(cloudKitUserRecordName: String) async -> DirectoryProfile? {

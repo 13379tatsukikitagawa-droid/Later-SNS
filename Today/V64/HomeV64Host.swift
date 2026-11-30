@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// 実際の アプリの 状態(TodayView が 決めて 渡す 値)を、V64 の 画面(HomeV64View)が 読む 形に うつす。
-/// 友だちの 今日の 写真は 「ひらく 前は 小さな モザイク(mosaicTiny)だけ」。元の 写真は 使わない(PROMPT_v64 §3)。
+/// Friendの 今日の 写真は 「ひらく 前は 小さな モザイク(mosaicTiny)だけ」。元の 写真は 使わない(PROMPT_v64 §3)。
 struct HomeV64Host: View {
     let src: HomeViewSwitch
     @State private var sessionStart = Date()
@@ -34,11 +34,11 @@ struct HomeV64Host: View {
     @State private var widgetRoute = WidgetRouteStore.shared
     @Query private var profiles: [UserProfile]
     @Query private var blockedUsers: [BlockedUser]
-    /// v108 §5-2:LINE などへ 送る 文(友だち)。ID が 無い 時は 今までの リンク
+    /// v108 §5-2:LINE などへ 送る 文(Friend)。ID が 無い 時は 今までの リンク
     private var myShare: [Any] {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
-        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の 友だち申請", url: myLink)] }
+        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の Friend申請", url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
     }
     private var myShareText: String {
@@ -180,7 +180,7 @@ struct HomeV64Host: View {
         y.avatarName = src.avatarName
         y.trips = TripHubRules.items(from: src.groups, now: now)
         if let first = L.yesterday.first { y.dateLabel = Self.dateLabel(first.captureDate, now: now) }
-        // v76:友だち 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。自分の 3枚は「あなたの きのう」
+        // v76:Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。自分の 3枚は「あなたの きのう」
         func photo(_ c: HomeYesterdayCard) -> YesterdayV64Input.Photo { .init(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 640) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: c.imageData == nil ? "" : df.string(from: c.captureDate), tag: c.tag, music: c.musicTitle.map { MusicPick(title: $0, artist: c.musicArtist ?? "", artworkURL: c.musicArtworkURL, link: c.musicLink, service: .apple) }, captured: c.captureDate, opened: c.imageData != nil) }
         let mine = L.yesterday.filter { $0.authorName == src.avatarName }
         y.mine = mine.sorted { $0.captureDate < $1.captureDate }.map(photo)
@@ -197,18 +197,18 @@ struct HomeV64Host: View {
         } + others.filter { f in !order.contains(f.name) }.map { f in
             YesterdayV64Input.Post(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96), photos: [], caption: nil, published: false, friendID: f.id)
         }
-        // 通知:来て いる 友だち申請 + きのうが ひらいた 合図(リアクション ・ コメントの 通知は データが できたら 足す)
+        // 通知:来て いる Friend申請 + きのうが ひらいた 合図(リアクション ・ コメントの 通知は データが できたら 足す)
         y.notices = incoming.prefix(5).map { r in
             let secs = max(0, Int(now.timeIntervalSince(r.createdAt)))
             let ago = secs >= 86400 ? "\(secs / 86400)日" : (secs >= 3600 ? "\(secs / 3600)時間" : "\(max(1, secs / 60))分")
-            return .init(id: r.id, name: r.fromName.isEmpty ? "ともだち" : r.fromName, avatar: nil, text: "友だち申請が とどきました", time: ago, isNew: true, approveID: r.id)
+            return .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, avatar: nil, text: "Friend申請が とどきました", time: ago, isNew: true, approveID: r.id)
         }
         if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの \(mine.count)枚が ひらきました", time: "9:00")) }
         y.requestCount = incoming.count
         // v134
         y.shotTimes = src.todayShots.map(\.takenAt)
         y.tripBadge = tripInviteCount
-        y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "ともだち" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
+        y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
         y.friendList = others.map { f in .init(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96)) }
         return y
     }
@@ -278,7 +278,7 @@ struct HomeV64Host: View {
         input.requests = incoming.map { r in
             let secs = max(0, Int(now.timeIntervalSince(r.createdAt)))
             let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
-            return HomeV64Request(id: r.id, name: r.fromName.isEmpty ? "ともだち" : r.fromName, handle: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)", ago: ago, color: Self.color(for: UUID(uuidString: r.fromUserID.padding(toLength: 36, withPad: "0", startingAt: 0)) ?? UUID()))
+            return HomeV64Request(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, handle: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)", ago: ago, color: Self.color(for: UUID(uuidString: r.fromUserID.padding(toLength: 36, withPad: "0", startingAt: 0)) ?? UUID()))
         }
         input.friends = others.prefix(7).map { f in
             HomeV64Friend(id: f.id, name: f.name, color: Self.color(for: f.seed), image: image(f.avatarData, "av\(f.id)", max: 160) ?? image(f.mosaicTiny, "mt\(f.id)", max: 160), avatar: image(f.avatarData, "av\(f.id)", max: 160), shots: f.hasShot ? 3 : 0)
@@ -287,7 +287,7 @@ struct HomeV64Host: View {
         input.faces = others.filter(\.hasShot).prefix(3).map { f in
             HomeV64Face(id: f.id, initial: String(f.name.prefix(1)), color: Self.color(for: f.seed), image: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96))
         }
-        // うしろに ぼかして 敷く 写真:友だちが 今日 撮った モザイク → 自分の きのう → なし
+        // うしろに ぼかして 敷く 写真:Friendが 今日 撮った モザイク → 自分の きのう → なし
         let mosaics = others.filter(\.hasShot).compactMap { image($0.mosaicTiny, "mt\($0.id)", max: 160) }
         let myYesterday = L.yesterday.compactMap { image($0.imageData, "yd\($0.id)", max: 640) }
         input.backdrop = mosaics.isEmpty ? Array(myYesterday.prefix(3)) : Array(mosaics.prefix(3))

@@ -91,7 +91,7 @@ struct HVFriendsCard: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(requests.count > 1 ? "\(first.name) ほか\(requests.count - 1)人" : first.name).font(Typo.ui(800, 14.5)).foregroundStyle(Color(hex: "F4F1EA")).lineLimit(1)
-                        Text("友だちに なりたい").font(Typo.ui(700, 11.5)).foregroundStyle(Color(hex: "8C8C93")).lineLimit(1)
+                        Text("Friendに なりたい").font(Typo.ui(700, 11.5)).foregroundStyle(Color(hex: "8C8C93")).lineLimit(1)
                     }
                     Spacer(minLength: 8)
                     Text("確認").font(Typo.ui(800, 13.5)).foregroundStyle(Color(hex: "111113")).frame(width: 63, height: 40).background(HVCardTint.friends, in: Capsule())
@@ -103,7 +103,7 @@ struct HVFriendsCard: View {
             }
             .buttonStyle(HVPress(scale: 0.97))
             .padding(.horizontal, 16).padding(.top, 16)
-            .accessibilityLabel("友だち申請 \(requests.count)件")
+            .accessibilityLabel("Friend申請 \(requests.count)件")
         }
     }
 

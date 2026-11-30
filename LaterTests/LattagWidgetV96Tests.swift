@@ -48,7 +48,7 @@ struct LattagWidgetV96Tests {
     }
 
     @Test func 九時を_またぐと_今日が_きのうに() {
-        // アプリを ひらかず 9:00 を すぎた:こまも 友だちも 0、今日の まとめが きのうに、写真は 出さない
+        // アプリを ひらかず 9:00 を すぎた:こまも Friendも 0、今日の まとめが きのうに、写真は 出さない
         let m = WidgetModel.make(snap(day: 0, shots: 3), now: Self.at(1, 9, 1))
         #expect(m.shots == 0)
         #expect(!m.unlocked)
@@ -93,7 +93,7 @@ struct LattagWidgetV96Tests {
         #expect(LattagShared.Link.yesterday(friend: "u1").absoluteString == "lattag://yesterday?f=u1")
     }
 
-    @Test @MainActor func 友だちの_色は_起動ごとに_同じ() {
+    @Test @MainActor func Friendの_色は_起動ごとに_同じ() {
         #expect(WidgetSnapshotWriter.color(for: "abc") == WidgetSnapshotWriter.color(for: "abc"))
         #expect(WidgetSnapshotWriter.passNumber("京都") == WidgetSnapshotWriter.passNumber("京都"))
     }

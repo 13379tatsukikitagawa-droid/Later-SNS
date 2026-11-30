@@ -162,14 +162,14 @@ struct DarkroomData {
                                          dayKey: day.key, shotID: shot.id, groupID: photo.groupID))
             }
         }
-        // ともだち と 自分 を かわりばんこに
+        // Friend と 自分 を かわりばんこに
         var tiles: [DarkroomPhoto] = []
         for i in 0..<max(friends.count, own.count) {
             if i < friends.count { tiles.append(friends[i]) }
             if i < own.count { tiles.append(own[i]) }
         }
         data.tiles = tiles
-        // ヒーロー:★ に した 自分の 1枚 → ともだちの 1枚 → 自分の ひらいた 1枚
+        // ヒーロー:★ に した 自分の 1枚 → Friendの 1枚 → 自分の ひらいた 1枚
         let keptID = own.first.flatMap { $0.dayKey }.flatMap { MEPickStore.pick(day: $0) }
         data.hero = own.first { $0.shotID == keptID && !$0.locked } ?? friends.first ?? own.first { !$0.locked } ?? own.first
         // 7日(きのう → 6日前)と、その日の ほかの 人の 写真

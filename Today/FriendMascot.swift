@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// v48b:「BUMP」の文字を やめて、まるい キャラで「ともだち」を 伝える。
+/// v48b:「BUMP」の文字を やめて、まるい キャラで「Friend」を 伝える。
 /// 丸い頭の縦長のキャラ。黒いふち・点の目・にっこり口・ピンクのほっぺ・白い細い腕。
 struct FriendMascot: View {
     var color: Color

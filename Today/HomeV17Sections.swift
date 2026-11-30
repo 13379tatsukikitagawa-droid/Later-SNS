@@ -1105,7 +1105,7 @@ struct V17WordsSection: View {
     }
 }
 
-// MARK: - E ともだち
+// MARK: - E Friend
 
 struct V17FriendsSection: View {
     let friends: [V17Friend]
@@ -1114,7 +1114,7 @@ struct V17FriendsSection: View {
     let actions: HomeV17Actions
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            V17SectionHeader(kicker: "FRIENDS", title: "ともだち", number: "\(friends.count) / \(FriendRules.maxFriends)", ink: ink)
+            V17SectionHeader(kicker: "FRIENDS", title: "Friend", number: "\(friends.count) / \(FriendRules.maxFriends)", ink: ink)
             if friends.isEmpty {
                 V17FriendsEmpty(ink: ink, feel: feel, actions: actions)
             } else {
@@ -1241,7 +1241,7 @@ private struct V17FriendsRow: View {
             .frame(width: 66)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("ともだちを追加")
+        .accessibilityLabel("Friendを追加")
     }
 }
 

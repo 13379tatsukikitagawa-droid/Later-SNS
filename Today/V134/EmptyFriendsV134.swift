@@ -1,6 +1,6 @@
 import SwiftUI
 
-// v143:ともだち 0人の Home「#の奥へ」。見本 30〜34。
+// v143:Friend 0人の Home「#の奥へ」。見本 30〜34。
 // 上から:大きな #の 絵(横いっぱい・高さ 380pt)→ 絵の 下の 両はしに [QRを見せる] [IDでさがす] → 1行「長押しで招待」→ 注記。
 // 絵:横に なぞると 奥へ。長押しで 絞りが 閉じて 招待カード(`HashDiveV143.swift`)。
 // 「視差効果を減らす」の 時は 奥へ 飛ばず、羽根だけ 閉じる。VoiceOver では 長押し なしで 招待カードを ひらける。
@@ -27,7 +27,7 @@ struct EmptyFriendsV134: View {
                     .contentShape(Rectangle())
                     .gesture(touch)
                     .accessibilityElement()
-                    .accessibilityLabel("ともだちを追加")
+                    .accessibilityLabel("Friendを追加")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("長押しで招待カードをひらきます")
                     .accessibilityAction { actions.openInviteCard() }
@@ -40,7 +40,7 @@ struct EmptyFriendsV134: View {
             Text(dive.caption).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
                 .frame(height: 20).padding(.top, 14).contentTransition(.opacity).id(dive.caption)
             knownPeople.padding(.top, 22)
-            Text("ともだちの数は、ほかの人には表示されません")
+            Text("Friendの数は、ほかの人には表示されません")
                 .font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2).padding(.top, 22)
         }
         .frame(maxWidth: .infinity)

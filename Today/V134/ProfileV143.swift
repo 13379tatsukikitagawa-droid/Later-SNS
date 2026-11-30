@@ -578,11 +578,11 @@ struct SelfQRSheetV143: View {
                     Spacer()
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
-                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: "読みこむと、ともだち申請が届く")
+                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: "読みこむと、Friend申請が届く")
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(.system(size: 13, weight: .semibold)); Text("読みこむと、ともだち申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(.system(size: 13, weight: .semibold)); Text("読みこむと、Friend申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", "コピー") { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash("コピーしました") }
                 pill("paperplane", "送る") { LTHaptics.play(.tap); showShare = true }

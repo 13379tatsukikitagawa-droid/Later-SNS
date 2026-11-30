@@ -90,7 +90,7 @@ struct TripChatPushRulesTests {
         #expect(!TripChatPushRules.shouldPresentInForeground(userInfo: push(g), openRoom: g))
         #expect(TripChatPushRules.shouldPresentInForeground(userInfo: push(g), openRoom: other))
         #expect(TripChatPushRules.shouldPresentInForeground(userInfo: push(g), openRoom: nil))
-        // ほかの 通知(友だち申請 など)は いつも 出す
+        // ほかの 通知(Friend申請 など)は いつも 出す
         #expect(TripChatPushRules.shouldPresentInForeground(userInfo: ["kind": "friend_request"], openRoom: g))
         #expect(TripChatPushRules.shouldPresentInForeground(userInfo: [:], openRoom: g))
     }

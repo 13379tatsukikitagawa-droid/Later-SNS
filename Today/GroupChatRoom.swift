@@ -78,7 +78,7 @@ struct PassBox: Identifiable { let id = UUID(); let data: TripPassData }
 
 struct GroupChatRoomView: View {
     let group: LaterGroup
-    /// ホームの ともだち(今は 使わない)
+    /// ホームの Friend(今は 使わない)
     var friends: [HomeFriend] = []
     let onClose: () -> Void
     /// メニュー:メンバー・ぬける など(今までの グループの 画面)
@@ -195,7 +195,7 @@ struct GroupChatRoomView: View {
             TripPassView(data: box.data, newlyMade: false, onStart: { tripPass = nil }, onClose: { tripPass = nil })
         }
         .fullScreenCover(isPresented: $showsInviteFriends) {
-            // v98:古い「ともだち ・ 呼ぶ」画面は 消した。どこから 来ても v94 の さがす 画面
+            // v98:古い「Friend ・ 呼ぶ」画面は 消した。どこから 来ても v94 の さがす 画面
             FriendsV68View(myName: UserProfile.current(from: profiles)?.name ?? "", friends: friends, groups: [group], onClose: { showsInviteFriends = false })
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .friendsSearchFocus, object: nil) } }
         }
@@ -248,7 +248,7 @@ struct GroupChatRoomView: View {
                     show(store.isMuted(group.id) ? "この 部屋の 通知を オフに しました" : "この 部屋の 通知を オンに しました")
                 }
                 Button("リンクで よぶ", systemImage: "link") { shareLink() }
-                Button("友だちから 招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
+                Button("Friendから 招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
                 Button("ぬける", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onOpenGroupSheet() }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)

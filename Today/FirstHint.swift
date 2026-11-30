@@ -21,7 +21,7 @@ enum FirstHintKey: String, CaseIterable, Sendable {
         case .shoot: "ながおしで 撮る"
         case .orb: "まんなかは、いま いちばんの こと"
         case .keep: "長押しで、1年 のこす"
-        case .grp: "ともだちと、見せあう"
+        case .grp: "Friendと、見せあう"
         }
     }
 

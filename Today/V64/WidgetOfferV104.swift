@@ -20,8 +20,8 @@ enum WidgetPlacement {
 enum WidgetChoice: String, CaseIterable, Identifiable {
     case lens, until9, friend
     var id: String { rawValue }
-    var title: String { switch self { case .lens: "レンズ"; case .until9: "9:00 まで"; case .friend: "友だちの 1枚" } }
-    var desc: String { switch self { case .lens: "押すと すぐ 撮れる"; case .until9: "現像が ひらくまで"; case .friend: "きのうの 友だちを 1枚ずつ" } }
+    var title: String { switch self { case .lens: "レンズ"; case .until9: "9:00 まで"; case .friend: "Friendの 1枚" } }
+    var desc: String { switch self { case .lens: "押すと すぐ 撮れる"; case .until9: "現像が ひらくまで"; case .friend: "きのうの Friendを 1枚ずつ" } }
     @ViewBuilder func widget(_ m: WidgetModel) -> some View {
         switch self {
         case .lens: LattagLensView(model: m)

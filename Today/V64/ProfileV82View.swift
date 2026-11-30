@@ -275,7 +275,7 @@ struct ProfileV82View: View {
             if !hasOpened {
                 VStack(spacing: 8) {
                     Text("ここに ひらいた 日が 並びます").font(Typo.ui(900, 15)).foregroundStyle(.white)
-                    Text("きょう 撮った 写真は、あしたの 9:00 に\n友だちと いっしょに ひらきます").font(Typo.ui(700, 12.5)).foregroundStyle(Color(hex: "8E8E96")).multilineTextAlignment(.center)
+                    Text("きょう 撮った 写真は、あしたの 9:00 に\nFriendと いっしょに ひらきます").font(Typo.ui(700, 12.5)).foregroundStyle(Color(hex: "8E8E96")).multilineTextAlignment(.center)
                 }.padding(.top, 36).padding(.horizontal, 24)
             }
             Color.clear.frame(height: 120)

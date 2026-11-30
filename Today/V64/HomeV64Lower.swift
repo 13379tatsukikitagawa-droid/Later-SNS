@@ -623,7 +623,7 @@ struct HVActiveRow: View {
     }
 }
 
-/// Yesterday:大きな カード + ともだち / じぶんの 写真の 並び
+/// Yesterday:大きな カード + Friend / じぶんの 写真の 並び
 struct HVYesterdayBlock: View {
     let input: HomeV64Input
     let data: HomeV64LowerData

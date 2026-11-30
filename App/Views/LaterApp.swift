@@ -281,7 +281,7 @@ struct RootView: View {
         .task(id: firebaseUID) {
             // v111:リモート設定を 先に 読む(読めない 時は 前回の 値)
             if !firebaseUID.isEmpty { await SocialClient.refreshConfig() }
-            // v108 (2):Worker へ(切りかえの スイッチが オンの とき だけ)。ID ・ 名前の 登録 → 端末トークン → 友だちの 移行(1回)
+            // v108 (2):Worker へ(切りかえの スイッチが オンの とき だけ)。ID ・ 名前の 登録 → 端末トークン → Friendの 移行(1回)
             guard SocialFlag.useWorker, !firebaseUID.isEmpty, isSetupCompleted else { return }
             let me = UserProfile.current(from: (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? [])
             let rn = CloudKitManager.current?.currentUserRecordName
@@ -363,7 +363,7 @@ struct RootView: View {
                 handleFriendLink(handle: h)
                 return
             }
-            // 友だちリンク(lattag://friend?u=…):相手を 控えて おく(初回設定の「ともだちを さがす」で 申請の 行に 出る)
+            // Friendリンク(lattag://friend?u=…):相手を 控えて おく(初回設定の「Friendを さがす」で 申請の 行に 出る)
             if let friend = FriendRules.recordName(from: url) {
                 UserDefaults.standard.set(friend, forKey: "pendingFriendRecordName")
                 NotificationCenter.default.post(name: .friendLinkOpened, object: friend)
@@ -463,7 +463,7 @@ struct RootView: View {
     /// 無ければ名前だけの仮プロフィールをその場で作成してプロフィール詳細画面を即座に開き、
     /// 裏でUserDirectoryService(Public DB)から本当のユーザー名・アイコンを取得できれば
     /// 上書きする(相手が一度もプロフィールを保存/編集していない場合は取得できないまま)。
-    /// v108:ログイン前 / 初回設定の 前は 相手の 記録名を 控える(はじめての 設定の「ともだちを さがす」で 出る)
+    /// v108:ログイン前 / 初回設定の 前は 相手の 記録名を 控える(はじめての 設定の「Friendを さがす」で 出る)
     private func handleWebLink(_ link: AppLinks.Link) {
         switch link {
         case .friend(let h): handleFriendLink(handle: h)

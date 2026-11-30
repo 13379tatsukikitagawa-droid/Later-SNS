@@ -142,7 +142,7 @@ enum OnboardingCopy {
     static let tagAddSub = "1〜12文字。空白は使えません。"
     // ①
     static let accountTitle = "今日を撮ると、\nみんなの昨日がひらく。"
-    static let accountSub = "1日1枚。7日で消える、\n友だちとだけの写真アプリ。"
+    static let accountSub = "1日1枚。7日で消える、\nFriendとだけの写真アプリ。"
     // ②
     static let nameTitle = "ニックネームを\n決めてください。"
     static let nameSub = "本名でなくて大丈夫です。\nあとから変えられます。"

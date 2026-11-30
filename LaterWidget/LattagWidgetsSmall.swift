@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// v96 B:小 3種(S1 レンズ ・ S2 9:00 まで ・ S3 友だちの 1枚)。見本 widgets/v96/S1〜S3。
+// v96 B:小 3種(S1 レンズ ・ S2 9:00 まで ・ S3 Friendの 1枚)。見本 widgets/v96/S1〜S3。
 
 // MARK: S1 レンズ ・ すぐ撮る
 
@@ -88,7 +88,7 @@ struct LattagUntil9View: View {
     }
 }
 
-// MARK: S3 友だちの 1枚
+// MARK: S3 Friendの 1枚
 
 struct LattagFriendWidget: Widget {
     var body: some WidgetConfiguration {
@@ -96,7 +96,7 @@ struct LattagFriendWidget: Widget {
             LattagFriendView(entry: e)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("友だちの 1枚").description("きのうの 友だちを 1枚ずつ")
+        .configurationDisplayName("Friendの 1枚").description("きのうの Friendを 1枚ずつ")
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }

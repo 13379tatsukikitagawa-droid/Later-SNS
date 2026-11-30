@@ -17,7 +17,7 @@ struct HomeV64Friend: Identifiable {
     var time: String? = nil
 }
 
-/// 友だちに なりたい 人(申請)
+/// Friendに なりたい 人(申請)
 struct HomeV64Request: Identifiable {
     let id: String
     var name: String
@@ -114,7 +114,7 @@ struct HVFriendsPage: View {
             } else {
                 emptyArt(small: hasReq).frame(maxWidth: .infinity).padding(.top, hasReq ? 29 : 39)
                 if hasReq { requestRow.padding(.top, 30) }
-                HVLimeLedgeButton(title: "友だちを よぶ", icon: "person.badge.plus", trailing: nil) { actions.searchByID() }
+                HVLimeLedgeButton(title: "Friendを よぶ", icon: "person.badge.plus", trailing: nil) { actions.searchByID() }
                     .padding(.top, hasReq ? 16 : 37)
                 Text("QR ・ リンク ・ @ID で つながる").font(Typo.ui(700, 12.5)).foregroundStyle(Color(hex: "8C8C93")).lineLimit(1)
                     .frame(maxWidth: .infinity).padding(.top, 14)
@@ -176,8 +176,8 @@ struct HVFriendsPage: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(first.map { n > 1 ? "\($0) ほか\(n - 1)人" : $0 } ?? "友だち申請 \(n)件").font(Typo.ui(800, 14.5)).foregroundStyle(Color(hex: "F4F1EA")).lineLimit(1)
-                    Text("友だちに なりたい").font(Typo.ui(700, 11.5)).foregroundStyle(Color(hex: "8C8C93")).lineLimit(1)
+                    Text(first.map { n > 1 ? "\($0) ほか\(n - 1)人" : $0 } ?? "Friend申請 \(n)件").font(Typo.ui(800, 14.5)).foregroundStyle(Color(hex: "F4F1EA")).lineLimit(1)
+                    Text("Friendに なりたい").font(Typo.ui(700, 11.5)).foregroundStyle(Color(hex: "8C8C93")).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text("確認").font(Typo.ui(800, 13.5)).foregroundStyle(Color(hex: "111113"))
@@ -191,7 +191,7 @@ struct HVFriendsPage: View {
         .buttonStyle(HVPress(scale: 0.98))
     }
 
-    /// 友だちの 丸の 列(輪 = 撮った 枚数)+ 最後に「よぶ」
+    /// Friendの 丸の 列(輪 = 撮った 枚数)+ 最後に「よぶ」
     private var friendRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 10) {

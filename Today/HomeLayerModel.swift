@@ -8,7 +8,7 @@ import SwiftUI
 
 // MARK: - 層に出す1つずつ
 
-/// ともだち(丸いアイコン)。撮った人は実線の輪、まだの人は点線の輪。
+/// Friend(丸いアイコン)。撮った人は実線の輪、まだの人は点線の輪。
 struct HomeFriend: Identifiable, Equatable {
     /// CloudKit のユーザー名(なければプロフィールの UUID)。ノックの宛先にも使う
     let id: String
@@ -110,7 +110,7 @@ struct HomeLayerActions {
     var openWord: (String) -> Void = { _ in }
     /// 撮影をひらく(フィルムの「+ きょう撮る」)
     var shoot: () -> Void = {}
-    /// v14 ⑤:ともだち(呼ぶ / グループに えらぶ / とどいた)をひらく
+    /// v14 ⑤:Friend(呼ぶ / グループに えらぶ / とどいた)をひらく
     var openFriends: () -> Void = {}
     /// 招待リンク(グループごと)
     var inviteLink: (UUID) async -> URL? = { _ in nil }
@@ -158,9 +158,9 @@ enum HomeLayerRules {
         return "#\(tag)"
     }
 
-    /// ともだちの見出し(夜は「きのう」)
+    /// Friendの見出し(夜は「きのう」)
     static func friendsTitle(_ state: HomeState) -> String {
-        state.isNight ? "きのう" : "ともだち"
+        state.isNight ? "きのう" : "Friend"
     }
 
     /// first は「わたし」+「よぶ」だけ
@@ -168,7 +168,7 @@ enum HomeLayerRules {
         state != .first
     }
 
-    /// ともだちの下の一言
+    /// Friendの下の一言
     enum FriendStatus: Equatable {
         /// 撮った(色の輪 +「● 撮った」)
         case shot
@@ -280,7 +280,7 @@ enum HomeLayerBuilder {
             )
         }
 
-        // ともだち(いっしょのグループの人。同じ人は1人にまとめる)
+        // Friend(いっしょのグループの人。同じ人は1人にまとめる)
         var friendOrder: [String] = []
         var friendGroups: [String: [UUID]] = [:]
         var friendProfiles: [String: UserProfile] = [:]

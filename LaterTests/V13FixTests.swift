@@ -7,7 +7,7 @@ import UIKit
 import UniformTypeIdentifiers
 @testable import Later_再度
 
-/// v13 の6つの直し:写真の現像(9:00)/ 追加シートの色 / グループのカード・ともだちのコントラスト /
+/// v13 の6つの直し:写真の現像(9:00)/ 追加シートの色 / グループのカード・Friendのコントラスト /
 /// 招待の共有 / フィルム / 触覚の間引き / サムネイルの向き
 @MainActor
 struct V13FixTests {
@@ -138,7 +138,7 @@ struct V13FixTests {
         }
     }
 
-    @Test func ともだちの撮ったの文字は_昼も夜も読める() {
+    @Test func Friendの撮ったの文字は_昼も夜も読める() {
         #expect(contrast(LayerFriendColors.shotText(night: false), Palette.day.bg) >= 4.5)
         #expect(contrast(LayerFriendColors.shotText(night: true), Palette.night.bg) >= 4.5)
         #expect(contrast(LayerFriendColors.shotText(night: true), .black) >= 4.5)
@@ -153,13 +153,13 @@ struct V13FixTests {
         #expect(contrast(Color(hex: "B4B4BC"), Color(hex: "1E1E23")) >= 4.5)
     }
 
-    // MARK: ともだちの状態
+    // MARK: Friendの状態
 
     private func friend(hasShot: Bool, knockOff: Bool = false, isMe: Bool = false) -> HomeFriend {
         HomeFriend(id: "ck-a", name: "あお", avatarData: nil, seed: UUID(), hasShot: hasShot, city: nil, mosaicTiny: nil, mosaicKey: "k", tag: nil, knockOff: knockOff, isMe: isMe, groupIDs: [])
     }
 
-    @Test func ともだちの一言() {
+    @Test func Friendの一言() {
         #expect(HomeLayerRules.friendStatus(state: .dawn, friend: friend(hasShot: true)) == .shot)
         #expect(HomeLayerRules.friendStatus(state: .dawn, friend: friend(hasShot: false)) == .notYet)
         #expect(HomeLayerRules.friendStatus(state: .dawn, friend: friend(hasShot: false, isMe: true)) == .notYet)

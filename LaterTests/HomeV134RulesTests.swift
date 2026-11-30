@@ -123,7 +123,7 @@ struct InviteCardRulesV136Tests {
         #expect(InviteCardRulesV136.displayLink(URL(string: "https://lattag.app/u/abc")!) == "lattag.app/u/abc")
     }
     @Test func emptyNameFallsBack() {
-        #expect(InviteCardRulesV136.shownName("  ") == "ともだち")
+        #expect(InviteCardRulesV136.shownName("  ") == "Friend")
         #expect(InviteCardRulesV136.shownName("たつき") == "たつき")
     }
 }

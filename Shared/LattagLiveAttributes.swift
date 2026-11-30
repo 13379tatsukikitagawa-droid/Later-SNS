@@ -5,7 +5,7 @@ import AppIntents
 
 // P40(v97):ライブ アクティビティ = フィルム(夜)→ ラストコール → 朝の 部。PROMPT_v97.md。
 // 秒は `Text(timerInterval:)` が 自動で 動かす(アプリから 毎秒 送らない)。画像は ActivityKit の 中身(4KB)に 入れず、
-// App Group の ぼかし 画像の ファイル名 だけ 入れる。友だちの 本物の 写真は 出さない。
+// App Group の ぼかし 画像の ファイル名 だけ 入れる。Friendの 本物の 写真は 出さない。
 
 struct LattagLiveAttributes: ActivityAttributes {
     enum Phase: String, Codable, Hashable { case film, lastCall, done, opening, opened
@@ -20,7 +20,7 @@ struct LattagLiveAttributes: ActivityAttributes {
         var endsAt: Date
         /// 撮った こまの ぼかし(App Group の w/<name>)
         var frameThumbs: [String]
-        /// 朝の 部:きのう 撮った 友だちの 数
+        /// 朝の 部:きのう 撮った Friendの 数
         var friendCount: Int
         /// 現像の 進み(%)
         var devPercent: Int

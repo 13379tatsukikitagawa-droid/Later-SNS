@@ -3,8 +3,8 @@ import SwiftData
 
 // v143 Phase 3:自分の きのうの ビューア(見本 56・57・58)。Home の「あなたのきのう」から。
 // ストーリーと 同じ 画面で 名前は「あなた」。
-// のせた 写真:下に「ともだちのHomeに出ています」+ [のせるのをやめる] [ストーリー] [🗑]
-// 自分だけの 写真:下に「自分だけ。ともだちには見えません」+ [のせる] [🗑]
+// のせた 写真:下に「FriendのHomeに出ています」+ [のせるのをやめる] [ストーリー] [🗑]
+// 自分だけの 写真:下に「自分だけ。Friendには見えません」+ [のせる] [🗑]
 // 消す:確認は 1回だけ(警告の 振動)。最後の 1枚を 消したら 閉じる。
 // 中の 仕組みは 今の `YesterdayPostStore`(のせる / のせるのを やめる / 消す)を 使う。
 
@@ -66,7 +66,7 @@ struct MyYesterdayViewerV143: View {
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { deleteCurrent() }
             Button("やめる", role: .cancel) {}
-        } message: { Text("ともだちのHomeからも消えます。もとにもどせません。") }
+        } message: { Text("FriendのHomeからも消えます。もとにもどせません。") }
     }
 
     // MARK: データ
@@ -121,7 +121,7 @@ struct MyYesterdayViewerV143: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     if let c = current {
-                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured)) 待った" : "自分だけ · ともだちには出ていない")
+                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured)) 待った" : "自分だけ · Friendには出ていない")
                             .font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.75))
                     }
                 }
@@ -159,7 +159,7 @@ struct MyYesterdayViewerV143: View {
     }
 
     private var caption: some View {
-        Text(current?.posted == true ? "ともだちのHomeに出ています" : "自分だけ。ともだちには見えません")
+        Text(current?.posted == true ? "FriendのHomeに出ています" : "自分だけ。Friendには見えません")
             .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
             .frame(maxWidth: .infinity)
     }
@@ -195,7 +195,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current else { return }
         YesterdayPostStore.unpost(ownCopies(at: c.id), context: context)
         LTHaptics.play(.tap)
-        onToast("ともだちのHomeから外しました")
+        onToast("FriendのHomeから外しました")
         reload()
     }
 
@@ -203,7 +203,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current, let user else { return }
         YesterdayPostStore.post(ownCopies(at: c.id), user: user, context: context)
         LTHaptics.play(.success)
-        onToast("ともだちのHomeにのせました")
+        onToast("FriendのHomeにのせました")
         reload()
     }
 

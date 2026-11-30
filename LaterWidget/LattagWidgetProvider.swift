@@ -3,12 +3,12 @@ import WidgetKit
 import UIKit
 
 // v96:タイムライン。予約は 今 ・ 21:00(S2 が 黒へ)・ 24:00(消灯)・ 9:00(ひらく)。
-// 秒は Text(timerInterval:) で 動く(エントリーを ふやさない)。S3 だけ 1時間ごとに 次の 友だち。
+// 秒は Text(timerInterval:) で 動く(エントリーを ふやさない)。S3 だけ 1時間ごとに 次の Friend。
 
 struct LattagEntry: TimelineEntry {
     let date: Date
     let model: WidgetModel
-    /// S3:何人目の 友だちか(1時間ごとに 1つ 進む)
+    /// S3:何人目の Friendか(1時間ごとに 1つ 進む)
     let hourIndex: Int
 }
 

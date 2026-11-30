@@ -168,7 +168,7 @@ enum DailyExposureRules {
     }
 
     /// 撮影時に選べる「みんながよく使うタグ」。集計の仕組みができるまでは固定の候補を出す。
-    static let suggestedTags = ["朝ごはん", "空", "散歩", "仕事", "カフェ", "夜", "家", "通学", "ひとり", "友だち"]
+    static let suggestedTags = ["朝ごはん", "空", "散歩", "仕事", "カフェ", "夜", "家", "通学", "ひとり", "Friend"]
 
     // MARK: - 写真の寿命(撮ってから7日)
 
@@ -385,7 +385,7 @@ enum YesterdayPostStore {
         Task { await manager?.sendPendingChangesNow() }
     }
 
-    /// v143 のせるのを やめる:ともだちの Home から 外す(共有の 場所の 写しを 消す)。自分の 端末には「自分だけ」で 残す。
+    /// v143 のせるのを やめる:Friendの Home から 外す(共有の 場所の 写しを 消す)。自分の 端末には「自分だけ」で 残す。
     /// `isPosted` を false に して `postDeclined` を 立てる(次の 9:00 の 片づけで 消されない ように)
     static func unpost(_ photos: [LaterPhoto], context: ModelContext) {
         let posted = photos.filter(\.isPosted)

@@ -13,7 +13,7 @@ enum HomeV17Section: String, CaseIterable, Identifiable {
     case day
     /// D 昨日の世界で、多かったことば
     case words
-    /// E ともだち
+    /// E Friend
     case friends
     /// F Later の、3つの やくそく(初日だけ)
     case promises
@@ -212,7 +212,7 @@ enum HomeV17Rules {
         PhotoDevelop.developDate(takenAt: now, calendar: calendar)
     }
 
-    // MARK: E ともだち
+    // MARK: E Friend
 
     /// 今日(直近の窓)に撮ったこま数。同じ1枚がグループの数だけあるので、dedupeKey でまとめる
     static func shotCounts(groups: [LaterGroup], now: Date, calendar: Calendar = .current) -> [String: Int] {
@@ -227,7 +227,7 @@ enum HomeV17Rules {
         return keys.mapValues { min(3, $0.count) }
     }
 
-    /// グループのともだち + QR などで つながった人(同じ人は1人。12人まで)
+    /// グループのFriend + QR などで つながった人(同じ人は1人。12人まで)
     static func friends(group: [HomeFriend], bump: [BumpFriend], counts: [String: Int], myID: String?) -> [V17Friend] {
         var result: [V17Friend] = group.filter { !$0.isMe }.map { friend in
             V17Friend(id: friend.id, name: friend.name, avatarData: friend.avatarData, seed: friend.seed,
@@ -253,7 +253,7 @@ enum HomeV17Rules {
     private static func clamp01(_ v: Double) -> Double { min(1, max(0, v)) }
 }
 
-/// ともだちの列の1人
+/// Friendの列の1人
 struct V17Friend: Identifiable, Equatable {
     let id: String
     let name: String
@@ -261,7 +261,7 @@ struct V17Friend: Identifiable, Equatable {
     let seed: UUID
     /// 今日撮ったこま数(0〜3)
     let shotsToday: Int
-    /// グループのともだち(つつける)。QR で つながっただけの人は nil
+    /// グループのFriend(つつける)。QR で つながっただけの人は nil
     let home: HomeFriend?
 }
 
@@ -284,7 +284,7 @@ struct HomeV17Actions {
     var shoot: () -> Void = {}
     /// 撮った日のことば:昨日のホーム(Mondo)へ(アイコン2回タップと同じ)
     var openMondo: () -> Void = {}
-    /// 呼ぶ・合言葉・QR(ともだちの画面)
+    /// 呼ぶ・合言葉・QR(Friendの画面)
     var openFriends: () -> Void = {}
     /// v47:ことばのカード → Mondo を そのことばで しぼって ひらく
     var openWord: (String) -> Void = { _ in }

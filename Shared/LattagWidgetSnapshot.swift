@@ -6,8 +6,8 @@ import UIKit
 #endif
 
 // v96:アプリ が 書いて、ウィジェット(拡張)が 読む。両方の ターゲットで コンパイルする。
-// 写真の ルール(PROMPT_v96 §5):9:00 まえ ・ 自分が 今日 撮って いない 時は、本物の 友だちの 写真を App Group に 置かない。
-// 置いて よいのは 「1回 ぼかした 画像」と 友だちの アイコン ・ 名前 ・ 数 だけ。
+// 写真の ルール(PROMPT_v96 §5):9:00 まえ ・ 自分が 今日 撮って いない 時は、本物の Friendの 写真を App Group に 置かない。
+// 置いて よいのは 「1回 ぼかした 画像」と Friendの アイコン ・ 名前 ・ 数 だけ。
 
 enum LattagShared {
     static let appGroup = LaterWidgetShared.appGroup
@@ -52,7 +52,7 @@ enum LattagShared {
 
 // MARK: - スナップショット
 
-/// 友だち 1人(M1 の 輪 ・ S3 ・ L1)
+/// Friend 1人(M1 の 輪 ・ S3 ・ L1)
 struct FriendRing: Codable, Hashable, Identifiable {
     var uid: String
     var name: String
@@ -77,7 +77,7 @@ struct YPhoto: Codable, Hashable, Identifiable {
     var id: String { thumb }
 }
 
-/// 1日の 友だちの まとめ(数 ・ タグ だけ。写真 なし)
+/// 1日の Friendの まとめ(数 ・ タグ だけ。写真 なし)
 struct DaySummary: Codable, Hashable {
     /// LaterDay.key(この 日の 写真)
     var dayKey: String
@@ -125,9 +125,9 @@ struct WidgetSnapshot: Codable, Equatable {
     /// 今日 撮った こまの ぼかし(現像中 ・ 120px)
     var shotBlurs: [String]
     var friends: [FriendRing]
-    /// 今日の 友だち(9:00 に ひらく 分)の まとめ。写真は 置かない
+    /// 今日の Friend(9:00 に ひらく 分)の まとめ。写真は 置かない
     var today: DaySummary?
-    /// きのう の 友だちの まとめ
+    /// きのう の Friendの まとめ
     var yesterday: DaySummary?
     /// きのうの 写真(本物)。自分が 今日 撮った 時 だけ 入る。それ以外は 空
     var yesterdayPhotos: [YPhoto]
@@ -243,7 +243,7 @@ struct WidgetModel: Equatable {
         let key = LaterDay.key(for: now, calendar: calendar)
         let sameDay = s.dayKey == key
         let gap = LaterWidgetDay.daysBetween(s.dayKey, key) ?? 99
-        // 日が かわった(9:00 を すぎた):今日の まとめ が きのう に なる。こまも 友だちも 0 から
+        // 日が かわった(9:00 を すぎた):今日の まとめ が きのう に なる。こまも Friendも 0 から
         let shots = sameDay ? max(s.shots, filmShots ?? 0) : (filmShots ?? 0)
         let friends = sameDay ? s.friends : s.friends.map { var f = $0; f.shotsToday = 0; return f }
         let yesterday: DaySummary? = sameDay ? s.yesterday : (gap == 1 ? s.today : nil)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// v110 §4:Friends(作りなおし)。今日の あなた → 友だちの 列 → きのうの 1枚(チェキ)→ まだ の 人 → さいご。
+/// v110 §4:Friends(作りなおし)。今日の あなた → Friendの 列 → きのうの 1枚(チェキ)→ まだ の 人 → さいご。
 /// リアクション(すき ・ いいね ・ すごい)と「つつく」は 作らない(しくみが ない)。「まだ の 人」の ボタンは 1対1 チャットへ。
 struct FriendsTabV110: View {
     let input: YesterdayV64Input
@@ -133,7 +133,7 @@ struct FriendsTabV110: View {
         return String(format: "%d:%02d", m / 60, m % 60)
     }
 
-    // MARK: 4-2 友だちの 列
+    // MARK: 4-2 Friendの 列
 
     private var friendRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -144,7 +144,7 @@ struct FriendsTabV110: View {
                             .frame(width: 60, height: 60).background(PopColor.raised, in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.08), lineWidth: 1))
                         Text("さがす").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7))
                     }.frame(minWidth: 52)
-                }.buttonStyle(PopPressStyle()).accessibilityLabel("友だちを さがす")
+                }.buttonStyle(PopPressStyle()).accessibilityLabel("Friendを さがす")
                 ForEach(Array(input.posts.enumerated()), id: \.element.id) { i, p in
                     let color = PopColor.trip(i)
                     Button {

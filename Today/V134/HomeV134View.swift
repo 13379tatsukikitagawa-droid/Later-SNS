@@ -1,7 +1,7 @@
 import SwiftUI
 
 // v134 Phase 2:Home(Friends | Trip)。見本 screens/20〜23, 28。
-// 上:ともだち追加 ・ ロゴ ・ アバター。まんなか:あなたのきのう → ともだちの丸 → きのう(投稿)→ まだひらいていない → 最後の 一文。
+// 上:Friend追加 ・ ロゴ ・ アバター。まんなか:あなたのきのう → Friendの丸 → きのう(投稿)→ まだひらいていない → 最後の 一文。
 // 下:ガラスの タブ(Friends | Trip)+ #レンズ + 今日の フィルム。スクロールで タブが 小さく なり、フィルムが タブと # の 間に 入る。
 // データは `YesterdayV64Input`(Host が 作る)。中の 仕組みは 変えない。
 
@@ -249,7 +249,7 @@ struct HomeV134View: View {
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
                         Text("追加").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("ともだちを追加")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("Friendを追加")
             }.padding(.horizontal, 18)
         }
     }

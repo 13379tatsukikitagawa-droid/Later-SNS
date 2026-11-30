@@ -72,7 +72,7 @@ struct LattagFriendsView: View {
             }
             if model.friends.isEmpty {
                 Spacer()
-                Text("友だちを よぶと、ここに ならびます").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity)
+                Text("Friendを よぶと、ここに ならびます").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity)
                 Spacer()
             } else {
                 HStack(alignment: .top, spacing: 0) {
@@ -124,7 +124,7 @@ struct LattagYesterdayWidget: Widget {
     }
 }
 
-/// v134:ともだちが「のせた」きのうの 写真いっぱい +「◯◯の きのう」+「11H 03M 見ないで待った」+ 右下に 小さい #レンズ(見本 70)
+/// v134:Friendが「のせた」きのうの 写真いっぱい +「◯◯の きのう」+「11H 03M 見ないで待った」+ 右下に 小さい #レンズ(見本 70)
 struct LattagYesterdayView: View {
     let model: WidgetModel
     /// "21:12" → 翌朝 9:00 までの 時間("11H 48M")
@@ -241,7 +241,7 @@ struct LattagBoardWidget: Widget {
             LattagBoardView(model: e.model).widgetURL(LattagShared.Link.shoot)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Lattag ボード").description("きのうの 友だちと 今日")
+        .configurationDisplayName("Lattag ボード").description("きのうの Friendと 今日")
         .supportedFamilies([.systemLarge])
     }
 }

@@ -36,7 +36,7 @@ struct HomeLayerSnapshotTests {
                 HomeYesterdayCard(id: "c\(i)", groupID: UUID(), groupRecordName: "g", photoRecordName: "p\(i)", authorName: names[i], mosaicTiny: nil, mosaicKey: "c\(i)", tag: ["夕焼け", "コーヒー", "帰り道", "空"][i], captureDate: at(dayOffset: -1, hour: 15), imageData: open ? photo(CGFloat(i) * 0.2) : nil)
             }
         }
-        data.words = ["夕焼け", "コーヒー", "帰り道", "空", "ねこ", "雨", "散歩", "朝ごはん", "電車", "友だち"]
+        data.words = ["夕焼け", "コーヒー", "帰り道", "空", "ねこ", "雨", "散歩", "朝ごはん", "電車", "Friend"]
         data.film = (0..<7).map { ago in
             let kind: HomeFilmDay.Kind = first ? (ago == 0 ? .empty : .rest) : (ago == 0 ? (open ? .developing : .empty) : (ago == 4 ? .rest : (ago == 1 && !open ? .developing : .photo(photo(CGFloat(ago) * 0.13)))))
             return HomeFilmDay(key: "d\(ago)", ago: ago, date: Calendar.current.date(byAdding: .day, value: -ago, to: Date())!, kind: kind)

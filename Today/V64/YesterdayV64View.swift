@@ -9,7 +9,7 @@ struct YesterdayV64Input {
     struct Photo: Identifiable { let id: String; var image: UIImage?; var time: String; var tag: String?; var music: MusicPick? = nil
         /// v134:撮った 時刻(「待った」の 計算)と、ひらいて いるか(false の 間は ぼかし + 鍵)
         var captured: Date? = nil; var opened = true }
-    /// 友だち 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
+    /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
         var name: String
@@ -126,7 +126,7 @@ struct YesterdayV64View: View {
 
     private var hasMine: Bool { !input.mine.isEmpty }
     private var noFriends: Bool { input.friendCount == 0 && input.posts.isEmpty }
-    /// 上の 題の 下:はじめて(両方 ない)= DAY 1 ・ 友だち 0人 = きのう
+    /// 上の 題の 下:はじめて(両方 ない)= DAY 1 ・ Friend 0人 = きのう
     private var friendsSubtitle: String {
         if !hasMine && noFriends { return "DAY 1" }
         if noFriends { return "きのう" }
@@ -234,12 +234,12 @@ struct YesterdayV64View: View {
         }.frame(maxWidth: .infinity)
     }
 
-    // ② 友だちを よぶ(友だちが 0人の 時)
+    // ② Friendを よぶ(Friendが 0人の 時)
     private var inviteBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             storyRowV95.padding(.bottom, 18)
             HStack(alignment: .firstTextBaseline) {
-                Text("友だちを よぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)
+                Text("Friendを よぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)
                 Spacer()
                 Text("0 FRIENDS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(.white.opacity(0.4))
             }.padding(.horizontal, 16)
@@ -248,14 +248,14 @@ struct YesterdayV64View: View {
                 inviteTile("viewfinder", "QR を 読む", green: false) { actions.scanQR() }
                 inviteTile("link", "リンク", green: false) { actions.openFriends() }
             }.padding(.horizontal, 16).padding(.top, 12)
-            // 友だちを よぶ:名前 か @ID で さがす(押すと Friends の さがす 画面)
+            // Friendを よぶ:名前 か @ID で さがす(押すと Friends の さがす 画面)
             Button { Haptics.play(.click); actions.openFriends() } label: {
                 HStack(spacing: 10) { Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime); Text("名前 か @ID で さがす").font(Typo.ui(600, 15)).foregroundStyle(.white.opacity(0.5)); Spacer() }
                     .padding(.horizontal, 18).frame(height: 52).background(Color(hex: "1C1C1F"), in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
             }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.top, 10)
             VStack(alignment: .leading, spacing: 4) {
                 Text("FRIENDS 見本").font(Typo.label(10.5)).tracking(2).foregroundStyle(HV.lime)
-                Text("友だちが できると、毎朝 9:00 に ここに ならぶ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55))
+                Text("Friendが できると、毎朝 9:00 に ここに ならぶ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55))
             }.padding(.horizontal, 16).padding(.top, 26)
             SamplePostV94().padding(.top, 12)
             VStack(spacing: 14) { ghostPost }.padding(.top, 14).mask(LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom))
@@ -298,7 +298,7 @@ struct YesterdayV64View: View {
                         }
                         Text("よぼう").font(Typo.ui(700, 11.5)).foregroundStyle(HV.lime)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("友だちを よぶ")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("Friendを よぶ")
             }.padding(.horizontal, 16)
         }
     }
@@ -364,7 +364,7 @@ struct YesterdayV64View: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("今日 1枚 撮ると、きのうが ひらく").font(Typo.ui(800, 14)).foregroundStyle(.white)
-                Text("友だちの 写真は ぼかしと ひとこと だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.55))
+                Text("Friendの 写真は ぼかしと ひとこと だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.55))
             }
             Spacer(minLength: 0)
             Button { Haptics.play(.click); actions.shoot() } label: { Text("撮る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(HV.lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.95))
@@ -619,7 +619,7 @@ struct Shimmer: View {
 }
 
 
-/// 友だちの 写真に ついた 曲:チップを 押すと プレビューが 流れる(もう1回で 止まる)。曲の ID は リンクから 読む
+/// Friendの 写真に ついた 曲:チップを 押すと プレビューが 流れる(もう1回で 止まる)。曲の ID は リンクから 読む
 struct FriendMusicChip: View {
     let pick: MusicPick
     private let playback = MusicPlayback.shared
@@ -654,7 +654,7 @@ struct FriendMusicChip: View {
 }
 
 
-/// 見本の 投稿(友だちが できると 消える)。写真は 色の グラデーションの 見本(本物の 友だちの 写真は 使わない)
+/// 見本の 投稿(Friendが できると 消える)。写真は 色の グラデーションの 見本(本物の Friendの 写真は 使わない)
 struct SamplePostV94: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false

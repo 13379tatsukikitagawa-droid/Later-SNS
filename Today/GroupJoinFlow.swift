@@ -1128,7 +1128,7 @@ struct InvitePasteSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 48).background(HV.lime, in: Capsule())
                     }.buttonStyle(.plain)
                 }
-                route(2, "at", "友だちの @ID") {
+                route(2, "at", "Friendの @ID") {
                     HStack(spacing: 8) {
                         Text("@").font(Typo.label(18, bold: true)).foregroundStyle(HV.lime)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(.white.opacity(0.3)))

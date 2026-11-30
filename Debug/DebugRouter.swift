@@ -242,7 +242,7 @@ struct YesterdayV64Preview: View {
         y.notices = [
             .init(id: "n1", name: "あや", avatar: ph("a"), text: "あなたの #夕焼け に リアクション", time: "2分", isNew: true),
             .init(id: "n2", name: "れな", avatar: ph("c"), text: "コメント「この 空 すき」", time: "14分", isNew: true),
-            .init(id: "n3", name: "ひなた", avatar: ph("b"), text: "友だち申請が とどきました", time: "1時間", isNew: true, approveID: "r1"),
+            .init(id: "n3", name: "ひなた", avatar: ph("b"), text: "Friend申請が とどきました", time: "1時間", isNew: true, approveID: "r1"),
             .init(id: "n4", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの 3枚が ひらきました", time: "9:00"),
             .init(id: "n6", name: "そら", avatar: ph("d"), text: "あなたの #帰り道 に リアクション", time: "きのう"),
         ]
@@ -268,7 +268,7 @@ struct YesterdayV64Preview: View {
         for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < d.integer(forKey: "debugOpened") }
         for pi in y.posts.indices { for k in y.posts[pi].photos.indices { y.posts[pi].photos[k].captured = yd(16 + k, 42 - k * 7) } }
         y.shotTimes = (0..<min(3, y.shotsUsed)).map { _ in y.now.addingTimeInterval(-3600) }
-        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通のともだち 3人"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
+        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通のFriend 3人"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
         y.tripBadge = 1
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
         if !d.bool(forKey: "debugGM") { GoodMorningStore.markShown(now: y.now) } else { UserDefaults.standard.removeObject(forKey: GoodMorningStore.key) }

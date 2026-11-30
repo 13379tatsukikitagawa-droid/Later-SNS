@@ -3,7 +3,7 @@ import SwiftUI
 import Contacts
 import CryptoKit
 
-// v143:連絡先から さがす(はじめての設定の FRIENDS ・ ともだち0人の Home)。
+// v143:連絡先から さがす(はじめての設定の FRIENDS ・ Friend0人の Home)。
 // しくみ:連絡先の メールを 端末の 中で 正規化 → SHA-256 → Worker が さらに 秘密の ペッパーで HMAC して、
 // 「連絡先で 見つかる」を オンに した 人の 値と 照らす。メールそのものは 送らない・保存しない。
 // ・自分も オンに した 人だけ さがせる(見つかる 設定が 条件)。オンに できるのは Apple の メールを かくして いない 人だけ
@@ -93,7 +93,7 @@ final class ContactDiscoveryV143: ObservableObject {
         return r
     }
 
-    /// さがす(許可 → 照合)。existing:すでに ともだちの recordName
+    /// さがす(許可 → 照合)。existing:すでに Friendの recordName
     func search(existing: Set<String> = []) async {
         phase = .checking
         await refresh()
@@ -164,7 +164,7 @@ final class ContactDiscoveryV143: ObservableObject {
     func dismiss(_ id: String) { dismissed.insert(id) }
 }
 
-/// 連絡先から さがす(シート)。はじめての設定の FRIENDS と ともだち0人の Home から 開く
+/// 連絡先から さがす(シート)。はじめての設定の FRIENDS と Friend0人の Home から 開く
 struct ContactFinderV143View: View {
     var myName: String
     var existing: Set<String> = []
@@ -191,7 +191,7 @@ struct ContactFinderV143View: View {
             VStack(spacing: 12) { ProgressView().tint(.white); Text(model.phase == .searching ? "連絡先をさがしています" : "確認しています").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }
                 .frame(maxWidth: .infinity).padding(.vertical, 60)
         case .unavailable:
-            info("連絡先からのさがし方は、まだ使えません", "ID・QR・リンクでともだちを追加できます。")
+            info("連絡先からのさがし方は、まだ使えません", "ID・QR・リンクでFriendを追加できます。")
         case .needsEnable:
             card("「連絡先で見つかる」をオンにしますか?", "あなたのメールアドレスを、暗号化した形で預かります。連絡先に入れている人どうしだけが、おたがいを見つけられます。いつでもオフにできます。", "オンにして、さがす") { Task { await model.enableAndSearch(existing: existing) } }
         case .noEmail:
@@ -206,7 +206,7 @@ struct ContactFinderV143View: View {
             card("さがせませんでした", "通信できるときに、もう一度ためしてください。", "もう一度") { Task { await model.search(existing: existing) } }
         case .results:
             let list = model.visibleCandidates
-            if list.isEmpty { info("見つかりませんでした", "ともだちが「連絡先で見つかる」をオンにすると、ここに出ます。ID・QR・リンクでも追加できます。") }
+            if list.isEmpty { info("見つかりませんでした", "Friendが「連絡先で見つかる」をオンにすると、ここに出ます。ID・QR・リンクでも追加できます。") }
             else { ForEach(list) { row($0) } }
         }
     }
@@ -215,7 +215,7 @@ struct ContactFinderV143View: View {
         HStack(spacing: 12) {
             Circle().fill(HomeV134Parts.color(m.name)).frame(width: 48, height: 48).overlay(Text(String(m.name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white))
             VStack(alignment: .leading, spacing: 2) {
-                Text(m.name.isEmpty ? "ともだち" : m.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text(m.name.isEmpty ? "Friend" : m.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
                 if !m.handle.isEmpty { Text("@\(m.handle)").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
             }
             Spacer()

@@ -4,7 +4,7 @@ import Testing
 import UIKit
 @testable import Later_再度
 
-/// 見た目の確認用(v14):撮影前・チェキ フィード・ME・カレンダー・ともだち・現像ページャー。LATER_SNAPSHOT_DIR があるときだけ
+/// 見た目の確認用(v14):撮影前・チェキ フィード・ME・カレンダー・Friend・現像ページャー。LATER_SNAPSHOT_DIR があるときだけ
 @MainActor
 struct V14SnapshotTests {
     private func shoot<V: View>(_ view: V, name: String, dir: URL, height: CGFloat = 874) async throws {

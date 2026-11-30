@@ -233,7 +233,7 @@ struct YesterdayOnceHero: View {
             }
             Button(action: onFriends) { stat(value: friendsCount, label: "Friends ›") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("ともだち、\(friendsCount)人")
+                .accessibilityLabel("Friend、\(friendsCount)人")
         }
     }
 
@@ -312,7 +312,7 @@ struct HomeV5GroupPage: View {
     var scrollToTopToken = 0
     /// 今日を撮る前に昨日のホームをひらいた:昨日のタイルはぼかして、ロックする
     var locked = false
-    /// v14 ②:上の「ともだち」と ME カード
+    /// v14 ②:上の「Friend」と ME カード
     var friendsState: HomeState = .first
     var friendsData: HomeLayerData = .empty
     var friendsActions = HomeLayerActions()
@@ -1057,7 +1057,7 @@ struct TodayFriendsSection: View {
                         .frame(width: 76)
                     }
                     .buttonStyle(SquishButtonStyle())
-                    .accessibilityLabel("ともだちを追加")
+                    .accessibilityLabel("Friendを追加")
                     ForEach(data.friends) { friend in
                         TodayFriendRing(
                             friend: friend,
@@ -1080,7 +1080,7 @@ struct TodayFriendsSection: View {
         }
         .padding(.vertical, 16)
         .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(palette.fill))
-        // mock .yf0:まだ ともだちが いない とき、カードの 右上に 1人の キャラ(浮かせず・はみ出し気味に 重ねる)
+        // mock .yf0:まだ Friendが いない とき、カードの 右上に 1人の キャラ(浮かせず・はみ出し気味に 重ねる)
         .overlay(alignment: .topTrailing) {
             if data.friends.isEmpty {
                 FriendMascot(color: LayerAvatar.colors(UUID()).first ?? Darkroom.orange, armsUp: true, size: 92)
@@ -1259,12 +1259,12 @@ enum ChekiFrameColors {
     }
 }
 
-// MARK: - ともだちの決まり
+// MARK: - Friendの決まり
 
 enum FriendRules {
     /// 友達の上限(v14 確定)
     static let maxFriends = 12
-    static let fullMessage = "ともだちは \(maxFriends)人まで"
+    static let fullMessage = "Friendは \(maxFriends)人まで"
 
     /// つながれるか(自分・相手の、どちらかが 12人なら、つながれない)
     static func canConnect(myCount: Int, theirCount: Int) -> Bool {

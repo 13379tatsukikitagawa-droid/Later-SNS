@@ -1,6 +1,6 @@
 import SwiftUI
 
-// 層からひらくシート:友だち / よぶ / 7日のフィルムの1こま / 今月の光った日
+// 層からひらくシート:Friend / よぶ / 7日のフィルムの1こま / 今月の光った日
 
 struct LayerSheetContent: View {
     let sheet: LayerSheet
@@ -58,7 +58,7 @@ struct LayerSheetContent: View {
     }
 }
 
-// MARK: - 友だち
+// MARK: - Friend
 
 /// 名前 / 撮った・まだ / 市区町村 / 今日のモザイク + タグ。写真そのものは出さない。
 private struct LayerFriendSheet: View {
@@ -149,14 +149,14 @@ private struct LayerInviteSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("ともだちを、よぶ")
+            Text("Friendを、よぶ")
                 .font(.system(size: 22, weight: .heavy))
                 .foregroundStyle(palette.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 28)
 
             if groups.isEmpty {
-                Text("グループをつくると、ともだちをよべます。")
+                Text("グループをつくると、Friendをよべます。")
                     .font(.system(size: 14))
                     .foregroundStyle(palette.sub)
                 Button {

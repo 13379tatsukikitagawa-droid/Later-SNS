@@ -16,7 +16,7 @@ enum LayerHaptics {
     /// v14:中身は Haptics(アプリ全体の辞書)に一本化。ここは今までの呼び名を残すだけ
     static func prepare() { Haptics.prepare() }
 
-    /// カードを押した瞬間・シートをひらく・タグ・友だち = pop
+    /// カードを押した瞬間・シートをひらく・タグ・Friend = pop
     static func light() { Haptics.play(.pop) }
 
     /// シートを閉じる・いちばん上/下についた = soft

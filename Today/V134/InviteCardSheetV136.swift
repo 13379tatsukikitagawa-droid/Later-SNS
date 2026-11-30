@@ -14,7 +14,7 @@ enum InviteCardRulesV136 {
         url.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
     }
     /// 名前が ない 人にも カードは 作れる
-    static func shownName(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "ともだち" : name }
+    static func shownName(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "Friend" : name }
 }
 
 /// 9:16。ストーリー用の 画像は これを 1080×1920 に 書きだす。

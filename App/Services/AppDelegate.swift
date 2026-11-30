@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // 拾うために必要。UNUserNotificationCenterのdelegateは1つしか持てないため、確実に起動時に
         // 生きているAppDelegate自身に持たせる。
         UNUserNotificationCenter.current().delegate = self
-        // v111 §8-1:許可は 起動のたびには 聞かない。はじめて 友だち申請を 送った / 受けた 時、
+        // v111 §8-1:許可は 起動のたびには 聞かない。はじめて Friend申請を 送った / 受けた 時、
         // はじめて Trip を 作った / 入った 時に、先に Lattag の シート(NotifAskSheetV111)を 出してから 聞く。
         // (上の registerForRemoteNotifications は 許可を 聞かないので 毎回 呼んで よい)
 
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// CKSubscriptionによるプッシュを受けて、CloudKitManagerに即座にfetchさせる。
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        // v108 (2):Worker からの 通知(`kind` つき)→ 裏で 友だちを 反映
+        // v108 (2):Worker からの 通知(`kind` つき)→ 裏で Friendを 反映
         // v129 D:Trip の チャット通知 → 裏で 同期(メッセージを 先に 取りこむ)
         if TripChatPushRules.groupID(fromPush: userInfo) != nil {
             await CloudKitManager.current?.handleRemoteNotification()
@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await FriendRequestBridgeV108.handlePush()
             return .newData
         }
-        // v108 つなぎ:友だち申請の 通知 → 裏で 同期(A → B の Friendship を すぐ つくる)
+        // v108 つなぎ:Friend申請の 通知 → 裏で 同期(A → B の Friendship を すぐ つくる)
         if let n = CKNotification(fromRemoteNotificationDictionary: userInfo), FriendRequestBridgeV108.isBridgeNotification(subscriptionID: n.subscriptionID) {
             await FriendRequestBridgeV108.handlePush()
             return .newData

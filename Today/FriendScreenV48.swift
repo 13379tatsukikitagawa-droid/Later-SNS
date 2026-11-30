@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// v48/v48b/v48c:ともだち画面を ぜんぶ 作りなおし。黒い 背景・大きな 12の 席・
+/// v48/v48b/v48c:Friend画面を ぜんぶ 作りなおし。黒い 背景・大きな 12の 席・
 /// 自分の チェキ・なかまの イラスト(「BUMP」の文字は 出さない)。
 /// 友達追加・ブロック・通報は 今ある 処理を 呼ぶだけ。
 struct FriendScreenV48: View {
@@ -11,7 +11,7 @@ struct FriendScreenV48: View {
     let friends: [HomeFriend]
     let groups: [LaterGroup]
     let onClose: () -> Void
-    /// v48:「とどいた」(ともだち申請の受信)は 今の FriendsHubView の タブへ
+    /// v48:「とどいた」(Friend申請の受信)は 今の FriendsHubView の タブへ
     var onOpenInbox: () -> Void = {}
     var onOpenInviteToGroup: () -> Void = {}
     var onEditProfile: () -> Void = {}
@@ -196,7 +196,7 @@ struct FriendScreenV48: View {
                 .buttonStyle(.plain)
                 .padding(.top, 46)
                 .padding(.trailing, 18)
-                .accessibilityLabel("とどいた ともだち申請、\(pendingInboxCount)件")
+                .accessibilityLabel("とどいた Friend申請、\(pendingInboxCount)件")
             }
         }
     }
@@ -276,7 +276,7 @@ struct FriendScreenV48: View {
         }
         .buttonStyle(.plain)
         .offset(x: point.x, y: point.y)
-        .accessibilityLabel("ともだちを追加")
+        .accessibilityLabel("Friendを追加")
     }
 
     private func emptySeat(index: Int) -> some View {
@@ -542,7 +542,7 @@ struct FriendScreenV48: View {
     // MARK: 処理(いまの ものを 呼ぶだけ)
 
     private func makePair(_ friend: HomeFriend) {
-        // v48:「ふたりのグループをつくる」は 今の グループ作成の 入口を そのまま 呼ぶ(友だちの えらぶ状態だけ 渡す)
+        // v48:「ふたりのグループをつくる」は 今の グループ作成の 入口を そのまま 呼ぶ(Friendの えらぶ状態だけ 渡す)
         onOpenInviteToGroup()
     }
 

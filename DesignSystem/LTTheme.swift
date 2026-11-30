@@ -133,7 +133,7 @@ struct LimeButtonStyle: ButtonStyle {
     }
 }
 
-/// カード ・ 投稿 ・ ともだちの 丸を 押した 時に 少しだけ 縮む(振動は なし)
+/// カード ・ 投稿 ・ Friendの 丸を 押した 時に 少しだけ 縮む(振動は なし)
 struct PressShrinkStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {

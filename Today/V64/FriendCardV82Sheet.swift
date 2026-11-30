@@ -1,6 +1,6 @@
 import SwiftUI
 
-// v105 F05:友だちの カード。左右 下 8pt あけた「うく カード」(角丸 40 ・ ふち 白 7%)。
+// v105 F05:Friendの カード。左右 下 8pt あけた「うく カード」(角丸 40 ・ ふち 白 7%)。
 // 背景は `#111113` の 単色 1枚だけ(material を 使わない)。うしろの 暗さは 黒 62%(ぼかし なし)。
 // チェキは カードの 中(負の offset / padding を 使わない)。高さ = 中身。
 // 出し方:`FriendCardOverlay`(呼ぶ 画面の ZStack に 重ねる)。動きは transform と opacity だけ。
@@ -14,7 +14,7 @@ struct FriendCardV82Sheet: View {
     var username: String?
     /// `since Oct 16`(なければ 出さない)
     var since: String?
-    /// 共通の 友だち(いなければ 出さない)
+    /// 共通の Friend(いなければ 出さない)
     var mutualCount: Int = 0
     var times: [String]
     var mosaics: [UIImage?]
@@ -117,7 +117,7 @@ struct FriendCardV82Sheet: View {
     private var mutual: some View {
         HStack(spacing: 6) {
             ZStack { Circle().fill(Color(hex: "3A3A3F")); Circle().fill(Color(hex: "EE5E9C")).padding(3) }.frame(width: 20, height: 20)
-            Text("共通の 友だち \(mutualCount)人").font(Typo.ui(600, 11.5)).foregroundStyle(.white.opacity(0.6))
+            Text("共通の Friend \(mutualCount)人").font(Typo.ui(600, 11.5)).foregroundStyle(.white.opacity(0.6))
         }
     }
 

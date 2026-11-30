@@ -16,7 +16,7 @@ enum LTHaptics {
         case peek       // v143 長押しで 写真だけに した:ふっ
         case react      // v143 ダブルタップで タグを 送った:ポン
         case keep       // v143 1年 のこす 1枚を 決めた:コトン×2
-        case friendPosted   // v143 見ている 間に ともだちが のせた:ふわっ
+        case friendPosted   // v143 見ている 間に Friendが のせた:ふわっ
         case printTicket    // v143 Trip の 発券:ジジジ
         case tear           // v143 半券が ちぎれる:ビリッ
         case developingPeek // v143 現像中の 写真を 見た:ふわ…

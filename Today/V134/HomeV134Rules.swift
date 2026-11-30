@@ -125,9 +125,9 @@ enum HomeV134Rules {
     /// 帯(76)+ すきま(10)+ タブ・レンズ(64)+ 下の 余白。
     static func bottomBarInset(safeBottom: CGFloat) -> CGFloat { 76 + 10 + 64 + max(safeBottom, 10) + 2 }
 
-    // MARK: v136 ともだち 0人の Home
+    // MARK: v136 Friend 0人の Home
 
-    /// ともだちが 0人(自分を のぞく)。0人の Home は #レンズが 主役。
+    /// Friendが 0人(自分を のぞく)。0人の Home は #レンズが 主役。
     static func hasNoFriends(friendCount: Int) -> Bool { friendCount <= 0 }
 
     /// レンズの 直径。大きい 画面は 168。低い 画面(iPhone SE 375×667)は、レンズと「QRを見せる / IDでさがす」が スクロールなしで 見える 大きさまで 小さくする(下限 100)。

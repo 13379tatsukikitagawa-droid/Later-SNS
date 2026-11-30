@@ -17,18 +17,18 @@ struct HomeV64Input {
     var limit = 3
     var isNight = false
     var isFirstDay = false
-    /// 今日 撮った 友だち(多い 順)
+    /// 今日 撮った Friend(多い 順)
     var faces: [HomeV64Face] = []
     var friendCount = 0
     var requestCount = 0
     var avatar: UIImage?
     var avatarName = ""
     var avatarBadge = false
-    /// v131:写真の カードの Friends に 敷く 友だちの アイコン写真(なければ 色の 地)
+    /// v131:写真の カードの Friends に 敷く Friendの アイコン写真(なければ 色の 地)
     var friendsCardPhoto: UIImage?
-    /// v108:お知らせの 数(未対応の 友だち申請 + Trip の 招待)
+    /// v108:お知らせの 数(未対応の Friend申請 + Trip の 招待)
     var inboxCount = 0
-    /// うしろに ぼかして 敷く 写真(友だちの 今日 → 自分の きのう → なし)
+    /// うしろに ぼかして 敷く 写真(Friendの 今日 → 自分の きのう → なし)
     var backdrop: [UIImage] = []
     /// 3枚 撮りおわった とき、まんなかの 窓に 出す きのうの 写真
     var yesterdayPhoto: UIImage?
@@ -417,7 +417,7 @@ struct HVCardsModel {
     var yesterdayLine: String
 
     @MainActor init(_ i: HomeV64Input) {
-        // 友だちの カードは アイコン写真 だけ(今日の 写真 ・ モザイクは 出さない)
+        // Friendの カードは アイコン写真 だけ(今日の 写真 ・ モザイクは 出さない)
         friendsPhoto = i.friendsCardPhoto
         friendFaces = Array((i.requestFaces.isEmpty ? i.friends.map { HomeV64Face(id: $0.id, initial: String($0.name.prefix(1)), color: $0.color, image: $0.avatar) } : i.requestFaces).prefix(3))
         requestCount = i.requestCount

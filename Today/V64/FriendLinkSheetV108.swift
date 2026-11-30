@@ -40,9 +40,9 @@ struct FriendLinkSheetV108: View {
         case .mine:
             PopButton(title: "自分の QR を 見る", kind: .lime) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }.padding(.top, 8)
         case .sent: pill("申請を 送りました", dim: true)
-        case .connected: pill("友だちに なりました", dim: true)
+        case .connected: pill("Friendに なりました", dim: true)
         default:
-            PopButton(title: incoming != nil ? "承認" : "友だち申請", kind: .lime) { Task { await tap() } }.padding(.top, 8)
+            PopButton(title: incoming != nil ? "承認" : "Friend申請", kind: .lime) { Task { await tap() } }.padding(.top, 8)
         }
     }
 

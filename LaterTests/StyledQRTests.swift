@@ -21,7 +21,7 @@ struct StyledQRTests {
         return Self.read(cg)
     }
 
-    @Test func 友だちリンクを読める() {
+    @Test func Friendリンクを読める() {
         let link = "later://friend?u=_a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
         #expect(decode(link) == link)
     }

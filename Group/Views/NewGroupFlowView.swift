@@ -5,7 +5,7 @@ import UIKit
 
 // MARK: - グループ作成(v22:デザインだけ 作りなおし)
 
-// なまえ画面(友だちも えらべる)→ つくっている(演出)→ できた画面(リンク)。全面で ひらく。
+// なまえ画面(Friendも えらべる)→ つくっている(演出)→ できた画面(リンク)。全面で ひらく。
 // 見た目・アニメーション・バイブだけを 変えた。保存(GroupSharingService.createGroup)・
 // リンク(GroupInviteService.link / makeLink)・招待文(InviteConfig.shareMessage)・
 // 招待カード(FriendCloud.sendInvites)は、今までの 関数を そのまま 呼ぶ。
@@ -55,7 +55,7 @@ enum GroupCreateName {
         String(finalize(input).prefix(1))
     }
 
-    /// 「つくる」ボタンの 文字(えらんだ 友だちの 数で かわる)
+    /// 「つくる」ボタンの 文字(えらんだ Friendの 数で かわる)
     static func createTitle(friends: Int, creating: Bool) -> String {
         if creating { return "つくっています…" }
         return friends == 0 ? "つくる" : "つくって \(friends)人に おくる"
@@ -128,7 +128,7 @@ enum GroupCreateBlobPalette {
     }
 }
 
-/// 友だちを えらんで 送った 招待カード(端末の中だけ。ホームの「招待中 N人」に 使う)。
+/// Friendを えらんで 送った 招待カード(端末の中だけ。ホームの「招待中 N人」に 使う)。
 /// 本人が「入る」を 押して メンバーに なるまでは、数に 入れない
 enum GroupInviteSentStore {
     private static let key = "groupInviteSent.v1"
@@ -152,7 +152,7 @@ enum GroupInviteSentStore {
     }
 }
 
-/// 作成画面に 出す 友だち(HomeFriend から。id は CloudKit の ユーザー名 = 招待カードの あて先)
+/// 作成画面に 出す Friend(HomeFriend から。id は CloudKit の ユーザー名 = 招待カードの あて先)
 struct GroupCreateFriend: Identifiable, Equatable {
     let id: String
     let name: String
@@ -168,7 +168,7 @@ struct GroupCreateFriend: Identifiable, Equatable {
 struct NewGroupFlowView: View {
     /// 最初から入れておくグループ名(空の GROUP 画面のステッカーから。nil なら空)
     var initialName: String? = nil
-    /// えらべる 友だち(自分を のぞく)
+    /// えらべる Friend(自分を のぞく)
     var friends: [GroupCreateFriend] = []
     /// 見た目の確認用(テスト):はじめの 場面
     var preview: Preview? = nil
@@ -268,7 +268,7 @@ struct NewGroupFlowView: View {
     @State private var invited: [String] = []
     @State private var showingShare = false
     @State private var haptics = ExposureHaptics()
-    // v43:できた画面から ともだちを 追加で 招待する
+    // v43:できた画面から Friendを 追加で 招待する
     @State private var showingAddFriends = false
     @State private var addSending = false
 
@@ -355,7 +355,7 @@ struct NewGroupFlowView: View {
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showingAddFriends) {
-            // v43:できた あとから ともだちを よぶ(今の GroupInviteCard の 流れを そのまま 使う)
+            // v43:できた あとから Friendを よぶ(今の GroupInviteCard の 流れを そのまま 使う)
             GroupAddFriendsSheet(
                 friends: friends.filter { !invited.contains($0.id) },
                 sending: addSending,
@@ -578,7 +578,7 @@ struct NewGroupFlowView: View {
         .accessibilityLabel(Text(verbatim: f.string(from: date)))
     }
 
-    // MARK: v58 §3 Who:既存の 友だち選び(friendsRow)を そのまま 再利用
+    // MARK: v58 §3 Who:既存の Friend選び(friendsRow)を そのまま 再利用
 
     private var whoStepView: some View {
         VStack(spacing: 18) {
@@ -801,7 +801,7 @@ struct NewGroupFlowView: View {
         .accessibilityHidden(true)
     }
 
-    /// 席(7つ)。なまえ画面では えらんだ 友だちが 順に 入る。できた画面では 1つ目が ホスト本人
+    /// 席(7つ)。なまえ画面では えらんだ Friendが 順に 入る。できた画面では 1つ目が ホスト本人
     private var seats: [GroupCreateSeat] {
         let chosen = picked.compactMap { id in friends.first { $0.id == id } }
         switch phase {
@@ -957,7 +957,7 @@ struct NewGroupFlowView: View {
     private var friendsRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("ともだちも よぶ")
+                Text("Friendも よぶ")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(colors.ink)
                 Spacer()
@@ -968,7 +968,7 @@ struct NewGroupFlowView: View {
             }
             .padding(.horizontal, 24)
             if friends.isEmpty {
-                Text("まだ ともだちが いません。あとで リンクで よべます")
+                Text("まだ Friendが いません。あとで リンクで よべます")
                     .font(.system(size: 13))
                     .foregroundStyle(colors.sub)
                     .padding(.horizontal, 24)
@@ -1061,7 +1061,7 @@ struct NewGroupFlowView: View {
         }
     }
 
-    /// えらんだ 友だちの 札(「承認まち」。入ったら 消える)
+    /// えらんだ Friendの 札(「承認まち」。入ったら 消える)
     private var invitedTags: some View {
         let joined = Set(createdGroup?.members.compactMap(\.cloudKitUserRecordName) ?? [])
         return ScrollView(.horizontal, showsIndicators: false) {
@@ -1072,7 +1072,7 @@ struct NewGroupFlowView: View {
                 HStack(spacing: 5) {
                     Circle().fill(LinearGradient(colors: friend?.colors ?? [Darkroom.weak, Darkroom.weak], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 14, height: 14)
-                    Text(friend?.name ?? "ともだち").font(.system(size: 12, weight: .bold)).lineLimit(1)
+                    Text(friend?.name ?? "Friend").font(.system(size: 12, weight: .bold)).lineLimit(1)
                     Text(waiting ? "承認まち" : "入った").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
                 }
                 .foregroundStyle(.white)
@@ -1390,7 +1390,7 @@ struct NewGroupFlowView: View {
         }
     }
 
-    /// えらんだ 友だちに 招待カードを 送る(今までと 同じ FriendCloud.sendInvites)
+    /// えらんだ Friendに 招待カードを 送る(今までと 同じ FriendCloud.sendInvites)
     private func sendCards(group: LaterGroup, link: URL?) async {
         let ids = picked
         let ok = await FriendCloud.sendInvites(to: ids, groupName: group.name, memberCount: group.members.count, shareURL: link, myName: currentUser?.name ?? "")
@@ -1404,7 +1404,7 @@ struct NewGroupFlowView: View {
         }
     }
 
-    /// v43:できた あとから「Add」で ともだちを よぶ(今の GroupInviteCard の 流れを そのまま 使う)
+    /// v43:できた あとから「Add」で Friendを よぶ(今の GroupInviteCard の 流れを そのまま 使う)
     @MainActor
     private func sendAdditionalInvites(_ ids: [String]) async {
         guard let group = createdGroup, !ids.isEmpty, !addSending else { return }
@@ -1878,7 +1878,7 @@ private struct GroupActionTiles: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
-                tile(icon: "person.badge.plus", title: "Add", subtitle: "ともだち", primary: false, action: onAdd)
+                tile(icon: "person.badge.plus", title: "Add", subtitle: "Friend", primary: false, action: onAdd)
                 tile(icon: "square.and.arrow.up", title: "Link", subtitle: "共有する", primary: true, action: onLink)
                 tile(icon: "doc.on.doc", title: copied ? "Copied" : "Copy", subtitle: "KEY だけ", primary: false) {
                     onCopy()
@@ -1887,7 +1887,7 @@ private struct GroupActionTiles: View {
                 }
             }
             if friendsEmpty {
-                Text("まだ ともだちが いません ・ Link で よべます")
+                Text("まだ Friendが いません ・ Link で よべます")
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .multilineTextAlignment(.center)
@@ -1916,7 +1916,7 @@ private struct GroupActionTiles: View {
     }
 }
 
-// MARK: - v43 Add(できた あとから ともだちを えらんで 招待カードを おくる。GroupInviteCard の 流れを そのまま 使う)
+// MARK: - v43 Add(できた あとから Friendを えらんで 招待カードを おくる。GroupInviteCard の 流れを そのまま 使う)
 
 private struct GroupAddFriendsSheet: View {
     let friends: [GroupCreateFriend]
@@ -1933,7 +1933,7 @@ private struct GroupAddFriendsSheet: View {
             VStack(spacing: 18) {
                 if friends.isEmpty {
                     Spacer()
-                    Text("まだ ともだちが いません。あとで Link で よべます")
+                    Text("まだ Friendが いません。あとで Link で よべます")
                         .font(.system(size: 14))
                         .foregroundStyle(colors.sub)
                         .multilineTextAlignment(.center)
@@ -1963,7 +1963,7 @@ private struct GroupAddFriendsSheet: View {
                 }
             }
             .background(colors.bg.ignoresSafeArea())
-            .navigationTitle("ともだちを よぶ")
+            .navigationTitle("Friendを よぶ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

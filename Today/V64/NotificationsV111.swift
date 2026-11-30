@@ -92,7 +92,7 @@ enum NotifAskWhy: String, Identifiable {
     case friend, trip
     var id: String { rawValue }
     var line: String { self == .friend ? "相手が 承認したら 知らせます" : "みんなが 撮ったら 知らせます" }
-    var sub: String { self == .friend ? "友だち申請 ・ 承認 ・ Trip の 招待" : "Trip の チャット ・ 9:00 ひらいた" }
+    var sub: String { self == .friend ? "Friend申請 ・ 承認 ・ Trip の 招待" : "Trip の チャット ・ 9:00 ひらいた" }
 }
 
 extension Notification.Name { static let notifAskTrigger = Notification.Name("notifAskTrigger") }
@@ -104,7 +104,7 @@ final class NotifAskCenter {
     private let laterKey = "notifAskLaterAt"
     private let askedKey = "notifAskedFriend"
 
-    /// はじめて 友だち申請を 送った / 受けた 時、はじめて Trip を 作った / 入った 時。`あとで` の 人には 7日 まで 出さない。
+    /// はじめて Friend申請を 送った / 受けた 時、はじめて Trip を 作った / 入った 時。`あとで` の 人には 7日 まで 出さない。
     func trigger(_ why: NotifAskWhy) async {
         guard self.why == nil, await NotifPermission.current() == .unset else { return }
         if let t = UserDefaults.standard.object(forKey: laterKey) as? Date, Date().timeIntervalSince(t) < 7 * 86400 { return }
@@ -161,7 +161,7 @@ struct NotifAskSheetV111: View {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Lattag").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                    Text("ようこ が 友だち申請を 承認しました").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("ようこ が Friend申請を 承認しました").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 Text("いま").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.4))
@@ -194,8 +194,8 @@ struct NotifSettingsV111View: View {
     @State private var busy = false
 
     private let rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] = [
-        (\.friend_request, "友だち申請", "だれかが 申請した 時"),
-        (\.friend_accepted, "友だちに なった", "相手が 承認した 時"),
+        (\.friend_request, "Friend申請", "だれかが 申請した 時"),
+        (\.friend_accepted, "Friendに なった", "相手が 承認した 時"),
         (\.trip_invite, "Trip の 招待", "Trip に よばれた 時"),
         (\.trip_chat, "Trip の チャット", "みんなが 書いた 時"),
         (\.opened, "9:00 ひらいた", "きのうの 写真が ひらいた 時"),
@@ -242,7 +242,7 @@ struct NotifSettingsV111View: View {
     private var permCard: some View {
         let (title, line, button): (String, String, String) = {
             switch perm {
-            case .unset: return ("まだ 決めて いません", "オンに すると、友だち申請や Trip の 招待を すぐ 受けとれます", "オンにする")
+            case .unset: return ("まだ 決めて いません", "オンに すると、Friend申請や Trip の 招待を すぐ 受けとれます", "オンにする")
             case .on: return ("オン", "この iPhone に 届きます", "テスト通知を 送る")
             case .off: return ("オフ", "iPhone の 設定で 止まって います", "設定アプリを ひらく")
             }

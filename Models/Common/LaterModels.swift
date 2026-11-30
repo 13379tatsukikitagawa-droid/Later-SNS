@@ -46,7 +46,7 @@ final class UserProfile {
     /// nil なら今まで通り id から決める(LayerAvatar.colors 参照)。CloudKitへ同期(グループの共有ゾーンに複製)。
     var avatarColorIndex: Int?
 
-    /// 「ノックを受けない」(今日のホームの層:まだ撮っていない友だちへの、文字なしの知らせ)。
+    /// 「ノックを受けない」(今日のホームの層:まだ撮っていないFriendへの、文字なしの知らせ)。
     /// グループの共有ゾーンの UserProfile に載せ、ノックする側がボタンを出さないのに使う。
     var knockOff: Bool = false
 

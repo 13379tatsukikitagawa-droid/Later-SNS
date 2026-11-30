@@ -192,7 +192,7 @@ struct MusicSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     DisplayTitle(text: "Music", size: 52)
-                    Text("ともだちが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
+                    Text("Friendが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.horizontal, 20)
                 content
             }
@@ -226,7 +226,7 @@ struct MusicSheet: View {
                 }
             }.frame(height: 130)
             Text("曲をつける").font(Typo.ui(900, 24)).foregroundStyle(.white)
-            Text("ともだちが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
+            Text("Friendが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
             Button {
                 Task {
                     let r = await AppleMusicCatalog.requestAccess()

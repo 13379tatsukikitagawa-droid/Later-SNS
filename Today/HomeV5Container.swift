@@ -31,7 +31,7 @@ struct HomeV5Container: View {
     var locked = false
     /// アバターの2回タップ・長押し(今日 / 昨日の切りかえ)
     var avatarSwitch = AvatarSwitch()
-    /// v14 ②:グループのタブの上の「ともだち」と ME カード
+    /// v14 ②:グループのタブの上の「Friend」と ME カード
     var friendsData: HomeLayerData = .empty
     var friendsActions = HomeLayerActions()
     var onFriend: (HomeFriend) -> Void = { _ in }

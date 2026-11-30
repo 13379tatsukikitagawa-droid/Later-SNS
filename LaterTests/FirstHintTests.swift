@@ -20,7 +20,7 @@ struct FirstHintTests {
         #expect(FirstHintKey.tag.text == "ひとこと タグ。なくても OK")
         #expect(FirstHintKey.shoot.text == "ながおしで 撮る")
         #expect(FirstHintKey.orb.text == "まんなかは、いま いちばんの こと")
-        #expect(FirstHintKey.grp.text == "ともだちと、見せあう")
+        #expect(FirstHintKey.grp.text == "Friendと、見せあう")
         #expect(FirstHintKey.shoot.dwell == 1.3)
         #expect(FirstHintKey.orb.dwell == 0.8)
         #expect(FirstHintKey.first.spotlight && FirstHintKey.unlock.spotlight && !FirstHintKey.orb.spotlight)

@@ -8,8 +8,8 @@ import Observation
 /// v96:アプリの 今の 値から WidgetSnapshot を 作り、App Group に 書く(+ 小さな 画像)。
 ///
 /// 写真の ルール(PROMPT_v96 §5):
-/// - きのうの 友だちの 本物の 写真(300px)は **自分が 今日 1枚 撮った 時 だけ** 書く。それ以外は 消す。
-/// - 今日の 友だちの 写真(9:00 に ひらく 分)は 本物を 書かない。数 ・ タグ ・ 名前 と、
+/// - きのうの Friendの 本物の 写真(300px)は **自分が 今日 1枚 撮った 時 だけ** 書く。それ以外は 消す。
+/// - 今日の Friendの 写真(9:00 に ひらく 分)は 本物を 書かない。数 ・ タグ ・ 名前 と、
 ///   もとから ぼかし済みの モザイク(mosaicTiny)を もう1回 ぼかした 画像 だけ。
 /// - 画像は 表示の 2倍 まで(サムネ 300px ・ ぼかし ・ アイコン 120px)。
 @MainActor
@@ -50,7 +50,7 @@ enum WidgetSnapshotWriter {
         }
         func author(_ p: LaterPhoto) -> String? { p.authorCloudKitUserRecordName ?? p.owner?.cloudKitUserRecordName ?? p.owner?.id.uuidString }
 
-        // 友だちの 写真(同じ 1枚は 1つ)を 日ごとに
+        // Friendの 写真(同じ 1枚は 1つ)を 日ごとに
         var seen = Set<String>()
         var todayPhotos: [LaterPhoto] = []
         var prevPhotos: [LaterPhoto] = []
@@ -111,7 +111,7 @@ enum WidgetSnapshotWriter {
             return name
         }
 
-        // 友だち(今日 撮った こま ・ アイコン)
+        // Friend(今日 撮った こま ・ アイコン)
         let counts = HomeV17Rules.shotCounts(groups: input.groups, now: now, calendar: calendar)
         let rings: [FriendRing] = input.friends.filter { !$0.isMe }.prefix(8).map { f in
             var avatar: String?
@@ -184,7 +184,7 @@ enum WidgetSnapshotWriter {
 
     // MARK: - 小物
 
-    /// 友だちの 色(起動ごとに 変わらない ように 名前の ハッシュで 選ぶ。Home と 同じ 7色)
+    /// Friendの 色(起動ごとに 変わらない ように 名前の ハッシュで 選ぶ。Home と 同じ 7色)
     static func color(for id: String) -> String {
         let palette = ["61DD7A", "7FB0FF", "EE5E9C", "C8F25A", "B28CFF", "5AC8FF", "FFD25A"]
         return palette[Int(stableHash(id) % UInt64(palette.count))]

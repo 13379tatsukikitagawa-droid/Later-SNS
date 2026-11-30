@@ -88,11 +88,11 @@ struct TodayView: View {
     /// グループの招待の QR(画面いっぱいに重ねる)。v58:Trip パス(チケット)の 形で 出す。
     @State private var inviteQR: (group: LaterGroup, url: URL, aura: Int, memberCount: Int)?
     @State private var showingDevelopSheet = false
-    /// v14 ⑤:ともだち(呼ぶ / グループに えらぶ / とどいた)
+    /// v14 ⑤:Friend(呼ぶ / グループに えらぶ / とどいた)
     @State private var showingFriendsHub = false
     /// v99:はじめての 説明(Friends ・ Trip ・ Mondo)
     @State private var introRequest: IntroRequest?
-    /// v48:ともだち画面の中から「とどいた」を見るときだけの、今の画面
+    /// v48:Friend画面の中から「とどいた」を見るときだけの、今の画面
     /// v18.2:撮ったチェキが、物干しへ とんでいる間
     @State private var shotFlight: (handOff: ShotHandOff, start: Date)?
     /// v21 E:オープニング(ゼロから起動した時だけ)
@@ -2442,7 +2442,7 @@ struct TodayView: View {
         ))
     }
 
-    /// v96:友だちの 写真が 同期で ふえた / へった 時に ウィジェットを 書きなおす
+    /// v96:Friendの 写真が 同期で ふえた / へった 時に ウィジェットを 書きなおす
     private var widgetPhotoCount: Int { sharedGroups.reduce(0) { $0 + $1.photos.count } }
 
     /// Homeの上に別の画面・シートが重なっているか

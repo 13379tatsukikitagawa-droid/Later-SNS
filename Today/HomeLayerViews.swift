@@ -185,7 +185,7 @@ private struct LayerGlowBackground: View {
 
 // MARK: - 層ぜんぶ
 
-/// 上から:ともだち → 昨日のみんな → 昨日の世界のことば → じぶん → おわり
+/// 上から:Friend → 昨日のみんな → 昨日の世界のことば → じぶん → おわり
 struct HomeLayerStack: View {
     let state: HomeState
     let now: Date
@@ -314,9 +314,9 @@ enum LayerRhythm {
     static let shadowRoom: CGFloat = 18
 }
 
-// MARK: - 1. ともだち
+// MARK: - 1. Friend
 
-/// ともだち(v13 ⑤)。撮った = 色の輪(黄→橙→ピンク)+「● 撮った」/ まだ(今日)= 点線の輪 +「ノック」
+/// Friend(v13 ⑤)。撮った = 色の輪(黄→橙→ピンク)+「● 撮った」/ まだ(今日)= 点線の輪 +「ノック」
 /// (小さな丸薬・1人1日1回。押したら「ノック済」)/ おやすみ(夜)= 点線の輪 +「おやすみ」/ よぶ = 夕やけの丸 + 白い「+」。
 private struct LayerFriendsBlock: View {
     let state: HomeState
@@ -353,7 +353,7 @@ private struct LayerFriendsBlock: View {
                         onInvite()
                     } label: { LayerInviteIcon() }
                         .buttonStyle(PressScaleStyle(scale: 0.94, duration: 0.15))
-                        .accessibilityLabel("ともだちをよぶ")
+                        .accessibilityLabel("Friendをよぶ")
                         .id("invite")
                 }
                 .scrollTargetLayout()
@@ -443,7 +443,7 @@ private struct LayerFriendCell: View {
     }
 }
 
-/// ともだちの色(テストでコントラストを確かめる)
+/// Friendの色(テストでコントラストを確かめる)
 enum LayerFriendColors {
     /// 撮った人の輪:黄 → 橙 → ピンク
     static let shotRing: [Color] = [Color(hex: "FFD23F"), Color(hex: "FF8A3D"), Color(hex: "FF5C8A")]

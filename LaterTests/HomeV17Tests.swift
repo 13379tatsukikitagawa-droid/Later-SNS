@@ -82,7 +82,7 @@ struct HomeV17Tests {
         #expect(HomeV17Rules.wordsMode(state: .rest, shotsToday: 0) == .locked)
     }
 
-    @Test func ともだちはグループとふった人をまとめて12人まで() {
+    @Test func Friendはグループとふった人をまとめて12人まで() {
         let group = (0..<3).map { i in
             HomeFriend(id: "g\(i)", name: "g\(i)", avatarData: nil, seed: UUID(), hasShot: false, city: nil, mosaicTiny: nil, mosaicKey: "g\(i)", tag: nil, knockOff: false, isMe: false, groupIDs: [UUID()])
         }

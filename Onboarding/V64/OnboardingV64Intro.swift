@@ -133,6 +133,6 @@ enum OnboardingDebug {
 #endif
 
 extension Notification.Name {
-    /// 友だちリンクを ひらいた(object = 相手の CloudKit ユーザー名)
+    /// Friendリンクを ひらいた(object = 相手の CloudKit ユーザー名)
     static let friendLinkOpened = Notification.Name("friendLinkOpened")
 }

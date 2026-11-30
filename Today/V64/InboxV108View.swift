@@ -9,7 +9,7 @@ enum TripLinkInbox {
 }
 extension Notification.Name { static let tripLinkOpened = Notification.Name("tripLinkOpened") }
 
-/// v108 §3:お知らせ(友だち申請 + Trip の 招待)。Worker が できるまでは 今の CloudKit の 申請で 動かす(v108 つなぎ)。
+/// v108 §3:お知らせ(Friend申請 + Trip の 招待)。Worker が できるまでは 今の CloudKit の 申請で 動かす(v108 つなぎ)。
 struct InboxV108View: View {
     let myName: String
     var onChanged: () -> Void = {}
@@ -63,7 +63,7 @@ struct InboxV108View: View {
                         .frame(width: 40, height: 40).background(Color.white.opacity(0.08), in: Circle())
                         .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.8))
                         .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("ともだち追加")
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("Friend追加")
             }.padding(.horizontal, 12).overlay(Text("NOTIFICATIONS").font(LTFont.display(24)).foregroundStyle(.white).allowsHitTesting(false))
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -152,7 +152,7 @@ struct InboxV108View: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.title).font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1)
-                if done { Text(r.kind == .friend ? "ともだちになりました" : "参加しました").font(Typo.ui(600, 12)).foregroundStyle(HV.lime).fixedSize(horizontal: false, vertical: true) }
+                if done { Text(r.kind == .friend ? "Friendになりました" : "参加しました").font(Typo.ui(600, 12)).foregroundStyle(HV.lime).fixedSize(horizontal: false, vertical: true) }
                 else {
                     if !r.handle.isEmpty { Text("@\(r.handle)").font(Typo.ui(600, 12)).foregroundStyle(HV.gray).lineLimit(1) }
                     Text(r.sub).font(Typo.ui(500, 12)).foregroundStyle(HV.gray).lineLimit(1)
@@ -206,7 +206,7 @@ struct InboxV108View: View {
             TripLinkInbox.clear()
         }
         var out: [Row] = reqs.map { r in
-            Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? "ともだち" : r.fromName, sub: "友だち申請 ・ " + Self.ago(r.createdAt), handle: r.fromUsername, request: r)
+            Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? "Friend" : r.fromName, sub: "Friend申請 ・ " + Self.ago(r.createdAt), handle: r.fromUsername, request: r)
         }
         out += invites.map { c in Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に 招待", sub: "\(c.fromName) から ・ \(c.memberCount)人", card: c) }
         if let linkRow { out.insert(linkRow, at: 0) }
@@ -224,7 +224,7 @@ struct InboxV108View: View {
         if r.kind == .friend, let req = r.request {
             Haptics.play(.success); mark(r, .done)
             Task { _ = await FriendRequests.respond(to: req, accept: true, myName: myName); onChanged() }
-            finish(r, text: "\(r.title) と 友だちに なりました", kind: "friend", other: req.fromUserID)
+            finish(r, text: "\(r.title) と Friendに なりました", kind: "friend", other: req.fromUserID)
         } else if let url = r.linkURL {
             Haptics.play(.success); mark(r, .done)
             finish(r, text: "Trip に 参加しました", kind: "trip", other: "")

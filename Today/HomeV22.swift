@@ -849,7 +849,7 @@ struct HomeGlassOrb: View {
     // MARK: v61 §11 共通の 型(Friends / Mondo / Yesterday)
 
     /// Friends・Mondo・Yesterday は 同じ 型(ヘッダー行 + タイトル + CTA)。
-    /// 注:まだ 友だちの 一覧・人気タグ・チェキの 実データが この コンポーネントに 来ていないので、
+    /// 注:まだ Friendの 一覧・人気タグ・チェキの 実データが この コンポーネントに 来ていないので、
     /// いま ある 信号(input)だけで 正直に 組んでいる(プレースホルダーの 絵は 作らない)。
     private func secondaryPage(_ action: HomeOrbAction, index: Int, width w: CGFloat, onOpen: @escaping () -> Void) -> some View {
         let locked = HomeOrbRules.isLocked(action, used: input.used)
@@ -880,7 +880,7 @@ struct HomeGlassOrb: View {
 
     private func subtitle(for action: HomeOrbAction, locked: Bool) -> String {
         switch action {
-        case .friends: input.hasUnread ? "申請が とどいています" : "友だちの きのうを、見にいく"
+        case .friends: input.hasUnread ? "申請が とどいています" : "Friendの きのうを、見にいく"
         case .mondo: locked ? "今日 1枚 撮ると、ひらきます" : "きのうの 世界を、のぞく"
         case .yesterday: locked ? "今日 1枚 撮ると、ひらきます" : "\(input.openedYesterday) OPENED"
         default: ""

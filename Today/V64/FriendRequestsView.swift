@@ -21,7 +21,7 @@ struct FriendRequestsView: View {
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(items) { r in
-                        let name = names[r.fromUserID] ?? (r.fromName.isEmpty ? "ともだち" : r.fromName)
+                        let name = names[r.fromUserID] ?? (r.fromName.isEmpty ? "Friend" : r.fromName)
                         HStack(spacing: 12) {
                             Text(String(name.prefix(1))).font(Typo.ui(800, 15)).foregroundStyle(.white).frame(width: 42, height: 42).background(Color(hex: "61DD7A"), in: Circle())
                             Text(name).font(Typo.ui(800, 16)).foregroundStyle(.white)

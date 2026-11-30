@@ -3,7 +3,7 @@ import SwiftUI
 // v143 Phase 2:投稿の「…」(ミュート / この投稿を報告 / ブロック / やめる)と、見出し・最後の 文言の きまり。
 // ミュートは 端末の 中だけ(CloudKit も Worker も 変えない)。ブロック・報告は 今の `ModerationService` を 使う。
 
-/// ミュートした ともだち(端末の 中だけ)。ミュートすると Home の 投稿と 丸から 外れる。「もどす」で 戻せる
+/// ミュートした Friend(端末の 中だけ)。ミュートすると Home の 投稿と 丸から 外れる。「もどす」で 戻せる
 enum MutedFriendsStore {
     private static let key = "later.mutedFriends.v143"
 
@@ -63,9 +63,9 @@ struct PostMenuV143: View {
     }
 }
 
-/// v140〜:まだ のせて いない ともだち。大きな ぼかしの 板(3:4)+ 場所。撮った 時刻は 出さない。
+/// v140〜:まだ のせて いない Friend。大きな ぼかしの 板(3:4)+ 場所。撮った 時刻は 出さない。
 /// めくる・ダブルタップ・返信は できない。「…」は 使える。
-/// 元の 写真は 届いて いない(のせる 前の 写真は 送らない)ので、板は ともだちの 色から 作った 淡い ぼかしを 使う。
+/// 元の 写真は 届いて いない(のせる 前の 写真は 送らない)ので、板は Friendの 色から 作った 淡い ぼかしを 使う。
 struct PendingPostV143: View {
     var post: YesterdayV64Input.Post
     var onMute: () -> Void
@@ -106,7 +106,7 @@ struct PendingPostV143: View {
         V64Images.blurred(key: "np-\(name)", source: plate(for: name), maxPixel: 48, radius: 5, saturation: 0.9)
     }
 
-    /// 24×32 の 小さな 板(ともだちの 色 → ミルク色)。ぼかしは 表示側で かける
+    /// 24×32 の 小さな 板(Friendの 色 → ミルク色)。ぼかしは 表示側で かける
     static func plate(for name: String) -> UIImage {
         let size = CGSize(width: 24, height: 32)
         return UIGraphicsImageRenderer(size: size).image { ctx in

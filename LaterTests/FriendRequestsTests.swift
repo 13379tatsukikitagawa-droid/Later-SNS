@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import Later_再度
 
-/// P07:友だちの 申請 → 承認(純粋な 決まり)
+/// P07:Friendの 申請 → 承認(純粋な 決まり)
 struct FriendRequestsTests {
     private func req(_ from: String, _ to: String, _ t: Double) -> FriendRequests.Request {
         .init(id: "req_\(from)_\(to)", fromUserID: from, toUserID: to, fromName: from, createdAt: Date(timeIntervalSince1970: t))

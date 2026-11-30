@@ -1,7 +1,7 @@
 import Foundation
 import CloudKit
 
-/// P07:友だちの 申請 → 承認。CloudKit の 公開DB に 宣言ずみの `ConnectionRequest` / `ConnectionResponse` を つかう
+/// P07:Friendの 申請 → 承認。CloudKit の 公開DB に 宣言ずみの `ConnectionRequest` / `ConnectionResponse` を つかう
 /// (CloudKitSchema/Later.ckdb)。つながり(`Friendship`)は これまでどおり おたがいの 記録が そろうと 相互。
 ///
 /// - 申請:自分が ConnectionRequest を つくる(`req_<自分>_<相手>`)。作った 本人しか 書きかえられない ので、
@@ -114,7 +114,7 @@ enum FriendRequests {
         } catch { print("[FriendRequests] respond failed: \(error)"); return false }
     }
 
-    /// 自分が 出した 申請に 「承認」が 返って きて いたら、こちら側の Friendship も つくる(あいてが もう 友だち なら なにも しない)
+    /// 自分が 出した 申請に 「承認」が 返って きて いたら、こちら側の Friendship も つくる(あいてが もう Friend なら なにも しない)
     @MainActor static func syncAccepted(myName: String) async {
         if SocialFlag.useWorker { await SocialClient.mirrorFriendsToCloudKit(myName: myName); return }
         guard let database, let me else { return }

@@ -22,7 +22,7 @@ enum ContactInviteRulesV144 {
     }
 
     /// 招待の 文(いまの「プロフィールを 送る」と 同じ リンク)
-    static func message(link: String) -> String { "Lattagで、ともだちになろう。\(link)" }
+    static func message(link: String) -> String { "Lattagで、Friendになろう。\(link)" }
 
     /// 説明の 1行目(A では「照らしあわせる」とは 書かない)
     static let explainLines = ["連絡先は、招待を送るためだけに使います", "連絡先そのものは保存しません", "iPhoneの設定で、いつでもやめられます"]
@@ -100,7 +100,7 @@ struct InviteMessageV144: UIViewControllerRepresentable {
     }
 }
 
-/// 連絡先から 招待する(シート)。はじめての 設定の FRIENDS ・ ともだち シート ・ ともだち0人の Home から 開く
+/// 連絡先から 招待する(シート)。はじめての 設定の FRIENDS ・ Friend シート ・ Friend0人の Home から 開く
 struct ContactInviteV144View: View {
     /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ)
     var link: String
@@ -213,7 +213,7 @@ struct ContactInviteV144View: View {
         VStack(spacing: 14) {
             Image(systemName: "person.crop.circle.badge.xmark").font(.system(size: 48)).foregroundStyle(LTColor.ink2).padding(.top, 50)
             Text("連絡先が、ひらけません").font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
-            Text("ID・QR・リンクでも、ともだちを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text("ID・QR・リンクでも、Friendを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
             VStack(spacing: 10) {
                 if let onSearchID { deniedButton("magnifyingglass", "IDでさがす") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
                 if let onShowQR { deniedButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }

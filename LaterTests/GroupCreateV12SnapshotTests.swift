@@ -15,7 +15,7 @@ struct GroupCreateV12SnapshotTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let schema = Schema([LaterPhoto.self, LaterGroup.self, UserProfile.self, PhotoVote.self, BlockedUser.self, ExposureDay.self])
         let container = try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
-        let friends = (1...5).map { GroupCreateFriend(id: "f\($0)", name: "ともだち\($0)", avatarData: nil, seed: UUID()) }
+        let friends = (1...5).map { GroupCreateFriend(id: "f\($0)", name: "Friend\($0)", avatarData: nil, seed: UUID()) }
         let cases: [(String, String, [GroupCreateFriend], NewGroupFlowView.Preview)] = [
             ("name-empty", "", [], .name),
             ("name-friends", "いつメン", friends, .name),

@@ -251,7 +251,7 @@ struct ChicHomeView: View {
                 .v17Reveal()
                 .id(HomeV17Section.film.rawValue)
 
-            // ともだち(D は あとで。いまは v17 の まま 置いておく)
+            // Friend(D は あとで。いまは v17 の まま 置いておく)
             V17FriendsSection(friends: v17.friends, ink: V17Ink(night: palette.isNight), feel: feel, actions: v17Actions)
                 .padding(.horizontal, 22)
                 .padding(.top, 72)

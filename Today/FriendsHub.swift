@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-// v14 ⑤ ともだち:プロフィールを見せるだけで つながる。
+// v14 ⑤ Friend:プロフィールを見せるだけで つながる。
 // 3つのサブタブ:呼ぶ(プロフィールカード・送る・コピー・QR)/ グループに えらぶ / とどいた。
 //
 // CloudKit(公開 DB。Development で作ってから Production に Deploy):
@@ -109,7 +109,7 @@ enum FriendCloud {
         let sorted = outs.sorted { ($0["createdAt"] as? Date ?? .distantPast) < ($1["createdAt"] as? Date ?? .distantPast) }
         let friends: [BumpFriend] = sorted.compactMap { record in
             guard let id = record["toUserId"] as? String else { return nil }
-            return BumpFriend(id: id, name: names[id] ?? BumpFriendStore.name(for: id) ?? "ともだち")
+            return BumpFriend(id: id, name: names[id] ?? BumpFriendStore.name(for: id) ?? "Friend")
         }
         BumpFriendStore.cached = friends
         return friends
@@ -228,7 +228,7 @@ extension Notification.Name {
     static let bumpFriendsChanged = Notification.Name("bumpFriendsChanged")
 }
 
-// v98:古い 「ともだち ・ 呼ぶ / グループに えらぶ / とどいた」画面(FriendsHubView)は 消した。友だちを ふやす 入口は FriendsV68View の さがす 画面 1つ。
+// v98:古い 「Friend ・ 呼ぶ / グループに えらぶ / とどいた」画面(FriendsHubView)は 消した。Friendを ふやす 入口は FriendsV68View の さがす 画面 1つ。
 
 /// QR の画像(CoreImage)
 enum QRImage {

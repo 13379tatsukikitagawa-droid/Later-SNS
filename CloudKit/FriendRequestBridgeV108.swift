@@ -29,7 +29,7 @@ enum FriendRequestBridgeV108 {
         let db = container.publicCloudDatabase
 
         let reqInfo = CKSubscription.NotificationInfo()
-        reqInfo.alertBody = "友だち申請が とどきました"
+        reqInfo.alertBody = "Friend申請が とどきました"
         reqInfo.soundName = "default"
         reqInfo.shouldSendContentAvailable = true
         let req = CKQuerySubscription(recordType: FriendRequests.requestType,
@@ -39,7 +39,7 @@ enum FriendRequestBridgeV108 {
         req.notificationInfo = reqInfo
 
         let okInfo = CKSubscription.NotificationInfo()
-        okInfo.alertBody = "友だち申請が 承認されました"
+        okInfo.alertBody = "Friend申請が 承認されました"
         okInfo.soundName = "default"
         okInfo.shouldSendContentAvailable = true
         let ok = CKQuerySubscription(recordType: FriendRequests.responseType,
@@ -52,7 +52,7 @@ enum FriendRequestBridgeV108 {
         catch { print("[FriendBridge] subscription failed: \(error)") }
     }
 
-    /// 通知が とどいた 時(裏でも):承認された 返事から 自分 → 相手の 友だちを つくり、おたがいの 申請も 相互に する
+    /// 通知が とどいた 時(裏でも):承認された 返事から 自分 → 相手の Friendを つくり、おたがいの 申請も 相互に する
     @MainActor static func handlePush() async {
         let context = LaterApp.sharedModelContainer.mainContext
         let profiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []

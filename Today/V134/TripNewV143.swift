@@ -221,7 +221,7 @@ struct TripNewV143View: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 10) {
                 if friends.isEmpty {
-                    Text("ともだちがいなくても、つくれます。QRやリンクで追加するのは、発券のあとです。").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text("Friendがいなくても、つくれます。QRやリンクで追加するのは、発券のあとです。").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 14)
                 } else {
                     ForEach(friends) { f in
