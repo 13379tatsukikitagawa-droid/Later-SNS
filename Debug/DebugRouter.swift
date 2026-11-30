@@ -22,6 +22,7 @@ enum DebugRouter {
         case "yesterday": show(YesterdayV64Preview())
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
+        case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "friends": showRaw(FriendsV68Preview())
         case "trip": showRaw(TripV83Preview())
         case "pop": showRaw(PopPreview())
@@ -541,6 +542,19 @@ enum DevelopingDebugV145 {
             return DevelopingShot(id: "dbg\(i)", shotAt: at, opensAt: DevelopingRulesV143.nextOpen(after: at), tags: [["散歩", "朝型"], ["カフェ"], []][i % 3], place: "目黒区", stamp: HomeV134Rules.stamp(at), latent: grid(i))
         }.filter { $0.shotAt < now }
         return DevelopingView(shots: shots, remaining: max(0, 3 - shots.count), nowOverride: now)
+    }
+}
+
+/// v147 S6/S7:Friend の プロフィールの 確認用(`-debugRoute friendprofile -debugRel friend|none|incoming -debugPins 3`)。ピンは DEBUG だけの 見本
+enum FriendProfileDebugV147 {
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard
+        let rel = d.string(forKey: "debugRel") ?? "friend"
+        let n = d.object(forKey: "debugPins") != nil ? d.integer(forKey: "debugPins") : 3
+        let r: RelationV147 = rel == "none" ? .none : rel == "incoming" ? .incoming : .friend
+        let pins = (0..<n).map { PinnedPhotoV147(id: "dbg-pin-\($0)", takenAt: Date().addingTimeInterval(-Double($0 + 4) * 86400), waited: 58_800 + Double($0) * 3000, tags: [["放課後", "ケーキ"], ["散歩"], ["夜型", "カフェ"]][$0 % 3]) }
+        PeopleStoreV147.shared.upsert(PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: nil, tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : []))
+        return FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", onClose: {}).environment(SeenPinsV147.shared)
     }
 }
 #endif
