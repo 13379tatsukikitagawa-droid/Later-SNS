@@ -19,6 +19,9 @@ struct ProfileV82Data {
     var avatar: UIImage?
     var tags: [String] = []
     var since = ""
+    /// v149 P1:SINCE の 月(はじめた 月)・KEPT(1年のこすと きめた 数。自分の 記録)
+    var sinceDate = Date()
+    var kept = 0
     /// v134:れんぞくは 出さない(データは のこす)。「見ないで待った」= 自分だけに 見える 数字
     var streak = 0
     var waitedHours = 0
@@ -403,12 +406,13 @@ struct ProfileV82Host: View {
     @State private var shareItems: [Any]?
     @State private var openDay: Date?
     @State private var showsHandle = false
+    @State private var developing = false          // v149 P3
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } })
+        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, developing: developing)
             .overlay(alignment: .bottom) { if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 60) } }
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -468,6 +472,7 @@ struct ProfileV82Host: View {
         d.waitedHours = w.hours; d.waitedPerDay = w.perDay
         d.waitedMonth = Calendar.current.component(.month, from: now); d.todayIndex = Calendar.current.component(.day, from: now) - 1
         d.since = ProfileArchiveRules.sinceLabel(dates.min(), now: now)
+        d.sinceDate = dates.min() ?? now; d.kept = MEPickStore.picks.count
         d.cells = ProfileArchiveRules.cells(dates, now: now)
         d.opened = ProfileArchiveRules.openedDays(d.cells)
         for c in d.cells where c.kind == .opened {
@@ -501,9 +506,22 @@ struct ProfileV82Host: View {
         toast = "プロフィールを 保存しました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil }
     }
 
+    /// v149 P3:写真を かえて 保存した 時だけ チェキに 現像(1.5秒)。ジッ…トッ。名前や ID だけの 保存では 呼ばない
+    private func developChekiV149() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {      // シートが とじてから 見せる
+            LTHaptics.play(.chekiSoak)
+            developing = true
+            toast = "写真がチェキになりました"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { LTHaptics.play(.chekiDone); developing = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { toast = nil }
+        }
+    }
+
     private func saveIcon(_ data: Data?) {
         guard let user = me else { return }
+        let changed = data != nil && data != user.profileImageData
         user.profileImageData = data; user.profileUpdatedAt = Date(); try? modelContext.save()
+        if changed { developChekiV149() }
         if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
         Task { await UserDirectoryService.publish(user) }
     }

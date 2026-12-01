@@ -422,6 +422,8 @@
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
 		E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */; };
+		E7BC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */; };
+		E7B28D26316BE4900A4937CF /* V149/ChekiTexture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -865,6 +867,8 @@
 		FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripPassV98.swift; sourceTree = "<group>"; };
 		FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PausesWhenHidden.swift; sourceTree = "<group>"; };
 		E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripCodeV148.swift; sourceTree = "<group>"; };
+		E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V149/ProfileHeadV149.swift; sourceTree = "<group>"; };
+		E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V149/ChekiTexture.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1252,6 +1256,8 @@
 				E7ABB05312FD59894F507CCE /* V147/TripInsideV147.swift */,
 				E7A5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift */,
 				E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */,
+				E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */,
+				E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1959,6 +1965,8 @@
 				E7BBB05312FD59894F507CCE /* V147/TripInsideV147.swift in Sources */,
 				E7B5D341A962DB03F6A0D4CA /* V147/ProfileBeRealV148.swift in Sources */,
 				E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */,
+				E7BC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift in Sources */,
+				E7B28D26316BE4900A4937CF /* V149/ChekiTexture.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,

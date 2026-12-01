@@ -48,6 +48,13 @@ struct ProfileHeroCardV147: View {
             withAnimation(.easeInOut(duration: 0.5).delay(0.15)) { veil = 0 }
             withAnimation(.linear(duration: 1.5).delay(0.15)) { t = 1 }
         }
+        // v149 P3:写真を かえて 保存した 時だけ(develop が false → true)。膜の 下から 1.5秒で 現像。視差効果を へらす 時は そのまま きりかえ
+        .onChange(of: develop) { _, on in
+            guard on, photo != nil, !reduceMotion else { t = 1; veil = 0; return }
+            t = 0; veil = 1
+            withAnimation(.easeInOut(duration: 0.5).delay(0.15)) { veil = 0 }
+            withAnimation(.linear(duration: 1.5).delay(0.15)) { t = 1 }
+        }
     }
 
     private var photoW: CGFloat { width - 24 }

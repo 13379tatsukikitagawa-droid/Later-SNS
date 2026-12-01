@@ -56,6 +56,10 @@ struct ProfileV143View: View {
     var onDay: (Date) -> Void = { _ in }
     var onFriends: () -> Void = {}
     var onDevelop: () -> Void = {}
+    /// v149 P1:SCAN(QR の読み取り)・写真を かえる・写真を かえて 保存した 直後だけ true(現像)
+    var onScan: () -> Void = {}
+    var onPhoto: () -> Void = {}
+    var developing = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
@@ -70,7 +74,8 @@ struct ProfileV143View: View {
     private let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
     /// v144 F3:まん中の @ID は 210pt スクロールした 時だけ(名前の 下と 二重に しない)
     /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
-    private var showsHandleInBar: Bool { idBottom < 104 }
+    /// v149 P1:@ID は ページに 出さず、上の バーの まん中に いつも 出す(v148 の「バーに 入ってから」は やめた)
+    private var showsHandleInBar: Bool { true }
     private var barShown: Bool { scrollY > 8 }
 
     var body: some View {
@@ -79,12 +84,14 @@ struct ProfileV143View: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: 56)
-                    ProfileHeaderV144(data: data, onEdit: onEdit, onSend: onShare, onQR: onQR, friends: PeopleStoreV147.shared.friends, onFriends: onFriends, idBottom: $idBottom).padding(.top, 10)
+                    ProfileHeadV149(name: data.name, initial: String(data.name.prefix(1)), hue: AvatarHueV147.of(data.recordName ?? data.username), photo: data.avatar,
+                                    tags: data.tags, since: data.sinceDate, shots: data.shots, kept: data.kept, developing: developing,
+                                    onPhoto: onPhoto, onQR: onQR, onEdit: onEdit, onShare: onShare, onScan: onScan)
+                    let friends = PeopleStoreV147.shared.friends
+                    if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     SectionHeadV148(title: "Memories", note: "自分だけ")
                     MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true })
-                    Text(data.since.replacingOccurrences(of: " から", with: "から")).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
-                        .frame(maxWidth: .infinity).padding(.top, 30)
                     Color.clear.frame(height: 50)
                 }
             }
@@ -539,7 +546,7 @@ struct ProfileEditSheetV143: View {
                     Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
                 }.padding(.top, 20)
                 HStack(spacing: 14) {
-                    Group { if let avatar { Image(uiImage: avatar).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)) } }.frame(width: 68, height: 68).clipShape(Circle())
+                    Group { if let avatar { Image(uiImage: ChekiTexture.apply(avatar)).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)) } }.frame(width: 68, height: 68).clipShape(Circle())
                     Button { LTHaptics.play(.sheet); onPhoto() } label: {
                         HStack(spacing: 8) { Image(systemName: "photo"); Text("写真をかえる") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 18).frame(height: 52).background(LTColor.surface1, in: Capsule())
                     }.buttonStyle(PressShrinkStyle())

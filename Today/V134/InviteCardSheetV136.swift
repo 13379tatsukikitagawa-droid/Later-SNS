@@ -29,7 +29,7 @@ struct InviteCardArtV136: View {
     var body: some View {
         VStack(spacing: 0) {
             ProfileHeroCardV147(name: InviteCardRulesV136.shownName(name), initial: String(InviteCardRulesV136.shownName(name).prefix(1)), hue: AvatarHueV147.of(handle.isEmpty ? name : handle),
-                                photo: photo, photoDate: nil, width: 224, nameSize: 26, develop: develop)
+                                photo: photo.map(ChekiTexture.apply), photoDate: nil, width: 224, nameSize: 26, develop: develop)
                 .overlay(alignment: .bottomTrailing) {
                     Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 13)
                         .foregroundStyle(Color(hex6: 0x2B2823)).opacity(0.42).padding(.trailing, 16).padding(.bottom, 20).accessibilityHidden(true)
