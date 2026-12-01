@@ -12,6 +12,36 @@ import UIKit
 import CloudKit
 import UserNotifications
 
+/// 通知の 登録の 確認用ログ。Debug ビルドでは 常に 出す。Release でも 起動引数 `-logAPNs YES` を 付けると 出る
+/// (Xcode の スキームの Run が Release の 時でも 使える)。トークンは 秘密では ないが、ログ以外には 出さない
+enum APNsLog {
+    static var enabled: Bool {
+        #if DEBUG
+        return true
+        #else
+        return UserDefaults.standard.bool(forKey: "logAPNs")
+        #endif
+    }
+    static func say(_ s: String) { if enabled { print("[APNs] \(s)") } }
+
+    /// 通知の 許可の 状態を 理由つきで 出す(許可の ダイアログは 起動時には 出さない 作り:Friend申請・Trip の はじめてで 聞く)
+    static func reportAuthorization() {
+        guard enabled else { return }
+        UNUserNotificationCenter.current().getNotificationSettings { st in
+            let why: String
+            switch st.authorizationStatus {
+            case .notDetermined: why = "まだ 聞いていない(起動時には 聞かない。Friend申請を はじめて 送る / 受ける、Trip を はじめて 作る / 入る 時に シートを 出してから 聞く)"
+            case .denied: why = "拒否されている(設定 → Lattag → 通知 で オンに できる)"
+            case .authorized: why = "許可ずみ"
+            case .provisional: why = "仮の 許可"
+            case .ephemeral: why = "一時的な 許可"
+            @unknown default: why = "不明"
+            }
+            print("[APNs] 通知の 許可:\(why)(トークンの 登録は 許可が なくても 行われる)")
+        }
+    }
+}
+
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // GoogleService-Info.plistが無い間はFirebase Authenticationを安全にスキップする
@@ -22,6 +52,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
         // CKSubscription(グループの共有DB)からのサイレントプッシュを受け取るために必要。
         application.registerForRemoteNotifications()
+        APNsLog.say("registerForRemoteNotifications() を 呼んだ(起動直後)。結果は 数秒 以内に 下に 出る")
+        APNsLog.reportAuthorization()
 
         // 撮影通知(PhotoNotificationService)のCKQuerySubscription(ユーザーに見える
         // アラート付きPush)をフォアグラウンドでもバナー表示するため、また通知タップを
@@ -102,17 +134,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
         UserDefaults.standard.set(hex, forKey: "apnsTokenHex")
-        #if DEBUG
-        print("[APNs] device token (development): \(hex)")      // DEBUG だけ。サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
-        #endif
+        APNsLog.say("device token: \(hex)")      // サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
         if SocialFlag.useWorker { Task { await SocialClient.registerDevice(tokenHex: hex) } }
     }
 
-    #if DEBUG
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("[APNs] 登録に失敗(実機で Push Notifications の Capability と 署名を 確認):\(error.localizedDescription)")
+        APNsLog.say("登録に失敗:\(error.localizedDescription)(実機か? Push Notifications の Capability・署名・ネットワークを 確認)")
     }
-    #endif
 
     /// CKSubscriptionによるプッシュを受けて、CloudKitManagerに即座にfetchさせる。
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
