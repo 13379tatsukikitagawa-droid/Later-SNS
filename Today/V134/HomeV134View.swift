@@ -84,6 +84,20 @@ struct HomeV134View: View {
         #endif
     }
 
+    /// v156:Friend 0人。「撮る前」だけ アプリに 出る。「送った あと」(ZeroFriendsSentV156)は「写ってるよ」招待の サーバー側が できる まで 出さない
+    /// (相手に 届いて いないのに「ふたりで ひらく」と 出して しまう ため)。DEBUG だけ `-debugZeroState sent` / `sentMany` で 見た目を 確認できる。Release には 入らない
+    @ViewBuilder private func zeroFriendsContent(safeTop: CGFloat) -> some View {
+        #if DEBUG
+        if let st = UserDefaults.standard.string(forKey: "debugZeroState"), st == "sent" || st == "sentMany" {
+            ZeroFriendsSentV156(partners: st == "sentMany" ? 2 : 1, onMore: { shoot() }, onResend: {}).padding(.top, safeTop + 56)
+        } else {
+            ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+        }
+        #else
+        ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+        #endif
+    }
+
     @ViewBuilder private var rootContent: some View {
         if #available(iOS 26.0, *) { modernRoot } else { legacyRoot }
     }
@@ -209,7 +223,7 @@ struct HomeV134View: View {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
                     // v156:Friend 0人は「撮って誘う」。「あなたのきのう」カードも 出さない。(前の「#の奥へ」= EmptyFriendsV134 は 消さずに のこす)
-                    ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+                    zeroFriendsContent(safeTop: safeTop)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
