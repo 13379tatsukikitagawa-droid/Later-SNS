@@ -21,13 +21,19 @@ enum AppleFirebaseAuth {
     /// Apple の 結果を Firebase に のせて uid を かえす。成功したら firebaseUID(UserDefaults)にも 書く
     @discardableResult
     static func signIn(_ credential: ASAuthorizationAppleIDCredential, rawNonce: String, expectedAppleUser: String? = nil) async throws -> String {
-        guard FirebaseConfigurator.isConfigured else { throw AuthFailure.notConfigured }
-        if let expectedAppleUser, credential.user != expectedAppleUser { throw AuthFailure.userMismatch }
-        guard let tokenData = credential.identityToken, let idToken = String(data: tokenData, encoding: .utf8) else { throw AuthFailure.noToken }
+        AuthLog.say("1/4 Apple の 認証は 成功。Firebase へ(設定ずみ=\(FirebaseConfigurator.isConfigured)、プロキシ=\(FirebaseProxyBridge.proxyDisabled ? "オフ" : "オン"))")
+        guard FirebaseConfigurator.isConfigured else { AuthLog.say("止まった:GoogleService-Info.plist が ない"); throw AuthFailure.notConfigured }
+        if let expectedAppleUser, credential.user != expectedAppleUser { AuthLog.say("止まった:Apple の ユーザーが ちがう"); throw AuthFailure.userMismatch }
+        guard let tokenData = credential.identityToken, let idToken = String(data: tokenData, encoding: .utf8) else { AuthLog.say("止まった:identityToken が ない"); throw AuthFailure.noToken }
+        AuthLog.say("2/4 identityToken あり。Firebase の signIn を 呼ぶ")
         let firebaseCredential = OAuthProvider.appleCredential(withIDToken: idToken, rawNonce: rawNonce, fullName: credential.fullName)
-        let result = try await Auth.auth().signIn(with: firebaseCredential)
+        let result: AuthDataResult
+        do { result = try await Auth.auth().signIn(with: firebaseCredential) }
+        catch { let e = error as NSError; AuthLog.say("止まった:Firebase signIn が 失敗 \(e.domain) \(e.code) \(e.localizedDescription)"); throw error }
+        AuthLog.say("3/4 Firebase signIn 成功 uid あり")
         UserDefaults.standard.set(result.user.uid, forKey: "firebaseUID")
         if let email = result.user.email { UserDefaults.standard.set(email, forKey: "firebaseEmail") }
+        AuthLog.say("4/4 uid を 保存した")
         return result.user.uid
     }
 

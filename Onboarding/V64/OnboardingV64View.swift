@@ -589,6 +589,7 @@ struct OnboardingV64View: View {
     private func appleDone(_ result: Result<ASAuthorization, Error>, nonce: String) {
         switch result {
         case .success(let authorization):
+            AuthLog.say("0/4 Apple の 画面から 結果が 返った(成功)")
             // P47 A:Firebase にも のせる(失敗しても 入れる。あとで「つなぎなおす」で 直る)
             if let cred = authorization.credential as? ASAuthorizationAppleIDCredential {
                 Task { @MainActor in
@@ -601,6 +602,7 @@ struct OnboardingV64View: View {
                 Haptics.play(.warn); say(OnboardingCopy.appleSignInFailed)
             } else { Haptics.play(.success); withAnimation(.easeOut(duration: 0.46)) { appleGlow = true } }
         case .failure(let error):
+            AuthLog.say("止まった:Apple の 画面が 失敗 \((error as NSError).domain) \((error as NSError).code)")
             if (error as? ASAuthorizationError)?.code == .canceled { Haptics.play(.soft); return }
             Haptics.play(.warn); appleError = true
             #if DEBUG
@@ -611,7 +613,8 @@ struct OnboardingV64View: View {
 
     /// 「Apple で つづける」:自前の ボタンから 公式の 認証画面を 出す(しくみは AppleSignInView.applySignIn のまま)
     private func startApple() {
-        guard !busy else { return }
+        guard !busy else { AuthLog.say("ボタンを 押したが busy のまま(前の 処理が 終わって いない)"); return }
+        AuthLog.say("「Apple で つづける」を 押した")
         Haptics.play(.click)
         appleError = false
         busy = true

@@ -335,6 +335,7 @@ struct RootView: View {
             #if DEBUG
             if DebugRouter.handle(url) { return }
             #endif
+            if FirebaseProxyBridge.url(url) { AuthLog.say("URL を Firebase Auth が 処理した"); return }
             // v96 ウィジェット:lattag://shoot ・ develop ・ friends ・ yesterday?f= ・ mondo ・ trip/<id>
             if let route = WidgetRouteStore.route(from: url) {
                 NotificationCenter.default.post(name: .photoNotificationTapped, object: nil)

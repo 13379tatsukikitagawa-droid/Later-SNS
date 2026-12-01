@@ -11,9 +11,32 @@
 import UIKit
 import CloudKit
 import UserNotifications
+import FirebaseAuth
 
 /// 通知の 登録の 確認用ログ。Debug ビルドでは 常に 出す。Release でも 起動引数 `-logAPNs YES` を 付けると 出る
 /// (Xcode の スキームの Run が Release の 時でも 使える)。トークンは 秘密では ないが、ログ以外には 出さない
+/// Firebase の プロキシ(自動の 受けわたし)を 切って いる 時は、Auth に APNs の 結果を 手で わたす。
+/// プロキシが オンの 時は Firebase が 自分で 受けとるので 二重に わたさない。
+enum FirebaseProxyBridge {
+    static var proxyDisabled: Bool { (Bundle.main.object(forInfoDictionaryKey: "FirebaseAppDelegateProxyEnabled") as? Bool) == false }
+    static var active: Bool { proxyDisabled && FirebaseConfigurator.isConfigured }
+    static func token(_ d: Data) { if active { Auth.auth().setAPNSToken(d, type: .unknown); AuthLog.say("APNs トークンを Firebase Auth に 手で わたした") } }
+    static func push(_ u: [AnyHashable: Any]) -> Bool { active && Auth.auth().canHandleNotification(u) }
+    static func url(_ u: URL) -> Bool { active && Auth.auth().canHandle(u) }
+}
+
+/// サインインの 流れの ログ(Debug は 常に。Release は 起動引数 `-logAuth YES`)
+enum AuthLog {
+    static var enabled: Bool {
+        #if DEBUG
+        return true
+        #else
+        return UserDefaults.standard.bool(forKey: "logAuth")
+        #endif
+    }
+    static func say(_ s: String) { if enabled { print("[Auth] \(s)") } }
+}
+
 enum APNsLog {
     static var enabled: Bool {
         #if DEBUG
@@ -176,6 +199,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         APNsLog.gotResult = true
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
         UserDefaults.standard.set(hex, forKey: "apnsTokenHex")
+        FirebaseProxyBridge.token(deviceToken)
         APNsLog.say("device token: \(hex)")      // サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
         if SocialFlag.useWorker { Task { await SocialClient.registerDevice(tokenHex: hex) } }
     }
@@ -187,6 +211,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// CKSubscriptionによるプッシュを受けて、CloudKitManagerに即座にfetchさせる。
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        if FirebaseProxyBridge.push(userInfo) { return .noData }   // Firebase Auth 自身の 確認用 プッシュ
         // v108 (2):Worker からの 通知(`kind` つき)→ 裏で Friendを 反映
         // v129 D:Trip の チャット通知 → 裏で 同期(メッセージを 先に 取りこむ)
         if TripChatPushRules.groupID(fromPush: userInfo) != nil {
