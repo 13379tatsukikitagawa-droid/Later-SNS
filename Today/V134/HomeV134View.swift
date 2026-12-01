@@ -207,12 +207,13 @@ struct HomeV134View: View {
     private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
+                if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
+                    // v156:Friend 0人は「撮って誘う」。「あなたのきのう」カードも 出さない。(前の「#の奥へ」= EmptyFriendsV134 は 消さずに のこす)
+                    ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+                    Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
+                } else {
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
                     .padding(.horizontal, 14).padding(.top, safeTop + 66)
-                if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
-                    EmptyFriendsV134(screenHeight: screenHeight, actions: actions, isActive: tab == 0 && !night && !sheetOpen).padding(.top, 22)
-                    Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
-                } else {
                 circles.padding(.top, 20)
                 if !published.isEmpty {
                     feedHeader.padding(.horizontal, 20).padding(.top, 26)

@@ -65,3 +65,15 @@ struct V152TeaserTests {
         #expect(!TeaserStoreV152.wasTeased(shotDay: other))
     }
 }
+
+struct V156ZeroFriendsTests {
+    @Test func nineLineAndHeadline() {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let noon = c.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12, minute: 0))!
+        #expect(ZeroFriendsRulesV156.remaining(now: noon, calendar: c) == "21:00")      // あしたの 9:00 まで
+        let early = c.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 6, minute: 30))!
+        #expect(ZeroFriendsRulesV156.remaining(now: early, calendar: c) == "2:30")      // きょうの 9:00 まで
+        #expect(ZeroFriendsRulesV156.headline(partners: 1) == "あしたの9:00、\nふたりでひらく")
+        #expect(ZeroFriendsRulesV156.headline(partners: 2) == "あしたの9:00、\nみんなでひらく")
+    }
+}
