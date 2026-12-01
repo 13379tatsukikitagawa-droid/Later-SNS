@@ -1,0 +1,58 @@
+# lattag-server(新しい サーバー)。本番の social-worker / 本番の D1 には さわらない。
+# 12/17 まで:dev だけを 動かす。production は 書いて あるだけ(12/17 の あとに あなたが デプロイ)。
+name = "lattag-api"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+workers_dev = false
+
+# ---- dev(TestFlight・自分の テスト用)----
+[env.dev]
+name = "lattag-api-dev"
+workers_dev = true            # dev だけ *.workers.dev で 試せる(production は false)
+
+[env.dev.triggers]
+crons = ["5 * * * *"]
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "lattag-dev"
+database_id = "DEV_DATABASE_ID_HERE"      # `wrangler d1 create lattag-dev` の 結果
+
+[[env.dev.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "lattag-media-dev"
+
+[env.dev.vars]
+ENV = "dev"                    # dev だけ X-Debug-Now(時刻の 上書き)が 効く
+FIREBASE_PROJECT_ID = "later-app-f2606"
+APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
+APNS_ENVIRONMENT = "development"
+API_ORIGIN = "https://lattag-api-dev.REPLACE_ME.workers.dev"
+INVITE_ORIGIN = "https://lattag.app"
+# 秘密(`wrangler secret put --env dev`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
+
+# ---- production(12/17 の あと)----
+[env.production]
+name = "lattag-api"
+workers_dev = false
+routes = [{ pattern = "api.lattag.app", custom_domain = true }]
+
+[env.production.triggers]
+crons = ["5 * * * *"]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "lattag-prod"
+database_id = "PROD_DATABASE_ID_HERE"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "lattag-media-prod"
+
+[env.production.vars]
+ENV = "production"             # X-Debug-Now は 無効
+FIREBASE_PROJECT_ID = "later-app-f2606"
+APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
+APNS_ENVIRONMENT = "production"
+API_ORIGIN = "https://api.lattag.app"
+INVITE_ORIGIN = "https://lattag.app"

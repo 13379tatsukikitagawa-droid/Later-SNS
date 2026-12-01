@@ -1,0 +1,33 @@
+import type { Env } from "./types.ts";
+import { iso } from "./types.ts";
+
+// 毎時 5分。ひらかなかった 写真は 24:00 に 消え、7日を すぎた 写真・DM は 本当に 消える。
+export async function runCron(env: Env, now: Date): Promise<Record<string, number>> {
+  const t = iso(now);
+  const out: Record<string, number> = {};
+  const del = async (rows: { id: string; full_key: string | null; blur_key: string | null }[]) => {
+    for (const r of rows) {
+      const keys = [r.full_key, r.blur_key].filter((k): k is string => !!k);
+      if (keys.length) await env.MEDIA.delete(keys);
+      await env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(r.id, t).run();
+    }
+    return rows.length;
+  };
+  // ひらかなかった sealed(open_until を すぎた)
+  out.sealedExpired = await del(((await env.DB.prepare("SELECT id, full_key, blur_key FROM shots WHERE state = 'sealed' AND open_until <= ?1").bind(t).all<any>()).results ?? []));
+  // ひらいたけど えらばなかった opened → private(ぼかしを 消す)
+  const opened = (await env.DB.prepare("SELECT id, blur_key FROM shots WHERE state = 'opened' AND open_until <= ?1").bind(t).all<any>()).results ?? [];
+  for (const r of opened) { if (r.blur_key) await env.MEDIA.delete(r.blur_key); await env.DB.prepare("UPDATE shots SET state = 'private', blur_key = NULL WHERE id = ?1").bind(r.id).run(); }
+  out.openedToPrivate = opened.length;
+  // 1年のこす の 期限が きた → ふつうの 期限へ
+  await env.DB.prepare("UPDATE shots SET kept_at = NULL, kept_until = NULL WHERE kept_until IS NOT NULL AND kept_until <= ?1").bind(t).run();
+  // 7日を すぎた 写真(ピン・のこしている 間は 除く)
+  out.expired = await del(((await env.DB.prepare("SELECT id, full_key, blur_key FROM shots WHERE state != 'deleted' AND expires_at <= ?1 AND pinned_at IS NULL AND (kept_until IS NULL OR kept_until <= ?1)").bind(t).all<any>()).results ?? []));
+  // 7日を すぎた DM は D1 から 消す
+  out.messages = Number((await env.DB.prepare("DELETE FROM messages WHERE expires_at <= ?1").bind(t).run()).meta?.changes ?? 0);
+  // deleted から 30日
+  out.purged = Number((await env.DB.prepare("DELETE FROM shots WHERE state = 'deleted' AND deleted_at <= ?1").bind(iso(new Date(now.getTime() - 30 * 86_400_000))).run()).meta?.changes ?? 0);
+  await env.DB.prepare("DELETE FROM invites WHERE expires_at <= ?1").bind(t).run();
+  await env.DB.prepare("DELETE FROM rate_hits WHERE bucket < ?1 AND scope NOT IN ('request','report','invite','dmDay','migrate')").bind(Math.floor(now.getTime() / 60_000) - 120).run().catch(() => {});
+  return out;
+}

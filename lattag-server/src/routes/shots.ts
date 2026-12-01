@@ -1,0 +1,200 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import type { AppEnv, Env } from "../types.ts";
+import { iso, uuid } from "../types.ts";
+import { addDays, at, dayOf, isShootingWindow } from "../clock.ts";
+import { body, clean, err, tagsSchema } from "../util.ts";
+import { canSeeShotBlur, canSeeShotFull, areFriends, type ShotRow } from "../policy.ts";
+import { hit } from "../limits.ts";
+import { signedUrl } from "../signing.ts";
+import { hasExif, isJpeg } from "../exif.ts";
+import { userCard, userRow } from "../profile.ts";
+
+export const shotRoutes = new Hono<AppEnv>();
+const TZ_DEFAULT = "Asia/Tokyo";
+const DAILY_MAX = 3;
+const KEEP_MS = 365 * 86_400_000;
+
+async function tzOf(env: Env, uid: string): Promise<string> { return (await env.DB.prepare("SELECT tz FROM users WHERE uid = ?1").bind(uid).first<{ tz: string }>())?.tz ?? TZ_DEFAULT; }
+const url = (env: Env, key: string, now: Date) => signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now);
+const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at";
+
+async function myShot(env: Env, uid: string, id: string) {
+  return await env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1 AND owner_uid = ?2 AND state != 'deleted'`).bind(id, uid).first<any>();
+}
+
+const createShot = z.object({ client_shot_id: z.string().min(8).max(64), tags: tagsSchema.default([]), place_label: z.string().max(20).optional(),
+  song: z.object({ id: z.string().max(64), title: z.string().max(100), artist: z.string().max(100) }).optional() });
+
+// シャッターを 押した 時。サーバーの 時刻で 9:00〜24:00・今日 3枚までを 確かめる
+shotRoutes.post("/shots", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const b = await body(c, createShot);
+  if (!b) return err(c, 400, "bad_input");
+  const tz = await tzOf(c.env, me);
+  if (!isShootingWindow(now, tz)) return err(c, 409, "lights_off");
+  const prev = await c.env.DB.prepare("SELECT id, unlock_at FROM shots WHERE owner_uid = ?1 AND client_shot_id = ?2").bind(me, b.client_shot_id).first<{ id: string; unlock_at: string }>();
+  if (prev) return c.json({ shot_id: prev.id, unlock_at: prev.unlock_at });          // 二重送信
+  const day = dayOf(now, tz);
+  const n = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2").bind(me, day).first<{ n: number }>())?.n ?? 0;
+  if (n >= DAILY_MAX) return err(c, 409, "daily_limit");
+  const id = uuid();
+  const unlock = at(addDays(day, 1), "09:00", tz), openUntil = at(addDays(day, 1), "24:00", tz);
+  await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed')")
+    .bind(id, me, b.client_shot_id, iso(now), day, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)),
+      JSON.stringify(b.tags.map((t) => clean(t))), b.place_label ? clean(b.place_label) : null, b.song ? JSON.stringify(b.song) : null).run();
+  return c.json({ shot_id: id, unlock_at: iso(unlock) }, 201);
+});
+
+async function upload(c: any, which: "full" | "blur") {
+  const me = c.get("uid"), now = c.get("now");
+  if (!(await hit(c.env, "upload", me, now))) return err(c, 429, "rate_limited");
+  const s = await myShot(c.env, me, c.req.param("id"));
+  if (!s || s.state === "deleted") return err(c, 404, "not_found");
+  if (!(c.req.header("content-type") ?? "").startsWith("image/jpeg")) return err(c, 400, "bad_type");
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  if (buf.length > (which === "full" ? 4_000_000 : 16_000)) return err(c, 413, "too_large");
+  if (!isJpeg(buf)) return err(c, 400, "bad_type");
+  if (hasExif(buf)) return err(c, 400, "exif_not_allowed");                      // 位置情報が まざらない ように
+  const key = `shots/${me}/${s.id}/${which}.jpg`;
+  await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
+  await c.env.DB.prepare(`UPDATE shots SET ${which}_key = ?2 WHERE id = ?1`).bind(s.id, key).run();
+  return c.json({ ok: true });
+}
+shotRoutes.put("/shots/:id/full", (c) => upload(c, "full"));
+shotRoutes.put("/shots/:id/blur", (c) => upload(c, "blur"));
+
+// 今日の 1枚を 撮った あと。ひらける 枚数 = 今日 撮った 枚数 − きのうから もう ひらいた 枚数
+shotRoutes.post("/shots/open", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const tz = await tzOf(c.env, me);
+  if (!isShootingWindow(now, tz)) return err(c, 409, "too_early");                 // 9:00 前は ひらけない
+  const today = dayOf(now, tz), yday = addDays(today, -1);
+  const took = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2").bind(me, today).first<{ n: number }>())?.n ?? 0;
+  const opened = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND opened_at IS NOT NULL").bind(me, yday).first<{ n: number }>())?.n ?? 0;
+  if (took - opened <= 0) return c.json({ opened: null });
+  const pool = (await c.env.DB.prepare("SELECT id FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state = 'sealed' AND full_key IS NOT NULL AND unlock_at <= ?3 AND open_until > ?3").bind(me, yday, iso(now)).all<{ id: string }>()).results ?? [];
+  if (!pool.length) return c.json({ opened: null });
+  const pick = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];            // どれが ひらくかは ランダム
+  await c.env.DB.prepare("UPDATE shots SET state = 'opened', opened_at = ?2 WHERE id = ?1").bind(pick.id, iso(now)).run();
+  const s = await myShot(c.env, me, pick.id);
+  return c.json({ opened: await shotJson(c.env, me, s, now) });
+});
+
+async function shotJson(env: Env, viewer: string, s: any, now: Date) {
+  const full = await canSeeShotFull(env, viewer, s as ShotRow, now);
+  return { id: s.id, state: s.state, takenAt: s.taken_at, unlockAt: s.unlock_at, tags: JSON.parse(s.tags_json), place: s.place_label,
+    url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at };
+}
+
+shotRoutes.get("/shots/mine", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const day = c.req.query("day") ?? dayOf(now, await tzOf(c.env, me));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return err(c, 400, "bad_input");
+  const rows = (await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, day).all<any>()).results ?? [];
+  return c.json({ shots: await Promise.all(rows.map((r) => shotJson(c.env, me, r, now))) });           // sealed は URL なし
+});
+
+function stateRoute(path: string, from: string[], to: string, extra: (c: any, s: any) => Promise<void> | void = () => {}) {
+  shotRoutes.post(path, async (c) => {
+    const me = c.get("uid"), now = c.get("now");
+    const s = await myShot(c.env, me, String((c.req as any).param("id")));
+    if (!s || !from.includes(s.state) || new Date(s.expires_at) <= now) return err(c, 404, "not_found");
+    await extra(c, s);
+    await c.env.DB.prepare(`UPDATE shots SET state = ?2${to === "posted" ? ", posted_at = ?3" : ""} WHERE id = ?1`).bind(...(to === "posted" ? [s.id, to, iso(now)] : [s.id, to])).run();
+    return c.json({ ok: true });
+  });
+}
+stateRoute("/shots/:id/post", ["opened", "private"], "posted");                                           // のせた 時刻 = Friend に 出る 時刻
+stateRoute("/shots/:id/unpost", ["posted"], "private");
+shotRoutes.post("/shots/:id/private", async (c) => {                                                       // 自分だけ:ぼかしも すぐ 消す
+  const me = c.get("uid"), s = await myShot(c.env, me, c.req.param("id"));
+  if (!s || !["opened", "posted", "private"].includes(s.state)) return err(c, 404, "not_found");
+  if (s.blur_key) await c.env.MEDIA.delete(s.blur_key);
+  await c.env.DB.prepare("UPDATE shots SET state = 'private', blur_key = NULL, pinned_at = NULL WHERE id = ?1").bind(s.id).run();
+  return c.json({ ok: true });
+});
+
+shotRoutes.delete("/shots/:id", async (c) => {
+  const me = c.get("uid"), s = await myShot(c.env, me, c.req.param("id"));
+  if (!s) return err(c, 404, "not_found");
+  const keys = [s.full_key, s.blur_key].filter((k: string | null): k is string => !!k);
+  if (keys.length) await c.env.MEDIA.delete(keys);
+  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
+  return new Response(null, { status: 204 });
+});
+
+// ピン(posted の 写真だけ・3枚まで)
+shotRoutes.post("/shots/:id/pin", async (c) => {
+  const me = c.get("uid"), s = await myShot(c.env, me, c.req.param("id"));
+  if (!s || s.state !== "posted") return err(c, 404, "not_found");
+  const n = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND pinned_at IS NOT NULL AND state = 'posted' AND id != ?2").bind(me, s.id).first<{ n: number }>())?.n ?? 0;
+  if (n >= 3) return err(c, 409, "pin_limit");
+  await c.env.DB.prepare("UPDATE shots SET pinned_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
+  return c.json({ ok: true });
+});
+shotRoutes.delete("/shots/:id/pin", async (c) => { await c.env.DB.prepare("UPDATE shots SET pinned_at = NULL WHERE id = ?1 AND owner_uid = ?2").bind(c.req.param("id"), c.get("uid")).run(); return new Response(null, { status: 204 }); });
+
+// 1年のこす(1日1枚・自分だけ)
+shotRoutes.post("/shots/:id/keep", async (c) => {
+  const me = c.get("uid"), now = c.get("now"), s = await myShot(c.env, me, c.req.param("id"));
+  if (!s || !["opened", "posted", "private"].includes(s.state)) return err(c, 404, "not_found");
+  await c.env.DB.prepare("UPDATE shots SET kept_at = NULL, kept_until = NULL WHERE owner_uid = ?1 AND taken_day = ?2 AND id != ?3 AND kept_at IS NOT NULL").bind(me, s.taken_day, s.id).run();   // その日の ★は 移る
+  await c.env.DB.prepare("UPDATE shots SET kept_at = ?2, kept_until = ?3 WHERE id = ?1").bind(s.id, iso(now), iso(new Date(now.getTime() + KEEP_MS))).run();
+  return c.json({ ok: true });
+});
+shotRoutes.delete("/shots/:id/keep", async (c) => { await c.env.DB.prepare("UPDATE shots SET kept_at = NULL, kept_until = NULL WHERE id = ?1 AND owner_uid = ?2").bind(c.req.param("id"), c.get("uid")).run(); return new Response(null, { status: 204 }); });
+
+// #で返す(Friend の posted の 写真だけ・数は 出さない)
+shotRoutes.post("/shots/:id/replies", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const b = await body(c, z.object({ tag: z.string().min(1).max(10) }));
+  if (!b) return err(c, 400, "bad_input");
+  const s = await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1`).bind(c.req.param("id")).first<any>();
+  if (!s || s.owner_uid === me || !(await canSeeShotFull(c.env, me, s, now))) return err(c, 404, "not_found");
+  await c.env.DB.prepare("INSERT INTO tag_replies (id, shot_id, from_uid, tag, created_at) VALUES (?1,?2,?3,?4,?5)").bind(uuid(), s.id, me, clean(b.tag), iso(now)).run();
+  return c.json({ ok: true }, 201);
+});
+shotRoutes.get("/shots/:id/replies", async (c) => {
+  const me = c.get("uid");
+  const s = await c.env.DB.prepare("SELECT owner_uid FROM shots WHERE id = ?1").bind(c.req.param("id")).first<{ owner_uid: string }>();
+  if (!s) return err(c, 404, "not_found");
+  const rows = (s.owner_uid === me
+    ? await c.env.DB.prepare("SELECT id, tag, created_at, from_uid FROM tag_replies WHERE shot_id = ?1 ORDER BY created_at").bind(c.req.param("id")).all<any>()
+    : await c.env.DB.prepare("SELECT id, tag, created_at, from_uid FROM tag_replies WHERE shot_id = ?1 AND from_uid = ?2 ORDER BY created_at").bind(c.req.param("id"), me).all<any>()).results ?? [];
+  return c.json({ replies: rows.map((r) => ({ id: r.id, tag: r.tag, createdAt: r.created_at, from: s.owner_uid === me ? r.from_uid : "me" })) });
+});
+
+// ---- フィード ----
+shotRoutes.get("/feed", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const tz = await tzOf(c.env, me);
+  if (!isShootingWindow(now, tz)) return c.json({ lights_off: true });                 // 0:00〜9:00 は 何も 返さない
+  const today = dayOf(now, tz), yday = addDays(today, -1);
+  const offset = Math.max(0, Number(c.req.query("cursor") ?? 0) || 0);
+  const friendSql = "SELECT CASE WHEN uid_a = ?1 THEN uid_b ELSE uid_a END FROM friendships WHERE uid_a = ?1 OR uid_b = ?1";
+  const hidden = "AND s.owner_uid NOT IN (SELECT muted FROM mutes WHERE muter = ?1) AND s.owner_uid NOT IN (SELECT blocked FROM blocks WHERE blocker = ?1) AND s.owner_uid NOT IN (SELECT blocker FROM blocks WHERE blocked = ?1)";
+  const cols = SHOT_COLS.split(", ").map((x) => "s." + x).join(", ");
+
+  const mine = (await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, yday).all<any>()).results ?? [];
+  const posted = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state = 'posted' AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC LIMIT 31 OFFSET ?4`)
+    .bind(me, yday, iso(at(today, "00:00", tz)), offset).all<any>()).results ?? [];
+  const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') AND s.blur_key IS NOT NULL ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
+    .bind(me, yday, offset).all<any>()).results ?? [];
+
+  const owners = new Map<string, any>();
+  const ownerCard = async (uid: string) => { if (!owners.has(uid)) { const u = await userRow(c.env, uid); owners.set(uid, u ? await userCard(c.env, u, now) : null); } return owners.get(uid); };
+  const postedOut = [];
+  for (const s of posted.slice(0, 30)) {
+    if (!(await canSeeShotFull(c.env, me, s, now))) continue;
+    postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null });
+  }
+  const pendingOut = [];
+  for (const s of pending.slice(0, 30)) {
+    if (!(await canSeeShotBlur(c.env, me, s, now))) continue;
+    // まだの 人:タグ・場所・ぼかしだけ。撮った 時刻は 返さない
+    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), tags: JSON.parse(s.tags_json), place: s.place_label });
+  }
+  const more = posted.length > 30 || pending.length > 30;
+  return c.json({ me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null });
+});

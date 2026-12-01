@@ -1,0 +1,124 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import type { AppEnv } from "../types.ts";
+import { HANDLE_RE, RESERVED_HANDLES, iso } from "../types.ts";
+import { body, clean, err, tagsSchema } from "../util.ts";
+import { deletePrefix, userCard, userRow } from "../profile.ts";
+import { hasExif, isJpeg } from "../exif.ts";
+import { hit } from "../limits.ts";
+import { signedUrl } from "../signing.ts";
+import { sendPushDetailed } from "../apns.ts";
+
+export const meRoutes = new Hono<AppEnv>();
+
+const TERMS_VERSION_RE = /^\d{4}-\d{2}-\d{2}$/;
+const tagObj = z.object({ t: z.string().min(1).max(10), c: z.string().max(2).optional() });
+const createMe = z.object({ handle: z.string(), display_name: z.string().min(1).max(20), tags: z.array(tagObj).max(3).default([]), terms_version: z.string().regex(TERMS_VERSION_RE) });
+
+const handleOk = (h: string) => HANDLE_RE.test(h) && !RESERVED_HANDLES.has(h);
+
+meRoutes.get("/handles/:handle/available", async (c) => {
+  const h = c.req.param("handle").toLowerCase();
+  if (!handleOk(h)) return c.json({ available: false, reason: "invalid" });
+  const r = await c.env.DB.prepare("SELECT 1 x FROM users WHERE handle = ?1").bind(h).first();
+  return c.json({ available: !r });
+});
+
+// はじめての 設定。規約に 同意して いないと 作れない
+meRoutes.post("/me", async (c) => {
+  const uid = c.get("uid");
+  const b = await body(c, createMe);
+  if (!b) return err(c, 400, "bad_input");
+  const handle = b.handle.toLowerCase();
+  if (!handleOk(handle)) return err(c, 400, "bad_handle");
+  const name = clean(b.display_name).trim();
+  if (!name) return err(c, 400, "bad_input");
+  const exists = await c.env.DB.prepare("SELECT 1 x FROM users WHERE uid = ?1").bind(uid).first();
+  if (exists) return err(c, 409, "already_created");
+  try {
+    await c.env.DB.prepare("INSERT INTO users (uid, handle, display_name, tags_json, terms_version, created_at) VALUES (?1,?2,?3,?4,?5,?6)")
+      .bind(uid, handle, name, JSON.stringify(b.tags), b.terms_version, iso(c.get("now"))).run();
+  } catch { return err(c, 409, "handle_taken"); }
+  return c.json({ uid, handle, name }, 201);
+});
+
+meRoutes.get("/me", async (c) => {
+  const uid = c.get("uid"), now = c.get("now");
+  const u = await userRow(c.env, uid);
+  if (!u) return err(c, 404, "not_found");
+  const rows = (await c.env.DB.prepare("SELECT id, full_key, taken_at, tags_json, place_label, pinned_at, kept_at FROM shots WHERE owner_uid = ?1 AND state != 'deleted' AND (pinned_at IS NOT NULL OR kept_at IS NOT NULL) AND full_key IS NOT NULL ORDER BY taken_at DESC").bind(uid).all<any>()).results ?? [];
+  const mk = async (r: any) => ({ id: r.id, url: await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now), takenAt: r.taken_at, tags: JSON.parse(r.tags_json), place: r.place_label });
+  return c.json({ ...(await userCard(c.env, u, now)), tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
+});
+
+const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional() });
+meRoutes.patch("/me", async (c) => {
+  const uid = c.get("uid");
+  const b = await body(c, patchMe);
+  if (!b) return err(c, 400, "bad_input");
+  if (b.display_name !== undefined) { const n = clean(b.display_name).trim(); if (!n) return err(c, 400, "bad_input"); await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, n).run(); }
+  if (b.tags) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
+  return c.json({ ok: true });
+});
+
+meRoutes.put("/me/avatar", async (c) => {
+  const uid = c.get("uid"), now = c.get("now");
+  if (!(await hit(c.env, "upload", uid, now))) return err(c, 429, "rate_limited");
+  if (!(c.req.header("content-type") ?? "").startsWith("image/jpeg")) return err(c, 400, "bad_type");
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  if (buf.length > 2_000_000) return err(c, 413, "too_large");
+  if (!isJpeg(buf)) return err(c, 400, "bad_type");
+  if (hasExif(buf)) return err(c, 400, "exif_not_allowed");
+  const u = await userRow(c.env, uid);
+  const version = now.getTime();
+  const key = `avatars/${uid}/${version}.jpg`;
+  await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
+  if (u?.avatar_key) await c.env.MEDIA.delete(u.avatar_key);                  // 古い ものは 消す
+  await c.env.DB.prepare("UPDATE users SET avatar_key = ?2, avatar_updated_at = ?3 WHERE uid = ?1").bind(uid, key, iso(now)).run();
+  return c.json({ ok: true });
+});
+
+const deviceBody = z.object({ token: z.string().min(16).max(200), env: z.enum(["development", "production"]).default("production") });
+meRoutes.post("/devices", async (c) => {
+  const b = await body(c, deviceBody);
+  if (!b) return err(c, 400, "bad_input");
+  await c.env.DB.prepare("INSERT INTO devices (uid, token, env, updated_at) VALUES (?1,?2,?3,?4) ON CONFLICT(uid, token) DO UPDATE SET env = ?3, updated_at = ?4")
+    .bind(c.get("uid"), b.token, b.env, iso(c.get("now"))).run();
+  return c.json({ ok: true });
+});
+
+// アカウントを 消す。R2 → D1 の ぜんぶ(DM も)→ users。Firebase の ユーザー削除・Apple の トークン失効は アプリ側
+meRoutes.delete("/me", async (c) => {
+  const uid = c.get("uid");
+  console.log(JSON.stringify({ r: "delete_account", uid }));
+  await deletePrefix(c.env, `shots/${uid}/`);
+  await deletePrefix(c.env, `avatars/${uid}/`);
+  const db = c.env.DB;
+  const run = (sql: string) => db.prepare(sql).bind(uid).run();
+  await run("DELETE FROM tag_replies WHERE shot_id IN (SELECT id FROM shots WHERE owner_uid = ?1)");
+  await run("DELETE FROM tag_replies WHERE from_uid = ?1");
+  await run("DELETE FROM shots WHERE owner_uid = ?1");
+  await run("DELETE FROM friendships WHERE uid_a = ?1 OR uid_b = ?1");
+  await run("DELETE FROM friend_requests WHERE from_uid = ?1 OR to_uid = ?1");
+  await run("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1");
+  await run("DELETE FROM mutes WHERE muter = ?1 OR muted = ?1");
+  await run("DELETE FROM messages WHERE sender_uid = ?1 OR receiver_uid = ?1");
+  await run("DELETE FROM invites WHERE owner_uid = ?1");
+  await run("DELETE FROM devices WHERE uid = ?1");
+  await run("DELETE FROM reports WHERE reporter_uid = ?1");
+  await run("DELETE FROM ck_links WHERE uid = ?1");
+  await run("DELETE FROM ck_friend_claims WHERE uid = ?1");
+  await run("DELETE FROM users WHERE uid = ?1");
+  return new Response(null, { status: 204 });
+});
+
+// dev だけ:自分の 端末に APNs の テスト通知を 送って、結果(ok / gone / fail と APNs の 理由)を 返す。production では 404。
+// 「dev の Worker から 実機に 通知が 本当に 届くか」を 先に たしかめる ための もの。
+meRoutes.post("/dev/push-test", async (c) => {
+  if (c.env.ENV !== "dev") return err(c, 404, "not_found");
+  const rows = (await c.env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(c.get("uid")).all<{ token: string; env: string }>()).results ?? [];
+  if (!rows.length) return c.json({ devices: 0, results: [] });
+  const results = [];
+  for (const d of rows) results.push(await sendPushDetailed(c.env, d, { title: "Lattag", body: "dev からの テスト通知です", kind: "test" }));
+  return c.json({ devices: rows.length, results });
+});

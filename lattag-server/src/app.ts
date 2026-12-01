@@ -1,0 +1,72 @@
+import { Hono } from "hono";
+import type { AppEnv, Env } from "./types.ts";
+import { verifyFirebaseToken } from "./auth.ts";
+import { verifyMedia } from "./signing.ts";
+import { meRoutes } from "./routes/me.ts";
+import { socialRoutes } from "./routes/social.ts";
+import { dmRoutes } from "./routes/dm.ts";
+import { shotRoutes } from "./routes/shots.ts";
+import { adminRoutes } from "./routes/admin.ts";
+import { inviteWeb } from "./routes/invites.ts";
+
+export type Verify = (token: string, projectId: string) => Promise<string | null>;
+
+export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) {
+  const app = new Hono<AppEnv>();
+
+  // 時刻:production では 必ず 本物。dev / test だけ X-Debug-Now で 上書きできる
+  app.use("*", async (c, next) => {
+    let now = new Date();
+    const dbg = c.req.header("x-debug-now");
+    if (dbg && (c.env.ENV === "dev" || c.env.ENV === "test")) { const d = new Date(dbg); if (!isNaN(d.getTime())) now = d; }
+    c.set("now", now);
+    await next();
+  });
+
+  app.get("/health", (c) => c.text("ok"));
+
+  // 写真(署名つき URL。ログイン なし)
+  app.get("/m/:key", async (c) => {
+    const key = await verifyMedia(c.env.MEDIA_SIGNING_SECRET, c.req.param("key"), c.req.query("e"), c.req.query("s"), c.get("now"));
+    if (!key) return c.json({ error: "forbidden" }, 403);
+    const o = await c.env.MEDIA.get(key);
+    if (!o) return c.json({ error: "not_found" }, 404);
+    return new Response(o.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=600" } });
+  });
+
+  // ログインなしの 招待ページ(中身は 名前・@ID・写真・タグだけ)
+  app.route("/", inviteWeb);
+  // 運営(ADMIN_TOKEN)
+  app.route("/admin", adminRoutes);
+
+  // ここから ログイン必須(Firebase の ID トークン)
+  app.use("/v1/*", async (c, next) => {
+    const h = c.req.header("authorization") ?? "";
+    const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+    const uid = token ? await verify(token, c.env.FIREBASE_PROJECT_ID) : null;
+    if (!uid) return c.json({ error: "unauthorized" }, 401);
+    c.set("uid", uid);
+    const path = new URL(c.req.url).pathname;
+    // はじめての 設定(POST /v1/me)と ID の 空き確認だけは users に 無くても 通る
+    const open = (path === "/v1/me" && c.req.method === "POST") || path.startsWith("/v1/handles/");
+    if (!open) {
+      const u = await c.env.DB.prepare("SELECT banned_at, deleted_at FROM users WHERE uid = ?1").bind(uid).first<{ banned_at: string | null; deleted_at: string | null }>();
+      if (!u || u.banned_at || u.deleted_at) return c.json({ error: "forbidden" }, 403);
+    }
+    await next();
+  });
+
+  app.route("/v1", meRoutes);
+  app.route("/v1", socialRoutes);
+  app.route("/v1", dmRoutes);
+  app.route("/v1", shotRoutes);
+
+  app.notFound((c) => c.json({ error: "not_found" }, 404));
+  app.onError((e, c) => {
+    console.log(JSON.stringify({ r: "error", uid: c.get("uid") ?? null, msg: String(e?.message ?? e).slice(0, 120) }));   // ログに 本文・URL を 出さない
+    return c.json({ error: "server_error" }, 500);
+  });
+  return app;
+}
+
+export type { Env };

@@ -1,0 +1,29 @@
+import type { Env } from "./types.ts";
+import { sendPushDetailed } from "./apns.ts";
+
+// 通知は 4つだけ:申請が 来た / Friend に なった / 招待から Friend に なった / DM が 来た。
+// 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
+export type PushKind = "request" | "accepted" | "invite_accepted" | "dm";
+
+export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
+  request: (n) => ({ title: "Lattag", body: `${n}から Friend申請が とどきました` }),
+  accepted: (n) => ({ title: "Lattag", body: `${n}と Friendに なりました` }),
+  invite_accepted: (n) => ({ title: "Lattag", body: `${n}が 招待から Friendに なりました` }),
+  dm: (n) => ({ title: "Lattag", body: `${n}から メッセージ` }),
+};
+
+/** テスト用:通知の 送り先を 差しかえる(本番では 使わない) */
+let sink: ((toUid: string, kind: PushKind, fromName: string) => void) | null = null;
+export function setPushSink(f: typeof sink) { sink = f; }
+
+export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string): Promise<void> {
+  if (sink) { sink(toUid, kind, fromName); return; }
+  const rows = await env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(toUid).all<{ token: string; env: string }>();
+  const text = PUSH_TEXT[kind](fromName);
+  for (const d of rows.results ?? []) {
+    try {
+      const r = await sendPushDetailed(env, d, { ...text, kind });
+      if (r.result === "gone") await env.DB.prepare("DELETE FROM devices WHERE uid = ?1 AND token = ?2").bind(toUid, d.token).run();
+    } catch { /* 通知の しっぱいで 本体を こわさない */ }
+  }
+}
