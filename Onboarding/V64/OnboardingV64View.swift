@@ -499,7 +499,8 @@ struct OnboardingV64View: View {
 
     /// 出る(-14pt・0.17秒)→ 入る(+22pt から・0.44秒・`cubic-bezier(.3,1.3,.5,1)`)
     private func go(_ s: OBStep, back: Bool = false) {
-        guard !transitioning, s != step else { return }
+        guard !transitioning, s != step else { AuthLog.say("go(\(s)) 無視:移動中=\(transitioning) 今の step=\(step)"); return }
+        AuthLog.say("go(\(s)) 開始(今は \(step))")
         focus = nil
         if reduceMotion { step = s; savedStep = s.rawValue; arrive(s); return }
         transitioning = true
@@ -507,6 +508,7 @@ struct OnboardingV64View: View {
         withAnimation(.easeIn(duration: 0.17)) { slideY = -14 * d; slideOpacity = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             step = s; savedStep = s.rawValue
+            AuthLog.say("7/ step を \(s) に した")
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) { slideY = 22 * d }
             withAnimation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.44)) { slideY = 0; slideOpacity = 1 }
@@ -627,8 +629,10 @@ struct OnboardingV64View: View {
     /// サインインが 済んだ:名前の 画面へ。おかえり の 判定は 公開 ディレクトリの `onboardedAt`(v106)。
     /// 端末に のこった プロフィールが あるだけでは Home に 行かない(途中の 人を つづきの ページへ)。
     private func handleSignInChange() {
-        guard step == .signin || step == .mail || step == .sent, !appleUserID.isEmpty || !firebaseUID.isEmpty, !isCheckingAccount else { return }
-        if isSetupCompleted { markCompleted(); return }
+        AuthLog.say("5/ 画面の 切りかえを 判定:step=\(step) apple=\(!appleUserID.isEmpty) firebase=\(!firebaseUID.isEmpty) 確認中=\(isCheckingAccount) 設定ずみ=\(isSetupCompleted) 移動中=\(transitioning)")
+        guard step == .signin || step == .mail || step == .sent, !appleUserID.isEmpty || !firebaseUID.isEmpty, !isCheckingAccount else { AuthLog.say("5/ 止まった:切りかえの 条件に 合わない(step か、uid か、確認中)"); return }
+        if isSetupCompleted { AuthLog.say("6/ 設定ずみ → Home へ(markCompleted)"); markCompleted(); return }
+        AuthLog.say("6/ 名前の 画面へ go(.name)")
         go(.name)   // v143:質問と 理由は なくした(サインイン → 名前)
         checkExistingAccountInBackground()
     }
@@ -637,7 +641,8 @@ struct OnboardingV64View: View {
         guard !isCheckingAccount else { return }
         isCheckingAccount = true
         Task { @MainActor in
-            defer { isCheckingAccount = false }
+            defer { isCheckingAccount = false; AuthLog.say("8/ 前の アカウント確認 おわり") }
+            AuthLog.say("8/ 前の アカウント確認 はじめ(CloudKit の ユーザー待ち 最大20秒)")
             for _ in 0..<40 where CloudKitManager.current?.currentUserRecordName == nil { try? await Task.sleep(for: .seconds(0.5)) }
             guard let manager = CloudKitManager.current, let rn = manager.currentUserRecordName else { return }
             let dir = await UserDirectoryService.fetchProfile(cloudKitUserRecordName: rn)
