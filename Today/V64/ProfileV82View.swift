@@ -407,12 +407,13 @@ struct ProfileV82Host: View {
     @State private var openDay: Date?
     @State private var showsHandle = false
     @State private var developing = false          // v149 P3
+    @State private var showsRecap = false          // v152 Phase 4
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, developing: developing)
+        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, developing: developing)
             .overlay(alignment: .bottom) { if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 60) } }
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -424,6 +425,11 @@ struct ProfileV82Host: View {
                     .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
+            .fullScreenCover(isPresented: $showsRecap) {
+                // 12.31 9:00 に ひらく。写真は 7日で 消えるので、撮った 時刻と タグだけの 記録(RecapTallyV152)から つくる
+                RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values)), keptImages: recapKept(), handle: me?.username ?? "", onClose: { showsRecap = false })
+            }
+            .onAppear { RecapTallyV152.fold((me?.photos ?? []).map { ($0.id.uuidString, $0.captureDate, $0.tags) }) }
             .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) { _ in } }
             // v144 F3:自分の QR は 前の チェキの 演出(SelfQRChekiV92View)に もどした。中身は 今の 自分の リンク
             .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
@@ -493,6 +499,11 @@ struct ProfileV82Host: View {
         return (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
             .sorted { $0.captureDate < $1.captureDate }
             .compactMap { V64Images.image(key: "pd\($0.id)", data: $0.imageData, maxPixel: 1200) }
+    }
+
+    /// のこした 1枚(新しい 順に 3枚)
+    private func recapKept() -> [UIImage] {
+        MEPickStore.picks.keys.sorted(by: >).compactMap { MEPickStore.image(day: $0) }.prefix(3).map { $0 }
     }
 
     private func share() { if let rn = recordName { shareItems = [FriendRules.shareItem(myName: me?.name ?? "", recordName: rn)] } }

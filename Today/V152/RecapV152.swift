@@ -1,0 +1,382 @@
+import SwiftUI
+import Photos
+
+// v152 Phase 4:Recap 2026(7枚・ストーリー型)。12.31 9:00 に ひらく。中身は「ひらいた 写真」と「のこした 1枚」だけ。
+// 順位・上位○%・連続記録は 出さない。モック:screens/s-yr.html、spec「Recap 2026(7枚)」。
+
+// MARK: - 1年ぶんの 記録(写真は 7日で 消えるので、撮った 時刻と タグだけを 端末に のこす)
+
+enum RecapTallyV152 {
+    struct Entry: Codable, Equatable { var at: Double; var tags: [String] }
+    private static let key = "recap.tally.v152"
+
+    static var entries: [String: Entry] {
+        get { (UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) }) ?? [:] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
+    }
+
+    /// 今 ある 写真を 記録に 足す(同じ id は 上書き)。プロフィールを 開いた 時に 呼ぶ。写真そのものは 保存しない
+    static func fold(_ photos: [(id: String, at: Date, tags: [String])]) {
+        guard !photos.isEmpty else { return }
+        var all = entries
+        for p in photos { all[p.id] = Entry(at: p.at.timeIntervalSince1970, tags: Array(p.tags.prefix(3))) }
+        entries = all
+    }
+}
+
+struct RecapStatsV152: Equatable {
+    var hours = 0                       // 見ないで 待った 合計(時間)
+    var days: Int { Int((Double(hours) / 24).rounded()) }
+    var topTags: [String] = []          // 3つまで(使った 回数は 出さない)
+    var longest: (h: Int, m: Int, stamp: String)? { _longest }
+    var hist = [Int](repeating: 0, count: 24)
+    var peakHour: Int? = nil
+    var shots = 0
+    fileprivate var _longest: (h: Int, m: Int, stamp: String)? = nil
+
+    static func == (a: Self, b: Self) -> Bool { a.hours == b.hours && a.topTags == b.topTags && a.hist == b.hist && a.shots == b.shots }
+
+    /// 撮った 時刻の 一覧から。2026 年の 分だけ
+    static func make(entries: [RecapTallyV152.Entry], year: Int = 2026, calendar: Calendar = .current) -> RecapStatsV152 {
+        var s = RecapStatsV152()
+        var total = 0.0
+        var tagCount: [String: Int] = [:]
+        var best: (secs: Double, at: Date)?
+        for e in entries {
+            let d = Date(timeIntervalSince1970: e.at)
+            guard calendar.component(.year, from: d) == year else { continue }
+            s.shots += 1
+            let wait = max(0, HomeV134Rules.unlockTime(captured: d, calendar: calendar).timeIntervalSince(d))
+            total += wait
+            if wait > (best?.secs ?? -1) { best = (wait, d) }
+            s.hist[calendar.component(.hour, from: d)] += 1
+            for t in e.tags { tagCount[t, default: 0] += 1 }
+        }
+        s.hours = Int((total / 3600).rounded(.down))
+        s.topTags = tagCount.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(3).map(\.key)
+        if let best {
+            let mins = Int(best.secs / 60)
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "''yy MM dd"
+            s._longest = (mins / 60, mins % 60, f.string(from: best.at))
+        }
+        if let peak = s.hist.enumerated().max(by: { $0.element < $1.element }), peak.element > 0 { s.peakHour = peak.offset }
+        return s
+    }
+
+    /// いちばん 撮った 時間帯から きまる タイプ(2行)
+    var type: (l1: String, l2: String?) {
+        guard let h = peakHour else { return ("FIRST", "STEPS") }
+        switch h {
+        case 5..<11: return ("MORNING", nil)
+        case 11..<15: return ("LUNCH", "BREAK")
+        case 15..<19: return ("AFTER", "SCHOOL")
+        case 19..<23: return ("AFTER", "DARK")
+        default: return ("MIDNIGHT", nil)
+        }
+    }
+    var typeLine: String { let t = type; return t.l2.map { "\(t.l1) \($0)" } ?? t.l1 }
+}
+
+// MARK: - 数字が ふえる
+
+private struct CountUpV152: ViewModifier, Animatable {
+    var value: Double
+    var animatableData: Double { get { value } set { value = newValue } }
+    func body(content: Content) -> some View {
+        Text(Int(value.rounded()).formatted(.number.grouping(.automatic)))
+            .font(LTFont.display(120)).monospacedDigit()
+            .foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+    }
+}
+
+// MARK: - 画面
+
+struct RecapV152View: View {
+    let stats: RecapStatsV152
+    var keptImages: [UIImage] = []
+    var handle: String = ""
+    var onClose: () -> Void
+
+    @State private var page = 0
+    @State private var paused = false
+    @State private var shown = false
+    @State private var hours = 0.0
+    @State private var shareImage: UIImage?
+    @State private var toast: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let count = 7
+    private let dwell = 5.0
+
+    var body: some View {
+        ZStack {
+            LTColor.bg.ignoresSafeArea()
+            Group {
+                switch page {
+                case 0: pageStart
+                case 1: pageHours
+                case 2: pageTags
+                case 3: pageLongest
+                case 4: pageType
+                case 5: pageKept
+                default: pageCard
+                }
+            }
+            .id(page).transition(.opacity)
+            // 左右タップで 前後(カードの ページは ボタンを 優先)
+            if page < count - 1 || true {
+                HStack(spacing: 0) {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { go(-1) }.frame(maxWidth: .infinity)
+                    Color.clear.contentShape(Rectangle()).onTapGesture { go(1) }.frame(maxWidth: .infinity)
+                }
+                .padding(.top, 90).padding(.bottom, page == count - 1 ? 230 : 0)
+                .accessibilityHidden(true)
+                .gesture(LongPressGesture(minimumDuration: 0.25).onChanged { _ in paused = true }.onEnded { _ in paused = false }.sequenced(before: DragGesture(minimumDistance: 0)).onEnded { _ in paused = false })
+            }
+            VStack(spacing: 0) {
+                HStack(spacing: 4) {
+                    ForEach(0..<count, id: \.self) { i in
+                        Capsule().fill(.white.opacity(i <= page ? 0.9 : 0.25)).frame(height: 3)
+                    }
+                }.padding(.horizontal, 12).padding(.top, 8)
+                HStack {
+                    Label("Recap 2026", systemImage: "number").labelStyle(RecapLabelStyle())
+                    Spacer()
+                    Button { LTHaptics.tap(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
+                        .accessibilityLabel("とじる")
+                }.padding(.horizontal, 16).padding(.top, 6)
+                Spacer()
+            }
+            if let toast {
+                Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 120)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { LTHaptics.begin(); enter() }
+        .task(id: page) {                      // 5秒で つぎへ(長押しで 止まる)。最後の ページは 止まる
+            guard page < count - 1 else { return }
+            var t = 0.0
+            while t < dwell {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                if Task.isCancelled { return }
+                if !paused { t += 0.1 }
+            }
+            go(1, auto: true)
+        }
+        .sheet(item: Binding(get: { shareImage.map { ImageBox(image: $0) } }, set: { if $0 == nil { shareImage = nil } })) { box in
+            ShareSheet(activityItems: [box.image]) { _ in shareImage = nil }.presentationDetents([.medium, .large])
+        }
+    }
+
+    private struct ImageBox: Identifiable { let id = UUID(); let image: UIImage }
+
+    private func go(_ d: Int, auto: Bool = false) {
+        let n = min(count - 1, max(0, page + d))
+        guard n != page else { return }
+        if !auto { LTHaptics.tick() }
+        withAnimation(.easeOut(duration: 0.25)) { page = n }
+        enter()
+    }
+
+    private func enter() {
+        shown = false
+        hours = 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { shown = true }
+            if page == 1 {
+                if reduceMotion { hours = Double(stats.hours) }
+                else { withAnimation(.easeOut(duration: 1.7)) { hours = Double(stats.hours) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { UIImpactFeedbackGenerator(style: .soft).impactOccurred() } }       // 止まった 時 ふわっ
+            }
+            if page == 6 { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }                                                        // カードが 出た
+        }
+    }
+
+    // 0
+    private var pageStart: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Text("LATTAG RECAP").font(LTFont.ui(12, weight: .heavy)).tracking(2).foregroundStyle(LTColor.ink2)
+            Text("2026").font(LTFont.display(150)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+            PolaroidCard(image: nil, name: "", stamp: "'26 11 01 — 12 31", width: 180, textured: false).rotationEffect(.degrees(-3))
+                .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 24)
+            Spacer(); Spacer()
+        }.opacity(shown ? 1 : 0)
+    }
+    // 1
+    private var pageHours: some View {
+        VStack(spacing: 6) {
+            Spacer()
+            Text("見ないで待った").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Color.clear.frame(height: 0).modifier(CountUpV152(value: hours))
+            Text("HOURS").font(LTFont.display(34)).foregroundStyle(LTColor.ink2)
+            Text("\(stats.days)日ぶん").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).padding(.top, 8)
+            Spacer(); Spacer()
+        }.padding(.horizontal, 20)
+    }
+    // 2
+    private var pageTags: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Spacer()
+            Text("よく使った #").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            if stats.topTags.isEmpty {
+                Text("まだ、#を使っていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+            }
+            ForEach(Array(stats.topTags.enumerated()), id: \.offset) { i, t in
+                (Text("#").foregroundColor(LTColor.lime) + Text(t).foregroundColor(.white)).font(.system(size: 44 - CGFloat(i) * 6, weight: .black)).lineLimit(1).minimumScaleFactor(0.5)
+                    .offset(x: shown ? 0 : 220).opacity(shown ? 1 : 0)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25).delay(0.12 * Double(i)), value: shown)
+            }
+            Spacer(); Spacer()
+        }.padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    // 3
+    private var pageLongest: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Text("いちばん長く待った1枚").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            ZStack { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame)
+                RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)).padding(.init(top: 12, leading: 12, bottom: 54, trailing: 12)) }
+                .frame(width: 180, height: 250).overlay(alignment: .bottomTrailing) { DateStamp(text: stats.longest?.stamp ?? "", size: 11).padding(12) }
+                .opacity(shown ? 1 : 0)
+            if let l = stats.longest {
+                Text(String(format: "%dH %02dM", l.h, l.m)).font(LTFont.display(80)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+            }
+            Text("写真は7日で消えた。\n待った時間だけ、のこる。").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Spacer(); Spacer()
+        }
+    }
+    // 4
+    private var pageType: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Spacer()
+            Text("あなたは").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            VStack(alignment: .leading, spacing: -10) {
+                Text(stats.type.l1); if let l2 = stats.type.l2 { Text(l2) }
+            }.font(LTFont.display(88)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+            HStack(alignment: .bottom, spacing: 3) {                    // 24時間の バー。いちばん 多い 時間だけ ライム
+                let mx = max(1, stats.hist.max() ?? 1)
+                ForEach(0..<24, id: \.self) { h in
+                    Capsule().fill(h == stats.peakHour ? LTColor.lime : Color.white.opacity(0.28))
+                        .frame(height: shown ? max(4, 90 * CGFloat(stats.hist[h]) / CGFloat(mx)) : 4)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.6).delay(0.02 * Double(h)), value: shown)
+                }
+            }.frame(height: 90, alignment: .bottom).padding(.top, 18)
+            HStack { ForEach(["0", "6", "12", "18", "24"], id: \.self) { Text($0).frame(maxWidth: .infinity) } }.font(LTFont.stamp(10)).foregroundStyle(LTColor.ink3)
+            if let p = stats.peakHour { Text("いちばん撮ったのは、\(p)時台").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.top, 6) }
+            Spacer(); Spacer()
+        }.padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    // 5
+    private var pageKept: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            Text("1年のこす").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            if keptImages.isEmpty {
+                Text("まだ、のこした1枚はありません").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+            } else {
+                HStack(spacing: 10) {
+                    ForEach(Array(keptImages.prefix(3).enumerated()), id: \.offset) { i, img in
+                        PolaroidCard(image: img, width: 112, textured: true).rotationEffect(.degrees(Double(i - 1) * 4))
+                            .offset(y: shown ? 0 : -300).opacity(shown ? 1 : 0)
+                            .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.3).delay(0.12 * Double(i)), value: shown)
+                    }
+                }
+            }
+            Text("えらんだ1枚は、2027年もここに").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Spacer(); Spacer()
+        }.padding(.horizontal, 12)
+    }
+    // 6
+    private var pageCard: some View {
+        VStack(spacing: 16) {
+            Spacer().frame(height: 56)
+            RecapCardV152(stats: stats, kept: keptImages).frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
+                .scaleEffect(shown ? 1 : 0.94).opacity(shown ? 1 : 0)
+            Button { LTHaptics.tap(); page = 0; enter() } label: { Label("もう一度", systemImage: "arrow.counterclockwise").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 44).background(LTColor.surface2, in: Capsule()) }
+            Spacer()
+            HStack(spacing: 10) {
+                Button { LTHaptics.tap(); shareImage = renderCard() } label: {
+                    Label("ストーリーにのせる", systemImage: "square.and.arrow.up").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                }.buttonStyle(PressShrinkStyle())
+                Button { save() } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous)) }
+                    .buttonStyle(PressShrinkStyle()).accessibilityLabel("画像を保存")
+            }.padding(.horizontal, 16).padding(.bottom, 24)
+        }
+    }
+
+    /// 9:16(1080×1920)。写真の メタデータ(位置など)は 入らない(画像を 描き直すだけ)
+    @MainActor private func renderCard() -> UIImage? {
+        let r = ImageRenderer(content: RecapCardV152(stats: stats, kept: keptImages).frame(width: 1080 / 3, height: 1920 / 3))
+        r.scale = 3
+        return r.uiImage
+    }
+
+    private func save() {
+        guard let img = renderCard() else { return }
+        LTHaptics.tap()
+        Task {
+            guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) != .denied else { toast = "写真への保存が許可されていません"; return }
+            try? await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.creationRequestForAsset(from: img) }
+            toast = "保存しました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil }
+        }
+    }
+}
+
+private struct RecapLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "number").font(.system(size: 12, weight: .black)).foregroundStyle(LTColor.limeInk).frame(width: 24, height: 24).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 6))
+            configuration.title.font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white)
+        }
+    }
+}
+
+/// 9:16 の シェアカード(待った 時間・TOP #・TYPE・のこした 3枚)
+struct RecapCardV152: View {
+    let stats: RecapStatsV152
+    var kept: [UIImage] = []
+    var body: some View {
+        GeometryReader { g in
+            let k = g.size.width / 360                      // 360×640 を 基準に 拡縮
+            ZStack {
+                LinearGradient(colors: [Color(hex6: 0x14160F), .black], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 14 * k) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("RECAP").font(LTFont.ui(12 * k, weight: .heavy)).tracking(2).foregroundStyle(LTColor.ink2)
+                        Text("2026").font(LTFont.display(44 * k)).foregroundStyle(.white)
+                        Spacer()
+                    }
+                    HStack(spacing: 8 * k) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Group {
+                                if kept.indices.contains(i) { Image(uiImage: ChekiTexture.apply(kept[i])).resizable().scaledToFill() }
+                                else { Rectangle().fill(LTColor.surface2) }
+                            }.frame(maxWidth: .infinity).aspectRatio(3 / 4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6 * k))
+                        }
+                    }
+                    row("見ないで待った", "\(stats.hours.formatted(.number.grouping(.automatic)))H", k)
+                    row("TOP #", stats.topTags.first.map { "#" + $0 } ?? "—", k)
+                    row("TYPE", stats.typeLine, k)
+                    Spacer()
+                    HStack {
+                        HStack(spacing: 6 * k) {
+                            Image(systemName: "number").font(.system(size: 10 * k, weight: .black)).foregroundStyle(LTColor.limeInk).frame(width: 18 * k, height: 18 * k).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 5 * k))
+                            Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(.white)
+                        }
+                        Spacer()
+                        DateStamp(text: "'26 12 31", size: 10 * k)
+                    }
+                }.padding(22 * k)
+            }
+        }
+        .aspectRatio(9 / 16, contentMode: .fit)
+    }
+    private func row(_ l: String, _ v: String, _ k: CGFloat) -> some View {
+        HStack {
+            Text(l).font(LTFont.ui(12 * k, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Spacer()
+            Text(v).font(LTFont.display(26 * k)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+        }.padding(.vertical, 8 * k).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
+    }
+}

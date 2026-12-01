@@ -17,3 +17,34 @@ struct V152Phase3Tests {
         #expect(r.mutual.isEmpty && r.avatar == nil)
     }
 }
+
+struct V152RecapStatsTests {
+    private func at(_ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Double {
+        Calendar.current.date(from: DateComponents(year: 2026, month: m, day: d, hour: h, minute: min))!.timeIntervalSince1970
+    }
+
+    @Test func hoursTagsLongestAndType() {
+        let e = [RecapTallyV152.Entry(at: at(11, 1, 16, 42), tags: ["エモい", "帰り道"]),     // 待ち 16h18m
+                 RecapTallyV152.Entry(at: at(11, 2, 16, 10), tags: ["エモい"]),
+                 RecapTallyV152.Entry(at: at(11, 3, 9, 0), tags: []),                        // 待ち 24h
+                 RecapTallyV152.Entry(at: at(2025, 12, 31, 3), tags: ["古い"])]             // 2025 は 数えない
+        let s = RecapStatsV152.make(entries: e)
+        #expect(s.shots == 3)
+        #expect(s.topTags.first == "エモい")
+        #expect(s.longest?.h == 24 && s.longest?.m == 0)
+        #expect(s.peakHour == 16 && s.type.l1 == "AFTER" && s.type.l2 == "SCHOOL")
+        #expect(s.hours == 57)       // 16h18m + 16h50m + 24h = 57h08m(切りすて)
+    }
+
+    @Test func emptyHasNoPeakAndNoCrash() {
+        let s = RecapStatsV152.make(entries: [])
+        #expect(s.hours == 0 && s.peakHour == nil && s.longest == nil && s.topTags.isEmpty)
+        #expect(s.type.l1 == "FIRST")
+    }
+
+    @Test func typeBuckets() {
+        func type(_ h: Int) -> String { var s = RecapStatsV152(); s.hist[h] = 1; s.peakHour = h; return s.typeLine }
+        #expect(type(7) == "MORNING"); #expect(type(12) == "LUNCH BREAK"); #expect(type(16) == "AFTER SCHOOL")
+        #expect(type(21) == "AFTER DARK"); #expect(type(2) == "MIDNIGHT")
+    }
+}
