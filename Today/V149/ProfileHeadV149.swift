@@ -51,7 +51,7 @@ struct ProfileHeadV149: View {
                 .padding(.top, 30).padding(.horizontal, 20)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("SINCE").font(.system(size: 11, weight: .heavy)).tracking(1.8).foregroundStyle(LTColor.ink2)
-                Text(since, format: .dateTime.month(.abbreviated).year()).font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.lime)
+                Text(since.formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "en_US")))).font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.lime)
             }
             .padding(.top, 8)
 
@@ -99,7 +99,7 @@ struct TagStickerV149: View {
         .init(bg: Color(hex6: 0x9ED8FF), fg: Color(hex6: 0x111111), angle: -3),    // 左下
     ]
     // チェキ（240×354）の左上を基準にした位置。モック：left -46/top 20、right -50/top 86、left -54/top 252
-    static let offsets: [CGSize] = [CGSize(width: -120 + 2, height: 20), CGSize(width: 125, height: 86), CGSize(width: -122, height: 252)]
+    static let offsets: [CGSize] = [CGSize(width: -120 + 2, height: 20), CGSize(width: 116, height: 86), CGSize(width: -122, height: 252)]
     let text: String
     let style: Style
     var body: some View {
