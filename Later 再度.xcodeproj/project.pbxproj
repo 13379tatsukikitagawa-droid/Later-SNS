@@ -2429,7 +2429,7 @@
 				DEVELOPMENT_TEAM = G79GN2S2U5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Later----Info.plist";
+				INFOPLIST_FILE = "Later----Info-Debug.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Later;
 				INFOPLIST_KEY_CKSharingSupported = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
