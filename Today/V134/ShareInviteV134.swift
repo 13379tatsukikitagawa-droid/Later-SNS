@@ -192,6 +192,8 @@ struct InviteV134View: View {
     var onClose: () -> Void
     @State private var pick = 0
     @State private var copied = false
+    @State private var tagged = false            // v150:招待 | 写ってるよ(見た目だけ。サーバーは あと。押すと「準備中」)
+    @State private var note: String?
 
     /// 送る 文(文面だけ v134。リンクの 形は 今までの まま = `ShareTextV108.friend`)
     static func body(name: String) -> String { "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。" }
@@ -203,10 +205,14 @@ struct InviteV134View: View {
                 HStack {
                     Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }.accessibilityLabel("とじる")
                     Spacer()
+                    Picker("かたち", selection: Binding(get: { tagged }, set: { v in LTHaptics.tick(); withAnimation(.easeOut(duration: 0.2)) { tagged = v } })) {
+                        Text("招待").tag(false); Text("写ってるよ").tag(true)
+                    }.pickerStyle(.segmented).frame(width: 190)
+                    Spacer()
                     Button { LTHaptics.play(.tap); onQR() } label: { Image(systemName: "qrcode").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }.accessibilityLabel("QRを見せる")
                 }.padding(.horizontal, 16).padding(.top, 8)
-                DisplayTitle(text: "Invite", size: 60).padding(.horizontal, 22).padding(.top, 14)
-                Text("ぼかした1枚を送る。ひらくのは、いっしょに。").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.horizontal, 22).padding(.top, 4)
+                DisplayTitle(text: tagged ? "Tagged" : "Invite", size: 60).padding(.horizontal, 22).padding(.top, 14)
+                Text(tagged ? "写っている人に、いちばん先に届く" : "ぼかした写真を1枚そえて、Friendを追加").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.horizontal, 22).padding(.top, 4)
                 if !photos.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -229,9 +235,15 @@ struct InviteV134View: View {
                 .padding(16).background(Color(hex6: 0x0F1712), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
                 .padding(.horizontal, 14).padding(.top, 20)
+                if tagged {       // ふたりの鍵:ふたりが OK したら Friend に 出せる
+                    HStack(spacing: 8) {
+                        keyChip(name, on: true); Rectangle().fill(.white.opacity(0.2)).frame(width: 18, height: 1); keyChip("あなた", on: false)
+                        Text("ふたりがOKしたら、Friendに出せる").font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(2)
+                    }.padding(.horizontal, 20).padding(.top, 14).accessibilityElement(children: .combine)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: 10) {
-                    Button { LTHaptics.play(.tap); onSend() } label: {
+                    Button { if tagged { LTHaptics.play(.warning); flash("写ってるよは、準備中です") } else { LTHaptics.play(.tap); onSend() } } label: {
                         Label("リンクを送る", systemImage: "paperplane").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk)
                             .frame(maxWidth: .infinity).frame(height: 58).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                             .shadow(color: LTColor.lime.opacity(0.4), radius: 12, y: 7)
@@ -243,19 +255,36 @@ struct InviteV134View: View {
                 }.padding(.horizontal, 14).padding(.bottom, 14)
             }
         }
+        .overlay(alignment: .bottom) {
+            if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 92).transition(.opacity) }
+        }
         .preferredColorScheme(.dark)
+    }
+
+    private func keyChip(_ t: String, on: Bool) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: on ? "key.fill" : "key").font(.system(size: 10, weight: .bold))
+            Text(t).font(LTFont.ui(12, weight: .heavy))
+        }
+        .foregroundStyle(on ? LTColor.limeInk : LTColor.ink2).padding(.horizontal, 10).frame(height: 28)
+        .background(on ? LTColor.lime : LTColor.surface2, in: Capsule())
+    }
+
+    private func flash(_ t: String) {
+        withAnimation { note = t }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { note = nil } }
     }
 
     /// 見本(リンクプレビューの 画像は サーバー側が 要る ため、今回は 見本だけ)
     private var bubble: some View {
         VStack(spacing: 0) {
-            Text(Self.body(name: name)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color(hex6: 0x2FBF63))
+            Text(tagged ? "\(name)の1枚に、あなたが写ってる。見られるのは、あなたがLattagで1枚撮ったあと。" : Self.body(name: name)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color(hex6: 0x2FBF63))
             ZStack {
                 if photos.indices.contains(pick), let p = photos[pick] { Image(uiImage: p).resizable().scaledToFill().blur(radius: 30).scaleEffect(1.3) } else { Color(hex6: 0x4A4D5C) }
                 HashLensView(size: 52, glowing: false)
             }.frame(height: 130).clipped()
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(name)のきのう · Lattag").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.black)
+                Text(tagged ? "あなたが写ってる1枚 · Lattag" : "\(name)のきのう · Lattag").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.black)
                 Text("lattag.app").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(Color(hex6: 0x7A7A82))
             }.padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.white)
         }
