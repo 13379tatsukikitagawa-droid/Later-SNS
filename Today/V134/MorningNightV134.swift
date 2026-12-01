@@ -37,8 +37,12 @@ struct GoodMorningV134: View {
     var now: Date = Date()
     var onShoot: () -> Void
     var onLater: () -> Void
+    /// v150:「9:00に みんなで ひらく」。Friend の 顔(3人まで)。0人 なら 出さない。数は 出さない
+    /// TODO(api):「いま ひらいた 人」は サーバーに まだ 無い。今は きのう のせた Friend を 代わりに 使う
+    var friends: [(name: String, avatar: UIImage?, id: String)] = []
     @State private var lit = false
     @State private var rise = [false, false, false]
+    @State private var litWho = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -55,6 +59,7 @@ struct GoodMorningV134: View {
                 HStack(spacing: 8) {
                     Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink3)
                 }.padding(.top, 4)
+                whoOpened.padding(.top, 18)
                 Spacer(minLength: 16)
                 HStack(spacing: 14) {
                     ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in
@@ -79,9 +84,36 @@ struct GoodMorningV134: View {
         .preferredColorScheme(.dark)
         .onAppear {
             LTHaptics.play(.nineAM)
-            if reduceMotion { lit = true; rise = [true, true, true]; return }
+            if reduceMotion { lit = true; rise = [true, true, true]; litWho = friends.prefix(3).count; return }
+            for i in 0..<min(3, friends.count) {          // 1.3秒から 0.7秒おき ・ 1人に 1回 コツ
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.3 + 0.7 * Double(i)) { withAnimation(LTMotion.springSpec) { litWho = i + 1 }; LTHaptics.friendOpened() }
+            }
             withAnimation(.easeOut(duration: 1.6)) { lit = true }
             for i in 0..<3 { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.7).delay(0.5 + 0.18 * Double(i))) { rise[i] = true } }
+        }
+    }
+}
+
+extension GoodMorningV134 {
+    /// Friend の 顔が 1人ずつ あかるく(ライムの 輪)+「ようこ・れなが ひらいた」。数は 出さない
+    @ViewBuilder var whoOpened: some View {
+        let list = Array(friends.prefix(3))
+        if !list.isEmpty {
+            HStack(spacing: 0) {
+                ForEach(Array(list.enumerated()), id: \.offset) { i, f in
+                    let on = litWho > i
+                    AvatarViewV147(name: f.name, id: f.id, image: f.avatar, size: 30)
+                        .saturation(on ? 1 : 0).brightness(on ? 0 : -0.55)
+                        .overlay(Circle().strokeBorder(LTColor.lime, lineWidth: 2).padding(-4).opacity(on ? 1 : 0))
+                        .padding(2.5).background(Circle().fill(Color.black))
+                        .scaleEffect(on ? 1.08 : 1).padding(.trailing, -8)
+                }
+                Text(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: "・") + "がひらいた" : "")
+                    .font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 20)
+                    .opacity(litWho > 0 ? 1 : 0).animation(.easeOut(duration: 0.3), value: litWho)
+            }
+            .frame(minHeight: 34).accessibilityElement(children: .ignore)
+            .accessibilityLabel(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: "・") + "がひらいた" : "")
         }
     }
 }

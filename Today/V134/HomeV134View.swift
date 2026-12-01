@@ -57,7 +57,7 @@ struct HomeV134View: View {
             StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
-            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
+            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: input.posts.filter { $0.published }.prefix(3).map { ($0.name, $0.avatar, $0.friendID.isEmpty ? $0.name : $0.friendID) })
         }
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
