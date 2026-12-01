@@ -25,6 +25,29 @@ enum APNsLog {
     static func say(_ s: String) { if enabled { print("[APNs] \(s)") } }
     /// 結果の どちらも 返らない 時の 見はり(10秒 / 30秒)。前に もらった トークンが あれば それも 出す
     static var gotResult = false
+
+    /// 実機に 入った アプリの 中の provisioning profile から aps-environment を 読んで 出す(署名が 本当に 入っているかの 確認)
+    static func reportEmbeddedEntitlement() {
+        guard enabled else { return }
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .isoLatin1),
+              let a = text.range(of: "<key>aps-environment</key>") else {
+            print("[APNs] 実機の アプリに aps-environment が 見つからない(embedded.mobileprovision なし / 値なし)→ Push の Capability が 署名に 入っていない")
+            return
+        }
+        let tail = text[a.upperBound...].prefix(80)
+        let v = tail.replacingOccurrences(of: "\n", with: "").replacingOccurrences(of: "\t", with: "")
+        print("[APNs] 実機の アプリの profile:aps-environment 付近 = \(v.prefix(40))  / isRegistered=\(UIApplication.shared.isRegisteredForRemoteNotifications)")
+    }
+
+    /// 起動直後の 1回だけだと apsd に 届かない 場合に そなえ、アクティブに なった 時と 3秒後に もう1回 呼ぶ
+    static func registerAgain(_ why: String) {
+        DispatchQueue.main.async {
+            UIApplication.shared.registerForRemoteNotifications()
+            say("もう1回 registerForRemoteNotifications()(\(why))isRegistered=\(UIApplication.shared.isRegisteredForRemoteNotifications)")
+        }
+    }
     static func watchdog() {
         guard enabled else { return }
         for sec in [10.0, 30.0] {
@@ -67,6 +90,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         APNsLog.say("registerForRemoteNotifications() を 呼んだ(起動直後)。結果は 数秒 以内に 下に 出る")
         APNsLog.reportAuthorization()
         APNsLog.watchdog()
+        APNsLog.reportEmbeddedEntitlement()
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            if !APNsLog.gotResult { APNsLog.registerAgain("didBecomeActive") }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if !APNsLog.gotResult { APNsLog.registerAgain("3秒後") } }
 
         // 撮影通知(PhotoNotificationService)のCKQuerySubscription(ユーザーに見える
         // アラート付きPush)をフォアグラウンドでもバナー表示するため、また通知タップを
