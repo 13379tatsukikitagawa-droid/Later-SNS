@@ -187,6 +187,9 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
     func request() {
         guard !requested else { return }
         requested = true
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "debugRoute") != nil { return }      // 画面の 確認中は 許可ダイアログを 出さない(DEBUG だけ)
+        #endif
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()

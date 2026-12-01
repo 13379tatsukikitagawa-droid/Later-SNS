@@ -57,7 +57,7 @@ struct HomeV134View: View {
             StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
-            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: input.posts.filter { $0.published }.prefix(3).map { ($0.name, $0.avatar, $0.friendID.isEmpty ? $0.name : $0.friendID) })
+            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: goodMorningFriends)
         }
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
@@ -72,6 +72,16 @@ struct HomeV134View: View {
             FriendsSheetV134(input: input, actions: actions, startSeg: friendsSeg) { showFriends = false; friendsSeg = 0 }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
+    }
+
+    /// v150「9:00に みんなで ひらく」の 顔。実際に ひらいた 人の データは サーバーに まだ 無い(TODO(api))。
+    /// 本当で ない 人の 名前を 出さない ため、DEBUG の ときだけ 代用(きのう のせた Friend)・ Release は データが 来るまで 空(欄を 出さない)
+    private var goodMorningFriends: [(name: String, avatar: UIImage?, id: String)] {
+        #if DEBUG
+        return input.posts.filter { $0.published }.prefix(3).map { ($0.name, $0.avatar, $0.friendID.isEmpty ? $0.name : $0.friendID) }
+        #else
+        return []
+        #endif
     }
 
     @ViewBuilder private var rootContent: some View {

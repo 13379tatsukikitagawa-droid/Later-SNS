@@ -48,6 +48,9 @@ final class CameraLocationNameProvider: NSObject, ObservableObject, CLLocationMa
     }
 
     func requestPlaceName() {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "debugRoute") != nil { return }      // 画面の 確認中は 許可ダイアログを 出さない(DEBUG だけ)
+        #endif
         switch manager.authorizationStatus {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
