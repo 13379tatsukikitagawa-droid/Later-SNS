@@ -37,6 +37,7 @@ enum DebugRouter {
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
         case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", yesterdayCount: 4, injected: [.init(id: "1", senderID: "れな", text: "きのうの 写真 みた?", createdAt: Date()), .init(id: "2", senderID: "れな", text: "わたしの 帰り道", createdAt: Date())]))
         case "profile": showRaw(ProfileDebugV132.view())
+        case "teaser": showRaw(TeaserDebugV152.view())
         case "recap": showRaw(RecapV152View(stats: RecapStatsV152.make(entries: (0..<60).map { i in
             RecapTallyV152.Entry(at: Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1 + i % 28, hour: [9, 16, 16, 17, 22, 16][i % 6], minute: 12))!.timeIntervalSince1970, tags: [["エモい", "帰り道", "放課後"][i % 3]]) }),
                                             keptImages: ["d", "a", "b"].compactMap { SampleData.photo($0) }, onClose: {}))
@@ -588,6 +589,18 @@ enum TripInsideDebugV147 {
         let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: cal.date(byAdding: .day, value: 1, to: today) ?? today) ?? today
         let data = TripRoomV143Data(id: UUID(), name: "大阪", code: "OSA-LDNE", destCode: "OSA", start: days[0].date, end: days[2].date, dayTotal: 3, dayNumber: dayNo, members: members, days: days, unread: 2, nextOpen: nine)
         return TripRoomV143View(data: data)
+    }
+}
+#endif
+
+#if DEBUG
+/// DEBUG:予告(`-debugRoute teaser`)
+enum TeaserDebugV152 {
+    @MainActor static func view() -> some View {
+        var rgb: [Float] = []
+        for i in 0..<48 { rgb += [0.8 - 0.01 * Float(i % 6), 0.5 + 0.005 * Float(i), 0.35] }
+        let shot = DevelopingShot(id: "t", shotAt: Date().addingTimeInterval(-3 * 3600), opensAt: Date().addingTimeInterval(20 * 3600), tags: ["帰り道", "エモい"], place: "目黒区", stamp: "'26 12 01", latent: LatentGrid(rgb: rgb))
+        return TeaserScreenV152(shot: shot, handle: "tatsuki", onClose: {})
     }
 }
 #endif

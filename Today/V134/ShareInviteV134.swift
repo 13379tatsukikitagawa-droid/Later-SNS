@@ -28,6 +28,14 @@ struct ShareCardArt: View {
             }
         }
         .frame(width: 270, height: 480)
+        .overlay(alignment: .topLeading) {
+            // v150 答え合わせ:きのう 予告した 1枚の Film カードには「ANSWER」の 札
+            if kind == .film, TeaserStoreV152.wasTeased(shotDay: captured) {
+                Text("ANSWER").font(LTFont.stamp(9)).tracking(1.2).foregroundStyle(LTColor.limeInk)
+                    .padding(.horizontal, 9).frame(height: 20).background(LTColor.lime, in: Capsule()).padding(12)
+                    .accessibilityLabel("答え合わせ")
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 

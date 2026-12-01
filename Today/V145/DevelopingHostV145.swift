@@ -30,12 +30,13 @@ struct DevelopingHostV145: View {
     var onClose: () -> Void
     var onShoot: () -> Void
     @Environment(\.modelContext) private var context
+    @Query private var profiles: [UserProfile]
     @State private var built: [DevelopingShot]?
 
     var body: some View {
         Group {
             if let built {
-                DevelopingView(shots: built, remaining: DevelopingBuilderV145.remaining(shotCount: built.count, now: Date()), onShoot: onShoot, onClose: onClose)
+                DevelopingView(shots: built, remaining: DevelopingBuilderV145.remaining(shotCount: built.count, now: Date()), onShoot: onShoot, onClose: onClose, handle: UserProfile.current(from: profiles)?.username ?? "")
             } else { Color.black.ignoresSafeArea() }
         }
         .task { if built == nil { built = DevelopingBuilderV145.build(shots, context: context) } }

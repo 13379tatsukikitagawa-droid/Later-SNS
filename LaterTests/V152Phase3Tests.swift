@@ -48,3 +48,20 @@ struct V152RecapStatsTests {
         #expect(type(21) == "AFTER DARK"); #expect(type(2) == "MIDNIGHT")
     }
 }
+
+struct V152TeaserTests {
+    @Test func remainingFormat() {
+        let now = Date(timeIntervalSince1970: 0)
+        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(20 * 3600 + 29 * 60), now: now) == "20H 29M")
+        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(-5), now: now) == "0H 00M")
+    }
+
+    @Test func markAndAnswer() {
+        let d = Date(timeIntervalSince1970: 86_400 * 365 * 3 + 3600 * 5)   // 他の テストと ぶつからない 日
+        let other = d.addingTimeInterval(86_400 * 2)
+        #expect(!TeaserStoreV152.wasTeased(shotDay: d))
+        TeaserStoreV152.mark(shotDay: d)
+        #expect(TeaserStoreV152.wasTeased(shotDay: d.addingTimeInterval(3600)))       // 同じ日
+        #expect(!TeaserStoreV152.wasTeased(shotDay: other))
+    }
+}

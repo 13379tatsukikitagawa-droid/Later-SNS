@@ -427,6 +427,7 @@
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
 		E7BA1EC1B23A1B24F397B039 /* V152/RecapV152.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AA1EC1B23A1B24F397B039 /* V152/RecapV152.swift */; };
+		E7BB348FE24B8E47CF473D18 /* V152/TeaserV152.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AB348FE24B8E47CF473D18 /* V152/TeaserV152.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -875,6 +876,7 @@
 		FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripPassV98.swift; sourceTree = "<group>"; };
 		FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PausesWhenHidden.swift; sourceTree = "<group>"; };
 		E7AA1EC1B23A1B24F397B039 /* V152/RecapV152.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V152/RecapV152.swift; sourceTree = "<group>"; };
+		E7AB348FE24B8E47CF473D18 /* V152/TeaserV152.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V152/TeaserV152.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1267,6 +1269,7 @@
 				E7A1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift */,
 				E7A0CFB7491BD938FE3A5660 /* V149/RecapEntryV152.swift */,
 				E7AA1EC1B23A1B24F397B039 /* V152/RecapV152.swift */,
+				E7AB348FE24B8E47CF473D18 /* V152/TeaserV152.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1979,6 +1982,7 @@
 				E7B1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift in Sources */,
 				E7B0CFB7491BD938FE3A5660 /* V149/RecapEntryV152.swift in Sources */,
 				E7BA1EC1B23A1B24F397B039 /* V152/RecapV152.swift in Sources */,
+				E7BB348FE24B8E47CF473D18 /* V152/TeaserV152.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,

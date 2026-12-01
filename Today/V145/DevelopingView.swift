@@ -24,6 +24,7 @@ struct DevelopingView: View {
     let remaining: Int                   // のこりの枚数（空いたページに「撮る」）
     var onShoot: () -> Void = {}
     var onClose: (() -> Void)? = nil
+    var handle: String = ""             // v152:予告カードの lattag.app/@ID
     var nowOverride: Date? = nil          // デバッグ・テスト用(いつもは 時計)
 
     @Environment(\.scenePhase) private var scenePhase
@@ -32,6 +33,7 @@ struct DevelopingView: View {
     @State private var page: Int? = 0
     @State private var replay: Double = 0             // 0→1：開くたびの早送り
     @State private var tilt = TiltModel()
+    @State private var showTeaser = false              // v152:予告(フィルムが 1枚 以上の 時だけ)
     @State private var notYet = false                 // 「まだ見られません」
     @State private var shakeX: CGFloat = 0
 
@@ -92,7 +94,17 @@ struct DevelopingView: View {
             Spacer()
             Text("今日のフィルム").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
             Spacer()
-            Text("\(shots.count)/3").font(LTFont.display(20)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
+            if shots.isEmpty {
+                Text("\(shots.count)/3").font(LTFont.display(20)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
+            } else {
+                Button { LTHaptics.play(.sheet); showTeaser = true } label: {
+                    Text("予告する").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).environment(\.colorScheme, .dark)
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }.accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
+                .fullScreenCover(isPresented: $showTeaser) {
+                    TeaserScreenV152(shot: shots.indices.contains(page ?? 0) ? shots[page ?? 0] : shots[0], handle: handle, onClose: { showTeaser = false })
+                }
+            }
         }
         .padding(.horizontal, 16).frame(height: 56)
     }
