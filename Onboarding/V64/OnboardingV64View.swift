@@ -597,12 +597,19 @@ struct OnboardingV64View: View {
                 Task { @MainActor in
                     do { firebaseUID = try await AppleFirebaseAuth.signIn(cred, rawNonce: nonce) }
                     catch { print("[AppleFirebase] failed: \(FirebaseAuthService.debugLabel(for: error))") }
+                    // 前の サインインと 同じ 値が のこって いると onChange が 動かない → 値の 変化に たよらず 直接 判定する
+                    AuthLog.say("4.5/ Firebase の 処理が 終わった → 画面の 判定を 直接 呼ぶ")
+                    handleSignInChange()
                 }
             }
             if let message = AppleSignInView.applySignIn(result, modelContext: modelContext) {
                 print("[AppleSignIn] 結果の保存に失敗: \(message)")
                 Haptics.play(.warn); say(OnboardingCopy.appleSignInFailed)
-            } else { Haptics.play(.success); withAnimation(.easeOut(duration: 0.46)) { appleGlow = true } }
+            } else {
+                Haptics.play(.success); withAnimation(.easeOut(duration: 0.46)) { appleGlow = true }
+                AuthLog.say("4.2/ Apple の 結果を 保存した → 画面の 判定を 直接 呼ぶ")
+                handleSignInChange()
+            }
         case .failure(let error):
             AuthLog.say("止まった:Apple の 画面が 失敗 \((error as NSError).domain) \((error as NSError).code)")
             if (error as? ASAuthorizationError)?.code == .canceled { Haptics.play(.soft); return }
