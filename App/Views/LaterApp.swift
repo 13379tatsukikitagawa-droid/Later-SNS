@@ -38,7 +38,7 @@ struct LaterApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView().preferredColorScheme(.dark)      // v152:アプリ全体を ダークに 固定(昼も 白に しない)
         }
         .modelContainer(Self.sharedModelContainer)
     } // ← Scene を閉じるカッコ

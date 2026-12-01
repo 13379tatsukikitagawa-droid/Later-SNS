@@ -149,3 +149,23 @@ enum LTHaptics {
         ], relativeTime: t, duration: duration)
     }
 }
+
+// MARK: - v152 Phase 1:仕様 4章の「名前つきの 関数」(今の Moment と そろえた 入口。意味は 1対1)
+// 設定の「バイブ」が オフ なら Moment 側が 何もしない。同じ パターンを 別の 意味で 使わない。
+extension LTHaptics {
+    static func tick() { play(.select) }                 // タブ・タグ・日付・めくる:コツ
+    static func sheet() { play(.sheet) }                 // シートが 出る/しまう:スッ
+    static func tap() { play(.tap) }                     // ふつうの タップ:トン
+    static func shutterRamp(progress: Double) { updateHold(progress: progress) }   // 長押し:だんだん 強く(beginHold で 始め endHold で 止める)
+    static func shutter() { play(.shutter) }             // カシャッ
+    static func film() { play(.land) }                   // フィルムに 入る:トン
+    static func lightsOn() { play(.nineAM) }             // 9:00 の あかり
+    static func developReveal() { play(.opened) }        // ひらいた:トトトン(AHAP の 本体は RevealHapticsV145)
+    static func posted() { play(.posted) }               // のせる・Friend に なった・Trip に 参加:トトン
+    static func tagReply() { play(.react) }              // #で 返す:ポン
+    static func pinned() { play(.pinned) }               // ピンした:カチッ(ほかに 使わない)
+    static func cannot() { play(.warning) }              // できない:トン、トン
+    static func begin() { play(.enter) }                 // はじめる:ブイッ
+    static func friendOpened() { play(.select) }         // Friend が ひらいた(9:00 の 顔):コツ(1人1回 0.7秒おき は 呼ぶ 側)
+    static func friendPosted() { play(.friendPosted) }   // 見ている 間に Friend が のせた:ふわっ
+}

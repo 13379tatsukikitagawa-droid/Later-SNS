@@ -424,6 +424,7 @@
 		E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */; };
 		E7BC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */; };
 		E7B28D26316BE4900A4937CF /* V149/ChekiTexture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */; };
+		E7B1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -869,6 +870,7 @@
 		E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripCodeV148.swift; sourceTree = "<group>"; };
 		E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V149/ProfileHeadV149.swift; sourceTree = "<group>"; };
 		E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V149/ChekiTexture.swift; sourceTree = "<group>"; };
+		E7A1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTComponents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1258,6 +1260,7 @@
 				E7A16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift */,
 				E7AC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift */,
 				E7A28D26316BE4900A4937CF /* V149/ChekiTexture.swift */,
+				E7A1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -1967,6 +1970,7 @@
 				E7B16A72B2683F1C18B92B37 /* V134/TripCodeV148.swift in Sources */,
 				E7BC74FAACEBDC15EFCFF02C /* V149/ProfileHeadV149.swift in Sources */,
 				E7B28D26316BE4900A4937CF /* V149/ChekiTexture.swift in Sources */,
+				E7B1BC0D5C461C566C10F838 /* ../DesignSystem/LTComponents.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,

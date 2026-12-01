@@ -38,6 +38,15 @@ enum LTColor {
     static let paperInk2  = Color(hex6: 0x55524A)      // 紙の 上の 弱い 文字
     static let paperLabel = Color(hex6: 0x726E65)      // 紙の 上の 小さい ラベル(4.5:1 以上)
 
+    // v152 Phase 1:仕様の 表の 足りなかった 分(足すだけ)
+    static let hair       = Color.white.opacity(0.08)          // 仕様の hair(= hairline)
+    static let hair2      = Color.white.opacity(0.14)          // 仕様の hair2(= hairline2)
+    static let veil       = Color(hex6: 0xC9D4CE)              // 現像中の 膜(0.79,0.83,0.81)
+    static let handInk    = Color(hex6: 0x2B2823)              // 紙の 上の 字・チェキの 手書きの 名前
+    static let stampGlow  = Color(hex6: 0xFF821E, opacity: 0.75)   // スタンプの うっすら 光
+    /// プロフィールの 頭の タグの シール(1枚目 ライム ・ 2枚目 ピンク ・ 3枚目 空色)。ここ だけで 使う
+    static let sticker: [Color] = [Color(hex6: 0xC8F25A), Color(hex6: 0xEE5E9C), Color(hex6: 0x9ED8FF)]
+
     /// v143 撮影:タップで ピントの 場所を えらんだ 時の カギ
     static let focusTap   = Color(hex6: 0xFFD84D)
 
@@ -70,7 +79,23 @@ enum LTRadius {
     static let cheki: CGFloat = 6      // チェキの 白い 枠
 }
 
+enum LTSpacing {
+    static let gutter: CGFloat = 16        // 画面の 左右
+    static let feedPhotoInset: CGFloat = 10 // フィードの 写真の 左右
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 20
+    static let minTap: CGFloat = 44        // 押せる 所の 最小
+}
+
 enum LTMotion {
+    /// 仕様:ばね = cubic-bezier(.34,1.5,.64,1) ≒ spring(0.5, bounce 0.3)・ ふつう = (.2,.8,.2,1) ≒ smooth(0.35)
+    static let springSpec = Animation.spring(duration: 0.5, bounce: 0.3)
+    static let smoothSpec = Animation.smooth(duration: 0.35)
+    /// 「あたため」「息」など の 秒数(styles.css と そろえる)
+    static let breath: Double = 3.6        // まだの Friend の くもりが 息を する
+    static let develop: Double = 1.5       // チェキの 現像
+
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.82)
     static let out = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)
     static let bounce = Animation.timingCurve(0.34, 1.5, 0.64, 1, duration: 0.45)   // ピントの カギが はずむ
