@@ -27,7 +27,7 @@ ENV = "dev"                    # dev だけ X-Debug-Now(時刻の 上書き)が 
 FIREBASE_PROJECT_ID = "later-app-f2606"
 APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
 APNS_ENVIRONMENT = "development"
-API_ORIGIN = "https://lattag-api-dev.REPLACE_ME.workers.dev"
+API_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
 INVITE_ORIGIN = "https://lattag.app"
 # 秘密(`wrangler secret put --env dev`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
 

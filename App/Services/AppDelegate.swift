@@ -102,8 +102,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
         UserDefaults.standard.set(hex, forKey: "apnsTokenHex")
+        #if DEBUG
+        print("[APNs] device token (development): \(hex)")      // DEBUG だけ。サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
+        #endif
         if SocialFlag.useWorker { Task { await SocialClient.registerDevice(tokenHex: hex) } }
     }
+
+    #if DEBUG
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        print("[APNs] 登録に失敗(実機で Push Notifications の Capability と 署名を 確認):\(error.localizedDescription)")
+    }
+    #endif
 
     /// CKSubscriptionによるプッシュを受けて、CloudKitManagerに即座にfetchさせる。
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
