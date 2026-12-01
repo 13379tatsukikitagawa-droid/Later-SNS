@@ -31,7 +31,7 @@ enum TripCodeV148 {
     static func autoFormat(_ input: String) -> String {
         let drop = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "-‐‑–—ー_－"))
         let s = input.precomposedStringWithCompatibilityMapping.uppercased().unicodeScalars.filter { !drop.contains($0) }.map(String.init).joined()
-        guard s.count >= 4, knownDest.contains(String(s.prefix(3))), s.prefix(3).allSatisfy({ $0.isASCII && $0.isLetter }) else { return input }
+        guard s.count >= 4, s.count <= 8, knownDest.contains(String(s.prefix(3))), s.prefix(3).allSatisfy({ $0.isASCII && $0.isLetter }) else { return input }
         let tail = s.dropFirst(3)
         guard tail.allSatisfy({ tailAlphabet.contains($0) }) else { return input }
         return String(s.prefix(3)) + "-" + String(tail.prefix(4))

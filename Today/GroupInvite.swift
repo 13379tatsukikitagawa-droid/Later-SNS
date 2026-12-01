@@ -95,8 +95,22 @@ enum GroupInviteService {
     /// パスワードの形。新しい形(v46:peach408・ハイフンなし・数字2〜3桁)と、
     /// 古い形(hikari-2741・ハイフン+4桁)の どちらも 受けつける
     static func isPassphrase(_ code: String) -> Bool {
-        code.range(of: #"^[a-z]+-\d{4}$"#, options: .regularExpression) != nil
+        isLongPassphrase(code)
+            || code.range(of: #"^[a-z]+-\d{4}$"#, options: .regularExpression) != nil
             || code.range(of: #"^[a-z]+\d{2,3}$"#, options: .regularExpression) != nil
+    }
+
+    /// 2026-12-01:新しい 合言葉は 長い 形「peach-meadow-river-3827」(ことば 3つ + 数字 4桁・2〜9だけ)。
+    /// 組み合わせは 188³ × 8⁴ ≒ 2.7×10¹⁰(100億 以上)。公開DB の 記録名 `invite_<合言葉>` を 総当たりで 当てられない ように する。
+    /// 前の 形(peach408・hikari-2741)は これまで どおり 使える(isPassphrase が 両方 受けつける)
+    static let longPassphrasePattern = #"^[a-z]+(-[a-z]+){2}-[2-9]{4}$"#
+    static func isLongPassphrase(_ code: String) -> Bool { code.range(of: longPassphrasePattern, options: .regularExpression) != nil }
+
+    /// 新しい 合言葉を つくる(乱数と ことばの 一覧を わたせる ように した 純粋な 関数。テスト用)
+    static func makeLongPassphrase(words: [String], pick: (Int) -> Int = { Int.random(in: 0..<$0) }, digit: () -> Int = { Int.random(in: 2...9) }) -> String {
+        let w = (0..<3).map { _ in words[pick(words.count)] }
+        let d = (0..<4).map { _ in String(digit()) }.joined()
+        return w.joined(separator: "-") + "-" + d
     }
 
     /// v46:やさしい 英語の ことば(4〜6文字・食べ物・空・色・もの など)。パスワード「#peach408」に 使う
@@ -116,7 +130,7 @@ enum GroupInviteService {
         let shareURL = try await sharing.fetchOrCreateShareURL(for: group)
         let database = cloudKitManager.container.publicCloudDatabase
         for _ in 0..<6 {
-            let code = "\(words.randomElement()!)\(randomDigits())"
+            let code = makeLongPassphrase(words: words)       // 新しい 合言葉は 長い 形(すでに 配った 合言葉は そのまま 使える)
             let record = CKRecord(recordType: AppRecordType.groupInvite, recordID: CKRecord.ID(recordName: "invite_\(code)"))
             record["shareURL"] = shareURL.absoluteString
             record["groupID"] = group.id.uuidString
@@ -143,6 +157,10 @@ enum GroupInviteService {
     /// 単語と数字のあいだの「-」が抜けていれば補う(古い形だけ。「hikari 2741」「hikari2741」)。
     /// v46:新しい形(peach408)は「#」つき(「#peach408」)で表示するので、前後の「#」「＃」も取りのぞく
     static func normalizePassphrase(_ input: String) -> String {
+        // 新しい 長い 形(peach-meadow-river-3827):空白で 区切って 打たれても「-」に そろえる。ほかの 形は 下の 今までの 処理
+        let spaced = input.precomposedStringWithCompatibilityMapping.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: "-")
+            .replacingOccurrences(of: "#", with: "").replacingOccurrences(of: "＃", with: "").replacingOccurrences(of: "ー", with: "-").replacingOccurrences(of: "‐", with: "-").lowercased()
+        if isLongPassphrase(spaced) { return spaced }
         var text = input.precomposedStringWithCompatibilityMapping
         text = text.components(separatedBy: .whitespacesAndNewlines).joined()
         text = text.replacingOccurrences(of: "#", with: "").replacingOccurrences(of: "＃", with: "")

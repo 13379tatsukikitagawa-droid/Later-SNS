@@ -77,3 +77,35 @@ struct V156ZeroFriendsTests {
         #expect(ZeroFriendsRulesV156.headline(partners: 2) == "あしたの9:00、\nみんなでひらく")
     }
 }
+
+struct LongPassphraseTests {
+    @Test func newFormatShapeAndStrength() {
+        let words = GroupPassphraseWords.list
+        let code = GroupInviteService.makeLongPassphrase(words: words)
+        #expect(GroupInviteService.isLongPassphrase(code) && GroupInviteService.isPassphrase(code))
+        #expect(code.split(separator: "-").count == 4)
+        // 組み合わせ ≧ 100億
+        let space = pow(Double(Set(words).count), 3) * pow(8, 4)
+        #expect(space >= 1e10)
+        // 数字は 2〜9 だけ
+        #expect(code.suffix(4).allSatisfy { "23456789".contains($0) })
+    }
+
+    @Test func oldPassphrasesStillWork() {
+        for old in ["peach408", "peach48", "hikari-2741"] { #expect(GroupInviteService.isPassphrase(old), "\(old)") }
+        #expect(GroupInviteService.normalizePassphrase("hikari2741") == "hikari-2741")
+        #expect(GroupInviteService.normalizePassphrase("#peach408") == "peach408")
+        #expect(!GroupInviteService.isPassphrase("peach-meadow-3827"))             // ことば 2つ は 新しい 形では ない
+    }
+
+    @Test func normalizesTypingStyles() {
+        for typed in ["Peach-Meadow-River-3827", "peach meadow river 3827", "#peach-meadow-river-3827", "ＰＥＡＣＨ－ＭＥＡＤＯＷ－ＲＩＶＥＲ－３８２７"] {
+            #expect(GroupInviteService.normalizePassphrase(typed) == "peach-meadow-river-3827", "\(typed)")
+        }
+    }
+
+    @Test func tripCodeAutoFormatLeavesLongPassphrasesAlone() {
+        #expect(TripCodeV148.autoFormat("sea-gull-river-3827") == "sea-gull-river-3827")
+        #expect(TripCodeV148.autoFormat("osa7q2k") == "OSA-7Q2K")
+    }
+}
