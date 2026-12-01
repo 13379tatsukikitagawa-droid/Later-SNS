@@ -126,7 +126,7 @@ struct TagScreenV134: View {
                 Rectangle().fill(Color.white.opacity(0.18)).frame(width: 1, height: 20)
                 Button { LTHaptics.play(.sheet); focused = false; showsPlace = true } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "mappin.and.ellipse").foregroundStyle(place == nil ? LTColor.ink2 : LTColor.lime)
+                        Image(systemName: "mappin").foregroundStyle(place == nil ? LTColor.ink2 : LTColor.lime)
                         Text(place ?? "場所").lineLimit(1).frame(maxWidth: 96)
                     }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 44)
                 }.accessibilityLabel(place.map { "場所。\($0)" } ?? "場所をつける")

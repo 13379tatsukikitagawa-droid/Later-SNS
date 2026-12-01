@@ -51,7 +51,7 @@ struct GoodMorningV134: View {
             RadialGradient(colors: [Color(hex6: 0xC8D4A0).opacity(0.5), Color(hex6: 0x2A3318).opacity(0.25), .clear], center: UnitPoint(x: 0.5, y: 0.05), startRadius: 0, endRadius: 420)
                 .ignoresSafeArea().opacity(lit ? 1 : 0).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: -16) {
+                VStack(alignment: .leading, spacing: -28) {
                     Text("GOOD").foregroundStyle(.white)
                     Text("MORNING").foregroundStyle(LinearGradient(colors: [Color(hex6: 0xDADADF), LTColor.tagGray], startPoint: .top, endPoint: .bottom))
                 }

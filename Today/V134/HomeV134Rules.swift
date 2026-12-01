@@ -49,7 +49,7 @@ enum HomeV134Rules {
         }
         if opened >= total { return .init(line1: "きのうは、ぜんぶひらいた", line2: nil, button: button) }
         if opened <= 0 {
-            return .init(line1: night ? "9:00から撮れます" : "今日を1枚撮ると、1枚ひらく", line2: nil, button: button)
+            return .init(line1: night ? "9:00から撮れます" : "今日1枚撮ると、1枚ひらく", line2: nil, button: button)
         }
         return .init(line1: "\(opened)枚ひらいた", line2: "あと\(total - opened)枚は、撮るたびにひらく", button: button)
     }

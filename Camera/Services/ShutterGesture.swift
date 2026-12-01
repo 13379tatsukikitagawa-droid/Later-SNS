@@ -31,7 +31,7 @@ enum ShutterRules {
 
     static func idleHint(mode: CaptureMode, left: Int) -> String {
         if left <= 0 { return "今日は、ここまで" }
-        return mode == .video ? "ながおしで まわす ・ はなすと とまる ・ 音量ボタンも" : "ながおしで撮る ・ 音量ボタンも ながおし"
+        return mode == .video ? "長押しで まわす ・ はなすと とまる ・ 音量ボタンも" : "長押しで撮る ・ 音量ボタンも 長押し"
     }
 }
 

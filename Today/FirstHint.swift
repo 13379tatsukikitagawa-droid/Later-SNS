@@ -18,7 +18,7 @@ enum FirstHintKey: String, CaseIterable, Sendable {
         case .first: "ここから、1枚目"
         case .unlock: "撮ると、きのうが 1枚 ひらく"
         case .tag: "ひとこと タグ。なくても OK"
-        case .shoot: "ながおしで 撮る"
+        case .shoot: "長押しで 撮る"
         case .orb: "まんなかは、いま いちばんの こと"
         case .keep: "長押しで、1年 のこす"
         case .grp: "Friendと、見せあう"

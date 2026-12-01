@@ -43,7 +43,7 @@ struct VideoV20Tests {
         // 進み = 時間^1.25(はじめは ゆっくり)
         #expect(ShutterRules.litTicks(progress: 0.5) < 12)
         #expect(ShutterRules.photoHint(stage: 1) == "● ○ ○  もうすこし")
-        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "ながおしで撮る ・ 音量ボタンも ながおし")
+        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る ・ 音量ボタンも 長押し")
         #expect(ShutterRules.idleHint(mode: .video, left: 0) == "今日は、ここまで")
     }
 

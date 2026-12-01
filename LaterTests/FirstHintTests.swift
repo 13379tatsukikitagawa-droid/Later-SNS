@@ -18,7 +18,7 @@ struct FirstHintTests {
         #expect(FirstHintKey.first.text == "ここから、1枚目")
         #expect(FirstHintKey.unlock.text == "撮ると、きのうが 1枚 ひらく")
         #expect(FirstHintKey.tag.text == "ひとこと タグ。なくても OK")
-        #expect(FirstHintKey.shoot.text == "ながおしで 撮る")
+        #expect(FirstHintKey.shoot.text == "長押しで 撮る")
         #expect(FirstHintKey.orb.text == "まんなかは、いま いちばんの こと")
         #expect(FirstHintKey.grp.text == "Friendと、見せあう")
         #expect(FirstHintKey.shoot.dwell == 1.3)
