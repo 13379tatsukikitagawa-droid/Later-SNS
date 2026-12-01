@@ -162,6 +162,7 @@ struct HomeV64Host: View {
         a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
         a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName) } } }
         a.accept = { pid in makeActions().approve(pid) }
+        a.decline = { pid in makeActions().dismissRequest(pid) }
         a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
         a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
         return AnyView(FriendProfileV147View(personID: id, hasNewStory: post?.published == true, hasPendingStory: post != nil && post?.published == false, actions: a, onClose: close))

@@ -13,6 +13,8 @@ struct FriendProfileActionsV147 {
     var unfriend: (String) -> Void = { _ in }
     var report: (String) -> Void = { _ in }
     var block: (String) -> Void = { _ in }
+    /// v152:「けす」(申請を 消す。相手には 知らせない)
+    var decline: (String) -> Void = { _ in }
     var openStory: (String) -> Void = { _ in }
 }
 
@@ -39,7 +41,6 @@ struct FriendProfileV147View: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         head(p)
-                        if !p.tags.isEmpty { HStack(spacing: 6) { ForEach(p.tags.prefix(3), id: \.self) { ProfileTagChipV147(text: $0) } }.padding(.top, 14) }
                         relationLine(p).padding(.top, 14)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         SectionHeadV148(title: "Pinned", note: "Friendだけ")
@@ -61,7 +62,8 @@ struct FriendProfileV147View: View {
             .sheet(isPresented: $showReport) { ReportSheet(targetType: .user, targetID: personID) }
             .sheet(isPresented: $showMenu) {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
-                                    onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() })
+                                    onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
+                                    onMute: { if MutedFriendsStore.ids.contains(p.id) { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; LTHaptics.play(.tap) })
                     .presentationDetents([.height(400)]).presentationBackground(Color(hex6: 0x0B0B0D))
             }
             .onAppear {
@@ -72,14 +74,15 @@ struct FriendProfileV147View: View {
         }
     }
 
+    /// v152:自分と 同じ 頭(ななめの チェキ・テープ・タグの シール・大きな 名前・SINCE)。テープは Friend = ライム ・ それ以外 = 白
     private func head(_ p: PersonV147) -> some View {
         VStack(spacing: 0) {
-            ProfileHeroCardV147(name: p.name, initial: p.initial, hue: p.hue, photo: p.avatar, photoDate: p.avatarVersion,
-                                ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none, develop: newAvatar,
-                                action: p.isFriend && (hasNewStory || hasPendingStory) ? { actions.openStory(p.id) } : nil)
-            if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 18) }
+            ProfileIdentityV152(name: p.name, initial: p.initial, hue: p.hue, photo: p.avatar, tags: p.tags, since: p.since,
+                                tape: p.isFriend ? LTColor.lime : .white, developing: newAvatar, showPhotoChip: false,
+                                ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
+                                onPhoto: p.isFriend && (hasNewStory || hasPendingStory) ? { actions.openStory(p.id) } : nil)
+            if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 10) }
         }
-        .padding(.horizontal, 24)
     }
 
     @ViewBuilder private func relationLine(_ p: PersonV147) -> some View {
@@ -88,7 +91,6 @@ struct FriendProfileV147View: View {
             case .friend:
                 Label("Friend", systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
                     .background(LTColor.surface2, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
-                if let s = p.since { Text(PinFormatV147.since(s)) }
             case .incoming: Text("あなたに申請しています")
             case .me: EmptyView()
             default: Text("連絡先にいます")
@@ -99,17 +101,26 @@ struct FriendProfileV147View: View {
 
     private func requestButton(_ p: PersonV147) -> some View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
-        return Button {
+        return HStack(spacing: 10) {
+            Button {
+                if incoming {
+                    actions.accept(p.id); store.setRelation(p.id, .friend); LTHaptics.posted()      // テープが 白 → ライム、ピンが 1枚ずつ
+                    stageID = UUID()
+                } else if sent { actions.cancelRequest(p.id); store.setRelation(p.id, .none) }
+                else { actions.request(p.id); store.setRelation(p.id, .requested); LTHaptics.play(.success) }
+            } label: {
+                Text(incoming ? "承認" : sent ? "申請ずみ" : "申請").font(LTFont.ui(15, weight: .heavy)).frame(minWidth: incoming ? 120 : 168).frame(height: 44)
+                    .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
+            }
+            .buttonStyle(PressScaleV147()).accessibilityValue(sent ? "申請ずみ" : "")
             if incoming {
-                actions.accept(p.id); store.setRelation(p.id, .friend); LTHaptics.play(.friend)
-                stageID = UUID()
-            } else if sent { actions.cancelRequest(p.id); store.setRelation(p.id, .none) }
-            else { actions.request(p.id); store.setRelation(p.id, .requested); LTHaptics.play(.success) }
-        } label: {
-            Text(incoming ? "承認" : sent ? "申請ずみ" : "申請").font(LTFont.ui(15, weight: .heavy)).frame(minWidth: 168).frame(height: 44)
-                .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
+                Button { LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose() } label: {      // 相手には 知らせない
+                    Text("けす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
+                        .background(LTColor.surface2, in: Capsule())
+                }
+                .buttonStyle(PressScaleV147()).accessibilityHint("相手には知らされません")
+            }
         }
-        .buttonStyle(PressScaleV147()).accessibilityValue(sent ? "申請ずみ" : "")
     }
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
@@ -190,6 +201,7 @@ struct FriendMenuSheetV147: View {
     var onUnfriend: () -> Void
     var onReport: () -> Void
     var onBlock: () -> Void
+    var onMute: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var ask: Ask?
     enum Ask: Identifiable { case unfriend, block; var id: Self { self } }
@@ -206,6 +218,7 @@ struct FriendMenuSheetV147: View {
             }
             VStack(spacing: 0) {
                 if person.isFriend { row("person.badge.minus", "Friendをやめる", "相手には知らされません", red: false) { ask = .unfriend } }
+                if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? "ミュートをやめる" : "ミュート", "Homeに写真が出なくなります。相手には知らされません", red: false) { dismiss(); onMute() } }
                 row("flag", "報告する", "Lattagのチームが確認します", red: true) { dismiss(); onReport() }
                 row("nosign", "ブロック", "Friendから外れて、おたがいの写真が見えなくなります", red: true) { ask = .block }
             }
@@ -253,6 +266,7 @@ struct FriendProfileEnvV147: ViewModifier {
             var a = FriendProfileActionsV147()
             a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: myName) } } }
             a.accept = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: true, myName: myName) } } }
+            a.decline = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: false, myName: myName) } } }
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
             a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
             a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
