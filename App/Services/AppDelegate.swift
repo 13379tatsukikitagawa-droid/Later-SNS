@@ -23,6 +23,18 @@ enum APNsLog {
         #endif
     }
     static func say(_ s: String) { if enabled { print("[APNs] \(s)") } }
+    /// 結果の どちらも 返らない 時の 見はり(10秒 / 30秒)。前に もらった トークンが あれば それも 出す
+    static var gotResult = false
+    static func watchdog() {
+        guard enabled else { return }
+        for sec in [10.0, 30.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + sec) {
+                guard !gotResult else { return }
+                let old = UserDefaults.standard.string(forKey: "apnsTokenHex")
+                print("[APNs] \(Int(sec))秒 たっても 登録の 結果が 返らない(ネットワーク / VPN / 機内モード / APNs への 接続を 確認)。前に 保存した トークン:\(old ?? "なし")")
+            }
+        }
+    }
 
     /// 通知の 許可の 状態を 理由つきで 出す(許可の ダイアログは 起動時には 出さない 作り:Friend申請・Trip の はじめてで 聞く)
     static func reportAuthorization() {
@@ -54,6 +66,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         application.registerForRemoteNotifications()
         APNsLog.say("registerForRemoteNotifications() を 呼んだ(起動直後)。結果は 数秒 以内に 下に 出る")
         APNsLog.reportAuthorization()
+        APNsLog.watchdog()
 
         // 撮影通知(PhotoNotificationService)のCKQuerySubscription(ユーザーに見える
         // アラート付きPush)をフォアグラウンドでもバナー表示するため、また通知タップを
@@ -132,6 +145,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     // v108 (2):APNs の 端末トークン。Worker に 登録するのは 切りかえの スイッチが オンの とき(LaterApp)
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        APNsLog.gotResult = true
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
         UserDefaults.standard.set(hex, forKey: "apnsTokenHex")
         APNsLog.say("device token: \(hex)")      // サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
@@ -139,6 +153,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        APNsLog.gotResult = true
         APNsLog.say("登録に失敗:\(error.localizedDescription)(実機か? Push Notifications の Capability・署名・ネットワークを 確認)")
     }
 
