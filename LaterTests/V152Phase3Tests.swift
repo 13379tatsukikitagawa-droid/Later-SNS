@@ -57,7 +57,7 @@ struct V152TeaserTests {
     }
 
     @Test func markAndAnswer() {
-        let d = Date(timeIntervalSince1970: 86_400 * 365 * 3 + 3600 * 5)   // 他の テストと ぶつからない 日
+        let d = Date(timeIntervalSince1970: 86_400 * Double(Int.random(in: 3000...9000)) + 3600 * 5)   // 毎回 ちがう 日(UserDefaults に のこるので)
         let other = d.addingTimeInterval(86_400 * 2)
         #expect(!TeaserStoreV152.wasTeased(shotDay: d))
         TeaserStoreV152.mark(shotDay: d)
