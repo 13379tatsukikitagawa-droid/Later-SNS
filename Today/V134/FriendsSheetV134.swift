@@ -83,14 +83,18 @@ struct FriendsSheetV134: View {
         }.buttonStyle(HVPress(scale: 0.96))
     }
 
-    private func row(name: String, sub: String, avatar: UIImage?, profile: String? = nil, trailing: some View) -> some View {
+    private func row(name: String, sub: String, avatar: UIImage?, profile: String? = nil, request: YesterdayV64Input.Request? = nil, trailing: some View) -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
-            Group { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)) } }
-                .frame(width: 44, height: 44).clipShape(Circle())
+            if let request { RequestAvatarV152(name: request.name, id: request.id, image: request.avatar, size: 44) }
+            else {
+                Group { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)) } }
+                    .frame(width: 44, height: 44).clipShape(Circle())
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
                 if !sub.isEmpty { Text(sub).font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3).lineLimit(2) }
+                if let request { MutualFriendsV152(faces: request.mutual).padding(.top, 2) }
             }
             Spacer(minLength: 0)
             }
@@ -109,7 +113,7 @@ struct FriendsSheetV134: View {
             } else {
                 Text("リクエスト").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
                 ForEach(requests) { r in
-                    row(name: r.name, sub: r.sub, avatar: nil, profile: r.id, trailing: HStack(spacing: 10) {
+                    row(name: r.name, sub: r.sub, avatar: nil, profile: r.id, request: r, trailing: HStack(spacing: 10) {
                         Button { LTHaptics.play(.posted); actions.approve(r.id); dismissed.insert(r.id) } label: {
                             Text("承認").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 44).background(LTColor.lime, in: Capsule())
                         }.buttonStyle(HVPress(scale: 0.95))

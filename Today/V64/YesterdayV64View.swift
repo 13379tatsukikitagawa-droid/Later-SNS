@@ -62,7 +62,8 @@ struct YesterdayV64Input {
     var mineIndex = 1
     var debugScrollY: CGFloat? = nil
     // v134
-    struct Request: Identifiable { let id: String; var name: String; var sub: String }
+    /// v152:avatar と mutual(共通の Friend の 顔)は サーバーから 来る まで 空(TODO(api))
+    struct Request: Identifiable { let id: String; var name: String; var sub: String; var avatar: UIImage? = nil; var mutual: [MutualFriendsV152.Face] = [] }
     struct Friend: Identifiable { let id: String; var name: String; var avatar: UIImage? }
     var shotTimes: [Date] = []
     var tripBadge = 0

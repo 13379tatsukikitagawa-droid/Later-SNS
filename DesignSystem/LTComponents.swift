@@ -25,6 +25,43 @@ struct LTAvatarRing: View {
     }
 }
 
+/// v152:共通の Friend(顔 3つまで + 名前「ようこ・れな」)。人数は 出さない。いない 時は 何も 出さない
+/// TODO(api):共通の Friend は サーバーから 来る まで 空(空なら 行ごと 出ない)
+struct MutualFriendsV152: View {
+    struct Face: Identifiable { let id: String; var name: String; var avatar: UIImage? }
+    let faces: [Face]
+    var body: some View {
+        if !faces.isEmpty {
+            HStack(spacing: 6) {
+                HStack(spacing: -6) {
+                    ForEach(faces.prefix(3)) { f in
+                        AvatarViewV147(name: f.name, id: f.id, image: f.avatar, size: 18)
+                            .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
+                    }
+                }
+                Text(faces.prefix(3).map(\.name).joined(separator: "・") + "もFriend")
+                    .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(faces.prefix(3).map(\.name).joined(separator: "、") + "もFriend")
+        }
+    }
+}
+
+/// 申請の 行の アイコン:写真(なければ 頭文字 + 人の 色)+ ライムの 輪
+struct RequestAvatarV152: View {
+    let name: String
+    let id: String
+    var image: UIImage?
+    var size: CGFloat = 48
+    var body: some View {
+        AvatarViewV147(name: name, id: id, image: image, size: size)
+            .padding(3)
+            .overlay(Circle().strokeBorder(LTColor.lime, lineWidth: 2.5))
+            .accessibilityHidden(true)
+    }
+}
+
 /// 主ボタン:ライム ・ 高さ 56 ・ 角 18。字は 動詞で 終える
 struct PrimaryButton: View {
     let title: String

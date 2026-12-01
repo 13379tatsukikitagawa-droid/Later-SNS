@@ -59,6 +59,7 @@ struct ProfileV143View: View {
     /// v149 P1:SCAN(QR の読み取り)・写真を かえる・写真を かえて 保存した 直後だけ true(現像)
     var onScan: () -> Void = {}
     var onPhoto: () -> Void = {}
+    var onRecap: () -> Void = {}        // TODO(phase4):Recap 2026 の ストーリー
     var developing = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -89,6 +90,7 @@ struct ProfileV143View: View {
                                     onPhoto: onPhoto, onQR: onQR, onEdit: onEdit, onShare: onShare, onScan: onScan)
                     let friends = PeopleStoreV147.shared.friends
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }
+                    RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     SectionHeadV148(title: "Memories", note: "自分だけ")
                     MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true })

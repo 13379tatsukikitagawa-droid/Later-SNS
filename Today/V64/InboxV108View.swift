@@ -143,8 +143,8 @@ struct InboxV108View: View {
         return HStack(spacing: 12) {
             if r.kind == .friend {
                 // v147 S4/S5:通知の アイコンも 同じ 部品(AvatarViewV147)。押すと その 人の プロフィール
-                AvatarViewV147(name: r.title, id: r.request?.fromUserID ?? r.id, image: nil, size: 48)
-                    .frame(width: 48, height: 48).contentShape(Circle())
+                RequestAvatarV152(name: r.title, id: r.request?.fromUserID ?? r.id, image: nil, size: 48)      // v152:ライムの 輪
+                    .frame(width: 54, height: 54).contentShape(Circle())
                     .onTapGesture { openProfile(of: r) }
             } else {
                 RoundedRectangle(cornerRadius: 10).fill(Color(hex: "2A2A2E")).frame(width: 48, height: 60)
@@ -158,6 +158,8 @@ struct InboxV108View: View {
                     Text(r.sub).font(Typo.ui(500, 12)).foregroundStyle(HV.gray).lineLimit(1)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            .onTapGesture { if r.kind == .friend, !done { openProfile(of: r) } }       // v152:行の どこを 押しても プロフィール
             Spacer(minLength: 4)
             if done {
                 Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(HV.ink).frame(width: 40, height: 40).background(HV.lime, in: Circle())
