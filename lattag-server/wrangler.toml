@@ -31,11 +31,14 @@ API_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
 INVITE_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"   # dev は ドメインを 持たないので workers.dev で 進める(lattag.app は 本番で)
 # 秘密(`wrangler secret put --env dev`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
 
-# ---- production(12/17 の あと)----
+# ---- production(本番)----
+# いまは workers.dev のアドレスで 動かす(lattag.app は まだ 買って いない)。ドメインを 買ったら
+#   routes = [{ pattern = "api.lattag.app", custom_domain = true }] を 足して、API_ORIGIN / INVITE_ORIGIN を かえる(docs/production.md)。
+# dev の 道具(X-Debug-Now・X-Dev-Uid・/admin/dev/*・push-test)は ENV が "production" の 間は 効かない(test/production.test.ts)。
+# デプロイ前に `npm run check:prod`。秘密(`wrangler secret put --env production`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
 [env.production]
 name = "lattag-api"
-workers_dev = false
-routes = [{ pattern = "api.lattag.app", custom_domain = true }]
+workers_dev = true
 
 [env.production.triggers]
 crons = ["5 * * * *"]
@@ -43,16 +46,16 @@ crons = ["5 * * * *"]
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "lattag-prod"
-database_id = "PROD_DATABASE_ID_HERE"
+database_id = "c5222362-f67f-46c9-9bbf-2a52cf866bf5"
 
 [[env.production.r2_buckets]]
 binding = "MEDIA"
 bucket_name = "lattag-media-prod"
 
 [env.production.vars]
-ENV = "production"             # X-Debug-Now は 無効
+ENV = "production"             # X-Debug-Now・X-Dev-Uid・/admin/dev/*・push-test は 無効
 FIREBASE_PROJECT_ID = "later-app-f2606"
 APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
 APNS_ENVIRONMENT = "production"
-API_ORIGIN = "https://api.lattag.app"
-INVITE_ORIGIN = "https://lattag.app"
+API_ORIGIN = "https://lattag-api.aihack-tatsuki.workers.dev"
+INVITE_ORIGIN = "https://lattag-api.aihack-tatsuki.workers.dev"

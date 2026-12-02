@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler dev --env dev",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "check:prod": "node scripts/check-prod.mjs && npm run typecheck && node --experimental-strip-types --test test/production.test.ts"
   },
   "dependencies": {
     "hono": "^4.6.0",

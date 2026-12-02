@@ -1,0 +1,56 @@
+# 本番(production)の lattag-server
+
+いまは **workers.dev のアドレス**で動かす(`lattag.app` はまだ買っていない)。アカウントは Apple の非公開メール(b8f2…)のもの。**学校のアカウント(c07b…)と、今の `later-social` / 本番の古い D1 には触らない。**
+
+## 作ったもの(2026-12-02・無料枠)
+| 何 | 名前 |
+|---|---|
+| Worker | `lattag-api`(`https://lattag-api.aihack-tatsuki.workers.dev`) |
+| D1 | `lattag-prod`(`c5222362-f67f-46c9-9bbf-2a52cf866bf5`・migration 0001〜0003 を適用ずみ・空) |
+| R2 | `lattag-media-prod`(非公開) |
+| cron | `5 * * * *`(`wrangler.toml` の production に書いてある。deploy すると登録される) |
+
+dev(`lattag-api-dev` / `lattag-dev` / `lattag-media-dev`)とは別物。dev のデータはコピーしない(本番は空から始まる)。
+
+## dev の道具が本番に入らないようにしている所
+| 道具 | 止め方 | テスト |
+|---|---|---|
+| `X-Debug-Now`(時計を進める) | `ENV` が dev / test のときだけ効く | `test/production.test.ts` |
+| `X-Dev-Uid`(dev ログイン) | `ENV` が dev / test のときだけ効く。それ以外は無視 → ふつうの認証(401) | 同上 |
+| `/admin/dev/*`(testbot) | `ENV` が dev / test 以外は 404 | 同上 |
+| `/admin/push-test`・`/v1/dev/push-test` | `ENV` が dev 以外は 404 | 同上 |
+- `ENV` が未設定・まちがった値でも、上の道具は効かない(安全側)。テストで `production` と未設定の両方を確かめている
+- アプリ側の DEBUG 専用の画面(LattagLab・testbot の画面・ADMIN_TOKEN の Keychain)は、Release のアプリに入らない
+
+## デプロイ前の点検
+```sh
+cd ~/"Later 再度"/lattag-server
+npm run check:prod        # wrangler.toml の production に dev の値が混ざっていないか + 型 + 本番のテスト
+```
+
+## 手順
+1. ✔ D1・R2 の作成と migration(済み)
+2. **秘密の値を入れる**(あなたがターミナルでやる。値は画面に出さない)
+   ```sh
+   cd ~/"Later 再度"/lattag-server
+   umask 077
+   # 運営用の合言葉(dev とは別の値)。ファイルに保存して、そのまま Worker に入れる
+   openssl rand -hex 32 | tr -d '\n' > ~/lattag-admin-token-prod.txt
+   npx wrangler secret put ADMIN_TOKEN --env production < ~/lattag-admin-token-prod.txt
+   # 写真の署名用(どこにも保存しない。作ってそのまま入れる)
+   openssl rand -hex 32 | tr -d '\n' | npx wrangler secret put MEDIA_SIGNING_SECRET --env production
+   # APNs(キーのファイルの場所を KEY に入れる。Key ID はファイル名 AuthKey_XXXXXXXXXX.p8 から取る)
+   KEY=~/Downloads/AuthKey_XXXXXXXXXX.p8
+   basename "$KEY" .p8 | sed 's/^AuthKey_//' | tr -d '\n' | npx wrangler secret put APNS_KEY_ID --env production
+   printf '%s' 'G79GN2S2U5' | npx wrangler secret put APNS_TEAM_ID --env production
+   npx wrangler secret put APNS_PRIVATE_KEY --env production < "$KEY"
+   ```
+   - APNs のキーは、Apple Developer の Keys で「Sandbox と Production の両方」に使えるものか確認する(開発用だけなら、本番用に新しく作る)
+3. デプロイと確認(私がやる):`npm run check:prod` → `npx wrangler deploy --env production` → `/health`・401・dev の道具が効かないこと・招待ページ・AASA
+4. ドメインを買ったあと:`routes = [{ pattern = "api.lattag.app", custom_domain = true }]` を足し、`API_ORIGIN` / `INVITE_ORIGIN` を本番のドメインに変える。アプリの Release の `LATTAG_API_BASE_URL` / `LATTAG_INVITE_HOST` と、`Later 再度.entitlements` の `applinks:` も合わせる(`docs/invites.md`)
+
+## 本番に切りかえる前に残っていること
+- Release のアプリの接続先は空のまま(今までの CloudKit と古い Worker)。向けるのはあなたが決めてから
+- 通報メールの受け口(Email Workers・`docs/moderation.md`)
+- 本番のプッシュは TestFlight / App Store のビルドでしか確かめられない(本番の APNs のトークンは開発ビルドでは取れない)
+- 今の CloudKit の Friend の移行(`/v1/migrate/*`)

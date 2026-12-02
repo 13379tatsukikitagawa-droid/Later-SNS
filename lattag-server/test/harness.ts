@@ -5,7 +5,7 @@ import { at } from "../src/clock.ts";
 import { setPushSink } from "../src/push.ts";
 import type { Env } from "../src/types.ts";
 
-export function makeEnv(envName: "test" | "production" = "test") {
+export function makeEnv(envName: "test" | "production" | "unset" = "test") {
   const db = new DatabaseSync(":memory:");
   for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
   const prep = (sql: string) => {
@@ -25,7 +25,7 @@ export function makeEnv(envName: "test" | "production" = "test") {
     delete: async (k: string | string[]) => { for (const x of Array.isArray(k) ? k : [k]) store.delete(x); },
     list: async ({ prefix }: { prefix: string }) => ({ objects: [...store.keys()].filter((x) => x.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
   };
-  const env = { DB: { prepare: prep } as any, MEDIA, ENV: envName, FIREBASE_PROJECT_ID: "p", APNS_BUNDLE_ID: "x", MEDIA_SIGNING_SECRET: "secret", ADMIN_TOKEN: "adm",
+  const env = { DB: { prepare: prep } as any, MEDIA, ENV: envName === "unset" ? undefined : envName, FIREBASE_PROJECT_ID: "p", APNS_BUNDLE_ID: "x", MEDIA_SIGNING_SECRET: "secret", ADMIN_TOKEN: "adm",
     API_ORIGIN: "https://api.test", INVITE_ORIGIN: "https://lattag.test" } as unknown as Env;
   const pushes: { to: string; kind: string; name: string }[] = [];
   setPushSink((to, kind, name) => pushes.push({ to, kind, name }));
