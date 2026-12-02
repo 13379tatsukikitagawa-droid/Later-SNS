@@ -5,6 +5,16 @@ import CloudKit
 enum DirectMessages {
     static let recordType = "DirectMessage"
 
+    /// 2026-12-01:公開DB の DirectMessage は 誰でも 読める 設定の ため、新しい DM を 公開DB に 書かない。
+    /// 入口(ボタン)も 隠す。Worker(D1)へ 移す とき に 見直す。コードは のこす。
+    static let isEnabled = false
+
+    /// 消えるまでの 日数(画面の「7日で きえます」)
+    static let lifetime: TimeInterval = 7 * 86_400
+
+    /// 期限を すぎた ものか(純粋な 決まり)
+    static func isExpired(createdAt: Date, now: Date = Date()) -> Bool { now.timeIntervalSince(createdAt) > lifetime }
+
     struct Message: Identifiable, Equatable {
         let id: String
         let senderID: String
@@ -28,7 +38,7 @@ enum DirectMessages {
     @MainActor static var me: String? { CloudKitManager.current?.currentUserRecordName }
 
     @MainActor static func fetch(with other: String) async -> [Message] {
-        guard let database, let me else { return [] }
+        guard isEnabled, let database, let me else { return [] }
         let q = CKQuery(recordType: recordType, predicate: NSPredicate(format: "conversationID == %@", conversationID(me, other)))
         guard let (results, _) = try? await database.records(matching: q, resultsLimit: 200) else { return [] }
         let list: [Message] = results.compactMap { try? $0.1.get() }.compactMap { r in
@@ -39,7 +49,7 @@ enum DirectMessages {
     }
 
     @MainActor static func send(_ text: String, to other: String) async -> Message? {
-        guard let database, let me, let t = clean(text) else { return nil }
+        guard isEnabled, let database, let me, let t = clean(text) else { return nil }
         let id = "dm_\(UUID().uuidString)"
         let record = CKRecord(recordType: recordType, recordID: CKRecord.ID(recordName: id))
         record["conversationID"] = conversationID(me, other)
@@ -50,5 +60,22 @@ enum DirectMessages {
         do { _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys) }
         catch { print("[DirectMessages] send failed: \(error)"); return nil }
         return Message(id: id, senderID: me, text: t, createdAt: Date())
+    }
+
+    /// 起動時:**自分が 送った** 7日より 古い DM を 公開DB から 消す(作った 本人しか 消せない)。
+    /// `isEnabled` が オフでも 動かす(すでに 書いた DM を 片づける ため)。ログインや CloudKit の 準備が まだなら 少し 待つ。
+    @MainActor static func pruneOwnExpired(now: Date = Date()) async {
+        for _ in 0..<5 where database == nil || me == nil { try? await Task.sleep(for: .seconds(2)) }
+        guard let database, let me else { return }
+        let cutoff = now.addingTimeInterval(-lifetime)
+        let q = CKQuery(recordType: recordType, predicate: NSPredicate(format: "senderID == %@ AND createdAt < %@", me, cutoff as NSDate))
+        guard let (results, _) = try? await database.records(matching: q, resultsLimit: 200) else { return }
+        let ids = results.compactMap { id, result -> CKRecord.ID? in
+            guard let r = try? result.get(), r["senderID"] as? String == me, isExpired(createdAt: r["createdAt"] as? Date ?? .distantFuture, now: now) else { return nil }
+            return id
+        }
+        guard !ids.isEmpty else { return }
+        do { _ = try await database.modifyRecords(saving: [], deleting: ids); print("[DirectMessages] pruned \(ids.count)") }
+        catch { print("[DirectMessages] prune failed: \(error)") }
     }
 }

@@ -222,7 +222,7 @@ struct FriendsTabV110: View {
                     Haptics.play(.tick)
                     onViewPhoto(.init(id: big.id, photo: big.image, name: post.name, time: big.time, tag: big.tag, music: big.music))
                 }
-            if !post.friendID.isEmpty {
+            if !post.friendID.isEmpty, DirectMessages.isEnabled {
                 HStack { Spacer(); PopButton(title: "チャット", kind: .ghost, small: true) { actions.openChat(post.friendID, post.name) } }.padding(.horizontal, 22)
             }
         }
@@ -260,7 +260,7 @@ struct FriendsTabV110: View {
                         Text("まだ 公開して いません").font(Typo.ui(500, 11.5)).foregroundStyle(.white.opacity(0.5))
                     }
                     Spacer(minLength: 4)
-                    if !p.friendID.isEmpty { PopButton(title: "チャット", kind: .sky, small: true) { actions.openChat(p.friendID, p.name) } }
+                    if !p.friendID.isEmpty, DirectMessages.isEnabled { PopButton(title: "チャット", kind: .sky, small: true) { actions.openChat(p.friendID, p.name) } }
                 }
             }
         }

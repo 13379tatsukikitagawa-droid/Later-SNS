@@ -1198,6 +1198,7 @@ struct TodayView: View {
         }
         // v23:7日を すぎた メッセージの 掃除
         .task { await GroupChatStore.shared.prune(groups: sharedGroups) }
+        .task { await DirectMessages.pruneOwnExpired() }   // 2026-12-01:自分が 送った 7日より 古い DM を 公開DB から 消す
         .task { await refreshBumpFriends() }
         .task {
             // v21:途中で止まった RETRO-8 の書き出しを、つづきから

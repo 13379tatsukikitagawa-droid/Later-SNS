@@ -212,7 +212,7 @@ struct HVFriendsPage: View {
     }
 
     private func story(_ fr: HomeV64Friend) -> some View {
-        Button { Haptics.play(.sel); actions.openChat(fr.id, fr.name) } label: {
+        Button { guard DirectMessages.isEnabled else { return }; Haptics.play(.sel); actions.openChat(fr.id, fr.name) } label: {
             VStack(spacing: 3) {
                 ZStack {
                     ForEach(0..<3, id: \.self) { k in

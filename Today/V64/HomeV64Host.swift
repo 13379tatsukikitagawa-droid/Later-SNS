@@ -248,7 +248,7 @@ struct HomeV64Host: View {
         a.shareLink = { showShare = true }
         a.searchByID = { openSearch() }
         a.toast = src.layerActions.toast
-        a.openChat = { id, name in chatWith = (id, name) }
+        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
         a.openTrip = { id in src.onOpenChat(id) }
         a.newTrip = { src.onCreateGroup() }
         a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
@@ -266,7 +266,7 @@ struct HomeV64Host: View {
         a.addFriends = friends; a.openRequests = friends; a.openFriends = friends; a.scanQR = friends
         a.shoot = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } }
         a.openProfile = { showProfileOverYesterday = true }
-        a.openChat = { id, name in showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chatWith = (id, name) } }
+        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chatWith = (id, name) } }
         a.openTrip = { id in showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onOpenChat(id) } }
         a.newTrip = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onCreateGroup() } }
         a.joinKey = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
@@ -358,7 +358,7 @@ struct HomeV64Host: View {
         a.openFriends = src.layerActions.openFriends
         a.addFriends = src.layerActions.openFriends
         a.openRequests = { showInbox = true }; a.openInbox = { showInbox = true }
-        a.openChat = { id, name in chatWith = (id, name) }
+        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
         a.approve = { id in
             guard let r = incoming.first(where: { $0.id == id }) else { return }
             Task { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() }

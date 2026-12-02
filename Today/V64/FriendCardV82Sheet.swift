@@ -48,7 +48,7 @@ struct FriendCardV82Sheet: View {
             .padding(.horizontal, 20).padding(.top, 8)
             today.padding(.horizontal, 16).padding(.top, 14).stagger(appeared, 2, reduceMotion)
             HStack(spacing: 8) {
-                action("bubble.left", "Chat", cream, Color(hex: "0B0C0D"), flex: true) { onChat() }
+                if DirectMessages.isEnabled { action("bubble.left", "Chat", cream, Color(hex: "0B0C0D"), flex: true) { onChat() } }
                 action("suitcase", "Trip", Color(hex: "1C1C1E"), .white, flex: false) { onTrip() }
                 action("ellipsis", "more", Color(hex: "1C1C1E"), .white, flex: false) { onMore() }
             }
