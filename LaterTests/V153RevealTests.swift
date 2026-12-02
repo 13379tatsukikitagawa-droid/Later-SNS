@@ -1,0 +1,51 @@
+import Testing
+import Foundation
+@testable import Later_再度
+
+/// 段階 B:ひらくのは サーバーが ひらいた 1枚だけ(API モード)。端末の 時計・撮った 順では ひらかない
+@MainActor
+struct V153RevealTests {
+    private func jst(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ mi: Int = 0) -> Date {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: mi))!
+    }
+    private func withAPI(_ body: () -> Void) {
+        UserDefaults.standard.set(true, forKey: SocialBackend.overrideKey)
+        LattagOpenState.clear()
+        defer { UserDefaults.standard.removeObject(forKey: SocialBackend.overrideKey); LattagOpenState.clear() }
+        body()
+    }
+
+    @Test func 日の区切りは日本時間() {
+        #expect(LattagOpenState.day(of: jst(2026, 12, 4, 0, 30)) == "2026-12-04")
+        #expect(LattagOpenState.day(of: jst(2026, 12, 4, 23, 59)) == "2026-12-04")
+    }
+
+    @Test func API_モードでは_サーバーがひらいた分だけ_ひらく() {
+        withAPI {
+            let cal = Calendar.current
+            let y1 = jst(2026, 12, 3, 10), y2 = jst(2026, 12, 3, 15), y3 = jst(2026, 12, 3, 20)
+            let now = jst(2026, 12, 4, 12)
+            let shots = [y1, y2, y3]
+            #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10), jst(2026, 12, 4, 11)], calendar: cal) == 0)   // 今日 2枚 撮っても、サーバーが ひらくまで 0
+            LattagOpenState.record(serverID: "s2", captureMs: y2.timeIntervalSince1970 * 1000, at: now)              // サーバーが 2枚目を 選んだ
+            #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots, calendar: cal) == 1)
+            #expect(OwnReveal.isOpen(takenAt: y2, now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10)], calendar: cal))
+            #expect(!OwnReveal.isOpen(takenAt: y1, now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10)], calendar: cal))   // 撮った 順では 1枚目でも まだ
+        }
+    }
+
+    @Test func ひらいた記録は_別の日には持ちこさない() {
+        withAPI {
+            LattagOpenState.record(serverID: "s1", captureMs: jst(2026, 12, 3, 10).timeIntervalSince1970 * 1000, at: jst(2026, 12, 4, 12))
+            #expect(LattagOpenState.today(jst(2026, 12, 4, 20)).count == 1)
+            #expect(LattagOpenState.today(jst(2026, 12, 5, 9, 30)).isEmpty)
+        }
+    }
+
+    @Test func 待ちの操作は_種類ごとの道() {
+        #expect(PendingAction(kind: .post, clientID: "a", serverID: nil).path == "post")
+        #expect(PendingAction(kind: .privateShot, clientID: "a", serverID: nil).path == "private")
+        #expect(PendingAction(kind: .unpost, clientID: "a", serverID: nil).path == "unpost")
+    }
+}

@@ -130,6 +130,8 @@ enum SocialBackend {
     static var current: SocialBackend {
         guard LattagAPI.enabled else { return .cloudkit }
         #if DEBUG
+        // 単体テストの 中は、明示的に スイッチを 入れた 時だけ api(今までの テストを 変えない ため)
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return UserDefaults.standard.bool(forKey: overrideKey) ? .api : .cloudkit }
         if UserDefaults.standard.object(forKey: overrideKey) != nil, !UserDefaults.standard.bool(forKey: overrideKey) { return .cloudkit }
         return .api
         #else

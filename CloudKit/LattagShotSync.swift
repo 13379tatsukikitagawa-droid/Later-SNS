@@ -153,6 +153,9 @@ enum LattagShotSync {
     /// 列に 残って いる 件数(DEBUG 画面用)
     static var pendingCount: Int { (try? FileManager.default.contentsOfDirectory(atPath: queueDir.path))?.filter { !$0.hasPrefix(".") }.count ?? 0 }
 
+    /// この 撮影が まだ 列に 残って いるか(のせる などの 操作を 待たせる か 判定する)
+    static func isQueued(_ clientID: String) -> Bool { FileManager.default.fileExists(atPath: queueDir.appendingPathComponent(clientID).path) }
+
     /// アプリの 起動時に 1回。前に 出た 時・電波が もどった 時に 列を 送りなおす
     static func start() {
         guard SocialBackend.isAPI, !started else { return }
@@ -206,6 +209,7 @@ enum LattagShotSync {
     private static func drain(_ why: String) async {
         let fm = FileManager.default
         let dirs = ((try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil)) ?? []).filter { $0.hasDirectoryPath }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        defer { LattagReveal.drain() }            // 送れた 写真に ついての「のせる」などを 続けて 送る
         guard !dirs.isEmpty else { return }
         log("列を 送る(\(why))\(dirs.count)件")
         await LattagAPI.ensureMe()

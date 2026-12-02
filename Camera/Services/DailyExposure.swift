@@ -60,6 +60,8 @@ enum OwnReveal {
         let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
         let yesterdayShots = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }
         let index = yesterdayShots.firstIndex { abs($0.timeIntervalSince(takenAt)) < 1 } ?? yesterdayShots.filter { $0 < takenAt }.count
+        // 友だち写真(DEBUG の API モード):ひらくのは サーバーが 選んだ 1枚だけ。端末の 時計では ひらかない
+        if SocialBackend.isAPI { return LattagOpenState.status(takenAt: takenAt, yesterdayCount: yesterdayShots.count, now: now) }
         let savedToday = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
         return index < savedToday ? .open : .waiting(shots: index + 1 - savedToday)
     }
@@ -74,6 +76,7 @@ enum OwnReveal {
         let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
         let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
         let y = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }.count
+        if SocialBackend.isAPI { return min(y, LattagOpenState.today(now).count) }      // サーバーが ひらいた 分だけ
         let t = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
         return min(y, t)
     }
@@ -358,6 +361,7 @@ enum YesterdayPostStore {
         guard let first = pending.first else { return }
         for photo in pending { photo.isPosted = true; photo.postDeclined = false }   // v143:自分だけ → のせる で もう一度 のせられる
         try? context.save()
+        LattagReveal.sync(.post, captureDates: pending.map(\.captureDate))             // サーバーの「のせた」(API モードだけ)
 
         guard let cloudKitManager = CloudKitManager.current else { return }
         let targets = pending.compactMap { photo -> (LaterPhoto, LaterGroup)? in
@@ -384,6 +388,7 @@ enum YesterdayPostStore {
             manager?.markForDelete(photo: photo)
         }
         try? context.save()
+        LattagReveal.sync(.privateShot, captureDates: pending.map(\.captureDate))      // サーバー:自分だけ(API モードだけ)
         Task { await manager?.sendPendingChangesNow() }
     }
 
@@ -399,11 +404,13 @@ enum YesterdayPostStore {
             manager?.markForDelete(photo: photo)
         }
         try? context.save()
+        LattagReveal.sync(.unpost, captureDates: posted.map(\.captureDate))             // サーバー:のせるのを やめる(API モードだけ)
         Task { await manager?.sendPendingChangesNow() }
     }
 
     /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ Mondo の 公開を 消す
     static func deleteOwn(_ photos: [LaterPhoto], context: ModelContext) {
+        LattagReveal.sync(.delete, captureDates: photos.map(\.captureDate))             // サーバー:消す(API モードだけ。端末の 写真は 今までどおり 消す)
         delete(photos, context: context, cloudKitManager: CloudKitManager.current)
     }
 

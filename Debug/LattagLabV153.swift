@@ -1,5 +1,7 @@
 #if DEBUG
 import SwiftUI
+import SwiftData
+import UIKit
 internal import Combine
 
 // DEBUG だけ:dev の lattag-server に つなぐ 確認用の 画面(Release には 入らない)。
@@ -86,6 +88,85 @@ final class LattagLabModel: ObservableObject {
         } catch { fail(error, "きょうの 自分") }
     }
 
+    // MARK: ひらく → のせる(段階 B)
+    struct RevealItem: Identifiable { let id = UUID(); let opened: LattagReveal.Opened; let image: UIImage?; let count: Int }
+    @Published var reveal: RevealItem?
+    @Published var openNote = ""
+
+    /// 時刻を 進めた あとに、サーバーの 時計で 今日の 1枚を 作る(「今日 撮った 枚数」を 作る ため。写真は サンプル)
+    func shootTestShot() async {
+        await LattagAPI.ensureMe()
+        do {
+            let size = CGSize(width: 960, height: 1280)
+            let hue = Double.random(in: 0...1)
+            let img = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { c in
+                UIColor(hue: hue, saturation: 0.5, brightness: 0.9, alpha: 1).setFill(); c.fill(CGRect(origin: .zero, size: size))
+                UIColor(hue: (hue + 0.15).truncatingRemainder(dividingBy: 1), saturation: 0.6, brightness: 0.6, alpha: 1).setFill(); c.cgContext.fillEllipse(in: CGRect(x: 180, y: 300, width: 600, height: 600))
+            }
+            guard let src = img.jpegData(compressionQuality: 0.9), let full = ShotImagePrep.fullJPEG(from: src), let blur = ShotImagePrep.blurJPEG(from: src) else { say("テスト画像を 作れなかった"); return }
+            struct R: Decodable { let shot_id: String }
+            let r: R = try await LattagAPI.send("POST", "/v1/shots", json: ["client_shot_id": "lab-\(Int(Date().timeIntervalSince1970 * 1000))", "tags": ["テスト"], "place_label": "目黒区"])
+            try await LattagAPI.call("PUT", "/v1/shots/\(r.shot_id)/full", raw: full, contentType: "image/jpeg")
+            try await LattagAPI.call("PUT", "/v1/shots/\(r.shot_id)/blur", raw: blur, contentType: "image/jpeg")
+            say("テスト用の 1枚を サーバーに 作った(今の 時刻:\(LattagAPI.debugNow ?? "本物"))")
+        } catch { fail(error, "テスト用の 1枚") }
+    }
+
+    func openOne() async {
+        openNote = ""
+        switch await LattagReveal.open() {
+        case .opened(let o):
+            say("ひらいた:\(o.serverID.prefix(8)) \(o.captureMs != nil ? "(端末の 写真と 対応)" : "(端末に 対応なし)")")
+            var image: UIImage?
+            if let u = o.imageURL, let (d, _) = try? await URLSession.shared.data(from: u) { image = UIImage(data: d) }
+            reveal = RevealItem(opened: o, image: image, count: max(1, LattagOpenState.today(Date()).count))
+        case .nothing: openNote = "いま ひらける 写真は ありません(今日 撮った 枚数 − ひらいた 枚数 = 0)"; say(openNote)
+        case .offline: openNote = LattagReveal.offlineNote; say(openNote)
+        case .tooEarly: openNote = "9:00 に なると ひらきます"; say(openNote)
+        case .failed(let m): say("ひらく 失敗:\(m)")
+        }
+    }
+
+    /// ひらいた 画面の 結果。端末に 写真が あれば YesterdayPostStore(→ サーバーにも 反映)、なければ サーバーだけ
+    func finish(_ item: RevealItem, _ outcome: YesterdayRevealView.Outcome) {
+        reveal = nil
+        let kind: PendingAction.Kind?
+        switch outcome { case .posted: kind = .post; case .skipped: kind = .privateShot; case .deleted: kind = .delete; case .later: kind = nil }
+        guard let kind else { say("あとで(まだ 決めない)"); return }
+        let ctx = LaterApp.sharedModelContainer.mainContext
+        let user = UserProfile.current(from: (try? ctx.fetch(FetchDescriptor<UserProfile>())) ?? [])
+        let copies: [LaterPhoto] = (try? ctx.fetch(FetchDescriptor<LaterPhoto>()))?.filter { p in
+            guard let ms = item.opened.captureMs, p.owner?.id == user?.id else { return false }
+            return abs(p.captureDate.timeIntervalSince1970 - ms / 1000) < 1.5
+        } ?? []
+        if let user, !copies.isEmpty {
+            switch kind {
+            case .post: YesterdayPostStore.post(copies, user: user, context: ctx)
+            case .privateShot: YesterdayPostStore.skip(copies, context: ctx)
+            case .delete: YesterdayPostStore.deleteOwn(copies, context: ctx)
+            case .unpost: break
+            }
+            say("\(kind.rawValue):端末の 写真 \(copies.count) 件 + サーバー(YesterdayPostStore 経由)")
+        } else {
+            LattagReveal.sync(kind, serverID: item.opened.serverID)
+            say("\(kind.rawValue):サーバーだけ(端末に 対応する 写真が ない)")
+        }
+        Task { try? await Task.sleep(for: .seconds(2)); await showStates() }
+    }
+
+    /// サーバー上の きのう / きょうの 自分の 写真の 状態
+    func showStates() async {
+        struct S: Decodable { let id: String; let state: String; let pinned: Bool? }
+        struct R: Decodable { let shots: [S] }
+        let now = LattagAPI.now
+        for (label, offset) in [("きのう", -1.0), ("きょう", 0.0)] {
+            let day = LattagOpenState.day(of: now.addingTimeInterval(offset * 86_400))
+            do { let r: R = try await LattagAPI.get("/v1/shots/mine", query: ["day": day]); say("\(label)(\(day)):" + (r.shots.isEmpty ? "なし" : r.shots.map { "[\($0.state) \($0.id.prefix(6))]" }.joined())) }
+            catch { fail(error, "\(label)の 状態") }
+        }
+        say("待ちの 操作:\(LattagReveal.pendingActionCount)件 ・ 待ち列(写真):\(LattagShotSync.pendingCount)件")
+    }
+
     func setNow(_ iso: String) { nowInput = iso; UserDefaults.standard.set(iso, forKey: LattagAPI.debugNowKey); say(iso.isEmpty ? "時刻:本物にもどした" : "時刻:\(iso)") }
     /// あしたの 9:30(日本時間)
     func tomorrow930() {
@@ -148,9 +229,25 @@ struct LattagLabView: View {
                 Button("きょうの 自分の 写真を 見る(サーバー)") { Task { await m.checkMine() } }
                 Button("待ち列を 今すぐ 送る") { m.kickQueue() }
             }
+            Section("ひらく → のせる(段階 B)") {
+                Text("① 「あした 9:30 にする」→ ② テスト用の 1枚 → ③ ひらく").font(.footnote).foregroundStyle(.secondary)
+                Button("テスト用に、今の 時刻で もう1枚 撮る(サーバー)") { Task { await m.shootTestShot() } }
+                Button("ひらく(サーバーが 選んだ 1枚)") { Task { await m.openOne() } }
+                if !m.openNote.isEmpty { Text(m.openNote).font(.footnote).foregroundStyle(.orange) }
+                Button("サーバーの 状態を 見る(きのう・きょう)") { Task { await m.showStates() } }
+                Button("ひらいた 記録を 消す(やりなおし用)", role: .destructive) { LattagOpenState.clear(); m.say("ひらいた 記録を 消した(サーバーの 状態は そのまま)") }
+            }
+            Section("ふつうの 画面へ") {
+                Button("Lattag を ひらく(この 画面を 閉じる)") { DebugRouter.hide() }
+            }
             Section("ログ") { ForEach(m.log, id: \.self) { Text($0).font(.caption2.monospaced()) } }
         }
         .task { await m.refresh() }
+        .fullScreenCover(item: $m.reveal) { item in
+            ReleaseRevealV89View(image: item.image, ordinal: item.count, count: item.count, tag: item.opened.tags.first,
+                                 time: item.opened.takenAt.map { let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Tokyo"); return f.string(from: $0) } ?? "",
+                                 place: item.opened.place, playsReveal: true, onFinish: { m.finish(item, $0) })
+        }
     }
 }
 #endif
