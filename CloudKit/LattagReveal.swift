@@ -96,6 +96,11 @@ enum LattagReveal {
         } catch { return .failed(error.localizedDescription) }
     }
 
+    /// 端末の 撮影枚数から 見積もった「まだ ひらける はずの 枚数」(サーバーに 聞くかの めやす。決めるのは サーバー)
+    static func owedHint(now: Date, ownCaptureDates: [Date]? = nil) -> Int {
+        max(0, OwnReveal.localExpectedOpenCount(now: now, ownCaptureDates: ownCaptureDates) - LattagOpenState.today(now).count)
+    }
+
     /// ひらく 画面に 見せる 文(つながらない 時)
     static let offlineNote = "電波が もどったら ひらきます"
 
@@ -152,5 +157,17 @@ enum LattagReveal {
             }
             queued = rest
         }
+    }
+}
+
+
+/// いま アプリの 上に シート / フルスクリーンの 画面が 出て いるか(DM・プロフィール・設定 など)。
+/// 「あとから ひらく」は これが ない(= Today か Home の 画面)の 時だけ 出す
+@MainActor
+enum TopPresentation {
+    static var hasPresentedModal: Bool {
+        guard let root = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController else { return false }
+        func found(_ vc: UIViewController) -> Bool { vc.presentedViewController != nil || vc.children.contains(where: found) }
+        return found(root)
     }
 }

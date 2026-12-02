@@ -70,6 +70,17 @@ enum OwnReveal {
         status(takenAt: takenAt, now: now, ownCaptureDates: ownCaptureDates, calendar: calendar).isOpen
     }
 
+    /// 端末の 撮影の 枚数だけから 見積もった「今日 ひらけるはずの 枚数」。**サーバーに 聞くか どうかの めやすに だけ 使う**
+    /// (ひらくか どうかは サーバーが 決める。端末の 時計で ひらく 抜け道には しない)
+    static func localExpectedOpenCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
+        let latest = DailyWindow.latest(for: now, calendar: calendar)
+        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
+        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
+        let y = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }.count
+        let t = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
+        return min(y, t)
+    }
+
     /// 前日の 写真が、今日 何枚 ひらいたか(= min(今日 保存できた枚数, 前日の枚数))
     static func openedYesterdayCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
         let latest = DailyWindow.latest(for: now, calendar: calendar)

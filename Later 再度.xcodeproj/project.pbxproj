@@ -270,6 +270,7 @@
 		D6A000000000000000004B00 /* LampCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A000000000000000004F00 /* LampCalendar.swift */; };
 		D7A7C560AE93424F97531E23 /* CGImagePropertyOrientation+UIImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F50275B63F472CA0B8DA54 /* CGImagePropertyOrientation+UIImage.swift */; };
 		D86E4FB959072EBAED23A2A0 /* ../Debug/LattagLabV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */; };
+		65A42C309A06FC848FFB72DC /* ../Debug/DebugSeedV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47F6506C20A3C1AE016E320 /* ../Debug/DebugSeedV153.swift */; };
 		D99D01AB86DA42B2A633148F /* Fonts/KleeOne-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 22FBEAF337854AA894688A73 /* Fonts/KleeOne-SemiBold.ttf */; };
 		DA19C87ED77467007061BD3E /* V64/YesterdayV64View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28B69966E3153288F3B80519 /* V64/YesterdayV64View.swift */; };
 		DB41BB4F998A47AC8C2C7DE3 /* FriendScreenV48.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF54B9E52664A609C8C2408 /* FriendScreenV48.swift */; };
@@ -516,6 +517,7 @@
 		37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripHubRules.swift; sourceTree = "<group>"; };
 		39124A5DC2D4B9F1FACAA21B /* V64/ShutterIconV94.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ShutterIconV94.swift; sourceTree = "<group>"; };
 		39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/LattagLabV153.swift; sourceTree = "<group>"; };
+		C47F6506C20A3C1AE016E320 /* ../Debug/DebugSeedV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/DebugSeedV153.swift; sourceTree = "<group>"; };
 		3A7A36861A3E59526C9F364D /* ../Pop/PopPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Pop/PopPreview.swift; sourceTree = "<group>"; };
 		3BF39B90BD0EE97062274ACA /* DebugDataVolume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDataVolume.swift; sourceTree = "<group>"; };
 		3DBC3939C57455DE3F1BBC4D /* AccountDeletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionView.swift; sourceTree = "<group>"; };
@@ -1300,6 +1302,7 @@
 				E7AAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift */,
 				E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */,
 				39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */,
+				C47F6506C20A3C1AE016E320 /* ../Debug/DebugSeedV153.swift */,
 				14132276EFA59E33B205C2A9 /* ../Debug/FriendFeedDebugV153.swift */,
 				EBE4AAE5CF8D23283DFA355F /* ../Debug/DevAdminV153.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
@@ -2019,6 +2022,7 @@
 				E7BAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift in Sources */,
 				E7BD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift in Sources */,
 				D86E4FB959072EBAED23A2A0 /* ../Debug/LattagLabV153.swift in Sources */,
+				65A42C309A06FC848FFB72DC /* ../Debug/DebugSeedV153.swift in Sources */,
 				A71EC72419F79A420E4CFF5E /* ../Debug/FriendFeedDebugV153.swift in Sources */,
 				40BF766C6A3E6A330D942BA2 /* ../Debug/DevAdminV153.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,

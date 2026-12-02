@@ -48,4 +48,26 @@ struct V153RevealTests {
         #expect(PendingAction(kind: .privateShot, clientID: "a", serverID: nil).path == "private")
         #expect(PendingAction(kind: .unpost, clientID: "a", serverID: nil).path == "unpost")
     }
+
+    @Test func ひらけるはずの枚数の_めやすは_サーバーがひらいた分を引く() {
+        withAPI {
+            let cal = Calendar.current
+            let base = cal.startOfDay(for: Date())
+            let now = base.addingTimeInterval(20 * 3600)
+            let own = [base.addingTimeInterval(-86_400 + 10 * 3600), base.addingTimeInterval(-86_400 + 15 * 3600), base.addingTimeInterval(10 * 3600), base.addingTimeInterval(11 * 3600)]
+            #expect(OwnReveal.localExpectedOpenCount(now: now, ownCaptureDates: own, calendar: cal) == 2)
+            #expect(LattagReveal.owedHint(now: now, ownCaptureDates: own) == 2)
+            LattagOpenState.record(serverID: "s1", captureMs: own[0].timeIntervalSince1970 * 1000, at: now)
+            #expect(LattagReveal.owedHint(now: now, ownCaptureDates: own) == 1)            // 1枚 ひらいた → あと 1枚
+            LattagOpenState.record(serverID: "s2", captureMs: own[1].timeIntervalSince1970 * 1000, at: now)
+            #expect(LattagReveal.owedHint(now: now, ownCaptureDates: own) == 0)
+        }
+    }
+
+    @Test func 今日の撮影が0枚なら_めやすも0() {
+        let cal = Calendar.current
+        let base = cal.startOfDay(for: Date())
+        let own = [base.addingTimeInterval(-86_400 + 10 * 3600)]
+        #expect(OwnReveal.localExpectedOpenCount(now: base.addingTimeInterval(20 * 3600), ownCaptureDates: own, calendar: cal) == 0)
+    }
 }

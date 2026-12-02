@@ -141,6 +141,10 @@ struct TodayView: View {
     @State private var postedBand: RevealRequest?
     /// 保存の 成功を 待つ あいだの 黒い幕(最大3秒)
     @State private var revealCover = false
+    // 友だち写真(lattag-server・DEBUG の API モードだけ):サーバーが 選んだ 1枚を ひらく
+    @State private var serverRevealWaiting = false      // 撮った 直後に サーバーを 待って いる(最大8秒)
+    @State private var serverRevealPending = false      // あとから ひらく かもしれない(Today / Home に いる 時だけ 出す)
+    @State private var serverRevealForce = false        // DEBUG:端末の 枚数の めやすを 無視
     /// 現像の画面の あとで、チェキを カードへ とばす
     @State private var pendingHandOff: ShotHandOff?
     /// 撮った 1枚の 保存の 前の「前日の ひらいた数 / 前日の 枚数」と、保存の 結果
@@ -653,6 +657,18 @@ struct TodayView: View {
             if revealCover || revealRequest != nil {
                 ZStack {
                     Color.black.ignoresSafeArea()
+                    if serverRevealWaiting, revealRequest == nil {
+                        // サーバーの 返事を 待って いる あいだ(最大8秒)の 小さな 表示
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small).tint(.white)
+                            Text("ひらいています…").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                        }
+                        .padding(.horizontal, 14).frame(height: 36)
+                        .background(.white.opacity(0.10), in: Capsule())
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("ひらいています。しばらくお待ちください")
+                        .transition(.opacity)
+                    }
                     if let request = revealRequest {
                         ReleaseRevealV89View(image: request.image, ordinal: request.ordinal, count: request.count, tag: request.tag, time: request.time,
                                              place: request.place, playsReveal: request.playsReveal) { outcome in
@@ -1198,7 +1214,23 @@ struct TodayView: View {
         }
         // v23:7日を すぎた メッセージの 掃除
         .task { await GroupChatStore.shared.prune(groups: sharedGroups) }
-        .task { await DirectMessages.pruneOwnExpired() }   // 2026-12-01:自分が 送った 7日より 古い DM を 公開DB から 消す
+        .task { await DirectMessages.pruneOwnExpired() }
+        // 友だち写真(DEBUG の API モード):あとから ひらく。Today / Home に いる 時だけ 出す(DM・プロフィール などの とちゅうでは 出さない)
+        .task {
+            guard SocialBackend.isAPI else { return }
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "debugServerReveal") { serverRevealForce = true }       // シミュレーター確認用:起動引数 -debugServerReveal YES
+            #endif
+            serverRevealPending = true
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active, SocialBackend.isAPI { serverRevealPending = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagShotOnServer)) { _ in if SocialBackend.isAPI { serverRevealPending = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagRevealCheck)) { note in
+            guard SocialBackend.isAPI else { return }
+            serverRevealForce = (note.userInfo?["force"] as? Bool) == true
+            serverRevealPending = true
+        }
+        .task(id: serverRevealPending) { await serverRevealLoop() }   // 2026-12-01:自分が 送った 7日より 古い DM を 公開DB から 消す
         .task { await refreshBumpFriends() }
         .task {
             // v21:途中で止まった RETRO-8 の書き出しを、つづきから
@@ -1793,6 +1825,7 @@ struct TodayView: View {
 
     /// 保存の 成功を 待つ(最大3秒・止まらない)。ひらいたら 現像の画面、だめなら そのまま ホームへ
     private func waitForReveal(baseline: (opened: Int, total: Int)) async {
+        if SocialBackend.isAPI { await waitForServerReveal(); return }      // ひらく 写真は サーバーが 選んだ 1枚だけ
         let deadline = Date().addingTimeInterval(3)
         while Date() < deadline {
             if lastSaveOK == false { break }
@@ -1808,6 +1841,84 @@ struct TodayView: View {
         if let handOff = pendingHandOff {
             pendingHandOff = nil
             startLanding(handOff)
+        }
+    }
+
+    // MARK: 友だち写真(lattag-server・DEBUG の API モードだけ)
+
+    /// 撮った 直後:保存した 1枚が サーバーに 届くのを 最大8秒 待つ(待って いる 間は「ひらいています…」)。届いたら サーバーが 選んだ 1枚を ひらく。
+    /// つながらない / 間に あわない 時は ローカルで 選ばずに「電波が もどったら ひらきます」→ あとから(Today / Home に いる 時に)ひらく
+    private func waitForServerReveal() async {
+        withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = true }
+        defer { withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false } }
+        var result: LattagReveal.OpenResult = .offline
+        let deadline = Date().addingTimeInterval(8)
+        while Date() < deadline {
+            if lastSaveOK == false { result = .nothing; break }
+            if lastSaveOK == true, let id = LattagShotSync.latestClientID, LattagShotSync.isOnServer(id) { result = await LattagReveal.open(); break }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        switch result {
+        case .opened(let o):
+            if let request = await serverRevealRequest(o) {
+                withAnimation(.easeOut(duration: 0.25)) { revealRequest = request }
+                return
+            }
+        case .offline:
+            presentToast(LattagReveal.offlineNote)
+            serverRevealPending = true                       // 届いたら(または 電波が もどったら)あとから ひらく
+        case .nothing, .tooEarly, .failed: break
+        }
+        withAnimation(.easeOut(duration: 0.25)) { revealCover = false }
+        if let handOff = pendingHandOff { pendingHandOff = nil; startLanding(handOff) }
+    }
+
+    /// サーバーが 選んだ 1枚 → ひらく 画面の 入力。端末に 写真が あれば それを(なければ サーバーの 画像)
+    private func serverRevealRequest(_ o: LattagReveal.Opened) async -> RevealRequest? {
+        let local = o.captureMs.flatMap { ms in yesterdayOwnPhotos(at: clock()).first { abs($0.captureDate.timeIntervalSince1970 - ms / 1000) < 1.5 } }
+        var image: UIImage? = local.flatMap { UIImage(data: $0.imageData) }
+        if image == nil, let u = o.imageURL, let (d, _) = try? await URLSession.shared.data(from: u) { image = UIImage(data: d) }
+        guard image != nil else { return nil }
+        let date = local?.captureDate ?? o.takenAt ?? Date()
+        let ordinal = max(1, LattagOpenState.today(clock()).count)
+        let total = OwnReveal.distinct(yesterdayOwnPhotos(at: clock()).map(\.captureDate)).count
+        let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Tokyo")
+        return RevealRequest(captureDate: date, image: image, tiny: local?.mosaicTiny ?? local.map { MosaicRenderer.makeTiny(from: $0.imageData) } ?? nil,
+                             key: "reveal-\(o.serverID)", ordinal: ordinal, playsReveal: true, count: max(ordinal, total),
+                             tag: local?.tags.first ?? o.tags.first, time: f.string(from: date), place: local?.locationName ?? o.place, serverID: o.serverID)
+    }
+
+    /// Today か Home の 画面に いる 時だけ(DM・プロフィール・設定 などの シート / 別タブ / 撮影中 では 出さない)
+    private var canPresentServerReveal: Bool {
+        UIApplication.shared.applicationState == .active && selectedMainTabIndex == Self.homeTabIndex && screen == .home && !isHomeCovered && !hintBlocked
+            && shotFlight == nil && pendingHandOff == nil && launchClock == nil && !TopPresentation.hasPresentedModal
+    }
+
+    /// あとから ひらく:出せる 画面に なる まで 待つ(出せない 間は 1秒ごとに 見るだけ)。ひらけない(サーバーが 「なし」)なら やめる
+    private func serverRevealLoop() async {
+        guard SocialBackend.isAPI, serverRevealPending else { return }
+        while !Task.isCancelled, serverRevealPending {
+            guard canPresentServerReveal else {
+                #if DEBUG
+                print("[ServerReveal] まだ 出さない:scene=\(UIApplication.shared.applicationState == .active) tab=\(selectedMainTabIndex == Self.homeTabIndex) home=\(screen == .home) covered=\(isHomeCovered) hint=\(hintBlocked) flight=\(shotFlight != nil) handoff=\(pendingHandOff != nil) launch=\(launchClock != nil) modal=\(TopPresentation.hasPresentedModal)")
+                #endif
+                try? await Task.sleep(for: .seconds(1)); continue
+            }
+            if !serverRevealForce, LattagReveal.owedHint(now: clock()) <= 0 { serverRevealPending = false; return }
+            let opened = await LattagReveal.open()
+            #if DEBUG
+            print("[ServerReveal] open() の 結果:\(opened)")
+            #endif
+            switch opened {
+            case .opened(let o):
+                serverRevealForce = false
+                guard let request = await serverRevealRequest(o) else { serverRevealPending = false; return }
+                withAnimation(.easeOut(duration: 0.25)) { revealCover = true; revealRequest = request }
+                serverRevealPending = false          // 出した。おわったら(finishReveal)また 見る
+                return
+            case .offline: try? await Task.sleep(for: .seconds(5))
+            case .nothing, .tooEarly, .failed: serverRevealForce = false; serverRevealPending = false; return
+            }
         }
     }
 
@@ -1852,13 +1963,14 @@ struct TodayView: View {
         switch outcome {
         case .posted:
             if let currentUser, !copies.isEmpty { YesterdayPostStore.post(copies, user: currentUser, context: context) }
+            else if let sid = request.serverID { LattagReveal.sync(.post, serverID: sid) }     // 端末に 写真が ない(サーバーだけ)
             // v143:のせたら すぐ Home。下に 小さい ガラスの 帯「✓ のせた ｜ ストーリーにも ›」を 6秒 出す(ストーリーは サブ)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showPostedBand(request) }
         case .deleted:
             let all = yesterdayOwnPhotos(at: clock()).filter { abs($0.captureDate.timeIntervalSince(request.captureDate)) < 1 }
-            YesterdayPostStore.deleteOwn(all, context: context)
+            if all.isEmpty, let sid = request.serverID { LattagReveal.sync(.delete, serverID: sid) } else { YesterdayPostStore.deleteOwn(all, context: context) }
         case .skipped:
-            YesterdayPostStore.skip(copies, context: context)
+            if copies.isEmpty, let sid = request.serverID { LattagReveal.sync(.privateShot, serverID: sid) } else { YesterdayPostStore.skip(copies, context: context) }
         case .later:
             break   // まだ 決めていない(月に「昨日の1枚を選ぶ」)
         }
@@ -1866,6 +1978,7 @@ struct TodayView: View {
             revealRequest = nil
             revealCover = false
         }
+        if SocialBackend.isAPI, outcome != .later { serverRevealPending = true }     // まだ ひらける 枚数が のこって いれば つづけて
         now = clock()
         if let handOff = pendingHandOff {
             pendingHandOff = nil
@@ -2616,6 +2729,8 @@ struct RevealRequest: Identifiable {
     var tag: String? = nil
     var time: String = ""
     var place: String? = nil
+    /// サーバー(lattag-server)の 撮影 ID。端末に 対応する 写真が ない 時の「のせる」などに 使う(API モードだけ)
+    var serverID: String? = nil
 }
 
 

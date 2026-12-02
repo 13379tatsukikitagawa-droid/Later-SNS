@@ -253,6 +253,12 @@ struct FriendsTabV110: View {
                 Text("\(pending.count)人").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.6)).padding(.horizontal, 8).frame(height: 20).background(.white.opacity(0.08), in: Capsule())
             }
             ForEach(pending) { p in
+                if p.blur != nil {
+                    // 友だち写真(lattag-server):ぼかした 小さな 写真 + 白い くもり。撮った 時刻は 出さない
+                    PendingBlurRowV153(name: p.name, avatar: p.avatar, blur: p.blur, place: p.place) {
+                        if !p.friendID.isEmpty, DirectMessages.isEnabled { PopButton(title: "チャット", kind: .sky, small: true) { actions.openChat(p.friendID, p.name) } }
+                    }
+                } else {
                 HStack(spacing: 12) {
                     PopAvatar(image: p.avatar, name: p.name, size: 40)
                     VStack(alignment: .leading, spacing: 1) {
@@ -261,6 +267,7 @@ struct FriendsTabV110: View {
                     }
                     Spacer(minLength: 4)
                     if !p.friendID.isEmpty, DirectMessages.isEnabled { PopButton(title: "チャット", kind: .sky, small: true) { actions.openChat(p.friendID, p.name) } }
+                }
                 }
             }
         }

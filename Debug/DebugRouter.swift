@@ -40,6 +40,7 @@ enum DebugRouter {
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
         case "lattaglab": showRaw(LattagLabView())
+        case "serverreveal": NotificationCenter.default.post(name: .lattagRevealCheck, object: nil, userInfo: ["force": true])
         case "friendfeed": showRaw(FriendFeedDebugV153())
         case "recap": showRaw(RecapV152View(stats: RecapStatsV152.make(entries: (0..<60).map { i in
             RecapTallyV152.Entry(at: Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1 + i % 28, hour: [9, 16, 16, 17, 22, 16][i % 6], minute: 12))!.timeIntervalSince1970, tags: [["エモい", "帰り道", "放課後"][i % 3]]) }),
@@ -77,6 +78,7 @@ enum DebugRouter {
 
     /// 起動引数:`simctl launch booted <BID> -debugRoute opening -debugT 2.0`(確認ダイアログが 出る URL の かわり)
     static func runLaunchRoute() {
+        DebugSeed.runIfRequested()
         let d = UserDefaults.standard
         guard let route = d.string(forKey: "debugRoute") else { return }
         var comps = URLComponents(string: "lattag://debug/\(route)")!

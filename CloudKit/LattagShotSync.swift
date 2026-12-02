@@ -137,6 +137,16 @@ nonisolated enum LattagShotMap {
 
 @MainActor
 enum LattagShotSync {
+    /// いちばん 新しく 列に 入れた 撮影の ID(撮った 直後に サーバーを 待つ 時に 使う)
+    private(set) static var latestClientID: String?
+    /// サーバーに 撮影が 作られた(= サーバーの「今日 撮った 枚数」に 数えられた)か
+    static func isOnServer(_ clientID: String) -> Bool {
+        if LattagShotMap.serverID(forClient: clientID) != nil { return true }
+        guard let raw = try? Data(contentsOf: queueDir.appendingPathComponent(clientID).appendingPathComponent("meta.json")),
+              let m = try? JSONDecoder().decode(QueuedShot.self, from: raw) else { return false }
+        return m.serverID != nil
+    }
+
     private static var running = false
     private static var started = false
     private static let monitor = NWPathMonitor()
@@ -176,6 +186,7 @@ enum LattagShotSync {
     static func enqueue(imageData: Data, captureDate: Date, tags: [String], place: String?, music: MusicPick?) {
         guard SocialBackend.isAPI else { return }
         let id = QueuedShot.clientID(for: captureDate)
+        latestClientID = id
         let song = music.map { QueuedShot.Song(id: $0.songID ?? $0.link ?? $0.title, title: $0.title, artist: $0.artist) }
         let item = QueuedShot(clientID: id, captureMs: captureDate.timeIntervalSince1970 * 1000, tags: tags, place: place, song: song)
         let dir = queueDir.appendingPathComponent(id, isDirectory: true)
@@ -229,6 +240,7 @@ enum LattagShotSync {
                     let r: R = try await LattagAPI.send("POST", "/v1/shots", json: meta.createBody)
                     meta.serverID = r.shot_id
                     try? JSONEncoder().encode(meta).write(to: metaURL, options: [.atomic, .completeFileProtection])
+                    NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた → ひらけるように なったかも
                 }
                 guard let sid = meta.serverID else { continue }
                 if !meta.fullDone, let d = try? Data(contentsOf: dir.appendingPathComponent("full.jpg")) {
@@ -248,4 +260,11 @@ enum LattagShotSync {
             } catch { log("予期しない 失敗 \(error.localizedDescription)"); return }
         }
     }
+}
+
+extension Notification.Name {
+    /// 撮った 写真が サーバーに 作られた(あとから ひらく 判定の きっかけ)
+    static let lattagShotOnServer = Notification.Name("lattagShotOnServer")
+    /// DEBUG:サーバーが 選んだ 1枚の ひらく 画面を すぐ 出す(userInfo["force"] = true で 端末の 枚数の めやすを 無視)
+    static let lattagRevealCheck = Notification.Name("lattagRevealCheck")
 }
