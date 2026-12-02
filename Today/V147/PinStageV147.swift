@@ -145,7 +145,7 @@ struct PrintCardV147: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PinPhotoV147(photoID: pin.id)                               // 今の「写真を読む」部品で（のせた写真なので読んでよい）
+            PinPhotoV147(photoID: pin.id, url: pin.imageURL)                               // 今の「写真を読む」部品で（のせた写真なので読んでよい）
                 .aspectRatio(3 / 4, contentMode: .fit)
                 .modifier(DevelopEffect(t: t))                      // v145 の instaxDevelop（同じ式）
                 .overlay(Develop.veilColor.opacity(veil))           // うす灰緑の膜
@@ -189,6 +189,7 @@ struct AddPrintCardV147: View {
 /// のせた 写真を 読む(のせた 写真なので 読んで よい)。写真が 見つからない(DEBUG の 見本・消えた 写真)時は 色の 台
 struct PinPhotoV147: View {
     let photoID: String
+    var url: URL? = nil          // サーバーの ピン(API モード)
     @Environment(\.modelContext) private var context
     @State private var image: UIImage?
     var body: some View {
@@ -198,6 +199,7 @@ struct PinPhotoV147: View {
         }
         .clipped()
         .task(id: photoID) {
+            if let url { image = await FeedImageCache.fetch(key: "pin-\(photoID)", url: url); return }
             guard let uuid = UUID(uuidString: photoID) else { return }
             var d = FetchDescriptor<LaterPhoto>(predicate: #Predicate { $0.id == uuid }); d.fetchLimit = 1
             guard let data = (try? context.fetch(d))?.first?.imageData, !data.isEmpty, let img = UIImage(data: data) else { return }

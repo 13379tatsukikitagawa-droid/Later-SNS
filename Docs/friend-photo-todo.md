@@ -1,10 +1,9 @@
 # 友だち写真(lattag-server)あとでやることのメモ(2026-12-02)
 
 ## 段階 C のあとに残っていること
-- **Friend のプロフィールが空になる**:Home のきのう画面で、サーバーの Friend の投稿カード(`friendID` = サーバーの uid)を押すと、プロフィール(`FriendProfileV147`)が CloudKit の ID で人を探すため空になる。サーバーの `GET /v1/users/{uid}` と `/pins` で埋める(`HomeV64Host.swift` の人の登録部分。別会話の未コミットがあるファイル)
 - **消灯(0:00〜9:00)の画面**:今は投稿が出ないだけ。専用の画面は未作成
 - **`#` で返す(`/v1/shots/:id/replies`)・ピン・1年のこす**:API はあるがアプリ側は未接続
-- **Friend・申請の画面**(`FriendRequests` / `FriendCloud` など)は、まだ CloudKit と古い Worker のまま。サーバーへの切りかえと、公開DB からの移行(ck-link / ck-friends)は ①のフェーズ 3
+- **今の CloudKit の Friend の移行**(ck-link / ck-friends):このフェーズでは移していない。dev は空から。本番の切りかえの前に別の作業で
 - **DM** はサーバー側は完成。アプリ側は応急処置で隠したまま
 - **本番(production)の lattag-server**:未作成。`wrangler.toml` の production は placeholder。作るまで Release の `LATTAG_API_BASE_URL` は空 = 今までの動き
 - **Trip の招待カード(`GroupInviteCard`)**:友だちの移行のあとでサーバー経由にする
@@ -79,3 +78,32 @@
 5. 結果と、Xcode のコンソールのログを共有する。招待ページの見た目は、iPhone の Safari で `https://lattag-api-dev.aihack-tatsuki.workers.dev/i/<コード>` を開いて確認できる
 
 詳しい仕組み・本番(lattag.app を買ってから)の手順は `lattag-server/docs/invites.md`
+
+## フェーズ 3(Friend の画面・一覧・申請・解除をサーバーにつなぐ)で済んだこと
+DEBUG の API モードだけ。Release は今のまま。人の ID は **サーバーの uid**(CloudKit の記録名ではない)
+- 申請を送る・来た申請・承認・断る・Friend 一覧・解除 → `FriendRequests` / `FriendCloud`(`CloudKit/LattagFriends.swift` を呼ぶ)
+- 探す:**@ID の完全一致だけ**(名前では探せない。名前を打つと「@ID で さがして ください」)・QR・リンク(招待リンク `/i/<コード>`)
+- Friend のプロフィール(空になる件):サーバーの `GET /v1/users/{uid}`(名前・@ID・アバター・タグ・SINCE・関係)とピン(`/pins` の画像)で埋める(`Today/V153/ProfileLoaderV153.swift`)
+- 「…」メニュー:Friend をやめる・報告する・ブロック・ミュート → サーバーの API
+- 通知(申請が来た・Friend になった・招待から Friend):受けたら Friend と申請を取りなおす
+- Home の Friend の丸の列・申請の行:`FriendFeedStore` が Friend 一覧(アバター・共通の Friend)を持ち、オフラインでは前の分を出す
+- 自分の名前・タグ・アイコンを、サーバーにそろえる(`syncMe`)
+
+## Mac だけで確認する方法(フェーズ 3)
+前提:段階 B2 の手順 1(`sim_user` を作る)が済んでいる。`T`・`B` は B2 の手順と同じ
+1. テスト用の友だちを作る:`curl -s -X POST $B/admin/dev/bot/befriend -H "x-admin-token: $T" -H 'content-type: application/json' -d '{"to_uid":"sim_user","bot":"testbot"}'`
+2. 申請を受ける側の確認:`curl -s -X POST $B/admin/dev/bot/request … -d '{"to_uid":"sim_user","bot":"mio4"}'`(先に `POST $B/admin/dev/bot -d '{"bot":"mio4"}'`)
+3. Friend の画面(リクエスト | Friends | さがす)を開く:B2 手順 3 の起動に `-debugSheet friends` を足す(`inbox` なら申請の画面)
+4. Friend のプロフィールを開く:同じ起動に `-debugProfileID bot_testbot`(その人の uid)
+5. ピンを付ける:`curl -s -X POST $B/v1/shots/<shot_id>/pin -H "x-admin-token: $T" -H "x-dev-uid: bot_testbot" -H 'content-type: application/json' -d '{}'`(`bot_testbot` ののせた写真の ID は `GET /v1/feed`(`x-dev-uid: sim_user`)で分かる)
+6. 申請の承認・解除などは、シミュレーターではタップできないので、`curl` で API を直接呼んで、サーバー側の結果を見る(`POST /v1/friend-requests/<id>/accept`、`DELETE /v1/friends/<uid>`)
+
+## iPhone でやる手順(フェーズ 3)
+1. Debug で Run し、サインインしておく。LattagLab で「つなぎなおす」を押して、自分の @ID が出ることを確認する
+2. LattagLab の「テスト用の友だちを作る」で testbot と Friend になる。Home の Friend の丸の列に出ることを確認する
+3. 「testbot から申請させる」(testbot とは別に、`mio4` などの bot を作ってから)→ Friend の画面の「リクエスト」に出る。「承認」を押す → Friends に移る
+4. testbot のプロフィールを開く(丸を押す):名前・@ID・SINCE・Friend の印が出る。「…」から「Friend をやめる」「報告する」「ブロック」「ミュート」を試す(試したあとは、`bot/befriend` でまた Friend にできる)
+5. Friend の画面の「さがす」で、`testbot` を入れる → 出る(日本語の名前を入れると「@ID で さがして ください」)
+6. 招待リンクを別のアカウントで受ける確認(あれば):前の「iPhone でやる手順(招待リンク)」と同じ
+7. 機内モードをオンにして Home を開く:前に取れた Friend の丸・申請が残っていること
+8. 結果と、Xcode のコンソールのログ(`[FriendFeed]`)を共有する

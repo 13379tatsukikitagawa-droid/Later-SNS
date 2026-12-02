@@ -51,6 +51,11 @@ enum FriendRequests {
 
     /// 申請を 送る(同じ 相手への 2回目は 上書き)
     @MainActor static func send(to other: String, toName: String, myName: String, myUsername: String = "") async -> Bool {
+        if LattagFriends.on {   // lattag-server(DEBUG の API モード・ID は サーバーの uid)
+            let r = await LattagFriends.send(toUID: other)
+            if r == .requested || r == .friends { NotifAskCenter.post(.friend); await FriendFeedStore.shared.refresh("申請"); return true }
+            return false
+        }
         if SocialFlag.useWorker {   // v108 (2):Worker(切りかえの スイッチ オン の とき だけ)
             guard let r = await SocialClient.send(toRecordName: other) else { return false }
             if r.status == "mutual" || r.status == "already" { _ = await FriendCloud.connect(to: other, myName: myName, myCount: 0, theirCount: 0) }
@@ -77,6 +82,12 @@ enum FriendRequests {
 
     /// とどいている 申請(返事まえ)
     @MainActor static func incoming() async -> [Request] {
+        if LattagFriends.on {
+            let list = await LattagFriends.incoming() ?? []
+            return list.map { r in
+                Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle)
+            }
+        }
         if SocialFlag.useWorker {
             return await SocialClient.inbox().compactMap { r in
                 guard let rn = r.recordName, !rn.isEmpty else { return nil }
@@ -91,6 +102,11 @@ enum FriendRequests {
 
     /// 承認 / 見おくり
     @MainActor static func respond(to r: Request, accept: Bool, myName: String) async -> Bool {
+        if LattagFriends.on {
+            let ok = accept ? await LattagFriends.accept(requestID: r.id) : await LattagFriends.decline(requestID: r.id)
+            if ok { await FriendFeedStore.shared.refresh(accept ? "承認" : "断る") }
+            return ok
+        }
         if SocialFlag.useWorker {
             if accept {
                 guard await SocialClient.accept(fromRecordName: r.fromUserID) else { return false }
@@ -116,6 +132,7 @@ enum FriendRequests {
 
     /// 自分が 出した 申請に 「承認」が 返って きて いたら、こちら側の Friendship も つくる(あいてが もう Friend なら なにも しない)
     @MainActor static func syncAccepted(myName: String) async {
+        if LattagFriends.on { return }      // サーバーでは 承認の 時点で Friend が できる(あとから そろえる 必要は ない)
         if SocialFlag.useWorker { await SocialClient.mirrorFriendsToCloudKit(myName: myName); return }
         guard let database, let me else { return }
         await acceptCrossed(myName: myName)   // v108 つなぎ
@@ -132,6 +149,7 @@ enum FriendRequests {
 
     /// v108 つなぎ:おたがいに 申請 して いる 相手は 承認 なしで 相互に する(返事 + 自分 → 相手)
     @MainActor static func acceptCrossed(myName: String) async {
+        if LattagFriends.on { return }
         guard let database, let me else { return }
         let mine = await requests(database, field: "fromUserID", equals: me)
         let crossed = FriendRequestBridgeV108.crossedTargets(myRequests: mine, incoming: await incoming(), me: me)
@@ -157,4 +175,10 @@ enum FriendRequests {
             return Response(requesterID: req, responderID: res, decision: r["decision"] as? String ?? "")
         }
     }
+}
+
+
+extension ISO8601DateFormatter {
+    /// サーバーの 時刻(小数つき)
+    static let lattag: ISO8601DateFormatter = { let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f }()
 }

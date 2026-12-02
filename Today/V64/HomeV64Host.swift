@@ -67,7 +67,13 @@ struct HomeV64Host: View {
         .accessibilityElement(children: .contain)
         .task { await refreshRequests(); syncPeople() }
         .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }
-        .onAppear { openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshRequests(); syncPeople() } }
+        .onAppear {
+            openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true }
+            #if DEBUG
+            if let id = UserDefaults.standard.string(forKey: "debugProfileID"), !id.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { profileID = id } }   // シミュレーター確認用:起動引数 -debugProfileID <uid>
+            #endif
+        }
         .onReceive(NotificationCenter.default.publisher(for: .tripLinkOpened)) { _ in showInbox = true }
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }
         .fullScreenCover(isPresented: $showInbox) {

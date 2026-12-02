@@ -56,6 +56,8 @@ struct FriendLinkSheetV108: View {
         let hit = await UserDirectoryService.searchUsers(handle).first { $0.kind == .exact }?.profile
         guard let hit, let rn = hit.cloudKitUserRecordName else { state = .missing; return }
         profile = hit
+        if hit.relation == "friend" { state = .connected; return }          // lattag-server:もう Friend
+        if hit.relation == "requested" { state = .sent; return }            // 申請ずみ
         incoming = await FriendRequests.incoming().first { $0.fromUserID == rn }
         state = .ready
     }

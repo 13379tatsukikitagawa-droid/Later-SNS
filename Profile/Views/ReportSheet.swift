@@ -61,6 +61,12 @@ struct ReportSheet: View {
     private func submit() async {
         isSubmitting = true
         defer { isSubmitting = false }
+        if LattagFriends.on, targetType == .user {          // lattag-server(通報した 人からは すぐ 見えなくなる)
+            let reason: String
+            switch selectedReason { case .spam: reason = "spam"; case .harassment: reason = "bullying"; default: reason = "other" }
+            if await LattagFriends.report(uid: targetID, reason: reason, note: detail) { didSubmit = true; await FriendFeedStore.shared.refresh("通報") }
+            return
+        }
         do {
             try await ModerationService.submitReport(
                 targetType: targetType,

@@ -1,4 +1,5 @@
 import UIKit
+import SwiftData
 internal import Combine
 
 // 段階 C:Friend の 写真を Home に 出す(DEBUG の API モードだけ。Release は 何も しない)。
@@ -103,6 +104,8 @@ final class FriendFeedStore: ObservableObject {
     @Published private(set) var loading = false
     private var dto: FeedDTO?
     private var cacheDay: String?
+    // Friend の 一覧と 来た 申請(サーバー)。アバター・共通の Friend の 顔を 持つ
+    @Published private(set) var roster: RosterCache.Disk?
 
     private static var cacheURL: URL {
         let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FriendFeed", isDirectory: true)
@@ -111,7 +114,7 @@ final class FriendFeedStore: ObservableObject {
     }
     private struct Disk: Codable { var day: String; var savedAt: Date; var feed: FeedDTO }
 
-    init() { loadDisk() }
+    init() { loadDisk(); if SocialBackend.isAPI { roster = RosterCache.load() } }
 
     private func loadDisk() {
         guard SocialBackend.isAPI, let d = try? Data(contentsOf: Self.cacheURL), let disk = try? JSONDecoder().decode(Disk.self, from: d),
@@ -136,7 +139,17 @@ final class FriendFeedStore: ObservableObject {
         m.posts = posts
         m.friendCount = max(base.friendCount, posts.count)
         m.shotFriends = posts.filter(\.published).count
+        if let r = roster {                 // Friend の 一覧・来た 申請(アバター・共通の Friend)
+            func img(_ p: RosterCache.Person) -> UIImage? { p.avatarUrl.flatMap { _ in FeedImageCache.cached(Self.avatarKey(p)) } }
+            m.friendList = r.friends.map { .init(id: $0.uid, name: $0.name, avatar: img($0)) }
+            m.friendCount = max(m.friendCount, r.friends.count)
+            m.requestItems = r.requests.map { q in .init(id: q.id, name: q.person.name, sub: "@\(q.person.handle)", avatar: img(q.person), mutual: q.mutual.map { .init(id: $0.uid, name: $0.name, avatar: img($0)) }) }
+        }
         return m
+    }
+    static func avatarKey(_ p: RosterCache.Person) -> String {
+        let path = p.avatarUrl.flatMap { URL(string: $0)?.path } ?? ""
+        return "a-\(p.uid)-\(String(path.utf8.reduce(5381 as UInt64) { ($0 << 5) &+ $0 &+ UInt64($1) }, radix: 36))"
     }
 
     /// サーバーから 取りなおす。失敗(電波なし)でも 前の 分は そのまま
@@ -145,6 +158,8 @@ final class FriendFeedStore: ObservableObject {
         loading = true; defer { loading = false }
         FeedImageCache.prune()
         await LattagAPI.ensureMe()
+        await syncMeFromProfile()
+        await refreshRoster()
         do {
             let f: FeedDTO = try await LattagAPI.get("/v1/feed")
             offline = false; lastUpdated = Date()
@@ -156,6 +171,42 @@ final class FriendFeedStore: ObservableObject {
         } catch {
             offline = true
             print("[FriendFeed] \(why):取れなかった(前の 分を 出す) \((error as? LattagAPI.Failure).map { "\($0.status) \($0.code)" } ?? error.localizedDescription)")
+        }
+    }
+
+    /// 自分の 名前・タグ・アイコンを サーバーに そろえる(Friend に 見える 名前と アバター)
+    private func syncMeFromProfile() async {
+        let ctx = LaterApp.sharedModelContainer.mainContext
+        guard let p = UserProfile.current(from: (try? ctx.fetch(FetchDescriptor<UserProfile>())) ?? []) else { return }
+        var jpeg: Data?
+        if let d = p.profileImageData, let img = UIImage(data: d) {
+            let side: CGFloat = 512, scale = min(1, side / max(img.size.width, img.size.height))
+            let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+            let r = UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }())
+            jpeg = r.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }.jpegData(compressionQuality: 0.8)
+        }
+        await LattagFriends.syncMe(name: p.name, tags: p.selfTags, avatarJPEG: jpeg)
+    }
+
+    /// Friend の 一覧と 来た 申請を 取る(つながらない 時は 前の 控え)
+    func refreshRoster() async {
+        func person(_ u: LattagFriends.User) -> RosterCache.Person { .init(uid: u.uid, handle: u.handle, name: u.name, avatarUrl: u.avatarUrl) }
+        guard let friends = await LattagFriends.friends() else { return }
+        let reqs = await LattagFriends.incoming() ?? []
+        let disk = RosterCache.Disk(friends: friends.map(person), requests: reqs.map { r in
+            .init(id: r.id, createdAt: r.createdAt, person: person(r.user), mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) }) })
+        let changed = roster != disk
+        roster = disk; RosterCache.save(disk)
+        if changed { NotificationCenter.default.post(name: .lattagFriendsChanged, object: nil) }
+        var jobs: [(String, URL)] = []
+        var people = disk.friends + disk.requests.map(\.person) + disk.requests.flatMap(\.mutual)
+        people = people.filter { $0.avatarUrl != nil }
+        for p in people { if let u = p.avatarUrl.flatMap(URL.init(string:)) { jobs.append((Self.avatarKey(p), u)) } }
+        let todo = jobs.filter { FeedImageCache.cached($0.0) == nil }
+        if !todo.isEmpty {
+            await withTaskGroup(of: Void.self) { g in for (k, u) in todo { g.addTask { _ = await FeedImageCache.fetch(key: k, url: u) } } }
+            roster = disk          // 画像が 入った ので 画面を 更新
+            objectWillChange.send()
         }
     }
 

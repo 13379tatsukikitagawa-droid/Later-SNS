@@ -261,8 +261,8 @@ struct FriendsV68View: View {
             if searchingNow && hits.isEmpty { ProgressView().tint(HV.lime).frame(maxWidth: .infinity).padding(.top, 40) }
             else if hits.isEmpty {
                 VStack(spacing: 10) {
-                    Text("見つかりません").font(Typo.title(30)).foregroundStyle(.white)
-                    Text("名前 か @ID を たしかめて ください。\n名前で 見つかるのは「名前で 見つかる」が オンの 人 だけです。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
+                    Text(LattagFriends.on && !LattagFriends.isIDLike(query) ? LattagFriends.nameSearchNote : "見つかりません").font(Typo.title(30)).foregroundStyle(.white)
+                    Text(LattagFriends.on ? "ID が ぴったり 合った ときだけ 見つかります。\nQR か リンクでも つながれます。" : "名前 か @ID を たしかめて ください。\n名前で 見つかるのは「名前で 見つかる」が オンの 人 だけです。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
                     Button { Haptics.play(.tick); shareItems = [FriendRules.shareItem(myName: myName, recordName: myRecordName)] } label: { Text("リンクを 送る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()) }.buttonStyle(.plain)
                 }.frame(maxWidth: .infinity).padding(.top, 50).padding(.horizontal, 24)
             } else {
@@ -279,8 +279,8 @@ struct FriendsV68View: View {
 
     private func hitRow(_ h: UserDirectoryService.Hit, big: Bool) -> some View {
         let p = h.profile
-        let sentAlready = sentTo.contains(p.id)
-        let isFriend = list.contains { $0.id == p.cloudKitUserRecordName }
+        let sentAlready = sentTo.contains(p.id) || p.relation == "requested"
+        let isFriend = list.contains { $0.id == p.cloudKitUserRecordName } || p.relation == "friend"
         let size: CGFloat = big ? 64 : 48
         return HStack(spacing: 14) {
             ZStack {
@@ -592,10 +592,10 @@ struct FriendIDSearchSheet: View {
                     Spacer()
                     Button { send(p) } label: {
                         Text(sent.contains(p.id) ? "送った" : "申請").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(width: 64, height: 38).background(sent.contains(p.id) ? Color.white.opacity(0.4) : HV.lime, in: Capsule())
-                    }.disabled(sent.contains(p.id) || p.cloudKitUserRecordName == nil)
+                    }.disabled(sent.contains(p.id) || p.relation == "requested" || p.relation == "friend" || p.cloudKitUserRecordName == nil)
                 }
             }
-            if !searching && results.isEmpty && !text.isEmpty { Text("見つかりませんでした。ID を たしかめて ください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)) }
+            if !searching && results.isEmpty && !text.isEmpty { Text(LattagFriends.on && !LattagFriends.isIDLike(text) ? "\(LattagFriends.nameSearchNote)(英小文字・数字・_ .)" : "見つかりませんでした。ID を たしかめて ください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)) }
             Spacer()
             Text("申請して、承認されたら つながる ・ 数は 出ません").font(Typo.ui(500, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.45)).frame(maxWidth: .infinity).padding(.bottom, 14)
         }

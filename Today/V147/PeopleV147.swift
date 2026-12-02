@@ -22,6 +22,8 @@ struct PinnedPhotoV147: Identifiable, Hashable, Codable {
     let takenAt: Date
     let waited: TimeInterval    // 撮ってから ひらくまで
     var tags: [String]
+    /// サーバー(lattag-server)の ピンの 画像。端末の 写真では ない 時だけ(API モード)
+    var imageURL: URL? = nil
     func isOlderThan7Days(now: Date = .now) -> Bool { now.timeIntervalSince(takenAt) > 7 * 86_400 }
 }
 
@@ -88,6 +90,11 @@ final class PeopleStoreV147 {
             if n.since == nil { n.since = old.since }
         }
         people[p.id] = n
+    }
+    /// サーバーから 読んだ 関係と ピンで そろえる(Friend で なければ ピンは 空)
+    func setRelationKeepingData(_ id: String, _ r: RelationV147, pins: [PinnedPhotoV147]) {
+        people[id]?.relation = r
+        people[id]?.pins = r == .friend ? pins : []
     }
     func setRelation(_ id: String, _ r: RelationV147) {
         people[id]?.relation = r

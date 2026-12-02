@@ -63,6 +63,7 @@ enum FriendCloud {
 
     /// つながる:自分 → 相手 の Friendship を作る(相手も作ると成立)。どちらかが 12人なら作らない
     static func connect(to other: String, myName: String, myCount: Int, theirCount: Int) async -> Result<Void, FriendError> {
+        if LattagFriends.on { return .success(()) }       // サーバーでは 承認で Friend が できる
         guard FriendRules.canConnect(myCount: myCount, theirCount: theirCount) else { return .failure(.full) }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName, me != other else { return .failure(.notReady) }
         let record = CKRecord(recordType: friendshipType, recordID: CKRecord.ID(recordName: "friend_\(me)_\(other)"))
@@ -80,6 +81,11 @@ enum FriendCloud {
 
     /// v147:Friend を やめる(自分が 作った Friendship だけを 消す。相手には 知らせない。スキーマは 変えない)
     static func disconnect(from other: String) async -> Bool {
+        if LattagFriends.on {
+            let ok = await LattagFriends.unfriend(uid: other)
+            if ok { BumpFriendStore.cached = BumpFriendStore.cached.filter { $0.id != other }; await FriendFeedStore.shared.refresh("Friend を やめた") }
+            return ok
+        }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return false }
         do {
             _ = try await database.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: "friend_\(me)_\(other)")])
@@ -89,6 +95,7 @@ enum FriendCloud {
 
     /// 自分が出した相手 / 自分あての相手(recordName の集合)
     static func friendIDs() async -> (mine: Set<String>, theirs: Set<String>) {
+        if LattagFriends.on { let ids = Set((await LattagFriends.friends() ?? []).map(\.uid)); return (ids, ids) }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return ([], []) }
         async let out = ids(database, field: "fromUserId", equals: me, take: "toUserId")
         async let incoming = ids(database, field: "toUserId", equals: me, take: "fromUserId")
@@ -97,6 +104,12 @@ enum FriendCloud {
 
     /// v17:QR などで つながった人(自分が「つながる」を押した相手)。名前は、相手の Friendship の fromName か、つながったときの控え
     static func connections() async -> [BumpFriend] {
+        if LattagFriends.on {          // サーバーの Friend(ID は uid)。つながらない 時は 前の 控え
+            guard let list = await LattagFriends.friends() else { return BumpFriendStore.cached }
+            let out = list.map { BumpFriend(id: $0.uid, name: $0.name) }
+            BumpFriendStore.cached = out
+            return out
+        }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return BumpFriendStore.cached }
         async let out = records(database, field: "fromUserId", equals: me)
         async let incoming = records(database, field: "toUserId", equals: me)
@@ -203,8 +216,9 @@ struct BumpFriend: Codable, Equatable, Identifiable {
 /// QR などで つながった人の控え(端末の中だけ。通信できないときと、名前の控えに使う)
 @MainActor
 enum BumpFriendStore {
-    private static let listKey = "bumpFriends.v1"
-    private static let namesKey = "bumpFriendNames.v1"
+    // API モードの ID は サーバーの uid。CloudKit の ID と 混ざらない ように 別の キーに おく
+    private static var listKey: String { LattagFriends.on ? "bumpFriends.api.v1" : "bumpFriends.v1" }
+    private static var namesKey: String { LattagFriends.on ? "bumpFriendNames.api.v1" : "bumpFriendNames.v1" }
 
     static var cached: [BumpFriend] {
         get { (UserDefaults.standard.data(forKey: listKey)).flatMap { try? JSONDecoder().decode([BumpFriend].self, from: $0) } ?? [] }

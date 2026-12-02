@@ -1,0 +1,126 @@
+import UIKit
+
+/// Friend・申請・プロフィール・ブロック・ミュート・通報を lattag-server につなぐ(DEBUG の API モードだけ。Release は 何も しない)。
+/// この モードでは 人の ID は **サーバーの uid**(CloudKit の 記録名では ない)。
+/// 探せるのは @ID の 完全一致だけ(名簿を 抜かれない 設計)。名前での 検索は しない。
+enum LattagFriends {
+    struct Tag: Decodable { let t: String? }
+    struct User: Decodable, Identifiable {
+        let uid: String; let handle: String; let name: String; let avatarUrl: String?; let tags: [Tag]?
+        var relation: String?; var since: String?
+        var id: String { uid }
+        var tagNames: [String] { (tags ?? []).compactMap(\.t) }
+    }
+    struct Mutual: Decodable { let uid: String; let name: String; let avatarUrl: String? }
+    struct Req: Decodable, Identifiable { let id: String; let createdAt: String; let user: User; let mutual: [Mutual]? }
+    struct Pin: Decodable, Identifiable { let id: String; let url: String; let takenAt: String?; let tags: [String]?; let place: String? }
+    struct Profile: Decodable { let uid: String; let handle: String; let name: String; let avatarUrl: String?; let tags: [Tag]?; let relation: String; let since: String?; let mutual: [Mutual]?; let pins: [Pin]? }
+
+    static var on: Bool { SocialBackend.isAPI }
+
+    // MARK: 一覧・申請
+
+    static func friends() async -> [User]? {
+        struct R: Decodable { let friends: [User] }
+        guard on else { return nil }
+        await LattagAPI.ensureMe()
+        return try? await LattagAPI.get("/v1/friends", as: R.self).friends
+    }
+    static func incoming() async -> [Req]? {
+        struct R: Decodable { let requests: [Req] }
+        guard on else { return nil }
+        return try? await LattagAPI.get("/v1/friend-requests", query: ["box": "in"], as: R.self).requests
+    }
+
+    enum SendResult: Equatable { case requested, friends, limited, notFound, failed }
+    static func send(toUID: String) async -> SendResult {
+        struct R: Decodable { let status: String }
+        do {
+            let r: R = try await LattagAPI.send("POST", "/v1/friend-requests", json: ["to_uid": toUID])
+            return r.status == "friends" ? .friends : .requested
+        } catch let f as LattagAPI.Failure {
+            if f.code == "already_friends" { return .friends }
+            return f.status == 429 ? .limited : (f.status == 404 ? .notFound : .failed)
+        } catch { return .failed }
+    }
+    static func accept(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/accept", json: [:])) != nil }
+    static func decline(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/decline", json: [:])) != nil }
+    static func unfriend(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/friends/\(uid)")) != nil }
+
+    // MARK: 探す(@ID の 完全一致だけ)
+
+    enum Lookup { case found(User), notFound, limited, failed }
+    static func lookup(handle raw: String) async -> Lookup {
+        let h = HandleRules.normalize(raw)
+        guard HandleRules.validate(h) == nil else { return .notFound }
+        do { return .found(try await LattagAPI.get("/v1/users/by-handle/\(h)", as: User.self)) }
+        catch let f as LattagAPI.Failure { return f.status == 404 ? .notFound : (f.status == 429 ? .limited : .failed) }
+        catch { return .failed }
+    }
+
+    /// @ID らしい 入力か(英数字だけ・@つき)。名前(日本語など)は ID では ない → 「@ID で さがして ください」
+    static func isIDLike(_ raw: String) -> Bool {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !q.isEmpty && (q.hasPrefix("@") || q.unicodeScalars.allSatisfy { $0.isASCII })
+    }
+    static let nameSearchNote = "@ID で さがして ください"
+
+    // MARK: プロフィール・ピン
+
+    static func profile(uid: String) async -> Profile? { try? await LattagAPI.get("/v1/users/\(uid)", as: Profile.self) }
+
+    // MARK: ブロック・ミュート・通報
+
+    static func block(uid: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/blocks", json: ["uid": uid])) != nil }
+    static func mute(uid: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/mutes", json: ["uid": uid])) != nil }
+    static func unmute(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/mutes/\(uid)")) != nil }
+    /// reason:nudity / violence / bullying / spam / self_harm / minor_safety / other
+    static func report(uid: String, reason: String, note: String? = nil) async -> Bool {
+        var b: [String: Any] = ["target_type": "user", "target_id": uid, "reason": reason]
+        if let note, !note.isEmpty { b["note"] = String(note.prefix(200)) }
+        return (try? await LattagAPI.call("POST", "/v1/reports", json: b)) != nil
+    }
+
+    // MARK: 自分(名前・タグ・アバターを サーバーに そろえる。ふつうの 起動で 1回)
+
+    private static var syncedFor: String?
+    static func syncMe(name: String, tags: [String], avatarJPEG: Data?) async {
+        guard on else { return }
+        await LattagAPI.ensureMe()
+        let key = "\(name)|\(tags.joined(separator: ","))|\(avatarJPEG?.count ?? 0)"
+        guard syncedFor != key else { return }
+        var body: [String: Any] = [:]
+        let n = String(name.prefix(20)); if !n.isEmpty { body["display_name"] = n }
+        body["tags"] = Array(tags.prefix(3)).map { ["t": String($0.prefix(10))] }
+        if (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil { syncedFor = key }
+        if let avatarJPEG, avatarJPEG.count < 200_000 { _ = try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: avatarJPEG, contentType: "image/jpeg") }
+    }
+
+    // MARK: 人の ID(CloudKit の ID を つかう 古い 画面向け:uid から 決まった UUID)
+
+    static func uuid(for uid: String) -> UUID {
+        var h = [UInt8](repeating: 0, count: 16)
+        for (i, b) in uid.utf8.enumerated() { h[i % 16] = h[i % 16] &* 31 &+ b &+ UInt8(i & 0xff) }
+        return UUID(uuid: (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8], h[9], h[10], h[11], h[12], h[13], h[14], h[15]))
+    }
+}
+
+/// サーバーの Friend の 控え(オフラインで 前の 分を 出す)
+nonisolated enum RosterCache {
+    private static var url: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FriendFeed", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d.appendingPathComponent("roster.json")
+    }
+    struct Person: Codable, Equatable { var uid: String; var handle: String; var name: String; var avatarUrl: String? }
+    struct Disk: Codable, Equatable { var friends: [Person]; var requests: [Req] }
+    struct Req: Codable, Equatable { var id: String; var createdAt: String; var person: Person; var mutual: [Person] }
+    static func load() -> Disk? { (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Disk.self, from: $0) } }
+    static func save(_ d: Disk) { try? JSONEncoder().encode(d).write(to: url, options: .atomic) }
+    static func clear() { try? FileManager.default.removeItem(at: url) }
+}
+
+extension Notification.Name {
+    /// Friend・申請が かわった(サーバーの 一覧を 取りなおした / 通知が 来た)。Home・Today が 自分の 一覧を 取りなおす
+    static let lattagFriendsChanged = Notification.Name("lattagFriendsChanged")
+}

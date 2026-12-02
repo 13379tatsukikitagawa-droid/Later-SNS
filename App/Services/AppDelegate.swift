@@ -219,6 +219,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             await CloudKitManager.current?.handleRemoteNotification()
             return .newData
         }
+        if SocialBackend.isAPI, userInfo["kind"] != nil {          // lattag-server の 通知(申請が 来た・Friend に なった・招待から Friend)→ 取りなおす
+            await FriendFeedStore.shared.refresh("通知")
+            return .newData
+        }
         if SocialFlag.useWorker, userInfo["kind"] != nil {
             await FriendRequestBridgeV108.handlePush()
             return .newData

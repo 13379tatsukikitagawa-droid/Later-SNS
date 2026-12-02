@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import UIKit
 
 /// 不特定ユーザーへのプロフィール共有(laterapp://リンク/QRコード)のための、
 /// Public DB上の最小限の公開ディレクトリ。GroupSharingServiceのGroupInvite
@@ -48,6 +49,8 @@ enum UserDirectoryService {
         var onboardedAt: Date?
         /// サーバーに レコードが できた 日時(前から いる 人の 判定に つかう)
         var createdAt: Date?
+        /// lattag-server(API モード)の 関係:friend / requested(こちらから 申請ずみ)/ incoming(相手から 申請が 来ている)/ none
+        var relation: String?
     }
 
     private static let directoryRecordIDPrefix = "userdir_"
@@ -78,6 +81,7 @@ enum UserDirectoryService {
     static func search(usernamePrefix: String) async -> [DirectoryProfile] {
         let trimmed = usernamePrefix.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        if LattagFriends.on { return await apiLookup(trimmed) }
 
         let predicate = NSPredicate(format: "username BEGINSWITH %@", trimmed)
         let query = CKQuery(recordType: AppRecordType.userDirectory, predicate: predicate)
@@ -93,6 +97,16 @@ enum UserDirectoryService {
         }
     }
 
+    /// lattag-server:@ID の 完全一致で 1人(自分は 出さない)。`cloudKitUserRecordName` には サーバーの uid を 入れる(ID は どちらも 文字列)
+    private static func apiLookup(_ raw: String) async -> [DirectoryProfile] {
+        guard LattagFriends.isIDLike(raw), case .found(let u) = await LattagFriends.lookup(handle: raw), u.relation != "me" else { return [] }
+        var data: Data?
+        if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: "a-\(u.uid)-search", url: url) { data = img.jpegData(compressionQuality: 0.7) }
+        var p = DirectoryProfile(id: LattagFriends.uuid(for: u.uid), name: u.name, username: u.handle, bio: "", avatarData: data, cloudKitUserRecordName: u.uid)
+        p.relation = u.relation
+        return [p]
+    }
+
     struct Hit: Identifiable {
         enum Kind { case exact, idPrefix, name }
         let profile: DirectoryProfile
@@ -105,6 +119,7 @@ enum UserDirectoryService {
     static func searchUsers(_ raw: String, blocked: Set<String> = [], myRecordName: String? = nil) async -> [Hit] {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
+        if LattagFriends.on { return await apiLookup(q).map { Hit(profile: $0, kind: .exact) } }      // @ID の 完全一致だけ
         var out: [Hit] = []
         var seen = Set<UUID>()
         func keep(_ p: DirectoryProfile) -> Bool {

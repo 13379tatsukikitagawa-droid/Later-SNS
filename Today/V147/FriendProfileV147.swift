@@ -36,6 +36,10 @@ struct FriendProfileV147View: View {
     @State private var showReport = false
 
     var body: some View {
+        content.task(id: personID) { await ProfileLoaderV153.load(personID) }       // サーバーの Friend:プロフィールを 読んで 入れる(API モードだけ)
+    }
+
+    @ViewBuilder private var content: some View {
         if let p = store.person(personID) {
             ZStack(alignment: .top) {
                 ScrollView {
@@ -63,7 +67,7 @@ struct FriendProfileV147View: View {
             .sheet(isPresented: $showMenu) {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
-                                    onMute: { if MutedFriendsStore.ids.contains(p.id) { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; LTHaptics.play(.tap) })
+                                    onMute: { let was = MutedFriendsStore.ids.contains(p.id); if was { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; if LattagFriends.on { Task { _ = was ? await LattagFriends.unmute(uid: p.id) : await LattagFriends.mute(uid: p.id) } }; LTHaptics.play(.tap) })
                     .presentationDetents([.height(400)]).presentationBackground(Color(hex6: 0x0B0B0D))
             }
             .onAppear {
@@ -71,6 +75,8 @@ struct FriendProfileV147View: View {
                 newAvatar = p.avatar != nil && SeenPinsV147.shared.isNewAvatar(owner: p.id, version: v)
                 if newAvatar { SeenPinsV147.shared.markAvatarSeen(owner: p.id, version: v) }
             }
+        } else {
+            LTColor.bg.ignoresSafeArea()          // 読みこみ中(サーバーの プロフィール)
         }
     }
 
@@ -268,7 +274,9 @@ struct FriendProfileEnvV147: ViewModifier {
             a.accept = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: true, myName: myName) } } }
             a.decline = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: false, myName: myName) } } }
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
-            a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
+            a.block = { pid in Task {
+                if LattagFriends.on { _ = await LattagFriends.block(uid: pid); await FriendFeedStore.shared.refresh("ブロック"); return }
+                if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
             a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
             return AnyView(FriendProfileV147View(personID: id, actions: a, onClose: close))
         })

@@ -1232,6 +1232,7 @@ struct TodayView: View {
         }
         .task(id: serverRevealPending) { await serverRevealLoop() }   // 2026-12-01:自分が 送った 7日より 古い DM を 公開DB から 消す
         .task { await refreshBumpFriends() }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshBumpFriends() } }
         .task {
             // v21:途中で止まった RETRO-8 の書き出しを、つづきから
             RetroExportQueue.context = context
