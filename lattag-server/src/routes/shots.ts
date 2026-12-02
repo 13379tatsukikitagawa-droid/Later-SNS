@@ -92,7 +92,7 @@ shotRoutes.get("/shots/mine", async (c) => {
   const day = c.req.query("day") ?? dayOf(now, await tzOf(c.env, me));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return err(c, 400, "bad_input");
   const rows = (await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, day).all<any>()).results ?? [];
-  return c.json({ shots: await Promise.all(rows.map((r) => shotJson(c.env, me, r, now))) });           // sealed は URL なし
+  return c.json({ shots: await Promise.all(rows.map(async (r) => ({ ...(await shotJson(c.env, me, r, now)), hasFull: !!r.full_key, hasBlur: !!r.blur_key }))) });           // sealed は URL なし
 });
 
 function stateRoute(path: string, from: string[], to: string, extra: (c: any, s: any) => Promise<void> | void = () => {}) {

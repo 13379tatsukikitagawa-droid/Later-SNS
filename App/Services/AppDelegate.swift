@@ -105,6 +105,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // GoogleService-Info.plistが無い間はFirebase Authenticationを安全にスキップする
         // (FirebaseConfigurator参照)。
         FirebaseConfigurator.configureIfPossible()
+        Task { @MainActor in LattagShotSync.start() }       // 友だち写真:アップロード待ちの 列の 送りなおし(API モードだけ)
         // v72:通知 ・ リンクから 開いた 起動は オープニングの 短い 版
         if launchOptions?[.url] != nil || launchOptions?[.remoteNotification] != nil || launchOptions?[.shortcutItem] != nil { OpeningLaunch.short = true }
 

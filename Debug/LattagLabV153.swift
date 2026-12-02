@@ -71,6 +71,21 @@ final class LattagLabModel: ObservableObject {
         } catch { fail(error, "feed") }
     }
 
+    // MARK: 撮る → 送る の 確認
+    @Published var queueCount = LattagShotSync.pendingCount
+    func refreshQueue() { queueCount = LattagShotSync.pendingCount }
+    func kickQueue() { LattagShotSync.kick("手で 押した"); Task { try? await Task.sleep(for: .seconds(2)); refreshQueue(); say("待ち列:\(queueCount)件") } }
+    /// きょうの 自分の 写真(サーバー側)。のせて いない sealed でも 数える。full / blur が 届いて いるかも 見る
+    func checkMine() async {
+        do {
+            struct S: Decodable { let id: String; let state: String; let hasFull: Bool?; let hasBlur: Bool? }
+            struct R: Decodable { let shots: [S] }
+            let r: R = try await LattagAPI.get("/v1/shots/mine")
+            refreshQueue()
+            say("きょうの 自分(サーバー):\(r.shots.count)枚 " + r.shots.map { "[\($0.state) full=\($0.hasFull == true ? "○" : "×") blur=\($0.hasBlur == true ? "○" : "×")]" }.joined() + " ・ 待ち列 \(queueCount)件")
+        } catch { fail(error, "きょうの 自分") }
+    }
+
     func setNow(_ iso: String) { nowInput = iso; UserDefaults.standard.set(iso, forKey: LattagAPI.debugNowKey); say(iso.isEmpty ? "時刻:本物にもどした" : "時刻:\(iso)") }
     /// あしたの 9:30(日本時間)
     func tomorrow930() {
@@ -127,6 +142,11 @@ struct LattagLabView: View {
                 Button("testbot に 写真を 撮らせる(まだ・ぼかし)") { Task { await m.botShoot(posted: false) } }.disabled(m.busy || !m.tokenSaved)
                 Button("testbot から 申請させる(承認を 試す)") { Task { await m.botRequest() } }.disabled(m.busy || !m.tokenSaved)
                 Button("feed を 見る(のせた / まだ の 数)") { Task { await m.checkFeed() } }
+            }
+            Section("撮る → 送る(段階 A)") {
+                Text("待ち列:\(m.queueCount)件").font(.footnote)
+                Button("きょうの 自分の 写真を 見る(サーバー)") { Task { await m.checkMine() } }
+                Button("待ち列を 今すぐ 送る") { m.kickQueue() }
             }
             Section("ログ") { ForEach(m.log, id: \.self) { Text($0).font(.caption2.monospaced()) } }
         }

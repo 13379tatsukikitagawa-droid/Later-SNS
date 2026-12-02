@@ -60,6 +60,12 @@ enum LattagAPI {
         #endif
     }
 
+    /// サーバーに 送る「今」。DEBUG で debugNow が あれば それ(日またぎの 判定に 使う)
+    static var now: Date {
+        if let s = debugNow, let d = ISO8601DateFormatter().date(from: s) { return d }
+        return Date()
+    }
+
     // MARK: 通信
 
     @discardableResult
