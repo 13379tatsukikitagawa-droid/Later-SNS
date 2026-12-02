@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { makeEnv, call, J, signup } from "./harness.ts";
+
+const adm = { "x-admin-token": "adm" };
+const post = (h: any, path: string, json: any = {}, headers: any = adm, now?: Date) => call(h, "POST", path, { json, headers, now });
+
+test("admin トークンが ないと 403・production では 404", async () => {
+  const h = makeEnv();
+  assert.equal((await post(h, "/admin/dev/bot", {}, {})).status, 403);
+  const p = makeEnv("production");
+  assert.equal((await post(p, "/admin/dev/bot")).status, 404);
+  assert.equal((await post(p, "/admin/dev/bot/shoot")).status, 404);
+});
+
+test("testbot を 作る → Friend に なる → 写真を のせる → feed に 出る", async () => {
+  const h = makeEnv(); await signup(h, "A");
+  assert.equal((await post(h, "/admin/dev/bot")).status, 200);
+  assert.equal((await post(h, "/admin/dev/bot")).status, 200);                       // 2回 呼んでも 同じ
+  assert.equal((await post(h, "/admin/dev/bot/befriend", { to_uid: "A" })).status, 200);
+  const day = new Date("2026-12-04T10:00:00+09:00");
+  assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "posted", tag: "雨" }, adm, day)).status, 200);
+  assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "pending" }, adm, day)).status, 200);
+  const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: day }));
+  assert.equal(f.posted.length, 1); assert.equal(f.posted[0].owner.handle, "testbot"); assert.deepEqual(f.posted[0].tags, ["雨"]);
+  assert.match(f.posted[0].url, /\/m\//);
+  assert.equal(f.pending.length, 1); assert.equal(f.pending[0].takenAt, undefined);   // まだの人は 撮った 時刻を 返さない
+  const img = await call(h, "GET", new URL(f.posted[0].url).pathname + new URL(f.posted[0].url).search);
+  assert.equal(img.status, 200);
+});
+
+test("Friend でない 人の feed には 出ない・申請を 送らせて 承認できる", async () => {
+  const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
+  await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
+  const day = new Date("2026-12-04T10:00:00+09:00");
+  await post(h, "/admin/dev/bot/shoot", { mode: "posted" }, adm, day);
+  assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "B", now: day }))).posted.length, 0);
+  await post(h, "/admin/dev/bot/request", { to_uid: "B" });
+  const reqs = await J(await call(h, "GET", "/v1/friend-requests", { uid: "B" }));
+  assert.equal(reqs.requests.length, 1);
+  assert.equal((await call(h, "POST", `/v1/friend-requests/${reqs.requests[0].id}/accept`, { uid: "B" })).status, 200);
+  assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "B", now: day }))).posted.length, 1);
+});
