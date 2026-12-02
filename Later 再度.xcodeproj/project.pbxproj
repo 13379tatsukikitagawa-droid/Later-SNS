@@ -433,6 +433,7 @@
 		E7BAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift */; };
 		E7BD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */; };
 		D86E4FB959072EBAED23A2A0 /* ../Debug/LattagLabV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */; };
+		40BF766C6A3E6A330D942BA2 /* ../Debug/DevAdminV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE4AAE5CF8D23283DFA355F /* ../Debug/DevAdminV153.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -887,6 +888,7 @@
 		E7AAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V152/ZeroFriendsHomeV156.swift; sourceTree = "<group>"; };
 		E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/CKShareLabV152.swift; sourceTree = "<group>"; };
 		39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/LattagLabV153.swift; sourceTree = "<group>"; };
+		EBE4AAE5CF8D23283DFA355F /* ../Debug/DevAdminV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/DevAdminV153.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -1285,6 +1287,7 @@
 				E7AAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift */,
 				E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */,
 				39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */,
+				EBE4AAE5CF8D23283DFA355F /* ../Debug/DevAdminV153.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
@@ -2001,6 +2004,7 @@
 				E7BAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift in Sources */,
 				E7BD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift in Sources */,
 				D86E4FB959072EBAED23A2A0 /* ../Debug/LattagLabV153.swift in Sources */,
+				40BF766C6A3E6A330D942BA2 /* ../Debug/DevAdminV153.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
