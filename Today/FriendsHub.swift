@@ -137,7 +137,9 @@ enum FriendCloud {
             record["toUserId"] = other
             record["groupName"] = groupName
             record["memberCount"] = Int64(memberCount)
-            record["shareURL"] = shareURL?.absoluteString
+            // 2026-12-02:サーバーを 使う 時は 共有リンクを 公開DB に 書かない(誰でも 読めて しまう ため)。
+            // 受け取った 側が 開ける ように なるのは、友だちが lattag-server に 移って カードも サーバー経由に した あと
+            record["shareURL"] = TripInviteAPI.enabled ? nil : shareURL?.absoluteString
             record["createdAt"] = Date()
             return record
         }

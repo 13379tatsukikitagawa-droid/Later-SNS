@@ -543,6 +543,12 @@ struct PassphraseEntryView: View {
                 }
                 withAnimation(.linear(duration: 0.4)) { shakes += 1 }
                 UIAccessibility.post(notification: .announcement, argument: passphraseNote)
+            } catch GroupInviteService.InviteError.rateLimited {
+                // サーバーが まちがいの 回数で 止めた(1時間 あたり)。画面は 「あとで」の 待ちに する
+                lockUntil = Date().addingTimeInterval(300)
+                passphraseFeedback = .locked
+                focused = false
+                UIAccessibility.post(notification: .announcement, argument: passphraseNote)
             } catch {
                 passphraseFeedback = .network
                 UIAccessibility.post(notification: .announcement, argument: passphraseNote)

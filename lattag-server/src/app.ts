@@ -7,6 +7,7 @@ import { socialRoutes } from "./routes/social.ts";
 import { dmRoutes } from "./routes/dm.ts";
 import { shotRoutes } from "./routes/shots.ts";
 import { adminRoutes } from "./routes/admin.ts";
+import { tripRoutes } from "./routes/trips.ts";
 import { inviteWeb } from "./routes/invites.ts";
 
 export type Verify = (token: string, projectId: string) => Promise<string | null>;
@@ -60,6 +61,7 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
   app.route("/v1", socialRoutes);
   app.route("/v1", dmRoutes);
   app.route("/v1", shotRoutes);
+  app.route("/v1", tripRoutes);
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((e, c) => {

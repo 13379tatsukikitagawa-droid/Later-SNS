@@ -82,6 +82,7 @@ enum GroupInviteService {
     enum InviteError: Error {
         case notReady
         case notFound
+        case rateLimited      // サーバーが まちがいの 回数で 止めた(429)
     }
 
     /// グループの招待リンク(CKShare の URL を later://join で包んだもの)
@@ -122,8 +123,14 @@ enum GroupInviteService {
         return (0..<length).map { _ in String(Int.random(in: 2...9)) }.joined()
     }
 
-    /// グループのパスワード。まだ登録していなければ、公開 DB の invite_<パスワード> に登録する(重複したら選びなおす)
+    /// このアプリの 実行中に、サーバーへ 登録(期限の 更新)を 済ませた Trip
+    private static var registeredThisRun = Set<UUID>()
+
+    /// グループのパスワード。
+    /// サーバー(lattag-server)を 使う 時:持ち主が 登録して、同じ 実行中は 1回 だけ 期限を 更新する。公開DB には 書かない。
+    /// 使わない 時(Release の 今): まだ 登録して いなければ、公開 DB の invite_<パスワード> に 登録する(重複したら 選びなおす)
     static func passphrase(for group: LaterGroup, context: ModelContext) async throws -> String {
+        if TripInviteAPI.enabled { return try await serverPassphrase(for: group, context: context) }
         if isPassphrase(group.inviteCode) { return group.inviteCode }
         guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
         let sharing = GroupSharingService(container: cloudKitManager.container, modelContext: context, cloudKitManager: cloudKitManager)
@@ -148,6 +155,55 @@ enum GroupInviteService {
             try? context.save()
             cloudKitManager.markForUpload(group: group)
             return code
+        }
+        throw InviteError.notFound
+    }
+
+    /// サーバー版。持ち主でない 人(参加者)は 手元の 合言葉を 返す だけ(登録は 持ち主だけ)
+    private static func serverPassphrase(for group: LaterGroup, context: ModelContext) async throws -> String {
+        let have = isPassphrase(group.inviteCode) ? group.inviteCode : nil
+        guard TripCodeV148.isMaker(group) else {
+            if let have { return have }
+            throw InviteError.notReady
+        }
+        if let have, registeredThisRun.contains(group.id) { return have }
+        guard let cloudKitManager = CloudKitManager.current else { if let have { return have }; throw InviteError.notReady }
+        let sharing = GroupSharingService(container: cloudKitManager.container, modelContext: context, cloudKitManager: cloudKitManager)
+        let shareURL = try await sharing.fetchOrCreateShareURL(for: group)
+        for _ in 0..<6 {
+            let code = have ?? makeLongPassphrase(words: words)
+            switch await TripInviteAPI.put(tripID: SocialClient.tripID(group), code: code, shareURL: shareURL, groupName: group.name, memberCount: group.members.count, endsAt: group.tripEnd) {
+            case .ok:
+                registeredThisRun.insert(group.id)
+                if group.inviteCode != code { group.inviteCode = code; try? context.save(); cloudKitManager.markForUpload(group: group) }
+                return code
+            case .codeTaken:
+                if have != nil { throw InviteError.notFound }      // 前に 配った 合言葉が ほかの Trip と かさった(ほぼ ない)→ 呼ぶ 側で 作りなおし
+                continue
+            case .limited, .notOwner, .failed:
+                if let have { return have }                         // つながらない 間は 手元の 合言葉を そのまま 見せる
+                throw InviteError.notReady
+            }
+        }
+        throw InviteError.notFound
+    }
+
+    /// 持ち主が 合言葉を 作りなおす(前の 合言葉は 使えなく なる)。サーバーを 使う 時だけ
+    static func regeneratePassphrase(for group: LaterGroup, context: ModelContext) async throws -> String {
+        guard TripInviteAPI.enabled, TripCodeV148.isMaker(group) else { throw InviteError.notReady }
+        guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
+        let sharing = GroupSharingService(container: cloudKitManager.container, modelContext: context, cloudKitManager: cloudKitManager)
+        let shareURL = try await sharing.fetchOrCreateShareURL(for: group)
+        for _ in 0..<6 {
+            let code = makeLongPassphrase(words: words)
+            switch await TripInviteAPI.put(tripID: SocialClient.tripID(group), code: code, shareURL: shareURL, groupName: group.name, memberCount: group.members.count, endsAt: group.tripEnd) {
+            case .ok:
+                registeredThisRun.insert(group.id)
+                group.inviteCode = code; try? context.save(); cloudKitManager.markForUpload(group: group)
+                return code
+            case .codeTaken: continue
+            default: throw InviteError.notReady
+            }
         }
         throw InviteError.notFound
     }
@@ -193,6 +249,14 @@ enum GroupInviteService {
         guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
         let code = normalizePassphrase(input)
         guard isPassphrase(code) else { throw InviteError.notFound }
+        if TripInviteAPI.enabled {
+            switch await TripInviteAPI.resolve(code: code) {
+            case .found(let url): return url
+            case .rateLimited: throw InviteError.rateLimited
+            case .failed: throw InviteError.notReady
+            case .notFound: if !TripInviteAPI.legacyPublicFallback { throw InviteError.notFound }   // 前の 公開DB の 記録は もう少し 読む
+            }
+        }
         do {
             let record = try await cloudKitManager.container.publicCloudDatabase.record(for: CKRecord.ID(recordName: "invite_\(code)"))
             guard let string = record["shareURL"] as? String, let url = URL(string: string) else { throw InviteError.notFound }
