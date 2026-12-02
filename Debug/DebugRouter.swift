@@ -39,6 +39,7 @@ enum DebugRouter {
         case "profile": showRaw(ProfileDebugV132.view())
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
+        case "lattaglab": showRaw(LattagLabView())
         case "recap": showRaw(RecapV152View(stats: RecapStatsV152.make(entries: (0..<60).map { i in
             RecapTallyV152.Entry(at: Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1 + i % 28, hour: [9, 16, 16, 17, 22, 16][i % 6], minute: 12))!.timeIntervalSince1970, tags: [["エモい", "帰り道", "放課後"][i % 3]]) }),
                                             keptImages: ["d", "a", "b"].compactMap { SampleData.photo($0) }, onClose: {}))
