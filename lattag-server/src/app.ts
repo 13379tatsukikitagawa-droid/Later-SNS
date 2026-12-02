@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv, Env } from "./types.ts";
+import { safeEqual } from "./signing.ts";
 import { verifyFirebaseToken } from "./auth.ts";
 import { verifyMedia } from "./signing.ts";
 import { meRoutes } from "./routes/me.ts";
@@ -42,9 +43,20 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
 
   // ここから ログイン必須(Firebase の ID トークン)
   app.use("/v1/*", async (c, next) => {
-    const h = c.req.header("authorization") ?? "";
-    const token = h.startsWith("Bearer ") ? h.slice(7) : "";
-    const uid = token ? await verify(token, c.env.FIREBASE_PROJECT_ID) : null;
+    // dev だけ:Apple サインインなしで テスト用ユーザー(uid が sim_ か bot_ で はじまる)として 動く(X-Admin-Token + X-Dev-Uid)。
+    // 本物の ユーザーの uid では 403。production では この 道は 無い(ヘッダーは 無視して ふつうの 認証)
+    const devUid = c.req.header("x-dev-uid");
+    let uid: string | null = null;
+    if (devUid && (c.env.ENV === "dev" || c.env.ENV === "test")) {
+      const adm = c.req.header("x-admin-token") ?? "";
+      if (!c.env.ADMIN_TOKEN || !safeEqual(new TextEncoder().encode(adm), new TextEncoder().encode(c.env.ADMIN_TOKEN))) return c.json({ error: "unauthorized" }, 401);
+      if (!/^(sim|bot)_[a-z0-9_]{1,40}$/.test(devUid)) return c.json({ error: "forbidden" }, 403);
+      uid = devUid;
+    } else {
+      const h = c.req.header("authorization") ?? "";
+      const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+      uid = token ? await verify(token, c.env.FIREBASE_PROJECT_ID) : null;
+    }
     if (!uid) return c.json({ error: "unauthorized" }, 401);
     c.set("uid", uid);
     const path = new URL(c.req.url).pathname;

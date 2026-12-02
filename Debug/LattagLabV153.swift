@@ -54,6 +54,14 @@ final class LattagLabModel: ObservableObject {
         catch { fail(error, "承認") }
     }
     // MARK: testbot(dev の 管理 API・ADMIN_TOKEN は Keychain)
+    // MARK: Mac だけで 確認(シミュレーター):Apple サインインの かわりに テスト用ユーザーで 入る
+    @Published var devUID = LattagAPI.devUID ?? ""
+    func useDevUser(_ on: Bool) {
+        if on { UserDefaults.standard.set("sim_user", forKey: LattagAPI.devUIDKey) } else { UserDefaults.standard.removeObject(forKey: LattagAPI.devUIDKey) }
+        devUID = LattagAPI.devUID ?? ""
+        say(on ? "dev ユーザー sim_user で 入る(Apple サインインは 使わない)" : "dev ユーザーを やめた(Apple の アカウントに もどる)")
+        Task { await refresh() }
+    }
     func saveToken(_ t: String) { DevAdminToken.save(t); tokenSaved = DevAdminToken.isSaved; say(tokenSaved ? "ADMIN_TOKEN を Keychain に 保存した" : "ADMIN_TOKEN が 空でした") }
     func clearToken() { DevAdminToken.clear(); tokenSaved = false; say("ADMIN_TOKEN を 消した") }
     private func admin(_ what: String, _ work: @escaping () async throws -> Void) async {
@@ -64,6 +72,11 @@ final class LattagLabModel: ObservableObject {
     func makeBot() async { await admin("テスト用の 友だちを 作る") { try await DevAdmin.makeFriendBot(myUID: self.myUID) }; await refresh() }
     func botRequest() async { await admin("testbot から 申請") { try await DevAdmin.botRequests(myUID: self.myUID) }; await refresh() }
     func botShoot(posted: Bool) async { await admin(posted ? "testbot が 写真を のせた" : "testbot が 写真を 撮った(まだ)") { try await DevAdmin.botShoot(posted: posted) } }
+    /// 「まだ」だけの 友だち(mio2):のせて いない 写真だけ → Home に ぼかしで 出る
+    func makePendingFriend() async {
+        await admin("まだ だけの 友だち(mio2)") { try await DevAdmin.makeFriendBot(myUID: self.myUID, bot: "mio2"); try await DevAdmin.botShoot(posted: false, tag: "朝", bot: "mio2") }
+        await refresh()
+    }
     func checkFeed() async {
         do {
             struct F: Decodable { let lights_off: Bool?; let posted: [P]?; let pending: [P]?; let me: [P]? }
@@ -211,6 +224,11 @@ struct LattagLabView: View {
                 }
                 ForEach(m.friends) { f in Text("Friend:@\(f.handle)  \(f.name)") }
             }
+            Section("Mac だけで 確認(シミュレーター)") {
+                Text(m.devUID.isEmpty ? "いまは Apple の アカウントで 入っています" : "いまは テスト用ユーザー \(m.devUID) で 入っています").font(.footnote)
+                Button(m.devUID.isEmpty ? "dev ユーザー(sim_user)で 入る" : "dev ユーザーを やめる") { m.useDevUser(m.devUID.isEmpty) }.disabled(!m.tokenSaved && m.devUID.isEmpty)
+                Text("ADMIN_TOKEN を 下の 欄に 貼ってから 押します。終わったら Friend の 写真は `-debugRoute friendfeed` で 見ます").font(.caption2).foregroundStyle(.secondary)
+            }
             Section("テスト用の 友だち(testbot・dev だけ)") {
                 HStack {
                     Text(m.tokenSaved ? "ADMIN_TOKEN:保存ずみ(Keychain)" : "ADMIN_TOKEN:未保存").font(.footnote)
@@ -222,6 +240,7 @@ struct LattagLabView: View {
                 Button("testbot に 写真を 撮らせる(のせた)") { Task { await m.botShoot(posted: true) } }.disabled(m.busy || !m.tokenSaved)
                 Button("testbot に 写真を 撮らせる(まだ・ぼかし)") { Task { await m.botShoot(posted: false) } }.disabled(m.busy || !m.tokenSaved)
                 Button("testbot から 申請させる(承認を 試す)") { Task { await m.botRequest() } }.disabled(m.busy || !m.tokenSaved)
+                Button("まだ だけの 友だちを 足す(mio2・ぼかしで 出る)") { Task { await m.makePendingFriend() } }.disabled(m.busy || !m.tokenSaved)
                 Button("feed を 見る(のせた / まだ の 数)") { Task { await m.checkFeed() } }
             }
             Section("撮る → 送る(段階 A)") {

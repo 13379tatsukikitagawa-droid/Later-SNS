@@ -21,6 +21,8 @@ struct YesterdayV64Input {
         var reactors: [UIImage?] = []
         var published = true
         var friendID = ""
+        /// 「まだ」の 人の ぼかし(24×32)。Friend の 写真(lattag-server)の 「まだ」の 行で 使う
+        var blur: UIImage? = nil
     }
     struct Notice: Identifiable {
         enum Kind { case person, lattag }
@@ -108,8 +110,14 @@ struct YesterdayV64Actions {
 }
 
 struct YesterdayV64View: View {
-    var input: YesterdayV64Input
-    var actions = YesterdayV64Actions()
+    private let base: YesterdayV64Input
+    var actions: YesterdayV64Actions
+    /// Friend の 写真(lattag-server)。DEBUG の API モードの 時だけ、Friend の 投稿を サーバーの 内容に 置きかえる
+    @ObservedObject private var feed = FriendFeedStore.shared
+    @Environment(\.scenePhase) private var scenePhase
+    private var input: YesterdayV64Input { feed.merged(into: base) }
+
+    init(input: YesterdayV64Input, actions: YesterdayV64Actions = YesterdayV64Actions()) { self.base = input; self.actions = actions }
     @State private var tab = 0   // 0 = Friends ・ 1 = Trip
     @State private var tripPos = ScrollPosition()
     @State private var seeded = false
@@ -168,6 +176,8 @@ struct YesterdayV64View: View {
         }
         .ignoresSafeArea()
         .overlay { if let v = viewing { photoViewer(v).transition(.opacity) } }
+        .task { await feed.refresh("Home を ひらいた") }
+        .onChange(of: scenePhase) { _, p in if p == .active { Task { await feed.refresh("前に 出た") } } }
         .onAppear {
             guard !seeded else { return }
             seeded = true; tab = input.startTab; notices = input.openNotices; mine = input.openMine; mineIndex = input.mineIndex
@@ -196,8 +206,8 @@ struct YesterdayV64View: View {
 
     // MARK: Friends
 
-    private func friendsTab(w: CGFloat) -> some View {
-        FriendsTabV110(input: input, actions: actions, w: w,
+    @ViewBuilder private func friendsTab(w: CGFloat) -> some View {
+        let tabView = FriendsTabV110(input: input, actions: actions, w: w,
                        onViewPhoto: { c in viewing = c },
                        onOpenMine: { i in mineIndex = i; withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { mine = true } },
                        invite: { AnyView(inviteBlock) },
@@ -205,6 +215,8 @@ struct YesterdayV64View: View {
                        position: $pos,
                        onScroll: { v in scrollNow(v, forTab: 0) })
             .onAppear { if let y = input.debugScrollY, tab == 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { pos.scrollTo(y: y) } } }
+        // 引っぱって 更新は API モードの 時だけ(Release の 動きは 変えない)
+        if SocialBackend.isAPI { tabView.refreshable { await feed.refresh("引っぱって 更新") } } else { tabView }
     }
 
     // ① はじめの 1枚(自分の きのう が ない 時)

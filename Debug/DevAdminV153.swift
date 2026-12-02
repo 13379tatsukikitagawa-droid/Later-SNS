@@ -11,6 +11,8 @@ enum DevAdminToken {
 
     static var isSaved: Bool { load() != nil }
     static func load() -> String? {
+        // Mac から シミュレーターを 起動する 時:`SIMCTL_CHILD_LATTAG_DEV_ADMIN_TOKEN=$(cat ~/lattag-admin-token.txt) xcrun simctl launch …`(Keychain には 書かない)
+        if let e = ProcessInfo.processInfo.environment["LATTAG_DEV_ADMIN_TOKEN"], !e.isEmpty { return e.trimmingCharacters(in: .whitespacesAndNewlines) }
         var q = query; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
@@ -49,15 +51,15 @@ enum DevAdmin {
     }
 
     /// testbot を 作って、自分と Friend に する
-    static func makeFriendBot(myUID: String) async throws {
-        _ = try await call("bot", [:])
-        _ = try await call("bot/befriend", ["to_uid": myUID])
+    static func makeFriendBot(myUID: String, bot: String = "testbot") async throws {
+        _ = try await call("bot", ["bot": bot])
+        _ = try await call("bot/befriend", ["to_uid": myUID, "bot": bot])
     }
     /// testbot から 申請を 送る(承認の 画面を 試す 用)
     static func botRequests(myUID: String) async throws { _ = try await call("bot", [:]); _ = try await call("bot/request", ["to_uid": myUID]) }
     /// testbot に 写真を 1枚。posted = きのうの 1枚を のせた 状態(すぐ Home に 出る)/ pending = まだ のせて いない(ぼかしで 出る)
-    static func botShoot(posted: Bool, tag: String = "テスト") async throws {
-        _ = try await call("bot/shoot", ["mode": posted ? "posted" : "pending", "tag": tag])
+    static func botShoot(posted: Bool, tag: String = "テスト", bot: String = "testbot") async throws {
+        _ = try await call("bot/shoot", ["mode": posted ? "posted" : "pending", "tag": tag, "bot": bot])
     }
 
     static func describe(_ e: Error) -> String {

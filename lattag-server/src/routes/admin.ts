@@ -54,31 +54,34 @@ adminRoutes.post("/push-test", async (c) => {
 
 // ---- dev だけ:テスト用の 友だち(testbot)。production では ぜんぶ 404 ----
 // 2つめの Apple ID が なくても、iPhone 1台で Friend の 流れ(申請 → 承認 → 写真 → Home)を 試す ため。
-const BOT_UID = "bot_testbot", BOT_HANDLE = "testbot";
+// 友だちは 何人でも 作れる:{ bot: "testbot2" } のように 名前を わたす(英小文字と 数字 3〜12文字・省略は testbot)
+const botOf = (b: any) => { const slug = typeof b?.bot === "string" && /^[a-z0-9]{3,12}$/.test(b.bot) ? b.bot : "testbot"; return { uid: `bot_${slug}`, handle: slug, name: slug === "testbot" ? "テスト" : slug }; };
 const devOnly = (env: { ENV: string }) => env.ENV === "dev" || env.ENV === "test";
 adminRoutes.use("/dev/*", async (c, next) => { if (!devOnly(c.env)) return c.json({ error: "not_found" }, 404); await next(); });
 
-async function ensureBot(env: any, now: Date) {
+async function ensureBot(env: any, now: Date, bot: { uid: string; handle: string; name: string }) {
   await env.DB.prepare("INSERT OR IGNORE INTO users (uid, handle, display_name, tags_json, terms_version, created_at) VALUES (?1,?2,?3,'[]','2026-12-01',?4)")
-    .bind(BOT_UID, BOT_HANDLE, "テスト", iso(now)).run();
+    .bind(bot.uid, bot.handle, bot.name, iso(now)).run();
 }
 
 // testbot を 作る(あれば そのまま)
 adminRoutes.post("/dev/bot", async (c) => {
-  await ensureBot(c.env, c.get("now"));
-  return c.json({ uid: BOT_UID, handle: BOT_HANDLE });
+  const bot = botOf(await c.req.json().catch(() => ({})));
+  await ensureBot(c.env, c.get("now"), bot);
+  return c.json({ uid: bot.uid, handle: bot.handle });
 });
 
 // testbot と Friend に する({ to_uid })。申請が 来て いれば 承認、なければ すぐ Friend
 adminRoutes.post("/dev/bot/befriend", async (c) => {
   const now = c.get("now");
-  const b = await c.req.json().catch(() => null) as { to_uid?: string } | null;
-  if (!b?.to_uid || b.to_uid === BOT_UID) return c.json({ error: "bad_input" }, 400);
+  const b = await c.req.json().catch(() => null) as { to_uid?: string; bot?: string } | null;
+  const bot = botOf(b);
+  if (!b?.to_uid || b.to_uid === bot.uid) return c.json({ error: "bad_input" }, 400);
   const u = await c.env.DB.prepare("SELECT 1 x FROM users WHERE uid = ?1").bind(b.to_uid).first();
   if (!u) return c.json({ error: "not_found" }, 404);
-  await ensureBot(c.env, now);
-  await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(b.to_uid, BOT_UID, iso(now)).run();
-  const [x, y] = pair(b.to_uid, BOT_UID);
+  await ensureBot(c.env, now, bot);
+  await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(b.to_uid, bot.uid, iso(now)).run();
+  const [x, y] = pair(b.to_uid, bot.uid);
   await c.env.DB.prepare("INSERT OR IGNORE INTO friendships (uid_a, uid_b, created_at) VALUES (?1,?2,?3)").bind(x, y, iso(now)).run();
   return c.json({ status: "friends" });
 });
@@ -86,24 +89,26 @@ adminRoutes.post("/dev/bot/befriend", async (c) => {
 // testbot から 申請を 送る({ to_uid })。承認の 画面を 試す 用
 adminRoutes.post("/dev/bot/request", async (c) => {
   const now = c.get("now");
-  const b = await c.req.json().catch(() => null) as { to_uid?: string } | null;
+  const b = await c.req.json().catch(() => null) as { to_uid?: string; bot?: string } | null;
+  const bot = botOf(b);
   if (!b?.to_uid) return c.json({ error: "bad_input" }, 400);
-  await ensureBot(c.env, now);
-  await c.env.DB.prepare("INSERT OR IGNORE INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(uuid(), BOT_UID, b.to_uid, iso(now)).run();
+  await ensureBot(c.env, now, bot);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(uuid(), bot.uid, b.to_uid, iso(now)).run();
   return c.json({ status: "requested" });
 });
 
 // testbot として 写真を 1枚。mode = posted(きのうの 写真を のせた 状態 → すぐ Home に 出る)/ pending(まだ のせて いない → ぼかしで 出る)
 adminRoutes.post("/dev/bot/shoot", async (c) => {
   const now = c.get("now");
-  const b = await c.req.json().catch(() => ({})) as { mode?: string; tag?: string; place?: string; variant?: number };
+  const b = await c.req.json().catch(() => ({})) as { mode?: string; tag?: string; place?: string; variant?: number; bot?: string };
   const mode = b.mode === "pending" ? "pending" : "posted";
-  await ensureBot(c.env, now);
+  const bot = botOf(b);
+  await ensureBot(c.env, now, bot);
   const tz = "Asia/Tokyo";
   const day = dayOf(now, tz), yday = addDays(day, -1);
   const n = Math.abs(Number.isFinite(b.variant) ? Number(b.variant) : Math.floor(now.getTime() / 1000)) % SAMPLE_FULL.length;
   const id = uuid();
-  const fullKey = `shots/${BOT_UID}/${id}/full.jpg`, blurKey = `shots/${BOT_UID}/${id}/blur.jpg`;
+  const fullKey = `shots/${bot.uid}/${id}/full.jpg`, blurKey = `shots/${bot.uid}/${id}/blur.jpg`;
   await c.env.MEDIA.put(fullKey, b64(SAMPLE_FULL[n]), { httpMetadata: { contentType: "image/jpeg" } });
   await c.env.MEDIA.put(blurKey, b64(SAMPLE_BLUR[n]), { httpMetadata: { contentType: "image/jpeg" } });
   const took = at(yday, "16:42", tz), unlock = at(day, "09:00", tz), openUntil = at(day, "24:00", tz);
@@ -111,7 +116,7 @@ adminRoutes.post("/dev/bot/shoot", async (c) => {
   await c.env.DB.prepare(
     `INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, full_key, blur_key, tags_json, place_label, state, opened_at, posted_at)
      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`)
-    .bind(id, BOT_UID, `bot-${id}`, iso(took), yday, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)), fullKey, blurKey, tags, String(b.place ?? "目黒区").slice(0, 20),
+    .bind(id, bot.uid, `bot-${id}`, iso(took), yday, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)), fullKey, blurKey, tags, String(b.place ?? "目黒区").slice(0, 20),
       mode === "posted" ? "posted" : "sealed", mode === "posted" ? iso(now) : null, mode === "posted" ? iso(now) : null).run();
   return c.json({ shot_id: id, mode });
 });

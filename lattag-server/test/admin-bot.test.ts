@@ -41,3 +41,17 @@ test("Friend でない 人の feed には 出ない・申請を 送らせて 承
   assert.equal((await call(h, "POST", `/v1/friend-requests/${reqs.requests[0].id}/accept`, { uid: "B" })).status, 200);
   assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "B", now: day }))).posted.length, 1);
 });
+
+test("友だちは 何人でも(bot の 名前を わたす)・名前が 変なら testbot", async () => {
+  const h = makeEnv(); await signup(h, "A");
+  await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
+  await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "mio2" });
+  await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "NG name!" });               // 形が ちがう → testbot の まま
+  const day = new Date("2026-12-04T10:00:00+09:00");
+  await post(h, "/admin/dev/bot/shoot", { mode: "posted", bot: "mio2" }, adm, day);
+  await post(h, "/admin/dev/bot/shoot", { mode: "pending", bot: "mio2" }, adm, day);
+  const fr = await J(await call(h, "GET", "/v1/friends", { uid: "A" }));
+  assert.deepEqual(fr.friends.map((x: any) => x.handle).sort(), ["mio2", "testbot"]);
+  const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: day }));
+  assert.equal(f.posted[0].owner.handle, "mio2");
+});

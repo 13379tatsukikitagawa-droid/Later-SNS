@@ -99,6 +99,7 @@
 		7114D6320BE8058533FCC70E /* FilmLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC67E891DCAB7E9E67145673 /* FilmLook.swift */; };
 		713A5095E2754D1FBADADEC1 /* PhotoNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C61470FC924F8D8D9D42A5 /* PhotoNotificationService.swift */; };
 		71A7B7ACD65CEE59BD4CB060 /* FilmCameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0EC5490E33581BEBC31225E /* FilmCameraController.swift */; };
+		72656AED3D7080544F6BB5C2 /* V64/PendingBlurRowV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF241F385211594A9055F03F /* V64/PendingBlurRowV153.swift */; };
 		730BB8671D04CB31A53FCEB0 /* V64/TripSettingsV106.swift in Sources */ = {isa = PBXBuildFile; fileRef = D694CD77723E391F154D4CBC /* V64/TripSettingsV106.swift */; };
 		73AE4F5B71C4CE851B12BD98 /* V64/DirectMessageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99250B0EB5E496A94CD226D2 /* V64/DirectMessageService.swift */; };
 		74E41292673F65D82CE75DE1 /* V64/HandleField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4273AC3A99091056D212333 /* V64/HandleField.swift */; };
@@ -174,6 +175,7 @@
 		A419A8BAE368E5D357C25703 /* GroupSharingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C61911DB4CF172CE8BAA8EE /* GroupSharingService.swift */; };
 		A614CF38672E8165178A57A7 /* V64/LegalLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20D3230E5B587513B00ED375 /* V64/LegalLinks.swift */; };
 		A70FCBF38ADE5FEE4F0C2E0A /* V64/HomeViewSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5AB9DB36D920AC00893439 /* V64/HomeViewSwitch.swift */; };
+		A71EC72419F79A420E4CFF5E /* ../Debug/FriendFeedDebugV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14132276EFA59E33B205C2A9 /* ../Debug/FriendFeedDebugV153.swift */; };
 		A76B1D8370E9671F3A761E47 /* ChekiPhotoFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF5F2153F01F43089097247 /* ChekiPhotoFrame.swift */; };
 		A8D588FAFE0DF0D7EEB5F8BF /* DebugStateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = D881D698B13AD2783A958080 /* DebugStateMenu.swift */; };
 		A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB985051FDA08E630C624743 /* LGGlass.swift */; };
@@ -434,6 +436,7 @@
 		F96EECA11D724D6738F6F307 /* WidgetSnapshotWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9612F605BB474FC37B37D9C /* WidgetSnapshotWriter.swift */; };
 		F97C488B16039EDDED99F8C1 /* LattagWidgetsSmall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81817C779AF302109FD3B8F5 /* LattagWidgetsSmall.swift */; };
 		FAAEA2F1A3E342D78B650153 /* OnThisDaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19EC05D3D634C0AAD1E8084 /* OnThisDaySection.swift */; };
+		FBCD193A5E7B2063F9F1B773 /* FriendFeedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */; };
 		FE262F1D370E691C945D7346 /* V64/SheetFitV104.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */; };
 		FE7EF1B5361F641E85C0CF43 /* LattagWidgetsMid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */; };
 /* End PBXBuildFile section */
@@ -496,6 +499,7 @@
 		0CFB4F25EEE34F9BACCA6174 /* Fonts/SpaceMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/SpaceMono-Bold.ttf"; sourceTree = "<group>"; };
 		109414FC4E47E9391C73F5BB /* ProfileChekiCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileChekiCard.swift; sourceTree = "<group>"; };
 		119556FA11AB4599AE228BA8 /* PhotoImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoImageCache.swift; sourceTree = "<group>"; };
+		14132276EFA59E33B205C2A9 /* ../Debug/FriendFeedDebugV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/FriendFeedDebugV153.swift; sourceTree = "<group>"; };
 		1AC0274BA30C6CB65F46DD6A /* V64/NotificationsV111.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/NotificationsV111.swift; sourceTree = "<group>"; };
 		1E0C4DD10F0C4B52A04FEBD2 /* Fonts/Caveat-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Caveat-SemiBold.ttf"; sourceTree = "<group>"; };
 		20D3230E5B587513B00ED375 /* V64/LegalLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/LegalLinks.swift; sourceTree = "<group>"; };
@@ -571,6 +575,7 @@
 		80947753BA895EFEC606555B /* ../Pop/PopTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Pop/PopTabBar.swift; sourceTree = "<group>"; };
 		816403D71DEC46BB9BD1D575 /* DarkroomSafelightString.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DarkroomSafelightString.swift; sourceTree = "<group>"; };
 		81817C779AF302109FD3B8F5 /* LattagWidgetsSmall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagWidgetsSmall.swift; sourceTree = "<group>"; };
+		821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendFeedStore.swift; sourceTree = "<group>"; };
 		860520ED2477CD6D28B8C7AA /* DebugWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugWidgets.swift; sourceTree = "<group>"; };
 		8895D6612FF31F14633F3C80 /* Film/retro8_lut33.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = Film/retro8_lut33.bin; sourceTree = "<group>"; };
 		88A19E043AC12326DE665B4A /* ../Pop/PopSticker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Pop/PopSticker.swift; sourceTree = "<group>"; };
@@ -663,6 +668,7 @@
 		BB1CA2432BC34861C0931894 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		BC3012A6FB5BD1E2E2C92483 /* V64/TripHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripHubView.swift; sourceTree = "<group>"; };
 		BF193B5747AE398EAD547C74 /* OnboardingModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingModel.swift; sourceTree = "<group>"; };
+		BF241F385211594A9055F03F /* V64/PendingBlurRowV153.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/PendingBlurRowV153.swift; sourceTree = "<group>"; };
 		C02AE58D430B45F33B2EDE33 /* ChekiDevelopImage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChekiDevelopImage.swift; sourceTree = "<group>"; };
 		C033E6C4BEE6E0ED1CCBEE51 /* DevelopSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DevelopSheet.swift; sourceTree = "<group>"; };
 		C04F00C405DD4B93A8809384 /* LaunchAnimation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LaunchAnimation.swift; sourceTree = "<group>"; };
@@ -1172,6 +1178,7 @@
 				B70F544C1C0EB84F5C709FB0 /* FriendRequestBridgeV108.swift */,
 				AC8B35706B413E213EE5F86F /* SocialClient.swift */,
 				0BD9F4473DF9A242DD282750 /* LattagAPI.swift */,
+				821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */,
 				9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */,
 				603E2324EF817A8B23FD2CE4 /* LattagShotSync.swift */,
 				7E0C1899F5B3E3EE3E9887F3 /* TripInviteAPI.swift */,
@@ -1293,6 +1300,7 @@
 				E7AAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift */,
 				E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */,
 				39FA25C182A699C5B5D4913E /* ../Debug/LattagLabV153.swift */,
+				14132276EFA59E33B205C2A9 /* ../Debug/FriendFeedDebugV153.swift */,
 				EBE4AAE5CF8D23283DFA355F /* ../Debug/DevAdminV153.swift */,
 				E6A00000000000000000003B /* V134/ContactInviteV144.swift */,
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
@@ -1349,6 +1357,7 @@
 				8DB37F5477BD5928751259EE /* V64/HomeV68Header.swift */,
 				4530102B2BCEFCF4B1CC5136 /* V64/HomeV68Layers.swift */,
 				B6C21640B170159AAEF45324 /* V64/ImageCache.swift */,
+				BF241F385211594A9055F03F /* V64/PendingBlurRowV153.swift */,
 				5151B98D9817974A8A5B4D4B /* V64/DevelopV64View.swift */,
 				72F0A712E9D7577866622E8A /* V64/DirectMessageView.swift */,
 				99250B0EB5E496A94CD226D2 /* V64/DirectMessageService.swift */,
@@ -2010,6 +2019,7 @@
 				E7BAFEA61E3841FD40A9F15E /* V152/ZeroFriendsHomeV156.swift in Sources */,
 				E7BD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift in Sources */,
 				D86E4FB959072EBAED23A2A0 /* ../Debug/LattagLabV153.swift in Sources */,
+				A71EC72419F79A420E4CFF5E /* ../Debug/FriendFeedDebugV153.swift in Sources */,
 				40BF766C6A3E6A330D942BA2 /* ../Debug/DevAdminV153.swift in Sources */,
 				E6A00000000000000000003C /* V134/ContactInviteV144.swift in Sources */,
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
@@ -2066,6 +2076,7 @@
 				F6D510EA3FCDCB8BC8221E30 /* V64/HomeV68Header.swift in Sources */,
 				CC340D3F1D14091F6B641687 /* V64/HomeV68Layers.swift in Sources */,
 				9A26EB4438AE4FDBAF5C0639 /* V64/ImageCache.swift in Sources */,
+				72656AED3D7080544F6BB5C2 /* V64/PendingBlurRowV153.swift in Sources */,
 				EF1ACD90ED1193CE169C4851 /* V64/DevelopV64View.swift in Sources */,
 				095C9283B37335410D2F8521 /* V64/DirectMessageView.swift in Sources */,
 				73AE4F5B71C4CE851B12BD98 /* V64/DirectMessageService.swift in Sources */,
@@ -2189,6 +2200,7 @@
 				3B5BA975ADED74DC91B0EF7C /* FriendRequestBridgeV108.swift in Sources */,
 				4D12E98904CD390AEFA7F309 /* SocialClient.swift in Sources */,
 				CCCA8A1E14F1E0BF87A1879A /* LattagAPI.swift in Sources */,
+				FBCD193A5E7B2063F9F1B773 /* FriendFeedStore.swift in Sources */,
 				8B37AD8FB2575803191FC544 /* LattagReveal.swift in Sources */,
 				76B17792536CDB2672A45864 /* LattagShotSync.swift in Sources */,
 				5BCE14C0A3D49D00CFA08D51 /* TripInviteAPI.swift in Sources */,

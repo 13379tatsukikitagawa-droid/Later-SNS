@@ -68,16 +68,33 @@ enum LattagAPI {
 
     // MARK: 通信
 
+    #if DEBUG
+    /// DEBUG:Apple サインインなしで テスト用ユーザー(uid が sim_ か bot_)として dev に 入る。ADMIN_TOKEN は Keychain(DevAdminToken)。
+    static let devUIDKey = "devUID"
+    static let simulateOfflineKey = "devSimulateOffline"
+    static var devUID: String? { let s = UserDefaults.standard.string(forKey: devUIDKey) ?? ""; return s.isEmpty ? nil : s }
+    #endif
+
     @discardableResult
     static func call(_ method: String, _ path: String, query: [String: String] = [:], json: [String: Any]? = nil, raw: Data? = nil, contentType: String = "application/json") async throws -> Data {
         guard let base = baseURL else { throw Failure.disabled }
-        guard let token = await AppleFirebaseAuth.idToken() else { throw Failure.noToken }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: simulateOfflineKey) { throw Failure.offline }      // 「電波が ない」の 模擬
+        #endif
+        var auth: [String: String] = [:]
+        #if DEBUG
+        if isDev, let uid = devUID, let admin = DevAdminToken.load() { auth = ["X-Admin-Token": admin, "X-Dev-Uid": uid] }
+        #endif
+        if auth.isEmpty {
+            guard let token = await AppleFirebaseAuth.idToken() else { throw Failure.noToken }
+            auth = ["Authorization": "Bearer \(token)"]
+        }
         var comps = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var req = URLRequest(url: comps.url!)
         req.httpMethod = method
         req.timeoutInterval = raw == nil ? 15 : 40
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        for (k, v) in auth { req.setValue(v, forHTTPHeaderField: k) }
         if let debugNow { req.setValue(debugNow, forHTTPHeaderField: "X-Debug-Now") }
         if let json { req.setValue("application/json", forHTTPHeaderField: "Content-Type"); req.httpBody = try JSONSerialization.data(withJSONObject: json) }
         else if let raw { req.setValue(contentType, forHTTPHeaderField: "Content-Type"); req.httpBody = raw }
@@ -103,20 +120,27 @@ enum LattagAPI {
 
     // MARK: 自分の 登録(dev だけ。本番は 友だちの 移行と いっしょに 入れる)
 
-    private static var meDone = false
+    private static var meDoneFor: String?
     /// dev の lattag-server は まだ ユーザーが いない ので、はじめて 呼ぶ 時に 自分を 登録する(DEBUG + dev だけ)
     static func ensureMe() async {
         #if DEBUG
-        guard !meDone, isDev else { return }
+        let who = devUID ?? "firebase"
+        guard meDoneFor != who, isDev else { return }
         let d = UserDefaults.standard
+        if let uid = devUID {                                           // テスト用ユーザー(sim_user など)
+            do { _ = try await call("POST", "/v1/me", json: ["handle": String(uid.prefix(20)), "display_name": "シミュレーター", "tags": [], "terms_version": "2026-12-01"]); meDoneFor = who }
+            catch let f as Failure where f.status == 409 { meDoneFor = who }
+            catch {}
+            return
+        }
         var handle = (d.string(forKey: "userID") ?? "").lowercased()
         if handle.range(of: "^[a-z0-9._]{3,20}$", options: .regularExpression) == nil { handle = "dev" + String((d.string(forKey: "firebaseUID") ?? "x").lowercased().filter { $0.isLetter || $0.isNumber }.prefix(10)) }
         let name = String(((d.string(forKey: "userName") ?? "").isEmpty ? "dev" : d.string(forKey: "userName")!).prefix(20))
         for i in 0..<3 {
             do {
                 _ = try await call("POST", "/v1/me", json: ["handle": i == 0 ? handle : String((handle + String(Int.random(in: 10...99))).prefix(20)), "display_name": name, "tags": [], "terms_version": "2026-12-01"])
-                meDone = true; return
-            } catch let f as Failure where f.status == 409 { meDone = true; if f.code == "already_created" { return } }   // handle_taken なら 別の ID で もう一度
+                meDoneFor = who; return
+            } catch let f as Failure where f.status == 409 { meDoneFor = who; if f.code == "already_created" { return } }   // handle_taken なら 別の ID で もう一度
             catch { return }
         }
         #endif
