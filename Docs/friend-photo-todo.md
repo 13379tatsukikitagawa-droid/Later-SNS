@@ -69,3 +69,13 @@
 5. 手順4の途中で、DM やプロフィールを開いておく。閉じて Home に戻るまではひらく画面が出ず、戻ると出ることを確認する
 
 結果と、Xcode のコンソール(`[ServerReveal]`・`[LattagSync]`・`[LattagReveal]`)のログを共有する。撮影は1日3枚までなので、手順2と4で2〜3枚使う
+
+## iPhone でやる手順(招待リンク・dev)
+前提:Debug で Run、Lattag にサインインずみ。コミット 9429bae 以降
+1. Home で「リンクを送る」を押し、出た文を **メモ** に貼り付ける(リンクは `https://lattag-api-dev.aihack-tatsuki.workers.dev/i/<12文字>` の形)
+2. メモの中のリンクをタップする。Lattag が開いて、招待のカード(名前・@ID・「Friend に なる」)が出る。自分のリンクなので「見つかりません」と出る場合は、リンクが開く仕組みは動いている
+3. 招待を受ける確認は、別のアカウントが要る。それまでは、カードの表示とリンクが開くことまで確認する(テスト用ユーザーで受ける確認は Mac で済んでいる:`POST /v1/invites/<コード>/accept` を `x-dev-uid: sim_user` で呼ぶと Friend になる)
+4. リンクが開かない時は、アドレスバーに直接入力せず、メモ・メッセージのリンクをタップする。LINE・Instagram のアプリ内ブラウザでは開かないことがある(招待ページの「アプリで 開く」を使う)。アプリを入れ直した直後は、iOS が `apple-app-site-association` を取るまで数分かかる
+5. 結果と、Xcode のコンソールのログを共有する。招待ページの見た目は、iPhone の Safari で `https://lattag-api-dev.aihack-tatsuki.workers.dev/i/<コード>` を開いて確認できる
+
+詳しい仕組み・本番(lattag.app を買ってから)の手順は `lattag-server/docs/invites.md`
