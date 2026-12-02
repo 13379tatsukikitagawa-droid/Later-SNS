@@ -60,6 +60,7 @@ struct RootView: View {
     @State private var showingSharedProfile = false
     @State private var showAppleReconnect = false   // P47 A
     @State private var friendLinkHandle: String?   // v108:/u/<ID> を ひらいた
+    @State private var inviteCode: String?          // 招待リンク(/i/<コード>)を ひらいた(DEBUG の API モードだけ)
     @State private var groupJoinAlertTitle = ""
     @State private var groupJoinAlertMessage = ""
     @State private var showingGroupJoinAlert = false
@@ -360,6 +361,8 @@ struct RootView: View {
                 }
                 return
             }
+            // 招待リンク(/i/<コード>):カードを 出す。ログイン前は 控えて おいて、あとで 出す
+            if case .invite(let code)? = AppLinks.parse(url) { handleInviteCode(code); return }
             // v108 §5-4:/u/<ID>(どの ドメインでも)→ その 人の カード。ログイン前は 相手を 控えて おく
             if case .friend(let h)? = AppLinks.parse(url) {
                 handleFriendLink(handle: h)
@@ -395,6 +398,16 @@ struct RootView: View {
             } else if let link = AppLinks.parse(url) {
                 handleWebLink(link)
             }
+        }
+        .sheet(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil } })) {
+            if let c = inviteCode { InviteLinkSheetV153(code: c) }
+        }
+        .onChange(of: isSetupCompleted) { _, done in if done { showPendingInviteIfReady() } }
+        .task {
+            #if DEBUG
+            if let c = UserDefaults.standard.string(forKey: "debugInviteCode"), !c.isEmpty { handleInviteCode(c) }   // シミュレーター確認用:起動引数 -debugInviteCode <コード>
+            #endif
+            try? await Task.sleep(for: .seconds(1)); showPendingInviteIfReady()
         }
         .sheet(isPresented: Binding(get: { friendLinkHandle != nil }, set: { if !$0 { friendLinkHandle = nil } })) {
             if let h = friendLinkHandle {
@@ -471,7 +484,19 @@ struct RootView: View {
         switch link {
         case .friend(let h): handleFriendLink(handle: h)
         case .trip(let t): handleTripLink(token: t)
+        case .invite(let c): handleInviteCode(c)
         }
+    }
+
+    /// 招待リンク:サインインと 初回設定の あとで 出す(その前は 控えて おく)
+    private func handleInviteCode(_ code: String) {
+        LattagInvitePending.set(code)
+        showPendingInviteIfReady()
+    }
+    private func showPendingInviteIfReady() {
+        guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, let code = LattagInvitePending.code else { return }
+        LattagInvitePending.clear()
+        inviteCode = code
     }
 
     /// v109 §3-2:おぼえて おいて、お知らせの Trip タブを ひらく(ログイン前 ・ 設定の とちゅうは あとで)

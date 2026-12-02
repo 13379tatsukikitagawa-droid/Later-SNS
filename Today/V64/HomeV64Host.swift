@@ -18,6 +18,7 @@ struct HomeV64Host: View {
     @State private var showShare = false
     @State private var showFriendsSheet = false
     @State private var showInviteCard = false
+    @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
     @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
     @State private var showInvite = false
     @State private var showSelfQR = false
@@ -39,15 +40,18 @@ struct HomeV64Host: View {
     private var myShare: [Any] {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
+        if let u = serverInviteURL, SocialBackend.isAPI { return [LattagShareItem(text: ShareTextV108.friend(name: me?.name ?? "", link: u), title: "Lattag の Friend 招待", url: u)] }
         guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の Friend申請", url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
     }
     private var myShareText: String {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
+        if let u = serverInviteURL, SocialBackend.isAPI { return ShareTextV108.friend(name: me?.name ?? "", link: u) }
         return ShareTextV108.friend(name: me?.name ?? "", handle: h) ?? myLink.absoluteString
     }
     private var myLink: URL {
+        if let u = serverInviteURL, SocialBackend.isAPI { return u }
         let me = UserProfile.current(from: profiles)
         return FriendRules.shareLink(recordName: CloudKitManager.current?.currentUserRecordName ?? me?.cloudKitUserRecordName ?? me?.username ?? "")
     }
@@ -62,6 +66,7 @@ struct HomeV64Host: View {
         .friendProfileCoverV147(id: $profileID)
         .accessibilityElement(children: .contain)
         .task { await refreshRequests(); syncPeople() }
+        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }
         .onAppear { openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true } }
         .onReceive(NotificationCenter.default.publisher(for: .tripLinkOpened)) { _ in showInbox = true }
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }

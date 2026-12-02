@@ -10,6 +10,7 @@ export interface Env {
   ADMIN_TOKEN?: string;
   API_ORIGIN: string;
   INVITE_ORIGIN: string;
+  APP_STORE_URL?: string;       // 招待ページの「App Store で 入手」の 行き先(まだ 公開して いない 間は 空 = 準備中)
 }
 
 export type Vars = { uid: string; now: Date };

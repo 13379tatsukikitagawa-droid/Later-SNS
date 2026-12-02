@@ -7,7 +7,7 @@ import type { Env } from "../src/types.ts";
 
 export function makeEnv(envName: "test" | "production" = "test") {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init.sql", "0002_trip_invites.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
+  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
   const prep = (sql: string) => {
     let args: any[] = [];
     const o: any = {

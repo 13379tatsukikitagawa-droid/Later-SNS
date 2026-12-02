@@ -5,7 +5,7 @@ import { iso, pair, uuid, convId, HANDLE_RE } from "../types.ts";
 import { body, clean, err } from "../util.ts";
 import { userCard, userRow } from "../profile.ts";
 import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
-import { hit } from "../limits.ts";
+import { hit, LIMITS, used } from "../limits.ts";
 import { notify } from "../push.ts";
 import { signedUrl } from "../signing.ts";
 
@@ -158,27 +158,59 @@ socialRoutes.delete("/friends/:uid", async (c) => {                        // �
   return new Response(null, { status: 204 });
 });
 
-// ---- 招待リンク ----
+// ---- 招待リンク(https://<origin>/i/<code>)----
+// コード:54字の 中から 12文字(約 10^21 通り・推測できない)。期限 7日・使える 回数 10回・1人 1回だけ。
+// リンクで Friend に なったら 招待した 本人に 通知(APNs)。外す ときは ふつうの Friend 解除(DELETE /friends/:uid)
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-const newCode = () => { const a = crypto.getRandomValues(new Uint8Array(12)); return Array.from(a, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join(""); };
+const newCode = (): string => { const a = crypto.getRandomValues(new Uint8Array(24)); let o = ""; for (const b of a) { if (o.length < 12 && b < 216) o += CODE_ALPHABET[b % CODE_ALPHABET.length]; } return o.length === 12 ? o : newCode(); };
+export const INVITE_TTL_MS = 7 * 86_400_000, INVITE_MAX_USES = 10, INVITE_ACTIVE_CAP = 5;
+const CODE_RE = /^[A-Za-z0-9]{12}$/;
+const activeInvite = (now: Date) => ({ sql: "revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses", arg: iso(now) });
 
+// リンクを 作る(いま 使える リンクが あれば それを かえす。{ regenerate: true } で 前の リンクを ぜんぶ 止めて 作りなおす)
 socialRoutes.post("/invites", async (c) => {
   const me = c.get("uid"), now = c.get("now");
   if (!(await hit(c.env, "invite", me, now))) return err(c, 429, "rate_limited");
-  const code = newCode();
-  await c.env.DB.prepare("INSERT INTO invites (code, owner_uid, created_at, expires_at) VALUES (?1,?2,?3,?4)").bind(code, me, iso(now), iso(new Date(now.getTime() + 7 * 86_400_000))).run();
-  return c.json({ code, url: `${c.env.INVITE_ORIGIN}/i/${code}` }, 201);
+  const b = await c.req.json().catch(() => ({})) as { regenerate?: boolean };
+  const a = activeInvite(now);
+  if (b?.regenerate) await c.env.DB.prepare("UPDATE invites SET revoked_at = ?2 WHERE owner_uid = ?1 AND revoked_at IS NULL").bind(me, iso(now)).run();
+  else {
+    const cur = await c.env.DB.prepare(`SELECT code, expires_at, max_uses, used_count FROM invites WHERE owner_uid = ?1 AND ${a.sql} ORDER BY created_at DESC LIMIT 1`).bind(me, a.arg).first<any>();
+    if (cur) return c.json({ code: cur.code, url: `${c.env.INVITE_ORIGIN}/i/${cur.code}`, expiresAt: cur.expires_at, remaining: cur.max_uses - cur.used_count });
+  }
+  const n = (await c.env.DB.prepare(`SELECT COUNT(*) n FROM invites WHERE owner_uid = ?1 AND ${a.sql}`).bind(me, a.arg).first<{ n: number }>())?.n ?? 0;
+  if (n >= INVITE_ACTIVE_CAP) return err(c, 409, "too_many");
+  const code = newCode(), exp = iso(new Date(now.getTime() + INVITE_TTL_MS));
+  await c.env.DB.prepare("INSERT INTO invites (code, owner_uid, created_at, expires_at, max_uses, used_count) VALUES (?1,?2,?3,?4,?5,0)").bind(code, me, iso(now), exp, INVITE_MAX_USES).run();
+  return c.json({ code, url: `${c.env.INVITE_ORIGIN}/i/${code}`, expiresAt: exp, remaining: INVITE_MAX_USES }, 201);
 });
 
+// 止める(作った 人だけ)
+socialRoutes.delete("/invites/:code", async (c) => {
+  await c.env.DB.prepare("UPDATE invites SET revoked_at = ?3 WHERE code = ?1 AND owner_uid = ?2 AND revoked_at IS NULL").bind(c.req.param("code"), c.get("uid"), iso(c.get("now"))).run();
+  return c.json({ stopped: true });
+});
+
+// リンクで Friend に なる。ない・期限切れ・止めた・回数 いっぱい・自分・ブロック・もう 使った(外されたあと)は ぜんぶ 同じ 404。まちがいは 数える
 socialRoutes.post("/invites/:code/accept", async (c) => {
   const me = c.get("uid"), now = c.get("now");
-  const inv = await c.env.DB.prepare("SELECT owner_uid FROM invites WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2").bind(c.req.param("code"), iso(now)).first<{ owner_uid: string }>();
-  if (!inv || inv.owner_uid === me || !(await canSeeProfile(c.env, me, inv.owner_uid))) return err(c, 404, "not_found");
-  if (!(await areFriends(c.env, me, inv.owner_uid))) {
-    await makeFriends(c.env, me, inv.owner_uid, now);
-    await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE status = 'pending' AND ((from_uid = ?1 AND to_uid = ?2) OR (from_uid = ?2 AND to_uid = ?1))").bind(me, inv.owner_uid, iso(now)).run();
-    await notify(c.env, inv.owner_uid, "invite_accepted", await nameOf(c.env, me));
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  if ((await used(c.env, "inviteFailUser", me, now)) >= LIMITS.inviteFailUser.max || (await used(c.env, "inviteFailIp", ip, now)) >= LIMITS.inviteFailIp.max) return err(c, 429, "rate_limited");
+  const miss = async () => { await hit(c.env, "inviteFailUser", me, now); await hit(c.env, "inviteFailIp", ip, now); return err(c, 404, "not_found"); };
+  const code = c.req.param("code");
+  if (!CODE_RE.test(code)) return await miss();
+  const inv = await c.env.DB.prepare("SELECT owner_uid, revoked_at, expires_at, max_uses, used_count FROM invites WHERE code = ?1").bind(code).first<any>();
+  if (!inv || inv.revoked_at || new Date(inv.expires_at) <= now || inv.owner_uid === me || !(await canSeeProfile(c.env, me, inv.owner_uid))) return await miss();
+  if (await c.env.DB.prepare("SELECT 1 x FROM invite_uses WHERE code = ?1 AND uid = ?2").bind(code, me).first()) {
+    return (await areFriends(c.env, me, inv.owner_uid)) ? c.json({ status: "friends" }) : await miss();    // 外された あとは 同じ リンクで もどれない
   }
+  if (await areFriends(c.env, me, inv.owner_uid)) return c.json({ status: "friends" });                    // もう Friend(回数は 使わない)
+  const r = await c.env.DB.prepare("UPDATE invites SET used_count = used_count + 1 WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses").bind(code, iso(now)).run();
+  if (!(r.meta?.changes ?? 0)) return await miss();                                                           // 回数が いっぱい
+  await c.env.DB.prepare("INSERT OR IGNORE INTO invite_uses (code, uid, used_at) VALUES (?1,?2,?3)").bind(code, me, iso(now)).run();
+  await makeFriends(c.env, me, inv.owner_uid, now);
+  await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE status = 'pending' AND ((from_uid = ?1 AND to_uid = ?2) OR (from_uid = ?2 AND to_uid = ?1))").bind(me, inv.owner_uid, iso(now)).run();
+  await notify(c.env, inv.owner_uid, "invite_accepted", await nameOf(c.env, me));                            // 招待した 本人に 通知
   return c.json({ status: "friends" });
 });
 

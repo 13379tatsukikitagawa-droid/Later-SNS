@@ -8,6 +8,11 @@ enum ShareTextV108 {
         return "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(url.absoluteString)"
     }
 
+    /// 招待リンク(lattag-server)で 送る 文(DEBUG の API モードだけ)
+    static func friend(name: String, link: URL) -> String {
+        "\(name)から Friend の 招待が とどきました。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(link.absoluteString)"
+    }
+
     /// `dates` / `members` は わからない 時は 省く。KEY は「#maple24」でも「maple24」でも よい
     static func trip(host: String, name: String, dates: String?, members: Int?, key: String) -> String {
         let k = key.hasPrefix("#") ? String(key.dropFirst()) : key

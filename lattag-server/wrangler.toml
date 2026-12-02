@@ -28,7 +28,7 @@ FIREBASE_PROJECT_ID = "later-app-f2606"
 APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
 APNS_ENVIRONMENT = "development"
 API_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
-INVITE_ORIGIN = "https://lattag.app"
+INVITE_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"   # dev は ドメインを 持たないので workers.dev で 進める(lattag.app は 本番で)
 # 秘密(`wrangler secret put --env dev`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
 
 # ---- production(12/17 の あと)----

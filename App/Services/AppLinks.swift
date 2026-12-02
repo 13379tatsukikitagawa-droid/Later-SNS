@@ -13,7 +13,15 @@ enum AppLinks {
     static func friendURL(handle: String) -> URL? { URL(string: "https://\(webHost)/u/\(handle)?openExternalBrowser=1") }
     static func tripURL(token: String) -> URL? { URL(string: "https://\(webHost)/t/\(token)?openExternalBrowser=1") }
 
-    enum Link: Equatable { case friend(handle: String), trip(token: String) }
+    enum Link: Equatable { case friend(handle: String), trip(token: String), invite(code: String) }
+
+    /// 招待リンク(`/i/<コード>`)を 受ける ドメイン:lattag-server の ドメイン(dev は workers.dev・本番は lattag.app を 買って から)。Release は 空(受けない)
+    /// Info.plist の `LattagInviteHost`(ビルド設定 `LATTAG_INVITE_HOST`)。dev は workers.dev・本番は lattag.app(API は api.lattag.app で ちがう ため 別に 持つ)
+    static var inviteHost: String? {
+        guard LattagAPI.enabled, let h = Bundle.main.object(forInfoDictionaryKey: "LattagInviteHost") as? String, !h.isEmpty else { return nil }
+        return h.lowercased()
+    }
+    static func inviteURL(code: String) -> URL? { inviteHost.flatMap { URL(string: "https://\($0)/i/\(code)") } }
 
     /// どの ドメインの `/u/<ID>` `/t/<トークン>` も うけとる(持って いない ドメインの リンクは 受けない)
     static func parse(_ url: URL) -> Link? {
@@ -24,6 +32,15 @@ enum AppLinks {
             if h == "t" { return .trip(token: id) }
             let n = HandleRules.normalize(id)
             return HandleRules.validate(n) == nil ? .friend(handle: n) : nil
+        }
+        // 招待リンク:lattag://i/<コード> または https://<lattag-server>/i/<コード>
+        if Brand.isOurScheme(url), url.host?.lowercased() == "i", LattagAPI.enabled {
+            let c = url.lastPathComponent
+            return LattagInvite.isValid(code: c) ? .invite(code: c) : nil
+        }
+        if let host = url.host?.lowercased(), host == inviteHost {
+            let p = url.pathComponents.filter { $0 != "/" }
+            return (p.count == 2 && p[0] == "i" && LattagInvite.isValid(code: p[1])) ? .invite(code: p[1]) : nil
         }
         guard let host = url.host?.lowercased(), acceptedHosts.contains(host) else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }

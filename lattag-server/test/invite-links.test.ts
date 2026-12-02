@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { makeEnv, call, J, signup, befriend } from "./harness.ts";
+
+const mk = async (h: any, uid: string, json: any = {}) => J(await call(h, "POST", "/v1/invites", { uid, json }));
+const acc = (h: any, uid: string, code: string, now?: Date) => call(h, "POST", `/v1/invites/${code}/accept`, { uid, now });
+const areF = (h: any, a: string, b: string) => !!h.db.prepare("SELECT 1 FROM friendships WHERE uid_a = ? AND uid_b = ?").get(...(a < b ? [a, b] : [b, a]));
+
+test("リンクを 作る:12文字・同じ 人は 使える リンクを つかいまわす・作りなおすと 前は 止まる", async () => {
+  const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
+  const a = await mk(h, "A");
+  assert.match(a.code, /^[A-Za-z0-9]{12}$/); assert.equal(a.url, `https://lattag.test/i/${a.code}`); assert.equal(a.remaining, 10);
+  assert.equal((await mk(h, "A")).code, a.code);                                          // 同じ リンク
+  const b = await mk(h, "A", { regenerate: true });
+  assert.notEqual(b.code, a.code);
+  assert.equal((await acc(h, "B", a.code)).status, 404);                                  // 前の リンクは 止まった
+  assert.equal((await acc(h, "B", b.code)).status, 200);
+});
+
+test("リンクで その場で Friend・招待した 本人に 通知・回数が へる", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "あかり"); await signup(h, "B", "b_user", "ぼたん");
+  const { code } = await mk(h, "A");
+  const r = await acc(h, "B", code);
+  assert.deepEqual(await J(r), { status: "friends" });
+  assert.ok(areF(h, "A", "B"));
+  assert.deepEqual(h.pushes, [{ to: "A", kind: "invite_accepted", name: "ぼたん" }]);         // 通知は 招待した 本人へ
+  assert.equal((await mk(h, "A")).remaining, 9);
+  assert.equal((await acc(h, "B", code)).status, 200); assert.equal(h.pushes.length, 1);        // もう Friend:何度 押しても 通知は 1回・回数も へらない
+  assert.equal((await mk(h, "A")).remaining, 9);
+});
+
+test("招待した 本人は あとから Friend を 外せる・外された 人は 同じ リンクで もどれない", async () => {
+  const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
+  const { code } = await mk(h, "A");
+  await acc(h, "B", code);
+  assert.equal((await call(h, "DELETE", "/v1/friends/B", { uid: "A" })).status, 204);         // 今ある Friend 解除で 足りる
+  assert.ok(!areF(h, "A", "B"));
+  assert.equal((await acc(h, "B", code)).status, 404);                                        // 同じ 人は 1回だけ
+  assert.ok(!areF(h, "A", "B"));
+});
+
+test("使える 回数・期限・止める・自分・ブロックは ぜんぶ 同じ 404", async () => {
+  const h = makeEnv(); for (const u of ["A", "B", "C", "D", "E"]) await signup(h, u);
+  const { code } = await mk(h, "A");
+  h.db.prepare("UPDATE invites SET max_uses = 2 WHERE code = ?").run(code);
+  assert.equal((await acc(h, "B", code)).status, 200); assert.equal((await acc(h, "C", code)).status, 200);
+  assert.equal((await acc(h, "D", code)).status, 404);                                        // 回数 いっぱい
+  const c2 = (await mk(h, "A", { regenerate: true })).code;
+  assert.equal((await acc(h, "A", c2)).status, 404);                                          // 自分
+  await call(h, "POST", "/v1/blocks", { uid: "D", json: { uid: "A" } });
+  assert.equal((await acc(h, "D", c2)).status, 404);                                          // ブロック
+  assert.equal((await acc(h, "E", c2, new Date(Date.now() + 8 * 86_400_000))).status, 404);   // 7日 すぎた
+  assert.equal((await call(h, "DELETE", `/v1/invites/${c2}`, { uid: "B" })).status, 200);     // 作った 人でない 人は 止められない
+  assert.equal((await acc(h, "E", c2)).status, 200);
+  await call(h, "DELETE", `/v1/invites/${c2}`, { uid: "A" });
+  h.db.prepare("UPDATE invites SET used_count = 0").run();
+  assert.equal((await acc(h, "D", c2)).status, 404);                                          // 止めた
+});
+
+test("まちがいを 10回 すると 429(正しい リンクも しばらく 使えない)", async () => {
+  const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
+  const { code } = await mk(h, "A");
+  for (let i = 0; i < 10; i++) assert.equal((await acc(h, "B", "x".repeat(12))).status, 404);
+  assert.equal((await acc(h, "B", code)).status, 429);
+});
+
+test("1人 5つまで(いま 使える リンク)", async () => {
+  const h = makeEnv(); await signup(h, "A");
+  for (let i = 0; i < 5; i++) h.db.prepare("INSERT INTO invites (code, owner_uid, created_at, expires_at, max_uses, used_count) VALUES (?, 'A', ?, ?, 0, 0)").run(`code${String(i).padStart(8, "0")}`, "2026-12-01T00:00:00.000Z", "2099-01-01T00:00:00.000Z");
+  assert.equal((await call(h, "POST", "/v1/invites", { uid: "A", json: {} })).status, 201);   // 回数が 0 の リンクは 数えない
+  for (let i = 0; i < 5; i++) h.db.prepare("INSERT INTO invites (code, owner_uid, created_at, expires_at, max_uses, used_count) VALUES (?, 'A', ?, ?, 10, 0)").run(`live${String(i).padStart(8, "0")}`, "2026-12-01T00:00:00.000Z", "2099-01-01T00:00:00.000Z");
+  assert.equal((await call(h, "POST", "/v1/invites", { uid: "A", json: { regenerate: false } })).status, 200);   // 使える リンクが あれば それを かえす
+  h.db.prepare("UPDATE invites SET revoked_at = NULL WHERE owner_uid = 'A'").run();
+});
+
+test("招待ページ:ログインなしで 見える・名前は エスケープ・期限切れは 404・noindex", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "<b>x</b>");
+  const { code } = await mk(h, "A");
+  const r = await call(h, "GET", `/i/${code}`);
+  const html = await r.text();
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-type")!, /text\/html/);
+  assert.match(r.headers.get("x-robots-tag")!, /noindex/);
+  assert.ok(html.includes("&lt;b&gt;x&lt;/b&gt;") && !html.includes("<b>x</b>"));
+  assert.ok(html.includes(`lattag://i/${code}`) && html.includes("準備中"));                  // App Store の リンクは まだ
+  assert.equal((await call(h, "GET", "/i/not-a-code")).status, 404);
+  assert.equal((await call(h, "GET", `/i/${code}`, { now: new Date(Date.now() + 8 * 86_400_000) })).status, 404);
+  h.env.APP_STORE_URL = "https://apps.apple.com/app/id1";
+  assert.ok((await (await call(h, "GET", `/i/${code}`)).text()).includes("https://apps.apple.com/app/id1"));
+});
+
+test("apple-app-site-association:/i/* だけ・application/json・リダイレクトなし", async () => {
+  const h = makeEnv();
+  const r = await call(h, "GET", "/.well-known/apple-app-site-association");
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-type")!, /application\/json/);
+  const j = await J(r);
+  assert.deepEqual(j.applinks.details[0].appIDs, ["G79GN2S2U5.com.tatsukikitagawa.laternew2"]);
+  assert.deepEqual(j.applinks.details[0].components.map((c: any) => c["/"]), ["/i/*"]);
+});
+
+test("招待ページの 回数 制限(IP ごと 1分 60回)", async () => {
+  const h = makeEnv();
+  let last = 0; for (let i = 0; i < 62; i++) last = (await call(h, "GET", "/i/aaaaaaaaaaaa")).status;
+  assert.equal(last, 429);
+});
