@@ -7,9 +7,10 @@ enum LegalLink: String, CaseIterable, Identifiable {
     case terms, privacy
     var id: String { rawValue }
 
-    static let siteBase = "https://13379tatsukikitagawa-droid.github.io/APP-Later2/"
+    /// 2026-12-04:lattag.app に かえた(GitHub Pages の APP-Later2 は 同じ ページに 転送される だけに した)。Release も Debug も 同じ
+    static let siteBase = "https://lattag.app/"
     var url: URL {
-        URL(string: Self.siteBase + (self == .terms ? "terms.html" : "privacy.html"))!
+        URL(string: Self.siteBase + (self == .terms ? "terms" : "privacy"))!
     }
     var title: String { self == .terms ? "利用規約" : "プライバシー" }
 }
