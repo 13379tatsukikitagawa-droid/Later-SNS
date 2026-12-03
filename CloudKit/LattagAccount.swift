@@ -105,13 +105,9 @@ enum LattagAccount {
 
     // MARK: 端末(通知)
 
-    static var deviceEnv: String {
-        #if DEBUG
-        return "development"
-        #else
-        return "production"
-        #endif
-    }
+    /// この 端末の 通知の トークンが 開発用(sandbox)か 本番用か。**ビルド設定では なく、実際に 署名に 入った aps-environment で 決める**
+    /// (Xcode から 実機に 入れた Release は プロビジョニングが 開発用 → トークンも sandbox)
+    static var deviceEnv: String { APNsEnvironment.current }
     private static var tokenHex: String? { UserDefaults.standard.string(forKey: "apnsTokenHex") }
 
     /// この 端末の 通知の トークンを サーバーに 登録(何回 よんでも 同じ)
@@ -120,6 +116,7 @@ enum LattagAccount {
         await ensureRegistered()
         guard isRegistered || LattagAPI.devUIDActive else { return }
         _ = try? await LattagAPI.call("POST", "/v1/devices", json: ["token": hex, "env": deviceEnv])
+        APNsLog.say("サーバーに 端末を 登録(env = \(deviceEnv))")
     }
 
     static func unregisterDevice() async {
@@ -160,4 +157,30 @@ enum LattagAccount {
 extension Notification.Name {
     /// @ID が サーバーで かぶった(「@ID を かえて ください」を 出す)
     static let lattagHandleConflict = Notification.Name("lattagHandleConflict")
+}
+
+
+/// アプリに 入って いる aps-environment(`development` / `production`)。
+/// ・開発用 / Ad Hoc の ビルドは `embedded.mobileprovision` を 持つ → その 中の aps-environment を 読む
+/// ・TestFlight / App Store の ビルドは embedded.mobileprovision が ない → production
+/// ・シミュレーターは トークンが 取れない(development あつかい)
+nonisolated enum APNsEnvironment {
+    /// プロビジョニングの 文字列から aps-environment の 値を 取る(なければ nil)。テストできる 純粋な 関数
+    static func parse(_ text: String) -> String? {
+        guard let key = text.range(of: "<key>aps-environment</key>") else { return nil }
+        let rest = text[key.upperBound...]
+        guard let open = rest.range(of: "<string>"), let close = rest.range(of: "</string>", range: open.upperBound..<rest.endIndex) else { return nil }
+        let v = rest[open.upperBound..<close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        return v == "production" || v == "development" ? v : nil
+    }
+
+    static var current: String {
+        #if targetEnvironment(simulator)
+        return "development"
+        #else
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .isoLatin1) else { return "production" }   // App Store / TestFlight
+        return parse(text) ?? "production"
+        #endif
+    }
 }

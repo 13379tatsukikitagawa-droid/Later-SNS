@@ -16,6 +16,13 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
 let sink: ((toUid: string, kind: PushKind, fromName: string) => void) | null = null;
 export function setPushSink(f: typeof sink) { sink = f; }
 
+/** 申告と ちがう 宛先(開発用 ↔ 本番用)で 通った 時だけ、端末の env を 正しい 方に 直す */
+export async function healDeviceEnv(env: Env, uid: string, token: string, claimed: string, used: string): Promise<boolean> {
+  if (!used || used === claimed) return false;
+  await env.DB.prepare("UPDATE devices SET env = ?3 WHERE uid = ?1 AND token = ?2").bind(uid, token, used).run();
+  return true;
+}
+
 export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string): Promise<void> {
   if (sink) { sink(toUid, kind, fromName); return; }
   const rows = await env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(toUid).all<{ token: string; env: string }>();
@@ -24,6 +31,8 @@ export async function notify(env: Env, toUid: string, kind: PushKind, fromName: 
     try {
       const r = await sendPushDetailed(env, d, { ...text, kind });
       if (r.result === "gone") await env.DB.prepare("DELETE FROM devices WHERE uid = ?1 AND token = ?2").bind(toUid, d.token).run();
+      // 申告と ちがう 宛先で 通った(開発用 ↔ 本番用)→ 次から 正しい 宛先に する
+      else if (r.result === "ok") await healDeviceEnv(env, toUid, d.token, d.env, r.usedEnv);
     } catch { /* 通知の しっぱいで 本体を こわさない */ }
   }
 }

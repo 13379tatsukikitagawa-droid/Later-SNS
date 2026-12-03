@@ -20,8 +20,14 @@ struct V153AccountTests {
         #expect(LattagAccount.body(handle: "abc", name: "  ", tags: [])["display_name"] as? String == "Lattag")
     }
 
-    @Test func 端末の種類は_Debug_なら_development() {
-        #expect(LattagAccount.deviceEnv == "development")        // テストは Debug ビルド。Release は production(ビルドの 中身で 確認)
+    @Test func 端末の種類は_署名の_aps_environment_で決める() {
+        let dev = "<dict><key>Entitlements</key><dict><key>aps-environment</key>\n\t<string>development</string></dict></dict>"
+        let prod = "<dict><key>aps-environment</key><string>production</string></dict>"
+        #expect(APNsEnvironment.parse(dev) == "development")
+        #expect(APNsEnvironment.parse(prod) == "production")
+        #expect(APNsEnvironment.parse("<dict><key>get-task-allow</key><true/></dict>") == nil)
+        #expect(APNsEnvironment.parse("<key>aps-environment</key><string>weird</string>") == nil)
+        #expect(LattagAccount.deviceEnv == "development")          // テストは シミュレーター
     }
 
     @Test func API_モードでない_間は_カードは_そのまま() {

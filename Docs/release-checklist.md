@@ -6,7 +6,7 @@ Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsu
 - 接続先:`LATTAG_API_BASE_URL` / `LATTAG_INVITE_HOST`(Release)= 本番の workers.dev。`Later 再度.entitlements` に `applinks:lattag-api.aihack-tatsuki.workers.dev`
 - `SocialBackend`:Release でも API(接続先が入っている版)。Friend・申請・写真の送信・ひらく・招待リンク・Trip の合言葉は、すべて本番のサーバー
 - **登録**:サインインと初回設定のあとで、名前・@ID・利用規約の版(`2026-12-01`)を本番に登録(`LattagAccount`)。@ID が重なったら 3回再試行 → だめなら「@ID を かえて ください」(@ID を変えるシート)
-- **通知**:端末のトークンを本番に登録(Release = `production`・Debug = `development`)。ログアウトで解除
+- **通知**:端末のトークンを本番に登録。`env`(development / production)は**ビルド設定ではなく、実際に署名に入った `aps-environment`**(`embedded.mobileprovision`)で決める。Xcode から実機に入れた Release は開発用のプロビジョニング → `development`・TestFlight / App Store のビルドは `embedded.mobileprovision` がない → `production`。サーバーも、申告と違う宛先で通ったら `devices.env` を自動で直す。ログアウトで解除
 - **退会**:本番のアカウント(写真・Friend・DM・招待・R2 の写真)を先に消す。消せなければ止まって「もう一度」。そのあと端末のデータを消す
 - 古い Worker(later-social)には つながない(API の版では)
 
@@ -35,7 +35,7 @@ Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsu
 1. Xcode でスキームの Run の Build Configuration を **Release** にして、実機に Run する(終わったら Debug に戻す)。Arguments に `-logAPNs YES -logAuth YES` を足すとログが見える
 2. サインインして初回設定を終える → 本番に登録される。Mac で確認(読むだけ・値は出さない):
    `cd ~/"Later 再度"/lattag-server && npx wrangler d1 execute lattag-prod --remote --env production --command "SELECT handle, display_name, created_at FROM users"`
-3. 通知の許可を出す → 端末のトークンが登録される:`... --command "SELECT env, substr(token,1,8) t, updated_at FROM devices"`(`env` が `production`)
+3. 通知の許可を出す → 端末のトークンが登録される:`... --command "SELECT env, substr(token,1,8) t, updated_at FROM devices"`(Xcode から入れた Release は `env` が **`development`**。TestFlight のビルドなら `production`。コンソールの `[APNs] サーバーに 端末を 登録(env = …)` と同じ)
 4. 写真を 1枚撮る → `... --command "SELECT state, taken_day, (full_key IS NOT NULL) full, (blur_key IS NOT NULL) blur FROM shots"` で `sealed`・full/blur が揃っている
 5. あした 9:00 のあと、もう 1枚撮る → きのうの写真がひらく画面が出る。「のせる」→ `state` が `posted`
 6. Home の「リンクを送る」で出るリンクが `https://lattag-api.aihack-tatsuki.workers.dev/i/…` になっていること。メモに貼ってタップ → Lattag が開く(自分のリンクなので「見つかりません」でもよい)
