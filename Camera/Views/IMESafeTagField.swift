@@ -22,6 +22,7 @@ struct IMESafeTagField: UIViewRepresentable {
         f.textColor = .white
         f.tintColor = UIColor(red: 0.784, green: 0.949, blue: 0.353, alpha: 1)   // ライムのカーソル
         f.returnKeyType = .done
+        f.keyboardAppearance = .dark                                     // 暗い 画面なので 暗い キーボード(この 欄だけ。UIAppearance は 使わない)
         f.autocorrectionType = .no
         f.spellCheckingType = .no
         f.setContentHuggingPriority(.required, for: .vertical)          // v148 S1:縦に のびて 大きな 箱に ならない(1行)

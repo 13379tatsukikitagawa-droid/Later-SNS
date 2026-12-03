@@ -53,11 +53,12 @@ struct TagScreenV134: View {
     private var screen: some View {
         ZStack(alignment: .top) {
             // v144 F1-1:高さが 足りない 時は 流れる 候補を 下の 段から 減らす(3段 → 2段 → 1段)。「撮る」は 隠さない
-            ViewThatFits(in: .vertical) {
-                mainColumn(rows: 3)
-                mainColumn(rows: 2)
-                mainColumn(rows: 1)
-                mainColumn(rows: 0)
+            // 注意:ここを ViewThatFits(中身が ちがう 4つの 画面から えらぶ 形)に しない。キーボードの 高さが かわる たびに 別の 画面が えらばれ、
+            // 書く 欄(UITextField)が つくりなおされて、日本語の 変換中の 字が きえる・キーボードが 閉じる。
+            // 高さから 流れる 候補の 段数だけを 決め、同じ 画面の まま 段だけ 減らす(欄は つくりなおされない)
+            GeometryReader { g in
+                mainColumn(rows: TagLayoutRules.rows(forHeight: g.size.height, hasTags: !tags.isEmpty))
+                    .frame(width: g.size.width, height: g.size.height)
             }
             .coordinateSpace(name: Self.space)
             if let message {
@@ -281,6 +282,31 @@ struct TagScreenV134: View {
         guard focused else { onClose(); return }
         focused = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { onClose() }
+    }
+}
+
+/// 高さから 流れる 候補の 段数(3 → 2 → 1 → 0)を 決める。数字は mainColumn の 中身の 高さの 見積もり(お題は 2行まで)。
+/// 欄の 画面は かえず、候補の 段だけ 減らす(UITextField を つくりなおさない ため)
+enum TagLayoutRules {
+    static let top: CGFloat = 52          // 上の ボタンの 行(8 + 44)
+    static let dateRow: CGFloat = 24
+    static let question: CGFloat = 6 + 80 // お題(2行ぶん)
+    static let fieldGap: CGFloat = 20
+    static let field: CGFloat = 56
+    static let chipsRow: CGFloat = 12 + 44 + 10   // えらんだ タグの 行が 出た とき 欄が のびる ぶん
+    static let marqueeGap: CGFloat = 18
+    static let marqueeRow: CGFloat = 52
+    static let rowSpacing: CGFloat = 8
+    static let margin: CGFloat = 16
+
+    static func needed(rows: Int, hasTags: Bool) -> CGFloat {
+        var h = top + dateRow + question + fieldGap + field + (hasTags ? chipsRow : 0) + margin
+        if rows > 0 { h += marqueeGap + CGFloat(rows) * marqueeRow + CGFloat(rows - 1) * rowSpacing }
+        return h
+    }
+    static func rows(forHeight height: CGFloat, hasTags: Bool) -> Int {
+        for n in stride(from: 3, through: 1, by: -1) where needed(rows: n, hasTags: hasTags) <= height { return n }
+        return 0
     }
 }
 

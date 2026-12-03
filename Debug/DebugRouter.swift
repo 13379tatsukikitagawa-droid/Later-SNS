@@ -70,7 +70,7 @@ enum DebugRouter {
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
         case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
-        case "tag": showRaw(TagScreenV134(left: 3, tags: .constant(UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []), placeProvider: CapturePlaceProvider()).background(Color.black).preferredColorScheme(.dark))
+        case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))
         default: return false
         }
         return true
@@ -98,13 +98,15 @@ enum DebugRouter {
     }
 
     static func showRaw<V: View>(_ view: V) {
-        UITextField.appearance().keyboardAppearance = .dark
-        UITextView.appearance().keyboardAppearance = .dark
+        // 注意:`UITextField.appearance().keyboardAppearance` / `UITextView.appearance()` は 使わない。keyboardAppearance は UIAppearance の 対象では なく、
+        // 日本語入力などで キーボードの 中の 非表示の UITextView が つくられた 時に NSInternalInconsistencyException で アプリが 落ちる(iOS 26)。
+        // 暗い キーボードは 下の `overrideUserInterfaceStyle = .dark` で 出す
         hide()
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
         let vc = UIHostingController(rootView: view)
         vc.view.frame = window.bounds
         vc.view.backgroundColor = .clear
+        vc.overrideUserInterfaceStyle = .dark
         window.addSubview(vc.view)
         host = vc
         // 親 VC に つなぐ(SwiftUI の 環境が 動くように)
@@ -607,5 +609,12 @@ enum TeaserDebugV152 {
         let shot = DevelopingShot(id: "t", shotAt: Date().addingTimeInterval(-3 * 3600), opensAt: Date().addingTimeInterval(20 * 3600), tags: ["帰り道", "エモい"], place: "目黒区", stamp: "'26 12 01", latent: LatentGrid(rgb: rgb))
         return TeaserScreenV152(shot: shot, handle: "tatsuki", onClose: {})
     }
+}
+
+/// タグ画面の 確認用:タグが 本当に ふえる ように 状態を もつ(前は `.constant` で、追加しても チップが 出なかった)
+struct TagDebugHostV153: View {
+    @State var tags: [String]
+    init(initial: [String]) { _tags = State(initialValue: initial) }
+    var body: some View { TagScreenV134(left: 3, tags: $tags, placeProvider: CapturePlaceProvider()) }
 }
 #endif
