@@ -6,7 +6,7 @@
 | 何 | 名前 |
 |---|---|
 | Worker | `lattag-api`(`https://lattag-api.aihack-tatsuki.workers.dev`) |
-| D1 | `lattag-prod`(`c5222362-f67f-46c9-9bbf-2a52cf866bf5`・migration 0001〜0003 を適用ずみ・空) |
+| D1 | `lattag-prod`(`c5222362-f67f-46c9-9bbf-2a52cf866bf5`・migration 0001〜0004 を適用ずみ) |
 | R2 | `lattag-media-prod`(非公開) |
 | cron | `5 * * * *`(`wrangler.toml` の production に書いてある。deploy すると登録される) |
 
@@ -64,6 +64,10 @@ npm run check:prod        # wrangler.toml の production に dev の値が混ざ
    - APNs のキーは、Apple Developer の Keys で「Sandbox と Production の両方」に使えるものか確認する(開発用だけなら、本番用に新しく作る)
 3. デプロイと確認(私がやる):`npm run check:prod` → `npx wrangler deploy --env production` → `/health`・401・dev の道具が効かないこと・招待ページ・AASA
 4. ドメインを買ったあと:`routes = [{ pattern = "api.lattag.app", custom_domain = true }]` を足し、`API_ORIGIN` / `INVITE_ORIGIN` を本番のドメインに変える。アプリの Release の `LATTAG_API_BASE_URL` / `LATTAG_INVITE_HOST` と、`Later 再度.entitlements` の `applinks:` も合わせる(`docs/invites.md`)
+
+## 2026-12-03 の更新
+- migration `0004_handle_changed.sql`(@ID を変えた日時)を dev・本番の両方に適用。`PATCH /v1/me` が `handle` を受ける(14日に1回・かぶると 409 `handle_taken`・早すぎると 409 `too_soon`)。`DELETE /v1/devices`(ログアウトで通知を止める)を追加。`DELETE /v1/me` で招待・合言葉・使った記録も消える
+- Release のアプリを本番(このアドレス)に向けた(`Docs/release-checklist.md`)
 
 ## 本番に切りかえる前に残っていること
 - Release のアプリの接続先は空のまま(今までの CloudKit と古い Worker)。向けるのはあなたが決めてから

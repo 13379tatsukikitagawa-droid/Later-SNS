@@ -14,11 +14,15 @@ import SwiftData
 enum AccountDeletionService {
     enum DeletionError: Error {
         case notSignedIn
+        case serverFailed      // lattag-server の アカウントを 消せなかった(つながらない など)。端末の データは まだ 消さない
     }
 
     static func deleteAccount(modelContext: ModelContext) async throws {
         guard let cloudKitManager = CloudKitManager.current else { throw DeletionError.notSignedIn }
         let container = cloudKitManager.container
+
+        // lattag-server(写真・Friend・招待)を 先に 消す。消せなければ ここで 止めて、もう一度 ためして もらう
+        if await !LattagAccount.deleteServerAccount() { throw DeletionError.serverFailed }
 
         let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
         guard let user = UserProfile.current(from: profiles) else { throw DeletionError.notSignedIn }

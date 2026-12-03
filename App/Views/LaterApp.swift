@@ -60,6 +60,7 @@ struct RootView: View {
     @State private var showingSharedProfile = false
     @State private var showAppleReconnect = false   // P47 A
     @State private var friendLinkHandle: String?   // v108:/u/<ID> を ひらいた
+    @State private var showHandleConflict = false   // サーバーで @ID が かぶった →「@ID を かえて ください」
     @State private var inviteCode: String?          // 招待リンク(/i/<コード>)を ひらいた(DEBUG の API モードだけ)
     @State private var groupJoinAlertTitle = ""
     @State private var groupJoinAlertMessage = ""
@@ -258,7 +259,7 @@ struct RootView: View {
                 developProfilePhotoIfDue()
             }
             if newPhase == .active, isSignedIn {
-                Task { await SocialClient.refreshConfig() }   // v111:前に 来た 時にも リモート設定
+                if !SocialBackend.isAPI { Task { await SocialClient.refreshConfig() } }   // v111:前に 来た 時にも リモート設定(lattag-server の 版は 古い Worker に つながない)
                 Task { await cloudKitManager?.handleRemoteNotification() }
                 Task { await cloudKitManager?.resendOwnUnlockedPhotosIfNeeded() }
                 ensurePersonalSpaceForCurrentUser()
@@ -281,6 +282,7 @@ struct RootView: View {
             if AppleFirebaseAuth.needsReconnect, !AppleFirebaseAuth.snoozed { AppleFirebaseAuth.snooze(); showAppleReconnect = true }   // 出した 時から 24時間 は 出さない
         }
         .task(id: firebaseUID) {
+            guard !SocialBackend.isAPI else { return }       // lattag-server を 使う 版は 古い Worker(later-social)には つながない
             // v111:リモート設定を 先に 読む(読めない 時は 前回の 値)
             if !firebaseUID.isEmpty { await SocialClient.refreshConfig() }
             // v108 (2):Worker へ(切りかえの スイッチが オンの とき だけ)。ID ・ 名前の 登録 → 端末トークン → Friendの 移行(1回)
@@ -403,6 +405,17 @@ struct RootView: View {
             if let c = inviteCode { InviteLinkSheetV153(code: c) }
         }
         .onChange(of: isSetupCompleted) { _, done in if done { showPendingInviteIfReady() } }
+        // 本番の lattag-server:サインインと 初回設定の あとで 名前・@ID を 登録(Friend・写真・通知の 前提)。かぶったら @ID を かえて もらう
+        .task(id: "\(firebaseUID)|\(isSetupCompleted)") {
+            guard SocialBackend.isAPI, !firebaseUID.isEmpty, isSetupCompleted else { return }
+            await LattagAccount.ensureRegistered()
+            await LattagAccount.registerDevice()
+            if LattagAccount.handleConflict { showHandleConflict = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagHandleConflict)) { _ in showHandleConflict = true }
+        .sheet(isPresented: $showHandleConflict) {
+            HandleChangeHost(forced: true, conflict: true) { _ in showHandleConflict = false }
+        }
         .task {
             #if DEBUG
             if let c = UserDefaults.standard.string(forKey: "debugInviteCode"), !c.isEmpty { handleInviteCode(c) }   // シミュレーター確認用:起動引数 -debugInviteCode <コード>

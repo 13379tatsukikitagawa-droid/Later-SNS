@@ -5,6 +5,8 @@ import SwiftData
 
 struct HandleChangeHost: View {
     var forced = false
+    /// サーバー(lattag-server)で @ID が かぶった:「@ID を かえて ください」を 出す(14日の きまりは 外す)
+    var conflict = false
     var onDone: (String?) -> Void
     @Environment(\.modelContext) private var context
     @Query private var profiles: [UserProfile]
@@ -15,7 +17,7 @@ struct HandleChangeHost: View {
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var daysLeft: Int { HandleRules.daysUntilChange(lastChange: HandleService.lastChange) }
-    private var canSave: Bool { daysLeft == 0 && (state == .ok || (forced && state == .mine)) && !saving && (forced || text != me?.username) }
+    private var canSave: Bool { (daysLeft == 0 || conflict) && (state == .ok || (forced && state == .mine)) && !saving && (forced || text != me?.username) }
     private let lime = HV.lime
 
     var body: some View {
@@ -26,6 +28,7 @@ struct HandleChangeHost: View {
                 if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain) }
             }.padding(.top, 22)
             Text("いま @\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
+            if conflict { Text("@ID を かえて ください。この ID は ほかの 人が すでに つかって います").font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "FF453A")).padding(.top, 8) }
             HandleField(text: $text, ownerKey: me?.id.uuidString ?? "", suggestions: HandleRules.suggestions(fromName: me?.name ?? ""), autofocus: daysLeft == 0) { state = $0 }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 8) {
                 rule("英小文字 ・ 数字 ・ _ ・ . が つかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)")
@@ -57,9 +60,21 @@ struct HandleChangeHost: View {
         let new = HandleRules.normalize(text)
         let old = me.username
         Task { @MainActor in
+            // lattag-server:先に サーバーで 使えるか 見る(かぶって いたら ここで とめる)
+            if LattagFriends.on, new != old || conflict, await LattagAccount.serverHandleAvailable(new) == false {
+                saving = false; Haptics.play(.warn); errorText = "この ID は ほかの 人が つかって います"; return
+            }
             let r = await HandleService.claim(new, ownerKey: me.id.uuidString, previous: (forced || old.isEmpty) ? nil : old)
             saving = false
             if r == .mine || r == .ok {
+                if LattagFriends.on {                                   // サーバーにも そろえる(かぶったら もどす)
+                    switch await LattagAccount.changeHandle(new, name: me.name, tags: me.selfTags) {
+                    case .ok: break
+                    case .taken: Haptics.play(.warn); errorText = "この ID は ほかの 人が つかって います"; return
+                    case .tooSoon: Haptics.play(.warn); errorText = "ID は 14日に 1回 かえられます"; return
+                    case .failed: Haptics.play(.warn); errorText = "保存できませんでした。つながってから、もう一度 ためして ください"; return
+                    }
+                }
                 me.username = new; me.profileUpdatedAt = Date(); try? context.save()
                 await UserDirectoryService.publish(me)
                 Haptics.play(.success)

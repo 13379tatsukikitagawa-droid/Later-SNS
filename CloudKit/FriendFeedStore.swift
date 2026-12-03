@@ -132,6 +132,9 @@ final class FriendFeedStore: ObservableObject {
         posts = FeedBuilder.posts(from: dto) { FeedImageCache.cached($0) }
     }
 
+    /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
+    func reset() { dto = nil; posts = []; roster = nil; lightsOff = false; lastUpdated = nil; offline = false }
+
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
         guard SocialBackend.isAPI else { return base }

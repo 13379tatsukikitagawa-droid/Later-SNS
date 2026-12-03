@@ -150,7 +150,9 @@ struct SettingsV143Sheet: View {
         }.buttonStyle(.plain)
     }
 
+ 
     private func signOutState() {
+        LattagAccount.signOutCleanup()          // lattag-server:この 端末の 通知を 止め、Friend・写真の 控えを 消す(API モードだけ)
         appleUserID = ""; appleFullName = ""; firebaseUID = ""; firebaseEmail = ""; currentProfileID = ""; isSetupCompleted = false
     }
 }

@@ -66,6 +66,7 @@
 		462515D371C843CD8F0BE854 /* RecapExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9D57BB7363408FBDF8EDF2 /* RecapExporter.swift */; };
 		4685AC62FD7AEBBAE8033088 /* LattagLiveViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6263168DD78F66F40B6BB431 /* LattagLiveViews.swift */; };
 		46F03AC432C94F5FAFDECB81 /* DarkroomSafelightString.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816403D71DEC46BB9BD1D575 /* DarkroomSafelightString.swift */; };
+		481DDD7930C7563C111796BB /* LattagAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42E100D088978647065D762 /* LattagAccount.swift */; };
 		49013B6816DB416B81AAFF62 /* PhotoImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119556FA11AB4599AE228BA8 /* PhotoImageCache.swift */; };
 		4D12E98904CD390AEFA7F309 /* SocialClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8B35706B413E213EE5F86F /* SocialClient.swift */; };
 		4F4A3EFFD58BA245053568DF /* V64/FriendsTabV110.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0ADF9AD150A2DAD2701C54 /* V64/FriendsTabV110.swift */; };
@@ -776,6 +777,7 @@
 		E3A000000000000000000007 /* Fonts/YuseiMagic-Later.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/YuseiMagic-Later.ttf"; sourceTree = "<group>"; };
 		E3A000000000000000000009 /* MEAndCalendar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MEAndCalendar.swift; sourceTree = "<group>"; };
 		E3A100000000000000000001 /* FilmCounter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilmCounter.swift; sourceTree = "<group>"; };
+		E42E100D088978647065D762 /* LattagAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagAccount.swift; sourceTree = "<group>"; };
 		E4A000000000000000000001 /* HomeV17Model.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeV17Model.swift; sourceTree = "<group>"; };
 		E4A000000000000000000003 /* HomeV17Sections.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeV17Sections.swift; sourceTree = "<group>"; };
 		E4A00000000000000000000B /* MEScreenV19.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MEScreenV19.swift; sourceTree = "<group>"; };
@@ -1188,6 +1190,7 @@
 				B70F544C1C0EB84F5C709FB0 /* FriendRequestBridgeV108.swift */,
 				AC8B35706B413E213EE5F86F /* SocialClient.swift */,
 				0BD9F4473DF9A242DD282750 /* LattagAPI.swift */,
+				E42E100D088978647065D762 /* LattagAccount.swift */,
 				5CB45781E58C171C5CF5E9D4 /* LattagFriends.swift */,
 				D56F9BDE35C86019D1D88A4B /* LattagInvite.swift */,
 				821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */,
@@ -2218,6 +2221,7 @@
 				3B5BA975ADED74DC91B0EF7C /* FriendRequestBridgeV108.swift in Sources */,
 				4D12E98904CD390AEFA7F309 /* SocialClient.swift in Sources */,
 				CCCA8A1E14F1E0BF87A1879A /* LattagAPI.swift in Sources */,
+				481DDD7930C7563C111796BB /* LattagAccount.swift in Sources */,
 				D600BDC2FC91AE4F245D98CE /* LattagFriends.swift in Sources */,
 				F3282DCDD32681DEACCF62CA /* LattagInvite.swift in Sources */,
 				FBCD193A5E7B2063F9F1B773 /* FriendFeedStore.swift in Sources */,
@@ -2549,8 +2553,8 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LATTAG_API_BASE_URL = "";
-				LATTAG_INVITE_HOST = "";
+				LATTAG_API_BASE_URL = "https:/$()/lattag-api.aihack-tatsuki.workers.dev";
+				LATTAG_INVITE_HOST = "lattag-api.aihack-tatsuki.workers.dev";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

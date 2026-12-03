@@ -9,11 +9,21 @@ enum LattagAPI {
     static let devURL = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
 
     static var baseURL: URL? {
-        if let s = UserDefaults.standard.string(forKey: "tripInviteServer"), let u = URL(string: s) { return u }
+        #if DEBUG
+        if let s = UserDefaults.standard.string(forKey: "tripInviteServer"), let u = URL(string: s) { return u }      // 手で つなぐ(DEBUG だけ)
+        #endif
         if let s = Bundle.main.object(forInfoDictionaryKey: "LattagAPIBaseURL") as? String, !s.isEmpty, let u = URL(string: s) { return u }
         return nil
     }
     static var enabled: Bool { baseURL != nil }
+    /// DEBUG:テスト用ユーザー(sim_user など)で 入って いる(登録は 管理側で 済む)
+    static var devUIDActive: Bool {
+        #if DEBUG
+        return devUID != nil
+        #else
+        return false
+        #endif
+    }
     static var isDev: Bool { baseURL?.absoluteString.contains("lattag-api-dev") == true }
 
     // MARK: エラー(アプリの 言葉)
@@ -123,7 +133,9 @@ enum LattagAPI {
     private static var meDoneFor: String?
     /// dev の lattag-server は まだ ユーザーが いない ので、はじめて 呼ぶ 時に 自分を 登録する(DEBUG + dev だけ)
     static func ensureMe() async {
-        #if DEBUG
+        #if !DEBUG
+        await LattagAccount.ensureRegistered()      // 本番:サインインと 初回設定の あとで 名前・@ID を 登録
+        #else
         let who = devUID ?? "firebase"
         guard meDoneFor != who, isDev else { return }
         let d = UserDefaults.standard
@@ -159,7 +171,7 @@ enum SocialBackend {
         if UserDefaults.standard.object(forKey: overrideKey) != nil, !UserDefaults.standard.bool(forKey: overrideKey) { return .cloudkit }
         return .api
         #else
-        return .cloudkit      // Release は 本番の lattag-server が できて から
+        return .api           // Release:本番の lattag-server(workers.dev)。接続先が 空の 版は 上の guard で .cloudkit
         #endif
     }
     static var isAPI: Bool { current == .api }

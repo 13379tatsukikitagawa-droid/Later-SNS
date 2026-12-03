@@ -1392,6 +1392,7 @@ struct NewGroupFlowView: View {
 
     /// えらんだ Friendに 招待カードを 送る(今までと 同じ FriendCloud.sendInvites)
     private func sendCards(group: LaterGroup, link: URL?) async {
+        if !FriendCloud.cardsAvailable { finishSuccess(); return }       // API モード:カードは 送らない(合言葉・QR・リンク)
         let ids = picked
         let ok = await FriendCloud.sendInvites(to: ids, groupName: group.name, memberCount: group.members.count, shareURL: link, myName: currentUser?.name ?? "")
         if ok {
@@ -1408,6 +1409,7 @@ struct NewGroupFlowView: View {
     @MainActor
     private func sendAdditionalInvites(_ ids: [String]) async {
         guard let group = createdGroup, !ids.isEmpty, !addSending else { return }
+        if !FriendCloud.cardsAvailable { show(FriendCloud.cardsUnavailableNote); showingAddFriends = false; return }
         addSending = true
         let ok = await FriendCloud.sendInvites(to: ids, groupName: group.name, memberCount: group.members.count, shareURL: inviteLink, myName: currentUser?.name ?? "")
         addSending = false

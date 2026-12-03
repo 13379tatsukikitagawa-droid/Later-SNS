@@ -51,11 +51,22 @@ meRoutes.get("/me", async (c) => {
   return c.json({ ...(await userCard(c.env, u, now)), tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
 });
 
-const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional() });
+const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional() });
+const HANDLE_CHANGE_DAYS = 14;
 meRoutes.patch("/me", async (c) => {
   const uid = c.get("uid");
   const b = await body(c, patchMe);
   if (!b) return err(c, 400, "bad_input");
+  if (b.handle !== undefined) {                                           // @ID を かえる(14日に 1回・ほかの 人と かぶらない)
+    const handle = b.handle.toLowerCase();
+    if (!handleOk(handle)) return err(c, 400, "bad_handle");
+    const cur = await c.env.DB.prepare("SELECT handle, handle_changed_at FROM users WHERE uid = ?1").bind(uid).first<{ handle: string; handle_changed_at: string | null }>();
+    if (cur && cur.handle !== handle) {
+      if (cur.handle_changed_at && c.get("now").getTime() - new Date(cur.handle_changed_at).getTime() < HANDLE_CHANGE_DAYS * 86_400_000) return err(c, 409, "too_soon");
+      try { await c.env.DB.prepare("UPDATE users SET handle = ?2, handle_changed_at = ?3 WHERE uid = ?1").bind(uid, handle, iso(c.get("now"))).run(); }
+      catch { return err(c, 409, "handle_taken"); }
+    }
+  }
   if (b.display_name !== undefined) { const n = clean(b.display_name).trim(); if (!n) return err(c, 400, "bad_input"); await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, n).run(); }
   if (b.tags) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
   return c.json({ ok: true });
@@ -75,6 +86,13 @@ meRoutes.put("/me/avatar", async (c) => {
   await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
   if (u?.avatar_key) await c.env.MEDIA.delete(u.avatar_key);                  // 古い ものは 消す
   await c.env.DB.prepare("UPDATE users SET avatar_key = ?2, avatar_updated_at = ?3 WHERE uid = ?1").bind(uid, key, iso(now)).run();
+  return c.json({ ok: true });
+});
+
+meRoutes.delete("/devices", async (c) => {                                  // ログアウトで この 端末への 通知を 止める
+  const b = await body(c, z.object({ token: z.string().min(16).max(200) }));
+  if (!b) return err(c, 400, "bad_input");
+  await c.env.DB.prepare("DELETE FROM devices WHERE uid = ?1 AND token = ?2").bind(c.get("uid"), b.token).run();
   return c.json({ ok: true });
 });
 
@@ -104,6 +122,8 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM mutes WHERE muter = ?1 OR muted = ?1");
   await run("DELETE FROM messages WHERE sender_uid = ?1 OR receiver_uid = ?1");
   await run("DELETE FROM invites WHERE owner_uid = ?1");
+  await run("DELETE FROM invite_uses WHERE uid = ?1");
+  await run("DELETE FROM trip_invites WHERE owner_uid = ?1");
   await run("DELETE FROM devices WHERE uid = ?1");
   await run("DELETE FROM reports WHERE reporter_uid = ?1");
   await run("DELETE FROM ck_links WHERE uid = ?1");

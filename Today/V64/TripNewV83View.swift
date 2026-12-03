@@ -558,7 +558,7 @@ enum TripCreator {
         guard let link else { return .failure(NewGroupFlowView.lastLinkFailureReason ?? "リンクを つくれませんでした") }
         let share = InviteConfig.shareURL(from: link) ?? link
         let key = (try? await GroupInviteService.passphrase(for: group, context: context)) ?? ""
-        if !draft.invited.isEmpty {
+        if !draft.invited.isEmpty, FriendCloud.cardsAvailable {
             let ok = await FriendCloud.sendInvites(to: Array(draft.invited), groupName: group.name, memberCount: group.members.count, shareURL: link, myName: user.name)
             if ok { GroupInviteSentStore.add(Array(draft.invited), to: group.id) }
         }

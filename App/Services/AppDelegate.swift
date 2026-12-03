@@ -202,7 +202,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         UserDefaults.standard.set(hex, forKey: "apnsTokenHex")
         FirebaseProxyBridge.token(deviceToken)
         APNsLog.say("device token: \(hex)")      // サーバーの 通知テスト(lattag-server の /admin/push-test)に 使う
-        if SocialFlag.useWorker { Task { await SocialClient.registerDevice(tokenHex: hex) } }
+        if SocialBackend.isAPI { Task { await LattagAccount.registerDevice() } }        // lattag-server(Debug = development ・ Release = production)
+        else if SocialFlag.useWorker { Task { await SocialClient.registerDevice(tokenHex: hex) } }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
