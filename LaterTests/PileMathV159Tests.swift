@@ -35,4 +35,15 @@ import UIKit
     @Test func samplesAreBundled() {
         for n in PileSamplesV159.names { #expect(UIImage(named: n) != nil) }
     }
+
+    @Test func v162StageAndHero() {
+        #expect(PileMathV159.stageHeight == 470)                                            // 520 → 470
+        #expect(PileScrimV162.stops.map(\.at) == [0, 0.24, 0.66, 0.86, 1] && PileScrimV162.stops.map(\.opacity) == [0.5, 0, 0, 0.55, 1])
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let late = cal.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23, minute: 59))!
+        #expect(CoverRulesV161.stamp(PileScrimV162.tomorrow(late, calendar: cal), calendar: cal) == "'27 01 01")   // あしたの 日付(年を またぐ)
+        let after = cal.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 0, minute: 1))!
+        #expect(CoverRulesV161.stamp(PileScrimV162.tomorrow(after, calendar: cal), calendar: cal) == "'27 01 02")  // 0:00 を すぎたら 次の 日
+        #expect(PileScrimV162.caption == "9:00、だれと見る？")
+    }
 }

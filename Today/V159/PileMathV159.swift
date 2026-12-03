@@ -9,7 +9,7 @@ enum PileMathV159 {
     static let loop: Double = 11
     static let perspective: Double = 700
     static let zStart: Double = -1500, zEnd: Double = 540
-    static let stageHeight: CGFloat = 520
+    static let stageHeight: CGFloat = 470        // v162:520 → 470(見出しを なくした ぶん。チェキの 式は 舞台の 高さの 割合なので そのまま)
     static let cardWidth: CGFloat = 120
     static let heroWidth: CGFloat = 150
 
@@ -101,4 +101,12 @@ enum PileSamplesV159 {
         return String(format: "'%02d %02d %02d", (c.year ?? 2026) % 100, c.month ?? 1, c.day ?? 1)
     }
     private static func isSealedIndex(_ i: Int) -> Bool { PileMathV159.isSealed(i) }
+}
+
+/// v162:舞台の 上の 暗い グラデーション(②d より 弱い)。上から:0% で 黒 50% → 24% で 0 → 66% で 0 → 86% で 黒 55% → 100% で 黒
+enum PileScrimV162 {
+    static let stops: [(opacity: Double, at: Double)] = [(0.5, 0), (0, 0.24), (0, 0.66), (0.55, 0.86), (1, 1)]
+    /// 「だれ？」の チェキの 日付:端末の きょう + 1日(あしたの 日付)。0:00 を すぎたら 次の 日に なる
+    static func tomorrow(_ now: Date = Date(), calendar: Calendar = .current) -> Date { calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86_400) }
+    static let caption = "9:00、だれと見る？"
 }

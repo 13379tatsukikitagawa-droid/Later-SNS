@@ -1,0 +1,28 @@
+<section class="scr rise" id="s-td">
+    <!-- v147：上の「大阪」は、チケットが上に隠れてから出す（同じ言葉を2回見せない） -->
+    <div class="top3"><button class="ib" id="tdBack" aria-label="もどる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span class="td-t" id="tdT">大阪</span><span class="td-r"><button class="ib" id="tdQr" aria-label="このTripのQR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><path d="M13.5 13.5h2.5v2.5M20 13.5v.01M13.5 20h.01M17 17h3v3"/></svg></button><button class="ib" id="tdMore" aria-label="Tripのメニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button></span></div>
+    <div class="td-scroll" id="tdScroll">
+      <!-- v147（3回目）：チケットを大きく。「大阪」が主役。下の半券に「みんなの写真がひらくまで」と、夜の進み（秒は出さない） -->
+      <div class="td-head" id="tdHead">
+        <div class="td-hc"><span class="td-id"><b class="cd" id="tdCode">OSA</b><small id="tdRange">11.25 → 11.27</small></span><span class="td-st" id="tdSt"><i></i>2日目 / 3日間</span></div>
+        <b class="ds" id="tdDest">大阪</b>
+        <div class="td-stub" id="tdStub"><span class="sl"><small id="tdStubL">みんなの写真がひらくまで</small><b id="tdCd">20<small>時間</small>29<small>分</small></b></span><span class="sr"><small id="tdStubR">あしたの</small><b id="tdAt">9:00</b></span><i class="pg" aria-hidden="true"><i id="tdPg"></i></i></div>
+      </div>
+      <div class="td-tabs" id="tdTabs" role="tablist"><i class="ind" aria-hidden="true"></i><button role="tab" data-tab="ph" aria-selected="true" class="on" id="tdTabPh">写真</button><button role="tab" data-tab="talk" aria-selected="false" id="tdTabTalk">トーク<i class="badge" id="tkBadge">2</i></button></div>
+      <div class="td-pane" id="tdPh" role="tabpanel" aria-labelledby="tdTabPh">
+        <div class="td-days" id="tdDays" role="tablist" aria-label="日にち"></div>
+        <div id="tdDay"></div>
+        <!-- v147：メンバーは1列だけ。きょうの枚数はアイコンの下に、フィルムのコマと同じ色で。押すとその人のプロフィール。追加はこの列の最後の1か所だけ -->
+        <div class="td-sec"><b>メンバー<small id="tdMemN">4人</small></b></div>
+        <div class="td-mem" id="tdMem"></div>
+      </div>
+      <div class="td-pane tk" id="tdTalk" role="tabpanel" aria-labelledby="tdTabTalk" hidden><div class="tk-list" id="tkList" aria-live="polite"></div></div>
+    </div>
+    <!-- v147（3回目）：撮るのは Lattag のレンズ（ほかの画面の「撮る」と同じ形・同じ触感）。下に「あと○枚」。撮れる日の「写真」タブだけ -->
+    <div class="td-fade" aria-hidden="true"></div>
+    <div class="td-shoot" id="tdShootBox"><button class="lens td-lens" id="tdShoot" aria-label="大阪のフィルムで撮る"><svg class="h" viewBox="0 0 1356 1490" aria-hidden="true"><g transform="translate(0 1490) scale(1 -1)"><path d="M672 0 916 1490H1208L962 0ZM12 340 62 632H1260L1210 340ZM148 0 392 1490H684L440 0ZM96 858 146 1150H1344L1294 858Z" fill="#0B0D06"/></g><circle cx="678" cy="745" r="250" fill="#0B0D06"/><circle cx="678" cy="745" r="196" fill="url(#lzGlass)"/><circle cx="678" cy="745" r="196" fill="none" stroke="rgba(200,242,90,.55)" stroke-width="18"/><ellipse cx="622" cy="690" rx="62" ry="44" fill="rgba(255,255,255,.78)" transform="rotate(-30 622 690)"/><circle cx="752" cy="812" r="22" fill="rgba(200,242,90,.85)"/></svg><span class="spec-sweep" aria-hidden="true"></span><span class="lk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span></button><small class="cap" id="tdShootCap">あと9枚</small></div>
+    <div class="tk-bar" id="tkBar">
+      <div class="tk-q" id="tkQ"><button>#ついた</button><button>#集合</button><button>#たこ焼き</button><button>#ねむい</button><button>#最高</button></div>
+      <label class="tk-in"><input id="tkIn" type="text" maxlength="60" enterkeyhint="send" autocomplete="off" placeholder="メッセージ" aria-label="メッセージ"><button id="tkSend" aria-label="送る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5L10.5 13.5"/><path d="M20.5 3.5l-6.5 17-3.5-7-7-3.5 17-6.5z"/></svg></button></label>
+    </div>
+  </section>

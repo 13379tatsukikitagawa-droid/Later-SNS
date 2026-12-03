@@ -4,7 +4,7 @@ import CoreImage
 
 // v159:Friend 0人の Home の「舞台」(高さ 520pt)。16枚の チェキが 奥から 手前へ 飛んで くる。
 // 正解:Reference/v159/DESIGN_SPEC_v159_zero_friends_C.md(式は PileMathV159)。3D の View は 使わず、式だけで 奥行きに 見せる。
-// ・まんなかに「だれ？」の 空の チェキ(押すと［撮って招待］と 同じ)・上に 通知の 見本・下に 46pt の 見出し
+// ・まんなかに「だれ？」の 空の チェキ(押すと［撮って招待］と 同じ)・上に 通知の 見本・(v162 で 見出しは なくした)
 // ・動きを 減らす 設定では 飛ぶ・光が 息を する・「だれ？」の 光を 止め、チェキは 止まった 形で 見せる
 
 // MARK: サンプル写真(同梱・顔なし)
@@ -93,11 +93,15 @@ struct HeroChekiV159: View {
                         .aspectRatio(1, contentMode: .fit).frame(width: 140 * 0.62).offset(y: 6)
                 }
                 .aspectRatio(3.0 / 4.0, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 1.5, style: .continuous))
-                Text("だれ？").font(LTFont.hand(15)).foregroundStyle(Color(hex6: 0x111111)).frame(maxWidth: .infinity).frame(height: 24)
+                .overlay(alignment: .bottomTrailing) { tomorrowStamp }
+                // v162:下の 欄は 手書きで「9:00、だれと見る？」(Yusei Magic 12.5pt・字間 -0.02em・1行。はみ出す 端末では 11pt まで)
+                Text(PileScrimV162.caption).font(LTFont.hand(12.5)).tracking(-12.5 * 0.02).foregroundStyle(Color(hex6: 0x111111))
+                    .lineLimit(1).minimumScaleFactor(11.0 / 12.5).frame(maxWidth: .infinity).frame(height: 24).padding(.horizontal, 4)
             }
             .padding(.horizontal, 5).padding(.top, 5).frame(width: PileMathV159.heroWidth)
             .background(Color(hex6: 0xF3F1EA), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(LTColor.lime, lineWidth: 2))
+            .overlay(alignment: .top) { tape.offset(y: -11) }                                  // v162:上の はしの 中央・上に 11pt はみ出す・チェキより 手前
             .background {                                                                  // ライムの 光(ぼかし 48→70・36%→50%)
                 RoundedRectangle(cornerRadius: 3).fill(LTColor.lime.opacity(0.36 + 0.14 * glow)).padding(-(8 + 6 * glow)).blur(radius: 24 + 11 * glow)
             }
@@ -105,6 +109,21 @@ struct HeroChekiV159: View {
         }
         .buttonStyle(HeroPressV159())
         .accessibilityLabel("撮って招待")
+    }
+
+    /// v162:ライムの 9:00 テープ(72×22pt・-5°・ライム 93%・字は 濃い 緑・影 y2 ぼかし5 黒25%)
+    private var tape: some View {
+        Text("9:00").font(LTFont.stamp(11.5)).tracking(11.5 * 0.06).foregroundStyle(LTColor.limeInk)
+            .frame(width: 72, height: 22).background(LTColor.lime.opacity(0.93))
+            .shadow(color: .black.opacity(0.25), radius: 2.5, y: 2).rotationEffect(.degrees(-5)).accessibilityHidden(true)
+    }
+
+    /// v162:写真の 右下(右 8pt・下 7pt)に あしたの 日付。チェキの 日付と 同じ 見た目(Space Mono Bold 10pt・オレンジ・光)。日を またいだら 次の 日(1分ごとに 見なおす)
+    private var tomorrowStamp: some View {
+        TimelineView(.everyMinute) { ctx in
+            Text(CoverRulesV161.stamp(PileScrimV162.tomorrow(ctx.date))).font(LTFont.stamp(10)).foregroundStyle(Color(hex6: 0xFF9A3C))
+                .shadow(color: Color(hex6: 0xFF9A3C).opacity(0.7), radius: 2).padding(.trailing, 8).padding(.bottom, 7)
+        }.accessibilityHidden(true)
     }
 
     /// 点線の 人の 形(頭の 円 + かた)
@@ -170,12 +189,11 @@ struct PileStageV159: View {
                     }
                     .frame(width: size.width, height: size.height)
                 }
-                // 見た目を しめる 黒の グラデーションと フィルムの 粒
-                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.54), .init(color: .black.opacity(0.8), location: 0.80), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
+                // 見た目を しめる 黒の グラデーション(v162 で 弱めた)と フィルムの 粒
+                LinearGradient(stops: PileScrimV162.stops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)
                     .allowsHitTesting(false)
                 Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.13).allowsHitTesting(false)
                 notice(size: size)
-                headline.frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 16).allowsHitTesting(false)
                 Color.white.opacity(flash).allowsHitTesting(false)                                  // 白い フラッシュ(0.5秒)
             }
             .frame(width: size.width, height: size.height).clipped()
@@ -225,14 +243,5 @@ struct PileStageV159: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 114)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
-    }
-
-    /// 見出し:1行目 15pt・ライム・字間 0.1em / 2行目 46pt・白・影
-    private var headline: some View {
-        VStack(spacing: 8) {
-            Text("あしたの9:00、").font(.system(size: 15, weight: .heavy)).tracking(1.5).foregroundStyle(LTColor.lime).shadow(color: .black, radius: 7, y: 2)
-            Text("だれと見る？").font(.system(size: 46, weight: .heavy)).tracking(-0.92).lineSpacing(0).foregroundStyle(.white).shadow(color: .black.opacity(0.85), radius: 14, y: 6)
-        }
-        .frame(maxWidth: .infinity).minimumScaleFactor(0.8).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
 }
