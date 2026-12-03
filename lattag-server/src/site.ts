@@ -4,10 +4,10 @@ import type { Env } from "./types.ts";
 // Worker が ぜんぶの リクエストを 先に 受ける(wrangler.toml の run_worker_first)。ここで「LP に 回す か」だけを 決める。
 // 回さない もの(今まで どおり Worker が 返す):
 //   ・api.lattag.app と workers.dev(= INVITE_ORIGIN の ホスト いがい)
-//   ・予約パス:/i/ /t/ /v1/ /v2/ /m/ /admin /health /.well-known/ /apple-app-site-association(招待・AASA・API・写真)
+//   ・予約パス:/i/ /t/ /v1/ /v2/ /m/ /og/ /admin /health /.well-known/ /apple-app-site-association(招待・AASA・API・写真)
 //   ・GET / HEAD いがい
-const RESERVED_PREFIXES = ["/i/", "/t/", "/v1/", "/v2/", "/m/", "/admin/", "/.well-known/"];
-const RESERVED_EXACT = ["/i", "/t", "/v1", "/v2", "/m", "/admin", "/health", "/apple-app-site-association"];
+const RESERVED_PREFIXES = ["/i/", "/t/", "/v1/", "/v2/", "/m/", "/og/", "/admin/", "/.well-known/"];
+const RESERVED_EXACT = ["/i", "/t", "/v1", "/v2", "/m", "/og", "/admin", "/health", "/apple-app-site-association"];
 
 export function isReservedPath(pathname: string): boolean {
   const p = pathname.toLowerCase();

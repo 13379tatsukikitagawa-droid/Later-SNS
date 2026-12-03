@@ -29,7 +29,7 @@ must(/run_worker_first\s*=\s*true/.test(prod), "run_worker_first = true が な�
 must(/binding\s*=\s*"ASSETS"/.test(prod), 'assets の binding が "ASSETS" で ない');
 must(!/\[env\.dev\.assets\]/.test(dev), "dev に assets が ある(dev には 入れない)");
 for (const f of ["index.html", "privacy.html", "terms.html", "404.html"]) must(existsSync(new URL(`../site/${f}`, import.meta.url)), `site/${f} が ない`);
-for (const r of ["i", "t", "v1", "v2", "m", "admin", ".well-known", "health", "apple-app-site-association"]) must(!existsSync(new URL(`../site/${r}`, import.meta.url)), `site/${r} は 予約パス(Worker が 返す)`);
+for (const r of ["i", "t", "v1", "v2", "m", "og", "admin", ".well-known", "health", "apple-app-site-association"]) must(!existsSync(new URL(`../site/${r}`, import.meta.url)), `site/${r} は 予約パス(Worker が 返す)`);
 
 if (bad.length) { console.error("✖ 本番の 点検に 失敗:"); for (const b of bad) console.error("  - " + b); process.exit(1); }
 console.log("✔ wrangler.toml の production の 点検 OK");

@@ -3,6 +3,7 @@ import type { AppEnv } from "../types.ts";
 import { iso } from "../types.ts";
 import { userCard, userRow } from "../profile.ts";
 import { hit } from "../limits.ts";
+import { OG_INVITE_JPEG_BASE64 } from "../og_invite.ts";
 
 // ログインなしで 見られる 招待:名前・@ID・写真の URL・タグ だけ(検索エンジンには 出さない)
 export const inviteWeb = new Hono<AppEnv>();
@@ -31,12 +32,22 @@ inviteWeb.get("/.well-known/apple-app-site-association", (c) =>
   c.body(JSON.stringify({ applinks: { details: [{ appIDs: [APP_ID], components: [{ "/": "/i/*", comment: "Lattag の 招待リンク" }] }] } }), 200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }));
 inviteWeb.get("/apple-app-site-association", (c) => c.redirect("/.well-known/apple-app-site-association", 301));
 
+// LINE などの プレビューカードの 絵(1200×630・黒地・ライム・チェキ2枚)。Worker が 返す(静的ファイルの ない dev でも 同じ)
+export const OG_INVITE_PATH = "/og/invite.jpg";
+let ogBytes: Uint8Array | null = null;
+inviteWeb.get(OG_INVITE_PATH, (c) => {
+  ogBytes ??= Uint8Array.from(atob(OG_INVITE_JPEG_BASE64), (ch) => ch.charCodeAt(0));
+  return new Response(ogBytes, { status: 200, headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
+});
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 
-function page(opts: { title: string; desc: string; body: string; noindex?: boolean }) {
+function page(opts: { title: string; desc: string; body: string; noindex?: boolean; origin: string; path: string }) {
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(opts.title)}</title><meta name="description" content="${esc(opts.desc)}"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta property="og:title" content="${esc(opts.title)}"><meta property="og:description" content="${esc(opts.desc)}"><meta property="og:type" content="website"><meta name="theme-color" content="#000000">
+<meta property="og:title" content="${esc(opts.title)}"><meta property="og:description" content="${esc(opts.desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Lattag"><meta property="og:url" content="${esc(opts.origin + opts.path)}">
+<meta property="og:image" content="${esc(opts.origin)}${OG_INVITE_PATH}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Lattag で友だちに なろう">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(opts.origin)}${OG_INVITE_PATH}"><meta name="theme-color" content="#000000">
 <style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f7;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 main{width:100%;max-width:380px;text-align:center}.logo{font-weight:900;font-size:30px;letter-spacing:-.5px;margin-bottom:28px}.card{background:#0e0e10;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:28px 20px}
 .av{width:88px;height:88px;border-radius:50%;background:#26262a;margin:0 auto 14px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
@@ -52,11 +63,12 @@ inviteWeb.get("/i/:code", async (c) => {
   if (!(await hit(c.env, "invitePage", ip, c.get("now")))) return c.body("しばらく してから もう一度", 429, h);
   const code = c.req.param("code");
   const p = await invitePayload(c);
-  if (!p) return c.html(page({ title: "Lattag の 招待", desc: "この リンクは 使えません", body: `<div class="card"><h1>リンクの 期限が 切れました</h1><p class="sub">もう一度 送って もらって ください</p></div>` }), 404, h);
+  const origin = c.env.INVITE_ORIGIN, path = `/i/${code}`;
+  if (!p) return c.html(page({ title: "Lattag の 招待", desc: "この リンクは 使えません", origin, path, body: `<div class="card"><h1>リンクの 期限が 切れました</h1><p class="sub">もう一度 送って もらって ください</p></div>` }), 404, h);
   const store = c.env.APP_STORE_URL ? `<a class="btn g" href="${esc(c.env.APP_STORE_URL)}">App Store で 入手</a>` : `<span class="btn d">App Store で 入手(準備中)</span>`;
   const av = p.avatarUrl ? `<img class="av" src="${esc(p.avatarUrl)}" alt="">` : `<div class="av">${esc(Array.from(p.name)[0] ?? "L")}</div>`;
   const tags = p.tags?.length ? `<div class="tags">${p.tags.map((t: any) => `<span class="tag">#${esc(String(t.t ?? t))}</span>`).join("")}</div>` : "";
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)} から Friend の 招待</p>${tags}
 <a class="btn p" href="lattag://i/${esc(code)}">アプリで 開く</a>${store}<small>Lattag は 撮った 次の 日の 9:00 に ひらく 写真の SNS です</small></div>`;
-  return c.html(page({ title: `${p.name} から Lattag の 招待`, desc: `@${p.handle} と Friend に なろう`, body }), 200, h);
+  return c.html(page({ title: `${p.name} から Lattag の 招待`, desc: `@${p.handle} と Friend に なろう`, origin, path, body }), 200, h);
 });

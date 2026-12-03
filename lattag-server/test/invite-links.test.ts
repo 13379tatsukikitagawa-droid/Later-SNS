@@ -102,3 +102,23 @@ test("招待ページの 回数 制限(IP ごと 1分 60回)", async () => {
   let last = 0; for (let i = 0; i < 62; i++) last = (await call(h, "GET", "/i/aaaaaaaaaaaa")).status;
   assert.equal(last, 429);
 });
+
+test("招待ページに og:image(1200×630)・og:url・twitter:card が ある。/og/invite.jpg は JPEG を 返す(ログインなし)", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user");
+  const lk = await J(await call(h, "POST", "/v1/invites", { uid: "A", json: {} }));
+  const code = String(lk.url).split("/").pop()!;
+  for (const [path, status] of [[`/i/${code}`, 200], ["/i/zzzzzzzzzzzz", 404]] as const) {
+    const r = await call(h, "GET", path); assert.equal(r.status, status);
+    const t = await r.text();
+    assert.match(t, /<meta property="og:image" content="https:\/\/lattag\.test\/og\/invite\.jpg">/);
+    assert.match(t, /og:image:width" content="1200"/); assert.match(t, /og:image:height" content="630"/);
+    assert.match(t, new RegExp(`og:url" content="https://lattag\\.test${path}"`)); assert.match(t, /twitter:card" content="summary_large_image"/);
+  }
+  const img = await call(h, "GET", "/og/invite.jpg");
+  assert.equal(img.status, 200); assert.equal(img.headers.get("content-type"), "image/jpeg");
+  const b = new Uint8Array(await img.arrayBuffer());
+  assert.equal(b[0], 0xff); assert.equal(b[1], 0xd8); assert.ok(b.length > 10_000 && b.length < 400_000);        // JPEG の はじまり・大きさ
+  // 1200×630(SOF0/2 の 高さ・幅)
+  let w = 0, hh = 0; for (let i = 2; i < b.length - 9; ) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m === 0xc0 || m === 0xc2) { hh = (b[i + 5] << 8) | b[i + 6]; w = (b[i + 7] << 8) | b[i + 8]; break; } i += 2 + ((b[i + 2] << 8) | b[i + 3]); }
+  assert.deepEqual([w, hh], [1200, 630]);
+});

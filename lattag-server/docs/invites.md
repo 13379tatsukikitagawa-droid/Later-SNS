@@ -33,3 +33,8 @@
 - 招待リンクは `https://lattag.app/i/<コード>`。AASA は `https://lattag.app/.well-known/apple-app-site-association`(チーム ID `G79GN2S2U5`)
 - API は `https://api.lattag.app`。Release のアプリは `LATTAG_API_BASE_URL = https://api.lattag.app`・`LATTAG_INVITE_HOST = lattag.app`・`Later 再度.entitlements` に `applinks:lattag.app`
 - のこり:`APP_STORE_URL`(App Store の URL が決まったら)。Release の端末で Universal Links が開くことの確認(TestFlight のビルドが要る)
+
+## 2026-12-04:プレビューカードの 絵(og:image)
+- `/i/<コード>`(ないコードの 404 ページも)に `og:image`(`<INVITE_ORIGIN>/og/invite.jpg`・1200×630)・`og:url`・`og:site_name`・`twitter:card=summary_large_image` を 足した。LINE などの カードに 絵が 出る
+- 絵は Worker が 返す(`GET /og/invite.jpg`・ログインなし・`/og/` は 予約パス)。dev でも 同じ。作りなおす 時は `python3 scripts/make-og-invite.py`(Pillow・macOS の ヒラギノ角ゴシック)→ `src/og_invite.ts`
+- アプリの 共有文のリンクは `https://<INVITE_ORIGIN のホスト>/i/<コード>?openExternalBrowser=1`(LINE の アプリ内ブラウザでは Universal Links が ひらかない ため。QR・保存する リンクには つけない)。古い `/u/<handle>`(firebaseapp.com)の リンクは 新しく 作らない(受けるのは のこす)

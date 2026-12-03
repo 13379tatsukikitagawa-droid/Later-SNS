@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isReservedPath, shouldServeSite } from "../src/site.ts";
 import worker from "../src/index.ts";
 import { makeEnv } from "./harness.ts";
@@ -14,7 +16,7 @@ test("lattag.app の トップ・privacy・terms・faq・assets は LP に 回�
 });
 
 test("予約パス(招待・AASA・API・写真・運営)は LP に 回さない(大文字小文字を まぜても)", () => {
-  for (const p of ["/i/abc", "/i", "/I/abc", "/t/abc", "/v1/me", "/V1/me", "/v2/x", "/m/key", "/admin", "/admin/reports", "/health", "/.well-known/apple-app-site-association", "/.well-known/x", "/apple-app-site-association"])
+  for (const p of ["/i/abc", "/i", "/I/abc", "/t/abc", "/v1/me", "/V1/me", "/v2/x", "/m/key", "/og/invite.jpg", "/admin", "/admin/reports", "/health", "/.well-known/apple-app-site-association", "/.well-known/x", "/apple-app-site-association"])
     assert.equal(shouldServeSite(req(p), envWith()), false, p);
   assert.equal(isReservedPath("/privacy"), false);
   assert.equal(isReservedPath("/invite"), false);                       // /i/ だけ(/invite は LP の 404)
@@ -46,8 +48,8 @@ test("worker 全体:lattag.app の / は LP・/i/ と AASA と /health と api. 
 });
 
 test("site/ に LP が そろって いて、予約パスの 名前の ものが ない", () => {
-  const dir = new URL("../site/", import.meta.url);
-  for (const f of ["index.html", "privacy.html", "terms.html", "faq.html", "404.html", "assets/site.css", "assets/home.css"]) assert.ok(existsSync(new URL(f, dir)), f);
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
+  for (const f of ["index.html", "privacy.html", "terms.html", "faq.html", "404.html", "assets/site.css", "assets/home.css"]) assert.ok(existsSync(join(dir, f)), f);
   const top = readdirSync(dir);
-  for (const bad of ["i", "t", "v1", "v2", "m", "admin", ".well-known", "health", "apple-app-site-association"]) assert.ok(!top.includes(bad), `site/${bad}`);
+  for (const bad of ["i", "t", "v1", "v2", "m", "og", "admin", ".well-known", "health", "apple-app-site-association"]) assert.ok(!top.includes(bad), `site/${bad}`);
 });
