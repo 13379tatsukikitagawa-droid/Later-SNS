@@ -40,6 +40,12 @@ INVITE_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"   # dev は 
 name = "lattag-api"
 workers_dev = true
 preview_urls = false          # バージョンごとの 別アドレス(プレビュー URL)は 作らない(本番の 入口を 1つに)
+# 2026-12-03:lattag.app を 買った(Cloudflare・アカウント b8f2…)。API は api.lattag.app、招待ページ・AASA は lattag.app。
+# workers.dev の アドレスも しばらく のこす(workers_dev = true)。古い アプリ・古い 署名つき URL が まだ 使う
+routes = [
+  { pattern = "api.lattag.app", custom_domain = true },
+  { pattern = "lattag.app", custom_domain = true },
+]
 
 [env.production.triggers]
 crons = ["5 * * * *"]
@@ -58,5 +64,5 @@ ENV = "production"             # X-Debug-Now・X-Dev-Uid・/admin/dev/*・push-t
 FIREBASE_PROJECT_ID = "later-app-f2606"
 APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
 APNS_ENVIRONMENT = "production"
-API_ORIGIN = "https://lattag-api.aihack-tatsuki.workers.dev"
-INVITE_ORIGIN = "https://lattag-api.aihack-tatsuki.workers.dev"
+API_ORIGIN = "https://api.lattag.app"
+INVITE_ORIGIN = "https://lattag.app"

@@ -1,6 +1,6 @@
 # 本番(production)の lattag-server
 
-いまは **workers.dev のアドレス**で動かす(`lattag.app` はまだ買っていない)。アカウントは Apple の非公開メール(b8f2…)のもの。**学校のアカウント(c07b…)と、今の `later-social` / 本番の古い D1 には触らない。**
+**2026-12-03 から `lattag.app` につないだ**(API = `https://api.lattag.app`・招待ページ/AASA = `https://lattag.app`。workers.dev のアドレスもしばらく残す)。アカウントは Apple の非公開メール(b8f2…)のもの。**学校のアカウント(c07b…)と、今の `later-social` / 本番の古い D1 には触らない。**
 
 ## 作ったもの(2026-12-02・無料枠)
 | 何 | 名前 |
@@ -74,3 +74,10 @@ npm run check:prod        # wrangler.toml の production に dev の値が混ざ
 - 通報メールの受け口(Email Workers・`docs/moderation.md`)
 - 本番のプッシュは TestFlight / App Store のビルドでしか確かめられない(本番の APNs のトークンは開発ビルドでは取れない)
 - 今の CloudKit の Friend の移行(`/v1/migrate/*`)
+
+## 2026-12-03:lattag.app につないだ
+- Cloudflare(アカウント b8f2…)で `lattag.app` を購入 → `wrangler.toml` の `[env.production]` に Custom Domain を2つ(`api.lattag.app`・`lattag.app`)。`workers_dev = true` のままなので `lattag-api.aihack-tatsuki.workers.dev` も動く
+- `API_ORIGIN = https://api.lattag.app`・`INVITE_ORIGIN = https://lattag.app`(新しく出す署名つき写真 URL と招待リンクがこの形になる。古い workers.dev の URL も同じ Worker なので動く)
+- アプリの Release:`LATTAG_API_BASE_URL = https://api.lattag.app`・`LATTAG_INVITE_HOST = lattag.app`・`Later 再度.entitlements` に `applinks:lattag.app`(workers.dev の `applinks:` は古い招待リンク用に残す)。Debug は dev のまま
+- 確認ずみ:`https://api.lattag.app/health` 200・`https://lattag.app/.well-known/apple-app-site-association` 200(`G79GN2S2U5.com.tatsukikitagawa.laternew2`・`/i/*`)・`https://lattag.app/i/<ないコード>` 404・`X-Dev-Uid` は 401・`/admin/dev` は 403
+- Apple 側の確認は、App ID `com.tatsukikitagawa.laternew2` の Associated Domains が有効なことだけ(下の「やること」)

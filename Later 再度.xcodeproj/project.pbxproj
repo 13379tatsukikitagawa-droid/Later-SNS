@@ -2573,8 +2573,8 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LATTAG_API_BASE_URL = "https:/$()/lattag-api.aihack-tatsuki.workers.dev";
-				LATTAG_INVITE_HOST = "lattag-api.aihack-tatsuki.workers.dev";
+				LATTAG_API_BASE_URL = "https:/$()/api.lattag.app";
+				LATTAG_INVITE_HOST = "lattag.app";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

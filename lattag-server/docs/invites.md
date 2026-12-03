@@ -29,11 +29,7 @@
 - LINE・Instagram などのアプリ内ブラウザは、Universal Links が開かないことがある。招待ページの [アプリで 開く](`lattag://i/<code>`)で開く
 - アプリを入れ直した直後は、iOS が `apple-app-site-association` を取るまで数分かかることがある。開発用に、端末の 設定 → デベロッパ → Associated Domains Development をオンにして、entitlements のドメインに `?mode=developer` を付ける方法もある(Debug ビルドだけ)
 
-## 本番(`lattag.app` を買ってから)
-`lattag.app` は 2026-12-02 時点で**未登録**(.app のレジストリに存在しない)。
-1. Cloudflare(使うアカウントは Apple の非公開メールのもの)の Domain Registration で `lattag.app` を買う(支払い方法の登録が要る)
-2. 本番の Worker(`wrangler.toml` の `[env.production]`)に、カスタムドメイン `lattag.app` と `api.lattag.app` を割り当てる
-3. `INVITE_ORIGIN = "https://lattag.app"`・`API_ORIGIN = "https://api.lattag.app"`
-4. `Later 再度.entitlements` に `applinks:lattag.app` を足す(Release に入る)
-5. アプリの招待リンクのドメインは、API とは別に Info.plist の `LattagInviteHost`(ビルド設定 `LATTAG_INVITE_HOST`)で持つ。本番の Release は `LATTAG_API_BASE_URL = https://api.lattag.app`・`LATTAG_INVITE_HOST = lattag.app` にする(いまの Release は両方とも空)
-6. `APP_STORE_URL` に App Store の URL を入れる
+## 本番(`lattag.app`・2026-12-03 につないだ)
+- 招待リンクは `https://lattag.app/i/<コード>`。AASA は `https://lattag.app/.well-known/apple-app-site-association`(チーム ID `G79GN2S2U5`)
+- API は `https://api.lattag.app`。Release のアプリは `LATTAG_API_BASE_URL = https://api.lattag.app`・`LATTAG_INVITE_HOST = lattag.app`・`Later 再度.entitlements` に `applinks:lattag.app`
+- のこり:`APP_STORE_URL`(App Store の URL が決まったら)。Release の端末で Universal Links が開くことの確認(TestFlight のビルドが要る)

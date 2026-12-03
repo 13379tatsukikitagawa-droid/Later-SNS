@@ -12,6 +12,7 @@
 	<array>
 		<string>applinks:later-app-f2606.firebaseapp.com</string>
 		<string>applinks:later-social.later-social.workers.dev</string>
+		<string>applinks:lattag.app</string>
 		<string>applinks:lattag-api.aihack-tatsuki.workers.dev</string>
 	</array>
 	<key>com.apple.developer.icloud-container-identifiers</key>
