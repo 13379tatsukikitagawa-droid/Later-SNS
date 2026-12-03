@@ -64,7 +64,14 @@ struct ZeroFriendsHomeV159: View {
 
     private var tiles: some View {
         HStack(spacing: 8) {
-            tile("ストーリーに貼る", systemImage: "plus.rectangle.portrait") { LTHaptics.tap(); showStory = true }
+            tile("ストーリーに貼る", systemImage: "plus.rectangle.portrait") {
+                LTHaptics.tap()
+                // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
+                Task { @MainActor in
+                    if SocialBackend.isAPI, await LattagInvite.myLink(timeout: 5) == nil { LTHaptics.play(.warning); actions.toast(FriendRules.linkFailedMessage); return }
+                    showStory = true
+                }
+            }
             tile("リンクを送る", systemImage: "link") { LTHaptics.tap(); actions.shareLink() }
             tile("QRを見せる", systemImage: "qrcode") { LTHaptics.tap(); actions.showQR() }
         }
@@ -184,7 +191,7 @@ struct StoryStickerV157: View {
         VStack(spacing: 8) {
             Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
             Text("あしたの9:00、\nいっしょにひらこう").font(.system(size: 14, weight: .heavy)).foregroundStyle(Color(hex6: 0x111111)).multilineTextAlignment(.center)
-            Text(handle.isEmpty ? "lattag.app" : "lattag.app/@\(handle)").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+            Text("lattag.app").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 24).background(Color.black, in: Capsule())
         }
         .padding(.vertical, 14).frame(width: 150).background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

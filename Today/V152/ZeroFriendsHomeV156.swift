@@ -177,7 +177,7 @@ struct ZeroFriendsHomeV156: View {
                     .overlay(Image(systemName: "number").font(.system(size: 18, weight: .black)).foregroundStyle(LTColor.limeInk))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("リンクで招待").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    Text(handle.isEmpty ? "lattag.app" : "lattag.app/@\(handle)").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text("lattag.app").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 }
                 Spacer()
                 Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface2, in: Circle())

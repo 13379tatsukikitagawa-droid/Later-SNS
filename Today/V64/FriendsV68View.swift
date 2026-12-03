@@ -103,7 +103,7 @@ struct FriendsV68View: View {
         .onReceive(NotificationCenter.default.publisher(for: .friendsSearchFocus)) { _ in searching = true }
         .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) { show($0) } }
         .sheet(isPresented: $showsID) {
-            FriendIDSearchSheet(myName: myName, seed: idSeed, onQR: { showsMyQR = true }, onLink: { shareItems = [FriendRules.shareItem(myName: myName, recordName: myRecordName)] }, onScan: { showsScan = true }) { show($0) }
+            FriendIDSearchSheet(myName: myName, seed: idSeed, onQR: { showsMyQR = true }, onLink: { shareMyLink() }, onScan: { showsScan = true }) { show($0) }
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success) } }.presentationDetents([.medium, .large])
@@ -237,10 +237,18 @@ struct FriendsV68View: View {
     }
 
     // 3つの 道:QR を 読む ・ リンク ・ 連絡先
+    /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ
+    private func shareMyLink() {
+        Task { @MainActor in
+            if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] }
+            else { Haptics.play(.warn); show(FriendRules.linkFailedMessage) }
+        }
+    }
+
     private var pathsRow: some View {
         HStack(spacing: 8) {
             path("viewfinder", "QR を 読む", lime: true) { Haptics.play(.click); showsScan = true }
-            path("link", "リンク", lime: false) { Haptics.play(.tick); shareItems = [FriendRules.shareItem(myName: myName, recordName: myRecordName)] }
+            path("link", "リンク", lime: false) { Haptics.play(.tick); shareMyLink() }
             path("person.crop.circle", "連絡先", lime: false) { Haptics.play(.tick); show("連絡先は ゆるした とき だけ つかいます(じゅんび中)") }
         }.padding(.horizontal, 16).padding(.top, 10)
     }
@@ -263,7 +271,7 @@ struct FriendsV68View: View {
                 VStack(spacing: 10) {
                     Text(LattagFriends.on && !LattagFriends.isIDLike(query) ? LattagFriends.nameSearchNote : "見つかりません").font(Typo.title(30)).foregroundStyle(.white)
                     Text(LattagFriends.on ? "ID が ぴったり 合った ときだけ 見つかります。\nQR か リンクでも つながれます。" : "名前 か @ID を たしかめて ください。\n名前で 見つかるのは「名前で 見つかる」が オンの 人 だけです。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
-                    Button { Haptics.play(.tick); shareItems = [FriendRules.shareItem(myName: myName, recordName: myRecordName)] } label: { Text("リンクを 送る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()) }.buttonStyle(.plain)
+                    Button { Haptics.play(.tick); shareMyLink() } label: { Text("リンクを 送る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()) }.buttonStyle(.plain)
                 }.frame(maxWidth: .infinity).padding(.top, 50).padding(.horizontal, 24)
             } else {
                 ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in

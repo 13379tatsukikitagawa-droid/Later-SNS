@@ -10,13 +10,64 @@ enum LattagInvite {
     enum PreviewResult: Equatable { case found(name: String, handle: String), notFound, failed }
     enum AcceptResult: Equatable { case friends, notFound, rateLimited, failed }
 
-    /// 自分の 招待リンク(使える リンクが あれば それ。なければ 新しく)
+    // MARK: 自分の 招待リンク(v162:共有・QR・ストーリー・コピーは ぜんぶ ここから 読む。古い /u/<handle>(firebaseapp.com)は 作らない)
+
+    /// 10分 おぼえる(サーバーは 使える リンクが あれば 同じ リンクを 返す。期限は 7日)。ログアウト・退会で 消す
+    private final class LinkCache: @unchecked Sendable {
+        let lock = NSLock()
+        var url: URL?; var at = Date.distantPast
+        var inflight: Task<URL?, Never>?
+    }
+    private static let cache = LinkCache()
+    static let cacheSeconds: TimeInterval = 600
+
+    /// いま おぼえている リンク(なければ nil。画面の 同期の 部分で 使う)
+    static var cachedLink: URL? {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        return (cache.url != nil && Date().timeIntervalSince(cache.at) < cacheSeconds) ? cache.url : nil
+    }
+    private static func remember(_ u: URL?) {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        if let u { cache.url = u; cache.at = Date() }
+    }
+    /// ログアウト・退会:前の 人の リンクを 次の 人に 出さない
+    static func clearCache() {
+        cache.lock.lock(); defer { cache.lock.unlock() }
+        cache.url = nil; cache.at = .distantPast; cache.inflight?.cancel(); cache.inflight = nil
+    }
+    /// 起動・Home を ひらいた 時に 先に 作って おく(共有を 押した 時に 待たせない)
+    static func prefetch() { guard SocialBackend.isAPI else { return }; Task { _ = await myLink() } }
+
+    /// 自分の 招待リンク(使える リンクが あれば それ。なければ 新しく)。同時に 何回 呼んでも サーバーへは 1回
     static func myLink() async -> URL? {
         guard SocialBackend.isAPI else { return nil }
-        await LattagAPI.ensureMe()
-        struct R: Decodable { let url: String }
-        guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: [:]) else { return nil }
-        return URL(string: r.url)
+        if let u = cachedLink { return u }
+        cache.lock.lock()
+        if let t = cache.inflight { cache.lock.unlock(); return await t.value }
+        let t = Task<URL?, Never> {
+            await LattagAPI.ensureMe()
+            struct R: Decodable { let url: String }
+            guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: [:]) else { return nil }
+            return URL(string: r.url)
+        }
+        cache.inflight = t
+        cache.lock.unlock()
+        let u = await t.value
+        cache.lock.lock(); cache.inflight = nil; cache.lock.unlock()
+        remember(u)
+        return u
+    }
+
+    /// `seconds` まで 待って、できなければ nil(共有シートを ひらく 前に 使う。できなければ「作れませんでした」を 出す)
+    static func myLink(timeout seconds: TimeInterval) async -> URL? {
+        if let u = cachedLink { return u }
+        return await withTaskGroup(of: URL?.self) { g in
+            g.addTask { await myLink() }
+            g.addTask { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); return nil }
+            let first = await g.next() ?? nil
+            g.cancelAll()
+            return first
+        }
     }
 
     /// 作りなおす(前の リンクは ぜんぶ 使えなく なる)
@@ -24,7 +75,9 @@ enum LattagInvite {
         guard SocialBackend.isAPI else { return nil }
         struct R: Decodable { let url: String }
         guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: ["regenerate": true]) else { return nil }
-        return URL(string: r.url)
+        let u = URL(string: r.url)
+        remember(u)
+        return u
     }
 
     static func preview(code: String) async -> PreviewResult {
@@ -52,4 +105,9 @@ enum LattagInvitePending {
     static var code: String? { UserDefaults.standard.string(forKey: key) }
     static func set(_ c: String) { UserDefaults.standard.set(c, forKey: key) }
     static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+}
+
+extension Notification.Name {
+    /// アプリ内の QR 読み取りで 招待リンク(`/i/<コード>`)を 読んだ(object = コード)。LaterApp が 受けて 招待カードを 出す
+    static let lattagInviteScanned = Notification.Name("lattagInviteScanned")
 }

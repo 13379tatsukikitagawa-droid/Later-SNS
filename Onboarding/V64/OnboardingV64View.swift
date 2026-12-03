@@ -598,7 +598,7 @@ struct OnboardingV64View: View {
                     do { firebaseUID = try await AppleFirebaseAuth.signIn(cred, rawNonce: nonce) }
                     catch { print("[AppleFirebase] failed: \(FirebaseAuthService.debugLabel(for: error))") }
                     // 前の サインインと 同じ 値が のこって いると onChange が 動かない → 値の 変化に たよらず 直接 判定する
-                    AuthLog.say("4.5/ Firebase の 処理が 終わった → 画面の 判定を 直接 呼ぶ")
+                    AuthLog.say("4.5/ Firebase の 結果が 出た → 画面の 判定を 直接 実行する")
                     handleSignInChange()
                 }
             }
@@ -607,7 +607,7 @@ struct OnboardingV64View: View {
                 Haptics.play(.warn); say(OnboardingCopy.appleSignInFailed)
             } else {
                 Haptics.play(.success); withAnimation(.easeOut(duration: 0.46)) { appleGlow = true }
-                AuthLog.say("4.2/ Apple の 結果を 保存した → 画面の 判定を 直接 呼ぶ")
+                AuthLog.say("4.2/ Apple の 結果を 保存した → 画面の 判定を 直接 実行する")
                 handleSignInChange()
             }
         case .failure(let error):
@@ -829,11 +829,16 @@ struct OnboardingV64View: View {
 
     /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ リンク)
     private var inviteLinkText: String {
+        if SocialBackend.isAPI { return LattagInvite.cachedLink?.absoluteString ?? AppLinks.storeURL }      // v162:招待リンクが なければ ストアの URL(古い firebaseapp.com の リンクは 作らない)
         guard let rn = CloudKitManager.current?.currentUserRecordName else { return AppLinks.storeURL }
         return FriendRules.shareLink(recordName: rn).absoluteString
     }
 
     private var shareItems: [Any] {
+        if SocialBackend.isAPI {
+            if let u = LattagInvite.cachedLink { let n = ShareTextV108.me.name; return [LattagShareItem(text: ShareTextV108.friend(name: n, link: u), title: n.isEmpty ? "Lattag の Friend申請" : "\(n) から Lattag の Friend申請", url: u)] }
+            return [LattagShareItem(text: "\(Brand.name) で Friendに なろう\n\(AppLinks.storeURL)", title: "Lattag の Friend申請")]
+        }
         guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう", title: "Lattag の Friend申請")] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }

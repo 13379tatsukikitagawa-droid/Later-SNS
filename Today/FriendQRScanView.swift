@@ -210,9 +210,22 @@ struct FriendQRScanView: View {
         guard let url = URL(string: code) else { reject(code); return }
         if let rn = FriendRules.recordName(from: url) {
             lock(); Task { let p = await UserDirectoryService.fetchProfile(cloudKitUserRecordName: rn); present(p, record: rn) }
+        } else if let c = Self.inviteCode(from: url) {
+            // v162:招待リンク(`/i/<コード>`)の QR。スキャンを とじて、アプリの 招待カード(LaterApp)に わたす
+            lock(); Haptics.play(.success)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { NotificationCenter.default.post(name: .lattagInviteScanned, object: c) }
+            }
         } else if let h = Self.handle(from: url) {
             lock(); Task { let p = await UserDirectoryService.searchUsers(h).first { $0.kind == .exact }?.profile; present(p, record: p?.cloudKitUserRecordName) }
         } else { reject(code) }
+    }
+
+    /// 招待リンク(`https://<lattag-server>/i/<コード>` または `lattag://i/<コード>`)なら コード
+    static func inviteCode(from url: URL) -> String? {
+        if case .invite(let c)? = AppLinks.parse(url) { return c }
+        return nil
     }
 
     static func handle(from url: URL) -> String? {

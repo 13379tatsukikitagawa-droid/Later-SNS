@@ -24,7 +24,7 @@ struct DevelopingView: View {
     let remaining: Int                   // のこりの枚数（空いたページに「撮る」）
     var onShoot: () -> Void = {}
     var onClose: (() -> Void)? = nil
-    var handle: String = ""             // v152:予告カードの lattag.app/@ID
+    var handle: String = ""             // v152:予告カードの ID(いまは 画面に 出さない。lattag.app/@ID という ページは ない)
     var nowOverride: Date? = nil          // デバッグ・テスト用(いつもは 時計)
 
     @Environment(\.scenePhase) private var scenePhase

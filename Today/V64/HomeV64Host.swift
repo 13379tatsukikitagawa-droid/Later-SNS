@@ -40,18 +40,32 @@ struct HomeV64Host: View {
     private var myShare: [Any] {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
-        if let u = serverInviteURL, SocialBackend.isAPI { return [LattagShareItem(text: ShareTextV108.friend(name: me?.name ?? "", link: u), title: "Lattag の Friend 招待", url: u)] }
+        if let u = inviteURL, SocialBackend.isAPI { return [LattagShareItem(text: ShareTextV108.friend(name: me?.name ?? "", link: u), title: "\(me?.name ?? "") から Lattag の Friend申請", url: u)] }
+        guard !SocialBackend.isAPI else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)", title: "Lattag の Friend申請", url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
         guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の Friend申請", url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
     }
     private var myShareText: String {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
-        if let u = serverInviteURL, SocialBackend.isAPI { return ShareTextV108.friend(name: me?.name ?? "", link: u) }
+        if let u = inviteURL, SocialBackend.isAPI { return ShareTextV108.friend(name: me?.name ?? "", link: u) }
+        if SocialBackend.isAPI { return myLink.absoluteString }
         return ShareTextV108.friend(name: me?.name ?? "", handle: h) ?? myLink.absoluteString
     }
+    /// v162:招待リンク(`/i/<コード>`)。いま おぼえて いる もの(なければ 先に 読んだ もの)
+    private var inviteURL: URL? { LattagInvite.cachedLink ?? serverInviteURL }
+    /// 共有・コピー・QR・連絡先・ストーリーを ひらく 前に 招待リンクを 用意する。できなければ「リンクを 作れませんでした」を 出して ひらかない(古い リンクには 落とさない)
+    private func withInviteLink(_ then: @escaping () -> Void) {
+        guard SocialBackend.isAPI else { then(); return }
+        if inviteURL != nil { then(); return }
+        Task { @MainActor in
+            if let u = await LattagInvite.myLink(timeout: 5) { serverInviteURL = u; then() }
+            else { LTHaptics.play(.warning); src.layerActions.toast(FriendRules.linkFailedMessage) }
+        }
+    }
     private var myLink: URL {
-        if let u = serverInviteURL, SocialBackend.isAPI { return u }
+        if let u = inviteURL, SocialBackend.isAPI { return u }
+        if SocialBackend.isAPI { return URL(string: "https://\(AppLinks.inviteHost ?? "lattag.app")/")! }     // 招待リンクが まだ ない 間の 表示だけ(トップページ)。共有は withInviteLink で 止める
         let me = UserProfile.current(from: profiles)
         return FriendRules.shareLink(recordName: CloudKitManager.current?.currentUserRecordName ?? me?.cloudKitUserRecordName ?? me?.username ?? "")
     }
@@ -66,7 +80,7 @@ struct HomeV64Host: View {
         .friendProfileCoverV147(id: $profileID)
         .accessibilityElement(children: .contain)
         .task { await refreshRequests(); syncPeople() }
-        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }
+        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }       // 先読み(キャッシュに のる。共有を 押した 時に 待たせない)
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshRequests(); syncPeople() } }
         .onAppear {
             openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true }
@@ -85,8 +99,8 @@ struct HomeV64Host: View {
         .fullScreenCover(isPresented: $showInvite) {
             InviteV134View(name: UserProfile.current(from: profiles)?.name ?? src.avatarName,
                            photos: src.layerData.yesterday.prefix(4).map { c in V64Images.image(key: "inv\(c.id)", data: c.imageData ?? c.mosaicTiny, maxPixel: 200) },
-                           onSend: { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showShare = true } },
-                           onCopy: { UIPasteboard.general.string = myShareText },
+                           onSend: { withInviteLink { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showShare = true } } },
+                           onCopy: { withInviteLink { UIPasteboard.general.string = myShareText } },
                            onQR: { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showSelfQR = true } },
                            onClose: { showInvite = false })
         }
@@ -247,16 +261,16 @@ struct HomeV64Host: View {
         let groups = Dictionary(src.layerData.yesterday.map { ($0.id, $0.groupID) }, uniquingKeysWith: { f, _ in f })
         a.openPhoto = { id in if let g = groups[id] { src.layerActions.openYesterdayPhoto(g, id) } }
         a.addFriends = src.layerActions.openFriends; a.openFriends = src.layerActions.openFriends; a.openRequests = { showInbox = true }
-        a.openInviteCard = { showInviteCard = true }
+        a.openInviteCard = { withInviteLink { showInviteCard = true } }
         a.shoot = { makeActions().shoot() }
         a.openProfile = src.onOpenProfile
         a.scanQR = { showScan = true }
         a.openMyYesterday = { showMine = true }
         a.openTripQR = { qrTripID = $0 }
-        a.openContacts = { showContacts = true }
+        a.openContacts = { withInviteLink { showContacts = true } }
         a.inviteLink = { myLink.absoluteString }
         a.showQR = { showSelfQR = true }
-        a.shareLink = { showShare = true }
+        a.shareLink = { withInviteLink { showShare = true } }
         a.searchByID = { openSearch() }
         a.toast = src.layerActions.toast
         a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
@@ -374,7 +388,7 @@ struct HomeV64Host: View {
             guard let r = incoming.first(where: { $0.id == id }) else { return }
             Task { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() }
         }
-        a.shareLink = { showShare = true }
+        a.shareLink = { withInviteLink { showShare = true } }
         a.showQR = { showSelfQR = true }
         a.scanQR = { showScan = true }
         a.searchByID = { openSearch() }

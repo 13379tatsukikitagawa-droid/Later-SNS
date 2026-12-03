@@ -752,7 +752,7 @@ struct ProfileShelfView: View {
                 actionButton("square.and.arrow.up", "Share") {
                     haptics.play(.light)
                     if let recordName = myRecordName {
-                        shareItems = [FriendRules.shareItem(myName: displayName, recordName: recordName)]
+                        Task { @MainActor in if let it = await FriendRules.shareItemAsync(myName: displayName, recordName: recordName) { shareItems = [it] } else { haptics.play(.light) } }     // v162
                     }
                 }
                 actionButton("qrcode.viewfinder", "Scan") {

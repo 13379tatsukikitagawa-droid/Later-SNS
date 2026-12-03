@@ -321,12 +321,36 @@ struct SelfQRChekiHost: View {
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
+    /// v162:API モードの QR は 招待リンク(`/i/<コード>`)。作って から 出す(古い firebaseapp.com の リンクは 入れない)
+    @State private var apiLink: URL?
+    @State private var apiFailed = false
+
     var body: some View {
         let user = me
         let rn = recordName ?? user?.cloudKitUserRecordName ?? user?.username ?? ""
         let since: String = { let f = DateFormatter(); f.dateFormat = "yyyy"; return f.string(from: user?.photos.map(\.captureDate).min() ?? Date()) }()
-        SelfQRChekiV92View(name: user?.name ?? "", username: user?.username ?? "", link: FriendRules.shareLink(recordName: rn).absoluteString,
-                           photo: user?.profileImageData.flatMap { UIImage(data: $0) }, tags: user?.selfTags ?? [], since: since, onScan: onScan, onClose: onClose)
+        Group {
+            if SocialBackend.isAPI {
+                if let l = apiLink ?? LattagInvite.cachedLink {
+                    SelfQRChekiV92View(name: user?.name ?? "", username: user?.username ?? "", link: l.absoluteString,
+                                       photo: user?.profileImageData.flatMap { UIImage(data: $0) }, tags: user?.selfTags ?? [], since: since, onScan: onScan, onClose: onClose)
+                } else {
+                    ZStack {
+                        Color.black.ignoresSafeArea()
+                        VStack(spacing: 16) {
+                            if apiFailed {
+                                Text(FriendRules.linkFailedMessage).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                                Button("とじる", action: onClose).font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
+                            } else { ProgressView().tint(.white); Text("リンクを 作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
+                        }.padding(24)
+                    }
+                    .task { if let u = await LattagInvite.myLink(timeout: 6) { apiLink = u } else { apiFailed = true } }
+                }
+            } else {
+                SelfQRChekiV92View(name: user?.name ?? "", username: user?.username ?? "", link: FriendRules.shareLink(recordName: rn).absoluteString,
+                                   photo: user?.profileImageData.flatMap { UIImage(data: $0) }, tags: user?.selfTags ?? [], since: since, onScan: onScan, onClose: onClose)
+            }
+        }
     }
 }
 

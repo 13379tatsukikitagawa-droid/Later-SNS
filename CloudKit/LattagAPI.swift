@@ -45,7 +45,7 @@ enum LattagAPI {
         var message: String? {
             if self == .noToken { return "サインインが 必要です(Apple で 入って いない / Firebase の トークンが ない)" }
             switch code {
-            case "lights_off": return "いまは 消灯中です。9:00 に ひらきます"
+            case "lights_off": return "いまは 撮れません。9:00 に ひらきます"
             case "daily_limit": return "今日は もう 3枚 撮りました"
             case "too_early": return "9:00 に なると ひらきます"
             case "rate_limited": return "しばらく してから、もう一度"

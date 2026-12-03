@@ -94,7 +94,7 @@ struct TeaserCardV152: View {
             HStack(spacing: 6 * k) {
                 Image(systemName: "number").font(.system(size: 10 * k, weight: .black)).foregroundStyle(dark ? LTColor.limeInk : LTColor.lime)
                     .frame(width: 18 * k, height: 18 * k).background(dark ? LTColor.lime : LTColor.limeInk, in: RoundedRectangle(cornerRadius: 5 * k))
-                Text(handle.isEmpty ? "lattag.app" : "lattag.app/@\(handle)").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
+                Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
             }
             Spacer()
             if kind == .sealed { Text(remaining).font(LTFont.display(18 * k)).foregroundStyle(.white) }

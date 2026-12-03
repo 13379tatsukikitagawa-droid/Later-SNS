@@ -25,7 +25,7 @@ enum AppleFirebaseAuth {
         guard FirebaseConfigurator.isConfigured else { AuthLog.say("止まった:GoogleService-Info.plist が ない"); throw AuthFailure.notConfigured }
         if let expectedAppleUser, credential.user != expectedAppleUser { AuthLog.say("止まった:Apple の ユーザーが ちがう"); throw AuthFailure.userMismatch }
         guard let tokenData = credential.identityToken, let idToken = String(data: tokenData, encoding: .utf8) else { AuthLog.say("止まった:identityToken が ない"); throw AuthFailure.noToken }
-        AuthLog.say("2/4 identityToken あり。Firebase の signIn を 呼ぶ")
+        AuthLog.say("2/4 identityToken あり。Firebase の signIn を 実行する")
         let firebaseCredential = OAuthProvider.appleCredential(withIDToken: idToken, rawNonce: rawNonce, fullName: credential.fullName)
         let result: AuthDataResult
         do { result = try await Auth.auth().signIn(with: firebaseCredential) }

@@ -8,9 +8,19 @@ enum ShareTextV108 {
         return "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(url.absoluteString)"
     }
 
-    /// 招待リンク(lattag-server)で 送る 文(DEBUG の API モードだけ)
+    /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文。書き出しは 今までの「〇〇の「きのう」が届いています。」のまま、リンクだけ 招待リンク。
+    /// LINE の アプリ内ブラウザでは Universal Links が ひらかない ので、文の リンクにだけ `?openExternalBrowser=1` を つける(QR・保存する リンクには つけない)
     static func friend(name: String, link: URL) -> String {
-        "\(name)から Friend の 招待が とどきました。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(link.absoluteString)"
+        "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(withExternalBrowser(link).absoluteString)"
+    }
+
+    /// `?openExternalBrowser=1` を 足す(すでに 付いて いれば そのまま・ほかの 引数は のこす)
+    static func withExternalBrowser(_ url: URL) -> URL {
+        guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        var q = c.queryItems ?? []
+        if !q.contains(where: { $0.name == "openExternalBrowser" }) { q.append(URLQueryItem(name: "openExternalBrowser", value: "1")) }
+        c.queryItems = q
+        return c.url ?? url
     }
 
     /// `dates` / `members` は わからない 時は 省く。KEY は「#maple24」でも「maple24」でも よい
@@ -36,6 +46,21 @@ enum ShareTextV108 {
 }
 
 extension FriendRules {
+    /// v162:共有の 入口(プロフィール・Friends・初回設定など)。API モードでは 招待リンク(`/i/<コード>`)を 作って(先読みずみなら すぐ)から 返す。
+    /// 作れなかった 時は nil(呼ぶ 側が「リンクを 作れませんでした」を 出す。古い firebaseapp.com の リンクには 落とさない)。API モードでない 版は 今までどおり
+    @MainActor static func shareItemAsync(myName: String, recordName: String) async -> LattagShareItem? {
+        guard SocialBackend.isAPI else { return shareItem(myName: myName, recordName: recordName) }
+        guard let u = await LattagInvite.myLink(timeout: 5) else { return nil }
+        let name = myName.isEmpty ? ShareTextV108.me.name : myName
+        return LattagShareItem(text: ShareTextV108.friend(name: name, link: u), title: name.isEmpty ? "Lattag の Friend申請" : "\(name) から Lattag の Friend申請", url: u)
+    }
+    /// QR に 入れる リンク(API モードは 招待リンク。作れなければ nil)
+    @MainActor static func qrLinkAsync(recordName: String) async -> URL? {
+        guard SocialBackend.isAPI else { return shareLink(recordName: recordName) }
+        return await LattagInvite.myLink(timeout: 5)
+    }
+    static let linkFailedMessage = "リンクを 作れませんでした。電波の よい 所で もう一度"
+
     /// 自分の Friendリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
     @MainActor static func shareLink(recordName: String) -> URL {
         let h = ShareTextV108.me.handle

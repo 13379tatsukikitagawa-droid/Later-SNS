@@ -525,7 +525,15 @@ struct ProfileV82Host: View {
         MEPickStore.picks.keys.sorted(by: >).compactMap { MEPickStore.image(day: $0) }.prefix(3).map { $0 }
     }
 
-    private func share() { if let rn = recordName { shareItems = [FriendRules.shareItem(myName: me?.name ?? "", recordName: rn)] } }
+    /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ(古い リンクには 落とさない)
+    private func share() {
+        guard SocialBackend.isAPI || recordName != nil else { return }
+        let name = me?.name ?? "", rn = recordName ?? me?.username ?? ""
+        Task { @MainActor in
+            if let it = await FriendRules.shareItemAsync(myName: name, recordName: rn) { shareItems = [it] }
+            else { LTHaptics.play(.warning); toast = FriendRules.linkFailedMessage; DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { toast = nil } }
+        }
+    }
 
     private func saveProfile(_ name: String, _ tags: [String], coverID: String?, emoji: String) {
         guard let p = me else { return }

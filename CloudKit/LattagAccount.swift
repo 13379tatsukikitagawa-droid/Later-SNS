@@ -136,7 +136,7 @@ enum LattagAccount {
     }
 
     static func wipeLocalCaches() {
-        RosterCache.clear(); FeedImageCache.clear(); LattagOpenState.clear(); LattagInvitePending.clear()
+        RosterCache.clear(); FeedImageCache.clear(); LattagOpenState.clear(); LattagInvitePending.clear(); LattagInvite.clearCache()
         try? FileManager.default.removeItem(at: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FriendFeed/feed.json"))
         UserDefaults.standard.removeObject(forKey: "bumpFriends.api.v1"); UserDefaults.standard.removeObject(forKey: "bumpFriendNames.api.v1")
         FriendFeedStore.shared.reset()

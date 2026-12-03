@@ -82,7 +82,7 @@ final class LattagLabModel: ObservableObject {
             struct F: Decodable { let lights_off: Bool?; let posted: [P]?; let pending: [P]?; let me: [P]? }
             struct P: Decodable { let id: String }
             let f: F = try await LattagAPI.get("/v1/feed")
-            say(f.lights_off == true ? "feed:消灯中(0:00〜9:00)" : "feed:のせた \(f.posted?.count ?? 0) ・ まだ \(f.pending?.count ?? 0) ・ 自分 \(f.me?.count ?? 0)")
+            say(f.lights_off == true ? "feed:夜の 間(0:00〜9:00)" : "feed:のせた \(f.posted?.count ?? 0) ・ まだ \(f.pending?.count ?? 0) ・ 自分 \(f.me?.count ?? 0)")
         } catch { fail(error, "feed") }
     }
 

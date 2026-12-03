@@ -413,6 +413,7 @@ struct RootView: View {
             if LattagAccount.handleConflict { showHandleConflict = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: .lattagHandleConflict)) { _ in showHandleConflict = true }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagInviteScanned)) { n in if let c = n.object as? String { handleInviteCode(c) } }     // v162:アプリ内の QR 読み取りで 招待リンクを 読んだ
         .sheet(isPresented: $showHandleConflict) {
             HandleChangeHost(forced: true, conflict: true) { _ in showHandleConflict = false }
         }

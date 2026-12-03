@@ -511,7 +511,7 @@ struct FriendScreenV48: View {
             }
             connectTile(icon: "link", title: "Link", primary: false) {
                 guard !isFull else { refuseFull(); return }
-                shareItems = [FriendRules.shareItem(myName: myName, recordName: myRecordName)]
+                Task { @MainActor in if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] } else { Haptics.play(.warn) } }     // v162
             }
         }
         .padding(.horizontal, 14)
