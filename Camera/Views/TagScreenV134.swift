@@ -67,7 +67,7 @@ struct TagScreenV134: View {
             }
         }
         // 「撮る」は いつも キーボードの すぐ 上(10pt)。一番 外側の safeAreaInset に 置く
-        .safeAreaInset(edge: .bottom, spacing: 0) { shootButton.padding(.horizontal, 12).padding(.bottom, 10).padding(.top, 6) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { shootButton.padding(.horizontal, 12).padding(.bottom, 10).padding(.top, 6).background(alignment: .bottom) { ShotGlowV158() } }
         .sheet(isPresented: $showsMusic) {
             MusicSheet(current: music) { pick in MusicDraft.save(pick); music = pick }
         }
@@ -209,11 +209,9 @@ struct TagScreenV134: View {
     }
 
     private var shootButton: some View {
-        Button { start() } label: {
-            Text("撮る").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.black)
-                .frame(maxWidth: .infinity).frame(height: 54)
-                .background(canShoot ? Color(hex6: 0xF5F5F7) : Color(hex6: 0xF5F5F7).opacity(0.3), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(canShoot ? "撮る" : "今日は、ここまで")
+        // v158:「撮る」系の ボタン(ShotButton)。撮影と 同じ 振動は ボタンの 中。書く 欄(入力)には さわらない
+        ShotButton(title: canShoot ? "撮る" : "今日は、ここまで", dim: !canShoot, haptic: canShoot) { start() }
+            .accessibilityLabel(canShoot ? "撮る" : "今日は、ここまで")
     }
 
     // MARK: 動き
@@ -271,8 +269,7 @@ struct TagScreenV134: View {
         var next = tags
         if TagRules.add(input, to: &next) == .added { tags = next }
         input = ""
-        LTHaptics.play(.tap)
-        onStart(!tags.isEmpty)
+        onStart(!tags.isEmpty)                                       // 振動は ShotButton(撮影と 同じ)
     }
 
     private func close() {

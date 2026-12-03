@@ -287,18 +287,18 @@ struct ZeroFriendsSentV156: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("TOMORROW · 9:00").font(LTFont.stamp(11)).tracking(1.5).foregroundStyle(LTColor.ink2).padding(.top, 26)
+            Text("TOMORROW · 9:00").font(LTFont.stamp(11)).tracking(1.5).foregroundStyle(LTColor.ink2).padding(.top, 10)         // v157 §5:上の 余白 10pt
             ZStack {
                 ForEach((0..<min(3, max(1, partners))).reversed(), id: \.self) { i in
                     sealedPrint.rotationEffect(.degrees(i == 0 ? 0 : (i == 1 ? -6 : 5))).offset(x: CGFloat(i) * 6)
                 }
             }
-            .frame(height: 230).padding(.top, 22)
+            .frame(height: 220).padding(.top, 22)                 // v157 §5:プリントの 台の 高さ 220pt
             .offset(y: rise || reduceMotion ? 0 : 24).opacity(rise || reduceMotion ? 1 : 0)
             .accessibilityElement(children: .ignore).accessibilityLabel("あしたの9:00にひらく写真。相手が1枚撮るのを待っています")
             Text(ZeroFriendsRulesV156.headline(partners: partners)).font(.system(size: 26, weight: .heavy)).multilineTextAlignment(.center).foregroundStyle(.white).padding(.top, 20)
             Text("相手がLattagで1枚撮ると、この写真がひらきます").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.top, 8).padding(.horizontal, 24)
-            PrimaryButton(title: "もう1人撮る", systemImage: "camera") { onMore() }.padding(.horizontal, 16).padding(.top, 22)
+            ShotButton(title: "もう1人撮る") { onMore() }.padding(.horizontal, 16).padding(.top, 22)           // v158:撮る系の ボタン
             Button { LTHaptics.tap(); onResend() } label: { Text("招待をもう一度送る").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).padding(.horizontal, 16) }.buttonStyle(.plain)
         }
         .onAppear { withAnimation(.easeOut(duration: 0.9)) { rise = true }; if !reduceMotion { withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true } } }

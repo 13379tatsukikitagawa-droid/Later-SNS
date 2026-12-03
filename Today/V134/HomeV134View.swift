@@ -84,17 +84,17 @@ struct HomeV134View: View {
         #endif
     }
 
-    /// v156:Friend 0人。「撮る前」だけ アプリに 出る。「送った あと」(ZeroFriendsSentV156)は「写ってるよ」招待の サーバー側が できる まで 出さない
+    /// v159:Friend 0人の Home =「C 奥から来る」(前の v156 の ZeroFriendsHomeV156 は 消さずに のこす)。v156:Friend 0人。「撮る前」だけ アプリに 出る。「送った あと」(ZeroFriendsSentV156)は「写ってるよ」招待の サーバー側が できる まで 出さない
     /// (相手に 届いて いないのに「ふたりで ひらく」と 出して しまう ため)。DEBUG だけ `-debugZeroState sent` / `sentMany` で 見た目を 確認できる。Release には 入らない
     @ViewBuilder private func zeroFriendsContent(safeTop: CGFloat) -> some View {
         #if DEBUG
         if let st = UserDefaults.standard.string(forKey: "debugZeroState"), st == "sent" || st == "sentMany" {
-            ZeroFriendsSentV156(partners: st == "sentMany" ? 2 : 1, onMore: { shoot() }, onResend: {}).padding(.top, safeTop + 56)
+            ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, sentPartners: st == "sentMany" ? 2 : 1, safeTop: safeTop)
         } else {
-            ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+            ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, safeTop: safeTop)
         }
         #else
-        ZeroFriendsHomeV156(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen).padding(.top, safeTop + 56)
+        ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, safeTop: safeTop)
         #endif
     }
 

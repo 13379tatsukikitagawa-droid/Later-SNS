@@ -1,0 +1,238 @@
+import SwiftUI
+import UIKit
+import CoreImage
+
+// v159:Friend 0人の Home の「舞台」(高さ 520pt)。16枚の チェキが 奥から 手前へ 飛んで くる。
+// 正解:Reference/v159/DESIGN_SPEC_v159_zero_friends_C.md(式は PileMathV159)。3D の View は 使わず、式だけで 奥行きに 見せる。
+// ・まんなかに「だれ？」の 空の チェキ(押すと［撮って招待］と 同じ)・上に 通知の 見本・下に 46pt の 見出し
+// ・動きを 減らす 設定では 飛ぶ・光が 息を する・「だれ？」の 光を 止め、チェキは 止まった 形で 見せる
+
+// MARK: サンプル写真(同梱・顔なし)
+
+@MainActor
+enum PileImagesV159 {
+    private static var open: [String: UIImage] = [:]
+    private static var sealed: [String: UIImage] = [:]
+    private static let ci = CIContext()
+
+    static func photo(_ name: String) -> UIImage? {
+        if let c = open[name] { return c }
+        guard let i = UIImage(named: name) else { return nil }
+        open[name] = i; return i
+    }
+    /// 封を した チェキ:ぼかし 9pt(表示の 大きさで)+ 彩度 0.6(1回だけ 作って 使いまわす)
+    static func sealedPhoto(_ name: String) -> UIImage? {
+        if let c = sealed[name] { return c }
+        guard let src = photo(name), let cg = src.cgImage else { return nil }
+        let scale = Double(src.size.width) / 110.0                  // 表示は 幅 110pt
+        let input = CIImage(cgImage: cg)
+        let blur = input.clampedToExtent().applyingGaussianBlur(sigma: 9 * scale).cropped(to: input.extent)
+        let tone = blur.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0.6])
+        guard let out = ci.createCGImage(tone, from: input.extent) else { return nil }
+        let i = UIImage(cgImage: out); sealed[name] = i; return i
+    }
+}
+
+// MARK: チェキ 1枚
+
+struct ChekiCardV159: View {
+    let index: Int
+    private var sealed: Bool { PileMathV159.isSealed(index) }
+    private var photoName: String { PileSamplesV159.photoName(index) }
+    private let shade = Color(hex6: 0xF3F1EA)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Color(hex6: 0x141414)
+                if sealed {
+                    if let i = PileImagesV159.sealedPhoto(photoName) { Image(uiImage: i).resizable().scaledToFill().scaleEffect(1.25) }
+                    LinearGradient(colors: [Color(hex6: 0xEDEAE2).opacity(0.92), Color(hex6: 0xCFCABD).opacity(0.88)], startPoint: UnitPoint(x: 0.3, y: 0), endPoint: UnitPoint(x: 0.7, y: 1))
+                    Image(systemName: "lock").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.black.opacity(0.38))
+                } else if let i = PileImagesV159.photo(photoName) {
+                    Image(uiImage: i).resizable().scaledToFill().saturation(1.1).contrast(1.05)
+                }
+            }
+            .aspectRatio(3.0 / 4.0, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 1.5, style: .continuous))
+            .overlay(alignment: .bottomTrailing) { stamp }
+            Text(sealed ? "" : PileSamplesV159.caption(index)).font(LTFont.hand(13)).foregroundStyle(Color(hex6: 0x2A2A2A)).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading).frame(height: 24).padding(.horizontal, 4)
+        }
+        .padding(.horizontal, 5).padding(.top, 5)
+        .frame(width: PileMathV159.cardWidth)
+        .background(shade, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+        .overlay(alignment: .top) { if sealed { tape } }
+        .shadow(color: .black.opacity(0.95), radius: 18, y: 18)
+        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        .drawingGroup()
+    }
+
+    private var stamp: some View {
+        Text(PileSamplesV159.stamp(index)).font(LTFont.stamp(8.5)).tracking(8.5 * 0.04).foregroundStyle(Color(hex6: 0xFF9A3C))
+            .shadow(color: Color(red: 1, green: 0.47, blue: 0.12).opacity(0.7), radius: 2).padding(.trailing, 6).padding(.bottom, 5)
+    }
+    private var tape: some View {
+        Text("9:00").font(LTFont.stamp(10)).tracking(10 * 0.06).foregroundStyle(LTColor.limeInk)
+            .frame(width: 62, height: 19).background(LTColor.lime.opacity(0.93)).shadow(color: .black.opacity(0.25), radius: 2.5, y: 2)
+            .rotationEffect(.degrees(-5)).offset(y: -8)
+    }
+}
+
+// MARK: まんなかの「だれ？」
+
+struct HeroChekiV159: View {
+    var glow: Double          // 0〜1(2.6秒で 強まって もどる)
+    var onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 0) {
+                ZStack {
+                    RadialGradient(colors: [Color(hex6: 0x26310D), Color(hex6: 0x0B0D06)], center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 100)
+                    Figure().stroke(LTColor.lime, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [4, 5])).opacity(0.9)
+                        .aspectRatio(1, contentMode: .fit).frame(width: 140 * 0.62).offset(y: 6)
+                }
+                .aspectRatio(3.0 / 4.0, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 1.5, style: .continuous))
+                Text("だれ？").font(LTFont.hand(15)).foregroundStyle(Color(hex6: 0x111111)).frame(maxWidth: .infinity).frame(height: 24)
+            }
+            .padding(.horizontal, 5).padding(.top, 5).frame(width: PileMathV159.heroWidth)
+            .background(Color(hex6: 0xF3F1EA), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(LTColor.lime, lineWidth: 2))
+            .background {                                                                  // ライムの 光(ぼかし 48→70・36%→50%)
+                RoundedRectangle(cornerRadius: 3).fill(LTColor.lime.opacity(0.36 + 0.14 * glow)).padding(-(8 + 6 * glow)).blur(radius: 24 + 11 * glow)
+            }
+            .shadow(color: .black, radius: 22, y: 28)
+        }
+        .buttonStyle(HeroPressV159())
+        .accessibilityLabel("撮って招待")
+    }
+
+    /// 点線の 人の 形(頭の 円 + かた)
+    private struct Figure: Shape {
+        func path(in r: CGRect) -> Path {
+            let s = r.width / 80
+            var p = Path()
+            p.addEllipse(in: CGRect(x: r.minX + 26 * s, y: r.minY + 14 * s, width: 28 * s, height: 28 * s))
+            p.move(to: CGPoint(x: r.minX + 14 * s, y: r.minY + 74 * s))
+            p.addCurve(to: CGPoint(x: r.minX + 40 * s, y: r.minY + 50 * s), control1: CGPoint(x: r.minX + 16 * s, y: r.minY + 59 * s), control2: CGPoint(x: r.minX + 26.5 * s, y: r.minY + 50 * s))
+            p.addCurve(to: CGPoint(x: r.minX + 66 * s, y: r.minY + 74 * s), control1: CGPoint(x: r.minX + 53.5 * s, y: r.minY + 50 * s), control2: CGPoint(x: r.minX + 64 * s, y: r.minY + 59 * s))
+            return p
+        }
+    }
+}
+
+struct HeroPressV159: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: 舞台
+
+struct PileStageV159: View {
+    var myName: String
+    var isActive: Bool
+    var snapped: Bool                      // ［撮って招待］を 押した:ぜんたいが 1.5倍に ひろがって きえる / 「だれ？」は ふくらむ
+    var onHero: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var finger: CGPoint?
+    @State private var flash = 0.0
+
+    var body: some View {
+        GeometryReader { g in
+            let size = CGSize(width: g.size.width, height: PileMathV159.stageHeight)
+            let origin = PileMathV159.origin(finger: reduceMotion ? nil : finger)
+            let shift = CGSize(width: size.width * (origin.x - 0.5), height: size.height * (origin.y - 0.52))
+            ZStack {
+                TimelineView(.animation(minimumInterval: 1 / 60, paused: !isActive || reduceMotion)) { ctx in
+                    let time = ctx.date.timeIntervalSinceReferenceDate
+                    let center = PileMathV159.center(origin: CGPoint(x: 0.5, y: 0.52), stage: size)
+                    ZStack {
+                    ZStack {
+                        aura(time: time, center: center)
+                        ForEach(0..<PileMathV159.count, id: \.self) { i in
+                            let f = reduceMotion ? PileMathV159.still(i) : PileMathV159.flight(i, time: time)
+                            let p = PileMathV159.position(i, flight: f, center: center)
+                            ChekiCardV159(index: i)
+                                .scaleEffect(f.scale).rotationEffect(.degrees(f.rotation)).opacity(f.opacity)
+                                .position(x: p.x, y: p.y - 2)
+                                .zIndex(f.z)
+                        }
+                    }
+                    .offset(shift).animation(.easeOut(duration: 0.6), value: shift)             // 指で 奥行きの 中心が 少し ずれる
+                    .scaleEffect(snapped ? 1.5 : 1).opacity(snapped ? 0 : 1)
+                    .animation(snapped ? .easeOut(duration: 0.6) : .easeOut(duration: 0.3), value: snapped)
+                    // まんなかの「だれ？」(54% の 位置)
+                    HeroChekiV159(glow: reduceMotion ? 0 : PileMathV159.heroGlow(time: time), onTap: onHero)
+                        .scaleEffect(snapped ? 1.14 : 1).animation(.spring(response: 0.45, dampingFraction: 0.6), value: snapped)
+                        .position(x: size.width / 2, y: size.height * 0.54)
+                    }
+                    .frame(width: size.width, height: size.height)
+                }
+                // 見た目を しめる 黒の グラデーションと フィルムの 粒
+                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.54), .init(color: .black.opacity(0.8), location: 0.80), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
+                Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.13).allowsHitTesting(false)
+                notice(size: size)
+                headline.frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 16).allowsHitTesting(false)
+                Color.white.opacity(flash).allowsHitTesting(false)                                  // 白い フラッシュ(0.5秒)
+            }
+            .frame(width: size.width, height: size.height).clipped()
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { v in
+                guard !reduceMotion else { return }
+                finger = CGPoint(x: v.location.x / size.width, y: v.location.y / size.height)
+            }.onEnded { _ in finger = nil })
+            .onChange(of: snapped) { _, on in
+                guard on else { return }
+                flash = 0.9; withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
+            }
+        }
+        .frame(height: PileMathV159.stageHeight)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// 奥の 中心の ライムの 光(直径 320pt・5秒で 息を する)
+    private func aura(time: Double, center: CGPoint) -> some View {
+        let a = reduceMotion ? (opacity: 1.0, scale: 1.0) : PileMathV159.aura(time: time)
+        return Circle().fill(RadialGradient(stops: [.init(color: LTColor.lime.opacity(0.34), location: 0), .init(color: LTColor.lime.opacity(0.08), location: 0.45), .init(color: .clear, location: 0.68)], center: .center, startRadius: 0, endRadius: 160))
+            .frame(width: 320, height: 320).scaleEffect(a.scale).opacity(a.opacity).position(center).allowsHitTesting(false)
+    }
+
+    /// 通知の 見本(上から 114pt・左右 14pt・6秒ごとに ふわっと)
+    private func notice(size: CGSize) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !isActive || reduceMotion)) { ctx in
+            let n = reduceMotion ? (opacity: 1.0, dy: 0.0) : PileMathV159.notice(time: ctx.date.timeIntervalSinceReferenceDate)
+            HStack(spacing: 10) {
+                Image("AppIconShare").resizable().scaledToFit().frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 34 * 0.224, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Lattag").font(.system(size: 11, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        Spacer(minLength: 4)
+                        Text("いま").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(LTColor.ink3)
+                    }
+                    Text("\(myName.isEmpty ? "あなた" : myName)の1枚に、あなたが写ってる").font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 9)
+            .background(Color(red: 24 / 255, green: 24 / 255, blue: 27 / 255).opacity(0.8), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(.ultraThinMaterial.opacity(0.5), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hair2))
+            .shadow(color: .black.opacity(0.9), radius: 15, y: 14)
+            .opacity(n.opacity).offset(y: n.dy)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 114)
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    /// 見出し:1行目 15pt・ライム・字間 0.1em / 2行目 46pt・白・影
+    private var headline: some View {
+        VStack(spacing: 8) {
+            Text("あしたの9:00、").font(.system(size: 15, weight: .heavy)).tracking(1.5).foregroundStyle(LTColor.lime).shadow(color: .black, radius: 7, y: 2)
+            Text("だれと見る？").font(.system(size: 46, weight: .heavy)).tracking(-0.92).lineSpacing(0).foregroundStyle(.white).shadow(color: .black.opacity(0.85), radius: 14, y: 6)
+        }
+        .frame(maxWidth: .infinity).minimumScaleFactor(0.8).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    }
+}

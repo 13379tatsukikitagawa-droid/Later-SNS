@@ -42,3 +42,8 @@ Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsu
 7. 設定 → ログアウト → もう一度サインイン:Friend・写真の控えが消えて、また登録ずみで入れる(`SELECT COUNT(*) FROM devices` がログアウトで減る)
 8. (退会の確認は最後に)設定 → アカウントを消す → `users` から消える。**本番の自分のアカウントが消えるので、最後に**
 9. 機内モードで Home を開く:前の Friend の分が残る・撮ると待ち列に入って、電波が戻ると送られる
+
+## v159 Friend 0人の Home(C 奥から来る)で 使わなくなった コード(消さずに のこす)
+- `Today/V152/ZeroFriendsHomeV156.swift` の `ZeroFriendsHomeV156`(撮る前)。`ZeroFriendsSentV156` は DEBUG の `-debugZeroState sent` で まだ 使う
+- `EmptyFriendsV134`(v156 から 使っていない)
+- サンプル写真は `Media.xcassets/SampleScene_*`(顔の 写らない 景色・物 5枚。ユーザーの 写真は 使わない)
