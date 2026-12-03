@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lattag — 昨日を共有する SNS</title>
+<meta name="description" content="Lattag(ラッタグ)は、1日3こまだけ撮れる写真アプリ。撮った写真は、あしたの朝9:00まで見られません。ともだちと「きのう」を見せあおう。">
+<meta name="theme-color" content="#0B0C0D">
+<meta name="google-site-verification" content="48Kxb3Zw7NbD9rbTzalyflXOpHmfrkQe36rAK7agSgo">
+<link rel="canonical" href="https://lattag.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lattag">
+<meta property="og:title" content="Lattag — 昨日を共有する SNS">
+<meta property="og:description" content="1日3こま。撮った写真は、あしたの朝9:00まで見られない。ともだちと「きのう」を見せあう、写真アプリ。">
+<meta property="og:url" content="https://lattag.app/">
+<meta property="og:image" content="https://lattag.app/assets/og.png">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&family=Instrument+Serif:ital@1&family=Space+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="preload" as="image" href="assets/video/hero.jpg" fetchpriority="high">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/home.css">
+<script>(function(){var d=document.documentElement,seen=false;d.classList.add('js');try{seen=localStorage.getItem('lattag-intro-seen')==='1'}catch(e){}if(seen)return;d.classList.add('has-intro','intro-on');window.__ifs=setTimeout(function(){d.classList.remove('intro-on');d.classList.add('hero-go','logo-in');['intro','introFly'].forEach(function(i){var e=document.getElementById(i);if(e)e.style.display='none'})},14000);})();</script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ スキップ</a>
+
+<div class="intro" id="intro" role="presentation">
+  <div class="intro-stage" id="introStage" aria-hidden="true"></div>
+  <div class="intro-leak" id="introLeak" aria-hidden="true"></div>
+  <div class="intro-dot" id="introDot" aria-hidden="true"></div>
+  <div class="intro-bloom" id="introBloom" aria-hidden="true"></div>
+  <div class="intro-hud" id="introHud" aria-hidden="true"><span><i></i>REC ・ YESTERDAY</span><span id="introDate">'26 11 18</span></div>
+  <button class="intro-skip" id="introSkip" type="button">スキップ</button>
+</div>
+<div class="intro-fly" id="introFly" aria-hidden="true">
+  <div class="iw" id="introWord"><b><span style="--k:0">L</span><span style="--k:1">a</span><span style="--k:2">t</span><span style="--k:3">t</span><span style="--k:4">a</span><span style="--k:5">g</span></b></div>
+</div>
+<div class="intro-pool" hidden aria-hidden="true"><img src="assets/intro/ph-191.jpg" alt=""><img src="assets/intro/ph-223.jpg" alt=""><img src="assets/intro/ph-23582.jpg" alt=""><img src="assets/intro/ph-26085.jpg" alt=""><img src="assets/intro/ph-36913.jpg" alt=""><img src="assets/intro/ph-37008.jpg" alt=""><img src="assets/intro/ph-40105.jpg" alt=""><img src="assets/intro/ph-41219.jpg" alt=""><img src="assets/intro/ph-41813.jpg" alt=""><img src="assets/intro/ph-41888.jpg" alt=""><img src="assets/intro/ph-42292.jpg" alt=""><img src="assets/intro/ph-42299.jpg" alt=""><img src="assets/intro/ph-42301.jpg" alt=""><img src="assets/intro/ph-42303.jpg" alt=""><img src="assets/intro/ph-42716.jpg" alt=""><img src="assets/intro/ph-43068.jpg" alt=""><img src="assets/intro/ph-43149.jpg" alt=""><img src="assets/intro/ph-43150.jpg" alt=""><img src="assets/intro/ph-43257.jpg" alt=""><img src="assets/intro/ph-43388.jpg" alt=""><img src="assets/intro/ph-4344.jpg" alt=""><img src="assets/intro/ph-43573.jpg" alt=""><img src="assets/intro/ph-4537.jpg" alt=""><img src="assets/intro/ph-45474.jpg" alt=""><img src="assets/intro/ph-4599.jpg" alt=""><img src="assets/intro/ph-4640.jpg" alt=""><img src="assets/intro/ph-46893.jpg" alt=""><img src="assets/intro/ph-4702.jpg" alt=""><img src="assets/intro/ph-4709.jpg" alt=""><img src="assets/intro/ph-4815.jpg" alt=""><img src="assets/intro/ph-4823.jpg" alt=""><img src="assets/intro/ph-4856.jpg" alt=""><img src="assets/intro/ph-4905.jpg" alt=""><img src="assets/intro/ph-51241.jpg" alt=""><img src="assets/intro/ph-51257.jpg" alt=""><img src="assets/intro/ph-52502.jpg" alt=""><img src="assets/intro/ph-5891.jpg" alt=""></div>
+
+<header class="site-header" id="header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Lattag トップへ">
+      <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#C8F25A"/><g stroke="#0B0C0D" stroke-width="4.4" stroke-linecap="round"><path d="M17 11.5v21M27 11.5v21M11.5 17h21M11.5 27h21"/></g></svg>
+      <span class="brand-word">Lattag</span>
+    </a>
+    <nav class="nav" aria-label="メイン">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="faq.html">FAQ</a>
+      <a class="btn btn-primary btn-sm" href="https://testflight.apple.com/join/Ky1zxt9T" target="_blank" rel="noopener">TestFlight</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ───────── HERO ───────── -->
+<section class="hero" id="hero">
+  <video class="hero-video" id="heroVideo" src="assets/video/hero.mp4" poster="assets/video/hero.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="wrap hero-inner">
+    <p class="hero-mark" id="heroMark" aria-hidden="true">Lattag</p>
+    <h1><span class="line"><span>昨日を共有する SNS</span></span></h1>
+    <a class="hero-link" href="https://testflight.apple.com/join/Ky1zxt9T" target="_blank" rel="noopener">TestFlight で ためす
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14 14 6M7 6h7v7"/></svg></a>
+  </div>
+</section>
+
+<!-- ───────── HOW ───────── -->
+<section class="section how" id="how" aria-labelledby="howTitle">
+  <div class="wrap">
+    <header class="section-head" data-reveal>
+      <p class="mono"><b>01</b> ・ How it works</p>
+      <h2 id="howTitle"><span class="nw">撮る。</span><span class="nw">待つ。</span><span class="nw">ひらく。</span></h2>
+    </header>
+    <ol class="steps">
+      <li class="step" data-reveal>
+        <div class="phone"><video data-play src="assets/video/app-tag.mp4" poster="assets/video/app-tag.webp" width="600" height="1298" muted loop playsinline preload="none" aria-label="タグを えらぶ 画面"></video></div>
+        <h3><span class="mono">1</span># を えらぶ</h3>
+      </li>
+      <li class="step" data-reveal style="--d:90ms">
+        <div class="phone"><video data-play src="assets/video/app-shoot.mp4" poster="assets/video/app-shoot.webp" width="600" height="1298" muted loop playsinline preload="none" aria-label="ながおしで 撮る 画面"></video></div>
+        <h3><span class="mono">2</span>ながおしで 撮る</h3>
+      </li>
+      <li class="step" data-reveal style="--d:180ms">
+        <div class="phone"><video data-play src="assets/video/app-morning.mp4" poster="assets/video/app-morning.webp" width="600" height="1298" muted loop playsinline preload="none" aria-label="朝 9:00 に 写真が ひらく 画面"></video></div>
+        <h3><span class="mono">3</span>朝 9:00 に ひらく</h3>
+      </li>
+    </ol>
+
+    <dl class="rules" data-reveal>
+      <div><dt><b>3</b><span>こま</span></dt><dd>1日に 撮れる 数</dd></div>
+      <div><dt><b>9:00</b></dt><dd>あしたの朝に ひらく</dd></div>
+      <div><dt><b>7</b><span>日</span></dt><dd>写真が きえるまで</dd></div>
+      <div><dt><b>1</b><span>年</span></dt><dd>★ の 1枚が のこる</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ───────── FEATURES ───────── -->
+<section class="section features" id="features" aria-labelledby="featuresTitle">
+  <div class="wrap">
+    <header class="section-head" data-reveal>
+      <p class="mono"><b>02</b> ・ Features</p>
+      <h2 id="featuresTitle">だれと 見る?</h2>
+    </header>
+
+    <div class="bento">
+      <article class="card card-wide" data-reveal>
+        <div class="card-text">
+          <p class="mono">Friends</p>
+          <h3>撮った人だけが、<span class="nw">見られる。</span></h3>
+        </div>
+        <div class="card-shot"><div class="phone"><img src="assets/img/screen-friends.webp" width="660" height="1428" alt="Friends の 画面" loading="lazy" decoding="async"></div></div>
+      </article>
+      <article class="card" data-reveal style="--d:90ms">
+        <div class="card-text">
+          <p class="mono">Groups</p>
+          <h3>いつもの なかまと。</h3>
+        </div>
+        <div class="card-shot"><div class="phone"><img src="assets/img/screen-group.webp" width="660" height="1428" alt="グループの 部屋の 画面" loading="lazy" decoding="async"></div></div>
+      </article>
+      <article class="card" data-reveal>
+        <div class="card-text">
+          <p class="mono">Mondo</p>
+          <h3>世界の きのう。</h3>
+        </div>
+        <div class="card-shot"><div class="phone"><video data-play src="assets/video/app-mondo.mp4" poster="assets/video/app-mondo.webp" width="600" height="1298" muted loop playsinline preload="none" aria-label="Mondo の 画面。地球の うえに 世界の きのうが ならぶ"></video></div></div>
+      </article>
+      <article class="card card-wide" data-reveal style="--d:90ms">
+        <div class="card-text">
+          <p class="mono">Me</p>
+          <h3>のこすのは、<span class="nw">1日 1枚。</span></h3>
+        </div>
+        <div class="card-shot"><div class="phone"><video data-play src="assets/video/app-me.mp4" poster="assets/video/app-me.webp" width="600" height="1298" muted loop playsinline preload="none" aria-label="ME の 画面。1週間を まとめた Recap"></video></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── CTA ───────── -->
+<section class="cta" aria-labelledby="ctaTitle">
+  <div class="wrap cta-inner">
+    <div class="prints" aria-hidden="true">
+      <span class="print p1"><img src="assets/img/photo-cake.webp" width="260" height="346" alt="" loading="lazy" decoding="async"><i>#放課後</i></span>
+      <span class="print p2"><img src="assets/img/photo-train.webp" width="260" height="346" alt="" loading="lazy" decoding="async"><i>#帰り道</i></span>
+      <span class="print p3"><img src="assets/img/photo-vending.webp" width="260" height="346" alt="" loading="lazy" decoding="async"><i>#コーヒー</i></span>
+    </div>
+    <h2 id="ctaTitle" data-reveal><span class="nw">きのうを、</span><span class="nw">見せあおう。</span></h2>
+    <div data-reveal style="--d:90ms">
+      <a class="btn btn-primary" href="https://testflight.apple.com/join/Ky1zxt9T" target="_blank" rel="noopener">TestFlight で ためす
+        <svg class="arr" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <a class="brand" href="./" aria-label="Lattag トップへ">
+        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#C8F25A"/><g stroke="#0B0C0D" stroke-width="4.4" stroke-linecap="round"><path d="M17 11.5v21M27 11.5v21M11.5 17h21M11.5 27h21"/></g></svg>
+        <span class="brand-word">Lattag</span>
+      </a>
+      <nav class="footer-links" aria-label="フッター">
+        <a href="faq.html">よくある質問</a>
+        <a href="terms.html">利用規約</a>
+        <a href="privacy.html">プライバシーポリシー</a>
+        <a href="mailto:tatsuki.kitagawa.cr7@gmail.com">お問い合わせ</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Lattag</span>
+      <span>画面は 開発中の ものです。 映像・写真素材:<a href="https://mixkit.co/" target="_blank" rel="noopener">Mixkit</a>(Free License)</span>
+      <button class="replay" id="replayIntro" type="button">オープニングを もういちど</button>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/home.js" defer></script>
+</body>
+</html>

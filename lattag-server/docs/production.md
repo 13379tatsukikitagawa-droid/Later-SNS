@@ -89,3 +89,10 @@ npm run check:prod        # wrangler.toml の production に dev の値が混ざ
 - cron:カバーに して いる 写真は 7日たっても 消さない
 - 本番に 出す 手順(あなたの OK の あとに 私が やる):`npx wrangler d1 migrations apply DB --env production --remote` → `npm run check:prod` → `npx wrangler deploy --env production`。**migration を 先に**(先に deploy すると 新しい 列が なくて プロフィールが 500 に なる)
 - Release の アプリは 本番を 向く ので、本番に 出す 前の 間は `PATCH /v1/me` の `coverPhotoId`/`nameEmoji` を 古い サーバーが 無視する(エラーには ならない・端末の 表示だけ のこる)
+
+## 2026-12-04:lattag.app の トップに LP を出した
+- LP(`APP-Later2` リポジトリの **ルート**の `index.html`・`faq.html`・`privacy.html`・`terms.html`・`404.html`・`assets/`。`lp/` は 移転用の スタブ 3つ だけ)を `lattag-server/site/` に 入れた(66ファイル・約 4.9MB)。更新する 時は `site/` を 差しかえて `npm run check:prod` → `npx wrangler deploy --env production`
+- しくみ:`wrangler.toml` の `[env.production.assets]`(`run_worker_first = true`)で Worker が 先に 全部を 受け、`src/site.ts` が **lattag.app の GET / HEAD で 予約パス いがい**だけ 静的ファイルに 回す。予約パス:`/i/ /t/ /v1/ /v2/ /m/ /admin /health /.well-known/ /apple-app-site-association`。`api.lattag.app`・workers.dev・POST は 今までどおり Worker
+- `/privacy` `/terms` `/faq` は `privacy.html` などを 返す(`/privacy.html` は `/privacy` に 307 で 転送される)。LP に ない パスは LP の `404.html`(404)。招待の ないコード(`/i/<コード>`)は 今までどおり 404 の 招待ページ
+- dev には 入れない(`check:prod` が 点検)。GitHub Pages の Custom domain は 使わない(使うと 招待と AASA が こわれる)
+- アプリの 利用規約・プライバシーの リンク(`LegalLink`)は まだ `…github.io/APP-Later2/terms.html`・`privacy.html`。`https://lattag.app/terms`・`/privacy` に かえる か どうかは 別に 決める

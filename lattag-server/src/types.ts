@@ -10,6 +10,7 @@ export interface Env {
   ADMIN_TOKEN?: string;
   API_ORIGIN: string;
   INVITE_ORIGIN: string;
+  ASSETS?: Fetcher;             // 2026-12-04:LP の 静的ファイル(site/)。production だけ(wrangler.toml の [env.production.assets])
   APP_STORE_URL?: string;       // 招待ページの「App Store で 入手」の 行き先(まだ 公開して いない 間は 空 = 準備中)
 }
 
