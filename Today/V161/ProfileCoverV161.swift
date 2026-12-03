@@ -1,0 +1,299 @@
+import SwiftUI
+import UIKit
+
+// v161:プロフィールの 頭(自分と 相手で 同じ 部品)=「カバー + 文字ブロック + A 文字の輪」。
+// 正解:Reference/v161/DESIGN_SPEC_v161_profile_A.md(styles.css の v160 / v161・screens/s-pf.html・s-fp.html の .cv / .cv-id)
+// 置きかえる のは 頭だけ。タイル・Friends・Recap・Pinned・Memories・[承認][けす] などは 呼ぶ 側に のこる。
+// カバーの 下は「写真そのもの」を マスクで 透明に して 黒に とかす(黒を 上に ぬらない = 境目の 線が 出ない)。
+
+struct ProfileCoverModelV161 {
+    enum Ring { case none, new, pending }
+    var name: String
+    var nameEmoji: String = ""
+    var handle: String
+    var isMe: Bool
+    var since: Date?
+    var avatarDate: Date?                // アイコンの 写真を のせた 日
+    var avatar: UIImage?
+    var cover: UIImage?
+    var hue: AvatarHueV147
+    var initial: String
+    var tags: [String] = []
+    var stats: [CoverRulesV161.Stat] = []
+    var ring: Ring = .none
+    var avatarEnabled = true
+}
+
+struct ProfileCoverHeadV161: View {
+    let model: ProfileCoverModelV161
+    var scrollY: CGFloat = 0
+    /// 「カバーを 現像」:保存して カバーが かわった 時に +1
+    var developToken = 0
+    var onAvatar: () -> Void = {}
+    var onChangeCover: (() -> Void)? = nil          // 自分だけ(右上の「カバー」)
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        // 縦:カバーの 下はしから 204pt 上が 文字ブロックの 上(ブロックが 204pt より 高ければ 下へ のびる)
+        VStack(spacing: 0) {
+            Color.clear.frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
+                .overlay(alignment: .bottomLeading) { stampView.padding(.leading, 22).padding(.bottom, 12) }
+            textBlock
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topTrailing) {                                        // アイコン:右から 38pt・ブロックの 上から 24pt 上
+            AvatarRingV161(model: model, onTap: onAvatar)
+                .padding(.trailing, 38)
+                .padding(.top, CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap - 24)
+        }
+        .background(alignment: .top) {
+            CoverPhotoV161(model: model, scrollY: scrollY, developToken: developToken)
+                .frame(height: CoverRulesV161.coverHeight)
+        }
+        .overlay(alignment: .topTrailing) {
+            if let onChangeCover { coverChip(onChangeCover) }
+        }
+    }
+
+    // MARK: 日付・名前・@ID・記録・タグ
+
+    @ViewBuilder private var stampView: some View {
+        if let d = model.avatarDate, model.avatar != nil {
+            Text(CoverRulesV161.stamp(d)).font(LTFont.stamp(12.5)).foregroundStyle(Color(hex6: 0xFF9A3C))
+                .shadow(color: Color(hex6: 0xFF9A3C).opacity(0.75), radius: 3).accessibilityHidden(true)
+        }
+    }
+
+    private var textBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            nameRow.padding(.top, 10)
+            HStack(spacing: 8) {                                                    // @ID の 行
+                Text("@\(model.handle)").font(LTFont.stamp(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).truncationMode(.middle)
+                if let since = model.since {
+                    HStack(spacing: 8) {
+                        Circle().fill(LTColor.lime).frame(width: 3, height: 3)
+                        Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 10.5, weight: .bold)).tracking(10.5 * 0.12).foregroundStyle(LTColor.ink3).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+            }.padding(.top, 6)
+            if !model.stats.isEmpty { statsRow.padding(.top, 16) }
+            if !model.tags.isEmpty { tagRow.padding(.top, 14) }
+        }
+        .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: CoverRulesV161.blockOverlap, alignment: .topLeading)
+    }
+
+    private var nameRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(model.name).font(.system(size: 44, weight: .heavy)).tracking(-44 * 0.025).lineSpacing(0)
+                .foregroundStyle(.white).shadow(color: .black.opacity(0.45), radius: 15, y: 2)
+                .lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+            if !model.nameEmoji.isEmpty {
+                Text(model.nameEmoji).font(.system(size: 44 * 0.6)).rotationEffect(.degrees(10)).offset(y: -44 * 0.6 * 0.55)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 3).layoutPriority(1).accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.trailing, CoverRulesV161.nameReserve)
+        .accessibilityElement(children: .ignore).accessibilityLabel(model.name).accessibilityAddTraits(.isHeader)
+    }
+
+    private var statsRow: some View {
+        HStack(alignment: .top, spacing: 28) {
+            ForEach(Array(model.stats.enumerated()), id: \.offset) { _, s in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(s.value).font(LTFont.display(34)).foregroundStyle(.white)
+                        if let u = s.unit { Text(u).font(LTFont.display(34 * 0.55)).foregroundStyle(LTColor.lime) }
+                    }
+                    Text(s.label).font(.system(size: 10.5, weight: .heavy)).tracking(10.5 * 0.14).foregroundStyle(LTColor.ink2)
+                }
+            }
+        }
+    }
+
+    private var tagRow: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(model.tags.prefix(3).enumerated()), id: \.offset) { _, t in
+                HStack(spacing: 2) { Text("#").foregroundStyle(LTColor.lime); Text(t).foregroundStyle(.white) }
+                    .font(.system(size: 13, weight: .bold)).lineLimit(1)
+                    .padding(.leading, 10).padding(.trailing, 12).frame(height: 28)
+                    .background(Color.white.opacity(0.09), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.16)))
+            }
+        }
+    }
+
+    // MARK: 「カバー」のチップ(自分だけ・上から 110pt・右 16pt)
+
+    private func coverChip(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "camera").font(.system(size: 16, weight: .semibold))
+                Text("カバー").font(.system(size: 13, weight: .heavy))
+            }
+            .foregroundStyle(.white).padding(.leading, 11).padding(.trailing, 14).frame(height: 36)
+            .modifier(CoverGlassV161(shape: Capsule()))
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleV147(scale: 0.94)).padding(.trailing, 16).padding(.top, 110 - 4).accessibilityLabel("カバーを変える")
+    }
+}
+
+// MARK: ガラス(写真の 上の ボタン:ぼかし + 黒 36% + 白 16% の 細い 線)
+
+struct CoverGlassV161<S: InsettableShape>: ViewModifier {
+    var shape: S
+    func body(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: shape)
+            .background(Color.black.opacity(0.36), in: shape)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.16)))
+            .environment(\.colorScheme, .dark)
+    }
+}
+
+/// 写真の 上の 丸い ガラスの ボタン(44pt)。カバーを すぎたら 呼ぶ 側が 黒い 帯に かえる
+struct CoverGlassButtonV161: View {
+    let symbol: String
+    let label: String
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
+                .modifier(CoverGlassV161(shape: Circle())).contentShape(Circle())
+        }.buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel(label)
+    }
+}
+
+// MARK: カバーの 写真
+
+struct CoverPhotoV161: View {
+    let model: ProfileCoverModelV161
+    var scrollY: CGFloat
+    var developToken: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var milk = 0.0
+    @State private var haze = 0.0
+    @State private var hazyImage: UIImage?
+
+    var body: some View {
+        let p = CoverRulesV161.cover(scrollY: scrollY, reduceMotion: reduceMotion)
+        ZStack {
+            // 写真(下で 透明に とける)
+            ZStack {
+                if let img = model.cover.map(CoverToneV161.apply) {
+                    Image(uiImage: img).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                    if let hz = hazyImage { Image(uiImage: hz).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().opacity(haze) }
+                } else {                                                           // 写真が ない:その 人の 色 + 頭文字(260pt・白 22%)
+                    model.hue.gradient
+                    Text(model.initial).font(.system(size: 260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)
+                        .frame(maxWidth: .infinity).offset(y: -CoverRulesV161.coverHeight * 0.04)
+                }
+                Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.2).allowsHitTesting(false)       // フィルムの 粒
+                LinearGradient(colors: [Color(hex6: 0xEDEAE2), Color(hex6: 0xCFCABD)], startPoint: .top, endPoint: .bottom).opacity(milk).allowsHitTesting(false)   // 現像の 膜
+            }
+            .mask(LinearGradient(stops: CoverRulesV161.maskStops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom))
+            // 黒の かげ(写真の 上の 字を 読みやすく)。下は 0 なので 線は 出ない
+            LinearGradient(stops: CoverRulesV161.shadeStops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+        }
+        .frame(height: CoverRulesV161.coverHeight)
+        // 時計の 裏まで(上の safe area を 無視)。上に 引くと 上を 軸に 大きく・下へは 指の 0.42倍
+        .scaleEffect(p.scale, anchor: .top).offset(y: p.offsetY)
+        .accessibilityHidden(true)
+        .onChange(of: developToken) { _, _ in develop() }
+    }
+
+    /// 現像:ミルク色の 膜が 1.6秒で 消え、写真が ぼけ・白っぽい 所から 1.7秒で 元に もどる。振動は chekiSet(soft 0.45 → 1.6秒あと rigid 0.5)
+    private func develop() {
+        LTHaptics.play(.chekiSoak)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { LTHaptics.play(.chekiDone) }
+        guard !reduceMotion, let c = model.cover else { return }
+        hazyImage = CoverToneV161.hazyVersion(c)
+        milk = 0.97; haze = 1
+        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.6)) { milk = 0 }
+        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.7)) { haze = 0 }
+    }
+}
+
+// MARK: アイコン(写真 100pt + ガラスの 輪 160pt + 文字の 輪)
+
+struct AvatarRingV161: View {
+    let model: ProfileCoverModelV161
+    var onTap: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var d: CGFloat { CoverRulesV161.avatarSize }
+
+    var body: some View {
+        Button(action: onTap) {
+            ZStack {
+                // ガラスの 輪(まわり 30pt・ぼかし 12 + 黒 30%・白 14% の 線・影)
+                Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+                    .overlay(Circle().fill(Color.black.opacity(0.30)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.14)))
+                    .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
+                    .shadow(color: .black.opacity(0.9), radius: 22, y: 20)
+                // 相手が きのう のせた:ライムの 光(ぼかし 20・45%)
+                if model.ring == .new {
+                    Circle().fill(LTColor.lime.opacity(0.45)).frame(width: d, height: d).blur(radius: 10)
+                }
+                // 写真
+                Group {
+                    if let a = model.avatar { Image(uiImage: ChekiTexture.apply(a)).resizable().scaledToFill() }
+                    else { ZStack { model.hue.gradient; Text(model.initial).font(.system(size: 40, weight: .heavy)).foregroundStyle(.white) } }
+                }
+                .frame(width: d, height: d).clipShape(Circle())
+                .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
+                // 輪の 字(26秒で 1周)
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+                    RingTextV161(text: CoverRulesV161.ringText(isMe: model.isMe, handle: model.handle, sinceYear: CoverRulesV161.year(model.since)))
+                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: ctx.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
+                }
+                .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)
+                // 自分:右下に ライムの えんぴつ
+                if model.isMe {
+                    Image(systemName: "pencil").font(.system(size: 16, weight: .bold)).foregroundStyle(LTColor.limeInk)
+                        .frame(width: 34, height: 34).background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 3))
+                        .offset(x: d / 2 - 14 + 2, y: d / 2 - 14 + 2).rotationEffect(.degrees(4)).accessibilityHidden(true)
+                }
+            }
+            .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
+            .contentShape(Circle())
+        }
+        .buttonStyle(PressScaleV147(scale: 0.95))
+        .frame(width: d, height: d)                                              // 場所を とるのは 写真(100pt)だけ。輪は まわりに はみ出す
+        .disabled(!model.avatarEnabled)
+        .accessibilityLabel(model.isMe ? "アイコンを変える" : (model.ring == .new ? "\(model.name)のきのうのストーリーを見る" : model.name))
+    }
+
+    private var ringStroke: (Color, CGFloat) {
+        switch model.ring {
+        case .new: return (LTColor.lime, 3)
+        case .pending: return (Color.white.opacity(0.55), 2)
+        case .none: return (Color.white.opacity(0.62), 1.5)
+        }
+    }
+}
+
+/// 半径 62pt の 円に そって 1文字ずつ(Space Mono Bold 10.5pt・字間 0.06em・白。「•」は ライム)。1周に 均等に ならべる
+struct RingTextV161: View {
+    let text: String
+    var body: some View {
+        let chars = Array(text)
+        let angles = CoverRulesV161.ringAngles(count: chars.count)
+        ZStack {
+            ForEach(Array(chars.enumerated()), id: \.offset) { i, ch in
+                Text(String(ch)).font(LTFont.stamp(10.5)).foregroundStyle(ch == "•" ? LTColor.lime : .white)
+                    .offset(y: -(CoverRulesV161.ringRadius + 4))                   // 字の 下はしが 半径 62pt の 円に のる
+                    .rotationEffect(.degrees(angles[i]))
+            }
+        }
+        .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)       // 絵に する 範囲(これが ないと 字が 切れる)
+        .drawingGroup()                                                              // 1回 絵に して、回転は 外で
+        .accessibilityHidden(true)
+    }
+}

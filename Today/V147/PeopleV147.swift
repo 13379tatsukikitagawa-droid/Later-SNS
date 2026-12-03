@@ -37,6 +37,12 @@ struct PersonV147: Identifiable {
     var relation: RelationV147
     var since: Date?                    // Friend に なった 日(わかる 時だけ)
     var pins: [PinnedPhotoV147] = []
+    /// v161:カバー・名前の となりの 絵文字・アイコンの 写真を のせた 日・SHOTS / KEPT(Friend だけ サーバーから)
+    var cover: UIImage?
+    var nameEmoji = ""
+    var avatarDate: Date?
+    var shots: Int?
+    var kept: Int?
 
     var initial: String { String(name.prefix(1)) }
     var hue: AvatarHueV147 { AvatarHueV147.of(id) }

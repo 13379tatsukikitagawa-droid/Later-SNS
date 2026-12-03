@@ -130,6 +130,7 @@
 		8AEC2FC399D74E06D7A981E2 /* OnboardingV2Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB054598475981D661E7F6F2 /* OnboardingV2Views.swift */; };
 		8B37AD8FB2575803191FC544 /* LattagReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */; };
 		8F915A14BDB816AAB1E13C14 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60B938792A0F07511106FF26 /* HomeView.swift */; };
+		8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */; };
 		9136131F60AB4354E54032EF /* LattagWidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658706B1F9E04C38EA2862FD /* LattagWidgetParts.swift */; };
 		93D5B8A511B360BF93E28B5E /* Film/cheki_v2_lut33.bin in Resources */ = {isa = PBXBuildFile; fileRef = F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v2_lut33.bin */; };
 		967E93A58B904220A71CA630 /* V64/FriendCardV82Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 254DE2A1B6D302556485CB02 /* V64/FriendCardV82Sheet.swift */; };
@@ -428,6 +429,7 @@
 		F27CC6ECC52DCB98DAD70845 /* LGMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0159D1A97715D4F4D7AB1471 /* LGMotion.swift */; };
 		F3282DCDD32681DEACCF62CA /* LattagInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D56F9BDE35C86019D1D88A4B /* LattagInvite.swift */; };
 		F5B269821009CDA0763ABFB8 /* Services/FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 549B5B046A127ACF1C1444D0 /* Services/FirebaseAuthService.swift */; };
+		F626E75AD887F376DEEB6C62 /* V161/ProfileCoverV161.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */; };
 		F6D510EA3FCDCB8BC8221E30 /* V64/HomeV68Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB37F5477BD5928751259EE /* V64/HomeV68Header.swift */; };
 		F82C8F8187D6C0E8E13DF4F5 /* V64/TripRoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49028997E3DBDE8B3B4B28F8 /* V64/TripRoomView.swift */; };
 		F8A7E335B296727E10CB3A2F /* V64/IntroStoryV99.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C8BB7E4F22E6B8A27E143AB /* V64/IntroStoryV99.swift */; };
@@ -741,6 +743,7 @@
 		D0A1B2C3D4E5F60718293B13 /* MarqueeRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarqueeRow.swift; sourceTree = "<group>"; };
 		D0A1B2C3D4E5F60718293B14 /* ShotDoneView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShotDoneView.swift; sourceTree = "<group>"; };
 		D0A1B2C3D4E5F60718293C22 /* ShotSaving.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShotSaving.swift; sourceTree = "<group>"; };
+		D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V161/ProfileCoverV161.swift; sourceTree = "<group>"; };
 		D4B147E4D0B3D978B16F0E16 /* V64/StyledQR.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/StyledQR.swift; sourceTree = "<group>"; };
 		D55E83A29FD094B16A771FDE /* DailyExposure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DailyExposure.swift; sourceTree = "<group>"; };
 		D56F9BDE35C86019D1D88A4B /* LattagInvite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagInvite.swift; sourceTree = "<group>"; };
@@ -759,6 +762,7 @@
 		D6A000000000000000002F00 /* LampIcon.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LampIcon.swift; sourceTree = "<group>"; };
 		D6A000000000000000003F00 /* AnnouncedPick.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AnnouncedPick.swift; sourceTree = "<group>"; };
 		D6A000000000000000004F00 /* LampCalendar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LampCalendar.swift; sourceTree = "<group>"; };
+		D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V161/CoverRulesV161.swift; sourceTree = "<group>"; };
 		D7C61470FC924F8D8D9D42A5 /* PhotoNotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoNotificationService.swift; sourceTree = "<group>"; };
 		D8074893E58921F0B4509881 /* DesignSystemPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystemPreview.swift; sourceTree = "<group>"; };
 		D881D698B13AD2783A958080 /* DebugStateMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugStateMenu.swift; sourceTree = "<group>"; };
@@ -1387,6 +1391,8 @@
 				B6C21640B170159AAEF45324 /* V64/ImageCache.swift */,
 				BF241F385211594A9055F03F /* V64/PendingBlurRowV153.swift */,
 				9FC15B85F3A5ADCD2EAA5447 /* V153/InviteLinkSheetV153.swift */,
+				D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */,
+				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				95924959F4D6CD6EE1835090 /* V159/ZeroFriendsHomeV159.swift */,
 				461E3B1D88E25E155F925FE7 /* V159/PileStageV159.swift */,
 				1D5AF2A2E9589B7AFFF3D23C /* V159/PileMathV159.swift */,
@@ -2114,6 +2120,8 @@
 				9A26EB4438AE4FDBAF5C0639 /* V64/ImageCache.swift in Sources */,
 				72656AED3D7080544F6BB5C2 /* V64/PendingBlurRowV153.swift in Sources */,
 				23E4F01A27F3EEF29C5F3DDD /* V153/InviteLinkSheetV153.swift in Sources */,
+				F626E75AD887F376DEEB6C62 /* V161/ProfileCoverV161.swift in Sources */,
+				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
 				D3219779C09B74EEA0825B6D /* V159/ZeroFriendsHomeV159.swift in Sources */,
 				D7FC7D38DF80E121ED680DBA /* V159/PileStageV159.swift in Sources */,
 				18DAF1C812E1B8596A1368AF /* V159/PileMathV159.swift in Sources */,
@@ -2574,7 +2582,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LATTAG_API_BASE_URL = "https:/$()/api.lattag.app";
-				LATTAG_INVITE_HOST = "lattag.app";
+				LATTAG_INVITE_HOST = lattag.app;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

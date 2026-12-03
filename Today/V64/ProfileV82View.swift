@@ -34,6 +34,10 @@ struct ProfileV82Data {
     var covers: [Date: UIImage] = [:]
     var trips: [ProfileTripRow] = []
     var recordName: String?
+    /// v161:カバー写真・名前の となりの 絵文字・アイコンの 写真を のせた 日
+    var coverImage: UIImage?
+    var nameEmoji = ""
+    var avatarDate: Date?
 }
 
 struct ProfileV82View: View {
@@ -408,12 +412,13 @@ struct ProfileV82Host: View {
     @State private var showsHandle = false
     @State private var developing = false          // v149 P3
     @State private var showsRecap = false          // v152 Phase 4
+    @State private var coverDevelop = 0            // v161:カバーを かえて 保存 → +1(現像)
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, developing: developing)
+        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, developing: developing, coverDevelopToken: coverDevelop)
             .overlay(alignment: .bottom) { if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 60) } }
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -421,7 +426,8 @@ struct ProfileV82Host: View {
             }
             .sheet(isPresented: $editing) {
                 ProfileEditSheetV143(name: me?.name ?? "", username: me?.username ?? "", tags: me?.selfTags ?? [], avatar: me?.profileImageData.flatMap { UIImage(data: $0) },
-                                     onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1) }, onClose: { editing = false })
+                                     covers: coverChoices(), coverID: me?.coverPhotoID, nameEmoji: me?.nameEmoji ?? "",
+                                     onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1, coverID: $2, emoji: $3) }, onClose: { editing = false })
                     .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
@@ -490,7 +496,20 @@ struct ProfileV82Host: View {
             return ProfileTripRow(id: g.id, name: g.name, range: range, count: g.photos.count, cover: V64Images.image(key: "tg\(g.id)", data: g.iconImageData, maxPixel: 160))
         }
         d.recordName = recordName
+        // v161:カバー(自分が のせた 写真の 中から えらんだ 1枚)・名前の となりの 絵文字・アイコンの 写真を のせた 日
+        if let cid = me.coverPhotoID, let ph = me.photos.first(where: { $0.id.uuidString == cid }) { d.coverImage = V64Images.image(key: "cv\(ph.id)", data: ph.imageData, maxPixel: 1400) }
+        d.nameEmoji = CoverRulesV161.isValidEmoji(me.nameEmoji) ? me.nameEmoji : ""
+        d.avatarDate = me.avatarSetAt ?? (me.profileImageData == nil ? nil : me.profileUpdatedAt)
         return d
+    }
+
+    /// 編集シートの「カバー」に 並べる 写真:自分が のせた(ひらいた)写真の 新しい 順 18枚。サーバーに 届いて いない 写真は えらべない(API モード)
+    private func coverChoices() -> [CoverChoiceV161] {
+        let cal = Calendar.current, now = Date()
+        return (me?.photos ?? []).filter { PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
+            .filter { !LattagFriends.on || LattagShotMap.serverID(forClient: QueuedShot.clientID(for: $0.captureDate)) != nil }
+            .sorted { $0.captureDate > $1.captureDate }.prefix(18)
+            .compactMap { p in V64Images.image(key: "cvt\(p.id)", data: p.imageData, maxPixel: 220).map { CoverChoiceV161(id: p.id.uuidString, image: $0) } }
     }
 
     /// その 日の ひらいた 写真(古い 順 ・ 表示用に 縮めた 物)
@@ -508,9 +527,17 @@ struct ProfileV82Host: View {
 
     private func share() { if let rn = recordName { shareItems = [FriendRules.shareItem(myName: me?.name ?? "", recordName: rn)] } }
 
-    private func saveProfile(_ name: String, _ tags: [String]) {
+    private func saveProfile(_ name: String, _ tags: [String], coverID: String?, emoji: String) {
         guard let p = me else { return }
-        p.name = name; p.selfTags = tags; p.profileUpdatedAt = Date(); try? modelContext.save()
+        let coverChanged = coverID != p.coverPhotoID
+        p.name = name; p.selfTags = tags; p.profileUpdatedAt = Date()
+        p.coverPhotoID = coverID; p.nameEmoji = CoverRulesV161.isValidEmoji(emoji) ? emoji : ""
+        try? modelContext.save()
+        // サーバーにも そろえる(自分が のせた 写真だけ・絵文字は 決まった 6つだけ。サーバーが 受けつけない 時は 端末の 表示だけ のこす)
+        let cid = coverID.flatMap { id in p.photos.first { $0.id.uuidString == id } }.map { QueuedShot.clientID(for: $0.captureDate) }
+        let emo = p.nameEmoji
+        Task { await LattagFriends.syncCover(coverClientID: cid, nameEmoji: emo) }
+        if coverChanged { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { coverDevelop += 1 } }      // シートが とじてから カバーを 現像(振動は chekiSet)
         if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
         Task { await UserDirectoryService.publish(p) }
         withAnimation(.easeOut(duration: 0.25)) { editing = false }
@@ -531,8 +558,8 @@ struct ProfileV82Host: View {
     private func saveIcon(_ data: Data?) {
         guard let user = me else { return }
         let changed = data != nil && data != user.profileImageData
-        user.profileImageData = data; user.profileUpdatedAt = Date(); try? modelContext.save()
-        if changed { developChekiV149() }
+        user.profileImageData = data; user.profileUpdatedAt = Date(); if changed { user.avatarSetAt = Date() }; try? modelContext.save()
+        // v161:アイコンは 小さな 丸に なった ので、前の ななめの チェキの 現像(developChekiV149)は 呼ばない(関数は のこす)。現像は カバーを かえた 時に 出す
         if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
         Task { await UserDirectoryService.publish(user) }
     }

@@ -23,13 +23,17 @@ struct FriendProfileV147View: View {
     var hasNewStory = false                 // きのう のせた → 黄緑の 輪
     var hasPendingStory = false             // まだ → 点線
     var actions = FriendProfileActionsV147()
+    /// DEBUG の 確認用:この 位置まで スクロールして 見せる
+    var debugScrollY: CGFloat? = nil
     var onClose: () -> Void
 
+    @State private var scrollPos = ScrollPosition()
     @State private var store = PeopleStoreV147.shared
     @Namespace private var ns
     @State private var center = 0
     @State private var viewerIndex: Int?
     @State private var scrolled = false
+    @State private var scrollY: CGFloat = 0           // v161:カバーの ずれ(上に 引くと マイナス)
     @State private var showMenu = false
     @State private var stageID = UUID()
     @State private var newAvatar = false
@@ -45,16 +49,21 @@ struct FriendProfileV147View: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         head(p)
-                        relationLine(p).padding(.top, 14)
+                        relationLine(p).padding(.top, 18)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         SectionHeadV148(title: "Pinned", note: "Friendだけ")
                         pinsArea(p)
                     }
-                    .padding(.top, 54).padding(.bottom, 84)
+                    .padding(.bottom, 84)
                 }
                 .scrollIndicators(.hidden)
-                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 325 } action: { _, v in
-                    withAnimation(.easeOut(duration: 0.25)) { scrolled = v }      // チェキの 名前が 上の フェードに 入ったら 上に @ID
+                .ignoresSafeArea(edges: .top)                                                  // v161:カバーは 時計の 裏まで
+                .scrollPosition($scrollPos)
+                .onAppear { if let y = debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scrollPos.scrollTo(y: y) } } }
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in
+                    scrollY = v
+                    let past = CoverRulesV161.isPast(scrollY: v)                    // カバーの 下はしの 150pt 手前を すぎたら 上に @ID と 黒い 帯
+                    if past != scrolled { withAnimation(.easeOut(duration: 0.25)) { scrolled = past } }
                 }
                 topBar(p)
                 if let i = viewerIndex, p.isFriend, !p.pins.isEmpty {
@@ -80,15 +89,17 @@ struct FriendProfileV147View: View {
         }
     }
 
-    /// v152:自分と 同じ 頭(ななめの チェキ・テープ・タグの シール・大きな 名前・SINCE)。テープは Friend = ライム ・ それ以外 = 白
+    /// v161:自分と 同じ 頭(カバー + 文字ブロック + A 文字の輪)。ななめの チェキ・テープ・シールは 置きかえた(ProfileIdentityV152 は のこす)。
+    /// カバーは「その 人が えらんだ カバー → なければ アイコンの 写真 → なければ 色」。記録は Friend の 時だけ
     private func head(_ p: PersonV147) -> some View {
-        VStack(spacing: 0) {
-            ProfileIdentityV152(name: p.name, initial: p.initial, hue: p.hue, photo: p.avatar, tags: p.tags, since: p.since,
-                                tape: p.isFriend ? LTColor.lime : .white, developing: newAvatar, showPhotoChip: false,
-                                ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
-                                onPhoto: p.isFriend && (hasNewStory || hasPendingStory) ? { actions.openStory(p.id) } : nil)
-            if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 10) }
-        }
+        let h = p.handle ?? ""
+        let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
+                                          avatar: p.avatar, cover: p.cover ?? p.avatar, hue: p.hue, initial: p.initial, tags: p.tags,
+                                          stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
+                                          ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
+                                          avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory))
+        return ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: 0,
+                                    onAvatar: { if p.isFriend && (hasNewStory || hasPendingStory) { actions.openStory(p.id) } })
     }
 
     @ViewBuilder private func relationLine(_ p: PersonV147) -> some View {
@@ -144,21 +155,30 @@ struct FriendProfileV147View: View {
         withAnimation(.spring(duration: 0.47, bounce: 0.08)) { viewerIndex = nil }
     }
 
+    /// 写真の 上は ガラスの 丸いボタン(44pt)。カバーを すぎたら(下はしの 150pt 手前)上に @ID と 今までどおりの 黒い 帯
     private func topBar(_ p: PersonV147) -> some View {
         HStack {
-            Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
-                .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("もどる")
+            if scrolled {
+                Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
+                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("もどる")
+            } else { CoverGlassButtonV161(symbol: "chevron.left", label: "もどる") { LTHaptics.play(.tap); onClose() } }
             Spacer()
-            if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)).opacity(scrolled ? 1 : 0) }
-            else { Text(p.name).font(LTFont.ui(15, weight: .heavy)).opacity(scrolled ? 1 : 0) }
+            if scrolled {
+                if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
+            }
             Spacer()
-            Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
-                .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("そのほか")
+            if scrolled {
+                Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
+                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("そのほか")
+            } else { CoverGlassButtonV161(symbol: "ellipsis", label: "そのほか") { LTHaptics.play(.sheet); showMenu = true } }
         }
         .foregroundStyle(LTColor.ink)
         .padding(.horizontal, 16).padding(.top, 2)
         .background(alignment: .top) {
-            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 120).ignoresSafeArea().allowsHitTesting(false)
+            VStack(spacing: 0) {
+                Color.black.frame(height: 104)
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 22)
+            }.ignoresSafeArea().opacity(scrolled ? 1 : 0).allowsHitTesting(false)
         }
     }
 }

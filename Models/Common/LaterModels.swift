@@ -46,6 +46,12 @@ final class UserProfile {
     /// nil なら今まで通り id から決める(LayerAvatar.colors 参照)。CloudKitへ同期(グループの共有ゾーンに複製)。
     var avatarColorIndex: Int?
 
+    /// v161:プロフィールの カバー(自分が のせた 写真 = LaterPhoto.id の 文字列)・名前の となりの 絵文字(🌙🫧🍋📷🎧🌷 か 空)・
+    /// アイコンの 写真を のせた 日(カバーの 日付スタンプ)。端末だけに 持つ(サーバーへは PATCH /v1/me で 別に そろえる)
+    var coverPhotoID: String?
+    var nameEmoji: String = ""
+    var avatarSetAt: Date?
+
     /// 「ノックを受けない」(今日のホームの層:まだ撮っていないFriendへの、文字なしの知らせ)。
     /// グループの共有ゾーンの UserProfile に載せ、ノックする側がボタンを出さないのに使う。
     var knockOff: Bool = false

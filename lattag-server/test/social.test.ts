@@ -161,7 +161,7 @@ test("migration: only mutual claims become friends; one ck id cannot belong to t
 test("profile card exposes only name, handle, avatar, tags, relation (no email / contact)", async () => {
   const h = makeEnv(); await signup(h, "a"); await signup(h, "b");
   const u = await J(await call(h, "GET", "/v1/users/b", { uid: "a" }));
-  for (const k of Object.keys(u)) assert.ok(["uid", "handle", "name", "avatarUrl", "tags", "relation", "since", "mutual", "pins"].includes(k), k);
+  for (const k of Object.keys(u)) assert.ok(["uid", "handle", "name", "avatarUrl", "tags", "relation", "since", "mutual", "pins", "nameEmoji", "coverUrl", "coverTakenAt", "stats", "avatarDate"].includes(k), k);   // v161:カバー・名前の 絵文字(見せて よい 項目)。stats は Friend だけ
 });
 
 test("security: logs contain no tokens or message bodies", async () => {

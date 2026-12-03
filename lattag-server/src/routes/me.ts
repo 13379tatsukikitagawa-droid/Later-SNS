@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppEnv } from "../types.ts";
 import { HANDLE_RE, RESERVED_HANDLES, iso } from "../types.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
-import { deletePrefix, userCard, userRow } from "../profile.ts";
+import { coverOf, deletePrefix, isNameEmoji, userCard, userRow } from "../profile.ts";
 import { hasExif, isJpeg } from "../exif.ts";
 import { hit } from "../limits.ts";
 import { signedUrl } from "../signing.ts";
@@ -48,10 +48,11 @@ meRoutes.get("/me", async (c) => {
   if (!u) return err(c, 404, "not_found");
   const rows = (await c.env.DB.prepare("SELECT id, full_key, taken_at, tags_json, place_label, pinned_at, kept_at FROM shots WHERE owner_uid = ?1 AND state != 'deleted' AND (pinned_at IS NOT NULL OR kept_at IS NOT NULL) AND full_key IS NOT NULL ORDER BY taken_at DESC").bind(uid).all<any>()).results ?? [];
   const mk = async (r: any) => ({ id: r.id, url: await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now), takenAt: r.taken_at, tags: JSON.parse(r.tags_json), place: r.place_label });
-  return c.json({ ...(await userCard(c.env, u, now)), tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
+  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: u.cover_shot_id, ...(await coverOf(c.env, u, now)), tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
 });
 
-const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional() });
+const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
+  coverPhotoId: z.string().max(64).nullable().optional(), nameEmoji: z.string().max(8).optional() });
 const HANDLE_CHANGE_DAYS = 14;
 meRoutes.patch("/me", async (c) => {
   const uid = c.get("uid");
@@ -67,6 +68,19 @@ meRoutes.patch("/me", async (c) => {
       catch { return err(c, 409, "handle_taken"); }
     }
   }
+  // v161:カバーは「自分が のせた 写真」だけ(shots.id か、アプリの 写真の ID = client_shot_id)。nameEmoji は 決まった 6つか 空だけ
+  if (b.nameEmoji !== undefined && !isNameEmoji(b.nameEmoji)) return err(c, 400, "bad_emoji");
+  let coverId: string | null | undefined;
+  if (b.coverPhotoId !== undefined) {
+    if (b.coverPhotoId === null) coverId = null;
+    else {
+      const s = await c.env.DB.prepare("SELECT id FROM shots WHERE owner_uid = ?1 AND (id = ?2 OR client_shot_id = ?2) AND state IN ('opened','posted','private') AND full_key IS NOT NULL").bind(uid, b.coverPhotoId).first<{ id: string }>();
+      if (!s) return err(c, 400, "bad_cover");                                   // ほかの 人の 写真・ない 写真・のせて いない 写真は 受けつけない
+      coverId = s.id;
+    }
+  }
+  if (coverId !== undefined) await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2 WHERE uid = ?1").bind(uid, coverId).run();
+  if (b.nameEmoji !== undefined) await c.env.DB.prepare("UPDATE users SET name_emoji = ?2 WHERE uid = ?1").bind(uid, b.nameEmoji).run();
   if (b.display_name !== undefined) { const n = clean(b.display_name).trim(); if (!n) return err(c, 400, "bad_input"); await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, n).run(); }
   if (b.tags) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
   return c.json({ ok: true });

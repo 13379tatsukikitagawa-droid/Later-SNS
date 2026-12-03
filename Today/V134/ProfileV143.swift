@@ -61,6 +61,10 @@ struct ProfileV143View: View {
     var onPhoto: () -> Void = {}
     var onRecap: () -> Void = {}        // TODO(phase4):Recap 2026 の ストーリー
     var developing = false
+    /// v161:カバーを かえて 保存した 時に +1(カバーの 現像)
+    var coverDevelopToken = 0
+    /// DEBUG の 確認用:この 位置まで スクロールして 見せる(`-debugScrollY 380`)
+    var debugScrollY: CGFloat? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
@@ -69,6 +73,7 @@ struct ProfileV143View: View {
     @State private var scrollY: CGFloat = 0
     @State private var idBottom: CGFloat = 9999
     @State private var showMemories = false
+    @State private var scrollPos = ScrollPosition()
     @Query private var profiles: [UserProfile]
 
     private var cal: Calendar { .current }
@@ -77,16 +82,15 @@ struct ProfileV143View: View {
     /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
     /// v149 P1:@ID は ページに 出さず、上の バーの まん中に いつも 出す(v148 の「バーに 入ってから」は やめた)
     private var showsHandleInBar: Bool { true }
-    private var barShown: Bool { scrollY > 8 }
+    /// v161:カバーの 下はしの 150pt 手前を すぎたら 上に @ID と 黒い 帯(それまでは 写真の 上の ガラスの ボタン)
+    private var barShown: Bool { CoverRulesV161.isPast(scrollY: scrollY) }
 
     var body: some View {
         ZStack(alignment: .top) {
             LTColor.bg.ignoresSafeArea()
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: 56)
-                    ProfileHeadV149(name: data.name, initial: String(data.name.prefix(1)), hue: AvatarHueV147.of(data.recordName ?? data.username), photo: data.avatar,
-                                    tags: data.tags, since: data.sinceDate, shots: data.shots, kept: data.kept, developing: developing,
+                    ProfileHeadV149(model: coverModel, scrollY: scrollY, developToken: coverDevelopToken,
                                     onPhoto: onPhoto, onQR: onQR, onEdit: onEdit, onShare: onShare, onScan: onScan)
                     let friends = PeopleStoreV147.shared.friends
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }
@@ -97,7 +101,10 @@ struct ProfileV143View: View {
                     Color.clear.frame(height: 50)
                 }
             }
-            .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in scrollY = v }
+            .ignoresSafeArea(edges: .top)                                                  // v161:カバーは 時計の 裏まで
+            .scrollPosition($scrollPos)
+            .onAppear { if let y = debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scrollPos.scrollTo(y: y) } } }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in scrollY = v }     // 上に 引くと マイナス(カバーが のびる)
             topBar
             if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }
         }
@@ -120,6 +127,14 @@ struct ProfileV143View: View {
         .preferredColorScheme(.dark)
     }
 
+    /// v161:カバーに わたす 中身。写真は 「カバー → なければ アイコンの 写真 → なければ 色」
+    private var coverModel: ProfileCoverModelV161 {
+        ProfileCoverModelV161(name: data.name, nameEmoji: data.nameEmoji, handle: data.username, isMe: true, since: data.sinceDate, avatarDate: data.avatarDate,
+                              avatar: data.avatar, cover: data.coverImage ?? data.avatar, hue: AvatarHueV147.of(data.recordName ?? data.username),
+                              initial: String(data.name.prefix(1)), tags: data.tags,
+                              stats: CoverRulesV161.myStats(shots: data.shots, kept: data.kept, waitedHours: data.waitedHours))
+    }
+
     // MARK: 上(丸 40・押せる 範囲 44)
 
     private var topBar: some View {
@@ -129,7 +144,7 @@ struct ProfileV143View: View {
                 Spacer()
                 circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
             }
-            if showsHandleInBar {
+            if showsHandleInBar && barShown {
                 Button { LTHaptics.play(.tap); onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
                     .buttonStyle(.plain).transition(.opacity).accessibilityLabel("IDをコピー")
             }
@@ -146,11 +161,14 @@ struct ProfileV143View: View {
         .animation(.easeOut(duration: 0.15), value: barShown)
     }
 
-    private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+    /// 写真の 上は ガラスの 丸(44pt)。カバーを すぎたら 今までどおりの 黒い 帯の 上の 丸
+    @ViewBuilder private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        if barShown {
+            Button(action: action) {
+                Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+        } else { CoverGlassButtonV161(symbol: icon, label: label, action: action) }
     }
 
     // 「見ないで待った」(自分だけに 見える 数字)+ 直近7日の 棒
@@ -519,24 +537,34 @@ struct ProfileDaySheetV143: View {
 
 // MARK: - 編集(見本 66)
 
+/// v161:編集シートの「カバー」に 並べる 写真(自分が のせた 写真)
+struct CoverChoiceV161: Identifiable { let id: String; let image: UIImage }
+
 struct ProfileEditSheetV143: View {
     var name: String
     var username: String
     var tags: [String]
     var avatar: UIImage?
+    var covers: [CoverChoiceV161] = []
+    var coverID: String? = nil
+    var nameEmoji: String = ""
     var onPhoto: () -> Void
     var onID: () -> Void
-    var onSave: (_ name: String, _ tags: [String]) -> Void
+    var onSave: (_ name: String, _ tags: [String], _ coverID: String?, _ emoji: String) -> Void
     var onClose: () -> Void
 
     @State private var text: String
     @State private var chips: [String]
     @State private var newTag = ""
+    @State private var cover: String?
+    @State private var emoji: String
     @FocusState private var focus: Bool
 
-    init(name: String, username: String, tags: [String], avatar: UIImage?, onPhoto: @escaping () -> Void, onID: @escaping () -> Void, onSave: @escaping (String, [String]) -> Void, onClose: @escaping () -> Void) {
-        self.name = name; self.username = username; self.tags = tags; self.avatar = avatar; self.onPhoto = onPhoto; self.onID = onID; self.onSave = onSave; self.onClose = onClose
-        _text = State(initialValue: name); _chips = State(initialValue: tags)
+    init(name: String, username: String, tags: [String], avatar: UIImage?, covers: [CoverChoiceV161] = [], coverID: String? = nil, nameEmoji: String = "",
+         onPhoto: @escaping () -> Void, onID: @escaping () -> Void, onSave: @escaping (String, [String], String?, String) -> Void, onClose: @escaping () -> Void) {
+        self.name = name; self.username = username; self.tags = tags; self.avatar = avatar; self.covers = covers; self.coverID = coverID; self.nameEmoji = nameEmoji
+        self.onPhoto = onPhoto; self.onID = onID; self.onSave = onSave; self.onClose = onClose
+        _text = State(initialValue: name); _chips = State(initialValue: tags); _cover = State(initialValue: coverID); _emoji = State(initialValue: nameEmoji)
     }
 
     private var cleanName: String { String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(GroupNameRules.maxLength)) }
@@ -573,12 +601,55 @@ struct ProfileEditSheetV143: View {
                         }
                     }
                 }.padding(.horizontal, 16).padding(.vertical, 10).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                Button { addTag(); LTHaptics.play(.success); onSave(cleanName.isEmpty ? name : cleanName, chips) } label: {
+                coverRow
+                emojiRow
+                Button { addTag(); LTHaptics.play(.success); onSave(cleanName.isEmpty ? name : cleanName, chips, cover, emoji) } label: {
                     Text("保存").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
                 }.buttonStyle(PressShrinkStyle()).padding(.top, 6)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
         .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+    }
+
+    /// 「カバー」:自分が のせた 写真の サムネイル(3:4)を 6列。えらんだ ものは ライムの 線 2.5pt。もう 1回 押すと はずれる
+    private var coverRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("カバー").font(.system(size: 12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
+            if covers.isEmpty {
+                Text("のせた写真が出ると、ここからえらべます").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 4)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
+                    ForEach(covers) { c in
+                        let on = cover == c.id
+                        Button { LTHaptics.play(.select); cover = on ? nil : c.id } label: {
+                            Color.clear.aspectRatio(3.0 / 4.0, contentMode: .fit)
+                                .overlay { Image(uiImage: c.image).resizable().scaledToFill() }
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? LTColor.lime : LTColor.hair, lineWidth: on ? 2.5 : 1))
+                                .scaleEffect(on ? 0.94 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: on)
+                        }.buttonStyle(.plain).accessibilityLabel("カバーにする").accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
+
+    /// 「名前のとなり」:なし・🌙🫧🍋📷🎧🌷(高さ 44pt)。えらんだ ものは ライムの 地
+    private var emojiRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("名前のとなり").font(.system(size: 12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
+            HStack(spacing: 6) {
+                ForEach([""] + CoverRulesV161.emojis, id: \.self) { e in
+                    let on = emoji == e
+                    Button { LTHaptics.play(.select); emoji = e } label: {
+                        Group { if e.isEmpty { Text("なし").font(.system(size: 12, weight: .heavy)).foregroundStyle(on ? LTColor.limeInk : LTColor.ink2) } else { Text(e).font(.system(size: 20)) } }
+                            .frame(maxWidth: .infinity).frame(height: 44)
+                            .background(on ? LTColor.lime : LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? .clear : LTColor.hair))
+                    }.buttonStyle(.plain).accessibilityLabel(e.isEmpty ? "なし" : e).accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
     }
 
     private func addTag() {

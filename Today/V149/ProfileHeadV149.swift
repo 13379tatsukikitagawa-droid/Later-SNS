@@ -11,47 +11,25 @@
 import SwiftUI
 
 struct ProfileHeadV149: View {
-    let name: String
-    let initial: String
-    let hue: AvatarHueV147
-    let photo: UIImage?                 // 元の写真（質感は表示の時にかける）
-    let tags: [String]                  // 3つまで（# なし）
-    let since: Date
-    let shots: Int, kept: Int           // 自分の記録だけ。フォロー・Friend・ピンの数は出さない
-    var developing: Bool                // 写真を変えて保存した直後だけ true
+    /// v161:頭は「カバー + 文字ブロック + A 文字の輪」(ProfileCoverHeadV161)。前の ななめの チェキ・テープ・タグの シール・SHOTS / KEPT の 箱は 置きかえた
+    /// (ProfileIdentityV152 は 消さずに のこす)。QR・EDIT・SHARE・SCAN の タイルは カバーの 下に そのまま
+    let model: ProfileCoverModelV161
+    var scrollY: CGFloat = 0
+    var developToken = 0
     var onPhoto: () -> Void, onQR: () -> Void, onEdit: () -> Void, onShare: () -> Void, onScan: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            ProfileIdentityV152(name: name, initial: initial, hue: hue, photo: photo, tags: tags, since: since, tape: LTColor.lime, developing: developing,
-                                showPhotoChip: true, onPhoto: onPhoto)
+            ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: developToken, onAvatar: onPhoto, onChangeCover: onEdit)
 
-            HStack(spacing: 0) {                                                   // 記録：2つだけ
-                stat(shots, "SHOTS")
-                Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
-                stat(kept, "KEPT")
-            }
-            .frame(height: 78)
-            .background(Color(white: 0.043), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.08)))
-            .padding(.horizontal, 20).padding(.top, 18)
-
-            HStack(spacing: 8) {                                                   // 4つの四角（80pt）
+            HStack(spacing: 8) {                                                   // 4つの四角(80pt)
                 TileV149("QR", "qrcode", lime: true, action: onQR)
                 TileV149("EDIT", "pencil", action: onEdit)
                 TileV149("SHARE", "square.and.arrow.up", action: onShare)
                 TileV149("SCAN", "viewfinder", action: onScan)                         // v148 の QR の読み取り
             }
-            .padding(.horizontal, 20).padding(.top, 12)
+            .padding(.horizontal, 20).padding(.top, 22)
         }
-    }
-
-    private func stat(_ n: Int, _ label: String) -> some View {
-        VStack(spacing: 6) {
-            Text("\(n)").font(LTFont.display(36)).foregroundStyle(LTColor.ink).contentTransition(.numericText())
-            Text(label).font(.system(size: 11, weight: .heavy)).tracking(1.3).foregroundStyle(LTColor.ink2)
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

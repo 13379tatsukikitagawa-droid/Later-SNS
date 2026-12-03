@@ -47,3 +47,8 @@ Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsu
 - `Today/V152/ZeroFriendsHomeV156.swift` の `ZeroFriendsHomeV156`(撮る前)。`ZeroFriendsSentV156` は DEBUG の `-debugZeroState sent` で まだ 使う
 - `EmptyFriendsV134`(v156 から 使っていない)
 - サンプル写真は `Media.xcassets/SampleScene_*`(顔の 写らない 景色・物 5枚。ユーザーの 写真は 使わない)
+
+## v161 プロフィールの 頭(カバー + A 文字の輪)で 使わなくなった コード(消さずに のこす)
+- `ProfileIdentityV152`(ななめの チェキ・テープ・タグの シール・大きな 名前・SINCE)と `TagStickerV149`・`ProfileHeroCardV147`(いまは どの 画面からも 使わない)
+- `ProfileV143View` の `developing`(アイコンを かえた 時の チェキの 現像)と `ProfileV82Host.developChekiV149`(呼ばなく した)。カバーを かえた 時の 現像は `ProfileCoverV161`
+- サーバー(`lattag-server`)の v161 は dev だけ。本番に 出す 手順は `lattag-server/docs/production.md`

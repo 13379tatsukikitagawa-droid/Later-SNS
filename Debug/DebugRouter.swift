@@ -23,7 +23,7 @@ enum DebugRouter {
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
-        case "profilebereal": showRaw(ProfileV143View(data: { var d = ProfileV82Data(); d.name = "たつき"; d.username = "tatsuki_1130"; d.tags = ["朝型", "散歩", "カフェ"]; d.since = "2026年11月 から"; d.waitedMonth = 11; d.waitedHours = 312; return d }(), dayInfo: { d in Calendar.current.isDateInToday(d) ? .init(kind: .today) : (Calendar.current.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) }))
+        case "profilebereal": showRaw(ProfileDebugV161.me())
         case "tripinside": showRaw(TripInsideDebugV147.view())
         case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())
@@ -496,6 +496,11 @@ enum ProfileDebugV132 {
         data.name = "たつき"; data.username = "later_6sd6dr7v"
         data.avatar = d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f")
         data.tags = ["朝型", "散歩"]; data.since = "2026年11月 から"
+        // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・アイコンの 日付(`-debugNoCover 1` で カバーなし・`-debugEmoji 🌷`)
+        data.coverImage = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_a")
+        data.nameEmoji = d.string(forKey: "debugEmoji") ?? "🌙"
+        data.avatarDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))
+        data.sinceDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Date(); data.kept = 6
         data.streak = days > 0 ? 14 : 1; data.shots = days > 0 ? 38 : 2; data.opened = days
         data.waitedHours = days > 0 ? 312 : 0; data.waitedMonth = 11; data.todayIndex = 25
         data.waitedPerDay = (0..<30).map { n -> Double in days > 0 && n < 25 ? Double(8 + (n * 7) % 13) : 0 }
@@ -513,6 +518,23 @@ enum ProfileDebugV132 {
     }
 }
 
+
+/// v161:プロフィールの 頭(自分)の 確認用(`-debugRoute profilebereal -debugScrollY 380 -debugNoCover 1 -debugNoPhoto 1 -debugEmoji 🌷`)。写真は 顔の 写らない 見本の 景色
+enum ProfileDebugV161 {
+    @MainActor static func me() -> some View {
+        let d = UserDefaults.standard, cal = Calendar.current
+        var data = ProfileV82Data()
+        data.name = d.string(forKey: "debugName") ?? "たつき"; data.username = "tatsuki_1130"; data.tags = ["朝型", "散歩", "カフェ"]
+        data.avatar = d.bool(forKey: "debugNoPhoto") ? nil : UIImage(named: "SampleScene_f")
+        data.coverImage = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_a")
+        data.nameEmoji = d.string(forKey: "debugEmoji") ?? "🌙"
+        data.avatarDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))
+        data.sinceDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Date()
+        data.shots = 38; data.kept = 6; data.waitedHours = 412; data.waitedMonth = 12; data.todayIndex = 2
+        return ProfileV143View(data: data, dayInfo: { d in cal.isDateInToday(d) ? .init(kind: .today) : (cal.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) },
+                               debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
+    }
+}
 
 /// DEBUG:撮影画面の 見た目(`-debugRoute capture`)。カメラ映像は シミュレータには ない
 struct CaptureDebugV134: View {
@@ -567,8 +589,12 @@ enum FriendProfileDebugV147 {
         let n = d.object(forKey: "debugPins") != nil ? d.integer(forKey: "debugPins") : 3
         let r: RelationV147 = rel == "none" ? .none : rel == "incoming" ? .incoming : .friend
         let pins = (0..<n).map { PinnedPhotoV147(id: "dbg-pin-\($0)", takenAt: Date().addingTimeInterval(-Double($0 + 4) * 86400), waited: 58_800 + Double($0) * 3000, tags: [["放課後", "ケーキ"], ["散歩"], ["夜型", "カフェ"]][$0 % 3]) }
-        PeopleStoreV147.shared.upsert(PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: nil, tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : []))
-        return FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", onClose: {}).environment(SeenPinsV147.shared)
+        var yoko = PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : [])
+        // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・記録(Friend だけ)。`-debugNoCover 1` で カバーなし
+        yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
+        yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
+        PeopleStoreV147.shared.upsert(yoko)
+        return FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {}).environment(SeenPinsV147.shared)
     }
 }
 

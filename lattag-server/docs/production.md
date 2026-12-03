@@ -81,3 +81,11 @@ npm run check:prod        # wrangler.toml の production に dev の値が混ざ
 - アプリの Release:`LATTAG_API_BASE_URL = https://api.lattag.app`・`LATTAG_INVITE_HOST = lattag.app`・`Later 再度.entitlements` に `applinks:lattag.app`(workers.dev の `applinks:` は古い招待リンク用に残す)。Debug は dev のまま
 - 確認ずみ:`https://api.lattag.app/health` 200・`https://lattag.app/.well-known/apple-app-site-association` 200(`G79GN2S2U5.com.tatsukikitagawa.laternew2`・`/i/*`)・`https://lattag.app/i/<ないコード>` 404・`X-Dev-Uid` は 401・`/admin/dev` は 403
 - Apple 側の確認は、App ID `com.tatsukikitagawa.laternew2` の Associated Domains が有効なことだけ(下の「やること」)
+
+## 2026-12-04:v161 カバー・名前の絵文字(dev だけ・本番は まだ)
+- migration `0005_cover.sql`(`users.cover_shot_id`・`users.name_emoji`)を **dev にだけ** 適用し、`lattag-api-dev` にだけ deploy した。**本番の D1 にも Worker にも まだ 入れていない**
+- `PATCH /v1/me`:`coverPhotoId`(自分が のせた 写真 = shots の id か client_shot_id・のせて いない/ほかの 人の 写真は 400 `bad_cover`・`null` で はずす)と `nameEmoji`(🌙🫧🍋📷🎧🌷 か 空・ほかは 400 `bad_emoji`)
+- `GET /v1/me`・`GET /v1/users/:uid`:`nameEmoji`・`coverUrl`・`coverTakenAt`(署名つき URL)。`/v1/users/:uid` は `avatarDate` と、Friend の 時だけ `stats {shots, kept}`
+- cron:カバーに して いる 写真は 7日たっても 消さない
+- 本番に 出す 手順(あなたの OK の あとに 私が やる):`npx wrangler d1 migrations apply DB --env production --remote` → `npm run check:prod` → `npx wrangler deploy --env production`。**migration を 先に**(先に deploy すると 新しい 列が なくて プロフィールが 500 に なる)
+- Release の アプリは 本番を 向く ので、本番に 出す 前の 間は `PATCH /v1/me` の `coverPhotoId`/`nameEmoji` を 古い サーバーが 無視する(エラーには ならない・端末の 表示だけ のこる)
