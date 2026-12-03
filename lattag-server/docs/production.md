@@ -22,11 +22,27 @@ dev(`lattag-api-dev` / `lattag-dev` / `lattag-media-dev`)とは別物。dev の�
 - `ENV` が未設定・まちがった値でも、上の道具は効かない(安全側)。テストで `production` と未設定の両方を確かめている
 - アプリ側の DEBUG 専用の画面(LattagLab・testbot の画面・ADMIN_TOKEN の Keychain)は、Release のアプリに入らない
 
+## APNs のキー(dev と本番で別)
+| 環境 | Key ID | 種類 | 使う場所 |
+|---|---|---|---|
+| dev | `UYHN3T9ZLD` | Sandbox のみ | `lattag-api-dev` の secret(`--env dev`)。`APNS_ENVIRONMENT = "development"` |
+| 本番 | `5AN2SXUZ9N` | Sandbox & Production | `lattag-api` の secret(`--env production`)。`APNS_ENVIRONMENT = "production"` |
+- Worker の secret は **環境ごとに別**(`--env dev` と `--env production`)。コードは Key ID を選ばず、その Worker に入っている 1つのキーを使う。だから、dev に 本番のキーを、本番に dev のキーを入れない限り、まざらない
+- dev のキー(Sandbox のみ)は、本番のプッシュ(App Store / TestFlight のビルドの端末)には送れない。本番のキー(両方)は、開発ビルドの端末(Sandbox)にも送れる。ただし、開発ビルドの端末は dev の Worker につなぐ(`LATTAG_API_BASE_URL` が dev)ので、通常は dev のキーで足りる
+- 端末のトークンの種類(`development` / `production`)は、アプリが `POST /v1/devices` で一緒に送る(Debug = development・Release = production)。Worker は、その種類のサーバー(APNs の sandbox / 本番)に送る
+- キー(`.p8`)のファイルは、どこにも commit しない。なくしたら、Apple Developer で新しく作って、`wrangler secret put` し直す(古いキーは取り消す)
+
 ## デプロイ前の点検
 ```sh
 cd ~/"Later 再度"/lattag-server
 npm run check:prod        # wrangler.toml の production に dev の値が混ざっていないか + 型 + 本番のテスト
 ```
+
+## デプロイずみ(2026-12-03)
+- `https://lattag-api.aihack-tatsuki.workers.dev`(バージョン `a6930d6a`・`preview_urls = false` でバージョンごとの別アドレスは作らない)
+- 秘密の値(5つ)は入れてある(`wrangler secret list --env production` で名前だけ見える)
+- 確認ずみ:`/health` 200・ログインなし 401・dev ログイン(`X-Dev-Uid`)401・`/admin/dev/*` と push-test 404・`X-Debug-Now` 無視・`/admin/reports` は本番の ADMIN_TOKEN だけ 200(token なし・dev の token は 403)・招待ページ(ないコード)404・AASA 200・本番 DB は空のまま
+- まだ確かめていないこと:本物の Firebase のトークンでのログイン(Release のアプリを本番に向けてから)・本番のプッシュ(TestFlight / App Store のビルドが要る)
 
 ## 手順
 1. ✔ D1・R2 の作成と migration(済み)

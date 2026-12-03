@@ -39,6 +39,7 @@ INVITE_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"   # dev は 
 [env.production]
 name = "lattag-api"
 workers_dev = true
+preview_urls = false          # バージョンごとの 別アドレス(プレビュー URL)は 作らない(本番の 入口を 1つに)
 
 [env.production.triggers]
 crons = ["5 * * * *"]
