@@ -5,7 +5,7 @@ Release(TestFlight / App Store のビルド)は `https://api.lattag.app`(本番�
 ## ビルド番号のルール(2026-12-04 から)
 - `CURRENT_PROJECT_VERSION` は「**日付 + 2けたの連番**」(例:`2026120401`、同じ日の次は `2026120402`)。`MARKETING_VERSION` は 1.0 のまま
 - 6か所(アプリの Debug / Release・ウィジェット・テストなど `project.pbxproj` の全部)を **同じ番号にそろえる**
-- App Store Connect に上げた番号より、必ず大きくする。最後に上げた番号:`2026120401`
+- App Store Connect に上げた番号より、必ず大きくする。最後に上げた番号:`2026120402`
 
 ## Release で変わること
 - 接続先:`LATTAG_API_BASE_URL`(Release)= `https://api.lattag.app`・`LATTAG_INVITE_HOST` = `lattag.app`。`Later 再度.entitlements` に `applinks:lattag.app`(workers.dev の `applinks:` は古い招待リンク用に残す)
