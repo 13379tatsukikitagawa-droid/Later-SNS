@@ -182,12 +182,14 @@ struct PileStageV159: View {
                     .offset(shift).animation(.easeOut(duration: 0.6), value: shift)             // 指で 奥行きの 中心が 少し ずれる
                     .scaleEffect(snapped ? 1.5 : 1).opacity(snapped ? 0 : 1)
                     .animation(snapped ? .easeOut(duration: 0.6) : .easeOut(duration: 0.3), value: snapped)
-                    // まんなかの「だれ？」(54% の 位置)
-                    HeroChekiV159(glow: reduceMotion ? 0 : PileMathV159.heroGlow(time: time), onTap: onHero)
-                        .scaleEffect(snapped ? 1.14 : 1).animation(.spring(response: 0.45, dampingFraction: 0.6), value: snapped)
-                        .position(x: size.width / 2, y: size.height * 0.54)
                     }
                     .frame(width: size.width, height: size.height)
+                }
+                // v169:まんなかの「だれ？」は 毎フレームの 再描画(TimelineView)の 外に 出した(光は opacity だけ・影は 止まっている)。位置は 今の まま(54%)
+                Color.clear.frame(width: size.width, height: size.height).overlay {
+                    HeroChekiV169(onTap: onHero)
+                        .scaleEffect(snapped ? 1.14 : 1).animation(.spring(response: 0.45, dampingFraction: 0.6), value: snapped)
+                        .position(x: size.width / 2, y: size.height * 0.54)
                 }
                 // 見た目を しめる 黒の グラデーション(v162 で 弱めた)と フィルムの 粒
                 LinearGradient(stops: PileScrimV162.stops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)

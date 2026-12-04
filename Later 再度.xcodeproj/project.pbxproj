@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0C66AECB4FA110A1BC4AC3AF /* V169/HeroAndCTAV169.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AE541B7A15E0B3413D34515 /* V169/HeroAndCTAV169.swift */; };
 		00075D19B9CD6F18D39C4796 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 769863F83DF8CA3E06CAE493 /* SampleData.swift */; };
 		01C86E7D093E315A9ECF5307 /* LGFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED44F2F13C3467FBD25D831F /* LGFont.swift */; };
 		01DECCAA22A03B7652DD3EEB /* Services/AppleFirebaseAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22FF412000A894263FFAD32 /* Services/AppleFirebaseAuth.swift */; };
@@ -498,6 +499,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		4AE541B7A15E0B3413D34515 /* V169/HeroAndCTAV169.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V169/HeroAndCTAV169.swift; sourceTree = "<group>"; };
 		0159D1A97715D4F4D7AB1471 /* LGMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LGMotion.swift; sourceTree = "<group>"; };
 		024F0344468148CF8D1F6B92 /* ProfileImmersiveView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileImmersiveView.swift; sourceTree = "<group>"; };
 		0379B7B1C3D13126CF9489E1 /* V64/ProfileEditV88View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ProfileEditV88View.swift; sourceTree = "<group>"; };
@@ -1403,6 +1405,7 @@
 				9FC15B85F3A5ADCD2EAA5447 /* V153/InviteLinkSheetV153.swift */,
 				D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */,
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
+				4AE541B7A15E0B3413D34515 /* V169/HeroAndCTAV169.swift */,
 				32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */,
 				E866DB8B8BB67C1971BB3629 /* V164/ShareCardDebugV164.swift */,
 				A1B2110492E565F100C0C9D5 /* V164/ShareCardFlowV164.swift */,
@@ -2137,6 +2140,7 @@
 				23E4F01A27F3EEF29C5F3DDD /* V153/InviteLinkSheetV153.swift in Sources */,
 				F626E75AD887F376DEEB6C62 /* V161/ProfileCoverV161.swift in Sources */,
 				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
+				0C66AECB4FA110A1BC4AC3AF /* V169/HeroAndCTAV169.swift in Sources */,
 				F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */,
 				6A965482CC0D1265D2E57F89 /* V164/ShareCardDebugV164.swift in Sources */,
 				EDF7FAE0DCB4119055FF00EE /* V164/ShareCardFlowV164.swift in Sources */,

@@ -37,7 +37,7 @@ struct ZeroFriendsHomeV159: View {
                 ZeroFriendsSentV156(partners: partners, onMore: { shootToInvite() }, onResend: {}).padding(.top, safeTop + 56)
             } else {
                 PileStageV159(myName: shownName, isActive: isActive, snapped: snapped) { shootToInvite() }
-                ShotButton(title: "撮って招待") { shootToInvite() }.padding(.horizontal, 16).padding(.top, 12)
+                InviteShotButtonV169 { shootToInvite() }.padding(.horizontal, 16).padding(.top, 12)        // v169:磨いた ［撮って招待］
             }
             tiles.padding(.horizontal, 16).padding(.top, 12)
             ZeroFriendsSuggestionsV159(actions: actions, myName: shownName).padding(.top, 26)
