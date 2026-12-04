@@ -11,14 +11,24 @@ import SwiftData
 /// ［Friends］：アイコンが3つ重なったボタン。数は出さない → Friends シートの「Friends」タブ
 struct FriendsEntryPillV147: View {
     let friends: [PersonV147]
+    /// v165b:新しく 友だちに なった 人(アイコンに 小さく NEW)
+    var newIDs: Set<String> = []
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 0) {
                 HStack(spacing: -8) {
-                    ForEach(friends.prefix(3)) { AvatarViewV147($0, size: 28).overlay(Circle().stroke(Color(hex6: 0x151517), lineWidth: 2)) }
+                    ForEach(friends.sorted { newIDs.contains($0.id) && !newIDs.contains($1.id) }.prefix(5)) { f in
+                        AvatarViewV147(f, size: 28).overlay(Circle().stroke(Color(hex6: 0x151517), lineWidth: 2))
+                            .overlay(alignment: .topTrailing) {
+                                if newIDs.contains(f.id) {
+                                    Text("NEW").font(LTFont.stamp(7)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 3).frame(height: 11)
+                                        .background(LTColor.lime, in: Capsule()).offset(x: 6, y: -5)
+                                }
+                            }
+                    }
                 }
-                Text("Friends").font(LTFont.ui(13.5, weight: .heavy)).padding(.leading, 10)
+                Text("友だち \(friends.count)人").font(LTFont.ui(13.5, weight: .heavy)).padding(.leading, 10)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(LTColor.ink3).padding(.leading, 6)
             }
             .padding(.leading, 8).padding(.trailing, 14).frame(height: 44)
@@ -26,7 +36,7 @@ struct FriendsEntryPillV147: View {
             .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
         }
         .buttonStyle(PressScaleV147(scale: 0.96))
-        .accessibilityLabel("Friendsを見る")
+        .accessibilityLabel("友だち \(friends.count)人。Friendsを見る")
         .opacity(friends.isEmpty ? 0 : 1)
     }
 }

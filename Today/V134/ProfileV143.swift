@@ -75,6 +75,7 @@ struct ProfileV143View: View {
     @State private var scrollY: CGFloat = 0
     @State private var idBottom: CGFloat = 9999
     @State private var showMemories = false
+    @State private var newFriendIDs: Set<String> = FriendAnnounceStoreV165.newUIDs()        // v165b:新しい 友だち(NEW)
     @State private var scrollPos = ScrollPosition()
     @Query private var profiles: [UserProfile]
 
@@ -107,7 +108,7 @@ struct ProfileV143View: View {
                         .accessibilityLabel("ID を決めよう。Friend が さがす 時に 使う IDです")
                     }
                     let friends = PeopleStoreV147.shared.friends
-                    if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }
+                    if !friends.isEmpty { FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() }).padding(.top, 14) }
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     SectionHeadV148(title: "Memories", note: "自分だけ")
@@ -118,6 +119,8 @@ struct ProfileV143View: View {
             .ignoresSafeArea(edges: .top)                                                  // v161:カバーは 時計の 裏まで
             .scrollPosition($scrollPos)
             .onAppear { if let y = debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scrollPos.scrollTo(y: y) } } }
+            .onAppear { newFriendIDs = FriendAnnounceStoreV165.newUIDs() }
+            .onReceive(NotificationCenter.default.publisher(for: .lattagFriendAnnounce)) { _ in newFriendIDs = FriendAnnounceStoreV165.newUIDs() }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in scrollY = v }     // 上に 引くと マイナス(カバーが のびる)
             topBar
             if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }

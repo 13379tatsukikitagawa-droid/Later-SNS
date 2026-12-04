@@ -53,7 +53,7 @@ test("invites: link works without login (name, handle, tags only), accepting mak
   const inv = await J(await call(h, "POST", "/v1/invites", { uid: "a", now: jst(D1, "10:00") }));
   assert.match(inv.url, /^https:\/\/lattag\.test\/i\/[A-Za-z0-9]{12}$/);
   const page = await J(await call(h, "GET", `/v1/invites/${inv.code}`, { now: jst(D1, "10:01") }));
-  assert.deepEqual(Object.keys(page).sort(), ["avatarUrl", "handle", "name", "tags"]);
+  assert.deepEqual(Object.keys(page).sort(), ["avatarUrl", "handle", "kind", "name", "tags"]);
   assert.equal((await call(h, "POST", `/v1/invites/${inv.code}/accept`, { uid: "a", now: jst(D1, "10:02") })).status, 404);     // 自分自身
   assert.equal((await call(h, "POST", `/v1/invites/${inv.code}/accept`, { uid: "b", now: jst(D1, "10:02") })).status, 200);
   assert.equal(h.pushes.at(-1)?.kind, "invite_accepted");

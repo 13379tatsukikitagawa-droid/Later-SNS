@@ -619,7 +619,7 @@ struct FriendIDSearchSheet: View {
                     Spacer()
                     let rel = SearchRelationV165.kind(relation: p.relation, sent: sent.contains(p.id), accepted: accepted.contains(p.id), knownFriend: false)
                     Button { if rel == .incoming { approve(p) } else { send(p) } } label: {
-                        Text(rel == .add ? "申請" : SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(minWidth: 64, minHeight: 38).padding(.horizontal, 6).background(rel == .add || rel == .incoming ? HV.lime : Color.white.opacity(0.4), in: Capsule())
+                        Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(minWidth: 64, minHeight: 38).padding(.horizontal, 6).background(rel == .add || rel == .incoming ? HV.lime : Color.white.opacity(0.4), in: Capsule())
                     }.disabled(rel == .friend || rel == .requested || p.cloudKitUserRecordName == nil)
                 }
             }

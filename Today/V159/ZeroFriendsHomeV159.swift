@@ -25,6 +25,7 @@ struct ZeroFriendsHomeV159: View {
     @Query private var profiles: [UserProfile]
     @State private var snapped = false
     @State private var showStory = false
+    @State private var storyLinkText = ""          // v165b:ストーリーに 貼る リンクは 申請制(LINE などの リンク・QR とは べつ)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
@@ -45,7 +46,7 @@ struct ZeroFriendsHomeV159: View {
         }
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $showStory) {
-            StoryShareSheetV157(handle: handle, link: actions.inviteLink(), onClose: { showStory = false })
+            StoryShareSheetV157(handle: handle, link: storyLinkText.isEmpty ? actions.inviteLink() : storyLinkText, onClose: { showStory = false })
                 .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
         }
     }
@@ -68,7 +69,10 @@ struct ZeroFriendsHomeV159: View {
                 LTHaptics.tap()
                 // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
                 Task { @MainActor in
-                    if SocialBackend.isAPI, await LattagInvite.myLink(timeout: 5) == nil { LTHaptics.play(.warning); actions.toast(FriendRules.linkFailedMessage); return }
+                    if SocialBackend.isAPI {
+                        guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toast(FriendRules.linkFailedMessage); return }
+                        storyLinkText = u.absoluteString
+                    }
                     showStory = true
                 }
             }
@@ -152,7 +156,7 @@ struct ZeroFriendsSuggestionsV159: View {
                 Spacer(minLength: 0)
             }
             Button { add(c) } label: {
-                Text(contacts.requested.contains(c.id) ? "申請ずみ" : "追加").font(LTFont.ui(13, weight: .heavy))
+                Text(contacts.requested.contains(c.id) ? "申請中" : "申請する").font(LTFont.ui(13, weight: .heavy))
                     .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).padding(.horizontal, 14).frame(height: 36)
                     .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))

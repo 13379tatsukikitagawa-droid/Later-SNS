@@ -127,3 +127,38 @@ test("招待で Friend に なった 時の 通知の 文:「〇〇が Lattag �
   const { PUSH_TEXT } = await import("../src/push.ts");
   assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんが Lattag に来ました。友だちになりました" });
 });
+
+// ---- v165b:リンクの 種類(direct / story) ----
+test("種類:direct と story は べつの リンク・同じ 種類は 使いまわす・今までの リンクは direct", async () => {
+  const h = makeEnv(); await signup(h, "A");
+  const d = await mk(h, "A"), s = await mk(h, "A", { kind: "story" });
+  assert.equal(d.kind, "direct"); assert.equal(s.kind, "story"); assert.notEqual(d.code, s.code);
+  assert.equal((await mk(h, "A")).code, d.code); assert.equal((await mk(h, "A", { kind: "story" })).code, s.code);        // 種類ごとに 使いまわす
+  assert.equal((await mk(h, "A", { kind: "bad" })).kind, "direct");                                                       // 知らない 種類は direct
+  const s2 = await mk(h, "A", { kind: "story", regenerate: true });                                                       // story の 作りなおしは direct を 止めない
+  assert.notEqual(s2.code, s.code); assert.equal((await mk(h, "A")).code, d.code);
+  assert.equal(h.db.prepare("SELECT kind FROM invites WHERE code = ?").get(d.code)!.kind, "direct");                      // 列の 初期値は direct(今までの リンク)
+  const pv = await J(await call(h, "GET", `/v1/invites/${d.code}`)); assert.equal(pv.kind, "direct");
+});
+
+test("story の リンク:ひらいても 友だちに ならず 申請に なる・招待した 側に 通知・承認で Friend・同じ 人の 2回目は 申請ずみ", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "あかり"); await signup(h, "B", "b_user", "ぼたん");
+  const s = await mk(h, "A", { kind: "story" });
+  assert.equal((await J(await call(h, "GET", `/v1/invites/${s.code}`))).kind, "story");
+  const r = await acc(h, "B", s.code); assert.equal(r.status, 200); assert.deepEqual(await J(r), { status: "requested" });
+  assert.ok(!areF(h, "A", "B"));                                                                                          // まだ Friend じゃない
+  assert.deepEqual(h.pushes.at(-1), { to: "A", kind: "request", name: "ぼたん" });                                        // 「〇〇さんから申請が来ました」
+  const inc = (await J(await call(h, "GET", "/v1/friend-requests?box=in", { uid: "A" }))).requests;
+  assert.equal(inc.length, 1); assert.equal(inc[0].user.handle, "b_user");
+  assert.deepEqual(await J(await acc(h, "B", s.code)), { status: "requested" }); assert.equal(h.pushes.length, 1);        // 2回目は 申請ずみ・通知は 1回
+  assert.equal((await call(h, "POST", `/v1/friend-requests/${inc[0].id}/accept`, { uid: "A" })).status, 200);
+  assert.ok(areF(h, "A", "B")); assert.equal(h.pushes.at(-1)?.kind, "accepted");                                          // 承認 → Friend・申請した 人に 通知
+});
+
+test("direct の リンクは 今までどおり 即 Friend・story で 相手が すでに 申請して いたら すぐ Friend", async () => {
+  const h = makeEnv(); await signup(h, "A"); await signup(h, "B"); await signup(h, "C");
+  const d = await mk(h, "A"); assert.deepEqual(await J(await acc(h, "B", d.code)), { status: "friends" }); assert.ok(areF(h, "A", "B"));
+  await call(h, "POST", "/v1/friend-requests", { uid: "C", json: { to_uid: "A" } });                                      // C(リンクの 持ち主)が 先に A へ 申請 していた
+  const s = await mk(h, "C", { kind: "story" });
+  assert.deepEqual(await J(await acc(h, "A", s.code)), { status: "friends" }); assert.ok(areF(h, "A", "C"));
+});

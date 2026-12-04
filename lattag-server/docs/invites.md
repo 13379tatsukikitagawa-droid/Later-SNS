@@ -47,3 +47,11 @@
 - LINE の 中(userAgent に ` Line/`)では、ページの JavaScript が `?openExternalBrowser=1` を つけて `location.replace`(サーバーの 302 では しない)
 - 固定の 絵 `og/invite.jpg`:アプリの Debug「シェアカード」(`-debugExportShareCards YES`)で 書き出した `friend_fixed.jpg`(名前なし・日付なし)を `python3 scripts/embed-og-invite.py <jpg>` で `src/og_invite.ts` に 入れる(前の `make-og-invite.py` は 使わない)
 - dev に deploy ずみ。**本番は まだ**(TestFlight の 前に まとめて)
+
+## 2026-12-04(v165b):リンクの 種類(direct / story)
+- `invites.kind`(migration `0006_invite_kind.sql`・`TEXT NOT NULL DEFAULT 'direct'`)。今までの リンクは ぜんぶ direct
+- `POST /v1/invites` に `{ "kind": "story" }`(省略・知らない 値は direct)。同じ 種類の 使える リンクを 使いまわす・`regenerate` も 種類ごと(story を 作りなおしても direct は 止まらない)。返事に `kind`
+- `GET /v1/invites/:code` に `kind`
+- accept:**direct** = 今までどおり その場で Friend(`invite_accepted` を 招待した 人へ)/ **story** = Friend には ならず 申請(`friend_requests` に pending・`request` の 通知「〇〇さんから申請が来ました」)→ 招待した 人が 承認で Friend(申請した 人へ `accepted`)。返事は `{status:"requested"}`。同じ 人の 2回目は `requested`(通知は 1回)。相手(リンクの 持ち主)が すでに こちらへ 申請して いたら すぐ Friend
+- アプリ:LINE など で 送る リンク・QR = direct(`LattagInvite.myLink`)/「ストーリーに 貼る」= story(`LattagInvite.storyLink`)
+- dev だけ(migration も dev のみ)。本番は あなたの OK の あと:`wrangler d1 migrations apply DB --env production --remote` → `check:prod` → `deploy`(migration を 先に)

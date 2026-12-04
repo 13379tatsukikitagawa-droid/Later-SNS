@@ -241,7 +241,7 @@ struct ZeroFriendsHomeV156: View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
             Button { add(c) } label: {
-                Text(contacts.requested.contains(c.id) ? "申請ずみ" : "追加").font(LTFont.ui(13, weight: .heavy))
+                Text(contacts.requested.contains(c.id) ? "申請中" : "申請する").font(LTFont.ui(13, weight: .heavy))
                     .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).padding(.horizontal, 14).frame(height: 36)
                     .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))

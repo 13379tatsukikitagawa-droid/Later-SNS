@@ -533,6 +533,13 @@ enum ProfileDebugV161 {
         data.avatarDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))
         data.sinceDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Date()
         data.shots = 38; data.kept = 6; data.waitedHours = 412; data.waitedMonth = 12; data.todayIndex = 2
+        // v165b:友だちの 並びの 確認(`-debugFriendsRow 5 -debugNewFriends 2`:友だち 5人・うち 2人に NEW)
+        if d.object(forKey: "debugFriendsRow") != nil {
+            let names = [("れな", "d"), ("あや", "a"), ("そら", "c"), ("ひなた", "b"), ("ゆい", "e"), ("かい", "f")]
+            let n = d.integer(forKey: "debugFriendsRow")
+            for (i, f) in names.prefix(n).enumerated() { var p = PersonV147(id: "dbgf\(i)", name: f.0, handle: "dbg\(i)", avatar: SampleData.photo(f.1), tags: [], relation: .friend); p.cover = nil; PeopleStoreV147.shared.upsert(p) }
+            d.set(Array((0..<min(n, d.integer(forKey: "debugNewFriends"))).map { "dbgf\($0)" }), forKey: FriendAnnounceStoreV165.newKey)
+        }
         return ProfileV143View(data: data, dayInfo: { d in cal.isDateInToday(d) ? .init(kind: .today) : (cal.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) },
                                debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
     }
@@ -589,7 +596,7 @@ enum FriendProfileDebugV147 {
         let d = UserDefaults.standard
         let rel = d.string(forKey: "debugRel") ?? "friend"
         let n = d.object(forKey: "debugPins") != nil ? d.integer(forKey: "debugPins") : 3
-        let r: RelationV147 = rel == "none" ? .none : rel == "incoming" ? .incoming : .friend
+        let r: RelationV147 = rel == "none" ? .none : rel == "incoming" ? .incoming : rel == "requested" ? .requested : .friend
         let pins = (0..<n).map { PinnedPhotoV147(id: "dbg-pin-\($0)", takenAt: Date().addingTimeInterval(-Double($0 + 4) * 86400), waited: 58_800 + Double($0) * 3000, tags: [["放課後", "ケーキ"], ["散歩"], ["夜型", "カフェ"]][$0 % 3]) }
         var yoko = PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : [])
         // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・記録(Friend だけ)。`-debugNoCover 1` で カバーなし

@@ -94,7 +94,7 @@ struct FriendProfileV147View: View {
     private func head(_ p: PersonV147) -> some View {
         let h = p.handle ?? ""
         let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
-                                          avatar: p.avatar, cover: p.cover ?? p.avatar, hue: p.hue, initial: p.initial, tags: p.tags,
+                                          avatar: p.avatar, cover: p.cover ?? p.avatar, hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない(名前・絵文字・アイコン・@ID・カバーだけ)
                                           stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
                                           ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
                                           avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory))
@@ -106,11 +106,10 @@ struct FriendProfileV147View: View {
         HStack(spacing: 8) {
             switch p.relation {
             case .friend:
-                Label("Friend", systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
+                Label("友だち", systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
                     .background(LTColor.surface2, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
-            case .incoming: Text("あなたに申請しています")
-            case .me: EmptyView()
-            default: Text("連絡先にいます")
+            case .incoming: Text("申請が 来ています")
+            default: EmptyView()
             }
         }
         .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
@@ -126,10 +125,10 @@ struct FriendProfileV147View: View {
                 } else if sent { actions.cancelRequest(p.id); store.setRelation(p.id, .none) }
                 else { actions.request(p.id); store.setRelation(p.id, .requested); LTHaptics.play(.success) }
             } label: {
-                Text(incoming ? "承認" : sent ? "申請ずみ" : "申請").font(LTFont.ui(15, weight: .heavy)).frame(minWidth: incoming ? 120 : 168).frame(height: 44)
+                Text(incoming ? "承認する" : sent ? "申請中" : "申請する").font(LTFont.ui(17, weight: .heavy)).frame(minWidth: incoming ? 150 : 210).frame(height: 54)       // v165b:いちばん 目立つ ボタン
                     .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
             }
-            .buttonStyle(PressScaleV147()).accessibilityValue(sent ? "申請ずみ" : "")
+            .buttonStyle(PressScaleV147()).accessibilityValue(sent ? "申請中" : "")
             if incoming {
                 Button { LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose() } label: {      // 相手には 知らせない
                     Text("けす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
@@ -142,7 +141,7 @@ struct FriendProfileV147View: View {
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
         if !p.isFriend {
-            GhostPrintsV147(lock: true, text: "ピンした写真は、Friendだけに見えます")
+            GhostPrintsV147(lock: true, text: "友だちになると見られます")
         } else {
             PinRowV147(owner: p.id, pins: p.pins, editable: false, liftedPinID: viewerIndex.map { p.pins[$0].id }, namespace: ns) { i in
                 withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i }

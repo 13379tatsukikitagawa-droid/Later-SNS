@@ -6,9 +6,12 @@ import Foundation
 enum LattagInvite {
     static func isValid(code: String) -> Bool { code.count == 12 && code.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
 
-    struct Preview: Decodable { let name: String; let handle: String; let avatarUrl: String? }
+    struct Preview: Decodable { let name: String; let handle: String; let avatarUrl: String?; let kind: String? }
     enum PreviewResult: Equatable { case found(name: String, handle: String), notFound, failed }
-    enum AcceptResult: Equatable { case friends, notFound, rateLimited, failed }
+    enum AcceptResult: Equatable { case friends, requested, notFound, rateLimited, failed }
+    /// v165b:リンクの 種類。direct = LINE などで 送る・QR(ひらいて 即 Friend)/ story = ストーリーに 貼る(申請制)
+    enum Kind: String { case direct, story }
+    struct PreviewFull: Equatable { let name: String; let handle: String; let kind: Kind }
 
     // MARK: 自分の 招待リンク(v162:共有・QR・ストーリー・コピーは ぜんぶ ここから 読む。古い /u/<handle>(firebaseapp.com)は 作らない)
 
@@ -32,8 +35,48 @@ enum LattagInvite {
     }
     /// ログアウト・退会:前の 人の リンクを 次の 人に 出さない
     static func clearCache() {
-        cache.lock.lock(); defer { cache.lock.unlock() }
-        cache.url = nil; cache.at = .distantPast; cache.inflight?.cancel(); cache.inflight = nil
+        for c in [cache, storyCache] {
+            c.lock.lock()
+            c.url = nil; c.at = .distantPast; c.inflight?.cancel(); c.inflight = nil
+            c.lock.unlock()
+        }
+    }
+
+    // MARK: ストーリー用の リンク(申請制)。LINE などの リンク・QR(direct)とは べつの リンク
+    private static let storyCache = LinkCache()
+    /// ストーリーに 貼る リンク(申請制)。いま おぼえている もの か、`timeout` 秒 まで 待って 作る。できなければ nil
+    static func storyLink(timeout seconds: TimeInterval) async -> URL? {
+        if let u = cachedStoryLink { return u }
+        return await withTaskGroup(of: URL?.self) { g in
+            g.addTask { await fetchStoryLink() }
+            g.addTask { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)); return nil }
+            let first = await g.next() ?? nil
+            g.cancelAll()
+            return first
+        }
+    }
+    static var cachedStoryLink: URL? {
+        storyCache.lock.lock(); defer { storyCache.lock.unlock() }
+        return (storyCache.url != nil && Date().timeIntervalSince(storyCache.at) < cacheSeconds) ? storyCache.url : nil
+    }
+    private static func fetchStoryLink() async -> URL? {
+        guard SocialBackend.isAPI else { return nil }
+        if let u = cachedStoryLink { return u }
+        storyCache.lock.lock()
+        if let t = storyCache.inflight { storyCache.lock.unlock(); return await t.value }
+        let t = Task<URL?, Never> {
+            await LattagAPI.ensureMe()
+            struct R: Decodable { let url: String }
+            guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: ["kind": "story"]) else { return nil }
+            return URL(string: r.url)
+        }
+        storyCache.inflight = t
+        storyCache.lock.unlock()
+        let u = await t.value
+        storyCache.lock.lock(); storyCache.inflight = nil
+        if let u { storyCache.url = u; storyCache.at = Date() }
+        storyCache.lock.unlock()
+        return u
     }
     /// 起動・Home を ひらいた 時に 先に 作って おく(共有を 押した 時に 待たせない)
     static func prefetch() { guard SocialBackend.isAPI else { return }; Task { _ = await myLink() } }
@@ -89,11 +132,17 @@ enum LattagInvite {
         catch { return .failed }
     }
 
+    /// 名前・@ID・リンクの 種類(ひらいた 人が「Friend に なる」か「申請する」かを 分ける)
+    static func previewFull(code: String) async -> PreviewFull? {
+        guard isValid(code: code), let p: Preview = try? await LattagAPI.get("/v1/invites/\(code)") else { return nil }
+        return PreviewFull(name: p.name, handle: p.handle, kind: Kind(rawValue: p.kind ?? "direct") ?? .direct)
+    }
+
     static func accept(code: String) async -> AcceptResult {
         guard isValid(code: code) else { return .notFound }
         await LattagAPI.ensureMe()
         struct R: Decodable { let status: String }
-        do { let r: R = try await LattagAPI.send("POST", "/v1/invites/\(code)/accept", json: [:]); return r.status == "friends" ? .friends : .failed }
+        do { let r: R = try await LattagAPI.send("POST", "/v1/invites/\(code)/accept", json: [:]); return r.status == "friends" ? .friends : (r.status == "requested" ? .requested : .failed) }
         catch let f as LattagAPI.Failure { return f.status == 404 ? .notFound : (f.status == 429 ? .rateLimited : .failed) }
         catch { return .failed }
     }

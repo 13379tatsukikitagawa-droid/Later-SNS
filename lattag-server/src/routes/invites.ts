@@ -15,12 +15,12 @@ export const APP_ID = "G79GN2S2U5.com.tatsukikitagawa.laternew2";
 async function invitePayload(c: any) {
   const code = c.req.param("code");
   if (!CODE_RE.test(code)) return null;
-  const inv = await c.env.DB.prepare("SELECT owner_uid FROM invites WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses").bind(code, iso(c.get("now"))).first();
+  const inv = await c.env.DB.prepare("SELECT owner_uid, kind FROM invites WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses").bind(code, iso(c.get("now"))).first();
   if (!inv) return null;
   const u = await userRow(c.env, inv.owner_uid);
   if (!u) return null;
   const card = await userCard(c.env, u, c.get("now"));
-  return { name: card.name, handle: card.handle, avatarUrl: card.avatarUrl, tags: card.tags };
+  return { name: card.name, handle: card.handle, avatarUrl: card.avatarUrl, tags: card.tags, kind: inv.kind === "story" ? "story" : "direct" };
 }
 
 inviteWeb.get("/v1/invites/:code", async (c) => {

@@ -64,3 +64,26 @@ struct FriendNoticeV165Tests {
         #expect(HandleRules.validate("later_jw8g5kia") == nil)        // 自動 ID も 今の ルールで 使える(あとで 変えられる)
     }
 }
+
+/// v165b:申請の 文言・NEW・リンクの 種類
+struct FriendRequestWordingV165bTests {
+    @Test func 申請の_ボタンは_申請する() {
+        #expect(SearchRelationV165.label(.add) == "申請する")
+        #expect(SearchRelationV165.label(.requested) == "申請中" && SearchRelationV165.label(.incoming) == "承認する" && SearchRelationV165.label(.friend) == "友だち")
+    }
+    @Test func 新しい_友だちには_NEW_一覧を_ひらくと_消える() {
+        let n = "newfriends-\(UUID().uuidString)"; let d = UserDefaults(suiteName: n)!; d.removePersistentDomain(forName: n)
+        _ = FriendAnnounceStoreV165.update(friends: [("a", "あかり")], defaults: d)                   // はじめて = NEW なし
+        #expect(FriendAnnounceStoreV165.newUIDs(d).isEmpty)
+        _ = FriendAnnounceStoreV165.update(friends: [("a", "あかり"), ("b", "ぼたん")], announce: false, defaults: d)   // 自分で 承認した 人も NEW
+        #expect(FriendAnnounceStoreV165.newUIDs(d) == ["b"])
+        FriendAnnounceStoreV165.clearNew(d)
+        #expect(FriendAnnounceStoreV165.newUIDs(d).isEmpty)
+    }
+    @Test func リンクの_種類() {
+        #expect(LattagInvite.Kind(rawValue: "story") == .story && LattagInvite.Kind(rawValue: "direct") == .direct)
+        #expect(LattagInvite.Kind(rawValue: "x") == nil)
+        LattagInvite.clearCache()
+        #expect(LattagInvite.cachedStoryLink == nil)
+    }
+}

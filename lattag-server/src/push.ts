@@ -6,7 +6,7 @@ import { sendPushDetailed } from "./apns.ts";
 export type PushKind = "request" | "accepted" | "invite_accepted" | "dm";
 
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
-  request: (n) => ({ title: "Lattag", body: `${n}から Friend申請が とどきました` }),
+  request: (n) => ({ title: "Lattag", body: `${n}さんから申請が来ました` }),
   accepted: (n) => ({ title: "Lattag", body: `${n}と Friendに なりました` }),
   invite_accepted: (n) => ({ title: "Lattag", body: `${n}が Lattag に来ました。友だちになりました` }),
   dm: (n) => ({ title: "Lattag", body: `${n}から メッセージ` }),

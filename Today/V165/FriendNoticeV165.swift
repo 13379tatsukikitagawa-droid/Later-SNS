@@ -24,6 +24,7 @@ enum FriendAnnounceRulesV165 {
 enum FriendAnnounceStoreV165 {
     static let seenKey = "friendAnnounce.seen.v165"
     static let pendingKey = "friendAnnounce.pending.v165"
+    static let newKey = "friendAnnounce.newUIDs.v165"          // 新しく 友だちに なった 人(Friends 一覧を ひらいたら 消える)
 
     static func seen(_ d: UserDefaults = .standard) -> Set<String>? { (d.stringArray(forKey: seenKey)).map(Set.init) }
 
@@ -32,6 +33,7 @@ enum FriendAnnounceStoreV165 {
     static func update(friends: [(uid: String, name: String)], announce: Bool = true, defaults d: UserDefaults = .standard) -> [String] {
         let prev = seen(d)
         let fresh = announce ? FriendAnnounceRulesV165.newNames(current: friends, seen: prev) : []
+        if let prev { let n = friends.map(\.uid).filter { !prev.contains($0) }; if !n.isEmpty { d.set(Array(Set(d.stringArray(forKey: newKey) ?? []).union(n)).sorted(), forKey: newKey) } }
         d.set(Array((prev ?? []).union(friends.map(\.uid))).sorted(), forKey: seenKey)
         if !fresh.isEmpty { d.set((d.stringArray(forKey: pendingKey) ?? []) + fresh, forKey: pendingKey) }
         return fresh
@@ -42,7 +44,11 @@ enum FriendAnnounceStoreV165 {
         d.removeObject(forKey: pendingKey)
         return FriendAnnounceRulesV165.message(names: names)
     }
-    static func clear(defaults d: UserDefaults = .standard) { d.removeObject(forKey: seenKey); d.removeObject(forKey: pendingKey) }
+    static func clear(defaults d: UserDefaults = .standard) { d.removeObject(forKey: seenKey); d.removeObject(forKey: pendingKey); d.removeObject(forKey: newKey) }
+    /// 「NEW」を 付ける 人
+    static func newUIDs(_ d: UserDefaults = .standard) -> Set<String> { Set(d.stringArray(forKey: newKey) ?? []) }
+    /// Friends 一覧を ひらいた(NEW を 消す)
+    static func clearNew(_ d: UserDefaults = .standard) { d.removeObject(forKey: newKey) }
 }
 
 extension Notification.Name {
@@ -61,7 +67,7 @@ enum SearchRelationV165 {
         return .add
     }
     static func label(_ k: Kind) -> String {
-        switch k { case .friend: "友だち"; case .requested: "申請中"; case .incoming: "承認する"; case .add: "+ 追加" }
+        switch k { case .friend: "友だち"; case .requested: "申請中"; case .incoming: "承認する"; case .add: "申請する" }
     }
     static let notFound = "この ID の人は いません。招待リンクを 送りましょう"
 }
