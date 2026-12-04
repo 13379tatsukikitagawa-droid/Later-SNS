@@ -5,6 +5,15 @@ import { makeEnv, call, J, signup } from "./harness.ts";
 const adm = { "x-admin-token": "adm" };
 const post = (h: any, path: string, json: any = {}, headers: any = adm, now?: Date) => call(h, "POST", path, { json, headers, now });
 
+/** 撮れる 時間(9:00〜24:00 JST)の「いま」。0:00〜9:00 に テストを 回すと feed が lights_off に なって 落ちる ので、その 時だけ 今日の 12:00 JST に する。
+ *  署名つき URL の 期限(10分)は 本物の 時計で 見る ので、過去には しない(12:00 は 0:00〜9:00 から 見て 未来)。 */
+function openNow(): Date {
+  const now = new Date();
+  const jst = new Date(now.getTime() + 9 * 3_600_000);
+  if (jst.getUTCHours() >= 9) return now;
+  return new Date(Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate(), 3, 0, 0));   // 12:00 JST = 03:00 UTC
+}
+
 test("admin トークンが ないと 403・production では 404", async () => {
   const h = makeEnv();
   assert.equal((await post(h, "/admin/dev/bot", {}, {})).status, 403);
@@ -18,7 +27,7 @@ test("testbot を 作る → Friend に なる → 写真を のせる → feed 
   assert.equal((await post(h, "/admin/dev/bot")).status, 200);
   assert.equal((await post(h, "/admin/dev/bot")).status, 200);                       // 2回 呼んでも 同じ
   assert.equal((await post(h, "/admin/dev/bot/befriend", { to_uid: "A" })).status, 200);
-  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
+  const day = openNow();                                   // 撮れる 時間の「いま」(署名つき URL の 期限は 本物の 時計で 見る ので 過去に しない)
   assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "posted", tag: "雨" }, adm, day)).status, 200);
   assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "pending" }, adm, day)).status, 200);
   const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: day }));
@@ -32,7 +41,7 @@ test("testbot を 作る → Friend に なる → 写真を のせる → feed 
 test("Friend でない 人の feed には 出ない・申請を 送らせて 承認できる", async () => {
   const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
-  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
+  const day = openNow();                                   // 撮れる 時間の「いま」(署名つき URL の 期限は 本物の 時計で 見る ので 過去に しない)
   await post(h, "/admin/dev/bot/shoot", { mode: "posted" }, adm, day);
   assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "B", now: day }))).posted.length, 0);
   await post(h, "/admin/dev/bot/request", { to_uid: "B" });
@@ -47,7 +56,7 @@ test("友だちは 何人でも(bot の 名前を わたす)・名前が 変な�
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "mio2" });
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "NG name!" });               // 形が ちがう → testbot の まま
-  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
+  const day = openNow();                                   // 撮れる 時間の「いま」(署名つき URL の 期限は 本物の 時計で 見る ので 過去に しない)
   await post(h, "/admin/dev/bot/shoot", { mode: "posted", bot: "mio2" }, adm, day);
   await post(h, "/admin/dev/bot/shoot", { mode: "pending", bot: "mio2" }, adm, day);
   const fr = await J(await call(h, "GET", "/v1/friends", { uid: "A" }));
