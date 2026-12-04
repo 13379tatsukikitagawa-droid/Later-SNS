@@ -22,6 +22,7 @@ export function makeEnv(envName: "test" | "production" | "unset" = "test") {
   const MEDIA: any = {
     put: async (k: string, v: Uint8Array) => { store.set(k, new Uint8Array(v)); },
     get: async (k: string) => (store.has(k) ? { body: store.get(k) } : null),
+    head: async (k: string) => (store.has(k) ? { key: k } : null),
     delete: async (k: string | string[]) => { for (const x of Array.isArray(k) ? k : [k]) store.delete(x); },
     list: async ({ prefix }: { prefix: string }) => ({ objects: [...store.keys()].filter((x) => x.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
   };

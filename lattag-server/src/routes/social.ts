@@ -8,6 +8,7 @@ import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../polic
 import { hit, LIMITS, used } from "../limits.ts";
 import { notify } from "../push.ts";
 import { signedUrl } from "../signing.ts";
+import { CARD_H, CARD_MAX_BYTES, CARD_W, cardKey, deleteCards, jpegSize } from "../invite_card.ts";
 
 export const socialRoutes = new Hono<AppEnv>();
 
@@ -177,7 +178,11 @@ socialRoutes.post("/invites", async (c) => {
   if (!(await hit(c.env, "invite", me, now))) return err(c, 429, "rate_limited");
   const b = await c.req.json().catch(() => ({})) as { regenerate?: boolean };
   const a = activeInvite(now);
-  if (b?.regenerate) await c.env.DB.prepare("UPDATE invites SET revoked_at = ?2 WHERE owner_uid = ?1 AND revoked_at IS NULL").bind(me, iso(now)).run();
+  if (b?.regenerate) {
+    const old = (await c.env.DB.prepare("SELECT code FROM invites WHERE owner_uid = ?1 AND revoked_at IS NULL").bind(me).all<{ code: string }>()).results ?? [];
+    await c.env.DB.prepare("UPDATE invites SET revoked_at = ?2 WHERE owner_uid = ?1 AND revoked_at IS NULL").bind(me, iso(now)).run();
+    await deleteCards(c.env, old.map((r) => r.code));                                          // 止めた リンクの カードも 消す
+  }
   else {
     const cur = await c.env.DB.prepare(`SELECT code, expires_at, max_uses, used_count FROM invites WHERE owner_uid = ?1 AND ${a.sql} ORDER BY created_at DESC LIMIT 1`).bind(me, a.arg).first<any>();
     if (cur) return c.json({ code: cur.code, url: `${c.env.INVITE_ORIGIN}/i/${cur.code}`, expiresAt: cur.expires_at, remaining: cur.max_uses - cur.used_count });
@@ -192,7 +197,28 @@ socialRoutes.post("/invites", async (c) => {
 // 止める(作った 人だけ)
 socialRoutes.delete("/invites/:code", async (c) => {
   await c.env.DB.prepare("UPDATE invites SET revoked_at = ?3 WHERE code = ?1 AND owner_uid = ?2 AND revoked_at IS NULL").bind(c.req.param("code"), c.get("uid"), iso(c.get("now"))).run();
+  if (await c.env.DB.prepare("SELECT 1 x FROM invites WHERE code = ?1 AND owner_uid = ?2").bind(c.req.param("code"), c.get("uid")).first()) await deleteCards(c.env, [c.req.param("code")]);
   return c.json({ stopped: true });
+});
+
+// カードを 置く(作った 本人だけ・JPEG・1200×630 ちょうど・400KB 以下)。同じ コードは 上書き。/i/<コード> の og:image に なる
+socialRoutes.put("/invites/:code/card", async (c) => {
+  const me = c.get("uid"), now = c.get("now"), code = c.req.param("code");
+  if (!CODE_RE.test(code)) return err(c, 404, "not_found");
+  if (!(await hit(c.env, "inviteCard", me, now))) return err(c, 429, "rate_limited");
+  const a = activeInvite(now);
+  const inv = await c.env.DB.prepare(`SELECT 1 x FROM invites WHERE code = ?1 AND owner_uid = ?3 AND ${a.sql}`).bind(code, a.arg, me).first();
+  if (!inv) return err(c, 404, "not_found");                                                   // ない・他人の・止めた・期限切れは 同じ 返事
+  if ((c.req.header("content-type") ?? "").split(";")[0].trim().toLowerCase() !== "image/jpeg") return err(c, 400, "bad_type");
+  const declared = Number(c.req.header("content-length") ?? 0);
+  if (declared > CARD_MAX_BYTES) return err(c, 400, "too_large");
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > CARD_MAX_BYTES) return err(c, 400, bytes.length ? "too_large" : "bad_image");
+  const size = jpegSize(bytes);
+  if (!size) return err(c, 400, "bad_image");
+  if (size.w !== CARD_W || size.h !== CARD_H) return err(c, 400, "bad_size");
+  await c.env.MEDIA.put(cardKey(code), bytes, { httpMetadata: { contentType: "image/jpeg" } });
+  return c.json({ ok: true, url: `${c.env.INVITE_ORIGIN}/og/i/${code}.jpg` });
 });
 
 // リンクで Friend に なる。ない・期限切れ・止めた・回数 いっぱい・自分・ブロック・もう 使った(外されたあと)は ぜんぶ 同じ 404。まちがいは 数える

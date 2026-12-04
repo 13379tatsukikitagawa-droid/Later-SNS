@@ -22,6 +22,7 @@ struct FriendScreenV48: View {
     @State private var selected: HomeFriend?
     @State private var showsFriendScan = false
     @State private var shareItems: [Any]?
+    @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
     @State private var toast: String?
     @State private var holding = false
     @State private var ring: CGFloat = 0
@@ -509,9 +510,13 @@ struct FriendScreenV48: View {
                 Haptics.play(.tick)
                 showsFriendScan = true
             }
-            connectTile(icon: "link", title: "Link", primary: false) {
-                guard !isFull else { refuseFull(); return }
-                Task { @MainActor in if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] } else { Haptics.play(.warn) } }     // v162
+            connectTile(icon: "link", title: "Link", primary: false, busy: linkBusy) {
+                guard !isFull, !linkBusy else { if isFull { refuseFull() }; return }
+                linkBusy = true
+                Task { @MainActor in
+                    defer { linkBusy = false }
+                    if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] } else { Haptics.play(.warn) }     // v162・v164(カードを 上げて から ひらく)
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -525,7 +530,7 @@ struct FriendScreenV48: View {
     }
 
     /// mock .fwy button:96pt 高さ・22pt 角丸・アイコン24pt + Instrument Serif(--ttl)20pt の文字
-    private func connectTile(icon: String, title: String, primary: Bool, action: @escaping () -> Void) -> some View {
+    private func connectTile(icon: String, title: String, primary: Bool, busy: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(.system(size: 24, weight: .regular))
@@ -535,6 +540,7 @@ struct FriendScreenV48: View {
             .frame(maxWidth: .infinity)
             .frame(height: 96)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(primary ? Darkroom.orange : .white.opacity(0.08)))
+            .shareBusyV164(busy)
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.96))
     }

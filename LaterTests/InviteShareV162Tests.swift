@@ -7,11 +7,12 @@ import UIKit
 struct InviteShareV162Tests {
     private let code = "Kx7Qm2pLx9R4"
 
-    @Test func 共有文は_書き出しそのまま_リンクだけ_招待リンク() throws {
+    @Test func 共有文は_名前が待ってる_1行と_リンクだけ() throws {
         let link = URL(string: "https://lattag.app/i/\(code)")!
         let t = ShareTextV108.friend(name: "ゆい", link: link)
-        #expect(t.hasPrefix("ゆいの「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n"))
-        #expect(t.hasSuffix("https://lattag.app/i/\(code)?openExternalBrowser=1"))
+        #expect(t == "ゆいが Lattag で待ってる\nhttps://lattag.app/i/\(code)")                  // 1行 + 改行 1つ + リンク
+        #expect(!t.contains("\n\n") && !t.contains("タップで") && !t.contains("openExternalBrowser"))
+        #expect(!t.contains("9:00") && !t.contains("あした"))                                  // 日付・時刻は 文に 書かない
         #expect(!t.contains("firebaseapp.com") && !t.contains("/u/") && !t.contains("workers.dev"))
         print("【共有文の例】\n" + t + "\n")
     }

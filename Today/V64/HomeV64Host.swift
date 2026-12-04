@@ -18,6 +18,7 @@ struct HomeV64Host: View {
     @State private var showShare = false
     @State private var showFriendsSheet = false
     @State private var showInviteCard = false
+    @State private var shareBusy = false             // v164:カードを 上げている 間
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
     @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
     @State private var showInvite = false
@@ -63,6 +64,19 @@ struct HomeV64Host: View {
             else { LTHaptics.play(.warning); src.layerActions.toast(FriendRules.linkFailedMessage) }
         }
     }
+    /// v164:共有シートを ひらく 前に 招待リンクを 用意して、カードを 描いて 上げる(3秒まで・失敗しても つづける)
+    private func openShare(_ then: @escaping () -> Void) {
+        guard !shareBusy else { return }
+        withInviteLink {
+            guard SocialBackend.isAPI, let u = inviteURL else { then(); return }
+            shareBusy = true
+            Task { @MainActor in
+                await InviteCardShareV164.upload(name: UserProfile.current(from: profiles)?.name ?? "", link: u)
+                shareBusy = false
+                then()
+            }
+        }
+    }
     private var myLink: URL {
         if let u = inviteURL, SocialBackend.isAPI { return u }
         if SocialBackend.isAPI { return URL(string: "https://\(AppLinks.inviteHost ?? "lattag.app")/")! }     // 招待リンクが まだ ない 間の 表示だけ(トップページ)。共有は withInviteLink で 止める
@@ -99,10 +113,10 @@ struct HomeV64Host: View {
         .fullScreenCover(isPresented: $showInvite) {
             InviteV134View(name: UserProfile.current(from: profiles)?.name ?? src.avatarName,
                            photos: src.layerData.yesterday.prefix(4).map { c in V64Images.image(key: "inv\(c.id)", data: c.imageData ?? c.mosaicTiny, maxPixel: 200) },
-                           onSend: { withInviteLink { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showShare = true } } },
+                           onSend: { openShare { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showShare = true } } },
                            onCopy: { withInviteLink { UIPasteboard.general.string = myShareText } },
                            onQR: { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showSelfQR = true } },
-                           onClose: { showInvite = false })
+                           onClose: { showInvite = false }, busy: shareBusy)
         }
         .sheet(isPresented: $showInviteCard) {
             let me = UserProfile.current(from: profiles)
@@ -133,6 +147,11 @@ struct HomeV64Host: View {
             ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }
         }
         .sheet(isPresented: $showShare) { ShareSheet(activityItems: myShare) { _ in showShare = false }.presentationDetents([.medium, .large]) }
+        .overlay(alignment: .bottom) {
+            if shareBusy && !showInvite {          // v164:招待の シートの 外から 押した 時の 小さな 読みこみ中
+                ProgressView().controlSize(.small).tint(.white).padding(12).background(.black.opacity(0.6), in: Circle()).padding(.bottom, 96).transition(.opacity)
+            }
+        }
         .fullScreenCover(isPresented: $showSelfQR) { SelfQRChekiHost(onScan: { showSelfQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showScan = true } }, onClose: { showSelfQR = false }) }
         .fullScreenCover(isPresented: $showScan) {
             FriendQRScanView(myName: src.avatarName, friendCount: src.layerData.friends.filter { !$0.isMe }.count, friendIDs: Set(src.layerData.friends.map(\.id)), myUsername: UserProfile.current(from: profiles)?.username ?? "", onSearchID: { openSearch() }) { src.layerActions.toast($0) }
@@ -270,7 +289,7 @@ struct HomeV64Host: View {
         a.openContacts = { withInviteLink { showContacts = true } }
         a.inviteLink = { myLink.absoluteString }
         a.showQR = { showSelfQR = true }
-        a.shareLink = { withInviteLink { showShare = true } }
+        a.shareLink = { openShare { showShare = true } }
         a.searchByID = { openSearch() }
         a.toast = src.layerActions.toast
         a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
@@ -388,7 +407,7 @@ struct HomeV64Host: View {
             guard let r = incoming.first(where: { $0.id == id }) else { return }
             Task { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() }
         }
-        a.shareLink = { withInviteLink { showShare = true } }
+        a.shareLink = { openShare { showShare = true } }
         a.showQR = { showSelfQR = true }
         a.scanQR = { showScan = true }
         a.searchByID = { openSearch() }

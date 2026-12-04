@@ -4,6 +4,7 @@ import { iso } from "../types.ts";
 import { userCard, userRow } from "../profile.ts";
 import { hit } from "../limits.ts";
 import { OG_INVITE_JPEG_BASE64 } from "../og_invite.ts";
+import { cardKey } from "../invite_card.ts";
 
 // ログインなしで 見られる 招待:名前・@ID・写真の URL・タグ だけ(検索エンジンには 出さない)
 export const inviteWeb = new Hono<AppEnv>();
@@ -40,14 +41,28 @@ inviteWeb.get(OG_INVITE_PATH, (c) => {
   return new Response(ogBytes, { status: 200, headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
 });
 
+// 招待ごとの カード(アプリが 描いて 上げた 絵)。なければ 404(ページは 固定の 絵を 出す)
+inviteWeb.get("/og/i/:file", async (c) => {
+  const m = /^([A-Za-z0-9]{12})\.jpg$/.exec(c.req.param("file"));
+  if (!m) return c.body("not found", 404);
+  const o = await c.env.MEDIA.get(cardKey(m[1]));
+  if (!o) return c.body("not found", 404, { "cache-control": "no-store" });
+  return new Response(o.body, { status: 200, headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=300" } });
+});
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]!));
 
-function page(opts: { title: string; desc: string; body: string; noindex?: boolean; origin: string; path: string }) {
+// LINE の 中の ブラウザ(userAgent に " Line/")では、外の ブラウザで ひらきなおす(?openExternalBrowser=1)。ページの JS で やる(サーバーの 302 だと LINE が カードを 作る 時に og タグを 読めない)
+export const LINE_JS = `(function(){try{var l=location;if(/ Line\\//.test(navigator.userAgent)&&!/[?&]openExternalBrowser=/.test(l.search)){l.replace(l.pathname+(l.search?l.search+"&":"?")+"openExternalBrowser=1"+l.hash)}}catch(e){}})();`;
+
+function page(opts: { title: string; desc: string; body: string; noindex?: boolean; origin: string; path: string; image?: string; alt?: string }) {
+  const img = opts.image ?? `${opts.origin}${OG_INVITE_PATH}`, alt = opts.alt ?? "Lattag で友だちに なろう";
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(opts.title)}</title><meta name="description" content="${esc(opts.desc)}"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="${esc(opts.title)}"><meta property="og:description" content="${esc(opts.desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Lattag"><meta property="og:url" content="${esc(opts.origin + opts.path)}">
-<meta property="og:image" content="${esc(opts.origin)}${OG_INVITE_PATH}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Lattag で友だちに なろう">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(opts.origin)}${OG_INVITE_PATH}"><meta name="theme-color" content="#000000">
+<meta property="og:image" content="${esc(img)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(alt)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}"><meta name="theme-color" content="#000000">
+<script>${LINE_JS}</script>
 <style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f7;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 main{width:100%;max-width:380px;text-align:center}.logo{font-weight:900;font-size:30px;letter-spacing:-.5px;margin-bottom:28px}.card{background:#0e0e10;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:28px 20px}
 .av{width:88px;height:88px;border-radius:50%;background:#26262a;margin:0 auto 14px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
@@ -70,5 +85,7 @@ inviteWeb.get("/i/:code", async (c) => {
   const tags = p.tags?.length ? `<div class="tags">${p.tags.map((t: any) => `<span class="tag">#${esc(String(t.t ?? t))}</span>`).join("")}</div>` : "";
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)} から Friend の 招待</p>${tags}
 <a class="btn p" href="lattag://i/${esc(code)}">アプリで 開く</a>${store}<small>Lattag は 撮った 次の 日の 9:00 に ひらく 写真の SNS です</small></div>`;
-  return c.html(page({ title: `${p.name} から Lattag の 招待`, desc: `@${p.handle} と Friend に なろう`, origin, path, body }), 200, h);
+  const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));
+  return c.html(page({ title: `${p.name}から Lattag の招待`, desc: "撮った写真は、あしたの9:00 にいっしょにひらく。", origin, path, body,
+    ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が ひらきました` } : {}) }), 200, h);
 });

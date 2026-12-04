@@ -190,6 +190,8 @@ struct InviteV134View: View {
     var onCopy: () -> Void
     var onQR: () -> Void
     var onClose: () -> Void
+    /// v164:リンクと カードを 用意している 間(「リンクを送る」に 小さく 読みこみ中)
+    var busy: Bool = false
     @State private var pick = 0
     @State private var copied = false
     @State private var tagged = false            // v150:招待 | 写ってるよ(見た目だけ。サーバーは あと。押すと「準備中」)
@@ -247,6 +249,7 @@ struct InviteV134View: View {
                         Label("リンクを送る", systemImage: "paperplane").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk)
                             .frame(maxWidth: .infinity).frame(height: 58).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                             .shadow(color: LTColor.lime.opacity(0.4), radius: 12, y: 7)
+                            .shareBusyV164(busy)
                     }.buttonStyle(HVPress(scale: 0.97))
                     Button { LTHaptics.play(.posted); onCopy(); copied = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false } } label: {
                         Image(systemName: copied ? "checkmark" : "link").font(.system(size: 20, weight: .bold)).foregroundStyle(.white).frame(width: 58, height: 58)

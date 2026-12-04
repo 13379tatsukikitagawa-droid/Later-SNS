@@ -1,5 +1,6 @@
 import type { Env } from "./types.ts";
 import { iso } from "./types.ts";
+import { deleteCards } from "./invite_card.ts";
 
 // 毎時 5分。ひらかなかった 写真は 24:00 に 消え、7日を すぎた 写真・DM は 本当に 消える。
 export async function runCron(env: Env, now: Date): Promise<Record<string, number>> {
@@ -27,6 +28,10 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   out.messages = Number((await env.DB.prepare("DELETE FROM messages WHERE expires_at <= ?1").bind(t).run()).meta?.changes ?? 0);
   // deleted から 30日
   out.purged = Number((await env.DB.prepare("DELETE FROM shots WHERE state = 'deleted' AND deleted_at <= ?1").bind(iso(new Date(now.getTime() - 30 * 86_400_000))).run()).meta?.changes ?? 0);
+  // 招待が 切れたら・止めたら カードも 消す(R2 の og/i/<コード>.jpg)
+  const goneInv = (await env.DB.prepare("SELECT code FROM invites WHERE expires_at <= ?1 OR revoked_at IS NOT NULL").bind(t).all<{ code: string }>()).results ?? [];
+  if (goneInv.length) await deleteCards(env, goneInv.map((r) => r.code));
+  out.inviteCards = goneInv.length;
   await env.DB.prepare("DELETE FROM invites WHERE expires_at <= ?1").bind(t).run();
   await env.DB.prepare("DELETE FROM rate_hits WHERE bucket < ?1 AND scope NOT IN ('request','report','invite','dmDay','migrate')").bind(Math.floor(now.getTime() / 60_000) - 120).run().catch(() => {});
   return out;

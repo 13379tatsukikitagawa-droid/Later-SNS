@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
 import { iso } from "../types.ts";
 import { deletePrefix } from "../profile.ts";
+import { deleteCards } from "../invite_card.ts";
 import { safeEqual } from "../signing.ts";
 import { sendPushDetailed } from "../apns.ts";
 import { addDays, at, dayOf } from "../clock.ts";
@@ -34,10 +35,19 @@ adminRoutes.post("/shots/:id/takedown", async (c) => {
   return c.json({ ok: true });
 });
 
+// 招待の カードを 消す(消すと 固定の 絵に もどる)。人が 上げた 絵が そのまま 公開の カードに なるので、通報の ときに 使う
+adminRoutes.delete("/invites/:code/card", async (c) => {
+  const code = c.req.param("code");
+  if (!/^[A-Za-z0-9]{12}$/.test(code)) return c.json({ error: "bad_code" }, 400);
+  await deleteCards(c.env, [code]);
+  return c.json({ ok: true });
+});
+
 adminRoutes.post("/users/:uid/ban", async (c) => {
   const uid = c.req.param("uid");
   await c.env.DB.prepare("UPDATE users SET banned_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
   await deletePrefix(c.env, `shots/${uid}/`);
+  await deleteCards(c.env, ((await c.env.DB.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));
   await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, deleted_at = ?2 WHERE owner_uid = ?1 AND state != 'deleted'").bind(uid, iso(c.get("now"))).run();
   await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'user' AND target_id = ?1").bind(uid, iso(c.get("now"))).run();
   return c.json({ ok: true });

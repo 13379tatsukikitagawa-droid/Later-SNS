@@ -153,6 +153,7 @@ struct ProfileShelfView: View {
     @State private var showsRecap = false
     @State private var showsStarCalendar = false
     @State private var shareItems: [Any]?
+    @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
 
     // MARK: 色(昼 / 夜)
 
@@ -749,10 +750,14 @@ struct ProfileShelfView: View {
                     showsQR = true
                 }
                 actionButton("pencil", "Edit") { beginInlineEdit() }
-                actionButton("square.and.arrow.up", "Share") {
+                actionButton("square.and.arrow.up", "Share", busy: linkBusy) {
                     haptics.play(.light)
-                    if let recordName = myRecordName {
-                        Task { @MainActor in if let it = await FriendRules.shareItemAsync(myName: displayName, recordName: recordName) { shareItems = [it] } else { haptics.play(.light) } }     // v162
+                    if let recordName = myRecordName, !linkBusy {
+                        linkBusy = true
+                        Task { @MainActor in
+                            defer { linkBusy = false }
+                            if let it = await FriendRules.shareItemAsync(myName: displayName, recordName: recordName) { shareItems = [it] } else { haptics.play(.light) }     // v162・v164
+                        }
                     }
                 }
                 actionButton("qrcode.viewfinder", "Scan") {
@@ -765,7 +770,7 @@ struct ProfileShelfView: View {
     }
 
     /// mock .pact button:82pt 高さ・22pt 角丸・アイコン24pt・文字は Instrument Serif 17pt
-    private func actionButton(_ systemName: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private func actionButton(_ systemName: String, _ label: String, busy: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: systemName).font(.system(size: 24, weight: .regular)).foregroundStyle(palette.ink)
@@ -775,6 +780,7 @@ struct ProfileShelfView: View {
             .frame(height: 82)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(glassFill))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(glassLine, lineWidth: 1))
+            .shareBusyV164(busy)
         }
         .buttonStyle(ShelfPressStyle(scale: 0.95))
         .accessibilityLabel(label)

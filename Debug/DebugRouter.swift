@@ -68,6 +68,7 @@ enum DebugRouter {
         case "onbq": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBQuestionV134 { _ in }.padding(.top, 56); OBProgressV134(filled: 1, onBack: {}) }.preferredColorScheme(.dark))
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
+        case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
         case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
         case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))

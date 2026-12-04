@@ -14,6 +14,7 @@ export const LIMITS = {
   tripManage: { max: 60, windowMs: 3_600_000 },
   inviteFailUser: { max: 10, windowMs: 3_600_000 },        // 招待コードの まちがい 10回/時(ユーザー)
   inviteFailIp: { max: 30, windowMs: 3_600_000 },          // 同じ IP 30回/時
+  inviteCard: { max: 30, windowMs: 3_600_000 },            // カードの アップロード 30回/時(ユーザー)
   invitePage: { max: 60, windowMs: 60_000 },               // 招待ページを 見る 回数(IP ごと 1分 60回)
   migrate: { max: 10, windowMs: 86_400_000 },
 } as const;

@@ -8,11 +8,9 @@ enum ShareTextV108 {
         return "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(url.absoluteString)"
     }
 
-    /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文。書き出しは 今までの「〇〇の「きのう」が届いています。」のまま、リンクだけ 招待リンク。
-    /// LINE の アプリ内ブラウザでは Universal Links が ひらかない ので、文の リンクにだけ `?openExternalBrowser=1` を つける(QR・保存する リンクには つけない)
-    static func friend(name: String, link: URL) -> String {
-        "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(withExternalBrowser(link).absoluteString)"
-    }
+    /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文(v164):「{名前}が Lattag で待ってる」+ 改行 1つ + リンク。
+    /// 空行・説明・日付・時刻・`?openExternalBrowser=1` は 入れない(LINE の 中の ひらき方は /i/ ページの JavaScript が やる)
+    static func friend(name: String, link: URL) -> String { ShareCardRulesV164.friendText(name: name, link: link) }
 
     /// `?openExternalBrowser=1` を 足す(すでに 付いて いれば そのまま・ほかの 引数は のこす)
     static func withExternalBrowser(_ url: URL) -> URL {
@@ -23,12 +21,13 @@ enum ShareTextV108 {
         return c.url ?? url
     }
 
-    /// `dates` / `members` は わからない 時は 省く。KEY は「#maple24」でも「maple24」でも よい
+    /// Trip の 送る 文(v164):「「{Trip名}」の写真、みんなで撮ろう」+ 改行 1つ + リンク(今の /t/<KEY>・`?openExternalBrowser=1` なし)。
+    /// `host` / `dates` / `members` は 今は 文に 入れない(日付・時刻を 文に 書かない)。KEY は「#maple24」でも「maple24」でも よい
     static func trip(host: String, name: String, dates: String?, members: Int?, key: String) -> String {
         let k = key.hasPrefix("#") ? String(key.dropFirst()) : key
-        let url = AppLinks.tripURL(token: k)?.absoluteString ?? ""
-        _ = (dates, members)
-        return "『\(name)』に 招待されました(\(host) から)\n\n↓ タップで ひらく(アプリが ひらきます)\n\(url)\nKEY:#\(k)"
+        _ = (host, dates, members)
+        guard let url = AppLinks.tripURL(token: k) else { return "「\(name)」の写真、みんなで撮ろう" }
+        return ShareCardRulesV164.tripText(name: name, link: url)
     }
 
     /// "NOV 17" → "11/17"
@@ -52,6 +51,7 @@ extension FriendRules {
         guard SocialBackend.isAPI else { return shareItem(myName: myName, recordName: recordName) }
         guard let u = await LattagInvite.myLink(timeout: 5) else { return nil }
         let name = myName.isEmpty ? ShareTextV108.me.name : myName
+        await InviteCardShareV164.upload(name: name, link: u)         // v164:カードを 描いて 上げる(3秒まで・失敗しても つづける)
         return LattagShareItem(text: ShareTextV108.friend(name: name, link: u), title: name.isEmpty ? "Lattag の Friend申請" : "\(name) から Lattag の Friend申請", url: u)
     }
     /// QR に 入れる リンク(API モードは 招待リンク。作れなければ nil)

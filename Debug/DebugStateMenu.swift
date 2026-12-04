@@ -26,6 +26,7 @@ struct DebugStateMenu: View {
         ("プロフィール 編集", "profileedit", [:]),
         ("現像", "develop", [:]),
         ("Trip を つくる", "trip", [:]),
+        ("シェアカード(v164)", "sharecardv164", [:]),
     ]
 
     @MainActor static func open(_ item: (String, String, [String: Any])) {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AppEnv } from "../types.ts";
 import { HANDLE_RE, RESERVED_HANDLES, iso } from "../types.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
+import { deleteCards } from "../invite_card.ts";
 import { coverOf, deletePrefix, isNameEmoji, userCard, userRow } from "../profile.ts";
 import { hasExif, isJpeg } from "../exif.ts";
 import { hit } from "../limits.ts";
@@ -135,6 +136,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1");
   await run("DELETE FROM mutes WHERE muter = ?1 OR muted = ?1");
   await run("DELETE FROM messages WHERE sender_uid = ?1 OR receiver_uid = ?1");
+  await deleteCards(c.env, ((await db.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));   // 招待の カード(R2)
   await run("DELETE FROM invites WHERE owner_uid = ?1");
   await run("DELETE FROM invite_uses WHERE uid = ?1");
   await run("DELETE FROM trip_invites WHERE owner_uid = ?1");

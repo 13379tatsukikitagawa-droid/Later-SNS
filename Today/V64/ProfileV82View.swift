@@ -530,7 +530,7 @@ struct ProfileV82Host: View {
         guard SocialBackend.isAPI || recordName != nil else { return }
         let name = me?.name ?? "", rn = recordName ?? me?.username ?? ""
         Task { @MainActor in
-            if let it = await FriendRules.shareItemAsync(myName: name, recordName: rn) { shareItems = [it] }
+            if let it = await FriendRules.shareItemAsync(myName: name, recordName: rn) { shareItems = [it] }     // v164:カードも 上げて から
             else { LTHaptics.play(.warning); toast = FriendRules.linkFailedMessage; DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { toast = nil } }
         }
     }

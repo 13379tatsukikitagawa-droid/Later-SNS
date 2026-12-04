@@ -38,3 +38,12 @@
 - `/i/<コード>`(ないコードの 404 ページも)に `og:image`(`<INVITE_ORIGIN>/og/invite.jpg`・1200×630)・`og:url`・`og:site_name`・`twitter:card=summary_large_image` を 足した。LINE などの カードに 絵が 出る
 - 絵は Worker が 返す(`GET /og/invite.jpg`・ログインなし・`/og/` は 予約パス)。dev でも 同じ。作りなおす 時は `python3 scripts/make-og-invite.py`(Pillow・macOS の ヒラギノ角ゴシック)→ `src/og_invite.ts`
 - アプリの 共有文のリンクは `https://<INVITE_ORIGIN のホスト>/i/<コード>?openExternalBrowser=1`(LINE の アプリ内ブラウザでは Universal Links が ひらかない ため。QR・保存する リンクには つけない)。古い `/u/<handle>`(firebaseapp.com)の リンクは 新しく 作らない(受けるのは のこす)
+
+## 2026-12-04(v164):送る文 と リンクカード
+- 送る文:`{名前}が Lattag で待ってる` + 改行1つ + `https://<ホスト>/i/<コード>`(空行・説明・日付・時刻・`?openExternalBrowser=1` なし)。Trip は `「{Trip名}」の写真、みんなで撮ろう` + 改行1つ + 今の `/t/<KEY>`(リンクの 移行は まだ)
+- カード:アプリが SwiftUI で 1200×630 の JPEG を 描いて、共有の 前に `PUT /v1/invites/:code/card`(本人だけ・`image/jpeg`・1200×630 ちょうど・400KB 以下。ちがえば 400、他人・ない・止めた・期限切れは 404、30回/時)で 上げる。R2 の `og/i/<コード>.jpg`。`GET /og/i/<コード>.jpg`(ログインなし・なければ 404)
+- `/i/<コード>` の og:image:カードが あれば `/og/i/<コード>.jpg`、なければ 固定の `/og/invite.jpg`。og:title `{名前}から Lattag の招待`・og:description `撮った写真は、あしたの9:00 にいっしょにひらく。`
+- カードが 消える とき:リンクを 止めた・作りなおした・7日で 期限切れ(cron)・退会・BAN。管理画面:`DELETE /admin/invites/:code/card`(`x-admin-token`)→ 固定の 絵に もどる
+- LINE の 中(userAgent に ` Line/`)では、ページの JavaScript が `?openExternalBrowser=1` を つけて `location.replace`(サーバーの 302 では しない)
+- 固定の 絵 `og/invite.jpg`:アプリの Debug「シェアカード」(`-debugExportShareCards YES`)で 書き出した `friend_fixed.jpg`(名前なし・日付なし)を `python3 scripts/embed-og-invite.py <jpg>` で `src/og_invite.ts` に 入れる(前の `make-og-invite.py` は 使わない)
+- dev に deploy ずみ。**本番は まだ**(TestFlight の 前に まとめて)

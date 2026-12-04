@@ -30,6 +30,7 @@ struct FriendsV68View: View {
     @State private var showsID = false
     @State private var idSeed = ""
     @State private var shareItems: [Any]?
+    @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
     @State private var chat: HomeFriend?
     @State private var actionFriend: HomeFriend?
     @State private var cardFriend: HomeFriend?
@@ -239,7 +240,10 @@ struct FriendsV68View: View {
     // 3つの 道:QR を 読む ・ リンク ・ 連絡先
     /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ
     private func shareMyLink() {
+        guard !linkBusy else { return }
+        linkBusy = true
         Task { @MainActor in
+            defer { linkBusy = false }
             if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] }
             else { Haptics.play(.warn); show(FriendRules.linkFailedMessage) }
         }
@@ -248,18 +252,19 @@ struct FriendsV68View: View {
     private var pathsRow: some View {
         HStack(spacing: 8) {
             path("viewfinder", "QR を 読む", lime: true) { Haptics.play(.click); showsScan = true }
-            path("link", "リンク", lime: false) { Haptics.play(.tick); shareMyLink() }
+            path("link", "リンク", lime: false, busy: linkBusy) { Haptics.play(.tick); shareMyLink() }
             path("person.crop.circle", "連絡先", lime: false) { Haptics.play(.tick); show("連絡先は ゆるした とき だけ つかいます(じゅんび中)") }
         }.padding(.horizontal, 16).padding(.top, 10)
     }
 
-    private func path(_ icon: String, _ title: String, lime: Bool, _ action: @escaping () -> Void) -> some View {
+    private func path(_ icon: String, _ title: String, lime: Bool, busy: Bool = false, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 22, weight: .semibold))
                 Text(title).font(Typo.ui(800, 13)).lineLimit(1).minimumScaleFactor(0.7)
             }.foregroundStyle(lime ? HV.ink : .white).frame(maxWidth: .infinity).frame(height: 86)
                 .background(lime ? HV.lime : Color(hex: "151517"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .shareBusyV164(busy)
         }.buttonStyle(HVPress(scale: 0.96))
     }
 
