@@ -46,12 +46,16 @@ private struct CardBrandV164: View {
     }
 }
 
-/// フィルムの 粒(Home で 使っている ノイズ画像)を 18%・overlay で 一番 上に
+/// フィルムの 粒(Home で 使っている ノイズ画像)を 一番 上に(normal・不透明度は `opacity`)
 private struct CardGrainV164: View {
+    /// ImageRenderer では overlay が 効かない ので、ふつうの 重ね方(normal)の 6%
+    /// 粒の 絵(FilmGrain)は もともと 不透明度 16%(alpha 40/255)。「6%」は 重ねた あとの 濃さ なので 絵の alpha を 割って 合わせる(読みにくければ 0.04)
+    static let effective: Double = 0.06
+    static var opacity: Double { effective / (40.0 / 255.0) }
     var body: some View {
         Image("FilmGrain").resizable(resizingMode: .tile)
             .frame(width: 1200, height: 630).clipped()
-            .blendMode(.overlay).opacity(0.18).allowsHitTesting(false)
+            .opacity(CardGrainV164.opacity).allowsHitTesting(false)
     }
 }
 
@@ -195,7 +199,7 @@ struct TicketCardV164: View {
                 .stroke(CardInkV164.limeInk.opacity(0.35), style: StrokeStyle(lineWidth: 4, dash: [8, 6]))
             Text("LATTAG · TRIP PASS").font(CardFontV164.mono(18)).tracking(18 * 0.14).fixedSize().offset(x: 52, y: 42)
             Text(fit.text).font(CardFontV164.hand(fit.size)).lineLimit(1).fixedSize().frame(height: fit.size * 1.15, alignment: .topLeading).offset(x: 48, y: 76)
-            period.frame(width: 640, alignment: .leading).offset(x: 52, y: 206)
+            period.frame(width: 640, alignment: .leading).offset(x: 52, y: 196)
             bottom.padding(.leading, 52).padding(.bottom, 40).frame(width: 1000, height: 420, alignment: .bottomLeading)
             // 右の 半券
             Text("#").font(CardFontV164.mono(100)).foregroundStyle(CardInkV164.lime)
@@ -210,7 +214,7 @@ struct TicketCardV164: View {
 
     private func dateBlock(_ d: Date, tail: String = "", trailing: Bool = false) -> some View {
         VStack(alignment: trailing ? .trailing : .leading, spacing: 4) {
-            Text(ShareCardRulesV164.md(d)).font(CardFontV164.disp(88)).tracking(-0.88).fixedSize().frame(height: 88)
+            Text(ShareCardRulesV164.md(d)).font(CardFontV164.disp(78)).tracking(-0.78).fixedSize().frame(height: 78)
             Text(ShareCardRulesV164.weekday(d) + tail).font(CardFontV164.mono(16)).tracking(16 * 0.14).fixedSize().frame(height: 25.6)
         }
     }

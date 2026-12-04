@@ -18,7 +18,7 @@ test("testbot を 作る → Friend に なる → 写真を のせる → feed 
   assert.equal((await post(h, "/admin/dev/bot")).status, 200);
   assert.equal((await post(h, "/admin/dev/bot")).status, 200);                       // 2回 呼んでも 同じ
   assert.equal((await post(h, "/admin/dev/bot/befriend", { to_uid: "A" })).status, 200);
-  const day = new Date("2026-12-04T10:00:00+09:00");
+  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
   assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "posted", tag: "雨" }, adm, day)).status, 200);
   assert.equal((await post(h, "/admin/dev/bot/shoot", { mode: "pending" }, adm, day)).status, 200);
   const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: day }));
@@ -32,7 +32,7 @@ test("testbot を 作る → Friend に なる → 写真を のせる → feed 
 test("Friend でない 人の feed には 出ない・申請を 送らせて 承認できる", async () => {
   const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
-  const day = new Date("2026-12-04T10:00:00+09:00");
+  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
   await post(h, "/admin/dev/bot/shoot", { mode: "posted" }, adm, day);
   assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "B", now: day }))).posted.length, 0);
   await post(h, "/admin/dev/bot/request", { to_uid: "B" });
@@ -47,7 +47,7 @@ test("友だちは 何人でも(bot の 名前を わたす)・名前が 変な�
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A" });
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "mio2" });
   await post(h, "/admin/dev/bot/befriend", { to_uid: "A", bot: "NG name!" });               // 形が ちがう → testbot の まま
-  const day = new Date("2026-12-04T10:00:00+09:00");
+  const day = new Date();                                  // 今の 時刻(署名つき URL の 期限は 本物の 時計で 見る ので 固定の 日時に しない)
   await post(h, "/admin/dev/bot/shoot", { mode: "posted", bot: "mio2" }, adm, day);
   await post(h, "/admin/dev/bot/shoot", { mode: "pending", bot: "mio2" }, adm, day);
   const fr = await J(await call(h, "GET", "/v1/friends", { uid: "A" }));
