@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 // v164:Debug「シェアカード」。友だちカード(名前入り・名前なし・長い名前)と 搭乗券(4日・1日・長い Trip 名・長い名前)、送る 文の 例。
@@ -103,3 +104,4 @@ struct ShareCardDebugV164: View {
         print("[ShareCards] \(done.joined(separator: " | "))")
     }
 }
+#endif

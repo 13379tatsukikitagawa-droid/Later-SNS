@@ -1,9 +1,14 @@
-# Release のアプリを本番の lattag-server に向ける(2026-12-03)
+# Release のアプリを本番の lattag-server に向ける(2026-12-03・12-04 に lattag.app へ更新)
 
-Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsuki.workers.dev`(本番)につながる。Debug は今までどおり dev(`lattag-api-dev`)。`lattag.app` は未購入(買ったら本番のアドレスを差し替える:`lattag-server/docs/invites.md`)
+Release(TestFlight / App Store のビルド)は `https://api.lattag.app`(本番の API)につながる。招待リンクは `https://lattag.app/i/<コード>`。Debug は今までどおり dev(`lattag-api-dev`)。workers.dev(`lattag-api.aihack-tatsuki.workers.dev`)も同じ Worker なので古いリンクは動く
+
+## ビルド番号のルール(2026-12-04 から)
+- `CURRENT_PROJECT_VERSION` は「**日付 + 2けたの連番**」(例:`2026120401`、同じ日の次は `2026120402`)。`MARKETING_VERSION` は 1.0 のまま
+- 6か所(アプリの Debug / Release・ウィジェット・テストなど `project.pbxproj` の全部)を **同じ番号にそろえる**
+- App Store Connect に上げた番号より、必ず大きくする。最後に上げた番号:`2026120401`
 
 ## Release で変わること
-- 接続先:`LATTAG_API_BASE_URL` / `LATTAG_INVITE_HOST`(Release)= 本番の workers.dev。`Later 再度.entitlements` に `applinks:lattag-api.aihack-tatsuki.workers.dev`
+- 接続先:`LATTAG_API_BASE_URL`(Release)= `https://api.lattag.app`・`LATTAG_INVITE_HOST` = `lattag.app`。`Later 再度.entitlements` に `applinks:lattag.app`(workers.dev の `applinks:` は古い招待リンク用に残す)
 - `SocialBackend`:Release でも API(接続先が入っている版)。Friend・申請・写真の送信・ひらく・招待リンク・Trip の合言葉は、すべて本番のサーバー
 - **登録**:サインインと初回設定のあとで、名前・@ID・利用規約の版(`2026-12-01`)を本番に登録(`LattagAccount`)。@ID が重なったら 3回再試行 → だめなら「@ID を かえて ください」(@ID を変えるシート)
 - **通知**:端末のトークンを本番に登録。`env`(development / production)は**ビルド設定ではなく、実際に署名に入った `aps-environment`**(`embedded.mobileprovision`)で決める。Xcode から実機に入れた Release は開発用のプロビジョニング → `development`・TestFlight / App Store のビルドは `embedded.mobileprovision` がない → `production`。サーバーも、申告と違う宛先で通ったら `devices.env` を自動で直す。ログアウトで解除
@@ -38,7 +43,7 @@ Release(TestFlight / App Store のビルド)は `https://lattag-api.aihack-tatsu
 3. 通知の許可を出す → 端末のトークンが登録される:`... --command "SELECT env, substr(token,1,8) t, updated_at FROM devices"`(Xcode から入れた Release は `env` が **`development`**。TestFlight のビルドなら `production`。コンソールの `[APNs] サーバーに 端末を 登録(env = …)` と同じ)
 4. 写真を 1枚撮る → `... --command "SELECT state, taken_day, (full_key IS NOT NULL) full, (blur_key IS NOT NULL) blur FROM shots"` で `sealed`・full/blur が揃っている
 5. あした 9:00 のあと、もう 1枚撮る → きのうの写真がひらく画面が出る。「のせる」→ `state` が `posted`
-6. Home の「リンクを送る」で出るリンクが `https://lattag-api.aihack-tatsuki.workers.dev/i/…` になっていること。メモに貼ってタップ → Lattag が開く(自分のリンクなので「見つかりません」でもよい)
+6. Home の「リンクを送る」で出るリンクが `https://lattag.app/i/…` になっていること(送る文は「〇〇が Lattag で待ってる」+ リンクだけ)。メモに貼ってタップ → Lattag が開く(自分のリンクなので「見つかりません」でもよい)
 7. 設定 → ログアウト → もう一度サインイン:Friend・写真の控えが消えて、また登録ずみで入れる(`SELECT COUNT(*) FROM devices` がログアウトで減る)
 8. (退会の確認は最後に)設定 → アカウントを消す → `users` から消える。**本番の自分のアカウントが消えるので、最後に**
 9. 機内モードで Home を開く:前の Friend の分が残る・撮ると待ち列に入って、電波が戻ると送られる
