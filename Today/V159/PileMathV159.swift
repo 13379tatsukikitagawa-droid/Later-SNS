@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import UIKit
 
 // v159:Friend 0人の Home「C 奥から来る」の 式。正解:Reference/v159/DESIGN_SPEC_v159_zero_friends_C.md の 2・5
 // 16枚の チェキが 奥(z = -1500)から 手前(z = +540)へ 11秒で 1周。見え方は 遠近(perspective 700):倍率 s = 700 / (700 - z)
@@ -10,6 +11,10 @@ enum PileMathV159 {
     static let perspective: Double = 700
     static let zStart: Double = -1500, zEnd: Double = 540
     static let stageHeight: CGFloat = 470        // v162:520 → 470(見出しを なくした ぶん。チェキの 式は 舞台の 高さの 割合なので そのまま)
+    /// v170:小さな 画面(高さ 700pt 以下 = iPhone SE など)だけ 舞台を 詰めて、［撮って招待］が 下の「今日の フィルム」バーに かくれ ないように する。iPhone 16 などは 470 の まま
+    static let compactStageHeight: CGFloat = 430
+    static func stageHeight(screenHeight: CGFloat) -> CGFloat { screenHeight <= 700 ? compactStageHeight : stageHeight }
+    @MainActor static var currentStageHeight: CGFloat { stageHeight(screenHeight: UIScreen.main.bounds.height) }
     static let cardWidth: CGFloat = 120
     static let heroWidth: CGFloat = 150
 

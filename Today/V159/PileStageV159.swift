@@ -160,7 +160,7 @@ struct PileStageV159: View {
 
     var body: some View {
         GeometryReader { g in
-            let size = CGSize(width: g.size.width, height: PileMathV159.stageHeight)
+            let size = CGSize(width: g.size.width, height: PileMathV159.currentStageHeight)
             let origin = PileMathV159.origin(finger: reduceMotion ? nil : finger)
             let shift = CGSize(width: size.width * (origin.x - 0.5), height: size.height * (origin.y - 0.52))
             ZStack {
@@ -209,7 +209,7 @@ struct PileStageV159: View {
                 flash = 0.9; withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
             }
         }
-        .frame(height: PileMathV159.stageHeight)
+        .frame(height: PileMathV159.currentStageHeight)
         .accessibilityElement(children: .contain)
     }
 

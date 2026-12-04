@@ -28,7 +28,7 @@ struct FriendsEntryPillV147: View {
                             }
                     }
                 }
-                Text("友だち \(friends.count)人").font(LTFont.ui(13.5, weight: .heavy)).padding(.leading, 10)
+                Text("Friends").font(LTFont.ui(13.5, weight: .heavy)).padding(.leading, 10)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(LTColor.ink3).padding(.leading, 6)
             }
             .padding(.leading, 8).padding(.trailing, 14).frame(height: 44)
@@ -36,7 +36,7 @@ struct FriendsEntryPillV147: View {
             .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
         }
         .buttonStyle(PressScaleV147(scale: 0.96))
-        .accessibilityLabel("友だち \(friends.count)人。Friendsを見る")
+        .accessibilityLabel("Friendsを見る")
         .opacity(friends.isEmpty ? 0 : 1)
     }
 }

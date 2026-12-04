@@ -38,6 +38,8 @@ import UIKit
 
     @Test func v162StageAndHero() {
         #expect(PileMathV159.stageHeight == 470)                                            // 520 → 470
+        #expect(PileMathV159.stageHeight(screenHeight: 852) == 470 && PileMathV159.stageHeight(screenHeight: 874) == 470)   // iPhone 16 / 16 Pro は そのまま
+        #expect(PileMathV159.stageHeight(screenHeight: 667) == 430 && PileMathV159.stageHeight(screenHeight: 700) == 430)   // SE など 小さい 画面だけ 詰める
         #expect(PileScrimV162.stops.map(\.at) == [0, 0.24, 0.66, 0.86, 1] && PileScrimV162.stops.map(\.opacity) == [0.5, 0, 0, 0.55, 1])
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let late = cal.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23, minute: 59))!
