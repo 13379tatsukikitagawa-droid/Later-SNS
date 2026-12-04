@@ -30,6 +30,7 @@ struct FriendsV68View: View {
     @State private var showsID = false
     @State private var idSeed = ""
     @State private var shareItems: [Any]?
+    @State private var acceptedTo: Set<UUID> = []          // v165:検索から 承認した 人
     @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
     @State private var chat: HomeFriend?
     @State private var actionFriend: HomeFriend?
@@ -274,7 +275,7 @@ struct FriendsV68View: View {
             if searchingNow && hits.isEmpty { ProgressView().tint(HV.lime).frame(maxWidth: .infinity).padding(.top, 40) }
             else if hits.isEmpty {
                 VStack(spacing: 10) {
-                    Text(LattagFriends.on && !LattagFriends.isIDLike(query) ? LattagFriends.nameSearchNote : "見つかりません").font(Typo.title(30)).foregroundStyle(.white)
+                    Text(LattagFriends.on ? (LattagFriends.isIDLike(query) ? SearchRelationV165.notFound : LattagFriends.nameSearchNote) : "見つかりません").font(Typo.title(30)).foregroundStyle(.white)
                     Text(LattagFriends.on ? "ID が ぴったり 合った ときだけ 見つかります。\nQR か リンクでも つながれます。" : "名前 か @ID を たしかめて ください。\n名前で 見つかるのは「名前で 見つかる」が オンの 人 だけです。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
                     Button { Haptics.play(.tick); shareMyLink() } label: { Text("リンクを 送る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()) }.buttonStyle(.plain)
                 }.frame(maxWidth: .infinity).padding(.top, 50).padding(.horizontal, 24)
@@ -292,8 +293,10 @@ struct FriendsV68View: View {
 
     private func hitRow(_ h: UserDirectoryService.Hit, big: Bool) -> some View {
         let p = h.profile
-        let sentAlready = sentTo.contains(p.id) || p.relation == "requested"
-        let isFriend = list.contains { $0.id == p.cloudKitUserRecordName } || p.relation == "friend"
+        let rel = SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
+        let sentAlready = rel == .requested
+        let isFriend = rel == .friend
+        let isIncoming = rel == .incoming
         let size: CGFloat = big ? 64 : 48
         return HStack(spacing: 14) {
             ZStack {
@@ -305,10 +308,10 @@ struct FriendsV68View: View {
                 highlighted("@" + p.username, "@" + HandleRules.normalize(query)).font(Typo.label(12.5)).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Button { if isFriend { chat = list.first { $0.id == p.cloudKitUserRecordName } } else { sendRequest(p) } } label: {
-                Text(isFriend ? "チャット" : (sentAlready ? "申請中" : "+ 追加")).font(Typo.ui(800, 14)).foregroundStyle(isFriend || sentAlready ? .white.opacity(sentAlready ? 0.5 : 1) : HV.ink)
+            Button { if isFriend { chat = list.first { $0.id == p.cloudKitUserRecordName } } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
+                Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(isFriend || sentAlready ? .white.opacity(sentAlready ? 0.5 : 1) : HV.ink)
                     .padding(.horizontal, 14).frame(minWidth: 72, minHeight: 44).background(isFriend ? Color.white.opacity(0.12) : (sentAlready ? Color.white.opacity(0.08) : HV.lime), in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.95)).disabled(sentAlready || (p.cloudKitUserRecordName == nil && !isFriend))
+            }.buttonStyle(HVPress(scale: 0.95)).disabled(sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
         }
         .padding(.horizontal, big ? 14 : 4).padding(.vertical, big ? 14 : 8)
         .background { if big { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: "151517")).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(HV.lime.opacity(0.45), lineWidth: 1)) } }
@@ -334,6 +337,16 @@ struct FriendsV68View: View {
             let r = await UserDirectoryService.searchUsers(q, blocked: blockedIDs, myRecordName: myRecordName)
             if Task.isCancelled { return }
             await MainActor.run { hits = r; searchingNow = false }
+        }
+    }
+
+    /// v165:相手から 申請が 来ている 人を 検索で 見つけた 時の「承認する」
+    private func approve(_ p: UserDirectoryService.DirectoryProfile) {
+        guard let uid = p.cloudKitUserRecordName else { return }
+        Haptics.play(.click)
+        Task {
+            let ok = await LattagFriends.acceptIncoming(fromUID: uid)
+            await MainActor.run { if ok { acceptedTo.insert(p.id); Haptics.play(.success); show("\(p.name)と友だちになりました") } else { Haptics.play(.warn); show("承認できませんでした") } }
         }
     }
 
@@ -573,6 +586,7 @@ struct FriendIDSearchSheet: View {
     @State private var results: [UserDirectoryService.DirectoryProfile] = []
     @State private var searching = false
     @State private var sent: Set<UUID> = []
+    @State private var accepted: Set<UUID> = []          // v165:検索から 承認した 人
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -601,14 +615,15 @@ struct FriendIDSearchSheet: View {
                         Circle().fill(Color(hex: "7FB0FF"))
                         if let d = p.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(p.name.prefix(1))).font(Typo.ui(800, 18)).foregroundStyle(HV.ink) }
                     }.frame(width: 46, height: 46).clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2) { Text(p.name).font(Typo.ui(700, 16)).foregroundStyle(.white); Text("@\(p.username)").font(Typo.ui(600, 12.5)).foregroundStyle(.white.opacity(0.55)) }
+                    VStack(alignment: .leading, spacing: 2) { Text(p.name).font(Typo.ui(700, 16)).foregroundStyle(Color(hex: "0B0C0D")); Text("@\(p.username)").font(Typo.ui(600, 12.5)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.55)) }
                     Spacer()
-                    Button { send(p) } label: {
-                        Text(sent.contains(p.id) ? "送った" : "申請").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(width: 64, height: 38).background(sent.contains(p.id) ? Color.white.opacity(0.4) : HV.lime, in: Capsule())
-                    }.disabled(sent.contains(p.id) || p.relation == "requested" || p.relation == "friend" || p.cloudKitUserRecordName == nil)
+                    let rel = SearchRelationV165.kind(relation: p.relation, sent: sent.contains(p.id), accepted: accepted.contains(p.id), knownFriend: false)
+                    Button { if rel == .incoming { approve(p) } else { send(p) } } label: {
+                        Text(rel == .add ? "申請" : SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(minWidth: 64, minHeight: 38).padding(.horizontal, 6).background(rel == .add || rel == .incoming ? HV.lime : Color.white.opacity(0.4), in: Capsule())
+                    }.disabled(rel == .friend || rel == .requested || p.cloudKitUserRecordName == nil)
                 }
             }
-            if !searching && results.isEmpty && !text.isEmpty { Text(LattagFriends.on && !LattagFriends.isIDLike(text) ? "\(LattagFriends.nameSearchNote)(英小文字・数字・_ .)" : "見つかりませんでした。ID を たしかめて ください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)) }
+            if !searching && results.isEmpty && !text.isEmpty { Text(LattagFriends.on && !LattagFriends.isIDLike(text) ? "\(LattagFriends.nameSearchNote)(英小文字・数字・_ .)" : LattagFriends.on ? SearchRelationV165.notFound : "見つかりませんでした。ID を たしかめて ください。").font(Typo.ui(600, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.6)) }
             Spacer()
             Text("申請して、承認されたら つながる ・ 数は 出ません").font(Typo.ui(500, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.45)).frame(maxWidth: .infinity).padding(.bottom, 14)
         }
@@ -629,6 +644,15 @@ struct FriendIDSearchSheet: View {
         let q = text.trimmingCharacters(in: .whitespaces); guard !q.isEmpty else { return }
         searching = true
         Task { results = await UserDirectoryService.search(usernamePrefix: q); searching = false }
+    }
+
+    private func approve(_ p: UserDirectoryService.DirectoryProfile) {
+        guard let uid = p.cloudKitUserRecordName else { return }
+        Haptics.play(.click)
+        Task {
+            let ok = await LattagFriends.acceptIncoming(fromUID: uid)
+            if ok { accepted.insert(p.id); Haptics.play(.success); onToast("\(p.name)と友だちになりました") } else { Haptics.play(.warn); onToast("承認できませんでした") }
+        }
     }
 
     private func send(_ p: UserDirectoryService.DirectoryProfile) {

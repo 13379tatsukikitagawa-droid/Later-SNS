@@ -8,7 +8,7 @@ export type PushKind = "request" | "accepted" | "invite_accepted" | "dm";
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
   request: (n) => ({ title: "Lattag", body: `${n}から Friend申請が とどきました` }),
   accepted: (n) => ({ title: "Lattag", body: `${n}と Friendに なりました` }),
-  invite_accepted: (n) => ({ title: "Lattag", body: `${n}が 招待から Friendに なりました` }),
+  invite_accepted: (n) => ({ title: "Lattag", body: `${n}が Lattag に来ました。友だちになりました` }),
   dm: (n) => ({ title: "Lattag", body: `${n}から メッセージ` }),
 };
 
@@ -30,6 +30,7 @@ export async function notify(env: Env, toUid: string, kind: PushKind, fromName: 
   for (const d of rows.results ?? []) {
     try {
       const r = await sendPushDetailed(env, d, { ...text, kind });
+      console.log(JSON.stringify({ r: "push", kind, to: toUid.slice(0, 6), env: d.env, result: r.result, reason: r.reason, status: r.status }));      // 届いたか あとで 見られる(トークンは 出さない)
       if (r.result === "gone") await env.DB.prepare("DELETE FROM devices WHERE uid = ?1 AND token = ?2").bind(toUid, d.token).run();
       // 申告と ちがう 宛先で 通った(開発用 ↔ 本番用)→ 次から 正しい 宛先に する
       else if (r.result === "ok") await healDeviceEnv(env, toUid, d.token, d.env, r.usedEnv);

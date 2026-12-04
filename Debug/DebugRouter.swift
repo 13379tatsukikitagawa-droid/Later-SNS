@@ -68,6 +68,7 @@ enum DebugRouter {
         case "onbq": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBQuestionV134 { _ in }.padding(.top, 56); OBProgressV134(filled: 1, onBack: {}) }.preferredColorScheme(.dark))
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
+        case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
         case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
@@ -525,7 +526,7 @@ enum ProfileDebugV161 {
     @MainActor static func me() -> some View {
         let d = UserDefaults.standard, cal = Calendar.current
         var data = ProfileV82Data()
-        data.name = d.string(forKey: "debugName") ?? "たつき"; data.username = "tatsuki_1130"; data.tags = ["朝型", "散歩", "カフェ"]
+        data.name = d.string(forKey: "debugName") ?? "たつき"; data.username = d.string(forKey: "debugUsername") ?? "tatsuki_1130"; data.tags = ["朝型", "散歩", "カフェ"]
         data.avatar = d.bool(forKey: "debugNoPhoto") ? nil : UIImage(named: "SampleScene_f")
         data.coverImage = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_a")
         data.nameEmoji = d.string(forKey: "debugEmoji") ?? "🌙"

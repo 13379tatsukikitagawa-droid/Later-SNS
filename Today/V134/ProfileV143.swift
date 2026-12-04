@@ -52,6 +52,8 @@ struct ProfileV143View: View {
     var onEdit: () -> Void = {}
     var onShare: () -> Void = {}
     var onQR: () -> Void = {}
+    /// v165:自動で ついた ID(later_xxxxxxxx)の ままの 時の「ID を決めよう」
+    var onChooseID: () -> Void = {}
     var onCopyID: () -> Void = {}
     var onDay: (Date) -> Void = { _ in }
     var onFriends: () -> Void = {}
@@ -92,6 +94,18 @@ struct ProfileV143View: View {
                 VStack(spacing: 0) {
                     ProfileHeadV149(model: coverModel, scrollY: scrollY, developToken: coverDevelopToken,
                                     onPhoto: onPhoto, onQR: onQR, onEdit: onEdit, onShare: onShare, onScan: onScan)
+                    if AutoHandleV165.isAuto(data.username) {
+                        Button { LTHaptics.play(.tap); onChooseID() } label: {
+                            HStack(spacing: 6) {
+                                Text("@").font(LTFont.stamp(11))
+                                Text("ID を決めよう").font(LTFont.ui(12, weight: .heavy))
+                            }
+                            .foregroundStyle(LTColor.lime).padding(.horizontal, 12).frame(minHeight: 44)
+                            .overlay(Capsule().strokeBorder(LTColor.lime.opacity(0.5), lineWidth: 1).frame(height: 30))
+                        }
+                        .buttonStyle(.plain).padding(.top, 6)
+                        .accessibilityLabel("ID を決めよう。Friend が さがす 時に 使う IDです")
+                    }
                     let friends = PeopleStoreV147.shared.friends
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, action: onFriends).padding(.top, 14) }
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている

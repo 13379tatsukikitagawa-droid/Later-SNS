@@ -77,6 +77,12 @@ struct HomeV64Host: View {
             }
         }
     }
+    /// v165:Friend が ふえた 時の「〇〇と友だちになりました」(1回 だけ。画面が ひらいて いる 時に 出す)
+    private func showFriendAnnounce() {
+        guard UIApplication.shared.applicationState == .active, let m = FriendAnnounceStoreV165.takePendingMessage() else { return }
+        LTHaptics.play(.posted)
+        src.layerActions.toast(m)
+    }
     private var myLink: URL {
         if let u = inviteURL, SocialBackend.isAPI { return u }
         if SocialBackend.isAPI { return URL(string: "https://\(AppLinks.inviteHost ?? "lattag.app")/")! }     // 招待リンクが まだ ない 間の 表示だけ(トップページ)。共有は withInviteLink で 止める
@@ -94,6 +100,9 @@ struct HomeV64Host: View {
         .friendProfileCoverV147(id: $profileID)
         .accessibilityElement(children: .contain)
         .task { await refreshRequests(); syncPeople() }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagFriendAnnounce)) { _ in showFriendAnnounce() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in showFriendAnnounce() }
+        .onAppear { showFriendAnnounce() }
         .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }       // 先読み(キャッシュに のる。共有を 押した 時に 待たせない)
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshRequests(); syncPeople() } }
         .onAppear {

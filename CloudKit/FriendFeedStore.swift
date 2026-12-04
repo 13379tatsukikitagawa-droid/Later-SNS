@@ -192,9 +192,13 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// Friend の 一覧と 来た 申請を 取る(つながらない 時は 前の 控え)
-    func refreshRoster() async {
+    func refreshRoster(announce: Bool = true) async {
         func person(_ u: LattagFriends.User) -> RosterCache.Person { .init(uid: u.uid, handle: u.handle, name: u.name, avatarUrl: u.avatarUrl) }
         guard let friends = await LattagFriends.friends() else { return }
+        // v165:あたらしい Friend(招待リンク・承認)を 1回だけ「〇〇と友だちになりました」で 知らせる(はじめての 取得は 控えるだけ)
+        if !FriendAnnounceStoreV165.update(friends: friends.map { ($0.uid, $0.name) }, announce: announce).isEmpty {
+            NotificationCenter.default.post(name: .lattagFriendAnnounce, object: nil)
+        }
         let reqs = await LattagFriends.incoming() ?? []
         let disk = RosterCache.Disk(friends: friends.map(person), requests: reqs.map { r in
             .init(id: r.id, createdAt: r.createdAt, person: person(r.user), mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) }) })

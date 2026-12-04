@@ -29,7 +29,7 @@ struct InviteLinkSheetV153: View {
                 PopButton(title: busy ? "…" : "Friend に なる", kind: .lime) { Task { await accept(name: name) } }.padding(.horizontal, 20).disabled(busy)
             case .done(let name):
                 avatar(name)
-                Text("\(name)と Friend に なりました").font(Typo.ui(800, 17)).foregroundStyle(.white)
+                Text("\(name)と友だちになりました").font(Typo.ui(800, 17)).foregroundStyle(.white)
             }
             Button("とじる") { dismiss() }.font(Typo.ui(700, 14)).foregroundStyle(HV.gray).frame(height: 44)
             Spacer(minLength: 8)
@@ -45,7 +45,11 @@ struct InviteLinkSheetV153: View {
     private func load() async {
         phase = .loading
         switch await LattagInvite.preview(code: code) {
-        case .found(let n, let h): phase = .ready(name: n, handle: h)
+        case .found(let n, let h):
+            phase = .ready(name: n, handle: h)
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "debugAutoAcceptInvite") { await accept(name: n) }        // 確認用:起動引数 -debugAutoAcceptInvite YES
+            #endif
         case .notFound: phase = .missing
         case .failed: phase = .failed
         }
@@ -54,7 +58,9 @@ struct InviteLinkSheetV153: View {
     private func accept(name: String) async {
         busy = true; defer { busy = false }
         switch await LattagInvite.accept(code: code) {
-        case .friends: LTHaptics.play(.posted); phase = .done(name: name)
+        case .friends:
+            LTHaptics.play(.posted); phase = .done(name: name)
+            Task { await FriendFeedStore.shared.refreshRoster(announce: false); await FriendFeedStore.shared.refresh("招待を うけた") }       // v165:Friends に すぐ 出す(あとで もう一度 知らせない)
         case .notFound: phase = .missing
         case .rateLimited: phase = .limited
         case .failed: phase = .failed

@@ -122,3 +122,8 @@ test("招待ページに og:image(1200×630)・og:url・twitter:card が ある�
   let w = 0, hh = 0; for (let i = 2; i < b.length - 9; ) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m === 0xc0 || m === 0xc2) { hh = (b[i + 5] << 8) | b[i + 6]; w = (b[i + 7] << 8) | b[i + 8]; break; } i += 2 + ((b[i + 2] << 8) | b[i + 3]); }
   assert.deepEqual([w, hh], [1200, 630]);
 });
+
+test("招待で Friend に なった 時の 通知の 文:「〇〇が Lattag に来ました。友だちになりました」", async () => {
+  const { PUSH_TEXT } = await import("../src/push.ts");
+  assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんが Lattag に来ました。友だちになりました" });
+});
