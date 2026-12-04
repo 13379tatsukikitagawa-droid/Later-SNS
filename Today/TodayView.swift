@@ -1500,7 +1500,7 @@ struct TodayView: View {
         let width = MoonLayout.diameter(screenWidth: size.width) * 0.6
         return Color.clear
             .frame(width: width, height: MoonLayout.visibleHeight - 22)
-            .firstHint(key, eligible: moonHintEligible, edge: .top, shape: .capsule, onDark: palette.isNight, gap: 14)
+            .firstHint(key, eligible: moonHintEligible && key != .unlock, edge: .top, shape: .capsule, onDark: palette.isNight, gap: 14)     // v165:「撮ると、きのうが 1枚 ひらく」は 昔の 仕組みの 名残なので 出さない(.unlock は のこす)
             .position(x: size.width / 2, y: size.height - MoonLayout.visibleHeight / 2 - 6)
             .allowsHitTesting(false)
     }
