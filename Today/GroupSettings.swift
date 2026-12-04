@@ -177,12 +177,15 @@ enum GroupSettingsService {
 
     /// 名前と顔を保存する。メンバー全員が書ける(共有は readWrite)。競合は同期の仕組みが、あとの保存を勝ちにして送りなおす。
     /// 送信はデリゲートのコールバックの外で(sendPendingChangesNow)。
-    static func save(group: LaterGroup, name: String, iconData: Data??, colorIndex: Int?, context: ModelContext) async throws {
+    static func save(group: LaterGroup, name: String, iconData: Data??, colorIndex: Int?, tripStart: Date?? = nil, tripEnd: Date?? = nil, tripColor: Int? = nil, context: ModelContext) async throws {
         guard ConnectivityMonitor.shared.isOnline else { throw SaveError.offline }
         guard let cloudKitManager = CloudKitManager.current else { throw SaveError.notReady }
         group.name = GroupNameRules.finalize(name)
         if let iconData { group.iconImageData = iconData }
         if let colorIndex { group.colorIndex = colorIndex }
+        if let tripStart { group.tripStart = tripStart }
+        if let tripEnd { group.tripEnd = tripEnd }
+        if let tripColor { group.tripColor = tripColor }
         try? context.save()
         cloudKitManager.markForUpload(group: group)
         await cloudKitManager.sendPendingChangesNow()
@@ -210,6 +213,16 @@ enum GroupLeaveService {
         group.members.contains { $0.id != user.id } ? .member : .lastOne
     }
 
+    /// v58 §5:「Trip を おわる」を 出せるのは、作成者(= ゾーンの 実所有者)だけ。
+    /// 肩書き(ownerCloudKitUserRecordName。抜けるたびに 次の人へ 引き継がれる)だけでなく、
+    /// ゾーンの 本当の 持ち主(zoneID.ownerName。不変)とも 一致している ことを 確かめる
+    /// (endTrip は 私有DBの CKShare を 消すので、本当の 持ち主本人の 端末からしか 呼べない)。
+    static func isHost(_ group: LaterGroup, currentUserRecordName: String?) -> Bool {
+        guard let currentUserRecordName else { return false }
+        return group.ownerCloudKitUserRecordName == currentUserRecordName
+            && group.cachedZoneID?.ownerName == currentUserRecordName
+    }
+
     /// 抜ける。この順で実行し、途中で失敗したら PendingLeave を残して、次の起動で続きから実行する。
     /// 1 PendingLeave → 2 自分の投稿を消す → 3「抜けた」記録 → 4 自分のプロフィール(+ホスト役を渡す)
     /// → 5 共有から外れる → 6 端末の片づけ → 7 PendingLeave を消す
@@ -223,17 +236,19 @@ enum GroupLeaveService {
         let isZoneOwner = zoneID?.ownerName == cloudKitManager.currentUserRecordName
 
         PendingLeaveStore.begin(group.id)
+        leaveLog("開始 group=\(group.id.uuidString.prefix(8)) kind=\(kind) isHost=\(isHost) isZoneOwner=\(isZoneOwner) zone=\(zoneID?.zoneName.prefix(12) ?? "nil") owner=\(zoneID?.ownerName.prefix(10) ?? "nil")")
         do {
             if (kind == .lastOne && isZoneOwner) || zoneID == nil {
                 // 最後の1人:ゾーンごと消える(投稿も一緒に消える)
-                try await sharing.leaveGroup(group, currentUser: user, isHost: isHost)
+                try await leaveStep("1 ゾーンごと削除") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
             } else if let zoneID {
                 let isOwner = zoneID.ownerName == cloudKitManager.currentUserRecordName
                 let database = isOwner ? cloudKitManager.container.privateCloudDatabase : cloudKitManager.container.sharedCloudDatabase
-                try await deleteOwnPosts(in: group, user: user, zoneID: zoneID, database: database, context: context)
-                try await writeLeftEvent(group: group, user: user, zoneID: zoneID, database: database)
+                leaveLog("DB=\(isOwner ? "private" : "shared")")
+                try await leaveStep("2 自分の投稿を消す") { try await deleteOwnPosts(in: group, user: user, zoneID: zoneID, database: database, context: context) }
+                try await leaveStep("3 left イベント") { try await writeLeftEvent(group: group, user: user, zoneID: zoneID, database: database) }
                 // 自分のプロフィールを消す(ホストならホスト役を次の人へ渡して、送る)
-                try await sharing.leaveGroup(group, currentUser: user, isHost: isHost)
+                try await leaveStep("4 自分のプロフィール") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
                 if isHost { await cloudKitManager.sendPendingChangesNow() }
                 if isOwner {
                     // 作った人は共有から外れられない(ゾーンは残る)。同期で届いても取りこまない
@@ -241,7 +256,7 @@ enum GroupLeaveService {
                 } else {
                     // 参加者は、shared DB からゾーンを消すと、共有から外れる
                     do {
-                        _ = try await cloudKitManager.container.sharedCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID])
+                        try await leaveStep("5 shared DB からゾーン削除") { _ = try await cloudKitManager.container.sharedCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
                     } catch let error as CKError where error.code == .zoneNotFound || error.code == .unknownItem {
                         // すでに外れている
                     }
@@ -250,12 +265,49 @@ enum GroupLeaveService {
             }
         } catch {
             print("[GroupLeave] 抜ける途中で失敗(次の起動で続きから): \(error)")
+            leaveLog("失敗 \(describe(error))")
             throw LeaveError.failed
         }
+        await SocialClient.leaveTripMembership(group)   // v111:チャット通知の 宛先から はずれる
         // 端末の片づけ(写真は cascade で消える)
         context.delete(group)
         try? context.save()
         PendingLeaveStore.finish(group.id)
+    }
+
+    // MARK: [Leave] ログ(原因の 特定用。Xcode の コンソールで「[Leave]」で 絞る)
+    private static func leaveLog(_ s: String) { print("[Leave] \(s)") }
+
+    private static func describe(_ error: Error) -> String {
+        guard let ck = error as? CKError else { return "\(type(of: error)) \(error)" }
+        var out = "CKError code=\(ck.code.rawValue)(\(ck.code)) \(ck.localizedDescription)"
+        if let partial = ck.partialErrorsByItemID {
+            for (id, e) in partial {
+                let c = (e as? CKError).map { "\($0.code.rawValue)(\($0.code))" } ?? "\(e)"
+                out += "\n    partial \(String(describing: id).prefix(60)) → \(c)"
+            }
+        }
+        if let retry = ck.retryAfterSeconds { out += " retryAfter=\(retry)" }
+        return out
+    }
+
+    private static func leaveStep(_ name: String, _ body: () async throws -> Void) async throws {
+        leaveLog("▶ \(name)")
+        do { try await body(); leaveLog("✓ \(name)") }
+        catch { leaveLog("✗ \(name) \(describe(error))"); throw error }
+    }
+
+    /// v58 §5:「Trip を おわる」(作成者だけ)。GroupSharingService.endTrip を 呼ぶだけ(写真は 消さない)。
+    static func endTrip(_ group: LaterGroup, user: UserProfile, context: ModelContext) async throws {
+        guard ConnectivityMonitor.shared.isOnline else { throw LeaveError.offline }
+        guard let cloudKitManager = CloudKitManager.current else { throw LeaveError.notReady }
+        let sharing = GroupSharingService(container: cloudKitManager.container, modelContext: context, cloudKitManager: cloudKitManager)
+        do {
+            try await sharing.endTrip(group, hostProfile: user)
+        } catch {
+            print("[GroupSync] endTrip 失敗: \(error)")
+            throw LeaveError.failed
+        }
     }
 
     /// 自分の投稿を、このグループの共有ゾーンから消す(7日で消すときと同じ範囲:写真本体・タグ・場所・参照)
@@ -285,7 +337,8 @@ enum GroupLeaveService {
         if let groupRecordName = group.ckRecordName {
             record["groupRef"] = CKRecord.Reference(recordID: CKRecord.ID(recordName: groupRecordName, zoneID: zoneID), action: .none)
         }
-        _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        let (saved, _) = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        for (_, r) in saved { if case .failure(let e) = r { leaveLog("  left イベントの 保存で 個別に 失敗 \(describe(e))(先へ 進む)") } }
     }
 
     /// 起動のとき:抜けている最中で止まったものを、続きから(二重には実行しない)
@@ -356,6 +409,7 @@ struct GroupSettingsView: View {
     @State private var shareText: String?
     @State private var passphrase: String?
     @State private var copied = false
+    @State private var linkError: String?
 
     init(group: LaterGroup, haptics: ExposureHaptics, onBack: @escaping () -> Void, onLeave: @escaping () -> Void) {
         self.group = group
@@ -439,7 +493,7 @@ struct GroupSettingsView: View {
             } onClose: { isShowingCamera = false }
         }
         .sheet(isPresented: Binding(get: { shareText != nil }, set: { if !$0 { shareText = nil } })) {
-            ShareSheet(activityItems: [shareText ?? ""]) { _ in shareText = nil }
+            ShareSheet(activityItems: [LattagShareItem.trip(text: shareText ?? "", groupName: group.name)]) { _ in shareText = nil }
         }
         .alert("変更を保存せずに、もどりますか?", isPresented: $confirmingBack) {
             Button("もどる", role: .destructive, action: onBack)
@@ -550,11 +604,23 @@ struct GroupSettingsView: View {
     private var inviteSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle("招待")
+            if let linkError {
+                Text(linkError)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Color(hex: "8E8E93"))
+                    .cloudDiagnosticsOnLongPress()
+            }
             VStack(spacing: 0) {
                 row {
                     Task {
-                        if let url = try? await GroupInviteService.link(for: group, context: modelContext) {
+                        linkError = nil
+                        do {
+                            let url = try await GroupInviteService.link(for: group, context: modelContext)
                             shareText = InviteConfig.shareMessage(groupName: group.name, url: url)
+                        } catch {
+                            CloudDiagnostics.record("招待リンクを つくる", CloudDiagnostics.report(error) + "\n(\(String(describing: error)))")
+                            Haptics.play(.warn)
+                            linkError = "リンクを つくれませんでした。もういちど"
                         }
                     }
                 } content: {

@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// 撮影後の Home(v5)。標準の TabView で、Mondo / グループ / カレンダー の3つの場所を切りかえる(iOS 26 では、浮かぶガラスのタブバー)。
+/// 撮影後の Home(v5)。標準の TabView で、Mondo / グループ の2つの場所を切りかえる(カレンダーは プロフィールから)(iOS 26 では、浮かぶガラスのタブバー)。
 /// ヘッダー(Later・消灯までのピル・アバター)は3つのタブで同じ。
 /// 写真を見るのは、すべて縦の全画面ページ(VerticalPhotoViewer)。データの用意(グループ・タイル・Mondo)と、
 /// ビューア・グループの部屋・位置の共有・はじめての説明をつなぐ。
@@ -20,6 +20,8 @@ struct HomeV5Container: View {
     let isCovered: Bool
     let shotEvent: ShotEvent?
     let onOpenProfile: () -> Void
+    /// v54:ME カード(きのうの まい)→ ME 画面。アバターは Profile(別の 入口)
+    var onOpenMe: () -> Void = {}
     let onOpenGroupSheet: (UUID) -> Void
     let onAddGroup: () -> Void
     /// 0 グループの GROUP 画面から。つくる(ステッカーの言葉を名前に入れて)・参加する
@@ -29,6 +31,13 @@ struct HomeV5Container: View {
     var locked = false
     /// アバターの2回タップ・長押し(今日 / 昨日の切りかえ)
     var avatarSwitch = AvatarSwitch()
+    /// v14 ②:グループのタブの上の「ともだち」と ME カード
+    var friendsData: HomeLayerData = .empty
+    var friendsActions = HomeLayerActions()
+    var onFriend: (HomeFriend) -> Void = { _ in }
+    var onInviteFriend: () -> Void = {}
+    /// v47:ライブパネルの帯に出す、今日撮った時刻(発行判定には使わない。表示だけ)
+    var todayCaptureDates: [Date] = []
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -37,13 +46,15 @@ struct HomeV5Container: View {
     @Query private var exposureDays: [ExposureDay]
     /// 右上の「消灯まで」ピルから出す光のパネル
     @State private var showsLightsPanel = false
+    /// v47:ピル ⇄ パネルの変形(Namespace は親からもらわず、ここで持つ)
+    @Namespace private var lightsNS
     /// 新しいヘッダー(80pt)が、これまでの48ptより下へ広がった分(各ページの上の余白に足す)
     private static let headerExtra: CGFloat = 32
     @AppStorage(FirstGuide.seenKey) private var guideSeen = false
     @AppStorage("mondoSeen") private var mondoSeen = false
 
-    /// 最後に見ていたタブ(mondo / group / calendar)。開きなおしても覚えている(はじめは Mondo)
-    @AppStorage("homeV5LastTab") private var tabRaw = "mondo"
+    /// 最後に見ていたタブ(mondo / group)。開きなおしても覚えている(はじめは Groups)
+    @AppStorage("homeV5LastTab") private var tabRaw = "group"
     /// はじめての使い方カード(1回だけ)
     @AppStorage("coach.tabs.v1") private var coachSeen = false
     @State private var seenSignature: Int?
@@ -55,7 +66,6 @@ struct HomeV5Container: View {
     @State private var calendarTop = 0
     /// カレンダーの NavigationStack(日の詳細は、ここに1段だけ push する。値は yyyy-MM-dd)
     @State private var calendarPath: [String] = []
-    @State private var loader = MondoV5Loader()
     @State private var viewer: ViewerState?
     @State private var viewerShown = false
     @State private var roomGroupID: UUID?
@@ -141,7 +151,7 @@ struct HomeV5Container: View {
     private var tab: HomeTab {
         switch tabRaw {
         case "group": return .group
-        case "calendar": return .calendar
+        // カレンダーのタブは なくした(プロフィールの「カレンダー」から ひらく)。前に カレンダーを見ていたら Mondo から
         default: return .mondo
         }
     }
@@ -160,6 +170,8 @@ struct HomeV5Container: View {
             get: { tab },
             set: { new in
                 if new == tab {
+                    // すでに 開いている タブ:tick
+                    Haptics.play(.tick)
                     scrollToTop(new)
                 } else {
                     selectTab(new)
@@ -169,7 +181,8 @@ struct HomeV5Container: View {
     }
 
     private func selectTab(_ new: HomeTab) {
-        UISelectionFeedbackGenerator().selectionChanged()
+        // タブ切りかえ:selection(端末・設定で バイブを 切っていれば 鳴らさない)
+        YesterdayHeroHaptics.selection()
         if showsLightsPanel { setLightsPanel(false) }
         store(new)
         signals.activeTab = new
@@ -237,6 +250,51 @@ struct HomeV5Container: View {
         }
     }
 
+    /// v36:Mondo / グループ の 両方を ずっと 置いたまま、opacity で 切りかえる(型チェックが 重くならない よう body から 分ける)
+    /// v54:自作の 浮かぶガラスの タブバー(アイコン無し・ガラスに なっていない・中身と 重なる)は やめて、
+    /// iOS 26 純正の TabView(Tab(...))に する。バーの 後ろに 不透明な 面は 置かない(中身が 下を くぐって 透ける)。
+    private func pagesLayer(top: CGFloat, proxy: GeometryProxy) -> some View {
+        TabView(selection: tabBinding) {
+            Tab("Groups", systemImage: "person.2.fill", value: HomeTab.group) {
+                HomeV5GroupPage(
+                    sections: sections,
+                    isActive: isCalm && tab == .group,
+                    haptics: haptics,
+                    shotEvent: shotEvent,
+                    windowKey: DailyWindow.key(for: now),
+                    topInset: top + Self.headerExtra,
+                    canCreate: canCreateGroup,
+                    onOpenRoom: openRoom,
+                    onOpenTile: openGroupTile,
+                    onCycleLocation: cycleLocation,
+                    onAdd: onAddGroup,
+                    userName: currentUser?.name ?? "",
+                    onCreateGroup: onCreateGroup,
+                    onJoinGroup: onJoinGroup,
+                    now: now,
+                    sharedGroups: sharedGroups,
+                    me: CloudKitManager.current?.currentUserRecordName,
+                    blocked: blocked,
+                    announced: announcedGroupPicks,
+                    litTileIDs: litTileIDs,
+                    onOpenAnnounced: openAnnouncedGroup,
+                    scrollToTopToken: groupTop,
+                    locked: locked,
+                    friendsState: state,
+                    friendsData: friendsData,
+                    friendsActions: friendsActions,
+                    onFriend: onFriend,
+                    onInviteFriend: onInviteFriend,
+                    onOpenMe: onOpenMe,
+                    onOpenToOpen: { setLightsPanel(!showsLightsPanel) }
+                )
+                .badge(groupBadge)
+            }
+        }
+        .lgTabBarMinimize()
+        .toolbarVisibility(calendarPath.isEmpty ? .visible : .hidden, for: .tabBar)
+    }
+
     /// 光のパネルをひらく(ひらくとき1回だけ軽い触覚)・とじる
     private func setLightsPanel(_ open: Bool) {
         guard open != showsLightsPanel else { return }
@@ -256,61 +314,9 @@ struct HomeV5Container: View {
             ZStack(alignment: .top) {
                 ChicColor.paper.ignoresSafeArea()
 
-                TabView(selection: tabBinding) {
-                    Tab("Mondo", systemImage: "globe.asia.australia.fill", value: HomeTab.mondo) {
-                        measured(
-                            HomeV5MondoPage(
-                                phase: loader.phase,
-                                dayKey: dayKey,
-                                isActive: isCalm && tab == .mondo,
-                                topInset: top + Self.headerExtra,
-                                onTick: { haptics.playPattern(HomeHapticPattern.globeTick) },
-                                onSettings: { showsMondoSettings = true },
-                                onRetry: { Task { await loader.load(now: now, blocked: MondoService.blockedMondoIDs(blockedUsers), force: true) } },
-                                onOpenTag: openTagFeed,
-                                onOpenAll: openAll,
-                                announced: picks.world(day: dayKey),
-                                onOpenAnnounced: openAnnouncedWorld,
-                                scrollToTopToken: mondoTop,
-                                locked: locked
-                            ),
-                            safeBottom: proxy.safeAreaInsets.bottom
-                        )
-                    }
-
-                    Tab("グループ", systemImage: "person.2.fill", value: HomeTab.group) {
-                        measured(
-                            HomeV5GroupPage(
-                                sections: sections,
-                                isActive: isCalm && tab == .group,
-                                haptics: haptics,
-                                shotEvent: shotEvent,
-                                windowKey: DailyWindow.key(for: now),
-                                topInset: top + Self.headerExtra,
-                                canCreate: canCreateGroup,
-                                onOpenRoom: openRoom,
-                                onOpenTile: openGroupTile,
-                                onCycleLocation: cycleLocation,
-                                onAdd: onAddGroup,
-                                userName: currentUser?.name ?? "",
-                                onCreateGroup: onCreateGroup,
-                                onJoinGroup: onJoinGroup,
-                                announced: announcedGroupPicks,
-                                litTileIDs: litTileIDs,
-                                onOpenAnnounced: openAnnouncedGroup,
-                                scrollToTopToken: groupTop,
-                                locked: locked
-                            ),
-                            safeBottom: proxy.safeAreaInsets.bottom
-                        )
-                    }
-                    .badge(groupBadge)
-
-                    Tab("カレンダー", systemImage: "calendar", value: HomeTab.calendar) {
-                        measured(calendarTab(topInset: top + Self.headerExtra), safeBottom: proxy.safeAreaInsets.bottom)
-                    }
-                }
-                .tint(ChicColor.ink)
+                // v54:iOS 26 純正の TabView(下のバーは 自動で Liquid Glass)。Mondo / Groups の 中身は
+                // どちらも タブとして 持ったまま なので、スクロール位置・読みこみ ずみのデータを 失わない。
+                pagesLayer(top: top, proxy: proxy)
 
                 V5HeaderScrim()
                     .opacity(calendarPath.isEmpty ? 1 : 0)
@@ -323,14 +329,14 @@ struct HomeV5Container: View {
 
                 LaterHeader(
                     home: .yesterday,
-                    shotsToday: shotsToday,
                     avatarImage: avatarImage,
                     avatarName: currentUser?.name ?? "",
                     showsBadge: showsAvatarBadge,
                     onAvatar: { if showsLightsPanel { setLightsPanel(false) } else { onOpenProfile() } },
                     onConsumption: { setLightsPanel(!showsLightsPanel) },
                     avatarSwitch: avatarSwitch,
-                    clock: { now }
+                    clock: { now },
+                    namespace: lightsNS
                 )
                 .overlay(alignment: .topTrailing) { avatarPulse(top: top) }
                 // 日の詳細(1段 push)では、ナビゲーションバーと重ならないよう、ヘッダーを静かに消す
@@ -341,15 +347,17 @@ struct HomeV5Container: View {
                 if showsLightsPanel, calendarPath.isEmpty {
                     LightsPanel(
                         now: now,
-                        taken: shotsToday,
-                        width: min(300, proxy.size.width - 44),
+                        width: min(330, proxy.size.width - 44),
+                        home: .yesterday,
+                        namespace: lightsNS,
+                        captureDates: todayCaptureDates,
                         onClose: { setLightsPanel(false) }
                     )
                     .padding(.top, LaterHeader.height + 6)
                     .padding(.leading, 20)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .environment(\.colorScheme, .dark)
-                    .transition(LightsPanel.transition(anchor: .topLeading))
+                    .transition(.opacity)
                 }
 
                 if let flight {
@@ -371,14 +379,6 @@ struct HomeV5Container: View {
                     .transition(.opacity)
                     .zIndex(5)
             }
-            if showsWelcome {
-                MondoWelcomeView(haptics: haptics) {
-                    mondoSeen = true
-                    withAnimation(.easeOut(duration: 0.4)) { showsWelcome = false }
-                }
-                .transition(.opacity)
-                .zIndex(6)
-            }
             // はじめての使い方カード(1回だけ)。暗くするだけで、下は触れる(タブは止めない)。
             if signals.isShowingCoach {
                 ZStack {
@@ -391,14 +391,6 @@ struct HomeV5Container: View {
             }
             .environment(\.colorScheme, .dark)
         }
-        .sheet(isPresented: $showsMondoSettings) {
-            MondoSettingsSheet(haptics: haptics, onShowWelcome: {
-                showsMondoSettings = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { withAnimation { showsWelcome = true } }
-            })
-            .presentationDetents([.medium, .large])
-            .presentationBackground(Color(hex: "121214"))
-        }
         .alert("この位置を、グループに見せますか?", isPresented: Binding(get: { pendingLocation != nil }, set: { if !$0 { pendingLocation = nil } })) {
             Button("共有する") {
                 LocationShareStore.hasConfirmed = true
@@ -408,9 +400,6 @@ struct HomeV5Container: View {
             Button("やめる", role: .cancel) { pendingLocation = nil }
         } message: {
             Text("そのグループの人だけに、約500mの範囲(撮った場所)が見えます。正確な場所は、どこにも保存されません。いつでもオフにでき、オフにすると保存した位置も消えます。")
-        }
-        .task(id: dayKey) {
-            await loader.load(now: now, blocked: MondoService.blockedMondoIDs(blockedUsers))
         }
         .onAppear {
             lampBoard.prune(now: now)
@@ -608,51 +597,6 @@ struct HomeV5Container: View {
         }
     }
 
-    /// MONDO:ランキングの行(または行の中の写真)→ そのタグの写真が、全画面で縦に並ぶ。続けて次のタグへ。
-    private func openTagFeed(point: CGPoint, tag: String, entryID: String?) {
-        guard case .ready(let summary) = loader.phase else { return }
-        haptics.playPattern(HomeHapticPattern.light)
-        let ranking = TagRanking.rank(summary.topTags, dayKey: summary.dayKey)
-        let feed = TagFeed.pages(ranking: ranking, entries: summary.entries, dayKey: summary.dayKey)
-        guard !feed.isEmpty else { return }
-        var pages = feed.map { page in
-            ViewerPage(
-                id: page.id,
-                source: .mondo(page.entry),
-                tags: page.entry.tags,
-                dayText: V5.monthDay(fromDayKey: page.entry.dayKey),
-                label: "#\(page.tag)",
-                counter: page.counterText,
-                moreEntry: page.entry,
-                lamp: worldLamp(for: page.entry)
-            )
-        }
-        // 最後は「今日の Mondo は、ここまで。」の終わりのページ
-        pages.append(ViewerPage(id: "end", kind: .end(title: "今日の Mondo は、ここまで。", body: "あしたの朝、また新しい世界がひらきます")))
-        present(pages: pages, start: TagFeed.startIndex(in: feed, tag: tag, entryID: entryID), at: point)
-    }
-
-    /// MONDO:「すべての昨日」のカード
-    private func openAll(point: CGPoint, index: Int) {
-        guard case .ready(let summary) = loader.phase else { return }
-        haptics.playPattern(HomeHapticPattern.light)
-        let list = Array(summary.entries.prefix(MondoConfig.maxCards))
-        var pages = list.enumerated().map { offset, entry in
-            ViewerPage(
-                id: "all|" + entry.id,
-                source: .mondo(entry),
-                tags: entry.tags,
-                dayText: V5.monthDay(fromDayKey: entry.dayKey),
-                label: "Mondo",
-                counter: TagFeed.counterText(index: offset, total: list.count),
-                moreEntry: entry,
-                lamp: worldLamp(for: entry)
-            )
-        }
-        pages.append(ViewerPage(id: "end", kind: .end(title: "今日の Mondo は、ここまで。", body: "あしたの朝、また新しい世界がひらきます")))
-        present(pages: pages, start: index, at: point)
-    }
-
     /// GROUP:タイル → そのグループの昨日の写真が縦に並ぶ。解禁前のタイルは、鍵つきのモザイクのページ。
     private func openGroupTile(point: CGPoint, groupID: UUID, tileID: String) {
         guard let section = sections.first(where: { $0.id == groupID }),
@@ -675,7 +619,12 @@ struct HomeV5Container: View {
                 tinyKey: tile.id,
                 label: section.name,
                 counter: TagFeed.counterText(index: offset, total: section.tiles.count),
-                lamp: groupLamp(section: section, tile: tile, isUnlocked: unlocked)
+                lamp: groupLamp(section: section, tile: tile, isUnlocked: unlocked),
+                authorName: tile.authorName,
+                city: tile.city,
+                // 自分の写真には「見えなくする・通報する」を出さない
+                authorRecordName: tile.isMine ? nil : tile.authorRecordName,
+                photoRecordName: tile.isMine ? nil : tile.photoRecordName
             )
         }
         present(pages: pages, start: start, at: point)
@@ -729,7 +678,14 @@ struct HomeV5Container: View {
     }
 
     /// カレンダーのタブ:NavigationStack の一番上のページ。戻るボタンはない(日をひらくと1段だけ push され、標準の「‹ カレンダー」で戻る)
+    /// v14 ⑦:新しいカレンダー(88pt の月・3:4 の日・ピークカード・月スクラバー)。
+    /// 以前のカレンダー(LampCalendarView + 発表された一枚の日ページ)は legacyCalendarTab に残す
     private func calendarTab(topInset: CGFloat) -> some View {
+        LaterCalendarView()
+            .padding(.top, topInset - 20)
+    }
+
+    private func legacyCalendarTab(topInset: CGFloat) -> some View {
         NavigationStack(path: $calendarPath) {
             LampCalendarView(
                 now: now,
@@ -773,26 +729,7 @@ struct HomeV5Container: View {
 
     @ViewBuilder
     private var reportLayer: some View {
-        if let entry = reportEntry {
-            MondoReportSheet(
-                entry: entry,
-                haptics: haptics,
-                onReport: {
-                    await MondoService.shared.report(entry)
-                    await loader.load(now: now, blocked: MondoService.blockedMondoIDs(blockedUsers), force: true)
-                },
-                onBlock: {
-                    await MondoService.shared.block(entry, modelContext: modelContext)
-                },
-                onWithdraw: {
-                    await MondoService.shared.withdraw([entry.id])
-                    MondoLocalStore.hide(entry.id)
-                    await loader.load(now: now, blocked: MondoService.blockedMondoIDs(blockedUsers), force: true)
-                },
-                onClose: { reportEntry = nil }
-            )
-            .zIndex(7)
-        }
+        EmptyView()
     }
 }
 
@@ -867,3 +804,4 @@ private struct CalendarDayPage: View {
             }
     }
 }
+

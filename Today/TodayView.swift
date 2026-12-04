@@ -10,6 +10,8 @@ import SwiftData
 struct TodayView: View {
     /// 右上のアバター・左スワイプでProfileへ(MainNavigationViewが切り替える)
     var onOpenProfile: () -> Void = {}
+    /// v54:ME 画面(Recap)の 別の 入口(ME カード・ALBUMS 見出し)。右上の 丸(onOpenProfile)とは ちがう
+    var onOpenMe: () -> Void = {}
     /// 現在時刻(テスト・プレビューでは任意の時刻を返す)
     var clock: () -> Date = Date.init
 
@@ -46,6 +48,8 @@ struct TodayView: View {
     @State private var openLightOpacity = 0.0
     /// 月が動いている間は操作を受けつけない(二重のタップを防ぐ)
     @State private var isMoonAnimating = false
+    /// 月の ふくらむ / ちぢむ の 切りかえ番号(のこったタイマーが、あとの切りかえを こわさないように)
+    @State private var moonToken = UUID()
     /// タグ画面の各要素をずらして入れる時の、開始までの遅れ(nilなら演出なし)
     @State private var shootEntranceDelay: Double?
     @State private var holdModel = HoldGaugeModel()
@@ -57,8 +61,10 @@ struct TodayView: View {
     @State private var firstLightOpacity = 0.0
     /// 光の下で、2画面(v5)をフェードインさせるための不透明度
     @State private var v5Opacity = 1.0
-    /// ロック中の月を押した時に、2.3秒だけ出す小さなお知らせ。
+    /// ロック中の月を押した時に、3.4秒だけ出す小さなお知らせ。
     @State private var lockedToast: String?
+    /// v47:トーストの右のボタン(行けるところが あるときだけ)
+    @State private var lockedToastAction: (label: String, action: () -> Void)?
     /// 「追加」タイルから出す、参加する / つくる のシート
     @State private var showingAddGroupSheet = false
     @State private var addSheetHeight: CGFloat = 300
@@ -67,22 +73,48 @@ struct TodayView: View {
     /// 空の GROUP 画面のステッカーから開いたとき、最初から入れておくグループ名
     @State private var newGroupPrefill: String?
     /// グループのシート
+    @Environment(\.palette) private var palette
     @State private var sheetGroup: LaterGroup?
+    /// v23:グループの 部屋(チャット)
+    @State private var chatGroup: LaterGroup?
+    /// v83:Trip の ホーム(チャットは サブ)
+    @State private var tripHome: LaterGroup?
+    /// v83:パス(QR + KEY)をあとから ひらく
+    @State private var tripPass: TripPassData?
+    /// v28:暗室の ビューアで「reply」を 押した 写真(部屋で その 写真への 返信に)
+    @State private var chatReply: LaterPhoto?
     /// いま入ったグループ(Home の列に「ぽんと入る」)
     @State private var arrivingGroupID: UUID?
-    /// グループの招待の QR(画面いっぱいに重ねる)
-    @State private var inviteQR: (url: URL, aura: Int)?
+    /// グループの招待の QR(画面いっぱいに重ねる)。v58:Trip パス(チケット)の 形で 出す。
+    @State private var inviteQR: (group: LaterGroup, url: URL, aura: Int, memberCount: Int)?
     @State private var showingDevelopSheet = false
+    /// v14 ⑤:ともだち(呼ぶ / グループに えらぶ / とどいた)
+    @State private var showingFriendsHub = false
+    /// v99:はじめての 説明(Friends ・ Trip ・ Mondo)
+    @State private var introRequest: IntroRequest?
+    /// v48:ともだち画面の中から「とどいた」を見るときだけの、今の画面
+    /// v18.2:撮ったチェキが、物干しへ とんでいる間
+    @State private var shotFlight: (handOff: ShotHandOff, start: Date)?
+    /// v21 E:オープニング(ゼロから起動した時だけ)
+    @State private var ejectRamp = HapticRamp()
+    /// v17:QR などで つながった人(公開 DB の Friendship)
+    @State private var bumpFriends: [BumpFriend] = BumpFriendStore.cached
+    /// 現像ページャーで開く枚数目(v14 ⑧)
+    @State private var developPage = 0
     /// グループの設定(グループの画面の上に重ねる。「←」でもどる)
     @State private var settingsGroup: LaterGroup?
     /// 抜ける(確認 → 長押し → 抜ける動き)
     @State private var leaveSnapshot: LeaveSnapshot?
     @State private var leavingGroup: LaterGroup?
+    /// v58 §5:leaveSnapshot の 演出を「Trip を おわる」でも 再利用する ときに true(perform が endTrip を呼ぶ)
+    @State private var isEndingTrip = false
     /// 参加していたグループが終わった(その1回だけ)
     @State private var endedGroup: EndedGroupsStore.Ended?
     /// 昨日を見る画面の範囲
     @State private var yesterdayScope: YesterdayScope = .everyone
     @State private var syncStatus: SyncStatus = .loading
+    /// 撮った1枚の保存(端末)。ホームへもどるときに、終わっているかを見る
+    @State private var shotSaveTask: Task<Bool, Never>?
     @State private var developTexture: UIImage?
     /// 起動アニメーションの1本の時計(nilなら出していない・終わった)
     @State private var launchClock: LaunchClock?
@@ -93,10 +125,25 @@ struct TodayView: View {
     @State private var wasInBackground = false
     /// Mondo へのダイブ中(光の球に吸い込まれる)
     @State private var isDivingToMondo = false
+    /// 層の「昨日の世界のことば」からひらく、Mondo のことばページ
+    @State private var mondoInitialTag: String?
+    /// 層の「昨日のみんな」からひらいた1枚(ビューアの先頭に置く)
+    @State private var yesterdayLeadID: String?
     /// ビューアの「Mondo」の範囲の取得
     @State private var mondoLoad: MondoLoad = .idle
     /// 撮った瞬間の合図(撮影後の Home v5:写真が右上のアバターへ飛び、1.4秒後に GROUP の解禁)
     @State private var shotEvent: ShotEvent?
+    /// 【D】撮ったあとの 現像の画面(前日の 自分の N枚目)と、1枚ずつの 投稿の 選択
+    @State private var revealRequest: RevealRequest?
+    /// v134:のせた あと「ストーリーにのせる」(シェアカード)
+    @State private var shareCardRequest: RevealRequest?
+    /// 保存の 成功を 待つ あいだの 黒い幕(最大3秒)
+    @State private var revealCover = false
+    /// 現像の画面の あとで、チェキを カードへ とばす
+    @State private var pendingHandOff: ShotHandOff?
+    /// 撮った 1枚の 保存の 前の「前日の ひらいた数 / 前日の 枚数」と、保存の 結果
+    @State private var revealBaseline: (opened: Int, total: Int)?
+    @State private var lastSaveOK: Bool?
 
     // MARK: 今日 / 昨日 のホームの手動切りかえ(アバターの2回タップ・長押し)
     /// 手で選んだ日(DailyWindow.key)。その日だけ有効(次の日・9:00以降は、自動の決めかたにもどる)
@@ -142,6 +189,9 @@ struct TodayView: View {
         let capturedAt: Date
         let groups: [ProfileShareGroup]
         let showsMondo: Bool
+        /// 昨日ぜんぶで何こま(v34:「YESTERDAY · 1 / 3」の表示だけに使う)
+        let totalCount: Int
+        let tag: String?
     }
     @AppStorage(AvatarBadge.pendingKey) private var avatarBadgePending: String = ""
     @AppStorage(AvatarBadge.acknowledgedKey) private var avatarBadgeAcknowledged: String = ""
@@ -151,6 +201,7 @@ struct TodayView: View {
     @Query(sort: \ExposureDay.captureDate, order: .reverse) private var exposureDays: [ExposureDay]
     @Query private var blockedUsers: [BlockedUser]
     @Bindable private var captureRequest = CaptureRequestStore.shared
+    @Bindable private var developRequest = DevelopRequestStore.shared
 
     private var currentUser: UserProfile? {
         UserProfile.current(from: profiles)
@@ -158,13 +209,28 @@ struct TodayView: View {
 
     private var userGroups: [LaterGroup] {
         guard let user = currentUser else { return [] }
-        return groups.filter { $0.members.contains(where: { $0.id == user.id }) }
+        let userID = user.id
+        return groups.filter { $0.members.contains(where: { $0.id == userID }) }
     }
 
     /// MEを除いた、参加中のグループ
     private var sharedGroups: [LaterGroup] {
         // 新しく作った・入ったグループが先頭(投稿数では並べない)
         userGroups.filter { !$0.isPersonalSpace }.sorted { ($0.joinedAt ?? $0.creationDate) > ($1.joinedAt ?? $1.creationDate) }
+    }
+
+    /// 今日(直近の窓)撮った1枚ずつ(時刻と街だけ。グループごとの複製は1つにまとめる)
+    private var todayShots: [TodayShot] {
+        guard let user = currentUser else { return [] }
+        let window = DailyWindow.latest(for: now)
+        var seen = Set<String>()
+        return user.photos
+            .filter { $0.captureDate >= window.open && $0.captureDate < window.close }
+            .sorted { $0.captureDate < $1.captureDate }
+            .compactMap { photo -> TodayShot? in
+                guard seen.insert(photo.dedupeKey).inserted else { return nil }
+                return TodayShot(id: photo.dedupeKey, takenAt: photo.captureDate, city: photo.locationName)
+            }
     }
 
     private var myCaptureDates: [Date] {
@@ -183,8 +249,14 @@ struct TodayView: View {
             myCaptureDates: myCaptureDates,
             hasDeposited: hasDeposited,
             openedWindowKey: openedWindowKey.isEmpty ? nil : openedWindowKey,
-            yesterdayDecision: YesterdayDecision.resolve(yesterdayOwnPosted: yesterdayOwnPhotos(at: date).map(\.isPosted))
+            yesterdayDecision: YesterdayDecision.resolve(yesterdayOwnPosted: openedUndeclined(at: date).map(\.isPosted)),
+            filmUsed: FilmCounter.shared.used
         )
+    }
+
+    /// 【D】昨日の 自分の 写真のうち、今日 ひらいていて「投稿しない」を 選んでいないもの(投稿の 選択の 対象)
+    private func openedUndeclined(at date: Date) -> [LaterPhoto] {
+        yesterdayOwnPhotos(at: date).filter { !$0.postDeclined && OwnReveal.isOpen(takenAt: $0.captureDate, now: date) }
     }
 
     /// 昨日の窓の、自分の写真(グループごとの複製を含む)
@@ -205,7 +277,7 @@ struct TodayView: View {
     }
 
     /// 昨日のホーム(v5:MONDO / GROUP / カレンダー)を見せているか。
-    private var usesV5Home: Bool { homeKind == .yesterday }
+    private var usesV5Home: Bool { homeKind == .yesterday && !UIFlag.v64 }
 
     /// 今日を撮る前に、手で昨日のホームをひらいている(昨日のものは、ぼかしてロック)
     private var yesterdayLocked: Bool { usesV5Home && !state.usesGroupHome }
@@ -227,10 +299,22 @@ struct TodayView: View {
         )
     }
 
-    /// 直近の窓で撮った枚数(同じ1枚のグループごとの複製は数えない。上限は FilmRoll.shotsPerDay)
-    private var shotsInLatestWindow: Int {
-        let window = DailyWindow.latest(for: clock())
-        return FilmRoll.distinctShotCount(myCaptureDates.filter { $0 >= window.open && $0 < window.close })
+    /// 今日、シャッターを切った数(FilmCounter。切った瞬間に増え、保存の成否では戻らない。上限は FilmRoll.shotsPerDay)
+    private var filmUsed: Int { FilmCounter.shared.used }
+
+    /// のこりが 0 のとき、撮影の入口(月・今日を撮る・ショートカットなど)をことわる:触覚(warn)+「今日は、ここまで」。
+    /// ことわったら true
+    private func refuseIfFilmEmpty() -> Bool {
+        guard FilmCounter.shared.remaining == 0 else { return false }
+        Haptics.play(.warn)
+        presentToast("今日は、ここまで")
+        return true
+    }
+
+    /// 今日(直近の窓)、保存ずみの自分の写真の撮影ごとのキー。FilmCounter に合わせる(昔の写真・ほかの端末の撮影も数に入る)
+    private func reconcileFilm() {
+        FilmCounter.shared.refresh()
+        FilmCounter.shared.reconcile(savedKeys: todayShots.map(\.id))
     }
 
     /// 昨日の光(件数だけを数える。昨日の写真の画像はHomeで取得しない)。
@@ -248,7 +332,7 @@ struct TodayView: View {
 
     /// グループの列の要約(昨日、投稿した人数。だれが投稿したかは持たない)
     private var groupSummaries: [GroupSummary] {
-        GroupRingMath.summaries(for: sharedGroups, now: now)
+        GroupRingMath.summaries(for: sharedGroups, now: now, blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)))
     }
 
     /// 今日(直近の窓)預けた人数(グループごと。誰が預けたかは出さない)
@@ -330,11 +414,14 @@ struct TodayView: View {
 
     private var yesterdayItems: [YesterdayItem]? {
         if yesterdayScope == .mondo {
-            guard case .loaded(let entries) = mondoLoad else { return nil }
-            return entries.map(MondoViewer.item)
+            return nil
         }
-        let items = groupItems(yesterdayScope)
+        var items = groupItems(yesterdayScope)
         if items.isEmpty, syncStatus == .failed, yesterdayScope != .mine { return nil }
+        // 層の「昨日のみんな」から押した1枚から、ひらく
+        if let lead = yesterdayLeadID, let index = items.firstIndex(where: { $0.id == lead }) {
+            items.insert(items.remove(at: index), at: 0)
+        }
         return items
     }
 
@@ -362,7 +449,7 @@ struct TodayView: View {
             remoteImage: mondoImageLoader,
             everyoneHasPhotos: !groupItems(.everyone).isEmpty,
             isReloading: yesterdayScope == .mondo && mondoLoad == .loading,
-            showsTodayCard: shotsInLatestWindow > 0
+            showsTodayCard: filmUsed > 0
         )
     }
 
@@ -399,33 +486,39 @@ struct TodayView: View {
 
     /// 画面の中身(型チェックを軽くするため、修飾子の列 body とは分けている)
     private var rootStack: some View {
-        ZStack {
-            (isChicHome && screen == .home ? Color.white : Color.black).ignoresSafeArea()
+        // グループの絞りこみは重い(全グループ × メンバー)。毎フレーム動く TimelineView の中で
+        // 何度も計算しないよう、ここで1回だけ求める。
+        let sharedGroups = self.sharedGroups
+        let groupSummaries = GroupRingMath.summaries(for: sharedGroups, now: now, blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)))
+        let canCreateGroup = sharedGroups.count < GroupMembershipPolicy.maxGroupsPerUser
+        return ZStack {
+            (isChicHome && screen == .home ? palette.bg : Color.black).ignoresSafeArea()
 
             if rendersToday {
             TimelineView(.animation(paused: launchClock == nil && sparkleStart == nil)) { context in
-            HomeView(
+            HomeViewSwitch(
                 state: state,
                 now: now,
                 light: WorldCountStore.shared.light,
                 developContent: developContent,
                 developTexture: developTexture,
-                shotsToday: shotsInLatestWindow,
+                shotsToday: filmUsed,
                 tones: developTones,
                 openedTones: DevelopProgress.defaultTones,
                 groupSummaries: groupSummaries,
-                canCreateGroup: sharedGroups.count < GroupMembershipPolicy.maxGroupsPerUser,
+                canCreateGroup: canCreateGroup,
                 isCovered: isHomeCovered,
                 holdModel: holdModel,
                 avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
                 avatarSeed: currentUser?.id,
                 showsAvatarBadge: !avatarBadgePending.isEmpty,
                 onOpenProfile: onOpenProfile,
+                onOpenMe: onOpenMe,
                 avatarSwitch: avatarSwitch,
                 avatarName: currentUser?.name ?? "",
-                onDevelopTap: { showingDevelopSheet = true },
-                onSelectGroup: { id in sheetGroup = sharedGroups.first { $0.id == id } },
-                onCreateGroup: { newGroupPrefill = nil; showingNewGroup = true },
+                onDevelopTap: { developPage = 0; showingDevelopSheet = true },
+                onSelectGroup: { id in openChat(id) },
+                onCreateGroup: { gateIntro(.trip) { newGroupPrefill = nil; showingNewGroup = true } },
                 onJoinGroup: {
                     NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan)
                 },
@@ -434,7 +527,23 @@ struct TodayView: View {
                 launch: launchFrame(at: context.date),
                 sparkle: sparkle(at: context.date),
                 onOrbTap: tapOrb,
-                isDiving: isDivingToMondo
+                onOpenYesterday: { openYesterday(scope: .mine) },
+                isDiving: isDivingToMondo,
+                layerData: layerData(sharedGroups: sharedGroups),
+                layerActions: layerActions(sharedGroups: sharedGroups),
+                todayShots: todayShots,
+                onOpenShot: { index in
+                    developPage = index
+                    showingDevelopSheet = true
+                },
+                v17: v17Data(sharedGroups: sharedGroups),
+                v17Actions: v17Actions(sharedGroups: sharedGroups),
+                groups: sharedGroups,
+                onOpenChat: { id in openChat(id) },
+                onReplyPhoto: { id, photo in
+                    chatReply = photo
+                    openChat(id)
+                }
             )
             }
             .opacity(homeOpacity)
@@ -449,26 +558,29 @@ struct TodayView: View {
                     state: state,
                     now: now,
                     haptics: haptics,
-                    shotsToday: shotsInLatestWindow,
+                    shotsToday: filmUsed,
                     currentUser: currentUser,
                     sharedGroups: sharedGroups,
-                    canCreateGroup: sharedGroups.count < GroupMembershipPolicy.maxGroupsPerUser,
+                    canCreateGroup: canCreateGroup,
                     avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
                     showsAvatarBadge: !avatarBadgePending.isEmpty,
                     isCovered: isHomeCovered,
                     shotEvent: shotEvent,
                     onOpenProfile: onOpenProfile,
-                    onOpenGroupSheet: { id in sheetGroup = sharedGroups.first { $0.id == id } },
+                    onOpenMe: onOpenMe,
+                    onOpenGroupSheet: { id in openChat(id) },
                     onAddGroup: { showingAddGroupSheet = true },
                     onCreateGroup: { prefill in
-                        newGroupPrefill = prefill
-                        showingNewGroup = true
+                        gateIntro(.trip) { newGroupPrefill = prefill; showingNewGroup = true }
                     },
                     onJoinGroup: {
                         NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan)
                     },
                     locked: yesterdayLocked,
-                    avatarSwitch: avatarSwitch
+                    avatarSwitch: avatarSwitch,
+                    friendsData: layerData(sharedGroups: sharedGroups),
+                    friendsActions: layerActions(sharedGroups: sharedGroups),
+                    onInviteFriend: { gateIntro(.friends) { showingFriendsHub = true } }
                 )
                 .opacity(v5Opacity * (irisMode == .fade ? irisFade : 1))
                 // カメラの絞り:アバターの中心から広がる円の中だけ、昨日のホームを見せる
@@ -495,7 +607,7 @@ struct TodayView: View {
                 yesterdayViewer
                 .transition(.opacity)
             case .mondo:
-                MondoRootView(now: now, haptics: haptics, onClose: closeMondo)
+                Color.black.ignoresSafeArea()
                     .transition(.opacity)
             case .decide:
                 decideView
@@ -517,11 +629,13 @@ struct TodayView: View {
                     let frame = launchFrame(at: context.date)
                     moonLayer(size: proxy.size, launch: frame)
                         .offset(y: frame.moonOffset)
-                        .opacity(frame.moonOpacity * (isDivingToMondo ? 0 : 1))
+                        .opacity(frame.moonOpacity * (isDivingToMondo || UIFlag.v64 ? 0 : 1))
+                        .allowsHitTesting(!UIFlag.v64)
                         .animation(.easeOut(duration: 0.32), value: isDivingToMondo)
                 }
                 .onAppear { screenSize = proxy.size }
                 .onChange(of: proxy.size) { _, size in screenSize = size }
+                moonHintAnchor(size: proxy.size)
             }
             .ignoresSafeArea()
 
@@ -532,6 +646,32 @@ struct TodayView: View {
                 .opacity(screen == .home && !isChicHome ? bottomFadeOpacity : 0)
                 .allowsHitTesting(false)
                 .ignoresSafeArea()
+
+            // 【D】撮ったあとの 現像の画面(全画面・黒)。保存を 待つ あいだは 黒い幕だけ
+            if revealCover || revealRequest != nil {
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    if let request = revealRequest {
+                        ReleaseRevealV89View(image: request.image, ordinal: request.ordinal, count: request.count, tag: request.tag, time: request.time,
+                                             place: request.place, playsReveal: request.playsReveal) { outcome in
+                            finishReveal(request, outcome: outcome)
+                        }
+                        .id(request.id)
+                        .transition(.opacity)
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(9)
+            }
+
+            // v18.2:撮ったチェキが、物干しへ とぶ
+            if let shotFlight {
+                ShotFlightOverlay(handOff: shotFlight.handOff, start: shotFlight.start, reduceMotion: reduceMotion) {
+                    shotLanded(shotFlight.handOff)
+                }
+                .id(shotFlight.handOff.id)
+                .zIndex(5)
+            }
 
             // ひらく瞬間の、画面をおおうオレンジの光
             GeometryReader { proxy in
@@ -548,14 +688,25 @@ struct TodayView: View {
 
             // 撮影画面。月のタップでひらく。
             if screen == .shoot {
-                ShootFlowView(
-                    shotsToday: shotsInLatestWindow,
-                    entranceDelay: shootEntranceDelay,
-                    onCaptured: saveExposure,
-                    onFinished: finishExposure,
-                    onClose: shrinkMoonBack
+                CaptureFlow(
+                    onCancel: {
+                        // 月のふくらみの途中でも、戻るはかならず反応させる
+                        isMoonAnimating = false
+                        MusicPlayback.shared.fadeOut()   // v89:Home へ もどったら 止める
+                        shrinkMoonBack()
+                    },
+                    onFinish: { photo, tags, place, shotIndex in
+                        // 写真が返った時点で1回だけ。保存だけ行う(見せる動きとは つなげない)
+                        saveCapturedShot(photo: photo, tags: tags, place: place, shotIndex: shotIndex)
+                    },
+                    onShot: { handOff in MusicPlayback.shared.fadeOut(); landShot(handOff) },
+                    onCaptureFailed: {
+                        FilmCounter.shared.refundLast(reason: "noPhoto")   // 撮れなかった:数えない
+                        FilmLanding.shared.pending = nil
+                        presentToast("撮れませんでした。もう一度")
+                    },
+                    onFinishVideo: { video, tags, place, _ in saveCapturedVideo(video, tags: tags, place: place) }
                 )
-                .simultaneousGesture(closeShootSwipe)
                 .transition(
                     !usesV5Home ? .opacity.combined(with: .scale(scale: 1.06))
                         : (reduceMotion ? .opacity : .asymmetric(
@@ -625,12 +776,50 @@ struct TodayView: View {
 
             if let lockedToast {
                 toast(lockedToast)
-                    .allowsHitTesting(false)
+                    .allowsHitTesting(lockedToastAction != nil)
                     .transition(.opacity)
+                    // v47:部屋・グループ作成の上でも かくれない
+                    .zIndex(100)
+            }
+
+            if let group = tripHome {
+                TripRoomView(
+                    data: tripHomeData(group),
+                    onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { tripHome = nil } },
+                    onShoot: { tripHome = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { CaptureRequestStore.shared.pendingRequestID = UUID() } },
+                    onChat: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = group } },
+                    onMore: { settingsGroup = group },
+                    onInvite: { sheetGroup = group }
+                )
+                .transition(.move(edge: .trailing))
+                .zIndex(8)
+            }
+
+            if let group = chatGroup, !group.isPersonalSpace {
+                // v129:Trip の チャット = TripChatV129View(送れる チャット)
+                TripChatV129View(
+                    group: group,
+                    onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = nil } },
+                    initialReply: chatReply
+                )
+                .onDisappear { chatReply = nil }
+                .transition(.move(edge: .trailing))
+                .zIndex(9)
+            } else if let group = chatGroup {
+                GroupChatRoomView(
+                    group: group,
+                    friends: layerData(sharedGroups: sharedGroups).friends,
+                    onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = nil } },
+                    onOpenGroupSheet: { sheetGroup = group },
+                    initialReply: chatReply
+                )
+                .onDisappear { chatReply = nil }
+                .transition(.move(edge: .trailing))
+                .zIndex(9)
             }
 
             if let group = sheetGroup {
-                BottomSheetContainer(topInset: 150, onClose: { sheetGroup = nil }) {
+                BottomSheetContainer(topInset: 150, onClose: { LayerHaptics.soft(); sheetGroup = nil }) {
                     GroupSheet(
                         group: group,
                         summary: groupSummaries.first { $0.id == group.id }
@@ -642,8 +831,8 @@ struct TodayView: View {
                         onView: { viewYesterday(scope: .group(group.id)) },
                         onSettings: { settingsGroup = group },
                         onShowQR: { url in
-                            let aura = groupSummaries.first { $0.id == group.id }?.auraIndex ?? 0
-                            withAnimation(.easeOut(duration: 0.25)) { inviteQR = (url, aura) }
+                            let s = groupSummaries.first { $0.id == group.id }
+                            withAnimation(.easeOut(duration: 0.25)) { inviteQR = (group, url, s?.auraIndex ?? 0, s?.memberCount ?? 1) }
                         }
                     )
                 }
@@ -651,37 +840,81 @@ struct TodayView: View {
                 .zIndex(10)
             }
 
-            if let group = settingsGroup {
-                BottomSheetContainer(
-                    topInset: 70,
-                    fill: AnyShapeStyle(LinearGradient(colors: [Color(hex: "1B1B1F"), Color(hex: "0C0C0E")], startPoint: .top, endPoint: .bottom)),
-                    onClose: { settingsGroup = nil }
-                ) {
-                    GroupSettingsView(group: group, haptics: haptics, onBack: { settingsGroup = nil }, onLeave: {
-                        guard let user = currentUser else { return }
-                        leavingGroup = group
-                        withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
-                    })
+            Color.clear
+                .fullScreenCover(isPresented: Binding(get: { settingsGroup != nil }, set: { if !$0 { settingsGroup = nil } })) {
+                    // v58 §5:TRIP SETTINGS。見た目は New trip と 同じ ウィザード。
+                    // 保存(なまえ・表紙)・ぬける・おわるの 本物の 処理は、今までと 同じ 呼び出しに まかせる(ここでは 新しく 作らない)。
+                    if let group = settingsGroup, UIFlag.v64 {
+                        // v106 §5:編集は 1枚の シート(新しく つくる 流れは そのまま)
+                        TripSettingsV106Sheet(
+                            group: group,
+                            isHost: GroupLeaveService.isHost(group, currentUserRecordName: CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName),
+                            onInvite: { settingsGroup = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheetGroup = group } },
+                            onLeave: {
+                                guard let user = currentUser else { return }
+                                settingsGroup = nil
+                                leavingGroup = group
+                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                            },
+                            onEnd: {
+                                guard let user = currentUser else { return }
+                                settingsGroup = nil
+                                leavingGroup = group
+                                isEndingTrip = true
+                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                            },
+                            onClose: { settingsGroup = nil }
+                        )
+                    } else if let group = settingsGroup {
+                        NewGroupFlowView(
+                            friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
+                                GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
+                            },
+                            onCreated: { _ in },
+                            onClose: { settingsGroup = nil },
+                            existingGroup: group,
+                            onLeaveRequested: {
+                                guard let user = currentUser else { return }
+                                settingsGroup = nil
+                                leavingGroup = group
+                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                            },
+                            onEndTripRequested: {
+                                // v58 §5:「Trip をおわる」。GroupLeaveOverlay の 演出を 再利用し、
+                                // 実際の 処理は GroupLeaveService.endTrip(CKShare + 合言葉レコードの 削除。
+                                // 写真/ゾーン自体は 消さない。7日の 自然消滅に まかせる)。
+                                guard let user = currentUser else { return }
+                                settingsGroup = nil
+                                leavingGroup = group
+                                isEndingTrip = true
+                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                            }
+                        )
+                    }
                 }
-                .id("settings-\(group.id)")
-                .zIndex(12)
-            }
 
             if let snapshot = leaveSnapshot {
                 GroupLeaveOverlay(snapshot: snapshot, haptics: haptics, perform: {
                     guard let group = leavingGroup, let user = currentUser else { throw GroupLeaveService.LeaveError.notReady }
-                    try await GroupLeaveService.leave(group, user: user, context: context)
+                    if isEndingTrip {
+                        try await GroupLeaveService.endTrip(group, user: user, context: context)
+                    } else {
+                        try await GroupLeaveService.leave(group, user: user, context: context)
+                    }
                 }, onCancel: {
                     withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = nil }
                     leavingGroup = nil
+                    isEndingTrip = false
                 }, onHome: {
                     // Home へ:そのグループは列から小さくなって消え、右のグループが左へ寄る
                     settingsGroup = nil
                     sheetGroup = nil
                     leavingGroup = nil
+                    let wasEnding = isEndingTrip
+                    isEndingTrip = false
                     withAnimation(.easeOut(duration: 0.3)) { leaveSnapshot = nil }
-                    presentToast("『\(snapshot.name)』から抜けました")
-                })
+                    presentToast(wasEnding ? "『\(snapshot.name)』を おわりました" : "『\(snapshot.name)』から抜けました")
+                }, isEndingTrip: isEndingTrip)
                 .transition(.opacity)
                 .zIndex(40)
             }
@@ -696,7 +929,7 @@ struct TodayView: View {
             }
 
             if let inviteQR {
-                InviteQROverlay(url: inviteQR.url, auraIndex: inviteQR.aura) {
+                InviteQROverlay(group: inviteQR.group, url: inviteQR.url, auraIndex: inviteQR.aura, memberCount: inviteQR.memberCount) {
                     withAnimation(.easeOut(duration: 0.25)) { self.inviteQR = nil }
                 }
                 .transition(.opacity)
@@ -709,14 +942,19 @@ struct TodayView: View {
                     fill: AnyShapeStyle(LinearGradient(colors: [Color(hex: "1B1B1F"), Color(hex: "0C0C0E")], startPoint: .top, endPoint: .bottom)),
                     onClose: { showingDevelopSheet = false }
                 ) {
-                    DevelopSheet(
-                        capturedAt: at,
-                        isDeveloped: state == .dawn,
-                        now: now,
-                        texture: developTexture,
-                        tones: developTones,
-                        haptics: haptics
-                    )
+                    if state != .dawn && !todayShots.isEmpty {
+                        // v14 ⑧:今日撮った枚数ぶん(1〜3枚)をめくれる。撮った枠からは、その枚数目で開く
+                        DevelopPager(shots: todayShots, now: now, startIndex: developPage, onClose: { showingDevelopSheet = false })
+                    } else {
+                        DevelopSheet(
+                            capturedAt: at,
+                            isDeveloped: state == .dawn,
+                            now: now,
+                            texture: developTexture,
+                            tones: developTones,
+                            haptics: haptics
+                        )
+                    }
                 }
                 .zIndex(10)
             }
@@ -725,13 +963,24 @@ struct TodayView: View {
 
     private var lifecycleLayer: some View {
         rootStack
+        // 【B】保存できた 自分の写真の 時刻(ひらく判定 OwnReveal に 使う)。保存に 成功した 写真だけが ここに 入る
+        .task(id: myCaptureDates.count) { OwnShotLedger.shared.update(myCaptureDates) }
         .onAppear {
             AppLaunchTiming.reportHomeDisplayedIfNeeded()
             haptics.prepare()
             showNextEndedGroup()
             now = clock()
+            reconcileFilm()
             openYesterdayForGroupHome()
             beginLaunchIfNeeded()
+        }
+        .task(id: currentUser?.id) {
+            // 層:2日より古いノックを消す・送りそこねた👍を送る
+            await LampGroupSync.flush(groups: sharedGroups)
+        }
+        .task(id: currentUser?.id) {
+            // 前回、保存しきれなかった1枚(撮影後に時間切れ・アプリ終了)を、もう一度保存する
+            await retryPendingShots()
         }
         .task(id: now) {
             // 世界の光:昨日の数を1回だけ取りに行く(その日の窓の間はキャッシュ)。ネットワークは待たない
@@ -846,7 +1095,7 @@ struct TodayView: View {
                 .allowsHitTesting(false)
                 .animation(.easeInOut(duration: 0.3), value: showingAddGroupSheet)
         }
-        .sheet(isPresented: $showingAddGroupSheet) {
+        .sheet(isPresented: $showingAddGroupSheet, onDismiss: { LayerHaptics.soft() }) {
             GroupAddSheet(
                 groupCount: sharedGroups.count,
                 onJoin: { chooseFromAddSheet { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
@@ -854,29 +1103,112 @@ struct TodayView: View {
             )
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { addSheetHeight = $0 }
             .presentationDetents([.height(addSheetHeight)])
-            .presentationBackground(.ultraThinMaterial)
+            // 背景・文字・アイコンは、すべて Palette(昼:白 / 夜:#1C1C1F)から。すりガラス+白い文字はやめる
+            .presentationBackground(palette.groupAdd.sheet)
             .presentationCornerRadius(34)
             .presentationDragIndicator(.hidden)
-            .environment(\.colorScheme, .dark)
+            .environment(\.palette, palette)
+            .environment(\.colorScheme, palette.isNight ? .dark : .light)
+        }
+        .fullScreenCover(item: $shareCardRequest) { r in
+            ShareCardScreenV134(image: r.image, captured: r.captureDate, tag: r.tag) { shareCardRequest = nil }
+        }
+        .fullScreenCover(item: $introRequest) { req in
+            IntroStoryView(kind: req.kind, shotToday: FilmCounter.shared.used > 0) { pressed in
+                introRequest = nil
+                finishIntro(req, pressedAction: pressed)
+            }
+            .environment(\.palette, palette)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: IntroStore.requested)) { note in
+            guard let r = note.object as? IntroRequest, introRequest == nil, screen == .home, !isHomeCovered else { return }
+            introRequest = r
+        }
+        .fullScreenCover(isPresented: $showingFriendsHub) {
+            FriendsV68View(
+                myName: currentUser?.name ?? "",
+                myAvatarData: currentUser?.profileImageData,
+                friends: layerData(sharedGroups: sharedGroups).friends,
+                groups: sharedGroups,
+                onClose: { showingFriendsHub = false },
+                onOpenInviteToGroup: {
+                    showingFriendsHub = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { newGroupPrefill = nil; showingNewGroup = true }
+                }
+            )
         }
         .fullScreenCover(isPresented: $showingNewGroup) {
-            NewGroupFlowView(initialName: newGroupPrefill) { showingNewGroup = false }
+            if UIFlag.v64 {
+                TripNewV83View(
+                    friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
+                        GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
+                    },
+                    photos: tripCoverCandidates(),
+                    myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
+                    onCreated: { name in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」を つくりました") }
+                    },
+                    onClose: { showingNewGroup = false }
+                )
+            } else {
+            NewGroupFlowView(
+                initialName: newGroupPrefill,
+                friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
+                    GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
+                },
+                onCreated: { name in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」を つくりました") }
+                }
+            ) { showingNewGroup = false }
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { tripPass != nil }, set: { if !$0 { tripPass = nil } })) {
+            if let pass = tripPass { TripPassView(data: pass, newlyMade: false, onStart: { tripPass = nil }, onClose: { tripPass = nil }) }
         }
         // ウィジェット:撮影・昨日をひらく・日付が変わる(状態が変わる)たびに、値を書いて更新
         .onAppear { syncWidget() }
+        .onChange(of: hintBlocked, initial: true) { _, blocked in HintCenter.shared.setBlocked("today", blocked) }
+        // v23:通知(「新しいメッセージが あります」)を タップ → その 部屋
+        .onReceive(NotificationCenter.default.publisher(for: .chatNotificationTapped)) { note in
+            if let id = note.object as? UUID { openChat(id) }
+        }
+        // v23:7日を すぎた メッセージの 掃除
+        .task { await GroupChatStore.shared.prune(groups: sharedGroups) }
+        .task { await refreshBumpFriends() }
+        .task {
+            // v21:途中で止まった RETRO-8 の書き出しを、つづきから
+            RetroExportQueue.context = context
+            RetroExportQueue.run()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .bumpFriendsChanged)) { _ in
+            bumpFriends = BumpFriendStore.cached
+            Task { await refreshBumpFriends() }
+        }
         .onChange(of: state) { _, _ in syncWidget() }
         .onChange(of: openedWindowKey) { _, _ in syncWidget() }
-        .onChange(of: myCaptureDates.count) { _, _ in syncWidget() }
+        .onChange(of: widgetPhotoCount) { _, _ in syncWidget() }
+        .onChange(of: myCaptureDates.count) { _, _ in
+            reconcileFilm()
+            syncWidget()
+        }
         .onChange(of: captureRequest.pendingRequestID) { _, newValue in
             guard newValue != nil else { return }
             captureRequest.pendingRequestID = nil
             guard screen == .home else { return }
             if homeState(at: clock()).canShoot {
+                if refuseIfFilmEmpty() { return }
                 if usesV5Home { openShootV5() } else { expandMoon(to: .shoot) }
             } else if usesV5Home {
                 // もう撮れない・時間外:カードで知らせる
                 showCameraDenied(deniedDecision(for: homeState(at: clock())), feedback: true)
             }
+        }
+        // v47:ライブパネルの「develop」から、今日撮ったこまの現像シートを開く
+        .onChange(of: developRequest.pendingRequestID) { _, newValue in
+            guard newValue != nil else { return }
+            developRequest.pendingRequestID = nil
+            developPage = developRequest.startIndex
+            showingDevelopSheet = true
         }
     }
 
@@ -994,7 +1326,12 @@ struct TodayView: View {
 
     /// コールドスタートの最初の1回だけ。ネットワークは待たず、前回の値(端末内のデータ)でそのまま進める。
     private func beginLaunchIfNeeded() {
-        guard let kind = LaunchCoordinator.beginColdLaunchIfNeeded(now: clock()) else { return }
+        guard LaunchCoordinator.beginColdLaunchIfNeeded(now: clock()) != nil else { return }
+        // v72 B:オープニングは アプリの いちばん 上(LaterApp)で 流す。終わると `.openingFinished`
+    }
+
+    /// v20 までの起動アニメーション(いまは使わない。デバッグの再生用に残す)
+    private func beginLegacyLaunch(kind: LaunchKind) {
         // 撮影後の Home(v5)は、起動アニメーションを使わない(MONDO / GROUP が静かに出る)
         if homeState(at: clock()).usesGroupHome { return }
         if reduceMotion {
@@ -1039,6 +1376,7 @@ struct TodayView: View {
     }
 
     private func updateNow() {
+        FilmCounter.shared.refresh()   // 9:00 をまたいだら、のこりを 3 にもどす
         withAnimation(.easeInOut(duration: 0.5)) { now = clock() }
     }
 
@@ -1062,24 +1400,32 @@ struct TodayView: View {
             textOpacity: moonTextOpacity,
             isInteractive: screen == .home && !isMoonAnimating,
             onTap: {
+                HintCenter.shared.touched(.first)
+                HintCenter.shared.touched(.unlock)
                 // 押した瞬間の時刻で判定しなおす(表示中の状態が古い可能性があるため)。
                 let current = homeState(at: clock()).moonPlan(yesterday: yesterdayLight)
                 switch current {
-                case .shoot: expandMoon(to: .shoot)
+                case .shoot:
+                    // のこりがなければ、ひらかない(触覚+「今日は、ここまで」)
+                    if !refuseIfFilmEmpty() { expandMoon(to: .shoot) }
                 case .decide:
-                    haptics.playTransient(intensity: 0.25, sharpness: 0.4)
-                    openDecision(playsUnlock: false)
+                    Haptics.play(.tick)  // v17:ごく軽く1回
+                    openRevealChoice()
                 case .review: viewYesterday(scope: .everyone)
                 case .open, .locked: updateNow()
                 }
             },
             onHoldComplete: { openYesterday(scope: .everyone) },
             onDimTap: {
-                if case .locked(let title, _) = plan { presentLockedToast(title) }
+                if FilmCounter.shared.remaining == 0 && !state.isNight {
+                    Haptics.play(.warn)
+                    presentToast("今日は、ここまで")
+                } else if case .locked(let title, _) = plan { presentLockedToast(title) }
             },
             launchGlowOpacity: launch.moonGlowOpacity,
             launchGlowScale: launch.moonGlowScale,
-            chic: isChicHome
+            chic: isChicHome,
+            restful: FilmCounter.shared.remaining == 0 && !state.isNight
         )
         .id(plan)
         .scaleEffect(moonScale, anchor: .center)
@@ -1088,10 +1434,48 @@ struct TodayView: View {
         .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil)
     }
 
+    // MARK: はじめての 合図(月の「今日を撮る」)
+
+    /// 月の 見えている ところ(画面の 下)に 合図を つける。見た目だけ(タップは 月が 受ける)
+    private func moonHintAnchor(size: CGSize) -> some View {
+        let key: FirstHintKey = HomeFirstDay.isInitial(now: now) ? .first : .unlock
+        let width = MoonLayout.diameter(screenWidth: size.width) * 0.6
+        return Color.clear
+            .frame(width: width, height: MoonLayout.visibleHeight - 22)
+            .firstHint(key, eligible: moonHintEligible, edge: .top, shape: .capsule, onDark: palette.isNight, gap: 14)
+            .position(x: size.width / 2, y: size.height - MoonLayout.visibleHeight / 2 - 6)
+            .allowsHitTesting(false)
+    }
+
+    /// 今日 まだ 0枚で、月が「今日を撮る」のとき(Home が 前面・起動の 動きが おわった)
+    private var moonHintEligible: Bool {
+        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating, irisMode == nil, !usesV5Home, !isDivingToMondo else { return false }
+        guard filmUsed == 0, FilmCounter.shared.remaining > 0 else { return false }
+        if case .shoot = state.moonPlan(yesterday: yesterdayLight) { return true }
+        return false
+    }
+
+    /// 合図を 出さない 間(シート・グループ作成・現像画面・トースト)
+    private var hintBlocked: Bool {
+        showingNewGroup || sheetGroup != nil || showingDevelopSheet || showingAddGroupSheet || showingFriendsHub || chatGroup != nil
+            || revealRequest != nil || revealCover || lockedToast != nil
+    }
+
     private func moonMode(for plan: HomeState.MoonPlan) -> HomeMoon.Mode {
         switch plan {
-        case .locked(let title, let subtitle): return .dim(title: title, subtitle: subtitle)
-        case .shoot: return .tap(title: "今日を撮る", subtitle: "タップ", tone: .warm)
+        case .locked(let title, let subtitle):
+            // 3枚撮った昼:「今日は おしまい」(うすく。押すと warn)
+            if FilmCounter.shared.remaining == 0 && !state.isNight {
+                return .dim(title: TodayFilmRules.moonTitle(shots: filmUsed), subtitle: TodayFilmRules.moonSubtitle(shots: filmUsed))
+            }
+            return .dim(title: title, subtitle: subtitle)
+        case .shoot:
+            // のこりが 0 なら、うすく(押すと warn +「今日は、ここまで」)
+            if FilmCounter.shared.remaining == 0 {
+                return .dim(title: TodayFilmRules.moonTitle(shots: filmUsed), subtitle: TodayFilmRules.moonSubtitle(shots: filmUsed))
+            }
+            // v14:0枚「今日を 撮る」/ 1〜2枚「もう 1枚 撮る ・ のこり Nこま」
+            return .tap(title: TodayFilmRules.moonTitle(shots: filmUsed), subtitle: TodayFilmRules.moonSubtitle(shots: filmUsed), tone: .warm)
         case .decide: return .tap(title: "昨日の1枚を選ぶ", subtitle: "タップ", tone: .decide)
         case .open: return .hold
         case .review: return .tap(title: "昨日をもう一度見る", subtitle: "タップ", tone: .cool)
@@ -1103,6 +1487,8 @@ struct TodayView: View {
     private func expandMoon(to target: Screen) {
         guard !isMoonAnimating, screen == .home else { return }
         isMoonAnimating = true
+        let token = UUID()
+        moonToken = token
 
         if reduceMotion {
             shootEntranceDelay = nil
@@ -1121,11 +1507,16 @@ struct TodayView: View {
         withAnimation(.easeOut(duration: 0.2)) { moonTextOpacity = 0 }
         withAnimation(.timingCurve(0.62, 0, 0.28, 1, duration: 0.76)) { moonScale = fullScale }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard moonToken == token else { return }
             shootEntranceDelay = 0.05
-            screen = target
+            // 画面の切りかえは、アニメーションに乗せない(月を消すアニメーションの進みに、タグ画面の表示を
+            // まかせると、進まなかったときに月のグラデだけが残る)。タグ画面は黒い地で、すぐ月の上に出る。
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { screen = target }
             withAnimation(.easeOut(duration: 0.52)) { moonOpacity = 0 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.22) { isMoonAnimating = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.22) { if moonToken == token { isMoonAnimating = false } }
     }
 
     /// 長押しが1.2秒に達した:ひらいた記録を残し、オレンジの光が画面をおおって(700ms・約22倍)、
@@ -1177,16 +1568,21 @@ struct TodayView: View {
 
     private func closeYesterday() {
         holdModel.reset()
+        yesterdayLeadID = nil
         shrinkMoonBack()
     }
 
     /// 「×」で、月が縮んでHomeに戻る(640ms)。入力中のタグは下書きとして残る。
     private func shrinkMoonBack() {
         guard !isMoonAnimating, screen != .home else { return }
+        let token = UUID()
+        moonToken = token
         if usesV5Home {
             // 撮影後の Home:撮影画面が左へ引っこむ(視差効果を減らす が入っているときは、フェード)
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(response: 0.45, dampingFraction: 0.86)) { screen = .home }
+            // v22 A:0.3秒で おわる(前は spring 0.45)
+            withAnimation(HomeReturnMotion.v5(reduceMotion: reduceMotion)) { screen = .home }
+            HomeReturnMotion.markStarted()
             return
         }
         isMoonAnimating = true
@@ -1213,11 +1609,14 @@ struct TodayView: View {
             moonTextOpacity = 0
             screen = .home
         }
-        withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.64)) { moonScale = 1 }
-        withAnimation(.easeOut(duration: 0.455).delay(0.245)) { homeOpacity = 1 }
-        withAnimation(.easeOut(duration: 0.3).delay(0.34)) { bottomFadeOpacity = 1 }
-        withAnimation(.easeOut(duration: 0.3).delay(0.5)) { moonTextOpacity = 1 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { isMoonAnimating = false }
+        // v22 A:ぜんぶ 0.3秒で おわる(前は 月 0.64秒・文字 〜0.8秒)
+        let m = HomeReturnMotion.moon
+        withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: m.scale)) { moonScale = 1 }
+        withAnimation(.easeOut(duration: m.homeDuration).delay(m.homeDelay)) { homeOpacity = 1 }
+        withAnimation(.easeOut(duration: m.bottomDuration).delay(m.bottomDelay)) { bottomFadeOpacity = 1 }
+        withAnimation(.easeOut(duration: m.textDuration).delay(m.textDelay)) { moonTextOpacity = 1 }
+        HomeReturnMotion.markStarted()
+        DispatchQueue.main.asyncAfter(deadline: .now() + m.total + 0.02) { if moonToken == token { isMoonAnimating = false } }
     }
 
     /// 複数グループをまたぐ画面なので、Private/Shared両DBの変更をまとめて取り込む。
@@ -1234,7 +1633,7 @@ struct TodayView: View {
 
     // MARK: - 撮影した1枚の保存
 
-    private func saveExposure(imageData: Data, exposureStart: Date, tags: [String], locationName: String?) -> Bool {
+    private func saveExposure(imageData: Data, exposureStart: Date, tags: [String], locationName: String?, extras: ExposureDayStore.Extras? = nil, music: MusicPick? = nil) -> Bool {
         guard let user = currentUser else { return false }
         do {
             try DailyExposureStore.save(
@@ -1244,7 +1643,9 @@ struct TodayView: View {
                 locationName: locationName,
                 user: user,
                 groups: userGroups,
-                context: context
+                context: context,
+                dayExtras: extras,
+                music: music
             )
             return true
         } catch {
@@ -1253,15 +1654,271 @@ struct TodayView: View {
         }
     }
 
+    /// 新しい撮影の流れ(CaptureFlow)で撮れた1枚を保存する(onFinish。アバターに届いた瞬間に1回だけ)。
+    /// 重い処理(JPEG・縮小・色)は、写真が返った時点からメインの外で始まっている(ShotEncoder)。
+    /// 端末への保存(SwiftData)が先。CloudKit への送信は DailyExposureStore の中で裏のキューへ。画面は送信を待たない。
+    /// 保存しきれなかったときのために、先にファイルへおいておき(PendingShotStore)、次の起動で再試行する。
+    private func saveCapturedShot(photo: UIImage, tags: [String], place: String?, shotIndex: Int) {
+        let captureDate = Date()
+        let music = MusicDraft.load()   // v22 L-4:撮ったときの 1曲
+        LastShotCaption.record(tags: tags, music: music)   // v98:次の 1枚は 空から
+        markRevealBaseline()
+        let background = BackgroundTaskBox.begin(name: "later.saveShot")
+        shotSaveTask = Task { @MainActor in
+            defer { background.end() }
+            guard let encoded = await ShotEncoder.encoded(for: photo) else {
+                print("[PhotoSave Error] 撮った1枚を、保存の形にできませんでした")
+                FilmCounter.shared.refundLast(reason: "encodeFailed")   // 保存できなかった:数えない
+                lastSaveOK = false
+                return false
+            }
+            CaptureSignpost.mark("encoded")
+            let meta = PendingShotStore.Meta(id: UUID(), captureDate: captureDate, tags: tags, place: place, music: music, filmVersion: encoded.filmVersion)
+            let data = encoded.imageData
+            let wrote = await Task.detached(priority: .userInitiated) { PendingShotStore.write(imageData: data, meta: meta) }.value
+            let extras = ExposureDayStore.Extras(colorHex: encoded.colorHex, thumbnailData: encoded.thumbnailData, toneHexes: encoded.toneHexes, filmVersion: encoded.filmVersion)
+            let ok = saveExposure(imageData: data, exposureStart: captureDate, tags: tags, locationName: place, extras: extras, music: music)
+            CaptureSignpost.mark("saved", ok ? "ok" : "failed")   // ③ 写真が返る → 保存
+            lastSaveOK = ok
+            if ok, wrote {
+                let id = meta.id
+                Task.detached(priority: .utility) { PendingShotStore.remove(id) }
+            }
+            if !ok, !wrote {
+                // 保存も、あとで保存する ための 書き置きも できなかった:数えない
+                FilmCounter.shared.refundLast(reason: "saveFailed")
+                presentToast("写真を、保存できませんでした")
+            } else if !ok {
+                presentToast("写真は、あとで保存します")   // ユーザーは止めない(次の起動で再試行)
+            }
+            return ok
+        }
+    }
+
+    /// v20:録った動画を保存する(ポスター = 最初のコマ・加工ずみ JPEG を image に、本体は端末のファイル → CloudKit の video)
+    private func saveCapturedVideo(_ video: RecordedVideo, tags: [String], place: String?) {
+        let captureDate = Date()
+        let music = MusicDraft.load()   // v22 L-4
+        LastShotCaption.record(tags: tags, music: music)
+        markRevealBaseline()
+        Task { @MainActor in
+            // もとの ふつう映像を置く(RETRO-8 は裏で書き出す。終わったら入れかわって、もとは消える)
+            guard let name = try? LaterVideoStore.adopt(video.url, prefix: LaterVideoStore.rawPrefix) else {
+                FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
+                lastSaveOK = false
+                presentToast("動画を、保存できませんでした")
+                FilmLanding.shared.pending = nil
+                return
+            }
+            let poster = video.poster
+            let made = await Task.detached(priority: .userInitiated) { ShotEncoder.dayExtras(from: poster) }.value
+            let extras = ExposureDayStore.Extras(colorHex: made.colorHex, thumbnailData: made.thumbnailData, toneHexes: made.toneHexes)
+            guard let user = currentUser else { return }
+            do {
+                try DailyExposureStore.save(
+                    imageData: poster,
+                    captureDate: captureDate,
+                    tags: tags,
+                    locationName: place,
+                    user: user,
+                    groups: userGroups,
+                    context: context,
+                    dayExtras: extras,
+                    video: (name, video.duration),
+                    music: music
+                )
+                lastSaveOK = true
+                RetroExportQueue.context = context
+                RetroExportQueue.enqueue(.init(rawName: name, captureDate: captureDate, velocities: video.velocities))
+            } catch {
+                LaterVideoStore.deleteLocal(name)
+                FilmLanding.shared.pending = nil
+                FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
+                lastSaveOK = false
+                presentToast("動画を、保存できませんでした")
+            }
+        }
+    }
+
+    /// v18.2:撮ったチェキを引きついで、毎回ホームへもどる(確認の画面・文字は出さない)。
+    /// 今日の film まで自動でスクロールし、物干しの空きこまへ とばす(ShotFlightOverlay)
+    private func landShot(_ handOff: ShotHandOff) {
+        // 【D】この 1枚の 保存で、前日の 次の 1枚が ひらく はずなら、保存の 成功を 待って 現像の画面へ
+        let baseline = revealBaseline ?? currentRevealBaseline()
+        revealBaseline = nil   // 1枚ごとに 使いきる(前の 1枚の 値を 使いまわさない)
+        if revealRequest == nil, pendingHandOff == nil, baseline.opened < baseline.total {
+            pendingHandOff = handOff
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { revealCover = true }
+            withAnimation(.easeOut(duration: 0.2)) {
+                screen = .home
+                moonScale = 1
+                moonOpacity = 1
+                moonTextOpacity = 1
+                homeOpacity = 1
+                bottomFadeOpacity = 1
+            }
+            now = clock()
+            Task { @MainActor in await waitForReveal(baseline: baseline) }
+            return
+        }
+        startLanding(handOff)
+    }
+
+    /// 保存の 成功を 待つ(最大3秒・止まらない)。ひらいたら 現像の画面、だめなら そのまま ホームへ
+    private func waitForReveal(baseline: (opened: Int, total: Int)) async {
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            if lastSaveOK == false { break }
+            let opened = OwnReveal.openedYesterdayCount(now: clock())
+            if opened > baseline.opened, let request = revealTarget(ordinal: opened, playsReveal: true) {
+                withAnimation(.easeOut(duration: 0.25)) { revealRequest = request }
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        // 保存に 失敗・時間切れ:現像の画面は 出さずに ホームへ(今までどおり)
+        withAnimation(.easeOut(duration: 0.25)) { revealCover = false }
+        if let handOff = pendingHandOff {
+            pendingHandOff = nil
+            startLanding(handOff)
+        }
+    }
+
+    /// 前日の N枚目(撮った順)
+    private func revealTarget(ordinal: Int, playsReveal: Bool) -> RevealRequest? {
+        let photos = yesterdayOwnPhotos(at: clock()).sorted { $0.captureDate < $1.captureDate }
+        let dates = OwnReveal.distinct(photos.map(\.captureDate))
+        guard ordinal >= 1, ordinal <= dates.count else { return nil }
+        let target = dates[ordinal - 1]
+        guard let photo = photos.first(where: { abs($0.captureDate.timeIntervalSince(target)) < 1 }) else { return nil }
+        return RevealRequest(captureDate: photo.captureDate, image: UIImage(data: photo.imageData), tiny: photo.mosaicTiny ?? MosaicRenderer.makeTiny(from: photo.imageData),
+                             key: "reveal-\(Int(target.timeIntervalSinceReferenceDate))", ordinal: ordinal, playsReveal: playsReveal,
+                             count: dates.count, tag: photo.tags.first, time: { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: photo.captureDate) }(), place: photo.locationName)
+    }
+
+    /// 月の「昨日の1枚を選ぶ」:ひらいていて まだ 決めていない 1枚の、投稿の 選択から
+    private func openRevealChoice() {
+        guard revealRequest == nil else { return }
+        let dates = OwnReveal.distinct(yesterdayOwnPhotos(at: clock()).map(\.captureDate))
+        guard let target = openedUndeclined(at: clock()).filter({ !$0.isPosted }).min(by: { $0.captureDate < $1.captureDate }),
+              let index = dates.firstIndex(where: { abs($0.timeIntervalSince(target.captureDate)) < 1 }),
+              let request = revealTarget(ordinal: index + 1, playsReveal: false) else { return }
+        withAnimation(.easeOut(duration: 0.25)) {
+            revealCover = true
+            revealRequest = request
+        }
+    }
+
+    /// 現像の画面を 閉じる(1回だけ)。選んだ 1枚の 写し(グループごと)だけを 投稿する / しない
+    private func finishReveal(_ request: RevealRequest, outcome: YesterdayRevealView.Outcome) {
+        guard revealRequest?.id == request.id else { return }
+        let copies = yesterdayOwnPhotos(at: clock()).filter { abs($0.captureDate.timeIntervalSince(request.captureDate)) < 1 && !$0.isPosted }
+        switch outcome {
+        case .posted:
+            if let currentUser, !copies.isEmpty { YesterdayPostStore.post(copies, user: currentUser, context: context) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { shareCardRequest = request }
+        case .skipped:
+            YesterdayPostStore.skip(copies, context: context)
+        case .later:
+            break   // まだ 決めていない(月に「昨日の1枚を選ぶ」)
+        }
+        withAnimation(.easeOut(duration: 0.3)) {
+            revealRequest = nil
+            revealCover = false
+        }
+        now = clock()
+        if let handOff = pendingHandOff {
+            pendingHandOff = nil
+            startLanding(handOff)   // ホームに もどった 瞬間:soft → チェキが カードへ
+        } else {
+            Haptics.play(.soft)
+        }
+    }
+
+    private func startLanding(_ handOff: ShotHandOff) {
+        let landing = FilmLanding.shared
+        landing.pending = (handOff.index, handOff.isVideo, handOff.duration)
+        landing.scrollToken &+= 1
+        shotFlight = (handOff, Date())
+        withAnimation(.easeOut(duration: reduceMotion ? 0.2 : 0.3)) {
+            screen = .home
+            moonScale = 1
+            moonOpacity = 1
+            moonTextOpacity = 1
+            homeOpacity = 1
+            bottomFadeOpacity = 1
+        }
+        now = clock()
+        Haptics.play(.soft)
+        // 1.08 秒:チェキが送られる(ジーッ)
+        DispatchQueue.main.asyncAfter(deadline: .now() + ShotTiming.flyStart - ShotTiming.handOff) {
+            ejectRamp.start()
+            ejectRamp.update(0.4)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ejectRamp.stop() }
+        }
+    }
+
+    /// 保存を 始める 前の「前日の ひらいた数 / 前日の 枚数」を 覚える(この 1枚で 次の 1枚が ひらくか)
+    private func markRevealBaseline() {
+        revealBaseline = currentRevealBaseline()
+        lastSaveOK = nil
+    }
+
+    private func currentRevealBaseline() -> (opened: Int, total: Int) {
+        let date = clock()
+        let total = OwnReveal.distinct(yesterdayOwnPhotos(at: date).map(\.captureDate)).count
+        return (OwnReveal.openedYesterdayCount(now: date), total)
+    }
+
+    /// テープでとまった(トン)。3こめなら、3枚が順にゆれて success
+    private func shotLanded(_ handOff: ShotHandOff) {
+        Haptics.play(.land)
+        let landing = FilmLanding.shared
+        landing.landedIndex = handOff.index
+        landing.landedToken &+= 1
+        shotFlight = nil
+        if handOff.index >= FilmRoll.shotsPerDay - 1 {
+            for i in 0..<3 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + Double(i) * 0.22) {
+                    landing.landedIndex = i
+                    landing.landedToken &+= 1
+                    Haptics.play(.tick, gap: 0)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { Haptics.play(.success) }
+        }
+    }
+
+    /// 前回、保存しきれなかった1枚を保存する(期限切れ・すでに保存ずみのものは捨てる)
+    private func retryPendingShots() async {
+        guard currentUser != nil else { return }
+        let items = await Task.detached(priority: .utility) { PendingShotStore.loadAll() }.value
+        for item in items {
+            let date = item.meta.captureDate
+            if DailyExposureRules.isExpired(capturedAt: date) || myCaptureDates.contains(date) {
+                PendingShotStore.remove(item.meta.id)
+                continue
+            }
+            let data = item.imageData
+            let extras = await Task.detached(priority: .utility) { ShotEncoder.dayExtras(from: data) }.value
+            let ok = saveExposure(imageData: data, exposureStart: date, tags: item.meta.tags, locationName: item.meta.place,
+                                  extras: ExposureDayStore.Extras(colorHex: extras.colorHex, thumbnailData: extras.thumbnailData, toneHexes: extras.toneHexes, filmVersion: item.meta.filmVersion),
+                                  music: item.meta.music)
+            if ok { PendingShotStore.remove(item.meta.id) }
+        }
+    }
+
     /// 「預けました」を見せ終えた。黒い幕を残したまま撮影画面を外してHomeに戻し(状態は ready)、
     /// 幕をゆっくり(0.6秒)フェードさせる。Homeにもどった瞬間に、ごく軽く1回。
-    private func finishExposure() {
-        if isDeciding(homeState(at: clock())) {
+    private func finishExposure(allowsDecision: Bool = true) {
+        if allowsDecision, isDeciding(homeState(at: clock())) {
             finishExposureIntoDecision()
             return
         }
         // その日の最初の1枚:月の中心から光が広がり、光の下で2画面に切りかわる(2枚目以降は光なし)
-        if shotsInLatestWindow == 1, !reduceMotion {
+        if filmUsed == 1, !reduceMotion {
             playFirstShotLight()
             return
         }
@@ -1278,7 +1935,7 @@ struct TodayView: View {
             bottomFadeOpacity = 1
             now = clock()
         }
-        haptics.playTransient(intensity: 0.25, sharpness: 0.3)
+        Haptics.play(.soft)  // v17:もどる
         withAnimation(.easeOut(duration: 0.6).delay(0.05)) {
             isShowingExposureVeil = false
         }
@@ -1371,7 +2028,9 @@ struct TodayView: View {
             image: UIImage(data: first.imageData),
             capturedAt: first.captureDate,
             groups: shareGroups(of: photos),
-            showsMondo: MondoService.isPublic
+            showsMondo: MondoService.isPublic,
+            totalCount: photos.count,
+            tag: first.tags.first
         )
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -1391,6 +2050,8 @@ struct TodayView: View {
                 capturedAt: snapshot.capturedAt,
                 groups: snapshot.groups,
                 showsMondo: snapshot.showsMondo,
+                totalCount: snapshot.totalCount,
+                tag: snapshot.tag,
                 playsUnlock: decidePlaysUnlock,
                 haptics: haptics,
                 onDecide: decide,
@@ -1444,7 +2105,7 @@ struct TodayView: View {
         isFinishingDecision = false
         decideSnapshot = nil
         if let toast {
-            haptics.playTransient(intensity: 0.25, sharpness: 0.4)
+            Haptics.play(.tick)  // v17:ごく軽く1回
             presentToast(toast)
         }
     }
@@ -1510,7 +2171,7 @@ struct TodayView: View {
     private func openCameraFromAccessibility() {
         guard screen == .home, !isHomeCovered, !isMoonAnimating, launchClock == nil else { return }
         let state = homeState(at: clock())
-        guard CameraOpenRule.canOpen(canShoot: state.canShoot, shotsToday: shotsInLatestWindow) else {
+        guard CameraOpenRule.canOpen(canShoot: state.canShoot, shotsToday: filmUsed) else {
             showCameraDenied(deniedDecision(for: state), feedback: false)
             return
         }
@@ -1557,8 +2218,10 @@ struct TodayView: View {
         case .enter:
             diveIntoMondo()
         case .locked(let title, let message):
-            haptics.playSoftDouble()
-            presentToast(title + "\n" + message)
+            Haptics.play(.double)  // v17:まだできないこと
+            presentToast(title + "\n" + message, actionLabel: "撮る →") {
+                CaptureRequestStore.shared.pendingRequestID = UUID()
+            }
         }
     }
 
@@ -1566,7 +2229,7 @@ struct TodayView: View {
     /// 560msの時点で、次の画面(ようこそ or Mondo トップ)が下から静かに出る。途中のタップは無視する。
     private func diveIntoMondo() {
         isMoonAnimating = true
-        haptics.playTransient(intensity: 0.3, sharpness: 0.4)
+        Haptics.play(.click)  // v17:Mondo へ
         if reduceMotion {
             withAnimation(.easeInOut(duration: 0.3)) {
                 screen = .mondo
@@ -1591,6 +2254,7 @@ struct TodayView: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { isDivingToMondo = false }
+        mondoInitialTag = nil
         withAnimation(.easeOut(duration: 0.3)) { screen = .home }
         withAnimation(.easeOut(duration: 0.5)) {
             homeOpacity = 1
@@ -1598,11 +2262,125 @@ struct TodayView: View {
         }
     }
 
+    // MARK: - 下へつづく層(HomeLayerModel / HomeLayerViews)
+
+    /// 層の中身。今日のホームを描くときだけ、1回だけ組み立てる
+    private func layerData(sharedGroups: [LaterGroup]) -> HomeLayerData {
+        let state = self.state
+        return HomeLayerBuilder.make(
+            state: state,
+            now: now,
+            shotsToday: filmUsed,
+            me: currentUser,
+            myRecordName: CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName,
+            groups: sharedGroups,
+            exposureDays: exposureDays,
+            blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)),
+            words: WorldWordsStore.words(now: now),
+            picks: AnnouncedPickStore.shared.picks
+        )
+    }
+
+    // MARK: - v17 の区画
+
+    private func v17Data(sharedGroups: [LaterGroup]) -> HomeV17Data {
+        let current = clock()
+        let layer = layerData(sharedGroups: sharedGroups)
+        let words = WorldWordsStore.entries(now: current)
+        let window = DailyWindow.latest(for: current)
+        var durations: [Date: Double] = [:]
+        for photo in currentUser?.photos ?? [] where photo.isVideo && photo.captureDate >= window.open && photo.captureDate < window.close {
+            durations[photo.captureDate] = photo.durationSeconds
+        }
+        return HomeV17Data(
+            shots: todayShots.map(\.takenAt),
+            videoDurations: durations,
+            words: words.words,
+            countries: words.countries,
+            friends: HomeV17Rules.friends(
+                group: layer.friends,
+                bump: bumpFriends,
+                counts: HomeV17Rules.shotCounts(groups: sharedGroups, now: current),
+                myID: CloudKitManager.current?.currentUserRecordName
+            )
+        )
+    }
+
+    private func v17Actions(sharedGroups: [LaterGroup]) -> HomeV17Actions {
+        let layer = layerActions(sharedGroups: sharedGroups)
+        return HomeV17Actions(
+            toast: { presentToast($0) },
+            shoot: {
+                // 月と同じく、タグ画面(撮影の流れ)へ
+                guard screen == .home, !isMoonAnimating, homeState(at: clock()).canShoot else { return }
+                if refuseIfFilmEmpty() { return }
+                expandMoon(to: .shoot)
+            },
+            openMondo: {
+                // v47:Mondo の タブを 強制して、昨日のホームへ(前回 Groups を 見ていても Mondo が ひらく)
+                UserDefaults.standard.set("mondo", forKey: "homeV5LastTab")
+                switchHome(to: .yesterday)
+            },
+            openFriends: { gateIntro(.friends) { showingFriendsHub = true } },
+            openWord: { openMondoWord($0) }
+        )
+    }
+
+    /// QR などで つながった人を読みなおす
+    private func refreshBumpFriends() async {
+        let list = await FriendCloud.connections()
+        bumpFriends = list
+    }
+
+    private func layerActions(sharedGroups: [LaterGroup]) -> HomeLayerActions {
+        HomeLayerActions(
+            toast: { presentToast($0) },
+            openYesterdayPhoto: { groupID, itemID in openYesterdayFromLayer(groupID: groupID, itemID: itemID) },
+            openWord: { openMondoWord($0) },
+            shoot: {
+                // フィルムの「+ きょう撮る」:撮影の流れをひらく
+                CaptureRequestStore.shared.pendingRequestID = UUID()
+            },
+            openFriends: { gateIntro(.friends) { showingFriendsHub = true } },
+            inviteLink: { id in
+                guard let group = sharedGroups.first(where: { $0.id == id }) else { return nil }
+                return try? await GroupInviteService.link(for: group, context: context)
+            },
+            createGroup: {
+                gateIntro(.trip) { newGroupPrefill = nil; showingNewGroup = true }
+            },
+            flushThumbs: { await LampGroupSync.flush(groups: sharedGroups) }
+        )
+    }
+
+    /// 層の「昨日のみんな」の1枚:今あるビューア(そのグループの範囲)を、その写真からひらく
+    private func openYesterdayFromLayer(groupID: UUID, itemID: String) {
+        guard screen == .home, !isMoonAnimating else { return }
+        LayerHaptics.light()
+        yesterdayLeadID = itemID
+        yesterdayScope = .group(groupID)
+        sheetGroup = nil
+        expandMoon(to: .yesterday)
+    }
+
+    /// 層の「昨日の世界のことば」:Mondo のことばページをひらく(玉へのダイブではなく、静かにフェード)
+    private func openMondoWord(_ tag: String) {
+        guard screen == .home, !isMoonAnimating, launchClock == nil else { return }
+        mondoInitialTag = tag
+        isMoonAnimating = true
+        withAnimation(.easeInOut(duration: 0.3)) {
+            screen = .mondo
+            homeOpacity = 0
+            bottomFadeOpacity = 0
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { isMoonAnimating = false }
+    }
+
     // MARK: - ロック中の月のお知らせ
 
     /// やわらかく2回(強さ0.4・鋭さ0.2、間90ms)+ 2.3秒だけお知らせ。
     private func presentLockedToast(_ text: String) {
-        haptics.playSoftDouble()
+        Haptics.play(.double)  // v17:まだできないこと
         presentToast(text)
     }
 
@@ -1615,39 +2393,162 @@ struct TodayView: View {
             openedYesterday: openedWindowKey == DailyWindow.key(for: current),
             now: current
         )
+        // v96:新しい ウィジェット(App Group の WidgetSnapshot.json + 小さな 画像)
+        WidgetSnapshotWriter.write(.init(
+            now: current,
+            shots: filmUsed,
+            limit: FilmCounter.shared.limit,
+            me: currentUser,
+            myRecordName: CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName,
+            friends: layerData(sharedGroups: sharedGroups).friends,
+            groups: sharedGroups
+        ))
     }
+
+    /// v96:友だちの 写真が 同期で ふえた / へった 時に ウィジェットを 書きなおす
+    private var widgetPhotoCount: Int { sharedGroups.reduce(0) { $0 + $1.photos.count } }
 
     /// Homeの上に別の画面・シートが重なっているか
     private var isHomeCovered: Bool {
-        screen != .home || showingNewGroup || sheetGroup != nil || showingDevelopSheet || showingAddGroupSheet
+        screen != .home || showingNewGroup || sheetGroup != nil || showingDevelopSheet || showingAddGroupSheet || chatGroup != nil
+    }
+
+    /// v83:Trip を つくる とき 表紙に えらべる 写真(自分の 最近の 写真)
+    private func tripCoverCandidates() -> [UIImage?] {
+        let mine = (currentUser?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(6)
+        return mine.map { V64Images.image(key: "tc\($0.id)", data: $0.imageData, maxPixel: 360) }
+    }
+
+    /// v83:パス(QR + KEY)を あとから ひらく(本物の リンクと 合言葉)
+    private func openTripPass(_ group: LaterGroup) {
+        Task { @MainActor in
+            let link = (try? await GroupInviteService.link(for: group, context: context)).flatMap { InviteConfig.shareURL(from: $0) ?? $0 }
+            let key = (try? await GroupInviteService.passphrase(for: group, context: context)) ?? ""
+            let d = tripHomeData(group)
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMM dd"
+            tripPass = TripPassData(name: group.name, sub: d.sub, from: f.string(from: group.creationDate).uppercased(), to: f.string(from: Date()).uppercased(), days: d.dayNumber, key: key, link: link?.absoluteString ?? "", cover: d.cover, members: d.members.map(\.avatar), names: d.members.map(\.name))
+        }
+    }
+
+    /// v83:Trip の ホームの 中身(今ある グループの データから)
+    private func tripHomeData(_ group: LaterGroup) -> TripRoomData {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: group.creationDate)
+        let today = cal.startOfDay(for: Date())
+        let dayNo = max(1, (cal.dateComponents([.day], from: start, to: today).day ?? 0) + 1)
+        let df = DateFormatter(); df.locale = Locale(identifier: "ja_JP"); df.dateFormat = "MM/dd(E)"
+        let sd = DateFormatter(); sd.dateFormat = "MM/dd"
+        let members = group.members.map { m in TripRoomData.Member(id: m.id.uuidString, name: m.name, avatar: m.profileImageData.flatMap { UIImage(data: $0) }) }
+        let todays = group.photos.filter { cal.isDate($0.captureDate, inSameDayAs: Date()) }
+        var data = TripRoomData(name: group.name, sub: "\(sd.string(from: group.creationDate)) から ・ \(members.count)人", dayNumber: dayNo, dayTotal: nil, colorIndex: group.tripColor,
+                                cover: group.iconImageData.flatMap { UIImage(data: $0) }, members: members, shotsToday: min(23, todays.count),
+                                shooters: Array(Set(todays.compactMap { $0.owner?.id.uuidString })).compactMap { id in members.first { $0.id == id } })
+        for i in 0..<min(dayNo, 7) {
+            guard let d = cal.date(byAdding: .day, value: i, to: start) else { continue }
+            let ps = group.photos.filter { cal.isDate($0.captureDate, inSameDayAs: d) }.sorted { $0.captureDate < $1.captureDate }
+            let isToday = cal.isDate(d, inSameDayAs: Date())
+            data.days.append(.init(id: "d\(i)", number: i + 1, date: df.string(from: d), opened: ps.count, photos: ps.prefix(8).map { V64Images.image(key: "th\($0.id)", data: $0.imageData, maxPixel: 240) }, isToday: isToday))
+        }
+        data.days.reverse()
+        data.members = members
+        // v106 §4-2:さいごの 1行の カプセル + 未読の 数(部屋と 同じ 共有ゾーンの GroupChatMessage)
+        let blocked = Set(blockedUsers.map(\.blockedCloudKitUserRecordName))
+        let me = CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName
+        let store = GroupChatStore.shared
+        if let last = store.last(group.id, blocked: blocked), last.kind != .system {
+            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == last.senderId }?.name ?? "だれか"
+            let sender = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == last.senderId }
+            let face = sender.map { TripRoomData.Member(id: $0.id.uuidString, name: $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) }
+            data.chat = .init(name: last.senderId == me ? "あなた" : who, text: last.kind == .sticker ? "ステッカー" : (last.kind == .photoReply ? "写真" : last.text), face: face)
+        }
+        // v129:Trip の 未読 = 自分の lastReadAt より 後の 相手の メッセージ(TripReadStore)。古い lastSeen は 個人スペース用
+        data.unread = group.isPersonalSpace ? store.unreadCount(group.id, me: me, blocked: blocked)
+            : TripReadStore.shared.unread(group.id, me: me, messages: store.visible(group.id, blocked: blocked))
+        return data
+    }
+
+    /// v23:グループの 行を タップ → 部屋が 右から 入る
+    private func openChat(_ id: UUID) {
+        guard let group = sharedGroups.first(where: { $0.id == id }) else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.88)) {
+            // v83:Trip を ひらく = いつも ホーム。チャットは ホームの 右下から
+            if UIFlag.v64 && !group.isPersonalSpace { tripHome = group } else { chatGroup = group }
+        }
     }
 
     /// 追加シートで選んだ:ごく軽く1回(えらぶ)→ シートを閉じてから、いつもの画面へ
     private func chooseFromAddSheet(_ open: @escaping () -> Void) {
-        haptics.playTransient(intensity: 0.3, sharpness: 0.5)
+        Haptics.play(.tick)  // v17:ごく軽く1回(えらぶ)
         showingAddGroupSheet = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: open)
     }
 
-    private func presentToast(_ text: String) {
-        withAnimation(.easeOut(duration: 0.2)) { lockedToast = text }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) {
-            withAnimation(.easeOut(duration: 0.2)) { if lockedToast == text { lockedToast = nil } }
+    /// v99:まだ 見て いない 説明が あれば 先に 見せて、スキップ ・ 最後の ボタンの あと もとの 画面へ そのまま 進む
+    private func gateIntro(_ kind: IntroKind, _ go: @escaping () -> Void) {
+        if IntroStore.seen(kind) || introRequest != nil || screen != .home { go(); return }
+        introRequest = IntroRequest(kind: kind, then: go)
+    }
+
+    private func finishIntro(_ req: IntroRequest, pressedAction: Bool) {
+        let d = UserDefaults.standard
+        // とじた あと:ページの ? が 2回 ぷくっ + 1回目 だけ トースト
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            NotificationCenter.default.post(name: Notification.Name("introClosedPulse"), object: nil)
+            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast("? を おすと、もう一度 見られます") }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            if let then = req.then { then(); return }
+            guard pressedAction else { return }
+            switch req.kind {
+            case .friends:
+                showingFriendsHub = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NotificationCenter.default.post(name: .friendsSearchFocus, object: nil) }
+            case .trip: newGroupPrefill = nil; showingNewGroup = true
+            }
+        }
+    }
+
+    private func presentToast(_ text: String, actionLabel: String? = nil, action: (() -> Void)? = nil) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            lockedToast = text
+            lockedToastAction = actionLabel.map { label in (label, action ?? {}) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
+            withAnimation(.easeOut(duration: 0.2)) {
+                if lockedToast == text { lockedToast = nil; lockedToastAction = nil }
+            }
         }
     }
 
     private func toast(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 14, weight: .semibold))
-            .multilineTextAlignment(.center)
-            .lineSpacing(3)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .background(Capsule().fill(.ultraThinMaterial))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, MoonLayout.visibleHeight + 36)
+        HStack(spacing: 10) {
+            Text(text)
+                .font(.system(size: 14, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .foregroundStyle(.white)
+            if let lockedToastAction {
+                Button {
+                    let action = lockedToastAction.action
+                    withAnimation(.easeOut(duration: 0.2)) { lockedToast = nil; self.lockedToastAction = nil }
+                    action()
+                } label: {
+                    Text(lockedToastAction.label)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12)
+                        .frame(height: 28)
+                        .background(Capsule().fill(Darkroom.orange))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .background(Capsule().fill(.ultraThinMaterial))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, MoonLayout.visibleHeight + 36)
     }
 }
 
@@ -1662,4 +2563,56 @@ enum CaptureActionState: Equatable {
     case captureLimitReached  // 撮影中・個人の上限(GroupUnlockPolicy.individualMaximumPhotoCount)に到達済み
     case vote                 // 投票中
     case result                // 終了後
+}
+
+/// 【D】現像の画面に 出す 前日の 1枚
+struct RevealRequest: Identifiable {
+    let id = UUID()
+    let captureDate: Date
+    let image: UIImage?
+    let tiny: Data?
+    let key: String
+    let ordinal: Int
+    let playsReveal: Bool
+    var count: Int = 1
+    var tag: String? = nil
+    var time: String = ""
+    var place: String? = nil
+}
+
+
+// MARK: - 撮影画面 → ホームの 動き(v22 A:0.3秒以内)
+
+enum HomeReturnMotion {
+    struct Moon {
+        let scale: Double
+        let homeDelay: Double
+        let homeDuration: Double
+        let bottomDelay: Double
+        let bottomDuration: Double
+        let textDelay: Double
+        let textDuration: Double
+
+        /// いちばん おそく おわる 動き
+        var total: Double {
+            max(scale, homeDelay + homeDuration, bottomDelay + bottomDuration, textDelay + textDuration)
+        }
+    }
+
+    /// 月が ちぢんで もどる(ホームが うすく 出て、下の 帯・月の 文字の 順)
+    static let moon = Moon(scale: 0.3, homeDelay: 0.06, homeDuration: 0.24, bottomDelay: 0.1, bottomDuration: 0.2, textDelay: 0.14, textDuration: 0.16)
+
+    /// 撮影後の ホーム(撮影画面が 左へ 引っこむ)
+    static func v5(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.25) : .smooth(duration: 0.3)
+    }
+
+    static var settleTime: Double { moon.total }
+
+    @MainActor
+    static func markStarted() {
+        BackTiming.mark("③ホームへの 切りかえの開始", on: .backToHome)
+        NextFrame.after { BackTiming.mark("⑤ホームの 最初の コマ", on: .backToHome) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きが おわる", on: .backToHome) }
+    }
 }

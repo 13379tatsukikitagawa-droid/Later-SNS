@@ -51,9 +51,15 @@ struct RootView: View {
     /// 以前の1秒スプラッシュ(MinimalSplashView)。起動アニメーション(LaunchAnimation)をHomeの上で
     /// 再生するようになったため、もう出さない。
     @State private var isSplashActive = false
+    /// v72 B:アプリを 起動した とき だけ(戻った ときは 出さない)。起動画面と 同じ 絵から はじまる
+    @State private var opening: (variant: OpeningVariant, start: Date)? = RootView.initialOpening()
+    @State private var openingRevealed = false
+    @State private var homeScale: CGFloat = OP72.homeFrom
     @State private var cloudKitManager: CloudKitManager?
     @State private var sharedProfile: UserProfile?
     @State private var showingSharedProfile = false
+    @State private var showAppleReconnect = false   // P47 A
+    @State private var friendLinkHandle: String?   // v108:/u/<ID> を ひらいた
     @State private var groupJoinAlertTitle = ""
     @State private var groupJoinAlertMessage = ""
     @State private var showingGroupJoinAlert = false
@@ -169,6 +175,14 @@ struct RootView: View {
     }
 
 
+    private static func initialOpening() -> (variant: OpeningVariant, start: Date)? {
+        #if DEBUG
+        // 状態を 直接 開く 起動(-debugRoute)では 出さない
+        if ProcessInfo.processInfo.arguments.contains("-debugRoute") || ProcessInfo.processInfo.arguments.contains("-debugOnbStep") { return nil }
+        #endif
+        return OpeningSettings.variant(reduceMotion: UIAccessibility.isReduceMotionEnabled).map { ($0, Date()) }
+    }
+
     var body: some View {
         ZStack {
             if isSplashActive {
@@ -185,25 +199,48 @@ struct RootView: View {
                 ZStack {
                     // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
                     // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
-                    if isSetupCompleted || onboardingCompleted {
-                        MainNavigationView()
+                    if isSetupCompleted || onboardingCompleted || OnboardingRuntime.shared.finishing {
+                        MainNavigationView().notifAskHost()
                     }
-                    if !isSetupCompleted {
+                    if !isSetupCompleted && (opening == nil || openingRevealed) {
                         // 新規ユーザーの初回設定 v2(開幕・はじめる・ニックネーム・Laterの一日・
                         // 仕組みの問題・最初の1枚・預けました)。既存ユーザー(isSetupCompleted済み)は通らない。
-                        OnboardingFlowView()
+                        OnboardingV64View()
                     }
                 }
+                .scaleEffect(opening == nil ? 1 : homeScale)
+                .opacity(opening == nil ? 1 : max(0, min(1, 1 - Double(homeScale - 1) / Double(OP72.homeFrom - 1))))   // v105:Home が 0 → 1 で 出る(1.25 → 1 と 同じ 動き)
                 .transition(.opacity)
+            }
+
+            if let opening {
+                OpeningV72View(variant: opening.variant, start: opening.start, fadeOut: !isSetupCompleted,
+                               onReveal: { openingRevealed = true }, homeScale: $homeScale) {
+                    self.opening = nil
+                    homeScale = 1
+                    NotificationCenter.default.post(name: .openingFinished, object: nil)
+                }
+                .zIndex(100)
             }
 
             if isProcessingGroupJoin {
                 groupJoinProgressOverlay
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openingFinished)) { _ in ScreenFrameStore.shared.visible = true }
         .onAppear {
+            if opening == nil {
+                // オープニングを 出さない(設定オフ)とき:Home の 登場だけ 流す
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .openingFinished, object: nil) }
+            }
             // 初回起動(初回設定がまだ)は、起動アニメーションではなくオンボーディング。
             if !isSetupCompleted { LaunchCoordinator.hasPlayedInProcess = true }
+            // v112:画面の フレーム(重ねた 窓)。オープニングが 終わったら ふわっと 出す
+            ScreenFrameInstaller.install()
+            #if DEBUG
+            DebugMenuInstaller.install()  // 3本指 長押しで 状態メニュー
+            DebugRouter.runLaunchRoute()
+            #endif
             resetIfNeeded()
             ensurePersonalSpaceForCurrentUser()
             ensureWelcomeSeenForExistingUser()
@@ -219,6 +256,7 @@ struct RootView: View {
                 developProfilePhotoIfDue()
             }
             if newPhase == .active, isSignedIn {
+                Task { await SocialClient.refreshConfig() }   // v111:前に 来た 時にも リモート設定
                 Task { await cloudKitManager?.handleRemoteNotification() }
                 Task { await cloudKitManager?.resendOwnUnlockedPhotosIfNeeded() }
                 ensurePersonalSpaceForCurrentUser()
@@ -233,6 +271,27 @@ struct RootView: View {
             resetIfNeeded()
             pruneExpiredPhotos()
         }
+        .task(id: appleUserID) {
+            // P47 A:Firebase の 入った まま なら uid を ひろう。前から Apple の 人は 起動の とき 1回 だけ「つなぎなおす」
+            AppleFirebaseAuth.adoptExistingSession()
+            guard isSetupCompleted, AppleFirebaseAuth.needsReconnect, !AppleFirebaseAuth.snoozed else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if AppleFirebaseAuth.needsReconnect, !AppleFirebaseAuth.snoozed { AppleFirebaseAuth.snooze(); showAppleReconnect = true }   // 出した 時から 24時間 は 出さない
+        }
+        .task(id: firebaseUID) {
+            // v111:リモート設定を 先に 読む(読めない 時は 前回の 値)
+            if !firebaseUID.isEmpty { await SocialClient.refreshConfig() }
+            // v108 (2):Worker へ(切りかえの スイッチが オンの とき だけ)。ID ・ 名前の 登録 → 端末トークン → 友だちの 移行(1回)
+            guard SocialFlag.useWorker, !firebaseUID.isEmpty, isSetupCompleted else { return }
+            let me = UserProfile.current(from: (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? [])
+            let rn = CloudKitManager.current?.currentUserRecordName
+            await SocialClient.registerMe(handle: HandleRules.normalize(me?.username ?? ""), name: me?.name ?? "", recordName: rn)
+            if let hex = UserDefaults.standard.string(forKey: "apnsTokenHex") { await SocialClient.registerDevice(tokenHex: hex) }
+            // v111:入って いる Trip を 自分で 登録(チャット通知の 宛先)
+            for g in (try? modelContext.fetch(FetchDescriptor<LaterGroup>())) ?? [] { await SocialClient.joinTripMembership(g) }
+            if let rn { await SocialClient.migrateLegacyFriendsOnce(recordName: rn) }
+        }
+        .sheet(isPresented: $showAppleReconnect) { AppleReconnectSheet() }
         .task(id: appleUserID + firebaseUID) {
             // Sign in with Apple・メールのマジックリンクいずれかの完了後に
             // 一度だけCloudKitManagerを起動する。
@@ -249,6 +308,13 @@ struct RootView: View {
         }
         .onReceive(ShareInviteInbox.shared.$pendingMetadata) { metadata in
             guard let metadata else { return }
+            // 参加は、招待された人が「入る」を押したときだけ。OS から 招待を 受け取っても、すぐには 参加しない。
+            // 招待の URL が わかるときは、later://join と 同じ「招待を受ける」画面(長押しで 入る)へ
+            if let shareURL = metadata.share.url {
+                ShareInviteInbox.shared.pendingMetadata = nil
+                handleInviteLink(shareURL)
+                return
+            }
             Task {
                 // OSがCKShare招待を直接受け入れた場合(userDidAcceptCloudKitShareWith経由、
                 // 招待リンクの本来の主経路)。これまでこの経路には成功/失敗どちらの
@@ -265,36 +331,47 @@ struct RootView: View {
             }
         }
         .onOpenURL { url in
-            if FirebaseAuthService.isSignInLink(url) {
-                // 初回設定の画面を「確認中」にする。同じ端末でリンクを開けた場合(pendingEmailが
-                // 残っている)は、ここでそのままサインインを完了する。別の端末で開いた場合は、
-                // 初回設定の画面で同じアドレスを入れ直してもらう(emailSignInLinkFailed)。
-                NotificationCenter.default.post(name: .emailSignInLinkOpened, object: nil)
-                guard let email = FirebaseAuthService.pendingEmail else {
-                    NotificationCenter.default.post(name: .emailSignInLinkFailed, object: nil)
-                    return
-                }
-                Task {
-                    do {
-                        let result = try await FirebaseAuthService.completeSignIn(withLink: url.absoluteString, email: email)
-                        UserDefaults.standard.set(result.email ?? email, forKey: "firebaseEmail")
-                        firebaseUID = result.uid
-                    } catch {
-                        print("[Firebase] onOpenURL経由のサインイン完了に失敗: \(error)")
-                        NotificationCenter.default.post(name: .emailSignInLinkFailed, object: error)
+            #if DEBUG
+            if DebugRouter.handle(url) { return }
+            #endif
+            // v96 ウィジェット:lattag://shoot ・ develop ・ friends ・ yesterday?f= ・ mondo ・ trip/<id>
+            if let route = WidgetRouteStore.route(from: url) {
+                NotificationCenter.default.post(name: .photoNotificationTapped, object: nil)
+                if route == .shoot {
+                    // 撮る:のこりが あれば 撮影の 入口(later://widget/U と 同じ)。なければ Home
+                    if FilmCounter.shared.remaining > 0 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { CaptureRequestStore.shared.pendingRequestID = UUID() }
                     }
+                } else {
+                    WidgetRouteStore.shared.pending = route
                 }
                 return
             }
             // ウィジェット・コントロール・ライブアクティビティ:later://widget/<U|R|D|M>
             // U → 撮影へ(タグ選び)/ R → Home(月を長押しで昨日をひらく)/ D・M → Home
-            if url.scheme == "later", url.host == "widget" {
+            if Brand.isOurScheme(url), url.host == "widget" {
                 NotificationCenter.default.post(name: .photoNotificationTapped, object: nil)
                 if url.lastPathComponent == LaterWidgetPhase.U.rawValue {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         CaptureRequestStore.shared.pendingRequestID = UUID()
                     }
                 }
+                return
+            }
+            // v108 §5-4:/u/<ID>(どの ドメインでも)→ その 人の カード。ログイン前は 相手を 控えて おく
+            if case .friend(let h)? = AppLinks.parse(url) {
+                handleFriendLink(handle: h)
+                return
+            }
+            // 友だちリンク(lattag://friend?u=…):相手を 控えて おく(初回設定の「ともだちを さがす」で 申請の 行に 出る)
+            if let friend = FriendRules.recordName(from: url) {
+                UserDefaults.standard.set(friend, forKey: "pendingFriendRecordName")
+                NotificationCenter.default.post(name: .friendLinkOpened, object: friend)
+                return
+            }
+            // v98 / v109:Trip の リンク(/t/<トークン または KEY>)→ お知らせの Trip タブ(参加の まえに 1回 たしかめる)
+            if case .trip(let token)? = AppLinks.parse(url) {
+                handleTripLink(token: token)
                 return
             }
             // 招待リンク(later://join)・素の CKShare URL(LINE などから、OS の受け入れ経路が動かなかったとき)
@@ -310,8 +387,17 @@ struct RootView: View {
             // OSの挙動差異に備えて同じ処理へフォールバックできるようにしておく。
             guard let url = activity.webpageURL else { return }
             print("[Group Join] onContinueUserActivity(BrowsingWeb)受信: \(url.absoluteString)")
+            // CKShare の URL を 先に 判定 → つぎに /u /t(v109)
             if let shareURL = InviteConfig.shareURL(from: url) {
                 handleInviteLink(shareURL)
+            } else if let link = AppLinks.parse(url) {
+                handleWebLink(link)
+            }
+        }
+        .sheet(isPresented: Binding(get: { friendLinkHandle != nil }, set: { if !$0 { friendLinkHandle = nil } })) {
+            if let h = friendLinkHandle {
+                let me = UserProfile.current(from: (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? [])
+                FriendLinkSheetV108(handle: h, myName: me?.name ?? "", myUsername: me?.username ?? "")
             }
         }
         .sheet(isPresented: $showingSharedProfile) {
@@ -327,6 +413,12 @@ struct RootView: View {
             InvitePasteSheet { shareURL in
                 showingInvitePaste = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { handleInviteLink(shareURL) }
+            } onWebLink: { link in
+                showingInvitePaste = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { handleWebLink(link) }
+            } onTripCode: {
+                showingInvitePaste = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { joinFlow = JoinFlowRequest(start: .passphrase) }
             } onDismiss: {
                 showingInvitePaste = false
             }
@@ -356,7 +448,12 @@ struct RootView: View {
         .preferredColorScheme(themeClock.mode == .night ? .dark : .light)
         .onAppear { themeClock.start() }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .active { themeClock.refresh() }
+            if newPhase == .active {
+                themeClock.refresh()
+                LattagLive.startObserving()
+                LattagLive.sync(snapshot: WidgetSnapshot.load())
+                if LattagLive.consumeOpenCamera() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { CaptureRequestStore.shared.pendingRequestID = UUID() } }
+            }
         }
     }
 
@@ -365,6 +462,34 @@ struct RootView: View {
     /// 無ければ名前だけの仮プロフィールをその場で作成してプロフィール詳細画面を即座に開き、
     /// 裏でUserDirectoryService(Public DB)から本当のユーザー名・アイコンを取得できれば
     /// 上書きする(相手が一度もプロフィールを保存/編集していない場合は取得できないまま)。
+    /// v108:ログイン前 / 初回設定の 前は 相手の 記録名を 控える(はじめての 設定の「ともだちを さがす」で 出る)
+    private func handleWebLink(_ link: AppLinks.Link) {
+        switch link {
+        case .friend(let h): handleFriendLink(handle: h)
+        case .trip(let t): handleTripLink(token: t)
+        }
+    }
+
+    /// v109 §3-2:おぼえて おいて、お知らせの Trip タブを ひらく(ログイン前 ・ 設定の とちゅうは あとで)
+    private func handleTripLink(token: String) {
+        TripLinkInbox.set(token)
+        guard isSignedIn, isSetupCompleted else { return }
+        NotificationCenter.default.post(name: .tripLinkOpened, object: nil)
+    }
+
+    private func handleFriendLink(handle: String) {
+        guard isSignedIn, isSetupCompleted else {
+            Task {
+                if let rn = await UserDirectoryService.searchUsers(handle).first(where: { $0.kind == .exact })?.profile.cloudKitUserRecordName {
+                    UserDefaults.standard.set(rn, forKey: "pendingFriendRecordName")
+                    NotificationCenter.default.post(name: .friendLinkOpened, object: rn)
+                }
+            }
+            return
+        }
+        friendLinkHandle = handle
+    }
+
     private func handleIncomingProfileLink(_ url: URL) {
         guard let parsed = QRCodeGenerator.parseUserQRData(url.absoluteString),
               let id = UUID(uuidString: parsed.id) else { return }

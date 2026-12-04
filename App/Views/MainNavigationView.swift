@@ -6,11 +6,13 @@ import SwiftUI
 /// 戻るのは、Profileの左上の「<」か、右へのスワイプ。切り替えで振動はしない。
 struct MainNavigationView: View {
     private enum Screen {
-        case home, profile
+        /// v54:Profile(あなた)と ME(Recap・7日)は 別の 画面。右上の 丸は Profile だけ ひらく
+        case home, profile, me
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var screen: Screen = .home
+    @State private var needsHandle = false
     /// Profileの全画面ビューアが開いている間は、スワイプで画面を切りかえない
     @State private var isProfileViewerOpen = false
     /// Homeの中で、横の動きをその場所に任せる範囲(グループの列など。画面の座標)
@@ -30,26 +32,80 @@ struct MainNavigationView: View {
                 Color.black.ignoresSafeArea()
 
                 // 幅は、ここで決めた width の1つだけ。中の画面が横に広くなっても、Home を右へずらさない
-                TodayView(onOpenProfile: { show(.profile) })
+                TodayView(onOpenProfile: { show(.profile) }, onOpenMe: { show(.me) })
                     .frame(width: width)
-                    .offset(x: screen == .profile && !reduceMotion ? -width * 0.3 : 0)
+                    .offset(x: screen != .home && !reduceMotion ? -width * 0.3 : 0)
                     .opacity(screen == .home ? 1 : 0)
                     .allowsHitTesting(screen == .home)
                     .simultaneousGesture(openProfileSwipe(width: width))
                     .onPreferenceChange(HomeNoSwipeRegionKey.self) { homeNoSwipeRegions = $0 }
 
-                ProfileFilmView(onBack: { show(.home) })
+                // v54:Profile(あなた)。右上の 丸・端スワイプから。右から 横に すべって 出る
+                Group {
+                    if UIFlag.v64 {
+                        ProfileV82Host(
+                            onBack: { show(.home) },
+                            onShoot: {
+                                show(.home)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { CaptureRequestStore.shared.pendingRequestID = UUID() }
+                            }
+                        )
+                    } else {
+                        ProfileShelfView(
+                            onBack: { show(.home) },
+                            onShoot: {
+                                show(.home)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                    CaptureRequestStore.shared.pendingRequestID = UUID()
+                                }
+                            }
+                        )
+                    }
+                }
                     .frame(width: width)
-                    .offset(x: screen == .profile || reduceMotion ? 0 : width)
+                    .offset(x: screen == .profile ? 0 : width)
                     .opacity(screen == .profile ? 1 : 0)
                     .allowsHitTesting(screen == .profile)
                     .simultaneousGesture(swipe(toward: .home))
                     .accessibilityHidden(screen != .profile)
                     .onPreferenceChange(ProfileViewerOpenKey.self) { isProfileViewerOpen = $0 }
+
+                // v14 ③:ME 画面(Recap・7日)。タップした位置(ME カード・ALBUMS 見出し)から円形に広がって出る(0.7秒)。
+                // 戻るときは、薄くなりながら縮む(0.4秒)。右上の 丸(アバター)は Profile を ひらく(ME とは 別)
+                Group {
+                    if UIFlag.v64 {
+                        MEV86Host(
+                            onBack: { show(.home) },
+                            onShoot: {
+                                show(.home)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { CaptureRequestStore.shared.pendingRequestID = UUID() }
+                            }
+                        )
+                    } else {
+                    MEScreenV19(
+                        onBack: { show(.home) },
+                        onShoot: {
+                            // Home に戻って、撮影の流れ(タグ → 撮影)をひらく
+                            show(.home)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                CaptureRequestStore.shared.pendingRequestID = UUID()
+                            }
+                        }
+                    )
+                    }
+                }
+                    .frame(width: width)
+                    .modifier(CircleReveal(isOpen: screen == .me, origin: MERevealOrigin.point ?? CGPoint(x: width - 44, y: 90)))
+                    .allowsHitTesting(screen == .me)
+                    .simultaneousGesture(swipe(toward: .home))
+                    .accessibilityHidden(screen != .me)
             }
         }
         // HomeView・ProfileFilmViewは、見えている時だけアニメーションや同期を動かす。
         .environment(\.selectedMainTabIndex, screen == .home ? 0 : 1)
+        // v94 B-2:ID が まだ 無い 人は、次に ひらいた 時に ID を きめる(とじられない)
+        .task { try? await Task.sleep(for: .seconds(2.5)); if !HandleService.hasClaimed && UIFlag.v64 && !ProcessInfo.processInfo.arguments.contains("-debugRoute") && !ProcessInfo.processInfo.arguments.contains("-debugNoHandle") && !ProcessInfo.processInfo.arguments.contains("-debugOnbStep") && UserDefaults.standard.bool(forKey: OnboardingStorage.completedKey) { needsHandle = true } }
+        .sheet(isPresented: $needsHandle) { HandleChangeHost(forced: true) { _ in needsHandle = false } }
         .onReceive(NotificationCenter.default.publisher(for: .photoNotificationTapped)) { _ in
             // 撮影通知をタップした場合は、Homeへ戻す。
             show(.home)
@@ -97,7 +153,7 @@ struct MainNavigationView: View {
         return abs(dy) <= -dx * tan(maxAngleDegrees * .pi / 180)
     }
 
-    /// Profileでは右へのスワイプでHomeへ戻る(横の動きが縦より大きい時だけ)。
+    /// Profile・ME では 右への スワイプで Home へ戻る(横の動きが 縦より 大きい時だけ)。
     private func swipe(toward target: Screen) -> some Gesture {
         DragGesture(minimumDistance: 24)
             .onEnded { value in
@@ -105,7 +161,7 @@ struct MainNavigationView: View {
                 guard !isProfileViewerOpen, abs(dx) > abs(dy) * 1.5, abs(dx) > Self.swipeThreshold else { return }
                 switch target {
                 case .profile where dx < 0 && screen == .home: show(.profile)
-                case .home where dx > 0 && screen == .profile: show(.home)
+                case .home where dx > 0 && screen != .home: show(.home)
                 default: break
                 }
             }
@@ -118,5 +174,18 @@ struct HomeNoSwipeRegionKey: PreferenceKey {
     static let defaultValue: [CGRect] = []
     static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) {
         value.append(contentsOf: nextValue())
+    }
+}
+
+// MARK: - いま選ばれているタブ(0 = Home。以前は MainTabView.swift にあった)
+
+struct SelectedMainTabIndexKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+    var selectedMainTabIndex: Int {
+        get { self[SelectedMainTabIndexKey.self] }
+        set { self[SelectedMainTabIndexKey.self] = newValue }
     }
 }

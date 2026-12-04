@@ -31,83 +31,52 @@ enum LinkInviteGenerator {
         }
     }
 }
-final class ProfileShareItem: NSObject, UIActivityItemSource {
-    private let name: String
-    private let username: String
-    private let url: URL
-    private let descriptionText: String?
 
-    init(name: String, username: String, url: URL, description: String? = nil) {
-        self.name = name
-        self.username = username
-        self.url = url
-        self.descriptionText = description
-    }
+// MARK: - 共有の 中身(v111 §2 ・ 友だち と Trip で 1つ)
 
-    // MARK: - UIActivityItemSource
-    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        return url
-    }
+/// 共有シートに 渡す 物。送る 中身は 文と URL のまま、共有シートの 左上の 絵だけ Lattag の アイコン(Assets の `AppIconShare` ・ 1024px ・ 角丸は iOS が つける)に する。
+final class LattagShareItem: NSObject, UIActivityItemSource {
+    let text: String
+    let title: String
+    let url: URL?
 
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        return url
-    }
-
-    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        return "\(name) (@\(username)) on Later"
-    }
-
-    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
-        let metadata = LPLinkMetadata()
-        metadata.originalURL = url
-        metadata.url = url
-        if let desc = descriptionText, !desc.isEmpty {
-            metadata.title = "\(name) (@\(username)) — \(desc)"
-        } else {
-            metadata.title = "\(name) (@\(username)) on Later"
-        }
-        return metadata
-    }
-}
-
-/// グループ招待リンクの共有用。プレーンテキストとして共有する(URLオブジェクトのまま
-/// 渡すと、LINE等一部アプリの共有シートで「Cannot issue sandbox extension」エラーに
-/// なり共有自体が失敗することがあったため)。ただし、プレーンテキストのままだと
-/// UIActivityViewControllerのプレビューが汎用の「A」アイコンになってしまうため、
-/// activityViewControllerLinkMetadata(_:)でLaterのロゴ入りLPLinkMetadataを返し、
-/// プレビューにアプリらしいアイコン・タイトルが出るようにする。
-final class ShareLinkItemSource: NSObject, UIActivityItemSource {
-    private let text: String
-    private let title: String
-
-    init(text: String, title: String) {
+    init(text: String, title: String, url: URL? = nil) {
         self.text = text
         self.title = title
+        self.url = url ?? Self.firstURL(in: text)
     }
 
-    // MARK: - UIActivityItemSource
-    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        text
+    /// 友だち:「たつき から Lattag の 友だち申請」
+    static func friend(text: String, name: String) -> LattagShareItem {
+        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の 友だち申請" : "\(name) から Lattag の 友だち申請")
     }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        text
+    /// Trip:「『修学旅行』の Trip に 招待」
+    static func trip(text: String, groupName: String) -> LattagShareItem {
+        LattagShareItem(text: text, title: "『\(groupName)』の Trip に 招待")
     }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        title
+    static func firstURL(in text: String) -> URL? {
+        guard let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        let r = NSRange(text.startIndex..., in: text)
+        return d.firstMatch(in: text, options: [], range: r)?.url
     }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { text }
+
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { text }
+
+    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String { title }
 
     func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
         let metadata = LPLinkMetadata()
         metadata.title = title
-        // Media.xcassets内の"Later"(通常のimageset、AppIcon本体と同じシャッターロゴ)を使う。
-        // AppIcon.appiconset自体はUIImage(named:)経由での取得が保証されないため、
-        // 通常のimageset経由でロゴ画像を用意している。
-        if let icon = UIImage(named: "Later") {
+        metadata.originalURL = url
+        metadata.url = url
+        if let icon = UIImage(named: "AppIconShare") {
             metadata.iconProvider = NSItemProvider(object: icon)
+            metadata.imageProvider = NSItemProvider(object: icon)
         }
         return metadata
     }
 }
-

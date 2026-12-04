@@ -71,7 +71,8 @@ final class ExposureHaptics {
         foregroundObserver = nil
         try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
         holdPlayer = nil
-        engine?.stop()
+        // 画面を とじる途中で メインを ふさがないよう、止めるのは 非同期で
+        engine?.stop(completionHandler: { _ in })
         engine = nil
         isEngineRunning = false
     }
@@ -250,7 +251,7 @@ final class ExposureHaptics {
         CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(1, intensity * AppHapticsSetting.scale)),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
             ],
             relativeTime: time
@@ -261,7 +262,7 @@ final class ExposureHaptics {
         CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(1, intensity * AppHapticsSetting.scale)),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
             ],
             relativeTime: 0
@@ -330,10 +331,49 @@ final class ExposureHaptics {
 // MARK: - アプリ全体の触覚の ON/OFF
 
 /// 設定の「触覚」。OFF のときは、撮る・ひらく・えらぶ も含めて、アプリ全体で鳴らさない。
+/// 設定の「バイブ」:つよめ(標準)/ ふつう / オフ。
+/// 古い「触覚 ON/OFF」(hapticsEnabled)とも同じ値を書き、古い読み手(ExposureHaptics など)も止まるようにする。
 enum AppHapticsSetting {
+    enum Level: String, CaseIterable, Identifiable {
+        case strong, normal, off
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .strong: return "しっかり"
+            case .normal: return "ひかえめ"
+            case .off: return "オフ"
+            }
+        }
+        /// 強さの倍率
+        var scale: Float {
+            switch self {
+            case .strong: return 1
+            case .normal: return 0.65     // v100:ひかえめ = さわる 段を 鳴らさない(Haptics.play の 中)
+            case .off: return 0
+            }
+        }
+    }
+
+    static let levelDefaultsKey = "hapticsLevel"
+
+    static var level: Level {
+        get {
+            if let raw = UserDefaults.standard.string(forKey: levelDefaultsKey), let level = Level(rawValue: raw) { return level }
+            // 古い設定で OFF にしていた人は、オフのまま
+            let oldOn = UserDefaults.standard.object(forKey: ExposureHaptics.enabledDefaultsKey) as? Bool ?? true
+            return oldOn ? .strong : .off
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: levelDefaultsKey)
+            UserDefaults.standard.set(newValue != .off, forKey: ExposureHaptics.enabledDefaultsKey)
+        }
+    }
+
+    static var scale: Float { level.scale }
+
     static var isEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: ExposureHaptics.enabledDefaultsKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: ExposureHaptics.enabledDefaultsKey) }
+        get { level != .off }
+        set { level = newValue ? .strong : .off }
     }
 }
 
@@ -345,10 +385,324 @@ extension UIImpactFeedbackGenerator {
     }
 }
 
+extension UISelectionFeedbackGenerator {
+    /// 設定の「触覚」が ON のときだけ鳴らす
+    func selectionChangedIfEnabled() {
+        guard AppHapticsSetting.isEnabled else { return }
+        selectionChanged()
+    }
+}
+
 extension UINotificationFeedbackGenerator {
     /// 設定の「触覚」が ON のときだけ鳴らす
     func notificationOccurredIfEnabled(_ type: FeedbackType) {
         guard AppHapticsSetting.isEnabled else { return }
         notificationOccurred(type)
+    }
+}
+
+// MARK: - Haptics(v14:アプリ全体の触覚の辞書)
+
+/// 画面側は名前だけ呼ぶ(`Haptics.play(.pop)`)。強さ・間隔は Tuning にまとめる(あとで調整する)。
+/// 設定の「触覚」が OFF なら全部止める。CoreHaptics が使えない端末は、UIKit の Generator に自動で落とす。
+@MainActor
+enum Haptics {
+    enum Kind: String, CaseIterable, Sendable {
+        /// カリッ(つまみの1時間・ふる途中・タブ・リール・ページめくり)0.45 / 0.9
+        case tick
+        /// v54:コツッ(えらぶ・きりかえ・タブ)11ms・強さ0.50・鋭さ0.7。HAPTICS.md の `sel`。
+        case sel
+        /// コツッ(やくそくを1枚めくる)0.6 / 0.75
+        case detent
+        /// ポンッ(チェキ・顔・つまむ・カードが出た)0.75 / 0.45
+        case pop
+        /// カチッ(「撮る」・21:00 をこえる・Mondo へ)0.8 / 0.65
+        case click
+        /// ドンッ(9:00 をこえる・タグ3つ目・月が変わる)1.0 / 0.25
+        case thud
+        /// ふわっ(はなした・もどる)0.35 / 0.3
+        case soft
+        /// トトッ(まだできないこと)0.6 × 2・0.07秒あけて
+        case double
+        /// どくん…(つつく・24:00 消灯)0.9 → 0.6
+        case heart
+        /// バンッ…(写真がひらく・つよく つつく)1.0 → 0 を 0.3秒で
+        case burst
+        /// ぐらぐら(小刻みに)
+        case rumble
+        /// パシャ(重 → 軽 → 余韻:0 / 40 / 80ms)
+        case shutter
+        /// ぽぽんっ(BUMP!・招待OK)0.6, 0.6, 1.0
+        case success
+        /// トン(チェキが物干しにとまる)0.85 / 0.3
+        case land
+        /// カタカタ(上映のはじまり)0.45 / 0.85、4回・46ms ごと
+        case projector
+        /// カタカタ(v34:現像の瞬間・チェキが排出口から出てくる)6回、途中で一度 間をあける
+        case rattle
+        /// ブッ(タグ4つ目・13人目)
+        case warn
+        /// v54:ブルブル(短く)120ms・強さ0.75。HAPTICS.md の `buzz`。
+        case buzz
+        /// v54:ブイッ(上がるカーブ)40-20-320ms・強さ1.0。HAPTICS.md の `vui`。
+        case vui
+        // v100:新しい 5つ(spec/HAPTICS.md の 20種類)
+        /// カリッ(きざみ)0.22 / 0.9
+        case notch
+        /// コン(はじに 当たる)0.45 / 0.1
+        case edge
+        /// ググッ(のびる)0.3 / 0.2
+        case stretch
+        /// コツコツ(かぎの 場所)0.4 / 0.8 を 0ms と 70ms
+        case knock
+        /// ラ・タッ・グ(Lattag の サイン)
+        case sig
+
+        /// さわる 段(「ひかえめ」では 鳴らさない)
+        var isTouchTier: Bool {
+            switch self { case .tick, .soft, .notch, .edge, .stretch, .knock: return true; default: return false }
+        }
+    }
+
+    /// 強さ・間隔の定数(実機で調整する)
+    enum Tuning {
+        typealias Beat = (time: TimeInterval, intensity: Float, sharpness: Float)
+        /// 最短の間(秒)。これより早い2回目は鳴らさない
+        static let gaps: [Kind: TimeInterval] = [.land: 0.1, .projector: 0.2, .tick: 0.055, .sel: 0.08, .detent: 0.08, .pop: 0.09, .click: 0.1, .thud: 0.12, .soft: 0.08, .double: 0.2, .heart: 0.15, .burst: 0.25, .success: 0.25, .warn: 0.25, .buzz: 0.2, .vui: 0.4, .notch: 0.055, .edge: 0.1, .stretch: 0.05, .knock: 0.12, .sig: 0.4]
+        /// スクロールで鳴らす tick の最短の間
+        static let scrollGap: TimeInterval = 0.07
+        /// 長押し中の heart の間隔:520ms → 190ms
+        static let heartIntervalRange: ClosedRange<TimeInterval> = 0.19...0.52
+
+        /// v17 の表(強さ / するどさ)
+        static func beats(_ kind: Kind) -> [Beat] {
+            switch kind {
+            case .tick: return [(0, 0.35, 0.6)]
+            case .sel: return [(0, 0.50, 0.7)]
+            case .detent: return [(0, 0.6, 0.75)]
+            case .pop: return [(0, 0.70, 0.35)]
+            case .click: return [(0, 0.65, 0.9)]
+            case .thud: return [(0, 1.0, 0.3)]
+            case .soft: return [(0, 0.30, 0.2)]
+            case .double: return [(0, 0.6, 0.5), (0.07, 0.6, 0.5)]
+            case .heart: return [(0, 0.9, 0.35), (0.1, 0.55, 0.25)]
+            case .burst: return [(0, 1.0, 0.6), (0.06, 0.75, 0.5), (0.13, 0.5, 0.4), (0.2, 0.28, 0.3), (0.3, 0.08, 0.2)]
+            // HAPTICS.md:continuous 1.0 を 0.2秒 + transient を 35ms 毎に 6回(連続の ふるえを 近似)
+            case .rumble: return [(0, 1.0, 0.6), (0.035, 1.0, 0.6), (0.07, 1.0, 0.6), (0.105, 1.0, 0.6), (0.14, 1.0, 0.6), (0.175, 1.0, 0.6)]
+            // 撮れた瞬間:1.0 / 0.9 → 0.7 / 0.5(0.07秒あけて)
+            case .shutter: return [(0, 1.0, 0.9), (0.07, 0.7, 0.5)]
+            case .land: return [(0, 0.85, 0.4)]
+            case .projector: return [(0, 0.45, 0.85), (0.046, 0.45, 0.85), (0.092, 0.45, 0.85), (0.138, 0.45, 0.85)]
+            case .rattle: return [(0, 0.5, 0.85), (0.16, 0.4, 0.8), (0.34, 0.5, 0.85), (0.95, 0.4, 0.8), (1.1, 0.5, 0.85), (1.25, 0.42, 0.8)]
+            // HAPTICS.md:0.9 を 0 / 80 / 160ms(最後だけ 少し 長く)
+            case .success: return [(0, 0.9, 0.5), (0.08, 0.9, 0.5), (0.16, 0.9, 0.6)]
+            case .warn: return [(0, 0.8, 0.55), (0.09, 0.8, 0.55)]
+            // v54:ブルブル(短く)0〜80ms・40ms毎(continuous 0.75 を 0.12秒ぶんの 近似)
+            case .buzz: return [(0, 0.75, 0.6), (0.04, 0.75, 0.6), (0.08, 0.75, 0.6)]
+            // v54:ブイッ(上がるカーブ)0〜300ms・60ms毎、強さが だんだん 上がる
+            case .notch: return [(0, 0.22, 0.9)]
+            case .edge: return [(0, 0.45, 0.1)]
+            case .stretch: return [(0, 0.3, 0.2)]
+            case .knock: return [(0, 0.4, 0.8), (0.07, 0.4, 0.8)]
+            case .sig: return [(0, 0.7, 0.35), (0.11, 0.5, 0.8), (0.18, 0.8, 0.3)]
+            case .vui: return [(0, 0.3, 0.5), (0.06, 0.45, 0.55), (0.12, 0.6, 0.6), (0.18, 0.75, 0.65), (0.24, 0.9, 0.7), (0.3, 1.0, 0.75)]
+            }
+        }
+
+        /// 長押しでためる(連続):強さ 0.15 → 1.0 / するどさ 0.3 → 0.8
+        static let rampIntensity: ClosedRange<Float> = 0.15...1.0
+        static let rampSharpness: ClosedRange<Float> = 0.3...0.8
+    }
+
+    static var isEnabled: Bool { AppHapticsSetting.isEnabled }
+
+    private static var last: [Kind: Date] = [:]
+    private static let selection = UISelectionFeedbackGenerator()
+    private static let light = UIImpactFeedbackGenerator(style: .light)
+    private static let medium = UIImpactFeedbackGenerator(style: .medium)
+    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private static let softGen = UIImpactFeedbackGenerator(style: .soft)
+    private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private static let notify = UINotificationFeedbackGenerator()
+    private static let supportsCore = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    private static var engine: CHHapticEngine?
+
+    /// 操作の直前に呼ぶ(最初の1回が遅れないように)
+    static func prepare(_ kind: Kind? = nil) {
+        guard isEnabled else { return }
+        startEngine()
+        if !supportsCore { selection.prepare(); light.prepare(); softGen.prepare(); rigid.prepare() }
+    }
+
+    /// 鳴らす。gap を渡すと、その間隔で間引く(省略時は Tuning.gaps)。intensity は表の強さへの倍率
+    /// v100:動画の 録画中は 鳴らさない(マイクに 振動の 音が 入る)。撮影の 流れが 立てる
+    static var isMuted = false
+    /// v100:全体で 40ms に 1回 まで
+    static let globalGap: TimeInterval = 0.04
+    private static var lastAny = Date.distantPast
+    /// 直前に 実際に 鳴らした もの(テスト用)
+    private(set) static var playedLog: [Kind] = []
+    static var recordsPlays = false
+
+    static func play(_ kind: Kind, gap: TimeInterval? = nil, intensity: Float = 1) {
+        guard isEnabled, !isMuted else { return }
+        // アプリが うしろに いる 時は 鳴らさない(テストでは 判定しない)
+        if !recordsPlays, UIApplication.shared.applicationState == .background { return }
+        if kind.isTouchTier, AppHapticsSetting.level == .normal { return }
+        let now = Date()
+        if now.timeIntervalSince(lastAny) < globalGap { return }
+        if let gap = gap ?? Tuning.gaps[kind], let previous = last[kind], now.timeIntervalSince(previous) < gap { return }
+        last[kind] = now
+        lastAny = now
+        if recordsPlays { playedLog.append(kind); return }
+        let scale = intensity * AppHapticsSetting.scale
+        if playCore(Tuning.beats(kind), scale: scale) { return }
+        fallback(kind, scale: scale)
+    }
+
+    /// 1回だけの 短い脈(強さ・鋭さを 指定)。動画の 録画中の 脈・「ピッ」に 使う
+    static func pulse(intensity: Float, sharpness: Float) {
+        guard isEnabled else { return }
+        let scale = AppHapticsSetting.scale
+        if playCore([(0, intensity, sharpness)], scale: scale) { return }
+        let k = CGFloat(min(1, intensity * scale))
+        if sharpness >= 0.7 { rigid.impactOccurred(intensity: k); rigid.prepare() } else { softGen.impactOccurred(intensity: k); softGen.prepare() }
+    }
+
+    /// 長押しの強さ(0〜1)から、つぎの heart までの間隔(520ms → 190ms)
+    nonisolated static func heartInterval(progress: Double) -> TimeInterval {
+        let p = min(1, max(0, progress))
+        return Tuning.heartIntervalRange.upperBound - (Tuning.heartIntervalRange.upperBound - Tuning.heartIntervalRange.lowerBound) * p
+    }
+
+    /// 間引きの記録を消す(テスト用)
+    static func resetForTesting() { last = [:]; lastAny = .distantPast; playedLog = [] }
+
+    static func sharedEngine() -> CHHapticEngine? {
+        startEngine()
+        return engine
+    }
+
+    private static func startEngine() {
+        guard supportsCore, engine == nil else { return }
+        do {
+            let made = try CHHapticEngine()
+            made.isAutoShutdownEnabled = true
+            made.resetHandler = { Task { @MainActor in try? Haptics.engine?.start() } }
+            try made.start()
+            engine = made
+        } catch {
+            engine = nil
+        }
+    }
+
+    /// CoreHaptics で鳴らす。鳴らせたら true
+    private static func playCore(_ beats: [Tuning.Beat], scale: Float) -> Bool {
+        startEngine()
+        guard let engine else { return false }
+        let events = beats.map { beat in
+            CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(1, beat.intensity * scale)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: beat.sharpness),
+            ], relativeTime: beat.time)
+        }
+        guard let pattern = try? CHHapticPattern(events: events, parameters: []),
+              let player = try? engine.makePlayer(with: pattern) else { return false }
+        try? engine.start()
+        return (try? player.start(atTime: CHHapticTimeImmediate)) != nil
+    }
+
+    /// CoreHaptics が使えないとき:UIKit の Generator で近いものを
+    private static func fallback(_ kind: Kind, scale: Float) {
+        let k = CGFloat(scale)
+        switch kind {
+        case .tick, .detent, .notch: selection.selectionChanged(); selection.prepare()
+        case .edge: rigid.impactOccurred(intensity: k * 0.6); rigid.prepare()
+        case .stretch: light.impactOccurred(intensity: k * 0.6); light.prepare()
+        case .knock:
+            light.impactOccurred(intensity: k)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { light.impactOccurred(intensity: k) }
+        case .pop, .sel: light.impactOccurred(intensity: k); light.prepare()
+        case .click: medium.impactOccurred(intensity: k); medium.prepare()
+        case .thud: rigid.impactOccurred(intensity: k); rigid.prepare()
+        case .soft: softGen.impactOccurred(intensity: k); softGen.prepare()
+        case .success: notify.notificationOccurred(.success); notify.prepare()
+        case .warn: notify.notificationOccurred(.warning); notify.prepare()
+        default:
+            for beat in Tuning.beats(kind) {
+                let value = CGFloat(min(1, beat.intensity * scale))
+                if beat.time == 0 { heavy.impactOccurred(intensity: value) }
+                else { DispatchQueue.main.asyncAfter(deadline: .now() + beat.time) { heavy.impactOccurred(intensity: value) } }
+            }
+        }
+    }
+}
+
+/// 長押しでためるあいだの、連続した振動(ramp)。level(0〜1)に合わせて強さ・するどさが上がる。
+/// CoreHaptics が使えない端末では、間をつめながら UIKit の Generator を鳴らす。
+@MainActor
+final class HapticRamp {
+    private var player: CHHapticAdvancedPatternPlayer?
+    private var fallbackTimer: Timer?
+    private var level: Float = 0
+    private let generator = UIImpactFeedbackGenerator(style: .medium)
+
+    nonisolated init() {}
+
+    var isRunning: Bool { player != nil || fallbackTimer != nil }
+
+    func start() {
+        stop()
+        guard Haptics.isEnabled else { return }
+        level = 0
+        if let engine = Haptics.sharedEngine() {
+            let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5),
+            ], relativeTime: 0, duration: 30)
+            if let pattern = try? CHHapticPattern(events: [event], parameters: []),
+               let made = try? engine.makeAdvancedPlayer(with: pattern) {
+                try? engine.start()
+                if (try? made.start(atTime: CHHapticTimeImmediate)) != nil {
+                    player = made
+                    update(0)
+                    return
+                }
+            }
+        }
+        generator.prepare()
+        scheduleFallback()
+    }
+
+    /// 0〜1
+    func update(_ value: Double) {
+        level = Float(min(1, max(0, value)))
+        guard let player else { return }
+        let i = Haptics.Tuning.rampIntensity, s = Haptics.Tuning.rampSharpness
+        let intensity = (i.lowerBound + (i.upperBound - i.lowerBound) * level) * AppHapticsSetting.scale
+        let sharpness = s.lowerBound + (s.upperBound - s.lowerBound) * level
+        try? player.sendParameters([
+            CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: intensity, relativeTime: 0),
+            CHHapticDynamicParameter(parameterID: .hapticSharpnessControl, value: sharpness, relativeTime: 0),
+        ], atTime: CHHapticTimeImmediate)
+    }
+
+    func stop() {
+        try? player?.stop(atTime: CHHapticTimeImmediate)
+        player = nil
+        fallbackTimer?.invalidate()
+        fallbackTimer = nil
+    }
+
+    private func scheduleFallback() {
+        let interval = 0.2 - 0.13 * Double(level)
+        fallbackTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.fallbackTimer != nil else { return }
+                let i = Haptics.Tuning.rampIntensity
+                self.generator.impactOccurred(intensity: CGFloat((i.lowerBound + (i.upperBound - i.lowerBound) * self.level) * AppHapticsSetting.scale))
+                self.scheduleFallback()
+            }
+        }
     }
 }

@@ -9,7 +9,7 @@ import UIKit
 enum JoinNotice {
     /// 入る前の説明(3行固定)
     static let lines = [
-        "あなたの名前とアイコン(Later内のもの)が、メンバーに見えます。",
+        "あなたの名前とアイコン(Lattag内のもの)が、メンバーに見えます。",
         "撮ると、このグループの昨日もひらけます。",
         "いつでも抜けられます。",
     ]
@@ -188,11 +188,15 @@ struct JoinFlowView: View {
         case loading
         case invitation(PreparedInvitation)
         case failure(GroupJoinService.Failure, PreparedInvitation?)
+        /// v111 §7:入れた あとの 搭乗ゲート
+        case boarding(LaterGroup, PreparedInvitation)
     }
 
     @Environment(\.modelContext) private var modelContext
     @State private var phase: Phase = .loading
     @State private var haptics = ExposureHaptics()
+    @Query private var profiles: [UserProfile]
+    private var myProfile: UserProfile? { UserProfile.current(from: profiles) }
 
     var body: some View {
         ZStack {
@@ -226,10 +230,21 @@ struct JoinFlowView: View {
                     NotificationCenter.default.post(name: .homeToastRequested, object: "入りませんでした")
                     onFinish()
                 }, onHome: { group in
-                    NotificationCenter.default.post(name: .groupJoined, object: group.id)
-                    NotificationCenter.default.post(name: .homeToastRequested, object: "\(group.name) に入りました")
-                    onFinish()
+                    withAnimation(.easeInOut(duration: 0.25)) { phase = .boarding(group, prepared) }
                 })
+                .transition(.opacity)
+            case .boarding(let group, let prepared):
+                BoardingGateV111(
+                    tripName: group.name, colorIndex: prepared.invitation.colorIndex, seatIndex: prepared.seatIndex,
+                    memberLimit: prepared.memberLimit, occupied: prepared.memberCount,
+                    myName: myProfile?.name ?? "", myAvatar: myProfile?.profileImageData.flatMap { UIImage(data: $0) },
+                    onDone: {
+                        NotificationCenter.default.post(name: .groupJoined, object: group.id)
+                        NotificationCenter.default.post(name: .homeToastRequested, object: "\(group.name) に入りました")
+                        NotifAskCenter.post(.trip)   // v111 §8-1
+                        onFinish()
+                    }
+                )
                 .transition(.opacity)
             case .failure(let failure, let prepared):
                 JoinErrorView(failure: failure, prepared: prepared, onHome: onFinish, onPassphrase: {
@@ -829,7 +844,9 @@ struct InvitationView: View {
             switch result {
             case .success(let group):
                 joinedGroup = group
+                Task { await SocialClient.joinTripMembership(group) }   // v111:チャット通知の 宛先に 自分を 登録
                 successAt = Date().timeIntervalSince(joinStart)
+                onHome(group)   // v111:参加が 終わった 時点で 搭乗ゲートへ(古い 到着の 演出は 使わない)
             case .failure(let failure):
                 // アニメを途中で止めて、エラーへ
                 self.joinStart = nil
@@ -1073,50 +1090,120 @@ struct JoinFlowRequest: Identifiable {
 /// OS の「ペースト」ボタンなので、許可のアラートは出ない。外部のサービスは使わない。
 struct InvitePasteSheet: View {
     let onLink: (URL) -> Void
+    var onWebLink: (AppLinks.Link) -> Void = { _ in }
+    var onTripCode: () -> Void = {}
     let onDismiss: () -> Void
 
+    @Query private var profiles: [UserProfile]
+    @State private var open: Int? = nil
     @State private var message: String?
+    @State private var idText = ""
+    @State private var hit: UserDirectoryService.Hit?
+    @State private var searching = false
+    @State private var requested = false
+    @State private var task: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 0) {
             Capsule().fill(.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 10)
             Text("招待されて、来ましたか?")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.top, 26)
-            Text("招待のリンクをコピーしてから来た人は、ここに貼りつけると、そのまま続きから入れます。")
-                .font(.system(size: 13))
-                .foregroundStyle(Color(hex: "BCBBC0"))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            if let message {
-                Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")).padding(.top, 10)
-            }
-            Spacer(minLength: 20)
-            PasteButton(payloadType: URL.self) { urls in
-                if let shareURL = urls.lazy.compactMap(InviteConfig.shareURL(from:)).first {
-                    onLink(shareURL)
-                } else {
-                    message = "Later の招待ではありません"
+                .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
+            Text("入り方を えらんでください。ひとつ だけ ひらきます。")
+                .font(.system(size: 13)).foregroundStyle(Color(hex: "BCBBC0")).padding(.top, 8)
+            VStack(spacing: 10) {
+                route(0, "link", "招待リンクを 貼りつける") {
+                    PasteButton(payloadType: String.self) { texts in
+                        let tokens = texts.flatMap { $0.split(whereSeparator: { $0.isWhitespace }).compactMap { URL(string: String($0)) } }
+                        if let shareURL = tokens.lazy.compactMap(InviteConfig.shareURL(from:)).first { onLink(shareURL) }
+                        else if let link = tokens.lazy.compactMap({ AppLinks.parse($0) }).first { onWebLink(link) }
+                        else { message = "Lattag の招待ではありません" }
+                    }
+                    .buttonBorderShape(.capsule).controlSize(.large).tint(HV.lime)
+                    if let message { Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")) }
+                }
+                route(1, "airplane", "Trip の コード") {
+                    Text("Trip の 合言葉(例 peach408)を 入れて 入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
+                    Button { Haptics.play(.click); onTripCode() } label: {
+                        Text("コードを 入れる").font(.system(size: 15, weight: .heavy)).foregroundStyle(HV.ink)
+                            .frame(maxWidth: .infinity, minHeight: 48).background(HV.lime, in: Capsule())
+                    }.buttonStyle(.plain)
+                }
+                route(2, "at", "友だちの @ID") {
+                    HStack(spacing: 8) {
+                        Text("@").font(Typo.label(18, bold: true)).foregroundStyle(HV.lime)
+                        TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(.white.opacity(0.3)))
+                            .font(Typo.label(18, bold: true)).foregroundStyle(.white).tint(HV.lime)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .onChange(of: idText) { _, v in lookup(v) }
+                    }
+                    .padding(.horizontal, 14).frame(height: 48).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    if let hit {
+                        HStack(spacing: 10) {
+                            Text(String(hit.profile.name.prefix(1))).font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                                .frame(width: 36, height: 36).background(Color(hex: "3A3A3F"), in: Circle())
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(hit.profile.name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                                Text("@" + hit.profile.username).font(Typo.label(11)).foregroundStyle(Color(hex: "BCBBC0"))
+                            }
+                            Spacer()
+                            Button { sendRequest(hit) } label: {
+                                Text(requested ? "✓ 申請中" : "申請").font(.system(size: 13, weight: .heavy)).foregroundStyle(HV.ink)
+                                    .padding(.horizontal, 16).frame(height: 36).background(HV.lime.opacity(requested ? 0.5 : 1), in: Capsule())
+                            }.buttonStyle(.plain).disabled(requested)
+                        }
+                    } else if searching { ProgressView().tint(.white) }
+                    else if idText.count >= 3 { Text("見つかりません").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0")) }
                 }
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(.white)
+            .padding(.top, 20)
             Button(action: onDismiss) {
-                Text("ちがいます")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color(hex: "8E8E93"))
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
+                Text("ちがいます ・ このまま はじめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44)
+            }.buttonStyle(.plain).padding(.top, 6)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 20)
+        .padding(.horizontal, 20).padding(.bottom, 16)
         .frame(maxWidth: .infinity)
+        .sheetFitsContent()
         .background(Color(hex: "16161A").ignoresSafeArea())
-        .presentationDetents([.medium])
+        .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.3), value: open)
+    }
+
+    private func route<C: View>(_ i: Int, _ icon: String, _ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(spacing: 12) {
+            Button { Haptics.play(.sel); open = (open == i) ? nil : i } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(HV.lime).frame(width: 24)
+                    Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.5)).rotationEffect(.degrees(open == i ? 180 : 0))
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if open == i { content().transition(.opacity) }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 6)
+        .background(.white.opacity(open == i ? 0.1 : 0.06), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(open == i ? HV.lime.opacity(0.5) : .clear, lineWidth: 1))
+    }
+
+    private func lookup(_ v: String) {
+        task?.cancel(); hit = nil; requested = false
+        let q = HandleRules.normalize(v)
+        guard q.count >= 3 else { searching = false; return }
+        searching = true
+        task = Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            let r = await UserDirectoryService.searchUsers(q, myRecordName: CloudKitManager.current?.currentUserRecordName)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { hit = r.first(where: { $0.kind == .exact }); searching = false }
+        }
+    }
+
+    private func sendRequest(_ h: UserDirectoryService.Hit) {
+        guard let rn = h.profile.cloudKitUserRecordName else { message = "申請できません"; return }
+        let me = UserProfile.current(from: profiles)
+        Task {
+            let ok = await FriendRequests.send(to: rn, toName: h.profile.name, myName: me?.name ?? "", myUsername: me?.username ?? "")
+            await MainActor.run { if ok { requested = true; Haptics.play(.success) } else { Haptics.play(.warn) } }
+        }
     }
 }

@@ -511,7 +511,7 @@ struct QRScanView: View {
                     hasClipboardURL = false
                     lock(shareURL, haptic: true)
                 } else {
-                    showNotice("Later の招待ではありません")
+                    showNotice("Lattag の招待ではありません")
                 }
             }
             .buttonBorderShape(.capsule)
@@ -738,10 +738,18 @@ struct QRScanView: View {
         guard now.timeIntervalSince(since) >= 0.25 else { return }
         if let url = URL(string: code), let shareURL = InviteConfig.shareURL(from: url) {
             lock(shareURL, haptic: true)
+        } else if let key = TripKeyLink.key(from: code) {
+            // v98:Trip の パスの QR(https://later-app-f2606.firebaseapp.com/t/<key>)
+            guard ignoredCode != code else { return }
+            ignoredCode = code
+            Task {
+                if let shareURL = try? await GroupInviteService.resolve(passphrase: key, timeout: 10) { lock(shareURL, haptic: true) }
+                else { showNotice("この KEY の Trip は 見つかりません") }
+            }
         } else if ignoredCode != code {
             // 触覚なし・音なし・揺れなし・リンクも開かない。同じQRで何度も出さない
             ignoredCode = code
-            showNotice("Later の招待ではありません")
+            showNotice("Lattag の招待ではありません")
         }
     }
 
@@ -797,7 +805,7 @@ struct QRScanView: View {
             return
         }
         guard let url = URL(string: string), let shareURL = InviteConfig.shareURL(from: url) else {
-            showNotice("Later の招待ではありません")
+            showNotice("Lattag の招待ではありません")
             return
         }
         // 窓の中に、選んだ写真を出して、同じ流れへ

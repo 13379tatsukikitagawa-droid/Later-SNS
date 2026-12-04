@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// 白 × シックの Home(撮る前の今日のホーム:first・dawn と、月が出る夜の night・rest)。
@@ -19,6 +20,7 @@ struct ChicHomeView: View {
     let avatarSeed: UUID?
     let showsAvatarBadge: Bool
     let onOpenProfile: () -> Void
+    var onOpenMe: () -> Void = {}
     var avatarSwitch = AvatarSwitch()
     var avatarName = ""
     let onDevelopTap: () -> Void
@@ -29,14 +31,54 @@ struct ChicHomeView: View {
     var arrivingGroupID: UUID?
     var launch: LaunchFrame = .finished
     var onOrbTap: () -> Void = {}
+    /// v61:じぶんの きのうを ひらく(Home の Yesterday ページの CTA から)
+    var onOpenYesterday: () -> Void = {}
     var isDiving = false
+    /// 下へつづく層の中身と操作(HomeLayerModel.swift)
+    var layerData: HomeLayerData = .empty
+    var layerActions = HomeLayerActions()
+    var todayShots: [TodayShot] = []
+    var onOpenShot: (Int) -> Void = { _ in }
+    /// v17:下へつづく区画の中身と操作
+    var v17: HomeV17Data = .empty
+    var v17Actions = HomeV17Actions()
+    /// v28/v29 暗室:グループ(ACTIVE)・部屋を ひらく・写真に 返信
+    var groups: [LaterGroup] = []
+    var onOpenChat: (UUID) -> Void = { _ in }
+    var onReplyPhoto: (UUID, LaterPhoto) -> Void = { _, _ in }
 
     @Environment(\.palette) private var palette
+    /// v23:自分の 写真(きのうの 3こま・7日の film)
+    @Query private var profiles: [UserProfile]
+    @Query private var blockedUsers: [BlockedUser]
+    /// v28:暗室に 入った(ヘッダーも 黒に)・下の フェードを 黒に
+    @State private var darkOn = false
+    @State private var bottomDark = false
+    @State private var viewerItem: DarkroomPhoto?
+    @State private var invites: [FriendInviteCard] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.selectedMainTabIndex) private var selectedMainTabIndex
     @State private var isOnScreen = false
     @State private var showsLights = false
+    /// v47:ピル ⇄ パネルの変形
+    @Namespace private var lightsNS
+    /// v47:暗室のひも。セーフライト(赤)が ついているか
+    @AppStorage("darkroom.safelight.v1") private var safelightOn = false
+    /// スクロール位置(ここを読む小さな View だけが、スクロールのたびに描きなおされる)
+    @State private var scroll = HomeV17Scroll()
+    /// 長押しでためている間の揺れ
+    @State private var feel = HomeV17Feel()
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    /// オープニングが おわった合図の回数(Home の登場に あとで使う。いまは使わない)
+    @State private var introStart: Date?
+    @State private var headIn = true
+    @State private var cardIn = true
+    @State private var groupsIn = true
+    @State private var headCircle = 1.0
+    /// オープニングの あとの 登場が 動いている間(はじめての 合図を 出さない)
+    @State private var introRunning = false
+    @State private var showsDevelop = false
 
     private static let homeTabIndex = 0
     /// 月の見えている高さ(84)+ 余白
@@ -57,67 +99,97 @@ struct ChicHomeView: View {
         GeometryReader { proxy in
             let fullHeight = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
             let width = proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
-            let top = max(proxy.safeAreaInsets.top, 44)
+            let top = LaterHeader.topInset(proxy)
             let compact = fullHeight < 720
-            let bottomBlock: CGFloat = groupSummaries.isEmpty ? 64 : 130
-            let headBlock: CGFloat = compact ? 92 : 112
-            let reserved: CGFloat = LaterHeader.height + headBlock + HomeDevelopCard.height + bottomBlock + Self.moonReserve + 56
-            let ringSide = min(300, max(170, fullHeight - top - reserved))
 
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                // v17:1画面目(v8 のまま)の下に、区画がつづく。ヘッダーと月は動かない
+                ScrollView(.vertical) {
+                    firstPage(top: top, width: width, compact: compact)
+                        .frame(width: width)
+                        .modifier(V17Rattle(feel: feel))
+                        // はじめての 合図(first・unlock):中身を うすく ぼかす
+                        .opacity(HintCenter.shared.spotlightOn ? 0.38 : 1)
+                        .blur(radius: HintCenter.shared.spotlightOn && !reduceMotion ? 1.5 : 0)
+                        .animation(.easeOut(duration: 0.5), value: HintCenter.shared.spotlightOn)
+                }
+                .scrollPosition($scrollPosition)
+                .scrollIndicators(.hidden)
+                .scrollDisabled(launch != .finished)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top
+                } action: { _, y in
+                    scroll.offset = y
+                    // v23:スポットライトの 合図(月)は、スクロールしたら 消す
+                    if y > 12, HintCenter.shared.spotlightOn {
+                        HintCenter.shared.touched(.first)
+                        HintCenter.shared.touched(.unlock)
+                    }
+                }
+
+                V17HeaderGlass(scroll: scroll, tint: darkOn ? Darkroom.bg : (palette.isNight ? palette.bg : ChicColor.paper), height: top + LaterHeader.height + 16, lineY: top + LaterHeader.height + 4)
+                    .allowsHitTesting(false)
+
                 LaterHeader(
                     home: .today,
-                    shotsToday: shotsToday,
                     avatarImage: avatarImage,
                     avatarName: avatarName,
                     showsBadge: showsAvatarBadge,
                     onAvatar: { if showsLights { withAnimation(.easeOut(duration: 0.25)) { showsLights = false } } else { onOpenProfile() } },
                     onConsumption: toggleLights,
-                    avatarSwitch: avatarSwitch
+                    avatarSwitch: avatarSwitch,
+                    namespace: lightsNS
                 )
-                .opacity(launch.headerOpacity)
+                // v28:暗室に 入ったら ヘッダーも 黒に(ロゴ 白・ピル 黒)
+                .environment(\.palette, darkOn ? .night : palette)
+                .animation(.easeOut(duration: 0.45), value: darkOn)
+                .frame(width: width, height: LaterHeader.height)
+                .padding(.top, top)
+                .opacity(launch.headerOpacity * (isDiving ? 0 : 1) * (HintCenter.shared.spotlightOn ? 0.5 : 1))
+                .animation(.easeOut(duration: 0.32), value: isDiving)
+                .animation(.easeOut(duration: 0.5), value: HintCenter.shared.spotlightOn)
 
-                Spacer(minLength: 0)
-
-                ring(side: ringSide, width: width)
-                    .opacity(launch.bgOpacity)
-
-                Spacer(minLength: 0)
-
-                textBlock(compact: compact)
-                    .padding(.horizontal, 24)
-                    .offset(y: launch.headOffset)
-                    .opacity(launch.headOpacity)
-
-                Spacer(minLength: 8)
-
-                HomeDevelopCard(
-                    content: developContent,
-                    now: now,
-                    texture: developTexture,
-                    tones: tones,
-                    isAnimating: false,
-                    film: (taken: shotsToday, isNight: state.isNight),
-                    onTap: onDevelopTap,
-                    chic: true
-                )
-                .padding(.horizontal, 20)
-                .offset(y: launch.cardOffset)
-                .opacity(launch.cardOpacity)
-
-                Spacer(minLength: 10)
-
-                bottomBlockView
-                    .offset(y: launch.groupOffset)
-                    .opacity(launch.groupOpacity)
-
-                Color.clear.frame(height: Self.moonReserve)
+                // 月の上の白いグラデーション(スクロールしたときだけ)と、「SCROLL」のヒント
+                V17BottomChrome(scroll: scroll, tint: bottomDark ? Darkroom.bg : (palette.isNight ? palette.bg : ChicColor.paper), ink: bottomDark || palette.isNight ? Color.white : Color(hex: "111111"), showsCue: false)
+                    .frame(width: width, height: fullHeight)
+                    .allowsHitTesting(false)
             }
-            .padding(.top, top)
-            .frame(width: width, height: fullHeight, alignment: .top)
-            .opacity(isDiving ? 0 : 1)
-            .animation(.easeOut(duration: 0.32), value: isDiving)
-            .lightsPanelOverlay(isOpen: $showsLights, now: now, taken: shotsToday, top: top, width: width)
+            .frame(width: width, height: fullHeight)
+            .lightsPanelOverlay(isOpen: $showsLights, now: now, top: top, width: width, home: .today, namespace: lightsNS, captureDates: todayShots.map(\.takenAt))
+        }
+        .onChange(of: state.kind) { _, _ in
+            // 状態が変わったら、いちばん上から(撮ったチェキが物干しへ とんでいる間は、今日の film のまま)
+            guard FilmLanding.shared.pending == nil else { return }
+            scrollPosition.scrollTo(edge: .top)
+        }
+        .onChange(of: FilmLanding.shared.scrollToken) { _, _ in
+            // v22:撮ったら 毎回 Home の いちばん上へ(チェキは 今日のカードへ とぶ)
+            withAnimation(.easeInOut(duration: reduceMotion ? 0.01 : 0.4)) {
+                scrollPosition.scrollTo(edge: .top)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openingFinished)) { _ in
+            playIntro()
+        }
+        .fullScreenCover(item: $viewerItem) { item in
+            DarkroomViewer(item: item, onClose: { viewerItem = nil }, onReply: { photo in
+                viewerItem = nil
+                if let group = photo.groupID {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { onReplyPhoto(group, photo.photo) }
+                }
+            })
+        }
+        .task(id: isVisible) {
+            // v32:招待は 毎日 よむ(まんなかの 丸の Join)。Home が 前に 出るたびに
+            guard isVisible else { return }
+            invites = await FriendCloud.inbox()
+        }
+        .fullScreenCover(isPresented: $showsDevelop) {
+            // 自分の 写真だけ(撮った 時刻で さがす)。本人の 端末で ぼかして 見せる
+            let mine = UserProfile.current(from: profiles)?.photos ?? []
+            HomeDevelopViewer(shots: v17.shots, videoDurations: v17.videoDurations, used: FilmCounter.shared.used, tones: tones, now: now,
+                              photos: v17.shots.map { d in mine.first { $0.captureDate == d } },
+                              onClose: { showsDevelop = false }, onShoot: v17Actions.shoot)
         }
         .background {
             if palette.isNight {
@@ -129,308 +201,234 @@ struct ChicHomeView: View {
         .ignoresSafeArea()
         .onAppear { isOnScreen = true }
         .onDisappear { isOnScreen = false }
+        // オープニングの あとの 登場・現像ビュー・ライト の間は 合図を 出さない
+        .onChange(of: introRunning || showsDevelop || showsLights, initial: true) { _, on in HintCenter.shared.setBlocked("chicHome", on) }
     }
 
-    // MARK: - 輪と落書き
+    /// v22 の 1画面目(見本 later_v22.html の ホーム):ガラスの球 → 見出し 2行 → 今日のカード → グループ。
+    /// その下に 今日の film と、初回だけの 使いかたガイド。
+    private func firstPage(top: CGFloat, width: CGFloat, compact: Bool) -> some View {
+        let used = FilmCounter.shared.used
+        let initial = HomeFirstDay.isInitial(now: now)
+        let orbScale: CGFloat = compact ? 0.78 : 1
+        let y = max(0, scroll.offset)
+        return VStack(spacing: 0) {
+            Color.clear.frame(height: top + LaterHeader.height + 3)
 
-    private var dateText: String { HomeDevelopCard.stampText(now) }
+            // v35:まんなかの 丸 = 万能ボタンを、画面いっぱいの 主役に(v32 の 行き先・処理は そのまま)
+            let orb = orbContext
+            HomeOrbHero(input: orb.input, dateText: HomeDevelopCard.stampText(now), isActive: isVisible && scroll.offset < 420,
+                         centerName: orb.centerName, yesterdayPhoto: orb.yesterdayPhoto, introStart: introStart,
+                         onCenter: { runOrb($0, center: true) }, onSatellite: { runOrb($0, center: false) },
+                         onLocked: { v17Actions.toast(String(localized: "home.orb.locked")) },
+                         groupSummaries: groupSummaries, canCreateGroup: canCreateGroup,
+                         onCreateGroup: onCreateGroup, onJoinGroup: onJoinGroup, onSelectGroup: onSelectGroup,
+                         onOpenYesterday: onOpenYesterday,
+                         hintEligible: hintsAllowed && scroll.offset < 40)
+                .scaleEffect(orbScale * max(0.9, 1 - y / 2400))
+                .frame(height: HomeOrbHero.height * orbScale)
+                .offset(y: y * 0.25)
+                .opacity(max(0.15, 1 - y / 420))
 
-    private func ring(side: CGFloat, width: CGFloat) -> some View {
-        let scale = side / 300
-        return ZStack {
-            ZStack(alignment: .topLeading) {
-                if palette.isNight { ChicNightSphere() }
-                ringRotating
-                doodles
-            }
-            .frame(width: 300, height: 300, alignment: .topLeading)
-            .scaleEffect(scale)
-            .frame(width: 300 * scale, height: 300 * scale)
-            orbHit
-                .frame(width: 230 * scale, height: 230 * scale)
-        }
-        .frame(width: width, height: side)
-    }
+            if initial {
+            HomeV22Headline(headline: HomeV22Rules.headline(used: used, initial: initial), circle: headCircle, lineReveal: headIn ? 1 : 0, width: width)
+                .padding(.top, 6)
+                .offset(y: headIn ? 0 : 14)
+                .opacity(headIn ? 1 : 0)
+                .id("headline-\(used)-\(initial)")
 
-    /// 回る輪(48秒で1周)。視差効果を減らすとき・画面が見えていないときは止める。
-    private var ringRotating: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !motionOn)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let angle = motionOn ? (t.truncatingRemainder(dividingBy: 48) / 48) * 360 : 0
-            ChicRingArt(dateText: dateText)
-                .rotationEffect(.degrees(angle))
-        }
-        .frame(width: 300, height: 300)
-        .accessibilityHidden(true)
-    }
+            HomeV22Groups(summaries: groupSummaries, canCreate: canCreateGroup, isFrontmost: isVisible, shotsToday: used,
+                          onSelect: onSelectGroup, onCreate: onCreateGroup, onJoin: onJoinGroup, onAdd: onAddGroup,
+                          createHintEligible: hintsAllowed && FirstHintStore.isSeen(.orb))
+                .padding(.top, 12)
+                .offset(y: groupsIn ? 0 : 24)
+                .opacity(groupsIn ? 1 : 0)
 
-    /// 輪のまわりの落書き(文字の上には置かない)。4pt・3.2秒でゆれる。
-    private var doodles: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !motionOn)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            // 0 → 1 → 0 を 3.2 秒で(CSS の bob と同じ:50% で -4pt・6°)
-            let phase = motionOn ? 0.5 - 0.5 * cos(t / 3.2 * 2 * .pi) : 0
-            ZStack(alignment: .topLeading) {
-                doodle(.star, width: 32, x: -15, y: 6, rotation: -12, phase: phase, floats: true)
-                doodle(.wave, width: 40, x: 273, y: 38, rotation: 18, phase: phase, floats: false)
-                doodle(.flower, width: 28, x: 291, y: 292, rotation: 10, phase: phase, floats: true)
-                doodle(.dots, width: 20, x: -15, y: 272, rotation: 0, phase: phase, floats: false)
-            }
-            .frame(width: 300, height: 300, alignment: .topLeading)
-        }
-        .frame(width: 300, height: 300)
-        .accessibilityHidden(true)
-    }
+            // 今日の film(撮ったチェキは 上の カードへ とぶ。ここは 物干しで 見るところ)
+            V17FilmSection(state: state, now: now, shots: v17.shots, videoDurations: v17.videoDurations, ink: V17Ink(night: palette.isNight), actions: v17Actions)
+                .padding(.horizontal, 22)
+                .padding(.top, 72)
+                .v17Reveal()
+                .id(HomeV17Section.film.rawValue)
 
-    private func doodle(_ kind: ChicDoodleKind, width: CGFloat, x: CGFloat, y: CGFloat, rotation: Double, phase: Double, floats: Bool) -> some View {
-        ChicDoodle(kind: kind, width: width)
-            .rotationEffect(.degrees(rotation + (floats ? 6 * phase : 0)))
-            .offset(x: x, y: y - (floats ? 4 * phase : 0))
-    }
+            // ともだち(D は あとで。いまは v17 の まま 置いておく)
+            V17FriendsSection(friends: v17.friends, ink: V17Ink(night: palette.isNight), feel: feel, actions: v17Actions)
+                .padding(.horizontal, 22)
+                .padding(.top, 72)
+                .v17Reveal()
 
-    /// 輪の中心の文字と、タップ(Mondo の入口)
-    private var orbHit: some View {
-        centerLabel
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Circle())
-            .onTapGesture(perform: onOrbTap)
-            .opacity(launch.countOpacity)
-            .animation(.easeInOut(duration: 0.6), value: light)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(orbAccessibilityText)
-            .accessibilityAddTraits(.isButton)
-    }
-
-    private var centerLabel: some View {
-        VStack(spacing: 6) {
-            if state == .first {
-                if palette.isNight {
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 14, height: 14)
-                        .padding(.bottom, 14)
-                }
-                Text("ここから、はじまる")
-                    .font(.system(size: 13, weight: .bold))
-                    .tracking(0.08 * 13)
-                    .foregroundStyle(palette.isNight ? palette.sub : palette.ink)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: 150)
+            Color.clear.frame(height: HomeV17Rules.bottomSpace)
             } else {
-                Text(light.value.map(Self.formatted) ?? "—")
-                    .font(.system(size: 46, weight: .heavy))
-                    .tracking(-0.04 * 46)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .foregroundStyle(palette.ink.opacity(light.value == nil ? 0.4 : 1))
-                    .frame(width: 150)
-                Text("世界の光 ・ 昨日")
-                    .font(.system(size: 10, design: .monospaced))
-                    .tracking(0.2 * 10)
-                    .foregroundStyle(palette.sub)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                darkroomPages
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .opacity(isDiving ? 0 : 1)
+        .animation(.easeOut(duration: 0.32), value: isDiving)
     }
 
-    private static func formatted(_ n: Int) -> String {
-        n.formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
-    }
+    private var initialDay: Bool { HomeFirstDay.isInitial(now: now) }
 
-    private var orbAccessibilityText: String {
-        if state == .first { return "ここから、はじまる" }
-        guard let n = light.value else { return "昨日の世界の光" }
-        return "昨日、世界で\(Self.formatted(n))枚の光があります"
-    }
-
-    // MARK: - 見出しと補足
-
-    private func textBlock(compact: Bool) -> some View {
-        let lines = HomeView.headline(state).components(separatedBy: "\n")
-        let key = Self.circledWord(state)
-        return VStack(spacing: 10) {
-            VStack(spacing: 2) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    ChicHeadlineLine(line: line, key: key, compact: compact)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(lines.joined())
-            Text(HomeView.subline(state))
-                .font(.system(size: 13))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(palette.sub)
-        }
-        .frame(maxWidth: .infinity)
-        .id(state.kind)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-    }
-
-    /// 手描きの楕円で囲む言葉
-    static func circledWord(_ state: HomeState) -> String? {
-        switch state {
-        case .first: return "撮って"
-        case .dawn: return "昨日"
-        case .night: return "仕上がります"
-        default: return nil
-        }
-    }
-
-    // MARK: - ボタン / グループ
-
+    /// v28/v29:2日目からの Home の 下(夕暮れ → 暗室 → SEE YOU AT 9:00)
     @ViewBuilder
-    private var bottomBlockView: some View {
-        if groupSummaries.isEmpty {
-            HStack(spacing: 10) {
-                Button(action: onJoinGroup) {
-                    ChicActionLabel(icon: "qrcode", title: "参加する", note: "合言葉・QR・リンク", filled: false)
+    private var darkroomPages: some View {
+        let blocked = Set(blockedUsers.map(\.blockedCloudKitUserRecordName))
+        let data = DarkroomData.make(me: UserProfile.current(from: profiles), groups: groups, blocked: blocked, now: now)
+        VStack(spacing: 0) {
+            DuskTodaySection(shots: data.todayShots, now: now, night: palette.isNight,
+                             onShoot: v17Actions.shoot, onOpenDevelop: openDevelop)
+                .padding(.top, -6)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rect in
+                    updateDark(dusk: rect)
                 }
-                .buttonStyle(PressScaleStyle(scale: 0.97, duration: 0.15))
-                .accessibilityLabel("グループに参加する。合言葉・QR・リンク")
-                Button(action: onCreateGroup) {
-                    ChicActionLabel(icon: "plus", title: "つくる", note: "4〜8人のグループ", filled: true)
+            ZStack {
+                VStack(spacing: 0) {
+                    DarkroomSection(
+                        data: data, groups: groups, summaries: groupSummaries, invites: invites, words: v17.words,
+                        friends: layerData.friends, now: now,
+                        onOpenChat: onOpenChat, onCreateGroup: onCreateGroup,
+                        onJoin: { card in
+                            guard let url = card.shareURL else { v17Actions.toast(String(localized: "darkroom.invite.expired")); return }
+                            // 今の「入る」と 同じ(本人が 押したときだけ 共有を 受けいれる)
+                            InviteCardStore.set(.accepted, for: card.id)
+                            if let i = invites.firstIndex(where: { $0.id == card.id }) { invites[i].status = .accepted }
+                            NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.link(url))
+                        },
+                        onOpenMondo: v17Actions.openMondo,
+                        onOpenWord: v17Actions.openWord,
+                        onOpenFriends: v17Actions.openFriends,
+                        onOpenPhoto: { viewerItem = $0 },
+                        onToast: v17Actions.toast,
+                        keepHintEligible: hintsAllowed && FilmCounter.shared.used >= 1,
+                        onOpenYesterday: avatarSwitch.onSwitch,
+                        onOpenMe: onOpenMe
+                    )
+                    DarkroomSafelightString(isOn: $safelightOn)
+                        .padding(.top, 36)
+                        .padding(.bottom, 28)
+                        .frame(maxWidth: .infinity)
+                        .background(Darkroom.bg)
                 }
-                .buttonStyle(PressScaleStyle(scale: 0.97, duration: 0.15))
-                .accessibilityLabel("グループをつくる。4〜8人のグループ")
+                if safelightOn {
+                    Color(hex: "D81E1E").opacity(0.22)
+                        .blendMode(.multiply)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
             }
-            .padding(.horizontal, 20)
-        } else {
-            // 既存のグループの列は白地用に作り直していないので、濃い面にのせて、そのまま使う(フェーズ2で作り直す)
-            HomeGroupStrip(
-                summaries: groupSummaries,
-                canCreate: canCreateGroup,
-                isFrontmost: isVisible,
-                entranceStart: nil,
-                onSelect: onSelectGroup,
-                onCreate: onCreateGroup,
-                onJoin: onJoinGroup,
-                onAdd: onAddGroup,
-                arrivingID: arrivingGroupID,
-                shotsToday: shotsToday
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.isNight ? palette.fill : ChicColor.ink))
-            .overlay {
-                if palette.isNight { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.line, lineWidth: 1) }
-            }
-            .padding(.horizontal, 12)
-            .environment(\.colorScheme, .dark)
-        }
-    }
-}
-
-/// 見出しの1行。囲む言葉が含まれていれば、その言葉に手描きの楕円を重ねる。
-/// 幅が足りないときは、字を小さくした候補に切りかえる。
-private struct ChicHeadlineLine: View {
-    @Environment(\.palette) private var palette
-    let line: String
-    let key: String?
-    let compact: Bool
-
-    var body: some View {
-        let base: CGFloat = compact ? 30 : 34
-        ViewThatFits(in: .horizontal) {
-            row(size: base)
-            row(size: base - 3)
-            row(size: base - 6)
-            row(size: base - 9)
-            row(size: base - 12)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: safelightOn)
+            Darkroom.bg.frame(height: HomeV17Rules.bottomSpace)
         }
     }
 
-    private func row(size: CGFloat) -> some View {
-        let parts = split()
-        return HStack(spacing: 0) {
-            if !parts.pre.isEmpty { Text(parts.pre) }
-            if let hit = parts.hit {
-                Text(hit).overlay { ChicScribble() }
-            }
-            if !parts.post.isEmpty { Text(parts.post) }
+    /// 夕暮れの 6割が 画面の 上(約120pt)に 来たら ヘッダーを 黒に。5割5分が 画面に 入ったら 下の フェードを 黒に
+    private func updateDark(dusk rect: CGRect) {
+        guard !palette.isNight else {
+            if darkOn { darkOn = false }
+            bottomDark = true
+            return
         }
-        .font(.system(size: size, weight: .heavy))
-        .tracking(-0.04 * size)
-        .foregroundStyle(palette.ink)
-        .fixedSize()
-    }
-
-    private func split() -> (pre: String, hit: String?, post: String) {
-        guard let key, let range = line.range(of: key) else { return (line, nil, "") }
-        return (String(line[..<range.lowerBound]), key, String(line[range.upperBound...]))
-    }
-}
-
-/// 「参加する」(薄いグレー)/「つくる」(インク)。2行:タイトル Bold + 小さい補足。角丸22。
-private struct ChicActionLabel: View {
-    @Environment(\.palette) private var palette
-    let icon: String
-    let title: String
-    let note: String
-    let filled: Bool
-
-    private var night: Bool { palette.isNight }
-    /// 夜の「つくる」(白地)の上の文字色は、昼のインク
-    private var onLight: Color { Palette.day.ink }
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        HStack(spacing: 9) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(night ? (filled ? onLight : palette.ink) : ChicColor.ink)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(night ? Color.clear : Color.white))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15.5, weight: .bold))
-                    .tracking(-0.02 * 15.5)
-                    .foregroundStyle(titleColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(note)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(noteColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            Spacer(minLength: 0)
+        let screen = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.height ?? 852
+        let on = rect.minY + rect.height * 0.62 < 120
+        if on != darkOn {
+            darkOn = on
+            Haptics.play(.tick)
         }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 64)
-        .background(background(shape))
-        .overlay {
-            if night && !filled { shape.strokeBorder(palette.ink.opacity(0.12), lineWidth: 1) }
+        let bottom = rect.minY + rect.height * 0.55 < screen
+        if bottom != bottomDark { bottomDark = bottom }
+    }
+
+    /// はじめての 合図を 出してよい(Home が 前面・オープニングと 登場が おわった・もぐっていない)
+    private var hintsAllowed: Bool {
+        isVisible && launch == .finished && !introRunning && !isDiving && !showsLights && !showsDevelop
+    }
+
+    // MARK: v32 まんなかの 丸
+
+    private struct OrbContext {
+        var input: HomeOrbRules.Input
+        var invite: FriendInviteCard?
+        var chatGroup: UUID?
+        var centerName: String?
+        var yesterdayPhoto: LaterPhoto?
+    }
+
+    /// 今の データから 丸の 入力を 組む(招待・新しい メッセージ・きのうの 自分の 1枚)
+    private var orbContext: OrbContext {
+        let used = FilmCounter.shared.used
+        let blocked = Set(blockedUsers.map(\.blockedCloudKitUserRecordName))
+        let me = CloudKitManager.current?.currentUserRecordName
+        let invite = invites.first { $0.status == .pending && $0.shareURL != nil }
+        let unread = groups.first { GroupChatStore.shared.hasUnread($0.id, me: me, blocked: blocked) }
+        let opened = OwnReveal.openedYesterdayCount(now: now)
+        let input = HomeOrbRules.Input(hasInvite: invite != nil, used: used, remaining: FilmCounter.shared.remaining,
+                                       hasUnread: unread != nil, hasGroups: !groups.isEmpty, openedYesterday: opened)
+        let center = HomeOrbRules.center(input)
+        var photo: LaterPhoto?
+        if center == .yesterday, opened > 0, let mine = UserProfile.current(from: profiles)?.photos,
+           let day = MERules.days(photos: mine, now: now).first(where: { $0.ago == 1 }) {
+            let open = day.shots.filter { $0.reveal.isOpen }
+            let kept = MEPickStore.pick(day: day.key)
+            let shot = open.first { $0.id == kept } ?? open.first
+            photo = shot.flatMap { s in mine.first { $0.id == s.photoID } }
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var titleColor: Color {
-        if night { return filled ? onLight : palette.ink }
-        return filled ? Color.white : ChicColor.ink
-    }
-
-    private var noteColor: Color {
-        if night { return filled ? Palette.day.sub : palette.sub }
-        return filled ? Color.white.opacity(0.6) : ChicColor.sub
-    }
-
-    @ViewBuilder
-    private func background(_ shape: RoundedRectangle) -> some View {
-        if night && filled {
-            shape.fill(LinearGradient(colors: [palette.ink, Color(hex: "E6E6EC")], startPoint: .top, endPoint: .bottom))
-        } else if night {
-            shape.fill(palette.fill)
-        } else {
-            shape.fill(filled ? ChicColor.ink : ChicColor.fill)
+        let name: String? = switch center {
+        case .join: invite?.groupName
+        case .chat: unread?.name
+        default: nil
         }
+        return OrbContext(input: input, invite: invite, chatGroup: (unread ?? groups.first)?.id, centerName: name, yesterdayPhoto: photo)
+    }
+
+    /// 丸(まんなか・まわり)の 行き先。処理は 今の ボタンと 同じ ものを 呼ぶだけ
+    private func runOrb(_ action: HomeOrbAction, center: Bool) {
+        // 下の区画を見ているあいだ(40pt より下)は、丸の タップで 動かない
+        guard scroll.offset <= LayerMotion.orbTapLimit else { return }
+        let context = orbContext
+        switch action {
+        case .join:
+            guard let card = context.invite else { return }
+            guard let url = card.shareURL else { v17Actions.toast(String(localized: "darkroom.invite.expired")); return }
+            // 今の「入る」と 同じ(本人が 押したときだけ 共有を 受けいれる)
+            InviteCardStore.set(.accepted, for: card.id)
+            if let i = invites.firstIndex(where: { $0.id == card.id }) { invites[i].status = .accepted }
+            NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.link(url))
+        case .shoot:
+            v17Actions.shoot()
+        case .chat:
+            if let id = context.chatGroup { onOpenChat(id) } else { onCreateGroup() }
+        case .yesterday:
+            if center { onOrbTap() } else { v17Actions.openMondo() }
+        case .develop:
+            openDevelop()
+        case .newGroup:
+            onCreateGroup()
+        case .mondo:
+            v17Actions.openMondo()
+        case .friends:
+            v17Actions.openFriends()
+        case .trip:
+            // v61:四すみの Trip は Home の 中で ページを スライドするだけ(HomeGlassOrb 側で 処理)。
+            // ここに 来ることは ない はずだが、万一 来ても グループを つくる 入口に ふっておく。
+            onCreateGroup()
+        }
+    }
+
+    /// v22 G:今日のカード → 現像ビューが 下から せり上がる
+    private func openDevelop() {
+        showsDevelop = true
+    }
+
+    /// B-10:オープニングのあとの 登場(球 → 見出し → 丸 → カード → グループ)
+    private func playIntro() {
+        guard !reduceMotion else { return }
+        introStart = Date()
+        introRunning = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { introRunning = false }
+        headIn = false; cardIn = false; groupsIn = false; headCircle = 0
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.75).delay(0.7)) { headIn = true }
+        withAnimation(.timingCurve(0.5, 0, 0.3, 1, duration: 0.76).delay(1.38)) { headCircle = 1 }
+        withAnimation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.62).delay(1.35)) { cardIn = true }
+        withAnimation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.62).delay(1.48)) { groupsIn = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { Haptics.play(.land) }
     }
 }

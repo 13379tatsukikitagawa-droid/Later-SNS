@@ -35,8 +35,6 @@ enum ProfileShot {
         guard let profile else { return [] }
         let groupsByID = Dictionary(profile.groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let photosByDay = Dictionary(grouping: profile.photos) { ExposureDayStore.dayKey(for: $0.captureDate) }
-        let published = Set(MondoLocalStore.published)
-        let mondoID = MondoIdentity.id
         // 1日1件なので、7日ぶんを見るには新しい数件で足りる
         let sources = exposureDays.prefix(railSlotCount + 3).map { day -> Source in
             let photos = photosByDay[day.dayKey] ?? []
@@ -58,21 +56,21 @@ enum ProfileShot {
                 locationName: day.locationName,
                 tags: photos.first?.tags ?? [],
                 groups: groups,
-                isOnMondo: published.contains(MondoIdentity.recordName(mondoID: mondoID, dayKey: day.dayKey)),
+                isOnMondo: false,   // v110:Mondo は なくした
                 isPosted: photos.allSatisfy(\.isPosted)
             )
         }
         return visibleShots(from: Array(sources), now: now)
     }
 
-    /// 撮った日の翌朝9:00(ひらく時刻)。
+    /// ひらく時刻(撮ったあとで最初に来る 9:00)。判定は PhotoDevelop の1つだけ。
     static func openDate(capturedAt: Date, calendar: Calendar = .current) -> Date {
-        let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: capturedAt)) ?? capturedAt
-        return calendar.date(byAdding: .hour, value: DailyExposureRules.openingHour, to: nextDay) ?? nextDay
+        PhotoDevelop.developDate(takenAt: capturedAt, calendar: calendar)
     }
 
-    static func isOpened(capturedAt: Date, now: Date, calendar: Calendar = .current) -> Bool {
-        now >= openDate(capturedAt: capturedAt, calendar: calendar)
+    static func isOpened(capturedAt: Date, now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Bool {
+        // 【B】前日の 写真は、今日 撮った枚数だけ ひらく
+        OwnReveal.isOpen(takenAt: capturedAt, now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
     }
 
     /// Profile に出す日。古い順 → 新しい順(最大7つ、1日1つ)。
@@ -84,7 +82,7 @@ enum ProfileShot {
                 guard !source.groups.isEmpty, source.captureDate <= now, !seen.contains(source.dayKey) else { return nil }
                 let remaining = DailyExposureRules.remainingDaysUntilExpiry(capturedAt: source.captureDate, now: now, calendar: calendar)
                 guard remaining > 0 else { return nil }
-                let opened = isOpened(capturedAt: source.captureDate, now: now, calendar: calendar)
+                let opened = isOpened(capturedAt: source.captureDate, now: now, ownCaptureDates: sources.map(\.captureDate), calendar: calendar)
                 guard !opened || source.isPosted else { return nil }
                 seen.insert(source.dayKey)
                 return WeekDayPoint(
@@ -128,12 +126,12 @@ enum ProfileShot {
         if let first = groups.first {
             parts.append(groups.count > 1 ? "\(first.name) ＋\(groups.count - 1)" : first.name)
         }
-        if isOnMondo { parts.append("Mondo") }
+        
         return parts.joined(separator: " ・ ")
     }
 
     /// 読み上げ用:「よいしょー、Mondo」
     static func spokenShareTargets(groups: [ProfileShareGroup], isOnMondo: Bool) -> String {
-        (groups.map(\.name) + (isOnMondo ? ["Mondo"] : [])).joined(separator: "、")
+        groups.map(\.name).joined(separator: "、")
     }
 }

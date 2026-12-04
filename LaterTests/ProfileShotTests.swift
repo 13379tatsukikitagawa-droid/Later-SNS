@@ -64,7 +64,7 @@ struct ProfileShotTests {
         var today = Self.source(0)
         today.isPosted = false
         let shots = ProfileShot.visibleShots(from: [Self.source(-2), pending, today], now: Self.date(0, 13), calendar: Self.tokyo)
-        // 昨日の未決定は出さない。今日の1枚(まだひらいていない)は出す
+        // 【B】昨日の1枚は、今日の1枚が 保存できたので ひらいている。未決定なので 出さない。今日の1枚(まだ現像中)は出す
         #expect(shots.map(\.date) == [Self.date(-2, 12), Self.date(0, 12)])
     }
 
@@ -80,9 +80,9 @@ struct ProfileShotTests {
     @Test func 共有先ピルの文言() {
         let other = ProfileShareGroup(name: "かぞく", otherMemberCount: 2)
         let third = ProfileShareGroup(name: "ゼミ", otherMemberCount: 9)
-        #expect(ProfileShot.shareSummary(groups: [Self.group], isOnMondo: true) == "よいしょー ・ Mondo")
+        #expect(ProfileShot.shareSummary(groups: [Self.group], isOnMondo: true) == "よいしょー")   // v110:Mondo は 出さない
         #expect(ProfileShot.shareSummary(groups: [Self.group], isOnMondo: false) == "よいしょー")
         #expect(ProfileShot.shareSummary(groups: [Self.group, other, third], isOnMondo: false) == "よいしょー ＋2")
-        #expect(ProfileShot.spokenShareTargets(groups: [Self.group], isOnMondo: true) == "よいしょー、Mondo")
+        #expect(ProfileShot.spokenShareTargets(groups: [Self.group], isOnMondo: true) == "よいしょー")
     }
 }

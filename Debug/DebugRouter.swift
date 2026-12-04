@@ -1,0 +1,510 @@
+#if DEBUG
+import SwiftUI
+import SwiftData
+import UIKit
+
+/// DEBUG だけ:`lattag://debug/<名前>?t=<秒>` で 画面を 直接 出す(シミュレータで スクショを 撮って 見本と 比べる ため)。
+/// 例:`xcrun simctl openurl booted "lattag://debug/opening?t=2.0"` / `lattag://debug/hide`
+@MainActor
+enum DebugRouter {
+    private static weak var host: UIViewController?
+
+    /// 処理したら true
+    static func handle(_ url: URL) -> Bool {
+        guard Brand.isOurScheme(url), url.host == "debug" else { return false }
+        let name = url.lastPathComponent
+        let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let t = q.first(where: { $0.name == "t" })?.value.flatMap(Double.init)
+        switch name {
+        case "hide": hide()
+        case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() })); OpeningDebug.frozenT = t
+        case "home": show(HomeV64Preview())
+        case "yesterday": show(YesterdayV64Preview())
+        case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
+        case "friends": showRaw(FriendsV68Preview())
+        case "trip": showRaw(TripV83Preview())
+        case "pop": showRaw(PopPreview())
+        case "triphome": showRaw(TripHomeV83Preview())
+        case "tripchat": showRaw(TripChatV129Preview())
+        case "tripsettings": showRaw(TripSettingsPreviewV106())
+        case "tripend": showRaw(TripLeavePreviewV106())
+        case "me": showRaw(MEV86Preview())
+        case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
+        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", yesterdayCount: 4, injected: [.init(id: "1", senderID: "れな", text: "きのうの 写真 みた?", createdAt: Date()), .init(id: "2", senderID: "れな", text: "わたしの 帰り道", createdAt: Date())]))
+        case "profile": showRaw(ProfileDebugV132.view())
+        case "boarding": showRaw(BoardingGateV111(tripName: "修学旅行", colorIndex: 1, seatIndex: 1, memberLimit: 8, occupied: 1, myName: "たつき", myAvatar: SampleData.photo("f"), onDone: {}))
+        case "framecolor": showRaw(ScreenFrameColorSheet(onClose: {}).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
+        case "notifask": showRaw(NotifAskSheetV111(why: .friend, onOK: {}, onLater: {}).frame(maxHeight: 500).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
+        case "notifsettings": showRaw(NotifSettingsV111View(onClose: {}))
+        case "profileedit": showRaw(ProfileEditV88View(name: "ゆい", tags: ["カフェ", "音楽", "夜型"], avatar: SampleData.photo("f"), onPhoto: {}, onSave: { _, _ in }, onClose: {}))
+        case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
+        case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, onFinish: { _ in }))
+        case "qr": showRaw(SelfQRChekiV92View(name: "ゆい", username: "yui_0612", link: "https://later-app-f2606.firebaseapp.com/u/yui_0612", photo: SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], onClose: {}))
+        case "shutter": showRaw(HStack(spacing: 8) { ForEach([0.0, 0.4, 0.75, 1.0], id: \.self) { k in ShutterIconV94(progress: k, holding: k > 0, video: false, recording: false, dead: false, late: false, snapToken: 0).frame(width: 104, height: 104) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
+        case "trippass": showRaw(TripPassView(data: DebugTripV98.pass, newlyMade: UserDefaults.standard.object(forKey: "debugNew") as? Bool ?? true, onStart: {}, onClose: {}))
+        case "tripboard": showRaw(TripBoardingView(name: "京都 2泊3日", date: "11/18", key: "meadow95", cover: SampleData.photo("d"), me: "ゆい", people: [TripSeatPerson(id: "1", name: "ゆい", image: SampleData.photo("f"))], onSend: {}, onQR: {}))
+        case "tripseats": showRaw(VStack { TripSeatMap(people: DebugTripV98.people, small: true).padding(16) }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: "111113")))
+        case "intro": showRaw(IntroStoryView(kind: IntroKind(rawValue: UserDefaults.standard.string(forKey: "debugIntroKind") ?? "") ?? .friends, startAt: UserDefaults.standard.double(forKey: "debugIntroAt"), onClose: { _ in }))
+        case "widgetguide": showRaw(WidgetGuideV96Sheet(firstTime: true, onClose: {}))
+        case "usage": showRaw(UsageGuideV105Sheet(onClose: {}))
+        case "widgethowto": showRaw(WidgetHowToV104(choice: .lens, sample: WidgetGuideV96.sample(), onBack: {}))
+        case "live": showRaw(DebugLiveView())
+        case "widgets": showRaw(DebugWidgetsView())
+        case "settings": showRaw(SettingsV87Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0))
+        case "capture": showRaw(CaptureDebugV134())
+        case "onbq": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBQuestionV134 { _ in }.padding(.top, 56); OBProgressV134(filled: 1, onBack: {}) }.preferredColorScheme(.dark))
+        case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
+        case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
+        case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
+        case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
+        case "tag": showRaw(TagScreenV134(left: 3, tags: .constant(UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []), place: "目黒区").background(Color.black).preferredColorScheme(.dark))
+        default: return false
+        }
+        return true
+    }
+
+    /// 起動引数:`simctl launch booted <BID> -debugRoute opening -debugT 2.0`(確認ダイアログが 出る URL の かわり)
+    static func runLaunchRoute() {
+        let d = UserDefaults.standard
+        guard let route = d.string(forKey: "debugRoute") else { return }
+        var comps = URLComponents(string: "lattag://debug/\(route)")!
+        if d.object(forKey: "debugT") != nil { comps.queryItems = [URLQueryItem(name: "t", value: String(d.double(forKey: "debugT")))] }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { _ = handle(comps.url!) }
+    }
+
+    /// 状態メニューの「オープニングを もう一度」:今の 画面の 上で 最初から(おわったら 取りのぞく)
+    static func playOpening() {
+        OpeningDebug.frozenT = nil
+        show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }))
+    }
+
+    /// 見本画像と くらべる ため だけ:モックが かいている 端末の わく(ダイナミックアイランド ・ 時計 ・ 電波 ・ 電池 ・ 丸い かど)を 重ねる。本番には 入らない
+    static func show<V: View>(_ view: V) {
+        showRaw(ZStack { view; DebugMockChrome() })
+    }
+
+    static func showRaw<V: View>(_ view: V) {
+        UITextField.appearance().keyboardAppearance = .dark
+        UITextView.appearance().keyboardAppearance = .dark
+        hide()
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
+        let vc = UIHostingController(rootView: view)
+        vc.view.frame = window.bounds
+        vc.view.backgroundColor = .clear
+        window.addSubview(vc.view)
+        host = vc
+        // 親 VC に つなぐ(SwiftUI の 環境が 動くように)
+        window.rootViewController?.addChild(vc)
+        vc.didMove(toParent: window.rootViewController)
+    }
+
+    static func hide() {
+        OpeningDebug.frozenT = nil
+        host?.willMove(toParent: nil)
+        host?.view.removeFromSuperview()
+        host?.removeFromParent()
+        host = nil
+    }
+}
+
+/// オープニングの 時間を 止めて 撮る ための 値
+enum OpeningDebug {
+    nonisolated(unsafe) static var frozenT: Double?
+}
+
+/// DEBUG:Home(V64)を 起動引数の 状態で 直接 出す。
+/// 例:`-debugRoute home -debugShots 2 -debugFriends 3 -debugRequests 1 -debugHint 1 -debugBackdrop 1`
+struct HomeV64Preview: View {
+    var body: some View {
+        let d = UserDefaults.standard
+        var input = HomeV64Input()
+        input.shotsUsed = d.integer(forKey: "debugShots")
+        input.isNight = d.bool(forKey: "debugNight")
+        input.isFirstDay = d.bool(forKey: "debugFirstDay")
+        let friends = d.integer(forKey: "debugFriends")
+        input.friendCount = friends
+        input.requestCount = d.integer(forKey: "debugRequests")
+        input.showHint = d.bool(forKey: "debugHint")
+        input.pressedFocus = d.bool(forKey: "debugFocus")
+        input.spotlight = d.bool(forKey: "debugVeil")
+        input.openLiveAtStart = d.bool(forKey: "debugLive")
+        input.debugClock = d.bool(forKey: "debugLive") ? Calendar.current.date(bySettingHour: 11, minute: 54, second: 59, of: Date()) : nil
+        // v68 の 見本は 朝 7:33:50(ひらくまで 1:26:10)。-debugMock 1 で 見本と 同じ 時刻 ・ 同じ アバターに する
+        if d.bool(forKey: "debugMock") {
+            // v82 の 見本は 12:39:22(消灯まで 11:20:38)。夜は -debugNight 1(7:33:50)
+            input.debugClock = d.bool(forKey: "debugNight") ? Calendar.current.date(bySettingHour: 7, minute: 33, second: 50, of: Date()) : Calendar.current.date(bySettingHour: 12, minute: 39, second: 22, of: Date())
+            input.avatar = SampleData.photo("f")
+            input.avatarName = "たつき"
+        }
+        input.avatarBadge = d.object(forKey: "debugBadge") == nil ? true : d.bool(forKey: "debugBadge")
+        input.faces = SampleData.faces(count: d.integer(forKey: "debugFaces"))
+        if d.bool(forKey: "debugBackdrop") {
+            let k = d.string(forKey: "debugPhoto") ?? "d"
+            input.backdrop = [SampleData.photo(k) ?? SampleData.blurryPhoto(seed: 1)]
+            input.yesterdayPhoto = SampleData.photo("a") ?? SampleData.blurryPhoto(seed: 2)
+        }
+        input.page = d.integer(forKey: "debugPage")
+        if d.string(forKey: "debugTrips") != "none" {
+            let cal = Calendar.current, today = cal.startOfDay(for: Date())
+            func day(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: today) ?? today }
+            func ti(_ name: String, _ s: Int, _ e: Int, _ color: Int, _ cover: String, shots: Int = 0) -> TripHubItem {
+                TripHubItem.debugSample(id: UUID(), name: name, members: 3, memberImages: [SampleData.photo("a"), SampleData.photo("b"), SampleData.photo("c")], memberNames: ["よ", "れ", "か"], cover: SampleData.photo(cover), start: day(s), end: day(e), created: day(s - 5), color: color, shotsToday: shots, photoCount: 20)
+            }
+            input.tripItems = [ti("大阪", -1, 1, 0, "e", shots: 14), ti("部活の 合宿", 4, 6, 2, "c"), ti("京都", -28, -26, 3, "a")]
+        }
+        let names = ["あや", "れな", "そら"], cols = [Color(hex: "61DD7A"), Color(hex: "7FB0FF"), Color(hex: "6FCB8C")]
+        input.friends = (0..<min(3, friends)).map { HomeV64Friend(id: "fr\($0)", name: names[$0], color: cols[$0], image: SampleData.photo(["b", "b", "f"][$0]), avatar: SampleData.photo(["b", "b", "f"][$0]), shots: [3, 2, 0][$0], time: ["17:05", "12:40", nil][$0]) }
+        input.friendsCardPhoto = friends > 0 ? SampleData.photo("b") : nil
+        if input.requestCount > 0 {
+            let rn = friends > 0 ? [("ひなた", "@hinata_3304", "1h", "a"), ("りこ", "@riko_6982", "2h", "c"), ("さき", "@saki_6611", "5h", "b")] : [("りこ", "@riko_6982", "2h", "c"), ("さき", "@saki_6611", "5h", "b")]
+            input.requests = rn.enumerated().map { i, r in HomeV64Request(id: "rq\(i)", name: r.0, handle: r.1, ago: r.2, color: Color(hex: "7FB0FF"), image: SampleData.photo(r.3)) }
+        }
+        input.requestFaces = SampleData.faces(count: input.requestCount > 0 ? 3 : 0)
+        input.yesterdayThumbs = true ? [HomeV64Thumb(id: "t0", image: SampleData.photo("a"), time: "18:42"), HomeV64Thumb(id: "t1", image: SampleData.photo("b"), time: "16:05"), HomeV64Thumb(id: "t2", image: SampleData.photo("c"), time: "21:13")] : []
+        input.tripSamples = ["f", "c", "e"].compactMap { SampleData.photo($0) }
+        if d.bool(forKey: "debugTrip") {
+            let faces = [("ゆ", "F4F1EA"), ("れ", "7FB0FF"), ("あ", "61DD7A"), ("そ", "61D278")].map { HomeV64Face(id: $0.0, initial: $0.0, color: Color(hex: $0.1)) }
+            input.trip = HomeV64TripInfo(id: UUID(), name: "Kyoto", members: faces, frames: [0, 1, 2, 1, 3, 2, 0, 1] + [Int?](repeating: nil, count: 15), cover: SampleData.photo("b"), sub: "京都 2泊3日 ・ 11.16 — 11.18", dayText: "DAY 2 / 3", unread: 2)
+        }
+        input.debugScroll = CGFloat(d.integer(forKey: "debugScroll"))
+        input.debugSection = d.string(forKey: "debugSection")
+        var low = HomeV64LowerData()
+        let P = SampleData.photo
+        low.today = { let c = Calendar.current; let ds = [(9, 12), (13, 40), (20, 43)].compactMap { c.date(bySettingHour: $0.0, minute: $0.1, second: 0, of: Date()) }
+            return .init(thumbs: [P("c"), P("a"), P("e")], times: ["09:12", "13:40", "20:43"], dates: ds) }()
+        low.hero = .init(photo: P("d"), tag: "#朝", tagColor: Color(hex: "9ED8FF"), dateLabel: "11/15", moments: 6, people: 4, daysLeft: 6)
+        low.tiles = [.init(photo: P("d"), name: "あや", time: "17:05"), .init(photo: P("b"), name: "you", time: "16:05", own: true), .init(photo: P("d"), name: "れな", time: "12:40"), .init(photo: P("e"), name: "そら", time: "09:12")]
+        low.albums = (1...6).map { k in let lf = HVL.albumLeft(daysLeft: 7 - k, date: Calendar.current.date(byAdding: .day, value: -k, to: Date()) ?? Date()); return .init(label: "Nov \(16 - k)", left: lf.text, tiles: [[P("c"), P("d"), P("e")], [P("e"), P("f"), nil], [P("a"), P("b"), P("c")], [P("d"), P("e"), P("f")], [P("a"), P("c"), P("e")], [P("b"), P("d"), P("f")]][k - 1], more: [8, 5, 12, 3, 9, 6][k - 1], hot: lf.hot) }
+        low.onThisDay = (P("c"), 335, "'26 10 17")
+        if d.bool(forKey: "debugTrip") { low.trips = [(id: UUID(), name: "Kyoto", sub: "京都 2泊3日", cover: SampleData.photo("b"), day: "DAY 2 / 3", unread: 2)] }
+        input.lower = low
+        // -debugHour 7 で 9:00 まえ(きのうの カードは ぼかし + 鍵)
+        input.now = Calendar.current.date(bySettingHour: d.object(forKey: "debugHour") == nil ? 11 : d.integer(forKey: "debugHour"), minute: 54, second: 0, of: Date()) ?? Date()
+        return HomeV64View(input: input).background(Color.black).ignoresSafeArea()
+    }
+}
+
+extension SampleData {
+    /// DEBUG(シミュレータ)だけ:モックから 取り出した 見本写真(`/tmp/lattag_ph/<a-f>.jpg`)。無ければ nil
+    static func photo(_ key: String) -> UIImage? { UIImage(contentsOfFile: "/tmp/lattag_ph/\(key).jpg") }
+
+    static func faces(count: Int) -> [HomeV64Face] {
+        let colors = [Color(hex: "EE5E9C"), Color(hex: "9ED8FF"), LattagPalette.lime]
+        return (0..<min(3, count)).map { HomeV64Face(id: "f\($0)", initial: ["あ", "ケ", "ゆ"][$0], color: colors[$0], image: photo(["d", "c", "b"][$0])) }
+    }
+
+    /// 見本の 写真の かわり(ぼかして 使う 色の 面)
+    static func blurryPhoto(seed: Int) -> UIImage {
+        let size = CGSize(width: 260, height: 356)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            let palettes: [[UIColor]] = [[UIColor(red: 0.62, green: 0.45, blue: 0.42, alpha: 1), UIColor(red: 0.2, green: 0.26, blue: 0.55, alpha: 1), UIColor(red: 0.06, green: 0.07, blue: 0.14, alpha: 1)],
+                                         [UIColor(red: 0.95, green: 0.6, blue: 0.3, alpha: 1), UIColor(red: 0.3, green: 0.18, blue: 0.2, alpha: 1), UIColor(red: 0.5, green: 0.35, blue: 0.5, alpha: 1)]]
+            let p = palettes[seed % palettes.count]
+            let g = CGGradient(colorsSpace: nil, colors: p.map(\.cgColor) as CFArray, locations: [0, 0.55, 1])!
+            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: size.width * 0.4, y: size.height), options: [])
+            for i in 0..<4 {
+                let c = p[i % p.count].withAlphaComponent(0.7)
+                c.setFill()
+                ctx.cgContext.fillEllipse(in: CGRect(x: CGFloat(i * 53 % 200), y: CGFloat(i * 97 % 280), width: 120, height: 120))
+            }
+        }
+    }
+}
+
+/// DEBUG:Lattag yesterday(`-debugShots 2 -debugTab 1 -debugNotices 1 -debugMine 1 -debugFilter 帰り道`)
+struct YesterdayV64Preview: View {
+    var body: some View {
+        let d = UserDefaults.standard
+        var y = YesterdayV64Input()
+        let ph = { (k: String) in SampleData.photo(k) }
+        y.shotsUsed = d.object(forKey: "debugShots") == nil ? 2 : d.integer(forKey: "debugShots")
+        y.startTab = d.integer(forKey: "debugTab")
+        y.startViewing = d.string(forKey: "debugViewing")
+        y.requestCount = d.integer(forKey: "debugRequests")
+        y.avatar = ph("f"); y.avatarName = "you"
+        y.openNotices = d.bool(forKey: "debugNotices")
+        y.openMine = d.bool(forKey: "debugMine")
+        if d.object(forKey: "debugScrollY") != nil { y.debugScrollY = CGFloat(d.double(forKey: "debugScrollY")) }
+        y.mineIndex = d.object(forKey: "debugMineIndex") == nil ? 1 : d.integer(forKey: "debugMineIndex")
+        y.now = Calendar.current.date(bySettingHour: 12, minute: 3, second: 0, of: Date()) ?? Date()
+        y.mine = [.init(id: "m1", image: ph("b"), time: "09:12", tag: "帰り道"), .init(id: "m2", image: ph("d"), time: "13:40", tag: "放課後"), .init(id: "m3", image: ph("e"), time: "18:05", tag: "夕焼け")]
+        let rx: [UIImage?] = [ph("d"), ph("a"), ph("f")]
+        y.posts = [
+            .init(id: "rena", name: "れな", avatar: ph("d"), place: "鎌倉市", when: "きのう 17:00", photos: [.init(id: "r1", image: ph("a"), time: "17:00", tag: "夕焼け"), .init(id: "r2", image: ph("b"), time: "13:10", tag: "おやつ"), .init(id: "r3", image: ph("c"), time: "09:30", tag: "電車")], caption: nil, reactors: rx, friendID: "rena"),
+            .init(id: "aya", name: "あや", avatar: ph("a"), place: "横浜市", when: "きのう 18:05", photos: [.init(id: "a1", image: ph("e"), time: "18:05", tag: "おやつ"), .init(id: "a2", image: ph("f"), time: "12:40", tag: "教室"), .init(id: "a3", image: ph("a"), time: "17:30", tag: "夕焼け")], caption: "この 自販機 すき", reactors: [ph("d"), ph("a"), ph("e")], friendID: "aya"),
+            .init(id: "hina", name: "ひなた", avatar: ph("b"), photos: [.init(id: "h1", image: ph("f"), time: "", tag: nil)], caption: nil, published: false, friendID: "hina"),
+            .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "きのう 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
+            .init(id: "yui", name: "ゆい", avatar: ph("e"), photos: [.init(id: "y1", image: ph("a"), time: "", tag: nil)], caption: nil, published: false, friendID: "yui"),
+        ]
+        y.cells = [.init(id: "a1", photo: ph("a"), name: "あや", time: "17:05", tag: "夕焼け"), .init(id: "m", photo: ph("a"), name: "鎌倉市", time: nil, tag: "夕焼け")]
+        y.notices = [
+            .init(id: "n1", name: "あや", avatar: ph("a"), text: "あなたの #夕焼け に リアクション", time: "2分", isNew: true),
+            .init(id: "n2", name: "れな", avatar: ph("c"), text: "コメント「この 空 すき」", time: "14分", isNew: true),
+            .init(id: "n3", name: "ひなた", avatar: ph("b"), text: "友だち申請が とどきました", time: "1時間", isNew: true, approveID: "r1"),
+            .init(id: "n4", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの 3枚が ひらきました", time: "9:00"),
+            .init(id: "n6", name: "そら", avatar: ph("d"), text: "あなたの #帰り道 に リアクション", time: "きのう"),
+        ]
+        switch d.string(forKey: "debugFriendsMode") ?? "" {
+        case "first": y.mine = []; y.posts = []; y.friendCount = 0
+        case "nofriends": y.posts = []; y.friendCount = 0
+        case "noown": y.mine = []; y.friendCount = 3
+        default: y.friendCount = 3
+        }
+        if d.string(forKey: "debugTrips") != "none" {
+            let cal = Calendar.current, today = cal.startOfDay(for: Date())
+            func day(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: today) ?? today }
+            func item(_ name: String, _ s: Int, _ e: Int, _ color: Int, cover: String, members: Int = 3, shots: Int = 0, photos: Int = 0) -> TripHubItem {
+                TripHubItem.debugSample(id: UUID(), name: name, members: members, memberImages: [ph("a"), ph("b"), ph("c")], memberNames: ["よ", "れ", "か"], cover: ph(cover), start: day(s), end: day(e), created: day(s - 5), color: color, shotsToday: shots, photoCount: photos)
+            }
+            y.trips = [item("大阪", -1, 1, 0, cover: "e", shots: 14), item("部活の 合宿", 4, 6, 2, cover: "c", members: 5), item("沖縄", 13, 16, 1, cover: "d"),
+                       item("京都", -28, -26, 3, cover: "a", photos: 41), item("伊豆", -50, -48, 1, cover: "b", photos: 18)]
+        }
+        // v134:撮った 時刻(きのう)と ひらいた 状態
+        let cal0 = Calendar.current
+        func yd(_ h: Int, _ m: Int) -> Date { cal0.date(bySettingHour: h, minute: m, second: 0, of: cal0.date(byAdding: .day, value: -1, to: y.now) ?? y.now) ?? y.now }
+        let hrs = [(9, 12), (13, 40), (18, 5)]
+        for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < d.integer(forKey: "debugOpened") }
+        for pi in y.posts.indices { for k in y.posts[pi].photos.indices { y.posts[pi].photos[k].captured = yd(16 + k, 42 - k * 7) } }
+        y.shotTimes = (0..<min(3, y.shotsUsed)).map { _ in y.now.addingTimeInterval(-3600) }
+        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通のともだち 3人"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
+        y.tripBadge = 1
+        if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
+        if !d.bool(forKey: "debugGM") { GoodMorningStore.markShown(now: y.now) } else { UserDefaults.standard.removeObject(forKey: GoodMorningStore.key) }
+        return HomeV134View(input: y, startTab: d.integer(forKey: "debugTab"))
+    }
+}
+
+/// DEBUG:Trip を つくる(`-debugStep 0〜3 -debugPass 1 -debugTripName "京都 2泊3日"`)
+struct TripV83Preview: View {
+    var body: some View {
+        let d = UserDefaults.standard
+        let ph = { (k: String) in SampleData.photo(k) }
+        let cal = Calendar.current
+        let y = cal.component(.year, from: Date())
+        var draft = TripDraft()
+        draft.name = d.string(forKey: "debugTripName") ?? ""
+        draft.start = cal.date(from: DateComponents(year: y, month: 11, day: 17)) ?? Date()
+        draft.end = cal.date(from: DateComponents(year: y, month: 11, day: 19)) ?? Date()
+        draft.invited = ["a", "b"]
+        let step = d.integer(forKey: "debugStep")
+        draft.coverIndex = step == 3 && !d.bool(forKey: "debugPass") ? 3 : 0
+        let friends = [("a", "れな"), ("b", "あや"), ("c", "そら"), ("d", "ひなた")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }
+        return TripNewV83View(friends: friends, photos: ["a", "b", "c", "d", "e", "f"].map { ph($0) }, myAvatar: ph("f"), startStep: step, startDraft: draft, onClose: {}, previewPass: d.bool(forKey: "debugPass"), todayOverride: draft.start)
+            .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
+    }
+}
+
+/// DEBUG:Trip の ホーム(`-debugScrollY 400`)
+struct TripHomeV83Preview: View {
+    var body: some View {
+        let d = UserDefaults.standard
+        let ph = { (k: String) in SampleData.photo(k) }
+        let ms: [TripRoomData.Member] = [.init(id: "me", name: "you", avatar: ph("f")), .init(id: "a", name: "れな", avatar: nil), .init(id: "b", name: "あや", avatar: nil), .init(id: "c", name: "そら", avatar: nil)]
+        var data = TripRoomData(name: "Kyoto", sub: "京都 2泊3日 ・ 11/20 〜 11/22", dayNumber: 2, dayTotal: 3, colorIndex: 1, cover: ph("b"), members: ms, shotsToday: 7, shooters: Array(ms.prefix(3)))
+        let all = ["b", "c", "d", "e", "f", "a", "b", "c"].map { ph($0) }
+        data.days = [.init(id: "d1", number: 1, date: "11/20(金)", opened: 23, photos: all), .init(id: "d2", number: 2, date: "11/21(土)", opened: 7, photos: all, isToday: true), .init(id: "d3", number: 3, date: "11/22(日)", opened: 0, photos: Array(repeating: nil, count: 4), isFuture: true)]
+        data.chat = .init(name: "れな", text: "あと そらだけ。はよ 撮って", face: ms[1])
+        data.unread = 2
+        return TripRoomView(data: data, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
+    }
+}
+
+/// DEBUG:Trip の チャット(`-debugTray photos|stickers`)。見本の メッセージ + 見本の 写真
+struct TripChatV129Preview: View {
+    @State private var container: ModelContainer = {
+        let schema = Schema([LaterPhoto.self, LaterGroup.self, UserProfile.self, PhotoVote.self, BlockedUser.self, ExposureDay.self])
+        return try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }()
+    var body: some View {
+        let cal = Calendar.current
+        let day0 = cal.startOfDay(for: cal.date(byAdding: .day, value: -1, to: Date()) ?? Date())
+        func t(_ d: Int, _ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: cal.date(byAdding: .day, value: d, to: day0) ?? day0) ?? day0 }
+        let g = LaterGroup(name: "Kyoto")
+        g.creationDate = day0; g.tripColor = 1; g.tripStart = day0; g.tripEnd = cal.date(byAdding: .day, value: 2, to: day0)
+        let names = [("me", "ゆい"), ("rena", "れな"), ("aya", "あや"), ("sora", "そら")]
+        for (rn, n) in names { let u = UserProfile(name: n, username: rn); u.cloudKitUserRecordName = rn; g.members.append(u) }
+        for (i, k) in ["b", "c", "d", "e"].enumerated() {
+            if let img = SampleData.photo(k), let data = img.jpegData(compressionQuality: 0.8) {
+                let p = LaterPhoto(imageData: data, captureDate: t(0, 10 + i, 0), unlockDate: t(1, 9, 0)); p.ckRecordName = "ph\(i + 1)"; g.photos.append(p)
+            }
+        }
+        // きょう 撮った 写真(一覧に 出ては いけない)
+        if let img = SampleData.photo("f"), let data = img.jpegData(compressionQuality: 0.8) {
+            let p = LaterPhoto(imageData: data, captureDate: Date(), unlockDate: t(2, 9, 0)); p.ckRecordName = "today"; g.photos.append(p)
+        }
+        let gid = g.id
+        func m(_ id: String, _ who: String, _ at: Date, _ kind: ChatMessage.Kind = .text, text: String = "", sticker: String? = nil, photo: String? = nil) -> ChatMessage {
+            ChatMessage(id: id, groupID: gid, senderId: who, kind: kind, text: text, stickerId: sticker, photoRecordName: photo, sentAt: at, expiresAt: at.addingTimeInterval(86400 * 7))
+        }
+        let msgs = [m("s", "rena", t(0, 8, 1), .system, text: "れなが 乗りました"), m("1", "rena", t(0, 8, 2), text: "のった〜!"), m("2", "aya", t(0, 8, 3), .sticker, sticker: "star-sun"),
+                    m("3", "me", t(0, 8, 10), text: "あした 9:00 に ひらくの 楽しみ"), m("4", "aya", t(1, 10, 24), .photo, photo: "ph1"), m("5", "rena", t(1, 10, 31), text: "あと そらだけ。はよ 撮って"),
+                    m("6", "rena", t(1, 10, 32), text: "さむい"), m("7", "me", t(1, 13, 4), text: "まって 今 京都タワー"), m("8", "sora", t(1, 13, 4), text: "えらい")]
+        return TripChatV129View(group: g, onClose: {}, readCount: { $0.senderId == "me" ? 3 : 0 }, debugMessages: msgs, debugMe: "me", debugTray: UserDefaults.standard.string(forKey: "debugTray"))
+            .modelContainer(container)
+    }
+}
+
+/// DEBUG:ME(`-debugMeState ready|seen -debugMeScroll 700 -debugMeDay 2026-11-16 -debugMePlay 1 -debugMePlayT 0.8`)
+struct MEV86Preview: View {
+    var body: some View {
+        let d = UserDefaults.standard
+        let cal = RecapRules.calendar()
+        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 12, minute: 39, second: 22)) ?? Date()
+        let keys = ["a", "b", "c", "d", "e", "f"]
+        let tags = ["夕焼け", "帰り道", "おやつ", "教室", "電車", "自販機"]
+        var shots: [MEV86Shot] = []
+        let perDay = [2, 0, 2, 2, 1, 3, 2, 0, 2, 3, 3, 3, 3, 2, 3, 3]
+        var n = 0
+        for back in stride(from: 80, through: 1, by: -1) {
+            guard let day = cal.date(byAdding: .day, value: -back, to: cal.startOfDay(for: now)) else { continue }
+            let dayN = cal.component(.day, from: day)
+            let count = back <= 16 && cal.component(.month, from: day) == 11 ? perDay[min(15, dayN - 1)] : [1, 0, 0, 1, 0, 1, 0][back % 7]
+            for k in 0..<count {
+                let t = cal.date(bySettingHour: 9 + k * 4, minute: 12 + back % 40, second: 0, of: day) ?? day
+                shots.append(MEV86Shot(id: "p\(n)", date: t, tag: tags[(n + k) % 6], kept: (n % 3 == 0), image: SampleData.photo(keys[(n * 5 + k) % 6])))
+                n += 1
+            }
+        }
+        var recaps = RecapRules.missing(now: now, shots: shots.map { RecapShot(id: $0.id, date: $0.date, tag: $0.tag, kept: $0.kept) }, existing: [])
+        recaps.sort { $0.start > $1.start }
+        recaps = Array(recaps.prefix(9))
+        if let i = recaps.firstIndex(where: { $0.kind == .week }) {
+            let seen = (d.string(forKey: "debugMeState") ?? "seen") == "seen"
+            recaps[i].state = seen ? .seen : .ready
+            recaps[i].cover = recaps[i].photoIDs.first ?? ""
+        }
+        for i in recaps.indices where i > 1 { recaps[i].state = .seen }
+        var data = MEV86Data(shots: shots, recaps: recaps, now: now)
+        data.shots = shots
+        var day: Date? = nil
+        if let s = d.string(forKey: "debugMeDay") { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; day = f.date(from: s) }
+        return MEV86View(data: data, startDay: day, startPlay: d.bool(forKey: "debugMePlay"), startPlayT: d.object(forKey: "debugMePlayT") == nil ? nil : d.double(forKey: "debugMePlayT"),
+                         startScrollY: d.object(forKey: "debugMeScroll") == nil ? nil : CGFloat(d.double(forKey: "debugMeScroll")), startScrub: d.object(forKey: "debugMeScrub") == nil ? nil : d.integer(forKey: "debugMeScrub"))
+    }
+}
+
+struct DebugMockChrome: View {
+    var clock: String = UserDefaults.standard.string(forKey: "debugClockText") ?? "11:55"
+    var dark = false
+    var body: some View {
+        GeometryReader { g in
+            let ink = Color(hex: "111111")
+            ZStack(alignment: .topLeading) {
+                // 丸い かど
+                Canvas { ctx, size in
+                    var p = Path(CGRect(origin: .zero, size: size))
+                    p.addRoundedRect(in: CGRect(origin: .zero, size: size), cornerSize: CGSize(width: 50, height: 50), style: .continuous)
+                    ctx.fill(p, with: .color(Color(hex: "0D0D0F")), style: FillStyle(eoFill: true))
+                }
+                Text(clock).font(Typo.ui(700, 16)).foregroundStyle(UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink).offset(x: 42, y: 19)
+                Capsule().fill(.black).frame(width: 122, height: 35).offset(x: (g.size.width - 122) / 2, y: 11)
+                Image(systemName: "cellularbars").font(.system(size: 13, weight: .bold)).foregroundStyle(UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink).offset(x: 310, y: 21)
+                RoundedRectangle(cornerRadius: 4).stroke(UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink, lineWidth: 1).frame(width: 25, height: 12).offset(x: 333, y: 23).opacity(0.9)
+            }
+        }
+        .ignoresSafeArea().allowsHitTesting(false)
+    }
+}
+
+/// DEBUG:Friends 画面(`-debugRoute friends -debugFriends 3 -debugRequests 1`)
+struct FriendsV68Preview: View {
+    private static func data(_ k: String) -> Data? { try? Data(contentsOf: URL(fileURLWithPath: "/tmp/lattag_ph/\(k).jpg")) }
+    private var screen: FriendsV68View {
+        let d = UserDefaults.standard
+        let n = d.integer(forKey: "debugFriends")
+        let names = ["あや", "れな", "そら"], shots = [true, true, false], keys = ["b", "b", "f"]
+        let friends = (0..<min(3, n)).map { HomeFriend(id: "fr\($0)", name: names[$0], avatarData: Self.data(keys[$0]), seed: UUID(), hasShot: shots[$0], city: nil, mosaicTiny: Self.data(keys[$0]), mosaicKey: "m\($0)", tag: nil, knockOff: false, isMe: false, groupIDs: []) }
+        let reqs: [FriendRequests.Request] = d.integer(forKey: "debugRequests") > 0
+            ? [FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982"),
+               FriendRequests.Request(id: "r1", fromUserID: "u1", toUserID: "me", fromName: "さき", createdAt: Date().addingTimeInterval(-18000), fromUsername: "saki_6611")] : []
+        return FriendsV68View(myName: "you", friends: friends, groups: [], onClose: {}, injectedRequests: reqs)
+    }
+    var body: some View { screen }
+}
+
+#endif
+
+
+#if DEBUG
+enum DebugTripV98 {
+    static var people: [TripSeatPerson] { [("ゆい", "f"), ("れな", "d"), ("そら", "f"), ("みお", "d")].enumerated().map { TripSeatPerson(id: "\($0.offset)", name: $0.element.0, image: SampleData.photo($0.element.1)) } }
+    static var pass: TripPassData {
+        TripPassData(name: "京都 2泊3日", sub: "Kyoto trip", from: "NOV 18", to: "NOV 20", days: 3, key: "meadow95", link: "https://later-app-f2606.firebaseapp.com/t/meadow95",
+                     cover: SampleData.photo("d"), members: people.map(\.image), names: people.map(\.name))
+    }
+}
+#endif
+
+
+#if DEBUG
+/// DEBUG:Trip の 設定(`-debugRoute tripsettings`)。保存は 動かさない(見た目だけ)
+struct TripSettingsPreviewV106: View {
+    @State private var group: LaterGroup = {
+        let g = LaterGroup(name: "Kyoto")
+        g.iconImageData = SampleData.photo("d")?.jpegData(compressionQuality: 0.8)
+        return g
+    }()
+    var body: some View { TripSettingsV106Sheet(group: group, isHost: true) }
+}
+
+/// DEBUG:おわる 確認(`-debugRoute tripend`)
+struct TripLeavePreviewV106: View {
+    @State private var snap: LeaveSnapshot = {
+        let g = LaterGroup(name: "大阪"); g.iconImageData = SampleData.photo("d")?.jpegData(compressionQuality: 0.8)
+        return LeaveSnapshot(group: g, user: UserProfile(name: "me", username: "me"))
+    }()
+    var body: some View { GroupLeaveOverlay(snapshot: snap, haptics: ExposureHaptics(), perform: { try await Task.sleep(for: .seconds(0.3)) }, onCancel: {}, onHome: {}, isEndingTrip: true) }
+}
+#endif
+
+extension TripHubItem {
+    /// DEBUG:ひらいた 写真の 行の 見本(いまの Trip だけ ・ 4枚 + 鍵)
+    static func debugSample(id: UUID, name: String, members: Int, memberImages: [UIImage?], memberNames: [String], cover: UIImage?, start: Date?, end: Date?, created: Date, color: Int, shotsToday: Int, photoCount: Int = 0) -> TripHubItem {
+        var t = TripHubItem(id: id, name: name, members: members, memberImages: memberImages, memberNames: memberNames, cover: cover, start: start, end: end, created: created, color: color, shotsToday: shotsToday, photoCount: photoCount)
+        t.openedThumbs = ["a", "b", "c", "d"].map { SampleData.photo($0) }
+        t.openedDay = 1; t.openedCount = 18; t.hasLocked = shotsToday > 0
+        t.lockedThumb = SampleData.photo("e").map { V64Images.blurred(key: "dbglock", source: $0, maxPixel: 48, radius: 8, saturation: 0.6) }
+        return t
+    }
+}
+
+/// DEBUG:プロフィール(`-debugRoute profile -debugProfileDays 13|0 -debugProfileLock 1 -debugTab 1 -debugScrollY 400`)
+enum ProfileDebugV132 {
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard
+        let days = d.object(forKey: "debugProfileDays") == nil ? 13 : d.integer(forKey: "debugProfileDays")
+        let lockYesterday = d.bool(forKey: "debugProfileLock")
+        let cal = Calendar.current, today = cal.startOfDay(for: Date())
+        var data = ProfileV82Data()
+        data.name = "たつき"; data.username = "later_6sd6dr7v"
+        data.avatar = d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f")
+        data.tags = ["朝型", "散歩"]; data.since = "2026年11月 から"
+        data.streak = days > 0 ? 14 : 1; data.shots = days > 0 ? 38 : 2; data.opened = days
+        data.waitedHours = days > 0 ? 312 : 0; data.waitedMonth = 11; data.todayIndex = 25
+        data.waitedPerDay = (0..<30).map { n -> Double in days > 0 && n < 25 ? Double(8 + (n * 7) % 13) : 0 }
+        data.cells = [ProfileDayCell(day: today, kind: .today, count: days > 0 ? 2 : 0, coverIndex: nil)]
+        let keys = ["d", "a", "b", "c", "e", "f"]
+        for i in 0..<days {
+            let day = cal.date(byAdding: .day, value: -(i + 1), to: today) ?? today
+            if i == 0 && lockYesterday { data.cells.append(ProfileDayCell(day: day, kind: .locked, count: 3, coverIndex: nil)); continue }
+            data.cells.append(ProfileDayCell(day: day, kind: .opened, count: i % 3 == 1 ? 2 : 3, coverIndex: 0))
+            data.covers[day] = SampleData.photo(keys[i % keys.count])
+        }
+        data.opened = data.cells.filter { $0.kind == .opened }.count
+        data.trips = [ProfileTripRow(id: UUID(), name: "大阪", range: "11/22 〜 11/24", count: 14, cover: SampleData.photo("e")), ProfileTripRow(id: UUID(), name: "京都", range: "10/27 〜 10/29", count: 41, cover: SampleData.photo("a"))]
+        return ProfileV82View(data: data, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), debugTab: d.integer(forKey: "debugTab"))
+    }
+}
+
+
+/// DEBUG:撮影画面の 見た目(`-debugRoute capture`)。カメラ映像は シミュレータには ない
+struct CaptureDebugV134: View {
+    @StateObject private var camera = CaptureCameraModel()
+    @State private var mode: CaptureMode = .photo
+    var body: some View {
+        GeometryReader { g in
+            CaptureScreenV21(camera: camera, layout: CaptureLayout(size: g.size, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom),
+                             tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in })
+        }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
+    }
+}
