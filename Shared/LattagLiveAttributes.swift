@@ -46,6 +46,27 @@ struct OpenCameraIntent: AppIntent {
     }
 }
 
+/// F-F-03:9:00 を すぎた 時の 形(ロック画面 ・ Dynamic Island ・ 朝の 部で 同じ)。
+/// 待つ形(.waiting)と 朝の 部(.opening)は 9:00(endsAt = staleDate)で stale に なる。stale の 時に「0:00」「9:00まで」を 出さない
+enum LattagLiveCopy {
+    static let openedTitle = "9:00になりました"
+    static let openedSub = "1枚撮るとひらく"
+
+    /// 9:00 を すぎた 形を 出すか。`isStale` は ctx.isStale(または 描いた 時刻が endsAt を すぎた)
+    static func showsOpened(phase: LattagLiveAttributes.Phase, isStale: Bool) -> Bool {
+        isStale && (phase == .waiting || phase == .opening)
+    }
+
+    /// stale か(staleDate が ない 時も、描いた 時刻が endsAt を すぎて いれば stale と みる)
+    static func isStale(contextStale: Bool, endsAt: Date, now: Date) -> Bool { contextStale || now >= endsAt }
+
+    /// 押した 時の 行き先。9:00 を すぎたら カメラ(1枚 撮ると ひらく)・待つ 間 / ひらいた 後は きのう ・ それ以外は 撮る
+    static func link(phase: LattagLiveAttributes.Phase, isStale: Bool) -> URL {
+        if showsOpened(phase: phase, isStale: isStale) { return LattagShared.Link.shoot }
+        return phase == .opened || phase == .waiting ? LattagShared.Link.yesterday() : LattagShared.Link.shoot
+    }
+}
+
 enum LattagLiveClock {
     /// 夜の 始まり(23:00)・ ラストコール(23:50)・ 消灯(24:00)・ 朝の 部(8:30)・ ひらく(9:00)
     static func nightStart(_ now: Date, calendar: Calendar = .current) -> Date { at(23, 0, now, calendar) }

@@ -32,9 +32,11 @@ shotRoutes.post("/shots", async (c) => {
   const b = await body(c, createShot);
   if (!b) return err(c, 400, "bad_input");
   const tz = await tzOf(c.env, me);
-  if (!isShootingWindow(now, tz)) return err(c, 409, "lights_off");
+  // 二重送信は 時刻に かかわらず 同じ shot を 返す(24:00 の 直前に 作れたのに 返事が 届かず、0:00 すぎに 送りなおした 1枚が
+  // lights_off で 黙って 消えない ように。F-G-01)。まだ ない 1枚だけ、撮れる 時間かを 見る
   const prev = await c.env.DB.prepare("SELECT id, unlock_at FROM shots WHERE owner_uid = ?1 AND client_shot_id = ?2").bind(me, b.client_shot_id).first<{ id: string; unlock_at: string }>();
   if (prev) return c.json({ shot_id: prev.id, unlock_at: prev.unlock_at });          // 二重送信
+  if (!isShootingWindow(now, tz)) return err(c, 409, "lights_off");
   const day = dayOf(now, tz);
   const n = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2").bind(me, day).first<{ n: number }>())?.n ?? 0;
   if (n >= DAILY_MAX) return err(c, 409, "daily_limit");

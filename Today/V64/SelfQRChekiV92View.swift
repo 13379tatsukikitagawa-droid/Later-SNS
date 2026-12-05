@@ -42,7 +42,23 @@ struct SelfQRChekiV92View: View {
 
     private let paper = LTColor.paper, ink = LTColor.limeInk   // v144 F3:色は v143 の トークン(紙 #F4F2EC)
     private var matrix: [[Bool]] { QRMatrix.make(link) ?? [] }
-    private var shareText: String { trip.map { "「\($0.dest)」のTripに参加しよう \(link)" } ?? shareText }
+    private var inviteText: String { Self.inviteText(name: name, link: link, tripDest: trip?.dest) }
+
+    /// F-D-01:送る 文。友だちは `ShareCardRulesV164.friendText`(友だちの 文は そこ 1か所)、Trip は 今までの 文
+    /// (前の shareText は 自分を 呼びつづけて、LINE・メッセージで 落ちた ので 使わない)
+    static func inviteText(name: String, link: String, tripDest: String?) -> String {
+        if let tripDest { return "「\(tripDest)」のTripに参加しよう \(link)" }
+        guard let url = URL(string: link) else { return link }      // リンクに できない 時は そのまま(文を ここで 作らない)
+        return ShareCardRulesV164.friendText(name: name, link: url)
+    }
+
+    /// LINE の `line://msg/text/` は 文を まるごと エンコードする(`?` `&` `=` が リンクの 途中で 切れない ように)
+    static func lineURL(text: String) -> URL? {
+        var allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        allowed.insert(charactersIn: "-_.!~*'()")
+        guard let enc = text.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+        return URL(string: "line://msg/text/\(enc)")
+    }
     private static var dateStamp: String { let f = DateFormatter(); f.dateFormat = "yy MM dd"; return "'" + f.string(from: Date()) }
 
     var body: some View {
@@ -90,7 +106,7 @@ struct SelfQRChekiV92View: View {
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showsMessage) { MessageComposeV92(body: shareText, image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
+        .sheet(isPresented: $showsMessage) { MessageComposeV92(body: inviteText, image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
     }
 
     private var background: some View {
@@ -249,9 +265,9 @@ struct SelfQRChekiV92View: View {
         HStack(spacing: 0) {
             action("コピー", "doc.on.doc", nil) { UIPasteboard.general.string = link; Haptics.play(.success); say("コピーしました") }
             action("LINE", "bubble.left.fill", Color(hex: "06C755")) { openLine() }
-            action("メッセージ", "message.fill", Color(hex: "34C759")) { if MFMessageComposeViewController.canSendText() { showsMessage = true } else { shareItems = [shareText] } }
+            action("メッセージ", "message.fill", Color(hex: "34C759")) { openMessage() }
             action("保存", "arrow.down.to.line", nil) { save() }
-            action("その他", "ellipsis", nil) { shareItems = [exportImage() as Any, URL(string: link) as Any].compactMap { $0 } }
+            action("その他", "ellipsis", nil) { openMore() }
         }
     }
 
@@ -270,10 +286,29 @@ struct SelfQRChekiV92View: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { toast = nil } }
     }
 
+    /// LINE が あれば LINE の 送る 画面へ。ない 時 ・ ひらけなかった 時は 同じ 文で 共有シート(押して 何も 起きない を 作らない)
     private func openLine() {
-        let enc = shareText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        if let u = URL(string: "line://msg/text/\(enc)"), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u) }
-        else { shareItems = [shareText] }
+        let text = inviteText
+        guard let u = Self.lineURL(text: text), Self.lineInstalled(u) else { shareItems = [text]; return }
+        UIApplication.shared.open(u, options: [:]) { ok in
+            if !ok { shareItems = [text] }
+        }
+    }
+
+    /// LINE が 入って いるか(DEBUG:`-debugAssumeLineInstalled YES` で 入って いる ことに して、ひらけなかった 時の 道を ためす)
+    private static func lineInstalled(_ u: URL) -> Bool {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugAssumeLineInstalled") { return true }
+        #endif
+        return UIApplication.shared.canOpenURL(u)
+    }
+
+    private func openMessage() {
+        if MFMessageComposeViewController.canSendText() { showsMessage = true } else { shareItems = [inviteText] }
+    }
+
+    private func openMore() {
+        shareItems = [exportImage() as Any, URL(string: link) as Any].compactMap { $0 }
     }
 
     /// チェキ ぜんぶを 画像に(3倍)
@@ -303,6 +338,14 @@ struct SelfQRChekiV92View: View {
     }
 
     private func begin() {
+        #if DEBUG
+        // DEBUG:押した あとの 共有を 撮る(`-debugRoute qr -debugQRTap line|message|more`)。押した 時と 同じ 処理(F-D-01)
+        if let tap = UserDefaults.standard.string(forKey: "debugQRTap") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                switch tap { case "line": openLine(); case "message": openMessage(); case "more": openMore(); default: break }
+            }
+        }
+        #endif
         guard !reduceMotion else { fall = true; iconPop = true; dots = 1; rowsShown = true; return }
         if trip != nil { LTHaptics.play(.sheet) } else { Haptics.play(.pop) }
         withAnimation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.62)) { fall = true }

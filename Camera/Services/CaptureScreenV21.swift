@@ -49,6 +49,8 @@ struct CaptureScreenV21: View {
     @State private var tapShown = false
     @State private var tapToken = 0
     @State private var lockedFlash = false
+    /// F-C-01:カメラが 使えない 時に シャッターを 押した(案内を 少し ゆらす)
+    @State private var noticeNudge = 0
     private var front: Bool { camera.cameraPosition == .front }
 
     private var ky: CGFloat { layout.ky }
@@ -76,6 +78,16 @@ struct CaptureScreenV21: View {
             windowMask
             focusBrackets
             if screenFlash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
+            // F-C-01:許可なし / 起動できない 時は、黒い ファインダーの 上に 文と ボタン(1つの 部品)
+            if let kind = CameraNoticeRulesV21.kind(for: camera.status) {
+                CameraNoticeV21(kind: kind, nudge: noticeNudge, action: {
+                    if kind == .denied { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                    else { camera.retry() }
+                }, secondaryAction: { camera.retry() })
+                .frame(width: win.width, height: win.height)
+                .position(x: win.midX, y: win.midY)
+                .transition(.opacity)
+            }
             topBar
             finderTop
             modeOrRecording
@@ -99,6 +111,8 @@ struct CaptureScreenV21: View {
         .ignoresSafeArea()
         .statusBarHidden()
         .animation(.easeOut(duration: 0.3), value: toast)
+        .animation(.easeOut(duration: 0.25), value: camera.status)
+        .onChange(of: camera.status) { _, _ in showVolChipOnceReady() }
         .onAppear(perform: appear)
         .onDisappear { gesture.interrupt(); camera.recorder.setActive(false); camera.resetFocus() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { gesture.interrupt() } }
@@ -236,9 +250,9 @@ struct CaptureScreenV21: View {
         .opacity(appearOpacity)
     }
 
-    /// 初回だけ(4秒):音量ボタンでも 撮れる
+    /// 初回だけ(4秒):音量ボタンでも 撮れる。F-C-01:カメラが 動いて いる 時 だけ(許可なし ・ 失敗の 案内に かぶせない)
     @ViewBuilder private var volChip: some View {
-        if showVolChip {
+        if showVolChip && CameraNoticeRulesV21.showsVolumeChip(camera.status) {
             Label("音量ボタンの長押しでも撮れます", systemImage: "speaker.wave.2").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 14).frame(height: 36).lgGlass(radius: 18)
                 .position(x: win.midX, y: win.minY + 96)
@@ -439,7 +453,8 @@ struct CaptureScreenV21: View {
             .frame(width: 104, height: 104)
             // はじめての 合図(shoot):「押しつづける」見本
             .overlay { if HintCenter.shared.active == .shoot && gesture.phase == .idle { ShutterHintDemo() } }
-            .firstHint(.shoot, eligible: (appeared || !playsEntrance) && left > 0, edge: .top, shape: .circle, onDark: true, gap: 22)
+            // F-C-01:カメラが 動いて いる 時 だけ(許可なし ・ 失敗の 間は 出さない ・ 使いきらない。見せた 時に 見た ことに なる)
+            .firstHint(.shoot, eligible: (appeared || !playsEntrance) && left > 0 && CameraNoticeRulesV21.showsShootHint(camera.status), edge: .top, shape: .circle, onDark: true, gap: 22)
             .animation(.spring(response: 0.38, dampingFraction: 0.6), value: recording)
             .contentShape(Circle())
             .gesture(
@@ -541,17 +556,25 @@ struct CaptureScreenV21: View {
 
     // MARK: 動き
 
+    /// 音量ボタンの 1回だけの 案内。F-C-01:カメラが はじめて 動いた 時に 出す(許可なしの 間に 使いきらない)
+    private func showVolChipOnceReady() {
+        guard !volChipSeen, CameraNoticeRulesV21.showsVolumeChip(camera.status) else { return }
+        volChipSeen = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = true } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = false } }
+    }
+
     private func appear() {
         gesture.mode = mode
-        if !volChipSeen {
-            volChipSeen = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = true } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = false } }
-        }
+        showVolChipOnceReady()
         // のこりは FilmCounter を、そのつど見る(この関数の中の left は古くなる)
         gesture.canStart = { camera.status == .ready && !camera.isCapturing && FilmCounter.shared.remaining > 0 }
         gesture.onRefused = {
-            if FilmCounter.shared.remaining <= 0 { show("今日は、ここまで") }
+            // F-C-01:カメラが 使えない 時は 出て いる 案内と 同じ 文を 読み上げ、案内を 少し ゆらす(warn は ShutterGesture の 1回だけ)
+            if let kind = CameraNoticeRulesV21.kind(for: camera.status) {
+                UIAccessibility.post(notification: .announcement, argument: CameraNoticeRulesV21.spoken(kind))
+                noticeNudge += 1
+            } else if FilmCounter.shared.remaining <= 0 { show("今日は、ここまで") }
         }
         gesture.onPhoto = { source in onPhoto(source) }
         gesture.onStartRecording = {
@@ -676,6 +699,86 @@ extension View {
     func reverseMask<Mask: View>(@ViewBuilder _ mask: () -> Mask) -> some View {
         self.mask {
             Rectangle().overlay { mask().blendMode(.destinationOut) }.compositingGroup()
+        }
+    }
+}
+
+// MARK: - F-C-01 カメラが 使えない 時の 案内
+
+/// 撮影画面の 案内の きまり(文は 画面と 読み上げで 同じ)
+enum CameraNoticeRulesV21 {
+    enum Kind: Equatable { case denied, failed }
+
+    /// 案内を 出す 状態(準備中 ・ 動いて いる 時は 出さない)
+    static func kind(for status: CaptureCameraModel.Status) -> Kind? {
+        switch status {
+        case .denied: return .denied
+        case .failed: return .failed
+        case .idle, .ready: return nil
+        }
+    }
+    static func title(_ k: Kind) -> String { k == .denied ? "カメラがオフになっています" : "カメラをひらけませんでした" }
+    static func sub(_ k: Kind) -> String { k == .denied ? "設定でカメラをオンにすると撮れます" : "少し待ってから、もう一度ためしてください" }
+    static func button(_ k: Kind) -> String { k == .denied ? "設定をひらく" : "もう一度" }
+    /// 2つ目の ボタン(字だけ)。許可なしは 設定から もどった あとに もう一度 たしかめる
+    static func secondaryButton(_ k: Kind) -> String? { k == .denied ? "もう一度" : nil }
+    /// VoiceOver(シャッターを 押した 時も これを 読む)
+    static func spoken(_ k: Kind) -> String { "\(title(k))。\(sub(k))" }
+    /// 音量ボタンの 1回だけの 案内を 出せるか(カメラが 動いて いる 時 だけ)
+    static func showsVolumeChip(_ status: CaptureCameraModel.Status) -> Bool { status == .ready }
+    /// はじめての 合図「長押しで 撮る」を 出せるか(カメラが 動いて いる 時 だけ。出した 時に 見た ことに なる)
+    static func showsShootHint(_ status: CaptureCameraModel.Status) -> Bool { status == .ready }
+}
+
+/// 黒い ファインダーの 上の 案内:文と ボタンを 1つの 部品に(.denied = 設定をひらく + 字の もう一度 ・ .failed = もう一度)
+struct CameraNoticeV21: View {
+    let kind: CameraNoticeRulesV21.Kind
+    /// シャッターを 押して ことわられた 回数(ふえたら 少し ふくらむ)
+    var nudge = 0
+    var action: () -> Void
+    /// 2つ目の ボタン(`CameraNoticeRulesV21.secondaryButton` が ある 時だけ 出す)
+    var secondaryAction: (() -> Void)? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bump: CGFloat = 1
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: kind == .denied ? "video.slash" : "exclamationmark.triangle")
+                .font(.system(size: 24, weight: .regular)).foregroundStyle(LTColor.ink2)
+                .frame(width: 60, height: 60)
+                .background(Circle().fill(LTColor.hairline))
+                .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(CameraNoticeRulesV21.title(kind)).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(CameraNoticeRulesV21.sub(kind)).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            }
+            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(CameraNoticeRulesV21.spoken(kind))
+            // 主ボタン(仕様 8.1 = LimeButtonStyle:高さ 56 ・ 角丸 18 ・ ライムの 影 ・ 押すと 0.97)
+            Button { Haptics.play(.tick); action() } label: {
+                Text(CameraNoticeRulesV21.button(kind)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .buttonStyle(LimeButtonStyle())
+            .frame(maxWidth: 280)
+            // 字の ボタン(仕様 8.1:14 heavy ・ ink2 ・ 高さ 44 以上)
+            if let label = CameraNoticeRulesV21.secondaryButton(kind), let secondaryAction {
+                Button { Haptics.play(.tick); secondaryAction() } label: {
+                    Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 20).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 24)
+        .scaleEffect(bump)
+        .accessibilityElement(children: .contain)
+        .onChange(of: nudge) { _, _ in
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.1)) { bump = 1.04 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { bump = 1 } }
         }
     }
 }

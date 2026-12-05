@@ -545,7 +545,8 @@ enum ProfileDebugV161 {
     }
 }
 
-/// DEBUG:撮影画面の 見た目(`-debugRoute capture`)。カメラ映像は シミュレータには ない
+/// DEBUG:撮影画面の 見た目(`-debugRoute capture`)。カメラ映像は シミュレータには ない。
+/// F-C-01:`-debugCameraStatus denied|failed` で 許可なし / 起動できない 時の 案内
 struct CaptureDebugV134: View {
     @StateObject private var camera = CaptureCameraModel()
     @State private var mode: CaptureMode = .photo
@@ -554,6 +555,13 @@ struct CaptureDebugV134: View {
             CaptureScreenV21(camera: camera, layout: CaptureLayout(size: g.size, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom),
                              tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in })
         }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
+        .onAppear {
+            switch UserDefaults.standard.string(forKey: "debugCameraStatus") {
+            case "denied": camera.debugForce(.denied)
+            case "failed": camera.debugForce(.failed)
+            default: break
+            }
+        }
     }
 }
 #endif
@@ -594,6 +602,14 @@ enum DevelopingDebugV145 {
 enum FriendProfileDebugV147 {
     @MainActor static func view() -> some View {
         let d = UserDefaults.standard
+        // F-E-03:`-debugProfileLoad loading|failed`:手元に ない 人を ひらいた 時(読みこみ中 / 読めなかった)。どちらも 上に「もどる」
+        if let mode = d.string(forKey: "debugProfileLoad"), !mode.isEmpty {
+            let failed = mode == "failed"
+            return AnyView(FriendProfileV147View(personID: "debug-not-loaded", loader: { _ in
+                if !failed { try? await Task.sleep(for: .seconds(3600)) }
+                return false
+            }, deadline: failed ? ProfileLoaderV153.timeout : nil, onClose: {}).environment(SeenPinsV147.shared))
+        }
         let rel = d.string(forKey: "debugRel") ?? "friend"
         let n = d.object(forKey: "debugPins") != nil ? d.integer(forKey: "debugPins") : 3
         let r: RelationV147 = rel == "none" ? .none : rel == "incoming" ? .incoming : rel == "requested" ? .requested : .friend
@@ -603,7 +619,7 @@ enum FriendProfileDebugV147 {
         yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
         yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
         PeopleStoreV147.shared.upsert(yoko)
-        return FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {}).environment(SeenPinsV147.shared)
+        return AnyView(FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {}).environment(SeenPinsV147.shared))
     }
 }
 

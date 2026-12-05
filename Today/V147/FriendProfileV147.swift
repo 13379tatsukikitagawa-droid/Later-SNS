@@ -25,6 +25,10 @@ struct FriendProfileV147View: View {
     var actions = FriendProfileActionsV147()
     /// DEBUG の 確認用:この 位置まで スクロールして 見せる
     var debugScrollY: CGFloat? = nil
+    /// F-E-03:プロフィールを 読む(入れられたら true)。DEBUG では 読みこみ中 / 失敗を 見せる ために 入れかえる
+    var loader: (String) async -> Bool = { await ProfileLoaderV153.load($0) }
+    /// この 秒数 たっても 出せなければ「読みこめませんでした」(nil = 待ちつづける。DEBUG の 読みこみ中の 見本だけ)
+    var deadline: TimeInterval? = ProfileLoaderV153.timeout
     var onClose: () -> Void
 
     @State private var scrollPos = ScrollPosition()
@@ -38,9 +42,22 @@ struct FriendProfileV147View: View {
     @State private var stageID = UUID()
     @State private var newAvatar = false
     @State private var showReport = false
+    @State private var loadFailed = false               // F-E-03:読めなかった / 5秒 こえた
+    @State private var attempt = 0                       // 「もう一度」で +1
+
+    private var loadKey: String { "\(personID)#\(attempt)" }
 
     var body: some View {
-        content.task(id: personID) { await ProfileLoaderV153.load(personID) }       // サーバーの Friend:プロフィールを 読んで 入れる(API モードだけ)
+        content
+            .task(id: loadKey) {                                                    // サーバーの Friend:プロフィールを 読んで 入れる(API モードだけ)
+                let ok = await loader(personID)
+                if !ok, !Task.isCancelled, store.person(personID) == nil { loadFailed = true }
+            }
+            .task(id: loadKey) {                                                    // F-E-03:5秒 たっても 出せなければ「読みこめませんでした」
+                guard let deadline else { return }
+                try? await Task.sleep(for: .seconds(deadline))
+                if !Task.isCancelled, store.person(personID) == nil { loadFailed = true }
+            }
     }
 
     @ViewBuilder private var content: some View {
@@ -85,8 +102,70 @@ struct FriendProfileV147View: View {
                 if newAvatar { SeenPinsV147.shared.markAvatarSeen(owner: p.id, version: v) }
             }
         } else {
-            LTColor.bg.ignoresSafeArea()          // 読みこみ中(サーバーの プロフィール)
+            loadingView                           // F-E-03:読みこみ中 / 読めなかった(どちらも 上に「もどる」)
         }
+    }
+
+    /// F-E-03:手元に ない 人を ひらいた 時。カバーの 場所と 名前 ・ @ID の 骨組み(.redacted)+ 上の「もどる」。
+    /// 読めない / 5秒 こえた 時は 骨組みを 消して「もどる」「読みこめませんでした」「もう一度」だけ
+    private var loadingView: some View {
+        ZStack {
+            if loadFailed {
+                loadFailedBlock.transition(.opacity)
+            } else {
+                loadingSkeleton.transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .topLeading) {
+            CoverGlassButtonV161(symbol: "chevron.left", label: "もどる") { Haptics.play(.tick); onClose() }
+                .padding(.horizontal, 16).padding(.top, 2)
+        }
+        .animation(.easeOut(duration: 0.25), value: loadFailed)
+        .background(LTColor.bg.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+
+    /// 読みこみ中:カバーの 場所 + 名前 ・ @ID の 骨組み
+    private var loadingSkeleton: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LinearGradient(colors: [LTColor.surface2, LTColor.bg], startPoint: .top, endPoint: .bottom)
+                .frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
+                .ignoresSafeArea(edges: .top)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("なまえ なまえ").font(.system(size: 44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+                Text("@lattag_user").font(LTFont.stamp(12.5)).lineLimit(1)
+            }
+            .foregroundStyle(.white)
+            .redacted(reason: .placeholder)
+            .padding(.horizontal, 20).padding(.top, 10)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("読みこみ中")
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// 読めなかった:骨組みは 出さない(上の「もどる」は のこる)。もう一度 = 2番目の ボタン(仕様 8.1:surface3 + 白 8% の ふち + ink)
+    private var loadFailedBlock: some View {
+        VStack(spacing: 14) {
+            Text("読みこめませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            Button {
+                Haptics.play(.tick); loadFailed = false; attempt += 1
+            } label: {
+                Text("もう一度").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 26).frame(minHeight: 44)
+                    .background(LTColor.surface3, in: Capsule())
+                    .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressScaleV147())
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// v161:自分と 同じ 頭(カバー + 文字ブロック + A 文字の輪)。ななめの チェキ・テープ・シールは 置きかえた(ProfileIdentityV152 は のこす)。

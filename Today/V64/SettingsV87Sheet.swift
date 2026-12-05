@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 // P30-C(v87):設定シート(歯車)。見本:F20 F21 F22。地 #0F1011 ・ 上の 角丸 34。かたまり ごとに 角丸 22 の 箱。
-// 動く もの:9:00 / Friend / Recap の スイッチ ・ 言語(iOS の 設定へ)・ ブロックした 人 ・ 使いかた ・ 利用規約 ・ プライバシー ・ ログアウト ・ アカウントを 消す。
+// 動く もの:9:00 / Friend の スイッチ(Recap の 通知は F-F-02 で なくした)・ 言語(iOS の 設定へ)・ ブロックした 人 ・ 使いかた ・ 利用規約 ・ プライバシー ・ ログアウト ・ アカウントを 消す。
 
 enum SupportContact {
     /// 問い合わせ先(メール)。空の 間は「問い合わせ」の 行を 出さない
@@ -21,7 +21,6 @@ struct SettingsV87Sheet: View {
     var onLoggedOut: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("notify.recap") private var recapOn = true
     @AppStorage("notify.liveNight") private var liveNightOn = true
     @AppStorage("notify.liveMorning") private var liveMorningOn = true
     @AppStorage("appleUserID") private var appleUserID = ""
@@ -57,8 +56,6 @@ struct SettingsV87Sheet: View {
                 header("お知らせ")
                 group {
                     linkRow("お知らせの 設定") { showsNotif = true }
-                    divider
-                    toggleRow("Recap", "月曜 9:00 に できた 時", $recapOn) { v in Haptics.play(.click); RecapNotifier.setEnabled(v) }
                     divider
                     toggleRow("ライブ アクティビティ ・ 夜", "23:00 から 24:00まで(のこりの こま)", $liveNightOn) { _ in Haptics.play(.click); LattagLive.sync(snapshot: WidgetSnapshot.load()) }
                     divider

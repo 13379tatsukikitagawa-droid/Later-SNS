@@ -83,15 +83,27 @@ struct DebugLiveView: View {
         var last = night; last.phase = .lastCall; last.endsAt = now.addingTimeInterval(8 * 60 + 42)
         var morning = night; morning.phase = .opening; morning.endsAt = now.addingTimeInterval(29 * 60 + 46)
         var waiting = night; waiting.phase = .waiting; waiting.shotsTaken = 3; waiting.endsAt = now.addingTimeInterval(14 * 60 + 11); waiting.shotAt = now.addingTimeInterval(-10 * 3600)
+        var morningAfter = morning; morningAfter.endsAt = now.addingTimeInterval(-60)          // F-F-03:朝の 部の 9:00 すぎ(ロック画面も 待つ形と 同じ)
         return ScrollView {
             VStack(spacing: 14) {
                 card(Color(hex6: 0x0E0E10)) { LiveWaitingView(s: waiting) }
                 card(Color(hex6: 0x0E0E10)) { LiveWaitingView(s: waiting, stale: true) }
+                card(Color(hex6: 0x0E0E10)) { LiveWaitingView(s: morningAfter, stale: LattagLiveCopy.showsOpened(phase: morningAfter.phase, isStale: LattagLiveCopy.isStale(contextStale: false, endsAt: morningAfter.endsAt, now: now))) }
+                islandOpened
                 card(Color.black.opacity(0.9)) { LiveFilmView(s: night) }
                 card(WColor.lime) { LiveLastCallView(s: last) }
                 card(Color.black.opacity(0.9)) { LiveOpeningView(s: morning) }
             }.padding(16)
         }.background(Color(hex6: 0x4A3F3A).ignoresSafeArea())
+    }
+    /// F-F-03:Dynamic Island(広げた 形)の 9:00 すぎ の 見本。左に レンズ・まん中に 字・下に 撮る
+    private var islandOpened: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 10) { WLiveLens(size: 30); LiveIslandOpenedCenter(); Spacer(minLength: 0) }
+            LiveIslandOpenedBottom()
+        }
+        .padding(.horizontal, 20).padding(.vertical, 16)
+        .frame(width: 362).background(Color.black).clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
     }
     private func card<V: View>(_ bg: Color, @ViewBuilder _ v: () -> V) -> some View {
         v().frame(width: 362, height: bg == Color(hex6: 0x0E0E10) ? 118 : 160).background(bg).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))

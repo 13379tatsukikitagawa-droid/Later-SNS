@@ -33,7 +33,7 @@ struct MEV86Host: View {
         var shots = photos.map { MEV86Shot(id: $0.id.uuidString, date: $0.captureDate, tag: $0.tags.first, kept: kept.contains($0.id), image: nil) }
         let now = Date()
         RecapStore.shared.refresh(now: now, shots: shots.map { RecapShot(id: $0.id, date: $0.date, tag: $0.tag, kept: $0.kept) })
-        RecapNotifier.scheduleWeekly()
+        // F-F-02:毎週の Recap の 通知は 予約しない(見えない この 画面から 起動の たびに 予約され、押しても Recap へ 行かず、止められなかった)
         data = MEV86Data(shots: shots, recaps: RecapStore.shared.items, now: now)
         // サムネイルを 新しい 順に 少しずつ(Recap に 使う 写真を 先に)
         let first = Set(RecapStore.shared.items.flatMap(\.photoIDs))
@@ -63,25 +63,22 @@ struct MEV86Host: View {
     }
 }
 
-/// 毎週 月曜 9:00 の ローカル通知(「先週の Recap が できました」)。許可が ある 時だけ。押すと ME へ(アプリを ひらく)
+/// F-F-02:毎週 月曜 9:00 の「先週の Recap が できました」は もう 予約しない。
+/// 前の 版が 予約した 物(くり返し)が 残って いる 人の ために、起動の たびに 予約と 届いた 物を 消す。
+/// Recap の 通知を 出すかは、Recap の 仕様が 決まってから(質問)
 enum RecapNotifier {
-    static func setEnabled(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "notify.recap")
-        if on { scheduleWeekly() } else { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["recap.weekly"]) }
+    static let weeklyID = "recap.weekly"
+
+    /// 消す 先(テストでは 記録するだけの 物に 入れかえる)
+    protocol Center {
+        func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+        func removeDeliveredNotifications(withIdentifiers identifiers: [String])
     }
 
-    static func scheduleWeekly() {
-        if UserDefaults.standard.object(forKey: "notify.recap") as? Bool == false { return }
-        let center = UNUserNotificationCenter.current()
-        center.getNotificationSettings { s in
-            guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }
-            let c = UNMutableNotificationContent()
-            c.title = "Lattag"
-            c.body = "先週の Recap が できました"
-            c.sound = .default
-            var comps = DateComponents(); comps.weekday = 2; comps.hour = 9; comps.minute = 0
-            let req = UNNotificationRequest(identifier: "recap.weekly", content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true))
-            center.add(req)
-        }
+    static func cancelWeekly(center: Center = UNUserNotificationCenter.current()) {
+        center.removePendingNotificationRequests(withIdentifiers: [weeklyID])
+        center.removeDeliveredNotifications(withIdentifiers: [weeklyID])
     }
 }
+
+extension UNUserNotificationCenter: RecapNotifier.Center {}

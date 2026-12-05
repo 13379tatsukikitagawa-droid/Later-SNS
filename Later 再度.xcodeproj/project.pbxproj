@@ -116,6 +116,7 @@
 		7603F641A9C34FDCB88549A5 /* LaterColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0936F8145E634A46BB2AB934 /* LaterColor.swift */; };
 		7632BEB81B5BF8E549C665C4 /* V64/ProfileEditV88View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0379B7B1C3D13126CF9489E1 /* V64/ProfileEditV88View.swift */; };
 		76B17792536CDB2672A45864 /* LattagShotSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 603E2324EF817A8B23FD2CE4 /* LattagShotSync.swift */; };
+		01A8C240724DD72EBDFE2FA8 /* LattagBackgroundUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */; };
 		76F30A3A8131BF96BC72EA11 /* GlassShapes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2C0176784786DBB57ACFA7 /* GlassShapes.swift */; };
 		77A916BDF86500D6406DB99B /* V64/MusicPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 715D5217D6859EE7C88838FF /* V64/MusicPlayback.swift */; };
 		7872FA25BB0EF8E16D482931 /* V164/ShareCardViewsV164.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A6A79F2BF7D213FE9A5156 /* V164/ShareCardViewsV164.swift */; };
@@ -426,6 +427,7 @@
 		E7BF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift */; };
 		E802D66D1CB218A8C6626952 /* V64/TripHubRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */; };
 		E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */; };
+		8F8350FA6429C5752BC163B5 /* SelfQRShareUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */; };
 		EAC08A8B76AA4A101B83C188 /* UserDirectoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B4C22287B8F839F97B59D7 /* UserDirectoryService.swift */; };
 		EC34F9C8E6C645EB9B1DBBF4 /* FilmEmulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B75EAA5B134A1F806BC712 /* FilmEmulation.swift */; };
 		EDF7FAE0DCB4119055FF00EE /* V164/ShareCardFlowV164.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2110492E565F100C0C9D5 /* V164/ShareCardFlowV164.swift */; };
@@ -576,6 +578,7 @@
 		6006EC8C8FAF478280A1DC43 /* DevelopRequestStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DevelopRequestStore.swift; sourceTree = "<group>"; };
 		600948DA519AFF10C9A94354 /* Film/grain_512.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Film/grain_512.png; sourceTree = "<group>"; };
 		603E2324EF817A8B23FD2CE4 /* LattagShotSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagShotSync.swift; sourceTree = "<group>"; };
+		23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagBackgroundUpload.swift; sourceTree = "<group>"; };
 		606521BC8FC62EDC1F11ECBF /* ScrollHapticsV100.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollHapticsV100.swift; sourceTree = "<group>"; };
 		60B938792A0F07511106FF26 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		61631B2AC7C0C0680568B3A3 /* GroupSelectionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupSelectionStore.swift; sourceTree = "<group>"; };
@@ -779,6 +782,7 @@
 		D881D698B13AD2783A958080 /* DebugStateMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugStateMenu.swift; sourceTree = "<group>"; };
 		D913D5C6B689C4EA4AC49236 /* V64/ProfileV82View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ProfileV82View.swift; sourceTree = "<group>"; };
 		D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagInputUITests.swift; sourceTree = "<group>"; };
+		9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SelfQRShareUITests.swift; sourceTree = "<group>"; };
 		DCBDC7FAD56546EBF6A12F48 /* HandleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleService.swift; sourceTree = "<group>"; };
 		DF437A3BCC3AC311F165505A /* V64/FriendRequestService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/FriendRequestService.swift; sourceTree = "<group>"; };
 		E0EC5490E33581BEBC31225E /* FilmCameraController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilmCameraController.swift; sourceTree = "<group>"; };
@@ -1128,6 +1132,7 @@
 			children = (
 				2A2BFAC1A6DE1DAB14447490 /* HomeScrollUITests.swift */,
 				D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */,
+				9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */,
 			);
 			path = LaterUITests;
 			sourceTree = "<group>";
@@ -1223,6 +1228,7 @@
 				821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */,
 				9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */,
 				603E2324EF817A8B23FD2CE4 /* LattagShotSync.swift */,
+				23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */,
 				7E0C1899F5B3E3EE3E9887F3 /* TripInviteAPI.swift */,
 				B8289C9CCB22AFFDABCEC81E /* ModerationService.swift */,
 				F96C7548AF2068DC5BCAAB24 /* AccountDeletionService.swift */,
@@ -1926,6 +1932,7 @@
 			files = (
 				2D40236380776574F656BF9D /* HomeScrollUITests.swift in Sources */,
 				E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */,
+				8F8350FA6429C5752BC163B5 /* SelfQRShareUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2279,6 +2286,7 @@
 				FBCD193A5E7B2063F9F1B773 /* FriendFeedStore.swift in Sources */,
 				8B37AD8FB2575803191FC544 /* LattagReveal.swift in Sources */,
 				76B17792536CDB2672A45864 /* LattagShotSync.swift in Sources */,
+				01A8C240724DD72EBDFE2FA8 /* LattagBackgroundUpload.swift in Sources */,
 				5BCE14C0A3D49D00CFA08D51 /* TripInviteAPI.swift in Sources */,
 				B80C9B2C4B6FC1C947110095 /* ModerationService.swift in Sources */,
 				45DFBE3C121FE15156975D2F /* AccountDeletionService.swift in Sources */,

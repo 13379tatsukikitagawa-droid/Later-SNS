@@ -2,12 +2,18 @@ import UIKit
 import ImageIO
 import UniformTypeIdentifiers
 import Network
+import Observation
 
 // 撮った 1枚を lattag-server に 送る(Friend に 見せる ための 土台。写真は 撮った 本人にも ひらくまで 見せない)。
 // ・**DEBUG の API モードだけ**(`SocialBackend.isAPI`)。Release は 何も しない
 // ・DailyExposureStore.save の 保存が 終わった 直後に `enqueue`。写真は 端末の 保存(SwiftData)が 先で、送るのは 追加
-// ・電波が ない / サーバーに 届かない 時は「アップロード待ちの 列」(Application Support・NSFileProtectionComplete・画面には 出さない)に 置く
+// ・電波が ない / サーバーに 届かない 時は「アップロード待ちの 列」(Application Support)に 置く
 //   → アプリが 前に 出た 時・電波が もどった 時に 送りなおす。送れたら 列の ファイルだけ 消す(端末の 写真は 消さない)
+// ・F-G-01:列に のこって いる 間は 今日の フィルムの バーに「N枚、送る準備中」と いつ 送るか(電波が ない 時だけ「電波がもどったら送ります」)。
+//   送れない(日を またいだ ・ 撮れる 時間の 外 など)時は、理由の 1行を 今日の フィルムの バーと シートに 見るまで のこす
+//   (トーストに しない ・ 黙って 捨てない)。429 ・ 401 は あとで もう一度。
+//   アプリが 裏に 行ったら `LattagBackgroundUpload`(バックグラウンドの URLSession)が 続きを 送る。
+//   その ため 列の ファイルは「はじめての ロック解除の あと」まで 読める 守り(NSFileProtectionCompleteUntilFirstUserAuthentication)
 // ・送る 画像は メタデータ(Exif・GPS)なしの JPEG(長い辺 2048px 以下・品質 0.82)と 24×32 の ぼかし JPEG。サーバーも Exif つきは 断る
 
 nonisolated enum ShotImagePrep {
@@ -135,6 +141,193 @@ nonisolated enum LattagShotMap {
     }
 }
 
+/// F-G-01:列の 1枚を 送る 時の きまり(テストできる 部分)
+enum ShotUploadRules {
+    /// 1枚を 送る 3つの 歩み(作る → 本体 → ぼかし)
+    enum Step: String, Equatable { case create, full, blur }
+    /// 送れなかった 理由(知らせる 1行)
+    enum DropReason: String, Codable, Equatable { case stale, lightsOff, dailyLimit, rejected }
+    enum Outcome: Equatable { case retryLater, drop(DropReason) }
+
+    /// 次に 送る 歩み(ぜんぶ 送れて いれば nil)
+    static func nextStep(serverID: String?, fullDone: Bool, blurDone: Bool) -> Step? {
+        if serverID == nil { return .create }
+        if !fullDone { return .full }
+        if !blurDone { return .blur }
+        return nil
+    }
+
+    /// 失敗した 時:電波 ・ サーバーの 一時的な 失敗 ・ 429(回数の 上限)・ 401(トークンの 期限)・ 返事が 読めない は あとで もう一度。
+    /// ほかは 理由つきで あきらめる
+    static func outcome(for f: LattagAPI.Failure) -> Outcome {
+        if f.isTransient || f.status == 429 || f.status == 401 || f == .decode { return .retryLater }
+        switch f.code {
+        case "lights_off": return .drop(.lightsOff)
+        case "daily_limit": return .drop(.dailyLimit)
+        default: return .drop(.rejected)
+        }
+    }
+
+    /// サーバーの lights_off でも、撮った 日(日本時間)が もう 前の 日なら「日を またいだ」と 言う
+    static func reason(_ r: DropReason, stale: Bool) -> DropReason { r == .lightsOff && stale ? .stale : r }
+
+    /// 作る(POST /v1/shots)を 送る 直前に 見る:撮った 日(日本時間)を すぎた 1枚は 作らない
+    /// (作ると 次の 日の 1枚に なり、次の 日の 3枚を 1つ 使って しまう)。裏での もう一度(401 ・ 429 の あと)も ここを 通る。
+    /// もう サーバーに ある 1枚の 画像(full ・ blur)は 日を 見ない
+    static func tooLateToCreate(_ step: Step, captureMs: Double, now: Date) -> Bool {
+        step == .create && QueuedShot.isStale(captureMs: captureMs, now: now)
+    }
+
+    /// 列に のこって いる わけ(バーの 下の 行が かわる)
+    enum WaitCause: Equatable { case offline, later }
+    /// 止まった 時の わけ:端末に 電波が ない 時だけ offline(429 ・ 5xx ・ 時間切れ ・ サーバーに 届かない は later)
+    static func waitCause(online: Bool) -> WaitCause { online ? .later : .offline }
+
+    /// 今日の フィルムの バー:上の 行(何枚)。小さく なった バーは これ だけ
+    static func pendingTitle(_ n: Int) -> String? { n > 0 ? "\(n)枚、送る準備中" : nil }
+    /// 今日の フィルムの バー:下の 行(いつ 送るか)。「電波がもどったら」は 電波が ない 時 だけ(ほかは 本当で ない)
+    static func pendingSub(_ cause: WaitCause) -> String { cause == .offline ? "電波がもどったら送ります" : "少ししたら、もう一度送ります" }
+    /// シート ・ VoiceOver は 1行に つなげる
+    static func pendingLine(_ n: Int, cause: WaitCause) -> String? { pendingTitle(n).map { "\($0)・\(pendingSub(cause))" } }
+
+    /// 送れなかった 時の 短い 形(せまい バー ・ 理由が 入らない 時)
+    static func dropTitle(_ reasons: [DropReason]) -> String? { reasons.isEmpty ? nil : "\(reasons.count)枚、送れませんでした" }
+
+    /// 送れなかった 時の 1行(何枚 ・ なぜ。理由が ちがう 時は 数だけ)
+    static func dropLine(_ reasons: [DropReason]) -> String? {
+        guard let first = reasons.first, let title = dropTitle(reasons) else { return nil }
+        guard reasons.allSatisfy({ $0 == first }) else { return title }
+        switch first {
+        case .stale: return "\(title)・日をまたいだため"
+        case .lightsOff: return "\(title)・撮れる時間の外だったため"
+        case .dailyLimit: return "\(title)・今日の3枚をこえたため"
+        case .rejected: return title
+        }
+    }
+
+    /// 列の 1件の meta.json の ようす
+    enum MetaState: Equatable { case ok, missing, locked, broken }
+    /// 列の 1件を どう するか(drain が 送る 前に 見る)
+    enum EntryAction: Equatable { case send, skip, cleanUp, drop }
+    /// 裏の 送信が 先に 終えて 列から 消した 1件は とばす ・ もう 送れて いる 1件は のこった ファイルを 消す だけ
+    /// (送れた 1枚を「送れませんでした」と 言わない ・ 2回 数えない)。ロック中で 読めない だけ なら あとで。
+    /// 「送れませんでした」に するのは、列に あるのに meta.json が ない ・ こわれて いる 時 だけ
+    static func entryAction(dirExists: Bool, alreadySent: Bool, meta: MetaState) -> EntryAction {
+        guard dirExists else { return .skip }
+        if alreadySent { return .cleanUp }
+        switch meta {
+        case .ok: return .send
+        case .locked: return .skip
+        case .missing, .broken: return .drop
+        }
+    }
+
+    /// 裏で 送る 時に もう一度 ためす 回数と 間(429 ・ 401 ・ 5xx)
+    static let maxBackgroundAttempts = 6
+    static func backgroundRetryDelay(attempt: Int) -> TimeInterval { min(3600, 60 * pow(2, Double(max(0, attempt - 1)))) }
+    /// 裏の 仕事 1つが 待てる 長さ(作る 仕事が 撮った 日を こえて 何日も 電波を 待たない ように 1時間)
+    static let backgroundResourceTimeout: TimeInterval = 3600
+}
+
+/// F-G-01:列の 様子(今日の フィルムの バーが 見る)と、送れなかった 1枚の 知らせ
+@MainActor @Observable
+final class LattagUploadStatus {
+    static let shared = LattagUploadStatus()
+    /// 送ろうと して 送れず、列に のこって いる 枚数(ふつうに 送って いる 数秒は 0 の まま ・「準備中」を ちらつかせない)
+    private(set) var waiting = 0
+    /// のこって いる わけ(電波が ない 時 だけ「電波がもどったら送ります」)
+    private(set) var cause: ShotUploadRules.WaitCause = .later
+    /// 送れなかった 1枚の 理由(まだ 見て いない もの)。今日の フィルムの バーと シートに 1行で 出し、見たら 消す。
+    /// トーストに しない(Home の 上の 物に かぶる ・ 見ないうちに 消える)。アプリを 閉じても のこる
+    private(set) var unseenDrops: [ShotUploadRules.DropReason] = []
+    /// DEBUG の `-debugPendingUploads N` で 決めた 時は 本物の 列で 上書きしない
+    @ObservationIgnored private var forced = false
+    /// VoiceOver で 読む 分(1回の 送りで 送れなかった 分を まとめて 1回)
+    @ObservationIgnored private var announceBatch: [ShotUploadRules.DropReason] = []
+    @ObservationIgnored private var holds = 0
+    @ObservationIgnored private var announceTask: Task<Void, Never>?
+    /// 知らせを のこす 先(テストでは 別の 入れ物)
+    private let defaults: UserDefaults
+
+    private static let notesKey = "lattag.upload.dropNotes"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        unseenDrops = (defaults.stringArray(forKey: Self.notesKey) ?? []).map { ShotUploadRules.DropReason(rawValue: $0) ?? .rejected }
+        #if DEBUG
+        guard defaults === UserDefaults.standard else { return }
+        // `-debugPendingUploads 1`(+ `-debugPendingCause later`):バーと シートの「送る準備中」を 見る
+        let n = defaults.integer(forKey: "debugPendingUploads")
+        if n > 0 { waiting = n; forced = true; cause = defaults.string(forKey: "debugPendingCause") == "later" ? .later : .offline }
+        // `-debugUploadDrop stale,stale`(lightsOff ・ dailyLimit ・ rejected):バーと シートの「送れませんでした」を 見る(のこさない)
+        let seeded = (defaults.string(forKey: "debugUploadDrop") ?? "").split(separator: ",").compactMap { ShotUploadRules.DropReason(rawValue: String($0)) }
+        if !seeded.isEmpty { unseenDrops = seeded }
+        #endif
+    }
+
+    /// 今日の フィルムの バー ・ シートの 1行(まだ 見て いない 送れなかった 写真。なければ nil)
+    var dropLine: String? { ShotUploadRules.dropLine(unseenDrops) }
+    /// せまい バーの 短い 形
+    var dropTitle: String? { ShotUploadRules.dropTitle(unseenDrops) }
+
+    /// 送り終えた あと(列に のこった 数 = 送れなかった 数 と、その わけ)
+    func update(pending: Int, cause: ShotUploadRules.WaitCause = .later) {
+        guard !forced else { return }
+        if self.cause != cause { self.cause = cause }
+        if waiting != pending { waiting = pending }
+    }
+
+    /// 1枚 送れた / あきらめた:へらす だけ(のこりを 送って いる 間に「準備中」を 出さない)
+    func lower(to pending: Int) {
+        guard !forced, pending < waiting else { return }
+        waiting = pending
+    }
+
+    /// 送れなかった 1枚:理由を 見るまで のこす(バー ・ シート)。VoiceOver は まとめて 1回(送って いる 間は 終わるまで ためる)
+    func noteDrop(_ r: ShotUploadRules.DropReason) {
+        unseenDrops.append(r)
+        defaults.set(unseenDrops.map(\.rawValue), forKey: Self.notesKey)
+        announceBatch.append(r)
+        if holds == 0 { scheduleAnnouncement() }
+    }
+
+    /// 見た(今日の フィルムの シートで 1行を 見せた)。消して、見せた 分を かえす(シートは 閉じるまで それを 出す)
+    @discardableResult
+    func markDropsSeen() -> [ShotUploadRules.DropReason] {
+        let seen = unseenDrops
+        guard !seen.isEmpty else { return [] }
+        unseenDrops = []
+        defaults.removeObject(forKey: Self.notesKey)
+        return seen
+    }
+
+    /// 1回の 送り(drain)の 間は 読み上げを ためる → 終わったら まとめて 1回
+    func holdAnnouncements() {
+        holds += 1
+        announceTask?.cancel(); announceTask = nil
+    }
+    func releaseAnnouncements() {
+        holds = max(0, holds - 1)
+        if holds == 0, !announceBatch.isEmpty { scheduleAnnouncement() }
+    }
+
+    /// 読み上げる 1行(ためた 分を まとめて。取り出したら 空)
+    func takeAnnouncement() -> String? {
+        defer { announceBatch = [] }
+        return ShotUploadRules.dropLine(announceBatch)
+    }
+
+    private func scheduleAnnouncement() {
+        announceTask?.cancel()
+        announceTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.8))          // つづけて 来た 分も まとめる
+            guard !Task.isCancelled, let self, let line = self.takeAnnouncement() else { return }
+            guard UIApplication.shared.applicationState == .active else { return }      // 裏では 読まない(バーに のこる)
+            UIAccessibility.post(notification: .announcement, argument: line)
+        }
+    }
+}
+
 @MainActor
 enum LattagShotSync {
     /// いちばん 新しく 列に 入れた 撮影の ID(撮った 直後に サーバーを 待つ 時に 使う)
@@ -148,11 +341,15 @@ enum LattagShotSync {
     }
 
     private static var running = false
+    private static var rekick = false
     private static var started = false
     private static let monitor = NWPathMonitor()
     private static var wasOnline = true
 
     static func log(_ s: String) { print("[LattagSync] \(s)") }
+
+    /// 列の ファイルの 守り。裏で 送る(ロック中も 読む)ため、はじめての ロック解除の あとまで 読める 形
+    static let fileProtection: Data.WritingOptions = .completeFileProtectionUntilFirstUserAuthentication
 
     private static var queueDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("LattagUploadQueue", isDirectory: true)
@@ -160,17 +357,72 @@ enum LattagShotSync {
         return base
     }
 
-    /// 列に 残って いる 件数(DEBUG 画面用)
+    /// 列に 残って いる 件数(DEBUG 画面用 ・ 今日の フィルムの バー)
     static var pendingCount: Int { (try? FileManager.default.contentsOfDirectory(atPath: queueDir.path))?.filter { !$0.hasPrefix(".") }.count ?? 0 }
 
     /// この 撮影が まだ 列に 残って いるか(のせる などの 操作を 待たせる か 判定する)
     static func isQueued(_ clientID: String) -> Bool { FileManager.default.fileExists(atPath: queueDir.appendingPathComponent(clientID).path) }
 
-    /// アプリの 起動時に 1回。前に 出た 時・電波が もどった 時に 列を 送りなおす
+    // MARK: 列の 1枚(裏で 送る `LattagBackgroundUpload` も 使う)
+
+    static func dir(for clientID: String) -> URL { queueDir.appendingPathComponent(clientID, isDirectory: true) }
+
+    /// 列の 撮影 ID(古い 順)
+    static func queuedClientIDs() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.hasDirectoryPath }.map(\.lastPathComponent).sorted()
+    }
+
+    static func readMeta(_ clientID: String) -> QueuedShot? {
+        guard let raw = try? Data(contentsOf: dir(for: clientID).appendingPathComponent("meta.json")) else { return nil }
+        return try? JSONDecoder().decode(QueuedShot.self, from: raw)
+    }
+
+    static func writeMeta(_ meta: QueuedShot) {
+        try? JSONEncoder().encode(meta).write(to: dir(for: meta.clientID).appendingPathComponent("meta.json"), options: [.atomic, fileProtection])
+    }
+
+    /// ぜんぶ 送れた:ID の 対応を のこして 列の ファイルだけ 消す
+    static func finish(_ meta: QueuedShot) {
+        guard let sid = meta.serverID else { return }
+        LattagShotMap.record(client: meta.clientID, server: sid)
+        try? FileManager.default.removeItem(at: dir(for: meta.clientID))
+        log("送れた \(meta.clientID) → \(sid.prefix(8))")
+        LattagUploadStatus.shared.lower(to: pendingCount)
+    }
+
+    /// F-G-01:送れない 1枚。列から 消して、理由を 1行で 知らせる(端末の 写真は 消さない)。
+    /// 裏の 送信が 先に 終えて いた(列に ない ・ もう 送れて いる)時は 知らせない(送れた 1枚を「送れませんでした」と 言わない ・ 2回 数えない)
+    static func drop(_ clientID: String, _ reason: ShotUploadRules.DropReason) {
+        let d = dir(for: clientID)
+        guard FileManager.default.fileExists(atPath: d.path), LattagShotMap.serverID(forClient: clientID) == nil else {
+            log("もう 列に ない ので 知らせない(\(reason.rawValue))\(clientID)")
+            return
+        }
+        try? FileManager.default.removeItem(at: d)
+        log("送れない(\(reason.rawValue))\(clientID)")
+        LattagUploadStatus.shared.noteDrop(reason)
+        LattagUploadStatus.shared.lower(to: pendingCount)
+    }
+
+    /// 前の 版で 書いた 列の ファイル(ロック中は 読めない 守り)を、裏で 送れる 守りに そろえる(ロック解除中に 呼ぶ)
+    static func relaxProtection(_ clientID: String) {
+        let d = dir(for: clientID)
+        for name in ["meta.json", "full.jpg", "blur.jpg"] {
+            try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: d.appendingPathComponent(name).path)
+        }
+    }
+
+    /// アプリの 起動時に 1回。前に 出た 時・電波が もどった 時に 列を 送りなおす。裏に 行く 時は のこりを 裏の セッションに わたす
     static func start() {
         guard SocialBackend.isAPI, !started else { return }
         started = true
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Task { @MainActor in kick("前に 出た") } }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in kick("前に 出た") }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await LattagBackgroundUpload.shared.handOffInBackground() }
+        }
         monitor.pathUpdateHandler = { path in
             let online = path.status == .satisfied
             Task { @MainActor in
@@ -179,7 +431,9 @@ enum LattagShotSync {
             }
         }
         monitor.start(queue: DispatchQueue(label: "lattag.shotsync.path"))
-        kick("起動")
+        // 裏で 起こされた 起動(裏の セッションの 知らせ など):同じ 名前の セッションを 作りなおして 知らせを 受けとる だけ
+        if UIApplication.shared.applicationState == .background { LattagBackgroundUpload.shared.wake() }
+        else { kick("起動") }
     }
 
     /// 撮った 直後に 呼ぶ。写真の 本体は ここで 小さく して 列に 置く(重い 処理は メインの 外)
@@ -190,18 +444,27 @@ enum LattagShotSync {
         let song = music.map { QueuedShot.Song(id: $0.songID ?? $0.link ?? $0.title, title: $0.title, artist: $0.artist) }
         let item = QueuedShot(clientID: id, captureMs: captureDate.timeIntervalSince1970 * 1000, tags: tags, place: place, song: song)
         let dir = queueDir.appendingPathComponent(id, isDirectory: true)
+        // 別の 場所で 3つ そろえてから 列に 移す(書いて いる 途中の 1枚を「こわれた」と 見て 消さない ため)
+        let staging = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LattagUploadStaging", isDirectory: true).appendingPathComponent(id, isDirectory: true)
         Task.detached(priority: .utility) {
+            // F-G-01:列に 入れられない 時も 黙らない(バーと シートに「送れませんでした」。端末の 写真は のこって いる)
             guard let full = ShotImagePrep.fullJPEG(from: imageData), let blur = ShotImagePrep.blurJPEG(from: imageData) else {
-                await MainActor.run { log("画像を 送る 形に できなかった \(id)") }; return
+                await MainActor.run { log("画像を 送る 形に できなかった \(id)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
             }
+            let fm = FileManager.default
             do {
-                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let opt: Data.WritingOptions = [.atomic, .completeFileProtection]
-                try full.write(to: dir.appendingPathComponent("full.jpg"), options: opt)
-                try blur.write(to: dir.appendingPathComponent("blur.jpg"), options: opt)
-                try JSONEncoder().encode(item).write(to: dir.appendingPathComponent("meta.json"), options: opt)
+                try? fm.removeItem(at: staging)
+                try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+                let opt: Data.WritingOptions = [.atomic, .completeFileProtectionUntilFirstUserAuthentication]      // 裏で 送る ため(LattagShotSync.fileProtection)
+                try full.write(to: staging.appendingPathComponent("full.jpg"), options: opt)
+                try blur.write(to: staging.appendingPathComponent("blur.jpg"), options: opt)
+                try JSONEncoder().encode(item).write(to: staging.appendingPathComponent("meta.json"), options: opt)
+                if fm.fileExists(atPath: dir.path) { try fm.removeItem(at: dir) }
+                try fm.moveItem(at: staging, to: dir)
             } catch {
-                await MainActor.run { log("列に 書けなかった \(id): \(error.localizedDescription)") }; return
+                try? fm.removeItem(at: staging)                   // 書きかけ(写真の データ)を のこさない
+                await MainActor.run { log("列に 書けなかった \(id): \(error.localizedDescription)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
             }
             await MainActor.run { log("列に 入れた \(id) full=\(full.count)B blur=\(blur.count)B"); kick("撮った 直後") }
         }
@@ -209,56 +472,83 @@ enum LattagShotSync {
 
     /// 列を 先頭から 送る。電波の 問題で 止まったら そこで やめて、あとで もう一度
     static func kick(_ why: String) {
-        guard SocialBackend.isAPI, !running else { return }
+        guard SocialBackend.isAPI else { return }
+        // 裏に いる 時(撮って すぐ ホームに もどった など)は、裏の セッションに わたす(前の 送り方は 止められて しまう)
+        if UIApplication.shared.applicationState == .background { Task { await LattagBackgroundUpload.shared.handOffInBackground() }; return }
+        if running { rekick = true; return }                    // 送って いる 間に 撮った 1枚も、終わったら 続けて 送る
         running = true
         Task {
-            defer { running = false }
-            await drain(why)
+            // 前に いる 時は、裏の セッションに わたして いた 仕事を 取り消して、ここで 続きから 送る(どこまで 送ったかは meta.json)
+            if UIApplication.shared.applicationState != .background { await LattagBackgroundUpload.shared.cancelAll() }
+            let stoppedBy = await drain(why)
+            running = false
+            let again = rekick && stoppedBy == nil
+            rekick = false
+            // 続けて もう1回 送る 時は 数えない(撮った ばかりの 1枚で「送る準備中」を ちらつかせない)
+            if again { kick("続き") }
+            else { LattagUploadStatus.shared.update(pending: pendingCount, cause: stoppedBy ?? .later) }
         }
     }
 
-    private static func drain(_ why: String) async {
+    /// 送る。あとで もう一度(電波 ・ 429 ・ 401)で 止まった 時は その わけ(電波が ない 時だけ .offline)・ 最後まで 見たら nil
+    @discardableResult
+    private static func drain(_ why: String) async -> ShotUploadRules.WaitCause? {
         let fm = FileManager.default
         let dirs = ((try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil)) ?? []).filter { $0.hasDirectoryPath }.sorted { $0.lastPathComponent < $1.lastPathComponent }
         defer { LattagReveal.drain() }            // 送れた 写真に ついての「のせる」などを 続けて 送る
-        guard !dirs.isEmpty else { return }
+        guard !dirs.isEmpty else { return nil }
         log("列を 送る(\(why))\(dirs.count)件")
+        LattagUploadStatus.shared.holdAnnouncements()            // 送れなかった 分は 終わってから まとめて 1回 読む
+        defer { LattagUploadStatus.shared.releaseAnnouncements() }
         await LattagAPI.ensureMe()
         for dir in dirs {
+            // F-G-01:待って いる 間に 裏の 送信が 終えた(列から 消えた ・ もう 送れて いる)1件を「送れませんでした」に しない
+            let id = dir.lastPathComponent
             let metaURL = dir.appendingPathComponent("meta.json")
-            guard let raw = try? Data(contentsOf: metaURL), var meta = try? JSONDecoder().decode(QueuedShot.self, from: raw) else {
-                // 読めない(ロック中で ファイルが 開けない 時も ここ)→ 壊れた とは 決めつけず、ファイルが あるのに 読めない 時は あとで
-                if !fm.fileExists(atPath: metaURL.path) { try? fm.removeItem(at: dir) }
-                continue
+            let raw = try? Data(contentsOf: metaURL)
+            let decoded = raw.flatMap { try? JSONDecoder().decode(QueuedShot.self, from: $0) }
+            let state: ShotUploadRules.MetaState = decoded != nil ? .ok : (raw != nil ? .broken : (fm.fileExists(atPath: metaURL.path) ? .locked : .missing))
+            switch ShotUploadRules.entryAction(dirExists: fm.fileExists(atPath: dir.path), alreadySent: LattagShotMap.serverID(forClient: id) != nil, meta: state) {
+            case .skip: continue                                         // 列に ない ・ ロック中で 読めない(あとで)
+            case .cleanUp: try? fm.removeItem(at: dir); continue         // 送れた あとの のこり
+            case .drop: drop(id, .rejected); continue                    // 列に あるのに 中身が ない ・ こわれた
+            case .send: break
             }
-            if QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now) {
-                log("日を またいだ ので 送らない \(meta.clientID)"); try? fm.removeItem(at: dir); continue
-            }
+            guard var meta = decoded else { continue }
+            // F-G-01:サーバーに まだ ない 1枚で、撮った 日(日本時間)を すぎた 時だけ あきらめる(理由を 知らせる)。
+            // もう 作れて いる 1枚は 画像の 続きを 送る(画像は 時刻を 見ない)
+            if meta.serverID == nil, ShotUploadRules.tooLateToCreate(.create, captureMs: meta.captureMs, now: LattagAPI.now) { drop(meta.clientID, .stale); continue }
             do {
                 if meta.serverID == nil {
                     struct R: Decodable { let shot_id: String }
                     let r: R = try await LattagAPI.send("POST", "/v1/shots", json: meta.createBody)
                     meta.serverID = r.shot_id
-                    try? JSONEncoder().encode(meta).write(to: metaURL, options: [.atomic, .completeFileProtection])
+                    writeMeta(meta)
                     NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた → ひらけるように なったかも
                 }
                 guard let sid = meta.serverID else { continue }
                 if !meta.fullDone, let d = try? Data(contentsOf: dir.appendingPathComponent("full.jpg")) {
                     try await LattagAPI.call("PUT", "/v1/shots/\(sid)/full", raw: d, contentType: "image/jpeg"); meta.fullDone = true
-                    try? JSONEncoder().encode(meta).write(to: metaURL, options: [.atomic, .completeFileProtection])
+                    writeMeta(meta)
                 }
                 if !meta.blurDone, let d = try? Data(contentsOf: dir.appendingPathComponent("blur.jpg")) {
                     try await LattagAPI.call("PUT", "/v1/shots/\(sid)/blur", raw: d, contentType: "image/jpeg"); meta.blurDone = true
                 }
                 guard meta.fullDone, meta.blurDone else { log("画像が まだ 読めない(ロック中?)\(meta.clientID)"); continue }
-                LattagShotMap.record(client: meta.clientID, server: sid)
-                try? fm.removeItem(at: dir)                                    // 消すのは 列の ファイルだけ
-                log("送れた \(meta.clientID) → \(sid.prefix(8))")
+                finish(meta)                                                    // 消すのは 列の ファイルだけ
             } catch let f as LattagAPI.Failure {
-                if f.isTransient { log("つながらない(\(f.status) \(f.code))あとで もう一度 \(meta.clientID)"); return }
-                log("送れない(\(f.status) \(f.code))この 1枚は あきらめる \(meta.clientID)"); try? fm.removeItem(at: dir)
-            } catch { log("予期しない 失敗 \(error.localizedDescription)"); return }
+                switch ShotUploadRules.outcome(for: f) {
+                case .retryLater:
+                    log("今は 送れない(\(f.status) \(f.code))あとで もう一度 \(meta.clientID)")
+                    if f.status == 429 { DispatchQueue.main.asyncAfter(deadline: .now() + 60) { kick("429 の あと") } }
+                    return ShotUploadRules.waitCause(online: monitor.currentPath.status == .satisfied)
+                case .drop(let r):
+                    // 0:00 を またいで 返事が 来た 時も 正しい 理由に(送る 前の 時刻で 決めない)
+                    drop(meta.clientID, ShotUploadRules.reason(r, stale: QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now)))
+                }
+            } catch { log("予期しない 失敗 \(error.localizedDescription)"); return .later }
         }
+        return nil
     }
 }
 

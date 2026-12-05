@@ -194,9 +194,9 @@ struct LiveWaitingView: View {
             HStack(spacing: 12) {
                 WLiveLens(size: 46)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(stale ? "ひらきました" : "9:00まで").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
+                    Text(stale ? LattagLiveCopy.openedTitle : "9:00まで").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
                     if stale {
-                        Text("今日の1枚を撮ると、きのうがひらく").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB))
+                        Text(LattagLiveCopy.openedSub).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB))
                     } else {
                         (Text("あと ") + Text(timerInterval: range, pauseTime: nil, countsDown: true, showsHours: true)).monospacedDigit()
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB))
@@ -226,52 +226,100 @@ struct LiveWaitingView: View {
     }
 }
 
+// MARK: F-F-03 9:00 を すぎた 島(広げた 時)。DEBUG の 見本(`-debugRoute live`)でも 使う
+
+/// まん中:「9:00になりました」(時計の 0:00 は 出さない)
+struct LiveIslandOpenedCenter: View {
+    var body: some View {
+        Text(LattagLiveCopy.openedTitle).font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.6)
+    }
+}
+
+/// 下:「1枚撮るとひらく」+ 撮る(カメラを ひらく)
+struct LiveIslandOpenedBottom: View {
+    var body: some View {
+        HStack {
+            Text(LattagLiveCopy.openedSub).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB))
+                .lineLimit(1).minimumScaleFactor(0.8)
+            Spacer()
+            Button(intent: OpenCameraIntent()) {
+                Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule())
+                    .frame(minHeight: 44).contentShape(Rectangle())          // 見た目は 32 ・ 押せる 所は 44
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 // MARK: ロック画面 + Dynamic Island
 
 struct LattagLiveWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LattagLiveAttributes.self) { ctx in
+            // F-F-03:待つ形と 朝の 部は 9:00(staleDate)を すぎたら 同じ「9:00になりました・1枚撮るとひらく」
+            let stale = LattagLiveCopy.isStale(contextStale: ctx.isStale, endsAt: ctx.state.endsAt, now: .now)
             Group {
                 switch ctx.state.phase {
                 case .lastCall: LiveLastCallView(s: ctx.state)
-                case .opening, .opened: LiveOpeningView(s: ctx.state)
-                case .waiting: LiveWaitingView(s: ctx.state, stale: ctx.isStale)
+                case .opening, .opened:
+                    if LattagLiveCopy.showsOpened(phase: ctx.state.phase, isStale: stale) { LiveWaitingView(s: ctx.state, stale: true) }
+                    else { LiveOpeningView(s: ctx.state) }
+                case .waiting: LiveWaitingView(s: ctx.state, stale: stale)
                 default: LiveFilmView(s: ctx.state)
                 }
             }
             .activityBackgroundTint(ctx.state.phase == .lastCall ? WColor.lime : Color.black.opacity(0.9))
             .activitySystemActionForegroundColor(.white)
-            .widgetURL(ctx.state.phase == .opened || ctx.state.phase == .waiting ? LattagShared.Link.yesterday() : LattagShared.Link.shoot)
+            .widgetURL(LattagLiveCopy.link(phase: ctx.state.phase, isStale: stale))
         } dynamicIsland: { ctx in
             let s = ctx.state
             let lime = s.phase == .lastCall
+            let stale = LattagLiveCopy.isStale(contextStale: ctx.isStale, endsAt: s.endsAt, now: .now)
+            let opened = LattagLiveCopy.showsOpened(phase: s.phase, isStale: stale)      // F-F-03:島も stale を 見る
+            let lens = s.phase == .waiting || opened
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { if s.phase == .waiting { WLiveLens(size: 30) } else { WIcon(size: 26) } }
-                DynamicIslandExpandedRegion(.trailing) { if s.phase == .waiting { Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB)) } else { Text("● LIVE").font(WFont.mono(10)).foregroundStyle(WColor.lime) } }
+                DynamicIslandExpandedRegion(.leading) { if lens { WLiveLens(size: 30) } else { WIcon(size: 26) } }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if opened { EmptyView() }
+                    else if s.phase == .waiting { Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex6: 0xA3A3AB)) }
+                    else { Text("● LIVE").font(WFont.mono(10)).foregroundStyle(WColor.lime) }
+                }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(timerInterval: Date.now...max(s.endsAt, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: s.phase != .lastCall)
-                        .font(WFont.inter(900, 40)).monospacedDigit().foregroundStyle(lime ? WColor.lime : .white).lineLimit(1).minimumScaleFactor(0.5)
+                    if opened { LiveIslandOpenedCenter() }
+                    else {
+                        Text(timerInterval: Date.now...max(s.endsAt, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: s.phase != .lastCall)
+                            .font(WFont.inter(900, 40)).monospacedDigit().foregroundStyle(lime ? WColor.lime : .white).lineLimit(1).minimumScaleFactor(0.5)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00 に ひらく" : "のこり \(max(0, 3 - s.shotsTaken))こま")).font(WFont.inter(800, 13)).foregroundStyle(.white)
-                        Spacer()
-                        if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
-                            Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()) }.buttonStyle(.plain)
+                    if opened { LiveIslandOpenedBottom() }
+                    else {
+                        HStack {
+                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00 に ひらく" : "のこり \(max(0, 3 - s.shotsTaken))こま")).font(WFont.inter(800, 13)).foregroundStyle(.white)
+                            Spacer()
+                            if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
+                                Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()) }.buttonStyle(.plain)
+                            }
                         }
                     }
                 }
             } compactLeading: {
-                if s.phase == .waiting { WLiveLens(size: 22) } else { WIcon(size: 22) }
+                if lens { WLiveLens(size: 22) } else { WIcon(size: 22) }
             } compactTrailing: {
-                Text(timerInterval: Date.now...max(s.endsAt, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: s.phase != .lastCall)
-                    .font(s.phase == .film ? WFont.mono(14) : WFont.inter(900, 14)).monospacedDigit()
-                    .foregroundStyle(s.phase == .waiting ? WColor.lime : (s.phase == .film ? wStamp : (lime ? .black : WColor.lime))).frame(maxWidth: 62)
+                if opened {
+                    Text("9:00").font(WFont.inter(900, 14)).foregroundStyle(.white).frame(maxWidth: 62)     // ライムに しない(ライムは 撮る だけ)
+                } else {
+                    Text(timerInterval: Date.now...max(s.endsAt, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: s.phase != .lastCall)
+                        .font(s.phase == .film ? WFont.mono(14) : WFont.inter(900, 14)).monospacedDigit()
+                        .foregroundStyle(s.phase == .waiting ? WColor.lime : (s.phase == .film ? wStamp : (lime ? .black : WColor.lime))).frame(maxWidth: 62)
+                }
             } minimal: {
                 if s.phase == .waiting { WLiveLens(size: 18) }
                 else if s.phase == .opening || s.phase == .opened { Text("9:00").font(WFont.inter(900, 11)).foregroundStyle(WColor.lime) }
                 else { Text("\(max(0, 3 - s.shotsTaken))").font(WFont.inter(900, 14)).foregroundStyle(WColor.lime) }
             }
+            .widgetURL(LattagLiveCopy.link(phase: s.phase, isStale: stale))
             .keylineTint(WColor.lime)
         }
     }

@@ -202,6 +202,8 @@ struct TodaysFilmSheetV134: View {
     var status: HomeV134Rules.FilmStatus
     var now: Date
     @Environment(\.dismiss) private var dismiss
+    /// F-G-01:この シートで 見せた 送れなかった 写真(見た ので 共有の 知らせは 消す。閉じるまでは 出しておく)
+    @State private var seenDrops: [ShotUploadRules.DropReason] = []
 
     private var progress: Double {
         guard let first = shotTimes.min() else { return 0 }
@@ -245,10 +247,32 @@ struct TodaysFilmSheetV134: View {
                 Spacer()
                 Text("あした 9:00").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3)
             }.padding(.top, 8)
+            // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
+            if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
+                statusRow("arrow.up.circle", pending)
+            }
+            if let drop = ShotUploadRules.dropLine(seenDrops + LattagUploadStatus.shared.unseenDrops) {
+                statusRow("exclamationmark.circle", drop)
+            }
             Spacer(minLength: 0)
             HStack { Spacer(); Text(timerInterval: now...max(status.target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(84)).monospacedDigit().foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)); Spacer() }
             Text("中身は、あしたの9:00まで見えない").font(LTFont.ui(15)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 6)
             Spacer(minLength: 0)
         }.padding(.horizontal, 18).padding(.bottom, 24)
+        // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに
+        .onAppear { seeDrops() }
+        .onChange(of: LattagUploadStatus.shared.unseenDrops.count) { _, _ in seeDrops() }
+    }
+
+    private func seeDrops() { seenDrops += LattagUploadStatus.shared.markDropsSeen() }
+
+    private func statusRow(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
+            Text(text).font(LTFont.ui(13, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(LTColor.ink2)
+        .padding(.top, 14)
+        .accessibilityElement(children: .combine)
     }
 }

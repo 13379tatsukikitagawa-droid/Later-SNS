@@ -412,16 +412,19 @@ struct HomeV134View: View {
     private func accessory(compact: Bool) -> some View {
         let s = status
         let range = input.now...max(s.target, input.now.addingTimeInterval(1))
+        let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
+        let pending = ShotUploadRules.pendingTitle(up.waiting)
         return Button { LTHaptics.play(.tap); showFilm = true } label: {
             HStack(spacing: compact ? 8 : 12) {
                 filmFrames(small: compact)
                 if compact {
-                    Text(s.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(pending ?? up.dropTitle ?? s.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(24)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 } else {
                     VStack(spacing: 2) {
-                        Text(s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
-                        Text(s.sub).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2)
+                        Text(pending ?? s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
+                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
+                        else { Text(pending == nil ? s.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(28)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -429,7 +432,7 @@ struct HomeV134View: View {
             .padding(.horizontal, compact ? 12 : 14).frame(height: compact ? 56 : 64).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
-        .accessibilityLabel("\(s.title)。\(s.sub)")
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
     }
 
     private func filmFrames(small: Bool) -> some View {
@@ -499,16 +502,21 @@ struct FilmAccessoryV143: View {
 
     var body: some View {
         let range = input.now...max(status.target, input.now.addingTimeInterval(1))
+        // F-G-01:送れずに 列に のこって いる 写真が ある 間は「N枚、送る準備中」+ いつ 送るか。
+        // 送れなかった 写真が あれば(見るまで)下の 行を「N枚、送れませんでした・〇〇ため」に
+        let up = LattagUploadStatus.shared
+        let pending = ShotUploadRules.pendingTitle(up.waiting)
         Button(action: onTap) {
             HStack(spacing: compact ? 8 : 12) {
                 frames
                 if compact {
-                    Text(status.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(pending ?? up.dropTitle ?? status.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(22)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 } else {
                     VStack(spacing: 2) {
-                        Text(status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
-                        Text(status.sub).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2)
+                        Text(pending ?? status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
+                        else { Text(pending == nil ? status.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(26)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -516,7 +524,7 @@ struct FilmAccessoryV143: View {
             .padding(.horizontal, 14).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(status.title)。\(status.sub)")
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
     }
 
     private var frames: some View {
@@ -531,5 +539,27 @@ struct FilmAccessoryV143: View {
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FilmLanding.shared.slotFrames[i] = $0 }
             }
         }.accessibilityHidden(true)
+    }
+}
+
+/// F-G-01:今日の フィルムの バーの 下の 行(送れなかった 写真)。理由まで 入らない 幅では「N枚、送れませんでした」だけ(理由は シートに)。
+/// 見た(シートを ひらいた)ら 消える。色は 下の 行と 同じ ink2 ・ 絵は シートの 行と 同じ 形の SF Symbol
+struct FilmDropLineV134: View {
+    let line: String
+    let short: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            label(line)
+            label(short)
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: "exclamationmark.circle").font(.system(size: 11, weight: .semibold))
+            Text(text).font(LTFont.ui(11.5))
+        }
+        .foregroundStyle(LTColor.ink2).lineLimit(1)
     }
 }

@@ -102,6 +102,12 @@ final class PeopleStoreV147 {
         people[id]?.relation = r
         people[id]?.pins = r == .friend ? pins : []
     }
+    /// F-E-03:名前の あとから 届いた アイコン ・ カバー。アイコンは 読めた 時だけ 入れかえ、カバーは カバーの ない 人なら 外す
+    func setImages(_ id: String, avatar: UIImage?, cover: UIImage?, hasCover: Bool) {
+        guard people[id] != nil else { return }
+        if let avatar { people[id]?.avatar = avatar }
+        if let cover { people[id]?.cover = cover } else if !hasCover { people[id]?.cover = nil }
+    }
     func setRelation(_ id: String, _ r: RelationV147) {
         people[id]?.relation = r
         if r == .friend, people[id]?.since == nil { people[id]?.since = .now }

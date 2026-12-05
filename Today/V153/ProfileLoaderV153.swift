@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 
 /// Friend の プロフィールを サーバー(lattag-server)から 読んで `PeopleStoreV147` に 入れる(DEBUG の API モードだけ)。
 /// 今まで:Home の 投稿の 人を CloudKit の ID で しか 探さなかった ため、サーバーの Friend の プロフィールが 空に なって いた
@@ -14,24 +15,41 @@ enum ProfileLoaderV153 {
         return f.date(from: String(s.prefix(7)))
     }
 
-    static func load(_ uid: String) async {
-        guard LattagFriends.on, let p = await LattagFriends.profile(uid: uid) else { return }
-        var avatar: UIImage?
-        if let s = p.avatarUrl, let u = URL(string: s) { avatar = await FeedImageCache.fetch(key: "a-\(uid)-profile", url: u) }
-        var cover: UIImage?
-        if let s = p.coverUrl, let u = URL(string: s) { cover = await FeedImageCache.fetch(key: "c-\(uid)-\(u.path)", url: u) }
+    /// F-E-03:読みこみを 待つ 長さ。こえたら 画面は「読みこめませんでした」と「もう一度」を 出す
+    static let timeout: TimeInterval = 5
+
+    /// プロフィールを 読んで 入れる。入れられたら true、API モードで ない ・ 失敗した 時は false(黙って 終わらない)。
+    /// F-E-03:名前 ・ @ID は 画像を 待たずに 先に 入れ、アイコンと カバーは あとから(opacity で)入れる
+    @discardableResult
+    static func load(_ uid: String) async -> Bool {
+        guard LattagFriends.on, let p = await LattagFriends.profile(uid: uid) else { return false }
+        let old = PeopleStoreV147.shared.person(uid)
         let pins: [PinnedPhotoV147] = (p.pins ?? []).map { pin in
             let taken = pin.takenAt.flatMap { ISO8601DateFormatter.lattag.date(from: $0) } ?? Date()
             return PinnedPhotoV147(id: pin.id, takenAt: taken, waited: 0, tags: pin.tags ?? [], imageURL: URL(string: pin.url))
         }
-        var person = PersonV147(id: uid, name: p.name, handle: p.handle, avatar: avatar, tags: Array((p.tags ?? []).compactMap(\.t).prefix(3)), relation: relation(p.relation))
+        let avatarURL = p.avatarUrl.flatMap(URL.init(string:)), coverURL = p.coverUrl.flatMap(URL.init(string:))
+        // 1) 名前 ・ @ID ・ 関係(アイコンは 前に 読んだ 物が あれば それ。カバーは カバーの ある 人だけ 前の 物を のこす)
+        var person = PersonV147(id: uid, name: p.name, handle: p.handle, avatar: nil, tags: Array((p.tags ?? []).compactMap(\.t).prefix(3)), relation: relation(p.relation))
         person.since = sinceDate(p.since)
-        person.cover = cover; person.nameEmoji = CoverRulesV161.isValidEmoji(p.nameEmoji ?? "") ? (p.nameEmoji ?? "") : ""
+        person.cover = coverURL == nil ? nil : old?.cover
+        person.nameEmoji = CoverRulesV161.isValidEmoji(p.nameEmoji ?? "") ? (p.nameEmoji ?? "") : ""
         person.avatarDate = p.avatarDate.flatMap { ISO8601DateFormatter.lattag.date(from: $0) }
         person.shots = p.stats?.shots; person.kept = p.stats?.kept
         person.pins = pins
         PeopleStoreV147.shared.upsert(person)
         // 関係が かわった(申請 → Friend など)時は ピンを 入れかえる
         PeopleStoreV147.shared.setRelationKeepingData(uid, person.relation, pins: pins)
+        // 2) 画像は あとから(2つ いっしょに 読む)
+        async let avatar = image(avatarURL, key: "a-\(uid)-profile")
+        async let cover = image(coverURL, key: coverURL.map { "c-\(uid)-\($0.path)" } ?? "")
+        let (a, c) = await (avatar, cover)
+        withAnimation(.easeOut(duration: 0.35)) { PeopleStoreV147.shared.setImages(uid, avatar: a, cover: c, hasCover: coverURL != nil) }
+        return true
+    }
+
+    private static func image(_ url: URL?, key: String) async -> UIImage? {
+        guard let url else { return nil }
+        return await FeedImageCache.fetch(key: key, url: url)
     }
 }

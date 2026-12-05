@@ -36,28 +36,42 @@ struct DevelopingView: View {
     @State private var showTeaser = false              // v152:予告(フィルムが 1枚 以上の 時だけ)
     @State private var notYet = false                 // 「まだ見られません」
     @State private var shakeX: CGFloat = 0
+    @State private var pullY: CGFloat = 0              // F-C-03:下に 引いて 閉じる(指に ついて くる 量)
+    @State private var screenH: CGFloat = 844          // F-C-03:画面の 高さ(下の 字の あき に 使う)
 
     var body: some View {
         TimelineView(.everyMinute) { ctx in
             let now = nowOverride ?? ctx.date
             let current = shots.indices.contains(page ?? 0) ? shots[page ?? 0] : nil
-            ZStack(alignment: .top) {
-                LTColor.bg.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    topBar
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("DEVELOPING").font(LTFont.display(54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
-                        Text(shots.first.map { _ in "あしたの9:00に見られる" } ?? "撮った写真は、ここに入ります")
-                            .font(LTFont.ui(13.5)).foregroundStyle(LTColor.ink2)
+            // F-C-03:空いた ページでも 下の 行と カウントダウンを 同じ 場所に 置く(見せない)。写真の 列の 高さを ページで かえない
+            let layoutShot = current ?? shots.last
+            // F-C-03:決めうちの 高さで 積まない。上の バーと 下の「見られるまで」は safeArea の 内側に 置き、
+            // 写真の 列は のこった 高さ(392 まで)に 合わせて 小さく する(SE でも 切れない)
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("DEVELOPING").font(LTFont.display(54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)          // 大きな 字の 設定でも 写真の 列を つぶさない
+                    Text(shots.first.map { _ in "あしたの9:00に見られる" } ?? "撮った写真は、ここに入ります")
+                        .font(LTFont.ui(13.5)).foregroundStyle(LTColor.ink2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
+
+                GeometryReader { g in pager(now: now, rowHeight: g.size.height) }
+                    .frame(minHeight: DevelopingLayoutV145.minRowHeight, maxHeight: DevelopingLayoutV145.rowHeight)     // いちばん 小さい プリントは かならず 入る
+                    .layoutPriority(1)
+                    .overlay {
+                        if notYet {
+                            Text("まだ見られません").font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
+                                .foregroundStyle(.white).glassCapsule().transition(.opacity.combined(with: .offset(y: 8)))
+                        }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
 
-                    pager(now: now).frame(height: 392)
-
-                    if let s = current {
-                        let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
+                if let s = layoutShot {
+                    let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
+                    VStack(spacing: 0) {
                         Text("\(s.shotAt.formatted(.dateTime.hour().minute()))に撮った · \(s.place ?? "場所なし")")
-                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).padding(.top, 10)
+                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 10)
                         StepWedge(step: step, latent: s.latent, progress: replay)
                             .padding(.horizontal, 34).padding(.top, 14)
                         HStack {
@@ -66,30 +80,66 @@ struct DevelopingView: View {
                             Text("あした 9:00")
                         }
                         .font(LTFont.stamp(11)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)
-                        Spacer(minLength: 8)
-                        countdown(to: s.opensAt, now: now)
                     }
+                    .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .safeAreaInset(edge: .top, spacing: 0) { topBar }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let s = layoutShot {
+                    countdown(to: s.opensAt, now: now).padding(.top, 8)
+                        .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
                 }
             }
         }
-        .overlay(alignment: .top) {
-            if notYet {
-                Text("まだ見られません").font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
-                    .foregroundStyle(.white).glassCapsule().padding(.top, 356).transition(.opacity.combined(with: .offset(y: 8)))
-            }
-        }
+        .background(LTColor.bg.ignoresSafeArea())
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenH = $0 }
+        .offset(y: pullY)
+        .simultaneousGesture(pullToClose)
+        .accessibilityAction(.escape) { close() }
         .onAppear { startReplay(); tilt.start(enabled: !reduceMotion); Task { try? await Task.sleep(for: .seconds(0.28)); LTHaptics.play(.developingPeek) } }
+        #if DEBUG
+        // DEBUG:`-debugDevelopingPage N` で N ページ目を 撮る(空いた ページ = 撮った 枚数。列の 高さが ページで かわらない ことを 見る)
+        .onAppear {
+            guard UserDefaults.standard.object(forKey: "debugDevelopingPage") != nil else { return }
+            let n = UserDefaults.standard.integer(forKey: "debugDevelopingPage")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { withAnimation { page = n } }
+        }
+        #endif
         .onDisappear { tilt.stop() }
         .onChange(of: page) { startReplay(); LTHaptics.play(.select) }
         .onChange(of: scenePhase) { _, p in if p == .active { tilt.start(enabled: !reduceMotion) } else { tilt.stop() } }      // 裏に 行ったら 止める
         .background(Color.black.ignoresSafeArea()).environment(\.colorScheme, .dark).preferredColorScheme(.dark)
-        
+    }
+
+    /// 閉じる。振動は 押した ボタン(chevron)の tick だけ(引いて 閉じる ・ VoiceOver の エスケープは 鳴らさない)
+    private func close(tapped: Bool = false) {
+        if tapped { Haptics.play(.tick) }
+        if let onClose { onClose() } else { dismiss() }
+    }
+
+    /// F-C-03:下に 引いて 閉じる(全画面の カバーは iOS の 引いて 閉じる が ない)。縦に 引いた 時だけ(写真の 列の 横送りと ぶつからない)
+    private var pullToClose: some Gesture {
+        DragGesture(minimumDistance: 16)
+            .onChanged { v in
+                guard DevelopingLayoutV145.isPullDown(dx: v.translation.width, dy: v.translation.height) else { return }
+                pullY = max(0, v.translation.height) * 0.6
+            }
+            .onEnded { v in
+                if DevelopingLayoutV145.closes(dx: v.translation.width, dy: v.translation.height, predictedDY: v.predictedEndTranslation.height) {
+                    close()
+                } else {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { pullY = 0 }
+                }
+            }
     }
 
     // MARK: 上のバー（ガラスはここだけ）
     private var topBar: some View {
         HStack {
-            Button { LTHaptics.play(.sheet); if let onClose { onClose() } else { dismiss() } } label: { Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40) }
+            Button { close(tapped: true) } label: { Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40) }
                 .glassCircle().frame(width: 44, height: 44).accessibilityLabel("とじる")
             Spacer()
             Text("今日のフィルム").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
@@ -110,19 +160,22 @@ struct DevelopingView: View {
     }
 
     // MARK: プリントのページ送り（となりは小さく・暗く）
-    private func pager(now: Date) -> some View {
-        ScrollView(.horizontal) {
+    /// F-C-03:列の 高さ(392 まで)に 合わせて プリントの 幅を きめる(大きい 画面は 今の 264 のまま)
+    private func pager(now: Date, rowHeight: CGFloat) -> some View {
+        let w = DevelopingLayoutV145.printWidth(rowHeight: rowHeight)
+        return ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(shots.enumerated()), id: \.element.id) { i, s in
                     let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
-                    DevelopingPrint(shot: s, t: step.latentT * (i == (page ?? 0) ? replay : 1), tilt: tilt)
+                    DevelopingPrint(shot: s, t: step.latentT * (i == (page ?? 0) ? replay : 1), tilt: tilt, width: w)
                         .offset(x: i == (page ?? 0) ? shakeX : 0)
                         .onTapGesture { tapNotYet() }
                         .containerRelativeFrame(.horizontal)
+                        .frame(maxHeight: .infinity)
                         .id(i)
                         .scrollTransition { c, phase in c.scaleEffect(phase.isIdentity ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.5) }
                 }
-                if remaining > 0 { EmptySlotV145(remaining: remaining, onShoot: onShoot).containerRelativeFrame(.horizontal).id(shots.count) }
+                if remaining > 0 { EmptySlotV145(remaining: remaining, width: w, onShoot: onShoot).containerRelativeFrame(.horizontal).frame(maxHeight: .infinity).id(shots.count) }
             }
             .scrollTargetLayout()
         }
@@ -137,9 +190,11 @@ struct DevelopingView: View {
         return VStack(spacing: 6) {
             Text("\(s / 3600):\(String(format: "%02d", s / 60 % 60))").font(LTFont.display(54)).monospacedDigit()
                 .foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
             Text("見られるまで").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2)
         }
-        .padding(.bottom, 40)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
         .accessibilityElement(children: .combine)
     }
 
@@ -167,6 +222,8 @@ struct DevelopingPrint: View {
     let shot: DevelopingShot
     let t: Double
     let tilt: TiltModel
+    /// F-C-03:プリントの 幅(列の 高さから。ふつうは 264)
+    var width: CGFloat = DevelopingLayoutV145.fullPrintWidth
     @State private var latent: Image?
 
     var body: some View {
@@ -190,7 +247,7 @@ struct DevelopingPrint: View {
             .padding(.horizontal, 2).frame(height: 32, alignment: .bottom)
         }
         .padding(10)
-        .frame(width: 264)
+        .frame(width: width)
         .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
         .rotation3DEffect(.degrees(tilt.y * -3.5), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
         .rotation3DEffect(.degrees(tilt.x * 4.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
@@ -282,6 +339,7 @@ struct StepWedge: View, Animatable {
 
 private struct EmptySlotV145: View {
     let remaining: Int
+    var width: CGFloat = DevelopingLayoutV145.fullPrintWidth
     var onShoot: () -> Void
     var body: some View {
         VStack(spacing: 6) {
@@ -290,8 +348,44 @@ private struct EmptySlotV145: View {
             Button("撮る", action: onShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
                 .padding(.horizontal, 22).frame(height: 44).background(LTColor.lime, in: Capsule()).padding(.top, 10)
         }
-        .frame(width: 264, height: 383)
+        .frame(width: width, height: DevelopingLayoutV145.emptyHeight(width: width))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.16), lineWidth: 1.5))
+    }
+}
+
+// MARK: - F-C-03 小さい 画面の ならべ方(テストできる 計算だけ)
+
+enum DevelopingLayoutV145 {
+    /// 写真の 列の 高さ(大きい 画面)
+    static let rowHeight: CGFloat = 392
+    /// プリントの 幅(大きい 画面)
+    static let fullPrintWidth: CGFloat = 264
+    /// 空いた ページの 高さ(幅 264 の 時)
+    static let fullEmptyHeight: CGFloat = 383
+    /// プリントの 写真 以外(まわりの 白 10 × 2 + 下の 字の 行 32)
+    static let printChrome: CGFloat = 52
+    /// 小さく しても これより 細く しない
+    static let minPrintWidth: CGFloat = 160
+
+    /// 列の 高さ h に 入る プリントの 幅。写真は 3:4、列の 上下に 9pt の あそび(392 − 383)
+    static func printWidth(rowHeight h: CGFloat) -> CGFloat {
+        let fit = (h - (rowHeight - fullEmptyHeight) - printChrome) * 3 / 4 + 20
+        return max(minPrintWidth, min(fullPrintWidth, fit))
+    }
+    /// プリントの 高さ(幅 w の 時)
+    static func printHeight(width w: CGFloat) -> CGFloat { (w - 20) * 4 / 3 + printChrome }
+    /// 空いた ページの 高さ(プリントと 同じ 比)
+    static func emptyHeight(width w: CGFloat) -> CGFloat { fullEmptyHeight * w / fullPrintWidth }
+    /// 列の いちばん 低い 高さ(いちばん 小さい プリント + 上下の あそび)。これより 低く しない = プリントが 切れない
+    static var minRowHeight: CGFloat { printHeight(width: minPrintWidth) + (rowHeight - fullEmptyHeight) }
+    /// 下の「見られるまで」の 下の あき(ホームバーの ない 低い 画面は 小さく)
+    static func bottomPadding(screenHeight h: CGFloat) -> CGFloat { h < 700 ? 16 : 40 }
+
+    /// 下に 引いて いるか(縦が 横の 1.3倍 より 大きい ・ 下向き)
+    static func isPullDown(dx: CGFloat, dy: CGFloat) -> Bool { dy > 0 && abs(dy) > abs(dx) * 1.3 }
+    /// 指を はなした 時に 閉じるか(120pt 引いた か、はじいて 260pt 先まで 行く)
+    static func closes(dx: CGFloat, dy: CGFloat, predictedDY: CGFloat) -> Bool {
+        isPullDown(dx: dx, dy: dy) && (dy > 120 || predictedDY > 260)
     }
 }
 

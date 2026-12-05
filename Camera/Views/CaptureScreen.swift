@@ -529,6 +529,14 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
         completion(image)
         if stopsWhenIdle { stop() }
     }
+
+    #if DEBUG
+    /// DEBUG:撮影画面の 案内(F-C-01)を 見る(`-debugRoute capture -debugCameraStatus denied|failed`)。メインで 呼ぶ
+    func debugForce(_ s: Status) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        status = s
+    }
+    #endif
 }
 
 nonisolated extension CaptureCameraModel: AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {

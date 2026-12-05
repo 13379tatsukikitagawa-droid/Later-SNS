@@ -85,8 +85,8 @@ enum LattagAPI {
     static var devUID: String? { let s = UserDefaults.standard.string(forKey: devUIDKey) ?? ""; return s.isEmpty ? nil : s }
     #endif
 
-    @discardableResult
-    static func call(_ method: String, _ path: String, query: [String: String] = [:], json: [String: Any]? = nil, raw: Data? = nil, contentType: String = "application/json") async throws -> Data {
+    /// 送る 前の 形(接続先 ・ 本人確認 ・ DEBUG の 時刻)。本文は 入れない(`call` か、裏で 送る `LattagBackgroundUpload` が ファイルから 入れる)
+    static func request(_ method: String, _ path: String, query: [String: String] = [:], contentType: String? = nil, timeout: TimeInterval = 15) async throws -> URLRequest {
         guard let base = baseURL else { throw Failure.disabled }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: simulateOfflineKey) { throw Failure.offline }      // 「電波が ない」の 模擬
@@ -103,11 +103,18 @@ enum LattagAPI {
         if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var req = URLRequest(url: comps.url!)
         req.httpMethod = method
-        req.timeoutInterval = raw == nil ? 15 : 40
+        req.timeoutInterval = timeout
         for (k, v) in auth { req.setValue(v, forHTTPHeaderField: k) }
         if let debugNow { req.setValue(debugNow, forHTTPHeaderField: "X-Debug-Now") }
-        if let json { req.setValue("application/json", forHTTPHeaderField: "Content-Type"); req.httpBody = try JSONSerialization.data(withJSONObject: json) }
-        else if let raw { req.setValue(contentType, forHTTPHeaderField: "Content-Type"); req.httpBody = raw }
+        if let contentType { req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        return req
+    }
+
+    @discardableResult
+    static func call(_ method: String, _ path: String, query: [String: String] = [:], json: [String: Any]? = nil, raw: Data? = nil, contentType: String = "application/json") async throws -> Data {
+        var req = try await request(method, path, query: query, contentType: json != nil ? "application/json" : (raw != nil ? contentType : nil), timeout: raw == nil ? 15 : 40)
+        if let json { req.httpBody = try JSONSerialization.data(withJSONObject: json) }
+        else if let raw { req.httpBody = raw }
         let data: Data, resp: URLResponse
         do { (data, resp) = try await URLSession.shared.data(for: req) }
         catch { throw Failure.offline }

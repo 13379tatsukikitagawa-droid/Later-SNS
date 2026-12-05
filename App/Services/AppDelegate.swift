@@ -125,6 +125,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // 拾うために必要。UNUserNotificationCenterのdelegateは1つしか持てないため、確実に起動時に
         // 生きているAppDelegate自身に持たせる。
         UNUserNotificationCenter.current().delegate = self
+        RecapNotifier.cancelWeekly()          // F-F-02:前の 版が 予約した 毎週の Recap 通知を 消す(もう 予約しない)
         // v111 §8-1:許可は 起動のたびには 聞かない。はじめて Friend申請を 送った / 受けた 時、
         // はじめて Trip を 作った / 入った 時に、先に Lattag の シート(NotifAskSheetV111)を 出してから 聞く。
         // (上の registerForRemoteNotifications は 許可を 聞かないので 毎回 呼んで よい)
@@ -182,6 +183,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     // 後方互換のため残す。SwiftUIのシーンベースライフサイクルではiOSは基本的に
     // windowScene(_:userDidAcceptCloudKitShareWith:)(SceneDelegate側)を呼ぶため、
     // 実際の受け口はSceneDelegateに寄せている。
+    /// F-G-01:裏で 送って いた 写真の 1歩が 終わった 時、システムが アプリを 裏で 起こす(次の 歩みを わたして から 返す)
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        guard identifier == LattagBackgroundUpload.identifier else { completionHandler(); return }
+        LattagBackgroundUpload.shared.attach(systemCompletion: completionHandler)
+    }
+
     func application(_ application: UIApplication, userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata) {
         print("[CKShare Accept] application(_:userDidAcceptCloudKitShareWith:) 受信(AppDelegate経路, 後方互換)")
         Task { @MainActor in
