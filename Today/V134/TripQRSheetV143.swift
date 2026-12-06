@@ -42,7 +42,7 @@ struct TripQRSheetV143: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea())
+        .background(LTColor.sheet.ignoresSafeArea())
         .overlay(alignment: .top) {
             if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 8).transition(.opacity) }
         }

@@ -339,13 +339,11 @@ struct DevelopFooter: View, Animatable {
 final class DevelopHaptics {
     private var engine: CHHapticEngine?
     private var player: CHHapticAdvancedPatternPlayer?
-    private var fallback: UIImpactFeedbackGenerator?
 
     func play(duration T: Double) {
         stop()
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
-            let g = UIImpactFeedbackGenerator(style: .light); g.prepare(); g.impactOccurred(); fallback = g; return
-        }
+        guard AppHapticsSetting.isEnabled else { return }   // F-Z-08:設定の オフを 守る
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { Haptics.play(.oldLight); return }
         do {
             let e = try CHHapticEngine()
             try e.start()
@@ -364,7 +362,7 @@ final class DevelopHaptics {
             try p.start(atTime: CHHapticTimeImmediate)
             engine = e; player = p
         } catch {
-            let g = UIImpactFeedbackGenerator(style: .light); g.prepare(); g.impactOccurred(); fallback = g
+            Haptics.play(.oldLight)
         }
     }
 

@@ -22,7 +22,7 @@ struct TripEmptyV111: View {
                 PopButton(title: "KEY で 入る", kind: .ghost) { onJoinKey() }
             }.padding(.horizontal, 16).padding(.top, 6)
             Text("招待リンクを もらったら、タップする だけで 入れます")
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center).padding(.horizontal, 24)
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
         .loopWhileVisible(.easeInOut(duration: 3.2).repeatForever(autoreverses: true), value: $float)

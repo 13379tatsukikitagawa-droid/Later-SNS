@@ -129,7 +129,7 @@ struct ContactInviteV144View: View {
                 }
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { await model.start() }
         .sheet(item: $compose) { p in
             InviteMessageV144(phone: p.phone, body: ContactInviteRulesV144.message(link: link)) { sent in

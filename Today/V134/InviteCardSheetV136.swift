@@ -93,7 +93,7 @@ struct InviteCardSheetV136: View {
                 }.buttonStyle(.plain)
             }.padding(.horizontal, 18).padding(.bottom, 10)
         }
-        .frame(maxWidth: .infinity).background(Color(hex6: 0x0B0B0D).ignoresSafeArea())
+        .frame(maxWidth: .infinity).background(LTColor.sheet.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { appear = true } }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {

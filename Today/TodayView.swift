@@ -1340,11 +1340,8 @@ struct TodayView: View {
             }
         }
 
-        // 切りかえた直後:カチッ(rigid)→ 0.04秒あとにふわっ(soft)
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        }
+        // 切りかえた直後:カチッ(rigid)→ 0.04秒あとにふわっ(soft)。F-Z-08:形は 前の まま、入口だけ Haptics.play
+        Haptics.play(.homeSwitch)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.03) {
             withTransaction(instant) {
@@ -2105,7 +2102,7 @@ struct TodayView: View {
         }
         withAnimation(.easeIn(duration: 0.76)) { firstLightProgress = 1 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.76) {
-            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            Haptics.play(.oldSoft)
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
@@ -2305,7 +2302,7 @@ struct TodayView: View {
     private func showCameraDenied(_ decision: CameraOpenRule.Decision, feedback: Bool) {
         guard let copy = CameraOpenRule.deniedCopy(decision) else { return }
         if feedback {
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            Haptics.play(.oldError)   // F-Z-08:前の システムの error の まま。入口だけ Haptics.play
         }
         cameraDeniedGeneration += 1
         let generation = cameraDeniedGeneration

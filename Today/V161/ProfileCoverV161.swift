@@ -74,8 +74,9 @@ struct ProfileCoverHeadV161: View {
                 if let since = model.since {
                     HStack(spacing: 8) {
                         Circle().fill(LTColor.lime).frame(width: 3, height: 3)
-                        Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 10.5, weight: .bold)).tracking(10.5 * 0.12).foregroundStyle(LTColor.ink3).lineLimit(1).minimumScaleFactor(0.7)
-                    }
+                        // F-Z-03:12pt 未満に 縮めない。せまい 時は 左の @ID が まんなかで 省略される
+                        Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                    }.layoutPriority(1)
                 }
             }.padding(.top, 6)
             if !model.stats.isEmpty { statsRow.padding(.top, 16) }
@@ -189,7 +190,7 @@ struct CoverPhotoV161: View {
                     if let hz = hazyImage { Image(uiImage: hz).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().opacity(haze) }
                 } else {                                                           // 写真が ない:その 人の 色 + 頭文字(260pt・白 22%)
                     model.hue.gradient
-                    Text(model.initial).font(.system(size: 260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)
+                    Text(model.initial).font(.system(size: 260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)   // 飾りの字(写真の ない カバーの 地)
                         .frame(maxWidth: .infinity).offset(y: -CoverRulesV161.coverHeight * 0.04)
                 }
                 Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.2).allowsHitTesting(false)       // フィルムの 粒

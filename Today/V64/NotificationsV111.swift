@@ -164,7 +164,7 @@ struct NotifAskSheetV111: View {
                     Text("ようこ が Friend申請を 承認しました").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
-                Text("いま").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.4))
+                Text("いま").font(.system(size: 12, weight: .medium)).foregroundStyle(LTColor.ink2)
             }
             .padding(12).background(Color(hex: "2A2A2E"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 20).accessibilityHidden(true)
@@ -223,7 +223,7 @@ struct NotifSettingsV111View: View {
                     .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .opacity(perm == .on ? 1 : 0.4)
                     Text("お知らせが 届かない 時:iPhone の 設定 › 通知 › Lattag を オン ・ 集中モードを 確かめる")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center).padding(.horizontal, 12)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 12)
                 }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
             }
         }
@@ -269,7 +269,7 @@ struct NotifSettingsV111View: View {
 
     private func toggle(_ kp: WritableKeyPath<NotifPrefs, Bool>, _ title: String, _ sub: String) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 3) { Text(title).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white); Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.45)) }
+            VStack(alignment: .leading, spacing: 3) { Text(title).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white); Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Toggle("", isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
                 guard perm == .on else { flash("先に お知らせを オンに してね"); return }

@@ -57,7 +57,7 @@ struct GoodMorningV134: View {
                 }
                 .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel("GOOD MORNING").accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
-                    Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink3)
+                    Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 4)
                 whoOpened.padding(.top, 18)
                 Spacer(minLength: 16)
@@ -70,7 +70,7 @@ struct GoodMorningV134: View {
                 }
                 VStack(spacing: 6) {
                     Text("きのうの写真が\(max(1, times.count))枚ひらけます").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-                    Text("今日1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
+                    Text("今日1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
                 }.frame(maxWidth: .infinity).padding(.top, 24)
                 VStack(spacing: 14) {
                     Button { onShoot() } label: { HashLensView(size: 84) }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("撮る")

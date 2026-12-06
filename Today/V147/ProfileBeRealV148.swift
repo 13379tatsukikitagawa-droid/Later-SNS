@@ -125,7 +125,7 @@ struct MemoriesStripV148: View {
                     else if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
                     else { Color(hex6: 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : LTColor.ink3)).padding(6)
+                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : LTColor.ink2)).padding(6)
                 if isToday {
                     Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 6, height: 6).opacity(blink ? 0.35 : 1)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(6)

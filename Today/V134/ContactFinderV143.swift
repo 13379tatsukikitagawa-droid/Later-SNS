@@ -181,7 +181,7 @@ struct ContactFinderV143View: View {
                 content
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { await model.search(existing: existing) }
     }
 

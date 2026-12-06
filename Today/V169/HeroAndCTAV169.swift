@@ -69,7 +69,7 @@ struct HeroChekiV169: View {
         VStack(spacing: 0) {
             window
                 .padding(.top, HeroSpecV169.edge)
-            Text(PileScrimV162.caption).font(LTFont.hand(13)).tracking(-13 * 0.02).foregroundStyle(Color(hex6: 0x1E1E1A))
+            Text(PileScrimV162.caption).font(LTFont.hand(13)).tracking(-13 * 0.02).foregroundStyle(LTColor.chekiInkV169)
                 .lineLimit(1).minimumScaleFactor(11.0 / 13.0).frame(maxWidth: .infinity).frame(height: HeroSpecV169.captionH).padding(.horizontal, 4)
         }
         .frame(width: HeroSpecV169.paperW, height: HeroSpecV169.paperH, alignment: .top)
@@ -93,9 +93,9 @@ struct HeroChekiV169: View {
         ZStack {
             RadialGradient(stops: [.init(color: Color(hex6: 0x26310F), location: 0), .init(color: Color(hex6: 0x080A05), location: 0.76)],
                            center: UnitPoint(x: 0.5, y: 0.46), startRadius: 0, endRadius: HeroSpecV169.windowW)
-            RadialGradient(colors: [Color(hex6: 0xFF9A3C).opacity(0.20), Color(hex6: 0xFF9A3C).opacity(0)],
+            RadialGradient(colors: [LTColor.stamp.opacity(0.20), LTColor.stamp.opacity(0)],
                            center: UnitPoint(x: 0.82, y: 0.06), startRadius: 0, endRadius: HeroSpecV169.windowW * 0.9 * 0.55)
-            LinearGradient(colors: [Color(hex6: 0xFF9A3C).opacity(0.10), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.36))
+            LinearGradient(colors: [LTColor.stamp.opacity(0.10), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.36))
             ghost
             Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.screen).opacity(0.2).allowsHitTesting(false)      // 粒(小さな 画像を しきつめる)
             // 窓の 内側の 影
@@ -129,15 +129,15 @@ struct HeroChekiV169: View {
     /// 写真の 右下(右 8pt・下 7pt)に あしたの 日付(今の まま)
     private var tomorrowStamp: some View {
         TimelineView(.everyMinute) { ctx in
-            Text(CoverRulesV161.stamp(PileScrimV162.tomorrow(ctx.date))).font(LTFont.stamp(10)).foregroundStyle(Color(hex6: 0xFF9A3C))
-                .shadow(color: Color(hex6: 0xFF9A3C).opacity(0.7), radius: 2).padding(.trailing, 8).padding(.bottom, 7)
+            Text(CoverRulesV161.stamp(PileScrimV162.tomorrow(ctx.date))).font(LTFont.stamp(10)).foregroundStyle(LTColor.stamp)
+                .shadow(color: LTColor.stamp.opacity(0.7), radius: 2).padding(.trailing, 8).padding(.bottom, 7)
         }.accessibilityHidden(true)
     }
 
     // ちぎった テープ(76×23・-4°・上の ふちから 12pt はみ出す)
     private var tape: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 226 / 255, green: 252 / 255, blue: 150 / 255).opacity(0.92), Color(red: 200 / 255, green: 242 / 255, blue: 90 / 255).opacity(0.88)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(red: 226 / 255, green: 252 / 255, blue: 150 / 255).opacity(0.92), LTColor.lime.opacity(0.88)], startPoint: .top, endPoint: .bottom)
             TapeFibersV169().stroke(.white.opacity(0.12), lineWidth: 2)
             Text("9:00").font(LTFont.stamp(11.5)).tracking(11.5 * 0.06).foregroundStyle(LTColor.limeInk)
         }
@@ -209,7 +209,7 @@ struct InviteShotPressV169: ButtonStyle {
             .offset(y: configuration.isPressed ? 2 : 0)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { _, pressed in
-                if pressed, AppHapticsSetting.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+                if pressed { Haptics.play(.invitePress) }   // F-Z-08:v169 の medium の まま。入口だけ Haptics.play
             }
     }
 }
@@ -220,7 +220,7 @@ private struct InviteShotLabelV169: View {
     var title: String
     var reduceMotion: Bool
     @Environment(\.inviteShotPressedV169) private var pressed
-    private let ink = Color(hex6: 0x0B0D06)
+    private let ink = LTColor.limeInk
 
     var body: some View {
         HStack(spacing: 12) {
@@ -238,7 +238,7 @@ private struct InviteShotLabelV169: View {
 
     private var face: some View {
         ZStack {
-            Capsule().fill(LinearGradient(stops: [.init(color: Color(hex6: 0xE6FF9C), location: 0), .init(color: Color(hex6: 0xCDF563), location: 0.42), .init(color: Color(hex6: 0xB9E546), location: 1)], startPoint: .top, endPoint: .bottom))
+            Capsule().fill(LinearGradient(stops: [.init(color: LTColor.ctaTopV169, location: 0), .init(color: LTColor.ctaMidV169, location: 0.42), .init(color: LTColor.ctaBottomV169, location: 1)], startPoint: .top, endPoint: .bottom))
             Capsule().stroke(Color(red: 70 / 255, green: 100 / 255, blue: 0).opacity(0.4), lineWidth: pressed ? 2 : 8).offset(y: pressed ? -1 : -4).clipShape(Capsule())     // 下の 厚み(4 → 1)
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.14)), lineWidth: 1.5)           // 上の つや
             Capsule().strokeBorder(Color(red: 60 / 255, green: 90 / 255, blue: 0).opacity(0.25), lineWidth: 1)                                                           // 内側の ふち

@@ -210,7 +210,7 @@ struct ExposureCameraView: View {
         withAnimation(.timingCurve(0.7, 0, 0.25, 1, duration: 0.5)) {
             curtainsOpen = true
         }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.play(.oldLight)
     }
 
     /// 撮れた:白いフラッシュ(0.85 → 0 を0.26秒)のあと、幕が0.07秒で閉じる。
@@ -498,7 +498,7 @@ struct ExposureCameraView: View {
     private var holdLabel: some View {
         Text("HOLD")
             .font(CaptureFonts.monoBold(9))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(LTColor.ink2OnPhoto)
             .opacity(pressStart == nil ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -762,7 +762,7 @@ struct ExposedNoticeView: View {
             if let footer {
                 Text(footer)
                     .font(.system(size: 11, weight: .regular, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.32))
+                    .foregroundStyle(LTColor.ink2OnPhoto)
                     .padding(.bottom, 24)
             }
         }

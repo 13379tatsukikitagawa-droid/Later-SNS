@@ -37,7 +37,7 @@ struct FriendCardV82Sheet: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(name).font(Typo.title(34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                     if let username { Text("@\(username)").font(Typo.label(12)).foregroundStyle(.white.opacity(0.55)).lineLimit(1).padding(.top, 2) }
-                    if let since { Text("since \(since)").font(Typo.label(11, bold: false)).foregroundStyle(.white.opacity(0.4)).padding(.top, 2) }
+                    if let since { Text("since \(since)").font(Typo.label(12, bold: false)).foregroundStyle(LTColor.ink2).padding(.top, 2) }
                     if let tag { sticker("#\(tag)", Color(hex: "EE5E9C"), -7, delay: 0.42).padding(.top, 10) }
                     if let city { sticker(city, Color(hex: "3A6EA5"), 4, delay: 0.53).padding(.top, 6) }
                     if mutualCount > 0 { mutual.padding(.top, 10) }
@@ -67,7 +67,7 @@ struct FriendCardV82Sheet: View {
 
     private var topRow: some View {
         HStack(spacing: 10) {
-            Text("FRIEND").font(Typo.label(10)).tracking(2).foregroundStyle(.white.opacity(0.45))
+            Text("FRIEND").font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2)
             HStack(spacing: 6) {
                 if shot {
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { ctx in
@@ -126,7 +126,7 @@ struct FriendCardV82Sheet: View {
     private var today: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("TODAY").font(Typo.label(10)).tracking(2).foregroundStyle(.white.opacity(0.4))
+                Text("TODAY").font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2)
                 Spacer()
                 Text("\(times.count) / 3").font(Typo.label(11)).foregroundStyle(HV.lime)
             }

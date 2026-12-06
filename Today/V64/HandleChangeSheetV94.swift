@@ -37,7 +37,7 @@ struct HandleChangeHost: View {
             }.padding(.top, 16)
             if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "FF453A")).padding(.top, 10) }
             Button { save() } label: {
-                Text(daysLeft > 0 ? "あと \(daysLeft)日で かえられます" : (saving ? "保存して います…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : .white.opacity(0.3))
+                Text(daysLeft > 0 ? "あと \(daysLeft)日で かえられます" : (saving ? "保存して います…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
                     .frame(maxWidth: .infinity).frame(height: 56).background(canSave ? lime : Color.white.opacity(0.08), in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(!canSave).padding(.top, 16).padding(.bottom, 16)
         }

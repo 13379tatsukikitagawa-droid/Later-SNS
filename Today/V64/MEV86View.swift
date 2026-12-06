@@ -97,7 +97,7 @@ struct MEV86View: View {
             Text("ME").font(Typo.ui(900, 40)).tracking(-2).foregroundStyle(.white).padding(.leading, 12)
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
-                Text("\(data.shotCount) SHOTS").font(Typo.label(11)).tracking(2.2).foregroundStyle(.white.opacity(0.45))
+                Text("\(data.shotCount) SHOTS").font(Typo.label(11)).tracking(2.2).foregroundStyle(LTColor.ink2)
                 Text(String(data.year)).font(Typo.ui(900, 24)).foregroundStyle(.white)
             }
         }.padding(.horizontal, 16).padding(.top, 54).padding(.bottom, 16)
@@ -159,7 +159,7 @@ struct MEV86View: View {
             }.frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text("次の Recap を つくって います").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                Text("あと \(b.daysLeft)日 ・ \(b.dueText)").font(Typo.label(10.5)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.45))
+                Text("あと \(b.daysLeft)日 ・ \(b.dueText)").font(Typo.label(10.5)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 0)
             HStack(spacing: 4) {
@@ -186,7 +186,7 @@ struct MEV86View: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Recaps").font(Typo.title(30)).foregroundStyle(.white)
                 Spacer()
-                Text("\(data.recaps.count) RECAPS").font(Typo.label(11)).tracking(2).foregroundStyle(.white.opacity(0.4))
+                Text("\(data.recaps.count) RECAPS").font(Typo.label(11)).tracking(2).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -255,7 +255,7 @@ struct MEV86View: View {
                     if i != scrubDay { scrubDay = i; Haptics.play(.tick) }
                 })
             }.frame(height: 100).padding(.horizontal, 14).padding(.top, 8)
-            HStack { Text("60 DAYS AGO"); Spacer(); Text("30"); Spacer(); Text("YESTERDAY") }.font(Typo.label(10)).tracking(1.6).foregroundStyle(.white.opacity(0.35)).padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 14)
+            HStack { Text("60 DAYS AGO"); Spacer(); Text("30"); Spacer(); Text("YESTERDAY") }.font(Typo.label(10)).tracking(1.6).foregroundStyle(LTColor.ink2).padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 14)
         }
         .background(Color(hex: "121315"), in: RoundedRectangle(cornerRadius: 24, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 1))
         .padding(.horizontal, 16).padding(.top, 34)
@@ -280,7 +280,7 @@ struct MEV86View: View {
                 Text(f.string(from: first).uppercased()).font(Typo.label(12)).tracking(2).foregroundStyle(.white.opacity(0.7)).frame(width: 110)
                 monthButton("chevron.right", 1)
             }.padding(.horizontal, 16).padding(.top, 34)
-            HStack(spacing: 4) { ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { Text($0).font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity) } }.padding(.horizontal, 16).padding(.top, 20)
+            HStack(spacing: 4) { ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { Text($0).font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 16).padding(.top, 20)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
                 ForEach(0..<lead, id: \.self) { _ in Color.clear.aspectRatio(3 / 4, contentMode: .fit) }
                 ForEach(1...count, id: \.self) { n in
@@ -326,7 +326,7 @@ struct MEV86View: View {
         }.frame(height: 72).background(Color(hex: "121315"), in: RoundedRectangle(cornerRadius: 24, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 1))
     }
     private func stat(_ n: String, _ l: String, _ c: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) { Text(n).font(Typo.ui(900, 34)).foregroundStyle(c); Text(l).font(Typo.label(10)).tracking(2).foregroundStyle(.white.opacity(0.45)) }.padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 4) { Text(n).font(Typo.ui(900, 34)).foregroundStyle(c); Text(l).font(Typo.label(10)).tracking(2).foregroundStyle(LTColor.ink2) }.padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

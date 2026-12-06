@@ -20,6 +20,7 @@ enum DebugRouter {
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() })); OpeningDebug.frozenT = t
         case "home": show(HomeV64Preview())
         case "yesterday": show(YesterdayV64Preview())
+        case "yesterday64": showRaw(YesterdayV64View(input: YesterdayV64Preview.makeInput()))   // F-Z-03 ・ LOCKED(3):きのうの 画面(Friends タブ ・ 0人の「Friendを よぶ」は -debugFriendsMode nofriends)
         case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
@@ -32,6 +33,11 @@ enum DebugRouter {
         case "triphome": showRaw(TripHomeV83Preview())
         case "tripchat": showRaw(TripChatV129Preview())
         case "tripsettings": showRaw(TripSettingsPreviewV106())
+        case "invitepass":   // F-Z-03:今の Tripの 券(InviteQROverlay)。KEY は 手元の 合言葉 だけ(人の Trip に して 通信しない)
+            let g = LaterGroup(name: "大阪")
+            g.inviteCode = "peach-meadow-river-3827"; g.ckZoneName = "debug"; g.ckZoneOwnerName = "debug_other"
+            showRaw(InviteQROverlay(group: g, url: InviteConfig.joinLink(shareURL: URL(string: "https://www.icloud.com/share/0abcDEF123#Later")!), auraIndex: 1, memberCount: 4, onClose: {})
+                .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
@@ -64,6 +70,9 @@ enum DebugRouter {
         case "live": showRaw(DebugLiveView())
         case "widgets": showRaw(DebugWidgetsView())
         case "settings": showRaw(SettingsV87Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0))
+        case "settings143": showRaw(SettingsV143Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0, groupCount: 1))   // F-Z-03:今の 設定(版の 表示の 字)
+        case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
+            .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
         case "capture": showRaw(CaptureDebugV134())
         case "onbq": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBQuestionV134 { _ in }.padding(.top, 56); OBProgressV134(filled: 1, onBack: {}) }.preferredColorScheme(.dark))
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
@@ -236,6 +245,14 @@ extension SampleData {
 struct YesterdayV64Preview: View {
     var body: some View {
         let d = UserDefaults.standard
+        let y = Self.makeInput()
+        if !d.bool(forKey: "debugGM") { GoodMorningStore.markShown(now: y.now) } else { UserDefaults.standard.removeObject(forKey: GoodMorningStore.key) }
+        return HomeV134View(input: y, startTab: d.integer(forKey: "debugTab"))
+    }
+
+    /// きのうの 画面の 見本の 中身(`yesterday` と `yesterday64` で 同じ もの)
+    static func makeInput() -> YesterdayV64Input {
+        let d = UserDefaults.standard
         var y = YesterdayV64Input()
         let ph = { (k: String) in SampleData.photo(k) }
         y.shotsUsed = d.object(forKey: "debugShots") == nil ? 2 : d.integer(forKey: "debugShots")
@@ -290,8 +307,7 @@ struct YesterdayV64Preview: View {
         y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通の友だち ようこ"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
         y.tripBadge = 1
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
-        if !d.bool(forKey: "debugGM") { GoodMorningStore.markShown(now: y.now) } else { UserDefaults.standard.removeObject(forKey: GoodMorningStore.key) }
-        return HomeV134View(input: y, startTab: d.integer(forKey: "debugTab"))
+        return y
     }
 }
 

@@ -216,8 +216,8 @@ enum HomePalette {
     static let subText = Color(hex: "BCBBC0")
     static let surface = Color(hex: "1C1C1E")
     static let disabledText = Color(hex: "8E8E93")
-    /// v42:フジの緑(主役の色。もとは オレンジ #FF9E5E だった場所ぜんぶ)
-    static let orange = Color(hex: "28A842")
+    /// v42:主役の色(もとは オレンジ #FF9E5E → フジの緑 #28A842)。F-Z-07:UI の 緑は 使わない(v93)→ ライム
+    static let orange = LTColor.lime
     static let blue = Color(hex: "3FA8FF")
     static let yellow = Color(hex: "FFCF5E")
 

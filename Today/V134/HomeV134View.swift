@@ -61,7 +61,7 @@ struct HomeV134View: View {
         }
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
-                .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }
         .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
@@ -70,7 +70,7 @@ struct HomeV134View: View {
         } message: { Text("おたがいに、投稿が見えなくなります。設定からもとにもどせます。") }
         .sheet(isPresented: $showFriends) {
             FriendsSheetV134(input: input, actions: actions, startSeg: friendsSeg) { showFriends = false; friendsSeg = 0 }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
 
@@ -291,7 +291,7 @@ struct HomeV134View: View {
                 Circle().strokeBorder(LTColor.lime, lineWidth: on ? 2.2 : 0).frame(width: 64, height: 64)
                 if !on { Circle().strokeBorder(Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])).frame(width: 64, height: 64) }
             }.frame(width: 64, height: 64)
-            Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink3).lineLimit(1).frame(width: 66)
+            Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(on ? "\(p.name)の投稿" : "\(p.name)。まだひらいていない")
     }
@@ -299,7 +299,7 @@ struct HomeV134View: View {
     private var feedHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("きのう").font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white)
-            if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink3) }
+            if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Text(HomeV134Rules.feedCaption(posted: published.count, notYet: pending.count)).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
         }

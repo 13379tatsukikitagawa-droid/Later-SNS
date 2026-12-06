@@ -621,7 +621,7 @@ struct NewGroupFlowView: View {
                     Button(action: saveChanges) {
                         Text(verbatim: "Save changes")
                             .font(Typo.ui(800, 17))
-                            .foregroundStyle(canSaveSettings ? Color(hex: "111111") : .white.opacity(0.4))
+                            .foregroundStyle(canSaveSettings ? Color(hex: "111111") : LTColor.ink2)
                             .frame(maxWidth: .infinity, minHeight: 58)
                             .background(Capsule().fill(canSaveSettings ? Color(hex: "F5F0E8") : Color(hex: "1E1E1F")))
                     }
@@ -631,7 +631,7 @@ struct NewGroupFlowView: View {
                     Button(action: submit) {
                         Text(verbatim: "Create trip →")
                             .font(Typo.ui(800, 17))
-                            .foregroundStyle(canCreate ? Color(hex: "111111") : .white.opacity(0.4))
+                            .foregroundStyle(canCreate ? Color(hex: "111111") : LTColor.ink2)
                             .frame(maxWidth: .infinity, minHeight: 58)
                             .background(Capsule().fill(canCreate ? Color(hex: "F5F0E8") : Color(hex: "1E1E1F")))
                     }
@@ -756,7 +756,7 @@ struct NewGroupFlowView: View {
             Text(verbatim: "うまく つくれませんでした")
                 .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
             if let failure {
-                Text(verbatim: failure.detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
+                Text(verbatim: failure.detail).font(.system(size: 11)).foregroundStyle(LTColor.ink2)
                     .multilineTextAlignment(.center).padding(.horizontal, 30).lineLimit(3)
             }
             Button(action: retryTapped) {
@@ -904,7 +904,7 @@ struct NewGroupFlowView: View {
             HStack(spacing: 8) {
                 ForEach(GroupCreateName.seeds(excluding: myGroupNames), id: \.self) { seed in
                     Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        Haptics.play(.oldSelection)
                         name = seed
                     } label: {
                         Text(seed)

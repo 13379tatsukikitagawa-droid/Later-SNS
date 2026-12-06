@@ -275,7 +275,7 @@ struct HVTodayPanel: View {
             .frame(maxHeight: .infinity, alignment: .top)
         } else {
             Circle().strokeBorder(.white.opacity(0.16), lineWidth: 1.5).frame(width: 26, height: 26)
-                .overlay(Text(verbatim: "\(i + 1)").font(Typo.ui(800, 12)).foregroundStyle(.white.opacity(0.4)))
+                .overlay(Text(verbatim: "\(i + 1)").font(Typo.ui(800, 12)).foregroundStyle(LTColor.ink2OnPhoto))
                 .frame(width: 96, height: 124, alignment: .top).padding(.top, 22)
             .modifier(HVDropIn(index: i, enter: enter, reduce: reduceMotion))
             .padding(.top, 4)

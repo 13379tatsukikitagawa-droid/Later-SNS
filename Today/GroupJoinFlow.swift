@@ -1186,7 +1186,7 @@ struct InvitePasteSheet: View {
                 route(2, "at", "Friendの @ID") {
                     HStack(spacing: 8) {
                         Text("@").font(Typo.label(18, bold: true)).foregroundStyle(HV.lime)
-                        TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(.white.opacity(0.3)))
+                        TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
                             .font(Typo.label(18, bold: true)).foregroundStyle(.white).tint(HV.lime)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .onChange(of: idText) { _, v in lookup(v) }

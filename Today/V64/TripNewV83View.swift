@@ -240,7 +240,7 @@ struct TripNewV83View: View {
         return Button {
             if last { create() } else { Haptics.play(.click); go(step + 1) }
         } label: {
-            Text(creating ? "つくっています…" : (last ? "Trip を つくる" : "つぎへ")).font(Typo.ui(800, 17)).foregroundStyle(canNext ? Color(hex: "0B0C0D") : .white.opacity(0.3)).frame(maxWidth: .infinity).frame(height: 58)
+            Text(creating ? "つくっています…" : (last ? "Trip を つくる" : "つぎへ")).font(Typo.ui(800, 17)).foregroundStyle(canNext ? Color(hex: "0B0C0D") : LTColor.ink2).frame(maxWidth: .infinity).frame(height: 58)
                 .background(canNext ? (last ? HV.lime : Color.white) : Color.white.opacity(0.08), in: Capsule()).shadow(color: last && canNext ? HV.lime.opacity(0.45) : .clear, radius: 14)
         }.buttonStyle(HVPress(scale: 0.98)).disabled(!canNext || creating)
     }
@@ -273,13 +273,13 @@ struct TripNewV83View: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "mappin.and.ellipse").font(.system(size: 18, weight: .bold)).foregroundStyle(HV.lime)
-                TextField("", text: $draft.name, prompt: Text("行き先 ・ イベント").foregroundColor(.white.opacity(0.25))).font(Typo.ui(900, 20)).foregroundStyle(.white).focused($focus)
+                TextField("", text: $draft.name, prompt: Text("行き先 ・ イベント").foregroundColor(LTColor.ink2)).font(Typo.ui(900, 20)).foregroundStyle(.white).focused($focus)
                     .submitLabel(.next).onSubmit { if canNext { go(1) } }
                 if !draft.name.isEmpty { Button { Haptics.play(.tick); draft.name = ""; pickedChip = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.4)).frame(width: 44, height: 44) }.buttonStyle(.plain) }
             }.padding(.leading, 16).frame(height: 60).background(Color(hex: "121315"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(draft.name.isEmpty ? .clear : HV.lime, lineWidth: 1.5))
                 .padding(.horizontal, 16).padding(.top, 14)
-            Text("行き先 でも、イベント名 でも OK。あとで 変えられます。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.45)).padding(.horizontal, 20).padding(.top, 12)
+            Text("行き先 でも、イベント名 でも OK。あとで 変えられます。").font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).padding(.top, 12)
             FlowingChips(items: TripSuggestions.places, icon: "mappin", tint: HV.lime, period: 46, leftward: true, reduce: reduceMotion, selected: draft.name, paused: $pausedRow[0]) { t, f in suggest(t, from: f, kind: 0) }.padding(.top, 22)
             FlowingChips(items: TripSuggestions.events, icon: "star.fill", tint: Color(hex: "EE5E9C"), period: 54, leftward: false, reduce: reduceMotion, selected: draft.name, paused: $pausedRow[1]) { t, f in suggest(t, from: f, kind: 1) }.padding(.top, 10)
         }.padding(.top, 4)
@@ -303,7 +303,7 @@ struct TripNewV83View: View {
                 }
             }.padding(3).background(Color(hex: "121315"), in: Capsule()).animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.34), value: draft.days)
             VStack(spacing: 0) {
-                HStack(spacing: 0) { ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { Text($0).font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.45)).frame(maxWidth: .infinity) } }.frame(height: 22).padding(.top, 14)
+                HStack(spacing: 0) { ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { Text($0).font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.frame(height: 22).padding(.top, 14)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) {
                     ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 46) }
                     ForEach(days, id: \.self) { d in
@@ -322,7 +322,7 @@ struct TripNewV83View: View {
                     }
                 }.padding(.top, 6).padding(.bottom, 10)
             }.padding(.horizontal, 6).background(Color(hex: "121315"), in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.top, 14)
-            Text(pickingStart ? "はじまり → おわり の 順に タップ" : "おわりの 日を タップ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.45)).padding(.top, 12).padding(.bottom, 20)
+            Text(pickingStart ? "はじまり → おわり の 順に タップ" : "おわりの 日を タップ").font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.bottom, 20)
         }.padding(.horizontal, 16).padding(.top, 14)
     }
 
@@ -349,7 +349,7 @@ struct TripNewV83View: View {
                     Text("リンク").font(Typo.ui(800, 12.5)).foregroundStyle(.white)
                 }.frame(maxWidth: .infinity)
             }
-            (Text("\(members.count)人").foregroundColor(.white).bold() + Text(" ・ 1日 23枚を みんなで 撮る").foregroundColor(.white.opacity(0.45))).font(Typo.ui(600, 15)).padding(.top, 24).padding(.bottom, 20)
+            (Text("\(members.count)人").foregroundColor(.white).bold() + Text(" ・ 1日 23枚を みんなで 撮る").foregroundColor(LTColor.ink2)).font(Typo.ui(600, 15)).padding(.top, 24).padding(.bottom, 20)
         }.padding(.horizontal, 16).padding(.top, 18)
     }
 

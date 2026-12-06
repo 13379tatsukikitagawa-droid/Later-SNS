@@ -154,11 +154,11 @@ struct PinPickerSheetV147: View {
                     .accessibilityLabel("\(PinFormatV147.day(p.takenAt))の写真" + (on ? "（ピンしている）" : "をピンする"))
                 }
             }
-            Text("ピンしている間は、7日たっても消えません").font(LTFont.ui(12)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 14)
+            Text("ピンしている間は、7日たっても消えません").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 14)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16).padding(.top, 20)
-        .presentationBackground(Color(hex6: 0x0B0B0D))
+        .presentationBackground(LTColor.sheet)
     }
 }
 

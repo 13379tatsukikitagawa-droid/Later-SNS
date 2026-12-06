@@ -70,7 +70,7 @@ struct ZeroFriendsHomeV156: View {
                 Circle().strokeBorder(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなたのFriend").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
-                    Text("あしたの9:00").font(LTFont.ui(11.5, weight: .semibold)).foregroundStyle(LTColor.ink3)
+                    Text("あしたの9:00").font(LTFont.ui(11.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 }
                 Spacer()
             }.padding(.horizontal, 8)
@@ -156,10 +156,7 @@ struct ZeroFriendsHomeV156: View {
 
     private func shootToInvite() {
         // 撮影と 同じ 振動:rigid(1.0)→ 0.07秒後 light(0.6)
-        if AppHapticsSetting.isEnabled {
-            UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 1.0)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6) }
-        }
+        Haptics.play(.shotFire)
         if !reduceMotion {
             glow = 0.9; withAnimation(.easeOut(duration: 0.5)) { glow = 0; blurDrop = 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { withAnimation(.easeInOut(duration: 0.6)) { blurDrop = 0 } }
@@ -197,7 +194,7 @@ struct ZeroFriendsHomeV156: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
                 Spacer()
-                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink3)
+                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 20)
             VStack(spacing: 0) {
                 if CNContactStore.authorizationStatus(for: .contacts) == .authorized, !contacts.visibleCandidates.isEmpty {
@@ -245,7 +242,7 @@ struct ZeroFriendsHomeV156: View {
                     .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).padding(.horizontal, 14).frame(height: 36)
                     .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))
-            Button { UISelectionFeedbackGenerator().selectionChanged(); contacts.dismiss(c.id) } label: {
+            Button { Haptics.play(.oldSelection); contacts.dismiss(c.id) } label: {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44)
             }.accessibilityLabel("\(c.name)をけす")
         }.padding(.horizontal, 14).frame(minHeight: 64)

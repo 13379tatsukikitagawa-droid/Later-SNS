@@ -121,7 +121,7 @@ struct TripNewV143View: View {
         Button {
             if canNext { go(step + 1) } else { LTHaptics.play(.warning); error = step == 0 ? "行き先か、旅の名前を入れてください" : "日にちをえらんでください"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { error = nil } }
         } label: {
-            Text("つぎへ").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(canNext ? LTColor.limeInk : LTColor.ink3).frame(maxWidth: .infinity).frame(height: 56)
+            Text("つぎへ").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(canNext ? LTColor.limeInk : LTColor.ink2).frame(maxWidth: .infinity).frame(height: 56)
                 .background(canNext ? Color.white : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
         }.buttonStyle(PressShrinkStyle())
     }
@@ -157,7 +157,7 @@ struct TripNewV143View: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "airplane").foregroundStyle(LTColor.lime)
-                TextField("", text: $name, prompt: Text("行き先か、旅の名前").foregroundColor(LTColor.ink3))
+                TextField("", text: $name, prompt: Text("行き先か、旅の名前").foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(19, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($focused).submitLabel(.done)
                     .onChange(of: name) { _, v in if v.count > TripNewV143Rules.maxName { name = String(v.prefix(TripNewV143Rules.maxName)) } }
                 Text("\(cleanName.count)/\(TripNewV143Rules.maxName)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
@@ -209,7 +209,7 @@ struct TripNewV143View: View {
             start = r.start; end = r.end
         } label: {
             Text("\(cal.component(.day, from: d))").font(LTFont.ui(17, weight: .heavy))
-                .foregroundStyle(isEdge ? LTColor.limeInk : (ok ? .white : LTColor.ink3))
+                .foregroundStyle(isEdge ? LTColor.limeInk : (ok ? .white : LTColor.ink2))
                 .frame(maxWidth: .infinity).frame(height: 48)
                 .background { if isEdge { Circle().fill(Color.white) } else if inside { Rectangle().fill(Color.white.opacity(0.14)) } }
                 .contentShape(Rectangle())

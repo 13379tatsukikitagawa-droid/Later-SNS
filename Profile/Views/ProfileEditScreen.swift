@@ -66,7 +66,7 @@ struct ProfileEditScreen: View {
                     Text(LaterSince.text)
                         .font(.system(size: 10.5, design: .monospaced))
                         .tracking(0.1 * 10.5)
-                        .foregroundStyle(.white.opacity(0.3))
+                        .foregroundStyle(LTColor.ink2)
                         .padding(.top, 12)
                     tagsSection.padding(.top, 34)
                     if !isTyping {

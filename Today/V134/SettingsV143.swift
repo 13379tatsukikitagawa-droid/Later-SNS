@@ -97,19 +97,19 @@ struct SettingsV143Sheet: View {
                 Button { LTHaptics.play(.tap); showsDelete = true } label: {
                     Text("アカウントを消す").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
                 }.buttonStyle(.plain).padding(.top, 6)
-                Text("Lattag \(Self.version)").font(LTFont.stamp(11)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 40)
+                Text("Lattag \(Self.version)").font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 40)
             }.padding(.horizontal, 16)
         }
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }) }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
-                .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(isPresented: $showsBlocked) { SettingsBlockedList() }
         .sheet(isPresented: $showsHelp) {
             HelpSheetV143 { showsHelp = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .legalSheet($legal)
         .sheet(isPresented: $showsDelete) { AccountDeletionView(groupCount: groupCount, onDeleted: { signOutState(); onLoggedOut() }) }

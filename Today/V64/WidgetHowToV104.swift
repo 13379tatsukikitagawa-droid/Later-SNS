@@ -181,7 +181,7 @@ struct WidgetHowToV104: View {
             Capsule().fill(.white.opacity(0.25)).frame(width: 36, height: 4).padding(.top, 8)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
-                Text(typed.isEmpty ? "ウィジェットを 検索" : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? .white.opacity(0.4) : .white)
+                Text(typed.isEmpty ? "ウィジェットを 検索" : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {

@@ -514,8 +514,8 @@ struct TagScreen: View {
             HStack(spacing: 6) {
                 Text("#")
                     .font(.system(size: 34, weight: .heavy))
-                    .foregroundStyle(.white.opacity(0.4))
-                TextField("", text: $input, prompt: Text(placeholder).foregroundStyle(.white.opacity(0.28)))
+                    .foregroundStyle(LTColor.ink2OnPhoto)
+                TextField("", text: $input, prompt: Text(placeholder).foregroundStyle(LTColor.ink2OnPhoto))
                     .font(.system(size: 32, weight: .bold))
                     .tracking(-0.02 * 32)
                     .foregroundStyle(.white)

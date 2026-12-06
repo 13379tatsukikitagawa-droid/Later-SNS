@@ -53,9 +53,9 @@ struct OBIntroView: View {
         let ckW: CGFloat = 214, ckH: CGFloat = 265
         return ZStack(alignment: .topLeading) {
             Color.black
-            // oplk:右上の 緑と 左下の 赤
+            // oplk:右上の ひかりと 左下の 赤(F-Z-07:前の 緑 #24A03C は 使わない(v93)→ ライム。濃さ ・ 大きさは 前の まま)
             ZStack {
-                glow(Color(red: 36 / 255, green: 160 / 255, blue: 60 / 255).opacity(0.55), w: 520, h: 680, cx: size.width * 1.08, cy: size.height * 0.08)
+                glow(LTColor.lime.opacity(0.55), w: 520, h: 680, cx: size.width * 1.08, cy: size.height * 0.08)
                 glow(Color(red: 1, green: 60 / 255, blue: 120 / 255).opacity(0.28), w: 400, h: 520, cx: -size.width * 0.1, cy: size.height * 0.96)
             }
             .opacity({ let q = p(t, 1.7, 2.4); return t < 1.7 ? 0 : (q < 0.4 ? q / 0.4 : 1 - (q - 0.4) / 0.6 * 0.45) }())

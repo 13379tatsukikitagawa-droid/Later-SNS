@@ -4,13 +4,14 @@ import SwiftUI
 // 色は TOKENS.md の ものだけ。見本の写真(PH)は 実機に 作らない ので、壁の 写真は 色の 面に している。
 
 enum OB {
+    // F-Z-07:灰と 紙は LTColor の 別名。緑(accent ・ stamp ・ 色の 候補)と 地は F-A-03(段階6)で LTColor を 指す ように する
     static let bg = Color(hex: "070708")
-    static let sub = Color(hex: "8E8E95")
-    static let kicker = Color(hex: "B9B9C0")
+    static let sub = LTColor.ink2
+    static let kicker = LTColor.ink2
     static let line = Color.white.opacity(0.10)
     static let accent = Color(hex: "239E3C")
     static let stamp = Color(hex: "24A73E")
-    static let paper = Color(hex: "FAF8F2")
+    static let paper = LTColor.chekiFrame
 
     /// 名前の ハッシュで 決まる 色(OBP)
     static let palette: [(Color, Color)] = [

@@ -25,7 +25,7 @@ struct HandleField: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Text("@").font(Typo.ui(800, 20)).foregroundStyle(lime)
-                TextField("", text: $text, prompt: Text("your_id").foregroundColor(.white.opacity(0.25)))
+                TextField("", text: $text, prompt: Text("your_id").foregroundColor(LTColor.ink2))
                     .font(Typo.label(19)).foregroundStyle(.white).tint(lime).focused($focus)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.asciiCapable).submitLabel(.done)
                     .onChange(of: text) { _, v in
@@ -67,7 +67,7 @@ struct HandleField: View {
 
     /// v144 F5:右に 出す 短い 状態
     @ViewBuilder private var shortLabel: some View {
-        if checking { Text("…").font(Typo.ui(800, 14)).foregroundStyle(.white.opacity(0.45)) }
+        if checking { Text("…").font(Typo.ui(800, 14)).foregroundStyle(LTColor.ink2) }
         else {
             switch state {
             case .ok, .mine: Text("使える").font(Typo.ui(800, 14)).foregroundStyle(lime)
@@ -90,13 +90,13 @@ struct HandleField: View {
 
     @ViewBuilder private var statusLine: some View {
         Group {
-            if checking { Text("たしかめて います…").foregroundStyle(.white.opacity(0.45)) }
+            if checking { Text("たしかめて います…").foregroundStyle(LTColor.ink2) }
             else {
                 switch state {
                 case .ok, .mine: Text("@\(text) は つかえます").foregroundStyle(lime)
                 case .taken: Text("もう つかわれて います").foregroundStyle(red)
-                case .invalid(let p): if text.isEmpty { Text("英小文字 ・ 数字 ・ _ ・ . ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(.white.opacity(0.45)) } else { Text(p.message).foregroundStyle(red) }
-                case .unknown: Text("ネットワークを たしかめて ください").foregroundStyle(.white.opacity(0.45))
+                case .invalid(let p): if text.isEmpty { Text("英小文字 ・ 数字 ・ _ ・ . ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
+                case .unknown: Text("ネットワークを たしかめて ください").foregroundStyle(LTColor.ink2)
                 }
             }
         }.font(Typo.ui(600, 13)).padding(.leading, 4)

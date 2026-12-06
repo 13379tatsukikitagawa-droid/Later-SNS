@@ -76,7 +76,7 @@ struct UsageGuideV105Sheet: View {
                     Text(it.2).font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 4)
-                if !it.3.isEmpty { Text(it.3).font(Typo.label(10, bold: false)).foregroundStyle(.white.opacity(0.4)) }
+                if !it.3.isEmpty { Text(it.3).font(Typo.label(12, bold: false)).foregroundStyle(LTColor.ink2) }
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.4))
             }
             .padding(.horizontal, 12).frame(height: 68)

@@ -1,4 +1,4 @@
-import UIKit
+import Foundation
 
 /// プロフィール(フィルム版)の触覚。設計表(§7)の分だけを鳴らす。
 /// 設定の「触覚」がオフのときは、何も鳴らさない(AppHapticsSetting)。
@@ -23,43 +23,30 @@ final class ProfileFilmHaptics {
         case del
     }
 
-    private let light = UIImpactFeedbackGenerator(style: .light)
-    private let medium = UIImpactFeedbackGenerator(style: .medium)
-    private let rigid = UIImpactFeedbackGenerator(style: .rigid)
-    private let soft = UIImpactFeedbackGenerator(style: .soft)
-    private let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private var lastTick: Date?
 
-    func prepare() {
-        [light, medium, rigid, soft, heavy].forEach { $0.prepare() }
-    }
+    /// F-Z-08:入口は Haptics.play の 1つ(設定の オフ・40ms の 間引き・録画中の ミュートを 通る。形と 強さは 前の UIKit の まま)
+    func prepare() { Haptics.prepare() }
 
     func play(_ kind: Kind) {
-        guard AppHapticsSetting.isEnabled else { return }
+        // 形と 強さは 前の UIKit の まま(質問18 まで)
         switch kind {
-        case .press:
-            light.impactOccurred(intensity: 0.5)
-        case .deck:
-            medium.impactOccurred(intensity: 0.7)
+        case .press, .light: Haptics.play(.oldLight, intensity: 0.5)
+        case .deck: Haptics.play(.oldMedium, intensity: 0.7)
         case .tick:
             let now = Date()
             guard ProfileFilmMath.shouldTick(last: lastTick, now: now) else { return }
             lastTick = now
-            rigid.impactOccurred(intensity: 0.4)
-        case .slide:
-            soft.impactOccurred(intensity: 0.3)
-        case .edge:
-            medium.impactOccurred(intensity: 0.8)
-        case .light:
-            light.impactOccurred(intensity: 0.5)
+            Haptics.play(.oldRigid, intensity: 0.4)
+        case .slide: Haptics.play(.oldSoft, intensity: 0.3)
+        case .edge: Haptics.play(.oldMedium, intensity: 0.8)
         case .nope:
-            soft.impactOccurred(intensity: 0.5)
+            Haptics.play(.oldSoft, intensity: 0.5)
             Task {
                 try? await Task.sleep(for: .milliseconds(90))
-                soft.impactOccurred(intensity: 0.5)
+                Haptics.play(.oldSoft, intensity: 0.5)
             }
-        case .del:
-            heavy.impactOccurred(intensity: 1.0)
+        case .del: Haptics.play(.oldHeavy, intensity: 1.0)
         }
     }
 }

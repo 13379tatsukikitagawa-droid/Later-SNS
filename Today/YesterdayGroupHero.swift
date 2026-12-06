@@ -1,17 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// バイブ(表どおり)。設定で 切っていれば 鳴らさない
+/// バイブ(表どおり)。F-Z-08:入口は Haptics.play の 1つ(設定で 切っていれば 鳴らさない)
 enum YesterdayHeroHaptics {
-    static func light() { guard Haptics.isEnabled else { return }; UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func rigid() { guard Haptics.isEnabled else { return }; UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
-    static func selection() { guard Haptics.isEnabled else { return }; UISelectionFeedbackGenerator().selectionChanged() }
-    /// ドクン:medium → 0.12秒後に light
-    static func heartbeat() {
-        guard Haptics.isEnabled else { return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { light() }
-    }
+    static func selection() { Haptics.play(.oldSelection) }
 }
 
 /// 下から 26pt 浮いて 出る(バイブなし)。token が かわるたびに もう一度。「視差を減らす」は フェードだけ

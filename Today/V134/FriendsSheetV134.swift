@@ -45,7 +45,7 @@ struct FriendsSheetV134: View {
                     default: searchPane
                     }
                 }.padding(.top, 22)
-                Text("Friendの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
+                Text("Friendの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
         .friendActionNoticeHostV165(top: headerHeight + 8)  // F-D-02:承認が 送れなかった 時の 1行(シートの 中・「Friends」の 見出しの 下)
@@ -57,7 +57,7 @@ struct FriendsSheetV134: View {
         .sheet(isPresented: $showContacts) {
             ContactInviteV144View(link: actions.inviteLink(), onSearchID: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { actions.searchByID() } },
                                   onShowQR: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { actions.showQR() } }) { showContacts = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
 
@@ -97,7 +97,7 @@ struct FriendsSheetV134: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                if !sub.isEmpty { Text(sub).font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3).lineLimit(2) }
+                if !sub.isEmpty { Text(sub).font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2).lineLimit(2) }
                 if let request { MutualFriendsV152(faces: request.mutual).padding(.top, 2) }
             }
             Spacer(minLength: 0)
@@ -113,9 +113,9 @@ struct FriendsSheetV134: View {
     private var requestList: some View {
         VStack(alignment: .leading, spacing: 4) {
             if requests.isEmpty {
-                Text("いま、リクエストはありません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 12)
+                Text("いま、リクエストはありません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
             } else {
-                Text("リクエスト").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
+                Text("リクエスト").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
                 ForEach(requests) { r in
                     let waiting = approving.contains(r.id)
                     row(name: r.name, sub: r.sub, avatar: nil, profile: waiting ? nil : r.id, request: r, trailing: HStack(spacing: 10) {
@@ -145,7 +145,7 @@ struct FriendsSheetV134: View {
     private var friendList: some View {
         VStack(alignment: .leading, spacing: 4) {
             if input.friendList.isEmpty {
-                Text("まだ、Friendがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 12)
+                Text("まだ、Friendがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
             }
             ForEach(input.friendList) { f in
                 row(name: f.name, sub: "", avatar: f.avatar, profile: f.id, trailing: Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44))
@@ -155,7 +155,7 @@ struct FriendsSheetV134: View {
 
     private var searchPane: some View {
         VStack(spacing: 14) {
-            Text("IDで、Friendをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
+            Text("IDで、Friendをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
             Button { LTHaptics.play(.tap); onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.searchByID() } } label: {
                 HStack(spacing: 8) { Image(systemName: "magnifyingglass"); Text("IDでさがす") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))

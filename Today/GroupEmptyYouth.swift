@@ -126,7 +126,7 @@ struct GroupEmptyYouthView: View {
     private var buttons: some View {
         HStack(spacing: 12) {
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                Haptics.play(.oldLight)
                 TapConsumption.mark()
                 onCreate(nil)
             } label: {
@@ -139,7 +139,7 @@ struct GroupEmptyYouthView: View {
             .accessibilityLabel("グループをつくる")
 
             Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                Haptics.play(.oldLight)
                 TapConsumption.mark()
                 onJoin()
             } label: {
@@ -275,7 +275,7 @@ private struct SeatButton: View {
 
     var body: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Haptics.play(.oldLight)
             TapConsumption.mark()
             popped = true
             onTap()
@@ -310,7 +310,7 @@ private struct StickerButton: View {
 
     var body: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Haptics.play(.oldLight)
             TapConsumption.mark()
             popped = true
             onTap()

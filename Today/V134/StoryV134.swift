@@ -142,7 +142,7 @@ struct StoryV134View: View {
         Group {
             if !current.friendID.isEmpty {
                 Button { LTHaptics.play(.tap); task?.cancel(); let p = current; onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onReply(p.friendID, p.name) } } label: {
-                    HStack { Text("\(current.name)に返信").font(LTFont.ui(16)).foregroundStyle(LTColor.ink3); Spacer() }
+                    HStack { Text("\(current.name)に返信").font(LTFont.ui(16)).foregroundStyle(LTColor.ink2); Spacer() }
                         .padding(.horizontal, 20).frame(height: 52).overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2))
                 }.buttonStyle(HVPress(scale: 0.98)).accessibilityLabel("\(current.name)に返信")
             } else { Color.clear.frame(height: 52) }

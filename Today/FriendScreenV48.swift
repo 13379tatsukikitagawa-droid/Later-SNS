@@ -61,7 +61,7 @@ struct FriendScreenV48: View {
                         connectTiles
                         Text("12人まで ・ 数は 出ません")
                             .font(Darkroom.mono(10.5))
-                            .foregroundStyle(.white.opacity(0.4))
+                            .foregroundStyle(LTColor.ink2)
                             .padding(.bottom, 24)
                     }
                     .padding(.top, 10)
@@ -523,7 +523,7 @@ struct FriendScreenV48: View {
         .overlay(alignment: .topTrailing) {
             Text("\(FriendRules.maxFriends - list.count) LEFT")
                 .font(Darkroom.mono(9.5))
-                .foregroundStyle(.white.opacity(0.4))
+                .foregroundStyle(LTColor.ink2)
                 .padding(.trailing, 14)
                 .offset(y: -14)
         }

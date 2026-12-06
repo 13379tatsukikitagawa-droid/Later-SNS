@@ -185,9 +185,9 @@ struct RecapV152View: View {
             if page == 1 {
                 if reduceMotion { hours = Double(stats.hours) }
                 else { withAnimation(.easeOut(duration: 1.7)) { hours = Double(stats.hours) }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { UIImpactFeedbackGenerator(style: .soft).impactOccurred() } }       // 止まった 時 ふわっ
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { Haptics.play(.oldSoft) } }       // 止まった 時 ふわっ
             }
-            if page == 6 { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }                                                        // カードが 出た
+            if page == 6 { Haptics.play(.oldSoft) }                                                        // カードが 出た
         }
     }
 
@@ -261,7 +261,7 @@ struct RecapV152View: View {
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.6).delay(0.02 * Double(h)), value: shown)
                 }
             }.frame(height: 90, alignment: .bottom).padding(.top, 18)
-            HStack { ForEach(["0", "6", "12", "18", "24"], id: \.self) { Text($0).frame(maxWidth: .infinity) } }.font(LTFont.stamp(10)).foregroundStyle(LTColor.ink3)
+            HStack { ForEach(["0", "6", "12", "18", "24"], id: \.self) { Text($0).frame(maxWidth: .infinity) } }.font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2)
             if let p = stats.peakHour { Text("いちばん撮ったのは、\(p)時台").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.top, 6) }
             Spacer(); Spacer()
         }.padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)

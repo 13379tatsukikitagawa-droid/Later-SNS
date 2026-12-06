@@ -68,7 +68,7 @@ struct LattagFriendsView: View {
                 Text("Friends").font(WFont.serif(24)).foregroundStyle(.white)
                 HStack(spacing: 4) { Circle().fill(WColor.lime).frame(width: 6, height: 6); Text("\(model.friendsShot)人 撮った").font(WFont.inter(800, 11)).foregroundStyle(WColor.lime) }.widgetAccentable()
                 Spacer()
-                Text("9:00 OPEN").font(WFont.mono(8)).foregroundStyle(.white.opacity(0.4))
+                Text("9:00 OPEN").font(WFont.mono(8)).foregroundStyle(.white.opacity(0.85))
             }
             if model.friends.isEmpty {
                 Spacer()

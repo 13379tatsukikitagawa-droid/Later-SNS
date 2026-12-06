@@ -253,9 +253,7 @@ struct YesterdayV64View: View {
         VStack(alignment: .leading, spacing: 0) {
             storyRowV95.padding(.bottom, 18)
             HStack(alignment: .firstTextBaseline) {
-                Text("Friendを よぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)
-                Spacer()
-                Text("0 FRIENDS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(.white.opacity(0.4))
+                Text("Friendを よぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)   // 友だちの 数は 出さない(v94)
             }.padding(.horizontal, 16)
             HStack(spacing: 8) {
                 inviteTile("qrcode", "QR を 見せる", green: true) { actions.addFriends() }
@@ -300,7 +298,7 @@ struct YesterdayV64View: View {
                                 Circle().strokeBorder(.white.opacity(0.3), style: StrokeStyle(lineWidth: 2, dash: [3, 4])).frame(width: 68, height: 68)
                                 Image(systemName: "person.fill").font(.system(size: 22)).foregroundStyle(.white.opacity(0.18))
                             }
-                            Text("おすすめ").font(Typo.ui(600, 11.5)).foregroundStyle(.white.opacity(0.4))
+                            Text("おすすめ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2)
                         }
                     }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("おすすめの 人 ・ さがす")
                 }
@@ -474,7 +472,7 @@ struct YesterdayV64View: View {
                 }.padding(.top, 14)
             }
             if let cap = post.caption, !cap.isEmpty { Text(cap).font(Typo.ui(500, 14.5)).foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 12) }
-            if post.published && !input.locked { Text("コメントを 追加…").font(Typo.ui(500, 14.5)).foregroundStyle(.white.opacity(0.45)).padding(.horizontal, 16).padding(.top, 8) }
+            if post.published && !input.locked { Text("コメントを 追加…").font(Typo.ui(500, 14.5)).foregroundStyle(LTColor.ink2).padding(.horizontal, 16).padding(.top, 8) }
             Color.clear.frame(height: 22)
         }
     }

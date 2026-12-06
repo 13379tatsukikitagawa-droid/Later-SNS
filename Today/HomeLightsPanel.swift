@@ -159,7 +159,7 @@ struct LightsPanel: View {
                         .foregroundStyle(.white)
                     Text(":")
                         .font(Typo.ui(800, 44))
-                        .foregroundStyle(.white.opacity(0.35))
+                        .foregroundStyle(LTColor.ink2)
                     Text(minutePart(minutes: primaryMinutes))
                         .font(Typo.ui(900, 44))
                         .tracking(-2.2)
@@ -331,7 +331,7 @@ struct LightsPanel: View {
                         Color.white.opacity(0.05)
                         Text("+")
                             .font(.system(size: 18, weight: .light))
-                            .foregroundStyle(.white.opacity(0.4))
+                            .foregroundStyle(LTColor.ink2)
                     }
                 }
                 .frame(maxWidth: .infinity)

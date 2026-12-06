@@ -115,7 +115,7 @@ struct PlaceSheetV143: View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
             if selected {
-                TextField("", text: $words, prompt: Text("場所のことば").foregroundColor(LTColor.ink3))
+                TextField("", text: $words, prompt: Text("場所のことば").foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($wordsFocused)
                     .padding(.horizontal, 14).frame(height: 46).background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .onChange(of: words) { _, v in

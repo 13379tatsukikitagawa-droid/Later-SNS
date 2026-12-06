@@ -67,7 +67,7 @@ struct ProfileEditV88View: View {
                 Text("編集").font(Typo.ui(900, 17)).foregroundStyle(.white)
                 Spacer()
                 Button { done() } label: {
-                    Text("完了").font(Typo.ui(800, 14)).foregroundStyle(changed ? HV.ink : .white.opacity(0.35)).padding(.horizontal, 18).frame(minWidth: 44, minHeight: 44)
+                    Text("完了").font(Typo.ui(800, 14)).foregroundStyle(changed ? HV.ink : LTColor.ink2).padding(.horizontal, 18).frame(minWidth: 44, minHeight: 44)
                         .background(changed ? HV.lime : .white.opacity(0.08), in: Capsule()).shadow(color: changed ? HV.lime.opacity(0.5) : .clear, radius: 10)
                 }.buttonStyle(.plain)
             }.padding(.horizontal, 16).padding(.top, 50)
@@ -75,7 +75,7 @@ struct ProfileEditV88View: View {
     }
 
     private func title(_ t: String, _ right: String? = nil) -> some View {
-        HStack { Text(t).font(Typo.ui(800, 15)).foregroundStyle(.white); Spacer(); if let right { Text(right).font(Typo.label(11)).foregroundStyle(.white.opacity(0.45)) } }
+        HStack { Text(t).font(Typo.ui(800, 15)).foregroundStyle(.white); Spacer(); if let right { Text(right).font(Typo.label(11)).foregroundStyle(LTColor.ink2) } }
     }
 
     private var photoBox: some View {

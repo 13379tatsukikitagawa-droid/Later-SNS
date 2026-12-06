@@ -127,7 +127,7 @@ struct ProfileV143View: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(.easeOut(duration: 0.5)) { shown = true } }
-        .sheet(isPresented: $showMemories) { memoriesSheet.presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D)) }
+        .sheet(isPresented: $showMemories) { memoriesSheet.presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet) }
     }
 
     /// 「Memories」シート:月の カレンダー・見ないで 待った 時間・7 Days(前の プロフィールの 下半分を そのまま 移した)
@@ -162,7 +162,8 @@ struct ProfileV143View: View {
                 circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
             }
             if showsHandleInBar && barShown {
-                Button { LTHaptics.play(.tap); onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
+                // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
+                Button { onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
                     .buttonStyle(.plain).transition(.opacity).accessibilityLabel("IDをコピー")
             }
         }
@@ -257,7 +258,7 @@ struct ProfileV143View: View {
                     if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
                     else { Color(hex6: info.kind == .future ? 0x070708 : 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : LTColor.ink3).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
+                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : LTColor.ink2).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
                 if info.kept { Circle().fill(LTColor.lime).frame(width: 6, height: 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5) }
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
@@ -477,7 +478,7 @@ struct ProfileDaySheetV143: View {
             }
             Spacer(minLength: 0)
         }
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .onAppear(perform: load)
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { deleteSelected() }
@@ -608,12 +609,12 @@ struct ProfileEditSheetV143: View {
                     HStack(spacing: 8) {
                         ForEach(chips, id: \.self) { t in
                             Button { LTHaptics.play(.select); chips.removeAll { $0 == t } } label: {
-                                HStack(spacing: 6) { Text("#").foregroundStyle(LTColor.ink3); Text(t); Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.ink3) }
+                                HStack(spacing: 6) { Text("#").foregroundStyle(LTColor.ink2); Text(t); Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.ink3) }
                                     .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 44).background(LTColor.surface1, in: Capsule())
                             }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
                         }
                         if chips.count < TagRules.maxCount {
-                            TextField("", text: $newTag, prompt: Text("じぶんで書く").foregroundColor(LTColor.ink3)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).submitLabel(.done)
+                            TextField("", text: $newTag, prompt: Text("じぶんで書く").foregroundColor(LTColor.ink2)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).submitLabel(.done)
                                 .frame(minWidth: 90, minHeight: 44).onSubmit { addTag() }
                         }
                     }
@@ -625,7 +626,7 @@ struct ProfileEditSheetV143: View {
                 }.buttonStyle(PressShrinkStyle()).padding(.top, 6)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
-        .background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
     }
 
     /// 「カバー」:自分が のせた 写真の サムネイル(3:4)を 6列。えらんだ ものは ライムの 線 2.5pt。もう 1回 押すと はずれる
@@ -633,7 +634,7 @@ struct ProfileEditSheetV143: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("カバー").font(.system(size: 12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
             if covers.isEmpty {
-                Text("のせた写真が出ると、ここからえらべます").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 4)
+                Text("のせた写真が出ると、ここからえらべます").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 4)
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
                     ForEach(covers) { c in
@@ -715,7 +716,7 @@ struct SelfQRSheetV143: View {
             }.padding(.horizontal, 16)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity).background(Color(hex6: 0x0B0B0D).ignoresSafeArea()).preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity).background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .overlay(alignment: .top) { if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 8) } }
         .sheet(isPresented: $showShare) { ShareSheet(activityItems: [link]) { _ in showShare = false } }
     }

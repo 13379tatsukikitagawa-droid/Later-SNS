@@ -133,11 +133,11 @@ struct HomeV64Host: View {
                                 tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
                                 onChangePhoto: { showIconPicker = true })
                 .sheet(isPresented: $showIconPicker) { iconPicker }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(isPresented: $showFriendsSheet) {
             FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .fullScreenCover(isPresented: $showMine) {
             MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
@@ -150,7 +150,7 @@ struct HomeV64Host: View {
         }
         .sheet(isPresented: $showContacts) {
             ContactInviteV144View(link: myLink.absoluteString, onSearchID: { openSearch() }, onShowQR: { showSelfQR = true }) { showContacts = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .fullScreenCover(item: $storyCard) { item in
             ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }

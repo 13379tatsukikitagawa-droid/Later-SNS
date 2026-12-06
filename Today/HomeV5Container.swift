@@ -299,7 +299,7 @@ struct HomeV5Container: View {
     private func setLightsPanel(_ open: Bool) {
         guard open != showsLightsPanel else { return }
         if open {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Haptics.play(.oldLight)
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.8)) { showsLightsPanel = true }
         } else {
             withAnimation(.easeOut(duration: 0.25)) { showsLightsPanel = false }
@@ -429,7 +429,7 @@ struct HomeV5Container: View {
         .onChange(of: coachEligible) { _, _ in presentCoachIfNeeded() }
         .onChange(of: locked) { old, new in
             // 撮ったので、昨日がひらく:晴れはじめに、軽く1回
-            if old, !new { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+            if old, !new { Haptics.play(.oldLight) }
         }
         .onChange(of: blocksCameraEntry) { _, blocked in signals.blocksCameraEntry = blocked }
         .onChange(of: showsMondoSettings || pendingLocation != nil || reportEntry != nil || showsWelcome || viewer != nil || roomGroupID != nil || !calendarPath.isEmpty) { _, covered in if covered, showsLightsPanel { showsLightsPanel = false } }

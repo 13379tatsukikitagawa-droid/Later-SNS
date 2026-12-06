@@ -351,7 +351,7 @@ struct HomeAvatarControl: View {
             .onLongPressGesture(minimumDuration: 0.45, maximumDistance: 14, perform: {
                 TapConsumption.mark()
                 longPressedAt = Date()
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                Haptics.play(.oldMedium)
                 control.onMenu()
             }, onPressingChanged: { pressed = $0 })
             .onChange(of: control.flipToken) { _, _ in

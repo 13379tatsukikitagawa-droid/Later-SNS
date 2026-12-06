@@ -153,7 +153,7 @@ struct HV68Header: View {
             if label { Text(t.label).font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).fixedSize().padding(.leading, 10) }
             HStack(spacing: 0) {
                 Text(t.hms.0).foregroundStyle(.white)
-                Text(t.hms.1).foregroundStyle(.white.opacity(0.35))
+                Text(t.hms.1).foregroundStyle(LTColor.ink2OnPhoto)
             }
             .font(Typo.ui(700, 21)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
             .contentTransition(.numericText(countsDown: true)).padding(.leading, 8)
@@ -170,7 +170,7 @@ struct HV68Header: View {
     private func compactRow(_ t: HV68Clock) -> some View {
         HStack(spacing: 0) {
             ring(t, scale: 0.8).padding(.leading, 3)
-            HStack(spacing: 0) { Text(t.hms.0).foregroundStyle(.white); Text(t.hms.1).foregroundStyle(.white.opacity(0.35)) }
+            HStack(spacing: 0) { Text(t.hms.0).foregroundStyle(.white); Text(t.hms.1).foregroundStyle(LTColor.ink2OnPhoto) }
                 .font(Typo.ui(700, 16)).monospacedDigit().lineLimit(1).padding(.leading, 6)
             Spacer(minLength: 4)
             Rectangle().fill(.white.opacity(0.2)).frame(width: 1, height: 16).padding(.trailing, 8)

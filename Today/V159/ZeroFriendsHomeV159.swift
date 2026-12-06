@@ -47,7 +47,7 @@ struct ZeroFriendsHomeV159: View {
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $showStory) {
             StoryShareSheetV157(handle: handle, link: storyLinkText.isEmpty ? actions.inviteLink() : storyLinkText, onClose: { showStory = false })
-                .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
 
@@ -116,7 +116,7 @@ struct ZeroFriendsSuggestionsV159: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
                 Spacer()
-                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink3)
+                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 20)
             VStack(spacing: 0) {
                 if CNContactStore.authorizationStatus(for: .contacts) == .authorized, !contacts.visibleCandidates.isEmpty {
@@ -163,7 +163,7 @@ struct ZeroFriendsSuggestionsV159: View {
                     .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).opacity(busy ? 0 : 1).padding(.horizontal, 14).frame(height: 36)
                     .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))
-            Button { UISelectionFeedbackGenerator().selectionChanged(); contacts.dismiss(c.id) } label: {
+            Button { Haptics.play(.oldSelection); contacts.dismiss(c.id) } label: {   // F-Z-08:設定の オフを 通す(手ごたえは 前の UISelection の まま)
                 Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44)
             }.accessibilityLabel("\(c.name)をけす")
         }.padding(.horizontal, 14).frame(minHeight: 64)
@@ -196,7 +196,7 @@ struct StoryStickerV157: View {
     var body: some View {
         VStack(spacing: 8) {
             Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
-            Text("あしたの9:00、\nいっしょにひらこう").font(.system(size: 14, weight: .heavy)).foregroundStyle(Color(hex6: 0x111111)).multilineTextAlignment(.center)
+            Text("あしたの9:00、\nいっしょにひらこう").font(.system(size: 14, weight: .heavy)).foregroundStyle(LTColor.paperInk).multilineTextAlignment(.center)
             Text("lattag.app").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 24).background(Color.black, in: Capsule())
         }

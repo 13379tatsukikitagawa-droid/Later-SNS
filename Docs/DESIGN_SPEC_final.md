@@ -82,6 +82,7 @@ BeRealやLocketに似た並びは残してよい。見た目はチェキ・封�
 - ライムは押せる物だけ。1かたまりに1つ。0人Homeの大きなライムのボタンは1つだけ(v152・v157)。
 - badge(#FF4F98)はお知らせの数の丸だけ。tagPinkはタグとTripの色、stickerのピンクはプロフィールの頭のステッカーだけ。オレンジは日付スタンプとタグの#だけ(v152・F-Z-07)。
 - 緑はLINEのボタンだけ。UIの緑(#24A03C・#3BD35A・#239E3C・#7EE08Fなど)は使わない(F-Z-07・CLAUDE.md v93)。
+- 説明の字は、黒と面の上ではink2にする。写真・カメラ・ぼかし・ガラスの上で半透明のままにする時だけink2OnPhoto(白64%)を使う。.white.opacity(0.64)をじかに書かない(F-Z-03・F-Z-07)。
 
 ### 1.2 色の表(LTColor)
 
@@ -94,7 +95,7 @@ BeRealやLocketに似た並びは残してよい。見た目はチェキ・封�
 | surface2 | #151517 | 一段手前のカード | 字 |
 | surface3 | #1D1D20 | さらに手前の面・2番目のボタンの地・チャットの吹き出し(F-F-14) | 字 |
 | surface4 | #28282C | いちばん手前の面 | 字 |
-| sheet(提案) | #0B0B0D | シートの地。今は各所に生のhexで書いている | 面の段の代わり |
+| sheet | #0B0B0D | シートの地(#141516・#0F1011・#0A0A0Bの地はまだ生のhex。1.3) | 面の段の代わり |
 | hairline | 白8% | 区切り線・タイルのふち | 字 |
 | hairline2 | 白14% | ボタンのふち・ヘッダーの丸のふち | 字 |
 
@@ -104,6 +105,7 @@ BeRealやLocketに似た並びは残してよい。見た目はチェキ・封�
 |---|---|---|---|
 | ink | #F5F5F7 | 題・名前・本文 | — |
 | ink2 | #A3A3AB | 説明・ラベル。中身の字はここまで | — |
+| ink2OnPhoto | 白64% | 写真・カメラ・ぼかし・ガラスの上の説明(半透明のまま) | 黒と面の上(そこはink2) |
 | ink3 | #66666E | 線と飾りだけ | 名前・説明・ラベル・空の文・版の表示など中身の字(F-Z-03) |
 
 ライム
@@ -179,6 +181,15 @@ BeRealやLocketに似た並びは残してよい。見た目はチェキ・封�
 | #0B0B0D・#141516 | シートの地(各所) | sheet(提案)にする |
 | #8A8A84(地#EFE7DA) | Tripの券のラベル(Today/GroupInvite.swift:648、8pt) | paperInk2で12pt以上(F-F-13・F-Z-03) |
 
+- 段階3aで済み(F-Z-07)：PopColor(skyDeepのほか)・HV・OB.sub・OB.kicker・OB.paper・LGColor・LaterColor(stamp・lime・Day.ink・Night.background・card・line・sub・sub2)・CardInkV164はLTColorの別名にした。HV.greenとLGColorの緑・金は消した。v169の舞台と［撮って招待］の色はLTColor.stamp・limeInk・paperInk・chekiInkV169・ctaTopV169・ctaMidV169・ctaBottomV169、v164のカードはLTColor.cardLimeInkV164・cardBlackV164に名前だけ移した(値は同じ)。シートの地は、#0B0B0Dの24か所と、InboxV108Viewの#0A0A0B(1段ちがい)をLTColor.sheetにした。見えている画面の禁止の緑はライムにした：はじめのアニメの光(Today/V64/OpeningV72View.swift)、1対1のチャット(Today/V64/DirectMessageView.swift。地はlime・印はlimeInk・紙の上の字はpaperInk2)、Tripの券の「aboard」(Today/GroupInvite.swift)、初回設定のはじめの光と招待の行、HomeDotRingの主役の色。
+- のこり(持ち主)：
+  - 禁止の緑は、見えない古い画面にだけのこる(例。テストの一覧がすべて)：LaterColor.film・filmLight・filmPale・liveGreen、Darkroom.orange・paleGreen、HomeV22の#28A842、FriendScreenV48・FriendsClockCard・HomeMoon・HomeLightsPanel・HomeDevelopViewer・HomeV5Group・LaterHeader・OnThisDaySection・UnlockPostView・NewGroupFlowView・HomeV68Lens・TripNewV83View・MEV86View・FriendsV68ViewのID検索シート(古い画面を消す段階22)。TodayViewのトーストのDarkroom.orangeはF-G-08(段階3b)。OB.accent・OB.stamp(#239E3C・#24A73E)はF-A-03(段階6)。QRの#1F8F37は質問26。
+  - 生のhexのまま：Darkroom.bg・card・card2・line・weak・faint・stamp・star(古い画面だけで使う。段階22)。LaterColor.red・gold(Tripの券の帯ほか。赤はdanger、金は消す。値が変わるので質問のあと)、LaterColor.body・Day.homeBackground・Day.sub・sub2・sub3・Night.background2・background3・card2・sub3・stickerColors、PopColor.skyDeep、#141516・#0F1011・#0A0A0Bのシートの地(値を決めてからLTColor.sheetか面の段に)。
+  - 人の色：アバターのグラデーション(#61D278→#EE5E9C。FriendsV68View・ProfileV82View・SelfQRChekiV92View・BoardingGateV111・FriendQRScanView)と人ごとの丸の7色(#61DD7A・#7FB0FF・#EE5E9C・#C8F25A・#B28CFF・#5AC8FF・#FFD25A。Today/V64/TopBar.swift:176・Today/V64/HomeV64Host.swift:470・Today/V64/FriendsV68View.swift:481・489・App/Services/WidgetSnapshotWriter.swift:189)は、まだframeInitialsの6色ではない(8.2の顔の丸を1つの部品にする時。見た目が変わるので見本と合わせる)。
+  - オレンジ(#FF6A1A・#FF7A2F・#FFB078・#FFB26E・#E0481A・#FF8A3D・#FF8A2A)は質問4の答えまで今のまま。
+  - ウィジェットとライブアクティビティはWColor(ウィジェットはLTColorを見られない)。字の色は白85%にした(LaterWidget/LattagLiveViews.swift:62・139・219・221、LaterWidget/LattagWidgetsMid.swift:71)。12pt未満の字の大きさはF-F-07(段階17)。
+- テスト(LaterTests/Stage03aFixesTests.swiftのStage03aColorTests)：生の色(hex・RGB・Color(white:)・Color(hue:)・UIColor(white:)・WColor.hex)はLaterTests/RawColorBaseline.txtのファイルと数よりふやせない(直したら数をへらす)。禁止の緑はhexでもRGBの数でも、今のこる古いファイルの外では使えない。
+
 ### 1.4 コントラスト
 WCAGの式で計算した値。中身の字は4.5:1以上にする(v152 7章)。
 
@@ -200,10 +211,11 @@ WCAGの式で計算した値。中身の字は4.5:1以上にする(v152 7章)。
 | paperInk2 / paper | 6.97 | 紙の上の説明 |
 | paperLabel / paper | 4.54 | 紙の上の最低ライン |
 | handInk / chekiFrame | 13.5 | チェキの手書き |
-| #8A8A84 / #EFE7DA | 2.83 | 使わない(今のTripの券のラベル) |
+| #8A8A84 / #EFE7DA | 2.83 | 使わない(Tripの券のラベルは段階3aでpaperInk2・12ptにした) |
 | 白40%・45%・50%・62%・85% / 黒 | 3.66・4.43・5.32・7.84・14.9 | 白の半透明の字は50%以上。ウィジェットは85%以上(F-F-07) |
 
 - 不透明度0.5未満の白と黒の字、ink3の字はテストで止める(F-Z-03)。
+  - 段階3aで済み：中身の字のink3はink2に、白0.25〜0.45の字は黒と面の上ではink2に、写真・カメラ・ぼかし・ガラスの上ではink2OnPhoto(白64%)にした。ウィジェットとライブアクティビティの字は白85%にした。黒の字は、使っていないChekiPhotoFrameの0.35を1か所0.62にしただけ。色を変えた見えている中身の字と、レビューで名前の出た字は12pt以上にした(Tripの券・友だちのカード・プロフィール・Recap・Tripの設定・初回設定など)。テストはStage03aInkTests：薄い字(ink3・#66666E・白と黒の0.5未満)は落ちる。12pt未満のink2以上の字は、ファイルごとの数(smallTextBaseline)よりふやせない(テストが見るのは、色と同じ文か、そのつながりの頭の行に書いた.fontだけ。親で決めた字の大きさや、白・inkの字は見ない)。のこる12pt未満の字(見えている画面ではHomeV134View・ProfileV143・TeaserV152・TripHubView・ProfileCoverV161・YesterdayV64Viewの前からある字)は段階6(文字サイズ)、ウィジェットはF-F-07(段階17)。線・地の頭文字など飾りの字は、その行に `// 飾りの字` と書いて外す。v169の舞台の「いま」(ink3)は依頼の4章の4で今のまま(変えるなら質問4)。
 - 「コントラストを上げる」がオンの時の値もLTColorに持つ。字は1段濃く、ink3はink2に、ガラスのふちは白40%以上(F-Z-23)(B)。
 
 ---
@@ -556,11 +568,13 @@ WCAGの式で計算した値。中身の字は4.5:1以上にする(v152 7章)。
 
 ### 6.1 入口は1つ
 - 振動はHaptics.play(.名前)だけで鳴らす(Camera/Services/ExposureHaptics.swift)(F-Z-08)。
-- LTHaptics(DesignSystem/LTHaptics.swift)は名前の付けかえだけにする。成功とwarningもCHHapticのパターンにして、設定の倍率・間引き・録画中のミュートを通す(F-Z-08)。
+- LTHaptics(DesignSystem/LTHaptics.swift)は名前の付けかえだけにする。成功とwarningもCHHapticのパターンにして、設定の倍率・間引き・録画中のミュートを通す(F-Z-08。パターンにするのは質問18のあと)。
 - 生のUIImpactFeedbackGenerator・UISelectionFeedbackGenerator・UINotificationFeedbackGeneratorは使わない。残ったら落ちるテストを置く(F-Z-08)。
-- 今の生の所：DesignSystem/ShotButtonV158.swift:102-104(rigid 1.0とlight 0.6)・Today/V169/HeroAndCTAV169.swift:212(medium)・Today/V159/ZeroFriendsHomeV159.swift:163(知りあいかもの×、selection)・LTHapticsのsuccess・friend・warning。
+- 段階3aで済み：1発の振動の入口(前のHaptics.play・LTHaptics・生のUIKit)はHaptics.playの1つ(設定のオフ・録画中のミュート・うしろにいる時・40ms・種類ごとの間引きを通る)。自分のCHHapticEngineで鳴らす続く振動と撮影画面の振動(ExposureHapticsのインスタンス・Haptics.pulse・HapticRamp・LensCharge・DevelopHaptics・RevealHapticsV145)は、設定のオフだけを見る(40ms・録画中のミュートは通らない)。生のUIImpact・UISelection・UINotificationのジェネレーターはExposureHaptics.swiftの中だけ。前に生のUIKitかLTHapticsで鳴らしていた形は、playMovedがUIKitのジェネレーターとCHHapticのパターンで前のまま鳴らす(これが主な道。CHHapticが使えない時の代わりはfallback)。前に倍率がなかった種類(nineAM・printTicket・tear・developingPeek・enter・shotFire・invitePress・notifySuccess・notifyWarning・homeSwitch・oldLight・oldMedium・oldHeavy・oldRigid・oldSoft・oldSelection・oldError)は「ひかえめ」の倍率をかけず、さわる段にも入れない(tearとenterの1発目だけは前から倍率つき)。撮るボタン(ShotButtonV158)は.shotFire(rigid 1.0、0.07秒あとにlight 0.6)、v169の［撮って招待］は.invitePress(medium 1.0)、知りあいかもの×は.oldSelection(前のUISelectionFeedbackGenerator)、LTHapticsのsuccess・posted・opened・friendは.notifySuccess、warningは.notifyWarning(システムの通知の振動のまま。0.25秒の2重よけも通る)。古い画面の呼び名(HapticsManager・ProfileFilmHaptics・YesterdayHeroHapticsなど)、Homeの切りかえ(.homeSwitch：rigidのあと0.04秒でsoft)、Recap(.oldSoft)も中身はHaptics.playで、前の形と強さのまま。初回のダイヤルは、さいごのコマでは.nineAMだけ鳴らす(同じコマで.hourも鳴らすと40msの間引きで.nineAMが消える)。プロフィールの@IDのコピーも成功の振動だけ(押したカチを先に鳴らすと、成功が40msの間引きで消える)。テストはLaterTests/Stage03aFixesTests.swift(Stage03aHapticsTests)。
+- 質問18の答えのあとにすること(手ごたえが変わるので、それまでは今のまま)：鳴らす順番(押した時tick・確認でwarn・QRは相手を読んでから成功)。成功とwarningをCHHapticの.success・.warnにして倍率をかける。前に倍率がなかった種類(6.1の17種類)にも「ひかえめ」の倍率をかける。
 - 長押しでためる時はHapticRampを使う。続く振動で、強さ0.15→1.0・鋭さ0.3→0.8。
 - LTHapticsにしかないパターン(9:00・現像・ピン・はじめる・発券の印刷・パスがやぶれる・現像中のぞく・レンズ)は、今の形のままHapticsの種類に移す(提案)。新しい振動は作らない。
+  - 段階3aで移した種類：nineAM・sheet・peek・react・keep・friendPosted・printTicket・tear・developingPeek・pinned・peekPile・chekiSoak・chekiDone・enter・lensPress・lensDone・shotFire・invitePress・notifySuccess・notifyWarning・homeSwitch・oldLight・oldMedium・oldHeavy・oldRigid・oldSoft・oldSelection・oldErrorはExposureHaptics.swiftのplayMovedで鳴らす(nineAMの3つの粒の値だけはTuning.beatsに置く)。hour・irisはTuning.beatsの粒で、playCoreが鳴らす(前と同じく倍率つき)。形は前のまま。
 
 ### 6.2 決まり
 
@@ -583,7 +597,7 @@ WCAGの式で計算した値。中身の字は4.5:1以上にする(v152 7章)。
 
 | | 中身 |
 |---|---|
-| 今のコード | AppHapticsSettingは、しっかり(倍率1)・ひかえめ(倍率0.65。さわるだけの振動tick・soft・notch・edge・stretch・knockは鳴らさない)・オフ(0)。設定の画面はスイッチ1つ |
+| 今のコード | AppHapticsSettingは、しっかり(倍率1)・ひかえめ(倍率0.65。さわるだけの振動tick・soft・notch・edge・stretch・knockは鳴らさない。前に倍率がなかった種類(6.1の17種類)には、質問18まで倍率をかけない)・オフ(0)。設定の画面はスイッチ1つ |
 | 今の問題 | オフ→オンで「ひかえめ」になり、しっかりに戻せない。Toggleに名前がなく、VoiceOverが読まない(F-G-09) |
 | 案A(おすすめ) | スイッチ1つ「振動」。オンはいつも「しっかり」 |
 | 案B | CLAUDE.md v100の3段(しっかり・ひかえめ・オフ)に戻す |
@@ -609,6 +623,7 @@ WCAGの式で計算した値。中身の字は4.5:1以上にする(v152 7章)。
 | sig・vui | 強さが変わる続く振動 |
 | ほか | detent・double・heart・burst・rumble・projector・rattle・buzz(値はExposureHaptics.swift) |
 | HapticRamp | 続く振動。強さ0.15→1.0・鋭さ0.3→0.8 |
+| nineAM〜invitePress・notifySuccess・notifyWarning・homeSwitch・oldLight〜oldSelection・oldError | LTHapticsと撮るボタン・v169・前の生のUIKitから移した種類。形と強さは前のまま(6.1) |
 
 ### 6.5 場面と振動(提案：1つの表)
 v152の振動の表を、F-Z-08とF-Z-15で直した物。

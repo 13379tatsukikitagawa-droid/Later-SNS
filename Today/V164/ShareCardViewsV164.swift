@@ -4,10 +4,11 @@ import SwiftUI
 // ImageRenderer で JPEG に する ので、ぼかし(.blur・Material)・UIKit の 部品は 使わない。
 // ぼやけた 背景は ふちが やわらかい RadialGradient を 重ねて 作る。
 
+/// F-Z-07:v164 の 値は 変えない(依頼の 4章の 7)。名前は LTColor に 置いた
 private enum CardInkV164 {
-    static let lime = Color(red: 0xC8 / 255, green: 0xF2 / 255, blue: 0x5A / 255)
-    static let limeInk = Color(red: 0x1B / 255, green: 0x24 / 255, blue: 0x00 / 255)
-    static let black = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0A / 255)
+    static let lime = LTColor.lime
+    static let limeInk = LTColor.cardLimeInkV164
+    static let black = LTColor.cardBlackV164
 }
 
 /// 書体(新しい 字は 入れない)。Dynamic Type で 大きさが かわらないよう 固定。

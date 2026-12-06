@@ -99,7 +99,7 @@ struct InboxV108View: View {
                 }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
             }
         }
-        .background(Color(hex: "0A0A0B").ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { perm = await NotifPermission.current(); await load() }
         .onChange(of: scenePhase) { _, p in if p == .active { Task { perm = await NotifPermission.current() } } }
     }
@@ -120,7 +120,7 @@ struct InboxV108View: View {
             PopButton(title: c.button, kind: .lime, small: true) { permissionTapped(c.action) }.padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-        .background(Color(hex: "1C1C1F"), in: RoundedRectangle(cornerRadius: 22))
+        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22))
     }
 
     private func permissionTapped(_ a: InboxRulesV136.PermissionAction) {
@@ -158,7 +158,7 @@ struct InboxV108View: View {
                     .frame(width: 54, height: 54).contentShape(Circle())
                     .onTapGesture { openProfile(of: r) }
             } else {
-                RoundedRectangle(cornerRadius: 10).fill(Color(hex: "2A2A2E")).frame(width: 48, height: 60)
+                RoundedRectangle(cornerRadius: 10).fill(LTColor.surface4).frame(width: 48, height: 60)
                     .overlay(alignment: .bottomTrailing) { Image(systemName: "suitcase.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(HV.ink).frame(width: 20, height: 20).background(HV.lime, in: Circle()).offset(x: 5, y: 5) }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -192,7 +192,7 @@ struct InboxV108View: View {
                 }
             }
         }
-        .padding(12).background(Color(hex: "1C1C1F"), in: RoundedRectangle(cornerRadius: 22))
+        .padding(12).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(HV.lime, lineWidth: (done || r.pinned) ? 1.5 : 0))
         .overlay(alignment: .trailing) { if burst == r.id { Dots().offset(x: -30) } }
         .animation(.spring(response: 0.35, dampingFraction: 0.6), value: done)

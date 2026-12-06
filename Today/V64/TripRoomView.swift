@@ -57,7 +57,7 @@ struct TripRoomView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(verbatim: "Film").font(Typo.title(30)).foregroundStyle(.white)
                             Spacer()
-                            Text("日ごとの 写真").font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.45))
+                            Text("日ごとの 写真").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
                         }
                         .padding(.horizontal, 16).padding(.top, 30)
                         ForEach(data.days) { day in dayBlock(day).padding(.top, 18) }
@@ -177,7 +177,7 @@ struct TripRoomView: View {
             HStack(alignment: .center) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(verbatim: "\(data.shotsToday)").font(Typo.title(52)).foregroundStyle(.white).contentTransition(.numericText())
-                    Text(verbatim: "/\(data.perDay)").font(Typo.title(24)).foregroundStyle(.white.opacity(0.35))
+                    Text(verbatim: "/\(data.perDay)").font(Typo.title(24)).foregroundStyle(LTColor.ink2OnPhoto)
                 }
                 Spacer()
                 if !data.shooters.isEmpty {
@@ -219,7 +219,7 @@ struct TripRoomView: View {
                 }
                 Spacer()
                 if day.isToday { Text("あした 9:00 に ひらく").font(Typo.ui(800, 12)).foregroundStyle(tint) }
-                else { Text(day.isFuture ? "まだ" : "\(day.opened)枚 ひらいた").font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.4)) }
+                else { Text(day.isFuture ? "まだ" : "\(day.opened)枚 ひらいた").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2) }
             }
             .padding(.horizontal, 16)
             HStack(spacing: 6) {

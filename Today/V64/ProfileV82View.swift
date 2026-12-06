@@ -184,14 +184,14 @@ struct ProfileV82View: View {
         VStack(spacing: 10) {
             HStack(alignment: .bottom, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(data.waitedMonth)月、見ないで待った").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink3)
+                    Text("\(data.waitedMonth)月、見ないで待った").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text("\(shown ? data.waitedHours : 0)").font(LTFont.display(64)).contentTransition(.numericText()).monospacedDigit()
                             .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
                             .animation(.easeOut(duration: 0.62), value: shown)
                         Text("h").font(LTFont.display(28)).foregroundStyle(LTColor.tagGray)
                     }
-                    Text("自分だけに見える数字").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink3)
+                    Text("自分だけに見える数字").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 }
                 waitedBars.frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64)
             }
@@ -200,7 +200,7 @@ struct ProfileV82View: View {
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間。自分だけに見える数字")
-            Text("\(data.shots)枚 撮った ・ \(data.opened)日 ひらいた").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink3)
+            Text("\(data.shots)枚 撮った ・ \(data.opened)日 ひらいた").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
         }
     }
 
@@ -264,7 +264,7 @@ struct ProfileV82View: View {
                 Text(title).font(Typo.ui(800, 14))
                 Text("\(n)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.5))
             }
-            .foregroundStyle(on ? .white : .white.opacity(0.45)).frame(maxWidth: .infinity).frame(height: 48)
+            .foregroundStyle(on ? .white : LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
             .overlay(alignment: .bottom) { Rectangle().fill(on ? .white : .clear).frame(height: 3).padding(.horizontal, 24) }
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -428,7 +428,7 @@ struct ProfileV82Host: View {
                 ProfileEditSheetV143(name: me?.name ?? "", username: me?.username ?? "", tags: me?.selfTags ?? [], avatar: me?.profileImageData.flatMap { UIImage(data: $0) },
                                      covers: coverChoices(), coverID: me?.coverPhotoID, nameEmoji: me?.nameEmoji ?? "",
                                      onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1, coverID: $2, emoji: $3) }, onClose: { editing = false })
-                    .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                    .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
             .fullScreenCover(isPresented: $showsRecap) {
@@ -443,7 +443,7 @@ struct ProfileV82Host: View {
             .sheet(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
                 if let day = openDay {
                     ProfileDaySheetV143(day: day, user: me, onClose: { openDay = nil }, onToast: { t in toast = t; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } })
-                        .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                        .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
                 }
             }
             .sheet(isPresented: $showsIcon) {

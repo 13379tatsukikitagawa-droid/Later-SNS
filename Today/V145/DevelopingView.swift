@@ -343,7 +343,7 @@ private struct EmptySlotV145: View {
     var onShoot: () -> Void
     var body: some View {
         VStack(spacing: 6) {
-            Text("\(remaining)").font(LTFont.display(64)).foregroundStyle(.white.opacity(0.22))
+            Text("\(remaining)").font(LTFont.display(64)).foregroundStyle(.white.opacity(0.22))   // 飾りの字(下の「のこりN枚」と 同じ 数)
             Text("のこり\(remaining)枚").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
             Button("撮る", action: onShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
                 .padding(.horizontal, 22).frame(height: 44).background(LTColor.lime, in: Capsule()).padding(.top, 10)

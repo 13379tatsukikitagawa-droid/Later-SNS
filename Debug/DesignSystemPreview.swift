@@ -34,7 +34,7 @@ struct DesignSystemPreview: View {
 
                 Text("ガラス ・ LGPressable").font(LGFont.mono(11)).foregroundStyle(.secondary)
                 ZStack {
-                    LinearGradient(colors: [LGColor.film, LGColor.lime, Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    LinearGradient(colors: [LTColor.limeLo, LGColor.lime, Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)
                     HStack(spacing: 14) {
                         Text("glass").font(LGFont.inter(800, 15)).padding(.horizontal, 22).frame(height: 44).lgGlass(radius: 22)
                         Button { big.toggle() } label: {
@@ -49,7 +49,7 @@ struct DesignSystemPreview: View {
                 Text("動き").font(LGFont.mono(11)).foregroundStyle(.secondary)
                 HStack {
                     ForEach(LGMotion.all, id: \.name) { m in
-                        Circle().fill(LGColor.film).frame(width: 26, height: 26)
+                        Circle().fill(LGColor.lime).frame(width: 26, height: 26)
                             .offset(x: big ? 18 : -18)
                             .animation(.timingCurve(m.curve.0, m.curve.1, m.curve.2, m.curve.3, duration: 0.6), value: big)
                     }

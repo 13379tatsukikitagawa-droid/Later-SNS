@@ -372,7 +372,7 @@ private struct OPGlow: View {
                 c.translateBy(x: cx, y: cy); c.scaleBy(x: rx, y: ry)
                 c.fill(Path(CGRect(x: -3, y: -3, width: 6, height: 6)), with: .radialGradient(Gradient(stops: stops), center: .zero, startRadius: 0, endRadius: 1))
             }
-            let g = Color(red: 36 / 255, green: 160 / 255, blue: 60 / 255), l = LattagPalette.lime
+            let g = LTColor.lime, l = LattagPalette.lime   // F-Z-07:前の 緑 #24A03C は 使わない(v93)→ ライム。濃さ ・ 広がりは 前の まま
             ellipse(size.width * 1.30, size.height * 0.55, size.width * 0.5, size.height * 1.08,
                     [.init(color: g.opacity(0.62 * amount), location: 0), .init(color: g.opacity(0.18 * amount), location: 0.45), .init(color: g.opacity(0), location: 0.70)])
             ellipse(size.width * 0.55, size.height * 0.32, size.width * 0.5, size.height * 0.48,

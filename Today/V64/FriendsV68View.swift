@@ -195,7 +195,7 @@ struct FriendsV68View: View {
     private var searchBar: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime)
-            TextField("", text: $query, prompt: Text("名前 か @ID で さがす").foregroundColor(.white.opacity(0.45)))
+            TextField("", text: $query, prompt: Text("名前 か @ID で さがす").foregroundColor(LTColor.ink2))
                 .font(Typo.ui(600, 16)).foregroundStyle(.white).tint(HV.lime).focused($searching).submitLabel(.search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onChange(of: query) { _, v in runSearch(v) }
@@ -284,7 +284,7 @@ struct FriendsV68View: View {
                     hitRow(h, big: h.kind == .exact).padding(.horizontal, 16)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     if h.kind == .exact && i + 1 < hits.count && hits[i + 1].kind != .exact {
-                        Text("@\(HandleRules.normalize(query)) で はじまる ID").font(Typo.label(10)).tracking(1.5).foregroundStyle(.white.opacity(0.45)).padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+                        Text("@\(HandleRules.normalize(query)) で はじまる ID").font(Typo.label(12)).tracking(1.5).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
                     }
                 }
             }
@@ -469,7 +469,7 @@ struct FriendsV68View: View {
                 Text("さいしょの Friendを よぼう。\nつながると、あしたの 朝 9:00 に きのうを 見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
             }
-            Text("Friendの 数は どこにも 出ません ・ 名前で 見つかるのは「名前で 見つかる」が オンの 人だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center)
+            Text("Friendの 数は どこにも 出ません ・ 名前で 見つかるのは「名前で 見つかる」が オンの 人だけ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
     }

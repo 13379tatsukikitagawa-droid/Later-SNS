@@ -68,7 +68,7 @@ struct ChekiCardV159: View {
     }
 
     private var stamp: some View {
-        Text(PileSamplesV159.stamp(index)).font(LTFont.stamp(8.5)).tracking(8.5 * 0.04).foregroundStyle(Color(hex6: 0xFF9A3C))
+        Text(PileSamplesV159.stamp(index)).font(LTFont.stamp(8.5)).tracking(8.5 * 0.04).foregroundStyle(LTColor.stamp)
             .shadow(color: Color(red: 1, green: 0.47, blue: 0.12).opacity(0.7), radius: 2).padding(.trailing, 6).padding(.bottom, 5)
     }
     private var tape: some View {
@@ -88,14 +88,14 @@ struct HeroChekiV159: View {
         Button(action: onTap) {
             VStack(spacing: 0) {
                 ZStack {
-                    RadialGradient(colors: [Color(hex6: 0x26310D), Color(hex6: 0x0B0D06)], center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 100)
+                    RadialGradient(colors: [Color(hex6: 0x26310D), LTColor.limeInk], center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 100)
                     Figure().stroke(LTColor.lime, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [4, 5])).opacity(0.9)
                         .aspectRatio(1, contentMode: .fit).frame(width: 140 * 0.62).offset(y: 6)
                 }
                 .aspectRatio(3.0 / 4.0, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 1.5, style: .continuous))
                 .overlay(alignment: .bottomTrailing) { tomorrowStamp }
                 // v162:下の 欄は 手書きで「9:00、だれと見る？」(Yusei Magic 12.5pt・字間 -0.02em・1行。はみ出す 端末では 11pt まで)
-                Text(PileScrimV162.caption).font(LTFont.hand(12.5)).tracking(-12.5 * 0.02).foregroundStyle(Color(hex6: 0x111111))
+                Text(PileScrimV162.caption).font(LTFont.hand(12.5)).tracking(-12.5 * 0.02).foregroundStyle(LTColor.paperInk)
                     .lineLimit(1).minimumScaleFactor(11.0 / 12.5).frame(maxWidth: .infinity).frame(height: 24).padding(.horizontal, 4)
             }
             .padding(.horizontal, 5).padding(.top, 5).frame(width: PileMathV159.heroWidth)
@@ -121,8 +121,8 @@ struct HeroChekiV159: View {
     /// v162:写真の 右下(右 8pt・下 7pt)に あしたの 日付。チェキの 日付と 同じ 見た目(Space Mono Bold 10pt・オレンジ・光)。日を またいだら 次の 日(1分ごとに 見なおす)
     private var tomorrowStamp: some View {
         TimelineView(.everyMinute) { ctx in
-            Text(CoverRulesV161.stamp(PileScrimV162.tomorrow(ctx.date))).font(LTFont.stamp(10)).foregroundStyle(Color(hex6: 0xFF9A3C))
-                .shadow(color: Color(hex6: 0xFF9A3C).opacity(0.7), radius: 2).padding(.trailing, 8).padding(.bottom, 7)
+            Text(CoverRulesV161.stamp(PileScrimV162.tomorrow(ctx.date))).font(LTFont.stamp(10)).foregroundStyle(LTColor.stamp)
+                .shadow(color: LTColor.stamp.opacity(0.7), radius: 2).padding(.trailing, 8).padding(.bottom, 7)
         }.accessibilityHidden(true)
     }
 
@@ -230,7 +230,7 @@ struct PileStageV159: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Lattag").font(.system(size: 11, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         Spacer(minLength: 4)
-                        Text("いま").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(LTColor.ink3)
+                        Text("いま").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(LTColor.ink3)   // 飾りの字:v169 の 舞台の 見本(依頼の 4章の 4。字と 印は 質問4 の あと)
                     }
                     Text("\(myName.isEmpty ? "あなた" : myName)の1枚に、あなたが写ってる").font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                 }

@@ -98,7 +98,7 @@ struct FriendProfileV147View: View {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
                                     onMute: { let was = MutedFriendsStore.ids.contains(p.id); if was { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; if LattagFriends.on { Task { _ = was ? await LattagFriends.unmute(uid: p.id) : await LattagFriends.mute(uid: p.id) } }; LTHaptics.play(.tap) })
-                    .presentationDetents([.height(400)]).presentationBackground(Color(hex6: 0x0B0B0D))
+                    .presentationDetents([.height(400)]).presentationBackground(LTColor.sheet)
             }
             .onAppear {
                 let v = p.avatarVersion.map { "\($0.timeIntervalSince1970)" } ?? "v0"
@@ -306,7 +306,7 @@ struct SectionTitleV147: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(text.uppercased()).font(LTFont.display(30))
-            if let note { Text(note).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink3) }
+            if let note { Text(note).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2) }
             Spacer()
         }.padding(.horizontal, 20).padding(.bottom, 12)
     }
@@ -334,7 +334,7 @@ struct FriendMenuSheetV147: View {
                 AvatarViewV147(person, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    if let h = person.handle { Text("@\(h)").font(LTFont.ui(12)).foregroundStyle(LTColor.ink3) }
+                    if let h = person.handle { Text("@\(h)").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2) }
                 }
                 Spacer()
             }
@@ -367,7 +367,7 @@ struct FriendMenuSheetV147: View {
                 Image(systemName: icon).font(.system(size: 19)).frame(width: 24).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink)
-                    Text(sub).font(LTFont.ui(12)).foregroundStyle(LTColor.ink3).multilineTextAlignment(.leading)
+                    Text(sub).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.leading)
                 }
                 Spacer()
             }.padding(.horizontal, 16).frame(minHeight: 56)

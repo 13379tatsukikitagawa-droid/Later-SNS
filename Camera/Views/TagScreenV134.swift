@@ -73,7 +73,7 @@ struct TagScreenV134: View {
         }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
-                .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .preferredColorScheme(.dark)
         .onAppear {
@@ -162,7 +162,7 @@ struct TagScreenV134: View {
                         ForEach(tags, id: \.self) { t in
                             Button { remove(t) } label: {
                                 HStack(spacing: 6) {
-                                    Text("#").foregroundStyle(LTColor.ink3); Text(t).foregroundStyle(LTColor.limeInk)
+                                    Text("#").foregroundStyle(LTColor.paperLabel); Text(t).foregroundStyle(LTColor.limeInk)   // F-Z-03:白い 札の 上は 紙の 字
                                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.paperLabel)
                                 }
                                 .font(LTFont.ui(14, weight: .bold)).padding(.horizontal, 10).frame(height: 32).background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

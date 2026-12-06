@@ -35,16 +35,16 @@ struct IconPickerV81Sheet: View {
             }.padding(.horizontal, 18).padding(.top, 16)
             previewCircle.padding(.top, 18)
             HStack(spacing: 12) {
-                Text("小").font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.45))
+                Text("小").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
                 Slider(value: $zoom, in: 1...2).tint(HV.lime)
-                Text("大").font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.45))
+                Text("大").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 28).padding(.top, 12)
             HStack(spacing: 8) {
                 actionButton("camera", "写真を 撮る", red: false) { showsCamera = true }
                 PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { actionLabel("photo", "ライブラリ", red: false) }
                 actionButton("trash", "写真を 消す", red: true) { Haptics.play(.warn); preview = nil; removed = true; selected = nil }
             }.padding(.horizontal, 16).padding(.top, 16)
-            Text("最近の 写真").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.45)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
+            Text("最近の 写真").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(recent.prefix(8), id: \.id) { r in
                     Button { Haptics.play(.sel); withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { preview = r.image; selected = r.id; removed = false; zoom = 1 } } label: {

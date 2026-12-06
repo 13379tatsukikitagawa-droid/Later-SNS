@@ -116,8 +116,8 @@ struct SettingsV87Sheet: View {
                 group {
                     Button { Haptics.play(.warn); confirmLogout = true } label: { Text("ログアウト").font(Typo.ui(800, 17)).foregroundStyle(Color(hex: "FF453A")).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 56) }.buttonStyle(.plain)
                 }.padding(.top, 22)
-                Button { Haptics.play(.tick); showsDelete = true } label: { Text("アカウントを 消す").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(.plain).padding(.top, 8)
-                Text("Lattag \(Self.version)").font(Typo.label(10)).foregroundStyle(.white.opacity(0.3)).frame(maxWidth: .infinity).padding(.top, 6).padding(.bottom, 50)
+                Button { Haptics.play(.tick); showsDelete = true } label: { Text("アカウントを 消す").font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44) }.buttonStyle(.plain).padding(.top, 8)
+                Text("Lattag \(Self.version)").font(Typo.label(10)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 6).padding(.bottom, 50)
             }.padding(.horizontal, 16)
         }
         .scrollHaptics()
@@ -145,13 +145,13 @@ struct SettingsV87Sheet: View {
         HStack(spacing: 14) {
             ZStack { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, 22)).foregroundStyle(.white)) } }
                 .frame(width: 54, height: 54).clipShape(Circle()).overlay(Circle().strokeBorder(HV.lime, lineWidth: 2).padding(-3))
-            VStack(alignment: .leading, spacing: 3) { Text(name).font(Typo.ui(900, 21)).foregroundStyle(.white).lineLimit(1); Text("@\(username)").font(Typo.label(12)).foregroundStyle(.white.opacity(0.45)) }
+            VStack(alignment: .leading, spacing: 3) { Text(name).font(Typo.ui(900, 21)).foregroundStyle(.white).lineLimit(1); Text("@\(username)").font(Typo.label(12)).foregroundStyle(LTColor.ink2) }
             Spacer(minLength: 0)
             Button { Haptics.play(.tick); onEdit() } label: { Text("編集").font(Typo.ui(800, 14)).foregroundStyle(.white).padding(.horizontal, 18).frame(height: 36).background(.white.opacity(0.1), in: Capsule()) }.buttonStyle(.plain)
         }.padding(16).background(box, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 1))
     }
 
-    private func header(_ t: String) -> some View { Text(t).font(Typo.ui(700, 12.5)).foregroundStyle(.white.opacity(0.45)).padding(.leading, 12).padding(.top, 26).padding(.bottom, 8).hapticSection(t) }
+    private func header(_ t: String) -> some View { Text(t).font(Typo.ui(700, 12.5)).foregroundStyle(LTColor.ink2).padding(.leading, 12).padding(.top, 26).padding(.bottom, 8).hapticSection(t) }
     private func group<C: View>(@ViewBuilder _ c: () -> C) -> some View {
         VStack(spacing: 0, content: c).background(box, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 1))
     }
@@ -159,14 +159,14 @@ struct SettingsV87Sheet: View {
 
     private func toggleRow(_ t: String, _ sub: String, _ on: Binding<Bool>, _ change: @escaping (Bool) -> Void) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 3) { Text(t).font(Typo.ui(800, 17)).foregroundStyle(.white); Text(sub).font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.45)) }
+            VStack(alignment: .leading, spacing: 3) { Text(t).font(Typo.ui(800, 17)).foregroundStyle(.white); Text(sub).font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Toggle("", isOn: Binding(get: { on.wrappedValue }, set: { on.wrappedValue = $0; change($0) })).labelsHidden().toggleStyle(V87Toggle())
         }.padding(.horizontal, 16).frame(minHeight: 64).padding(.vertical, 4)
     }
     private func linkRow(_ t: String, value: String? = nil, _ a: @escaping () -> Void) -> some View {
         Button { Haptics.play(.tick); a() } label: {
-            HStack { Text(t).font(Typo.ui(800, 17)).foregroundStyle(.white); Spacer(); if let value { Text(value).font(Typo.ui(700, 15)).foregroundStyle(.white.opacity(0.45)) }; Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.4)) }.padding(.horizontal, 16).frame(height: 56)
+            HStack { Text(t).font(Typo.ui(800, 17)).foregroundStyle(.white); Spacer(); if let value { Text(value).font(Typo.ui(700, 15)).foregroundStyle(LTColor.ink2) }; Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.4)) }.padding(.horizontal, 16).frame(height: 56)
         }.buttonStyle(.plain)
     }
     private func seg(_ t: String, on: Bool) -> some View {

@@ -186,11 +186,11 @@ struct TripChatV129View: View {
     @ViewBuilder private func meta(_ m: ChatMessage, last: Bool, mine: Bool) -> some View {
         if last {
             VStack(alignment: mine ? .trailing : .leading, spacing: 0) {
-                if mine, m.status == .sending { Text("送信中").font(Typo.ui(700, 10)).foregroundStyle(.white.opacity(0.4)) }
+                if mine, m.status == .sending { Text("送信中").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2) }
                 else if mine, m.status == .failed { Text("送れなかった ・ タップで 再送").font(Typo.ui(700, 10)).foregroundStyle(HVCardTint.badge) }
                 else {
                     if mine, readCount(m) > 0 { Text("既読 \(readCount(m))").font(Typo.ui(800, 10)).foregroundStyle(.white.opacity(0.55)) }
-                    Text(Self.time(m.sentAt)).font(Typo.ui(700, 10)).foregroundStyle(.white.opacity(0.4))
+                    Text(Self.time(m.sentAt)).font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
                 }
             }
             .fixedSize()
@@ -264,7 +264,7 @@ struct TripChatV129View: View {
             HStack(spacing: 8) {
                 trayButton("photo", on: tray == .photos, label: "写真") { toggleTray(.photos) }
                 trayButton("face.smiling", on: tray == .stickers, label: "ステッカー") { toggleTray(.stickers) }
-                TextField("", text: $draft, prompt: Text("メッセージ").foregroundColor(.white.opacity(0.35)), axis: .horizontal)
+                TextField("", text: $draft, prompt: Text("メッセージ").foregroundColor(LTColor.ink2), axis: .horizontal)
                     .font(Typo.ui(700, 15)).foregroundStyle(.white).tint(HV.lime)
                     .focused($focused).submitLabel(.send).onSubmit { sendDraft() }
                     .padding(.horizontal, 16).frame(height: 44).background(.white.opacity(0.08), in: Capsule())
@@ -327,7 +327,7 @@ struct TripChatV129View: View {
             Text(TripChatRules.photoNote).font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.55)).padding(.horizontal, 14)
             let photos = TripChatRules.sendable(group.photos.filter { $0.ckRecordName != nil }, takenAt: \.captureDate, now: now)
             if photos.isEmpty {
-                Text("まだ ひらいた 写真は ありません").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity, minHeight: 70)
+                Text("まだ ひらいた 写真は ありません").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 70)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 8) {

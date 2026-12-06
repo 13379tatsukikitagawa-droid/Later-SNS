@@ -45,7 +45,7 @@ struct ChekiPhotoFrame: View {
                     .font(.system(size: 9, weight: .regular, design: .monospaced))
                     .fixedSize()
             }
-            .foregroundStyle(Color.black.opacity(0.35))
+            .foregroundStyle(Color.black.opacity(0.62))
             .padding(.horizontal, 9)
             .frame(height: 22)
         }

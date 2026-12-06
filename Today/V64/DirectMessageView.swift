@@ -16,7 +16,9 @@ struct DirectMessageView: View {
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    private let ink = Color(hex: "0B0C0D"), green = Color(hex: "24A03C"), cream = Color(hex: "F5F4F0")
+    private let ink = Color(hex: "0B0C0D"), cream = Color(hex: "F5F4F0")
+    /// F-Z-07:前の 緑 #24A03C は 使わない(v93)。ライムの 上 ・ 紙の 上の 印は limeInk、ボタンの 面は lime
+    private let mark = LTColor.limeInk
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,10 +35,10 @@ struct DirectMessageView: View {
                 .onChange(of: messages.count) { _, _ in if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
             }
             HStack(spacing: 10) {
-                Text("#").font(Typo.ui(900, 26)).foregroundStyle(green).frame(width: 52, height: 52).background(.white, in: Circle()).shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                Text("#").font(Typo.ui(900, 26)).foregroundStyle(mark).frame(width: 52, height: 52).background(.white, in: Circle()).shadow(color: .black.opacity(0.06), radius: 4, y: 2)
                 HStack {
                     TextField("", text: $draft, prompt: Text("メッセージ").foregroundColor(ink.opacity(0.35))).font(Typo.ui(500, 18)).foregroundStyle(ink).focused($focused).submitLabel(.send).onSubmit(send)
-                    if DirectMessages.clean(draft) != nil { Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 36, height: 36).background(green, in: Circle()) }.buttonStyle(.plain) }
+                    if DirectMessages.clean(draft) != nil { Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 36, height: 36).background(LTColor.lime, in: Circle()) }.buttonStyle(.plain) }
                 }.padding(.horizontal, 20).frame(height: 52).background(.white, in: Capsule()).shadow(color: .black.opacity(0.06), radius: 4, y: 2)
             }.padding(.horizontal, 14).padding(.vertical, 10)
         }
@@ -52,7 +54,7 @@ struct DirectMessageView: View {
             ZStack {
                 VStack(spacing: 2) {
                     Text(friendName).font(LGFont.mincho(30)).foregroundStyle(ink)
-                    Text("ふたり ・ 7日で きえる").font(Typo.ui(700, 14)).foregroundStyle(green)
+                    Text("ふたり ・ 7日で きえる").font(Typo.ui(700, 14)).foregroundStyle(LTColor.paperInk2)
                 }
                 HStack {
                     circleButton("chevron.left") { dismiss() }
@@ -62,9 +64,9 @@ struct DirectMessageView: View {
             }.padding(.horizontal, 14).padding(.top, 50)
             HStack {
                 ZStack { Circle().strokeBorder(ink.opacity(0.25), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).frame(width: 46, height: 46); Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "B9A8A0")], startPoint: .top, endPoint: .bottom)).frame(width: 38, height: 38) }
-                avatar(friendAvatar, friendName, 46).overlay(Circle().strokeBorder(green, lineWidth: 3).padding(-3))
+                avatar(friendAvatar, friendName, 46).overlay(Circle().strokeBorder(mark, lineWidth: 3).padding(-3))
                 Spacer()
-                HStack(spacing: 6) { ForEach(0..<7, id: \.self) { i in Circle().fill(i == 0 ? green : .clear).overlay(Circle().strokeBorder(i <= 1 ? green : ink.opacity(0.25), lineWidth: 1.5)).frame(width: i == 1 ? 14 : 8, height: i == 1 ? 14 : 8) } }
+                HStack(spacing: 6) { ForEach(0..<7, id: \.self) { i in Circle().fill(i == 0 ? mark : .clear).overlay(Circle().strokeBorder(i <= 1 ? mark : ink.opacity(0.25), lineWidth: 1.5)).frame(width: i == 1 ? 14 : 8, height: i == 1 ? 14 : 8) } }
             }.padding(.horizontal, 22)
         }.padding(.bottom, 12)
     }

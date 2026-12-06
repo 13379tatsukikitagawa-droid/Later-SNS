@@ -59,7 +59,7 @@ struct LiveFilmView: View {
                 ForEach(Array(0..<3), id: \.self) { i in frame(i) }
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 2) { ForEach(Array(0..<14), id: \.self) { _ in Rectangle().fill(.white.opacity(0.12)).frame(width: 2, height: 22) } }
-                    Text("ISO 400 ・ 3 EXP").font(WFont.mono(7.5)).foregroundStyle(.white.opacity(0.4))
+                    Text("ISO 400 ・ 3 EXP").font(WFont.mono(7.5)).foregroundStyle(.white.opacity(0.85))
                 }.frame(maxWidth: .infinity, alignment: .trailing)
             }
             perforations
@@ -136,7 +136,7 @@ struct LiveOpeningView: View {
                     Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.white)
                     LiveBadge(text: s.phase == .opened ? "OPEN" : "OPENING")
                     Spacer()
-                    Text("あした の 朝").font(WFont.inter(700, 10)).foregroundStyle(.white.opacity(0.4))
+                    Text("あした の 朝").font(WFont.inter(700, 10)).foregroundStyle(.white.opacity(0.85))
                 }
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -216,9 +216,9 @@ struct LiveWaitingView: View {
                 ProgressView(timerInterval: shotAt...max(s.endsAt, shotAt.addingTimeInterval(1)), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .tint(WColor.lime)
                 HStack {
-                    Text("撮った \(clock.string(from: shotAt))").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex6: 0x66666E))
+                    Text("撮った \(clock.string(from: shotAt))").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex6: 0x66666E))
+                    Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                 }
             }
         }

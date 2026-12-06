@@ -489,7 +489,7 @@ struct CaptureScreenV21: View {
         }()
         return Text(text)
             .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(hintOverride != nil ? .white : LTColor.ink3)
+            .foregroundStyle(hintOverride != nil ? .white : LTColor.ink2)
             .multilineTextAlignment(.center)
             .frame(width: layout.size.width - 20)
             .position(x: layout.size.width / 2, y: min(layout.size.height - max(layout.safeBottom, 12) - 8, layout.y(792) + 6))

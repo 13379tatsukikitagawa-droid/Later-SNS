@@ -142,7 +142,7 @@ struct PinPhotoPickerView: View {
         } label: {
             Text(selection.isEmpty ? "この写真をピン留め" : "\(selection.count)枚をピン留め")
                 .font(.headline)
-                .foregroundStyle(selection.isEmpty ? .white.opacity(0.4) : .black)
+                .foregroundStyle(selection.isEmpty ? LTColor.ink2 : .black)
                 .frame(maxWidth: .infinity)
                 .padding()
                 .background(selection.isEmpty ? Color.white.opacity(0.08) : Color.brandGreen)

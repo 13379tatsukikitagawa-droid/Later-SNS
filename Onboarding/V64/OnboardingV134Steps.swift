@@ -38,7 +38,7 @@ struct OBQuestionV134: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { onPick(i) }   // 押したら 0.5秒後に 次へ
                     } label: {
                         HStack(spacing: 14) {
-                            Text(["A", "B", "C"][i]).font(LTFont.display(22)).foregroundStyle(picked == i ? LTColor.limeInk : LTColor.ink3)
+                            Text(["A", "B", "C"][i]).font(LTFont.display(22)).foregroundStyle(picked == i ? LTColor.limeInk : LTColor.ink2)
                                 .frame(width: 44, height: 44).background(picked == i ? Color.white : Color.white.opacity(0.07), in: Circle())
                             Text(t).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)
                             Spacer()
@@ -106,7 +106,7 @@ struct OBGoV134: View {
         let chars = Array(text)
         return ZStack {
             ForEach(0..<chars.count, id: \.self) { i in
-                Text(String(chars[i])).font(LTFont.stamp(8)).foregroundStyle(Color.white.opacity(0.32))
+                Text(String(chars[i])).font(LTFont.stamp(8)).foregroundStyle(LTColor.ink2)
                     .offset(y: -118).rotationEffect(.degrees(Double(i) / Double(chars.count) * 360 + angle))
             }
         }

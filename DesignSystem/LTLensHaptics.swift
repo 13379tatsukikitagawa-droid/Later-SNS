@@ -39,7 +39,7 @@ enum LensCharge {
     /// 押した 瞬間(soft)+ カチ カチ…を はじめる
     static func begin() {
         guard AppHapticsSetting.isEnabled else { return }
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: LensChargeSpec.pressIntensity * CGFloat(AppHapticsSetting.scale))
+        Haptics.play(.lensPress)   // F-Z-08:soft(形は 今の まま。入口は 1つ)
         stopNow()
         guard let engine = Haptics.sharedEngine() else { return }
         let k = AppHapticsSetting.scale

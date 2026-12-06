@@ -89,7 +89,7 @@ struct ChicHomeView: View {
     }
 
     private func toggleLights() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.play(.oldLight)
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.8)) { showsLights.toggle() }
     }
 

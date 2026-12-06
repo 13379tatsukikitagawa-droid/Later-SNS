@@ -15,6 +15,8 @@ enum LTColor {
     static let ink       = Color(hex6: 0xF5F5F7)
     static let ink2      = Color(hex6: 0xA3A3AB)
     static let ink3      = Color(hex6: 0x66666E)       // 飾りの 字だけ(小さい 字は ink2 以上)
+    /// 写真 ・ カメラ ・ ぼかし ・ ガラスの 上の 2番目の 字(下が 透けて 見える ink2。白 64%)。かたい 暗い 地では ink2 を 使う
+    static let ink2OnPhoto = Color.white.opacity(0.64)
 
     static let lime      = LattagPalette.lime          // 押せる 物だけ(定義は 1か所)
     static let limeHi    = Color(hex6: 0xE9FFB0)       // ライムの 光った 所(#レンズの ハイライト)
@@ -49,6 +51,21 @@ enum LTColor {
 
     /// v143 撮影:タップで ピントの 場所を えらんだ 時の カギ
     static let focusTap   = Color(hex6: 0xFFD84D)
+
+    /// F-Z-07:シートの 地(各所に 生の hex で 書いていた #0B0B0D ・ #0A0A0B を ここ 1つに)
+    static let sheet      = Color(hex6: 0x0B0B0D)
+
+    // F-Z-07:v169 の 0人 Home(舞台 ・［撮って招待］)と v164 の シェアカードの 値。
+    // 値は 変えない(依頼の 4章の 4 ・ 7)。名前だけ LTColor に 置く
+    /// v169 の チェキの 字
+    static let chekiInkV169    = Color(hex6: 0x1E1E1A)
+    /// v169［撮って招待］の ライム(上 → 42% → 下)
+    static let ctaTopV169      = Color(hex6: 0xE6FF9C)
+    static let ctaMidV169      = Color(hex6: 0xCDF563)
+    static let ctaBottomV169   = Color(hex6: 0xB9E546)
+    /// v164 の カード:ライムの 上の 字 ・ 黒
+    static let cardLimeInkV164 = Color(red: 0x1B / 255, green: 0x24 / 255, blue: 0x00 / 255)
+    static let cardBlackV164   = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0A / 255)
 
     /// v143 Trip の フィルムの コマ(ミルク色)の 上に 書く、撮った 人の 頭文字の 色(4.5:1 以上)。
     /// メンバーの 並び順で 順に 使う(名前は 入れない)

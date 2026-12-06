@@ -492,8 +492,7 @@ struct ProfileEditView: View {
         Task { await UserDirectoryService.publish(user) }
 
         // 成功のHaptic
-        let successFeedback = UINotificationFeedbackGenerator()
-        successFeedback.notificationOccurredIfEnabled(.success)
+        Haptics.play(.notifySuccess)   // 前と 同じ システムの 成功の 振動
 
         dismiss()
     }

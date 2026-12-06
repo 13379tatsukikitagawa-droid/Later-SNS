@@ -21,7 +21,7 @@ struct YesterdayCardV134: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("あなたのきのう").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
                 Text(card.line1).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.85)
-                if let l2 = card.line2 { Text(l2).font(LTFont.ui(12)).foregroundStyle(LTColor.ink3).lineLimit(2) }
+                if let l2 = card.line2 { Text(l2).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(2) }
             }
             Spacer(minLength: 4)
             button
@@ -107,7 +107,7 @@ struct PostV134: View {
                     .frame(width: 44, height: 44).opensProfile(post.friendID)           // v147 S5:アイコンを 押すと その 人の プロフィール
                 VStack(alignment: .leading, spacing: 1) {
                     Text(post.name).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
-                    if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink3) }
+                    if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2) }
                 }.opensProfile(post.friendID)
                 Spacer()
                 PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
@@ -120,7 +120,7 @@ struct PostV134: View {
                         Image(systemName: "bubble.left").font(.system(size: 13, weight: .semibold))
                         Text("\(post.name)に返信").font(LTFont.ui(15))
                         Spacer()
-                    }.foregroundStyle(LTColor.ink3).padding(.horizontal, 16).frame(height: 48)
+                    }.foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(height: 48)
                     .background(LTColor.surface2, in: Capsule())
                 }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 14).padding(.top, 10)
                     .accessibilityLabel("\(post.name)に返信")
@@ -225,7 +225,7 @@ struct TodaysFilmSheetV134: View {
                     let t = i < shotTimes.count ? shotTimes.sorted()[i] : nil
                     VStack {
                         Spacer(minLength: 0)
-                        Text(t.map(HomeV134Rules.clock) ?? "–").font(LTFont.stamp(12)).foregroundStyle(t == nil ? LTColor.ink3 : Color(hex6: 0x7A766D)).padding(.bottom, 8)
+                        Text(t.map(HomeV134Rules.clock) ?? "–").font(LTFont.stamp(12)).foregroundStyle(t == nil ? LTColor.ink2 : LTColor.paperLabel).padding(.bottom, 8)
                     }
                     .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
                     .background {
@@ -243,9 +243,9 @@ struct TodaysFilmSheetV134: View {
                 }
             }.frame(height: 6).padding(.top, 26)
             HStack {
-                Text(shotTimes.min().map { "撮った \(HomeV134Rules.clock($0))" } ?? " ").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3)
+                Text(shotTimes.min().map { "撮った \(HomeV134Rules.clock($0))" } ?? " ").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
                 Spacer()
-                Text("あした 9:00").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3)
+                Text("あした 9:00").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             }.padding(.top, 8)
             // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
@@ -256,7 +256,7 @@ struct TodaysFilmSheetV134: View {
             }
             Spacer(minLength: 0)
             HStack { Spacer(); Text(timerInterval: now...max(status.target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(84)).monospacedDigit().foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)); Spacer() }
-            Text("中身は、あしたの9:00まで見えない").font(LTFont.ui(15)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 6)
+            Text("中身は、あしたの9:00まで見えない").font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 6)
             Spacer(minLength: 0)
         }.padding(.horizontal, 18).padding(.bottom, 24)
         // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに

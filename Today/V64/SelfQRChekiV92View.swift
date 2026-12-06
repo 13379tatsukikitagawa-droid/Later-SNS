@@ -94,7 +94,7 @@ struct SelfQRChekiV92View: View {
                     }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
                     .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
                     .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで うらがえす")
-                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.45)).padding(.top, 14)
+                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).padding(.top, 14)
                 ZStack {
                     if let toast { Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity) }
                 }.frame(height: 40)

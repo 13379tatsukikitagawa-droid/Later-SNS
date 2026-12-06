@@ -4,13 +4,12 @@ import SwiftUI
 // 座標は 幅 390pt の モックの まま(`HV.Frame` が 幅・高さの ちがいを 吸収)。
 
 enum HV {
-    static let bg = Color(red: 239 / 255, green: 239 / 255, blue: 234 / 255)          // #EFEFEA
-    static let ink = Color(hex: "111111")
-    static let green = Color(hex: "24A03C")
-    static let lime = LattagPalette.lime
-    static let red = Color(hex: "D8262C")
-    static let gray = Color(hex: "8E8E93")
-    static let cardBase = Color(hex: "0D0D0E")
+    // F-Z-07:色の 正は LTColor。ここは 名前の 付けかえ だけ。禁止の 緑(#24A03C)と 使われて いない 昼の 地は 消した
+    static let ink = LTColor.paperInk
+    static let lime = LTColor.lime
+    static let red = Color(hex: "D8262C")   // 危険の 赤は F-G-13 で LTColor に 入れる
+    static let gray = LTColor.ink2
+    static let cardBase = LTColor.surface1
 
     /// 画面の 大きさ。左右の はしに 合わせる 物は `left`/`right`、まんなかの 物は `mid` で 上下に ずらす
     struct Frame {

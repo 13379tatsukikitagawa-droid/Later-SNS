@@ -620,7 +620,7 @@ struct InviteQROverlay: View {
                 Text(verbatim: group.name)
                     .font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
                 Text(verbatim: "\(memberCount) aboard · 23 / day")
-                    .font(Darkroom.mono(9.5)).foregroundStyle(LaterColor.liveGreen)
+                    .font(Darkroom.mono(12)).foregroundStyle(LTColor.lime)   // F-Z-07:前の 緑(liveGreen)は 使わない → ライム ・ F-Z-03:12pt
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -637,7 +637,7 @@ struct InviteQROverlay: View {
                         .accessibilityLabel("このグループに入れる、QRコード")
                 }
                 VStack(spacing: 4) {
-                    Text(verbatim: "KEY").font(Darkroom.mono(8.5)).tracking(0.2 * 8.5).foregroundStyle(Color(hex: "6C6C73"))
+                    Text(verbatim: "KEY").font(Darkroom.mono(12)).tracking(0.2 * 12).foregroundStyle(LTColor.paperInk2)
                     if let passphrase {
                         Text(verbatim: "#\(passphrase)").font(Typo.ui(900, 17)).foregroundStyle(Color(hex: "111111"))
                     } else {
@@ -645,7 +645,8 @@ struct InviteQROverlay: View {
                     }
                 }
                 Text(verbatim: "SCAN TO JOIN · あした 9:00 に 現像")
-                    .font(Darkroom.mono(8)).tracking(0.1 * 8).foregroundStyle(Color(hex: "8A8A84"))
+                    .font(Darkroom.mono(12)).tracking(0.1 * 12).foregroundStyle(LTColor.paperInk2)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16)
             }
             .padding(.vertical, 20)
             .frame(maxWidth: .infinity)

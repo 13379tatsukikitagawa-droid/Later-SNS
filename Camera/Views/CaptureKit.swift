@@ -291,7 +291,7 @@ struct DymoTape: View {
                 .lineLimit(1)
                 .fixedSize()
                 .font(.system(size: fontSize * 0.92, weight: .bold))
-                .foregroundStyle(.white.opacity(0.42))
+                .foregroundStyle(LTColor.ink2OnPhoto)
                 .padding(.horizontal, height * 0.42)
                 .frame(height: height)
                 .background(tapeShape.strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])).foregroundStyle(.white.opacity(0.3)))

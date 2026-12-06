@@ -39,7 +39,7 @@ struct ReleaseRevealV89View: View {
                     .ignoresSafeArea().allowsHitTesting(false)
                 VStack(spacing: 0) {
                     VStack(spacing: 6) {
-                        Text("YESTERDAY ・ \(Self.dateLabel) ・ \(time)").font(LTFont.ui(12, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.ink3)
+                        Text("YESTERDAY ・ \(Self.dateLabel) ・ \(time)").font(LTFont.ui(12, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.ink2)
                         Text("\(max(1, ordinal)) / \(max(1, count))").font(LTFont.display(54))
                             .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
                     }.padding(.top, max(56, proxy.safeAreaInsets.top + 24))
@@ -48,7 +48,7 @@ struct ReleaseRevealV89View: View {
                         .opacity(flying == nil ? 1 : 0)
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
-                    Text(opened ? " " : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.top, 24)
+                    Text(opened ? " " : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24)
                         .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
                     Spacer(minLength: 0)
                     bottom.padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)

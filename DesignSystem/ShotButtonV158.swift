@@ -99,10 +99,7 @@ struct ShotButton: View {
     }
 
     private func fire() {
-        if haptic, AppHapticsSetting.isEnabled {
-            UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 1.0)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6) }
-        }
+        if haptic { Haptics.play(.shotFire) }   // F-Z-08:rigid 1.0 → 0.07秒 あと light 0.6(形は 今の まま。入口は 1つ)
         firedAt = Date()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { firedAt = nil }
         action()

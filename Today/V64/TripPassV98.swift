@@ -202,10 +202,10 @@ struct TripPassView: View {
             .frame(width: 124, height: 124).padding(6)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: "FBFAF6")))
             VStack(alignment: .leading, spacing: 0) {
-                Text("KEY").font(Typo.label(9)).tracking(2.2).foregroundStyle(Color(hex: "8A857B"))
+                Text("KEY").font(Typo.label(12)).tracking(2.2).foregroundStyle(LTColor.paperLabel)   // F-Z-03:紙の 上の ラベルは 12pt ・ 4.5:1 以上
                 (Text(keyParts.0).foregroundColor(Color(hex: "0B0C0D")) + Text(keyParts.1).foregroundColor(Color(hex: "5E8A12")))
                     .font(Typo.ui(900, 26)).tracking(-0.8).lineLimit(2).minimumScaleFactor(0.6).padding(.top, 2)
-                Text("SCAN TO JOIN\nあした 9:00 に 現像").font(Typo.label(8.5)).tracking(1).lineSpacing(3).foregroundStyle(Color(hex: "8A857B")).padding(.top, 8)
+                Text("SCAN TO JOIN\nあした 9:00 に 現像").font(Typo.label(12)).tracking(1).lineSpacing(3).foregroundStyle(LTColor.paperInk2).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)

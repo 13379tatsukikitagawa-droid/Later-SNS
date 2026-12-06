@@ -24,6 +24,24 @@ enum OBDialRulesV143 {
 
     /// 進み p(0〜1)で 何時間 すすんだか
     static func hoursPassed(progress p: Double, total: Int) -> Int { Int(floor(ease(p) * Double(total) + 1e-9)) }
+
+    /// 1コマで 鳴らす もの
+    enum Beat: Equatable { case quiet, hour(Int), nineAM }
+
+    /// さいごの コマ(p >= 1)は 9:00 だけ。1時間の カチと 同じ コマで 鳴らすと 40ms の 間引きで 9:00 が 消える
+    static func beat(progress p: Double, total: Int, lastHour: Int) -> Beat {
+        if p >= 1 { return .nineAM }
+        let h = hoursPassed(progress: p, total: total)
+        return h != lastHour ? .hour(h) : .quiet
+    }
+
+    static func play(_ beat: Beat, progress p: Double) {
+        switch beat {
+        case .quiet: break
+        case .hour: LTHaptics.hourTick(progress: ease(p))     // 1時間ごとの カチ(だんだん 強く)
+        case .nineAM: LTHaptics.play(.nineAM)
+        }
+    }
 }
 
 struct OBDialGoV143: View {
@@ -77,7 +95,7 @@ struct OBDialGoV143: View {
                 Capsule().fill(Color.white.opacity(hour == 9 && i > 0 ? 0.9 : (big ? 0.5 : 0.25))).frame(width: 2, height: big ? 12 : 7).offset(y: -126)
                     .rotationEffect(.degrees(Double(i) * 15))
                 if hour == 9 && i > 0 || (i % 3 == 0 && hour != 9) {
-                    Text("\(hour)").font(LTFont.stamp(11)).foregroundStyle(hour == 9 ? LTColor.stamp : LTColor.ink3)
+                    Text("\(hour)").font(LTFont.stamp(12)).foregroundStyle(hour == 9 ? LTColor.stamp : LTColor.ink2)
                         .offset(y: -108).rotationEffect(.degrees(Double(i) * 15))
                 }
             }
@@ -97,9 +115,10 @@ struct OBDialGoV143: View {
                 let now = Date(); let dt = now.timeIntervalSince(last); last = now
                 p = min(1, p + dt / OBDialRulesV143.holdSeconds)
                 onProgress(p)
-                let h = OBDialRulesV143.hoursPassed(progress: p, total: total)
-                if h != lastHour { lastHour = h; LTHaptics.hourTick(progress: OBDialRulesV143.ease(p)) }     // 1時間ごとの カチ(だんだん 強く)
-                if p >= 1 { LTHaptics.play(.nineAM); complete(); break }
+                let beat = OBDialRulesV143.beat(progress: p, total: total, lastHour: lastHour)
+                OBDialRulesV143.play(beat, progress: p)
+                if case .hour(let h) = beat { lastHour = h }
+                if beat == .nineAM { complete(); break }
             }
         }
     }

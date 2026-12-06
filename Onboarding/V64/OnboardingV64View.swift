@@ -133,7 +133,7 @@ struct OnboardingV64View: View {
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
         .sheet(isPresented: $showsContacts) {
             ContactInviteV144View(link: inviteLinkText) { showsContacts = false }         // 閉じたら FRIENDS の 段に もどる
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(Color(hex6: 0x0B0B0D))
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
 
@@ -219,7 +219,7 @@ struct OnboardingV64View: View {
         HStack(spacing: 10) {
             HStack(spacing: 0) {
                 Text(String(format: "%02d", n)).font(Typo.label(13)).tracking(0.78).foregroundStyle(.white)
-                Text(" / 05").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)
+                Text(" / 05").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)   // 飾りの字(01 / 05 の 札)
             }
             Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18)
             Text(step.pageLabel).font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.stamp)
@@ -267,7 +267,7 @@ struct OnboardingV64View: View {
                     .frame(height: editing ? 50 : 58)
                 Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
                 // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
-                Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(11)).foregroundStyle(.white.opacity(0.4)).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
+                Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
             }
             .frame(width: w).offset(x: 24, y: editing ? 268 : 691 + mid)
             Button { Haptics.play(.click); showsIcon = true } label: {
@@ -402,13 +402,27 @@ struct OnboardingV64View: View {
         }
     }
 
+    /// F-Z-03:規約 ・ プライバシーの リンク。別々の ボタンで、当たりは それぞれ 幅 ・ 高さ 44pt 以上(「・」の ぶん 間を あける)
+    private var legalLinksRow: some View {
+        HStack(spacing: 0) {
+            Text("つづけると ").fixedSize()
+            Button { legalLink = .terms } label: {
+                Text("利用規約").underline().fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }.accessibilityAddTraits(.isLink).accessibilityLabel("利用規約")
+            Text(" ・ ").fixedSize()
+            Button { legalLink = .privacy } label: {
+                Text("プライバシー").underline().fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }.accessibilityAddTraits(.isLink).accessibilityLabel("プライバシー")
+        }
+    }
+
     private func inviteRow(_ n: String) -> some View {
         HStack(spacing: 12) {
             Text(String(n.prefix(1))).font(Typo.ui(800, 15)).foregroundStyle(.white)
                 .frame(width: 40, height: 40).background(LinearGradient(colors: [colors.0, colors.1], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(n).font(Typo.ui(800, 15)).foregroundStyle(.white)
-                Text("招待してくれた").font(Typo.ui(500, 11)).foregroundStyle(OB.sub)
+                Text("招待してくれた").font(Typo.ui(500, 12)).foregroundStyle(OB.sub)
             }
             Spacer(minLength: 0)
             Button {
@@ -421,8 +435,8 @@ struct OnboardingV64View: View {
             }.buttonStyle(.plain)
         }
         .padding(10).frame(height: 60)
-        .background(Color(red: 0.137, green: 0.62, blue: 0.235).opacity(0.16), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color(red: 0.137, green: 0.62, blue: 0.235).opacity(0.55), lineWidth: 1.2))
+        .background(LTColor.lime.opacity(0.16), in: RoundedRectangle(cornerRadius: 20))   // F-Z-07:前の 緑 #239E3C → ライム(濃さは 前の まま)
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(LTColor.lime.opacity(0.55), lineWidth: 1.2))
     }
 
     // MARK: - 下の ボタン(キーボードの 上に のる)
@@ -450,19 +464,19 @@ struct OnboardingV64View: View {
                         .accessibilityLabel("メールは かくす").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
                         Text(appleError ? "サインインできませんでした。もう一度 どうぞ" : (hideEmail ? "Lattag は メールアドレスを うけとりません" : "Apple の 画面で メールの あつかいを えらべます"))
-                            .font(Typo.ui(500, 11.5)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 10).frame(minHeight: 16)
-                        HStack(spacing: 0) {
-                            Text("つづけると ")
-                            Button { legalLink = .terms } label: { Text("利用規約").underline().frame(minHeight: 44).contentShape(Rectangle()) }
-                                .accessibilityAddTraits(.isLink).accessibilityLabel("利用規約")
-                            Text(" ・ ")
-                            Button { legalLink = .privacy } label: { Text("プライバシー").underline().frame(minHeight: 44).contentShape(Rectangle()) }
-                                .accessibilityAddTraits(.isLink).accessibilityLabel("プライバシー")
-                            Text(" に 同意(13歳以上)")
+                            .font(Typo.ui(500, 12)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)
+                        // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
+                        // 1行に 入らない 幅(SE)では「に 同意(13歳以上)」を 2行目に 送る(字は 変えない)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 0) { legalLinksRow; Text(" に 同意(13歳以上)").fixedSize() }
+                            VStack(spacing: 0) { legalLinksRow; Text(" に 同意(13歳以上)") }   // 字は 1行の 時と 同じ キー
                         }
-                        .font(Typo.ui(500, 10)).foregroundStyle(OB.sub).buttonStyle(.plain).frame(height: 44).padding(.vertical, -10)
+                        .font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.plain)
                     }
-                    .padding(.bottom, 28)
+                    // F-Z-03:規約の 行が 44pt に なった(前は マイナスの padding で 24pt ぶん)。ふえた 20pt は 上の 説明の すきま(10 → 4)と
+                    // 下の 余白(28 → 14)で 吸う。Apple の 丸と その上は どの 画面でも 前と 同じ 位置。規約の 字は 前より 4pt 下だけで、
+                    // ホームバーの 帯(下 34pt)には 入らない(画面の 高さは 読まない ・ F-Z-10)
+                    .padding(.bottom, 14)
                 case .mail, .sent, .q, .why: EmptyView()
                 case .name:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 34)
@@ -483,8 +497,8 @@ struct OnboardingV64View: View {
                             holdLevel = level
                             if level > 0.05 { spawnSpark() }
                         }, onFinish: beginFinish)
-                        Text("HOLD").font(Typo.label(10)).tracking(2.6).foregroundStyle(OB.sub).padding(.top, 27)
-                        Text("ながおしで はじめる").font(Typo.ui(500, 11.5)).tracking(0.23).foregroundStyle(OB.sub).padding(.top, 6)
+                        Text("HOLD").font(Typo.label(10)).tracking(2.6).foregroundStyle(OB.sub).padding(.top, 27)   // 飾りの字(HOLD の 札 ・ 意味は 下の 行)
+                        Text("ながおしで はじめる").font(Typo.ui(500, 12)).tracking(0.23).foregroundStyle(OB.sub).padding(.top, 6)
                     }.padding(.bottom, 44)
                 }
             }

@@ -377,30 +377,6 @@ enum AppHapticsSetting {
     }
 }
 
-extension UIImpactFeedbackGenerator {
-    /// 設定の「触覚」が ON のときだけ鳴らす
-    func impactOccurredIfEnabled() {
-        guard AppHapticsSetting.isEnabled else { return }
-        impactOccurred()
-    }
-}
-
-extension UISelectionFeedbackGenerator {
-    /// 設定の「触覚」が ON のときだけ鳴らす
-    func selectionChangedIfEnabled() {
-        guard AppHapticsSetting.isEnabled else { return }
-        selectionChanged()
-    }
-}
-
-extension UINotificationFeedbackGenerator {
-    /// 設定の「触覚」が ON のときだけ鳴らす
-    func notificationOccurredIfEnabled(_ type: FeedbackType) {
-        guard AppHapticsSetting.isEnabled else { return }
-        notificationOccurred(type)
-    }
-}
-
 // MARK: - Haptics(v14:アプリ全体の触覚の辞書)
 
 /// 画面側は名前だけ呼ぶ(`Haptics.play(.pop)`)。強さ・間隔は Tuning にまとめる(あとで調整する)。
@@ -458,9 +434,74 @@ enum Haptics {
         /// ラ・タッ・グ(Lattag の サイン)
         case sig
 
+        // F-Z-08:LTHaptics と 画面に だけ あった 形を、今の 強さ・形の まま ここへ 移した。
+        // 鳴らす 入口は Haptics.play の 1つ(設定・倍率・40ms の 間引き・録画中と うしろの ミュートを 通る)。
+        /// 9:00:ふわ×3(0.12秒おき)→ 0.8秒 ふくらんで 消える
+        case nineAM
+        /// シートが 出る / しまう:light 0.45
+        case sheet
+        /// 長押しで 写真だけに した:soft 0.5
+        case peek
+        /// #で 返した:light 0.7
+        case react
+        /// 1年 のこす 1枚を 決めた:medium 0.7 を 2回(0.06秒)
+        case keep
+        /// 見ている 間に 友だちが のせた:soft 0.5
+        case friendPosted
+        /// Trip の 発券:0.35 / 0.9 を 0.065秒おきに 12回
+        case printTicket
+        /// 半券が ちぎれる:rigid 0.9 + 0.12秒の 続く 振動
+        case tear
+        /// 現像中の 写真を 見た:1.2秒 ふくらんで 消える
+        case developingPeek
+        /// ピンした:rigid 0.8(ほかの 意味には 使わない)
+        case pinned
+        /// Trip の 山の 長押しで 全部 出た:rigid 0.5
+        case peekPile
+        /// プロフィールの 写真を 変えて 保存:soft 0.45
+        case chekiSoak
+        /// チェキに 現像できた:rigid 0.5
+        case chekiDone
+        /// はじめる:heavy + 0.35秒の 続く 振動
+        case enter
+        /// レンズを 押した:soft(LensChargeSpec.pressIntensity)
+        case lensPress
+        /// レンズの 長押しが できた:rigid → 0.08秒 あと success
+        case lensDone
+        /// 24時間ダイヤルの 1時間(強さは 呼ぶ 側が intensity で 渡す)
+        case hour
+        /// 絞りの 1/5段(強さ・鋭さは 呼ぶ 側が 渡す)
+        case iris
+        /// 撮る ボタン(ShotButtonV158)を 押しきった:rigid 1.0 → 0.07秒 あと light 0.6
+        case shotFire
+        /// v169［撮って招待］を 押した 瞬間:medium(v169 の 強さの まま)
+        case invitePress
+        /// LTHaptics の 成功(のせた ・ 申請した ・ 承認した ・ ひらいた):今の まま システムの 成功の 振動。
+        /// CHHaptic の success に そろえるのは 手ごたえが 変わるので 質問18 の あと
+        case notifySuccess
+        /// LTHaptics の できない:今の まま システムの warning の 振動(同じく 質問18 の あと)
+        case notifyWarning
+        /// Home の 今日 / きのう の 切りかえ:rigid → 0.04秒 あと soft(前の UIKit の 形の まま)
+        case homeSwitch
+        /// F-Z-08:前に 生の UIKit で 鳴らして いた 所。質問18 まで 同じ 形 ・ 同じ 強さで 鳴らす
+        /// (強さは 呼ぶ 側が intensity で 渡す。設定の 倍率は かけない ・ さわる 段に 入れない)
+        case oldLight, oldMedium, oldHeavy, oldRigid, oldSoft, oldSelection
+        /// 前の システムの error の 振動(古い Home の「撮れない」)
+        case oldError
+
         /// さわる 段(「ひかえめ」では 鳴らさない)
         var isTouchTier: Bool {
             switch self { case .tick, .soft, .notch, .edge, .stretch, .knock: return true; default: return false }
+        }
+
+        /// F-Z-08(質問18 まで):前の 形を そのまま 鳴らす 種類。設定の「ひかえめ」の 倍率を 全体には かけない
+        /// (前から 倍率が かかって いた 部分 だけ、playMoved の 中で かける)
+        var keepsOldStrength: Bool {
+            switch self {
+            case .nineAM, .printTicket, .tear, .developingPeek, .enter, .shotFire, .invitePress, .notifySuccess, .notifyWarning,
+                 .homeSwitch, .oldLight, .oldMedium, .oldHeavy, .oldRigid, .oldSoft, .oldSelection, .oldError: return true
+            default: return false
+            }
         }
     }
 
@@ -468,7 +509,7 @@ enum Haptics {
     enum Tuning {
         typealias Beat = (time: TimeInterval, intensity: Float, sharpness: Float)
         /// 最短の間(秒)。これより早い2回目は鳴らさない
-        static let gaps: [Kind: TimeInterval] = [.land: 0.1, .projector: 0.2, .tick: 0.055, .sel: 0.08, .detent: 0.08, .pop: 0.09, .click: 0.1, .thud: 0.12, .soft: 0.08, .double: 0.2, .heart: 0.15, .burst: 0.25, .success: 0.25, .warn: 0.25, .buzz: 0.2, .vui: 0.4, .notch: 0.055, .edge: 0.1, .stretch: 0.05, .knock: 0.12, .sig: 0.4]
+        static let gaps: [Kind: TimeInterval] = [.land: 0.1, .projector: 0.2, .tick: 0.055, .sel: 0.08, .detent: 0.08, .pop: 0.09, .click: 0.1, .thud: 0.12, .soft: 0.08, .double: 0.2, .heart: 0.15, .burst: 0.25, .success: 0.25, .warn: 0.25, .buzz: 0.2, .vui: 0.4, .notch: 0.055, .edge: 0.1, .stretch: 0.05, .knock: 0.12, .sig: 0.4, .notifySuccess: 0.25, .notifyWarning: 0.25]
         /// スクロールで鳴らす tick の最短の間
         static let scrollGap: TimeInterval = 0.07
         /// 長押し中の heart の間隔:520ms → 190ms
@@ -506,6 +547,13 @@ enum Haptics {
             case .knock: return [(0, 0.4, 0.8), (0.07, 0.4, 0.8)]
             case .sig: return [(0, 0.7, 0.35), (0.11, 0.5, 0.8), (0.18, 0.8, 0.3)]
             case .vui: return [(0, 0.3, 0.5), (0.06, 0.45, 0.55), (0.12, 0.6, 0.6), (0.18, 0.75, 0.65), (0.24, 0.9, 0.7), (0.3, 1.0, 0.75)]
+            // F-Z-08:LTHaptics から 移した CHHaptic の 粒(続く 振動と UIImpact の 形は `playMoved` の 中)
+            case .nineAM: return [(0, 0.5, 0.2), (0.12, 0.5, 0.2), (0.24, 0.5, 0.2)]
+            case .hour: return [(0, 1.0, 0.55)]
+            case .iris: return [(0, 1.0, 0.6)]
+            case .printTicket, .sheet, .peek, .react, .keep, .friendPosted, .tear, .developingPeek, .pinned, .peekPile,
+                 .chekiSoak, .chekiDone, .enter, .lensPress, .lensDone, .shotFire, .invitePress, .notifySuccess, .notifyWarning,
+                 .homeSwitch, .oldLight, .oldMedium, .oldHeavy, .oldRigid, .oldSoft, .oldSelection, .oldError: return []
             }
         }
 
@@ -544,7 +592,8 @@ enum Haptics {
     private(set) static var playedLog: [Kind] = []
     static var recordsPlays = false
 
-    static func play(_ kind: Kind, gap: TimeInterval? = nil, intensity: Float = 1) {
+    /// F-Z-08:アプリの 振動は ぜんぶ ここから(LTHaptics は 名前の 付けかえ だけ)。sharpness を 渡すと 粒の 鋭さを 上書き(絞りの 1/5段)
+    static func play(_ kind: Kind, gap: TimeInterval? = nil, intensity: Float = 1, sharpness: Float? = nil) {
         guard isEnabled, !isMuted else { return }
         // アプリが うしろに いる 時は 鳴らさない(テストでは 判定しない)
         if !recordsPlays, UIApplication.shared.applicationState == .background { return }
@@ -555,9 +604,17 @@ enum Haptics {
         last[kind] = now
         lastAny = now
         if recordsPlays { playedLog.append(kind); return }
-        let scale = intensity * AppHapticsSetting.scale
-        if playCore(Tuning.beats(kind), scale: scale) { return }
+        let scale = strength(kind, intensity: intensity, level: AppHapticsSetting.level)
+        if playMoved(kind, scale: scale) { return }
+        var beats = Tuning.beats(kind)
+        if let sharpness { beats = beats.map { (time: $0.time, intensity: $0.intensity, sharpness: sharpness) } }
+        if playCore(beats, scale: scale) { return }
         fallback(kind, scale: scale)
+    }
+
+    /// 鳴らす 強さ。前の 形を そのまま 鳴らす 種類(keepsOldStrength)は 設定の 倍率を かけない(質問18 まで)
+    static func strength(_ kind: Kind, intensity: Float, level: AppHapticsSetting.Level) -> Float {
+        kind.keepsOldStrength ? intensity : intensity * level.scale
     }
 
     /// 1回だけの 短い脈(強さ・鋭さを 指定)。動画の 録画中の 脈・「ピッ」に 使う
@@ -635,6 +692,95 @@ enum Haptics {
                 else { DispatchQueue.main.asyncAfter(deadline: .now() + beat.time) { heavy.impactOccurred(intensity: value) } }
             }
         }
+    }
+
+    // MARK: F-Z-08 LTHaptics と 生の UIKit から 移した 形(形 ・ 強さは 前の まま。前に 倍率が なかった 所は 倍率なし)
+
+    /// 移した 形を 鳴らす。ここで 扱った 時は true
+    private static func playMoved(_ kind: Kind, scale: Float) -> Bool {
+        switch kind {
+        case .nineAM:
+            playPattern(scale: scale) { k in
+                var events = Tuning.beats(.nineAM).map { transient($0.intensity * k, sharpness: $0.sharpness, at: $0.time) }
+                events.append(continuous(duration: 0.8, intensity: k, sharpness: 0.15, at: 0.42))
+                let swell = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+                    .init(relativeTime: 0.42, value: 0.2), .init(relativeTime: 0.90, value: 0.7), .init(relativeTime: 1.22, value: 0),
+                ], relativeTime: 0)
+                return try CHHapticPattern(events: events, parameterCurves: [swell])
+            }
+        case .sheet: impact(light, 0.45, scale)
+        case .peek, .friendPosted: impact(softGen, 0.5, scale)
+        case .react: impact(light, 0.7, scale)
+        case .keep:
+            impact(medium, 0.7, scale)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { impact(medium, 0.7, scale) }
+        case .tear:
+            impact(rigid, 0.9, AppHapticsSetting.scale)   // 前から ここだけ 倍率つき
+            playPattern(scale: scale) { k in try CHHapticPattern(events: [continuous(duration: 0.12, intensity: 0.6 * k, sharpness: 1.0, at: 0.02)], parameters: []) }
+        case .developingPeek:
+            playPattern(scale: scale) { k in
+                try CHHapticPattern(events: [continuous(duration: 1.2, intensity: k, sharpness: 0.1, at: 0)], parameterCurves: [
+                    CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+                        .init(relativeTime: 0, value: 0.1), .init(relativeTime: 0.6, value: 0.4), .init(relativeTime: 1.2, value: 0),
+                    ], relativeTime: 0)])
+            }
+        case .pinned: impact(rigid, 0.8, scale)
+        case .peekPile, .chekiDone: impact(rigid, 0.5, scale)
+        case .chekiSoak: impact(softGen, 0.45, scale)
+        case .enter:
+            impact(heavy, 1, AppHapticsSetting.scale)   // 前から ここだけ 倍率つき
+            playPattern(scale: scale) { k in try CHHapticPattern(events: [continuous(duration: 0.35, intensity: k, sharpness: 0.2, at: 0.05)], parameters: []) }
+        case .lensPress: impact(softGen, Float(LensChargeSpec.pressIntensity), scale)
+        case .lensDone:
+            impact(rigid, 1, scale)
+            DispatchQueue.main.asyncAfter(deadline: .now() + LensChargeSpec.doneGap) { notify.notificationOccurred(.success); notify.prepare() }
+        case .shotFire:
+            impact(rigid, 1, scale)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { impact(light, 0.6, scale) }
+        case .invitePress: impact(medium, 1, scale)
+        case .printTicket:
+            playPattern(scale: scale) { k in try CHHapticPattern(events: (0..<12).map { i in transient(0.35 * k, sharpness: 0.9, at: Double(i) * 0.065) }, parameters: []) }
+        case .notifySuccess: notify.notificationOccurred(.success); notify.prepare()
+        case .notifyWarning: notify.notificationOccurred(.warning); notify.prepare()
+        case .homeSwitch:
+            impact(rigid, 1, scale)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { impact(softGen, 1, scale) }
+        case .oldLight: impact(light, 1, scale)
+        case .oldMedium: impact(medium, 1, scale)
+        case .oldHeavy: impact(heavy, 1, scale)
+        case .oldRigid: impact(rigid, 1, scale)
+        case .oldSoft: impact(softGen, 1, scale)
+        case .oldSelection: selection.selectionChanged(); selection.prepare()
+        case .oldError: notify.notificationOccurred(.error); notify.prepare()
+        default: return false
+        }
+        return true
+    }
+
+    private static func impact(_ generator: UIImpactFeedbackGenerator, _ intensity: Float, _ scale: Float) {
+        generator.impactOccurred(intensity: CGFloat(min(1, intensity * scale)))
+        generator.prepare()
+    }
+
+    /// 続く 振動 つきの パターン。make には 倍率(1 を こえない)を 渡し、強さに かける。倍率 0 は 鳴らさない
+    private static func playPattern(scale: Float, _ make: (Float) throws -> CHHapticPattern) {
+        guard scale > 0, let engine = sharedEngine(), let pattern = try? make(min(1, scale)) else { return }
+        try? engine.start()
+        if let player = try? engine.makePlayer(with: pattern) { try? player.start(atTime: CHHapticTimeImmediate) }
+    }
+
+    private static func transient(_ intensity: Float, sharpness: Float, at t: TimeInterval) -> CHHapticEvent {
+        CHHapticEvent(eventType: .hapticTransient, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+        ], relativeTime: t)
+    }
+
+    private static func continuous(duration: TimeInterval, intensity: Float, sharpness: Float, at t: TimeInterval) -> CHHapticEvent {
+        CHHapticEvent(eventType: .hapticContinuous, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+        ], relativeTime: t, duration: duration)
     }
 }
 

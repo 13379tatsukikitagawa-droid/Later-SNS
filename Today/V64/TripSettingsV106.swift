@@ -90,7 +90,7 @@ struct TripSettingsV106Sheet: View {
             Text("Trip の 設定").font(Typo.ui(900, 17)).foregroundStyle(.white)
             Spacer()
             Button { save() } label: {
-                Text("保存").font(Typo.ui(900, 14)).foregroundStyle(changed ? HV.ink : .white.opacity(0.3)).padding(.horizontal, 16).frame(height: 36, alignment: .center)
+                Text("保存").font(Typo.ui(900, 14)).foregroundStyle(changed ? HV.ink : LTColor.ink2).padding(.horizontal, 16).frame(height: 36, alignment: .center)
                     .background(changed ? HV.lime : Color.white.opacity(0.08), in: Capsule()).frame(minWidth: 64, minHeight: 44, alignment: .trailing)
             }.disabled(!changed || saving)
         }.padding(.horizontal, 16).padding(.top, 14)
@@ -123,7 +123,7 @@ struct TripSettingsV106Sheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.2)) { pulse = false } }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(Typo.label(10.5)).tracking(2).foregroundStyle(.white.opacity(0.45)) }
+    private func label(_ t: String) -> some View { Text(t).font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2) }
 
     private var coverRow: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -161,8 +161,8 @@ struct TripSettingsV106Sheet: View {
         VStack(alignment: .leading, spacing: 10) {
             label("NAME")
             HStack {
-                TextField("", text: $name, prompt: Text("Trip の なまえ").foregroundColor(.white.opacity(0.3))).font(Typo.ui(800, 18)).foregroundStyle(.white).focused($focused)
-                Text("\(name.count) / \(GroupNameRules.maxLength)").font(Typo.label(11)).foregroundStyle(.white.opacity(0.4))
+                TextField("", text: $name, prompt: Text("Trip の なまえ").foregroundColor(LTColor.ink2)).font(Typo.ui(800, 18)).foregroundStyle(.white).focused($focused)
+                Text("\(name.count) / \(GroupNameRules.maxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 16).frame(height: 54).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }

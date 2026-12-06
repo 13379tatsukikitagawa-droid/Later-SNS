@@ -54,17 +54,17 @@ struct ShareCardArt: View {
                 .padding(.top, 8).padding(.horizontal, 8).padding(.bottom, 0)
                 .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .padding(.top, 28)
-                Text("見ないで待った").font(LTFont.ui(10, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.top, 18)
+                Text("見ないで待った").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 18)
                 Text(waited).font(LTFont.display(54)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1).minimumScaleFactor(0.6)
                 HStack(spacing: 4) {
-                    Text("SHOT \(HomeV134Rules.clock(captured))").font(LTFont.stamp(8)).foregroundStyle(LTColor.ink3)
+                    Text("SHOT \(HomeV134Rules.clock(captured))").font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2)
                     Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1)
-                    Text("OPENED \(HomeV134Rules.clock(opened))").font(LTFont.stamp(8)).foregroundStyle(LTColor.ink3)
+                    Text("OPENED \(HomeV134Rules.clock(opened))").font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 2)
                 HStack(spacing: 6) {
                     Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 13).foregroundStyle(.white)
                     Spacer()
-                    Text(HomeV134Rules.dayLabel(captured).prefix(5)).font(LTFont.display(15)).foregroundStyle(LTColor.ink3)
+                    Text(HomeV134Rules.dayLabel(captured).prefix(5)).font(LTFont.display(15)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 8)
                 Spacer(minLength: 0)
             }.padding(.horizontal, 22)
@@ -100,7 +100,7 @@ struct ShareCardArt: View {
                 }.frame(width: 226).padding(.top, 12)
                 Spacer()
                 Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 16).foregroundStyle(Color(hex6: 0x0E0E10))
-                Text("lattag.app").font(LTFont.ui(10, weight: .heavy)).foregroundStyle(Color(hex6: 0x66666E)).padding(.top, 4).padding(.bottom, 26)
+                Text("lattag.app").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk2).padding(.top, 4).padding(.bottom, 26)
             }
         }
     }
@@ -214,7 +214,7 @@ struct InviteV134View: View {
                     Button { LTHaptics.play(.tap); onQR() } label: { Image(systemName: "qrcode").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }.accessibilityLabel("QRを見せる")
                 }.padding(.horizontal, 16).padding(.top, 8)
                 DisplayTitle(text: tagged ? "Tagged" : "Invite", size: 60).padding(.horizontal, 22).padding(.top, 14)
-                Text(tagged ? "写っている人に、いちばん先に届く" : "ぼかした写真を1枚そえて、Friendを追加").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.horizontal, 22).padding(.top, 4)
+                Text(tagged ? "写っている人に、いちばん先に届く" : "ぼかした写真を1枚そえて、Friendを追加").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 22).padding(.top, 4)
                 if !photos.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -230,9 +230,9 @@ struct InviteV134View: View {
                     }.padding(.top, 20)
                 }
                 VStack(spacing: 10) {
-                    Text("こう届きます").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink3)
+                    Text("こう届きます").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     HStack { Spacer(minLength: 40); bubble }
-                    HStack { Spacer(); Text("既読 12:31").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(LTColor.ink3) }
+                    HStack { Spacer(); Text("既読 12:31").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2) }
                 }
                 .padding(16).background(Color(hex6: 0x0F1712), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
