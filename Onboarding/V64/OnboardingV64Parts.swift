@@ -86,7 +86,6 @@ struct OBGlow: View {
 struct OBWall: View {
     let opacity: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let tint: [Color] = [Color(hex: "3D5A48"), Color(hex: "5A4A3D"), Color(hex: "3D4A5A"), Color(hex: "5A3D4F"), Color(hex: "4E5A3D"), Color(hex: "3D5558")]
 
     var body: some View {
         // F-A-01:大きさは 置かれた 大きさ(中の 壁は 450×924 で 画面より 大きいので、Color.clear の 上に かさねて 外へ はみ出させない)
@@ -121,12 +120,9 @@ struct OBWall: View {
                 let k = i % 7
                 let milk = (c + k) % 3 == 0
                 VStack(spacing: 0) {
-                    RoundedRectangle(cornerRadius: 0)
-                        .fill(LinearGradient(colors: [tint[(c * 3 + k * 5) % 6], tint[(c * 3 + k * 5 + 2) % 6].opacity(0.7)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 76, height: 84)
-                        .saturation(milk ? 0.2 : 0.7)
-                        .blur(radius: milk ? 4 : 0)
-                        .clipped()
+                    // F-A-17(段階19):焼いた フィルムの 板(粒子 ・ ビネット ・ 色かぶり ・ 白っぽい 板は 彩度を 落として にじませた 物)。毎コマ ぼかさない
+                    Image(uiImage: OBFilmPanel.panel(index: (c * 3 + k * 5) % 6, milk: milk))
+                        .resizable().frame(width: OBFilmPanel.pointSize.width, height: OBFilmPanel.pointSize.height)
                     Spacer(minLength: 0)
                 }
                 .padding(5)
@@ -135,6 +131,118 @@ struct OBWall: View {
                 .rotationEffect(.degrees(Double((c * 7 + k * 11) % 9 - 4) * 0.8))
             }
         }
+    }
+}
+
+// MARK: - 壁の 板(F-A-17 ・ 段階19)
+
+/// サインインの 壁の 板。色の 面に フィルムの 質感(粒子 ・ ビネット ・ 色かぶり ・ 黒の 浮き)を 焼いた 絵を、
+/// 起動して はじめて 使う 時に 1回だけ 作って 使いまわす(人の 顔 ・ 見本の 写真は 使わない ・ 表示の 時の フィルターは 0)。
+enum OBFilmPanel {
+    struct RGB: Equatable { var r: Double; var g: Double; var b: Double }
+
+    static let pointSize = CGSize(width: 76, height: 84)
+    nonisolated static let pixelScale = 2
+    /// 板の 色(上 → 下)。前の 壁と 同じ 6色
+    nonisolated static let tints: [RGB] = [0x3D5A48, 0x5A4A3D, 0x3D4A5A, 0x5A3D4F, 0x4E5A3D, 0x3D5558].map(rgb)
+    /// あたたかい 色かぶり(フィルムの 黄み)と その 強さ
+    nonisolated static let cast = RGB(r: 1.0, g: 0.9, b: 0.72)
+    nonisolated static let castAmount = 0.16
+    nonisolated static let grainAmount = 0.07
+    nonisolated static let vignetteAmount = 0.55
+    /// 黒の 浮き(いちばん 暗くても この 明るさ)
+    nonisolated static let fadeFloor = 0.05
+
+    nonisolated static func rgb(_ hex: Int) -> RGB {
+        RGB(r: Double((hex >> 16) & 0xFF) / 255, g: Double((hex >> 8) & 0xFF) / 255, b: Double(hex & 0xFF) / 255)
+    }
+
+    /// 焼く(RGBA 8bit ・ 上の 行から)。同じ seed なら 同じ 絵
+    nonisolated static func bake(top: RGB, bottom: RGB, width w: Int, height h: Int, saturation: Double, seed: UInt64, blurRadius: Int = 0, vignette: Double = vignetteAmount, grain: Double = grainAmount) -> [UInt8] {
+        var rng = seed == 0 ? 0x9E3779B97F4A7C15 : seed
+        func noise() -> Double {               // xorshift64 → -1〜1
+            rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17
+            return Double(rng % 20001) / 10000 - 1
+        }
+        var rgb = [Double](repeating: 0, count: w * h * 3)
+        for y in 0..<h {
+            let t = h > 1 ? Double(y) / Double(h - 1) : 0
+            for x in 0..<w {
+                var r = top.r + (bottom.r - top.r) * t, gg = top.g + (bottom.g - top.g) * t, bb = top.b + (bottom.b - top.b) * t
+                let l = 0.299 * r + 0.587 * gg + 0.114 * bb                       // 彩度
+                r = l + (r - l) * saturation; gg = l + (gg - l) * saturation; bb = l + (bb - l) * saturation
+                let k = 1 - castAmount                                             // 色かぶり
+                let o = (y * w + x) * 3
+                rgb[o] = r * (k + castAmount * cast.r); rgb[o + 1] = gg * (k + castAmount * cast.g); rgb[o + 2] = bb * (k + castAmount * cast.b)
+            }
+        }
+        if blurRadius > 0 { rgb = boxBlur(rgb, w: w, h: h, r: blurRadius) }
+        var out = [UInt8](repeating: 255, count: w * h * 4)
+        for y in 0..<h {
+            for x in 0..<w {
+                // ビネット(まんなか 0 → 角 1)
+                let dx = (Double(x) + 0.5) / Double(w) * 2 - 1, dy = (Double(y) + 0.5) / Double(h) * 2 - 1
+                let d = min(1, (dx * dx + dy * dy) / 2)
+                let vig = 1 - vignette * d
+                let g = grain * noise()
+                let o = (y * w + x) * 3, q = (y * w + x) * 4
+                for i in 0..<3 {
+                    let v = fadeFloor + (rgb[o + i] * vig + g) * (1 - fadeFloor)
+                    out[q + i] = UInt8(max(0, min(255, (v * 255).rounded())))
+                }
+            }
+        }
+        return out
+    }
+
+    nonisolated private static func boxBlur(_ src: [Double], w: Int, h: Int, r: Int) -> [Double] {
+        var a = src, b = src
+        for y in 0..<h { for x in 0..<w { for i in 0..<3 {
+            var sum = 0.0, n = 0.0
+            for k in max(0, x - r)...min(w - 1, x + r) { sum += a[(y * w + k) * 3 + i]; n += 1 }
+            b[(y * w + x) * 3 + i] = sum / n
+        } } }
+        for y in 0..<h { for x in 0..<w { for i in 0..<3 {
+            var sum = 0.0, n = 0.0
+            for k in max(0, y - r)...min(h - 1, y + r) { sum += b[(k * w + x) * 3 + i]; n += 1 }
+            a[(y * w + x) * 3 + i] = sum / n
+        } } }
+        return a
+    }
+
+    nonisolated static func image(pixels: [UInt8], width w: Int, height h: Int) -> UIImage {
+        let data = Data(pixels) as CFData
+        guard let provider = CGDataProvider(data: data),
+              let cg = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return UIImage() }
+        return UIImage(cgImage: cg, scale: CGFloat(pixelScale), orientation: .up)
+    }
+
+    /// 6色 × (ふつう ・ 白っぽい)= 12枚。はじめて 使う 時に 1回だけ 焼く
+    private static let baked: [UIImage] = {
+        let w = Int(pointSize.width) * pixelScale, h = Int(pointSize.height) * pixelScale
+        var out: [UIImage] = []
+        for milk in [false, true] {
+            for (i, top) in tints.enumerated() {
+                let bottom = tints[(i + 2) % tints.count]
+                let px = bake(top: top, bottom: bottom, width: w, height: h, saturation: milk ? 0.2 : 0.7, seed: UInt64(i * 2 + (milk ? 1 : 0) + 1) &* 0x2545F4914F6CDD1D, blurRadius: milk ? 6 : 0)
+                out.append(image(pixels: px, width: w, height: h))
+            }
+        }
+        return out
+    }()
+
+    /// チェキの 窓の ミルク色の 膜(現像前)。うすい 粒子と ビネットを 焼いた 1枚(160×160)
+    static let milkWindow: UIImage = {
+        let n = 160 * pixelScale
+        let px = bake(top: rgb(0xEEF3EE), bottom: rgb(0xDDE6E6), width: n, height: n, saturation: 1, seed: 0x5EED, vignette: 0.16, grain: 0.045)
+        return image(pixels: px, width: n, height: n)
+    }()
+
+    static func panel(index: Int, milk: Bool) -> UIImage {
+        let i = ((index % tints.count) + tints.count) % tints.count
+        return baked[(milk ? tints.count : 0) + i]
     }
 }
 
@@ -175,7 +283,7 @@ struct OBCheki: View {
                 }
                 // ミルク色の 膜(現像前)+ さっと 光が 走る
                 ZStack {
-                    LinearGradient(colors: [Color(hex: "EEF3EE"), Color(hex: "DDE6E6")], startPoint: UnitPoint(x: 0.3, y: 0), endPoint: UnitPoint(x: 0.7, y: 1))
+                    Image(uiImage: OBFilmPanel.milkWindow).resizable()          // F-A-17:無地で なく 焼いた 膜(粒子 ・ うすい ビネット)
                     if !reduceMotion { OBShine() }
                 }
                 .opacity(OB.milk(step))
@@ -295,72 +403,7 @@ struct OBHeading: View {
     }
 }
 
-// MARK: - ながおし(`.obhd`)
-
-struct OBHoldButton: View {
-    let onProgress: (Double) -> Void
-    let onFinish: () -> Void
-    @State private var start: Date?
-    @State private var done = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let duration = 1.7
-    @State private var lastTick = Date.distantPast
-    @State private var lastBuzz = Date.distantPast
-    @State private var lastRumble = Date.distantPast
-
-    var body: some View {
-        TimelineView(.animation(paused: start == nil)) { ctx in
-            let p = start.map { min(1, ctx.date.timeIntervalSince($0) / duration) } ?? 0
-            ZStack {
-                Circle().stroke(Color.white.opacity(0.14), lineWidth: 12).frame(width: 100, height: 100)
-                Circle().trim(from: 0, to: p).stroke(OB.accent, style: StrokeStyle(lineWidth: 12, lineCap: .butt))
-                    .rotationEffect(.degrees(-90)).frame(width: 100, height: 100)
-                Circle().fill(RadialGradient(colors: [.white, Color(hex: "E9E4DA")], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 80))
-                    .frame(width: 88, height: 88)
-                    .shadow(color: .white.opacity(0.5), radius: 20)
-                    .scaleEffect(1 - p * 0.28)
-            }
-            .frame(width: 112, height: 112)
-            .onChange(of: p) { _, v in tick(v) }
-        }
-        .frame(width: 112, height: 112)
-        .contentShape(Circle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { _ in begin() }
-            .onEnded { _ in release() })
-        .accessibilityLabel("ながおしで はじめる")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onFinish() }
-    }
-
-    private func begin() {
-        guard start == nil, !done else { return }
-        start = Date(); lastTick = start!; lastBuzz = start!; lastRumble = start!
-        Haptics.play(.click)
-    }
-
-    private func release() {
-        guard !done else { return }
-        if start != nil { Haptics.play(.soft) }
-        start = nil
-        onProgress(0)
-    }
-
-    /// バイブ:はじめは 間を あけて コツコツ → だんだん 速く → 最後は ずっと ブルブル
-    private func tick(_ p: Double) {
-        guard start != nil, !done else { return }
-        onProgress(p * p)
-        let now = Date()
-        if p < 0.45 {
-            if now.timeIntervalSince(lastTick) > (200 - p * 260) / 1000 { lastTick = now; Haptics.play(.tick, gap: 0) }
-        } else if p < 0.8 {
-            if now.timeIntervalSince(lastBuzz) > (90 - (p - 0.45) * 150) / 1000 { lastBuzz = now; Haptics.play(.buzz, gap: 0) }
-        } else if now.timeIntervalSince(lastRumble) > 0.07 {
-            lastRumble = now; Haptics.play(.rumble, gap: 0)
-        }
-        if p >= 1 { done = true; onFinish() }
-    }
-}
+// F-A-18(段階19):前の つやの ある 3D の 玉の ながおし(OBHoldButton)は 消した。はじめるは OBDialGoV143(平らな 印)だけ。
 
 // MARK: - 通知の 見本(`.obn`)
 

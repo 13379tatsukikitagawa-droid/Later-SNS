@@ -78,15 +78,12 @@ struct OnboardingV64View: View {
     @State private var codeInvite: OnboardingInviteRulesV170.CodeInvite?
     @State private var codeInviteLoading: String?
     @State private var isCheckingAccount = false
-    @State private var holdLevel = 0.0
     @State private var finishStart: Date?
     /// F-A-07:通知の 許可の 結果(nil = まだ 聞いて いない ・「あとで」)
     @State private var ntResult: DailyOpenNotification.AuthorizationResult?
-    @State private var sparks: [Spark] = []
     /// F-A-01:キーボードが 出て いるか(位置は 計算しない。上に のる 物は safeAreaInset と VStack に まかせる)
     @State private var kbShown = false
 
-    struct Spark: Identifiable { let id = UUID(); let angle: Double; let radius: Double; let born = Date() }
 
     /// 名前を 書くと ハッシュで 決まり、色の 丸で えらびなおせる(モックの OB.col)
     @State private var col = 0
@@ -145,7 +142,7 @@ struct OnboardingV64View: View {
         ZStack(alignment: .top) {
             LTColor.bg.ignoresSafeArea()
             Group {
-                OBDialGoV143(name: name, onProgress: { holdLevel = $0 }, onFinish: beginFinish)
+                OBDialGoV143(name: name, onFinish: beginFinish)
             }.id(step).transition(.opacity).padding(.top, 56)
             OBProgressV134(filled: 5, onBack: step.back.map { b in { go(b, back: true) } })
         }
@@ -186,16 +183,6 @@ struct OnboardingV64View: View {
                 // 9:00 の 見本(通知の 段):チェキに 重なって 出る 見本(上から の 位置は モックの まま)
                 .overlay(alignment: .top) {
                     if step == .nt { OBLockNoticeV143().padding(.top, OBLayout.lockNoticeTop).transition(.opacity.combined(with: .offset(y: -20))).allowsHitTesting(false) }
-                }
-                // ながおしの 光(前と 同じく チェキと 見出しの 上に 重ねる)
-                .overlay {
-                    if step == .go {
-                        RadialGradient(colors: [OB.accent.opacity(0.8 * holdLevel), .clear], center: UnitPoint(x: 0.5, y: 0.66), startRadius: 0, endRadius: max(g.size.width, g.size.height) * (0.18 + holdLevel * 0.62))
-                            .allowsHitTesting(false)
-                    }
-                }
-                .overlay {
-                    ForEach(sparks) { s in OBSparkView(spark: s, center: CGPoint(x: g.size.width / 2, y: g.size.height * 0.66), strength: holdLevel) }
                 }
             }
             .ignoresSafeArea(.container)
@@ -265,8 +252,10 @@ struct OnboardingV64View: View {
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
                     Circle().fill(OB.accent).frame(width: 6, height: 6).shadow(color: OB.accent, radius: 4)
-                    Text("あしたの9:00に、ひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(OB.kicker)
+                    Text(LTCopy.onboardingSigninKicker).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(OB.kicker)   // F-A-16(段階19):仕組みが 分かる 1行(見出しは 質問17②まで 今の まま)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)   // 12pt より 小さく しない(大きな 文字では 2行に)
                 }
+                .padding(.horizontal, 24)
                 VStack(spacing: 0) {
                     Text("昨日を共有する").foregroundColor(.white).frame(height: 50)
                     Text("SNS").foregroundColor(HV.lime).frame(height: 50)
@@ -540,15 +529,7 @@ struct OnboardingV64View: View {
                         Button { allowNotifications() } label: { Text("通知をオンにする") }.buttonStyle(OBButtonStyle())
                         Button { Haptics.play(.soft); ntResult = nil; go(.go) } label: { Text("あとで") }.buttonStyle(OBButtonStyle(kind: .plain))
                     }.padding(.bottom, 34)
-                case .go:
-                    VStack(spacing: 0) {
-                        OBHoldButton(onProgress: { level in
-                            holdLevel = level
-                            if level > 0.05 { spawnSpark() }
-                        }, onFinish: beginFinish)
-                        Text("HOLD").font(Typo.label(10)).tracking(2.6).foregroundStyle(OB.sub).padding(.top, 27)   // 飾りの字(HOLD の 札 ・ 意味は 下の 行)
-                        Text("ながおしではじめる").font(Typo.ui(500, 12)).tracking(0.23).foregroundStyle(OB.sub).padding(.top, 6)
-                    }.padding(.bottom, 44)
+                case .go: EmptyView()        // F-A-18:はじめるは 上の 層(OBDialGoV143)だけ
                 }
             }
             .padding(.horizontal, 24)
@@ -987,17 +968,9 @@ struct OnboardingV64View: View {
         }
     }
 
-    private func spawnSpark() {
-        guard !reduceMotion, sparks.count < 24 else { return }
-        sparks.append(Spark(angle: .random(in: 0..<(2 * .pi)), radius: 170 + .random(in: 0..<90)))
-        let cutoff = Date().addingTimeInterval(-0.6)
-        sparks.removeAll { $0.born < cutoff }
-    }
-
     private func beginFinish() {
         // v106:完了の 印は ながおしの 演出が 終わった 時に だけ(ここでは 立てない)。うしろの Home だけ 用意する
         OnboardingRuntime.shared.finishing = true
-        sparks = []
         finishStart = Date()
     }
 
@@ -1133,25 +1106,6 @@ struct OBFlow: Layout {
             rows[k].indices.append(i)
         }
         return rows
-    }
-}
-
-/// ながおしの 火花(外から 中心へ すいこまれる)
-private struct OBSparkView: View {
-    let spark: OnboardingV64View.Spark
-    let center: CGPoint
-    let strength: Double
-
-    var body: some View {
-        TimelineView(.animation) { ctx in
-            let k = min(1, ctx.date.timeIntervalSince(spark.born) / (0.52 - strength * 0.2))
-            let r = spark.radius * (1 - k)
-            Circle().fill(OB.accent).frame(width: 4, height: 4)
-                .shadow(color: OB.accent, radius: 4)
-                .scaleEffect(1 - 0.6 * k).opacity(k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8)
-                .position(x: center.x + cos(spark.angle) * r, y: center.y + sin(spark.angle) * r)
-        }
-        .allowsHitTesting(false)
     }
 }
 

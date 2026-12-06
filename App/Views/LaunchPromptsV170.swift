@@ -212,7 +212,7 @@ struct LaunchPromptHostV170: ViewModifier {
                 .onAppear { shown = p }
         case .apple:
             AppleReconnectSheet()
-                .onAppear { shown = p; AppleFirebaseAuth.snooze() }   // 出した 時から 24時間 は 出さない(出せなかった 時は 書かない)
+                .onAppear { shown = p; AppleFirebaseAuth.snooze(); AppleReconnectGateV19.askedThisLaunch = true }   // 出した 時から 24時間 は 出さない(出せなかった 時は 書かない)。F-A-14:この 起動では 友だちの 画面でも くり返さない
         case .notif(let why):
             NotifAskSheetV111(why: why, onOK: {
                 notif.answered = true

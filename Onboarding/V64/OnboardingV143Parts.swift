@@ -23,6 +23,15 @@ enum OBDialRulesV143 {
         return diff == 0 ? 24 : diff
     }
 
+    /// 1時間 = 15°(24時間で 1周)
+    static let degreesPerHour = 15.0
+    /// i 番目の 目盛りの 角度(上が 0°・右回り)
+    static func tickAngle(_ i: Int) -> Double { Double(i) * degreesPerHour }
+    /// 進み p で 文字盤 全体が 回る 角度(いま → あしたの 9:00 へ 左回り)
+    static func dialAngle(progress p: Double, total: Int) -> Double { -ease(p) * Double(total) * degreesPerHour }
+    /// F-A-18(段階19):数字を いつも 上向きに する 打ち消しの 角度(目盛りの 角度 + 文字盤の 角度 を 0 に もどす)
+    static func uprightLabelAngle(index i: Int, dialAngle: Double) -> Double { -(tickAngle(i) + dialAngle) }
+
     /// 進み p(0〜1)で 何時間 すすんだか
     static func hoursPassed(progress p: Double, total: Int) -> Int { Int(floor(ease(p) * Double(total) + 1e-9)) }
 
@@ -87,17 +96,19 @@ struct OBDialGoV143: View {
 
     private var dial: some View {
         let nowH = Calendar.current.component(.hour, from: Date())
-        let angle = -OBDialRulesV143.ease(p) * Double(total) * 15
+        let angle = OBDialRulesV143.dialAngle(progress: p, total: total)
         return ZStack {
             Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1.5).frame(width: 268, height: 268)
             ForEach(0..<24, id: \.self) { i in
                 let hour = (nowH + i) % 24
                 let big = hour % 3 == 0
                 Capsule().fill(Color.white.opacity(hour == 9 && i > 0 ? 0.9 : (big ? 0.5 : 0.25))).frame(width: 2, height: big ? 12 : 7).offset(y: -126)
-                    .rotationEffect(.degrees(Double(i) * 15))
+                    .rotationEffect(.degrees(OBDialRulesV143.tickAngle(i)))
                 if hour == 9 && i > 0 || (i % 3 == 0 && hour != 9) {
+                    // F-A-18:数字は 円に そって 置くが、字は いつも 上向き(下の 数字も さかさまに しない)
                     Text("\(hour)").font(LTFont.stamp(12)).foregroundStyle(hour == 9 ? LTColor.stamp : LTColor.ink2)
-                        .offset(y: -108).rotationEffect(.degrees(Double(i) * 15))
+                        .rotationEffect(.degrees(OBDialRulesV143.uprightLabelAngle(index: i, dialAngle: angle)))
+                        .offset(y: -108).rotationEffect(.degrees(OBDialRulesV143.tickAngle(i)))
                 }
             }
         }
