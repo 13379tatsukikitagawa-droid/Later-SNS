@@ -47,7 +47,7 @@ struct ShareTextV108Tests {
     }
     @Test func tripText() {
         let t = ShareTextV108.trip(host: "たつき", name: "大阪", dates: "11/21〜11/23", members: 3, key: "#maple24")
-        #expect(t == "「大阪」の写真、みんなで撮ろう\nhttps://later-app-f2606.firebaseapp.com/t/maple24")     // v164:1行 + 改行 1つ + リンク(?openExternalBrowser なし・KEY の 行なし)
+        #expect(t == "「大阪」の写真、みんなで撮ろう\nhttps://\(AppLinks.tripHost)/t/maple24")     // v164:1行 + 改行 1つ + リンク(?openExternalBrowser なし・KEY の 行なし)。F-F-11:ドメインは 招待リンクと 同じ
         #expect(!t.contains("11/21") && !t.contains("9:00"))
         #expect(ShareTextV108.shortDate("NOV 21") == "11/21")
     }

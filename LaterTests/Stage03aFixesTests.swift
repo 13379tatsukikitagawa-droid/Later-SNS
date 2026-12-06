@@ -329,7 +329,7 @@ struct Stage03aInkTests {
     static let fontSize = #"(?:Typo\.ui\(\s*\d+\s*,\s*|Typo\.(?:label|title|mincho|em)\(\s*|LTFont\.(?:ui|display|stamp|hand)\(\s*|Darkroom\.(?:mono|title|dayLabel|time|weekday|italic)\(\s*|LGFont\.mincho\(\s*|WFont\.mono\(\s*|WFont\.inter\(\s*\d+\s*,\s*|\.system\(size:\s*)(\d+(?:\.\d+)?)"#
 
     /// 中身の 字の 色で 12pt 未満の 字(1行 ごと)。飾りの 字は 印で 外す
-    static func smallContentText(_ codes: [String], _ lines: [String]) -> [Int] {
+    static func smallContentText(_ codes: [String], _ lines: [String], floor: Double = 12) -> [Int] {
         var hits: [Int] = []
         for (n, code) in codes.enumerated() {
             if Stage03aSource.isCommentLine(lines[n]) || lines[n].contains(Self.decorationMark) { continue }
@@ -351,7 +351,7 @@ struct Stage03aInkTests {
                 let small = Stage03aSource.matches(Self.fontSize, in: stmt).contains { f in
                     // Image の 大きさは 数えない(字だけ)
                     if Self.inits(sns.substring(to: f.range.location)).last?.name == "Image" { return false }
-                    return (Double(sns.substring(with: f.range(at: 1))) ?? 99) < 12
+                    return (Double(sns.substring(with: f.range(at: 1))) ?? 99) < floor
                 }
                 if small { hits.append(n + 1); break }
             }
@@ -360,10 +360,10 @@ struct Stage03aInkTests {
     }
 
     /// のこり(ふやさない ・ 直したら へらす):見えない 古い 画面(段階22)・この 段で 色を 変えて いない 前からの 字
-    /// (Home の フィルム ・ Trip の 一覧 ・ プロフィールの 曜日 など。F-Z-03 の つづき)・ウィジェットと ライブ アクティビティの 大きさ(F-F-07 ・ 段階17)
+    /// (Home の フィルム ・ Trip の 一覧 ・ プロフィールの 曜日 など。F-Z-03 の つづき)。
+    /// ウィジェットと ライブ アクティビティ(LaterWidget/)は 段階17(F-F-07)で 11pt 以上(仕様 2.6)に した ので、のこり 0
     static let smallTextBaseline: [String: Int] = [
-        "Camera/Views/ExposureCameraView.swift": 1, "Group/Views/NewGroupFlowView.swift": 2, "LaterWidget/LattagLiveViews.swift": 2,
-        "LaterWidget/LattagWidgetsMid.swift": 2, "LaterWidget/LattagWidgetsSmall.swift": 1, "Onboarding/V64/OnboardingV134Steps.swift": 1,
+        "Camera/Views/ExposureCameraView.swift": 1, "Group/Views/NewGroupFlowView.swift": 2, "Onboarding/V64/OnboardingV134Steps.swift": 1,
         "Profile/Views/ProfileEditScreen.swift": 1, "Today/FriendScreenV48.swift": 2, "Today/HomeDarkroom.swift": 1,
         "Today/V134/EmptyFriendsV134.swift": 1, "Today/V134/HomeV134View.swift": 4, "Today/V134/ProfileV143.swift": 3,
         "Today/V134/TripStubV144.swift": 2, "Today/V145/DevelopingView.swift": 1, "Today/V147/PinStageV147.swift": 1,
@@ -379,7 +379,8 @@ struct Stage03aInkTests {
         guard Stage03aSource.available else { return }
         var over: [String] = []
         for (path, lines) in Stage03aSource.swiftFiles() {
-            let hits = Self.smallContentText(lines.map(Stage03aSource.codePart), lines)
+            // 仕様 2.6:ウィジェット(LaterWidget/)は 11pt 以上 ・ ほかは 12pt 以上
+            let hits = Self.smallContentText(lines.map(Stage03aSource.codePart), lines, floor: path.hasPrefix("LaterWidget/") ? 11 : 12)
             if hits.count > (Self.smallTextBaseline[path] ?? 0) { over.append("\"\(path)\": \(hits.count) \(hits)") }
         }
         #expect(over.isEmpty, "12pt 未満の 中身の 字: \(over)")

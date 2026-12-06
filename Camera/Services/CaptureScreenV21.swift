@@ -69,12 +69,14 @@ struct CaptureScreenV21: View {
                 onFocusTap: { layerPoint, devicePoint in focusTapped(layerPoint: layerPoint, devicePoint: devicePoint) }
             )
             .opacity(camera.status == .ready ? 1 : 0)
-            .scaleEffect(reduceMotion ? 1 : 1 + 0.045 * photoEase, anchor: UnitPoint(x: 0.5, y: 0.42))
+            .modifier(HoldZoomV21(meter: gesture.meter, holding: isHoldingPhoto && !reduceMotion))
             .brightness(switchGlow)
             .rotation3DEffect(.degrees(flipRot), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .scaleEffect(1 - 0.1 * abs(flipRot) / 86)
-            .blur(radius: flipBlur + holdBlur)
+            .blur(radius: flipBlur)
             .onTapGesture(count: 2) { flipCamera() }
+            // F-C-09:ピントの ぼけは 強さを 固定した 膜を 1枚 重ね、不透明度だけ 動かす(映像の ぼかしの 半径は 毎コマ 変えない)
+            FocusHazeV21(meter: gesture.meter, active: mode == .photo && !reduceMotion && isHoldingPhoto)
             windowMask
             focusBrackets
             if screenFlash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
@@ -177,23 +179,6 @@ struct CaptureScreenV21: View {
             }
             .allowsHitTesting(false)
             .animation(.easeOut(duration: 0.3), value: gesture.isBusy)
-    }
-
-    /// 四隅の L字(30×30・2pt・角10)。写真の長押しで 8pt 寄る
-    private var corners: some View {
-        let inset = 14 + 8 * CGFloat(photoEase)
-        return ZStack(alignment: .topLeading) {
-            ForEach(0..<4, id: \.self) { i in
-                CornerL(corner: i)
-                    .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .frame(width: 30, height: 30)
-                    .position(
-                        x: i % 2 == 0 ? win.minX + inset + 15 : win.maxX - inset - 15,
-                        y: i < 2 ? win.minY + inset + 15 : win.maxY - inset - 15
-                    )
-            }
-        }
-        .allowsHitTesting(false)
     }
 
     private var windowLabels: some View {
@@ -307,15 +292,16 @@ struct CaptureScreenV21: View {
 
     private var volumeEdge: some View {
         let holdingVolume = gesture.source == .volume
-        let fill: Double = {
+        let phase = gesture.phase
+        /// F-C-09:たまり具合は 進みを 読む 部品の 中で 決める(本体では 読まない)
+        func fill(_ p: Double) -> Double {
             guard holdingVolume else { return 0 }
-            switch gesture.phase {
-            case .holding: return gesture.progress
-            case .charging: return gesture.progress
+            switch phase {
+            case .holding, .charging: return p
             case .recording: return 1
             case .idle: return 0
             }
-        }()
+        }
         let top = layout.y(150), length = layout.y(250)
         return ZStack(alignment: .topLeading) {
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || holdingVolume)) { context in
@@ -326,9 +312,11 @@ struct CaptureScreenV21: View {
                             .init(color: .clear, location: 0), .init(color: Color(red: 1, green: 0.67, blue: 0.43).opacity(0.9), location: 0.3),
                             .init(color: Color(red: 1, green: 0.47, blue: 0.63).opacity(0.9), location: 0.7), .init(color: .clear, location: 1),
                         ], startPoint: .top, endPoint: .bottom))
-                    UnevenRoundedRectangle(bottomTrailingRadius: 5, topTrailingRadius: 5)
-                        .fill(LinearGradient(colors: [Color(hex: "FFD08A"), Color(hex: "FF7A4A")], startPoint: .bottom, endPoint: .top))
-                        .frame(height: length * fill)
+                    ShutterMeterReader(meter: gesture.meter) { p in
+                        UnevenRoundedRectangle(bottomTrailingRadius: 5, topTrailingRadius: 5)
+                            .fill(LinearGradient(colors: [Color(hex: "FFD08A"), Color(hex: "FF7A4A")], startPoint: .bottom, endPoint: .top))
+                            .scaleEffect(x: 1, y: fill(p), anchor: .bottom)          // 大きさは かえず、たての 倍率だけ
+                    }
                 }
                 .frame(width: holdingVolume ? 9 : 4, height: length)
                 .shadow(color: Color(red: 1, green: 0.55, blue: 0.35).opacity(holdingVolume ? 0.9 : 0.7), radius: holdingVolume ? 17 : 9)
@@ -407,33 +395,38 @@ struct CaptureScreenV21: View {
 
     // MARK: シャッター
 
-    private var photoEase: Double {
-        guard case .holding = gesture.phase else { return 0 }
-        let k = gesture.progress
-        return k * k * (3 - 2 * k)
-    }
+    /// 写真の 長押しの 最中か(phase は 押した / はなした 時しか かわらない。進みは 読まない)
+    private var isHoldingPhoto: Bool { if case .holding = gesture.phase { return true } else { return false } }
+
+    /// 長押しの 進み → なめらかな 0〜1(smoothstep)
+    nonisolated static func photoEase(_ k: Double) -> Double { k * k * (3 - 2 * k) }
 
     private var shutter: some View {
         let video = mode == .video
         let recording = gesture.isRecording
         let late = recording && VideoShutterRules.isWarning(elapsed: gesture.elapsed)
-        let ringProgress: Double = recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : (video ? 0.06 * gesture.progress : gesture.progress)
-        let e = photoEase
+        let holding = isHoldingPhoto
         let dead = left <= 0 && !recording
         return ZStack {
-            // 後ろの朝焼けの光
-            Circle()
-                .fill(RadialGradient(colors: video
-                    ? [Color(red: 1, green: 0.43, blue: 0.31).opacity(0.55), Color(red: 1, green: 0.27, blue: 0.43).opacity(0.25), .clear]
-                    : [Color(red: 1, green: 0.63, blue: 0.39).opacity(0.62), Color(red: 1, green: 0.43, blue: 0.63).opacity(0.28), .clear],
-                    center: .center, startRadius: 0, endRadius: 125))
-                .frame(width: 250, height: 250)
-                .scaleEffect(0.5 + 0.8 * max(e, recording ? 0.6 : 0))
-                .opacity(video || recording ? max(e * 0.95, recording ? 0.6 : 0) : 0)
-                .allowsHitTesting(false)
+            // 後ろの朝焼けの光(F-C-09:進みは この 部品だけが 読む)
+            ShutterMeterReader(meter: gesture.meter) { p in
+                let e = holding ? Self.photoEase(p) : 0
+                Circle()
+                    .fill(RadialGradient(colors: video
+                        ? [Color(red: 1, green: 0.43, blue: 0.31).opacity(0.55), Color(red: 1, green: 0.27, blue: 0.43).opacity(0.25), .clear]
+                        : [Color(red: 1, green: 0.63, blue: 0.39).opacity(0.62), Color(red: 1, green: 0.43, blue: 0.63).opacity(0.28), .clear],
+                        center: .center, startRadius: 0, endRadius: 125))
+                    .frame(width: 250, height: 250)
+                    .scaleEffect(0.5 + 0.8 * max(e, recording ? 0.6 : 0))
+                    .opacity(video || recording ? max(e * 0.95, recording ? 0.6 : 0) : 0)
+                    .allowsHitTesting(false)
+            }
             ZStack {
                 if video || recording {
-                    ShutterIconV94(progress: video ? 0.06 * gesture.progress : gesture.progress, holding: gesture.phase != .idle && !recording, video: video, recording: recording, dead: dead, late: late, snapToken: gesture.snapToken, recordingProgress: ringProgress)
+                    ShutterMeterReader(meter: gesture.meter) { p in
+                        let ringProgress: Double = recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : (video ? 0.06 * p : p)
+                        ShutterIconV94(progress: video ? 0.06 * p : p, holding: gesture.phase != .idle && !recording, video: video, recording: recording, dead: dead, late: late, snapToken: gesture.snapToken, recordingProgress: ringProgress)
+                    }
                 } else {
                     // v143:白い 輪(90)+ 白い 丸(70)。押している 間は 丸が 0.86倍(半押し)。リング・ゲージは 出さない
                     ZStack {
@@ -471,13 +464,6 @@ struct CaptureScreenV21: View {
         .opacity(appeared || !playsEntrance ? 1 : 0)
     }
 
-    /// 最後の 45% は、芯が小きざみに ふるえる(最大 ±1.5pt)
-    private var jitter: CGSize {
-        guard !reduceMotion, case .holding = gesture.phase, gesture.progress > 0.55 else { return .zero }
-        let t = (gesture.progress - 0.55) * 3.4
-        return CGSize(width: Double.random(in: -0.5...0.5) * t, height: Double.random(in: -0.5...0.5) * t)
-    }
-
     private var hint: some View {
         let text: String = {
             if let hintOverride { return hintOverride }
@@ -502,12 +488,6 @@ struct CaptureScreenV21: View {
 
     // MARK: v143 ピント合わせ ・ ズーム
 
-    /// 長押しの 間の ぼけ(p=0.3 で 3pt → くっきり)。写真モードだけ
-    private var holdBlur: CGFloat {
-        guard mode == .photo, !reduceMotion, case .holding = gesture.phase else { return 0 }
-        return FocusPullRules.blur(progress: gesture.progress)
-    }
-
     private var bracketPhase: FocusBracketsV143.Phase {
         if lockedFlash { return .locked }
         if mode == .photo, case .holding = gesture.phase { return .pulling }
@@ -516,7 +496,8 @@ struct CaptureScreenV21: View {
     }
 
     private var focusBrackets: some View {
-        FocusBracketsV143(phase: bracketPhase, progress: gesture.progress, focus: tapUnit)
+        let phase = bracketPhase, focus = tapUnit
+        return ShutterMeterReader(meter: gesture.meter) { p in FocusBracketsV143(phase: phase, progress: p, focus: focus) }
             .frame(width: win.width, height: win.height)
             .position(x: win.midX, y: win.midY)
     }
@@ -641,56 +622,31 @@ struct CaptureScreenV21: View {
     }
 }
 
-/// シャッターの目もり 24本(8本ごとに太い)
-private struct ShutterTicks: View {
-    let lit: Int
-    let video: Bool
-    let late: Bool
+/// F-C-09:シャッターの 進みを 読む 小さな 部品。進みが 16ms ごとに かわっても、この 中だけが 描きなおされる
+private struct ShutterMeterReader<Content: View>: View {
+    let meter: ShutterMeter
+    @ViewBuilder var content: (Double) -> Content
+    var body: some View { content(meter.progress) }
+}
 
-    var body: some View {
-        Canvas { ctx, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            for i in 0..<ShutterRules.ticks {
-                let a = (-90 + Double(i) * 360 / Double(ShutterRules.ticks)) * .pi / 180
-                let big = i % 8 == 0
-                let r1: Double = big ? 55 : 56, r2: Double = big ? 62 : 59.5
-                var p = Path()
-                p.move(to: CGPoint(x: c.x + r1 * cos(a), y: c.y + r1 * sin(a)))
-                p.addLine(to: CGPoint(x: c.x + r2 * cos(a), y: c.y + r2 * sin(a)))
-                let on = i < lit
-                let color: Color = on
-                    ? (late ? Color(hex: "FF3B30") : (video ? (big ? Color(hex: "FFC2A8") : Color(hex: "FF7A5A")) : (big ? Color(hex: "E2FF9A") : LattagPalette.lime)))
-                    : .white.opacity(big ? 0.42 : 0.2)
-                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: big ? 2.6 : 1.6, lineCap: .round))
-            }
-        }
-        .frame(width: 130, height: 130)
-        .allowsHitTesting(false)
+/// 写真の 長押しで 映像が 少し 寄る(最大 4.5%)。倍率だけ(進みは この 中で 読む)
+private struct HoldZoomV21: ViewModifier {
+    let meter: ShutterMeter
+    var holding: Bool
+    func body(content: Content) -> some View {
+        content.scaleEffect(holding ? 1 + 0.045 * CaptureScreenV21.photoEase(meter.progress) : 1, anchor: UnitPoint(x: 0.5, y: 0.42))
     }
 }
 
-/// 四隅の L字(0 左上・1 右上・2 左下・3 右下)
-private struct CornerL: Shape {
-    let corner: Int
-
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let r: CGFloat = 10
-        switch corner {
-        case 0:
-            p.move(to: CGPoint(x: rect.minX, y: rect.maxY)); p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
-            p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        case 1:
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
-            p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + r), control: CGPoint(x: rect.maxX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        case 2:
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - r))
-            p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.maxY), control: CGPoint(x: rect.minX, y: rect.maxY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        default:
-            p.move(to: CGPoint(x: rect.maxX, y: rect.minY)); p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
-            p.addQuadCurve(to: CGPoint(x: rect.maxX - r, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY)); p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        }
-        return p
+/// F-C-09:ピントの ぼけ = 強さを 固定した ぼかしの 膜(1枚)。動かすのは 不透明度だけ(p=0.3 で いちばん 濃く → p=1 で 0)
+private struct FocusHazeV21: View {
+    let meter: ShutterMeter
+    var active: Bool
+    var body: some View {
+        Rectangle().fill(.ultraThinMaterial)
+            .opacity(active ? FocusPullRules.hazeOpacity(progress: meter.progress) : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

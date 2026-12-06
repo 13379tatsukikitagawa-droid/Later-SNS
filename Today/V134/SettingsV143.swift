@@ -43,6 +43,9 @@ struct SettingsV143Sheet: View {
     @State private var legal: LegalLink?
     @State private var confirmLogout = false
     @State private var showsDelete = false
+    @State private var confirmRegen = false            // F-G-03
+    @State private var regenBusy = false
+    @State private var regenNote: String?
     @StateObject private var placeProvider = CapturePlaceProvider()
 
     var body: some View {
@@ -56,26 +59,37 @@ struct SettingsV143Sheet: View {
                     }.accessibilityLabel("閉じる")
                 }.padding(.top, 20)
                 group {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("振動").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-                            Text("さわったときの振動。オフにすると全部止まります").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        }
-                        Spacer(minLength: 8)
-                        Toggle("", isOn: Binding(get: { hapticsOn }, set: { on in
-                            hapticsOn = on
-                            AppHapticsSetting.level = on ? (AppHapticsSetting.level == .off ? .normal : AppHapticsSetting.level) : .off
-                            if on { LTHaptics.play(.tap) }
-                        })).labelsHidden().toggleStyle(V87Toggle())
-                    }.padding(.horizontal, 16).frame(minHeight: 76)
+                    // F-G-09:行 全体(高さ 76)で 切りかえる。Toggle には「振動」の 名前(見た目は 隠す)。
+                    Button { setHaptics(!hapticsOn) } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("振動").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                                Text("さわったときの振動。オフにすると全部止まります").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                            }
+                            Spacer(minLength: 8)
+                            Toggle("振動", isOn: Binding(get: { hapticsOn }, set: { setHaptics($0) }))
+                                .labelsHidden().toggleStyle(V87Toggle()).allowsHitTesting(false)
+                        }.padding(.horizontal, 16).frame(minHeight: 76).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("振動")
+                    .accessibilityValue(hapticsOn ? "オン" : "オフ")
+                    .accessibilityHint("さわったときの振動。オフにすると全部止まります")
+                    .accessibilityAddTraits(.isToggle)
+                    .accessibilityIdentifier("settings.haptics")
                     divider
-                    row("通知", "9:00と、申請・Tripの招待") { LTHaptics.play(.sheet); showsNotif = true }
+                    row("通知", SocialBackend.isAPI ? "9:00と、申請・メッセージ" : "9:00と、ラストコール") { LTHaptics.play(.sheet); showsNotif = true }   // F-G-02:効く スイッチだけ
                     divider
                     row("場所", "写真につける場所の、いつもの設定") { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
                 }.padding(.top, 14)
                 group {
                     row("ブロックした人", "ここから解除できます") { LTHaptics.play(.sheet); showsBlocked = true }
                     divider
+                    if SocialBackend.isAPI {                                   // F-G-03:すぐ友だちの リンクを 止めて 作りなおす(確かめて から)
+                        row(InviteRegenRulesV170.rowTitle, regenBusy ? InviteRegenRulesV170.busyNote : "前のリンクは使えなくなります") { guard !regenBusy else { return }; LTHaptics.play(.warning); confirmRegen = true }
+                        divider
+                    }
                     row("困ったときは", "報告・お問い合わせ") { LTHaptics.play(.sheet); showsHelp = true }
                 }.padding(.top, 14)
                 group {
@@ -113,10 +127,42 @@ struct SettingsV143Sheet: View {
         }
         .legalSheet($legal)
         .sheet(isPresented: $showsDelete) { AccountDeletionView(groupCount: groupCount, onDeleted: { signOutState(); onLoggedOut() }) }
+        .confirmationDialog(InviteRegenRulesV170.confirmTitle, isPresented: $confirmRegen, titleVisibility: .visible) {
+            Button(InviteRegenRulesV170.confirmButton, role: .destructive) { regenerateInvite() }
+            Button("やめる", role: .cancel) {}
+        } message: { Text(InviteRegenRulesV170.confirmMessage) }
+        .overlay(alignment: .top) {
+            if let regenNote {
+                Text(regenNote).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.center)
+                    .padding(.horizontal, 16).padding(.vertical, 10).ltGlass(in: Capsule()).padding(.top, 16).padding(.horizontal, 24).transition(.opacity)
+            }
+        }
         .confirmationDialog("ログアウトしますか?", isPresented: $confirmLogout, titleVisibility: .visible) {
             Button("ログアウト", role: .destructive) { signOutState(); onLoggedOut() }
             Button("やめる", role: .cancel) {}
         } message: { Text("また サインインすれば、同じ アカウントに もどれます") }
+    }
+
+    /// F-G-03:招待リンクを 作りなおす。返事の あとで 1行(成功 = success・失敗 = warning)
+    private func regenerateInvite() {
+        guard !regenBusy else { return }
+        regenBusy = true
+        Task { @MainActor in
+            let u = await LattagInvite.regenerate()
+            regenBusy = false
+            LTHaptics.play(u != nil ? .success : .warning)
+            let m = u != nil ? InviteRegenRulesV170.doneNote : InviteRegenRulesV170.failedNote
+            withAnimation(.easeOut(duration: 0.2)) { regenNote = m }
+            AccessibilityNotification.Announcement(m).post()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { withAnimation(.easeOut(duration: 0.2)) { regenNote = nil } }
+        }
+    }
+
+    /// F-G-09:オンに もどした 時は いつも「しっかり」(ひかえめ だと さわる 段も 確認も 鳴らない)。
+    private func setHaptics(_ on: Bool) {
+        hapticsOn = on
+        AppHapticsSetting.level = AppHapticsSetting.levelAfterSwitch(on: on)
+        if on { LTHaptics.play(.tap) }
     }
 
     private static var version: String {

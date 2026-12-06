@@ -17,6 +17,14 @@ enum FocusPullRules {
         return b > 0.05 ? CGFloat(b) : 0
     }
 
+    /// F-C-09:ぼかしの 膜(強さは 固定)の いちばん 濃い 不透明度
+    static let hazePeak: Double = 0.6
+
+    /// F-C-09:ぼかしの 膜の 不透明度。ぼけ(blur)と 同じ 形(p=0.3 で いちばん 濃く → p=1 で 0)を 不透明度で なぞる。半径は 動かさない
+    static func hazeOpacity(progress p: Double) -> Double {
+        Double(blur(progress: max(0, min(1, p)))) / 3 * hazePeak
+    }
+
     /// ふち(内側 18pt)→ ピントの 場所の 96pt の 四角。easeOutCubic
     static func rect(in size: CGSize, focus: CGPoint, progress p: Double) -> CGRect {
         let e = CGFloat(1 - pow(1 - p, 3))

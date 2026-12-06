@@ -194,8 +194,9 @@ shotRoutes.get("/feed", async (c) => {
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
     if (!(await canSeeShotBlur(c.env, me, s, now))) continue;
-    // まだの 人:タグ・場所・ぼかしだけ。撮った 時刻は 返さない
-    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), tags: JSON.parse(s.tags_json), place: s.place_label });
+    // まだの 人:場所・ぼかしだけ。撮った 時刻は 返さない。
+    // F-C-05:タグは 画面に 出さない(「まだ」の 板は 名前と 場所 ・ きのうの 画面は ぼかしと 場所)ので 送らない
+    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), place: s.place_label });
   }
   const more = posted.length > 30 || pending.length > 30;
   return c.json({ me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null });

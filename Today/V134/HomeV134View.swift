@@ -26,8 +26,17 @@ struct HomeV134View: View {
     @State private var reporting: YesterdayV64Input.Post?
     @State private var blocking: YesterdayV64Input.Post?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
+    @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
 
     private var compact: Bool { scrollY > 80 }
+    /// 読めなかった(電波なしは 上の 帯で 知らせるので ここでは 出さない)
+    private var feedFailed: Bool {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugFeedFailed") { return true }      // 見本どり 用(-debugFeedFailed YES)
+        #endif
+        return LoadStateRulesV170.showsFeedFailure(isAPI: SocialBackend.isAPI, failed: feedStore.failed, offline: net.offline)
+    }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
     private var sheetOpen: Bool { showFilm || showFriends || showMorning || story != nil || reporting != nil || blocking != nil }
     private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now) }
@@ -36,6 +45,9 @@ struct HomeV134View: View {
 
     var body: some View {
         rootContent
+        // F-G-04:電波が ない 間は いちばん 上に「オフライン・〇時〇分の分」。上の バーと 中身は その 下に ずれる(重ねない)
+        .safeAreaInset(edge: .top, spacing: 0) { if net.offline { OfflineBandV170(asOf: feedStore.lastUpdated).transition(.opacity) } }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: net.offline)
         .preferredColorScheme(.dark)
         .onAppear {
             tab = startTab
@@ -226,8 +238,13 @@ struct HomeV134View: View {
                     zeroFriendsContent(safeTop: safeTop)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
                 } else {
+                // F-G-04:電波は あるのに 読めなかった(5xx ・ 401 ・ 時間切れ)時は、前の 分の 上に「読みこめませんでした」［もう一度］
+                if feedFailed {
+                    LoadFailedBarV170 { Task { await FriendFeedStore.shared.refresh("もう一度") } }
+                        .padding(.horizontal, 14).padding(.top, safeTop + 62)
+                }
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
-                    .padding(.horizontal, 14).padding(.top, safeTop + 66)
+                    .padding(.horizontal, 14).padding(.top, feedFailed ? 12 : safeTop + 66)
                 circles.padding(.top, 20)
                 if !published.isEmpty {
                     feedHeader.padding(.horizontal, 20).padding(.top, 26)
@@ -301,7 +318,7 @@ struct HomeV134View: View {
             Text("きのう").font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white)
             if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink2) }
             Spacer()
-            Text(HomeV134Rules.feedCaption(posted: published.count, notYet: pending.count)).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text(HomeV134Rules.feedCaption(postedNames: published.map(\.name))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 
@@ -314,7 +331,7 @@ struct HomeV134View: View {
     /// ミュート中の 人が いる 時だけ、一番 下に「もどす」を 出す
     private var mutedRow: some View {
         HStack {
-            Text("ミュート中 \(muted.count)人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text("ミュート中の人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             Spacer()
             Button { LTHaptics.play(.tap); MutedFriendsStore.unmuteAll(); muted = [] } label: {
                 Text("もどす").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 44)
@@ -413,7 +430,8 @@ struct HomeV134View: View {
         let s = status
         let range = input.now...max(s.target, input.now.addingTimeInterval(1))
         let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
-        let pending = ShotUploadRules.pendingTitle(up.waiting)
+        let rv = LattagRevealStatus.shared                                                  // F-C-04:撮った あと ひらけなかった 1枚
+        let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
         return Button { LTHaptics.play(.tap); showFilm = true } label: {
             HStack(spacing: compact ? 8 : 12) {
                 filmFrames(small: compact)
@@ -424,7 +442,7 @@ struct HomeV134View: View {
                     VStack(spacing: 2) {
                         Text(pending ?? s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { Text(pending == nil ? s.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
+                        else { Text(pending == nil ? s.sub : (up.waiting > 0 ? ShotUploadRules.pendingSub(up.cause) : rv.sub)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(28)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -432,7 +450,7 @@ struct HomeV134View: View {
             .padding(.horizontal, compact ? 12 : 14).frame(height: compact ? 56 : 64).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
-        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
     }
 
     private func filmFrames(small: Bool) -> some View {
@@ -505,7 +523,8 @@ struct FilmAccessoryV143: View {
         // F-G-01:送れずに 列に のこって いる 写真が ある 間は「N枚、送る準備中」+ いつ 送るか。
         // 送れなかった 写真が あれば(見るまで)下の 行を「N枚、送れませんでした・〇〇ため」に
         let up = LattagUploadStatus.shared
-        let pending = ShotUploadRules.pendingTitle(up.waiting)
+        let rv = LattagRevealStatus.shared                                                  // F-C-04:「1枚、ひらく準備中」
+        let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
         Button(action: onTap) {
             HStack(spacing: compact ? 8 : 12) {
                 frames
@@ -516,7 +535,7 @@ struct FilmAccessoryV143: View {
                     VStack(spacing: 2) {
                         Text(pending ?? status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { Text(pending == nil ? status.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
+                        else { Text(pending == nil ? status.sub : (up.waiting > 0 ? ShotUploadRules.pendingSub(up.cause) : rv.sub)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(26)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -524,7 +543,7 @@ struct FilmAccessoryV143: View {
             .padding(.horizontal, 14).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
     }
 
     private var frames: some View {

@@ -27,6 +27,18 @@ enum TeaserStoreV152 {
 
 enum TeaserKindV152: Int { case sealed, guess }
 
+/// F-C-07:予告カードの 字。ストーリーの 画像は 押せない ので「タップ」と 書かない。見た人が たどり着ける ように @ID と ストーリー用の 招待リンク(申請 → 承認)
+enum TeaserRulesV152 {
+    static let guessHint = "リンクから予想"
+    static let stickerNote = "リンクはコピーされます。ストーリーで「リンク」のスタンプに貼ってね"
+    /// カードの 小さな @ID(ID が なければ 出さない)
+    static func handleLabel(_ handle: String) -> String? {
+        let h = handle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !h.isEmpty else { return nil }
+        return h.hasPrefix("@") ? h : "@" + h
+    }
+}
+
 /// 9:16 の カード(360×640 を 基準に 拡縮)。写真は 使わない:気配(6×8)を 強く ぼかした 色だけ
 struct TeaserCardV152: View {
     let kind: TeaserKindV152
@@ -81,7 +93,7 @@ struct TeaserCardV152: View {
             print(k, big: true)
             VStack(spacing: 4 * k) {
                 Text("なに撮ったと思う？").font(.system(size: 26 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
-                Text("タップして予想").font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7))
+                Text(TeaserRulesV152.guessHint).font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7))
             }.padding(.top, 26 * k)
             Text("あしたの9:00に、答え合わせ").font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
             Spacer()
@@ -94,7 +106,12 @@ struct TeaserCardV152: View {
             HStack(spacing: 6 * k) {
                 Image(systemName: "number").font(.system(size: 10 * k, weight: .black)).foregroundStyle(dark ? LTColor.limeInk : LTColor.lime)
                     .frame(width: 18 * k, height: 18 * k).background(dark ? LTColor.lime : LTColor.limeInk, in: RoundedRectangle(cornerRadius: 5 * k))
-                Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
+                VStack(alignment: .leading, spacing: 1 * k) {
+                    Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
+                    if let id = TeaserRulesV152.handleLabel(handle) {      // F-C-07:@ID を 小さく
+                        Text(id).font(LTFont.ui(9.5 * k, weight: .bold)).foregroundStyle(dark ? LTColor.ink2 : LTColor.limeInk.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
             }
             Spacer()
             if kind == .sealed { Text(remaining).font(LTFont.display(18 * k)).foregroundStyle(.white) }
@@ -121,11 +138,14 @@ struct LatentTintV152: View {
 struct TeaserScreenV152: View {
     let shot: DevelopingShot
     var handle: String = ""
+    var startKind: TeaserKindV152 = .sealed     // DEBUG の 見本どり 用(本番は sealed)
     var onClose: () -> Void
 
     @State private var kind: TeaserKindV152 = .sealed
     @State private var shake: CGFloat = 0
-    @State private var shareImage: UIImage?
+    @State private var share: Share?
+    @State private var posting = false
+    @State private var linkFailed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var dayLabel: String {
@@ -166,24 +186,47 @@ struct TeaserScreenV152: View {
 
                 Text("写真は、あなたにもまだ見えません").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12)
                 Spacer(minLength: 12)
+                // F-C-07:送る 前に 1画面で「リンクの スタンプに 貼る」を 見せる(リンクは 押した 時に コピー)
+                Text(linkFailed ? FriendRules.linkFailedMessage : TeaserRulesV152.stickerNote)
+                    .font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 28).padding(.bottom, 12)
                 PrimaryButton(title: "ストーリーで予告", systemImage: "square.and.arrow.up") { post() }
+                    .disabled(posting).opacity(posting ? 0.6 : 1)
                     .padding(.horizontal, 16).padding(.bottom, 24)
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(item: Binding(get: { shareImage.map { Box(image: $0) } }, set: { if $0 == nil { shareImage = nil } })) { b in
-            ShareSheet(activityItems: [b.image]) { _ in shareImage = nil }.presentationDetents([.medium, .large])
+        .onAppear { if startKind != .sealed { kind = startKind } }
+        .sheet(item: $share) { b in
+            ShareSheet(activityItems: [b.image, b.item]) { _ in share = nil }.presentationDetents([.medium, .large])
         }
     }
 
-    private struct Box: Identifiable { let id = UUID(); let image: UIImage }
+    private struct Share: Identifiable { let id = UUID(); let image: UIImage; let item: LattagShareItem }
 
+    /// F-C-07:ストーリー用の 招待リンク(申請制・lock5)を コピー(リンクの スタンプ 用)→ 画像 + リンクを 共有シートへ。
+    /// リンクは 行き先で 分ける(段階4 と 同じ LattagShareItem):メッセージ ・ LINE ・ AirDrop ・ コピー = すぐ 友だちの リンク、ほか = 申請の リンク。
+    /// どちらかの リンクが 作れなければ 送らない(1行で 知らせる)
     @MainActor private func post() {
+        guard !posting else { return }
         LTHaptics.tap()
         let r = ImageRenderer(content: card().frame(width: 1080 / 3, height: 1920 / 3))
         r.scale = 3                                  // 1080×1920。描き直した 画像なので 位置などは 入らない
         guard let img = r.uiImage else { return }
-        TeaserStoreV152.mark(shotDay: shot.shotAt)  // 予告した 日 → 9:00 の シェアカードに「ANSWER」
-        shareImage = img
+        posting = true
+        Task { @MainActor in
+            defer { posting = false }
+            // F-D-03:story が direct と 同じ(古い サーバー)・作れない 時は 出さない
+            guard let links = await LattagInvite.splitLinks(timeout: 4) else {
+                LTHaptics.play(.warning); linkFailed = true
+                AccessibilityNotification.Announcement(FriendRules.linkFailedMessage).post()
+                return
+            }
+            linkFailed = false
+            let direct = links.direct, link = links.story
+            UIPasteboard.general.string = link.absoluteString
+            TeaserStoreV152.mark(shotDay: shot.shotAt)  // 予告した 日 → 9:00 の シェアカードに「ANSWER」
+            share = Share(image: img, item: .friendInvite(name: "", direct: direct, story: link))
+        }
     }
 }

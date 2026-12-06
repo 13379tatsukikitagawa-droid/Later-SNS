@@ -4,11 +4,13 @@ import type { AppEnv } from "../types.ts";
 import { HANDLE_RE, RESERVED_HANDLES, iso } from "../types.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
 import { deleteCards } from "../invite_card.ts";
-import { coverOf, deletePrefix, isNameEmoji, userCard, userRow } from "../profile.ts";
+import { COVER_STATE_SQL, coverOf, deletePrefix, isNameEmoji, userCard, userRow } from "../profile.ts";
 import { hasExif, isJpeg } from "../exif.ts";
 import { hit } from "../limits.ts";
 import { signedUrl } from "../signing.ts";
 import { sendPushDetailed } from "../apns.ts";
+import { PREF_KEYS, readPrefsWithTime, writePrefs } from "../prefs.ts";
+import type { Ctx } from "../util.ts";
 
 export const meRoutes = new Hono<AppEnv>();
 
@@ -49,7 +51,8 @@ meRoutes.get("/me", async (c) => {
   if (!u) return err(c, 404, "not_found");
   const rows = (await c.env.DB.prepare("SELECT id, full_key, taken_at, tags_json, place_label, pinned_at, kept_at FROM shots WHERE owner_uid = ?1 AND state != 'deleted' AND (pinned_at IS NOT NULL OR kept_at IS NOT NULL) AND full_key IS NOT NULL ORDER BY taken_at DESC").bind(uid).all<any>()).results ?? [];
   const mk = async (r: any) => ({ id: r.id, url: await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now), takenAt: r.taken_at, tags: JSON.parse(r.tags_json), place: r.place_label });
-  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: u.cover_shot_id, ...(await coverOf(c.env, u, now)), tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
+  const cover = await coverOf(c.env, u, now);                              // 出せない カバー(のせて いない・ない 写真)は ID も null(見えない カバーを 指さない)
+  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
@@ -69,22 +72,22 @@ meRoutes.patch("/me", async (c) => {
       catch { return err(c, 409, "handle_taken"); }
     }
   }
-  // v161:カバーは「自分が のせた 写真」だけ(shots.id か、アプリの 写真の ID = client_shot_id)。nameEmoji は 決まった 6つか 空だけ
+  // v161:カバーは「自分が のせた 写真」だけ(shots.id か、アプリの 写真の ID = client_shot_id)。F-E-01:posted だけ(自分だけ・ひらいただけは 不可)。nameEmoji は 決まった 6つか 空だけ
   if (b.nameEmoji !== undefined && !isNameEmoji(b.nameEmoji)) return err(c, 400, "bad_emoji");
-  let coverId: string | null | undefined;
+  let coverId: string | null | undefined, coverRejected = false;
   if (b.coverPhotoId !== undefined) {
     if (b.coverPhotoId === null) coverId = null;
     else {
-      const s = await c.env.DB.prepare("SELECT id FROM shots WHERE owner_uid = ?1 AND (id = ?2 OR client_shot_id = ?2) AND state IN ('opened','posted','private') AND full_key IS NOT NULL").bind(uid, b.coverPhotoId).first<{ id: string }>();
-      if (!s) return err(c, 400, "bad_cover");                                   // ほかの 人の 写真・ない 写真・のせて いない 写真は 受けつけない
-      coverId = s.id;
+      const s = await c.env.DB.prepare(`SELECT id FROM shots WHERE owner_uid = ?1 AND (id = ?2 OR client_shot_id = ?2) AND ${COVER_STATE_SQL}`).bind(uid, b.coverPhotoId).first<{ id: string }>();
+      if (s) coverId = s.id;
+      else coverRejected = true;                                                 // ほかの 人の 写真・ない 写真・のせて いない 写真は カバーに しない。ほかの 項目の 保存は 止めない(今の カバーは そのまま)
     }
   }
   if (coverId !== undefined) await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2 WHERE uid = ?1").bind(uid, coverId).run();
   if (b.nameEmoji !== undefined) await c.env.DB.prepare("UPDATE users SET name_emoji = ?2 WHERE uid = ?1").bind(uid, b.nameEmoji).run();
   if (b.display_name !== undefined) { const n = clean(b.display_name).trim(); if (!n) return err(c, 400, "bad_input"); await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, n).run(); }
   if (b.tags) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
-  return c.json({ ok: true });
+  return c.json(coverRejected ? { ok: true, coverRejected: true } : { ok: true });            // 古い アプリは coverRejected を 見ない(ok だけ 見る)
 });
 
 meRoutes.put("/me/avatar", async (c) => {
@@ -120,6 +123,21 @@ meRoutes.post("/devices", async (c) => {
   return c.json({ ok: true });
 });
 
+// F-G-02:通知の 種類ごとの オン・オフ。GET = 今の 値(行が なければ 初期値)。PUT / POST = 来た キーだけ 上書き(アプリは POST を 使う)
+const prefsBody = z.object(Object.fromEntries(PREF_KEYS.map((k) => [k, z.boolean().optional()])) as Record<(typeof PREF_KEYS)[number], z.ZodOptional<z.ZodBoolean>>);
+// updatedAt:一度も 保存して いない 人は null(アプリが「まだ 決めて いない」と「ぜんぶ オン」を 見分けて、端末の スイッチを 上書きしない ため)
+meRoutes.get("/prefs", async (c) => c.json(await readPrefsWithTime(c.env, c.get("uid"))));
+const savePrefs = async (c: Ctx) => {
+  const b = await body(c, prefsBody);
+  if (!b) return err(c, 400, "bad_input");
+  const patch: Partial<Record<(typeof PREF_KEYS)[number], boolean>> = {};
+  for (const k of PREF_KEYS) { const v = b[k]; if (v !== undefined) patch[k] = v; }
+  const at = iso(c.get("now"));
+  return c.json({ ...(await writePrefs(c.env, c.get("uid"), patch, at)), updatedAt: at });
+};
+meRoutes.put("/prefs", savePrefs);
+meRoutes.post("/prefs", savePrefs);
+
 // アカウントを 消す。R2 → D1 の ぜんぶ(DM も)→ users。Firebase の ユーザー削除・Apple の トークン失効は アプリ側
 meRoutes.delete("/me", async (c) => {
   const uid = c.get("uid");
@@ -141,6 +159,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM invite_uses WHERE uid = ?1");
   await run("DELETE FROM trip_invites WHERE owner_uid = ?1");
   await run("DELETE FROM devices WHERE uid = ?1");
+  await run("DELETE FROM notif_prefs WHERE uid = ?1").catch(() => {});                // 0007 の まえの DB でも 退会を 止めない
   await run("DELETE FROM reports WHERE reporter_uid = ?1");
   await run("DELETE FROM ck_links WHERE uid = ?1");
   await run("DELETE FROM ck_friend_claims WHERE uid = ?1");

@@ -16,6 +16,8 @@ struct ProfileCoverModelV161 {
     var avatarDate: Date?                // アイコンの 写真を のせた 日
     var avatar: UIImage?
     var cover: UIImage?
+    /// F-E-01(決まり6):友だち前の 相手。カバーの 場所は その 人の 色 + 中身なしの チェキ(写真は 出さない・現像も しない)
+    var coverVeiled = false
     var hue: AvatarHueV147
     var initial: String
     var tags: [String] = []
@@ -185,7 +187,9 @@ struct CoverPhotoV161: View {
         ZStack {
             // 写真(下で 透明に とける)
             ZStack {
-                if let img = model.cover.map(CoverToneV161.apply) {
+                if model.coverVeiled {                                              // F-E-01:友だち前は 写真を 出さない
+                    model.hue.gradient
+                } else if let img = model.cover.map(CoverToneV161.apply) {
                     Image(uiImage: img).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
                     if let hz = hazyImage { Image(uiImage: hz).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().opacity(haze) }
                 } else {                                                           // 写真が ない:その 人の 色 + 頭文字(260pt・白 22%)
@@ -200,6 +204,15 @@ struct CoverPhotoV161: View {
             // 黒の かげ(写真の 上の 字を 読みやすく)。下は 0 なので 線は 出ない
             LinearGradient(stops: CoverRulesV161.shadeStops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)
                 .allowsHitTesting(false)
+            if model.coverVeiled {                                                  // 文字ブロックより 上の 見える 所の まんなかに 置く
+                VStack(spacing: 0) {
+                    Spacer(minLength: 64)
+                    VeiledChekiV170()
+                    Spacer(minLength: 16)
+                }
+                .frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
         }
         .frame(height: CoverRulesV161.coverHeight)
         // 時計の 裏まで(上の safe area を 無視)。上に 引くと 上を 軸に 大きく・下へは 指の 0.42倍
@@ -212,11 +225,20 @@ struct CoverPhotoV161: View {
     private func develop() {
         LTHaptics.play(.chekiSoak)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { LTHaptics.play(.chekiDone) }
-        guard !reduceMotion, let c = model.cover else { return }
+        guard !reduceMotion, !model.coverVeiled, let c = model.cover else { return }
         hazyImage = CoverToneV161.hazyVersion(c)
         milk = 0.97; haze = 1
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.6)) { milk = 0 }
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.7)) { haze = 0 }
+    }
+}
+
+/// F-E-01:友だち前の カバーに 置く、中身なしの チェキ(紙の 枠 + 空の 窓)。かたむけない・飾りは これ 1つ
+struct VeiledChekiV170: View {
+    var body: some View {
+        ChekiFrame(captionSize: 14) { LTColor.surface3 }
+            .frame(width: 132)
+            .accessibilityHidden(true)
     }
 }
 

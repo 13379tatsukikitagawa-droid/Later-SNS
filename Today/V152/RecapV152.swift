@@ -1,7 +1,7 @@
 import SwiftUI
 import Photos
 
-// v152 Phase 4:Recap 2026(7枚・ストーリー型)。12.31 9:00 に ひらく。中身は「ひらいた 写真」と「のこした 1枚」だけ。
+// v152 Phase 4:Recap(年は 日付から。7枚・ストーリー型)。12.31 9:00 に ひらく。中身は「ひらいた 写真」と「のこした 1枚」だけ。
 // 順位・上位○%・連続記録は 出さない。モック:screens/s-yr.html、spec「Recap 2026(7枚)」。
 
 // MARK: - 1年ぶんの 記録(写真は 7日で 消えるので、撮った 時刻と タグだけを 端末に のこす)
@@ -15,13 +15,33 @@ enum RecapTallyV152 {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
     }
 
-    /// 今 ある 写真を 記録に 足す(同じ id は 上書き)。プロフィールを 開いた 時に 呼ぶ。写真そのものは 保存しない
+    /// 今 ある 写真を 記録に 足す(同じ id は 上書き)。写真そのものは 保存しない。
+    /// F-E-07:撮った 時(DailyExposureStore.save)・写真を 7日で 片づける 前・プロフィールを 開いた 時に 呼ぶ(開かなくても 抜けない)
     static func fold(_ photos: [(id: String, at: Date, tags: [String])]) {
         guard !photos.isEmpty else { return }
+        let gone = forgotten
         var all = entries
-        for p in photos { all[p.id] = Entry(at: p.at.timeIntervalSince1970, tags: Array(p.tags.prefix(3))) }
+        for p in photos where !gone.contains(second(p.at.timeIntervalSince1970)) {
+            all[p.id] = Entry(at: p.at.timeIntervalSince1970, tags: Array(p.tags.prefix(3)))
+        }
         entries = all
     }
+
+    /// 自分で 消した 写真は Recap からも 消す(あとで fold されても 戻さない)
+    private static let forgottenKey = "recap.tally.forgotten.v1"
+    private static var forgotten: Set<Int> {
+        get { Set((UserDefaults.standard.array(forKey: forgottenKey) as? [Int]) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: forgottenKey) }
+    }
+    static func forget(captureDates: [Date]) {
+        guard !captureDates.isEmpty else { return }
+        let secs = Set(captureDates.map { second($0.timeIntervalSince1970) })
+        forgotten = forgotten.union(secs)
+        entries = entries.filter { !secs.contains(second($0.value.at)) }
+    }
+
+    /// 同じ 1枚(グループごとの 写し・撮った 時の 記録)は 撮った 秒で 1つに まとめる
+    static func second(_ at: Double) -> Int { Int(at.rounded(.down)) }
 }
 
 struct RecapStatsV152: Equatable {
@@ -36,8 +56,11 @@ struct RecapStatsV152: Equatable {
 
     static func == (a: Self, b: Self) -> Bool { a.hours == b.hours && a.topTags == b.topTags && a.hist == b.hist && a.shots == b.shots }
 
-    /// 撮った 時刻の 一覧から。2026 年の 分だけ
-    static func make(entries: [RecapTallyV152.Entry], year: Int = 2026, calendar: Calendar = .current) -> RecapStatsV152 {
+    /// 撮った 時刻の 一覧から。その 年(なければ 今の 日付で きまる 年)の 分だけ。同じ 秒の 写しは 1枚
+    static func make(entries: [RecapTallyV152.Entry], year: Int? = nil, now: Date = Date(), calendar: Calendar = .current) -> RecapStatsV152 {
+        let year = year ?? RecapRulesV152.year(now: now, calendar: calendar)
+        var seen = Set<Int>()
+        let entries = entries.sorted { $0.at < $1.at }.filter { seen.insert(RecapTallyV152.second($0.at)).inserted }
         var s = RecapStatsV152()
         var total = 0.0
         var tagCount: [String: Int] = [:]
@@ -93,7 +116,10 @@ private struct CountUpV152: ViewModifier, Animatable {
 
 struct RecapV152View: View {
     let stats: RecapStatsV152
+    var year: Int = RecapRulesV152.year()
     var keptImages: [UIImage] = []
+    /// カードの 3コマ(のこした 1枚 → 足りなければ ひらいた 写真)。空なら keptImages
+    var coverImages: [UIImage] = []
     var handle: String = ""
     var onClose: () -> Void
 
@@ -139,7 +165,7 @@ struct RecapV152View: View {
                     }
                 }.padding(.horizontal, 12).padding(.top, 8)
                 HStack {
-                    Label("Recap 2026", systemImage: "number").labelStyle(RecapLabelStyle())
+                    Label("Recap \(String(year))", systemImage: "number").labelStyle(RecapLabelStyle())
                     Spacer()
                     Button { LTHaptics.tap(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
                         .accessibilityLabel("とじる")
@@ -196,8 +222,9 @@ struct RecapV152View: View {
         VStack(spacing: 14) {
             Spacer()
             Text("LATTAG RECAP").font(LTFont.ui(12, weight: .heavy)).tracking(2).foregroundStyle(LTColor.ink2)
-            Text("2026").font(LTFont.display(150)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
-            PolaroidCard(image: nil, name: "", stamp: "'26 11 01 — 12 31", width: 180, textured: false).rotationEffect(.degrees(-3))
+            Text(String(year)).font(LTFont.display(150)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+            // F-E-07:表紙の チェキは 空に しない(のこした 1枚 → ひらいた 写真)。日付は その 年から
+            PolaroidCard(image: coverImages.first ?? keptImages.first, name: "", stamp: RecapRulesV152.coverStamp(year: year), width: 180, textured: false).rotationEffect(.degrees(-3))
                 .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 24)
             Spacer(); Spacer()
         }.opacity(shown ? 1 : 0)
@@ -282,7 +309,7 @@ struct RecapV152View: View {
                     }
                 }
             }
-            Text("えらんだ1枚は、2027年もここに").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text("えらんだ1枚は、\(String(year + 1))年もここに").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
             Spacer(); Spacer()
         }.padding(.horizontal, 12)
     }
@@ -290,7 +317,7 @@ struct RecapV152View: View {
     private var pageCard: some View {
         VStack(spacing: 16) {
             Spacer().frame(height: 56)
-            RecapCardV152(stats: stats, kept: keptImages).frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            RecapCardV152(stats: stats, year: year, kept: coverImages.isEmpty ? keptImages : coverImages).frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
                 .scaleEffect(shown ? 1 : 0.94).opacity(shown ? 1 : 0)
             Button { LTHaptics.tap(); page = 0; enter() } label: { Label("もう一度", systemImage: "arrow.counterclockwise").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 44).background(LTColor.surface2, in: Capsule()) }
@@ -307,7 +334,7 @@ struct RecapV152View: View {
 
     /// 9:16(1080×1920)。写真の メタデータ(位置など)は 入らない(画像を 描き直すだけ)
     @MainActor private func renderCard() -> UIImage? {
-        let r = ImageRenderer(content: RecapCardV152(stats: stats, kept: keptImages).frame(width: 1080 / 3, height: 1920 / 3))
+        let r = ImageRenderer(content: RecapCardV152(stats: stats, year: year, kept: coverImages.isEmpty ? keptImages : coverImages).frame(width: 1080 / 3, height: 1920 / 3))
         r.scale = 3
         return r.uiImage
     }
@@ -335,6 +362,7 @@ private struct RecapLabelStyle: LabelStyle {
 /// 9:16 の シェアカード(待った 時間・TOP #・TYPE・のこした 3枚)
 struct RecapCardV152: View {
     let stats: RecapStatsV152
+    var year: Int = RecapRulesV152.year()
     var kept: [UIImage] = []
     var body: some View {
         GeometryReader { g in
@@ -344,14 +372,14 @@ struct RecapCardV152: View {
                 VStack(alignment: .leading, spacing: 14 * k) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("RECAP").font(LTFont.ui(12 * k, weight: .heavy)).tracking(2).foregroundStyle(LTColor.ink2)
-                        Text("2026").font(LTFont.display(44 * k)).foregroundStyle(.white)
+                        Text(String(year)).font(LTFont.display(44 * k)).foregroundStyle(.white)
                         Spacer()
                     }
                     HStack(spacing: 8 * k) {
                         ForEach(0..<3, id: \.self) { i in
                             Group {
                                 if kept.indices.contains(i) { Image(uiImage: ChekiTexture.apply(kept[i])).resizable().scaledToFill() }
-                                else { Rectangle().fill(LTColor.surface2) }
+                                else { Color.clear }       // F-E-07:灰色の 空の 箱は 出さない
                             }.frame(maxWidth: .infinity).aspectRatio(3 / 4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6 * k))
                         }
                     }
@@ -365,7 +393,7 @@ struct RecapCardV152: View {
                             Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(.white)
                         }
                         Spacer()
-                        DateStamp(text: "'26 12 31", size: 10 * k)
+                        DateStamp(text: RecapRulesV152.yy(year) + " 12 31", size: 10 * k)
                     }
                 }.padding(22 * k)
             }

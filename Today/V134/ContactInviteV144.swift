@@ -116,7 +116,10 @@ struct ContactInviteV144View: View {
     @StateObject private var model = ContactInviteV144()
     @State private var compose: ContactInviteRulesV144.Person?
     @State private var shareText: String?
+    @State private var shareItem: LattagShareItem?           // F-D-03:API の 時は 行き先で direct / story を 分ける
     @State private var shareFor: ContactInviteRulesV144.Person?
+    @State private var shareBusy = false
+    @State private var failNote: String?
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -137,8 +140,11 @@ struct ContactInviteV144View: View {
                 compose = nil
             }.ignoresSafeArea()
         }
-        .sheet(isPresented: Binding(get: { shareText != nil }, set: { if !$0 { shareText = nil } })) {
-            ShareSheet(activityItems: [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id) }; shareText = nil }
+        .sheet(isPresented: Binding(get: { shareText != nil || shareItem != nil }, set: { if !$0 { shareText = nil; shareItem = nil } })) {
+            ShareSheet(activityItems: shareItem.map { [$0] as [Any] } ?? [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id) }; shareText = nil; shareItem = nil }
+        }
+        .overlay(alignment: .top) {
+            if let failNote { Text(failNote).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10).ltGlass(in: Capsule()).padding(.top, 16).padding(.horizontal, 24).transition(.opacity) }
         }
     }
 
@@ -209,6 +215,22 @@ struct ContactInviteV144View: View {
     private func invite(_ p: ContactInviteRulesV144.Person) {
         LTHaptics.play(.tap)
         if MFMessageComposeViewController.canSendText() { compose = p }
+        else if SocialBackend.isAPI {                                                          // F-D-03:送れない 時の 共有シートも 行き先で 分ける(作れなければ ひらかない)
+            guard !shareBusy else { return }
+            shareBusy = true
+            Task { @MainActor in
+                let item = await FriendRules.inviteShareItem(myName: "")
+                shareBusy = false
+                guard let item else {
+                    LTHaptics.play(.warning)
+                    let m = FriendRules.linkFailedMessage
+                    withAnimation { failNote = m }; AccessibilityNotification.Announcement(m).post()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { if failNote == m { withAnimation { failNote = nil } } }
+                    return
+                }
+                shareFor = p; shareItem = item
+            }
+        }
         else { shareFor = p; shareText = ContactInviteRulesV144.message(link: link) }       // 送れない 時は 共有シート
     }
 

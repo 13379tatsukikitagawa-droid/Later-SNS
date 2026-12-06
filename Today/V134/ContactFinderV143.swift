@@ -46,6 +46,10 @@ enum ContactDiscoveryRulesV143 {
 
     /// 自分の メールで オンに できるか(Apple の「メールを かくす」では できない)
     static func canEnable(email: String) -> Bool { normalize(email) != nil }
+
+    /// F-D-07:古い later-social(Worker の /v1/contacts/*)への 状態の 問いあわせと 照合は 止める。
+    /// lattag-server に 照合を 作るかは 未決定(決めてほしいこと 20)。作るまで サーバーへは 何も 送らない(連絡先は 招待を 送る ためだけ)
+    static let serverMatching = false
 }
 
 @MainActor
@@ -79,6 +83,7 @@ final class ContactDiscoveryV143: ObservableObject {
 
     /// サーバーの 用意を 見る(用意が なければ 機能を 出さない)
     func refresh() async {
+        guard ContactDiscoveryRulesV143.serverMatching else { return }          // F-D-07
         guard let s = await SocialClient.contactStatus() else { return }
         UserDefaults.standard.set(s.configured, forKey: "contacts.configured")
         enabled = s.enabled
@@ -86,6 +91,7 @@ final class ContactDiscoveryV143: ObservableObject {
     }
 
     func setEnabled(_ on: Bool) async -> SocialClient.ContactEnableResult {
+        guard ContactDiscoveryRulesV143.serverMatching else { enabled = false; return .notConfigured }   // F-D-07
         if !on { await SocialClient.disableContacts(); enabled = false; return .ok }
         guard ContactDiscoveryRulesV143.canEnable(email: email) else { return .noEmail }
         let r = await SocialClient.enableContacts()
@@ -95,6 +101,7 @@ final class ContactDiscoveryV143: ObservableObject {
 
     /// さがす(許可 → 照合)。existing:すでに Friendの recordName
     func search(existing: Set<String> = []) async {
+        guard ContactDiscoveryRulesV143.serverMatching else { phase = .unavailable; return }   // F-D-07:照合しない
         phase = .checking
         await refresh()
         guard configured else { phase = .unavailable; return }
@@ -128,6 +135,7 @@ final class ContactDiscoveryV143: ObservableObject {
     }
 
     private func runSearch(existing: Set<String>) async {
+        guard ContactDiscoveryRulesV143.serverMatching else { phase = .unavailable; return }   // F-D-07
         phase = .searching
         let emails = await Self.readEmails()
         let hashes = ContactDiscoveryRulesV143.hashes(from: emails, excluding: email)

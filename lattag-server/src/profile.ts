@@ -20,12 +20,21 @@ export async function userCard(env: Env, u: UserRow, now: Date) {
 export const NAME_EMOJIS = ["🌙", "🫧", "🍋", "📷", "🎧", "🌷"] as const;
 export const isNameEmoji = (s: string) => s === "" || (NAME_EMOJIS as readonly string[]).includes(s);
 
-/** v161:カバーの 写真。自分が のせた 写真(消して いない・写真の ファイルが ある もの)だけ。なければ null */
+/** カバーに できる 写真の 状態:のせた(posted)写真だけ(F-E-01。自分だけ・ひらいただけの 写真は カバーに しない) */
+export const COVER_STATE_SQL = "state = 'posted' AND full_key IS NOT NULL";
+
+/** v161:カバーの 写真。自分が のせた 写真(消して いない・写真の ファイルが ある もの)だけ。なければ null。
+ *  F-E-01:見せて よいのは 本人と Friend だけ(呼ぶ 側で relation が friend / me の 時だけ 使う → coverForViewer) */
 export async function coverOf(env: Env, u: UserRow, now: Date): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
   if (!u.cover_shot_id) return { coverUrl: null, coverTakenAt: null };
-  const r = await env.DB.prepare("SELECT full_key, taken_at FROM shots WHERE id = ?1 AND owner_uid = ?2 AND state IN ('opened','posted','private') AND full_key IS NOT NULL").bind(u.cover_shot_id, u.uid).first<{ full_key: string; taken_at: string }>();
+  const r = await env.DB.prepare(`SELECT full_key, taken_at FROM shots WHERE id = ?1 AND owner_uid = ?2 AND ${COVER_STATE_SQL}`).bind(u.cover_shot_id, u.uid).first<{ full_key: string; taken_at: string }>();
   if (!r) return { coverUrl: null, coverTakenAt: null };
   return { coverUrl: await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, r.full_key, now), coverTakenAt: r.taken_at };
+}
+
+/** F-E-01:友だち前(申請中・知らない 人)には カバーを 出さない(約束 6:友だち前は 写真を 見せない)。形は 同じで 値は null */
+export async function coverForViewer(env: Env, u: UserRow, relation: string, now: Date): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
+  return relation === "friend" || relation === "me" ? coverOf(env, u, now) : { coverUrl: null, coverTakenAt: null };
 }
 
 /** R2 の 前方一致で ぜんぶ 消す */

@@ -55,6 +55,10 @@ enum DebugRouter {
         case "framecolor": showRaw(ScreenFrameColorSheet(onClose: {}).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifask": showRaw(NotifAskSheetV111(why: .friend, onOK: {}, onLater: {}).frame(maxHeight: 500).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifsettings": showRaw(NotifSettingsV111View(onClose: {}))
+        case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.photo("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
+                                                       recent: [(id: "t0", image: nil, label: ProfileRevealRulesV170.developingNote, locked: true), (id: "t1", image: nil, label: ProfileRevealRulesV170.lockedNote, locked: true)]
+                                                           + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.photo($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },
+                                                       onSave: { _ in }, onClose: {}))
         case "profileedit": showRaw(ProfileEditV88View(name: "ゆい", tags: ["カフェ", "音楽", "夜型"], avatar: SampleData.photo("f"), onPhoto: {}, onSave: { _, _ in }, onClose: {}))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, onFinish: { _ in }))
@@ -74,6 +78,8 @@ enum DebugRouter {
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
         case "capture": showRaw(CaptureDebugV134())
+        // F-C-04:撮った 直後に ひらく 1枚を 待つ 幕(撮った チェキの ぼかし + 届けています)
+        case "revealwait": showRaw(ZStack { Color.black.ignoresSafeArea(); RevealWaitCurtainV14(blur: SampleData.photo("d").map { V64Images.blurred(key: "debug-revealwait", source: $0, radius: 10) }) })
         case "onbq": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBQuestionV134 { _ in }.padding(.top, 56); OBProgressV134(filled: 1, onBack: {}) }.preferredColorScheme(.dark))
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
@@ -559,7 +565,9 @@ enum ProfileDebugV161 {
             for (i, f) in names.prefix(n).enumerated() { var p = PersonV147(id: "dbgf\(i)", name: f.0, handle: "dbg\(i)", avatar: SampleData.photo(f.1), tags: [], relation: .friend); p.cover = nil; PeopleStoreV147.shared.upsert(p) }
             d.set(Array((0..<min(n, d.integer(forKey: "debugNewFriends"))).map { "dbgf\($0)" }), forKey: FriendAnnounceStoreV165.newKey)
         }
-        return ProfileV143View(data: data, dayInfo: { d in cal.isDateInToday(d) ? .init(kind: .today) : (cal.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) },
+        // F-E-05:`-debugLockedDay YES` で きのうを「撮った けれど まだ ひらいて いない」(鍵)に
+        let lockedYesterday = d.bool(forKey: "debugLockedDay")
+        return ProfileV143View(data: data, dayInfo: { d in cal.isDateInToday(d) ? .init(kind: .today) : (lockedYesterday && cal.isDateInYesterday(d)) ? .init(kind: .locked) : (cal.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) },
                                debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
     }
 }
@@ -683,7 +691,7 @@ enum TeaserDebugV152 {
         var rgb: [Float] = []
         for i in 0..<48 { rgb += [0.8 - 0.01 * Float(i % 6), 0.5 + 0.005 * Float(i), 0.35] }
         let shot = DevelopingShot(id: "t", shotAt: Date().addingTimeInterval(-3 * 3600), opensAt: Date().addingTimeInterval(20 * 3600), tags: ["帰り道", "エモい"], place: "目黒区", stamp: "'26 12 01", latent: LatentGrid(rgb: rgb))
-        return TeaserScreenV152(shot: shot, handle: "tatsuki", onClose: {})
+        return TeaserScreenV152(shot: shot, handle: "tatsuki", startKind: UserDefaults.standard.string(forKey: "debugTeaserKind") == "guess" ? .guess : .sealed, onClose: {})   // F-C-07:`-debugTeaserKind guess`
     }
 }
 

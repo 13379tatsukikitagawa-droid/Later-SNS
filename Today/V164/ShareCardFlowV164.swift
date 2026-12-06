@@ -57,6 +57,13 @@ extension LattagInvite {
         if ok { uploaded.insert(key) }
         return ok
     }
+
+    /// F-D-03:direct と story の 両方の コードに カードを 上げる(同時に・同じ 予算の 中で)。SNS に わたる story の リンクにも v164 の カード
+    static func uploadBoth(name: String, direct: URL, story: URL) async {
+        async let a = upload(name: name, link: direct)
+        async let b = upload(name: name, link: story)
+        _ = await (a, b)
+    }
 }
 
 /// 押した ボタンに 小さく 読みこみ中を 出す(押せなく する)

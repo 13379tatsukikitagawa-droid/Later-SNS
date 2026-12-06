@@ -146,6 +146,27 @@ enum MEPickStore {
         UIImage(contentsOfFile: fileURL(day: day).path)
     }
 
+    /// 写しが あるか(画像を 読まない ・ 軽い)
+    static func hasImage(day: String) -> Bool { FileManager.default.fileExists(atPath: fileURL(day: day).path) }
+
+    /// 720px に 縮めた JPEG(main の 外でも 呼べる)
+    nonisolated static func smallJPEG(_ data: Data) -> Data? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 720, kCGImageSourceCreateThumbnailWithTransform: true]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: 0.82)
+    }
+
+    /// F-E-06:サーバーから 戻した 1枚(もう 縮めた JPEG)を 置く。書くのは 辞書と ファイル だけ
+    static func setPrepared(day: String, shotID: String, jpeg: Data, tags: [String]) {
+        var all = picks; all[day] = shotID; picks = all
+        var allTags = (UserDefaults.standard.dictionary(forKey: tagsKey) as? [String: [String]]) ?? [:]
+        allTags[day] = tags
+        UserDefaults.standard.set(allTags, forKey: tagsKey)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? jpeg.write(to: fileURL(day: day), options: .atomic)
+    }
+
     /// v143:のこした 1枚を はずす(その 日の 選びと 端末の 写しを 消す)
     static func remove(day: String) {
         var all = picks

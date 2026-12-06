@@ -20,8 +20,8 @@ enum HomeV134Rules {
 
     /// 今日の フィルムの バーの VoiceOver。下の 行の かわりに、送れずに のこって いる 写真の 1行 →
     /// まだ 見て いない 送れなかった 写真の 1行(F-G-01。画面の バーと 同じ じゅん)
-    static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?) -> String {
-        "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? dropLine ?? s.sub)"
+    static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?, revealLine: String? = nil) -> String {
+        "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
     }
 
     static func filmStatus(shots: Int, now: Date, calendar: Calendar = .current) -> FilmStatus {

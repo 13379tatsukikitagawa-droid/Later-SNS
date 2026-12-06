@@ -24,7 +24,7 @@ struct FriendFeedDebugV153: View {
     private var statusPanel: some View {
         let pending = feed.posts.filter { !$0.published }
         return VStack(alignment: .leading, spacing: 8) {
-            Text("のせた \(feed.posts.filter(\.published).count) ・ まだ \(pending.count) ・ \(feed.lightsOff ? "消灯中" : "ひらいている") ・ \(feed.offline ? "オフライン(前の 分)" : "オンライン") ・ \(feed.lastUpdated.map { $0.formatted(date: .omitted, time: .standard) } ?? "未取得")")
+            Text("のせた \(feed.posts.filter(\.published).count) ・ まだ \(pending.count) ・ \(feed.lightsOff ? "消灯中" : "ひらいている") ・ \(feed.failed ? "読みこめず(前の 分)" : "オンライン") ・ \(feed.lastUpdated.map { $0.formatted(date: .omitted, time: .standard) } ?? "未取得")")
                 .font(.caption2.monospaced()).foregroundStyle(.white)
             HStack {
                 Button("更新") { Task { await feed.refresh("手で 更新") } }.buttonStyle(.borderedProminent).tint(.gray)

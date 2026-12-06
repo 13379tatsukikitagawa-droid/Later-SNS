@@ -88,13 +88,30 @@ test("招待ページ:ログインなしで 見える・名前は エスケー�
   assert.ok((await (await call(h, "GET", `/i/${code}`)).text()).includes("https://apps.apple.com/app/id1"));
 });
 
-test("apple-app-site-association:/i/* だけ・application/json・リダイレクトなし", async () => {
+test("apple-app-site-association:/i/* だけ(/t/* は 前の 版の ため まだ 入れない)・application/json・リダイレクトなし", async () => {
   const h = makeEnv();
   const r = await call(h, "GET", "/.well-known/apple-app-site-association");
   assert.equal(r.status, 200); assert.match(r.headers.get("content-type")!, /application\/json/);
   const j = await J(r);
   assert.deepEqual(j.applinks.details[0].appIDs, ["G79GN2S2U5.com.tatsukikitagawa.laternew2"]);
-  assert.deepEqual(j.applinks.details[0].components.map((c: any) => c["/"]), ["/i/*"]);
+  assert.deepEqual(j.applinks.details[0].components.map((c: any) => c["/"]), ["/i/*"]);       // /t/ は ページ + lattag://t/ の ボタンで ひらく(古い 版でも 動く)
+});
+
+test("Trip の 招待ページ /t/<KEY>:ログインなしで 見える・アプリで 開く(lattag://t/)・KEY の 形が ちがえば 404・noindex・og", async () => {
+  const h = makeEnv();
+  for (const key of ["maple24", "hikari-2741", "sora-umi-kaze-2345"]) {
+    const r = await call(h, "GET", `/t/${key}`);
+    const html = await r.text();
+    assert.equal(r.status, 200); assert.match(r.headers.get("content-type")!, /text\/html/);
+    assert.match(r.headers.get("x-robots-tag")!, /noindex/);
+    assert.ok(html.includes(`lattag://t/${key}`) && html.includes("準備中"));
+    assert.match(html, new RegExp(`og:url" content="https://lattag\\.test/t/${key}"`));
+    assert.match(html, /<meta property="og:image" content="https:\/\/lattag\.test\/og\/invite\.jpg">/);
+    assert.ok(!html.includes("firebaseapp.com") && !html.includes("later-social"));
+  }
+  for (const bad of ["<script>", "abc", "MAPLE"]) assert.equal((await call(h, "GET", `/t/${encodeURIComponent(bad)}`)).status, 404);
+  h.env.APP_STORE_URL = "https://apps.apple.com/app/id1";
+  assert.ok((await (await call(h, "GET", "/t/maple24")).text()).includes("https://apps.apple.com/app/id1"));
 });
 
 test("招待ページの 回数 制限(IP ごと 1分 60回)", async () => {
@@ -161,4 +178,22 @@ test("direct の リンクは 今までどおり 即 Friend・story で 相手�
   await call(h, "POST", "/v1/friend-requests", { uid: "C", json: { to_uid: "A" } });                                      // C(リンクの 持ち主)が 先に A へ 申請 していた
   const s = await mk(h, "C", { kind: "story" });
   assert.deepEqual(await J(await acc(h, "A", s.code)), { status: "friends" }); assert.ok(areF(h, "A", "C"));
+});
+
+test("story の リンクは 承認まで つながらない:申請中は カバー・ピンを 見せない・ことわられたら 同じ リンクで もどれない・作りなおした story も 申請制", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "あかり"); await signup(h, "B", "b_user", "ぼたん"); await signup(h, "C");
+  h.db.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, full_key, tags_json, state, pinned_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run("cov", "A", "client-cov", "2026-12-01T03:00:00.000Z", "2026-12-01", "2026-12-02T00:00:00.000Z", "2026-12-02T15:00:00.000Z", "2099-12-08T03:00:00.000Z", "full/cov.jpg", "[]", "posted", "2026-12-02T00:00:00.000Z");
+  await call(h, "PATCH", "/v1/me", { uid: "A", json: { coverPhotoId: "cov" } });
+  const s = await mk(h, "A", { kind: "story" });
+  assert.deepEqual(await J(await acc(h, "B", s.code)), { status: "requested" });
+  assert.ok(!areF(h, "A", "B"));
+  const p = await J(await call(h, "GET", "/v1/users/A", { uid: "B" }));
+  assert.equal(p.relation, "requested"); assert.equal(p.coverUrl, null); assert.equal(p.pins, null);           // 友だち前は 写真を 見せない
+  const inc = (await J(await call(h, "GET", "/v1/friend-requests?box=in", { uid: "A" }))).requests;
+  assert.equal((await call(h, "POST", `/v1/friend-requests/${inc[0].id}/decline`, { uid: "A" })).status, 200);
+  assert.equal((await acc(h, "B", s.code)).status, 404); assert.ok(!areF(h, "A", "B"));                       // ことわられた あと 同じ リンクで 友だちに ならない
+  const s2 = await mk(h, "A", { kind: "story", regenerate: true });
+  assert.deepEqual(await J(await acc(h, "C", s2.code)), { status: "requested" }); assert.ok(!areF(h, "A", "C"));
+  assert.equal((await acc(h, "C", s.code)).status, 404);                                                        // 作りなおす 前の story は 止まった
 });

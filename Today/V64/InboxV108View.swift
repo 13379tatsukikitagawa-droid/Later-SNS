@@ -42,6 +42,9 @@ struct InboxV108View: View {
     @State private var rows: [Row] = []
     @State private var past: [Past] = Self.loadPast()
     @State private var loading = true
+    @State private var loadFailed = false            // F-G-04:申請を 読めなかった(「まだ通知はありません」と 言わない)
+    /// 前に 読めた 申請(読めない 時に 空に しない)。アプリが 動いて いる 間だけ
+    private static var lastRequests: [FriendRequests.Request]?
     @State private var burst: String?
     @State private var profileID: String?          // v147 S5
     @State private var approving: Set<String> = []  // F-D-02:承認の 返事を 待って いる 行(その 間は × と プロフィールを ひらく を 止める)
@@ -79,8 +82,9 @@ struct InboxV108View: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     if let card = InboxRulesV136.permissionCard(perm) { permissionCardView(card) }
+                    if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
                     if loading { ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.top, 60) }
-                    else if friendRows.isEmpty && tripRows.isEmpty && !hasPast { empty }
+                    else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast, failed: loadFailed) { empty }
                     if !friendRows.isEmpty {
                         sectionTitle("リクエスト")
                         ForEach(friendRows) { r in row(r).transition(.opacity.combined(with: .offset(x: -40))) }
@@ -102,6 +106,9 @@ struct InboxV108View: View {
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { perm = await NotifPermission.current(); await load() }
         .onChange(of: scenePhase) { _, p in if p == .active { Task { perm = await NotifPermission.current() } } }
+        .onReceive(NotificationCenter.default.publisher(for: ConnectivityMonitor.changed)) { n in     // F-G-04:電波が もどったら 取りなおす
+            if loadFailed, n.userInfo?["online"] as? Bool ?? false { Task { await load() } }
+        }
     }
 
     private var friendRows: [Row] { rows.filter { $0.kind == .friend && $0.state != .gone } }
@@ -213,14 +220,22 @@ struct InboxV108View: View {
 
     private func load() async {
         if let injectedRows { rows = injectedRows; loading = false; return }
-        let reqs = await FriendRequests.incoming()
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugInboxFailed") { rows = []; loadFailed = true; loading = false; return }   // 見本どり 用
+        #endif
+        // F-G-04:読めなかった 時は 前に 読めた 分を のこして［もう一度］
+        let r = LoadStateRulesV170.merge(previous: Self.lastRequests, result: await FriendRequests.incomingResult())
+        if !r.failed { Self.lastRequests = r.value }
+        loadFailed = r.failed
+        let reqs = r.value ?? []
         let invites = await FriendCloud.inbox().filter { $0.status == .pending }
         var linkRow: Row?
         if let token = TripLinkInbox.pending {
-            let w = await SocialClient.resolveTripLink(token: token)   // ランダムな トークン(Worker)。古い KEY 形式は nil → そのまま KEY で 探す
-            if let url = try? await GroupInviteService.resolve(passphrase: w?.key ?? token, timeout: 10) {
-                let name = (w?.groupName ?? "").isEmpty ? "Trip に 招待されました" : "『\(w!.groupName!)』に 招待"
-                let from = (w?.fromName ?? "").isEmpty ? "" : "\(w!.fromName!) から ・ "
+            // F-F-19:/t/<KEY> の KEY で 探す。前の 版の later-social の トークンは 読むだけで KEY と Trip の 名前に する
+            let w = await TripLinkV143.key(forToken: token)
+            if let url = try? await GroupInviteService.resolve(passphrase: w.key, timeout: 10) {
+                let name = (w.groupName ?? "").isEmpty ? "Trip に 招待されました" : "『\(w.groupName!)』に 招待"
+                let from = (w.fromName ?? "").isEmpty ? "" : "\(w.fromName!) から ・ "
                 linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + "参加の まえに たしかめて ください", linkURL: url, pinned: true)
             } else {
                 linkRow = Row(id: "l-" + token, kind: .trip, title: "リンクの 期限が 切れました", sub: "もう一度 送って もらって ください", pinned: true, expired: true)

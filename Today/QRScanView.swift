@@ -721,8 +721,8 @@ struct QRScanView: View {
             guard ignoredCode != code else { return }
             ignoredCode = code
             Task {
-                // v143:短い リンクの トークン(Worker)→ KEY → 参加。古い 形は トークンが そのまま KEY
-                let resolved = await SocialClient.resolveTripLink(token: key)?.key ?? key
+                // F-F-19:/t/<KEY> の KEY → 参加。前の 版の later-social の トークンは 読むだけで KEY に する
+                let resolved = await TripLinkV143.key(forToken: key).key
                 if let shareURL = try? await GroupInviteService.resolve(passphrase: resolved, timeout: 10) { lock(shareURL, haptic: true) }
                 else { showNotice("リンクの期限が切れたか、Trip が見つかりません") }
             }

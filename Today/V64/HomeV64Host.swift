@@ -14,12 +14,14 @@ struct HomeV64Host: View {
     @State private var showDevelop = false
     @State private var chatWith: (id: String, name: String)?
     @State private var incoming: [FriendRequests.Request] = []
+    @State private var requestsFailed = false            // F-G-04:申請を 読めなかった(incoming は 前に 読めた 分)
     // v95-9:4つの ボタンは それぞれ 別の 画面
     @State private var showShare = false
     @State private var showFriendsSheet = false
     @State private var showInviteCard = false
     @State private var shareBusy = false             // v164:カードを 上げている 間
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
+    @State private var preparedShare: LattagShareItem?   // F-D-03:行き先で direct / story を 分ける 共有の 中身(openShare で 作る)
     @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
     @State private var showInvite = false
     @State private var showSelfQR = false
@@ -41,7 +43,7 @@ struct HomeV64Host: View {
     private var myShare: [Any] {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
-        if let u = inviteURL, SocialBackend.isAPI { return [LattagShareItem(text: ShareTextV108.friend(name: me?.name ?? "", link: u), title: "\(me?.name ?? "") から Lattag の Friend申請", url: u)] }
+        if SocialBackend.isAPI, let item = preparedShare { return [item] }   // F-D-03:行き先で 分ける(direct だけの 物は 作らない)
         guard !SocialBackend.isAPI else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)", title: "Lattag の Friend申請", url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
         guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の Friend申請", url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
@@ -58,8 +60,8 @@ struct HomeV64Host: View {
     /// 共有・コピー・QR・連絡先・ストーリーを ひらく 前に 招待リンクを 用意する。できなければ「リンクを 作れませんでした」を 出して ひらかない(古い リンクには 落とさない)
     private func withInviteLink(_ then: @escaping () -> Void) {
         guard SocialBackend.isAPI else { then(); return }
-        if inviteURL != nil { then(); return }
         Task { @MainActor in
+            // F-G-03:毎回 LattagInvite から 読む(おぼえて いれば すぐ)。作りなおした あとに 前の(止めた)リンクへ 落ちない
             if let u = await LattagInvite.myLink(timeout: 5) { serverInviteURL = u; then() }
             else { LTHaptics.play(.warning); src.layerActions.toast(FriendRules.linkFailedMessage) }
         }
@@ -67,14 +69,16 @@ struct HomeV64Host: View {
     /// v164:共有シートを ひらく 前に 招待リンクを 用意して、カードを 描いて 上げる(3秒まで・失敗しても つづける)
     private func openShare(_ then: @escaping () -> Void) {
         guard !shareBusy else { return }
-        withInviteLink {
-            guard SocialBackend.isAPI, let u = inviteURL else { then(); return }
-            shareBusy = true
-            Task { @MainActor in
-                await InviteCardShareV164.upload(name: UserProfile.current(from: profiles)?.name ?? "", link: u)
-                shareBusy = false
-                then()
-            }
+        guard SocialBackend.isAPI else { then(); return }
+        shareBusy = true
+        Task { @MainActor in
+            // F-D-03:direct と story の 両方(ちがう リンク)が そろった 時だけ ひらく。作れなければ ひらかない(direct を SNS に 流さない)
+            let item = await FriendRules.inviteShareItem(myName: UserProfile.current(from: profiles)?.name ?? "")
+            shareBusy = false
+            guard let item else { preparedShare = nil; LTHaptics.play(.warning); src.layerActions.toast(FriendRules.linkFailedMessage); return }
+            preparedShare = item
+            if let u = item.url { serverInviteURL = u }
+            then()
         }
     }
     /// v165:Friend が ふえた 時の「〇〇と友だちになりました」(1回 だけ。画面が ひらいて いる 時に 出す)
@@ -100,11 +104,17 @@ struct HomeV64Host: View {
         .friendProfileCoverV147(id: $profileID)
         .accessibilityElement(children: .contain)
         .task { await refreshRequests(); syncPeople() }
+        .task { if SocialBackend.isAPI { await FriendFeedStore.shared.refresh("Home を ひらいた") } }   // F-G-04:読めたか(失敗の しるし)を 今に そろえる
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendAnnounce)) { _ in showFriendAnnounce() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in showFriendAnnounce() }
         .onAppear { showFriendAnnounce() }
-        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }       // 先読み(キャッシュに のる。共有を 押した 時に 待たせない)
+        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagInviteRegenerated)) { _ in serverInviteURL = nil; preparedShare = nil }   // F-G-03:止めた リンクを 持たない       // 先読み(キャッシュに のる。共有を 押した 時に 待たせない)
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshRequests(); syncPeople() } }
+        .onReceive(NotificationCenter.default.publisher(for: ConnectivityMonitor.changed)) { n in       // F-G-04:電波が もどったら 自動で 取りなおす
+            guard n.userInfo?["online"] as? Bool ?? false else { return }
+            Task { await refreshRequests(); await CloudKitManager.current?.handleRemoteNotification() }
+        }
         .onAppear {
             openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true }
             #if DEBUG
@@ -180,8 +190,8 @@ struct HomeV64Host: View {
     @ViewBuilder private var iconPicker: some View {
         let me = UserProfile.current(from: profiles)
         let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
-        let recent = (me?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(8).map { p in (id: p.id.uuidString, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil as String?) }
-        IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: Array(recent), onSave: { data in
+        let recent = IconPickerV81Sheet.recent(from: me?.photos ?? [])          // F-E-02:ひらいた 写真だけ(まだの 分は 鍵)
+        IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: recent, onSave: { data in
             guard let user = me else { return }
             user.profileImageData = data; user.profileUpdatedAt = Date(); try? modelContext.save()
             if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
@@ -240,7 +250,12 @@ struct HomeV64Host: View {
     /// 申請を とりにいく(承認された 返事が あれば こちら側の つながりも つくる)
     private func refreshRequests() async {
         await FriendRequests.syncAccepted(myName: src.avatarName)
-        incoming = await FriendRequests.incoming()
+        // F-G-04:読めなかった 時は 前の 分を のこして「読みこめませんでした」(空として 扱わない)
+        let r = LoadStateRulesV170.merge(previous: incoming, result: await FriendRequests.incomingResult())
+        incoming = r.value ?? []; requestsFailed = r.failed
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugRequestsFailed") { requestsFailed = true }   // 見本どり 用
+        #endif
         if !incoming.isEmpty { NotifAskCenter.post(.friend) }   // v111 §8-1:はじめて 申請を 受けた 時
         tripInviteCount = await FriendCloud.inbox().filter { $0.status == .pending }.count
     }
@@ -293,6 +308,7 @@ struct HomeV64Host: View {
         y.shotTimes = src.todayShots.map(\.takenAt)
         y.tripBadge = tripInviteCount
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
+        y.requestsFailed = requestsFailed
         y.friendList = others.map { f in .init(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96)) }
         return y
     }
@@ -322,6 +338,7 @@ struct HomeV64Host: View {
         a.newTrip = { src.onCreateGroup() }
         a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
         a.approve = { id in await approveRequest(id) }
+        a.reloadRequests = { Task { await refreshRequests() } }
         a.dismissRequest = { id in Task { if let r = incomingRequest(id) { _ = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName); await refreshRequests() } } }
         return a
     }

@@ -102,7 +102,7 @@ struct TagInputIMETests {
         #expect(TagLayoutRules.rows(forHeight: 470, hasTags: false) == 3)
         #expect(TagLayoutRules.rows(forHeight: 470, hasTags: true) == 2)       // タグを えらぶと 欄が のびる → 1段 へる
         #expect(TagLayoutRules.rows(forHeight: 380, hasTags: false) == 1)
-        #expect(TagLayoutRules.rows(forHeight: 250, hasTags: false) == 0)
+        #expect(TagLayoutRules.rows(forHeight: 250, hasTags: false) == 1)      // F-C-06:0段には しない(お題 1行 ・ 日付を かくして 1段)
         var last = 4
         for h in stride(from: 800.0, through: 200.0, by: -20.0) {             // 高さが へる ほど 段は へる(ふえない)
             let n = TagLayoutRules.rows(forHeight: h, hasTags: false); #expect(n <= last); last = n

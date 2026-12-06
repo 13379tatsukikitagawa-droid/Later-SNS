@@ -65,6 +65,8 @@ struct OnboardingV64View: View {
     @State private var appleError = false
     @State private var appleGlow = false
     @State private var showingShare = false
+    @State private var preparedShare: LattagShareItem?       // F-D-03:API の 時は 行き先で direct / story を 分けた 物だけ
+    @State private var shareBusy = false
     @State private var showsContacts = false
     @State private var isCheckingAccount = false
     @State private var holdLevel = 0.0
@@ -317,13 +319,13 @@ struct OnboardingV64View: View {
                 // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
                 do {
                     Button { Haptics.play(.click); showsContacts = true } label: {
-                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から さがす") }
+                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
                             .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
                             .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
                     }.buttonStyle(.plain)
                 }
                 HStack(spacing: 12) {
-                    Button { Haptics.play(.pop); showingShare = true } label: { Text("リンクを おくる").frame(height: 44).padding(.horizontal, 12) }
+                    Button { Haptics.play(.pop); openShare() } label: { Text("リンクを おくる").frame(height: 44).padding(.horizontal, 12) }
                 }
                 .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
             }
@@ -848,11 +850,21 @@ struct OnboardingV64View: View {
         return FriendRules.shareLink(recordName: rn).absoluteString
     }
 
-    private var shareItems: [Any] {
-        if SocialBackend.isAPI {
-            if let u = LattagInvite.cachedLink { let n = ShareTextV108.me.name; return [LattagShareItem(text: ShareTextV108.friend(name: n, link: u), title: n.isEmpty ? "Lattag の Friend申請" : "\(n) から Lattag の Friend申請", url: u)] }
-            return [LattagShareItem(text: "\(Brand.name) で Friendに なろう\n\(AppLinks.storeURL)", title: "Lattag の Friend申請")]
+    /// F-D-03(決まり5):API の 時は direct と story の 両方を 作って から ひらく。作れなければ ひらかずに 1行(direct だけの 共有は 作らない)
+    private func openShare() {
+        guard SocialBackend.isAPI else { showingShare = true; return }
+        guard !shareBusy else { return }
+        shareBusy = true
+        Task { @MainActor in
+            let item = await FriendRules.inviteShareItem(myName: "")
+            shareBusy = false
+            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage); return }
+            preparedShare = item; showingShare = true
         }
+    }
+
+    private var shareItems: [Any] {
+        if SocialBackend.isAPI { return preparedShare.map { [$0] } ?? [] }
         guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう", title: "Lattag の Friend申請")] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }

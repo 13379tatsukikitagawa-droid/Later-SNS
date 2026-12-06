@@ -1,5 +1,6 @@
 import type { Env } from "./types.ts";
 import { sendPushDetailed } from "./apns.ts";
+import { wantsPush } from "./prefs.ts";
 
 // 通知は 4つだけ:申請が 来た / Friend に なった / 招待から Friend に なった / DM が 来た。
 // 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
@@ -24,6 +25,7 @@ export async function healDeviceEnv(env: Env, uid: string, token: string, claime
 }
 
 export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string): Promise<void> {
+  if (!(await wantsPush(env, toUid, kind))) return;                       // F-G-02:設定で オフに した 種類は 送らない
   if (sink) { sink(toUid, kind, fromName); return; }
   const rows = await env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(toUid).all<{ token: string; env: string }>();
   const text = PUSH_TEXT[kind](fromName);

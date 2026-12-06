@@ -47,12 +47,19 @@ enum ShareTextV108 {
 extension FriendRules {
     /// v162:共有の 入口(プロフィール・Friends・初回設定など)。API モードでは 招待リンク(`/i/<コード>`)を 作って(先読みずみなら すぐ)から 返す。
     /// 作れなかった 時は nil(呼ぶ 側が「リンクを 作れませんでした」を 出す。古い firebaseapp.com の リンクには 落とさない)。API モードでない 版は 今までどおり
+    /// F-D-03:direct(すぐ友だち)と story(申請制)の 2つを 用意して、行き先で 分ける。どちらかが 作れなければ nil(SNS に direct を 流さない)
     @MainActor static func shareItemAsync(myName: String, recordName: String) async -> LattagShareItem? {
         guard SocialBackend.isAPI else { return shareItem(myName: myName, recordName: recordName) }
-        guard let u = await LattagInvite.myLink(timeout: 5) else { return nil }
+        return await inviteShareItem(myName: myName)
+    }
+    /// F-D-03(決まり5):API の 共有シートに わたす 友だちの 招待は、かならず ここで 作る。
+    /// direct と story の 両方が 作れて ちがう 時だけ(古い サーバーで story が direct と 同じ・作れない 時は nil → 呼ぶ 側は ひらかずに「作れませんでした」)。
+    /// カード(v164)は 両方の コードに 上げる(3秒まで・失敗しても つづける)
+    @MainActor static func inviteShareItem(myName: String) async -> LattagShareItem? {
+        guard SocialBackend.isAPI, let links = await LattagInvite.splitLinks(timeout: 5) else { return nil }
         let name = myName.isEmpty ? ShareTextV108.me.name : myName
-        await InviteCardShareV164.upload(name: name, link: u)         // v164:カードを 描いて 上げる(3秒まで・失敗しても つづける)
-        return LattagShareItem(text: ShareTextV108.friend(name: name, link: u), title: name.isEmpty ? "Lattag の Friend申請" : "\(name) から Lattag の Friend申請", url: u)
+        await InviteCardShareV164.uploadBoth(name: name, direct: links.direct, story: links.story)
+        return LattagShareItem.friendInvite(name: name, direct: links.direct, story: links.story)
     }
     /// QR に 入れる リンク(API モードは 招待リンク。作れなければ nil)
     @MainActor static func qrLinkAsync(recordName: String) async -> URL? {

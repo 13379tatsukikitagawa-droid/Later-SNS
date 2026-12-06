@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppEnv, Env } from "../types.ts";
 import { iso, pair, uuid, convId, HANDLE_RE } from "../types.ts";
 import { body, clean, err } from "../util.ts";
-import { coverOf, userCard, userRow } from "../profile.ts";
+import { coverForViewer, userCard, userRow } from "../profile.ts";
 import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
 import { hit, LIMITS, used } from "../limits.ts";
 import { notify } from "../push.ts";
@@ -63,7 +63,7 @@ socialRoutes.get("/users/:uid", async (c) => {
   const rel = await relation(c.env, me, uid);
   let since: string | null = null;
   if (rel === "friend") { const [x, y] = pair(me, uid); since = (await c.env.DB.prepare("SELECT created_at FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).first<{ created_at: string }>())?.created_at ?? null; }
-  const out: any = { ...(await userCard(c.env, row, now)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverOf(c.env, row, now)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
+  const out: any = { ...(await userCard(c.env, row, now)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverForViewer(c.env, row, rel, now)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
   if (await canSeePins(c.env, me, uid)) out.pins = await pinsOf(c.env, uid, now); else out.pins = null;
   if (rel === "friend") {                                                   // v161:Friend の 時だけ SHOTS・KEPT(のせた 枚数・1年のこした 枚数)。フォロワー数のような くらべる 数は 出さない
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS shots, COALESCE(SUM(CASE WHEN kept_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS kept FROM shots WHERE owner_uid = ?1 AND state IN ('opened','posted','private')").bind(uid).first<{ shots: number; kept: number }>();

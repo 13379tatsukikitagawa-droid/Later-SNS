@@ -343,7 +343,7 @@ struct TripNewV143View: View {
                 .opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 24)
                 // 半券(搭乗券の 下から 印刷されて 出る。押す ISSUED は 半券だけ)
                 TripStubView(code3: TripV143Rules.destinationCode(cleanName), destination: cleanName, dates: stubDates,
-                             shortCode: TripV143Rules.code(name: cleanName, id: id), joinLink: link?.text ?? made?.link ?? "https://\(AppLinks.workerHost)",
+                             shortCode: TripV143Rules.code(name: cleanName, id: id), joinLink: link?.text ?? made?.link ?? "https://\(AppLinks.tripHost)",
                              correction: link?.correction ?? .m, style: .issued(stamp: "ISSUED " + Self.nowClock), stampVisible: phase >= .stamped, width: 314)
                     .mask(alignment: .top) { Rectangle().frame(height: reduceMotion ? stubH + 60 : stubH * seq.printed + 12 + (phase >= .stamped ? 60 : 0)) }
                     .opacity(phase >= .printing || reduceMotion && phase >= .torn ? 1 : 0)
@@ -383,7 +383,8 @@ struct TripNewV143View: View {
         }
         .overlay(alignment: .top) { if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 60) } }
         .sheet(isPresented: $showShare) {
-            ShareSheet(activityItems: [InviteConfig.shareMessage(groupName: cleanName, url: URL(string: link?.text ?? made?.link ?? "") ?? URL(string: "https://\(AppLinks.workerHost)")!)]) { _ in showShare = false }
+            // F-F-19:部屋の「メンバーを追加」と 同じ v164 の 文 + 同じ ドメインの /t/<KEY>
+            ShareSheet(activityItems: [LattagShareItem.trip(text: TripNewShareV143.text(name: cleanName, link: link?.text ?? made?.link), groupName: cleanName)]) { _ in showShare = false }
         }
     }
 
@@ -407,5 +408,13 @@ struct TripNewV143View: View {
         LTHaptics.play(.tap)
         withAnimation { toast = "保存しました" }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
+    }
+}
+
+/// F-F-19:新しい Trip の「リンクで追加」の 文(v164 の tripText。リンクが なければ 文だけ)
+enum TripNewShareV143 {
+    static func text(name: String, link: String?) -> String {
+        guard let link, let url = URL(string: link) else { return "「\(name)」の写真、みんなで撮ろう" }
+        return ShareCardRulesV164.tripText(name: name, link: url)
     }
 }

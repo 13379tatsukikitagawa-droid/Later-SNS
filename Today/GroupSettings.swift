@@ -148,14 +148,26 @@ enum MemberEventStore {
     }
 }
 
-/// つながっているか(抜ける前に確かめる。オフラインでは抜けない)
-final class ConnectivityMonitor: @unchecked Sendable {
+/// つながっているか。F-G-04:電波の 見張りは アプリで これ 1つ
+/// (Trip を 抜ける 前の 確認 ・ 写真の 送りなおし ・ Home の「オフライン」の 帯)。
+/// かわった 時は main で `ConnectivityMonitor.changed`(userInfo["online"]: Bool)を 知らせる
+nonisolated final class ConnectivityMonitor: @unchecked Sendable {
     static let shared = ConnectivityMonitor()
+    static let changed = Notification.Name("lattagConnectivityChanged")
     private let monitor = NWPathMonitor()
-    private(set) var isOnline = true
+    private let lock = NSLock()
+    private var online = true
+
+    var isOnline: Bool { lock.lock(); defer { lock.unlock() }; return online }
 
     private init() {
-        monitor.pathUpdateHandler = { [weak self] path in self?.isOnline = path.status == .satisfied }
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            let now = path.status == .satisfied
+            self.lock.lock(); let was = self.online; self.online = now; self.lock.unlock()
+            guard now != was else { return }
+            DispatchQueue.main.async { NotificationCenter.default.post(name: Self.changed, object: nil, userInfo: ["online": now]) }
+        }
         monitor.start(queue: DispatchQueue(label: "later.connectivity"))
     }
 }

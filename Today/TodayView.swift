@@ -142,7 +142,13 @@ struct TodayView: View {
     /// 保存の 成功を 待つ あいだの 黒い幕(最大3秒)
     @State private var revealCover = false
     // 友だち写真(lattag-server・DEBUG の API モードだけ):サーバーが 選んだ 1枚を ひらく
-    @State private var serverRevealWaiting = false      // 撮った 直後に サーバーを 待って いる(最大8秒)
+    @State private var serverRevealWaiting = false      // 撮った 直後に サーバーを 待って いる(最大8秒 ・ 電波が ない 時は 待たない)
+    /// F-C-04:サーバーは ひらいたが 画像が とれなかった 1枚(あとで 画像だけ とりなおす。もう1回 open() すると 「なし」に なる)
+    @State private var serverRevealOwed: OwedRevealV14?
+    /// F-C-04:撮った 1枚の 分で サーバーが「失敗」を 返した 回数(上限を こえたら やめる)
+    @State private var serverRevealFailedTries = 0
+    /// F-C-04:待つ 間に 見せる、撮った 1枚の 小さな 絵(ぼかしは 幕で 1回だけ 作る)
+    @State private var revealWaitThumb: (key: String, data: Data)?
     @State private var serverRevealPending = false      // あとから ひらく かもしれない(Today / Home に いる 時だけ 出す)
     @State private var serverRevealForce = false        // DEBUG:端末の 枚数の めやすを 無視
     /// 現像の画面の あとで、チェキを カードへ とばす
@@ -658,15 +664,10 @@ struct TodayView: View {
                 ZStack {
                     Color.black.ignoresSafeArea()
                     if serverRevealWaiting, revealRequest == nil {
-                        // サーバーの 返事を 待って いる あいだ(最大8秒)の 小さな 表示
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small).tint(.white)
-                            Text("ひらいています…").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
-                        }
-                        .padding(.horizontal, 14).frame(height: 36)
-                        .background(.white.opacity(0.10), in: Capsule())
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("ひらいています。しばらくお待ちください")
+                        // F-C-04:サーバーの 返事を 待って いる あいだ(最大8秒)。撮った チェキの ぼかし + 1行(動きは 不透明度だけ)
+                        RevealWaitCurtainV14(blur: revealWaitThumb.flatMap { t in
+                            V64Images.image(key: t.key, data: t.data, maxPixel: 96).map { V64Images.blurred(key: t.key, source: $0, radius: 10) }
+                        })
                         .transition(.opacity)
                     }
                     if let request = revealRequest {
@@ -1728,6 +1729,7 @@ struct TodayView: View {
                 return false
             }
             CaptureSignpost.mark("encoded")
+            if let thumb = encoded.thumbnailData { revealWaitThumb = ("revealWait-\(captureDate.timeIntervalSince1970)", thumb) }   // F-C-04:待つ 幕の ぼかし用
             let meta = PendingShotStore.Meta(id: UUID(), captureDate: captureDate, tags: tags, place: place, music: music, filmVersion: encoded.filmVersion)
             let data = encoded.imageData
             let wrote = await Task.detached(priority: .userInitiated) { PendingShotStore.write(imageData: data, meta: meta) }.value
@@ -1768,6 +1770,7 @@ struct TodayView: View {
             let poster = video.poster
             let made = await Task.detached(priority: .userInitiated) { ShotEncoder.dayExtras(from: poster) }.value
             let extras = ExposureDayStore.Extras(colorHex: made.colorHex, thumbnailData: made.thumbnailData, toneHexes: made.toneHexes)
+            if let thumb = made.thumbnailData { revealWaitThumb = ("revealWait-\(captureDate.timeIntervalSince1970)", thumb) }   // F-C-04
             guard let user = currentUser else { return }
             do {
                 try DailyExposureStore.save(
@@ -1844,30 +1847,60 @@ struct TodayView: View {
 
     // MARK: 友だち写真(lattag-server・DEBUG の API モードだけ)
 
-    /// 撮った 直後:保存した 1枚が サーバーに 届くのを 最大8秒 待つ(待って いる 間は「ひらいています…」)。届いたら サーバーが 選んだ 1枚を ひらく。
-    /// つながらない / 間に あわない 時は ローカルで 選ばずに「電波が もどったら ひらきます」→ あとから(Today / Home に いる 時に)ひらく
+    /// 撮った 直後:保存した 1枚が サーバーに 届くのを 最大8秒 待つ(待って いる 間は 撮った チェキの ぼかし)。届いたら サーバーが 選んだ 1枚を ひらく。
+    /// F-C-04:電波が ない 時は 待たずに「電波がもどったらひらきます」。電波なし ・ 失敗 ・ 画像が とれない 時は あとで ひらく
+    /// (今日の フィルムの バーに「1枚、ひらく準備中」)。画像は 5秒で 打ち切る。幕の 出入りは VoiceOver に 知らせる
     private func waitForServerReveal() async {
         withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = true }
-        defer { withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false } }
+        AccessibilityNotification.Announcement("撮った1枚を届けています").post()
         var result: LattagReveal.OpenResult = .offline
-        let deadline = Date().addingTimeInterval(8)
-        while Date() < deadline {
-            if lastSaveOK == false { result = .nothing; break }
-            if lastSaveOK == true, let id = LattagShotSync.latestClientID, LattagShotSync.isOnServer(id) { result = await LattagReveal.open(); break }
-            try? await Task.sleep(for: .milliseconds(250))
+        var online = true
+        var saveUnknown = false
+        let start = Date()
+        loop: while true {
+            online = LattagShotSync.isOnline
+            let onServer = LattagShotSync.latestClientID.map { LattagShotSync.isOnServer($0) } ?? false
+            switch RevealPrepRules.waitStep(online: online, saveOK: lastSaveOK, onServer: onServer, elapsed: Date().timeIntervalSince(start)) {
+            case .saveFailed: result = .nothing; break loop
+            case .saveUnknown: result = .nothing; saveUnknown = true; break loop       // 保存の 結果が まだ:「準備中」に しない(あとで 見る だけ)
+            case .offlineNow, .timedOut: result = .offline; break loop
+            case .open: result = await LattagReveal.open(); break loop
+            case .wait: try? await Task.sleep(for: .milliseconds(250))
+            }
         }
+        if saveUnknown { serverRevealPending = true }
+        var announce: String?
         switch result {
         case .opened(let o):
             if let request = await serverRevealRequest(o) {
+                LattagRevealStatus.shared.clear()
+                withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false }
                 withAnimation(.easeOut(duration: 0.25)) { revealRequest = request }
                 return
             }
+            // ひらいたが 画像が とれない:この 1枚を のこして、あとで 画像だけ とりなおす(回数に 上限)
+            online = LattagShotSync.isOnline
+            serverRevealOwed = OwedRevealV14(opened: o, tries: online ? 1 : 0, openedAt: Date())
+            markRevealPreparing(offline: !online)
+            serverRevealPending = true
+            announce = LattagRevealStatus.shared.line
         case .offline:
-            presentToast(LattagReveal.offlineNote)
+            // 8.4:トーストに しない。今日の フィルムの バーと 読み上げだけ
+            online = online && LattagShotSync.isOnline
+            markRevealPreparing(offline: !online)
             serverRevealPending = true                       // 届いたら(または 電波が もどったら)あとから ひらく
-        case .nothing, .tooEarly, .failed: break
+            announce = LattagRevealStatus.shared.line
+        case .failed:
+            serverRevealFailedTries = 1
+            markRevealPreparing(offline: false)
+            serverRevealPending = true
+            announce = LattagRevealStatus.shared.line
+        case .nothing, .tooEarly: break
         }
+        withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false }
         withAnimation(.easeOut(duration: 0.25)) { revealCover = false }
+        revealWaitThumb = nil
+        AccessibilityNotification.Announcement(announce ?? "ホームにもどりました").post()
         if let handOff = pendingHandOff { pendingHandOff = nil; startLanding(handOff) }
     }
 
@@ -1875,7 +1908,7 @@ struct TodayView: View {
     private func serverRevealRequest(_ o: LattagReveal.Opened) async -> RevealRequest? {
         let local = o.captureMs.flatMap { ms in yesterdayOwnPhotos(at: clock()).first { abs($0.captureDate.timeIntervalSince1970 - ms / 1000) < 1.5 } }
         var image: UIImage? = local.flatMap { UIImage(data: $0.imageData) }
-        if image == nil, let u = o.imageURL, let (d, _) = try? await URLSession.shared.data(from: u) { image = UIImage(data: d) }
+        if image == nil, let u = o.imageURL { image = await LattagReveal.fetchImage(u) }      // F-C-04:5秒で 打ち切る
         guard image != nil else { return nil }
         let date = local?.captureDate ?? o.takenAt ?? Date()
         let ordinal = max(1, LattagOpenState.today(clock()).count)
@@ -1902,7 +1935,26 @@ struct TodayView: View {
                 #endif
                 try? await Task.sleep(for: .seconds(1)); continue
             }
-            if !serverRevealForce, LattagReveal.owedHint(now: clock()) <= 0 { serverRevealPending = false; return }
+            // F-C-04:ひらいたのに 画像が とれなかった 1枚が あれば、open() を くり返さず 画像だけ とりなおす。
+            // 署名つきの URL は 10分で 切れるので 毎回 新しい URL を もらう。電波が ある 時に 6回 だめ ・ 日を またいだら あきらめる
+            // (写真は サーバーでは ひらいて いて、きのうの 画面に 出る)
+            if var owed = serverRevealOwed {
+                if RevealPrepRules.dropsOwed(tries: owed.tries, openedAt: owed.openedAt, now: Date()) { stopServerReveal(); return }
+                guard LattagShotSync.isOnline else { markRevealPreparing(offline: true); try? await Task.sleep(for: .seconds(5)); continue }
+                if let fresh = await LattagReveal.freshImageURL(serverID: owed.opened.serverID, takenAt: owed.opened.takenAt) { owed.opened.imageURL = fresh }
+                if let request = await serverRevealRequest(owed.opened) {
+                    serverRevealOwed = nil
+                    LattagRevealStatus.shared.clear()
+                    withAnimation(.easeOut(duration: 0.25)) { revealCover = true; revealRequest = request }
+                    serverRevealPending = false
+                    return
+                }
+                owed.tries += 1
+                serverRevealOwed = owed
+                markRevealPreparing(offline: false)
+                try? await Task.sleep(for: .seconds(RevealPrepRules.owedRetryDelay(afterTries: owed.tries))); continue
+            }
+            if !serverRevealForce, LattagReveal.owedHint(now: clock()) <= 0 { stopServerReveal(); return }
             let opened = await LattagReveal.open()
             #if DEBUG
             print("[ServerReveal] open() の 結果:\(opened)")
@@ -1910,14 +1962,44 @@ struct TodayView: View {
             switch opened {
             case .opened(let o):
                 serverRevealForce = false
-                guard let request = await serverRevealRequest(o) else { serverRevealPending = false; return }
+                serverRevealFailedTries = 0
+                guard let request = await serverRevealRequest(o) else {
+                    // F-C-04:画像が とれない。だまって 捨てずに、あとで 画像だけ とりなおす(回数に 上限)
+                    let online = LattagShotSync.isOnline
+                    serverRevealOwed = OwedRevealV14(opened: o, tries: online ? 1 : 0, openedAt: Date())
+                    markRevealPreparing(offline: !online)
+                    try? await Task.sleep(for: .seconds(RevealPrepRules.owedRetryDelay(afterTries: 1))); continue
+                }
+                LattagRevealStatus.shared.clear()
                 withAnimation(.easeOut(duration: 0.25)) { revealCover = true; revealRequest = request }
                 serverRevealPending = false          // 出した。おわったら(finishReveal)また 見る
                 return
-            case .offline: try? await Task.sleep(for: .seconds(5))
-            case .nothing, .tooEarly, .failed: serverRevealForce = false; serverRevealPending = false; return
+            case .offline:
+                if LattagRevealStatus.shared.preparing > 0 { markRevealPreparing(offline: !LattagShotSync.isOnline) }
+                try? await Task.sleep(for: .seconds(5))
+            case .failed where LattagRevealStatus.shared.preparing > 0 && serverRevealFailedTries < RevealPrepRules.failedMaxTries:
+                // F-C-04:撮った 1枚の 分は 少し 間を あけて もう一度(3回まで。だめなら バーを 消して、つぎの 起動に まかせる)
+                serverRevealFailedTries += 1
+                markRevealPreparing(offline: false)
+                try? await Task.sleep(for: .seconds(RevealPrepRules.failedRetryDelay(afterTries: serverRevealFailedTries)))
+            case .nothing, .tooEarly, .failed:
+                stopServerReveal(); return
             }
         }
+    }
+
+    /// F-C-04:「N枚、ひらく準備中」を 本当の 枚数で 出す(まだ ひらける はずの 枚数 + 画像が まだの 1枚)
+    private func markRevealPreparing(offline: Bool) {
+        LattagRevealStatus.shared.mark(count: RevealPrepRules.preparingCount(owedHint: LattagReveal.owedHint(now: clock()), hasOwedImage: serverRevealOwed != nil), offline: offline)
+    }
+
+    /// F-C-04:あとから ひらくのを やめる(バーの「ひらく準備中」も 消す)。つぎは 起動 ・ 前に 出た 時に また 見る
+    private func stopServerReveal() {
+        serverRevealOwed = nil
+        serverRevealFailedTries = 0
+        LattagRevealStatus.shared.clear()
+        serverRevealForce = false
+        serverRevealPending = false
     }
 
     /// 前日の N枚目(撮った順)
@@ -2765,5 +2847,43 @@ enum HomeReturnMotion {
         BackTiming.mark("③ホームへの 切りかえの開始", on: .backToHome)
         NextFrame.after { BackTiming.mark("⑤ホームの 最初の コマ", on: .backToHome) }
         DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きが おわる", on: .backToHome) }
+    }
+}
+
+/// F-C-04:ひらいたが 画像が とれなかった 1枚(とりなおした 回数 ・ ひらいた 時刻)
+struct OwedRevealV14 {
+    var opened: LattagReveal.Opened
+    var tries: Int
+    let openedAt: Date
+}
+
+/// F-C-04:撮った 直後、ひらく 1枚を 待つ 間の 幕。撮った チェキの ぼかし(小さな 絵を 1回だけ ぼかして 引きのばす)+「届けています」。
+/// 動きは 不透明度だけ(Reduce Motion では 止める)
+struct RevealWaitCurtainV14: View {
+    let blur: UIImage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dim = false
+
+    var body: some View {
+        VStack(spacing: 22) {
+            ChekiFrame(caption: "") {
+                ZStack {
+                    LTColor.surface2
+                    if let blur { Image(uiImage: blur).resizable().scaledToFill().transition(.opacity) }
+                }
+                .animation(.easeOut(duration: 0.3), value: blur != nil)
+            }
+            .frame(width: 200)
+            .opacity(dim ? 0.55 : 1)
+            Text("届けています…").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("撮った1枚を届けています。しばらくお待ちください")
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
+        }
+        .onDisappear { dim = false }
     }
 }

@@ -53,8 +53,8 @@ enum CameraOpenRule {
     /// ことわりのカードの言葉(太字, 小)
     static func deniedCopy(_ decision: Decision) -> (title: String, detail: String)? {
         switch decision {
-        case .deniedShotsUsed: return ("今日は、ここまで", "3こま、撮りました")
-        case .deniedNight: return ("おやすみの時間", "9:00に、3こま届く")
+        case .deniedShotsUsed: return ("今日は、ここまで", "3枚、撮りました")
+        case .deniedNight: return ("おやすみの時間", "9:00に、3枚届く")
         default: return nil
         }
     }
@@ -62,8 +62,8 @@ enum CameraOpenRule {
     /// VoiceOver 用のことわり
     static func deniedSpoken(_ decision: Decision) -> String? {
         switch decision {
-        case .deniedShotsUsed: return "今日は、ここまで。あしたの9:00に3こま届く"
-        case .deniedNight: return "おやすみの時間。9:00に、3こま届く"
+        case .deniedShotsUsed: return "今日は、ここまで。あしたの9:00に3枚届く"
+        case .deniedNight: return "おやすみの時間。9:00に、3枚届く"
         default: return nil
         }
     }

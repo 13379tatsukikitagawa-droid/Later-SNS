@@ -28,7 +28,7 @@ struct V152RecapStatsTests {
                  RecapTallyV152.Entry(at: at(11, 2, 16, 10), tags: ["エモい"]),
                  RecapTallyV152.Entry(at: at(11, 3, 9, 0), tags: []),                        // 待ち 24h
                  RecapTallyV152.Entry(at: at(2025, 12, 31, 3), tags: ["古い"])]             // 2025 は 数えない
-        let s = RecapStatsV152.make(entries: e)
+        let s = RecapStatsV152.make(entries: e, year: 2026)
         #expect(s.shots == 3)
         #expect(s.topTags.first == "エモい")
         #expect(s.longest?.h == 24 && s.longest?.m == 0)

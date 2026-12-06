@@ -80,10 +80,13 @@ enum FriendRequests {
         return true
     }
 
-    /// とどいている 申請(返事まえ)
-    @MainActor static func incoming() async -> [Request] {
+    /// とどいている 申請(返事まえ)。読めなかった 時も 空(前の 呼び手 用)。失敗と 空を 分けたい 所は incomingResult()
+    @MainActor static func incoming() async -> [Request] { await incomingResult() ?? [] }
+
+    /// F-G-04:とどいている 申請。読めなかった(電波なし・サーバーの 失敗)時は nil(空 [] と 分ける)
+    @MainActor static func incomingResult() async -> [Request]? {
         if LattagFriends.on {
-            let list = await LattagFriends.incoming() ?? []
+            guard let list = await LattagFriends.incoming() else { return nil }
             return list.map { r in
                 Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle)
             }

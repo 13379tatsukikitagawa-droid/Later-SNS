@@ -1,14 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-// v96 B:ロック画面 4種(白 だけ ・ 色は iOS が きめる)。円 ① のこりの こま / 円 ② 9:00 まで / 長方形 / 1行
+// v96 B:ロック画面 4種(白 だけ ・ 色は iOS が きめる)。円 ① のこりの 枚数 / 円 ② 9:00 まで / 長方形 / 1行
 
 struct LattagLockRingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: LattagShared.Kind.lockRing, provider: LattagProvider()) { e in
             LattagLockRingView(model: e.model).widgetURL(LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("のこりの こま").description("今日 あと 何こま 撮れるか")
+        .configurationDisplayName("のこりの枚数").description("今日あと何枚撮れるか")
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -69,15 +69,16 @@ struct LattagLockRectView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) { Image(systemName: "number.square.fill").font(.system(size: 9)); Text("Lattag").font(WFont.inter(800, 10)) }.opacity(0.85)
-            if model.part == .day, let y = model.yesterday {
-                Text("\(y.people)人が 撮りました").font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
+            if model.part == .day, let y = model.yesterday, y.count > 0 {
+                // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
+                Text(model.unlocked ? "きのうがひらいた" : WidgetCopy.text(.shootToOpen)).font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
                 Text("9:00 に ひらいた" + (y.tag.map { " ・ #" + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
             } else {
                 HStack(spacing: 4) {
                     Text("24:00まで").font(WFont.inter(900, 14))
                     WTimer(from: model.now, to: model.part == .lightsOut ? model.opensAt : model.lightsOutAt).font(WFont.inter(900, 14)).frame(maxWidth: 70, alignment: .leading)
                 }
-                HStack(spacing: 5) { WBars(remaining: model.remaining, h: 9, w: 5, on: .white, off: .white.opacity(0.5)); Text("のこり \(model.remaining)こま").font(WFont.inter(700, 10)).opacity(0.85) }
+                HStack(spacing: 5) { WBars(remaining: model.remaining, h: 9, w: 5, on: .white, off: .white.opacity(0.5)); Text("のこり\(model.remaining)枚").font(WFont.inter(700, 10)).opacity(0.85) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).widgetAccentable()
@@ -97,6 +98,6 @@ struct LattagLockInlineWidget: Widget {
 struct LattagLockInlineView: View {
     let model: WidgetModel
     var body: some View {
-        (Text("# のこり \(model.remaining)こま ・ 24:00 ") + Text(timerInterval: model.now...max(model.lightsOutAt, model.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true))
+        (Text("# のこり\(model.remaining)枚・24:00 ") + Text(timerInterval: model.now...max(model.lightsOutAt, model.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true))
     }
 }

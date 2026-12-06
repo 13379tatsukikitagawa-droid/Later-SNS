@@ -343,7 +343,8 @@ enum LattagShotSync {
     private static var running = false
     private static var rekick = false
     private static var started = false
-    private static let monitor = NWPathMonitor()
+    /// F-C-04:いま 電波が あるか(まだ 見はじめて いない 時は あると みなす)。見張りは ConnectivityMonitor 1つ(F-G-04)
+    static var isOnline: Bool { !started || ConnectivityMonitor.shared.isOnline }
     private static var wasOnline = true
 
     static func log(_ s: String) { print("[LattagSync] \(s)") }
@@ -423,14 +424,14 @@ enum LattagShotSync {
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in await LattagBackgroundUpload.shared.handOffInBackground() }
         }
-        monitor.pathUpdateHandler = { path in
-            let online = path.status == .satisfied
+        wasOnline = ConnectivityMonitor.shared.isOnline
+        NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
+            let online = n.userInfo?["online"] as? Bool ?? true
             Task { @MainActor in
                 if online, !wasOnline { kick("電波が もどった") }
                 wasOnline = online
             }
         }
-        monitor.start(queue: DispatchQueue(label: "lattag.shotsync.path"))
         // 裏で 起こされた 起動(裏の セッションの 知らせ など):同じ 名前の セッションを 作りなおして 知らせを 受けとる だけ
         if UIApplication.shared.applicationState == .background { LattagBackgroundUpload.shared.wake() }
         else { kick("起動") }
@@ -541,7 +542,7 @@ enum LattagShotSync {
                 case .retryLater:
                     log("今は 送れない(\(f.status) \(f.code))あとで もう一度 \(meta.clientID)")
                     if f.status == 429 { DispatchQueue.main.asyncAfter(deadline: .now() + 60) { kick("429 の あと") } }
-                    return ShotUploadRules.waitCause(online: monitor.currentPath.status == .satisfied)
+                    return ShotUploadRules.waitCause(online: ConnectivityMonitor.shared.isOnline)
                 case .drop(let r):
                     // 0:00 を またいで 返事が 来た 時も 正しい 理由に(送る 前の 時刻で 決めない)
                     drop(meta.clientID, ShotUploadRules.reason(r, stale: QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now)))

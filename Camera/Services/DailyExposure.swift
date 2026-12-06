@@ -260,6 +260,10 @@ enum PhotoExpiryMaintenance {
         let pinned = Set(LocalPinSourceV147().myPins().map(\.id))
         let expired = allPhotos.filter { DailyExposureRules.isExpired(capturedAt: $0.captureDate, now: now) && !pinned.contains($0.id.uuidString) }
         guard !expired.isEmpty else { return 0 }
+        // F-E-07:消す 前に 自分の 写真を Recap の 記録へ(プロフィールを 開かなかった 週も 抜けない)
+        if let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []) {
+            RecapTallyV152.fold(expired.filter { $0.owner?.id == me.id }.map { ($0.id.uuidString, $0.captureDate, $0.tags) })
+        }
         for photo in expired {
             cloudKitManager?.markForDelete(photo: photo)
             // v20 動画:本体も、ポスター(image)と同じタイミングで消す(えらんだ1つは MEPickStore に写しがある)
@@ -340,6 +344,7 @@ enum DailyExposureStore {
         if let first = inserted.first?.photo { LatentService.record(imageData: imageData, key: LatentKey.of(first)) }
         // 友だち写真(lattag-server):DEBUG の API モードだけ。動画は 送らない。端末の 保存は もう 終わって いる(送るのは 追加)
         if video == nil { LattagShotSync.enqueue(imageData: imageData, captureDate: captureDate, tags: tags, place: locationName, music: music) }
+        RecapTallyV152.fold([(QueuedShot.clientID(for: captureDate), captureDate, tags)])     // F-E-07:撮った 時に 数える
 
         // Mondo への公開は、翌日「投稿する」を選んだとき(YesterdayPostStore.post)。
 
@@ -422,6 +427,7 @@ enum YesterdayPostStore {
     /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ Mondo の 公開を 消す
     static func deleteOwn(_ photos: [LaterPhoto], context: ModelContext) {
         LattagReveal.sync(.delete, captureDates: photos.map(\.captureDate))             // サーバー:消す(API モードだけ。端末の 写真は 今までどおり 消す)
+        RecapTallyV152.forget(captureDates: photos.map(\.captureDate))                   // F-E-07:自分で 消した 1枚は Recap からも 消す
         delete(photos, context: context, cloudKitManager: CloudKitManager.current)
     }
 

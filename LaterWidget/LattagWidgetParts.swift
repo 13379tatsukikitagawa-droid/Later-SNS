@@ -60,13 +60,14 @@ struct WHashBand: View {
 struct WLens: View {
     var done: Bool
     var size: CGFloat = 104
-    private let text = Array("LATTAG • 3 SHOTS A DAY • OPENS 9:00 • ")
+    /// 飾りの 字の 輪(F-F-08:「SHOTS」は 使わない 言葉。読み上げない)
+    private let text = Array("LATTAG • OPENS 9:00 • LATTAG • OPENS 9:00 • ")
     var body: some View {
         ZStack {
             Circle().fill(Color(hex6: 0x0B0B0C))
             Circle().strokeBorder(WColor.lime.opacity(done ? 0.25 : 0.9), style: StrokeStyle(lineWidth: 2, dash: [3, 4])).padding(2)
             ForEach(0..<text.count, id: \.self) { i in
-                Text(String(text[i])).font(WFont.mono(7)).foregroundStyle(done ? .white.opacity(0.7) : .white)
+                Text(String(text[i])).font(WFont.mono(7)).foregroundStyle(done ? .white.opacity(0.7) : .white)   // 飾りの字
                     .offset(y: -(size / 2 - 11))
                     .rotationEffect(.degrees(Double(i) / Double(text.count) * 360))
             }
@@ -77,6 +78,7 @@ struct WLens: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -107,6 +109,39 @@ struct WFrameRow: View {
                 shape.strokeBorder(limeBase ? Color.black.opacity(0.35) : Color.white.opacity(0.3), lineWidth: 1.2)
             }
         }.frame(width: w, height: h)
+    }
+}
+
+/// F-F-05:撮った 友だちの 顔の 丸。人数に よらず いつも 3つ 重ねた 同じ 形(前 = 1人目の 顔 ・ うしろ 2つ = 影)。
+/// 数は 出さない ・ 読まない(読み上げは ウィジェット 全体の 1つの ラベルで)
+struct WFaceStack: View {
+    var front: FriendRing?
+    /// 前の 顔の 地(写真が ない 人の 色)
+    var tint: Color = .white.opacity(0.36)
+    var size: CGFloat = 24
+    var edge: Color = WColor.ground
+    var body: some View {
+        HStack(spacing: -size * 0.42) {
+            ghost(0.16)
+            ghost(0.26)
+            face
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func ghost(_ o: Double) -> some View {
+        Circle().fill(Color.white.opacity(o)).frame(width: size, height: size).overlay(Circle().strokeBorder(edge, lineWidth: 2))
+    }
+
+    private var face: some View {
+        ZStack {
+            Circle().fill(tint)
+            if let f = front {
+                if let img = WImage.load(f.avatar) { Image(uiImage: img).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill() }
+                else { Text(f.initial).font(WFont.inter(900, max(11, size * 0.45))).foregroundStyle(.white) }
+            }
+        }
+        .frame(width: size, height: size).clipShape(Circle()).overlay(Circle().strokeBorder(edge, lineWidth: 2))
     }
 }
 

@@ -88,7 +88,7 @@ test("permissions: friend sees posted url; non-friend and blocked do not; pendin
   const f1 = await J(await call(h, "GET", "/v1/feed", { uid: "b", now: jst(D2, "09:30") }));
   assert.equal(f1.pending.length, 2); assert.equal(f1.posted.length, 0);
   assert.equal("takenAt" in f1.pending[0], false);
-  assert.ok(f1.pending[0].blurUrl); assert.deepEqual(f1.pending[0].tags, ["帰り道"]); assert.equal(f1.pending[0].place, "目黒区");
+  assert.ok(f1.pending[0].blurUrl); assert.equal("tags" in f1.pending[0], false); assert.equal(f1.pending[0].place, "目黒区");   // F-C-05:タグは 送らない
   // a が ひらいて のせる
   await shoot(h, "a", 3, jst(D2, "10:00"));
   const op = await J(await call(h, "POST", "/v1/shots/open", { uid: "a", now: jst(D2, "10:01") }));

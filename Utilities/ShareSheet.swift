@@ -39,11 +39,27 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
     let text: String
     let title: String
     let url: URL?
+    /// F-D-03(決まり5):すぐ友だちに なる リンクの 文(text)は メッセージ・LINE・AirDrop・コピーにだけ。
+    /// ほかの 行き先(SNS など)には この 申請の リンクの 文を わたす。nil = 行き先で 分けない(Trip・古い 版)
+    let storyText: String?
 
-    init(text: String, title: String, url: URL? = nil) {
+    init(text: String, title: String, url: URL? = nil, storyText: String? = nil) {
         self.text = text
         self.title = title
         self.url = url ?? Self.firstURL(in: text)
+        self.storyText = storyText
+    }
+
+    /// 友だちの 招待(API):行き先で direct / story の リンクを 分ける。題は v164 の「{名前}から Lattag の招待」
+    static func friendInvite(name: String, direct: URL, story: URL) -> LattagShareItem {
+        LattagShareItem(text: ShareCardRulesV164.friendText(name: name, link: direct), title: name.isEmpty ? "Lattag の招待" : ShareCardRulesV164.friendTitle(name: name),
+                        url: direct, storyText: ShareCardRulesV164.friendText(name: name, link: story))
+    }
+
+    /// 行き先ごとの 文(テストでも 使う)
+    func text(for activityType: UIActivity.ActivityType?) -> String {
+        guard let storyText else { return text }
+        return ShareTargetRulesV170.isDirect(activityType) ? text : storyText
     }
 
     /// Friend:「たつき から Lattag の Friend申請」
@@ -64,7 +80,7 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
 
     func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { text }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { text }
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { text(for: activityType) }
 
     func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String { title }
 

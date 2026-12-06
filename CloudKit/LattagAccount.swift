@@ -117,6 +117,7 @@ enum LattagAccount {
         guard isRegistered || LattagAPI.devUIDActive else { return }
         _ = try? await LattagAPI.call("POST", "/v1/devices", json: ["token": hex, "env": deviceEnv])
         APNsLog.say("サーバーに 端末を 登録(env = \(deviceEnv))")
+        await SocialClient.reconcilePrefs()                 // F-G-02:種類ごとの オフを サーバーに(まだ 無ければ 端末の 値を 上げる)
     }
 
     static func unregisterDevice() async {
