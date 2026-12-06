@@ -85,6 +85,8 @@ struct MemoriesStripV148: View {
     var onDay: (Date) -> Void
     var onDevelop: () -> Void
     var onAll: () -> Void
+    /// F-E-05:まだ ひらいて いない 日を 押した 時(呼ぶ 側が その 日の 1行を 出す)
+    var onLocked: (ProfileDayInfoV143) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var blink = false
 
@@ -117,15 +119,18 @@ struct MemoriesStripV148: View {
         let isToday = cal.isDateInToday(d)
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         Button {
-            if isToday { onDevelop() } else if info.kind == .photo { LTHaptics.play(.select); onDay(d) } else { LTHaptics.play(.warning) }
+            if isToday { onDevelop() } else if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
+            else if info.kind == .locked { LTHaptics.play(.warning); onLocked(info) }                                     // F-E-05
+            else { LTHaptics.play(.warning) }
         } label: {
             ZStack(alignment: .bottomLeading) {
                 Group {
                     if isToday { Color(red: 201 / 255, green: 212 / 255, blue: 207 / 255) }                       // うす灰緑の 膜(写真は 出さない)
                     else if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
+                    else if info.kind == .locked { LockedDayFaceV170() }                                                    // F-E-05:鍵
                     else { Color(hex6: 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : LTColor.ink2)).padding(6)
+                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2)).padding(6)
                 if isToday {
                     Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 6, height: 6).opacity(blink ? 0.35 : 1)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(6)
@@ -133,6 +138,6 @@ struct MemoriesStripV148: View {
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 1.5))
         }.buttonStyle(.plain)
-        .accessibilityLabel(isToday ? "今日。現像中" : "\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : ""))
+        .accessibilityLabel(isToday ? "今日。現像中" : "\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 }

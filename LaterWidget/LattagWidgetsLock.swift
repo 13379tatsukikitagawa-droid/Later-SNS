@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// v96 B:ロック画面 4種(白 だけ ・ 色は iOS が きめる)。円 ① のこりの こま / 円 ② 9:00 まで / 長方形 / 1行
+// v96 B:ロック画面 4種(白 だけ ・ 色は iOS が きめる)。円 ① のこりの 枚数 / 円 ② 9:00 まで / 長方形 / 1行
 
 struct LattagLockRingWidget: Widget {
     var body: some WidgetConfiguration {
@@ -69,8 +69,9 @@ struct LattagLockRectView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) { Image(systemName: "number.square.fill").font(.system(size: 9)); Text("Lattag").font(WFont.inter(800, 10)) }.opacity(0.85)
-            if model.part == .day, let y = model.yesterday {
-                Text("\(y.people)人が 撮りました").font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
+            if model.part == .day, let y = model.yesterday, y.count > 0 {
+                // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
+                Text(model.unlocked ? "きのうがひらいた" : WidgetCopy.text(.shootToOpen)).font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
                 Text("9:00 に ひらいた" + (y.tag.map { " ・ #" + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
             } else {
                 HStack(spacing: 4) {

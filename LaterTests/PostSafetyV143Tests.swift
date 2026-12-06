@@ -3,10 +3,16 @@ import Foundation
 @testable import Later_再度
 
 struct PostSafetyV143Tests {
-    @Test func feedCaptionByCounts() {
-        #expect(HomeV134Rules.feedCaption(posted: 3, notYet: 2) == "3人がのせた · 2人はまだ")
-        #expect(HomeV134Rules.feedCaption(posted: 0, notYet: 5) == "5人とも、まだ")
-        #expect(HomeV134Rules.feedCaption(posted: 4, notYet: 0) == "4人がのせた")
+    /// F-B-01(決まり3):人数も「まだ」の 人も 出さない。名前を 2人まで、3人目からは「ほか」
+    @Test func feedCaptionShowsNamesNotCounts() {
+        #expect(HomeV134Rules.feedCaption(postedNames: []) == "")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ"]) == "ようこがのせた")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん"]) == "ようこ、けんがのせた")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん", "みき", "さら"]) == "ようこ、けんほかがのせた")
+        for n in 0...6 {
+            let c = HomeV134Rules.feedCaption(postedNames: Array(repeating: "a", count: n))
+            #expect(!c.contains("人") && !c.contains("まだ") && !c.contains(where: \.isNumber))
+        }
     }
 
     @Test func circlesPostedFirstKeepingOrder() {

@@ -20,9 +20,9 @@ struct LattagLiveAttributes: ActivityAttributes {
         var endsAt: Date
         /// 撮った こまの ぼかし(App Group の w/<name>)
         var frameThumbs: [String]
-        /// 朝の 部:きのう 撮った Friendの 数
+        /// 朝の 部:きのう 撮った Friendが いるか(F-F-05:0 = いない ・ 1 = いる。人数は 入れない ・ `LattagLiveCopy.friendFlag`)
         var friendCount: Int
-        /// 現像の 進み(%)
+        /// 現像の 進み(%)。F-F-08 で 画面には 出さない(古い 中身の 読みこみの ため のこす)
         var devPercent: Int
         /// v134:最初に 撮った 時刻(`.waiting` の 進みの はじまり ・「撮った 22:14」)
         var shotAt: Date? = nil
@@ -51,6 +51,28 @@ struct OpenCameraIntent: AppIntent {
 enum LattagLiveCopy {
     static let openedTitle = "9:00になりました"
     static let openedSub = "1枚撮るとひらく"
+
+    /// F-F-05:ライブ アクティビティに 入れるのは 友だちが いるか だけ(人数は 端末の 外へも 出さない)
+    static func friendFlag(_ people: Int) -> Int { people > 0 ? 1 : 0 }
+
+    /// F-F-08:のこりの 枚数(単位は 枚)
+    static func remainingText(shotsTaken: Int) -> String { "のこり\(max(0, 3 - shotsTaken))枚" }
+
+    /// F-F-07:1つの 形を 1つの 読み上げに(数は 枚数 だけ ・ 人の 数は 読まない)
+    static func speech(_ s: LattagLiveAttributes.ContentState, stale: Bool) -> String {
+        let left = max(0, 3 - s.shotsTaken)
+        switch s.phase {
+        case .lastCall: return "Lattag。ラストコール。24:00まで。のこり\(left)枚"
+        case .waiting, .opening, .opened:
+            if showsOpened(phase: s.phase, isStale: stale) { return "Lattag。\(openedTitle)。\(openedSub)" }
+            if s.phase == .opened { return "Lattag。きのうの写真がひらいた" }
+            if s.phase == .opening { return "Lattag。きのうの写真は9:00にひらく" + (s.friendCount > 0 ? "。友だちのきのうも" : "") }
+            guard let at = s.shotAt else { return "Lattag。9:00まで" }
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "H:mm"
+            return "Lattag。9:00まで。\(f.string(from: at))に撮った"
+        default: return "Lattag。今日のフィルム。24:00まで。のこり\(left)枚"
+        }
+    }
 
     /// 9:00 を すぎた 形を 出すか。`isStale` は ctx.isStale(または 描いた 時刻が endsAt を すぎた)
     static func showsOpened(phase: LattagLiveAttributes.Phase, isStale: Bool) -> Bool {

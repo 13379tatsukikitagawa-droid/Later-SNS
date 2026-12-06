@@ -79,7 +79,7 @@ struct DebugLiveView: View {
     var body: some View {
         let now = Date()
         let a = DebugWidgetsView.snapshot(shots: 2, now: now)
-        let night = LiveState(phase: .film, shotsTaken: 2, endsAt: now.addingTimeInterval(20 * 60 + 14), frameThumbs: a.shotBlurs, friendCount: 5, devPercent: 92)
+        let night = LiveState(phase: .film, shotsTaken: 2, endsAt: now.addingTimeInterval(20 * 60 + 14), frameThumbs: a.shotBlurs, friendCount: 1, devPercent: 92)
         var last = night; last.phase = .lastCall; last.endsAt = now.addingTimeInterval(8 * 60 + 42)
         var morning = night; morning.phase = .opening; morning.endsAt = now.addingTimeInterval(29 * 60 + 46)
         var waiting = night; waiting.phase = .waiting; waiting.shotsTaken = 3; waiting.endsAt = now.addingTimeInterval(14 * 60 + 11); waiting.shotAt = now.addingTimeInterval(-10 * 3600)

@@ -40,7 +40,8 @@ struct WCheki: View {
 private func wPeople(_ m: WidgetModel) -> [(name: String, time: String, image: UIImage?)] {
     if m.unlocked && !m.yesterdayPhotos.isEmpty { return m.yesterdayPhotos.map { ($0.name, $0.time, WImage.load($0.thumb)) } }
     let prev = WImage.load(m.lockedPreviews.first)
-    let names = m.yesterday?.names ?? m.friends.map(\.name)
+    // F-F-05:のせて いない 友だちの 名前で 埋めない(きのうの 名前が なければ 0枚)
+    let names = m.yesterday?.names ?? []
     return names.prefix(5).enumerated().map { i, n in
         (n, "", WImage.load(m.lockedPreviews[safeW: i]) ?? prev)
     }
@@ -62,48 +63,40 @@ struct LattagFriendsWidget: Widget {
 struct LattagFriendsView: View {
     let model: WidgetModel
     var body: some View {
-        let waiting = model.friends.filter { $0.shotsToday == 0 }
+        // F-F-05:撮った 人 だけ(まだの 人は 名指し しない)。顔は 人数に よらず 同じ 形の WFaceStack(丸の 数で 人数が わからない)
+        let first = model.friends.first { $0.shotsToday > 0 }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Friends").font(WFont.serif(24)).foregroundStyle(.white)
-                HStack(spacing: 4) { Circle().fill(WColor.lime).frame(width: 6, height: 6); Text("\(model.friendsShot)人 撮った").font(WFont.inter(800, 11)).foregroundStyle(WColor.lime) }.widgetAccentable()
                 Spacer()
-                Text("9:00 OPEN").font(WFont.mono(8)).foregroundStyle(.white.opacity(0.85))
+                Text("9:00にひらく").font(WFont.mono(11)).foregroundStyle(.white.opacity(0.85))
             }
             if model.friends.isEmpty {
                 Spacer()
-                Text("Friendを よぶと、ここに ならびます").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity)
+                Text("友だちを招待すると、ここにならびます").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity)
                 Spacer()
-            } else {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(model.friends.prefix(5)) { f in ring(f).frame(maxWidth: .infinity) }
+            } else if let f = first {
+                Spacer(minLength: 0)
+                HStack(spacing: 10) {
+                    WFaceStack(front: f, tint: WColor.hex(f.colorHex), size: 44)
+                    Text("\(f.name)が撮った").font(WFont.inter(900, 15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
                 }
-                nextRow(waiting)
+                Spacer(minLength: 0)
+                nextRow
+            } else {
+                Spacer()
+                Text("まだだれも撮っていない").font(WFont.inter(800, 13)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity)
+                Spacer()
             }
         }.padding(14)
     }
 
-    private func ring(_ f: FriendRing) -> some View {
-        VStack(spacing: 3) {
-            ZStack {
-                ForEach(Array(0..<3), id: \.self) { k in
-                    Circle().trim(from: 0.012, to: 0.32).stroke(k < f.shotsToday ? WColor.lime : Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90 + Double(k) * 120)).frame(width: 52, height: 52)
-                }
-                ZStack {
-                    Circle().fill(WColor.hex(f.colorHex))
-                    if let img = WImage.load(f.avatar) { Image(uiImage: img).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill() }
-                    else { Text(f.initial).font(WFont.inter(900, 15)).foregroundStyle(.white) }
-                }.frame(width: 42, height: 42).clipShape(Circle()).saturation(f.shotsToday > 0 ? 1 : 0.3)
-            }.frame(width: 54, height: 54)
-            Text(f.name).font(WFont.inter(800, 10)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-        }
-    }
-
-    private func nextRow(_ waiting: [FriendRing]) -> some View {
+    private var nextRow: some View {
         HStack(spacing: 8) {
-            Text("NEXT").font(WFont.mono(8)).foregroundStyle(WColor.lime)
-            Text(waiting.isEmpty ? "みんな 撮りました" : (waiting.prefix(2).map(\.name).joined(separator: " と ") + " が まだ")).font(WFont.inter(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Circle().fill(WColor.lime).frame(width: 6, height: 6).widgetAccentable()
+            // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
+            Text(model.beforeNine ? WidgetCopy.text(.beforeNine) : "今日の写真は、あしたの9:00にひらく").font(WFont.inter(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
             Spacer(minLength: 0)
         }
         .padding(.leading, 12).padding(.trailing, 4).frame(height: 36).background(Color.white.opacity(0.07), in: Capsule())
@@ -154,7 +147,7 @@ struct LattagYesterdayView: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 0) {
                         if locked {
-                            Text("1枚 撮ると ひらく").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                            Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
                         } else if let w = first.flatMap({ Self.waited($0.time) }) {
                             Text(w).font(.custom("BarlowCondensed-ExtraBold", size: 30)).foregroundStyle(.white)
                             Text("見ないで待った").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
@@ -261,13 +254,10 @@ struct LattagBoardView: View {
                 if locked {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill").font(.system(size: 12, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 26, height: 26).background(WColor.lime, in: Circle())
-                        Text("あと \(max(1, model.remaining == 0 ? 0 : 1))枚 撮ると ひらく").font(WFont.inter(900, 14)).foregroundStyle(.white)
+                        Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.inter(900, 14)).foregroundStyle(.white)
                     }.padding(.horizontal, 12).frame(height: 40).background(.black.opacity(0.88), in: Capsule()).overlay(Capsule().strokeBorder(WColor.lime, lineWidth: 2))
                 } else {
-                    VStack(spacing: 0) {
-                        Text("\(model.yesterday?.count ?? 0)").font(WFont.inter(900, 34)).foregroundStyle(.white)
-                        Text("枚 ・ きのう").font(WFont.inter(700, 9)).foregroundStyle(WColor.lime)
-                    }.offset(x: 142, y: 20)
+                    // F-F-05:きのうの 枚数(= のせた 友だちの 数)は 出さない
                     if let tag = model.yesterday?.tag { Text("#" + tag).font(WFont.inter(900, 12)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 9).padding(.vertical, 4).background(WColor.lime, in: RoundedRectangle(cornerRadius: 9)).rotationEffect(.degrees(-6)).offset(x: -104, y: 20) }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -284,8 +274,7 @@ struct LattagBoardView: View {
                     Text("24:00まで").font(WFont.inter(700, 9)).foregroundStyle(.white.opacity(0.6))
                     WTimer(from: model.now, to: model.part == .lightsOut ? model.opensAt : model.lightsOutAt).font(WFont.inter(900, 14)).foregroundStyle(.white).frame(maxWidth: 64)
                 } else {
-                    Text("ひらいた").font(WFont.inter(700, 9)).foregroundStyle(.white.opacity(0.6))
-                    Text("\(model.yesterday?.people ?? 0)人").font(WFont.inter(900, 14)).foregroundStyle(.white)
+                    Text("きのうがひらいた").font(WFont.inter(900, 12)).foregroundStyle(.white)      // F-F-05:人数は 出さない
                 }
                 WBars(remaining: model.remaining, h: 12, w: 5).widgetAccentable()
             }.padding(.horizontal, 10).frame(height: 30).background(Color.white.opacity(0.08), in: Capsule())
@@ -299,7 +288,7 @@ struct LattagBoardView: View {
         return HStack(spacing: 10) {
             Image(systemName: "camera.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 40, height: 40).background(WColor.lime, in: Circle()).widgetAccentable()
             VStack(alignment: .leading, spacing: 1) {
-                Text("NEXT").font(WFont.mono(8)).foregroundStyle(WColor.lime)
+                Text("つぎ").font(WFont.mono(11)).foregroundStyle(WColor.lime)
                 Text(title).font(WFont.inter(900, 14)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 Text(sub).font(WFont.inter(600, 10)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
             }

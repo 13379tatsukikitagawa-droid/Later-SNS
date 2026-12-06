@@ -70,6 +70,8 @@ struct YesterdayV64Input {
     var shotTimes: [Date] = []
     var tripBadge = 0
     var requestItems: [Request] = []
+    /// F-G-04:申請の 一覧を 読めなかった(requestItems は 前に 読めた 分)。「いま、リクエストはありません」と 言わない
+    var requestsFailed = false
     var friendList: [Friend] = []
 
     var publishedCount: Int { posts.filter(\.published).count }
@@ -94,6 +96,8 @@ struct YesterdayV64Actions {
     var joinKey: () -> Void = {}
     // v134
     var dismissRequest: (String) -> Void = { _ in }
+    /// F-G-04:申請の 一覧を もう一度 読む
+    var reloadRequests: () -> Void = {}
     var showQR: () -> Void = {}
     var shareLink: () -> Void = {}
     var searchByID: () -> Void = {}

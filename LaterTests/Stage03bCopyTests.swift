@@ -161,13 +161,13 @@ struct Stage03bCopyTests {
     func filmSubLine() {
         let now = Calendar.current.date(bySettingHour: 13, minute: 0, second: 0, of: Date())!
         let s = HomeV134Rules.filmStatus(shots: 1, now: now)
-        let later = HomeV134Rules.filmSubLine(s, pending: true, cause: .later, revealOffline: false)
+        let later = HomeV134Rules.filmSubLine(s, pending: true, cause: .later, revealSub: nil)
         #expect(later.full == ShotUploadRules.pendingSub(.later))
         #expect(later.short == "あとで送ります")
-        let off = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealOffline: true)
-        #expect(off.full == "電波がもどったらひらきます")
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: "x", revealOffline: true).hasSuffix("電波がもどったらひらきます"))
-        let plain = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealOffline: false)
+        let off = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealSub: RevealPrepRules.sub(offline: true))
+        #expect(off.full == "電波がもどったらひらきます" && off.full == LTCopy.revealOffline)   // 段階14 の RevealPrepRules と 表が 同じ
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: "x", revealLine: RevealPrepRules.line(1, offline: true)).hasSuffix("電波がもどったらひらきます"))
+        let plain = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealSub: nil)
         #expect(plain.full == LTCopy.filmSubShot && plain.short == LTCopy.filmSubShotShort)
         #expect(plain.full.count >= plain.short.count)
     }

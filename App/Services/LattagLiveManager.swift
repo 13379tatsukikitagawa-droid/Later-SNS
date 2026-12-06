@@ -66,7 +66,7 @@ enum LattagLive {
         let isMorning = phase == .opening
         let ends = waiting ? m.opensAt : (isMorning ? LattagLiveClock.opens(now) : LattagLiveClock.lightsOut(now))
         let state = LattagLiveAttributes.ContentState(phase: phase, shotsTaken: m.shots, endsAt: ends, frameThumbs: Array(thumbs.prefix(3)),
-                                                      friendCount: isMorning ? (m.yesterday?.people ?? 0) : m.friendsShot, devPercent: m.devPercent,
+                                                      friendCount: LattagLiveCopy.friendFlag(isMorning ? (m.yesterday?.people ?? 0) : m.friendsShot), devPercent: m.devPercent,
                                                       shotAt: waiting ? firstShot : nil)
         let content = ActivityContent(state: state, staleDate: ends)
         if let a = existing.first(where: { $0.attributes.dayKey == key }) {

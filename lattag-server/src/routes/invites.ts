@@ -5,6 +5,7 @@ import { userCard, userRow } from "../profile.ts";
 import { hit } from "../limits.ts";
 import { OG_INVITE_JPEG_BASE64 } from "../og_invite.ts";
 import { cardKey } from "../invite_card.ts";
+import { validCode as validTripKey } from "./trips.ts";
 
 // ログインなしで 見られる 招待:名前・@ID・写真の URL・タグ だけ(検索エンジンには 出さない)
 export const inviteWeb = new Hono<AppEnv>();
@@ -28,7 +29,10 @@ inviteWeb.get("/v1/invites/:code", async (c) => {
   return p ? c.json(p, 200, { "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" }) : c.json({ error: "not_found" }, 404);
 });
 
-// Universal Links:/i/* を この アプリで ひらく(リダイレクト なし・application/json)
+// Universal Links:/i/*(友だちの 招待)だけを この アプリで ひらく(リダイレクト なし・application/json)。
+// /t/*(Trip の 招待・F-F-11)は わざと 入れない:今 App Store に ある 版は lattag.app の applinks を 持つが /t/ を 読めない ので、
+// 入れると その 版の 人は アプリが ひらいて 何も 起きない。/t/ は 下の ページに 着き、「アプリで開く」(lattag://t/<KEY>)は 古い 版も 新しい 版も 読める。
+// 古い 版が いなくなるか、最低バージョンを 強制 してから /t/* を 足す
 inviteWeb.get("/.well-known/apple-app-site-association", (c) =>
   c.body(JSON.stringify({ applinks: { details: [{ appIDs: [APP_ID], components: [{ "/": "/i/*", comment: "Lattag の 招待リンク" }] }] } }), 200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }));
 inviteWeb.get("/apple-app-site-association", (c) => c.redirect("/.well-known/apple-app-site-association", 301));
@@ -88,4 +92,19 @@ inviteWeb.get("/i/:code", async (c) => {
   const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));
   return c.html(page({ title: `${p.name}から Lattag の招待`, desc: "撮った写真は、あしたの9:00 にいっしょにひらく。", origin, path, body,
     ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が ひらきました` } : {}) }), 200, h);
+});
+
+// F-F-11:Trip の 招待ページ(/t/<KEY>)。AASA に /t/* は まだ ない ので いつも この ページに 着き、「アプリで開く」(lattag://t/<KEY>)で アプリへ(KEY は ログイン後に アプリが /v1/trip-invites/resolve で 引く)。
+// KEY の 有無・Trip の 名前は ここで 引かない(ログインなしで 合言葉を ためせる 道に しない)。形が ちがう KEY だけ 404
+inviteWeb.get("/t/:key", async (c) => {
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  const h = { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" };
+  if (!(await hit(c.env, "invitePage", ip, c.get("now")))) return c.body("しばらくしてから、もう一度", 429, h);
+  const key = String(c.req.param("key")).replace(/^#/, "").toLowerCase();
+  const origin = c.env.INVITE_ORIGIN, path = `/t/${encodeURIComponent(key)}`;
+  if (!validTripKey(key)) return c.html(page({ title: "LattagのTripの招待", desc: "このリンクは使えません", origin, path, body: `<div class="card"><h1>このリンクは使えません</h1><p class="sub">もう一度送ってもらってください</p></div>` }), 404, h);
+  const store = c.env.APP_STORE_URL ? `<a class="btn g" href="${esc(c.env.APP_STORE_URL)}">App Storeで入手</a>` : `<span class="btn d">App Storeで入手(準備中)</span>`;
+  const body = `<div class="card"><h1>Tripの招待</h1><p class="sub">#${esc(key)}</p>
+<a class="btn p" href="lattag://t/${esc(key)}">アプリで開く</a>${store}<small>Lattagは、撮った次の日の9:00にひらく写真のSNSです</small></div>`;
+  return c.html(page({ title: "LattagのTripの招待", desc: "Tripの写真、みんなで撮ろう", origin, path, body, alt: "LattagのTripの招待" }), 200, h);
 });

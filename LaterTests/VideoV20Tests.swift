@@ -38,10 +38,10 @@ struct VideoV20Tests {
     }
 
     @Test func 長押しの目もり() {
-        #expect(ShutterRules.litTicks(progress: 0) == 0)
-        #expect(ShutterRules.litTicks(progress: 1) == 24)
-        // 進み = 時間^1.25(はじめは ゆっくり)
-        #expect(ShutterRules.litTicks(progress: 0.5) < 12)
+        // F-C-08:見えない 24の 目もりでは 鳴らさない。約170msごとの 等間隔の click(完成の 瞬間には 鳴らさない)
+        #expect(ShutterRules.clickBeats(elapsed: 0) == 0)
+        #expect(ShutterRules.clickBeats(elapsed: 0.5) == 2)
+        #expect(ShutterRules.clickBeats(elapsed: 1) == 5)
         #expect(ShutterRules.photoHint(stage: 1) == "● ○ ○  もうすこし")
         #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る ・ 音量ボタンも 長押し")
         #expect(ShutterRules.idleHint(mode: .video, left: 0) == "今日は、ここまで")

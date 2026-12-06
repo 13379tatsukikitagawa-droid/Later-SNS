@@ -29,6 +29,14 @@ enum LattagInvite {
         cache.lock.lock(); defer { cache.lock.unlock() }
         return (cache.url != nil && Date().timeIntervalSince(cache.at) < cacheSeconds) ? cache.url : nil
     }
+    private static func forget(_ c: LinkCache) {
+        c.lock.lock(); defer { c.lock.unlock() }
+        c.url = nil; c.at = .distantPast
+    }
+    private static func rememberStory(_ u: URL) {
+        storyCache.lock.lock(); defer { storyCache.lock.unlock() }
+        storyCache.url = u; storyCache.at = Date()
+    }
     private static func remember(_ u: URL?) {
         cache.lock.lock(); defer { cache.lock.unlock() }
         if let u { cache.url = u; cache.at = Date() }
@@ -66,8 +74,8 @@ enum LattagInvite {
         if let t = storyCache.inflight { storyCache.lock.unlock(); return await t.value }
         let t = Task<URL?, Never> {
             await LattagAPI.ensureMe()
-            struct R: Decodable { let url: String }
-            guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: ["kind": "story"]) else { return nil }
+            // F-D-03:kind を 知らない 古い サーバーは direct を 返す → story と 名のらない 返事は「ストーリーの リンクは ない」(SNS に direct を 流さない)
+            guard let r: KindedReply = try? await LattagAPI.send("POST", "/v1/invites", json: ["kind": "story"]), r.kind == Kind.story.rawValue else { return nil }
             return URL(string: r.url)
         }
         storyCache.inflight = t
@@ -78,6 +86,18 @@ enum LattagInvite {
         storyCache.lock.unlock()
         return u
     }
+    /// POST /v1/invites の 返事(kind は 0006 より 前の サーバーでは ない)
+    struct KindedReply: Decodable { let url: String; let kind: String? }
+
+    /// F-D-03(決まり5):共有シートに わたす 2つの リンク。story が 作れない・direct と 同じ 時は nil(呼ぶ 側は ひらかずに「作れませんでした」)
+    static func splitLinks(timeout seconds: TimeInterval) async -> (direct: URL, story: URL)? {
+        async let d = myLink(timeout: seconds)
+        async let s = storyLink(timeout: seconds)
+        guard let direct = await d, let story = await s else { return nil }
+        return validSplit(direct: direct, story: story)
+    }
+    static func validSplit(direct: URL, story: URL) -> (direct: URL, story: URL)? { direct == story ? nil : (direct, story) }
+
     /// 起動・Home を ひらいた 時に 先に 作って おく(共有を 押した 時に 待たせない)
     static func prefetch() { guard SocialBackend.isAPI else { return }; Task { _ = await myLink() } }
 
@@ -113,13 +133,23 @@ enum LattagInvite {
         }
     }
 
-    /// 作りなおす(前の リンクは ぜんぶ 使えなく なる)
+    /// 作りなおす(前の リンクは ぜんぶ 使えなく なる)。F-G-03:すぐ友だちの リンク(direct)と ストーリーの リンク(story)の 両方。
+    /// 新しい direct の リンクを 返す(作れなければ nil・前の リンクの 控えは 消す)。いまの 友だちは そのまま
+    /// story を 先、direct を 最後に 作りなおす(kind を 知らない 古い サーバーでは 2回目が 1回目を 止めるので、最後の direct が いつも 生きて いる リンク)。
+    /// 両方 とおった 時だけ 成功。古い リンクの 控えは かならず 消し、`lattagInviteRegenerated` を 知らせる(画面が 前の リンクを 使わない ように)
     static func regenerate() async -> URL? {
         guard SocialBackend.isAPI else { return nil }
-        struct R: Decodable { let url: String }
-        guard let r: R = try? await LattagAPI.send("POST", "/v1/invites", json: ["regenerate": true]) else { return nil }
-        let u = URL(string: r.url)
+        await LattagAPI.ensureMe()
+        for c in [cache, storyCache] { forget(c) }
+        let s: KindedReply? = try? await LattagAPI.send("POST", "/v1/invites", json: ["regenerate": true, "kind": "story"])
+        let r: KindedReply? = try? await LattagAPI.send("POST", "/v1/invites", json: ["regenerate": true, "kind": "direct"])
+        await MainActor.run { NotificationCenter.default.post(name: .lattagInviteRegenerated, object: nil) }
+        guard s != nil, let r, let u = URL(string: r.url) else { return nil }
         remember(u)
+        // story と 名のる 別の リンクの 時だけ 控える(古い サーバーでは 控えない → 次の 共有で 作れず、SNS には 出さない)
+        if let s, s.kind == Kind.story.rawValue, let su = URL(string: s.url), su != u {
+            rememberStory(su)
+        }
         return u
     }
 
@@ -159,4 +189,9 @@ enum LattagInvitePending {
 extension Notification.Name {
     /// アプリ内の QR 読み取りで 招待リンク(`/i/<コード>`)を 読んだ(object = コード)。LaterApp が 受けて 招待カードを 出す
     static let lattagInviteScanned = Notification.Name("lattagInviteScanned")
+}
+
+extension Notification.Name {
+    /// F-G-03:招待リンクを 作りなおした(前の リンクを 持って いる 画面は すてる)
+    static let lattagInviteRegenerated = Notification.Name("lattagInviteRegenerated")
 }

@@ -3,7 +3,7 @@ import SwiftUI
 
 // v21 B:画面のシャッターと音量ボタン(サイドボタン・Camera Control)を、同じ「長押しの状態機械」につなぐ。
 // 入力元(画面 / 音量)だけがちがう。先に押した方が勝ち、はなすのも同じ入力元。2回押しは なし。
-// 写真:1.5秒おしつづけて撮る(目もりが 24こ ぐるっと)。はやく はなす → 何も撮らない(soft・「もうすこし、長く」)
+// 写真:1.0秒おしつづけて撮る(HapticRamp + 約170msごとの click)。はやく はなす → 何も撮らない(soft・「もうすこし、長く」)
 // 動画:0.62秒ためる → 録画(thud → 90ms click)→ おしている間まわる → はなすと とまる。10秒で自動。1秒未満は使わない。
 // タップ式(設定・VoiceOver・スイッチコントロール):動画は 1回目で はじまり、もう1回で とまる(音量ボタンも同じ)。
 
@@ -13,11 +13,20 @@ enum ShutterSource: Equatable {
 
 enum ShutterRules {
     static let photoHold: Double = FocusPullRules.hold   // v143:1.0秒(ピント合わせ)
-    static let ticks = 24
 
-    /// 写真:灯る目もりの数(進み = 時間^1.25)
-    static func litTicks(progress k: Double) -> Int {
-        min(ticks, Int(Double(ticks) * pow(max(0, min(1, k)), 1.25)))
+    /// F-C-08:写真の 長押しの 間の click の 間かく(等間隔)。あいだは HapticRamp(続く 振動)に まかせる。完成の shutter は CaptureFlow で 1回
+    static let clickInterval: Double = 0.17
+
+    /// 長押しを はじめて elapsed 秒までに 鳴らす click の 数(完成の 瞬間 = photoHold には 鳴らさない)
+    static func clickBeats(elapsed: Double) -> Int {
+        guard elapsed > 0 else { return 0 }
+        let lastBeforeShot = Int(((photoHold - 0.0001) / clickInterval).rounded(.down))
+        return min(lastBeforeShot, Int((elapsed / clickInterval).rounded(.down)))
+    }
+
+    /// 長押しの 間に click が 鳴る 時刻(秒)。テストと 見本用
+    static var clickTimes: [Double] {
+        (0..<clickBeats(elapsed: photoHold)).map { Double($0 + 1) * clickInterval }
     }
 
     /// 写真のヒント(○ ○ ○ そのまま / ● ○ ○ もうすこし / ● ● ○ いま)
@@ -35,6 +44,13 @@ enum ShutterRules {
     }
 }
 
+/// F-C-09:シャッターの 進みだけを 持つ 小さな Observable
+@MainActor @Observable
+final class ShutterMeter {
+    var progress: Double = 0
+    nonisolated init() {}
+}
+
 @MainActor @Observable
 final class ShutterGesture {
     enum Phase: Equatable {
@@ -49,8 +65,14 @@ final class ShutterGesture {
 
     private(set) var phase: Phase = .idle { didSet { Haptics.isMuted = isRecording } }   // v100:録画中は 鳴らさない
     private(set) var source: ShutterSource?
-    /// 写真 0〜1・動画のためる 0〜1
-    private(set) var progress: Double = 0
+    /// F-C-09:進み(写真 0〜1・動画のためる 0〜1)は 小さな Observable に 分ける。
+    /// 進みが 16ms ごとに かわっても、読んで いる 部品(目もり ・ カギ ・ ふち)だけが 描きなおされる(撮影画面 全体は 描きなおさない)
+    let meter = ShutterMeter()
+    /// 進み。画面の 本体では 読まない(読むと 本体が 毎コマ 描きなおされる)。部品は meter を 受けとって 読む
+    private(set) var progress: Double {
+        get { meter.progress }
+        set { meter.progress = newValue }
+    }
     /// 灯っている目もり
     private(set) var lit = 0
     /// 録画の経過
@@ -149,15 +171,15 @@ final class ShutterGesture {
         ramp.start()
         loop?.cancel()
         loop = Task { @MainActor [weak self] in
+            var clicks = 0
             while let self, !Task.isCancelled, case .holding = self.phase {
-                let k = min(1, Date().timeIntervalSince(start) / ShutterRules.photoHold)
+                let elapsed = Date().timeIntervalSince(start)
+                let k = min(1, elapsed / ShutterRules.photoHold)
                 self.progress = k
                 self.ramp.update(0.12 + 0.78 * k)
-                let want = ShutterRules.litTicks(progress: k)
-                while self.lit < want {
-                    self.lit += 1
-                    if self.lit % 6 == 0 && self.lit < ShutterRules.ticks { Haptics.play(.click, gap: 0) } else { Haptics.play(.tick, gap: 0) }
-                }
+                // F-C-08:見えない 目もりの 数では 鳴らさない。約170msごとの 等間隔の click だけ(1回の ループで 2つ 進んでも 1つだけ 鳴らす)
+                let want = ShutterRules.clickBeats(elapsed: elapsed)
+                if want > clicks { clicks = want; Haptics.play(.click) }
                 if k >= 1 {
                     self.finishPhoto()
                     return
@@ -174,7 +196,7 @@ final class ShutterGesture {
         source = nil
         snapToken += 1
         onPhoto(from)
-        rewind(fast: false)
+        progress = 0
     }
 
     private func cancelPhoto() {
@@ -185,23 +207,6 @@ final class ShutterGesture {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { progress = 0 }
         Haptics.play(.soft)
         releasedEarlyToken += 1
-        rewind(fast: true)
-    }
-
-    /// 灯った目もりを、逆まわりに すばやく消す(0.014秒ずつ。3本ごとに tick)
-    private func rewind(fast: Bool) {
-        let start = lit
-        guard start > 0 else { return }
-        Task { @MainActor [weak self] in
-            var i = 0
-            while let self, self.lit > 0, self.phase == .idle {
-                self.lit -= 1
-                if fast && i % 3 == 0 { Haptics.play(.tick, gap: 0.03) }
-                i += 1
-                try? await Task.sleep(for: .milliseconds(14))
-            }
-            self?.progress = 0
-        }
     }
 
     // MARK: 動画

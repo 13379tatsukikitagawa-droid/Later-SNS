@@ -174,7 +174,7 @@ struct GroupSheet: View {
             if let key = try? await GroupInviteService.passphrase(for: group, context: modelContext) {
                 shareItems = [LattagShareItem.trip(text: ShareTextV108.trip(host: ShareTextV108.me.name, name: group.name, dates: nil, members: nil, key: key), groupName: group.name)]
             } else {
-                shareItems = [LattagShareItem.trip(text: InviteConfig.shareMessage(groupName: group.name, url: join), groupName: group.name)]
+                shareItems = [LattagShareItem.trip(text: TripNewShareV143.text(name: group.name, link: join.absoluteString), groupName: group.name)]   // F-F-19:v164 の 文
             }
         }
     }

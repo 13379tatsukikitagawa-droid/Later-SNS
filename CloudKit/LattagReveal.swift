@@ -3,7 +3,7 @@ import Observation
 
 // 段階 B:ひらく → のせる(DEBUG の API モードだけ。Release は 何も しない)。
 // ・ひらく 写真は **サーバーが 選んだ 1枚だけ**。端末の 時計や 撮った 順では ひらかない(抜け道を 作らない)
-// ・サーバーに つながらない 時は ローカルで 選ばず「電波が もどったら ひらきます」。つながったら ひらく
+// ・サーバーに つながらない 時は ローカルで 選ばず「電波がもどったらひらきます」。つながったら ひらく
 // ・のせる / 自分だけ / のせるのを やめる / 消す は、端末の 保存(YesterdayPostStore)が 先。サーバーへは 追加で 送り、電波が ない 時は 待ちに 入れる
 // ・端末の 写真は 消さない(消すのは「消す」を 選んだ 時だけ。今までどおり)
 
@@ -72,7 +72,7 @@ enum LattagReveal {
     enum OpenResult {
         case opened(Opened)
         case nothing                    // いま ひらける 枚数が ない
-        case offline                    // 「電波が もどったら ひらきます」
+        case offline                    // 「電波がもどったらひらきます」
         case tooEarly                   // 9:00 より 前
         case failed(String)
     }
@@ -104,6 +104,37 @@ enum LattagReveal {
 
     /// つながらない 時の 1行(文字列表)。F-G-08:トーストに しない ・ 今日の フィルムの バーに のこす(LattagRevealStatus)
     static var offlineNote: String { LTCopy.revealOffline }
+
+    /// F-C-04:撮った 直後に サーバーを 待つ 長さ(電波が ない 時は 待たない)
+    static let serverWait: TimeInterval = RevealPrepRules.serverWait
+    /// F-C-04:ひらく 画像を とりに 行く 長さの 上限(これを こえたら あとで ひらく)
+    static let imageTimeout: TimeInterval = RevealPrepRules.imageTimeout
+
+    /// F-C-04:ひらく 画像を とる(5秒で 打ち切る。既定の 60秒は 待たない)
+    private static let imageSession: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.timeoutIntervalForRequest = imageTimeout
+        c.timeoutIntervalForResource = imageTimeout
+        c.waitsForConnectivity = false
+        return URLSession(configuration: c)
+    }()
+    /// F-C-04:ひらいた 1枚の 画像の URL を とりなおす(GET /v1/shots/mine?day= の その日の 自分の 1枚)
+    static func freshImageURL(serverID: String, takenAt: Date?) async -> URL? {
+        guard SocialBackend.isAPI else { return nil }
+        struct S: Decodable { let id: String; let url: String? }
+        struct R: Decodable { let shots: [S] }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "Asia/Tokyo"); f.dateFormat = "yyyy-MM-dd"
+        let day = f.string(from: takenAt ?? Date().addingTimeInterval(-86_400))     // ひらくのは きのう 撮った 1枚
+        guard let r: R = try? await LattagAPI.get("/v1/shots/mine", query: ["day": day]) else { return nil }
+        return r.shots.first { $0.id == serverID }?.url.flatMap(URL.init(string:))
+    }
+
+    static func fetchImage(_ url: URL) async -> UIImage? {
+        guard let (d, r) = try? await imageSession.data(from: url), (r as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
+        return UIImage(data: d)
+    }
 
     // MARK: のせる ・ 自分だけ ・ のせるのを やめる ・ 消す(サーバーへ)
 
@@ -173,15 +204,75 @@ enum TopPresentation {
     }
 }
 
-/// F-G-08:9:00 の まわり(ひらく)の 失敗は トーストに せず、今日の フィルムの バーに のこす。
-/// 撮った あと ひらけなかった(電波なし)間 true。あとで ひらけた ・ ひらく 物が ない と わかったら false
+
+// MARK: - F-C-04:ひらく 準備中(撮った あと ひらけなかった 1枚)
+
+/// 撮った 直後に ひらけなかった(電波なし ・ 失敗 ・ 画像が とれない)時の 文
+nonisolated enum RevealPrepRules {
+    /// 表の reveal.offline と 同じ 文(この enum は nonisolated なので LTCopy を 直接 読めない。Stage14 と 3b の テストが 同じかを 見る)
+    static let offlineNote = "電波がもどったらひらきます"
+    static let serverWait: TimeInterval = 8
+    static let imageTimeout: TimeInterval = 5
+
+    /// 今日の フィルムの バー:上の 行
+    static func title(_ n: Int) -> String? { n > 0 ? "\(n)枚、ひらく準備中" : nil }
+    /// 今日の フィルムの バー:下の 行(「電波がもどったら」は 電波が ない 時だけ)
+    static func sub(offline: Bool) -> String { offline ? offlineNote : "少ししたら、もう一度ひらきます" }
+    /// VoiceOver は 1行に つなげる
+    static func line(_ n: Int, offline: Bool) -> String? { title(n).map { "\($0)・\(sub(offline: offline))" } }
+
+    /// 撮った 直後の 待ち方:端末の 保存の 結果を 見てから 決める(まだ わからない 間は「準備中」に しない)。
+    /// 保存 できた + 電波が ない → すぐ あとで ひらく。届いた → ひらく。まだ → 待つ(8秒まで)
+    enum WaitStep: Equatable { case offlineNow, saveFailed, saveUnknown, open, wait, timedOut }
+    static func waitStep(online: Bool, saveOK: Bool?, onServer: Bool, elapsed: TimeInterval) -> WaitStep {
+        if saveOK == false { return .saveFailed }
+        guard saveOK == true else { return elapsed >= serverWait ? .saveUnknown : .wait }
+        if !online { return .offlineNow }
+        if onServer { return .open }
+        return elapsed >= serverWait ? .timedOut : .wait
+    }
+
+    /// 「N枚、ひらく準備中」の N:まだ ひらける はずの 枚数(端末の めやす)+ ひらいたが 画像が まだの 1枚。少なくとも 1
+    static func preparingCount(owedHint: Int, hasOwedImage: Bool) -> Int { max(1, owedHint + (hasOwedImage ? 1 : 0)) }
+
+    // ひらいたが 画像が とれない 1枚の とりなおし(署名つきの URL は 10分で 切れるので、毎回 URL を とりなおす)
+    /// 電波が ある 時の とりなおしの 上限。こえたら あきらめる(写真は サーバーでは ひらいて いて、きのうの 画面に 出る)
+    static let owedMaxTries = 6
+    /// とりなおしの 間かく(5 → 10 → 20 → 30秒 …)
+    static func owedRetryDelay(afterTries n: Int) -> TimeInterval { min(30, 5 * pow(2, Double(max(0, n - 1)))) }
+    /// あきらめるか:上限 ・ 日を またいだ(ひらける のは その日の 24:00 まで)
+    static func dropsOwed(tries: Int, openedAt: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        tries >= owedMaxTries || !calendar.isDate(openedAt, inSameDayAs: now)
+    }
+
+    /// 撮った 1枚の 分で サーバーが「失敗」を 返した 時の くり返しの 上限(こえたら バーを 消して、つぎの 起動に まかせる)
+    static let failedMaxTries = 3
+    static func failedRetryDelay(afterTries n: Int) -> TimeInterval { 30 * Double(max(1, n)) }
+}
+
+/// 今日の フィルムの バーが 見る「ひらく 準備中」(アプリの 中だけ。ひらけたら / ひらく 物が なければ 消す)
 @MainActor @Observable
 final class LattagRevealStatus {
     static let shared = LattagRevealStatus()
-    #if DEBUG
-    /// DEBUG `-debugRevealOffline YES`:今日の フィルムの バーに「電波がもどったらひらきます」を 出して 撮る
-    var offlineWaiting = UserDefaults.standard.bool(forKey: "debugRevealOffline")
-    #else
-    var offlineWaiting = false
-    #endif
+    private(set) var preparing = 0
+    private(set) var offline = false
+
+    init() {
+        #if DEBUG
+        // `-debugRevealPreparing offline`(または later):今日の フィルムの バーの「1枚、ひらく準備中」を 見る
+        if let v = UserDefaults.standard.string(forKey: "debugRevealPreparing") { preparing = 1; offline = v != "later"; forced = true }
+        // `-debugRevealOffline YES`(段階3b の 見本どり):電波なしの「1枚、ひらく準備中」
+        else if UserDefaults.standard.bool(forKey: "debugRevealOffline") { preparing = 1; offline = true; forced = true }
+        #endif
+    }
+    /// DEBUG の 起動引数で 決めた 時は 本物の 様子で 上書きしない
+    @ObservationIgnored private var forced = false
+
+    /// count:まだ ひらけて いない 本当の 枚数(RevealPrepRules.preparingCount)
+    func mark(count: Int, offline: Bool) { guard !forced else { return }; preparing = max(1, count); self.offline = offline }
+    func clear() { guard !forced else { return }; preparing = 0; offline = false }
+
+    var title: String? { RevealPrepRules.title(preparing) }
+    var sub: String { RevealPrepRules.sub(offline: offline) }
+    var line: String? { RevealPrepRules.line(preparing, offline: offline) }
 }

@@ -22,7 +22,8 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   out.openedToPrivate = opened.length;
   // 1年のこす の 期限が きた → ふつうの 期限へ
   await env.DB.prepare("UPDATE shots SET kept_at = NULL, kept_until = NULL WHERE kept_until IS NOT NULL AND kept_until <= ?1").bind(t).run();
-  // 7日を すぎた 写真(ピン・のこしている 間は 除く)
+  // 7日を すぎた 写真(ピン・のこしている 間・カバーに して いる 写真は 除く)
+  // 質問2 の 答え待ち:のせて いない(自分だけ・ひらいただけ)カバーも 今は 消さない(データを 失わない)。だれにも 見せないのは coverOf / coverForViewer が 守る
   out.expired = await del(((await env.DB.prepare("SELECT id, full_key, blur_key FROM shots WHERE state != 'deleted' AND expires_at <= ?1 AND pinned_at IS NULL AND (kept_until IS NULL OR kept_until <= ?1) AND id NOT IN (SELECT cover_shot_id FROM users WHERE cover_shot_id IS NOT NULL)").bind(t).all<any>()).results ?? []));
   // 7日を すぎた DM は D1 から 消す
   out.messages = Number((await env.DB.prepare("DELETE FROM messages WHERE expires_at <= ?1").bind(t).run()).meta?.changes ?? 0);

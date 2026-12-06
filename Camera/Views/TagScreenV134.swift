@@ -14,6 +14,7 @@ struct TagScreenV134: View {
     var onStart: (_ withTags: Bool) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var input = ""
     @State private var focused = false          // v147 S1:書く欄は UITextField(IMESafeTagField)。外から 開く/閉じる を 切りかえる
     @State private var rows: [[String]] = []
@@ -25,9 +26,17 @@ struct TagScreenV134: View {
     @State private var showsMusic = false
     @State private var showsPlace = false
     @State private var closing = false
-    /// v144 F1-1:キーボードの 高さ。親が 画面の 下を 無視して いる(キーボードが よけられない)時だけ 自分で 持ち上げる
-    @State private var kbHeight: CGFloat = 0
+    /// v144 F1-1:キーボードの 上の ふち(画面の 座標)。親が 画面の 下を 無視して いる(キーボードが よけられない)時だけ 自分で 持ち上げる
+    @State private var kbTop: CGFloat?
     private static let space = "tagScreenV134"
+    /// DEBUG:`-debugTagWrap YES` で 流さない 時(VoiceOver ・ 視差効果を減らす)の 折り返しを 見る
+    private static var debugWrap: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "debugTagWrap")
+        #else
+        false
+        #endif
+    }
 
     private var trimmed: String { TagRules.clean(input) }
     private var isFull: Bool { tags.count >= TagRules.maxCount }
@@ -36,7 +45,10 @@ struct TagScreenV134: View {
 
     var body: some View {
         GeometryReader { proxy in
-            // 親が キーボードを よけて くれる 時は safeAreaInsets.bottom が キーボードの 高さ ぶん ある。ない 時だけ 自分で よける
+            // F-C-06:キーボードの 高さは この 画面の 下の ふち(+ 下の 安全域)と キーボードの 上の ふちの 差(UIScreen は 使わない)。
+            // 親が キーボードを よけて くれる 時は 差が 安全域 以下 → 自分では よけない
+            let windowBottom = proxy.frame(in: .global).maxY + proxy.safeAreaInsets.bottom
+            let kbHeight: CGFloat = kbTop.map { max(0, windowBottom - $0) } ?? 0
             let lift: CGFloat = proxy.safeAreaInsets.bottom + 2 < kbHeight ? kbHeight : 0
             screen
                 .padding(.bottom, lift)
@@ -45,8 +57,7 @@ struct TagScreenV134: View {
         .background(LTColor.bg.ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
-            let h = UIScreen.main.bounds.height - end.minY
-            kbHeight = h > 1 ? h : 0
+            kbTop = end.minY
         }
     }
 
@@ -57,7 +68,7 @@ struct TagScreenV134: View {
             // 書く 欄(UITextField)が つくりなおされて、日本語の 変換中の 字が きえる・キーボードが 閉じる。
             // 高さから 流れる 候補の 段数だけを 決め、同じ 画面の まま 段だけ 減らす(欄は つくりなおされない)
             GeometryReader { g in
-                mainColumn(rows: TagLayoutRules.rows(forHeight: g.size.height, hasTags: !tags.isEmpty))
+                mainColumn(TagLayoutRules.plan(forHeight: g.size.height, hasTags: !tags.isEmpty))
                     .frame(width: g.size.width, height: g.size.height)
             }
             .coordinateSpace(name: Self.space)
@@ -87,20 +98,22 @@ struct TagScreenV134: View {
         }
     }
 
-    private func mainColumn(rows count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func mainColumn(_ plan: TagLayoutRules.Plan) -> some View {
+        let count = plan.rows
+        return VStack(alignment: .leading, spacing: 0) {
             topRow.padding(.horizontal, 16).padding(.top, 8)
             // v147 S3:日付・お題・書く欄・流れる候補を 1つの かたまりに して、上の ボタンと [撮る] の まん中に(空きを 上下で 分ける)
             Spacer(minLength: 0)
-            dateRow.padding(.horizontal, 22)
+            // F-C-06:せまい 時(SE + キーボード)は お題を 1行に、それでも 足りなければ 日付の 行を かくして、候補を 1段は 出す
+            if plan.showsDate { dateRow.padding(.horizontal, 22) }
             Text(verbatim: DailyQuestion.text(offset: questionOffset))
                 .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
-                .lineLimit(2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
                 .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
                 .accessibilityHint("タップで次のお題")
             field.padding(.horizontal, 16).padding(.top, 20)
-            if count > 0 { marquees(count: count).containerRelativeFrame(.horizontal).clipped().padding(.top, 18) }
+            marquees(count: count).containerRelativeFrame(.horizontal).clipped().padding(.top, 18)
             Spacer(minLength: 0)
         }
     }
@@ -198,13 +211,20 @@ struct TagScreenV134: View {
 
     // MARK: 流れる 候補(3段:感情 38秒 / 場面 46秒(逆向き)/ 時間や 場所 52秒)
 
+    @ViewBuilder
     private func marquees(count: Int) -> some View {
-        VStack(spacing: 8) {
-            ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
-                MarqueeRow(words: words, secondsPerLoop: reduceMotion ? MarqueeMath.reducedSeconds : MarqueeMath.rowSeconds[min(i, 2)],
-                           reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: tags, shakeCounts: shakeCounts,
-                           coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 52)
+        if TagCandidateRules.flows(voiceOver: voiceOver, reduceMotion: reduceMotion || Self.debugWrap) {
+            VStack(spacing: 8) {
+                ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
+                    MarqueeRow(words: words, secondsPerLoop: MarqueeMath.rowSeconds[min(i, 2)],
+                               reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: tags, shakeCounts: shakeCounts,
+                               coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 52)
+                }
             }
+        } else {
+            // F-C-06:VoiceOver ・ 視差効果を減らす:流さずに 折り返す(1語 1回だけ 読む)。高さは 流す 時の 段の ぶん
+            TagCandidateWrap(words: rows.flatMap { $0 }, selected: tags, shakeCounts: shakeCounts,
+                             height: TagLayoutRules.marqueeHeight(rows: count)) { add($0) }
         }
     }
 
@@ -282,7 +302,7 @@ struct TagScreenV134: View {
     }
 }
 
-/// 高さから 流れる 候補の 段数(3 → 2 → 1 → 0)を 決める。数字は mainColumn の 中身の 高さの 見積もり(お題は 2行まで)。
+/// 高さから 流れる 候補の 段数(3 → 2 → 1。F-C-06:0段には しない)を 決める。数字は mainColumn の 中身の 高さの 見積もり(お題は 2行まで)。
 /// 欄の 画面は かえず、候補の 段だけ 減らす(UITextField を つくりなおさない ため)
 enum TagLayoutRules {
     static let top: CGFloat = 52          // 上の ボタンの 行(8 + 44)
@@ -296,15 +316,30 @@ enum TagLayoutRules {
     static let rowSpacing: CGFloat = 8
     static let margin: CGFloat = 16
 
-    static func needed(rows: Int, hasTags: Bool) -> CGFloat {
-        var h = top + dateRow + question + fieldGap + field + (hasTags ? chipsRow : 0) + margin
-        if rows > 0 { h += marqueeGap + CGFloat(rows) * marqueeRow + CGFloat(rows - 1) * rowSpacing }
+    static let questionLine: CGFloat = 40 // お題を 1行に した 時に へる ぶん
+
+    /// F-C-06:段数と、せまい 時の つめ方(お題 1行 → 日付の 行を かくす)。候補は いつも 1段 以上
+    struct Plan: Equatable {
+        var rows: Int
+        var compactQuestion = false
+        var showsDate = true
+    }
+
+    static func needed(rows: Int, hasTags: Bool, compactQuestion: Bool = false, showsDate: Bool = true) -> CGFloat {
+        var h = top + (showsDate ? dateRow : 0) + question - (compactQuestion ? questionLine : 0) + fieldGap + field + (hasTags ? chipsRow : 0) + margin
+        if rows > 0 { h += marqueeGap + marqueeHeight(rows: rows) }
         return h
     }
-    static func rows(forHeight height: CGFloat, hasTags: Bool) -> Int {
-        for n in stride(from: 3, through: 1, by: -1) where needed(rows: n, hasTags: hasTags) <= height { return n }
-        return 0
+    /// 候補の 段の 高さ(流さない 時の 折り返しも 同じ 高さ)
+    static func marqueeHeight(rows: Int) -> CGFloat {
+        rows > 0 ? CGFloat(rows) * marqueeRow + CGFloat(rows - 1) * rowSpacing : 0
     }
+    static func plan(forHeight height: CGFloat, hasTags: Bool) -> Plan {
+        for n in stride(from: 3, through: 1, by: -1) where needed(rows: n, hasTags: hasTags) <= height { return Plan(rows: n) }
+        if needed(rows: 1, hasTags: hasTags, compactQuestion: true) <= height { return Plan(rows: 1, compactQuestion: true) }
+        return Plan(rows: 1, compactQuestion: true, showsDate: false)
+    }
+    static func rows(forHeight height: CGFloat, hasTags: Bool) -> Int { plan(forHeight: height, hasTags: hasTags).rows }
 }
 
 /// 欄が 横に ゆれる(4つ目 ・ 今日は ここまで)

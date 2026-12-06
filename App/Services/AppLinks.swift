@@ -2,16 +2,20 @@ import Foundation
 
 /// v108 §5:リンクの ドメインと ストアの URL を 1か所に まとめる(独自ドメインに かえる 時は ここだけ)。
 enum AppLinks {
-    /// いまの 共有リンクの ドメイン(Firebase Hosting)
+    /// 前の 共有リンクの ドメイン(Firebase Hosting)。前に 送った リンクを 受ける ため だけ(新しく 作らない)
     static let webHost = "later-app-f2606.firebaseapp.com"
-    /// v109:Worker が 返す リンク(ページ ・ OGP ・ AASA)。前の webHost の リンクも ひらく
+    /// v109:前の Worker(later-social)の ドメイン。前に 送った リンクを 受ける ため だけ(F-F-19:新しく 作らない)
     static let workerHost = "later-social.later-social.workers.dev"
     static let acceptedHosts: Set<String> = [webHost, workerHost]
     /// 公開前は TestFlight の 公開リンク(あれば)に かえる
     static let storeURL = "https://apps.apple.com/app/id6797838593"
 
     static func friendURL(handle: String) -> URL? { URL(string: "https://\(webHost)/u/\(handle)?openExternalBrowser=1") }
-    static func tripURL(token: String) -> URL? { URL(string: "https://\(webHost)/t/\(token)?openExternalBrowser=1") }
+    /// F-F-11 / F-F-19:Trip の リンクは 招待リンクと 同じ ドメイン(lattag-server の /t/<KEY>)。作れない 設定(inviteHost が ない)の 時だけ 前の webHost
+    static var tripHost: String { inviteHost ?? webHost }
+    static func tripURL(token: String) -> URL? { URL(string: "https://\(tripHost)/t/\(token)?openExternalBrowser=1") }
+    /// QR の 中身(短く ・ 引数なし)。KEY は「#maple24」でも「maple24」でも よい
+    static func tripLink(key: String) -> String { "https://\(tripHost)/t/\(key.hasPrefix("#") ? String(key.dropFirst()) : key)" }
 
     enum Link: Equatable { case friend(handle: String), trip(token: String), invite(code: String) }
 
@@ -40,7 +44,10 @@ enum AppLinks {
         }
         if let host = url.host?.lowercased(), host == inviteHost {
             let p = url.pathComponents.filter { $0 != "/" }
-            return (p.count == 2 && p[0] == "i" && LattagInvite.isValid(code: p[1])) ? .invite(code: p[1]) : nil
+            guard p.count == 2 else { return nil }
+            if p[0] == "i" { return LattagInvite.isValid(code: p[1]) ? .invite(code: p[1]) : nil }
+            if p[0] == "t" { return (!p[1].isEmpty && p[1].count <= 40) ? .trip(token: p[1]) : nil }     // F-F-11:Trip の /t/<KEY>
+            return nil
         }
         guard let host = url.host?.lowercased(), acceptedHosts.contains(host) else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }

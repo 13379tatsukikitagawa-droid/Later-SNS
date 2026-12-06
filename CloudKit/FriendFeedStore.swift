@@ -46,7 +46,8 @@ nonisolated enum FeedImageCache {
 nonisolated struct FeedDTO: Codable, Sendable {
     struct Owner: Codable, Sendable { let uid: String; let handle: String?; let name: String?; let avatarUrl: String? }
     struct Posted: Codable, Sendable { let id: String; let owner: Owner?; let url: String?; let takenAt: String?; let postedAt: String?; let tags: [String]?; let place: String? }
-    struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let tags: [String]?; let place: String? }
+    /// まだ のせて いない 友だち:ぼかしと 場所だけ(F-C-05:タグは サーバーが 送らない)
+    struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String? }
     var lights_off: Bool?
     var posted: [Posted]?
     var pending: [Pending]?
@@ -100,7 +101,7 @@ final class FriendFeedStore: ObservableObject {
     @Published private(set) var posts: [YesterdayV64Input.Post] = []
     @Published private(set) var lightsOff = false
     @Published private(set) var lastUpdated: Date?
-    @Published private(set) var offline = false
+    @Published private(set) var failed = false          // F-G-04:さいごの 読みこみが 失敗(電波なし・5xx・401・時間切れ)。前の 分は のこす
     @Published private(set) var loading = false
     private var dto: FeedDTO?
     private var cacheDay: String?
@@ -114,7 +115,14 @@ final class FriendFeedStore: ObservableObject {
     }
     private struct Disk: Codable { var day: String; var savedAt: Date; var feed: FeedDTO }
 
-    init() { loadDisk(); if SocialBackend.isAPI { roster = RosterCache.load() } }
+    init() {
+        loadDisk(); if SocialBackend.isAPI { roster = RosterCache.load() }
+        // F-G-04:電波が もどったら 自動で 取りなおす(見張りは ConnectivityMonitor 1つ)
+        NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
+            guard n.userInfo?["online"] as? Bool ?? false else { return }
+            Task { @MainActor in await FriendFeedStore.shared.refresh("電波がもどった") }
+        }
+    }
 
     private func loadDisk() {
         guard SocialBackend.isAPI, let d = try? Data(contentsOf: Self.cacheURL), let disk = try? JSONDecoder().decode(Disk.self, from: d),
@@ -133,7 +141,7 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; roster = nil; lightsOff = false; lastUpdated = nil; offline = false }
+    func reset() { dto = nil; posts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
@@ -165,14 +173,14 @@ final class FriendFeedStore: ObservableObject {
         await refreshRoster()
         do {
             let f: FeedDTO = try await LattagAPI.get("/v1/feed")
-            offline = false; lastUpdated = Date()
+            failed = false; lastUpdated = Date()
             if f.lights_off == true { lightsOff = true; dto = nil; posts = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
             lightsOff = false
             dto = f; saveDisk(f); rebuild()
             await loadImages(f)
             print("[FriendFeed] \(why):のせた \(f.posted?.count ?? 0) ・ まだ \(f.pending?.count ?? 0) → 投稿 \(posts.count)")
         } catch {
-            offline = true
+            failed = true
             print("[FriendFeed] \(why):取れなかった(前の 分を 出す) \((error as? LattagAPI.Failure).map { "\($0.status) \($0.code)" } ?? error.localizedDescription)")
         }
     }
@@ -199,9 +207,10 @@ final class FriendFeedStore: ObservableObject {
         if !FriendAnnounceStoreV165.update(friends: friends.map { ($0.uid, $0.name) }, announce: announce).isEmpty {
             NotificationCenter.default.post(name: .lattagFriendAnnounce, object: nil)
         }
-        let reqs = await LattagFriends.incoming() ?? []
-        let disk = RosterCache.Disk(friends: friends.map(person), requests: reqs.map { r in
-            .init(id: r.id, createdAt: r.createdAt, person: person(r.user), mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) }) })
+        // F-G-04:申請を 読めなかった 時は 空で 上書きせず、前に 読めた 分を のこす
+        let reqs = await LattagFriends.incoming()
+        let disk = RosterCache.Disk(friends: friends.map(person), requests: reqs.map { list in list.map { r in
+            .init(id: r.id, createdAt: r.createdAt, person: person(r.user), mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) }) } } ?? roster?.requests ?? [])
         let changed = roster != disk
         roster = disk; RosterCache.save(disk)
         if changed { NotificationCenter.default.post(name: .lattagFriendsChanged, object: nil) }

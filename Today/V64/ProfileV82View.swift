@@ -433,7 +433,8 @@ struct ProfileV82Host: View {
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
             .fullScreenCover(isPresented: $showsRecap) {
                 // 12.31 9:00 に ひらく。写真は 7日で 消えるので、撮った 時刻と タグだけの 記録(RecapTallyV152)から つくる
-                RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values)), keptImages: recapKept(), handle: me?.username ?? "", onClose: { showsRecap = false })
+                let year = RecapRulesV152.year()
+                RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values), year: year), year: year, keptImages: recapKept(year: year), coverImages: recapCover(year: year), handle: me?.username ?? "", onClose: { showsRecap = false })
             }
             .onAppear { RecapTallyV152.fold((me?.photos ?? []).map { ($0.id.uuidString, $0.captureDate, $0.tags) }) }
             .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) }
@@ -448,8 +449,8 @@ struct ProfileV82Host: View {
             }
             .sheet(isPresented: $showsIcon) {
                 let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
-                let recent = (me?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(8).map { p in (id: p.id.uuidString, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil as String?) }
-                IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: Array(recent), onSave: { saveIcon($0) }, onClose: { showsIcon = false }).presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
+                let recent = IconPickerV81Sheet.recent(from: me?.photos ?? [])          // F-E-02:ひらいた 写真だけ(まだの 分は 鍵)
+                IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: recent, onSave: { saveIcon($0) }, onClose: { showsIcon = false }).presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
             }
     }
 
@@ -461,13 +462,16 @@ struct ProfileV82Host: View {
         if d0 == t0 { return .init(kind: .today) }
         let key = ExposureDayStore.dayKey(for: day, calendar: cal)
         let keptID = MEPickStore.pick(day: key)
-        let ps = (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
+        // F-E-05:「ひらいた」は Home と 同じ OwnReveal(1枚 撮ると 1枚 ひらく)。時計だけで 決めない
+        let all = (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) }
+        let ps = all.filter { OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
         if let first = ps.first {
             let distinct = Set(ps.map { Int($0.captureDate.timeIntervalSince1970) }).count
             let cover = keptID.flatMap { id in ps.first { $0.id.uuidString == id } } ?? first
             return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil)
         }
         if let img = MEPickStore.image(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true) }
+        if !all.isEmpty { return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal)) }                       // 撮った けれど まだ ひらいて いない(鍵・押すと「1枚撮るとひらく」)
         return .init(kind: .empty)
     }
 
@@ -497,16 +501,19 @@ struct ProfileV82Host: View {
         }
         d.recordName = recordName
         // v161:カバー(自分が のせた 写真の 中から えらんだ 1枚)・名前の となりの 絵文字・アイコンの 写真を のせた 日
-        if let cid = me.coverPhotoID, let ph = me.photos.first(where: { $0.id.uuidString == cid }) { d.coverImage = V64Images.image(key: "cv\(ph.id)", data: ph.imageData, maxPixel: 1400) }
+        if let cid = me.coverPhotoID, let ph = me.photos.first(where: { $0.id.uuidString == cid }), ph.isPosted { d.coverImage = V64Images.image(key: "cv\(ph.id)", data: ph.imageData, maxPixel: 1400) }
         d.nameEmoji = CoverRulesV161.isValidEmoji(me.nameEmoji) ? me.nameEmoji : ""
         d.avatarDate = me.avatarSetAt ?? (me.profileImageData == nil ? nil : me.profileUpdatedAt)
         return d
     }
 
-    /// 編集シートの「カバー」に 並べる 写真:自分が のせた(ひらいた)写真の 新しい 順 18枚。サーバーに 届いて いない 写真は えらべない(API モード)
+    /// 編集シートの「カバー」に 並べる 写真:自分が のせた(posted)写真の 新しい 順 18枚。自分だけ・のせて いない 写真は 出さない(F-E-01)。
+    /// サーバーに 届いて いない 写真は えらべない(API モード)
     private func coverChoices() -> [CoverChoiceV161] {
         let cal = Calendar.current, now = Date()
-        return (me?.photos ?? []).filter { PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
+        var seen = Set<Int>()
+        return (me?.photos ?? []).filter { CoverVisibilityRulesV170.isCoverCandidate(isPosted: $0.isPosted, takenAt: $0.captureDate, now: now, calendar: cal) }
+            .filter { seen.insert(Int($0.captureDate.timeIntervalSince1970)).inserted }
             .filter { !LattagFriends.on || LattagShotMap.serverID(forClient: QueuedShot.clientID(for: $0.captureDate)) != nil }
             .sorted { $0.captureDate > $1.captureDate }.prefix(18)
             .compactMap { p in V64Images.image(key: "cvt\(p.id)", data: p.imageData, maxPixel: 220).map { CoverChoiceV161(id: p.id.uuidString, image: $0) } }
@@ -515,14 +522,29 @@ struct ProfileV82Host: View {
     /// その 日の ひらいた 写真(古い 順 ・ 表示用に 縮めた 物)
     private func photos(on day: Date) -> [UIImage] {
         let cal = Calendar.current, now = Date()
-        return (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
+        return (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) && OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }   // F-E-05
             .sorted { $0.captureDate < $1.captureDate }
             .compactMap { V64Images.image(key: "pd\($0.id)", data: $0.imageData, maxPixel: 1200) }
     }
 
     /// のこした 1枚(新しい 順に 3枚)
-    private func recapKept() -> [UIImage] {
-        MEPickStore.picks.keys.sorted(by: >).compactMap { MEPickStore.image(day: $0) }.prefix(3).map { $0 }
+    /// その 年に のこした 1枚(新しい 順に 3枚まで)
+    private func recapKept(year: Int) -> [UIImage] {
+        MEPickStore.picks.keys.filter { $0.hasPrefix("\(year)-") }.sorted(by: >).compactMap { MEPickStore.image(day: $0) }.prefix(3).map { $0 }
+    }
+    /// F-E-07:カードの 3コマ。のこした 1枚が 足りなければ、その 年に ひらいた 写真(端末に ある 分)で うめる
+    private func recapCover(year: Int) -> [UIImage] {
+        var out = recapKept(year: year)
+        guard out.count < 3, let me else { return out }
+        let cal = Calendar.current, now = Date()
+        var seen = Set<Int>()
+        let opened = me.photos.filter { cal.component(.year, from: $0.captureDate) == year && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
+            .sorted { $0.captureDate > $1.captureDate }
+            .filter { seen.insert(Int($0.captureDate.timeIntervalSince1970)).inserted }
+        for p in opened where out.count < 3 {
+            if let img = V64Images.image(key: "rc\(p.id)", data: p.imageData, maxPixel: 600) { out.append(img) }
+        }
+        return out
     }
 
     /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ(古い リンクには 落とさない)
@@ -538,18 +560,36 @@ struct ProfileV82Host: View {
     private func saveProfile(_ name: String, _ tags: [String], coverID: String?, emoji: String) {
         guard let p = me else { return }
         let coverChanged = coverID != p.coverPhotoID
+        let previousCover = p.coverPhotoID                                   // F-E-01:サーバーが 受けつけない 時は これに もどす(サーバーは 前の カバーの まま)
         p.name = name; p.selfTags = tags; p.profileUpdatedAt = Date()
         p.coverPhotoID = coverID; p.nameEmoji = CoverRulesV161.isValidEmoji(emoji) ? emoji : ""
         try? modelContext.save()
         // サーバーにも そろえる(自分が のせた 写真だけ・絵文字は 決まった 6つだけ。サーバーが 受けつけない 時は 端末の 表示だけ のこす)
         let cid = coverID.flatMap { id in p.photos.first { $0.id.uuidString == id } }.map { QueuedShot.clientID(for: $0.captureDate) }
         let emo = p.nameEmoji
-        Task { await LattagFriends.syncCover(coverClientID: cid, nameEmoji: emo) }
-        if coverChanged { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { coverDevelop += 1 } }      // シートが とじてから カバーを 現像(振動は chekiSet)
+        let waitsForServer = LattagFriends.on && coverChanged && cid != nil
+        Task { @MainActor in
+            let r = await LattagFriends.syncCover(coverClientID: cid, nameEmoji: emo)
+            if r == .coverRejected, cid != nil {
+                // F-E-01:サーバーは 前の カバーの まま。端末も 前の カバーに もどす(この あとに 別の カバーを えらんで いたら さわらない)
+                guard p.coverPhotoID == coverID else { return }
+                p.coverPhotoID = previousCover; try? modelContext.save()
+                LTHaptics.play(.warning); showToast(CoverVisibilityRulesV170.rejectedNote, for: 2.2)
+            } else if waitsForServer, p.coverPhotoID == coverID {
+                coverDevelop += 1                                            // 受けつけられた カバーだけ 現像する
+            }
+        }
+        if coverChanged && !waitsForServer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { coverDevelop += 1 } }      // シートが とじてから カバーを 現像(振動は chekiSet)
         if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
         Task { await UserDirectoryService.publish(p) }
         withAnimation(.easeOut(duration: 0.25)) { editing = false }
-        toast = "プロフィールを 保存しました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil }
+        showToast("プロフィールを 保存しました", for: 1.8)
+    }
+
+    /// 1行を 出す。消す 時は まだ 同じ 文の 時だけ(あとから 出た 1行を 消さない)
+    private func showToast(_ text: String, for seconds: Double) {
+        toast = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { if toast == text { toast = nil } }
     }
 
     /// v149 P3:写真を かえて 保存した 時だけ チェキに 現像(1.5秒)。ジッ…トッ。名前や ID だけの 保存では 呼ばない

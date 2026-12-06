@@ -564,10 +564,8 @@ struct ProfileShelfView: View {
         }
         .sheet(isPresented: $showsIconPicker) {
             let cur = profile?.profileImageData.flatMap { UIImage(data: $0) }
-            let recent = (profile?.photos ?? []).sorted { $0.captureDate > $1.captureDate }.prefix(8).map { p in
-                (id: p.id.uuidString, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil as String?)
-            }
-            IconPickerV81Sheet(name: displayName, current: cur, recent: Array(recent), onSave: { saveIcon($0) }, onClose: { showsIconPicker = false })
+            let recent = IconPickerV81Sheet.recent(from: profile?.photos ?? [])     // F-E-02:どこからでも 同じ 候補(ひらいた 写真だけ)
+            IconPickerV81Sheet(name: displayName, current: cur, recent: recent, onSave: { saveIcon($0) }, onClose: { showsIconPicker = false })
                 .presentationDetents([.large]).presentationDragIndicator(.hidden).presentationBackground(Color(hex: "141516"))
         }
     }

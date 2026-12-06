@@ -5,13 +5,11 @@ import Photos
 // 作られる 時(newlyMade)だけ:プリンターの 口から 6段で 出てくる → QR の 点 → ISSUED の はんこ → ボタン。
 // 写真に 保存:ImageRenderer(scale 3)→ PHPhotoLibrary(追加 だけ の 許可)。
 
-/// Trip の 招待 URL(`https://later-app-f2606.firebaseapp.com/t/<key>`)。QR の 中身。
+/// Trip の 招待 URL(`https://<招待リンクの ドメイン>/t/<key>`)。QR の 中身(F-F-11)
 enum TripKeyLink {
-    static func url(forKey key: String) -> String {
-        "https://\(Brand.domain)/t/\(key.hasPrefix("#") ? String(key.dropFirst()) : key)"
-    }
+    static func url(forKey key: String) -> String { AppLinks.tripLink(key: key) }
 
-    /// `https://later-app-f2606.firebaseapp.com/t/<key>` から key。ちがう URL なら nil
+    /// `https://<ドメイン>/t/<key>` から key(前の firebaseapp.com の リンクも)。ちがう URL なら nil
     static func key(from text: String) -> String? {
         guard let url = URL(string: text), case .trip(let token)? = AppLinks.parse(url) else { return nil }   // v108:どの ドメインでも
         return token

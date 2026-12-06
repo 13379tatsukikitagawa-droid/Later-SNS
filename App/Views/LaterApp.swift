@@ -262,6 +262,7 @@ struct RootView: View {
                 if !SocialBackend.isAPI { Task { await SocialClient.refreshConfig() } }   // v111:前に 来た 時にも リモート設定(lattag-server の 版は 古い Worker に つながない)
                 Task { await cloudKitManager?.handleRemoteNotification() }
                 Task { await cloudKitManager?.resendOwnUnlockedPhotosIfNeeded() }
+                Task { await LattagKeep.restoreOnLaunch() }       // F-E-06:のこした 1枚を サーバーから 戻す(起動ごとに 1回 ・ オープニングの あと)
                 ensurePersonalSpaceForCurrentUser()
             }
             if newPhase == .background {

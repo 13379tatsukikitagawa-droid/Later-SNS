@@ -18,14 +18,14 @@ enum HomeV134Rules {
         var subShort: String? = nil
     }
 
-    /// 今日の フィルムの バーの 下の 行(長い 形, 短い 形)。送る 準備中 → ひらく 準備中(電波なし)→ ふだん。
-    /// 送れなかった 1行(dropLine)は FilmDropLineV134 が 出す。「…」で 切らない ように 短い 形を 持つ(F-G-01 ・ F-G-08)
-    static func filmSubLine(_ s: FilmStatus, pending: Bool, cause: ShotUploadRules.WaitCause, revealOffline: Bool) -> (full: String, short: String) {
+    /// 今日の フィルムの バーの 下の 行(長い 形, 短い 形)。送る 準備中 → ひらく 準備中(LattagRevealStatus.sub:電波なし / 少ししたら)→ ふだん。
+    /// 送れなかった 1行(dropLine)は FilmDropLineV134 が 出す。「…」で 切らない ように 短い 形を 持つ(F-G-01 ・ F-G-08 ・ F-C-04)
+    static func filmSubLine(_ s: FilmStatus, pending: Bool, cause: ShotUploadRules.WaitCause, revealSub: String?) -> (full: String, short: String) {
         if pending {
             let full = ShotUploadRules.pendingSub(cause)
             return (full, cause == .later ? LTCopy.filmPendingLaterShort : full)
         }
-        if revealOffline { return (LTCopy.revealOffline, LTCopy.revealOffline) }
+        if let r = revealSub { return (r, r) }
         return (s.sub, s.subShort ?? s.sub)
     }
 
@@ -33,8 +33,8 @@ enum HomeV134Rules {
 
     /// 今日の フィルムの バーの VoiceOver。下の 行の かわりに、送れずに のこって いる 写真の 1行 →
     /// まだ 見て いない 送れなかった 写真の 1行(F-G-01。画面の バーと 同じ じゅん)
-    static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?, revealOffline: Bool = false) -> String {
-        "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? (revealOffline ? LTCopy.revealOffline : nil) ?? dropLine ?? s.sub)"
+    static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?, revealLine: String? = nil) -> String {
+        "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
     }
 
     static func filmStatus(shots: Int, now: Date, calendar: Calendar = .current) -> FilmStatus {

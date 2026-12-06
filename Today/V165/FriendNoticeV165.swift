@@ -12,10 +12,10 @@ enum FriendAnnounceRulesV165 {
         guard let seen else { return [] }
         return current.filter { !seen.contains($0.uid) }.map { $0.name.isEmpty ? LTCopy.wordFriend : $0.name }
     }
-    /// 「〇〇と友だちになりました」(何人か いっしょなら「A、Bと…」)
+    /// 「〇〇と友だちになりました」(何人か いっしょなら「A、Bと…」。3人目からは「ほか」・数は 出さない F-B-01)
     static func message(names: [String]) -> String? {
         guard !names.isEmpty else { return nil }
-        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか\(names.count - 2)人" : "")
+        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか" : "")     // F-B-01:数は 出さない
         return LTCopy.friendBecame(name: shown)       // 文は 表から(F-Z-05)
     }
 }
@@ -94,9 +94,10 @@ extension LattagFriends {
 
 #if DEBUG
 import SwiftUI
+import SwiftData
 
 /// DEBUG「友だちに なった ことが 見える」確認用(起動引数 `-debugRoute friendnotice165 -devUID sim_…`)。dev サーバーの 本物の 部品を つかう。
-///  `-debugV165Mode search -debugV165Seed <ID>`:@ID 検索(本物の FriendIDSearchSheet)
+///  `-debugV165Mode search -debugV165Seed <ID>`:@ID 検索(本物の 検索欄 = FriendsV68View)
 ///  `-debugV165Mode invite -debugV165Code <コード>`:招待リンクを ひらいた 側の カード(本物の InviteLinkSheetV153)
 ///  `-debugV165Mode announce`:Friend 一覧を 取りなおして「〇〇と友だちになりました」を 出す(`-debugV165Reset YES` で 控えを 消す)
 struct FriendNoticeDebugV165: View {
@@ -109,7 +110,9 @@ struct FriendNoticeDebugV165: View {
             Color.black.ignoresSafeArea()
             switch mode {
             case "search":
-                FriendIDSearchSheet(myName: "じぶん", seed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "", username: "e2e165me")
+                // F-D-22:本物の 検索欄(Friends の 上)に @ID を 入れて「検索」を 押した 所
+                FriendsV68View(myName: "じぶん", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "")
+                    .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
             case "invite":
                 InviteLinkSheetV153(code: UserDefaults.standard.string(forKey: "debugV165Code") ?? "")
             default:

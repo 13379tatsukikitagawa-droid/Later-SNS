@@ -7,11 +7,25 @@ import SwiftData
 // 7日以内の 日は 3枚から「1年のこす 1枚」を えらべる(7日で 消える。のこした 1枚だけ 1年)。連続記録の 数字は 出さない。
 
 struct ProfileDayInfoV143 {
-    enum Kind: Equatable { case photo, empty, today, future }
+    /// locked:撮った けれど まだ ひらいて いない 日(F-E-05。Home と 同じ 鍵・押すと「1枚撮るとひらく」)
+    enum Kind: Equatable { case photo, empty, today, future, locked }
     var kind: Kind
     var cover: UIImage? = nil
     var count = 0
     var kept = false
+    /// locked の 時の 1行(OwnReveal の 状態から。夜は「9:00のあと、1枚撮るとひらく」・現像中は「9:00にひらく」)
+    var note: String? = nil
+    var lockedLine: String { note ?? ProfileRevealRulesV170.lockedNote }
+}
+
+/// F-E-05:まだ ひらいて いない 日の マス(ミルクの 膜 + 鍵)。今日の 7 Days の カードと 同じ 色
+struct LockedDayFaceV170: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
+            Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
+        }.accessibilityHidden(true)
+    }
 }
 
 enum ProfileCalendarRulesV143 {
@@ -112,7 +126,8 @@ struct ProfileV143View: View {
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     SectionHeadV148(title: "Memories", note: "自分だけ")
-                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true })
+                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
+                                      onLocked: { flash($0.lockedLine) })
                     Color.clear.frame(height: 50)
                 }
             }
@@ -140,6 +155,9 @@ struct ProfileV143View: View {
                 sevenDays.padding(.top, 30)
                 Color.clear.frame(height: 40)
             }
+        }
+        .overlay(alignment: .top) {                                          // シートの 中でも 1行を 見せる(F-E-05 の「1枚撮るとひらく」など)
+            if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
     }
@@ -251,19 +269,22 @@ struct ProfileV143View: View {
         let isToday = cal.startOfDay(for: d) == today
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         Button {
-            if info.kind == .photo { LTHaptics.play(.select); onDay(d) } else if info.kind != .today { LTHaptics.play(.warning) }
+            if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
+            else if info.kind == .locked { LTHaptics.play(.warning); flash(info.lockedLine) }      // F-E-05
+            else if info.kind != .today { LTHaptics.play(.warning) }
         } label: {
             ZStack(alignment: .bottomLeading) {
                 Group {
                     if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
+                    else if info.kind == .locked { LockedDayFaceV170() }
                     else { Color(hex6: info.kind == .future ? 0x070708 : 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : LTColor.ink2).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
+                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
                 if info.kept { Circle().fill(LTColor.lime).frame(width: 6, height: 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5) }
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
         }.buttonStyle(.plain)
-        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : ""))
+        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 
     // MARK: 7 DAYS(見出しの 下の 行に 説明)
@@ -278,7 +299,7 @@ struct ProfileV143View: View {
                 HStack(spacing: 10) {
                     ForEach(days, id: \.self) { d in
                         let info = dayInfo(d)
-                        if info.kind == .photo || info.kind == .today { weekCard(d, info) }
+                        if info.kind == .photo || info.kind == .today || info.kind == .locked { weekCard(d, info) }
                     }
                 }.padding(.horizontal, 16)
             }.padding(.top, 12)
@@ -287,19 +308,22 @@ struct ProfileV143View: View {
 
     private func weekCard(_ d: Date, _ info: ProfileDayInfoV143) -> some View {
         let isToday = info.kind == .today
+        let veiled = isToday || info.kind == .locked                         // F-E-05:まだ ひらいて いない 日は 今日と 同じ 鍵の 見た目
         let left = ProfileCalendarRulesV143.daysLeft(day: d, now: Date(), cal: cal)
         let f = DateFormatter(); f.dateFormat = "M.dd"
         return Button {
-            if info.kind == .photo { LTHaptics.play(.select); onDay(d) } else { LTHaptics.play(.warning) }
+            if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
+            else if info.kind == .locked { LTHaptics.play(.warning); flash(info.lockedLine) }
+            else { LTHaptics.play(.warning) }
         } label: {
             ZStack(alignment: .bottomLeading) {
                 Group {
-                    if let c = info.cover, !isToday { Image(uiImage: c).resizable().scaledToFill() }
+                    if let c = info.cover, !veiled { Image(uiImage: c).resizable().scaledToFill() }
                     else { LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom) }
                 }.frame(width: 184, height: 245).clipped()
-                if isToday { Image(systemName: "lock.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                LinearGradient(colors: [.clear, .black.opacity(isToday ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
-                Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(isToday ? LTColor.paperInk : .white).padding(12)
+                if veiled { Image(systemName: "lock.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                LinearGradient(colors: [.clear, .black.opacity(veiled ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
+                Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(veiled ? LTColor.paperInk : .white).padding(12)
             }
             .overlay(alignment: .topTrailing) {
                 Text(isToday ? "今日" : (left.map { "あと\($0)日" } ?? "")).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white)
@@ -307,7 +331,7 @@ struct ProfileV143View: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }.buttonStyle(PressShrinkStyle())
-        .accessibilityLabel(isToday ? "今日。あしたの9:00にひらきます" : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (left.map { "あと\($0)日で消えます" } ?? ""))
+        .accessibilityLabel(isToday ? "今日。あしたの9:00にひらきます" : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (info.kind == .locked ? info.lockedLine : (left.map { "あと\($0)日で消えます" } ?? "")))
     }
 }
 
@@ -441,6 +465,7 @@ struct ProfileDaySheetV143: View {
     @State private var selected: String?
     @State private var confirmDelete = false
     @State private var reloadToken = 0
+    @State private var working = false          // サーバーの 返事を 待つ 間(2回 押せない)
 
     struct Item: Identifiable, Equatable { let id: String; var image: UIImage?; var captured: Date; var kept: Bool }
 
@@ -468,8 +493,8 @@ struct ProfileDaySheetV143: View {
             if canPick {
                 Button { keep() } label: {
                     Text("この1枚を1年のこす").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
-                        .background(LTColor.lime.opacity(selected == nil ? 0.45 : 1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                }.buttonStyle(PressShrinkStyle()).padding(.horizontal, 18).padding(.top, 14)
+                        .background(LTColor.lime.opacity(selected == nil || working ? 0.45 : 1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }.buttonStyle(PressShrinkStyle()).disabled(working).padding(.horizontal, 18).padding(.top, 14)
             }
             if selected != nil || !canPick && !items.isEmpty {
                 Button { LTHaptics.play(.warning); confirmDelete = true } label: {
@@ -518,7 +543,7 @@ struct ProfileDaySheetV143: View {
         var out: [Item] = []
         if canPick, let user {
             let now = Date()
-            let ps = user.photos.filter { cal.isDate($0.captureDate, inSameDayAs: day) && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
+            let ps = user.photos.filter { cal.isDate($0.captureDate, inSameDayAs: day) && OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }   // F-E-05
             var seen = Set<Int>()
             for p in ps where seen.insert(Int(p.captureDate.timeIntervalSince1970)).inserted {
                 out.append(Item(id: p.id.uuidString, image: V64Images.image(key: "pd\(p.id)", data: p.imageData, maxPixel: 900), captured: p.captureDate, kept: p.id.uuidString == keptID))
@@ -530,26 +555,63 @@ struct ProfileDaySheetV143: View {
         selected = items.first { $0.kept }?.id
     }
 
-    /// 1年のこす(コトン×2)。いまの MEPickStore(端末の 中だけ・1年)
+    /// 1年のこす(コトン×2)。F-E-06:サーバー(POST /v1/shots/:id/keep)に 届いてから 端末に 写しを 置いて「1年のこしました」。
+    /// サーバーに ない 1枚(動画 ・ 送れなかった 1枚)は この iPhone だけに のこし、そう 伝える。電波の 問題なら 何も 変えず「のこせませんでした」
     private func keep() {
+        guard !working else { return }
         guard let id = selected, let user, let p = user.photos.first(where: { $0.id.uuidString == id }) else { LTHaptics.play(.warning); return }
-        MEPickStore.set(day: key, shotID: id, imageData: p.imageData, tags: p.tags)
-        LTHaptics.play(.keep)
-        onToast("1年のこしました")
-        load()
+        let day = key, data = p.imageData, tags = p.tags, at = p.captureDate
+        let video = p.videoFileName != nil ? LaterVideoStore.localURL(for: p) : nil
+        working = true
+        Task { @MainActor in
+            let r = await LattagKeep.keep(day: day, captureDate: at, isVideo: p.videoFileName != nil)
+            working = false
+            let copy = ProfileKeepCopyV143.toast(for: r)
+            guard r != .failed else { LTHaptics.play(.warning); onToast(copy); return }
+            MEPickStore.set(day: day, shotID: id, imageData: data, videoURL: video, tags: tags)
+            LTHaptics.play(.keep)
+            onToast(copy)
+            load()
+        }
     }
 
     private func deleteSelected() {
         if canPick, let id = selected, let user, let p = user.photos.first(where: { $0.id.uuidString == id }) {
             let copies = user.photos.filter { abs($0.captureDate.timeIntervalSince(p.captureDate)) < 1 }
-            if MEPickStore.pick(day: key) == id { MEPickStore.remove(day: key) }
-            YesterdayPostStore.deleteOwn(copies, context: context)
+            if MEPickStore.pick(day: key) == id { MEPickStore.remove(day: key); LattagKeep.forget(day: key) }
+            YesterdayPostStore.deleteOwn(copies, context: context)          // サーバーの 写真ごと 消す(列で 送る)
+            finishDelete()
         } else {
-            MEPickStore.remove(day: key)
+            // 7日を すぎた 日:のこした 1枚を サーバーで 取り消して(DELETE /v1/shots/:id/keep)から 端末の 写しを 消す
+            guard !working else { return }
+            let day = key
+            working = true
+            Task { @MainActor in
+                let ok = await LattagKeep.unkeep(day: day)
+                working = false
+                guard ok else { LTHaptics.play(.warning); onToast(ProfileKeepCopyV143.deleteFailed); return }
+                MEPickStore.remove(day: day)
+                finishDelete()
+            }
         }
+    }
+
+    private func finishDelete() {
         LTHaptics.play(.tap)
         load()
         if items.isEmpty { onClose() }
+    }
+}
+
+/// F-E-06:1年のこす の 返事(成功は サーバーの 返事の あと)
+enum ProfileKeepCopyV143 {
+    static let kept = "1年のこしました"
+    /// サーバーに ない 1枚(動画 ・ 送れなかった 1枚)。入れなおすと 消える ことを うそに しない
+    static let deviceOnly = "このiPhoneにだけ、1年のこしました"
+    static let failed = "のこせませんでした"
+    static let deleteFailed = "消せませんでした"
+    static func toast(for r: LattagKeep.Result) -> String {
+        switch r { case .server: return kept; case .deviceOnly: return deviceOnly; case .failed: return failed }
     }
 }
 

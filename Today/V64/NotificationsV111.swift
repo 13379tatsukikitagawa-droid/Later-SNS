@@ -16,14 +16,43 @@ enum NotifPermission {
     }
 }
 
-/// Worker の `/v1/prefs` と 同じ 6つ(名前も そろえる)。「9:00 ひらいた」「ラストコール」は 端末の ローカル通知で 同じ 値を 使う。
+/// lattag-server の `/v1/prefs` と 同じ 7つ(名前も そろえる)。「9:00 ひらいた」「ラストコール」は 端末の ローカル通知で 同じ 値を 使う。
+/// F-G-02:サーバーは 送る 前に 種類ごとの オフを 見る(request → friend_request・accepted / invite_accepted → friend_accepted・dm → dm)
 struct NotifPrefs: Codable, Equatable {
     var friend_request = true
     var friend_accepted = true
+    var dm = true
     var trip_invite = true
     var trip_chat = true
     var opened = true
     var lastcall = false
+
+    init() {}
+    /// 前の 版で 保存した 値(dm が ない)も 読める。ない キーは 初期値
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = NotifPrefs()
+        friend_request = try c.decodeIfPresent(Bool.self, forKey: .friend_request) ?? d.friend_request
+        friend_accepted = try c.decodeIfPresent(Bool.self, forKey: .friend_accepted) ?? d.friend_accepted
+        dm = try c.decodeIfPresent(Bool.self, forKey: .dm) ?? d.dm
+        trip_invite = try c.decodeIfPresent(Bool.self, forKey: .trip_invite) ?? d.trip_invite
+        trip_chat = try c.decodeIfPresent(Bool.self, forKey: .trip_chat) ?? d.trip_chat
+        opened = try c.decodeIfPresent(Bool.self, forKey: .opened) ?? d.opened
+        lastcall = try c.decodeIfPresent(Bool.self, forKey: .lastcall) ?? d.lastcall
+    }
+}
+
+/// F-G-02:どの スイッチが 本当に 効くか。端末の 2つ(9:00・ラストコール)は いつも。
+/// 申請・承認・メッセージは lattag-server が 送る 前に 見るので、API の 時だけ。Trip の 招待・チャットは サーバーが 送らない(CloudKit)ので 出さない
+enum NotifSwitchRulesV170 {
+    enum Row: CaseIterable { case friendRequest, friendAccepted, dm, tripInvite, tripChat, opened, lastcall }
+    static func visibleRows(isAPI: Bool) -> [Row] {
+        isAPI ? [.friendRequest, .friendAccepted, .dm, .opened, .lastcall] : [.opened, .lastcall]
+    }
+    /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
+    /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)
+    enum Merge: Equatable { case pushLocal, adoptRemote }
+    static func merge(remoteUpdatedAt: String?, localPending: Bool = false) -> Merge { (remoteUpdatedAt == nil || localPending) ? .pushLocal : .adoptRemote }
 }
 
 enum NotifPrefsStore {
@@ -34,6 +63,23 @@ enum NotifPrefsStore {
     }
     static func save(_ p: NotifPrefs) {
         if let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: key) }
+    }
+
+    // F-G-02:サーバーに まだ 届いて いない 端末の 変更(届くまで reconcile は サーバーの 値で 上書きしない・次の 機会に また 送る)
+    private static let pendingKey = "notifPrefsPendingV170"
+    /// 0 = 届いて いない 変更は ない。端末で 変えるたびに 1つ ふえる(古い 送信の 成功で 新しい 変更を 消さない)
+    static var pendingGeneration: Int { UserDefaults.standard.integer(forKey: pendingKey) }
+    static var hasPending: Bool { pendingGeneration > 0 }
+    /// 端末で 変えた:保存して「まだ 届いて いない」に する。返す 値は この 変更の 番号
+    @discardableResult static func saveLocalChange(_ p: NotifPrefs) -> Int {
+        save(p)
+        let g = pendingGeneration + 1
+        UserDefaults.standard.set(g, forKey: pendingKey)
+        return g
+    }
+    /// 送れた:その 後に 変更が なければ「届いた」に する
+    static func markUploaded(generation g: Int) {
+        if pendingGeneration == g { UserDefaults.standard.set(0, forKey: pendingKey) }
     }
 
     /// 端末で 出す 2つ(9:00 ひらいた ・ ラストコール)を スイッチの とおりに そろえる(許可が ある 時だけ)
@@ -62,17 +108,41 @@ enum LastCallNotification {
 }
 
 extension SocialClient {
-    static func fetchPrefs() async -> NotifPrefs? {
-        guard SocialFlag.useWorker, let d = try? await call("GET", "/v1/prefs") else { return nil }
-        return try? JSONDecoder().decode(NotifPrefs.self, from: d)
+    /// F-G-02:lattag-server の `/v1/prefs`(API の 時だけ。古い later-social には 送らない)。updatedAt は 一度も 保存して いなければ nil
+    static func fetchPrefs() async -> (prefs: NotifPrefs, updatedAt: String?)? {
+        guard SocialBackend.isAPI, let d = try? await LattagAPI.call("GET", "/v1/prefs"), let p = try? JSONDecoder().decode(NotifPrefs.self, from: d) else { return nil }
+        struct T: Decodable { let updatedAt: String? }
+        return (p, (try? JSONDecoder().decode(T.self, from: d))?.updatedAt)
     }
     @discardableResult static func savePrefs(_ p: NotifPrefs) async -> Bool {
-        guard SocialFlag.useWorker, let d = try? JSONEncoder().encode(p), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return false }
-        return (try? await call("POST", "/v1/prefs", body: o)) != nil
+        guard SocialBackend.isAPI, let d = try? JSONEncoder().encode(p), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return false }
+        return (try? await LattagAPI.call("PUT", "/v1/prefs", json: o)) != nil
     }
-    /// テスト通知。Worker(切りかえ オン)なら 本物の APNs、そうでなければ 端末の 通知。戻り値は 画面に 出す ひとこと。
+    /// サーバーと そろえる(設定を ひらいた 時・端末を 登録した 時)。サーバーに まだ 無ければ 端末の 値を 上げる(上書きしない)
+    @discardableResult static func reconcilePrefs() async -> NotifPrefs? {
+        guard SocialBackend.isAPI else { return nil }
+        // 端末に 届いて いない 変更が あれば、サーバーの 値を 見ずに 端末の 値を 送る(ユーザーの オフを もどさない)
+        if NotifPrefsStore.hasPending { return await uploadLocalPrefs() }
+        guard let r = await fetchPrefs() else { return nil }
+        switch NotifSwitchRulesV170.merge(remoteUpdatedAt: r.updatedAt, localPending: NotifPrefsStore.hasPending) {
+        case .pushLocal:
+            return await uploadLocalPrefs()
+        case .adoptRemote:
+            NotifPrefsStore.save(r.prefs)
+            await NotifPrefsStore.applyLocal(r.prefs)
+            return r.prefs
+        }
+    }
+    /// 端末の 値を 送る。送れたら「届いた」に(その あいだに 変わって いれば のこす)
+    @discardableResult static func uploadLocalPrefs() async -> NotifPrefs {
+        let g = NotifPrefsStore.pendingGeneration
+        let local = NotifPrefsStore.load()
+        if await savePrefs(local) { NotifPrefsStore.markUploaded(generation: g) }
+        return local
+    }
+    /// テスト通知。lattag-server には テストの 送信が ない ので、API の 時は 端末の 通知(今 ある 道)。古い Worker の 時だけ APNs。戻り値は 画面に 出す ひとこと。
     static func sendTestPush() async -> String {
-        if SocialFlag.useWorker {
+        if SocialFlag.useWorker && !SocialBackend.isAPI {
             guard let d = try? await call("POST", "/v1/push/test"), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return "送れませんでした ・ もう一度" }
             if (o["sent"] as? Int ?? 0) > 0 { return "送りました ・ すぐ 届きます" }
             let reason = (o["reasons"] as? [String])?.first ?? (o["reason"] as? String) ?? ""
@@ -192,15 +262,22 @@ struct NotifSettingsV111View: View {
     @State private var prefs = NotifPrefsStore.load()
     @State private var note: String?
     @State private var busy = false
+    @State private var localEdits = 0
 
-    private let rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] = [
-        (\.friend_request, LTCopy.friendRequests, "だれかが申請した時"),
-        (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時"),
-        (\.trip_invite, "Trip の 招待", "Trip に よばれた 時"),
-        (\.trip_chat, "Trip の チャット", "みんなが 書いた 時"),
-        (\.opened, "9:00 ひらいた", "きのうの 写真が ひらいた 時"),
-        (\.lastcall, "ラストコール", "23:50 まだ 撮って いない 時"),
-    ]
+    /// F-G-02:効く スイッチだけ 出す(NotifSwitchRulesV170)。文は 表から(F-Z-05)
+    private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
+        NotifSwitchRulesV170.visibleRows(isAPI: SocialBackend.isAPI).map { r in
+            switch r {
+            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, "だれかが申請した時")
+            case .friendAccepted: return (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時")
+            case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
+            case .tripInvite: return (\.trip_invite, "Trip の 招待", "Trip に よばれた 時")
+            case .tripChat: return (\.trip_chat, "Trip の チャット", "みんなが 書いた 時")
+            case .opened: return (\.opened, "9:00 ひらいた", "きのうの 写真が ひらいた 時")
+            case .lastcall: return (\.lastcall, "ラストコール", "23:50 まだ 撮って いない 時")
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -235,7 +312,11 @@ struct NotifSettingsV111View: View {
             }
         }
         .environment(\.colorScheme, .dark)
-        .task { await refresh(); if let remote = await SocialClient.fetchPrefs() { prefs = remote; NotifPrefsStore.save(remote); await NotifPrefsStore.applyLocal(remote) } }
+        .task {                                                                              // F-G-02:lattag-server と そろえる
+            await refresh()
+            let edits = localEdits
+            if let p = await SocialClient.reconcilePrefs(), localEdits == edits { prefs = p }  // とちゅうで 押した スイッチは 上書きしない
+        }
         .onChange(of: scenePhase) { _, p in if p == .active { Task { await refresh() } } }
     }
 
@@ -278,10 +359,17 @@ struct NotifSettingsV111View: View {
         }.padding(.horizontal, 16).frame(minHeight: 64)
     }
 
+    /// F-G-02:端末に 保存 → サーバーへ。送れなければ「まだ 届いて いない」の まま のこし(次に 設定を ひらいた 時・端末の 登録の 時に 送る)、1行で 知らせる
     private func commit() {
         let p = prefs
-        NotifPrefsStore.save(p)
-        Task { await NotifPrefsStore.applyLocal(p); await SocialClient.savePrefs(p) }
+        localEdits += 1
+        let g = NotifPrefsStore.saveLocalChange(p)
+        Task {
+            await NotifPrefsStore.applyLocal(p)
+            guard SocialBackend.isAPI else { return }
+            if await SocialClient.savePrefs(p) { NotifPrefsStore.markUploaded(generation: g) }
+            else { flash("保存できませんでした。つながったら送ります") }
+        }
     }
 
     private func refresh() async { perm = await NotifPermission.current() }

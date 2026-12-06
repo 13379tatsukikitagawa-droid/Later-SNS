@@ -26,6 +26,7 @@ struct FriendQRScanView: View {
     @State private var locked = false
     @State private var showsCard = false
     @State private var showsMine = false
+    @State private var myInviteLink: URL? = LattagInvite.cachedLink     // F-F-11:小さな「自分の QR」の 中身
     @State private var notLattag = false
     @State private var lastRejected: String?
     @State private var photoItem: PhotosPickerItem?
@@ -62,6 +63,11 @@ struct FriendQRScanView: View {
         .onDisappear { camera.stop() }
         .onChange(of: camera.code) { _, code in checkCode(code) }
         .onChange(of: photoItem) { _, item in readPhoto(item) }
+        .task { if myInviteLink == nil, SocialBackend.isAPI { myInviteLink = await LattagInvite.myLink(timeout: 6) } }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagInviteRegenerated)) { _ in   // F-G-03:作りなおしたら 前の リンクを すてて 読みなおす
+            myInviteLink = nil
+            Task { @MainActor in if SocialBackend.isAPI { myInviteLink = await LattagInvite.myLink(timeout: 6) } }
+        }
         .fullScreenCover(isPresented: $showsMine) { SelfQRChekiHost(onScan: { showsMine = false }, onClose: { showsMine = false }) }
         .sheet(isPresented: $showsCard, onDismiss: { if !sent { locked = false; found = nil; camera.isPaused = false } }) { card }
     }
@@ -143,7 +149,9 @@ struct FriendQRScanView: View {
     private var miniCheki: some View {
         let me = UserProfile.current(from: profiles)
         let rn = CloudKitManager.current?.currentUserRecordName ?? me?.cloudKitUserRecordName ?? me?.username ?? ""
-        let m = QRMatrix.make(FriendRules.shareLink(recordName: rn).absoluteString)
+        // F-F-11:自分の 招待リンク(/i/<コード>)。API モードで まだ 作れて いない 間は 出さない(前の /u/ は 作らない)
+        let text = myInviteLink?.absoluteString ?? (SocialBackend.isAPI ? nil : FriendRules.shareLink(recordName: rn).absoluteString)
+        let m = text.flatMap { QRMatrix.make($0) }
         return VStack(spacing: 4) {
             Group { if let m { StyledQRView(matrix: m, side: 64) } else { Color.clear } }.frame(width: 64, height: 64)
             Text("自分の QR").font(Typo.ui(800, 9.5)).foregroundStyle(Color(hex: "1A1A1C"))

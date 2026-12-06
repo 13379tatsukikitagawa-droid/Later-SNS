@@ -176,8 +176,10 @@ struct FriendProfileV147View: View {
     /// カバーは「その 人が えらんだ カバー → なければ アイコンの 写真 → なければ 色」。記録は Friend の 時だけ
     private func head(_ p: PersonV147) -> some View {
         let h = p.handle ?? ""
+        let showsCover = CoverVisibilityRulesV170.showsCoverPhoto(isMe: false, isFriend: p.isFriend)
         let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
-                                          avatar: p.avatar, cover: p.cover ?? p.avatar, hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない(名前・絵文字・アイコン・@ID・カバーだけ)
+                                          avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil, coverVeiled: !showsCover,      // F-E-01(決まり6):友だち前は カバーの 写真を 出さない(中身なしの チェキ)。アイコンは 今の まま(決めてほしいこと 2)
+                                          hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
                                           stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
                                           ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
                                           avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory))

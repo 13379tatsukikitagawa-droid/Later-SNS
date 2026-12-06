@@ -101,13 +101,20 @@ enum LattagFriends {
 
     /// v161:カバーと 名前の 絵文字を サーバーに そろえる。coverClientID = 端末の 写真の ID(`ls-<ms>`・サーバーの client_shot_id)。
     /// サーバーが「その 人の のせた 写真では ない」と 返す(400)・古い サーバーで 受けつけない 時は 何も しない(端末の 表示は そのまま)
+    /// F-E-01:サーバーは のせた(posted)写真だけ カバーに する。ちがう 時は `{ok:true, coverRejected:true}`(ほかの 項目は 保存ずみ)
+    enum CoverSync: Equatable { case saved, coverRejected, failed }
     @discardableResult
-    static func syncCover(coverClientID: String?, nameEmoji: String) async -> Bool {
-        guard on else { return false }
+    static func syncCover(coverClientID: String?, nameEmoji: String) async -> CoverSync {
+        guard on else { return .failed }
         await LattagAPI.ensureMe()
         var body: [String: Any] = ["nameEmoji": nameEmoji]
         body["coverPhotoId"] = coverClientID ?? NSNull()
-        return (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil
+        guard let d = try? await LattagAPI.call("PATCH", "/v1/me", json: body) else { return .failed }
+        return coverSyncResult(d)
+    }
+    static func coverSyncResult(_ d: Data) -> CoverSync {
+        struct R: Decodable { let coverRejected: Bool? }
+        return (try? JSONDecoder().decode(R.self, from: d))?.coverRejected == true ? .coverRejected : .saved
     }
 
     // MARK: 人の ID(CloudKit の ID を つかう 古い 画面向け:uid から 決まった UUID)

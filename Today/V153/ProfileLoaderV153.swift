@@ -28,7 +28,9 @@ enum ProfileLoaderV153 {
             let taken = pin.takenAt.flatMap { ISO8601DateFormatter.lattag.date(from: $0) } ?? Date()
             return PinnedPhotoV147(id: pin.id, takenAt: taken, waited: 0, tags: pin.tags ?? [], imageURL: URL(string: pin.url))
         }
-        let avatarURL = p.avatarUrl.flatMap(URL.init(string:)), coverURL = p.coverUrl.flatMap(URL.init(string:))
+        // F-E-01(決まり6):カバーは 友だちの 時だけ 読む(サーバーも 友だち前は null。古い サーバーが 返しても 落とさない)
+        let isFriend = relation(p.relation) == .friend
+        let avatarURL = p.avatarUrl.flatMap(URL.init(string:)), coverURL = isFriend ? p.coverUrl.flatMap(URL.init(string:)) : nil
         // 1) 名前 ・ @ID ・ 関係(アイコンは 前に 読んだ 物が あれば それ。カバーは カバーの ある 人だけ 前の 物を のこす)
         var person = PersonV147(id: uid, name: p.name, handle: p.handle, avatar: nil, tags: Array((p.tags ?? []).compactMap(\.t).prefix(3)), relation: relation(p.relation))
         person.since = sinceDate(p.since)

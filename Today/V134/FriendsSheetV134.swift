@@ -110,8 +110,12 @@ struct FriendsSheetV134: View {
 
     private var requestList: some View {
         VStack(alignment: .leading, spacing: 4) {
+            // F-G-04:読めなかった 時は「ありません」と 言わず、前に 読めた 分の 上に［もう一度］
+            if input.requestsFailed { LoadFailedBarV170 { actions.reloadRequests() }.padding(.bottom, 6) }
             if requests.isEmpty {
-                Text(LTCopy.friendRequestsEmpty).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
+                if LoadStateRulesV170.showsEmpty(isEmpty: true, failed: input.requestsFailed) {
+                    Text(LTCopy.friendRequestsEmpty).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
+                }
             } else {
                 Text(LTCopy.friendRequests).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
                 ForEach(requests) { r in

@@ -99,12 +99,42 @@ enum UserDirectoryService {
 
     /// lattag-server:@ID の 完全一致で 1人(自分は 出さない)。`cloudKitUserRecordName` には サーバーの uid を 入れる(ID は どちらも 文字列)
     private static func apiLookup(_ raw: String) async -> [DirectoryProfile] {
-        guard LattagFriends.isIDLike(raw), case .found(let u) = await LattagFriends.lookup(handle: raw), u.relation != "me" else { return [] }
-        var data: Data?
-        if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: "a-\(u.uid)-search", url: url) { data = img.jpegData(compressionQuality: 0.7) }
-        var p = DirectoryProfile(id: LattagFriends.uuid(for: u.uid), name: u.name, username: u.handle, bio: "", avatarData: data, cloudKitUserRecordName: u.uid)
-        p.relation = u.relation
-        return [p]
+        if case .hits(let hits) = await apiOutcome(raw) { return hits.map(\.profile) }
+        return []
+    }
+
+    /// F-D-06:検索の 終わり方。失敗と 自分を 空の 結果に まとめない
+    enum SearchOutcome {
+        case hits([Hit])
+        case notFound
+        case mine          // 自分の ID
+        case failed        // つながらない・回数の 上限
+        case notID         // @ID では ない 字(名前など。名前で さがすかは 未決定 = 質問28)
+    }
+
+    /// F-D-06:Friends の 検索欄(キーボードの「検索」を 押した 時だけ)。`myHandle` = 自分の @ID(打った ID と 同じなら 通信しない)
+    static func searchOutcome(_ raw: String, blocked: Set<String> = [], myRecordName: String? = nil, myHandle: String = "") async -> SearchOutcome {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return .notFound }
+        if !myHandle.isEmpty && HandleRules.normalize(q) == HandleRules.normalize(myHandle) { return .mine }
+        if LattagFriends.on { return await apiOutcome(q) }
+        let hits = await searchUsers(q, blocked: blocked, myRecordName: myRecordName)
+        return hits.isEmpty ? .notFound : .hits(hits)
+    }
+
+    private static func apiOutcome(_ raw: String) async -> SearchOutcome {
+        guard LattagFriends.isIDLike(raw) else { return .notID }
+        switch await LattagFriends.lookup(handle: raw) {
+        case .found(let u):
+            if u.relation == "me" { return .mine }
+            var data: Data?
+            if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: "a-\(u.uid)-search", url: url) { data = img.jpegData(compressionQuality: 0.7) }
+            var p = DirectoryProfile(id: LattagFriends.uuid(for: u.uid), name: u.name, username: u.handle, bio: "", avatarData: data, cloudKitUserRecordName: u.uid)
+            p.relation = u.relation
+            return .hits([Hit(profile: p, kind: .exact)])
+        case .notFound: return .notFound
+        case .limited, .failed: return .failed
+        }
     }
 
     struct Hit: Identifiable {

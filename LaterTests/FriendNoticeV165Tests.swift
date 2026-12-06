@@ -37,7 +37,7 @@ struct FriendNoticeV165Tests {
         let d = fresh()
         _ = FriendAnnounceStoreV165.update(friends: [], defaults: d)
         _ = FriendAnnounceStoreV165.update(friends: [("a", "あかり"), ("b", "ぼたん"), ("c", "ちあき")], defaults: d)
-        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "あかり、ぼたんほか1人と友だちになりました")
+        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "あかり、ぼたんほかと友だちになりました")   // F-B-01:数は 出さない
         FriendAnnounceStoreV165.clear(defaults: d)
         #expect(FriendAnnounceStoreV165.seen(d) == nil)
     }

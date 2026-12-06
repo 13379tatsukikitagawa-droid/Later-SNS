@@ -129,7 +129,7 @@ struct ContactsRowV147: View {
         HStack(spacing: 14) {
             Image(systemName: "person.badge.plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("連絡先からさがす").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text("連絡先から招待").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
                 Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
             Spacer()

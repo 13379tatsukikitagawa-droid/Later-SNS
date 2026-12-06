@@ -136,6 +136,7 @@
 		8A5236B97D5A98BF504683EE /* V64/RecapV86Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B65E06F99EE28EDBF6A9F6E /* V64/RecapV86Model.swift */; };
 		8AEC2FC399D74E06D7A981E2 /* OnboardingV2Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB054598475981D661E7F6F2 /* OnboardingV2Views.swift */; };
 		8B37AD8FB2575803191FC544 /* LattagReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */; };
+		000A9E2C3D9E75C3908921C1 /* LattagKeep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FC9296EFB38E7D47B1CFD3 /* LattagKeep.swift */; };
 		8F8350FA6429C5752BC163B5 /* SelfQRShareUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */; };
 		8F915A14BDB816AAB1E13C14 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60B938792A0F07511106FF26 /* HomeView.swift */; };
 		8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */; };
@@ -360,6 +361,7 @@
 		E5A00000000000000000002D /* ../DesignSystem/LTHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */; };
 		E5A00000000000000000002F /* ../DesignSystem/LTHashLens.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */; };
 		E5A00000000000000000003F /* V134/HomeV134Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000003E /* V134/HomeV134Rules.swift */; };
+		24DB95F635912EEBFFA82FD4 /* V134/LoadStateV170.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA77DFF5515FDFAA92BBC68 /* V134/LoadStateV170.swift */; };
 		E5A000000000000000000041 /* V134/HomeV134View.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000040 /* V134/HomeV134View.swift */; };
 		E5A000000000000000000043 /* V134/HomeV134Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000042 /* V134/HomeV134Cards.swift */; };
 		E5A000000000000000000045 /* V134/FriendsSheetV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000044 /* V134/FriendsSheetV134.swift */; };
@@ -385,7 +387,6 @@
 		E6A00000000000000000001C /* V134/DevelopingV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000001B /* V134/DevelopingV143.swift */; };
 		E6A00000000000000000001E /* V134/TripRoomV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000001D /* V134/TripRoomV143.swift */; };
 		E6A000000000000000000020 /* V134/TripLinkV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000001F /* V134/TripLinkV143.swift */; };
-		E6A000000000000000000022 /* V134/TripQRSheetV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000021 /* V134/TripQRSheetV143.swift */; };
 		E6A000000000000000000024 /* V134/TripPhotoViewerV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000023 /* V134/TripPhotoViewerV143.swift */; };
 		E6A000000000000000000026 /* V134/TripRecapV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000025 /* V134/TripRecapV143.swift */; };
 		E6A000000000000000000028 /* V134/TripRoomV143Host.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000027 /* V134/TripRoomV143Host.swift */; };
@@ -439,6 +440,7 @@
 		EF3108939B9F28008898EEA1 /* LTCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCDFBEB0CF84D9A6D4E73EFB /* LTCopy.swift */; };
 		F021F793DD7643F7BE34A452 /* Fonts/LaterMincho-Black.otf in Resources */ = {isa = PBXBuildFile; fileRef = 5988548E0712404AB28D5F6B /* Fonts/LaterMincho-Black.otf */; };
 		F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */; };
+		BED2FDC339C674D8C734575E /* V165/PromiseRulesV170.swift in Sources */ = {isa = PBXBuildFile; fileRef = 298E15DE0AE09E7B7052A891 /* V165/PromiseRulesV170.swift */; };
 		F27CC6ECC52DCB98DAD70845 /* LGMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0159D1A97715D4F4D7AB1471 /* LGMotion.swift */; };
 		F3282DCDD32681DEACCF62CA /* LattagInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = D56F9BDE35C86019D1D88A4B /* LattagInvite.swift */; };
 		F5B269821009CDA0763ABFB8 /* Services/FirebaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 549B5B046A127ACF1C1444D0 /* Services/FirebaseAuthService.swift */; };
@@ -545,6 +547,7 @@
 		2AA356D07CF33D7E06290627 /* ../DesignSystem/LTToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTToast.swift; sourceTree = "<group>"; };
 		2CF326736D97D14B1A1DC9F0 /* V64/UsageGuideV105.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/UsageGuideV105.swift; sourceTree = "<group>"; };
 		32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendNoticeV165.swift; sourceTree = "<group>"; };
+		298E15DE0AE09E7B7052A891 /* V165/PromiseRulesV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/PromiseRulesV170.swift; sourceTree = "<group>"; };
 		32A6A79F2BF7D213FE9A5156 /* V164/ShareCardViewsV164.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V164/ShareCardViewsV164.swift; sourceTree = "<group>"; };
 		3636F8CD3ED8AA8707BC4A11 /* ../Pop/PopParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Pop/PopParts.swift; sourceTree = "<group>"; };
 		37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripHubRules.swift; sourceTree = "<group>"; };
@@ -629,6 +632,7 @@
 		9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SelfQRShareUITests.swift; sourceTree = "<group>"; };
 		9A426AB9FC127C4B94E29028 /* V64/TripEmptyV111.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripEmptyV111.swift; sourceTree = "<group>"; };
 		9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagReveal.swift; sourceTree = "<group>"; };
+		C9FC9296EFB38E7D47B1CFD3 /* LattagKeep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagKeep.swift; sourceTree = "<group>"; };
 		9BD678D0F33848FED35DBA5D /* AppleSignInView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInView.swift; sourceTree = "<group>"; };
 		9BF6389BC965BF1D800AEC6D /* OnboardingComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingComponents.swift; sourceTree = "<group>"; };
 		9C8BB7E4F22E6B8A27E143AB /* V64/IntroStoryV99.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/IntroStoryV99.swift; sourceTree = "<group>"; };
@@ -856,6 +860,7 @@
 		E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTHold.swift; sourceTree = "<group>"; };
 		E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTHashLens.swift; sourceTree = "<group>"; };
 		E5A00000000000000000003E /* V134/HomeV134Rules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134Rules.swift; sourceTree = "<group>"; };
+		7AA77DFF5515FDFAA92BBC68 /* V134/LoadStateV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/LoadStateV170.swift; sourceTree = "<group>"; };
 		E5A000000000000000000040 /* V134/HomeV134View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134View.swift; sourceTree = "<group>"; };
 		E5A000000000000000000042 /* V134/HomeV134Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134Cards.swift; sourceTree = "<group>"; };
 		E5A000000000000000000044 /* V134/FriendsSheetV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/FriendsSheetV134.swift; sourceTree = "<group>"; };
@@ -879,7 +884,6 @@
 		E6A00000000000000000001B /* V134/DevelopingV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/DevelopingV143.swift; sourceTree = "<group>"; };
 		E6A00000000000000000001D /* V134/TripRoomV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripRoomV143.swift; sourceTree = "<group>"; };
 		E6A00000000000000000001F /* V134/TripLinkV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripLinkV143.swift; sourceTree = "<group>"; };
-		E6A000000000000000000021 /* V134/TripQRSheetV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripQRSheetV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000023 /* V134/TripPhotoViewerV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripPhotoViewerV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000025 /* V134/TripRecapV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripRecapV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000027 /* V134/TripRoomV143Host.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripRoomV143Host.swift; sourceTree = "<group>"; };
@@ -1239,6 +1243,7 @@
 				D56F9BDE35C86019D1D88A4B /* LattagInvite.swift */,
 				821FC6F5DDFB716EBA55B2FC /* FriendFeedStore.swift */,
 				9B5D5B41615B9EDF44D73CBA /* LattagReveal.swift */,
+				C9FC9296EFB38E7D47B1CFD3 /* LattagKeep.swift */,
 				603E2324EF817A8B23FD2CE4 /* LattagShotSync.swift */,
 				23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */,
 				7E0C1899F5B3E3EE3E9887F3 /* TripInviteAPI.swift */,
@@ -1377,7 +1382,6 @@
 				E6A000000000000000000027 /* V134/TripRoomV143Host.swift */,
 				E6A000000000000000000025 /* V134/TripRecapV143.swift */,
 				E6A000000000000000000023 /* V134/TripPhotoViewerV143.swift */,
-				E6A000000000000000000021 /* V134/TripQRSheetV143.swift */,
 				E6A00000000000000000001F /* V134/TripLinkV143.swift */,
 				E6A00000000000000000001D /* V134/TripRoomV143.swift */,
 				E6A00000000000000000001B /* V134/DevelopingV143.swift */,
@@ -1396,6 +1400,7 @@
 				E5A000000000000000000042 /* V134/HomeV134Cards.swift */,
 				E5A000000000000000000040 /* V134/HomeV134View.swift */,
 				E5A00000000000000000003E /* V134/HomeV134Rules.swift */,
+				7AA77DFF5515FDFAA92BBC68 /* V134/LoadStateV170.swift */,
 				E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */,
 				E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */,
 				E5A00000000000000000002A /* ../DesignSystem/LTHaptics.swift */,
@@ -1427,6 +1432,7 @@
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				4AE541B7A15E0B3413D34515 /* V169/HeroAndCTAV169.swift */,
 				32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */,
+				298E15DE0AE09E7B7052A891 /* V165/PromiseRulesV170.swift */,
 				014374F310E9427E354DC990 /* V165/FriendActionV165.swift */,
 				E866DB8B8BB67C1971BB3629 /* V164/ShareCardDebugV164.swift */,
 				A1B2110492E565F100C0C9D5 /* V164/ShareCardFlowV164.swift */,
@@ -2119,7 +2125,6 @@
 				E6A000000000000000000028 /* V134/TripRoomV143Host.swift in Sources */,
 				E6A000000000000000000026 /* V134/TripRecapV143.swift in Sources */,
 				E6A000000000000000000024 /* V134/TripPhotoViewerV143.swift in Sources */,
-				E6A000000000000000000022 /* V134/TripQRSheetV143.swift in Sources */,
 				E6A000000000000000000020 /* V134/TripLinkV143.swift in Sources */,
 				E6A00000000000000000001E /* V134/TripRoomV143.swift in Sources */,
 				E6A00000000000000000001C /* V134/DevelopingV143.swift in Sources */,
@@ -2138,6 +2143,7 @@
 				E5A000000000000000000043 /* V134/HomeV134Cards.swift in Sources */,
 				E5A000000000000000000041 /* V134/HomeV134View.swift in Sources */,
 				E5A00000000000000000003F /* V134/HomeV134Rules.swift in Sources */,
+				24DB95F635912EEBFFA82FD4 /* V134/LoadStateV170.swift in Sources */,
 				E5A00000000000000000002F /* ../DesignSystem/LTHashLens.swift in Sources */,
 				E5A00000000000000000002D /* ../DesignSystem/LTHold.swift in Sources */,
 				E5A00000000000000000002B /* ../DesignSystem/LTHaptics.swift in Sources */,
@@ -2169,6 +2175,7 @@
 				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
 				0C66AECB4FA110A1BC4AC3AF /* V169/HeroAndCTAV169.swift in Sources */,
 				F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */,
+				BED2FDC339C674D8C734575E /* V165/PromiseRulesV170.swift in Sources */,
 				4F7CF83241CD71285152F98C /* V165/FriendActionV165.swift in Sources */,
 				6A965482CC0D1265D2E57F89 /* V164/ShareCardDebugV164.swift in Sources */,
 				EDF7FAE0DCB4119055FF00EE /* V164/ShareCardFlowV164.swift in Sources */,
@@ -2306,6 +2313,7 @@
 				F3282DCDD32681DEACCF62CA /* LattagInvite.swift in Sources */,
 				FBCD193A5E7B2063F9F1B773 /* FriendFeedStore.swift in Sources */,
 				8B37AD8FB2575803191FC544 /* LattagReveal.swift in Sources */,
+				000A9E2C3D9E75C3908921C1 /* LattagKeep.swift in Sources */,
 				76B17792536CDB2672A45864 /* LattagShotSync.swift in Sources */,
 				01A8C240724DD72EBDFE2FA8 /* LattagBackgroundUpload.swift in Sources */,
 				5BCE14C0A3D49D00CFA08D51 /* TripInviteAPI.swift in Sources */,
@@ -2576,12 +2584,12 @@
 				INFOPLIST_KEY_CKSharingSupported = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "撮った1枚に、その日の1曲をつけるために Apple Music の曲を検索します。";
-				INFOPLIST_KEY_NSCameraUsageDescription = "思い出を記録し、グループで共有するためにカメラを使用します。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "撮った1枚を、あしたの9:00に友だちとひらくためと、友だちのQRコードを読むためにカメラを使います。";
 				INFOPLIST_KEY_NSContactsUsageDescription = "連絡先の人に、Lattagの招待を送るために使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮影した場所の地名を写真に添えるために位置情報を使用します。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "動画に音声を記録するためにマイクを使用します。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "チェキ風の写真や Trip のパスを、写真アプリに保存するために使用します。";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "グループの顔にする写真を、最近の写真から選ぶために使用します。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Tripのカバーや自分のアイコンにする写真を、写真アプリから選ぶために使います。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;
@@ -2623,12 +2631,12 @@
 				INFOPLIST_KEY_CKSharingSupported = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "撮った1枚に、その日の1曲をつけるために Apple Music の曲を検索します。";
-				INFOPLIST_KEY_NSCameraUsageDescription = "思い出を記録し、グループで共有するためにカメラを使用します。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "撮った1枚を、あしたの9:00に友だちとひらくためと、友だちのQRコードを読むためにカメラを使います。";
 				INFOPLIST_KEY_NSContactsUsageDescription = "連絡先の人に、Lattagの招待を送るために使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "撮影した場所の地名を写真に添えるために位置情報を使用します。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "動画に音声を記録するためにマイクを使用します。";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "チェキ風の写真や Trip のパスを、写真アプリに保存するために使用します。";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "グループの顔にする写真を、最近の写真から選ぶために使用します。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Tripのカバーや自分のアイコンにする写真を、写真アプリから選ぶために使います。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = NO;

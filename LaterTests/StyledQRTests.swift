@@ -28,7 +28,7 @@ struct StyledQRTests {
 
     @Test func Tripの招待URLを表紙つきで読める() {
         let link = TripKeyLink.url(forKey: "#meadow95")
-        #expect(link == "https://later-app-f2606.firebaseapp.com/t/meadow95")
+        #expect(link == "https://\(AppLinks.tripHost)/t/meadow95")     // F-F-11:招待リンクと 同じ ドメイン(前は firebaseapp.com)
         guard let m = QRMatrix.make(link) else { Issue.record("no matrix"); return }
         let cover = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 60)).image { c in UIColor.darkGray.setFill(); c.fill(CGRect(x: 0, y: 0, width: 60, height: 60)) }
         let view = StyledQRView(matrix: m, progress: 1, side: 124, coverImage: cover).padding(20).background(Color(hex: "FBFAF6"))

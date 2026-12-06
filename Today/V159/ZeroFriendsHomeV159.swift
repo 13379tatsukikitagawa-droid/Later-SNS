@@ -104,12 +104,12 @@ struct ZeroFriendsHomeV159: View {
 
 // MARK: 知りあいかも(連絡先の 許可は ここで はじめて)
 
+/// F-D-07:古い later-social への 問いあわせと 照合は 止めた(ContactDiscoveryRulesV143.serverMatching)。
+/// 行は 起きる ことの とおり「連絡先から招待」。押した 時に はじめて 連絡先の 許可を 聞き、招待の 一覧を ひらく(v169)。
+/// 見出し「知りあいかも」を のこすか かくすかは 未決定(決めてほしいこと 20)なので 今の まま
 struct ZeroFriendsSuggestionsV159: View {
     var actions: YesterdayV64Actions
     var myName: String
-    @Query private var profiles: [UserProfile]
-    @ObservedObject private var contacts = ContactDiscoveryV143.shared
-    private var me: UserProfile? { UserProfile.current(from: profiles) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -118,61 +118,26 @@ struct ZeroFriendsSuggestionsV159: View {
                 Spacer()
                 Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 20)
-            VStack(spacing: 0) {
-                if CNContactStore.authorizationStatus(for: .contacts) == .authorized, !contacts.visibleCandidates.isEmpty {
-                    ForEach(Array(contacts.visibleCandidates.prefix(5).enumerated()), id: \.element.id) { i, c in
-                        if i > 0 { Rectangle().fill(LTColor.hair).frame(height: 1) }
-                        candidateRow(c)
-                    }
-                } else { findRow }
-            }
-            .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hair))
-            .padding(.horizontal, 12)
+            findRow
+                .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hair))
+                .padding(.horizontal, 12)
         }
-        .task { if CNContactStore.authorizationStatus(for: .contacts) == .authorized { await contacts.search() } }   // 許可ずみの 時だけ(聞かない)
-        // F-D-02 ・ F-G-08:失敗の 1行は Home の 知らせ(LTToast の エラー:6秒 ・ 読み上げ)。出し先は ltToast の ふつうの 値(Home)
     }
 
     private var findRow: some View {
         HStack(spacing: 12) {
             Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-            Text("連絡先から見つける").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                .accessibilityHidden(true)
+            Text("連絡先から招待").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                .accessibilityHidden(true)                                                              // ボタンが 同じ 名前を 読む(2回 読まない)
             Spacer()
             Button { askContacts() } label: {
                 Text(CNContactStore.authorizationStatus(for: .contacts) == .notDetermined ? "許可する" : "ひらく").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.limeInk)
                     .padding(.horizontal, 14).frame(height: 36).background(LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44)
+            .accessibilityLabel("連絡先から招待")
         }.padding(.horizontal, 14).frame(minHeight: 64)
-    }
-
-    private func candidateRow(_ c: SocialClient.ContactMatch) -> some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                AvatarViewV147(name: c.name, id: c.recordName, image: nil, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                    Text(c.handle.isEmpty ? "連絡先にいます" : "@\(c.handle) · 連絡先にいます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-            }
-            // F-D-02:返事が 来て 送れて から「申請中」(失敗は「申請する」の まま + 1行)。振動は 前の まま(押した 時は なし ・ 成功は LTHaptics .success)
-            FriendActionButtonV165(title: contacts.requested.contains(c.id) ? "申請中" : "申請する", perform: { await send(c) }, onSuccess: { contacts.markRequested(c.id) },
-                                   successHaptic: { LTHaptics.play(.success) }) { busy in
-                Text(contacts.requested.contains(c.id) ? "申請中" : "申請する").font(LTFont.ui(13, weight: .heavy))
-                    .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).opacity(busy ? 0 : 1).padding(.horizontal, 14).frame(height: 36)
-                    .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
-            }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))
-            Button { Haptics.play(.oldSelection); contacts.dismiss(c.id) } label: {   // F-Z-08:設定の オフを 通す(手ごたえは 前の UISelection の まま)
-                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44)
-            }.accessibilityLabel("\(c.name)をけす")
-        }.padding(.horizontal, 14).frame(minHeight: 64)
-    }
-
-    /// F-D-02:サーバーが 受けたら true(結果を すてない)
-    private func send(_ c: SocialClient.ContactMatch) async -> Bool {
-        guard !contacts.requested.contains(c.id) else { return false }
-        return await FriendRequests.send(to: c.recordName, toName: c.name, myName: myName, myUsername: me?.username ?? "")
     }
 
     private func askContacts() {
@@ -182,8 +147,7 @@ struct ZeroFriendsSuggestionsV159: View {
                 let ok = (try? await CNContactStore().requestAccess(for: .contacts)) ?? false     // 許可は ここで はじめて 聞く
                 guard ok else { return }
             }
-            await contacts.search()
-            switch contacts.phase { case .results: break; default: actions.openContacts() }
+            actions.openContacts()                                                              // 招待の 一覧(照合は しない)
         }
     }
 }

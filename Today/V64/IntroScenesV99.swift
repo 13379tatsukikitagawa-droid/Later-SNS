@@ -249,7 +249,7 @@ private struct FConnect: View {
 /// 小さい パス(幅 266)。プリンターの 口から 6段で 出る
 private struct MiniPass: View {
     let t: Double
-    private let link = "https://later-app-f2606.firebaseapp.com/t/meadow95"
+    private let link = TripKeyLink.url(forKey: "meadow95")     // F-F-11:見本の QR も 今の Trip の リンクと 同じ 形
     var body: some View {
         let step = min(6, Int(t / (1.3 / 6)))
         let passH: CGFloat = 270

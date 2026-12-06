@@ -356,6 +356,9 @@ enum AppHapticsSetting {
 
     static let levelDefaultsKey = "hapticsLevel"
 
+    /// 設定の 振動スイッチ(オン・オフ)を 押した あとの 段。オンは いつも「しっかり」に もどす(F-G-09)。
+    static func levelAfterSwitch(on: Bool) -> Level { on ? .strong : .off }
+
     static var level: Level {
         get {
             if let raw = UserDefaults.standard.string(forKey: levelDefaultsKey), let level = Level(rawValue: raw) { return level }

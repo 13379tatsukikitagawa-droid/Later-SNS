@@ -16,6 +16,8 @@ struct FriendsV68View: View {
     var onOpenInviteToGroup: () -> Void = {}
     /// DEBUG の 見本どり 用(本番は nil ・ CloudKit から とる)
     var injectedRequests: [FriendRequests.Request]? = nil
+    /// DEBUG の 見本どり 用:この @ID を 入れて「検索」を 押した 所から はじめる(本番は nil)
+    var debugSearchSeed: String? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
@@ -27,8 +29,6 @@ struct FriendsV68View: View {
     @State private var blockedIDs: Set<String> = []
     @State private var showsScan = false
     @State private var showsMyQR = false
-    @State private var showsID = false
-    @State private var idSeed = ""
     @State private var shareItems: [Any]?
     @State private var acceptedTo: Set<UUID> = []          // v165:検索から 承認した 人
     @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
@@ -40,10 +40,10 @@ struct FriendsV68View: View {
     @State private var toastCenter = LTToastCenter()          // F-G-08:知らせは 1つの 部品(LTToast)
     @State private var scrollY: CGFloat = 0
     @Query private var profiles: [UserProfile]
-    @State private var hits: [UserDirectoryService.Hit] = []
-    @State private var searchingNow = false
+    @State private var search = FriendSearchV170.State()     // F-D-06:検索欄の 状態
     @State private var searchTask: Task<Void, Never>?
     @State private var sentTo: Set<UUID> = []
+    @State private var busyIDs: Set<UUID> = []                  // F-D-06:送っている 間は 押せない
     @State private var showsHandle = false
     @State private var copiedID = false
     private var me: UserProfile? { UserProfile.current(from: profiles) }
@@ -98,8 +98,9 @@ struct FriendsV68View: View {
         .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false }) }
         .onReceive(NotificationCenter.default.publisher(for: .friendsSearchFocus)) { _ in searching = true }
         .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) }
-        .sheet(isPresented: $showsID) {
-            FriendIDSearchSheet(myName: myName, seed: idSeed, onQR: { showsMyQR = true }, onLink: { shareMyLink() }, onScan: { showsScan = true })
+        .task {
+            guard let seed = debugSearchSeed, !seed.isEmpty else { return }
+            query = seed; submitSearch()
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success) } }.presentationDetents([.medium, .large])
@@ -189,10 +190,11 @@ struct FriendsV68View: View {
     private var searchBar: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime)
-            TextField("", text: $query, prompt: Text("名前 か @ID で さがす").foregroundColor(LTColor.ink2))
+            TextField("", text: $query, prompt: Text(FriendSearchV170.placeholder).foregroundColor(LTColor.ink2))
                 .font(Typo.ui(600, 16)).foregroundStyle(.white).tint(HV.lime).focused($searching).submitLabel(.search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .onChange(of: query) { _, v in runSearch(v) }
+                .onSubmit { submitSearch() }                                    // F-D-23:さがすのは「検索」を 押した 時だけ
+                .onChange(of: query) { _, v in if search.edit(v) { searchTask?.cancel() } }
             if !query.isEmpty { Button { Haptics.play(.tick); query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.45)).frame(width: 44, height: 44) }.buttonStyle(.plain) }
         }
         .padding(.leading, 18).padding(.trailing, query.isEmpty ? 18 : 4).frame(height: 54)
@@ -263,17 +265,18 @@ struct FriendsV68View: View {
         }.buttonStyle(HVPress(scale: 0.96))
     }
 
-    // 検索の 結果
+    // 検索の 結果(F-D-06:打っている 間は 注意だけ ・ さがしている 間は 回転 ・ 終わってから 結果か 理由)
     private var resultsBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if searchingNow && hits.isEmpty { ProgressView().tint(HV.lime).frame(maxWidth: .infinity).padding(.top, 40) }
-            else if hits.isEmpty {
-                VStack(spacing: 10) {
-                    Text(LattagFriends.on ? (LattagFriends.isIDLike(query) ? SearchRelationV165.notFound : LattagFriends.nameSearchNote) : "見つかりません").font(Typo.title(30)).foregroundStyle(.white)
-                    Text(LattagFriends.on ? "ID が ぴったり 合った ときだけ 見つかります。\nQR か リンクでも つながれます。" : "名前 か @ID を たしかめて ください。\n名前で 見つかるのは「名前で 見つかる」が オンの 人 だけです。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
-                    Button { Haptics.play(.tick); shareMyLink() } label: { Text("リンクを 送る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()) }.buttonStyle(.plain)
-                }.frame(maxWidth: .infinity).padding(.top, 50).padding(.horizontal, 24)
-            } else {
+        let hits = search.hits
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(FriendSearchV170.exactNote).font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 2)
+            switch search.phase {
+            case .idle, .typing:
+                EmptyView()
+            case .searching:
+                ProgressView().tint(HV.lime).frame(maxWidth: .infinity).padding(.top, 40).accessibilityLabel("さがしています")
+            case .found:
                 ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
                     hitRow(h, big: h.kind == .exact).padding(.horizontal, 16)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -281,8 +284,28 @@ struct FriendsV68View: View {
                         Text("@\(HandleRules.normalize(query)) で はじまる ID").font(Typo.label(12)).tracking(1.5).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
                     }
                 }
+            case .notFound:
+                searchMessage(FriendSearchV170.notFoundTitle, FriendSearchV170.notFoundSub, button: "リンクを送る", busy: linkBusy) { Haptics.play(.tick); shareMyLink() }
+            case .mine:
+                searchMessage(FriendSearchV170.mineTitle, nil, button: nil, busy: false) {}
+            case .failed:
+                searchMessage(FriendSearchV170.failedTitle, FriendSearchV170.failedSub, button: "もう一度", busy: false) { Haptics.play(.tick); submitSearch() }
+            case .notID:
+                searchMessage(FriendSearchV170.notIDTitle, nil, button: nil, busy: false) {}
             }
         }.animation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.26), value: hits.map(\.id))
+    }
+
+    /// 終わった 時の 1かたまり:何が 起きたか + 次に できる こと(ライムの ボタン 1つ)
+    private func searchMessage(_ title: String, _ sub: String?, button: String?, busy: Bool, _ action: @escaping () -> Void) -> some View {
+        VStack(spacing: 10) {
+            Text(title).font(Typo.title(30)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            if let sub { Text(sub).font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center) }
+            if let button {
+                Button(action: action) { Text(button).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()).shareBusyV164(busy) }
+                    .buttonStyle(.plain).disabled(busy)
+            }
+        }.frame(maxWidth: .infinity).padding(.top, 40).padding(.horizontal, 24)
     }
 
     private func hitRow(_ h: UserDirectoryService.Hit, big: Bool) -> some View {
@@ -291,6 +314,7 @@ struct FriendsV68View: View {
         let sentAlready = rel == .requested
         let isFriend = rel == .friend
         let isIncoming = rel == .incoming
+        let busy = busyIDs.contains(p.id)
         let size: CGFloat = big ? 64 : 48
         return HStack(spacing: 14) {
             ZStack {
@@ -304,8 +328,11 @@ struct FriendsV68View: View {
             Spacer(minLength: 6)
             Button { if isFriend { chat = list.first { $0.id == p.cloudKitUserRecordName } } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
                 Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(isFriend || sentAlready ? .white.opacity(sentAlready ? 0.5 : 1) : HV.ink)
+                    .opacity(busy ? 0 : 1)
                     .padding(.horizontal, 14).frame(minWidth: 72, minHeight: 44).background(isFriend ? Color.white.opacity(0.12) : (sentAlready ? Color.white.opacity(0.08) : HV.lime), in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.95)).disabled(sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
+                    .overlay { if busy { ProgressView().tint(HV.ink) } }
+            }.buttonStyle(HVPress(scale: 0.95)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
+                .accessibilityLabel(busy ? "送っています" : SearchRelationV165.label(rel))
         }
         .padding(.horizontal, big ? 14 : 4).padding(.vertical, big ? 14 : 8)
         .background { if big { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: "151517")).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(HV.lime.opacity(0.45), lineWidth: 1)) } }
@@ -320,38 +347,40 @@ struct FriendsV68View: View {
         return Text(String(text.prefix(n))).foregroundColor(HV.lime) + Text(String(text.dropFirst(n))).foregroundColor(.white.opacity(text.hasPrefix("@") ? 0.55 : 1))
     }
 
-    private func runSearch(_ v: String) {
+    /// F-D-23:キーボードの「検索」(と［もう一度］)で だけ さがす。返事が 来たら 1回 だけ 読みあげる
+    private func submitSearch() {
         searchTask?.cancel()
-        let q = v.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { hits = []; searchingNow = false; return }
-        searchingNow = true
-        searchTask = Task {
-            try? await Task.sleep(for: .milliseconds(300))
+        guard let gen = search.submit(query) else { return }
+        let q = search.text, blocked = blockedIDs, rn = myRecordName, handle = me?.username ?? ""
+        searchTask = Task { @MainActor in
+            let r = await UserDirectoryService.searchOutcome(q, blocked: blocked, myRecordName: rn, myHandle: handle)
             if Task.isCancelled { return }
-            let r = await UserDirectoryService.searchUsers(q, blocked: blockedIDs, myRecordName: myRecordName)
-            if Task.isCancelled { return }
-            await MainActor.run { hits = r; searchingNow = false }
+            if search.finish(r, generation: gen), let text = FriendSearchV170.announcement(search.phase, hits: search.hits) {
+                AccessibilityNotification.Announcement(text).post()
+            }
         }
     }
 
     /// v165:相手から 申請が 来ている 人を 検索で 見つけた 時の「承認する」
     private func approve(_ p: UserDirectoryService.DirectoryProfile) {
-        guard let uid = p.cloudKitUserRecordName else { return }
+        guard let uid = p.cloudKitUserRecordName, !busyIDs.contains(p.id) else { return }
         Haptics.play(.click)
+        busyIDs.insert(p.id)
         Task {
             let ok = await LattagFriends.acceptIncoming(fromUID: uid)
             // F-G-08:成功は ボタンが「友だち」に 変わる ことで 見せる(トーストは 出さない ・ 段階2 の 4か所と 同じ)。失敗は エラーの 知らせ(6秒)
-            await MainActor.run { if ok { acceptedTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
+            await MainActor.run { busyIDs.remove(p.id); if ok { acceptedTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
         }
     }
 
     private func sendRequest(_ p: UserDirectoryService.DirectoryProfile) {
-        guard let rn = p.cloudKitUserRecordName else { return }
+        guard let rn = p.cloudKitUserRecordName, !busyIDs.contains(p.id) else { return }
         Haptics.play(.click)
+        busyIDs.insert(p.id)
         Task {
             let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: me?.username ?? "")
             // F-G-08:成功は ボタンが「申請中」に 変わる ことで 見せる(トーストは 出さない)。失敗は エラーの 知らせ(6秒)
-            await MainActor.run { if ok { sentTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
+            await MainActor.run { busyIDs.remove(p.id); if ok { sentTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
         }
     }
 
@@ -567,99 +596,66 @@ private struct ScanFrame: View {
     }
 }
 
-// MARK: - ID で さがす(今ある `UserDirectoryService` + `FriendRequests.send`)
+// MARK: - F-D-06 / F-D-23:検索欄の 状態(さがすのは キーボードの「検索」を 押した 時だけ)
 
-struct FriendIDSearchSheet: View {
-    let myName: String
-    var seed: String
-    var username: String = ""
-    var onQR: () -> Void = {}
-    var onLink: () -> Void = {}
-    var onScan: () -> Void = {}
-    @State private var toastCenter = LTToastCenter()          // F-G-08:この シートの 知らせ(いちばん 上に 入れて 中身を ずらす)
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @State private var results: [UserDirectoryService.DirectoryProfile] = []
-    @State private var searching = false
-    @State private var sent: Set<UUID> = []
-    @State private var accepted: Set<UUID> = []          // v165:検索から 承認した 人
-    @FocusState private var focused: Bool
+enum FriendSearchV170 {
+    enum Phase: Equatable { case idle, typing, searching, found, notFound, mine, failed, notID }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Add friends").font(Typo.ui(900, 28)).tracking(-1).foregroundStyle(Color(hex: "0B0C0D"))
-                Spacer()
-                if !username.isEmpty { Text("@\(username)").font(Typo.label(12)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.5)) }
-            }.padding(.top, 26)
-            HStack(spacing: 8) {
-                Text("@").font(Typo.ui(900, 17)).foregroundStyle(Color(hex: "24A03C"))
-                TextField("", text: $text, prompt: Text("ID を そのまま 入力").foregroundColor(Color(hex: "0B0C0D").opacity(0.4))).font(Typo.label(16)).foregroundStyle(Color(hex: "0B0C0D"))
-                    .textInputAutocapitalization(.never).autocorrectionDisabled().focused($focused).submitLabel(.search).onSubmit { run() }
-                Button { run() } label: { Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 42, height: 42).background(Color(hex: "0B0C0D"), in: Circle()) }.buttonStyle(.plain)
-            }.padding(.leading, 16).padding(.trailing, 5).frame(height: 52).background(Color(hex: "F0EEE8"), in: Capsule()).overlay(Capsule().strokeBorder(Color(hex: "0B0C0D"), lineWidth: 2))
-            Text("知らない人には 見つからない ように、ID が ぴったり 合った ときだけ 出ます").font(Typo.ui(500, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.45)).lineSpacing(3)
-            HStack(spacing: 8) {
-                addTile("qrcode", "QR", green: true) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onQR() } }
-                addTile("link", "Link", green: false) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onLink() } }
-                addTile("viewfinder", "Scan", green: false) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onScan() } }
-            }
-            if searching { ProgressView().tint(.white).frame(maxWidth: .infinity) }
-            ForEach(results) { p in
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle().fill(Color(hex: "7FB0FF"))
-                        if let d = p.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(p.name.prefix(1))).font(Typo.ui(800, 18)).foregroundStyle(HV.ink) }
-                    }.frame(width: 46, height: 46).clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 2) { Text(p.name).font(Typo.ui(700, 16)).foregroundStyle(Color(hex: "0B0C0D")); Text("@\(p.username)").font(Typo.ui(600, 12.5)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.55)) }
-                    Spacer()
-                    let rel = SearchRelationV165.kind(relation: p.relation, sent: sent.contains(p.id), accepted: accepted.contains(p.id), knownFriend: false)
-                    Button { if rel == .incoming { approve(p) } else { send(p) } } label: {
-                        Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(minWidth: 64, minHeight: 38).padding(.horizontal, 6).background(rel == .add || rel == .incoming ? HV.lime : Color.white.opacity(0.4), in: Capsule())
-                    }.disabled(rel == .friend || rel == .requested || p.cloudKitUserRecordName == nil)
-                }
-            }
-            if !searching && results.isEmpty && !text.isEmpty { Text(LattagFriends.on && !LattagFriends.isIDLike(text) ? "\(LattagFriends.nameSearchNote)(英小文字・数字・_ .)" : LattagFriends.on ? SearchRelationV165.notFound : "見つかりませんでした。ID を たしかめて ください。").font(Typo.ui(600, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.6)) }
-            Spacer()
-            Text("申請して、承認されたら つながる ・ 数は 出ません").font(Typo.ui(500, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.45)).frame(maxWidth: .infinity).padding(.bottom, 14)
+    static let placeholder = "@IDでさがす"
+    static let exactNote = "IDをぜんぶ入れた人だけ出ます"
+    static let notFoundTitle = "このIDの人はいません"
+    static let notFoundSub = "招待リンクを送りましょう"
+    static let mineTitle = "これはあなたのIDです"
+    static let failedTitle = "つながりませんでした"
+    static let failedSub = "電波をたしかめて、もう一度"
+    static let notIDTitle = "@IDでさがしてください"
+
+    struct State {
+        private(set) var phase: Phase = .idle
+        private(set) var hits: [UserDirectoryService.Hit] = []
+        private(set) var generation = 0
+        private(set) var text = ""
+
+        /// 字が 変わった:前の 結果を 消す(さがさない)。同じ 字なら 何も しない(false)
+        @discardableResult
+        mutating func edit(_ raw: String) -> Bool {
+            let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard q != text else { return false }
+            text = q; generation += 1; hits = []
+            phase = q.isEmpty ? .idle : .typing
+            return true
         }
-        .padding(.horizontal, 22).background(Color.white.ignoresSafeArea()).environment(\.colorScheme, .light)
-        .ltToastHost(.underBar, center: toastCenter)
-        .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
-        .onAppear { text = seed.hasPrefix("@") ? String(seed.dropFirst()) : seed; focused = true; if !text.isEmpty { run() } }
-    }
-
-    private func addTile(_ icon: String, _ title: String, green: Bool, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.tick); action() } label: {
-            VStack(spacing: 8) { Image(systemName: icon).font(.system(size: 22, weight: .semibold)); Text(title).font(Typo.title(20)) }
-                .foregroundStyle(green ? .white : Color(hex: "0B0C0D")).frame(maxWidth: .infinity).frame(height: 74)
-                .background(green ? Color(hex: "24A03C") : Color(hex: "F0EEE8"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }.buttonStyle(HVPress(scale: 0.96))
-    }
-
-    private func run() {
-        let q = text.trimmingCharacters(in: .whitespaces); guard !q.isEmpty else { return }
-        searching = true
-        Task { results = await UserDirectoryService.search(usernamePrefix: q); searching = false }
-    }
-
-    private func approve(_ p: UserDirectoryService.DirectoryProfile) {
-        guard let uid = p.cloudKitUserRecordName else { return }
-        Haptics.play(.click)
-        Task {
-            let ok = await LattagFriends.acceptIncoming(fromUID: uid)
-            // F-G-08:成功は ボタンが「友だち」に 変わる ことで 見せる。失敗は エラーの 知らせ(6秒 ・ 読み上げ)
-            if ok { accepted.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); toastCenter.show(FriendActionV165.failedText, kind: .error) }
+        /// 「検索」を 押した。さがす 番号(古い 返事を 捨てる ため)。空なら nil
+        mutating func submit(_ raw: String) -> Int? {
+            let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !q.isEmpty else { return nil }
+            text = q; generation += 1; hits = []; phase = .searching
+            return generation
+        }
+        /// 返事。今の 番号の 返事だけ 使う(使ったら true = 1回だけ 読みあげる)
+        @discardableResult
+        mutating func finish(_ outcome: UserDirectoryService.SearchOutcome, generation g: Int) -> Bool {
+            guard g == generation, phase == .searching else { return false }
+            switch outcome {
+            case .hits(let h): hits = h; phase = h.isEmpty ? .notFound : .found
+            case .notFound: phase = .notFound
+            case .mine: phase = .mine
+            case .failed: phase = .failed
+            case .notID: phase = .notID
+            }
+            return true
         }
     }
 
-    private func send(_ p: UserDirectoryService.DirectoryProfile) {
-        guard let rn = p.cloudKitUserRecordName else { return }
-        Haptics.play(.click)
-        Task {
-            let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName)
-            // F-G-08:成功は ボタンが「申請中」に 変わる ことで 見せる。失敗は エラーの 知らせ(6秒 ・ 読み上げ)
-            if ok { sent.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); toastCenter.show(FriendActionV165.failedText, kind: .error) }
+    /// VoiceOver で 1回 読む 文
+    static func announcement(_ phase: Phase, hits: [UserDirectoryService.Hit]) -> String? {
+        switch phase {
+        case .found: hits.first.map { "\($0.profile.name)、@\($0.profile.username)が見つかりました" }
+        case .notFound: "\(notFoundTitle)。\(notFoundSub)"
+        case .mine: mineTitle
+        case .failed: "\(failedTitle)。\(failedSub)"
+        case .notID: notIDTitle
+        case .idle, .typing, .searching: nil
         }
     }
 }

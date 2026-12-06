@@ -24,11 +24,12 @@ enum MutedFriendsStore {
 }
 
 extension HomeV134Rules {
-    /// 「きのう」の 右の 一言。9:00 ちょうど(だれも のせて いない)は「5人とも、まだ」
-    static func feedCaption(posted: Int, notYet: Int) -> String {
-        if posted == 0 { return notYet > 0 ? "\(notYet)人とも、まだ" : "" }
-        if notYet == 0 { return "\(posted)人がのせた" }
-        return "\(posted)人がのせた · \(notYet)人はまだ"
+    /// 「きのう」の 右の 一言。F-B-01(決まり3):人数も「まだ」の 人も 出さない。のせた 人の 名前を 2人まで、3人目からは「ほか」(数なし)。
+    /// だれも のせて いない 時は 空(見出しの 横に 何も 出さない)
+    static func feedCaption(postedNames: [String]) -> String {
+        let names = postedNames.map { $0.isEmpty ? "友だち" : $0 }
+        guard !names.isEmpty else { return "" }
+        return names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか" : "") + "がのせた"
     }
 
     /// 投稿の 一番 下の 文

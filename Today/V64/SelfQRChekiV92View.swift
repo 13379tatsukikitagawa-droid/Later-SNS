@@ -24,8 +24,11 @@ struct SelfQRChekiV92View: View {
         var title: String
         var icon: String
         var destructive = false
+        /// F-G-03:実行の 前に 1回 確かめる(題・文・ボタン)。nil = すぐ 実行
+        var confirm: (title: String, message: String, button: String)? = nil
         var run: () async -> String
     }
+    @State private var confirming: CodeAction?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fall = false
@@ -64,6 +67,10 @@ struct SelfQRChekiV92View: View {
     var body: some View {
         ZStack {
             background
+                .confirmationDialog(confirming?.confirm?.title ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible, presenting: confirming) { a in
+                    Button(a.confirm?.button ?? a.title, role: .destructive) { Task { let m = await a.run(); say(m) } }
+                    Button("やめる", role: .cancel) {}
+                } message: { a in Text(a.confirm?.message ?? "") }
             VStack(spacing: 0) {
                 HStack {
                     glassButton("xmark") { Haptics.play(.tick); onClose() }.accessibilityLabel("とじる")
@@ -71,12 +78,15 @@ struct SelfQRChekiV92View: View {
                     if !codeActions.isEmpty {
                         Menu {
                             ForEach(codeActions) { a in
-                                Button(role: a.destructive ? .destructive : nil) { Haptics.play(.tick); Task { let m = await a.run(); say(m) } } label: { Label(a.title, systemImage: a.icon) }
+                                Button(role: a.destructive ? .destructive : nil) {
+                                    Haptics.play(.tick)
+                                    if a.confirm != nil { confirming = a } else { Task { let m = await a.run(); say(m) } }
+                                } label: { Label(a.title, systemImage: a.icon) }
                             }
                         } label: {
                             Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48)
                                 .background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
-                        }.accessibilityLabel("コードの メニュー")
+                        }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードの メニュー")
                     }
                     glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QR を 読む" : "QR で 参加(読みとる)")
                 }.padding(.horizontal, 16).padding(.top, 54)
@@ -289,9 +299,24 @@ struct SelfQRChekiV92View: View {
     /// LINE が あれば LINE の 送る 画面へ。ない 時 ・ ひらけなかった 時は 同じ 文で 共有シート(押して 何も 起きない を 作らない)
     private func openLine() {
         let text = inviteText
-        guard let u = Self.lineURL(text: text), Self.lineInstalled(u) else { shareItems = [text]; return }
+        guard let u = Self.lineURL(text: text), Self.lineInstalled(u) else { openShareSheet(); return }
         UIApplication.shared.open(u, options: [:]) { ok in
-            if !ok { shareItems = [text] }
+            if !ok { openShareSheet() }
+        }
+    }
+
+    /// 共有シート(LINE が ない・SMS が 送れない・その他)。F-D-03(決まり5):友だちの QR(API)は 行き先で direct / story を 分けた 物だけ わたす。
+    /// 作れなければ ひらかずに 1行。Trip と API で ない 版は 今までどおり
+    @State private var shareBusy = false
+    private func openShareSheet(extra: [Any] = []) {
+        guard trip == nil, SocialBackend.isAPI else { shareItems = extra.isEmpty ? [inviteText] : extra + [URL(string: link) as Any].compactMap { $0 }; return }
+        guard !shareBusy else { return }
+        shareBusy = true
+        Task { @MainActor in
+            let item = await FriendRules.inviteShareItem(myName: name)
+            shareBusy = false
+            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage); return }
+            shareItems = extra + [item]
         }
     }
 
@@ -304,11 +329,11 @@ struct SelfQRChekiV92View: View {
     }
 
     private func openMessage() {
-        if MFMessageComposeViewController.canSendText() { showsMessage = true } else { shareItems = [inviteText] }
+        if MFMessageComposeViewController.canSendText() { showsMessage = true } else { openShareSheet() }
     }
 
     private func openMore() {
-        shareItems = [exportImage() as Any, URL(string: link) as Any].compactMap { $0 }
+        openShareSheet(extra: [exportImage() as Any].compactMap { $0 })     // リンクは 行き先で 分ける(QR の 絵の 中身は 質問6)
     }
 
     /// チェキ ぜんぶを 画像に(3倍)
@@ -367,6 +392,24 @@ struct SelfQRChekiHost: View {
     /// v162:API モードの QR は 招待リンク(`/i/<コード>`)。作って から 出す(古い firebaseapp.com の リンクは 入れない)
     @State private var apiLink: URL?
     @State private var apiFailed = false
+    @State private var regenBusy = false
+
+    /// F-G-03:「…」の「招待リンクを作りなおす」(確かめて から。前の リンクは 止まる・いまの 友だちは そのまま)
+    private var regenAction: SelfQRChekiV92View.CodeAction {
+        .init(title: InviteRegenRulesV170.rowTitle, icon: "arrow.clockwise", destructive: true,
+              confirm: (InviteRegenRulesV170.confirmTitle, InviteRegenRulesV170.confirmMessage, InviteRegenRulesV170.confirmButton)) {
+            guard !regenBusy else { return InviteRegenRulesV170.busyNote }               // 2回 押しても 1回だけ
+            regenBusy = true
+            defer { regenBusy = false }
+            guard let u = await LattagInvite.regenerate() else {
+                apiLink = await LattagInvite.myLink(timeout: 5)                          // 前の(止めた かも しれない)リンクは 出さない。いま 使える 物を 読みなおす
+                LTHaptics.play(.warning); return InviteRegenRulesV170.failedNote
+            }
+            apiLink = u
+            LTHaptics.play(.success)
+            return InviteRegenRulesV170.doneNote
+        }
+    }
 
     var body: some View {
         let user = me
@@ -376,7 +419,8 @@ struct SelfQRChekiHost: View {
             if SocialBackend.isAPI {
                 if let l = apiLink ?? LattagInvite.cachedLink {
                     SelfQRChekiV92View(name: user?.name ?? "", username: user?.username ?? "", link: l.absoluteString,
-                                       photo: user?.profileImageData.flatMap { UIImage(data: $0) }, tags: user?.selfTags ?? [], since: since, onScan: onScan, onClose: onClose)
+                                       photo: user?.profileImageData.flatMap { UIImage(data: $0) }, tags: user?.selfTags ?? [], since: since, onScan: onScan,
+                                       codeActions: [regenAction], onClose: onClose)
                 } else {
                     ZStack {
                         Color.black.ignoresSafeArea()
