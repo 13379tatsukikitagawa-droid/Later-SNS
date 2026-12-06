@@ -74,7 +74,7 @@ struct InboxV108View: View {
                         .frame(width: 40, height: 40).background(Color.white.opacity(0.08), in: Circle())
                         .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.8))
                         .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("Friend追加")
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("友だちをさがす")
             }.padding(.horizontal, 12).overlay(Text("NOTIFICATIONS").font(LTFont.display(24)).foregroundStyle(.white).allowsHitTesting(false))
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -82,7 +82,7 @@ struct InboxV108View: View {
                     if loading { ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.top, 60) }
                     else if friendRows.isEmpty && tripRows.isEmpty && !hasPast { empty }
                     if !friendRows.isEmpty {
-                        sectionTitle("リクエスト")
+                        sectionTitle(LTCopy.friendRequests)
                         ForEach(friendRows) { r in row(r).transition(.opacity.combined(with: .offset(x: -40))) }
                     }
                     if !tripRows.isEmpty {
@@ -179,16 +179,16 @@ struct InboxV108View: View {
                 Button { dismissRow(r) } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(HV.gray).frame(width: 44, height: 44) }.buttonStyle(.plain)
                     .disabled(approving.contains(r.id)).accessibilityLabel("消す")
                 if r.expired {
-                    PopButton(title: "KEY で 入る", kind: .lime, small: true) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
+                    PopButton(title: "KEYで入る", kind: .lime, small: true) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
                 } else if r.kind == .friend, let req = r.request {
                     // F-D-02:返事が 来て 承認できて から「友だちになりました」(失敗は そのまま + 1行)。
                     // 振動は 前の まま(押した 時 .pop = PopButton と 同じ ・ 成功は Haptics .success)。返事を 待つ 間は × と 行の タップを 止める
-                    FriendActionButtonV165(title: "承認", pressHaptic: .pop, perform: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
-                                           onSuccess: { approved(r) }, onBusyChange: { setApproving(r.id, $0) }) { busy in PopButtonLabel(title: "承認", small: true, busy: busy) }
+                    FriendActionButtonV165(title: LTCopy.actionApprove, pressHaptic: .pop, perform: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
+                                           onSuccess: { approved(r) }, onBusyChange: { setApproving(r.id, $0) }) { busy in PopButtonLabel(title: LTCopy.actionApprove, small: true, busy: busy) }
                         .buttonStyle(PopPressStyle()).frame(minHeight: 44)
                 } else {
                     // Trip:入る 画面へ わたす だけ。「参加しました」は 入れた あと(InboxTripJoinV108)
-                    FriendActionNoticeReaderV165 { notice in PopButton(title: "参加", kind: .lime, small: true) { join(r, notice: notice) } }
+                    LTToastReader { toast in PopButton(title: "参加", kind: .lime, small: true) { join(r, notice: { toast($0, kind: .error) }) } }
                 }
             }
         }
@@ -219,11 +219,11 @@ struct InboxV108View: View {
         if let token = TripLinkInbox.pending {
             let w = await SocialClient.resolveTripLink(token: token)   // ランダムな トークン(Worker)。古い KEY 形式は nil → そのまま KEY で 探す
             if let url = try? await GroupInviteService.resolve(passphrase: w?.key ?? token, timeout: 10) {
-                let name = (w?.groupName ?? "").isEmpty ? "Trip に 招待されました" : "『\(w!.groupName!)』に 招待"
-                let from = (w?.fromName ?? "").isEmpty ? "" : "\(w!.fromName!) から ・ "
-                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + "参加の まえに たしかめて ください", linkURL: url, pinned: true)
+                let name = (w?.groupName ?? "").isEmpty ? "Tripに招待されました" : "『\(w!.groupName!)』に招待"
+                let from = (w?.fromName ?? "").isEmpty ? "" : "\(w!.fromName!)から・"
+                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + "参加のまえにたしかめてください", linkURL: url, pinned: true)
             } else {
-                linkRow = Row(id: "l-" + token, kind: .trip, title: "リンクの 期限が 切れました", sub: "もう一度 送って もらって ください", pinned: true, expired: true)
+                linkRow = Row(id: "l-" + token, kind: .trip, title: "リンクの期限が切れました", sub: "もう一度送ってもらってください", pinned: true, expired: true)
             }
             TripLinkInbox.clear()
         }
@@ -234,11 +234,11 @@ struct InboxV108View: View {
     }
 
     static func row(request r: FriendRequests.Request) -> Row {
-        Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? "Friend" : r.fromName, sub: "Friend申請 ・ " + Self.ago(r.createdAt), handle: r.fromUsername, request: r)
+        Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, sub: LTCopy.friendRequestSub(ago: Self.ago(r.createdAt)), handle: r.fromUsername, request: r)
     }
 
     static func row(card c: FriendInviteCard) -> Row {
-        Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に 招待", sub: "\(c.fromName) から ・ \(c.memberCount)人", card: c)
+        Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に招待", sub: "\(c.fromName)から・\(c.memberCount)人", card: c)
     }
 
     private static func ago(_ d: Date) -> String {

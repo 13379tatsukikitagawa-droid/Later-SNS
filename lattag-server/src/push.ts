@@ -1,15 +1,17 @@
 import type { Env } from "./types.ts";
 import { sendPushDetailed } from "./apns.ts";
+import { copy } from "./copy.ts";
 
-// 通知は 4つだけ:申請が 来た / Friend に なった / 招待から Friend に なった / DM が 来た。
+// 通知は 4つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た。
 // 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
 export type PushKind = "request" | "accepted" | "invite_accepted" | "dm";
 
+// 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
-  request: (n) => ({ title: "Lattag", body: `${n}さんから申請が来ました` }),
-  accepted: (n) => ({ title: "Lattag", body: `${n}と Friendに なりました` }),
-  invite_accepted: (n) => ({ title: "Lattag", body: `${n}が Lattag に来ました。友だちになりました` }),
-  dm: (n) => ({ title: "Lattag", body: `${n}から メッセージ` }),
+  request: (n) => ({ title: copy("push.title"), body: copy("push.request", { name: n }) }),
+  accepted: (n) => ({ title: copy("push.title"), body: copy("friend.became", { name: n }) }),      // アプリの 中の 文と 同じ
+  invite_accepted: (n) => ({ title: copy("push.title"), body: copy("push.inviteAccepted", { name: n }) }),
+  dm: (n) => ({ title: copy("push.title"), body: copy("push.dm", { name: n }) }),
 };
 
 /** テスト用:通知の 送り先を 差しかえる(本番では 使わない) */

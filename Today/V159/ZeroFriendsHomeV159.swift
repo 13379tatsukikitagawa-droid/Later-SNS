@@ -70,7 +70,7 @@ struct ZeroFriendsHomeV159: View {
                 // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
                 Task { @MainActor in
                     if SocialBackend.isAPI {
-                        guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toast(FriendRules.linkFailedMessage); return }
+                        guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toastError(FriendRules.linkFailedMessage); return }
                         storyLinkText = u.absoluteString
                     }
                     showStory = true
@@ -131,7 +131,7 @@ struct ZeroFriendsSuggestionsV159: View {
             .padding(.horizontal, 12)
         }
         .task { if CNContactStore.authorizationStatus(for: .contacts) == .authorized { await contacts.search() } }   // 許可ずみの 時だけ(聞かない)
-        .environment(\.friendActionNoticeV165) { text in actions.toast(text); AccessibilityNotification.Announcement(text).post() }   // F-D-02:失敗の 1行は Home の トースト + 読み上げ
+        // F-D-02 ・ F-G-08:失敗の 1行は Home の 知らせ(LTToast の エラー:6秒 ・ 読み上げ)。出し先は ltToast の ふつうの 値(Home)
     }
 
     private var findRow: some View {

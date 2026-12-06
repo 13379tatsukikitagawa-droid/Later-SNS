@@ -104,6 +104,8 @@ struct HomeLayerData: Equatable {
 /// 層からの操作(TodayView がつなぐ)
 struct HomeLayerActions {
     var toast: (String) -> Void = { _ in }
+    /// F-G-08:エラーの 知らせ(6秒 か 押して とじる まで)
+    var toastError: (String) -> Void = { _ in }
     /// 昨日の1枚を、ビューア(そのグループの範囲)で、その写真からひらく
     var openYesterdayPhoto: (_ groupID: UUID, _ itemID: String) -> Void = { _, _ in }
     /// Mondo の「ことばページ」をひらく

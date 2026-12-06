@@ -251,6 +251,7 @@ struct TodaysFilmSheetV134: View {
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
                 statusRow("arrow.up.circle", pending)
             }
+            if LattagRevealStatus.shared.offlineWaiting { statusRow("wifi.slash", LTCopy.revealOffline) }     // F-G-08:ひらけなかった(電波なし)
             if let drop = ShotUploadRules.dropLine(seenDrops + LattagUploadStatus.shared.unseenDrops) {
                 statusRow("exclamationmark.circle", drop)
             }

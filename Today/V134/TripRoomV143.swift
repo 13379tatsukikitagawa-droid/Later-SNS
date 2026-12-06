@@ -146,7 +146,7 @@ struct TripRoomV143View: View {
     @State private var showAll = false
     @State private var shake = 0
     @State private var scrolled = false
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()     // F-G-08:知らせは 1つの 部品
     @State private var profileID: String?
     @State private var introDone = false
 
@@ -178,17 +178,19 @@ struct TripRoomV143View: View {
             if canShoot {
                 VStack { Spacer(); TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() }, onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") }) }
             }
-            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10)
-                .ltGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 70).padding(.horizontal, 24).transition(.opacity) }
+            if let item = toastCenter.item {
+                // 置き場所:上の バー(もどる ・ DAY ・ 設定)の すぐ 下に 重ねる(下の「Trip で 撮る」に かけない)
+                LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                    .padding(.top, 70).padding(.horizontal, 16).id(item.id)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -8)))
+                    .zIndex(10)
+            }
         }
         .preferredColorScheme(.dark)
         .friendProfileCoverV147(id: $profileID)
     }
 
-    private func flash(_ t: String) {
-        withAnimation { toast = t }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { withAnimation { toast = nil } }
-    }
+    private func flash(_ t: String) { toastCenter.show(t) }
 
     // MARK: 上(「大阪」は チケットが 上に 隠れて から 出す)
 
@@ -315,7 +317,9 @@ struct TripRoomV143View: View {
                                            onHint: { flash("長押しで、あなたの写真をのぞける") })
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 7) { Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 7, height: 7); Text("現像中").font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+                    if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
+                        HStack(spacing: 7) { Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+                    }
                     (Text("\(used)").font(LTFont.display(48)).foregroundColor(.white) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .heavy)).foregroundColor(LTColor.ink2))
                         .contentTransition(.numericText())
                     TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)

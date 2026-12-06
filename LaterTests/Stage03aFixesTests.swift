@@ -434,7 +434,7 @@ struct Stage03aInkTests {
         #expect(text.contains(".font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.plain)"))
         // ふえた 20pt は 下の 余白(28 → 8)で もどす。画面の 高さで 分けない(F-Z-10:UIScreen.main を 使わない)
         #expect(!text.contains("UIScreen.main.bounds.height < 700"))
-        #expect(text.contains("Text(\" に 同意(13歳以上)\").fixedSize()"))
+        #expect(text.contains("Text(\"に同意(13歳以上)\").fixedSize()"))          // 3b:つめて 書く(F-Z-05)
         #expect(!text.contains("Text(\"に 同意(13歳以上)\")"))
     }
 }
@@ -474,13 +474,13 @@ struct Stage03aColorTests {
 
     /// 禁止の 緑(#24A03C など)と その 名前が まだ のこる ファイル。ここ 以外で 使ったら 落ちる(へらす だけ)。
     /// 見える 所は ライムに した。のこりは 見えない 古い 画面(段階22 で 片づけ)・初回設定の OB.accent / OB.stamp(F-A-03)・
-    /// Home の トースト(F-G-08 ・ 3a の b)・色の 置き場の 定義(LaterColor ・ Darkroom)
+    /// 色の 置き場の 定義(LaterColor ・ Darkroom)
     static let greenLegacyFiles: Set<String> = [
         "Group/Views/NewGroupFlowView.swift", "Onboarding/V64/OnboardingV64Intro.swift", "Onboarding/V64/OnboardingV64Parts.swift",
         "Onboarding/V64/OnboardingV64View.swift", "Theme/LaterColor.swift", "Today/FriendScreenV48.swift", "Today/FriendsClockCard.swift",
         "Today/HomeDarkroom.swift", "Today/HomeDevelopViewer.swift",
         "Today/HomeLightsPanel.swift", "Today/HomeMoon.swift", "Today/HomeV22.swift", "Today/HomeV5Group.swift", "Today/LaterHeader.swift",
-        "Today/OnThisDaySection.swift", "Today/TodayView.swift", "Today/UnlockPostView.swift",
+        "Today/OnThisDaySection.swift", "Today/UnlockPostView.swift",
         "Today/V64/FriendsV68View.swift", "Today/V64/HomeV68Lens.swift", "Today/V64/MEV86View.swift", "Today/V64/TripNewV83View.swift",
     ]
 

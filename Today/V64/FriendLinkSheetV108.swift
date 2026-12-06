@@ -15,6 +15,7 @@ struct FriendLinkSheetV108: View {
     @Environment(\.dismiss) private var dismiss
     @State private var profile: UserDirectoryService.DirectoryProfile?
     @State private var incoming: FriendRequests.Request?
+    @State private var toastCenter = LTToastCenter()
     @State private var state: Phase = .loading
     enum Phase { case loading, ready, sent, connected, missing, mine }
 
@@ -37,8 +38,9 @@ struct FriendLinkSheetV108: View {
         }
         .padding(.horizontal, 24).padding(.bottom, 16).frame(maxWidth: .infinity)
         .background(Color(hex: "111113").ignoresSafeArea()).preferredColorScheme(.dark)
-        .friendActionNoticeHostV165()                  // F-D-02:送れなかった 時の 1行(シートの 中)
-        .presentationDetents([.height(380)])
+        .friendActionNoticeHostV165(center: toastCenter)   // F-D-02:送れなかった 時の 1行(シートの 中)
+        // F-G-08:知らせが 出て いる 間は その ぶん のばす(「とじる」を 押し出さない)
+        .presentationDetents([.height(380 + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))])
         .task { await load() }
     }
 
@@ -46,11 +48,11 @@ struct FriendLinkSheetV108: View {
         switch state {
         case .mine:
             PopButton(title: "自分の QR を 見る", kind: .lime) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }.padding(.top, 8)
-        case .sent: pill("申請を 送りました", dim: true)
-        case .connected: pill("Friendに なりました", dim: true)
+        case .sent: pill(LTCopy.actionRequested, dim: true)                    // 申請中(F-Z-05 ・ 7.3)
+        case .connected: pill(LTCopy.wordFriend, dim: true)
         default:
             // 振動は 前の まま(押した 時 .pop ・ 成功は Haptics .success)。前に 2つめに 鳴って いた .click は なくした(2重に 鳴らさない)
-            let title = incoming != nil ? "承認" : "Friend申請"
+            let title = incoming != nil ? LTCopy.actionApprove : LTCopy.actionRequest
             FriendActionButtonV165(title: title, pressHaptic: .pop, perform: { await send() },
                                    onSuccess: { state = incoming != nil ? .connected : .sent }) { busy in PopButtonLabel(title: title, busy: busy) }
                 .buttonStyle(PopPressStyle()).frame(minHeight: 44).padding(.top, 8)

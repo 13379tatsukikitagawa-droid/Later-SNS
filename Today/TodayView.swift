@@ -61,10 +61,8 @@ struct TodayView: View {
     @State private var firstLightOpacity = 0.0
     /// 光の下で、2画面(v5)をフェードインさせるための不透明度
     @State private var v5Opacity = 1.0
-    /// ロック中の月を押した時に、3.4秒だけ出す小さなお知らせ。
-    @State private var lockedToast: String?
-    /// v47:トーストの右のボタン(行けるところが あるときだけ)
-    @State private var lockedToastAction: (label: String, action: () -> Void)?
+    /// F-G-08:Home の 知らせ(1つの 部品 LTToast。下の バーの 上 ・ 成功 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
+    @State private var toastCenter = LTToastCenter()
     /// 「追加」タイルから出す、参加する / つくる のシート
     @State private var showingAddGroupSheet = false
     @State private var addSheetHeight: CGFloat = 300
@@ -743,7 +741,7 @@ struct TodayView: View {
                     onCaptureFailed: {
                         FilmCounter.shared.refundLast(reason: "noPhoto")   // 撮れなかった:数えない
                         FilmLanding.shared.pending = nil
-                        presentToast("撮れませんでした。もう一度")
+                        presentToast("撮れませんでした。もう一度", kind: .error)
                     },
                     onFinishVideo: { video, tags, place, _ in saveCapturedVideo(video, tags: tags, place: place) }
                 )
@@ -814,9 +812,14 @@ struct TodayView: View {
                     .zIndex(22)
             }
 
-            if let lockedToast {
-                toast(lockedToast)
-                    .allowsHitTesting(lockedToastAction != nil)
+            if let item = toastCenter.item {
+                // F-G-08:置き場所の 決まり(Home は 今日の フィルムの バーの 上に 重ねる ・ 撮って招待 と タブには かけない)。押すと とじる ・ ボタンは ライム
+                LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                    .padding(.horizontal, 16)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, LTToastRules.homeBottom)
+                    .ignoresSafeArea(edges: .bottom)        // 下の バーは 画面の 下から はかる(ホームバーの ある 機種でも 同じ 所)
+                    .id(item.id)
                     .transition(.opacity)
                     // v47:部屋・グループ作成の上でも かくれない
                     .zIndex(100)
@@ -953,7 +956,7 @@ struct TodayView: View {
                     let wasEnding = isEndingTrip
                     isEndingTrip = false
                     withAnimation(.easeOut(duration: 0.3)) { leaveSnapshot = nil }
-                    presentToast(wasEnding ? "『\(snapshot.name)』を おわりました" : "『\(snapshot.name)』から抜けました")
+                    presentToast(wasEnding ? "『\(snapshot.name)』をおわりました" : "『\(snapshot.name)』から抜けました", kind: .success)
                 }, isEndingTrip: isEndingTrip)
                 .transition(.opacity)
                 .zIndex(40)
@@ -1034,6 +1037,9 @@ struct TodayView: View {
             developTexture = await DevelopTexture.make(from: day.thumbnailData, key: "develop-\(day.dayKey)")
         }
         .task {
+            #if DEBUG
+            Task { await debugShowToast() }
+            #endif
             // 時刻は1分ごと(分の変わり目)に進める。9:00・24:00ちょうどで状態が切りかわる。
             while !Task.isCancelled {
                 let seconds = Calendar.current.component(.second, from: clock())
@@ -1076,7 +1082,7 @@ struct TodayView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: MondoNotice.name)) { note in
             // 静かに知らせる(触覚なし・理由は細かく言わない)
-            if let text = note.userInfo?["text"] as? String { presentToast(text) }
+            if let text = note.userInfo?["text"] as? String { presentToast(text, kind: LTToastAction.kind(of: note)) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .groupEnded)) { _ in
             showNextEndedGroup()
@@ -1089,9 +1095,10 @@ struct TodayView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .homeToastRequested)) { note in
-            // 小さなお知らせ(触覚なし)
+            // 小さなお知らせ(触覚なし)。種類(エラー ・ 成功)は userInfo["kind"](LTToastAction.home)
             if let text = note.object as? String {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { presentToast(text) }
+                let kind = LTToastAction.kind(of: note)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { presentToast(text, kind: kind) }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openGroupRequested)) { note in
@@ -1185,7 +1192,7 @@ struct TodayView: View {
                     },
                     myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
                     onCreated: { name in
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」を つくりました") }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」をつくりました", kind: .success) }
                     },
                     onOpenTrip: { id in openChat(id) },
                     onClose: { showingNewGroup = false }
@@ -1197,7 +1204,7 @@ struct TodayView: View {
                     GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
                 },
                 onCreated: { name in
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」を つくりました") }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」をつくりました", kind: .success) }
                 }
             ) { showingNewGroup = false }
             }
@@ -1230,7 +1237,8 @@ struct TodayView: View {
             serverRevealForce = (note.userInfo?["force"] as? Bool) == true
             serverRevealPending = true
         }
-        .task(id: serverRevealPending) { await serverRevealLoop() }   // 2026-12-01:自分が 送った 7日より 古い DM を 公開DB から 消す
+        .task(id: serverRevealPending) { await serverRevealLoop() }
+        .onChange(of: serverRevealPending) { _, on in if !on { clearRevealOffline() } }   // F-G-08:ひらけた ・ ひらく 物が ない → バーの 1行を 消す
         .task { await refreshBumpFriends() }
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshBumpFriends() } }
         .task {
@@ -1513,7 +1521,7 @@ struct TodayView: View {
     /// 合図を 出さない 間(シート・グループ作成・現像画面・トースト)
     private var hintBlocked: Bool {
         showingNewGroup || sheetGroup != nil || showingDevelopSheet || showingAddGroupSheet || showingFriendsHub || chatGroup != nil
-            || revealRequest != nil || revealCover || lockedToast != nil
+            || revealRequest != nil || revealCover || toastCenter.item?.seconds != nil     // 自分で 消える 知らせ だけ 待つ(VoiceOver の ボタンつきは 待たない)
     }
 
     private func moonMode(for plan: HomeState.MoonPlan) -> HomeMoon.Mode {
@@ -1742,7 +1750,7 @@ struct TodayView: View {
             if !ok, !wrote {
                 // 保存も、あとで保存する ための 書き置きも できなかった:数えない
                 FilmCounter.shared.refundLast(reason: "saveFailed")
-                presentToast("写真を、保存できませんでした")
+                presentToast("写真を、保存できませんでした", kind: .error)
             } else if !ok {
                 presentToast("写真は、あとで保存します")   // ユーザーは止めない(次の起動で再試行)
             }
@@ -1761,7 +1769,7 @@ struct TodayView: View {
             guard let name = try? LaterVideoStore.adopt(video.url, prefix: LaterVideoStore.rawPrefix) else {
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
                 lastSaveOK = false
-                presentToast("動画を、保存できませんでした")
+                presentToast("動画を、保存できませんでした", kind: .error)
                 FilmLanding.shared.pending = nil
                 return
             }
@@ -1790,7 +1798,7 @@ struct TodayView: View {
                 FilmLanding.shared.pending = nil
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
                 lastSaveOK = false
-                presentToast("動画を、保存できませんでした")
+                presentToast("動画を、保存できませんでした", kind: .error)
             }
         }
     }
@@ -1863,7 +1871,7 @@ struct TodayView: View {
                 return
             }
         case .offline:
-            presentToast(LattagReveal.offlineNote)
+            LattagRevealStatus.shared.offlineWaiting = true   // F-G-08:トーストに しない ・ 今日の フィルムの バーに のこす
             serverRevealPending = true                       // 届いたら(または 電波が もどったら)あとから ひらく
         case .nothing, .tooEarly, .failed: break
         }
@@ -2368,7 +2376,7 @@ struct TodayView: View {
             diveIntoMondo()
         case .locked(let title, let message):
             Haptics.play(.double)  // v17:まだできないこと
-            presentToast(title + "\n" + message, actionLabel: "撮る →") {
+            presentToast(title + "\n" + message, actionLabel: "撮る") {
                 CaptureRequestStore.shared.pendingRequestID = UUID()
             }
         }
@@ -2484,6 +2492,7 @@ struct TodayView: View {
     private func layerActions(sharedGroups: [LaterGroup]) -> HomeLayerActions {
         HomeLayerActions(
             toast: { presentToast($0) },
+            toastError: { presentToast($0, kind: .error) },
             openYesterdayPhoto: { groupID, itemID in openYesterdayFromLayer(groupID: groupID, itemID: itemID) },
             openWord: { openMondoWord($0) },
             shoot: {
@@ -2643,7 +2652,7 @@ struct TodayView: View {
         // とじた あと:ページの ? が 2回 ぷくっ + 1回目 だけ トースト
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             NotificationCenter.default.post(name: Notification.Name("introClosedPulse"), object: nil)
-            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast("? を おすと、もう一度 見られます") }
+            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast("?をおすと、もう一度見られます") }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             if let then = req.then { then(); return }
@@ -2657,47 +2666,30 @@ struct TodayView: View {
         }
     }
 
-    private func presentToast(_ text: String, actionLabel: String? = nil, action: (() -> Void)? = nil) {
-        withAnimation(.easeOut(duration: 0.2)) {
-            lockedToast = text
-            lockedToastAction = actionLabel.map { label in (label, action ?? {}) }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.4) {
-            withAnimation(.easeOut(duration: 0.2)) {
-                if lockedToast == text { lockedToast = nil; lockedToastAction = nil }
-            }
-        }
+    /// F-G-08:Home の 知らせは 1つの 部品(LTToast)。成功 ・ ふつうは 2.5秒、エラーは 6秒、ボタンつきは VoiceOver の 時 消さない。読み上げ つき。
+    /// 振動は 呼ぶ 側(1つの 動作に 1つ)
+    private func clearRevealOffline() {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugRevealOffline") { return }      // 見本どりの 間は のこす
+        #endif
+        LattagRevealStatus.shared.offlineWaiting = false
     }
 
-    private func toast(_ text: String) -> some View {
-        HStack(spacing: 10) {
-            Text(text)
-                .font(.system(size: 14, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .foregroundStyle(.white)
-            if let lockedToastAction {
-                Button {
-                    let action = lockedToastAction.action
-                    withAnimation(.easeOut(duration: 0.2)) { lockedToast = nil; self.lockedToastAction = nil }
-                    action()
-                } label: {
-                    Text(lockedToastAction.label)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 12)
-                        .frame(height: 28)
-                        .background(Capsule().fill(Darkroom.orange))
-                }
-                .buttonStyle(.plain)
-            }
+    #if DEBUG
+    /// DEBUG `-debugToast error|note|button`:Home の 知らせ(LTToast)を 出して 撮る
+    private func debugShowToast() async {
+        guard let k = UserDefaults.standard.string(forKey: "debugToast") else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        switch k {
+        case "error": presentToast(LTCopy.toastSendFailed, kind: .error)
+        case "button": presentToast("?をおすと、もう一度見られます", actionLabel: "撮る") {}
+        default: presentToast(LTCopy.friendBecame(name: "ようこ"))
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(Capsule().fill(.ultraThinMaterial))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .padding(.bottom, MoonLayout.visibleHeight + 36)
+    }
+    #endif
+
+    private func presentToast(_ text: String, kind: LTToastKind = .note, actionLabel: String? = nil, action: (() -> Void)? = nil) {
+        toastCenter.show(text, kind: kind, button: actionLabel.map { LTToastButton(label: $0, run: action ?? {}) })
     }
 }
 

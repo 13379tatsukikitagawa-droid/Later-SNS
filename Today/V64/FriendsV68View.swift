@@ -37,7 +37,7 @@ struct FriendsV68View: View {
     @State private var cardFriend: HomeFriend?
     @State private var confirmingBlock: HomeFriend?
     @State private var reportingFriend: HomeFriend?
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()          // F-G-08:知らせは 1つの 部品(LTToast)
     @State private var scrollY: CGFloat = 0
     @Query private var profiles: [UserProfile]
     @State private var hits: [UserDirectoryService.Hit] = []
@@ -86,13 +86,7 @@ struct FriendsV68View: View {
         .background(Color(hex: "0B0B0C"))
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
-        .overlay(alignment: .bottom) {
-            if let toast {
-                Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).padding(.vertical, 11).background(.white, in: Capsule()).padding(.bottom, 40)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-            }
-        }
-        .animation(.spring(response: 0.4, dampingFraction: 0.75), value: toast)
+        .ltToastHost(.aboveBars(40), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側)
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
         .task { if let inj = injectedRequests { incoming = inj } else { incoming = await FriendRequests.incoming() } }
         .onAppear {
@@ -103,9 +97,9 @@ struct FriendsV68View: View {
         }
         .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false }) }
         .onReceive(NotificationCenter.default.publisher(for: .friendsSearchFocus)) { _ in searching = true }
-        .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) { show($0) } }
+        .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) }
         .sheet(isPresented: $showsID) {
-            FriendIDSearchSheet(myName: myName, seed: idSeed, onQR: { showsMyQR = true }, onLink: { shareMyLink() }, onScan: { showsScan = true }) { show($0) }
+            FriendIDSearchSheet(myName: myName, seed: idSeed, onQR: { showsMyQR = true }, onLink: { shareMyLink() }, onScan: { showsScan = true })
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success) } }.presentationDetents([.medium, .large])
@@ -246,7 +240,7 @@ struct FriendsV68View: View {
         Task { @MainActor in
             defer { linkBusy = false }
             if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] }
-            else { Haptics.play(.warn); show(FriendRules.linkFailedMessage) }
+            else { Haptics.play(.warn); show(FriendRules.linkFailedMessage, .error) }
         }
     }
 
@@ -254,7 +248,7 @@ struct FriendsV68View: View {
         HStack(spacing: 8) {
             path("viewfinder", "QR を 読む", lime: true) { Haptics.play(.click); showsScan = true }
             path("link", "リンク", lime: false, busy: linkBusy) { Haptics.play(.tick); shareMyLink() }
-            path("person.crop.circle", "連絡先", lime: false) { Haptics.play(.tick); show("連絡先は ゆるした とき だけ つかいます(じゅんび中)") }
+            path("person.crop.circle", "連絡先", lime: false) { Haptics.play(.tick); show("連絡先は、ゆるした時だけ使います(じゅんび中)") }
         }.padding(.horizontal, 16).padding(.top, 10)
     }
 
@@ -346,7 +340,8 @@ struct FriendsV68View: View {
         Haptics.play(.click)
         Task {
             let ok = await LattagFriends.acceptIncoming(fromUID: uid)
-            await MainActor.run { if ok { acceptedTo.insert(p.id); Haptics.play(.success); show("\(p.name)と友だちになりました") } else { Haptics.play(.warn); show("承認できませんでした") } }
+            // F-G-08:成功は ボタンが「友だち」に 変わる ことで 見せる(トーストは 出さない ・ 段階2 の 4か所と 同じ)。失敗は エラーの 知らせ(6秒)
+            await MainActor.run { if ok { acceptedTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
         }
     }
 
@@ -355,7 +350,8 @@ struct FriendsV68View: View {
         Haptics.play(.click)
         Task {
             let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: me?.username ?? "")
-            await MainActor.run { if ok { sentTo.insert(p.id); Haptics.play(.success); show("\(p.name) に 申請を 送りました") } else { Haptics.play(.warn); show("送れませんでした") } }
+            // F-G-08:成功は ボタンが「申請中」に 変わる ことで 見せる(トーストは 出さない)。失敗は エラーの 知らせ(6秒)
+            await MainActor.run { if ok { sentTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
         }
     }
 
@@ -374,11 +370,11 @@ struct FriendsV68View: View {
                 }
             }.padding(.horizontal, 16).padding(.top, 8)
         }
-        .environment(\.friendActionNoticeV165) { text in show(text); AccessibilityNotification.Announcement(text).post() }   // F-D-02:失敗の 1行は この 画面の トースト + 読み上げ
+        // F-D-02 ・ F-G-08:失敗の 1行は この 画面の 知らせ(ltToastHost の LTToast)
     }
 
     private func requestRow(_ r: FriendRequests.Request) -> some View {
-        let name = r.fromName.isEmpty ? "Friend" : r.fromName
+        let name = r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName
         let secs = max(0, Int(Date().timeIntervalSince(r.createdAt)))
         let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
         return HStack(spacing: 14) {
@@ -389,9 +385,9 @@ struct FriendsV68View: View {
             }
             Spacer(minLength: 6)
             // F-D-02:返事が 来て 承認できて から 行を 消す(失敗は そのまま + 1行)。振動は 前の まま(押した 時 .click ・ 成功は Haptics .success)
-            FriendActionButtonV165(title: "承認", spinner: HV.ink, pressHaptic: .click, perform: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
+            FriendActionButtonV165(title: LTCopy.actionApprove, spinner: HV.ink, pressHaptic: .click, perform: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
                                    onSuccess: { withAnimation(.easeOut(duration: 0.3)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } }) { busy in
-                Text("承認").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).opacity(busy ? 0 : 1).frame(width: 64, height: 40).background(HV.lime, in: Capsule())
+                Text(LTCopy.actionApprove).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).lineLimit(1).fixedSize().opacity(busy ? 0 : 1).padding(.horizontal, 12).frame(minWidth: 64, minHeight: 44).background(HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.95))
             Button { Haptics.play(.soft); withAnimation(.easeOut(duration: 0.24)) { hidden.insert(r.id) } } label: {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85)).frame(width: 40, height: 40).background(.white.opacity(0.10), in: Circle())
@@ -466,10 +462,10 @@ struct FriendsV68View: View {
     private var footer: some View {
         Group {
             if empty {
-                Text("さいしょの Friendを よぼう。\nつながると、あしたの 朝 9:00 に きのうを 見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text("さいしょの\(LTCopy.wordFriend)を招待しよう。\nつながると、あしたの朝9:00にきのうを見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
             }
-            Text("Friendの 数は どこにも 出ません ・ 名前で 見つかるのは「名前で 見つかる」が オンの 人だけ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text("\(LTCopy.friendCountHidden)名前で見つかるのは「名前で見つかる」がオンの人だけ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
     }
@@ -495,15 +491,13 @@ struct FriendsV68View: View {
 
     private func block(_ friend: HomeFriend) {
         Task {
-            do { _ = try await ModerationService.blockUser(cloudKitUserRecordName: friend.id, displayName: friend.name, modelContext: modelContext); Haptics.play(.warn); show("\(friend.name) を ブロックしました") }
-            catch { show("ブロックできませんでした") }
+            do { _ = try await ModerationService.blockUser(cloudKitUserRecordName: friend.id, displayName: friend.name, modelContext: modelContext); Haptics.play(.warn); show("\(friend.name)をブロックしました", .success) }
+            catch { show("ブロックできませんでした", .error) }
         }
     }
 
-    private func show(_ text: String) {
-        toast = text
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) { if toast == text { toast = nil } }
-    }
+    /// F-G-08:知らせは 1つの 部品(成功 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
+    private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
 }
 
 // MARK: - 自分の QR(大)。プロフィールの チェキを 裏返す 画面が できる まで、これで 見せる
@@ -515,7 +509,7 @@ private struct MyQRSheet: View {
         VStack(spacing: 18) {
             Text(name).font(Typo.ui(900, 22)).foregroundStyle(.white)
             MiniQR(text: link, box: 260)
-            Text("会った Friendに 読んで もらう").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6))
+            Text("会った\(LTCopy.wordFriend)に読んでもらう").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(hex: "0A0A0B"))
@@ -582,7 +576,7 @@ struct FriendIDSearchSheet: View {
     var onQR: () -> Void = {}
     var onLink: () -> Void = {}
     var onScan: () -> Void = {}
-    var onToast: (String) -> Void
+    @State private var toastCenter = LTToastCenter()          // F-G-08:この シートの 知らせ(いちばん 上に 入れて 中身を ずらす)
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var results: [UserDirectoryService.DirectoryProfile] = []
@@ -630,6 +624,7 @@ struct FriendIDSearchSheet: View {
             Text("申請して、承認されたら つながる ・ 数は 出ません").font(Typo.ui(500, 13)).foregroundStyle(Color(hex: "0B0C0D").opacity(0.45)).frame(maxWidth: .infinity).padding(.bottom, 14)
         }
         .padding(.horizontal, 22).background(Color.white.ignoresSafeArea()).environment(\.colorScheme, .light)
+        .ltToastHost(.underBar, center: toastCenter)
         .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         .onAppear { text = seed.hasPrefix("@") ? String(seed.dropFirst()) : seed; focused = true; if !text.isEmpty { run() } }
     }
@@ -653,7 +648,8 @@ struct FriendIDSearchSheet: View {
         Haptics.play(.click)
         Task {
             let ok = await LattagFriends.acceptIncoming(fromUID: uid)
-            if ok { accepted.insert(p.id); Haptics.play(.success); onToast("\(p.name)と友だちになりました") } else { Haptics.play(.warn); onToast("承認できませんでした") }
+            // F-G-08:成功は ボタンが「友だち」に 変わる ことで 見せる。失敗は エラーの 知らせ(6秒 ・ 読み上げ)
+            if ok { accepted.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); toastCenter.show(FriendActionV165.failedText, kind: .error) }
         }
     }
 
@@ -662,7 +658,8 @@ struct FriendIDSearchSheet: View {
         Haptics.play(.click)
         Task {
             let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName)
-            if ok { sent.insert(p.id); Haptics.play(.success); onToast("\(p.name) に 申請を 送りました") } else { Haptics.play(.warn); onToast("送れませんでした") }
+            // F-G-08:成功は ボタンが「申請中」に 変わる ことで 見せる。失敗は エラーの 知らせ(6秒 ・ 読み上げ)
+            if ok { sent.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); toastCenter.show(FriendActionV165.failedText, kind: .error) }
         }
     }
 }

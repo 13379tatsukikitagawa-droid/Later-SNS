@@ -40,12 +40,12 @@ enum OwnReveal {
         case waiting(shots: Int)
 
         var isOpen: Bool { self == .open }
-        /// ぼかしに 出す 短い文(「あと2こま」/「9:00 に ひらく」)
+        /// ぼかしに 出す 短い文(「あと2枚」/「9:00にひらく」)
         var lockedText: String? {
             switch self {
             case .open: return nil
-            case .developing: return "9:00 に ひらく"
-            case .waiting(let n): return "あと\(n)こま"
+            case .developing: return "9:00にひらく"
+            case .waiting(let n): return "あと\(n)枚"
             }
         }
     }

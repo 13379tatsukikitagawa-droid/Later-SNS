@@ -1,0 +1,168 @@
+// 自動で 作る ファイル(手で 直さない)。もと:lattag-server/src/copy.ja.json → python3 -I scripts/gen_copy.py
+// アプリと サーバー(push.ts)は 同じ 表を 使う(F-Z-05)。LaterTests/Stage03bCopyTests が 表と 同じかを 見る。
+import Foundation
+
+enum LTCopy {
+    /// 表(キー → 文)。{name} などは 差しこむ 所
+    static let table: [String: String] = [
+        "word.friend": "友だち",
+        "action.request": "申請する",
+        "action.requested": "申請中",
+        "action.approve": "承認する",
+        "action.decline": "断る",
+        "friend.became": "{name}と友だちになりました",
+        "friend.requests": "申請",
+        "friend.requests.empty": "いま、申請はありません",
+        "friend.request.received": "申請が来ています",
+        "friend.request.sub": "申請・{ago}",
+        "friend.request.decline.a11y": "{name}の申請を断る",
+        "friend.count.hidden": "友だちの数は、どこにも出ません。",
+        "friend.search.notFound": "このIDの人はいません。招待リンクを送りましょう",
+        "friend.dm.started": "友だちになりました・メッセージは7日で消えます",
+        "friend.dm.started.short": "友だちになりました・7日で消えます",
+        "push.title": "Lattag",
+        "push.request": "{name}から申請が来ました",
+        "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
+        "push.dm": "{name}からメッセージ",
+        "nav.home": "ホームへ",
+        "trip.room.opensAt": "9:00にひらく",
+        "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",
+        "trip.ended.title": "このTripは、\n終わりました。",
+        "notif.lastCall.title": "ラストコール",
+        "notif.lastCall.body": "あと10分。今日の1枚を撮ろう",
+        "notif.ask.friend.line": "相手が承認したら知らせます",
+        "notif.ask.friend.sub": "友だちの申請・承認・Tripの招待",
+        "notif.ask.trip.line": "みんなが撮ったら知らせます",
+        "notif.ask.trip.sub": "Tripのチャット・9:00にひらいた",
+        "onboarding.notify.sub": "朝の1回と、友だちのことだけ",
+        "film.sub.night": "9:00から撮れる",
+        "film.sub.zero": "24:00まで、あと3枚撮れる",
+        "film.sub.shot": "あしたの9:00から、撮るとひらく",
+        "film.sub.shot.short": "あした撮るとひらく",
+        "film.pending.later.short": "あとで送ります",
+        "night.lead.shot": "きのう撮った{count}枚は、\n9:00から、撮るとひらく",
+        "night.lead.zero": "9:00から、\n今日の3枚が撮れる",
+        "night.a11y.shot": "9:00まで。きのう撮った{count}枚は、9:00から、撮るとひらく。",
+        "night.a11y.zero": "9:00まで。9:00から、今日の3枚が撮れる。",
+        "camera.denied.used.title": "今日は、ここまで",
+        "camera.denied.used.detail": "3枚、撮りました",
+        "camera.denied.used.spoken": "今日は、ここまで。あしたの9:00から、また3枚撮れる",
+        "camera.denied.night.title": "おやすみの時間",
+        "camera.denied.night.detail": "9:00から、今日の3枚が撮れる",
+        "camera.denied.night.spoken": "おやすみの時間。9:00から、今日の3枚が撮れる",
+        "reveal.offline": "電波がもどったらひらきます",
+        "toast.sendFailed": "送れませんでした",
+    ]
+
+    /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
+    static func text(_ key: String, _ values: [String: String] = [:]) -> String {
+        let s = table[key] ?? key
+        var out = ""
+        var i = s.startIndex
+        while i < s.endIndex {
+            if s[i] == "{", let close = s[i...].firstIndex(of: "}"), let v = values[String(s[s.index(after: i)..<close])] {
+                out += v
+                i = s.index(after: close)
+            } else {
+                out.append(s[i])
+                i = s.index(after: i)
+            }
+        }
+        return out
+    }
+
+    /// 友だち
+    static var wordFriend: String { text("word.friend") }
+    /// 申請する
+    static var actionRequest: String { text("action.request") }
+    /// 申請中
+    static var actionRequested: String { text("action.requested") }
+    /// 承認する
+    static var actionApprove: String { text("action.approve") }
+    /// 断る
+    static var actionDecline: String { text("action.decline") }
+    /// {name}と友だちになりました
+    static func friendBecame(name: String) -> String { text("friend.became", ["name": name]) }
+    /// 申請
+    static var friendRequests: String { text("friend.requests") }
+    /// いま、申請はありません
+    static var friendRequestsEmpty: String { text("friend.requests.empty") }
+    /// 申請が来ています
+    static var friendRequestReceived: String { text("friend.request.received") }
+    /// 申請・{ago}
+    static func friendRequestSub(ago: String) -> String { text("friend.request.sub", ["ago": ago]) }
+    /// {name}の申請を断る
+    static func friendRequestDeclineA11y(name: String) -> String { text("friend.request.decline.a11y", ["name": name]) }
+    /// 友だちの数は、どこにも出ません。
+    static var friendCountHidden: String { text("friend.count.hidden") }
+    /// このIDの人はいません。招待リンクを送りましょう
+    static var friendSearchNotFound: String { text("friend.search.notFound") }
+    /// 友だちになりました・メッセージは7日で消えます
+    static var friendDmStarted: String { text("friend.dm.started") }
+    /// 友だちになりました・7日で消えます
+    static var friendDmStartedShort: String { text("friend.dm.started.short") }
+    /// Lattag
+    static var pushTitle: String { text("push.title") }
+    /// {name}から申請が来ました
+    static func pushRequest(name: String) -> String { text("push.request", ["name": name]) }
+    /// {name}がLattagに来ました。友だちになりました
+    static func pushInviteAccepted(name: String) -> String { text("push.inviteAccepted", ["name": name]) }
+    /// {name}からメッセージ
+    static func pushDm(name: String) -> String { text("push.dm", ["name": name]) }
+    /// ホームへ
+    static var navHome: String { text("nav.home") }
+    /// 9:00にひらく
+    static var tripRoomOpensAt: String { text("trip.room.opensAt") }
+    /// 友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。
+    static var tripNewNoFriends: String { text("trip.new.noFriends") }
+    /// このTripは、⏎終わりました。
+    static var tripEndedTitle: String { text("trip.ended.title") }
+    /// ラストコール
+    static var notifLastCallTitle: String { text("notif.lastCall.title") }
+    /// あと10分。今日の1枚を撮ろう
+    static var notifLastCallBody: String { text("notif.lastCall.body") }
+    /// 相手が承認したら知らせます
+    static var notifAskFriendLine: String { text("notif.ask.friend.line") }
+    /// 友だちの申請・承認・Tripの招待
+    static var notifAskFriendSub: String { text("notif.ask.friend.sub") }
+    /// みんなが撮ったら知らせます
+    static var notifAskTripLine: String { text("notif.ask.trip.line") }
+    /// Tripのチャット・9:00にひらいた
+    static var notifAskTripSub: String { text("notif.ask.trip.sub") }
+    /// 朝の1回と、友だちのことだけ
+    static var onboardingNotifySub: String { text("onboarding.notify.sub") }
+    /// 9:00から撮れる
+    static var filmSubNight: String { text("film.sub.night") }
+    /// 24:00まで、あと3枚撮れる
+    static var filmSubZero: String { text("film.sub.zero") }
+    /// あしたの9:00から、撮るとひらく
+    static var filmSubShot: String { text("film.sub.shot") }
+    /// あした撮るとひらく
+    static var filmSubShotShort: String { text("film.sub.shot.short") }
+    /// あとで送ります
+    static var filmPendingLaterShort: String { text("film.pending.later.short") }
+    /// きのう撮った{count}枚は、⏎9:00から、撮るとひらく
+    static func nightLeadShot(count: String) -> String { text("night.lead.shot", ["count": count]) }
+    /// 9:00から、⏎今日の3枚が撮れる
+    static var nightLeadZero: String { text("night.lead.zero") }
+    /// 9:00まで。きのう撮った{count}枚は、9:00から、撮るとひらく。
+    static func nightA11yShot(count: String) -> String { text("night.a11y.shot", ["count": count]) }
+    /// 9:00まで。9:00から、今日の3枚が撮れる。
+    static var nightA11yZero: String { text("night.a11y.zero") }
+    /// 今日は、ここまで
+    static var cameraDeniedUsedTitle: String { text("camera.denied.used.title") }
+    /// 3枚、撮りました
+    static var cameraDeniedUsedDetail: String { text("camera.denied.used.detail") }
+    /// 今日は、ここまで。あしたの9:00から、また3枚撮れる
+    static var cameraDeniedUsedSpoken: String { text("camera.denied.used.spoken") }
+    /// おやすみの時間
+    static var cameraDeniedNightTitle: String { text("camera.denied.night.title") }
+    /// 9:00から、今日の3枚が撮れる
+    static var cameraDeniedNightDetail: String { text("camera.denied.night.detail") }
+    /// おやすみの時間。9:00から、今日の3枚が撮れる
+    static var cameraDeniedNightSpoken: String { text("camera.denied.night.spoken") }
+    /// 電波がもどったらひらきます
+    static var revealOffline: String { text("reveal.offline") }
+    /// 送れませんでした
+    static var toastSendFailed: String { text("toast.sendFailed") }
+}

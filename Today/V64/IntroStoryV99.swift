@@ -27,10 +27,10 @@ enum IntroKind: String, CaseIterable, Identifiable {
             .init(label: "CONNECT", line: "@ID で つながる", haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
         ]
         case .trip: return [
-            .init(label: "PRINT", line: "旅の パスを つくる", haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
-            .init(label: "BOARD", line: "リンクで、なかまを のせる", haptics: [(0.15, .pop), (1.0, .pop), (1.34, .pop), (1.68, .pop), (2.02, .pop), (2.36, .pop), (2.6, .success)]),
-            .init(label: "SHARE", line: "1日 23枚を、みんなで", haptics: [(0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick), (2.9, .tick)]),
-            .init(label: "DEVELOP", line: "あした 9:00 に、まとめて 現像", haptics: [(0.2, .soft), (1.0, .land), (2.45, .thud), (2.6, .success)]),
+            .init(label: "PRINT", line: "旅のパスをつくる", haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
+            .init(label: "BOARD", line: "リンクで、\(LTCopy.wordFriend)を招待する", haptics: [(0.15, .pop), (1.0, .pop), (1.34, .pop), (1.68, .pop), (2.02, .pop), (2.36, .pop), (2.6, .success)]),
+            .init(label: "SHARE", line: "1日23枚を、みんなで", haptics: [(0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick), (2.9, .tick)]),
+            .init(label: "DEVELOP", line: "あしたの9:00に、まとめてひらく", haptics: [(0.2, .soft), (1.0, .land), (2.45, .thud), (2.6, .success)]),
         ]
         }
     }

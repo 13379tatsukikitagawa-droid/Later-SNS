@@ -229,7 +229,7 @@ struct JoinFlowView: View {
                 InvitationView(prepared: prepared, haptics: haptics, onFailure: { failure in
                     withAnimation(.easeInOut(duration: 0.4)) { phase = .failure(failure, prepared) }
                 }, onDecline: {
-                    NotificationCenter.default.post(name: .homeToastRequested, object: "入りませんでした")
+                    LTToastAction.home("入りませんでした")       // 自分で えらんだ(失敗では ない ・ ふつうの 知らせ)
                     onFinish()
                 }, onHome: { group in
                     withAnimation(.easeInOut(duration: 0.25)) { phase = .boarding(group, prepared) }
@@ -243,7 +243,7 @@ struct JoinFlowView: View {
                     onDone: {
                         // F-D-02:どの 招待で 入れたか(お知らせの Trip の 行は ここで はじめて「参加しました」)
                         NotificationCenter.default.post(name: .groupJoined, object: group.id, userInfo: ["shareURL": prepared.invitation.shareURL, "name": group.name])
-                        NotificationCenter.default.post(name: .homeToastRequested, object: "\(group.name) に入りました")
+                        LTToastAction.home("\(group.name)に入りました", kind: .success)
                         NotifAskCenter.post(.trip)   // v111 §8-1
                         onFinish()
                     }
@@ -1152,6 +1152,7 @@ struct InvitePasteSheet: View {
     @Query private var profiles: [UserProfile]
     @State private var open: Int? = nil
     @State private var message: String?
+    @State private var toastCenter = LTToastCenter()
     @State private var idText = ""
     @State private var hit: UserDirectoryService.Hit?
     @State private var searching = false
@@ -1219,9 +1220,10 @@ struct InvitePasteSheet: View {
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
         .frame(maxWidth: .infinity)
-        .sheetFitsContent()
+        // F-G-08:知らせが 出て いる 間は その ぶん のばす(下の「ちがいます」を 押し出さない)
+        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))
         .background(Color(hex: "16161A").ignoresSafeArea())
-        .friendActionNoticeHostV165()                  // F-D-02:申請が 送れなかった 時の 1行(シートの 中)
+        .friendActionNoticeHostV165(center: toastCenter)   // F-D-02:申請が 送れなかった 時の 1行(シートの 中)
         .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.3), value: open)
     }
 

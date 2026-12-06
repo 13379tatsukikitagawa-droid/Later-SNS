@@ -272,9 +272,9 @@ struct HomeV134View: View {
                         Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
-                        Text("追加").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
+                        Text("さがす").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("Friendを追加")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("\(LTCopy.wordFriend)をさがす")   // 7.2:友だちに「追加」は 使わない
             }.padding(.horizontal, 18)
         }
     }
@@ -414,6 +414,7 @@ struct HomeV134View: View {
         let range = input.now...max(s.target, input.now.addingTimeInterval(1))
         let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
         let pending = ShotUploadRules.pendingTitle(up.waiting)
+        let revealOffline = LattagRevealStatus.shared.offlineWaiting                        // F-G-08:ひらけなかった(電波なし)は バーに のこす
         return Button { LTHaptics.play(.tap); showFilm = true } label: {
             HStack(spacing: compact ? 8 : 12) {
                 filmFrames(small: compact)
@@ -423,8 +424,8 @@ struct HomeV134View: View {
                 } else {
                     VStack(spacing: 2) {
                         Text(pending ?? s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
-                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { Text(pending == nil ? s.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
+                        if pending == nil, !revealOffline, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
+                        else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(s, pending: pending != nil, cause: up.cause, revealOffline: revealOffline)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(28)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -432,7 +433,7 @@ struct HomeV134View: View {
             .padding(.horizontal, compact ? 12 : 14).frame(height: compact ? 56 : 64).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
-        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealOffline: revealOffline))
     }
 
     private func filmFrames(small: Bool) -> some View {
@@ -506,6 +507,7 @@ struct FilmAccessoryV143: View {
         // 送れなかった 写真が あれば(見るまで)下の 行を「N枚、送れませんでした・〇〇ため」に
         let up = LattagUploadStatus.shared
         let pending = ShotUploadRules.pendingTitle(up.waiting)
+        let revealOffline = LattagRevealStatus.shared.offlineWaiting            // F-G-08:ひらけなかった(電波なし)は バーに のこす
         Button(action: onTap) {
             HStack(spacing: compact ? 8 : 12) {
                 frames
@@ -515,8 +517,8 @@ struct FilmAccessoryV143: View {
                 } else {
                     VStack(spacing: 2) {
                         Text(pending ?? status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
-                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { Text(pending == nil ? status.sub : ShotUploadRules.pendingSub(up.cause)).font(LTFont.ui(11.5)).foregroundStyle(LTColor.ink2) }
+                        if pending == nil, !revealOffline, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
+                        else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(status, pending: pending != nil, cause: up.cause, revealOffline: revealOffline)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                     Text(timerInterval: range, countsDown: true).font(LTFont.display(26)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
                 }
@@ -524,7 +526,7 @@ struct FilmAccessoryV143: View {
             .padding(.horizontal, 14).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine))
+        .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealOffline: revealOffline))
     }
 
     private var frames: some View {
@@ -539,6 +541,22 @@ struct FilmAccessoryV143: View {
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FilmLanding.shared.slotFrames[i] = $0 }
             }
         }.accessibilityHidden(true)
+    }
+}
+
+/// 今日の フィルムの バーの 下の 行。入らない 時は 短い 形(「…」で 切らない ・ 長い 形は シートと 読み上げに のこす)
+struct FilmSubLineV134: View {
+    let line: (full: String, short: String)
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            label(line.full)
+            label(line.short)
+        }
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(1)     // 中身の 字は 12pt 以上(F-Z-03)
     }
 }
 

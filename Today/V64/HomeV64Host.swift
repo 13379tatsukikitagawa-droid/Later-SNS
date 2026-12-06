@@ -61,7 +61,7 @@ struct HomeV64Host: View {
         if inviteURL != nil { then(); return }
         Task { @MainActor in
             if let u = await LattagInvite.myLink(timeout: 5) { serverInviteURL = u; then() }
-            else { LTHaptics.play(.warning); src.layerActions.toast(FriendRules.linkFailedMessage) }
+            else { LTHaptics.play(.warning); src.layerActions.toastError(FriendRules.linkFailedMessage) }
         }
     }
     /// v164:共有シートを ひらく 前に 招待リンクを 用意して、カードを 描いて 上げる(3秒まで・失敗しても つづける)
@@ -163,7 +163,7 @@ struct HomeV64Host: View {
         }
         .fullScreenCover(isPresented: $showSelfQR) { SelfQRChekiHost(onScan: { showSelfQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showScan = true } }, onClose: { showSelfQR = false }) }
         .fullScreenCover(isPresented: $showScan) {
-            FriendQRScanView(myName: src.avatarName, friendCount: src.layerData.friends.filter { !$0.isMe }.count, friendIDs: Set(src.layerData.friends.map(\.id)), myUsername: UserProfile.current(from: profiles)?.username ?? "", onSearchID: { openSearch() }) { src.layerActions.toast($0) }
+            FriendQRScanView(myName: src.avatarName, friendCount: src.layerData.friends.filter { !$0.isMe }.count, friendIDs: Set(src.layerData.friends.map(\.id)), myUsername: UserProfile.current(from: profiles)?.username ?? "", onSearchID: { openSearch() })
         }
         .fullScreenCover(isPresented: $showDevelop) {
             DevelopingHostV145(shots: src.todayShots, onClose: { showDevelop = false }, onShoot: { showDevelop = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { makeActions().shoot() } })      // v145:気配だけの 現像中
@@ -285,7 +285,7 @@ struct HomeV64Host: View {
         y.notices = incoming.prefix(5).map { r in
             let secs = max(0, Int(now.timeIntervalSince(r.createdAt)))
             let ago = secs >= 86400 ? "\(secs / 86400)日" : (secs >= 3600 ? "\(secs / 3600)時間" : "\(max(1, secs / 60))分")
-            return .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, avatar: nil, text: "Friend申請が とどきました", time: ago, isNew: true, approveID: r.id)
+            return .init(id: r.id, name: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, avatar: nil, text: LTCopy.friendRequestReceived, time: ago, isNew: true, approveID: r.id)
         }
         if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの \(mine.count)枚が ひらきました", time: "9:00")) }
         y.requestCount = incoming.count
@@ -317,6 +317,7 @@ struct HomeV64Host: View {
         a.shareLink = { openShare { showShare = true } }
         a.searchByID = { openSearch() }
         a.toast = src.layerActions.toast
+        a.toastError = src.layerActions.toastError
         a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
         a.openTrip = { id in src.onOpenChat(id) }
         a.newTrip = { src.onCreateGroup() }

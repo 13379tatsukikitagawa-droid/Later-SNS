@@ -1,4 +1,5 @@
 import UIKit
+import Observation
 
 // 段階 B:ひらく → のせる(DEBUG の API モードだけ。Release は 何も しない)。
 // ・ひらく 写真は **サーバーが 選んだ 1枚だけ**。端末の 時計や 撮った 順では ひらかない(抜け道を 作らない)
@@ -101,8 +102,8 @@ enum LattagReveal {
         max(0, OwnReveal.localExpectedOpenCount(now: now, ownCaptureDates: ownCaptureDates) - LattagOpenState.today(now).count)
     }
 
-    /// ひらく 画面に 見せる 文(つながらない 時)
-    static let offlineNote = "電波が もどったら ひらきます"
+    /// つながらない 時の 1行(文字列表)。F-G-08:トーストに しない ・ 今日の フィルムの バーに のこす(LattagRevealStatus)
+    static var offlineNote: String { LTCopy.revealOffline }
 
     // MARK: のせる ・ 自分だけ ・ のせるのを やめる ・ 消す(サーバーへ)
 
@@ -170,4 +171,17 @@ enum TopPresentation {
         func found(_ vc: UIViewController) -> Bool { vc.presentedViewController != nil || vc.children.contains(where: found) }
         return found(root)
     }
+}
+
+/// F-G-08:9:00 の まわり(ひらく)の 失敗は トーストに せず、今日の フィルムの バーに のこす。
+/// 撮った あと ひらけなかった(電波なし)間 true。あとで ひらけた ・ ひらく 物が ない と わかったら false
+@MainActor @Observable
+final class LattagRevealStatus {
+    static let shared = LattagRevealStatus()
+    #if DEBUG
+    /// DEBUG `-debugRevealOffline YES`:今日の フィルムの バーに「電波がもどったらひらきます」を 出して 撮る
+    var offlineWaiting = UserDefaults.standard.bool(forKey: "debugRevealOffline")
+    #else
+    var offlineWaiting = false
+    #endif
 }

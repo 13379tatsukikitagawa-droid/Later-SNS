@@ -256,7 +256,7 @@ struct ProfileShelfView: View {
         }
         .fullScreenCover(isPresented: $showsScan) {
             // friendCount は上限の目安表示にだけ使う。ここでは数えていないので 0(満杯扱いにしない)。
-            FriendQRScanView(myName: displayName, friendCount: 0) { showToast($0) }
+            FriendQRScanView(myName: displayName, friendCount: 0)
         }
         .fullScreenCover(isPresented: $showsRecap) {
             RecapPlayerView(days: meDays, images: recapImage(for:), onClose: { showsRecap = false })

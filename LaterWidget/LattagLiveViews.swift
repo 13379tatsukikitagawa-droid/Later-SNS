@@ -37,7 +37,7 @@ struct LiveFilmView: View {
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    (Text("のこり ").foregroundColor(.white) + Text("\(max(0, 3 - s.shotsTaken))こま").foregroundColor(WColor.lime)).font(WFont.inter(800, 15))
+                    (Text("のこり").foregroundColor(.white) + Text("\(max(0, 3 - s.shotsTaken))枚").foregroundColor(WColor.lime)).font(WFont.inter(800, 15))
                     Text("今日の フィルム").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer()
@@ -108,7 +108,7 @@ struct LiveLastCallView: View {
                 Text(timerInterval: now...max(s.endsAt, now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: false)
                     .font(WFont.inter(900, 64)).foregroundStyle(.black).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).padding(.top, 6)
                 Spacer(minLength: 0)
-                Text("24:00まで あと \(max(1, Int(s.endsAt.timeIntervalSince(now) / 60)))分 ・ のこり \(max(0, 3 - s.shotsTaken))こま").font(WFont.inter(900, 13)).foregroundStyle(.black)
+                Text("24:00まであと\(max(1, Int(s.endsAt.timeIntervalSince(now) / 60)))分・のこり\(max(0, 3 - s.shotsTaken))枚").font(WFont.inter(900, 13)).foregroundStyle(.black)
             }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Button(intent: OpenCameraIntent()) {
                 VStack(spacing: 2) {
@@ -296,7 +296,7 @@ struct LattagLiveWidget: Widget {
                     if opened { LiveIslandOpenedBottom() }
                     else {
                         HStack {
-                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00 に ひらく" : "のこり \(max(0, 3 - s.shotsTaken))こま")).font(WFont.inter(800, 13)).foregroundStyle(.white)
+                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00にひらく" : "のこり\(max(0, 3 - s.shotsTaken))枚")).font(WFont.inter(800, 13)).foregroundStyle(.white)
                             Spacer()
                             if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
                                 Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()) }.buttonStyle(.plain)

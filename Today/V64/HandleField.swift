@@ -88,15 +88,25 @@ struct HandleField: View {
         }
     }
 
+    /// F-G-08:先へ 進めない 時に 読み上げる 理由(ゆれ と 振動 だけに しない)
+    static func blockedReason(_ state: HandleService.Availability, text: String) -> String {
+        switch state {
+        case .ok, .mine: return "たしかめています"
+        case .taken: return "@\(text)は、もうつかわれています"
+        case .invalid(let p): return text.isEmpty ? "IDを入れてください" : p.message
+        case .unknown: return "ネットワークをたしかめてください"
+        }
+    }
+
     @ViewBuilder private var statusLine: some View {
         Group {
-            if checking { Text("たしかめて います…").foregroundStyle(LTColor.ink2) }
+            if checking { Text("たしかめています…").foregroundStyle(LTColor.ink2) }
             else {
                 switch state {
-                case .ok, .mine: Text("@\(text) は つかえます").foregroundStyle(lime)
-                case .taken: Text("もう つかわれて います").foregroundStyle(red)
+                case .ok, .mine: Text("@\(text)はつかえます").foregroundStyle(lime)
+                case .taken: Text("もうつかわれています").foregroundStyle(red)
                 case .invalid(let p): if text.isEmpty { Text("英小文字 ・ 数字 ・ _ ・ . ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
-                case .unknown: Text("ネットワークを たしかめて ください").foregroundStyle(LTColor.ink2)
+                case .unknown: Text("ネットワークをたしかめてください").foregroundStyle(LTColor.ink2)
                 }
             }
         }.font(Typo.ui(600, 13)).padding(.leading, 4)

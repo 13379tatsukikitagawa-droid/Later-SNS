@@ -28,7 +28,13 @@ struct DirectMessageView: View {
                     VStack(spacing: 10) {
                         Text(Self.day(messages.first?.createdAt ?? Date())).font(Typo.label(12)).tracking(1.5).foregroundStyle(ink.opacity(0.45)).padding(.top, 14)
                         if yesterdayCount > 0 { yesterdayCard }
-                        Text("Friendに なりました ・ メッセージは 7日で きえます").font(Typo.ui(700, 13)).foregroundStyle(ink.opacity(0.45)).padding(.horizontal, 28).frame(height: 30).background(ink.opacity(0.07), in: Capsule()).padding(.top, 14)
+                        // F-Z-05:文字列表から。SE で 入らない 時は 短い 行(「…」に しない)
+                        ViewThatFits(in: .horizontal) {
+                            Text(LTCopy.friendDmStarted).lineLimit(1).fixedSize()
+                            Text(LTCopy.friendDmStartedShort).lineLimit(1).fixedSize()
+                            Text(LTCopy.friendDmStarted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(Typo.ui(700, 13)).foregroundStyle(LTColor.paperInk2).padding(.horizontal, 20).padding(.vertical, 7).frame(minHeight: 30).background(ink.opacity(0.07), in: Capsule()).padding(.top, 14)
                         ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in bubble(m, first: i == 0 || messages[i - 1].senderID != m.senderID).id(m.id) }
                     }.padding(.horizontal, 16).padding(.bottom, 20)
                 }
@@ -54,7 +60,7 @@ struct DirectMessageView: View {
             ZStack {
                 VStack(spacing: 2) {
                     Text(friendName).font(LGFont.mincho(30)).foregroundStyle(ink)
-                    Text("ふたり ・ 7日で きえる").font(Typo.ui(700, 14)).foregroundStyle(LTColor.paperInk2)
+                    Text("ふたり・7日で消えます").font(Typo.ui(700, 14)).foregroundStyle(LTColor.paperInk2)
                 }
                 HStack {
                     circleButton("chevron.left") { dismiss() }
@@ -86,7 +92,7 @@ struct DirectMessageView: View {
                 HStack(spacing: 6) { Image(systemName: "lock").font(.system(size: 13, weight: .bold)); Text("撮ると、ひらく").font(Typo.ui(800, 17)) }.foregroundStyle(.white).padding(.horizontal, 20).frame(height: 38).background(ink, in: Capsule())
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 2) { Text("yesterday").font(Typo.title(32, italic: true)).foregroundStyle(ink); Text("\(yesterdayCount) こま").font(Typo.label(12)).foregroundStyle(ink.opacity(0.45)) }
+            VStack(alignment: .trailing, spacing: 2) { Text("yesterday").font(Typo.title(32, italic: true)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7); Text("\(yesterdayCount)枚").font(Typo.label(12)).foregroundStyle(LTColor.paperInk2) }
         }.padding(.horizontal, 18).frame(height: 110).background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous)).shadow(color: .black.opacity(0.08), radius: 12, y: 6).padding(.top, 18)
     }
 

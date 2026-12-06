@@ -33,7 +33,7 @@ struct CaptureScreenV21: View {
     @State private var appeared = false
     @State private var switchGlow = 0.0
     @State private var hintOverride: String?
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()      // F-G-08:知らせは 1つの 部品(カメラは 上 ・ シャッターは 下)
     @State private var hasAudio = false
     @State private var countFlick = 0
     @State private var snapRing = false
@@ -98,19 +98,18 @@ struct CaptureScreenV21: View {
             sideButtons
             shutter
             hint
-            if let toast {
-                Text(toast)
-                    .font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(GlassCapsule())
+            if let item = toastCenter.item {
+                LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                    .padding(.horizontal, 16)
                     .position(x: layout.size.width / 2, y: layout.y(60) + 20)
+                    .id(item.id)
                     .transition(.opacity)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height)
         .ignoresSafeArea()
         .statusBarHidden()
-        .animation(.easeOut(duration: 0.3), value: toast)
+        .animation(.easeOut(duration: 0.3), value: toastCenter.item?.id)
         .animation(.easeOut(duration: 0.25), value: camera.status)
         .onChange(of: camera.status) { _, _ in showVolChipOnceReady() }
         .onAppear(perform: appear)
@@ -593,7 +592,7 @@ struct CaptureScreenV21: View {
                     // 録画が 止まった あとに 鳴らす(動画の 音に 振動の 音が 入らないように)
                     guard let video, !tooShort else {
                         Haptics.play(.warn)   // みじかすぎ:やわらかく 2回
-                        show("1秒より みじかいと 撮れません")
+                        show("1秒よりみじかいと撮れません", .error)
                         return
                     }
                     Haptics.play(.success)   // おわった:やさしく
@@ -635,10 +634,8 @@ struct CaptureScreenV21: View {
         }
     }
 
-    private func show(_ text: String) {
-        toast = text
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { if toast == text { toast = nil } }
-    }
+    /// F-G-08:知らせは 1つの 部品(ふつう 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
+    private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
 }
 
 /// シャッターの目もり 24本(8本ごとに太い)

@@ -130,7 +130,8 @@ struct LightsOutV134: View {
             Text(timerInterval: now...max(target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(86)).monospacedDigit()
                 .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 6)
-            Text("きのう撮った\(max(1, times.count))枚は、\n9:00から見られます").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            // F-Z-05:うその 数(max(1, n))を やめ、「撮ると」を 入れる。0枚の 日は 撮れる ことだけ 言う(DESIGN_SPEC 7.4)
+            Text(times.isEmpty ? LTCopy.nightLeadZero : LTCopy.nightLeadShot(count: "\(times.count)")).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
             HStack(spacing: 12) {
                 ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
@@ -140,6 +141,6 @@ struct LightsOutV134: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RadialGradient(colors: [Color(hex6: 0x2A2118).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 260).allowsHitTesting(false))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("9:00まで。きのう撮った写真は、9:00から見られます。")
+        .accessibilityLabel(times.isEmpty ? LTCopy.nightA11yZero : LTCopy.nightA11yShot(count: "\(times.count)"))
     }
 }

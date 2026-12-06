@@ -133,7 +133,7 @@ Today/V134/RecapVideoExporterV143.swift	1
 Today/V134/SettingsV143.swift	1
 Today/V134/ShareInviteV134.swift	10
 Today/V134/StoryV134.swift	4
-Today/V134/TripNewV143.swift	2
+Today/V134/TripNewV143.swift	1
 Today/V134/TripPhotoViewerV143.swift	1
 Today/V134/TripQRSheetV143.swift	1
 Today/V134/TripRecapV143.swift	2

@@ -91,8 +91,9 @@ struct GroupLeaveOverlay: View {
                 self.leaveStart = Date().addingTimeInterval(-(textTime + 1.8))
             }
         }
-        .alert(isEnding ? "グループを消しますか?" : "グループから抜けますか?", isPresented: $confirmingVoiceOver) {
-            Button(isEnding ? "消す" : "抜ける", role: .destructive) { startLeave() }
+        // VoiceOver の 確認も 画面と 同じ 言葉(Trip を グループと 呼ばない ・ F-F-17)
+        .alert(v106 ? v106Texts.title.replacingOccurrences(of: "\n", with: "") : (isEnding ? "グループを消しますか?" : "グループから抜けますか?"), isPresented: $confirmingVoiceOver) {
+            Button(v106 ? v106Texts.word : (isEnding ? "消す" : "抜ける"), role: .destructive) { startLeave() }
             Button("やめる", role: .cancel) {}
         }
     }
@@ -217,7 +218,7 @@ struct GroupLeaveOverlay: View {
                 }
         )
         .accessibilityElement()
-        .accessibilityLabel(isEnding ? "グループを消す。長押しします" : "グループから抜ける。長押しします")
+        .accessibilityLabel(v106 ? "『\(snapshot.name)』を\(v106Texts.word)。長押しします" : (isEnding ? "グループを消す。長押しします" : "グループから抜ける。長押しします"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { confirmingVoiceOver = true }
     }
@@ -227,15 +228,15 @@ struct GroupLeaveOverlay: View {
     private var v106Texts: (title: String, bullets: [String], word: String) {
         if isEndingTrip {
             return ("『\(snapshot.name)』を\nおわりますか?", [
-                "みんなが 入れなく なる",
-                "招待の リンク ・ QR ・ KEY が 使えなく なる",
-                "写真は すぐには 消えない(撮ってから 7日で 消える)",
+                "みんなが入れなくなる",
+                "招待のリンク・QR・KEYが使えなくなる",
+                "写真はすぐには消えない(撮ってから7日で消える)",
             ], "おわる")
         }
         return ("『\(snapshot.name)』を\nぬけますか?", [
-            "あなた だけ 外れる(みんなは つづける)",
-            "もう一度 入る には 招待を もらいなおす",
-            "あなたが 撮った 写真は のこる(7日で 消える)",
+            "あなただけ外れる(みんなはつづける)",
+            "もう一度入るには招待をもらいなおす",
+            "あなたが撮った写真はのこる(7日で消える)",
         ], "ぬける")
     }
 
@@ -289,7 +290,7 @@ struct GroupLeaveOverlay: View {
                 shape.fill(red.opacity(0.12))
                 red.scaleEffect(x: max(0.0001, progress), y: 1, anchor: .leading).clipShape(shape)
                 shape.strokeBorder(red.opacity(0.45), lineWidth: 1)
-                Text(pressStart == nil ? "長押しで \(t.word)" : "そのまま、押し続けて").font(.system(size: 15.5, weight: .bold)).foregroundStyle(.white)
+                Text(pressStart == nil ? "長押しで\(t.word)" : "そのまま、押し続けて").font(.system(size: 15.5, weight: .bold)).foregroundStyle(.white)
             }
             .frame(height: 58).contentShape(shape).padding(.top, 20)
             .gesture(
@@ -305,7 +306,7 @@ struct GroupLeaveOverlay: View {
                         pressStart = nil
                     }
             )
-            .accessibilityElement().accessibilityLabel("長押しで \(t.word)").accessibilityAddTraits(.isButton)
+            .accessibilityElement().accessibilityLabel("長押しで\(t.word)").accessibilityAddTraits(.isButton)
             .accessibilityAction { confirmingVoiceOver = true }
             Button(action: onCancel) { Text("やめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44) }.buttonStyle(.plain).padding(.top, 6)
         }
@@ -342,13 +343,13 @@ struct GroupLeaveOverlay: View {
                         Text(word).font(.system(size: 32, weight: .bold))
                     }.foregroundStyle(.white).entrance(p, blur: reduceMotion ? 0 : 10, dy: reduceMotion ? 0 : 12)
                 } else {
-                    Text(isEndingTrip ? "おわらせて います…" : "ぬけて います…").font(.system(size: 15)).foregroundStyle(.white.opacity(0.8))
+                    Text(isEndingTrip ? "おわらせています…" : "ぬけています…").font(.system(size: 15)).foregroundStyle(.white.opacity(0.8))
                 }
             }.padding(.top, 20)
             Spacer()
             let bp = done ? (reduceMotion ? min(1, max(0, (local - 0.4) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 0.4) / 0.5)))) : 0
             Button(action: onHome) {
-                Text("ホームへ").font(.system(size: 16, weight: .bold)).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(Capsule().fill(.white))
+                Text(LTCopy.navHome).font(.system(size: 16, weight: .bold)).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(Capsule().fill(.white))
             }
             .buttonStyle(PressScaleStyle(scale: 0.97)).disabled(!(done && local >= 0.9)).entrance(bp, dy: reduceMotion ? 0 : 16)
             .padding(.horizontal, 24).padding(.bottom, 30)
@@ -521,7 +522,7 @@ struct GroupEndedView: View {
                 Spacer()
                 GroupCircle(initial: GroupNameRules.initial(of: ended.name), colorIndex: GroupPalette.isValid(ended.colorIndex) ? ended.colorIndex : 0,
                             memberLimit: GroupMembershipPolicy.maxMembersPerGroup, litCount: 0, diameter: 200, rotates: false, faded: true)
-                Text("このグループは、\n終わりました。")
+                Text(LTCopy.tripEndedTitle)
                     .font(.system(size: 27, weight: .bold))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white)
@@ -532,7 +533,7 @@ struct GroupEndedView: View {
                     .padding(.top, 10)
                 Spacer()
                 Button(action: onHome) {
-                    Text("Home にもどる")
+                    Text(LTCopy.navHome)
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 56)

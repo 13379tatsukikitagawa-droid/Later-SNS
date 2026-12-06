@@ -123,9 +123,9 @@ test("招待ページに og:image(1200×630)・og:url・twitter:card が ある�
   assert.deepEqual([w, hh], [1200, 630]);
 });
 
-test("招待で Friend に なった 時の 通知の 文:「〇〇が Lattag に来ました。友だちになりました」", async () => {
+test("招待で 友だちに なった 時の 通知の 文:「〇〇がLattagに来ました。友だちになりました」(文字列表 ・ つめて書く)", async () => {
   const { PUSH_TEXT } = await import("../src/push.ts");
-  assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんが Lattag に来ました。友だちになりました" });
+  assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんがLattagに来ました。友だちになりました" });
 });
 
 // ---- v165b:リンクの 種類(direct / story) ----
@@ -147,7 +147,7 @@ test("story の リンク:ひらいても 友だちに ならず 申請に な�
   assert.equal((await J(await call(h, "GET", `/v1/invites/${s.code}`))).kind, "story");
   const r = await acc(h, "B", s.code); assert.equal(r.status, 200); assert.deepEqual(await J(r), { status: "requested" });
   assert.ok(!areF(h, "A", "B"));                                                                                          // まだ Friend じゃない
-  assert.deepEqual(h.pushes.at(-1), { to: "A", kind: "request", name: "ぼたん" });                                        // 「〇〇さんから申請が来ました」
+  assert.deepEqual(h.pushes.at(-1), { to: "A", kind: "request", name: "ぼたん" });                                        // 「〇〇から申請が来ました」
   const inc = (await J(await call(h, "GET", "/v1/friend-requests?box=in", { uid: "A" }))).requests;
   assert.equal(inc.length, 1); assert.equal(inc[0].user.handle, "b_user");
   assert.deepEqual(await J(await acc(h, "B", s.code)), { status: "requested" }); assert.equal(h.pushes.length, 1);        // 2回目は 申請ずみ・通知は 1回

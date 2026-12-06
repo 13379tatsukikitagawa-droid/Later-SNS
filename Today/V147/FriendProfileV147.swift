@@ -72,7 +72,7 @@ struct FriendProfileV147View: View {
                         head(p)
                         relationLine(p).padding(.top, 18)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
-                        SectionHeadV148(title: "Pinned", note: "Friendだけ")
+                        SectionHeadV148(title: "Pinned", note: "友だちだけ")
                         pinsArea(p)
                     }
                     .padding(.bottom, 84)
@@ -189,9 +189,9 @@ struct FriendProfileV147View: View {
         HStack(spacing: 8) {
             switch p.relation {
             case .friend:
-                Label("友だち", systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
+                Label(LTCopy.wordFriend, systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
                     .background(LTColor.surface2, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
-            case .incoming: Text("申請が 来ています")
+            case .incoming: Text(LTCopy.friendRequestReceived)
             default: EmptyView()
             }
         }
@@ -202,19 +202,19 @@ struct FriendProfileV147View: View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
         return HStack(spacing: 10) {
             if sent {
-                Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel("申請中", sent: true, minWidth: 210) }
-                    .buttonStyle(PressScaleV147()).accessibilityValue("申請中")
+                Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210) }
+                    .buttonStyle(PressScaleV147()).accessibilityValue(LTCopy.actionRequested)
             } else if incoming {
                 // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)
                 // 振動は 前の まま(押した 時は なし ・ 成功は LTHaptics.posted)。返事を 待つ 間は「けす」を 止める
-                FriendActionButtonV165(title: "承認する", perform: { await actions.accept(p.id) },
+                FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
                                        onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
-                                       successHaptic: { LTHaptics.posted() }, onBusyChange: { accepting = $0 }) { busy in requestLabel("承認する", sent: false, minWidth: 150, busy: busy) }
+                                       successHaptic: { LTHaptics.posted() }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
                     .buttonStyle(PressScaleV147())
             } else {
-                FriendActionButtonV165(title: "申請する", perform: { await actions.request(p.id) },
+                FriendActionButtonV165(title: LTCopy.actionRequest, perform: { await actions.request(p.id) },
                                        onSuccess: { store.setRelation(p.id, .requested) },
-                                       successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel("申請する", sent: false, minWidth: 210, busy: busy) }
+                                       successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
                     .buttonStyle(PressScaleV147())
             }
             if incoming {
@@ -222,7 +222,7 @@ struct FriendProfileV147View: View {
                     guard !accepting else { return }                                    // 承認の 返事を 待つ 間は 消さない(サーバーに 承認と 削除を 両方 送らない)
                     LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose()
                 } label: {      // 相手には 知らせない
-                    Text("けす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
+                    Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
                         .background(LTColor.surface2, in: Capsule())
                 }
                 .buttonStyle(PressScaleV147()).disabled(accepting).accessibilityHint("相手には知らされません")
@@ -339,10 +339,10 @@ struct FriendMenuSheetV147: View {
                 Spacer()
             }
             VStack(spacing: 0) {
-                if person.isFriend { row("person.badge.minus", "Friendをやめる", "相手には知らされません", red: false) { ask = .unfriend } }
+                if person.isFriend { row("person.badge.minus", "友だちをやめる", "相手には知らされません", red: false) { ask = .unfriend } }
                 if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? "ミュートをやめる" : "ミュート", "Homeに写真が出なくなります。相手には知らされません", red: false) { dismiss(); onMute() } }
                 row("flag", "報告する", "Lattagのチームが確認します", red: true) { dismiss(); onReport() }
-                row("nosign", "ブロック", "Friendから外れて、おたがいの写真が見えなくなります", red: true) { ask = .block }
+                row("nosign", "ブロック", "友だちから外れて、おたがいの写真が見えなくなります", red: true) { ask = .block }
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
             Button("やめる") { dismiss() }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
@@ -352,10 +352,10 @@ struct FriendMenuSheetV147: View {
         .alert(item: $ask) { a in
             switch a {
             case .unfriend:
-                Alert(title: Text("\(person.name)とのFriendをやめますか？"), message: Text("おたがいの写真とピンが見えなくなります。相手には知らされません。"),
+                Alert(title: Text("\(person.name)と友だちをやめますか？"), message: Text("おたがいの写真とピンが見えなくなります。相手には知らされません。"),
                       primaryButton: .destructive(Text("やめる")) { dismiss(); onUnfriend() }, secondaryButton: .cancel(Text("もどる")))
             case .block:
-                Alert(title: Text("\(person.name)をブロックしますか？"), message: Text("Friendから外れて、おたがいの写真が見えなくなります。あとから設定で解除できます。"),
+                Alert(title: Text("\(person.name)をブロックしますか？"), message: Text("友だちから外れて、おたがいの写真が見えなくなります。あとから設定で解除できます。"),
                       primaryButton: .destructive(Text("ブロック")) { dismiss(); onBlock() }, secondaryButton: .cancel(Text("やめる")))
             }
         }
