@@ -65,6 +65,7 @@ struct InviteCardSheetV136: View {
     var photo: UIImage?
     var onChangePhoto: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.ltToast) private var toast
     @State private var shareItems: [Any]?
     @State private var copied = false
     @State private var appear = false
@@ -97,7 +98,11 @@ struct InviteCardSheetV136: View {
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { appear = true } }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
+            ShareSheet(activityItems: shareItems ?? []) { done in
+                shareItems = nil
+                if done { NotifAskCenter.inviteSent() }
+                if let t = InviteSentRulesV21.toast(completed: done) { toast(t, kind: .success) }      // F-D-18:送れた 時 だけ 1回
+            }.presentationDetents([.medium, .large])
         }
     }
 

@@ -159,6 +159,7 @@ struct HomeV64Host: View {
                                 tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
                                 onChangePhoto: { showIconPicker = true })
                 .sheet(isPresented: $showIconPicker) { iconPicker }
+                .ltToastHost()                                                                                  // F-D-18:送った あとの 知らせは シートの 上に
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(isPresented: $showFriendsSheet) {
@@ -212,6 +213,7 @@ struct HomeV64Host: View {
     private func shareFinished(_ done: Bool) {
         showShare = false
         if done { NotifAskCenter.inviteSent() }
+        if let t = InviteSentRulesV21.toast(completed: done) { src.layerActions.toast(t) }     // F-D-18:送れた 時 だけ 1回
     }
     /// お知らせ → 友だちの シート。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
     private func openFriendsFromInbox() {
@@ -301,6 +303,7 @@ struct HomeV64Host: View {
         }
         a.accept = { pid in await approveRequest(pid) }
         a.decline = { pid in await declineRequest(pid) }
+        a.cancelRequest = { pid in await FriendRequests.cancel(to: pid) }                       // F-E-10
         a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
         a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
         return AnyView(FriendProfileV147View(personID: id, hasNewStory: post?.published == true, hasPendingStory: post != nil && post?.published == false, actions: a, onClose: close))

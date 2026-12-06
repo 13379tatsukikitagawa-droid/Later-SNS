@@ -5,6 +5,13 @@ import SwiftUI
 /// 使い方:
 ///  - 時計の 動き  →`PausableTimeline`(`TimelineView(.animation)` の かわり。間隔の 指定が ないと 60fps に なる)
 ///  - 呼吸 ・ 点滅 →`.loopWhileVisible(_:value:)`(`withAnimation(...repeatForever)` の かわり)
+/// 止める 決まり(テストで 見る):アプリが 前に ない ・ 画面から 消えた ・ 視差を へらす の どれかで 止める
+enum PausableTimelineRules {
+    static func paused(reduceMotion: Bool, scenePhase: ScenePhase, visible: Bool) -> Bool {
+        reduceMotion || scenePhase != .active || !visible
+    }
+}
+
 struct PausableTimeline<Content: View>: View {
     var minimumInterval: Double = 1.0 / 30
     /// 見えて いない 間も 1コマ だけは 出す(止めた 時の 見た目)
@@ -13,7 +20,7 @@ struct PausableTimeline<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = false
     var body: some View {
-        TimelineView(.animation(minimumInterval: minimumInterval, paused: reduceMotion || scenePhase != .active || !visible)) { ctx in
+        TimelineView(.animation(minimumInterval: minimumInterval, paused: PausableTimelineRules.paused(reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible))) { ctx in
             content(ctx.date)
         }
         .onAppear { visible = true }

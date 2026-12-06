@@ -648,7 +648,7 @@ enum FriendProfileDebugV147 {
         let action = d.string(forKey: "debugFriendAction") ?? ""
         var a = FriendProfileActionsV147()
         let answer: (String) async -> Bool = { _ in try? await Task.sleep(for: .seconds(0.8)); return action == "ok" }
-        a.request = answer; a.accept = answer; a.decline = answer
+        a.request = answer; a.accept = answer; a.decline = answer; a.cancelRequest = answer
         return AnyView(FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", actions: a, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {})
             .environment(SeenPinsV147.shared).environment(\.friendActionDebugV165, action))
     }

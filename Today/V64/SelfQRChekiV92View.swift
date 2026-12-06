@@ -5,6 +5,14 @@ import Photos
 
 // v92:自分の QR = チェキ + # の 形。見本 F25 F26 F27 ・ 動き M32。タップで うらがえす(自分の 写真 + タグ)。
 
+/// F-D-19:自分の QR の チェキの 飾りは 1つ(# の 玉 = レンズの バッジ)。テープ ・ 日付の スタンプは 置かない。
+/// QR の 点の 色は 質問26、名前の 字は 質問1 の 答えまで 今の まま。ヒントは ink2 の 13pt
+enum SelfQRDecorRulesV21 {
+    enum Decor: Equatable { case lensBadge, tape, dateStamp }
+    static let profileDecor: [Decor] = [.lensBadge]
+    static let hintSize: CGFloat = 13
+}
+
 struct SelfQRChekiV92View: View {
     var name: String
     var username: String
@@ -104,7 +112,7 @@ struct SelfQRChekiV92View: View {
                     }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
                     .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
                     .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで うらがえす")
-                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).padding(.top, 14)
+                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 14)   // F-D-19:ink2 の 13pt
                 ZStack {
                     if let toast { Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity) }
                 }.frame(height: 40)
@@ -115,7 +123,11 @@ struct SelfQRChekiV92View: View {
         }
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
-        .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done && trip == nil { NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large]) }
+        .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { done in
+            shareItems = nil
+            if done && trip == nil { NotifAskCenter.inviteSent() }
+            if trip == nil, let t = InviteSentRulesV21.toast(completed: done) { say(t) }                 // F-D-18:送れた 時 だけ 1回
+        }.presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showsMessage) { MessageComposeV92(body: inviteText, image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
     }
 
@@ -150,10 +162,7 @@ struct SelfQRChekiV92View: View {
                 while y < s.height { var x: CGFloat = 2; while x < s.width { c.fill(Path(CGRect(x: x, y: y, width: 1, height: 1)), with: .color(.black.opacity(0.035))); x += 5 }; y += 5 }
             }.clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)).allowsHitTesting(false)
             content()
-            if trip == nil {
-                Rectangle().fill(HV.lime.opacity(0.85)).frame(width: 92, height: 28).rotationEffect(.degrees(-38))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(.leading, -14).padding(.top, 2).allowsHitTesting(false)
-            }
+            // F-D-19:飾りは 1つ(上の # の 玉)。ライムの テープと 日付の スタンプは 置かない(SelfQRDecorRulesV21)
         }
         .frame(width: 310, height: 452)
         .shadow(color: .black.opacity(0.7), radius: 30, y: 24)
@@ -176,7 +185,6 @@ struct SelfQRChekiV92View: View {
                         Text("@\(username)").font(Typo.label(11)).tracking(0.9).foregroundStyle(ink.opacity(0.55)).lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(LTColor.stamp)
                 }.padding(.horizontal, 20).frame(maxHeight: .infinity)
             }
             .overlay(alignment: .top) {

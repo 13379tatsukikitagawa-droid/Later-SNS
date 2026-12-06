@@ -22,7 +22,7 @@ struct TripSeatMap: View {
     var body: some View {
         let rows = (seats + 3) / 4
         ZStack(alignment: .top) {
-            Text("FRONT").font(Typo.label(8)).tracking(2.4).foregroundStyle(Color(hex: "4A4A50")).padding(.top, 10)
+            Text("FRONT").font(Typo.label(12)).tracking(2.4).foregroundStyle(LTColor.ink2).padding(.top, 8).accessibilityHidden(true)   // 段階21:12pt ・ ink2
             VStack(spacing: 8) {
                 ForEach(0..<rows, id: \.self) { r in
                     HStack(spacing: 8) {
@@ -59,8 +59,8 @@ struct TripSeatMap: View {
                         .overlay(Image(systemName: "plus").font(.system(size: 13, weight: .regular)).foregroundStyle(LattagPalette.lime))
                 }
             }
-            Text(p?.name ?? code(i)).font(Typo.label(9.5)).tracking(0.8).lineLimit(1).frame(maxWidth: 60)
-                .foregroundStyle(on ? LattagPalette.lime : Color(hex: "6E6E75"))
+            Text(p?.name ?? code(i)).font(Typo.label(12)).tracking(0.4).lineLimit(1).frame(maxWidth: 64)          // 段階21:12pt ・ ink2 以上
+                .foregroundStyle(on ? LattagPalette.lime : LTColor.ink2)
         }
         .padding(.top, 8).padding(.bottom, 6).frame(maxWidth: .infinity)
         .background(UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 14, style: .continuous)
@@ -131,7 +131,7 @@ struct TripSendButton: View {
                 Image(systemName: "paperplane").font(.system(size: 21, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("招待リンクを 送る").font(Typo.ui(900, 16.5))
-                    Text(sub).font(Typo.ui(700, 11)).opacity(0.6)
+                    Text(sub).font(Typo.ui(700, 12)).opacity(0.72)
                 }
                 Spacer(minLength: 0)
             }
@@ -185,14 +185,14 @@ struct TripBoardingView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("BOARDING ・ \(people.count) / 8").font(Typo.label(10)).tracking(2.2).foregroundStyle(LattagPalette.lime)
-                Text("なかまを のせよう").font(Typo.ui(900, 28)).tracking(-0.8).foregroundStyle(.white).padding(.top, -6)
-                Text("入ると、ここで 話せる ・ 1日 23枚を みんなで").font(Typo.ui(600, 12.5)).foregroundStyle(Color(hex: "8C8C93")).padding(.top, -6)
+                Text(LTCopy.tripBoardingTitle).font(Typo.ui(900, 28)).tracking(-0.8).foregroundStyle(.white).padding(.top, -6)
+                Text("入ると、ここで 話せる ・ 1日 23枚を みんなで").font(Typo.ui(600, 12.5)).foregroundStyle(LTColor.ink2).padding(.top, -6)
                 TripSeatMap(people: people)
                 TripInvitePreview(name: name, date: date, key: key, cover: cover, me: me)
                 TripSendButton(action: onSend)
                 TripTwoButtons(key: key, onQR: onQR)
-                Text("アプリが ない 人も、リンクで パスが 見えて そのまま 入れる")
-                    .font(Typo.ui(600, 11)).lineSpacing(3).multilineTextAlignment(.center).foregroundStyle(Color(hex: "5D5D63")).frame(maxWidth: .infinity)
+                Text(LTCopy.tripBoardingLinkNote)                                                                  // 段階21:12pt ・ ink2
+                    .font(Typo.ui(600, 12)).lineSpacing(3).multilineTextAlignment(.center).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 40)
         }

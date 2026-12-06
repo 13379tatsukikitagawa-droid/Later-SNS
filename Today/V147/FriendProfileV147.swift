@@ -9,7 +9,8 @@ import UIKit
 struct FriendProfileActionsV147 {
     /// F-D-02:サーバーが 受けたら true(表示を 変えるのは true の あと だけ)
     var request: (String) async -> Bool = { _ in false }
-    var cancelRequest: (String) -> Void = { _ in }
+    /// F-E-10:出した 申請を 取り消す(確認の あと)。サーバーが 受けたら true
+    var cancelRequest: (String) async -> Bool = { _ in false }
     /// F-D-02:サーバーが 受けたら true
     var accept: (String) async -> Bool = { _ in false }
     var unfriend: (String) -> Void = { _ in }
@@ -49,6 +50,7 @@ struct FriendProfileV147View: View {
     @State private var accepting = false                 // F-D-02:承認の 返事を 待つ 間(「断る」を 止める)
     @State private var declineUndo = DeclineUndoV170()   // F-D-08:断るは 4秒 もどせる(そのあとで 送る)
     @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
+    @State private var cancelFlow = RequestCancelFlowV21()   // F-E-10:申請中を 押したら 確認 → 返事を 待って から 表示を 変える
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
@@ -220,8 +222,22 @@ struct FriendProfileV147View: View {
         } else {
             HStack(spacing: 10) {
                 if sent {
-                    Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210) }
-                        .buttonStyle(PressScaleV147()).accessibilityValue(LTCopy.actionRequested)
+                    // F-E-10:押しただけでは 取り消さない。「申請を取り消しますか」の 確認 → サーバーの 返事を 待って から「申請する」に もどす(soft を 1回)
+                    LTToastReader { toast in
+                        Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210, busy: cancelFlow.busy) }
+                            .buttonStyle(PressScaleV147()).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
+                            .confirmationDialog(LTCopy.friendRequestCancelTitle, isPresented: Binding(get: { cancelFlow.confirming == p.id }, set: { if !$0 { cancelFlow.dismiss() } }),
+                                                titleVisibility: .visible) {
+                                Button(LTCopy.friendRequestCancelButton, role: .destructive) {
+                                    Task {
+                                        guard let ok = await cancelFlow.confirm(p.id, send: actions.cancelRequest) else { return }
+                                        if ok { Haptics.play(.soft); store.setRelation(p.id, .none) }
+                                        else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
+                                    }
+                                }
+                                Button("やめる", role: .cancel) { cancelFlow.dismiss() }
+                            }
+                    }
                 } else if incoming {
                     // F-D-08:お知らせ・Friends シートと 同じ 並び(左に［断る］・右に ライムの［承認する］)
                     LTToastReader { toast in Button {
@@ -422,6 +438,7 @@ struct FriendProfileEnvV147: ViewModifier {
                 guard let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) else { return false }
                 return await FriendRequests.respond(to: r, accept: false, myName: myName)
             }
+            a.cancelRequest = { pid in await FriendRequests.cancel(to: pid) }                   // F-E-10
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
             a.block = { pid in Task {
                 if LattagFriends.on { _ = await LattagFriends.block(uid: pid); await FriendFeedStore.shared.refresh("ブロック"); return }
@@ -429,6 +446,26 @@ struct FriendProfileEnvV147: ViewModifier {
             a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
             return AnyView(FriendProfileV147View(personID: id, actions: a, onClose: close))
         })
+    }
+}
+
+/// F-E-10:申請中の ボタン。押す = 確認を 出す だけ(取り消さない)。確認で「取り消す」→ 返事を 待つ(その 間は 押せない)→ true の 時だけ 表示を 変える
+@MainActor @Observable
+final class RequestCancelFlowV21 {
+    /// 確認を 出して いる 人(nil = 出して いない)
+    private(set) var confirming: String?
+    /// 返事を 待って いる 間
+    private(set) var busy = false
+
+    func tap(_ id: String) { guard !busy, !id.isEmpty else { return }; confirming = id }
+    func dismiss() { confirming = nil }
+    /// 確認の「取り消す」。返事(true / false)。待って いる 間に もう一度 呼ばれたら nil(2回 送らない)
+    func confirm(_ id: String, send: (String) async -> Bool) async -> Bool? {
+        guard !busy, !id.isEmpty else { return nil }
+        confirming = nil; busy = true
+        let ok = await send(id)
+        busy = false
+        return ok
     }
 }
 

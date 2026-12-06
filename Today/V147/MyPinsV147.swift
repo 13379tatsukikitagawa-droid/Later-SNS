@@ -8,6 +8,11 @@
 import SwiftUI
 import SwiftData
 
+/// F-E-11:友だちが 0人の 時は［Friends］を 置かない(見えない ボタンを 押せたり 読み上げたり しない)。0人の 招待は 同じ 画面の「送る」
+enum FriendsEntryRulesV21 {
+    static func shows(friendCount: Int) -> Bool { friendCount > 0 }
+}
+
 /// ［Friends］：アイコンが3つ重なったボタン。数は出さない → Friends シートの「Friends」タブ
 struct FriendsEntryPillV147: View {
     let friends: [PersonV147]
@@ -15,6 +20,10 @@ struct FriendsEntryPillV147: View {
     var newIDs: Set<String> = []
     var action: () -> Void
     var body: some View {
+        if FriendsEntryRulesV21.shows(friendCount: friends.count) { pill }
+    }
+
+    private var pill: some View {
         Button(action: action) {
             HStack(spacing: 0) {
                 HStack(spacing: -8) {
@@ -37,7 +46,6 @@ struct FriendsEntryPillV147: View {
         }
         .buttonStyle(PressScaleV147(scale: 0.96))
         .accessibilityLabel("Friendsを見る")
-        .opacity(friends.isEmpty ? 0 : 1)
     }
 }
 

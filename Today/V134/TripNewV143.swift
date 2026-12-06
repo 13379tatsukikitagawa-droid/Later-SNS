@@ -5,6 +5,16 @@ import SwiftData
 // どこへ行く? → いつ? → だれと行く? → これで発券する(長押し)。答える たびに 上の 券が 書きかわる。
 // 保存は 今の `TripCreator`(LaterGroup + 共有 + 招待)。QR・リンクで 追加は 発券の あと(グループが できて から)。
 
+/// F-F-15:Trip の 発券の あと。失敗の 文は 次に 押すまで のこす ・ 通知の おすすめは 演出の あと
+struct TripIssueFailureV21: Equatable {
+    private(set) var message: String?
+    mutating func failed(_ m: String) { message = m }
+    /// 次に 押しはじめた(長押しの はじめ ・ 発券)時に 消す
+    mutating func pressBegan() { message = nil }
+    /// 最後の 見た目(0.6秒の フェード)が 終わるまで 待つ
+    static func notifAskDelay(reduceMotion: Bool) -> Double { reduceMotion ? 0.2 : 0.7 }
+}
+
 enum TripNewV143Rules {
     struct Rows { static let places = ["京都", "大阪", "沖縄", "北海道", "東京", "福岡", "名古屋", "金沢", "広島", "箱根", "横浜", "神戸", "仙台"]
         static let school = ["修学旅行", "部活の合宿", "卒業旅行", "近所", "遠足", "文化祭", "オープンキャンパス"]
@@ -66,6 +76,7 @@ struct TripNewV143View: View {
     @State private var link: TripLinkV143.Resolved?
     @State private var issueStart = Date()
     @State private var finalShown = false
+    @State private var issueFail = TripIssueFailureV21()   // F-F-15:発券の 失敗の 文は 次に 押すまで のこす
     @State private var showShare = false
     @FocusState private var focused: Bool
 
@@ -252,13 +263,18 @@ struct TripNewV143View: View {
                 rule("play.rectangle", "Recapが自動でできる", "ひらいた日ごとに、みんなの写真で")
             }.padding(.horizontal, 16).padding(.top, 12)
             Spacer(minLength: 0)
+            if let m = issueFail.message {                                                          // F-F-15:次に 押すまで のこす(時間で 消さない)
+                Label(m, systemImage: "exclamationmark.circle").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 20).padding(.bottom, 10).transition(.opacity)
+            }
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous).fill(LTColor.lime.opacity(creating ? 0.4 : 1))
                 GeometryReader { g in Rectangle().fill(Color.white.opacity(0.35)).frame(width: g.size.width * holdProgress) }.clipShape(RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous))
                 Text(creating ? "つくっています…" : "長押しで発券").font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity)
             }
             .frame(height: 64).padding(.horizontal, 16).padding(.bottom, 16)
-            .holdToConfirm(duration: 1.5, progress: $holdProgress, isEnabled: !creating, haptics: HoldHaptics(begin: { LTHaptics.play(.printTicket) }, update: { _ in }, end: {}), maximumDistance: 60,
+            .holdToConfirm(duration: 1.5, progress: $holdProgress, isEnabled: !creating, haptics: HoldHaptics(begin: { LTHaptics.play(.printTicket); issueFail.pressBegan() }, update: { _ in }, end: {}), maximumDistance: 60,
                            onBlocked: { LTHaptics.play(.warning) }) { issue() }
             .accessibilityElement(children: .ignore).accessibilityLabel("発券する").accessibilityAddTraits(.isButton).accessibilityHint("長押しで発券します")
             .accessibilityAction { issue() }
@@ -280,6 +296,7 @@ struct TripNewV143View: View {
     private func issue() {
         guard !creating else { return }
         creating = true
+        issueFail.pressBegan()
         issueStart = Date()
         focused = false
         seq.lift()                                   // 0秒:説明と ボタンが 消えて、搭乗券が 上へ
@@ -294,15 +311,19 @@ struct TripNewV143View: View {
             withAnimation(.easeOut(duration: 0.2)) { holdProgress = 0 }
             switch result {
             case .success(let m):
-                NotifAskCenter.post(.trip)
                 made = m
                 link = await resolveLink(m)
                 await seq.run(reduceMotion: reduceMotion, elapsed: Date().timeIntervalSince(issueStart)) {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { finalShown = true }       // 振動は ない(v143 の トトンは やめた)
                 }
+                // F-F-15:通知の おすすめは 演出が 終わって から(発券の 瞬間に シートを 重ねない)
+                try? await Task.sleep(for: .seconds(TripIssueFailureV21.notifAskDelay(reduceMotion: reduceMotion)))
+                NotifAskCenter.post(.trip)
             case .failure(let message):
                 seq.reset()
-                LTHaptics.play(.warning); toastCenter.show(message, kind: .error)
+                LTHaptics.play(.warning)
+                withAnimation(.easeOut(duration: 0.2)) { issueFail.failed(message) }
+                AccessibilityNotification.Announcement(message).post()
             }
         }
     }

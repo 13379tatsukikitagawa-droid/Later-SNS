@@ -69,7 +69,7 @@ struct TripChatRulesTests {
 
     @Test func emptyTextCannotBeSent() {
         #expect(!TripChatRules.canSendText("  \n "))
-        #expect(TripChatRules.canSendText("はよ 撮って"))
+        #expect(TripChatRules.canSendText("いっしょに撮ろ"))
     }
 }
 

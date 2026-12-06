@@ -220,9 +220,9 @@ struct TripChatV129View: View {
         case .photoReply:
             VStack(alignment: .leading, spacing: 6) {
                 if let p = photo(named: m.photoRecordName) { ChatPhotoThumb(photo: p).frame(width: 120, height: 150).clipShape(RoundedRectangle(cornerRadius: 10)) }
-                if !m.text.isEmpty { Text(m.text).font(Typo.ui(700, 15)).foregroundStyle(mine ? Color(hex: "111113") : .white) }
+                if !m.text.isEmpty { Text(m.text).font(Typo.ui(700, 15)).foregroundStyle(.white) }
             }
-            .padding(.horizontal, 13).padding(.vertical, 9).background(mine ? HV.lime : other, in: bubbleShape(mine: mine, first: first, last: last))
+            .padding(.horizontal, 13).padding(.vertical, 9).background(mine ? TripChatRules.mineBubble : other, in: bubbleShape(mine: mine, first: first, last: last))
         default:
             if ChatRules.isEmojiOnly(m.text) { Text(m.text).font(.system(size: 44)) }
             else { text(m.text, mine: mine, first: first, last: last) }
@@ -230,9 +230,9 @@ struct TripChatV129View: View {
     }
 
     private func text(_ s: String, mine: Bool, first: Bool, last: Bool) -> some View {
-        Text(s).font(Typo.ui(700, 15)).foregroundStyle(mine ? Color(hex: "111113") : .white)
+        Text(s).font(Typo.ui(700, 15)).foregroundStyle(.white)                                   // F-F-14:自分も 白い 字
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(mine ? HV.lime : other, in: bubbleShape(mine: mine, first: first, last: last))
+            .background(mine ? TripChatRules.mineBubble : other, in: bubbleShape(mine: mine, first: first, last: last))
     }
 
     /// 続けて 送った 物は つなぐ 側の 角を 小さく(自分 = 右 ・ 相手 = 左)
