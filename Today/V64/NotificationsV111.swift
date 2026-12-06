@@ -237,6 +237,12 @@ final class NotifAskCenter {
     static func inviteSent() { post(.invite) }
 }
 
+/// F-D-18:招待の 共有シートが 閉じた 時の ひとこと。送れた(completed == true)時 だけ 1回。やめた 時は 何も 出さない
+/// (Home の 舞台は 変えない。フィルムの バーに 印を のこすかは 質問5 の 答えまで 作らない)
+enum InviteSentRulesV21 {
+    static func toast(completed: Bool) -> String? { completed ? LTCopy.inviteSentToast : nil }
+}
+
 // MARK: - 許可の 前の シート(§8-2)
 
 struct NotifAskSheetV111: View {

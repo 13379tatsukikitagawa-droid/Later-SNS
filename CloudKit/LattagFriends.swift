@@ -46,6 +46,20 @@ enum LattagFriends {
             return f.status == 429 ? .limited : (f.status == 404 ? .notFound : .failed)
         } catch { return .failed }
     }
+    static func outgoing() async -> [Req]? {
+        struct R: Decodable { let requests: [Req] }
+        guard on else { return nil }
+        return try? await LattagAPI.get("/v1/friend-requests", query: ["box": "out"], as: R.self).requests
+    }
+    /// F-E-10:自分が 出した 申請を 取り消す。もう 待って いる 申請が ない(相手が 断った など)時は、友だちに なって いなければ 取り消せた 事に する
+    static func cancelRequest(toUID: String) async -> Bool {
+        guard let list = await outgoing() else { return false }
+        if let r = list.first(where: { $0.user.uid == toUID }) {
+            return (try? await LattagAPI.call("DELETE", "/v1/friend-requests/\(r.id)")) != nil
+        }
+        guard let p = await profile(uid: toUID) else { return false }
+        return p.relation != "friend"
+    }
     static func accept(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/accept", json: [:])) != nil }
     static func decline(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/decline", json: [:])) != nil }
     static func unfriend(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/friends/\(uid)")) != nil }

@@ -174,14 +174,21 @@ struct CoverChipV161: View {
     }
 }
 
-// MARK: ガラス(写真の 上の ボタン:ぼかし + 黒 36% + 白 16% の 細い 線)
+// MARK: ガラス(写真の 上の ボタン:止まった 半透明の 板 + 白 16% の 細い 線)
+// F-E-12:カバーは スクロールで 動く ので、上に ultraThinMaterial を 置くと 毎コマ ぼかしを 計算しなおす。止まった 板に した(見た目は 近い 暗さ)
+
+enum CoverGlassV161Plate {
+    /// 黒 58%(前の すりガラス + 黒 36% に 近い 暗さ)
+    static let fill = Color.black.opacity(0.58)
+    /// 動く カバーの 上に 置く 板に material を 使わない
+    static let usesMaterial = false
+}
 
 struct CoverGlassV161<S: InsettableShape>: ViewModifier {
     var shape: S
     func body(content: Content) -> some View {
         content
-            .background(.ultraThinMaterial, in: shape)
-            .background(Color.black.opacity(0.36), in: shape)
+            .background(CoverGlassV161Plate.fill, in: shape)
             .overlay(shape.strokeBorder(Color.white.opacity(0.16)))
             .environment(\.colorScheme, .dark)
     }
@@ -284,9 +291,8 @@ struct AvatarRingV161: View {
     var body: some View {
         Button(action: onTap) {
             ZStack {
-                // ガラスの 輪(まわり 30pt・ぼかし 12 + 黒 30%・白 14% の 線・影)
-                Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-                    .overlay(Circle().fill(Color.black.opacity(0.30)))
+                // 輪の 板(まわり 30pt・白 14% の 線・影)。F-E-12:動く カバーの 上なので ぼかしの material は 使わず 止まった 半透明の 板
+                Circle().fill(CoverGlassV161Plate.fill)
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.14)))
                     .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
                     .shadow(color: .black.opacity(0.9), radius: 22, y: 20)
@@ -301,10 +307,10 @@ struct AvatarRingV161: View {
                 }
                 .frame(width: d, height: d).clipShape(Circle())
                 .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
-                // 輪の 字(26秒で 1周)
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+                // 輪の 字(26秒で 1周)。F-E-12:裏 ・ 画面の 外 ・ 視差を へらす では 止める(PausableTimeline)
+                PausableTimeline(minimumInterval: 1 / 30) { date in
                     RingTextV161(text: CoverRulesV161.ringText(isMe: model.isMe, handle: model.handle, sinceYear: CoverRulesV161.year(model.since)))
-                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: ctx.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
+                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
                 }
                 .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)
                 // 自分:右下に ライムの えんぴつ

@@ -205,7 +205,7 @@ struct TripRoomV143View: View {
                 Button { onSettings() } label: { Label("Tripの名前", systemImage: "pencil") }
                 Button { onInvite() } label: { Label("メンバーを追加", systemImage: "person.badge.plus") }
                 Button { onRecap(nil) } label: { Label("Recapを見る", systemImage: "play.rectangle") }
-                Button { onSettings() } label: { Label("このTripの通知をオフ", systemImage: "bell.slash") }
+                Button { onSettings() } label: { Label(LTCopy.tripChatNotifyRow, systemImage: "bell") }      // F-F-20:着いた 先の 行と 同じ 字
                 Button(role: .destructive) { onSettings() } label: { Label("Tripを抜ける", systemImage: "rectangle.portrait.and.arrow.right") }
                 Button("やめる", role: .cancel) {}
             } label: {

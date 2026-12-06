@@ -247,6 +247,7 @@ struct StoryShareSheetV157: View {
     var link: String
     var onClose: () -> Void
     @State private var shareItems: [Any]?
+    @Environment(\.ltToast) private var toast
 
     var body: some View {
         VStack(spacing: 0) {
@@ -270,7 +271,10 @@ struct StoryShareSheetV157: View {
             Spacer(minLength: 0)
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            if let shareItems { ShareSheet(activityItems: shareItems) { done in if done { LTHaptics.play(.success); NotifAskCenter.inviteSent(); onClose() } }.presentationDetents([.medium, .large]) }
+            if let shareItems { ShareSheet(activityItems: shareItems) { done in
+                if done { LTHaptics.play(.success); NotifAskCenter.inviteSent(); onClose() }
+                if let t = InviteSentRulesV21.toast(completed: done) { toast(t, kind: .success) }          // F-D-18:送れた 時 だけ 1回(シートを 閉じた 先の 知らせ)
+            }.presentationDetents([.medium, .large]) }
         }
     }
 

@@ -4,7 +4,11 @@ import SwiftUI
 
 enum TripChatRules {
     /// よく使う ことば(入力の 上の 横スクロール ・ 押すと すぐ 送る)
-    static let quickPhrases = ["はよ 撮って", "いま どこ?", "撮った!", "9:00 たのしみ", "おつかれ"]
+    /// F-F-14:急かす 言葉(「はよ撮って」)は 入れない → 責めない さそい「いっしょに撮ろ」
+    static let quickPhrases = ["いっしょに撮ろ", "いま どこ?", "撮った!", "9:00 たのしみ", "おつかれ"]
+    /// F-F-14:自分の 吹き出しは surface3 + 白い 字(ライムは 送る ボタン だけ)
+    static let mineBubble = LTColor.surface3
+    static let mineBubbleIsLime = false
 
     static let photoNote = "ひらいた 写真 だけ 送れる(きょうの 分は あした 9:00 から)"
 

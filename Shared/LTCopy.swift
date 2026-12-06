@@ -16,6 +16,8 @@ enum LTCopy {
         "friend.request.received": "申請が来ています",
         "friend.request.sub": "申請・{ago}",
         "friend.request.decline.a11y": "{name}の申請を断る",
+        "friend.request.cancel.title": "申請を取り消しますか",
+        "friend.request.cancel.button": "取り消す",
         "friend.search.notFound": "このIDの人はいません。招待リンクを送りましょう",
         "friend.dm.started": "友だちになりました・メッセージは7日で消えます",
         "friend.dm.started.short": "友だちになりました・7日で消えます",
@@ -27,6 +29,9 @@ enum LTCopy {
         "trip.room.opensAt": "9:00にひらく",
         "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",
         "trip.ended.title": "このTripは、\n終わりました。",
+        "trip.chat.notify.row": "このTripのチャットの通知",
+        "trip.boarding.title": "友だちをのせよう",
+        "trip.boarding.linkNote": "アプリがない人も、リンクでパスが見えてそのまま入れます",
         "notif.lastCall.title": "ラストコール",
         "notif.lastCall.body": "あと10分。今日の1枚を撮ろう",
         "notif.lastCall.bodyYesterday": "あと10分。撮ると、きのうの1枚がひらく",
@@ -39,6 +44,7 @@ enum LTCopy {
         "notif.ask.trip.sub": "Tripのチャット・9:00にひらいた",
         "notif.ask.invite.line": "招待した人が来たら知らせます",
         "notif.ask.invite.sub": "来た時と、友だちの申請・承認",
+        "invite.sent.toast": "送りました。来たら知らせます",
         "notif.denied.hint": "設定からいつでもオンにできます",
         "onboarding.finish.firstShot": "きょう1枚撮ると、あしたの9:00にひらく",
         "invite.page.storeHint": "入れたら、このリンクをもう一度押してね。貼りつけでもひらきます",
@@ -161,6 +167,10 @@ enum LTCopy {
     static func friendRequestSub(ago: String) -> String { text("friend.request.sub", ["ago": ago]) }
     /// {name}の申請を断る
     static func friendRequestDeclineA11y(name: String) -> String { text("friend.request.decline.a11y", ["name": name]) }
+    /// 申請を取り消しますか
+    static var friendRequestCancelTitle: String { text("friend.request.cancel.title") }
+    /// 取り消す
+    static var friendRequestCancelButton: String { text("friend.request.cancel.button") }
     /// このIDの人はいません。招待リンクを送りましょう
     static var friendSearchNotFound: String { text("friend.search.notFound") }
     /// 友だちになりました・メッセージは7日で消えます
@@ -183,6 +193,12 @@ enum LTCopy {
     static var tripNewNoFriends: String { text("trip.new.noFriends") }
     /// このTripは、⏎終わりました。
     static var tripEndedTitle: String { text("trip.ended.title") }
+    /// このTripのチャットの通知
+    static var tripChatNotifyRow: String { text("trip.chat.notify.row") }
+    /// 友だちをのせよう
+    static var tripBoardingTitle: String { text("trip.boarding.title") }
+    /// アプリがない人も、リンクでパスが見えてそのまま入れます
+    static var tripBoardingLinkNote: String { text("trip.boarding.linkNote") }
     /// ラストコール
     static var notifLastCallTitle: String { text("notif.lastCall.title") }
     /// あと10分。今日の1枚を撮ろう
@@ -207,6 +223,8 @@ enum LTCopy {
     static var notifAskInviteLine: String { text("notif.ask.invite.line") }
     /// 来た時と、友だちの申請・承認
     static var notifAskInviteSub: String { text("notif.ask.invite.sub") }
+    /// 送りました。来たら知らせます
+    static var inviteSentToast: String { text("invite.sent.toast") }
     /// 設定からいつでもオンにできます
     static var notifDeniedHint: String { text("notif.denied.hint") }
     /// きょう1枚撮ると、あしたの9:00にひらく

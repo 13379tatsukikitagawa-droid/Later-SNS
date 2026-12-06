@@ -82,7 +82,7 @@ struct F5V144Tests {
 
 struct F6V144Tests {
     @Test func inviteMessageAndFiltering() {
-        #expect(ContactInviteRulesV144.message(link: "https://x/y") == "Lattagで、Friendになろう。https://x/y")
+        #expect(ContactInviteRulesV144.message(name: "あやか", link: "https://x/y") == ShareCardRulesV164.friendText(name: "あやか", link: URL(string: "https://x/y")!))   // 段階21(F-D-20):v164 の 1か所から
         let p = [ContactInviteRulesV144.Person(id: "1", name: "あやか", phone: "090"), .init(id: "2", name: "ゆう", phone: " "), .init(id: "3", name: "", phone: "080")]
         #expect(ContactInviteRulesV144.invitable(p).map(\.id) == ["1"])
         #expect(ContactInviteRulesV144.explainLines[0] == "連絡先は、招待を送るためだけに使います")

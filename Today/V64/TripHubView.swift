@@ -178,14 +178,25 @@ struct TripHubView: View {
                 }.padding(12)
             }
             .overlay(alignment: .topLeading) {
-                if t.photoCount > 0 {
-                    HStack(spacing: 5) { Image(systemName: "play.fill").font(LTFont.fixed(11, weight: .bold)); Text("Recap").font(LTFont.ui(15, weight: .heavy)) }
-                        .foregroundStyle(LTColor.limeInk).padding(.horizontal, 12).frame(height: 32).background(LTColor.lime, in: Capsule()).padding(10)
+                if t.photoCount > 0 {                                                   // F-F-21:押せない 札は ライムに しない(押すと カード全体 = 部屋。Recap は 部屋の メニュー)
+                    HStack(spacing: 5) { Image(systemName: "play.fill").font(LTFont.fixed(11, weight: .bold)); Text("Recap").font(LTFont.ui(TripEndedBadgeV21.textSize, weight: .heavy)) }
+                        .foregroundStyle(LTColor.ink).padding(.horizontal, 10).frame(height: TripEndedBadgeV21.height)
+                        .background(TripEndedBadgeV21.fill, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1)).padding(10)
+                        .accessibilityHidden(true)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel("\(t.name)。おわったTrip")
+        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(t.photoCount > 0 ? "\(t.name)。おわったTrip。Recapあり" : "\(t.name)。おわったTrip")
     }
+}
+
+/// F-F-21:おわった Trip の カードの「▶ Recap」の 札。ボタンでは ない ので ライムに しない(暗い 板 + ink の 字)
+enum TripEndedBadgeV21 {
+    static let isButton = false
+    static let usesLime = false
+    static let height: CGFloat = 28
+    static let textSize: CGFloat = 13
+    static let fill = Color.black.opacity(0.55)
 }
 
 /// Trip が 0の 時(見本 72):点線の 搭乗券「WHERE TO?」+ 行き先の アイデア + [Tripをつくる] [QRかリンクで参加]

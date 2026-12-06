@@ -82,6 +82,19 @@ enum FriendRequests {
         return true
     }
 
+    /// F-E-10:自分が 出した 申請を 取り消す(確認の あとに 呼ぶ)。サーバーが 受けたら true(表示を 変えるのは true の あと だけ)
+    @MainActor static func cancel(to other: String) async -> Bool {
+        if LattagFriends.on {
+            let ok = await LattagFriends.cancelRequest(toUID: other)
+            if ok { await FriendFeedStore.shared.refresh("申請の取り消し") }
+            return ok
+        }
+        if SocialFlag.useWorker { return false }            // 古い Worker には 取り消しが ない(できた ふりを しない)
+        guard let database, let me, me != other else { return false }
+        do { _ = try await database.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: "req_\(me)_\(other)")]); return true }
+        catch { print("[FriendRequests] cancel failed: \(error)"); return false }
+    }
+
     /// とどいている 申請(返事まえ)。読めなかった 時も 空(前の 呼び手 用)。失敗と 空を 分けたい 所は incomingResult()
     @MainActor static func incoming() async -> [Request] { await incomingResult() ?? [] }
 

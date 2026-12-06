@@ -241,7 +241,7 @@ struct TripSettingsV106Sheet: View {
     private var noticeRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             label("NOTICE")
-            Toggle(isOn: $chatOn) { Text("Trip の チャット").font(Typo.ui(700, 15)).foregroundStyle(.white) }
+            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(Typo.ui(700, 15)).foregroundStyle(.white) }   // F-F-20:していること(この Trip の チャットの 通知)
                 .tint(HV.lime).padding(.horizontal, 16).frame(minHeight: 54).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .onChange(of: chatOn) { _, on in GroupChatStore.shared.setMuted(group.id, !on); Haptics.play(.sel) }
         }

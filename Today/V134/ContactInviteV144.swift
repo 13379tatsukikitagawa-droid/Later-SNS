@@ -2,6 +2,7 @@ internal import Combine
 import SwiftUI
 import Contacts
 import MessageUI
+import SwiftData
 
 // v144 F6 A:連絡先から「招待する」だけ(サーバーは 変えない)。見本 07b〜07f ・ 29 ・ 33。
 // 流れ:説明の シート → iOS の 許可 → 連絡先の 人に 招待の リンクを SMS(送れない 時は 共有シート)。
@@ -21,8 +22,12 @@ enum ContactInviteRulesV144 {
         people.filter { !$0.phone.trimmingCharacters(in: .whitespaces).isEmpty && !$0.name.isEmpty }
     }
 
-    /// 招待の 文(いまの「プロフィールを 送る」と 同じ リンク)
-    static func message(link: String) -> String { "Lattagで、Friendになろう。\(link)" }
+    /// F-D-20:招待の SMS の 文は v164 の 1か所(ShareCardRulesV164.friendText)から。送る 人の 名前 + すぐ友だちの リンク(direct)。
+    /// リンクに できない 時は リンクの 字 だけ(文を ここで 作らない)
+    static func message(name: String, link: String) -> String {
+        guard let url = URL(string: link), url.scheme != nil else { return link }
+        return ShareCardRulesV164.friendText(name: name, link: url)
+    }
 
     /// 説明の 1行目(A では「照らしあわせる」とは 書かない)
     static let explainLines = ["連絡先は、招待を送るためだけに使います", "連絡先そのものは保存しません", "iPhoneの設定で、いつでもやめられます"]
@@ -107,7 +112,7 @@ struct InviteMessageV144: UIViewControllerRepresentable {
 
 /// 連絡先から 招待する(シート)。はじめての 設定の FRIENDS ・ Friend シート ・ Friend0人の Home から 開く
 struct ContactInviteV144View: View {
-    /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ)
+    /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ)。API の 時は SMS を ひらく 前に すぐ友だちの リンク(direct)を 読みなおす
     var link: String
     var onSearchID: (() -> Void)? = nil
     var onShowQR: (() -> Void)? = nil
@@ -120,6 +125,9 @@ struct ContactInviteV144View: View {
     @State private var shareFor: ContactInviteRulesV144.Person?
     @State private var shareBusy = false
     @State private var failNote: String?
+    @State private var smsLink: String?                      // F-D-20:SMS に 入れる すぐ友だちの リンク(direct)
+    @Query private var profiles: [UserProfile]
+    private var myName: String { UserProfile.current(from: profiles)?.name ?? "" }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -135,7 +143,7 @@ struct ContactInviteV144View: View {
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { await model.start() }
         .sheet(item: $compose) { p in
-            InviteMessageV144(phone: p.phone, body: ContactInviteRulesV144.message(link: link)) { sent in
+            InviteMessageV144(phone: p.phone, body: ContactInviteRulesV144.message(name: myName, link: smsLink ?? link)) { sent in
                 if sent { model.markInvited(p.id); LTHaptics.play(.tap) }
                 compose = nil
             }.ignoresSafeArea()
@@ -214,24 +222,36 @@ struct ContactInviteV144View: View {
 
     private func invite(_ p: ContactInviteRulesV144.Person) {
         LTHaptics.play(.tap)
-        if MFMessageComposeViewController.canSendText() { compose = p }
+        if MFMessageComposeViewController.canSendText() {
+            guard SocialBackend.isAPI else { smsLink = nil; compose = p; return }
+            // F-D-20:SMS は メッセージと 同じ すぐ友だちの リンク(direct)。作れなければ ひらかない(ストーリーの リンクや トップページに 落とさない)
+            guard !shareBusy else { return }
+            shareBusy = true
+            Task { @MainActor in
+                let u = await LattagInvite.myLink(timeout: 5)
+                shareBusy = false
+                guard let u else { showFail(); return }
+                smsLink = u.absoluteString; compose = p
+            }
+        }
         else if SocialBackend.isAPI {                                                          // F-D-03:送れない 時の 共有シートも 行き先で 分ける(作れなければ ひらかない)
             guard !shareBusy else { return }
             shareBusy = true
             Task { @MainActor in
-                let item = await FriendRules.inviteShareItem(myName: "")
+                let item = await FriendRules.inviteShareItem(myName: myName)
                 shareBusy = false
-                guard let item else {
-                    LTHaptics.play(.warning)
-                    let m = FriendRules.linkFailedMessage
-                    withAnimation { failNote = m }; AccessibilityNotification.Announcement(m).post()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { if failNote == m { withAnimation { failNote = nil } } }
-                    return
-                }
+                guard let item else { showFail(); return }
                 shareFor = p; shareItem = item
             }
         }
-        else { shareFor = p; shareText = ContactInviteRulesV144.message(link: link) }       // 送れない 時は 共有シート
+        else { shareFor = p; shareText = ContactInviteRulesV144.message(name: myName, link: link) }       // 送れない 時は 共有シート
+    }
+
+    private func showFail() {
+        LTHaptics.play(.warning)
+        let m = FriendRules.linkFailedMessage
+        withAnimation { failNote = m }; AccessibilityNotification.Announcement(m).post()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { if failNote == m { withAnimation { failNote = nil } } }
     }
 
     // MARK: 断られた 時(07e)
