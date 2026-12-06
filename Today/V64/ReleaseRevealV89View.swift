@@ -2,7 +2,7 @@ import SwiftUI
 
 // v145 D4:現像の しくみを 置きかえ(現像液 → 真っ白な 膜 → 暗い 所から 色 → 後追い)。ぼかしは 使わない。長押しは「あたためる」(時計 ・ 振動が 8倍)。
 // v134 Phase 3:ひらく(撮った あと = きのうの 写真が ひらく)。見本 screens/34〜36。
-// 上から 光(弱め)。「YESTERDAY ・ 11.25 ・ 17:12」+「1 / 3」(Barlow)。チェキ(白い 枠 ・ 下が 広い ・ 角丸 6)の 中で、
+// 上から 光(弱め)。「YESTERDAY ・ 11.25 ・ 17:12」+「17時間20分待った」(段階20 F-B-18。「1 / 3」は 写真の 下の 小さな 字)。チェキ(白い 枠 ・ 下が 広い ・ 角丸 6)の 中で、
 // 写真が ミルク色から 現像される(`filmDevelop`)。何もしなくても 9秒で ひらき、写真を おさえている 間は 1.4秒の 速さ。
 // ひらいたら 触感「トトトン」→ 下から「あと2枚は、今日撮るたびにひらきます」+ ライム「のせる」/ グレー「自分だけ」。
 // どの 写真が ひらくか ・ いくつ ひらくかは 今までの まま(呼ぶ 側が 決める)。結果は .posted(のせる)/ .skipped(自分だけ)/ .later(下へ 払う)。
@@ -17,6 +17,8 @@ struct ReleaseRevealV89View: View {
     var playsReveal: Bool
     /// F-B-07:友だちが 0人。「のせる」の 下に「見せたい人を招待する」(Home の 招待の シート ・ 写真は 出さない)と、見られる 期間の 1行
     var noFriends = false
+    /// 段階20(F-B-18):撮った 時刻。ある 時は 上に「17時間20分待った」(Home の 札と 同じ 部品 WaitedBadgeV171)
+    var captured: Date? = nil
     var onFinish: (YesterdayRevealView.Outcome) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,6 +38,9 @@ struct ReleaseRevealV89View: View {
     @State private var headerH: CGFloat = 0
     @State private var hintH: CGFloat = 0
     @State private var bottomH: CGFloat = 0
+    /// 段階20(F-B-19):はじめて ひらく 時だけ「どの1枚がひらくかは、ひらくまでわからない」(この 画面の 間は 出しておく)
+    @State private var showsRandomHint = false
+    @AppStorage(ReleaseRevealV89View.randomHintSeenKey) private var randomHintSeen = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -44,10 +49,14 @@ struct ReleaseRevealV89View: View {
                 RadialGradient(colors: [Color.white.opacity(0.22 * (opened ? 0.6 : 0.85)), .clear], center: UnitPoint(x: 0.5, y: 0.0), startRadius: 0, endRadius: proxy.size.height * 0.42)
                     .ignoresSafeArea().allowsHitTesting(false)
                 VStack(spacing: 0) {
-                    VStack(spacing: 6) {
+                    // 段階20(F-B-18):主役は 写真。上は 日付と「待った」1行(大きな 数字は 写真の 下の 小さな 字へ)
+                    VStack(spacing: 10) {
                         Text("YESTERDAY ・ \(Self.dateLabel) ・ \(time)").font(LTFont.ui(12, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.ink2)
-                        Text("\(max(1, ordinal)) / \(max(1, count))").font(LTFont.display(54))
-                            .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
+                        if let captured { WaitedBadgeV171(captured: captured) }
+                        if showsRandomHint {
+                            Text(LTCopy.revealRandomFirst).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).padding(.horizontal, 24)
+                        }
                     }.padding(.top, max(56, proxy.safeAreaInsets.top + 24))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerH = $0 }
                     cheki(width: chekiWidth(proxy.size))
@@ -55,9 +64,14 @@ struct ReleaseRevealV89View: View {
                         .opacity(flying == nil ? 1 : 0)
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
-                    Text(opened ? " " : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
-                        .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
+                    VStack(spacing: 10) {
+                        // 段階20(F-B-18):何枚目かは 写真の 下の 小さな 字(読み上げは「2枚中1枚」)
+                        Text(Self.ordinalText(ordinal: ordinal, count: count)).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
+                            .accessibilityLabel(HomeV134Rules.spokenProgress(max(1, ordinal) - 1, of: max(1, count)))
+                        Text(opened ? " " : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                            .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
+                    }.padding(.top, 14)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
                     Spacer(minLength: 0)
                     bottom.padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomH = $0 }
@@ -79,8 +93,8 @@ struct ReleaseRevealV89View: View {
     /// F-B-07:チェキの 幅。ふだんは 300(はば − 56 まで)。高さが 足りない 時(友だち 0人の 招待が 入る ・ 390pt の 画面)は、
     /// 上 ・ ヒント ・ 下の 段を はかった のこりに 入る 幅まで 小さく する(チェキの 高さ = (幅 − 28) × 4/3 + 62)
     private func chekiWidth(_ size: CGSize) -> CGFloat {
-        let header = headerH > 0 ? headerH : 170
-        let hint = hintH > 0 ? hintH : 42
+        let header = headerH > 0 ? headerH : 150
+        let hint = hintH > 0 ? hintH : 56
         let bottomPart = bottomH > 0 ? bottomH : (noFriends ? 300 : 220)
         let room = size.height - header - 22 - hint - bottomPart
         return Self.chekiWidth(room: room, screenWidth: size.width)
@@ -163,12 +177,12 @@ struct ReleaseRevealV89View: View {
             // 段階7(F-Z-06):消える 決まりは ここで 1回 はっきり 書く(ふだんの 画面は「撮るとひらく・24:00まで」)
             Text(LTCopy.revealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
             // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)
-            Button { LTHaptics.play(.warning); confirmDelete = true } label: {
+            Button { LTHaptics.play(.tap); confirmDelete = true } label: {
                 Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(minWidth: 160, minHeight: 44)
             }.buttonStyle(PressShrinkStyle())
         }
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("消す", role: .destructive) { LTHaptics.play(.tap); finish(.deleted) }
+            Button("消す", role: .destructive) { LTHaptics.play(.warning); finish(.deleted) }     // 段階20(F-B-18):警告は「消す」を えらんだ 時
             Button("やめる", role: .cancel) {}
         } message: { Text("\(LTCopy.wordFriend)のHomeからも消えます。もとにもどせません。") }
     }
@@ -179,7 +193,15 @@ struct ReleaseRevealV89View: View {
     private static var dateLabel: String { let f = DateFormatter(); f.dateFormat = "MM.dd"; return f.string(from: yesterday) }
     private static var stamp: String { HomeV134Rules.stamp(yesterday) }
 
+    /// 写真の 下の 小さな 字「1 / 2」(v152 の 形)
+    static func ordinalText(ordinal: Int, count: Int) -> String { "\(max(1, ordinal)) / \(max(1, count))" }
+
+    /// 段階20(F-B-19):「どの1枚がひらくか」の 1行を 出すか。はじめて ひらく 時 だけ(1枚 しか ない 日は えらぶ 物が ないので 出さず、見た ことにも しない)
+    static let randomHintSeenKey = "reveal.randomHintSeen"
+    static func showsRandomHint(seen: Bool, playsReveal: Bool, count: Int) -> Bool { !seen && playsReveal && count > 1 }
+
     private func begin() {
+        if Self.showsRandomHint(seen: randomHintSeen, playsReveal: playsReveal, count: count) { showsRandomHint = true; randomHintSeen = true }
         latentImage = Self.latent(of: image)
         guard playsReveal else { opened = true; frozen = true; return }
         clock.start(); haptics.start(reduceMotion: reduceMotion); scheduleDone()

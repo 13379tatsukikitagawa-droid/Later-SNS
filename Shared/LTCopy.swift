@@ -52,6 +52,11 @@ enum LTCopy {
         "film.lead.night": "9:00まで",
         "film.empty.shoot": "撮る",
         "film.empty.a11y": "{n}枚目。まだ撮っていない",
+        "film.done.title": "今日のフィルム、ぜんぶ撮った",
+        "film.done.after": "あした撮るたびに、1枚ずつひらく",
+        "empty.pinned.line": "のせた写真から、3枚まで",
+        "empty.pinned.friend": "まだ、ピンした写真はありません",
+        "empty.slot.a11y": "{n}枚目。空いています",
         "time.left": "あと{time}",
         "film.sub.shot": "あしたの9:00から、撮るとひらく",
         "film.sub.shot.short": "あした撮るとひらく",
@@ -62,6 +67,7 @@ enum LTCopy {
         "notYet.develop": "9:00にひらく",
         "reveal.noFriends.line": "今日のうちに友だちになると、この1枚が見られる",
         "reveal.noFriends.invite": "見せたい人を招待する",
+        "reveal.random.first": "どの1枚がひらくかは、ひらくまでわからない",
         "night.lead.zero": "9:00から、\n今日の3枚が撮れる",
         "night.a11y": "9:00まで、{left}。{lead}",
         "morning.lead": "きのうの{count}枚が待ってる",
@@ -77,6 +83,10 @@ enum LTCopy {
         "reveal.offline": "電波がもどったらひらきます",
         "toast.sendFailed": "送れませんでした",
         "a11y.progress": "{total}枚中{n}枚",
+        "a11y.step": "{total}段のうち{n}段目",
+        "a11y.scene": "{total}場面のうち{n}場面目",
+        "a11y.page": "{total}ページのうち{n}ページ目",
+        "a11y.loading": "読みこみ中",
         "a11y.remaining": "あと{time}",
         "a11y.film.hint.develop": "現像中をひらく",
         "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
@@ -226,6 +236,16 @@ enum LTCopy {
     static var filmEmptyShoot: String { text("film.empty.shoot") }
     /// {n}枚目。まだ撮っていない
     static func filmEmptyA11y(n: String) -> String { text("film.empty.a11y", ["n": n]) }
+    /// 今日のフィルム、ぜんぶ撮った
+    static var filmDoneTitle: String { text("film.done.title") }
+    /// あした撮るたびに、1枚ずつひらく
+    static var filmDoneAfter: String { text("film.done.after") }
+    /// のせた写真から、3枚まで
+    static var emptyPinnedLine: String { text("empty.pinned.line") }
+    /// まだ、ピンした写真はありません
+    static var emptyPinnedFriend: String { text("empty.pinned.friend") }
+    /// {n}枚目。空いています
+    static func emptySlotA11y(n: String) -> String { text("empty.slot.a11y", ["n": n]) }
     /// あと{time}
     static func timeLeft(time: String) -> String { text("time.left", ["time": time]) }
     /// あしたの9:00から、撮るとひらく
@@ -246,6 +266,8 @@ enum LTCopy {
     static var revealNoFriendsLine: String { text("reveal.noFriends.line") }
     /// 見せたい人を招待する
     static var revealNoFriendsInvite: String { text("reveal.noFriends.invite") }
+    /// どの1枚がひらくかは、ひらくまでわからない
+    static var revealRandomFirst: String { text("reveal.random.first") }
     /// 9:00から、⏎今日の3枚が撮れる
     static var nightLeadZero: String { text("night.lead.zero") }
     /// 9:00まで、{left}。{lead}
@@ -276,6 +298,14 @@ enum LTCopy {
     static var toastSendFailed: String { text("toast.sendFailed") }
     /// {total}枚中{n}枚
     static func a11yProgress(total: String, n: String) -> String { text("a11y.progress", ["total": total, "n": n]) }
+    /// {total}段のうち{n}段目
+    static func a11yStep(total: String, n: String) -> String { text("a11y.step", ["total": total, "n": n]) }
+    /// {total}場面のうち{n}場面目
+    static func a11yScene(total: String, n: String) -> String { text("a11y.scene", ["total": total, "n": n]) }
+    /// {total}ページのうち{n}ページ目
+    static func a11yPage(total: String, n: String) -> String { text("a11y.page", ["total": total, "n": n]) }
+    /// 読みこみ中
+    static var a11yLoading: String { text("a11y.loading") }
     /// あと{time}
     static func a11yRemaining(time: String) -> String { text("a11y.remaining", ["time": time]) }
     /// 現像中をひらく

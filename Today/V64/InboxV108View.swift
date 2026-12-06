@@ -46,6 +46,7 @@ struct InboxV108View: View {
     @State private var rows: [Row] = []
     @State private var past: [Past] = Self.loadPast()
     @State private var loading = true
+    @State private var loadInFlight = false
     @State private var loadFailed = false            // F-G-04:申請を 読めなかった(「まだ通知はありません」と 言わない)
     /// 前に 読めた 申請(読めない 時に 空に しない)。アプリが 動いて いる 間だけ
     private static var lastRequests: [FriendRequests.Request]?
@@ -91,7 +92,7 @@ struct InboxV108View: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if let card = InboxRulesV136.permissionCard(perm) { permissionCardView(card) }
                     if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
-                    if loading { ProgressView().tint(LTColor.ink).frame(maxWidth: .infinity).padding(.top, 60) }
+                    if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load() } }).padding(.top, 8) }     // 段階20(F-G-11):形の 見本 ・ 5秒で［もう一度］
                     else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast, failed: loadFailed) { empty }
                     if !friendRows.isEmpty {
                         sectionTitle(LTCopy.friendRequests)
@@ -247,6 +248,10 @@ struct InboxV108View: View {
     // MARK: データ
 
     private func load() async {
+        // 段階20:読みこみ中の［もう一度］や 電波の もどりで 2重に 走らせない(Trip の リンクを 2回 読まない)
+        guard !loadInFlight else { return }
+        loadInFlight = true
+        defer { loadInFlight = false }
         if let injectedRows { rows = injectedRows; loading = false; return }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "debugInboxFailed") { rows = []; loadFailed = true; loading = false; return }   // 見本どり 用

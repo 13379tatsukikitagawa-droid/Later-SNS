@@ -211,7 +211,7 @@ struct PostV134: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                if let t = photo.tag { TagChip(text: t, hashColor: HomeV134Parts.hashColor(t)) }
+                if let t = photo.tag { TagChip(text: t) }
                 if let m = photo.music {
                     HStack(spacing: 7) {
                         RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.tagPink, Color(hex6: 0x7F5BFF)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 22, height: 22)
@@ -245,7 +245,7 @@ struct TodaysFilmSheetV134: View {
                 }.accessibilityLabel("閉じる")
             }.padding(.top, 20)
             HStack(spacing: 14) {
-                ForEach(0..<3, id: \.self) { i in emptyFrame(i) }
+                ForEach(Array(EmptySlotRulesV171.slots(total: 3, filled: 0, canAct: shootSlot != nil).enumerated()), id: \.offset) { _, slot in emptyFrame(slot) }
             }.padding(.top, 22).padding(.horizontal, 6)
             // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
@@ -265,24 +265,22 @@ struct TodaysFilmSheetV134: View {
         .onChange(of: LattagUploadStatus.shared.unseenDrops.count) { _, _ in seeDrops() }
     }
 
-    /// 空の コマ:点線の 枠 + 番号の 丸。撮れる 日は 最初の 空きに ライムの「撮る」を 1つ
-    private func emptyFrame(_ i: Int) -> some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-            .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-            .overlay {
-                if shootSlot == i {
-                    Button { LTHaptics.play(.tap); dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onShoot() } } label: {
-                        Text(LTCopy.filmEmptyShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                            .frame(minWidth: 64, minHeight: 44).padding(.horizontal, 4).background(LTColor.lime, in: Capsule())
-                    }
-                    .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(LTCopy.filmEmptyShoot)
-                } else {
-                    Text("\(i + 1)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                        .frame(width: 28, height: 28).overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.5))
-                        .accessibilityLabel(LTCopy.filmEmptyA11y(n: "\(i + 1)"))
+    /// 空の コマ:点線の 枠 + 番号の 丸。撮れる 日は 最初の 空きに ライムの「撮る」を 1つ(段階20 F-G-11:共通の 空の 部品)
+    @ViewBuilder private func emptyFrame(_ slot: EmptySlotRulesV171.Slot) -> some View {
+        switch slot {
+        case .action:
+            EmptySlotFrameV171(number: nil) {
+                Button { LTHaptics.play(.tap); dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onShoot() } } label: {
+                    Text(LTCopy.filmEmptyShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                        .frame(minWidth: 64, minHeight: 44).padding(.horizontal, 4).background(LTColor.lime, in: Capsule())
                 }
+                .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(LTCopy.filmEmptyShoot)
             }
+        case .number(let n):
+            EmptySlotFrameV171(number: n, numberLabel: LTCopy.filmEmptyA11y(n: "\(n)"))
+        case .filled:
+            EmptyView()          // この シートは 0枚の 日 だけ(段階13 F-B-16)
+        }
     }
 
     private func seeDrops() { seenDrops += LattagUploadStatus.shared.markDropsSeen() }

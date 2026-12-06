@@ -23,7 +23,7 @@ enum LTColor {
     static let limeLo    = Color(hex6: 0x9DC93A)       // ライムの 影
     static let limeInk   = Color(hex6: 0x0B0D06)       // ライムの 上の 文字 ・ # ・ QR の 点
     static let badge     = Color(hex6: 0xFF4F98)       // 通知の 数だけ
-    static let stamp     = Color(hex6: 0xFF9A3C)       // 写真の 日付スタンプ ・ 24時間ダイヤルの「9」だけ
+    static let stamp     = Color(hex6: 0xFF9A3C)       // 写真の 日付スタンプ ・ 見るだけの タグの「#」・ 24時間ダイヤルの「9」だけ(段階20 F-C-11)
 
     static let tagPink   = Color(hex6: 0xFF7EB6)
     static let tagSky    = Color(hex6: 0x6FC6FF)
@@ -286,10 +286,10 @@ struct DateStamp: View {
     }
 }
 
-/// タグ(# だけに 色)
+/// タグ(# だけに 色)。段階20(F-C-11):見るだけの # は スタンプの 色(v152)。押せる ・ えらんだ # だけ ライム(呼ぶ 側が 渡す)
 struct TagChip: View {
     let text: String
-    var hashColor: Color = LTColor.tagGray
+    var hashColor: Color = TagHashColor.display
     var body: some View {
         (Text("#").foregroundColor(hashColor) + Text(text).foregroundColor(LTColor.ink))
             .font(LTFont.ui(13))
@@ -297,6 +297,13 @@ struct TagChip: View {
             .frame(height: 28)
             .background(Color.white.opacity(0.07), in: Capsule())
     }
+}
+
+/// 段階20(F-C-11):タグの「#」の 色は ここ だけで 決める。見るだけ = スタンプ(オレンジ)・ 押せる / えらんだ = ライム
+enum TagHashColor {
+    static let display = LTColor.stamp
+    static let interactive = LTColor.lime
+    static func color(interactive: Bool) -> Color { interactive ? Self.interactive : display }
 }
 
 /// 大きい ライムの ボタン(のせる ・ つぎへ)

@@ -340,7 +340,7 @@ struct CaptureScreenV21: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
-                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: "#\(tag)", tint: .white) }
+                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // F-C-11:えらんだ(押せる)タグの # は ライム
                 if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
             }.padding(.horizontal, 16).frame(minWidth: layout.size.width)
         }
@@ -366,14 +366,14 @@ struct CaptureScreenV21: View {
         .padding(.bottom, layout.bottomInset)
     }
 
-    private func chip(icon: String?, text: String, tint: Color) -> some View {
+    private func chip(icon: String?, text: String, tint: Color, hash: Bool = false) -> some View {
         Button {
             Haptics.play(.tick)
             onEditTags()
         } label: {
             HStack(spacing: 6) {
                 if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
-                Text(text).font(.system(size: 13, weight: .bold)).lineLimit(1)
+                (hash ? Text("#").foregroundColor(TagHashColor.interactive) + Text(text) : Text(text)).font(.system(size: 13, weight: .bold)).lineLimit(1)
             }
             .foregroundStyle(tint)
             .padding(.horizontal, 13)
@@ -561,8 +561,9 @@ struct CaptureScreenV21: View {
             if let kind = CameraNoticeRulesV21.kind(for: camera.status) {
                 UIAccessibility.post(notification: .announcement, argument: CameraNoticeRulesV21.spoken(kind))
                 noticeNudge += 1
-            } else if FilmCounter.shared.remaining <= 0 { show("今日は、ここまで") }
+            } else if FilmCounter.shared.remaining <= 0 { show(LTCopy.filmDoneAfter) }     // 段階20(F-C-10):「あした撮るたびに、1枚ずつひらく」
         }
+        gesture.refusalHaptic = { ShutterRules.refusalHaptic(cameraReady: camera.status == .ready && !camera.isCapturing, left: FilmCounter.shared.remaining) }
         gesture.onPhoto = { source in onPhoto(source) }
         gesture.onStartRecording = {
             camera.recorder.setActive(true)
