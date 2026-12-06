@@ -16,7 +16,7 @@ struct OBProgressV134: View {
             }
             HStack(spacing: 6) {
                 ForEach(0..<5, id: \.self) { i in Capsule().fill(i < filled ? Color.white : Color.white.opacity(0.12)).frame(height: 3) }
-            }.accessibilityElement(children: .ignore).accessibilityLabel("\(filled) / 5")
+            }.accessibilityElement(children: .ignore).accessibilityLabel(HomeV134Rules.spokenStep(max(1, filled) - 1, of: 5))   // F-Z-24:「5段のうち3段目」
         }.padding(.horizontal, 16).padding(.top, 8)
     }
 }

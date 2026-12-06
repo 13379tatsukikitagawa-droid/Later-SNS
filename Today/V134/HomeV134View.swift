@@ -510,11 +510,11 @@ struct HomeV134View: View {
             HStack(spacing: compact ? 8 : 12) {
                 filmFrames(small: compact)
                 if compact {
-                    Text(pending ?? up.dropTitle ?? s.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? s.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                     FilmCountdownV170(target: s.target, font: LTFont.display(24), style: .white)
                 } else {
                     VStack(spacing: 2) {
-                        Text(pending ?? s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
+                        Text(HomeV134Rules.filmBarTitle(fallback: pending ?? s.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(s, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
@@ -548,11 +548,6 @@ enum HomeV134Parts {
     static func color(_ name: String) -> Color {
         let n = name.unicodeScalars.reduce(0) { ($0 &+ Int($1.value)) & 0xFFFF }
         return Color(hex: palette[n % palette.count])
-    }
-    /// タグの「#」だけに 色(言葉ごとに 決まった 色)
-    static func hashColor(_ tag: String) -> Color {
-        let n = tag.unicodeScalars.reduce(0) { ($0 &+ Int($1.value)) & 0xFFFF }
-        return [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow, LTColor.lime][n % 4]
     }
 }
 
@@ -623,11 +618,11 @@ struct FilmAccessoryV143: View {
             HStack(spacing: compact ? 8 : 12) {
                 frames
                 if compact {
-                    Text(pending ?? up.dropTitle ?? status.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                     FilmCountdownV170(target: status.target, font: LTFont.display(22), style: .white)
                 } else {
                     VStack(spacing: 2) {
-                        Text(pending ?? status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                        Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)

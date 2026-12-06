@@ -961,7 +961,7 @@ struct ActiveGroupCard: View {
             .frame(width: 196, height: 248)
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-        .accessibilityLabel("\(group.name)。DAY \(day)。\(status)。\(frames) / 23")
+        .accessibilityLabel("\(group.name)。DAY \(day)。\(status)。\(HomeV134Rules.spokenProgress(frames - 1, of: 23))")     // F-Z-24
     }
 
     /// 23こまの フィルム(高さ18・番号なし)。撮った ぶんだけ 緑。横いっぱいに 収まるよう 細く 並べる

@@ -38,6 +38,11 @@ enum ShutterRules {
         }
     }
 
+    /// 段階20(F-C-10):シャッターを ことわった 時の 振動。カメラは 使えて、のこりが 0 の 時だけ soft(ほかは 今の warn)
+    static func refusalHaptic(cameraReady: Bool, left: Int) -> Haptics.Kind {
+        cameraReady && left <= 0 ? .soft : .warn
+    }
+
     static func idleHint(mode: CaptureMode, left: Int) -> String {
         if left <= 0 { return "今日は、ここまで" }
         return mode == .video ? "長押しで まわす ・ はなすと とまる ・ 音量ボタンも" : "長押しで撮る ・ 音量ボタンも 長押し"
@@ -86,6 +91,8 @@ final class ShutterGesture {
     /// 撮れる状態か(カメラが動いている・のこりがある)
     @ObservationIgnored var canStart: () -> Bool = { true }
     @ObservationIgnored var onRefused: () -> Void = {}
+    /// 段階20(F-C-10):ことわった 時の 振動。カメラが 使えない 時は warn、3枚 撮りきった あとは soft(叱らない)
+    @ObservationIgnored var refusalHaptic: () -> Haptics.Kind = { .warn }
     @ObservationIgnored var onPhoto: (ShutterSource) -> Void = { _ in }
     @ObservationIgnored var onStartRecording: () -> Void = {}
     @ObservationIgnored var onStopRecording: (_ took: Double, _ auto: Bool) -> Void = { _, _ in }
@@ -108,7 +115,7 @@ final class ShutterGesture {
         switch phase {
         case .idle:
             guard canStart() else {
-                Haptics.play(.warn)
+                Haptics.play(refusalHaptic())
                 onRefused()
                 return
             }
@@ -149,7 +156,7 @@ final class ShutterGesture {
     func accessibilityActivate() {
         guard phase == .idle || isRecording else { return }
         if isRecording { stopRecording(auto: false); return }
-        guard canStart() else { Haptics.play(.warn); onRefused(); return }
+        guard canStart() else { Haptics.play(refusalHaptic()); onRefused(); return }
         source = .screen
         if mode == .photo {
             snapToken += 1

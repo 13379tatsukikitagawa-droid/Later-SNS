@@ -35,14 +35,18 @@ struct PinRowV147: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                ForEach(0..<3, id: \.self) { i in
-                    if i < pins.count { cell(pins[i], i) }
-                    else { empty(first: i == pins.count) }
+                // 段階20(F-G-11):空きは 共通の 空の 部品(点線の 枠 ・ 番号の 丸 ・ 行動は 最初の 空きの 1つ だけ)
+                ForEach(Array(EmptySlotRulesV171.slots(total: 3, filled: pins.count, canAct: editable).enumerated()), id: \.offset) { _, slot in
+                    switch slot {
+                    case .filled(let i): cell(pins[i], i)
+                    case .action: addSlot
+                    case .number(let n): EmptySlotFrameV171(number: n, cornerRadius: 12)
+                    }
                 }
             }
             .padding(.horizontal, 20)
-            if pins.isEmpty {
-                Text(editable ? "のせた写真から、3枚まで" : "まだ、ピンした写真はありません").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+            if EmptySlotRulesV171.showsLine(filled: pins.count) {
+                EmptyStateLineV171(text: editable ? LTCopy.emptyPinnedLine : LTCopy.emptyPinnedFriend)
             }
         }
     }
@@ -61,20 +65,14 @@ struct PinRowV147: View {
         .accessibilityLabel("\(PinFormatV147.day(p.takenAt))の写真。大きく見る")
     }
 
-    @ViewBuilder private func empty(first: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        if editable {
-            Button { LTHaptics.play(.sheet); onAdd() } label: {
-                shape.strokeBorder(first ? LTColor.lime.opacity(0.45) : Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                    .aspectRatio(3.0 / 4.0, contentMode: .fit)
-                    .overlay {
-                        Circle().fill(first ? LTColor.lime : Color.white.opacity(0.1)).frame(width: first ? 44 : 36, height: first ? 44 : 36)
-                            .overlay(Image(systemName: "plus").font(.system(size: first ? 20 : 16, weight: .bold)).foregroundStyle(first ? LTColor.limeInk : LTColor.ink2))
-                    }
-            }.buttonStyle(PressScaleV147(scale: 0.97)).accessibilityLabel("ピンを足す")
-        } else {
-            shape.strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).aspectRatio(3.0 / 4.0, contentMode: .fit).accessibilityHidden(true)
-        }
+    /// 最初の 空き(自分の 時だけ):ライムの「＋」1つ → のせた 写真から えらぶ
+    private var addSlot: some View {
+        Button { LTHaptics.play(.sheet); onAdd() } label: {
+            EmptySlotFrameV171(number: nil, cornerRadius: 12, emphasized: true) {
+                Circle().fill(LTColor.lime).frame(width: 44, height: 44)
+                    .overlay(Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.limeInk))
+            }
+        }.buttonStyle(PressScaleV147(scale: 0.97)).accessibilityLabel("ピンを足す")
     }
 }
 

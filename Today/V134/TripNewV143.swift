@@ -107,6 +107,7 @@ struct TripNewV143View: View {
                 }.buttonStyle(PressShrinkStyle()).accessibilityLabel(step == 0 ? "とじる" : "もどる")
                 HStack(spacing: 5) { ForEach(0..<4, id: \.self) { i in Capsule().fill(i <= step ? LTColor.lime : Color.white.opacity(0.14)).frame(height: 4) } }
                 Text("\(step + 1) / 4").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
+                    .accessibilityLabel(HomeV134Rules.spokenStep(step, of: 4))      // F-Z-24:「4段のうち1段目」(見た目の 数字は そのまま)
             }.padding(.horizontal, 16).padding(.top, 8)
             ticket.padding(.horizontal, 16).padding(.top, 12)
             Text(titles[step]).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 16)

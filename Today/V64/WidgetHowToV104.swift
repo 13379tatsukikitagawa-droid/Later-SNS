@@ -68,7 +68,7 @@ struct WidgetHowToV104: View {
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(sc + 1) / 5。\(WidgetHowTo.scenes[sc].0)。\(WidgetHowTo.scenes[sc].1)")
+        .accessibilityLabel("\(HomeV134Rules.spokenScene(sc, of: 5))。\(WidgetHowTo.scenes[sc].0)。\(WidgetHowTo.scenes[sc].1)")   // F-Z-24
     }
 
     private func footer(_ sc: Int) -> some View {

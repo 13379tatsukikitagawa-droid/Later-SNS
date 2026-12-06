@@ -140,7 +140,7 @@ struct MyYesterdayViewerV143: View {
 
     private var chips: some View {
         HStack(spacing: 8) {
-            if let t = current?.tag { TagChip(text: t, hashColor: HomeV134Parts.hashColor(t)) }
+            if let t = current?.tag { TagChip(text: t) }
             if let p = current?.place, !p.isEmpty {
                 HStack(spacing: 6) { Image(systemName: "mappin").font(.system(size: 12, weight: .semibold)); Text(p).font(LTFont.ui(13, weight: .semibold)) }
                     .foregroundStyle(.white).padding(.horizontal, 12).frame(height: 28).background(Color.white.opacity(0.12), in: Capsule())

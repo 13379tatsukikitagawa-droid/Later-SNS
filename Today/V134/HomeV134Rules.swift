@@ -43,6 +43,11 @@ enum HomeV134Rules {
     }
     static let filmTitle = "今日のフィルム"
 
+    /// 段階20(F-C-10):バーの 題。3枚 撮りきって 着いた すぐ あと(数秒)だけ「今日のフィルム、ぜんぶ撮った」。それ 以外は いつもの 題(送る 準備中 など)
+    static func filmBarTitle(fallback: String, filmDone: Bool, shots: Int) -> String {
+        filmDone && shots >= 3 ? LTCopy.filmDoneTitle : fallback
+    }
+
     /// F-B-11:今日の フィルムの バーの 読み上げの 値「あと7時間5分。3枚中1枚」(0枚の 日は 残り時間 だけ)。1分ごとに 作りなおす
     static func filmAccessibilityValue(_ s: FilmStatus, shots: Int, now: Date) -> String {
         var parts = [LTCopy.a11yRemaining(time: spokenDuration(s.target.timeIntervalSince(now)))]
@@ -61,6 +66,15 @@ enum HomeV134Rules {
 
     /// 読み上げの 進み「3枚中2枚」(F-Z-24。index は 0から)
     static func spokenProgress(_ index: Int, of count: Int) -> String { LTCopy.a11yProgress(total: "\(count)", n: "\(index + 1)") }
+    /// 段階20(F-Z-24):読み上げの 進みは ここ だけで 作る(見た目の「3 / 5」は そのまま)。「数字/数字」を 読み上げに 入れない
+    /// 段の 進み「5段のうち3段目」(index は 0から)
+    static func spokenStep(_ index: Int, of count: Int) -> String { LTCopy.a11yStep(total: "\(count)", n: "\(index + 1)") }
+    /// 案内の 場面「5場面のうち1場面目」(index は 0から)
+    static func spokenScene(_ index: Int, of count: Int) -> String { LTCopy.a11yScene(total: "\(count)", n: "\(index + 1)") }
+    /// ページ「5ページのうち1ページ目」(index は 0から)
+    static func spokenPage(_ index: Int, of count: Int) -> String { LTCopy.a11yPage(total: "\(count)", n: "\(index + 1)") }
+    /// Trip の 席「5人中3人」(n は 数 そのもの)。Trip の 人数は 友だちの 数 では ない(質問3)ので Trip の 席 だけに 使う。友だちの 数には 使わない
+    static func spokenTripSeats(_ n: Int, of count: Int) -> String { "\(count)人中\(n)人" }
 
     /// F-B-10:友だちの カードの 写真の 値「16時間20分待った。3枚中2枚」(名前は ラベル)。まだの 写真は「まだひらいていません」。1枚 だけの 時は 進みを 言わない
     static func cardSpokenValue(index: Int, count: Int, captured: Date?, opened: Bool, calendar: Calendar = .current) -> String {

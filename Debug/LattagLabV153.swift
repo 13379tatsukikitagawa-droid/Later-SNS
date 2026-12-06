@@ -265,7 +265,7 @@ struct LattagLabView: View {
         .fullScreenCover(item: $m.reveal) { item in
             ReleaseRevealV89View(image: item.image, ordinal: item.count, count: item.count, tag: item.opened.tags.first,
                                  time: item.opened.takenAt.map { let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Tokyo"); return f.string(from: $0) } ?? "",
-                                 place: item.opened.place, playsReveal: true, onFinish: { m.finish(item, $0) })
+                                 place: item.opened.place, playsReveal: true, captured: item.opened.takenAt, onFinish: { m.finish(item, $0) })
         }
     }
 }

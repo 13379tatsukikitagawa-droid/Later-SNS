@@ -45,6 +45,26 @@ final class FilmLanding {
     var landedToken = 0
     var landedIndex: Int?
 
+    /// 段階20(F-C-10):その日の さいごの 1枚が 着いた 時だけ、今日の フィルムの バーの 題を「今日のフィルム、ぜんぶ撮った」に する(数秒 だけ ・ 1回)。
+    /// 振動は 着いた 時の land 1回 だけ(ここでは 鳴らさない ・ 新しい 動きも 足さない)
+    var filmDoneShowing = false
+    @ObservationIgnored private var filmDoneTask: Task<Void, Never>?
+    static let filmDoneSeconds: Double = 6
+
+    /// 着いた こまが その日の さいごか(0 から 数える)
+    nonisolated static func isLastSlot(index: Int, limit: Int) -> Bool { limit > 0 && index >= limit - 1 }
+
+    func showFilmDone() {
+        filmDoneShowing = true
+        if UIAccessibility.isVoiceOverRunning { UIAccessibility.post(notification: .announcement, argument: LTCopy.filmDoneTitle) }
+        filmDoneTask?.cancel()
+        filmDoneTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.filmDoneSeconds))
+            guard !Task.isCancelled else { return }
+            self?.filmDoneShowing = false
+        }
+    }
+
     nonisolated init() {}
 }
 

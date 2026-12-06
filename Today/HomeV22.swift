@@ -813,7 +813,7 @@ struct HomeGlassOrb: View {
             .animation(.easeInOut(duration: 0.35), value: selected)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "ページ、\(index + 1) / 5、\(label.capitalized)"))
+        .accessibilityLabel(Text(verbatim: "\(HomeV134Rules.spokenPage(index, of: 5))、\(label.capitalized)"))     // F-Z-24
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -919,7 +919,7 @@ struct HomeGlassOrb: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(verbatim: "ページ \(index) / 4\(statusText.map { "、\($0)" } ?? "")"))
+                .accessibilityLabel(Text(verbatim: "\(HomeV134Rules.spokenPage(index - 1, of: 4))\(statusText.map { "、\($0)" } ?? "")"))     // F-Z-24
                 Spacer(minLength: 0)
                 content()
                     .accessibilityElement(children: .combine)

@@ -672,7 +672,7 @@ struct TodayView: View {
                     if let request = revealRequest {
                         ReleaseRevealV89View(image: request.image, ordinal: request.ordinal, count: request.count, tag: request.tag, time: request.time,
                                              place: request.place, playsReveal: request.playsReveal,
-                                             noFriends: revealNoFriends) { outcome in      // F-B-07
+                                             noFriends: revealNoFriends, captured: request.captureDate) { outcome in      // F-B-07 ・ 段階20 F-B-18(待った 時間)
                             finishReveal(request, outcome: outcome)
                         }
                         .id(request.id)
@@ -2119,15 +2119,9 @@ struct TodayView: View {
         landing.landedIndex = handOff.index
         landing.landedToken &+= 1
         shotFlight = nil
-        if handOff.index >= FilmRoll.shotsPerDay - 1 {
-            for i in 0..<3 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + Double(i) * 0.22) {
-                    landing.landedIndex = i
-                    landing.landedToken &+= 1
-                    Haptics.play(.tick, gap: 0)
-                }
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { Haptics.play(.success) }
+        // 段階20(F-C-10):さいごの 1枚は バーに「今日のフィルム、ぜんぶ撮った」を 1回。振動は 上の land 1回 だけ(tick ×3 と success は やめた)
+        if FilmLanding.isLastSlot(index: handOff.index, limit: FilmRoll.shotsPerDay) {
+            landing.showFilmDone()
         }
     }
 

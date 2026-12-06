@@ -61,7 +61,7 @@ enum DebugRouter {
                                                        onSave: { _ in }, onClose: {}))
         case "profileedit": showRaw(ProfileEditV88View(name: "ゆい", tags: ["カフェ", "音楽", "夜型"], avatar: SampleData.photo("f"), onPhoto: {}, onSave: { _, _ in }, onClose: {}))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
-        case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, onFinish: { _ in }))
+        case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, captured: Calendar.current.date(byAdding: .minute, value: -(15 * 60 + 18), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))
         case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
         case "qr": showRaw(SelfQRChekiV92View(name: "ゆい", username: "yui_0612", link: "https://later-app-f2606.firebaseapp.com/u/yui_0612", photo: SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], onClose: {}))
         case "shutter": showRaw(HStack(spacing: 8) { ForEach([0.0, 0.4, 0.75, 1.0], id: \.self) { k in ShutterIconV94(progress: k, holding: k > 0, video: false, recording: false, dead: false, late: false, snapToken: 0).frame(width: 104, height: 104) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))

@@ -674,7 +674,7 @@ struct ProfileEditSheetV143: View {
                     HStack(spacing: 8) {
                         ForEach(chips, id: \.self) { t in
                             Button { LTHaptics.play(.select); chips.removeAll { $0 == t } } label: {
-                                HStack(spacing: 6) { Text("#").foregroundStyle(LTColor.ink2); Text(t); Image(systemName: "xmark").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink3) }
+                                HStack(spacing: 6) { Text("#").foregroundStyle(TagHashColor.interactive); Text(t); Image(systemName: "xmark").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink3) }
                                     .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 44).background(LTColor.surface1, in: Capsule())
                             }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
                         }

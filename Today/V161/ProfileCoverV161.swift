@@ -146,7 +146,7 @@ struct ProfileCoverHeadV161: View {
     private var tagRow: some View {
         HStack(spacing: 6) {
             ForEach(Array(model.tags.prefix(3).enumerated()), id: \.offset) { _, t in
-                HStack(spacing: 2) { Text("#").foregroundStyle(LTColor.ink2); Text(t).foregroundStyle(.white) }
+                HStack(spacing: 2) { Text("#").foregroundStyle(TagHashColor.display); Text(t).foregroundStyle(.white) }     // F-C-11:見るだけの # は スタンプの 色
                     .font(LTFont.ui(13, weight: .bold)).lineLimit(1)
                     .padding(.leading, 10).padding(.trailing, 12).frame(height: 28)
                     .background(Color.white.opacity(0.09), in: Capsule())

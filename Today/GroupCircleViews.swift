@@ -55,7 +55,7 @@ struct GroupCircle: View {
         .opacity(faded ? 0.5 : 1)
         .accessibilityElement()
         .accessibilityLabel("グループの顔")
-        .accessibilityValue("\(litCount) / \(memberLimit)人")
+        .accessibilityValue(HomeV134Rules.spokenTripSeats(litCount, of: memberLimit))     // F-Z-24:「5人中3人」
     }
 
     private func disc(colors: [Color]) -> some View {

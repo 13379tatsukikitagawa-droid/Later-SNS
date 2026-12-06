@@ -119,7 +119,7 @@ struct StoryV134View: View {
 
     private var bottomOverPhoto: some View {
         HStack(spacing: 8) {
-            if let t = shown?.tag { TagChip(text: t, hashColor: HomeV134Parts.hashColor(t)) }
+            if let t = shown?.tag { TagChip(text: t) }
             Spacer()
             if let p = shown, p.opened, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)) }
         }

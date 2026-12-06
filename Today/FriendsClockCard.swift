@@ -47,7 +47,7 @@ struct FriendsClockCard: View {
         .buttonStyle(.plain)
         .frame(height: Self.cardHeight)
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Darkroom.card))
-        .accessibilityLabel("Friend。\(friends.count)/\(Self.seatCount)人")
+        .accessibilityLabel("Friend")     // F-Z-24 ・ 決まり3:友だちの 数は 読み上げにも 出さない
     }
 
     private var mascotColors: [Color] {

@@ -96,7 +96,7 @@ struct Stage13FilmBarTests {
               let a = cards.range(of: "struct TodaysFilmSheetV134"), let b = cards.range(of: "struct WaitedBadgeV171") else { return }
         let sheet = String(cards[a.lowerBound..<b.lowerBound])
         #expect(!sheet.contains("shotFrame") && !sheet.contains("shotTimes"))
-        #expect(sheet.contains("emptyFrame(i)"))
+        #expect(sheet.contains("emptyFrame("))     // 段階20:共通の 空の 部品(EmptySlotRulesV171)
     }
 
     @Test("FAQ は 0人でも 行ける 場所(プロフィールの カレンダー)を 先に 書く")
