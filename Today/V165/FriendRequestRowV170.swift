@@ -164,6 +164,6 @@ struct FriendRequestRowV170: View {
 extension MutualFriendsV152.Face {
     /// F-D-15:サーバーの 共通の 友だち → 顔。アイコンは 読みおわって いる 物だけ(なければ 頭文字 + 人の 色)
     @MainActor static func from(_ p: RosterCache.Person) -> Self {
-        .init(id: p.uid, name: p.name, avatar: p.avatarUrl.flatMap { _ in FeedImageCache.cached(FriendFeedStore.avatarKey(p)) })
+        .init(id: p.uid, name: p.name, avatar: p.avatarUrl.flatMap { _ in FeedImageCache.memory(FriendFeedStore.avatarKey(p)) })
     }
 }

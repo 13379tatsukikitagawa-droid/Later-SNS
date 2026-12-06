@@ -87,16 +87,19 @@ enum LattagFriends {
     // MARK: 自分(名前・タグ・アバターを サーバーに そろえる。ふつうの 起動で 1回)
 
     private static var syncedFor: String?
-    static func syncMe(name: String, tags: [String], avatarJPEG: Data?) async {
-        guard on else { return }
+    /// F-Z-09:アイコンは 変えた 時だけ わたす(avatarJPEG = nil は 送らない)。戻り値 = アイコンを 送れた
+    @discardableResult
+    static func syncMe(name: String, tags: [String], avatarJPEG: Data?) async -> Bool {
+        guard on else { return false }
         await LattagAPI.ensureMe()
         let key = "\(name)|\(tags.joined(separator: ","))|\(avatarJPEG?.count ?? 0)"
-        guard syncedFor != key else { return }
+        guard syncedFor != key else { return false }
         var body: [String: Any] = [:]
         let n = String(name.prefix(20)); if !n.isEmpty { body["display_name"] = n }
         body["tags"] = Array(tags.prefix(3)).map { ["t": String($0.prefix(10))] }
         if (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil { syncedFor = key }
-        if let avatarJPEG, avatarJPEG.count < 200_000 { _ = try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: avatarJPEG, contentType: "image/jpeg") }
+        guard let avatarJPEG, avatarJPEG.count < 200_000 else { return false }
+        return (try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: avatarJPEG, contentType: "image/jpeg")) != nil
     }
 
     /// v161:カバーと 名前の 絵文字を サーバーに そろえる。coverClientID = 端末の 写真の ID(`ls-<ms>`・サーバーの client_shot_id)。

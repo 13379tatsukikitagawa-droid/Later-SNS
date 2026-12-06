@@ -33,15 +33,92 @@ enum PileImagesV159 {
     }
 }
 
+// MARK: 段階12(F-B-13):チェキの 影を 1回だけ 焼く
+
+/// 影は 紙の 形(封を した チェキは テープも)だけで 決まる ので、焼くのは 封なし・封ありの 2枚(端末の 倍率ごと)。
+/// 焼き方:紙 + 影(前と 同じ SwiftUI の 影)と 紙だけを 同じ 大きさで 描き、紙を 上に 重ねると 前の 絵に なる「影だけの 黒い 絵」を 求める
+@MainActor
+enum PileShadowV159 {
+    /// 影が はみ出す 分(ぼかし 18・y18 が 入る 大きさ)。上下左右 同じ なので 中心は 紙と 同じ
+    static let pad: CGFloat = 64
+    private static var cache: [String: UIImage] = [:]
+
+    static func image(sealed: Bool, scale: CGFloat) -> UIImage? {
+        let key = "\(sealed)-\(scale)"
+        if let c = cache[key] { return c }
+        let card = ChekiCardV159(index: sealed ? 1 : 0)
+        guard let full = render(card.shadowed, scale: scale), let face = render(card.face, scale: scale),
+              let out = shadowOnly(full: full, face: face, scale: scale) else { return nil }
+        cache[key] = out
+        return out
+    }
+
+    static func render(_ view: some View, scale: CGFloat) -> CGImage? {
+        let r = ImageRenderer(content: view.padding(pad))
+        r.scale = scale
+        return r.cgImage
+    }
+
+    /// 影だけの 黒い 絵:a = (A紙+影 − A紙) / (1 − A紙)。紙が 不透明な 所は 0(紙の 下で 見えない)
+    nonisolated static func shadowOnly(full: CGImage, face: CGImage, scale: CGFloat) -> UIImage? {
+        guard full.width == face.width, full.height == face.height, full.width > 0, full.height > 0 else { return nil }
+        let w = full.width, h = full.height
+        func alpha(_ img: CGImage) -> [UInt8]? {
+            var buf = [UInt8](repeating: 0, count: w * h * 4)
+            let ok = buf.withUnsafeMutableBytes { p -> Bool in
+                guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                      let ctx = CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+                ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+                return true
+            }
+            return ok ? stride(from: 3, to: buf.count, by: 4).map { buf[$0] } : nil
+        }
+        guard let a = alpha(full), let f = alpha(face) else { return nil }
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) {
+            let fa = Double(f[i]) / 255
+            guard fa < 254.5 / 255 else { continue }
+            let s = (Double(a[i]) / 255 - fa) / (1 - fa)
+            rgba[i * 4 + 3] = UInt8(max(0, min(255, (s * 255).rounded())))
+        }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let cg = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: space,
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return UIImage(cgImage: cg, scale: scale, orientation: .up)
+    }
+}
+
 // MARK: チェキ 1枚
 
 struct ChekiCardV159: View {
     let index: Int
+    /// F-B-13:影(2つ)を 焼いた 絵(PileShadowV159)。nil = 前の とおり 毎回 影を 描く(焼けなかった 時・見本どり)
+    var bakedShadow: UIImage? = nil
     private var sealed: Bool { PileMathV159.isSealed(index) }
     private var photoName: String { PileSamplesV159.photoName(index) }
     private let shade = Color(hex6: 0xF3F1EA)
 
     var body: some View {
+        if let s = bakedShadow {
+            // 影の 絵を 下に しいて、紙は 前と 同じ drawingGroup(影を 毎コマ 計算しない。重ねた 結果は 前と 同じ)
+            face.drawingGroup()
+                .background { Image(uiImage: s).resizable().frame(width: s.size.width, height: s.size.height).allowsHitTesting(false) }
+        } else {
+            shadowed.drawingGroup()
+        }
+    }
+
+    /// v159 の 影(黒 95%・ぼかし 18・y18 → 黒 40%・ぼかし 3・y2)
+    var shadowed: some View {
+        face
+            .shadow(color: .black.opacity(0.95), radius: 18, y: 18)
+            .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+    }
+
+    /// 紙と 中身(影なし)
+    var face: some View {
         VStack(spacing: 0) {
             ZStack {
                 Color(hex6: 0x141414)
@@ -62,9 +139,6 @@ struct ChekiCardV159: View {
         .frame(width: PileMathV159.cardWidth)
         .background(shade, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
         .overlay(alignment: .top) { if sealed { tape } }
-        .shadow(color: .black.opacity(0.95), radius: 18, y: 18)
-        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
-        .drawingGroup()
     }
 
     private var stamp: some View {
@@ -162,8 +236,11 @@ struct PileStageV159: View {
     var onHero: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var finger: CGPoint?
     @State private var flash = 0.0
+    /// F-B-13:焼いた 影(封なし / 封あり)。焼ける まで は 前の とおり 毎回 描く
+    @State private var shadows: [Bool: UIImage] = [:]
 
     var body: some View {
         GeometryReader { g in
@@ -182,22 +259,22 @@ struct PileStageV159: View {
                         ForEach(0..<PileMathV159.count, id: \.self) { i in
                             let f = reduceMotion ? PileMathV159.still(i) : PileMathV159.flight(i, time: time)
                             let p = PileMathV159.position(i, flight: f, center: center)
-                            ChekiCardV159(index: i)
+                            ChekiCardV159(index: i, bakedShadow: shadows[PileMathV159.isSealed(i)])
                                 .scaleEffect(f.scale).rotationEffect(.degrees(f.rotation)).opacity(f.opacity)
                                 .position(x: p.x, y: p.y - 2)
                                 .zIndex(f.z)
                         }
                     }
                     .offset(shift).animation(.easeOut(duration: 0.6), value: shift)             // 指で 奥行きの 中心が 少し ずれる
-                    .scaleEffect(snapped ? 1.5 : 1).opacity(snapped ? 0 : 1)
-                    .animation(snapped ? .easeOut(duration: 0.6) : .easeOut(duration: 0.3), value: snapped)
+                    .scaleEffect(StageSnapRulesV169.stageScale(snapped: snapped, reduceMotion: reduceMotion)).opacity(snapped ? 0 : 1)       // F-B-12:視差効果を 減らす 時は 拡大 なし・0.3秒の 不透明度 だけ
+                    .animation(StageSnapRulesV169.stageAnimation(snapped: snapped, reduceMotion: reduceMotion), value: snapped)
                     }
                     .frame(width: size.width, height: size.height)
                 }
                 // v169:まんなかの「だれ？」は 毎フレームの 再描画(TimelineView)の 外に 出した(光は opacity だけ・影は 止まっている)。位置は 今の まま(54%)
                 Color.clear.frame(width: size.width, height: size.height).overlay {
-                    HeroChekiV169(onTap: onHero)
-                        .scaleEffect(snapped ? 1.14 : 1).animation(.spring(response: 0.45, dampingFraction: 0.6), value: snapped)
+                    HeroChekiV169(live: isActive, onTap: onHero)
+                        .scaleEffect(StageSnapRulesV169.heroScale(snapped: snapped, reduceMotion: reduceMotion)).animation(StageSnapRulesV169.heroAnimation(reduceMotion: reduceMotion), value: snapped)
                         .position(x: size.width / 2, y: heroCenterY ?? size.height * PileMathV159.heroCenterRatio)
                 }
                 // 見た目を しめる 黒の グラデーション(v162 で 弱めた)と フィルムの 粒
@@ -217,11 +294,17 @@ struct PileStageV159: View {
                 finger = CGPoint(x: v.location.x / size.width, y: v.location.y / size.height)
             }.onEnded { _ in finger = nil })
             .onChange(of: snapped) { _, on in
-                guard on else { return }
-                flash = 0.9; withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
+                let peak = StageSnapRulesV169.flashPeak(reduceMotion: reduceMotion)        // F-B-12:視差効果を 減らす 時は フラッシュを 出さない
+                guard on, peak > 0 else { return }
+                flash = peak; withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
             }
         }
         .frame(height: stageHeight)
+        .task(id: displayScale) {                                                  // F-B-13:影は 1回だけ 焼いて 使いまわす
+            var out: [Bool: UIImage] = [:]
+            for sealed in [false, true] { out[sealed] = PileShadowV159.image(sealed: sealed, scale: displayScale) }
+            shadows = out
+        }
         .accessibilityElement(children: .contain)
     }
 

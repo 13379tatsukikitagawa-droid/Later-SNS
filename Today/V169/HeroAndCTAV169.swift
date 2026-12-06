@@ -31,12 +31,81 @@ enum HeroSpecV169 {
     static func ease(_ t: Double) -> Double { t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2 }
 }
 
+// MARK: - 段階12:見えて いない 時は 止める(F-B-13)・視差効果を 減らす 時の 押した 動き(F-B-12)
+
+/// F-B-13:舞台(16枚の チェキ・奥の 光・通知の 見本)と まんなかの チェキの 光・［撮って招待］の 光の 帯と 絞りを 動かして よいか。
+/// 見た目は 同じ。止める 条件 = Home の ほかの タブ・夜・Home の シート(isActive)/ アプリが 前に ない / Host の シートや 全画面の 下 / 画面から 消えた・スクロールで 外に 出た
+enum StageMotionRulesV169 {
+    static func isLive(isActive: Bool, sceneActive: Bool, covered: Bool, appeared: Bool, onScreen: Bool) -> Bool {
+        isActive && sceneActive && !covered && appeared && onScreen
+    }
+}
+
+/// F-B-12(質問4 の ③):［撮って招待］・まんなかの チェキを 押した 時。ふだんは v169 の まま(舞台 1.5倍 + 消える・チェキ 1.14倍の はね・白 90% の フラッシュ 0.5秒)。
+/// 視差効果を 減らす 時は 拡大と はねを やめて 0.3秒の 不透明度 だけで 消し、フラッシュは 出さない
+enum StageSnapRulesV169 {
+    static func stageScale(snapped: Bool, reduceMotion: Bool) -> CGFloat { snapped && !reduceMotion ? 1.5 : 1 }
+    static func heroScale(snapped: Bool, reduceMotion: Bool) -> CGFloat { snapped && !reduceMotion ? 1.14 : 1 }
+    static func flashPeak(reduceMotion: Bool) -> Double { reduceMotion ? 0 : 0.9 }
+    static func stageFadeSeconds(snapped: Bool, reduceMotion: Bool) -> Double { reduceMotion ? 0.3 : (snapped ? 0.6 : 0.3) }
+    static func stageAnimation(snapped: Bool, reduceMotion: Bool) -> Animation { .easeOut(duration: stageFadeSeconds(snapped: snapped, reduceMotion: reduceMotion)) }
+    /// はね(ばね)。視差効果を 減らす 時は 動かさない
+    static func heroAnimation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.6) }
+}
+
+/// F-B-13:Home の Host の シート・全画面が 出て いる(Host が 入れる)
+private struct HomeCoveredKeyV169: EnvironmentKey { static let defaultValue = false }
+/// F-B-13:0人 Home の 光を 動かして よいか(ZeroFriendsHomeV159 が 入れる。ほかで 使う 時は いつもの とおり 動く)
+private struct StageMotionLiveKeyV169: EnvironmentKey { static let defaultValue = true }
+extension EnvironmentValues {
+    var homeCoveredV169: Bool { get { self[HomeCoveredKeyV169.self] } set { self[HomeCoveredKeyV169.self] = newValue } }
+    var stageMotionLiveV169: Bool { get { self[StageMotionLiveKeyV169.self] } set { self[StageMotionLiveKeyV169.self] = newValue } }
+}
+
+/// F-B-13:［撮って招待］の 光の 帯と 絞り。4.5秒の うち 動くのは 最後の 30%(70〜100%)だけ なので、その 間 だけ 1/30秒ごとに 描き、
+/// のこりの 70% は 周期の 頭で 1回 描いて 止まる(前の 30fps の 描きっぱなしと 同じ 絵)。止める 時は 1コマ だけ
+struct CTABurstScheduleV169: TimelineSchedule {
+    var period: Double = HeroSpecV169.ctaPeriod
+    var moveFrom: Double = 0.70
+    var frame: Double = 1.0 / 30
+    var paused: Bool
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
+        Entries(upcoming: startDate, period: period, moveFrom: moveFrom, frame: frame, stopped: paused || mode == .lowFrequency)
+    }
+
+    struct Entries: Sequence, IteratorProtocol {
+        var upcoming: Date?
+        let period: Double, moveFrom: Double, frame: Double, stopped: Bool
+
+        mutating func next() -> Date? {
+            guard let now = upcoming else { return nil }
+            upcoming = stopped ? nil : CTABurstScheduleV169.after(now, period: period, moveFrom: moveFrom, frame: frame)
+            return now
+        }
+    }
+
+    /// `date` の 次に 描く 時刻
+    static func after(_ date: Date, period: Double, moveFrom: Double, frame: Double) -> Date {
+        let t = date.timeIntervalSinceReferenceDate
+        let cycle = (t / period).rounded(.down) * period
+        let moveStart = cycle + moveFrom * period
+        let cycleEnd = cycle + period
+        if t < moveStart - 1e-6 { return Date(timeIntervalSinceReferenceDate: moveStart) }
+        let step = t + frame
+        return Date(timeIntervalSinceReferenceDate: step >= cycleEnd - 1e-6 ? cycleEnd : step)
+    }
+}
+
 // MARK: - まんなかのチェキ
 
 struct HeroChekiV169: View {
+    /// F-B-13:見えて いない 時(舞台と 同じ 条件)は 光・気配を 止める
+    var live = true
     var onTap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var on = false            // 光・気配の くり返しを 動かす 1つの スイッチ(opacity と 2pt の 動きだけ)
+    private var running: Bool { live && !reduceMotion }
 
     var body: some View {
         Button(action: onTap) {
@@ -51,8 +120,10 @@ struct HeroChekiV169: View {
         .buttonStyle(HeroPressV159())
         // F-B-11(決まり4の⑤):まんなかの チェキは 飾り。下の［撮って招待］と 同じ 名前が 2つ 並ばない ように 読み上げから 外す(見た目・押せるのは そのまま)
         .accessibilityHidden(true)
-        .onAppear { guard !reduceMotion else { return }; on = true }
-        .onChange(of: reduceMotion) { _, r in on = !r }
+        // F-B-13:動かす 時だけ くり返す。止める 時は 動きを 消して 止まった 形(視差効果を 減らす と 同じ 絵)に もどす
+        .task(id: running) {
+            if running { on = true } else { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { on = false } }
+        }
     }
 
     // うしろの 光:紙より 6pt 大きい 角丸 10 の 板・ライム 36%・ぼかし 60(= 半径 30)。動かすのは opacity だけ(1 → .5 → 1・3.4秒)
@@ -62,7 +133,7 @@ struct HeroChekiV169: View {
             .blur(radius: 30)
             .compositingGroup().drawingGroup()                  // 1枚の 絵に して から opacity を うごかす
             .opacity(on ? 0.5 : 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: HeroSpecV169.glowPeriod / 2).repeatForever(autoreverses: true), value: on)
+            .animation(!running ? nil : .easeInOut(duration: HeroSpecV169.glowPeriod / 2).repeatForever(autoreverses: true), value: on)
             .allowsHitTesting(false)
     }
 
@@ -118,7 +189,7 @@ struct HeroChekiV169: View {
         .frame(width: w, height: h)
         .compositingGroup().drawingGroup()
         .opacity(on ? 0.55 : 1).offset(y: on ? -2 : 0)
-        .animation(reduceMotion ? nil : .easeInOut(duration: HeroSpecV169.ghostPeriod / 2).repeatForever(autoreverses: true), value: on)
+        .animation(!running ? nil : .easeInOut(duration: HeroSpecV169.ghostPeriod / 2).repeatForever(autoreverses: true), value: on)
         .allowsHitTesting(false)
     }
     private func blob(width: CGFloat, height: CGFloat) -> some View {
@@ -193,12 +264,17 @@ struct InviteShotButtonV169: View {
     var title = "撮って招待"
     var action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stageMotionLiveV169) private var live          // F-B-13:0人 Home が 見えて いない 時は false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var appeared = false
 
     var body: some View {
-        Button(action: action) { InviteShotLabelV169(title: title, reduceMotion: reduceMotion) }
+        Button(action: action) { InviteShotLabelV169(title: title, reduceMotion: reduceMotion, paused: reduceMotion || !live || scenePhase != .active || !appeared) }
             .buttonStyle(InviteShotPressV169())
             .accessibilityLabel(title)
             .accessibilityAddTraits(.isButton)
+            .onAppear { appeared = true }
+            .onDisappear { appeared = false }
     }
 }
 
@@ -220,7 +296,12 @@ extension EnvironmentValues { var inviteShotPressedV169: Bool { get { self[Invit
 private struct InviteShotLabelV169: View {
     var title: String
     var reduceMotion: Bool
+    /// F-B-13:止める 時は 光の 帯も 絞りも 止まった 形(周期の 頭)で 1コマ だけ
+    var paused: Bool
     @Environment(\.inviteShotPressedV169) private var pressed
+    private func cyclePhase(_ date: Date) -> Double {
+        paused ? 0 : (date.timeIntervalSinceReferenceDate / HeroSpecV169.ctaPeriod).truncatingRemainder(dividingBy: 1)
+    }
     private let ink = LTColor.limeInk
 
     var body: some View {
@@ -250,8 +331,8 @@ private struct InviteShotLabelV169: View {
 
     /// 光の 帯:ボタンの 幅の 30%・白 55%・-20° 傾き・4.5秒ごとに 最後の 30% で 通る。ボタンの 形で 切りぬく
     private var sheen: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
-            let phase = (ctx.date.timeIntervalSinceReferenceDate / HeroSpecV169.ctaPeriod).truncatingRemainder(dividingBy: 1)
+        TimelineView(CTABurstScheduleV169(paused: paused)) { ctx in
+            let phase = cyclePhase(ctx.date)
             GeometryReader { g in
                 if !reduceMotion, let u = HeroSpecV169.sheen(phase: phase) {
                     let width: CGFloat = g.size.width
@@ -273,8 +354,8 @@ private struct InviteShotLabelV169: View {
                 .frame(width: 38, height: 38)
             Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.12), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)), lineWidth: 1).frame(width: 38, height: 38)
             Circle().stroke(ink.opacity(0.2), lineWidth: 2).frame(width: 40, height: 40)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
-                let phase = (ctx.date.timeIntervalSinceReferenceDate / HeroSpecV169.ctaPeriod).truncatingRemainder(dividingBy: 1)
+            TimelineView(CTABurstScheduleV169(paused: paused)) { ctx in
+                let phase = cyclePhase(ctx.date)
                 ApertureShapeV169().stroke(LTColor.lime, style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
                     .frame(width: 26, height: 26)
                     .rotationEffect(.degrees(reduceMotion ? 0 : HeroSpecV169.irisDegrees(phase: phase)))
