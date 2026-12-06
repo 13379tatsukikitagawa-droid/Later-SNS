@@ -223,19 +223,17 @@ struct PostV134: View {
     }
 }
 
-/// 今日の フィルム(シート)。段階7(F-B-04):文は filmStatus から。数字の すぐ 上に 何までの 時間かを 書く。
-/// 空の コマは 点線の 枠 + 番号の 丸 ・ ライムの「撮る」は 1つ だけ。撮って いない 日は 線に 点を 出さない
+/// 今日の フィルム(シート)。0枚の 日 だけ ひらく(段階13 F-B-16:1枚 以上の 日は バーから 現像中へ。この シートに 1枚 以上の 形は ない)。
+/// 段階7(F-B-04):文は filmStatus から。数字の すぐ 上に 何までの 時間かを 書く。
+/// 空の コマは 点線の 枠 + 番号の 丸 ・ ライムの「撮る」は 1つ だけ
 struct TodaysFilmSheetV134: View {
-    var shotTimes: [Date]
     var status: HomeV134Rules.FilmStatus
-    var now: Date
     var onShoot: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     /// F-G-01:この シートで 見せた 送れなかった 写真(見た ので 共有の 知らせは 消す。閉じるまでは 出しておく)
     @State private var seenDrops: [ShotUploadRules.DropReason] = []
 
-    private var progress: Double { HomeV134Rules.filmProgress(shotTimes: shotTimes, target: status.target, now: now) }
-    private var shootSlot: Int? { HomeV134Rules.shootSlot(shots: shotTimes.count, status: status) }
+    private var shootSlot: Int? { HomeV134Rules.shootSlot(shots: 0, status: status) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -247,23 +245,8 @@ struct TodaysFilmSheetV134: View {
                 }.accessibilityLabel("閉じる")
             }.padding(.top, 20)
             HStack(spacing: 14) {
-                let sorted = shotTimes.sorted()
-                ForEach(0..<3, id: \.self) { i in
-                    if i < sorted.count { shotFrame(sorted[i]) } else { emptyFrame(i) }
-                }
+                ForEach(0..<3, id: \.self) { i in emptyFrame(i) }
             }.padding(.top, 22).padding(.horizontal, 6)
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.1))
-                    // ライムは 1かたまりに 1つ:「撮る」が ある 間は 線を 白に
-                    if progress > 0 { Capsule().fill(shootSlot == nil ? LTColor.lime : Color.white.opacity(0.85)).frame(width: max(6, g.size.width * progress)) }
-                }
-            }.frame(height: 6).padding(.top, 26).accessibilityHidden(true)
-            HStack {
-                Text(shotTimes.min().map { "撮った \(HomeV134Rules.clock($0))" } ?? " ").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
-                Spacer()
-                Text(status.endLabel).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
-            }.padding(.top, 8)
             // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
                 statusRow("arrow.up.circle", pending)
@@ -280,19 +263,6 @@ struct TodaysFilmSheetV134: View {
         // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに
         .onAppear { seeDrops() }
         .onChange(of: LattagUploadStatus.shared.unseenDrops.count) { _, _ in seeDrops() }
-    }
-
-    private func shotFrame(_ t: Date) -> some View {
-        VStack {
-            Spacer(minLength: 0)
-            Text(HomeV134Rules.clock(t)).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperLabel).padding(.bottom, 8)
-        }
-        .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LTColor.chekiFrame)
-                .overlay(alignment: .top) { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)).padding(8).padding(.bottom, 26) }
-        }
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(HomeV134Rules.clock(t))に撮った1枚")
     }
 
     /// 空の コマ:点線の 枠 + 番号の 丸。撮れる 日は 最初の 空きに ライムの「撮る」を 1つ

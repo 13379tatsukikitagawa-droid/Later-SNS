@@ -96,7 +96,7 @@ struct HomeV134View: View {
         }
         .background { StoryInviteSheetHostV170() }                                          // F-B-09:ストーリーに 貼る シート(夜の 層が 9:00 で 消えても 閉じない)
         .sheet(isPresented: $showFilm) {
-            TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now, onShoot: { shoot() })
+            TodaysFilmSheetV134(status: status, onShoot: { shoot() })
                 .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }

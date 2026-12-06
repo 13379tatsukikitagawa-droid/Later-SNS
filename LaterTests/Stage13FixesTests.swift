@@ -90,6 +90,15 @@ struct Stage13FilmBarTests {
         #expect(home.contains("filmBarRoute(shotCount: input.shotsUsed)"))
     }
 
+    @Test("今日の フィルムの シートは 0枚の 形 だけ(1枚 以上は 現像中へ)")
+    func filmSheetIsZeroOnly() {
+        guard let cards = Stage13Source.text("Today/V134/HomeV134Cards.swift"),
+              let a = cards.range(of: "struct TodaysFilmSheetV134"), let b = cards.range(of: "struct WaitedBadgeV171") else { return }
+        let sheet = String(cards[a.lowerBound..<b.lowerBound])
+        #expect(!sheet.contains("shotFrame") && !sheet.contains("shotTimes"))
+        #expect(sheet.contains("emptyFrame(i)"))
+    }
+
     @Test("FAQ は 0人でも 行ける 場所(プロフィールの カレンダー)を 先に 書く")
     func faqPointsToCalendar() {
         let a = HelpRulesV143.faq.first { $0.id == 1 }?.a ?? ""
