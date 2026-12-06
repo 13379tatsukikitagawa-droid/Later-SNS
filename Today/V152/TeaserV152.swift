@@ -109,7 +109,7 @@ struct TeaserCardV152: View {
                 VStack(alignment: .leading, spacing: 1 * k) {
                     Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
                     if let id = TeaserRulesV152.handleLabel(handle) {      // F-C-07:@ID を 小さく
-                        Text(id).font(LTFont.ui(9.5 * k, weight: .bold)).foregroundStyle(dark ? LTColor.ink2 : LTColor.limeInk.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(id).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(dark ? LTColor.ink2 : LTColor.limeInk.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }

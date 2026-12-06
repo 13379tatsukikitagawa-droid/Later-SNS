@@ -183,7 +183,7 @@ struct Stage03aHapticsTests {
             ("Today/HomeV5Chrome.swift", "Haptics.play(.oldMedium)"),
             ("Today/V152/RecapV152.swift", "{ Haptics.play(.oldSoft) } }"),
             ("Today/V152/RecapV152.swift", "if page == 6 { Haptics.play(.oldSoft) }"),
-            ("Today/V159/ZeroFriendsHomeV159.swift", "Button { Haptics.play(.oldSelection); contacts.dismiss(c.id) }"),
+            // ZeroFriendsHomeV159 の 候補の ×(contacts.dismiss)は 段階4(F-D-07)で 行ごと なくなった
             ("Camera/Views/ExposureCameraView.swift", "Haptics.play(.oldLight)"),
         ]
         let files = Dictionary(Stage03aSource.swiftFiles().map { ($0.0, $0.1.joined(separator: "\n")) }, uniquingKeysWith: { a, _ in a })

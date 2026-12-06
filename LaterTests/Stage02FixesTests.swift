@@ -158,8 +158,8 @@ struct FriendActionRunnerTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         guard FileManager.default.fileExists(atPath: root.appendingPathComponent("Later 再度.xcodeproj").path) else { return }
         for f in ["Today/V147/FriendProfileV147.swift", "Today/V134/FriendsSheetV134.swift", "Today/V64/InboxV108View.swift",
-                  "Today/V159/ZeroFriendsHomeV159.swift", "Today/V64/FriendsV68View.swift", "Today/V64/FriendLinkSheetV108.swift",
-                  "Today/GroupJoinFlow.swift"] {
+                  "Today/V64/FriendsV68View.swift", "Today/V64/FriendLinkSheetV108.swift",
+                  "Today/GroupJoinFlow.swift"] {   // ZeroFriendsHomeV159 は 段階4(F-D-07)で 知りあいかもの 候補の 行(申請ボタン)が なくなった
             let text = try String(contentsOf: root.appendingPathComponent(f), encoding: .utf8)
             #expect(text.contains("FriendActionButtonV165("), "\(f) が 共通の 部品を 使って いない")
         }

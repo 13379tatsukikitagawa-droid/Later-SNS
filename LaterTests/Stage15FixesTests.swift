@@ -127,7 +127,8 @@ struct Stage15TeaserTests {
     func teaserUsesStoryLink() throws {
         guard let t = Stage15Source.text("Today/V152/TeaserV152.swift") else { return }
         #expect(!t.contains("タップして予想"))
-        #expect(t.contains("LattagInvite.storyLink"))
+        // 段階4の 直しで、予告も 行き先で わける(直接 + 申請の 2本を そろえて から 共有)
+        #expect(t.contains("splitLinks"))
         #expect(t.contains("UIPasteboard.general.string = link.absoluteString"))
     }
 }
