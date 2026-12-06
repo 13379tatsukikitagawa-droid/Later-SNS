@@ -54,9 +54,9 @@ final class VoiceOverFlowUITests: XCTestCase {
         guard let c = card else { return XCTFail("2枚 以上の カードが 見つからない") }
         XCTAssertFalse(c.label.isEmpty, "カードに 名前が ない")
         XCTAssertFalse(value(c).contains("/"), "進みを「1/3」で 読んで いる(\(value(c)))")
-        c.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        c.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.2)).tap()      // 上の 方(まんなかは 下の バーに かくれる 事が ある)
         XCTAssertTrue(waitValue(c, contains: "枚中2枚"), "右の タップで 2枚目に ならない(\(value(c)))")
-        c.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        c.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.2)).tap()
         XCTAssertTrue(waitValue(c, contains: "枚中1枚"), "左の タップで もどらない(\(value(c)))")
     }
 

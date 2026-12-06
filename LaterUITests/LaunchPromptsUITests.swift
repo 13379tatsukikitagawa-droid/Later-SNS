@@ -77,10 +77,10 @@ final class LaunchPromptsUITests: XCTestCase {
                                 "-debugNoHandle", "-debugClock", "12:00:00", "-debugOnbStep", "go", "-invitePastePromptShown", "NO"]
         app.launch()
         var taps = 0
-        // はじめる(長押し 1回)
-        let hold = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "はじめる")).firstMatch
-        XCTAssertTrue(hold.waitForExistence(timeout: 15), "はじめるが 出ない")
-        hold.press(forDuration: 3.0); taps += 1
+        // 最後の 段「長押しで、あしたへ」(長押し 1回)
+        let hold = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "あしたへ")).firstMatch
+        XCTAssertTrue(hold.waitForExistence(timeout: 15), "「長押しで、あしたへ」が 出ない")
+        hold.press(forDuration: 3.5); taps += 1      // 2.4秒 + ゆとり
         // 招待の 貼りつけ(はじめから ひらいて いる)
         let paste = app.descendants(matching: .any)["invitePaste"]
         XCTAssertTrue(paste.waitForExistence(timeout: 20), "招待の 貼りつけが 出ない")

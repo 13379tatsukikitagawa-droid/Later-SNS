@@ -17,7 +17,7 @@ enum DebugRouter {
         let t = q.first(where: { $0.name == "t" })?.value.flatMap(Double.init)
         switch name {
         case "hide": hide()
-        case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() })); OpeningDebug.frozenT = t
+        case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
         case "home": show(HomeV64Preview())
         case "yesterday": show(YesterdayV64Preview())
         case "yesterday64": showRaw(YesterdayV64View(input: YesterdayV64Preview.makeInput()))   // F-Z-03 ・ LOCKED(3):きのうの 画面(Friends タブ ・ 0人の「Friendを よぶ」は -debugFriendsMode nofriends)
