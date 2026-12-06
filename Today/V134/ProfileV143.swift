@@ -126,7 +126,7 @@ struct ProfileV143View: View {
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                     SectionHeadV148(title: "Memories", note: "自分だけ")
-                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
+                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
                                       onLocked: { flash($0.lockedLine) })
                     Color.clear.frame(height: 50)
                 }
@@ -212,7 +212,7 @@ struct ProfileV143View: View {
     // 「見ないで待った」(自分だけに 見える 数字)+ 直近7日の 棒
     private var waited: some View {
         let week = WaitWeekRulesV144.days(perDay: data.waitedPerDay, todayIndex: data.todayIndex, now: Date())
-        return WaitWeekCardV144(monthLabel: "\(data.waitedMonth)月、見ないで待った", totalHours: data.waitedHours, days: week, shown: shown)
+        return WaitWeekCardV144(monthLabel: "\(data.waitedMonth)月に待った", totalHours: data.waitedHours, days: week, shown: shown)
     }
 
     // MARK: 月の カレンダー
@@ -245,7 +245,8 @@ struct ProfileV143View: View {
             if monthHasData(next) || cal.isDate(next, equalTo: Date(), toGranularity: .month) {
                 LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { month = next }
             } else {
-                LTHaptics.play(.warning); flash(n < 0 ? "これより前の写真は、ありません" : "まだ、あしたのことです")
+                if n < 0 { LTHaptics.play(.warning); flash("これより前の写真は、ありません") }
+                else { NotYetV171.touch(condition: "まだ、あしたのことです"); flash("まだ、あしたのことです") }     // F-Z-15:先の 月は 叱らない(knock)
             }
         } label: { Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(PressShrinkStyle()).accessibilityLabel(n < 0 ? "前の月" : "次の月")

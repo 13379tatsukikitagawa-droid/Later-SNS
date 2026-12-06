@@ -97,7 +97,7 @@ struct InviteCardSheetV136: View {
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { appear = true } }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large])
+            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
         }
     }
 
@@ -109,7 +109,7 @@ struct InviteCardSheetV136: View {
     }
 
     private func sendLine() {
-        if let u = InviteCardRulesV136.lineURL(text: text), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u) }
+        if let u = InviteCardRulesV136.lineURL(text: text), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u, options: [:]) { ok in if ok { NotifAskCenter.shared.noteInviteHandOff() } } }   // F-A-12:LINE が ひらけた 時 だけ。もどった 時に 1回
         else { shareItems = [text] }
     }
 

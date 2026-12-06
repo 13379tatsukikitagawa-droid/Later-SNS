@@ -1,7 +1,7 @@
 import SwiftUI
 
-// v134 Phase 2:Friendシート(見本 27)。リクエスト | Friend | さがす。QRを見せる ・ リンクで呼ぶ。
-// 「Friendの数は、どこにも出ません。」= 人数の 数字は 出さない(リクエストの 数だけ)。
+// v134 Phase 2:Friendシート(見本 27)。申請 | 友だち | さがす。QRを見せる ・ リンクで呼ぶ。
+// 人数の 数字は 出さない(申請の 数だけ)。F-D-08:「友だちの数は、どこにも出ません。」の 文は 消した。
 
 struct FriendsSheetV134: View {
     var input: YesterdayV64Input
@@ -43,7 +43,6 @@ struct FriendsSheetV134: View {
                     default: searchPane
                     }
                 }.padding(.top, 22)
-                Text(LTCopy.friendCountHidden).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
         .friendActionNoticeHostV165()                       // F-D-02 ・ F-G-08:承認が 送れなかった 時の 1行(シートの いちばん 上に 入れて 中身を ずらす)
@@ -61,7 +60,7 @@ struct FriendsSheetV134: View {
 
     private var segment: some View {
         HStack(spacing: 0) {
-            ForEach(Array([LTCopy.friendRequests, "Friends", "さがす"].enumerated()), id: \.offset) { i, t in
+            ForEach(Array([LTCopy.friendRequests, LTCopy.wordFriend, "さがす"].enumerated()), id: \.offset) { i, t in
                 Button { if seg != i { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.18)) { seg = i } } } label: {
                     HStack(spacing: 6) {
                         Text(t).font(LTFont.ui(16, weight: .heavy))
@@ -119,21 +118,13 @@ struct FriendsSheetV134: View {
             } else {
                 Text(LTCopy.friendRequests).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
                 ForEach(requests) { r in
-                    let waiting = approving.contains(r.id)
-                    row(name: r.name, sub: r.sub, avatar: nil, profile: waiting ? nil : r.id, request: r, trailing: HStack(spacing: 10) {
-                        // F-D-02:返事が 来て 承認できて から 行を 消す(失敗は そのまま + 1行)。振動は 前の まま(押した 時は なし ・ 成功は LTHaptics .posted)
-                        FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.approve(r.id) }, onSuccess: { dismissed.insert(r.id) },
-                                               successHaptic: { LTHaptics.play(.posted) },
-                                               onBusyChange: { setApproving(r.id, $0) }) { busy in
-                            Text(LTCopy.actionApprove).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).lineLimit(1).fixedSize().opacity(busy ? 0 : 1).padding(.horizontal, 18).frame(minWidth: 64, minHeight: 44).background(LTColor.lime, in: Capsule())
-                        }.buttonStyle(HVPress(scale: 0.95))
-                        Button {
-                            guard !approving.contains(r.id) else { return }     // 承認の 返事を 待つ 間は 消さない(承認と 削除を 両方 送らない)
-                            LTHaptics.play(.tap); actions.dismissRequest(r.id); dismissed.insert(r.id)
-                        } label: {
-                            Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44)
-                        }.disabled(waiting).accessibilityLabel(LTCopy.friendRequestDeclineA11y(name: r.name))
-                    })
+                    // F-D-08:申請の 行は 1つの 部品(右はしに［承認する］・その 左に［断る］= 4秒 もどせる)。F-D-15:共通の 友だちの 顔
+                    FriendRequestRowV170(id: r.id, name: r.name, sub: r.sub, avatar: r.avatar, mutual: r.mutual,
+                                         approve: { await actions.approve(r.id) }, onApproved: { dismissed.insert(r.id) },
+                                         decline: { await actions.declineRequest(r.id) }, onDeclined: { dismissed.insert(r.id) },
+                                         onOpenProfile: approving.contains(r.id) ? nil : { profileID = r.id },
+                                         onBusyChange: { setApproving(r.id, $0) })
+                        .padding(.vertical, 8)
                 }
             }
         }

@@ -5,7 +5,7 @@ import { convId, iso, uuid } from "../types.ts";
 import { body, clean, err } from "../util.ts";
 import { areFriends, canReadConversation, canSeeProfile, canSendDM } from "../policy.ts";
 import { hit } from "../limits.ts";
-import { notify } from "../push.ts";
+import { notifyLater } from "../push.ts";
 import { userRow } from "../profile.ts";
 
 // 1対1の DM。Friend どうしだけ・読めるのは 送った 人と 受けとった 人だけ・送ってから 7日で 本当に 消える。
@@ -59,7 +59,7 @@ dmRoutes.post("/dm/:uid", async (c) => {
     const prev = await c.env.DB.prepare("SELECT id, created_at FROM messages WHERE sender_uid = ?1 AND client_msg_id = ?2").bind(me, b.client_msg_id).first<{ id: string; created_at: string }>();
     return c.json({ id: prev?.id, createdAt: prev?.created_at });
   }
-  await notify(c.env, other, "dm", (await userRow(c.env, me))?.display_name ?? "Friend");      // 本文は 通知に 入れない
+  await notifyLater(c, other, "dm", me);      // 本文は 通知に 入れない
   return c.json({ id, createdAt: created }, 201);
 });
 

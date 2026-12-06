@@ -8,7 +8,7 @@ struct YesterdayCardV134: View {
     var onShoot: () -> Void
     /// v143:ひらいた 後は カードを タップして 自分の きのうを 大きく 見られる
     var onOpen: () -> Void = {}
-    @State private var shake = 0
+    @State private var nudge = 0
 
     private var opened: Int { input.mine.filter(\.opened).count }
     private var card: HomeV134Rules.YesterdayCard {
@@ -17,7 +17,7 @@ struct YesterdayCardV134: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            thumbs
+            thumbs.notYetLift(trigger: nudge)                       // F-Z-15:ベールが 4pt 浮いて 戻る
             VStack(alignment: .leading, spacing: 4) {
                 Text("あなたのきのう").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
                 Text(card.line1).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.85)
@@ -30,10 +30,8 @@ struct YesterdayCardV134: View {
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-        .onTapGesture { if opened > 0 { onOpen() } else { LTHaptics.play(.warning); shake += 1 } }     // まだ 1枚も ひらいて いない 時は 小さく ゆれて「できない」
-        .keyframeAnimator(initialValue: 0.0, trigger: shake) { v, x in v.offset(x: x) } keyframes: { _ in
-            KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-6, duration: 0.05); LinearKeyframe(6, duration: 0.07); LinearKeyframe(-3, duration: 0.06); LinearKeyframe(0, duration: 0.05) }
-        }
+        // F-Z-15:まだ 1枚も ひらいて いない 時は 叱らない(knock + ベールが 浮く)。ひらく 条件は カードの 1行(line1)
+        .onTapGesture { if opened > 0 { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "自分のきのうを見る") { if opened > 0 { onOpen() } }
     }
@@ -94,9 +92,10 @@ struct PostV134: View {
     var onBlock: () -> Void = {}
     @State private var index = 0
     @State private var pressed = false
-    @State private var photoWidth: CGFloat = 0
-    /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ
-    @State private var peeking = false
+    /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ。F-B-10:指が はなれたら(とちゅうで 消えても)かならず もどる
+    @GestureState private var peeking = false
+    /// F-B-10:左右の 判定は カードの 幅(画面の 幅では ない)
+    @State private var cardWidth: CGFloat = 0
 
     private var photo: YesterdayV64Input.Photo { post.photos[min(index, post.photos.count - 1)] }
 
@@ -135,7 +134,11 @@ struct PostV134: View {
         let p = photo
         return ZStack {
             Color(hex6: 0x1A1A1D)
-            if let img = p.image { Image(uiImage: img).resizable().scaledToFill().blur(radius: p.opened ? 0 : 24).saturation(p.opened ? 1 : 0.6) }
+            if let img = p.image {
+                // F-B-10:まだの 写真は 1回 だけ 作った 小さい ぼかしの 絵(表示の たびに blur を かけない)
+                if p.opened { Image(uiImage: img).resizable().scaledToFill() }
+                else { Image(uiImage: p.lockedPlate ?? Self.lockedImage(id: p.id, img)).resizable().scaledToFill() }   // ふつうは 受けとった 時に 作った 絵(lockedPlate)
+            }
             if !p.opened { Image(systemName: "lock.fill").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
@@ -148,8 +151,7 @@ struct PostV134: View {
         }
         .overlay(alignment: .topLeading) {
             if p.opened, !peeking, let c = p.captured {
-                Label("\(HomeV134Rules.waitedLabel(captured: c)) 待った", systemImage: "clock").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 12).frame(height: 30).background(Color.black.opacity(0.5), in: Capsule())   // v144 F2:投稿ごとの ガラスは やめる(重なる ガラスを 減らす)
+                WaitedBadgeV171(captured: c)
                     .padding(.leading, 12).padding(.top, post.photos.count > 1 ? 26 : 14)
             }
         }
@@ -158,29 +160,52 @@ struct PostV134: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { photoWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
         .scaleEffect(pressed ? 0.97 : 1)
         .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
         .onTapGesture { location in
             // 押すと 少し ちぢむ(振動は なし)
             pressed = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { pressed = false }
-            // 左 ・ 右の タップで 前後の 写真
-            guard post.photos.count > 1 else { return }
-            let w = photoWidth > 0 ? photoWidth : 0                       // F-Z-10:写真の 置かれた 幅(UIScreen は 読まない)
-            let next = location.x < w * 0.4 ? max(0, index - 1) : min(post.photos.count - 1, index + 1)
-            if next != index { LTHaptics.play(.select); index = next }
+            // 左 40% ・ 右 60% の タップで 前後の 写真(カードの 幅で 分ける ・ F-Z-10:UIScreen は 読まない)
+            step(location.x < cardWidth * 0.4 ? -1 : 1)
         }
-        // v143:長押しの 間は 時間や 日付を 消して 写真だけ(ふっ)。指を はなすと 戻る
+        // v143:長押しの 間は 時間や 日付を 消して 写真だけ(ふっ)。指を はなすと 戻る(@GestureState なので 取り消しでも もどる)
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.25)
                 .sequenced(before: DragGesture(minimumDistance: 0))
-                .onChanged { value in
-                    if case .second(true, _) = value, !peeking { peeking = true; LTHaptics.play(.peek) }
+                .updating($peeking) { value, state, _ in
+                    if case .second(true, _) = value, !state { state = true; LTHaptics.play(.peek) }
                 }
-                .onEnded { _ in peeking = false }
         )
-        .accessibilityLabel("\(post.name)の写真 \(min(index, post.photos.count - 1) + 1)/\(post.photos.count)")
+        // F-B-10:読み上げは 1つの「調整できる」要素。名前 = 見えて いる 名前・値「16時間20分待った。3枚中2枚」。上下スワイプで 前後に めくる
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("post.photo")
+        .accessibilityLabel(post.name)
+        .accessibilityValue(HomeV134Rules.cardSpokenValue(index: min(index, post.photos.count - 1), count: post.photos.count, captured: p.captured, opened: p.opened))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(1)
+            case .decrement: step(-1)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// 前後に めくる(はしでは 止まる)
+    private func step(_ d: Int) {
+        guard post.photos.count > 1 else { return }
+        let next = min(post.photos.count - 1, max(0, index + d))
+        if next != index { LTHaptics.play(.select); index = next }
+    }
+
+    /// まだの 写真の ぼかし:受けとった 写真ごとに 1回 だけ 作る 小さい 絵(V64Images の キャッシュ)。見た目は 前の blur(24)+ 彩度 0.6 に あわせる
+    /// (写真の 長い辺 ≒ 490pt に 24pt の ぼかし = 長い辺の 約 4.9%)。
+    /// V64Images.blurred は 小さい 絵を 画面の 倍率(3x など)で 描き、CIGaussianBlur は ピクセルで ぼかすので、半径に その 倍率を かける
+    static func lockedImage(id: String, _ img: UIImage) -> UIImage {
+        let side = max(1, max(img.size.width, img.size.height))
+        let pixelScale = UIGraphicsImageRendererFormat.preferred().scale
+        return V64Images.blurred(key: "postLocked-\(id)", source: img, maxPixel: 96, radius: side * 0.049 * pixelScale, saturation: 0.6)
     }
 
     private var chips: some View {
@@ -300,5 +325,17 @@ struct TodaysFilmSheetV134: View {
         .foregroundStyle(LTColor.ink2)
         .padding(.top, 14)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// F-Z-12:待った 時間の 部品(写真の 左上の 札)。字も 読み上げも「16時間20分待った」(HomeV134Rules.waitedLabel の 1つ)
+struct WaitedBadgeV171: View {
+    let captured: Date
+
+    var body: some View {
+        let text = HomeV134Rules.waitedLabel(captured: captured)
+        Label(text, systemImage: "clock").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+            .padding(.horizontal, 12).frame(height: 30).background(Color.black.opacity(0.5), in: Capsule())   // v144 F2:投稿ごとの ガラスは やめる(重なる ガラスを 減らす)
+            .accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
 }

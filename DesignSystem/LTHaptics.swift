@@ -22,7 +22,8 @@ enum LTHaptics {
         case opened     // ひらいた:トトトン
         case posted     // のせた:トトン
         case success    // v143 のせた・申請した・承認した・Trip に 参加した・ブロックした:トトン
-        case warning    // できない:トン、トン
+        case warning    // 本当の 失敗 ・ 消す 前の 確認:トン、トン(まだ ひらかない 物には 使わない。F-Z-15)
+        case notYet     // F-Z-15 まだ ひらかない 物に さわった:コツコツ(knock)。叱らない
         case pinned     // v147 ピンした(舞台に 着いた 時):カチッ(rigid 0.8)。ほかの 意味には 使わない
         case friend     // v147 承認(Friend に なった):トトン(.success と 同じ。「のせた」と コード上で 分ける)
         case peekPile   // v147 Trip の 山の 長押しで 全部 出た:トッ(rigid 0.5)。ほかの 意味には 使わない
@@ -48,6 +49,7 @@ enum LTHaptics {
         case .land: return .land
         case .opened, .posted, .success, .friend: return .notifySuccess
         case .warning: return .notifyWarning
+        case .notYet: return .knock
         case .nineAM: return .nineAM
         case .sheet: return .sheet
         case .peek: return .peek

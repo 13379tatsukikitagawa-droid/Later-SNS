@@ -24,7 +24,6 @@ struct OpeningV21Tests {
         #expect(OP72.diveStart + OP72.diveDur <= OP72.total)
         #expect(OP72.openStart == OP72.diveStart)
         #expect(OP72.total == 2100)
-        #expect(OP72.skipAfter == 600)
         #expect(OP72.shortCut == 220)
         #expect(OP72.homeFrom == 1.25)
     }

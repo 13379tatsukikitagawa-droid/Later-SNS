@@ -71,6 +71,8 @@ struct OnboardingV64View: View {
     @State private var isCheckingAccount = false
     @State private var holdLevel = 0.0
     @State private var finishStart: Date?
+    /// F-A-07:通知の 許可の 結果(nil = まだ 聞いて いない ・「あとで」)
+    @State private var ntResult: DailyOpenNotification.AuthorizationResult?
     @State private var sparks: [Spark] = []
     /// F-A-01:キーボードが 出て いるか(位置は 計算しない。上に のる 物は safeAreaInset と VStack に まかせる)
     @State private var kbShown = false
@@ -280,17 +282,15 @@ struct OnboardingV64View: View {
             VStack(spacing: 0) {
                 Text("ID").font(LTFont.display(editing ? 40 : 54)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).frame(height: editing ? 44 : 60)
                     .accessibilityAddTraits(.isHeader)
-                HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true) { handleState = $0 }
+                HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
+                            hint: LTCopy.handleHint) { handleState = $0 }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
                     .modifier(IDFieldShakeV144(count: idShake))
                     .padding(.horizontal, 24).padding(.top, editing ? 8 : 36)
-                // 下の 2行(キーボードが 出たら 消す)
-                if !editing {
-                    VStack(spacing: 4) {
-                        Text("Friendが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
-                        Text("半角の英数字と _ . ・3〜20文字・あとから変えられます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(OB.sub.opacity(0.8))
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .padding(.horizontal, 24).padding(.top, 20).transition(.opacity)
+                // 下の 1行(使える 字。キーボードが 出たら 消す)。何に 使うか・変えられるかは 入力欄の すぐ 下(F-A-08)
+                if !editing, handleState != .taken {                                                   // 使われてる 時は 候補の 列が ここに 来る
+                    Text("半角の英数字と _ . ・3〜20文字").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 24).padding(.top, 20).transition(.opacity)
                 }
             }
         case .tag:
@@ -336,7 +336,7 @@ struct OnboardingV64View: View {
                 .onSubmit { if validName { next() } }
                 .onChange(of: name) { _, v in
                     if v.count > OnboardingRules.nameMaxLength { name = String(v.prefix(OnboardingRules.nameMaxLength)) }
-                    Haptics.play(.tick, gap: 0.04)
+                    // F-A-07:打鍵では 鳴らさない
                     col = v.isEmpty ? 0 : OB.colorIndex(for: v)
                 }
                 .frame(height: editing ? 50 : 58)
@@ -481,8 +481,8 @@ struct OnboardingV64View: View {
                         Text("Appleでつづける").font(Typo.ui(800, 16)).foregroundStyle(.white).padding(.top, 10)
                         HStack(spacing: 10) {
                             Image(systemName: "eye.slash").font(.system(size: 15, weight: .semibold)).foregroundStyle(HV.lime)
-                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white)
-                            Toggle("", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
+                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
+                            Toggle("メールはかくす", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
                         .padding(.leading, 16).padding(.trailing, 8).frame(height: 44)
@@ -518,7 +518,7 @@ struct OnboardingV64View: View {
                 case .nt:
                     VStack(spacing: 10) {
                         Button { allowNotifications() } label: { Text("通知をオンにする") }.buttonStyle(OBButtonStyle())
-                        Button { Haptics.play(.soft); go(.go) } label: { Text("あとで") }.buttonStyle(OBButtonStyle(kind: .plain))
+                        Button { Haptics.play(.soft); ntResult = nil; go(.go) } label: { Text("あとで") }.buttonStyle(OBButtonStyle(kind: .plain))
                     }.padding(.bottom, 34)
                 case .go:
                     VStack(spacing: 0) {
@@ -561,21 +561,23 @@ struct OnboardingV64View: View {
     }
 
     private func arrive(_ s: OBStep) {
-        if s == .nt { Haptics.play(.soft) }
+        // F-A-07:着いた 時の 振動は .go の 成功 1回 だけ(通知を 許可した 時)。.nt に 着いた 時は 押した 時の click だけ
         if s == .id, handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }     // 再開した 時も 最初の ID を 入れる
         if s == .fr { loadInviter() }
-        if s == .go { Haptics.play(.success) }
+        if OnboardingFeedbackRulesV170.arrivalSuccess(step: s, notification: ntResult) { Haptics.play(.success) }
         if s == .name || s == .mail {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { if step == s { focus = (s == .name ? .name : .mail) } }
         }
     }
 
-    /// 「つぎへ」
+    /// 「つぎへ」。F-A-07:入力を 確かめてから click か warning の 1つ だけ 鳴らす
     private func next() {
-        Haptics.play(.click)
+        let idOK = (handleState == .ok || handleState == .mine) && !busy
+        if OnboardingFeedbackRulesV170.next(step: step, nameOK: validName, idOK: idOK, tagCount: tags.count) == .click { Haptics.play(.click) }
         switch step {
         case .name:
             // v144 F5:ID は 名前と 別の 段。名前から 作った ID を 最初に 入れて おく(自分で 書きかえたら 名前に ついて いかない)
+            guard validName else { LTHaptics.play(.warning); return }
             confirmName()
             if handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }
             go(.id)
@@ -754,6 +756,7 @@ struct OnboardingV64View: View {
             busy = false
             if r == .mine || r == .ok {
                 profile.username = h; profile.profileUpdatedAt = Date(); try? modelContext.save(); userID = h
+                Haptics.play(.click)        // F-A-07:ID の 段は とれた 時に click 1回(とれなければ warn 1回)
                 go(.tag)
             } else { Haptics.play(.warn); handleState = r; if step == .name { go(.id) } }
         }
@@ -821,14 +824,16 @@ struct OnboardingV64View: View {
 
     // MARK: - 通知 → はじまる
 
+    /// F-A-07:結果を 見てから 進む。許可 = .go に 着いた 時に 成功 1回。ことわった = soft と「設定からいつでもオンにできます」
     private func allowNotifications() {
         guard !busy else { return }
         busy = true
-        Haptics.play(.success)
         Task { @MainActor in
             defer { busy = false }
-            _ = await DailyOpenNotification.requestAuthorization(timeout: 10)
-            Task { _ = await DailyOpenNotification.schedule() }
+            let r = await DailyOpenNotification.requestAuthorization(timeout: 10)
+            ntResult = r
+            if r == .granted { Task { _ = await DailyOpenNotification.schedule() } }
+            if r == .denied { Haptics.play(.soft); say(LTCopy.notifDeniedHint) }
             go(.go)
         }
     }
@@ -1125,5 +1130,24 @@ struct IDFieldShakeV144: ViewModifier {
         content.keyframeAnimator(initialValue: 0.0, trigger: count) { v, x in v.offset(x: reduceMotion ? 0 : x) } keyframes: { _ in
             KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-8, duration: 0.05); LinearKeyframe(8, duration: 0.07); LinearKeyframe(-5, duration: 0.07); LinearKeyframe(0, duration: 0.06) }
         }
+    }
+}
+
+/// F-A-07:初回設定の 振動(1つの 動作に 1つ ・ 結果と ずらさない)
+enum OnboardingFeedbackRulesV170 {
+    enum Next: Equatable { case click, warning, afterClaim }
+    /// 「つぎへ」:進める 時は click、進めない 時は warning(進めない 時の warning は 各 段の 判定が 鳴らす)。
+    /// ID は サーバーで とれるか 決まって から 1つ(とれた = click ・ とれない = warn)なので、押した 時は 鳴らさない(afterClaim)
+    static func next(step: OBStep, nameOK: Bool, idOK: Bool, tagCount: Int) -> Next {
+        switch step {
+        case .name: return nameOK ? .click : .warning
+        case .id: return idOK ? .afterClaim : .warning
+        case .tag: return tagCount == 3 ? .click : .warning
+        default: return .click
+        }
+    }
+    /// 段に 着いた 時の 成功:はじめる(.go)に、通知を 許可して 着いた 時 だけ
+    static func arrivalSuccess(step: OBStep, notification: DailyOpenNotification.AuthorizationResult?) -> Bool {
+        step == .go && notification == .granted
     }
 }

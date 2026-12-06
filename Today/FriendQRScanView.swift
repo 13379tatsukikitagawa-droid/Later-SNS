@@ -68,7 +68,7 @@ struct FriendQRScanView: View {
             myInviteLink = nil
             Task { @MainActor in if SocialBackend.isAPI { myInviteLink = await LattagInvite.myLink(timeout: 6) } }
         }
-        .fullScreenCover(isPresented: $showsMine) { SelfQRChekiHost(onScan: { showsMine = false }, onClose: { showsMine = false }) }
+        .fullScreenCover(isPresented: $showsMine) { SelfQRChekiHost(onScan: { showsMine = false }, onClose: { showsMine = false; NotifAskCenter.inviteSent() }) }   // F-A-12:自分の QR を 閉じた 時に 1回
         .sheet(isPresented: $showsCard, onDismiss: { if !sent { locked = false; found = nil; camera.isPaused = false } }) { card }
     }
 

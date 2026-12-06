@@ -1,7 +1,7 @@
 import SwiftUI
 
 // v152 Phase 3:プロフィールの「Recap(年は 日付から)」の入口。Friends の下・Pinned の上。
-// 12.31 9:00 まで 閉じている(3つの 空の コマ + 「12.31 9:00 に ひらく」)。閉じている 間に 押すと .warning + 0.5秒 ゆれる。
+// 12.31 9:00 まで 閉じている(3つの 空の コマ + 「12.31 9:00 に ひらく」)。閉じている 間に 押すと knock + コマが 4pt 浮いて 戻る(F-Z-15:叱らない)。
 // ひらいた あとの 中身(7枚の ストーリー)は フェーズ 4。それまで ひらいた 状態の 入口は onOpen を 呼ぶだけ(TODO(phase4))。
 // 順位・%・連続記録は 出さない。
 
@@ -29,8 +29,7 @@ enum RecapRulesV152 {
 struct RecapEntryV152: View {
     var now: Date = Date()
     var onOpen: () -> Void = {}
-    @State private var shake: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nudge = 0
 
     private var year: Int { RecapRulesV152.year(now: now) }
     private var open: Bool { RecapRulesV152.isOpen(now: now) }
@@ -39,9 +38,7 @@ struct RecapEntryV152: View {
         Button {
             if open { LTHaptics.tap(); onOpen() }
             else {
-                LTHaptics.cannot()
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 0.5)) { shake += 1 }
+                NotYetV171.touch(condition: "12.31 9:00にひらく"); nudge += 1
             }
         } label: {
             HStack(spacing: 14) {
@@ -50,10 +47,10 @@ struct RecapEntryV152: View {
                         RoundedRectangle(cornerRadius: 4).fill(open ? Color(hex6: 0xF4F2EC) : LTColor.surface3)
                             .frame(width: 22, height: 30).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.12)))
                     }
-                }
+                }.notYetLift(trigger: nudge)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Recap \(String(year))").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    Text(open ? "\(String(year))年が、ひらきました" : "12.31 9:00 にひらく").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(open ? "\(String(year))年が、ひらきました" : "12.31 9:00にひらく").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: open ? "chevron.right" : "lock.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
@@ -63,17 +60,7 @@ struct RecapEntryV152: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hair))
         }
         .buttonStyle(PressScaleV147(scale: 0.98))
-        .modifier(ShakeV152(t: shake))
         .padding(.horizontal, 20)
         .accessibilityLabel(open ? "Recap \(String(year))。ひらく" : "Recap \(String(year))。12月31日の9時にひらきます")
-    }
-}
-
-/// 横に 小さく ゆれる(0.5秒)
-struct ShakeV152: GeometryEffect {
-    var t: CGFloat
-    var animatableData: CGFloat { get { t } set { t = newValue } }
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: 6 * sin(t * .pi * 6), y: 0))
     }
 }

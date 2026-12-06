@@ -230,6 +230,9 @@ struct TodayView: View {
     }
 
     /// 今日(直近の窓)撮った1枚ずつ(時刻と街だけ。グループごとの複製は1つにまとめる)
+    /// F-B-07:ひらいた 画面で 友だちが 0人か(のせても いま 見る 人が いない)
+    private var revealNoFriends: Bool { !layerData(sharedGroups: sharedGroups).friends.contains { !$0.isMe } }
+
     private var todayShots: [TodayShot] {
         guard let user = currentUser else { return [] }
         let window = DailyWindow.latest(for: now)
@@ -312,11 +315,11 @@ struct TodayView: View {
     /// 今日、シャッターを切った数(FilmCounter。切った瞬間に増え、保存の成否では戻らない。上限は FilmRoll.shotsPerDay)
     private var filmUsed: Int { FilmCounter.shared.used }
 
-    /// のこりが 0 のとき、撮影の入口(月・今日を撮る・ショートカットなど)をことわる:触覚(warn)+「今日は、ここまで」。
+    /// のこりが 0 のとき、撮影の入口(月・今日を撮る・ショートカットなど)をことわる:knock(F-Z-15:叱らない)+「今日は、ここまで」。
     /// ことわったら true
     private func refuseIfFilmEmpty() -> Bool {
         guard FilmCounter.shared.remaining == 0 else { return false }
-        Haptics.play(.warn)
+        NotYetV171.touch()
         presentToast("今日は、ここまで")
         return true
     }
@@ -670,7 +673,8 @@ struct TodayView: View {
                     }
                     if let request = revealRequest {
                         ReleaseRevealV89View(image: request.image, ordinal: request.ordinal, count: request.count, tag: request.tag, time: request.time,
-                                             place: request.place, playsReveal: request.playsReveal) { outcome in
+                                             place: request.place, playsReveal: request.playsReveal,
+                                             noFriends: revealNoFriends) { outcome in      // F-B-07
                             finishReveal(request, outcome: outcome)
                         }
                         .id(request.id)
@@ -1134,8 +1138,12 @@ struct TodayView: View {
         }
     }
 
+    /// F-A-10:Home 以外(撮影 ・ きのう ・ 決める)か、ひらく 演出が 出て いる
+    private var launchPromptBusy: Bool { screen != .home || revealCover || revealRequest != nil }
+
     var body: some View {
         entryLayer
+        .modifier(LaunchPromptBusyV170(reason: "today", busy: launchPromptBusy))   // F-A-10:撮影 ・ ひらく 演出 など その場の 全画面の 間は 起動の お願いを 出さない
         // 追加シートの間、後ろのHomeを暗く(黒55%)
         .overlay {
             Color.black.opacity(showingAddGroupSheet ? 0.55 : 0)

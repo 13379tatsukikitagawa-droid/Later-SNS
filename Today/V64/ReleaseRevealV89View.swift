@@ -15,6 +15,8 @@ struct ReleaseRevealV89View: View {
     var time: String
     var place: String?
     var playsReveal: Bool
+    /// F-B-07:友だちが 0人。「のせる」の 下に「見せたい人を招待する」(Home の 招待の シート ・ 写真は 出さない)と、見られる 期間の 1行
+    var noFriends = false
     var onFinish: (YesterdayRevealView.Outcome) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,6 +32,10 @@ struct ReleaseRevealV89View: View {
     @State private var task: Task<Void, Never>?       // 「ひらいた」を 出す 時刻
     @State private var settleTask: Task<Void, Never>?
     @State private var confirmDelete = false
+    /// F-B-07:上 ・ ヒント ・ 下の 段の 高さ(はかった 値)。チェキは のこりの 高さに 入る 大きさに する(下の 段や 上の 字を 画面の 外へ 押さない)
+    @State private var headerH: CGFloat = 0
+    @State private var hintH: CGFloat = 0
+    @State private var bottomH: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -43,15 +49,18 @@ struct ReleaseRevealV89View: View {
                         Text("\(max(1, ordinal)) / \(max(1, count))").font(LTFont.display(54))
                             .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
                     }.padding(.top, max(56, proxy.safeAreaInsets.top + 24))
-                    cheki(width: min(300, proxy.size.width - 56))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerH = $0 }
+                    cheki(width: chekiWidth(proxy.size))
                         .padding(.top, 22)
                         .opacity(flying == nil ? 1 : 0)
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
                     Text(opened ? " " : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
                         .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
                     Spacer(minLength: 0)
                     bottom.padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomH = $0 }
                         .opacity(opened ? 1 : 0).offset(y: opened ? 0 : 30)
                         .allowsHitTesting(opened && flying == nil && !finished)
                 }
@@ -65,6 +74,22 @@ struct ReleaseRevealV89View: View {
         .onAppear(perform: begin)
         .onDisappear { task?.cancel(); settleTask?.cancel(); haptics.stop(); LTHaptics.endHold() }
         .accessibilityAction(.escape) { finish(.later) }
+    }
+
+    /// F-B-07:チェキの 幅。ふだんは 300(はば − 56 まで)。高さが 足りない 時(友だち 0人の 招待が 入る ・ 390pt の 画面)は、
+    /// 上 ・ ヒント ・ 下の 段を はかった のこりに 入る 幅まで 小さく する(チェキの 高さ = (幅 − 28) × 4/3 + 62)
+    private func chekiWidth(_ size: CGSize) -> CGFloat {
+        let header = headerH > 0 ? headerH : 170
+        let hint = hintH > 0 ? hintH : 42
+        let bottomPart = bottomH > 0 ? bottomH : (noFriends ? 300 : 220)
+        let room = size.height - header - 22 - hint - bottomPart
+        return Self.chekiWidth(room: room, screenWidth: size.width)
+    }
+
+    /// のこりの 高さ room に 入る チェキの 幅(最大 300 ・ 画面の はば − 56 ・ 最小 160)
+    static func chekiWidth(room: CGFloat, screenWidth: CGFloat) -> CGFloat {
+        let byHeight = (room - 62) * 3 / 4 + 28
+        return max(160, min(300, screenWidth - 56, byHeight))
     }
 
     // MARK: チェキ
@@ -124,7 +149,17 @@ struct ReleaseRevealV89View: View {
                         .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                 }.buttonStyle(HVPress(scale: 0.97))
             }
-            Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            if noFriends {
+                // F-B-07:Home の フィードは その 日の 分 だけ なので、文は 見られる 期間に 合わせる
+                Text(LTCopy.revealNoFriendsLine).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                Button { LTHaptics.play(.tap); NotificationCenter.default.post(name: .openInviteCardV171, object: nil) } label: {
+                    Text(LTCopy.revealNoFriendsInvite).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(minHeight: 48)
+                        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+                }.buttonStyle(HVPress(scale: 0.97))
+            } else {
+                Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            }
             // 段階7(F-Z-06):消える 決まりは ここで 1回 はっきり 書く(ふだんの 画面は「撮るとひらく・24:00まで」)
             Text(LTCopy.revealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
             // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)

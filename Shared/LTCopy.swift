@@ -16,7 +16,6 @@ enum LTCopy {
         "friend.request.received": "申請が来ています",
         "friend.request.sub": "申請・{ago}",
         "friend.request.decline.a11y": "{name}の申請を断る",
-        "friend.count.hidden": "友だちの数は、どこにも出ません。",
         "friend.search.notFound": "このIDの人はいません。招待リンクを送りましょう",
         "friend.dm.started": "友だちになりました・メッセージは7日で消えます",
         "friend.dm.started.short": "友だちになりました・7日で消えます",
@@ -38,6 +37,12 @@ enum LTCopy {
         "notif.ask.friend.sub": "友だちの申請・承認・Tripの招待",
         "notif.ask.trip.line": "みんなが撮ったら知らせます",
         "notif.ask.trip.sub": "Tripのチャット・9:00にひらいた",
+        "notif.ask.invite.line": "招待した人が来たら知らせます",
+        "notif.ask.invite.sub": "来た時と、友だちの申請・承認",
+        "notif.denied.hint": "設定からいつでもオンにできます",
+        "onboarding.finish.firstShot": "きょう1枚撮ると、あしたの9:00にひらく",
+        "invite.page.storeHint": "入れたあと、Lattagで貼りつけると招待がひらきます",
+        "invite.paste.title": "招待されて、来ましたか?",
         "onboarding.notify.sub": "朝の1回と、友だちのことだけ",
         "film.sub.night": "9:00から撮れる",
         "film.sub.zero": "24:00まで、あと3枚撮れる",
@@ -52,6 +57,11 @@ enum LTCopy {
         "film.sub.shot.short": "あした撮るとひらく",
         "film.pending.later.short": "あとで送ります",
         "night.lead.shot": "9:00から、\n1枚撮るたびに1枚ひらく",
+        "film.sub.waitingCount": "きのうの{count}枚が待ってる・撮るとひらく",
+        "notYet.shoot": "1枚撮るとひらく",
+        "notYet.develop": "9:00にひらく",
+        "reveal.noFriends.line": "今日のうちに友だちになると、この1枚が見られる",
+        "reveal.noFriends.invite": "見せたい人を招待する",
         "night.lead.zero": "9:00から、\n今日の3枚が撮れる",
         "night.a11y": "9:00まで、{left}。{lead}",
         "morning.lead": "きのうの{count}枚が待ってる",
@@ -66,6 +76,33 @@ enum LTCopy {
         "camera.denied.night.spoken": "おやすみの時間。9:00から、今日の3枚が撮れる",
         "reveal.offline": "電波がもどったらひらきます",
         "toast.sendFailed": "送れませんでした",
+        "a11y.progress": "{total}枚中{n}枚",
+        "a11y.remaining": "あと{time}",
+        "a11y.film.hint.develop": "現像中をひらく",
+        "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
+        "a11y.photo.locked": "まだひらいていません",
+        "night.invite.line": "9:00から、いっしょに撮れる",
+        "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
+        "handle.offline": "電波をたしかめて、もう一度",
+        "notif.undecided": "通知はまだ決めていません",
+        "action.undo": "元にもどす",
+        "action.start": "はじめる",
+        "action.close": "とじる",
+        "action.retry": "もう一度",
+        "action.searchByID": "@IDでさがす",
+        "friend.request.decline.note": "相手には知らされません",
+        "friend.request.decline.undo.a11y": "{name}の申請を断りました。相手には知らされません",
+        "invite.link.join": "友だちになる",
+        "invite.link.how.direct": "押すと、すぐ友だちになります",
+        "invite.link.how.story": "申請すると、{name}に届きます。\n{name}が承認したら友だちです",
+        "invite.link.requested": "{name}に申請を送りました",
+        "invite.link.requested.sub": "承認されると友だちになります",
+        "invite.link.unusable": "このリンクは使えません",
+        "invite.link.own": "これはあなたのリンクです",
+        "invite.link.limited": "しばらくしてから、もう一度",
+        "invite.link.failed": "つながりませんでした",
+        "joined.line": "あしたの9:00、{name}の写真もひらきます",
+        "friend.became.short": "友だちになりました",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -107,8 +144,6 @@ enum LTCopy {
     static func friendRequestSub(ago: String) -> String { text("friend.request.sub", ["ago": ago]) }
     /// {name}の申請を断る
     static func friendRequestDeclineA11y(name: String) -> String { text("friend.request.decline.a11y", ["name": name]) }
-    /// 友だちの数は、どこにも出ません。
-    static var friendCountHidden: String { text("friend.count.hidden") }
     /// このIDの人はいません。招待リンクを送りましょう
     static var friendSearchNotFound: String { text("friend.search.notFound") }
     /// 友だちになりました・メッセージは7日で消えます
@@ -151,6 +186,18 @@ enum LTCopy {
     static var notifAskTripLine: String { text("notif.ask.trip.line") }
     /// Tripのチャット・9:00にひらいた
     static var notifAskTripSub: String { text("notif.ask.trip.sub") }
+    /// 招待した人が来たら知らせます
+    static var notifAskInviteLine: String { text("notif.ask.invite.line") }
+    /// 来た時と、友だちの申請・承認
+    static var notifAskInviteSub: String { text("notif.ask.invite.sub") }
+    /// 設定からいつでもオンにできます
+    static var notifDeniedHint: String { text("notif.denied.hint") }
+    /// きょう1枚撮ると、あしたの9:00にひらく
+    static var onboardingFinishFirstShot: String { text("onboarding.finish.firstShot") }
+    /// 入れたあと、Lattagで貼りつけると招待がひらきます
+    static var invitePageStoreHint: String { text("invite.page.storeHint") }
+    /// 招待されて、来ましたか?
+    static var invitePasteTitle: String { text("invite.paste.title") }
     /// 朝の1回と、友だちのことだけ
     static var onboardingNotifySub: String { text("onboarding.notify.sub") }
     /// 9:00から撮れる
@@ -179,6 +226,16 @@ enum LTCopy {
     static var filmPendingLaterShort: String { text("film.pending.later.short") }
     /// 9:00から、⏎1枚撮るたびに1枚ひらく
     static var nightLeadShot: String { text("night.lead.shot") }
+    /// きのうの{count}枚が待ってる・撮るとひらく
+    static func filmSubWaitingCount(count: String) -> String { text("film.sub.waitingCount", ["count": count]) }
+    /// 1枚撮るとひらく
+    static var notYetShoot: String { text("notYet.shoot") }
+    /// 9:00にひらく
+    static var notYetDevelop: String { text("notYet.develop") }
+    /// 今日のうちに友だちになると、この1枚が見られる
+    static var revealNoFriendsLine: String { text("reveal.noFriends.line") }
+    /// 見せたい人を招待する
+    static var revealNoFriendsInvite: String { text("reveal.noFriends.invite") }
     /// 9:00から、⏎今日の3枚が撮れる
     static var nightLeadZero: String { text("night.lead.zero") }
     /// 9:00まで、{left}。{lead}
@@ -207,4 +264,58 @@ enum LTCopy {
     static var revealOffline: String { text("reveal.offline") }
     /// 送れませんでした
     static var toastSendFailed: String { text("toast.sendFailed") }
+    /// {total}枚中{n}枚
+    static func a11yProgress(total: String, n: String) -> String { text("a11y.progress", ["total": total, "n": n]) }
+    /// あと{time}
+    static func a11yRemaining(time: String) -> String { text("a11y.remaining", ["time": time]) }
+    /// 現像中をひらく
+    static var a11yFilmHintDevelop: String { text("a11y.film.hint.develop") }
+    /// 残り時間と、撮るボタンをひらく
+    static var a11yFilmHintSheet: String { text("a11y.film.hint.sheet") }
+    /// まだひらいていません
+    static var a11yPhotoLocked: String { text("a11y.photo.locked") }
+    /// 9:00から、いっしょに撮れる
+    static var nightInviteLine: String { text("night.invite.line") }
+    /// 友だちがさがす時に使う・14日ごとに変えられる
+    static var handleHint: String { text("handle.hint") }
+    /// 電波をたしかめて、もう一度
+    static var handleOffline: String { text("handle.offline") }
+    /// 通知はまだ決めていません
+    static var notifUndecided: String { text("notif.undecided") }
+    /// 元にもどす
+    static var actionUndo: String { text("action.undo") }
+    /// はじめる
+    static var actionStart: String { text("action.start") }
+    /// とじる
+    static var actionClose: String { text("action.close") }
+    /// もう一度
+    static var actionRetry: String { text("action.retry") }
+    /// @IDでさがす
+    static var actionSearchByID: String { text("action.searchByID") }
+    /// 相手には知らされません
+    static var friendRequestDeclineNote: String { text("friend.request.decline.note") }
+    /// {name}の申請を断りました。相手には知らされません
+    static func friendRequestDeclineUndoA11y(name: String) -> String { text("friend.request.decline.undo.a11y", ["name": name]) }
+    /// 友だちになる
+    static var inviteLinkJoin: String { text("invite.link.join") }
+    /// 押すと、すぐ友だちになります
+    static var inviteLinkHowDirect: String { text("invite.link.how.direct") }
+    /// 申請すると、{name}に届きます。⏎{name}が承認したら友だちです
+    static func inviteLinkHowStory(name: String) -> String { text("invite.link.how.story", ["name": name]) }
+    /// {name}に申請を送りました
+    static func inviteLinkRequested(name: String) -> String { text("invite.link.requested", ["name": name]) }
+    /// 承認されると友だちになります
+    static var inviteLinkRequestedSub: String { text("invite.link.requested.sub") }
+    /// このリンクは使えません
+    static var inviteLinkUnusable: String { text("invite.link.unusable") }
+    /// これはあなたのリンクです
+    static var inviteLinkOwn: String { text("invite.link.own") }
+    /// しばらくしてから、もう一度
+    static var inviteLinkLimited: String { text("invite.link.limited") }
+    /// つながりませんでした
+    static var inviteLinkFailed: String { text("invite.link.failed") }
+    /// あしたの9:00、{name}の写真もひらきます
+    static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
+    /// 友だちになりました
+    static var friendBecameShort: String { text("friend.became.short") }
 }

@@ -54,11 +54,11 @@ struct RootView: View {
     /// v72 B:アプリを 起動した とき だけ(戻った ときは 出さない)。起動画面と 同じ 絵から はじまる
     @State private var opening: (variant: OpeningVariant, start: Date)? = RootView.initialOpening()
     @State private var openingRevealed = false
-    @State private var homeScale: CGFloat = OP72.homeFrom
+    /// F-A-09:Home の 寄り(1.25 → 1 ・ 0 → 1)。オープニングが「ひらく」に 入ったら 1回の アニメーションで true に する(毎コマ 書かない)
+    @State private var homeZoomed = false
     @State private var cloudKitManager: CloudKitManager?
     @State private var sharedProfile: UserProfile?
     @State private var showingSharedProfile = false
-    @State private var showAppleReconnect = false   // P47 A
     @State private var friendLinkHandle: String?   // v108:/u/<ID> を ひらいた
     @State private var showHandleConflict = false   // サーバーで @ID が かぶった →「@ID を かえて ください」
     @State private var inviteCode: String?          // 招待リンク(/i/<コード>)を ひらいた(DEBUG の API モードだけ)
@@ -179,6 +179,12 @@ struct RootView: View {
     }
 
 
+    /// F-A-09:Home を 動かさずに すぐ 出す(寄りの アニメーションを 止める)
+    private func showHomeAtOnce() {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { homeZoomed = true }
+    }
+
     private static func initialOpening() -> (variant: OpeningVariant, start: Date)? {
         #if DEBUG
         // 状態を 直接 開く 起動(-debugRoute)では 出さない
@@ -204,7 +210,7 @@ struct RootView: View {
                     // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
                     // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
                     if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
-                        MainNavigationView().notifAskHost()
+                        MainNavigationView().launchPromptHostV170()   // F-A-10:起動の 時の お願いは 1つの 順番待ち
                     }
                     if !isSetupCompleted && (opening == nil || openingRevealed) {
                         // 新規ユーザーの初回設定 v2(開幕・はじめる・ニックネーム・Laterの一日・
@@ -212,16 +218,24 @@ struct RootView: View {
                         OnboardingV64View()
                     }
                 }
-                .scaleEffect(opening == nil ? 1 : homeScale)
-                .opacity(opening == nil ? 1 : max(0, min(1, 1 - Double(homeScale - 1) / Double(OP72.homeFrom - 1))))   // v105:Home が 0 → 1 で 出る(1.25 → 1 と 同じ 動き)
+                .scaleEffect(opening == nil || homeZoomed ? 1 : OP72.homeFrom)
+                .opacity(opening == nil || homeZoomed ? 1 : 0)   // v105:Home が 0 → 1 で 出る(1.25 → 1 と 同じ 動き)
                 .transition(.opacity)
             }
 
             if let opening {
                 OpeningV72View(variant: opening.variant, start: opening.start, fadeOut: !isSetupCompleted,
-                               onReveal: { openingRevealed = true }, homeScale: $homeScale) {
+                               onReveal: { animates in
+                                   openingRevealed = true
+                                   if animates {
+                                       // 「ひらく」から 200ms あとに 460ms で 寄る(OP72.homeStart ・ homeDur ・ 曲線は 前と 同じ)
+                                       withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: OP72.homeDur / 1000).delay((OP72.homeStart - OP72.openStart) / 1000)) { homeZoomed = true }
+                                   } else {
+                                       showHomeAtOnce()      // フェード ・ ひらく 前に 終わった:前と 同じく すぐ(寄らない)
+                                   }
+                               }) {
+                    showHomeAtOnce()
                     self.opening = nil
-                    homeScale = 1
                     NotificationCenter.default.post(name: .openingFinished, object: nil)
                 }
                 .zIndex(100)
@@ -279,8 +293,8 @@ struct RootView: View {
             // P47 A:Firebase の 入った まま なら uid を ひろう。前から Apple の 人は 起動の とき 1回 だけ「つなぎなおす」
             AppleFirebaseAuth.adoptExistingSession()
             guard isSetupCompleted, AppleFirebaseAuth.needsReconnect, !AppleFirebaseAuth.snoozed else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if AppleFirebaseAuth.needsReconnect, !AppleFirebaseAuth.snoozed { AppleFirebaseAuth.snooze(); showAppleReconnect = true }   // 出した 時から 24時間 は 出さない
+            // F-A-10:起動の 時の 順番待ちへ(招待 → ID → Apple → 通知 ・ 1回の 起動で 1つ)。スヌーズは 本当に 出した 時に 書く
+            LaunchPromptQueueV170.shared.request(.apple)
         }
         .task(id: firebaseUID) {
             guard !SocialBackend.isAPI else { return }       // lattag-server を 使う 版は 古い Worker(later-social)には つながない
@@ -296,7 +310,6 @@ struct RootView: View {
             for g in (try? modelContext.fetch(FetchDescriptor<LaterGroup>())) ?? [] { await SocialClient.joinTripMembership(g) }
             if let rn { await SocialClient.migrateLegacyFriendsOnce(recordName: rn) }
         }
-        .sheet(isPresented: $showAppleReconnect) { AppleReconnectSheet() }
         .task(id: appleUserID + firebaseUID) {
             // Sign in with Apple・メールのマジックリンクいずれかの完了後に
             // 一度だけCloudKitManagerを起動する。
@@ -403,7 +416,7 @@ struct RootView: View {
             }
         }
         .sheet(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil } })) {
-            if let c = inviteCode { InviteLinkSheetV153(code: c) }
+            if let c = inviteCode { InviteLinkSheetV153(code: c).accessibilityElement(children: .contain).accessibilityIdentifier("inviteLinkSheet") }   // F-Z-13:UI テストで 着いたかを 見る
         }
         .onChange(of: isSetupCompleted) { _, done in if done { showPendingInviteIfReady() } }
         // 本番の lattag-server:サインインと 初回設定の あとで 名前・@ID を 登録(Friend・写真・通知の 前提)。かぶったら @ID を かえて もらう
@@ -442,12 +455,15 @@ struct RootView: View {
         .sheet(isPresented: $showingInvitePaste) {
             InvitePasteSheet { shareURL in
                 showingInvitePaste = false
+                LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)   // F-A-10:貼りつけ → 招待 の すきまで お願いを 出さない
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { handleInviteLink(shareURL) }
             } onWebLink: { link in
                 showingInvitePaste = false
+                LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { handleWebLink(link) }
             } onTripCode: {
                 showingInvitePaste = false
+                LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { joinFlow = JoinFlowRequest(start: .passphrase) }
             } onDismiss: {
                 showingInvitePaste = false
@@ -458,9 +474,10 @@ struct RootView: View {
         }
         .onChange(of: isSetupCompleted) { _, completed in
             guard completed else { return }
+            LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.afterSetupHold)   // F-A-10:招待(貼りつけ ・ 控えた 招待)を お願いより 先に
             if let shareURL = URL(string: pendingInviteLink) {
                 pendingInviteLink = ""
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { handleInviteLink(shareURL) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { handleInviteLink(shareURL) }   // (afterSetupHold の 2秒が この すきまも 守る)
             } else if !invitePastePromptShown {
                 invitePastePromptShown = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showingInvitePaste = true }

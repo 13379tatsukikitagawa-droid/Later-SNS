@@ -25,7 +25,7 @@ struct LTAvatarRing: View {
     }
 }
 
-/// v152:共通の Friend(顔 3つまで + 名前「ようこ・れな」)。人数は 出さない。いない 時は 何も 出さない
+/// v152:共通の 友だち(顔 3つまで + 名前「ようこ・れな」)。人数は 出さない(F-D-15)。いない 時は 何も 出さない
 /// TODO(api):共通の Friend は サーバーから 来る まで 空(空なら 行ごと 出ない)
 struct MutualFriendsV152: View {
     struct Face: Identifiable { let id: String; var name: String; var avatar: UIImage? }
@@ -39,11 +39,11 @@ struct MutualFriendsV152: View {
                             .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
                     }
                 }
-                Text(faces.prefix(3).map(\.name).joined(separator: "・") + "もFriend")
+                Text(faces.prefix(3).map(\.name).joined(separator: "・") + "も" + LTCopy.wordFriend)      // 質問11 の 答えまで「友だち」
                     .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(faces.prefix(3).map(\.name).joined(separator: "、") + "もFriend")
+            .accessibilityLabel(faces.prefix(3).map(\.name).joined(separator: "、") + "も" + LTCopy.wordFriend)
         }
     }
 }

@@ -124,7 +124,7 @@ struct MyYesterdayViewerV143: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     if let c = current {
-                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured)) 待った" : "自分だけ · Friendには出ていない")
+                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured))" : "自分だけ · Friendには出ていない")
                             .font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.75))
                     }
                 }

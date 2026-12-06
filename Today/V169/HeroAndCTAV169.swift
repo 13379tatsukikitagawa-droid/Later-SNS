@@ -49,7 +49,8 @@ struct HeroChekiV169: View {
             .rotationEffect(.degrees(HeroSpecV169.tilt))
         }
         .buttonStyle(HeroPressV159())
-        .accessibilityLabel("撮って招待")
+        // F-B-11(決まり4の⑤):まんなかの チェキは 飾り。下の［撮って招待］と 同じ 名前が 2つ 並ばない ように 読み上げから 外す(見た目・押せるのは そのまま)
+        .accessibilityHidden(true)
         .onAppear { guard !reduceMotion else { return }; on = true }
         .onChange(of: reduceMotion) { _, r in on = !r }
     }

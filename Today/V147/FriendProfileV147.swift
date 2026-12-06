@@ -15,8 +15,8 @@ struct FriendProfileActionsV147 {
     var unfriend: (String) -> Void = { _ in }
     var report: (String) -> Void = { _ in }
     var block: (String) -> Void = { _ in }
-    /// v152:「けす」(申請を 消す。相手には 知らせない)
-    var decline: (String) -> Void = { _ in }
+    /// F-D-08:申請を 断る(4秒 もどせる 間の あとに 呼ぶ。相手には 知らせない)。サーバーが 受けたら true
+    var decline: (String) async -> Bool = { _ in false }
     var openStory: (String) -> Void = { _ in }
 }
 
@@ -46,12 +46,15 @@ struct FriendProfileV147View: View {
     @State private var showReport = false
     @State private var loadFailed = false               // F-E-03:読めなかった / 5秒 こえた
     @State private var attempt = 0                       // 「もう一度」で +1
-    @State private var accepting = false                 // F-D-02:承認の 返事を 待つ 間(「けす」を 止める)
+    @State private var accepting = false                 // F-D-02:承認の 返事を 待つ 間(「断る」を 止める)
+    @State private var declineUndo = DeclineUndoV170()   // F-D-08:断るは 4秒 もどせる(そのあとで 送る)
+    @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
     var body: some View {
         content
+            .onChange(of: personID, initial: true) { _, id in shownID = id }
             .friendActionNoticeHostV165()                                           // F-D-02:申請・承認が 送れなかった 時の 1行
             .task(id: loadKey) {                                                    // サーバーの Friend:プロフィールを 読んで 入れる(API モードだけ)
                 let ok = await loader(personID)
@@ -71,6 +74,7 @@ struct FriendProfileV147View: View {
                     VStack(spacing: 0) {
                         head(p)
                         relationLine(p).padding(.top, 18)
+                        if !p.isFriend, !p.mutual.isEmpty { MutualFriendsV152(faces: p.mutual).padding(.top, 10) }    // F-D-15:友だち前も 共通の 友だちの 顔(数は 出さない)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         SectionHeadV148(title: "Pinned", note: "友だちだけ")
                         pinsArea(p)
@@ -200,34 +204,51 @@ struct FriendProfileV147View: View {
         .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
     }
 
-    private func requestButton(_ p: PersonV147) -> some View {
+    @ViewBuilder private func requestButton(_ p: PersonV147) -> some View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
-        return HStack(spacing: 10) {
-            if sent {
-                Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210) }
-                    .buttonStyle(PressScaleV147()).accessibilityValue(LTCopy.actionRequested)
-            } else if incoming {
-                // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)
-                // 振動は 前の まま(押した 時は なし ・ 成功は LTHaptics.posted)。返事を 待つ 間は「けす」を 止める
-                FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
-                                       onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
-                                       successHaptic: { LTHaptics.posted() }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
-                    .buttonStyle(PressScaleV147())
-            } else {
-                FriendActionButtonV165(title: LTCopy.actionRequest, perform: { await actions.request(p.id) },
-                                       onSuccess: { store.setRelation(p.id, .requested) },
-                                       successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
-                    .buttonStyle(PressScaleV147())
-            }
-            if incoming {
-                Button {
-                    guard !accepting else { return }                                    // 承認の 返事を 待つ 間は 消さない(サーバーに 承認と 削除を 両方 送らない)
-                    LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose()
-                } label: {      // 相手には 知らせない
-                    Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
+        if incoming, declineUndo.isDeclining(p.id) {
+            // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
+            VStack(spacing: 10) {
+                Text(LTCopy.friendRequestDeclineNote).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: {
+                    Text(LTCopy.actionUndo).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 210).frame(height: 54)
                         .background(LTColor.surface2, in: Capsule())
                 }
-                .buttonStyle(PressScaleV147()).disabled(accepting).accessibilityHint("相手には知らされません")
+                .buttonStyle(PressScaleV147()).disabled(!declineUndo.canUndo(p.id))
+            }
+        } else {
+            HStack(spacing: 10) {
+                if sent {
+                    Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210) }
+                        .buttonStyle(PressScaleV147()).accessibilityValue(LTCopy.actionRequested)
+                } else if incoming {
+                    // F-D-08:お知らせ・Friends シートと 同じ 並び(左に［断る］・右に ライムの［承認する］)
+                    LTToastReader { toast in Button {
+                        guard !accepting else { return }                                    // 承認の 返事を 待つ 間は 断らない(承認と 断るを 両方 送らない)
+                        LTHaptics.play(.tap)
+                        UIAccessibility.post(notification: .announcement, argument: LTCopy.friendRequestDeclineUndoA11y(name: p.name))
+                        Task {
+                            guard let ok = await declineUndo.decline(p.id, send: { await actions.decline(p.id) }) else { return }
+                            if ok { store.setRelation(p.id, .none); if FriendProfileRulesV170.closesAfterDecline(declined: p.id, shown: shownID) { onClose() } }
+                            else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
+                        }
+                    } label: {
+                        Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
+                            .background(LTColor.surface2, in: Capsule())
+                    }
+                    .buttonStyle(PressScaleV147()).disabled(accepting)
+                    .accessibilityLabel(LTCopy.friendRequestDeclineA11y(name: p.name)).accessibilityHint(LTCopy.friendRequestDeclineNote) }
+                    // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)。成功は .friend(1回)
+                    FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
+                                           onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
+                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
+                        .buttonStyle(PressScaleV147())
+                } else {
+                    FriendActionButtonV165(title: LTCopy.actionRequest, perform: { await actions.request(p.id) },
+                                           onSuccess: { store.setRelation(p.id, .requested) },
+                                           successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
+                        .buttonStyle(PressScaleV147())
+                }
             }
         }
     }
@@ -396,7 +417,10 @@ struct FriendProfileEnvV147: ViewModifier {
                 guard let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) else { return false }
                 return await FriendRequests.respond(to: r, accept: true, myName: myName)
             }
-            a.decline = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: false, myName: myName) } } }
+            a.decline = { pid in
+                guard let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) else { return false }
+                return await FriendRequests.respond(to: r, accept: false, myName: myName)
+            }
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
             a.block = { pid in Task {
                 if LattagFriends.on { _ = await LattagFriends.block(uid: pid); await FriendFeedStore.shared.refresh("ブロック"); return }
@@ -405,4 +429,9 @@ struct FriendProfileEnvV147: ViewModifier {
             return AnyView(FriendProfileV147View(personID: id, actions: a, onClose: close))
         })
     }
+}
+
+/// F-D-08:断るの 返事が 4秒 あとに 届いた 時、まだ その 人の プロフィールを 出して いる 時 だけ 閉じる
+enum FriendProfileRulesV170 {
+    static func closesAfterDecline(declined: String, shown: String) -> Bool { !declined.isEmpty && declined == shown }
 }

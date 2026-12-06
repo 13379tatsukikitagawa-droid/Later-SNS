@@ -24,13 +24,10 @@ struct ZeroFriendsHomeV159: View {
 
     @Query private var profiles: [UserProfile]
     @State private var snapped = false
-    @State private var showStory = false
     @State private var visibleHeight: CGFloat = 0    // F-B-03:スクロールの 見える 高さ(下の バーの 上まで)。測る まで 0
-    @State private var storyLinkText = ""          // v165b:ストーリーに 貼る リンクは 申請制(LINE などの リンク・QR とは べつ)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
-    private var handle: String { HandleRules.normalize(me?.username ?? "") }
     private var shownName: String { (me?.name.isEmpty == false ? me?.name : nil) ?? myName }
 
     var body: some View {
@@ -43,9 +40,9 @@ struct ZeroFriendsHomeV159: View {
                               delta: l.delta, heroCenterY: l.heroCenterY) { shootToInvite() }
                 InviteShotButtonV169 { shootToInvite() }.padding(.horizontal, 16).padding(.top, 12)        // v169:磨いた ［撮って招待］
             }
-            tiles.padding(.horizontal, 16).padding(.top, 12)
+            ZeroFriendsInviteTilesV170(actions: actions).padding(.horizontal, 16).padding(.top, 12)
             ZeroFriendsSuggestionsV159(actions: actions, myName: shownName).padding(.top, 26)
-            textButton("IDでさがす") { LTHaptics.tap(); actions.searchByID() }.padding(.top, 14)
+            ZeroFriendsInviteTilesV170.idSearchButton(actions).padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
         .background {
@@ -56,10 +53,6 @@ struct ZeroFriendsHomeV159: View {
                     withTransaction(t) { visibleHeight = h }
                 }
                 .hidden().allowsHitTesting(false)
-        }
-        .sheet(isPresented: $showStory) {
-            StoryShareSheetV157(handle: handle, link: storyLinkText.isEmpty ? actions.inviteLink() : storyLinkText, onClose: { showStory = false })
-                .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
 
@@ -79,20 +72,50 @@ struct ZeroFriendsHomeV159: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + ZeroFriendsFlowV159.cameraDelay) { actions.shoot() }
         DispatchQueue.main.asyncAfter(deadline: .now() + ZeroFriendsFlowV159.resetAfter) { withAnimation(.easeOut(duration: 0.3)) { snapped = false } }
     }
+}
 
-    // MARK: 3つの 招待(ストーリーに貼る・リンクを送る・QRを見せる)
+/// ストーリーに 貼る シートの 中身(リンク)。シートは Home の 根(StoryInviteSheetHostV170)が 出す。
+/// 夜の 層の タイルから ひらいても、9:00 で 層が 消えた 時に シートが 閉じない(F-B-09)
+@MainActor @Observable
+final class StoryInviteSheetV170 {
+    static let shared = StoryInviteSheetV170()
+    /// nil = 閉じて いる。v165b:ストーリーに 貼る リンクは 申請制(LINE などの リンク・QR とは べつ)
+    var link: String?
+}
 
-    private var tiles: some View {
+/// Home の 根に 1つ 置く(.background)。ストーリーに 貼る シートを 出す
+struct StoryInviteSheetHostV170: View {
+    @Query private var profiles: [UserProfile]
+    @State private var center = StoryInviteSheetV170.shared
+
+    private var handle: String { HandleRules.normalize(UserProfile.current(from: profiles)?.username ?? "") }
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: Binding(get: { center.link != nil }, set: { if !$0 { center.link = nil } })) {
+                StoryShareSheetV157(handle: handle, link: center.link ?? "", onClose: { center.link = nil })
+                    .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// 0人 Home の 3つの 招待(ストーリーに貼る・リンクを送る・QRを見せる)。F-B-09:夜(0:00〜9:00)も ぼかしの 外で 同じ 物を 出す
+struct ZeroFriendsInviteTilesV170: View {
+    var actions: YesterdayV64Actions
+
+    var body: some View {
         HStack(spacing: 8) {
             tile("ストーリーに貼る", systemImage: "plus.rectangle.portrait") {
                 LTHaptics.tap()
                 // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
                 Task { @MainActor in
+                    var link = actions.inviteLink()
                     if SocialBackend.isAPI {
                         guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toastError(FriendRules.linkFailedMessage); return }
-                        storyLinkText = u.absoluteString
+                        link = u.absoluteString
                     }
-                    showStory = true
+                    StoryInviteSheetV170.shared.link = link
                 }
             }
             tile("リンクを送る", systemImage: "link") { LTHaptics.tap(); actions.shareLink() }
@@ -116,8 +139,11 @@ struct ZeroFriendsHomeV159: View {
         .buttonStyle(PressScaleV147(scale: 0.95)).accessibilityLabel(title)
     }
 
-    private func textButton(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { Text(t).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(minHeight: 44) }.buttonStyle(.plain)
+    /// ［IDでさがす］(0人 Home の いちばん 下 ・ 夜の 招待の 下)
+    static func idSearchButton(_ actions: YesterdayV64Actions) -> some View {
+        Button { LTHaptics.tap(); actions.searchByID() } label: {
+            Text("IDでさがす").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(minHeight: 44)
+        }.buttonStyle(.plain)
     }
 }
 
@@ -212,7 +238,7 @@ struct StoryShareSheetV157: View {
             Spacer(minLength: 0)
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            if let shareItems { ShareSheet(activityItems: shareItems) { done in if done { LTHaptics.play(.success); onClose() } }.presentationDetents([.medium, .large]) }
+            if let shareItems { ShareSheet(activityItems: shareItems) { done in if done { LTHaptics.play(.success); NotifAskCenter.inviteSent(); onClose() } }.presentationDetents([.medium, .large]) }
         }
     }
 

@@ -403,7 +403,8 @@ struct TripRoomV143View: View {
         }
         .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
-        .onTapGesture { LTHaptics.play(.warning); shake += 1 }
+        .notYetLift(trigger: shake)
+        .onTapGesture { NotYetV171.touch(); shake += 1 }                                     // F-Z-15:まだ ひらかない 日は 叱らない(knock)
         .accessibilityElement(children: .combine)
     }
 

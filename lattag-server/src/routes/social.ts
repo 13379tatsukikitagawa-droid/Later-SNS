@@ -6,7 +6,7 @@ import { body, clean, err } from "../util.ts";
 import { coverForViewer, userCard, userRow } from "../profile.ts";
 import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
 import { hit, LIMITS, used } from "../limits.ts";
-import { notify } from "../push.ts";
+import { notifyLater } from "../push.ts";
 import { signedUrl } from "../signing.ts";
 import { CARD_H, CARD_MAX_BYTES, CARD_W, cardKey, deleteCards, jpegSize } from "../invite_card.ts";
 
@@ -41,7 +41,6 @@ async function breakFriendship(env: Env, a: string, b: string) {
   await env.DB.prepare("DELETE FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).run();
   await env.DB.prepare("DELETE FROM messages WHERE conv_id = ?1").bind(convId(a, b)).run();         // 2人の DM は 両方から 消える
 }
-async function nameOf(env: Env, uid: string) { return (await userRow(env, uid))?.display_name ?? "Friend"; }
 
 // ---- 人 ----
 socialRoutes.get("/users/by-handle/:handle", async (c) => {            // 完全一致だけ(名簿を 抜かれない)
@@ -97,13 +96,13 @@ socialRoutes.post("/friend-requests", async (c) => {
   if (reverse) {                                                            // おたがいに 申請 → すぐ Friend
     await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(reverse.id, iso(now)).run();
     await makeFriends(c.env, me, to, now);
-    await notify(c.env, to, "accepted", await nameOf(c.env, me));
+    await notifyLater(c, to, "accepted", me);
     return c.json({ status: "friends" });
   }
   const id = uuid();
   try { await c.env.DB.prepare("INSERT INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(id, me, to, iso(now)).run(); }
   catch { return c.json({ status: "requested" }); }                       // もう 申請ずみ
-  await notify(c.env, to, "request", await nameOf(c.env, me));
+  await notifyLater(c, to, "request", me);
   return c.json({ status: "requested", id }, 201);
 });
 
@@ -127,7 +126,7 @@ socialRoutes.post("/friend-requests/:id/accept", async (c) => {
   if (!r || !(await canSeeProfile(c.env, me, r.from_uid))) return err(c, 404, "not_found");
   await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(r.id, iso(now)).run();
   await makeFriends(c.env, me, r.from_uid, now);
-  await notify(c.env, r.from_uid, "accepted", await nameOf(c.env, me));
+  await notifyLater(c, r.from_uid, "accepted", me);
   return c.json({ status: "friends" });
 });
 
@@ -246,17 +245,17 @@ socialRoutes.post("/invites/:code/accept", async (c) => {
     if (reverse) {                                                                                           // 相手も すでに 申請して いた → すぐ Friend
       await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(reverse.id, iso(now)).run();
       await makeFriends(c.env, me, inv.owner_uid, now);
-      await notify(c.env, inv.owner_uid, "accepted", await nameOf(c.env, me));
+      await notifyLater(c, inv.owner_uid, "accepted", me);
       return c.json({ status: "friends" });
     }
     try { await c.env.DB.prepare("INSERT INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(uuid(), me, inv.owner_uid, iso(now)).run(); }
     catch { return c.json({ status: "requested" }); }                                                        // もう 申請ずみ
-    await notify(c.env, inv.owner_uid, "request", await nameOf(c.env, me));
+    await notifyLater(c, inv.owner_uid, "request", me);
     return c.json({ status: "requested" });
   }
   await makeFriends(c.env, me, inv.owner_uid, now);
   await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE status = 'pending' AND ((from_uid = ?1 AND to_uid = ?2) OR (from_uid = ?2 AND to_uid = ?1))").bind(me, inv.owner_uid, iso(now)).run();
-  await notify(c.env, inv.owner_uid, "invite_accepted", await nameOf(c.env, me));                            // 招待した 本人に 通知
+  await notifyLater(c, inv.owner_uid, "invite_accepted", me);                            // 招待した 本人に 通知
   return c.json({ status: "friends" });
 });
 

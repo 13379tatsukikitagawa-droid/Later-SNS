@@ -161,8 +161,11 @@ struct FriendActionRunnerTests {
                   "Today/V64/FriendsV68View.swift", "Today/V64/FriendLinkSheetV108.swift",
                   "Today/GroupJoinFlow.swift"] {   // ZeroFriendsHomeV159 は 段階4(F-D-07)で 知りあいかもの 候補の 行(申請ボタン)が なくなった
             let text = try String(contentsOf: root.appendingPathComponent(f), encoding: .utf8)
-            #expect(text.contains("FriendActionButtonV165("), "\(f) が 共通の 部品を 使って いない")
+            // 段階9(F-D-08):申請の 行は FriendRequestRowV170 1つ(中の 承認は FriendActionButtonV165)
+            #expect(text.contains("FriendActionButtonV165(") || text.contains("FriendRequestRowV170("), "\(f) が 共通の 部品を 使って いない")
         }
+        let row = try String(contentsOf: root.appendingPathComponent("Today/V165/FriendRequestRowV170.swift"), encoding: .utf8)
+        #expect(row.contains("FriendActionButtonV165("), "申請の 行の 承認が 共通の ボタンで ない")
     }
 }
 

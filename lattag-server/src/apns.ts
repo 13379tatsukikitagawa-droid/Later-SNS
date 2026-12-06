@@ -28,11 +28,33 @@ async function providerToken(env: ApnsEnv): Promise<string | null> {
 export type PushResult = "ok" | "gone" | "skip" | "fail";
 export interface PushOutcome { result: PushResult; usedEnv: "development" | "production"; status?: number; reason?: string }
 
-async function post(host: string, jwt: string, env: ApnsEnv, token: string, n: { title: string; body: string; kind: string; collapseId?: string }) {
+export interface PushNote { title: string; body: string; kind: string; collapseId?: string; fromUid?: string }
+
+/** 人に 届く 4つの 通知。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
+const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm"]);
+/** APNs への 時間切れ(F-D-17)。おそい APNs で Worker を 止めない */
+export const APNS_TIMEOUT_MS = 5000;
+
+/**
+ * 通知の 中身(F-F-09):
+ * - fromUid = 相手の uid(押すと その人 / その行へ 開く)
+ * - thread-id = 種類ごとに まとめる
+ * - 申請・承認・招待・DM には content-available を つけない(届く たびに 裏で 起こさない)
+ */
+export function apnsPayload(n: PushNote): Record<string, unknown> {
+  const person = PERSON_KINDS.has(n.kind);
+  const aps: Record<string, unknown> = { alert: { title: n.title, body: n.body }, sound: "default" };
+  if (person) aps["thread-id"] = n.kind === "invite_accepted" ? "accepted" : n.kind;
+  else aps["content-available"] = 1;
+  return { aps, kind: n.kind, ...(n.fromUid ? { fromUid: n.fromUid } : {}), ...(n.collapseId ? { tripId: n.collapseId } : {}) };
+}
+
+async function post(host: string, jwt: string, env: ApnsEnv, token: string, n: PushNote) {
   const r = await fetch(`https://${host}/3/device/${token}`, {
     method: "POST",
     headers: { authorization: `bearer ${jwt}`, "apns-topic": env.APNS_BUNDLE_ID, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(n.collapseId ? { "apns-collapse-id": n.collapseId.slice(0, 64) } : {}) },
-    body: JSON.stringify({ aps: { alert: { title: n.title, body: n.body }, sound: "default", "content-available": 1 }, kind: n.kind, ...(n.collapseId ? { tripId: n.collapseId } : {}) }),
+    body: JSON.stringify(apnsPayload(n)),
+    signal: AbortSignal.timeout(APNS_TIMEOUT_MS),
   });
   const text = r.ok ? "" : await r.text();
   return { ok: r.ok, status: r.status, reason: (() => { try { return JSON.parse(text).reason as string | undefined; } catch { return undefined; } })() };
@@ -43,7 +65,7 @@ async function post(host: string, jwt: string, env: ApnsEnv, token: string, n: {
  * (Xcode から 入れた Release は 本番の 見た目でも トークンは 開発用、など)。通った 方を usedEnv で 返す。
  * 'gone'(トークンが 無効 → 消す)| 'skip'(キー 未設定)| 'fail'
  */
-export async function sendPushDetailed(env: ApnsEnv, device: { token: string; env: string }, n: { title: string; body: string; kind: string; collapseId?: string }): Promise<PushOutcome> {
+export async function sendPushDetailed(env: ApnsEnv, device: { token: string; env: string }, n: PushNote): Promise<PushOutcome> {
   const first = device.env === "development" ? "development" : "production";
   const jwt = await providerToken(env);
   if (!jwt) return { result: "skip", usedEnv: first };
@@ -60,6 +82,6 @@ export async function sendPushDetailed(env: ApnsEnv, device: { token: string; en
   return { result: "fail", usedEnv: used, status: r.status, reason: r.reason };
 }
 
-export async function sendPush(env: ApnsEnv, device: { token: string; env: string }, n: { title: string; body: string; kind: string; collapseId?: string }): Promise<PushResult> {
+export async function sendPush(env: ApnsEnv, device: { token: string; env: string }, n: PushNote): Promise<PushResult> {
   return (await sendPushDetailed(env, device, n)).result;
 }

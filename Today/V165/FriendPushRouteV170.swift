@@ -1,0 +1,79 @@
+import UIKit
+import Foundation
+
+// F-F-09 ・ F-D-11(段階9):lattag-server の 通知を 押した 時の 行き先。
+//  request(申請が 来た)→ お知らせの その 人の 行(［承認する］)
+//  accepted ・ invite_accepted(友だちに なった)→ その 人の プロフィール
+//  dm などは 行き先を ふやさない(今までどおり アプリが ひらく だけ)。
+//  サーバーは 通知に 相手の uid(fromUid)を 入れる。古い サーバーの 通知(fromUid なし)は 行き先なし。
+
+enum FriendPushRouteV170: Equatable {
+    case inbox(fromUID: String)
+    case profile(uid: String)
+
+    /// 通知の 中身 → 行き先(なければ nil)
+    static func route(userInfo: [AnyHashable: Any]) -> FriendPushRouteV170? {
+        guard let kind = userInfo["kind"] as? String, let uid = userInfo["fromUid"] as? String, !uid.isEmpty else { return nil }
+        switch kind {
+        case "request": return .inbox(fromUID: uid)
+        case "accepted", "invite_accepted": return .profile(uid: uid)
+        default: return nil
+        }
+    }
+
+    /// lattag-server の 人の 通知(取りなおしは 押した 時 ・ 画面に 出た 時に する。裏では 起こさない)
+    static func isPersonPush(_ userInfo: [AnyHashable: Any]) -> Bool {
+        guard let kind = userInfo["kind"] as? String else { return false }
+        return ["request", "accepted", "invite_accepted", "dm"].contains(kind)
+    }
+}
+
+/// 押した 通知の 行き先を Home に わたす(Home が まだ ない 起動 直後は おぼえて おき、Home が ひらいたら 使う)
+@MainActor
+enum FriendPushInboxV170 {
+    private(set) static var pending: FriendPushRouteV170?
+
+    static func deliver(_ r: FriendPushRouteV170) {
+        pending = r
+        NotificationCenter.default.post(name: .friendPushOpenedV170, object: nil)
+    }
+
+    /// Home が 受けとる(1回 だけ)
+    static func take() -> FriendPushRouteV170? {
+        defer { pending = nil }
+        return pending
+    }
+}
+
+/// F-F-09:通知の 行き先を 出す 時(前の 画面が 閉じきるのを 待つ ・ 出せるまで 行き先は のこす)
+enum FriendPushTimingV170 {
+    static let step: TimeInterval = 0.45                 // この ファイルの ほかの 所と 同じ(閉じる 動きの 時間)
+    static let maxTries = 8                              // 約 3.6秒 待って も 上に 何か ある 時は のこして、次に 前に 出た 時に もう一度
+    static let activeRefreshGap: TimeInterval = 30       // 前に 出た 時の 取りなおしは 30秒に 1回 まで
+    enum Step: Equatable { case show, wait, keep }
+
+    static func next(presented: Bool, attempt: Int) -> Step {
+        if !presented { return .show }
+        return attempt < maxTries ? .wait : .keep
+    }
+
+    static func refreshDue(last: Date, now: Date) -> Bool { now.timeIntervalSince(last) >= activeRefreshGap }
+
+    /// いま 何かの シート / 全画面が 出て いる(閉じる 途中も 出て いる と 数える)
+    @MainActor static var somethingPresented: Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for s in scenes where s.activationState != .unattached {
+            for w in s.windows where w.windowLevel == .normal && !w.isHidden {
+                if w.rootViewController?.presentedViewController != nil { return true }
+            }
+        }
+        return false
+    }
+}
+
+extension Notification.Name {
+    /// F-F-09:友だちの 通知を 押した(行き先は FriendPushInboxV170.take())
+    static let friendPushOpenedV170 = Notification.Name("friendPushOpenedV170")
+    /// F-G-05:使えない 招待リンクから［@IDでさがす］
+    static let openFriendSearchV170 = Notification.Name("openFriendSearchV170")
+}

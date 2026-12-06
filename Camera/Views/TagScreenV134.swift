@@ -283,7 +283,7 @@ struct TagScreenV134: View {
     }
 
     private func start() {
-        guard canShoot else { LTHaptics.play(.warning); fieldShake += 1; flash("今日は、ここまで"); return }
+        guard canShoot else { NotYetV171.touch(); fieldShake += 1; flash("今日は、ここまで"); return }     // F-Z-15:撮りきった 日は 叱らない(knock)
         focused = false
         // 書きかけの まま「撮る」を 押したら、そのタグも つけて 撮る
         var next = tags

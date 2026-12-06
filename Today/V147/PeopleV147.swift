@@ -43,6 +43,8 @@ struct PersonV147: Identifiable {
     var avatarDate: Date?
     var shots: Int?
     var kept: Int?
+    /// F-D-15:共通の 友だち(顔だけ ・ 数は 出さない)。サーバーの プロフィールから
+    var mutual: [MutualFriendsV152.Face] = []
 
     var initial: String { String(name.prefix(1)) }
     var hue: AvatarHueV147 { AvatarHueV147.of(id) }
@@ -94,9 +96,12 @@ final class PeopleStoreV147 {
             if n.tags.isEmpty { n.tags = old.tags }
             if n.pins.isEmpty { n.pins = old.pins }
             if n.since == nil { n.since = old.since }
+            if n.mutual.isEmpty { n.mutual = old.mutual }
         }
         people[p.id] = n
     }
+    /// F-D-15:サーバーの 共通の 友だちで 置きかえる(空なら 空に する)
+    func setMutual(_ id: String, _ faces: [MutualFriendsV152.Face]) { people[id]?.mutual = faces }
     /// サーバーから 読んだ 関係と ピンで そろえる(Friend で なければ ピンは 空)
     func setRelationKeepingData(_ id: String, _ r: RelationV147, pins: [PinnedPhotoV147]) {
         people[id]?.relation = r
@@ -161,9 +166,8 @@ enum PinFormatV147 {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: d)
         return String(format: "'%02d %02d %02d", (c.year ?? 0) % 100, c.month ?? 0, c.day ?? 0)
     }
-    static func waited(_ s: TimeInterval) -> String {
-        let m = max(0, Int(s / 60)); return "\(m / 60)h\(String(format: "%02d", m % 60))m 待った"
-    }
+    /// F-Z-12:書き方は HomeV134Rules.waitedText の 1つ(「16時間20分待った」)
+    static func waited(_ s: TimeInterval) -> String { HomeV134Rules.waitedText(seconds: s) }
     static func since(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month], from: d)
         return "\(c.year ?? 0)年\(c.month ?? 0)月から"
@@ -255,4 +259,6 @@ extension Notification.Name {
     /// Memories の「今日」→ Home で 現像中の 画面を ひらく
     static let openDevelopingV148 = Notification.Name("lattag.openDevelopingV148")
     static let openStoryV147 = Notification.Name("lattag.openStoryV147")
+    /// F-B-07:9:00 に ひらいた 画面(友だち 0人)→ Home の 招待の シート(写真は 出さない)
+    static let openInviteCardV171 = Notification.Name("lattag.openInviteCardV171")
 }

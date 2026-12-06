@@ -15,13 +15,13 @@ enum InboxRulesV136 {
         let action: PermissionAction
     }
     /// 許可ずみなら カードは 出さない。「許可しない」の あとは 許可の 画面を 出せないので 設定アプリへ。
+    /// F-G-07:まだ 決めて いない 人には「オフ」と 言わない(設定の 画面と 同じ「通知はまだ決めていません」)
     static func permissionCard(_ p: NotifPermission) -> PermissionCard? {
-        let title = "通知がオフになっています"
         let body = "9:00に写真がひらいたときと、申請が来たときに知らせます"
         switch p {
         case .on: return nil
-        case .unset: return PermissionCard(title: title, body: body, button: "オンにする", action: .turnOn)
-        case .off: return PermissionCard(title: title, body: body, button: "設定をひらく", action: .openSettings)
+        case .unset: return PermissionCard(title: LTCopy.notifUndecided, body: body, button: "オンにする", action: .turnOn)
+        case .off: return PermissionCard(title: "通知がオフになっています", body: body, button: "設定をひらく", action: .openSettings)
         }
     }
 

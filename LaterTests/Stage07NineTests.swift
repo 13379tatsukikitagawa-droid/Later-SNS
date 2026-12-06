@@ -16,7 +16,8 @@ struct Stage07NineTests {
         #expect(z.lead == "今日撮れるのは、あと" && z.target == date(0, 0, day: 27) && z.endLabel == "24:00")
         #expect(!z.sub.contains("9:00") && !z.lead.contains("9:00"))           // 24:00 まで 数えて いるのに 9:00 と 言わない
         let w = HomeV134Rules.filmStatus(shots: 0, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
-        #expect(w.sub == "撮るとひらく・24:00まで" && w.target == date(0, 0, day: 27))      // F-Z-06
+        // F-Z-06 ・ F-B-08(段階13 と 合わせた):長い 形は きのうの 枚数、せまい 時は「撮るとひらく・24:00まで」。数える 先は 24:00
+        #expect(w.sub == "きのうの2枚が待ってる・撮るとひらく" && w.subShort == "撮るとひらく・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
         let one = HomeV134Rules.filmStatus(shots: 1, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
         #expect(one.lead == "ひらくまで" && one.target == date(9, 0, day: 27) && one.endLabel == "あしたの9:00" && one.sub == LTCopy.filmSubShot)
         let n = HomeV134Rules.filmStatus(shots: 0, now: date(2, 0), calendar: cal)

@@ -30,8 +30,8 @@ struct HomeV134RulesTests {
     }
 
     @Test func waitedAndLabels() {
-        #expect(HomeV134Rules.waitedLabel(captured: date(16, 42, day: 25), calendar: cal) == "16h18m")
-        #expect(HomeV134Rules.waitedLabel(captured: date(22, 14, day: 25), calendar: cal) == "10h46m")
+        #expect(HomeV134Rules.waitedLabel(captured: date(16, 42, day: 25), calendar: cal) == "16時間18分待った")
+        #expect(HomeV134Rules.waitedLabel(captured: date(22, 14, day: 25), calendar: cal) == "10時間46分待った")
         #expect(HomeV134Rules.dayLabel(date(10, 0, day: 25)) == "11.25 WED")
         #expect(HomeV134Rules.stamp(date(10, 0, day: 25)) == "'26 11 25")
     }

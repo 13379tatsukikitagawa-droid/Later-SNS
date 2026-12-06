@@ -7,11 +7,11 @@ enum LattagInvite {
     static func isValid(code: String) -> Bool { code.count == 12 && code.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
 
     struct Preview: Decodable { let name: String; let handle: String; let avatarUrl: String?; let kind: String? }
-    enum PreviewResult: Equatable { case found(name: String, handle: String), notFound, failed }
+    /// kind = リンクの 種類(読めない / 知らない 種類は nil。nil の 時は「すぐ友だち」と 書かない)
+    enum PreviewResult: Equatable { case found(name: String, handle: String, kind: Kind?), notFound, failed }
     enum AcceptResult: Equatable { case friends, requested, notFound, rateLimited, failed }
     /// v165b:リンクの 種類。direct = LINE などで 送る・QR(ひらいて 即 Friend)/ story = ストーリーに 貼る(申請制)
     enum Kind: String { case direct, story }
-    struct PreviewFull: Equatable { let name: String; let handle: String; let kind: Kind }
 
     // MARK: 自分の 招待リンク(v162:共有・QR・ストーリー・コピーは ぜんぶ ここから 読む。古い /u/<handle>(firebaseapp.com)は 作らない)
 
@@ -157,16 +157,13 @@ enum LattagInvite {
         guard isValid(code: code) else { return .notFound }
         do {
             let p: Preview = try await LattagAPI.get("/v1/invites/\(code)")
-            return .found(name: p.name, handle: p.handle)
+            return .found(name: p.name, handle: p.handle, kind: kind(p.kind))
         } catch let f as LattagAPI.Failure { return f.status == 404 ? .notFound : .failed }
         catch { return .failed }
     }
 
-    /// 名前・@ID・リンクの 種類(ひらいた 人が「Friend に なる」か「申請する」かを 分ける)
-    static func previewFull(code: String) async -> PreviewFull? {
-        guard isValid(code: code), let p: Preview = try? await LattagAPI.get("/v1/invites/\(code)") else { return nil }
-        return PreviewFull(name: p.name, handle: p.handle, kind: Kind(rawValue: p.kind ?? "direct") ?? .direct)
-    }
+    /// リンクの 種類(サーバーの 1つの 返事から 読む)。ない ・ 知らない 種類は nil(LOCKED 5:わからない 時に 即 友だちの 文を 出さない)
+    static func kind(_ raw: String?) -> Kind? { raw.flatMap(Kind.init(rawValue:)) }
 
     static func accept(code: String) async -> AcceptResult {
         guard isValid(code: code) else { return .notFound }

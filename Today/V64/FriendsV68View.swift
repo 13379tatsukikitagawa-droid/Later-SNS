@@ -95,7 +95,7 @@ struct FriendsV68View: View {
             withAnimation(.easeOut(duration: 0.4)) { appeared = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.play(.tick) }
         }
-        .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false }) }
+        .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false; NotifAskCenter.inviteSent() }) }   // F-A-12 ・ F-A-10
         .onReceive(NotificationCenter.default.publisher(for: .friendsSearchFocus)) { _ in searching = true }
         .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) }
         .task {
@@ -103,7 +103,7 @@ struct FriendsV68View: View {
             query = seed; submitSearch()
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success) } }.presentationDetents([.medium, .large])
+            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success); NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
         }
         .sheet(item: $chat) { f in DirectMessageView(friendID: f.id, friendName: f.name, friendAvatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160)) }
         .overlay {
@@ -402,28 +402,20 @@ struct FriendsV68View: View {
         // F-D-02 ・ F-G-08:失敗の 1行は この 画面の 知らせ(ltToastHost の LTToast)
     }
 
+    /// F-D-08:申請の 行は 1つの 部品(FriendRequestRowV170:右はしに［承認する］・その 左に［断る］= 4秒 もどせる)。
+    /// F-D-15:共通の 友だちの 顔。行を 押しても 何も ひらかない(この 画面の 今の まま)
     private func requestRow(_ r: FriendRequests.Request) -> some View {
         let name = r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName
         let secs = max(0, Int(Date().timeIntervalSince(r.createdAt)))
         let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
-        return HStack(spacing: 14) {
-            initialCircle(name, 52, seed: r.fromUserID)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(Typo.ui(700, 17)).foregroundStyle(.white).lineLimit(1)
-                Text(r.fromUsername.isEmpty ? ago : "@\(r.fromUsername) ・ \(ago)").font(Typo.ui(600, 12.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-            }
-            Spacer(minLength: 6)
-            // F-D-02:返事が 来て 承認できて から 行を 消す(失敗は そのまま + 1行)。振動は 前の まま(押した 時 .click ・ 成功は Haptics .success)
-            FriendActionButtonV165(title: LTCopy.actionApprove, spinner: HV.ink, pressHaptic: .click, perform: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
-                                   onSuccess: { withAnimation(.easeOut(duration: 0.3)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } }) { busy in
-                Text(LTCopy.actionApprove).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).lineLimit(1).fixedSize().opacity(busy ? 0 : 1).padding(.horizontal, 12).frame(minWidth: 64, minHeight: 44).background(HV.lime, in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.95))
-            Button { Haptics.play(.soft); withAnimation(.easeOut(duration: 0.24)) { hidden.insert(r.id) } } label: {
-                Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85)).frame(width: 40, height: 40).background(.white.opacity(0.10), in: Circle())
-            }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("あとで")
-        }
-        .padding(.horizontal, 7).frame(height: 76)
-        .transition(.move(edge: .trailing).combined(with: .opacity))
+        return FriendRequestRowV170(id: r.fromUserID, name: name, handle: r.fromUsername, sub: ago,
+                                    mutual: r.mutual.map(MutualFriendsV152.Face.from), avatarSize: 52,
+                                    approve: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
+                                    onApproved: { withAnimation(.easeOut(duration: 0.3)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } },
+                                    decline: { await FriendRequests.respond(to: r, accept: false, myName: myName) },
+                                    onDeclined: { withAnimation(.easeOut(duration: 0.24)) { _ = hidden.insert(r.id) } })
+            .padding(.horizontal, 7).padding(.vertical, 10).frame(minHeight: 76)
+            .transition(.move(edge: .trailing).combined(with: .opacity))
     }
 
     // MARK: Friends 一覧(撮った 人が 上)
@@ -494,7 +486,7 @@ struct FriendsV68View: View {
                 Text("さいしょの\(LTCopy.wordFriend)を招待しよう。\nつながると、あしたの朝9:00にきのうを見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
             }
-            Text("\(LTCopy.friendCountHidden)名前で見つかるのは「名前で見つかる」がオンの人だけ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text("名前で見つかるのは「名前で見つかる」がオンの人だけ")      // F-D-08:「友だちの数は、どこにも出ません。」は 消した.font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
     }

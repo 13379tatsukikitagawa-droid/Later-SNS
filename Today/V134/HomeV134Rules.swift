@@ -37,8 +37,38 @@ enum HomeV134Rules {
 
     /// 今日の フィルムの バーの VoiceOver。下の 行の かわりに、送れずに のこって いる 写真の 1行 →
     /// まだ 見て いない 送れなかった 写真の 1行(F-G-01。画面の バーと 同じ じゅん)
+    /// F-B-11:名前は 見えて いる 字から(「今日のフィルム」)。「1/3」は「3分の1」と 読まれる ので 名前に 入れず、値で「3枚中1枚」と 読む
     static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?, revealLine: String? = nil) -> String {
-        "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
+        "\(filmTitle)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
+    }
+    static let filmTitle = "今日のフィルム"
+
+    /// F-B-11:今日の フィルムの バーの 読み上げの 値「あと7時間5分。3枚中1枚」(0枚の 日は 残り時間 だけ)。1分ごとに 作りなおす
+    static func filmAccessibilityValue(_ s: FilmStatus, shots: Int, now: Date) -> String {
+        var parts = [LTCopy.a11yRemaining(time: spokenDuration(s.target.timeIntervalSince(now)))]
+        if shots > 0 { parts.append(spokenProgress(min(3, shots) - 1, of: 3)) }
+        return parts.joined(separator: "。")
+    }
+
+    /// 読み上げの 残り時間「7時間5分」「5分」「1分」(分は 切りすてる。0秒 より 先は 1分)
+    static func spokenDuration(_ secs: TimeInterval) -> String {
+        let total = max(0, Int(secs))
+        let m = total > 0 ? max(1, total / 60) : 0
+        let h = m / 60, mm = m % 60
+        if h == 0 { return "\(mm)分" }
+        return mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分"
+    }
+
+    /// 読み上げの 進み「3枚中2枚」(F-Z-24。index は 0から)
+    static func spokenProgress(_ index: Int, of count: Int) -> String { LTCopy.a11yProgress(total: "\(count)", n: "\(index + 1)") }
+
+    /// F-B-10:友だちの カードの 写真の 値「16時間20分待った。3枚中2枚」(名前は ラベル)。まだの 写真は「まだひらいていません」。1枚 だけの 時は 進みを 言わない
+    static func cardSpokenValue(index: Int, count: Int, captured: Date?, opened: Bool, calendar: Calendar = .current) -> String {
+        var parts: [String] = []
+        if opened, let c = captured { parts.append(waitedSpoken(captured: c, calendar: calendar)) }
+        else if !opened { parts.append(LTCopy.a11yPhotoLocked) }
+        if count > 1 { parts.append(spokenProgress(index, of: count)) }
+        return parts.joined(separator: "。")
     }
 
     /// 今日の フィルム(バー ・ シート ・ 消灯)の 文と 数える 先。文は ここ だけで 作る(F-B-04)。
@@ -51,7 +81,11 @@ enum HomeV134Rules {
             return .init(title: "今日のフィルム", sub: LTCopy.filmSubNight, shortLabel: LTCopy.filmLeadNight, target: todayNine, lensLocked: true, night: true, lead: LTCopy.filmLeadNight, endLabel: "9:00")
         }
         if shots <= 0 {
-            return .init(title: "今日のフィルム", sub: yesterdayWaiting > 0 ? LTCopy.filmSubWaiting : LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
+            if yesterdayWaiting > 0 {
+                return .init(title: "今日のフィルム", sub: LTCopy.filmSubWaitingCount(count: "\(yesterdayWaiting)"), shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false,
+                             subShort: LTCopy.filmSubWaiting, lead: LTCopy.filmLeadZero, endLabel: "24:00")
+            }
+            return .init(title: "今日のフィルム", sub: LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
         }
         let n = min(3, shots)
         return .init(title: "今日のフィルム \(n)/3", sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: "あしたの9:00")
@@ -123,6 +157,17 @@ enum HomeV134Rules {
         return out
     }
 
+    // MARK: 今日の フィルムの バーを 押した 先(F-B-16)
+
+    enum FilmBarRoute: Equatable { case develop, sheet }
+
+    /// 1枚 以上 撮った 日は 現像中(v145 の DevelopingView ・「予告する」つき)。0枚の 日だけ 今日の フィルムの シート(F-B-04 の 0枚の 形)。
+    /// shotCount は バーの 状態と 同じ 数(FilmCounter.used = input.shotsUsed)。バーの「1/3」と 行き先が くいちがわない
+    static func filmBarRoute(shotCount: Int) -> FilmBarRoute { shotCount > 0 ? .develop : .sheet }
+
+    /// F-B-11:バーを 押すと 何が ひらくか(読み上げの Hint)。ひらく 先に あわせる
+    static func filmBarHint(_ r: FilmBarRoute) -> String { r == .develop ? LTCopy.a11yFilmHintDevelop : LTCopy.a11yFilmHintSheet }
+
     // MARK: あなたのきのう(カード)
 
     enum CardButton: Equatable { case shoot, tomorrow, from9 }
@@ -152,19 +197,21 @@ enum HomeV134Rules {
         return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: nextDay) ?? nextDay
     }
 
-    /// 例 "16h20m"
-    static func waitedLabel(captured: Date, calendar: Calendar = .current) -> String {
-        let secs = max(0, Int(unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured)))
-        return String(format: "%dh%02dm", secs / 3600, (secs % 3600) / 60)
-    }
-
-    /// 読み上げ 用。例 "16時間20分待った"(DESIGN_SPEC 7.2 の 書き方 ・ F-B-02 の ストーリーの 読み上げ)
-    static func waitedSpoken(captured: Date, calendar: Calendar = .current) -> String {
-        let secs = max(0, Int(unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured)))
+    /// 待った 時間の 書き方は これ 1つ(F-Z-12)。見た目も 読み上げも 同じ 文。例 "16時間20分待った" ・ "16時間待った" ・ "20分待った"
+    static func waitedText(seconds: TimeInterval) -> String {
+        let secs = max(0, Int(seconds))
         let h = secs / 3600, m = (secs % 3600) / 60
         if h == 0 { return "\(m)分待った" }
         return m == 0 ? "\(h)時間待った" : "\(h)時間\(m)分待った"
     }
+
+    /// 撮った 時刻から(翌朝 9:00 まで)。例 "16時間20分待った"
+    static func waitedLabel(captured: Date, calendar: Calendar = .current) -> String {
+        waitedText(seconds: unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured))
+    }
+
+    /// 読み上げ 用(見た目と 同じ 文 = waitedLabel。F-B-02 の ストーリーの 読み上げ)
+    static func waitedSpoken(captured: Date, calendar: Calendar = .current) -> String { waitedLabel(captured: captured, calendar: calendar) }
 
     // MARK: 日付の 書き方
 
@@ -216,7 +263,13 @@ enum HomeV134Rules {
     /// GOOD MORNING の 見出し。まだ ひらいて いない 枚数だけ(うその 数を 言わない ・ 0枚 なら 出さない)
     static func morningWaiting(yesterday: Int, shotsToday: Int) -> Int { max(0, yesterday - max(0, shotsToday)) }
 
+    /// F-B-15:見出しは 時間で 変える。11:00 より 後は「おはよう」と 言わない(YESTERDAY)
+    static func goodMorningHeadline(now: Date, calendar: Calendar = .current) -> [String] {
+        calendar.component(.hour, from: now) < 11 ? ["GOOD", "MORNING"] : ["YESTERDAY"]
+    }
+
     /// きのう 撮った 写真が あり、9:00 を すぎて いて、きょうは まだ 出して いない
+    /// (判定は Home が 出た 時と、アプリが 前面に もどった 時の 両方で する。F-B-15)
     static func shouldShowGoodMorning(now: Date, lastShownDay: String?, hasYesterday: Bool, calendar: Calendar = .current) -> Bool {
         hasYesterday && !isNight(now, calendar: calendar) && lastShownDay != dayKey(now, calendar: calendar)
     }

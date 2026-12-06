@@ -28,7 +28,7 @@ struct S6V147Tests {
     }
 
     @Test func formats() {
-        #expect(PinFormatV147.waited(16 * 3600 + 20 * 60) == "16h20m 待った")
+        #expect(PinFormatV147.waited(16 * 3600 + 20 * 60) == "16時間20分待った")      // F-Z-12:書き方は 1つ
         #expect(PinFormatV147.since(Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: 3))!) == "2026年9月から")
     }
 

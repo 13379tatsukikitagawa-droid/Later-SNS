@@ -161,7 +161,7 @@ struct SettingsV87Sheet: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) { Text(t).font(Typo.ui(800, 17)).foregroundStyle(.white); Text(sub).font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2) }
             Spacer()
-            Toggle("", isOn: Binding(get: { on.wrappedValue }, set: { on.wrappedValue = $0; change($0) })).labelsHidden().toggleStyle(V87Toggle())
+            Toggle(t, isOn: Binding(get: { on.wrappedValue }, set: { on.wrappedValue = $0; change($0) })).labelsHidden().toggleStyle(V87Toggle())
         }.padding(.horizontal, 16).frame(minHeight: 64).padding(.vertical, 4)
     }
     private func linkRow(_ t: String, value: String? = nil, _ a: @escaping () -> Void) -> some View {
@@ -190,6 +190,8 @@ struct V87Toggle: ToggleStyle {
                 Capsule().fill(configuration.isOn ? HV.lime : Color.white.opacity(0.14)).frame(width: 52, height: 32)
                 Circle().fill(configuration.isOn ? Color(hex: "0B0C0D") : .white).frame(width: 26, height: 26).padding(3)
             }.animation(.spring(response: 0.3, dampingFraction: 0.75), value: configuration.isOn)
-        }.buttonStyle(.plain).accessibilityAddTraits(.isToggle).accessibilityValue(configuration.isOn ? "オン" : "オフ")
+        }.buttonStyle(.plain)
+        // F-G-07 ・ F-G-09:読み上げは 標準の スイッチと 同じ(名前 = Toggle の 字・値 = オン / オフ)。見た目は この まま
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }

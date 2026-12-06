@@ -11,8 +11,8 @@ struct HomeV64Host: View {
     @State private var wakeTick = 0
     @State private var showYesterday = false
     @State private var showProfileOverYesterday = false
-    @State private var showRequests = false
     @State private var showInbox = false
+    @State private var inboxFocusUID: String?          // F-F-09:申請の 通知を 押して ひらいた 時の 相手
     @State private var tripInviteCount = 0
     @State private var showDevelop = false
     @State private var chatWith: (id: String, name: String)?
@@ -61,6 +61,8 @@ struct HomeV64Host: View {
     /// v162:招待リンク(`/i/<コード>`)。いま おぼえて いる もの(なければ 先に 読んだ もの)
     private var inviteURL: URL? { LattagInvite.cachedLink ?? serverInviteURL }
     /// 共有・コピー・QR・連絡先・ストーリーを ひらく 前に 招待リンクを 用意する。できなければ「リンクを 作れませんでした」を 出して ひらかない(古い リンクには 落とさない)
+    private func openInviteFromReveal(_ note: Notification) { withInviteLink { showInviteCard = true } }
+
     private func withInviteLink(_ then: @escaping () -> Void) {
         guard SocialBackend.isAPI else { then(); return }
         Task { @MainActor in
@@ -104,6 +106,8 @@ struct HomeV64Host: View {
             HomeV134View(input: makeYesterdayInput(now: max(HomeClockV170.now(), ctx.date.addingTimeInterval(HomeClockV170.offset))), actions: makeHomeActions(), startTab: widgetStartTab)
         }
         .onChange(of: scenePhase) { _, p in if p == .active { wakeTick += 1 } }
+        // F-B-07:ひらいた 画面(友だち 0人)の「見せたい人を招待する」→ 招待の シート(写真は 出さない)
+        .onReceive(NotificationCenter.default.publisher(for: .openInviteCardV171), perform: openInviteFromReveal)
         .onReceive(NotificationCenter.default.publisher(for: .openDevelopingV148)) { _ in if src.shotsToday > 0 { showDevelop = true } }
         .environment(\.openProfileV147, { id in openFriendProfile(id) })
         .environment(\.profileBuilderV147, { id, close in friendProfileView(id, close: close) })
@@ -123,17 +127,18 @@ struct HomeV64Host: View {
         }
         .onAppear {
             openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true }
+            openPushRoute()                                                                  // F-F-09:通知を 押して 起動した 時
             #if DEBUG
             if let id = UserDefaults.standard.string(forKey: "debugProfileID"), !id.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { profileID = id } }   // シミュレーター確認用:起動引数 -debugProfileID <uid>
             #endif
         }
         .onReceive(NotificationCenter.default.publisher(for: .tripLinkOpened)) { _ in showInbox = true }
+        .modifier(FriendPushHooksV170(onPush: openPushRoute, onSearch: openSearch, onActive: refreshOnActive))                 // F-F-09 ・ F-G-05
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }
-        .fullScreenCover(isPresented: $showInbox) {
-            InboxV108View(myName: src.avatarName, onChanged: { Task { await refreshRequests() } }, onOpenFriends: { showInbox = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showFriendsSheet = true } },
+        .fullScreenCover(isPresented: $showInbox, onDismiss: { inboxFocusUID = nil }) {
+            InboxV108View(myName: src.avatarName, focusUserID: inboxFocusUID, onChanged: { Task { await refreshRequests() } }, onOpenFriends: openFriendsFromInbox,
                           onOpenChat: { id, name in chatWith = (id, name) })
         }
-        .sheet(isPresented: $showRequests) { FriendRequestsView(myName: src.avatarName) { Task { await refreshRequests() } } }
         .sheet(isPresented: Binding(get: { chatWith != nil }, set: { if !$0 { chatWith = nil } })) { if let c = chatWith { DirectMessageView(friendID: c.id, friendName: c.name) } }
         .fullScreenCover(isPresented: $showInvite) {
             InviteV134View(name: UserProfile.current(from: profiles)?.name ?? src.avatarName,
@@ -171,13 +176,13 @@ struct HomeV64Host: View {
         .fullScreenCover(item: $storyCard) { item in
             ShareCardScreenV134(image: item.image, captured: item.captured, tag: item.tag) { storyCard = nil }
         }
-        .sheet(isPresented: $showShare) { ShareSheet(activityItems: myShare) { _ in showShare = false }.presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showShare) { ShareSheet(activityItems: myShare, onCompletion: shareFinished).presentationDetents([.medium, .large]) }   // F-A-12:送れたら「来たら知らせる」を 1回
         .overlay(alignment: .bottom) {
             if shareBusy && !showInvite {          // v164:招待の シートの 外から 押した 時の 小さな 読みこみ中
                 ProgressView().controlSize(.small).tint(.white).padding(12).background(.black.opacity(0.6), in: Circle()).padding(.bottom, 96).transition(.opacity)
             }
         }
-        .fullScreenCover(isPresented: $showSelfQR) { SelfQRChekiHost(onScan: { showSelfQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showScan = true } }, onClose: { showSelfQR = false }) }
+        .fullScreenCover(isPresented: $showSelfQR) { SelfQRChekiHost(onScan: openScanFromSelfQR, onClose: closeSelfQR) }
         .fullScreenCover(isPresented: $showScan) {
             FriendQRScanView(myName: src.avatarName, friendCount: src.layerData.friends.filter { !$0.isMe }.count, friendIDs: Set(src.layerData.friends.map(\.id)), myUsername: UserProfile.current(from: profiles)?.username ?? "", onSearchID: { openSearch() })
         }
@@ -190,6 +195,29 @@ struct HomeV64Host: View {
                     ProfileV82Host(onBack: { showProfileOverYesterday = false }, onShoot: { showProfileOverYesterday = false; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } })
                 }
         }
+    }
+
+    /// F-A-12:共有で 送れたら「来たら知らせる」を 1回(お願いの 順番待ちへ)
+    private func shareFinished(_ done: Bool) {
+        showShare = false
+        if done { NotifAskCenter.inviteSent() }
+    }
+    /// お知らせ → 友だちの シート。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
+    private func openFriendsFromInbox() {
+        showInbox = false
+        LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showFriendsSheet = true }
+    }
+    /// 自分の QR → 読む。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
+    private func openScanFromSelfQR() {
+        showSelfQR = false
+        LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showScan = true }
+    }
+    /// F-A-12:自分の QR を 閉じた 時に 1回
+    private func closeSelfQR() {
+        showSelfQR = false
+        NotifAskCenter.inviteSent()
     }
 
     /// プロフィールの 写真を 変える(ProfileV82Host と 同じ 保存)
@@ -216,6 +244,33 @@ struct HomeV64Host: View {
         for r in input.requestItems { store.upsert(PersonV147(id: r.id, name: r.name, relation: .incoming)) }
     }
 
+    /// F-F-09 ・ F-D-11:通知を 押した 行き先(申請 → お知らせの その 行 ・ 友だちに なった → その 人の プロフィール)
+    /// 前の シート / 全画面を 閉じ、閉じきってから 出す。出せる まで 行き先は のこす(押した 通知を なくさない)
+    private func openPushRoute() { openPushRoute(attempt: 0) }
+    private func openPushRoute(attempt: Int) {
+        guard FriendPushInboxV170.pending != nil else { return }
+        if attempt == 0 {                                       // Home が 出して いる 物は 先に 閉じる
+            showInbox = false; showFriendsSheet = false; showProfileOverYesterday = false; showYesterday = false; profileID = nil
+        }
+        switch FriendPushTimingV170.next(presented: FriendPushTimingV170.somethingPresented, attempt: attempt) {
+        case .wait: DispatchQueue.main.asyncAfter(deadline: .now() + FriendPushTimingV170.step) { openPushRoute(attempt: attempt + 1) }
+        case .keep: return                                      // のこして、次に 前に 出た 時に もう一度
+        case .show:
+            guard let route = FriendPushInboxV170.take() else { return }
+            switch route {
+            case .inbox(let uid): inboxFocusUID = uid; showInbox = true
+            case .profile(let uid): profileID = uid             // 手元に まだ ない 人も プロフィールが 読む(F-E-03)
+            }
+        }
+    }
+    /// F-F-09:通知で 起こさなく なった ので、前に 出た 時に 取りなおす(API の 時だけ ・ 30秒に 1回 まで)
+    private func refreshOnActive() async {
+        guard SocialBackend.isAPI else { return }
+        await FriendFeedStore.shared.refresh("前に出た")
+        await refreshRequests()
+        showFriendAnnounce()
+    }
+
     private func openFriendProfile(_ id: String) {
         guard !id.isEmpty else { src.onOpenProfile(); return }                        // 自分は 自分の Profile
         syncPeople()
@@ -234,7 +289,7 @@ struct HomeV64Host: View {
             return await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName)
         }
         a.accept = { pid in await approveRequest(pid) }
-        a.decline = { pid in makeActions().dismissRequest(pid) }
+        a.decline = { pid in await declineRequest(pid) }
         a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
         a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
         return AnyView(FriendProfileV147View(personID: id, hasNewStory: post?.published == true, hasPendingStory: post != nil && post?.published == false, actions: a, onClose: close))
@@ -249,6 +304,14 @@ struct HomeV64Host: View {
     private func approveRequest(_ id: String) async -> Bool {
         guard let r = incomingRequest(id) else { return false }
         let ok = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName)
+        Task { await refreshRequests() }
+        return ok
+    }
+
+    /// F-D-08:来て いる 申請を 断る(4秒 もどせる 間の あと)。サーバーが 受けたら true。相手には 知らせない
+    private func declineRequest(_ id: String) async -> Bool {
+        guard let r = incomingRequest(id) else { return false }
+        let ok = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName)
         Task { await refreshRequests() }
         return ok
     }
@@ -286,7 +349,12 @@ struct HomeV64Host: View {
         y.trips = TripHubRules.items(from: src.groups, now: now)
         if let first = L.yesterday.first { y.dateLabel = Self.dateLabel(first.captureDate, now: now) }
         // v76:Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。自分の 3枚は「あなたの きのう」
-        func photo(_ c: HomeYesterdayCard) -> YesterdayV64Input.Photo { .init(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 640) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: c.imageData == nil ? "" : df.string(from: c.captureDate), tag: c.tag, music: c.musicTitle.map { MusicPick(title: $0, artist: c.musicArtist ?? "", artworkURL: c.musicArtworkURL, link: c.musicLink, service: .apple) }, captured: c.captureDate, opened: c.imageData != nil) }
+        func photo(_ c: HomeYesterdayCard) -> YesterdayV64Input.Photo {
+            var p: YesterdayV64Input.Photo = .init(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 640) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: c.imageData == nil ? "" : df.string(from: c.captureDate), tag: c.tag, music: c.musicTitle.map { MusicPick(title: $0, artist: c.musicArtist ?? "", artworkURL: c.musicArtworkURL, link: c.musicLink, service: .apple) }, captured: c.captureDate, opened: c.imageData != nil)
+            // F-B-10:まだの 写真の ぼかしは 受けとった 時に 1回(小さい 絵 ・ 写真ごとに キャッシュ)。カードは 読む だけ
+            if !p.opened, let src = p.image { p.lockedPlate = PostV134.lockedImage(id: c.id, src) }
+            return p
+        }
         let mine = L.yesterday.filter { $0.authorName == src.avatarName }
         y.mine = mine.sorted { $0.captureDate < $1.captureDate }.map(photo)
         var order: [String] = []
@@ -335,6 +403,7 @@ struct HomeV64Host: View {
         a.openProfile = src.onOpenProfile
         a.scanQR = { showScan = true }
         a.openMyYesterday = { showMine = true }
+        a.openDevelop = { showDevelop = true }                                                       // F-B-16:バーから 現像中
         a.openTripQR = { qrTripID = $0 }
         a.openContacts = { withInviteLink { showContacts = true } }
         a.inviteLink = { myLink.absoluteString }
@@ -349,7 +418,7 @@ struct HomeV64Host: View {
         a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
         a.approve = { id in await approveRequest(id) }
         a.reloadRequests = { Task { await refreshRequests() } }
-        a.dismissRequest = { id in Task { if let r = incomingRequest(id) { _ = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName); await refreshRequests() } } }
+        a.declineRequest = { id in await declineRequest(id) }
         return a
     }
 
@@ -447,7 +516,7 @@ struct HomeV64Host: View {
         var a = HomeV64Actions()
         a.shoot = {
             // 撮る:のこりが なければ ひらかない(触覚 + 「今日は、ここまで」)。あれば 撮影の 入口(これまでの 通知 / ウィジェットと 同じ)
-            if FilmCounter.shared.remaining == 0 { Haptics.play(.warn); src.layerActions.toast("今日は、ここまで") }
+            if FilmCounter.shared.remaining == 0 { NotYetV171.touch(); src.layerActions.toast("今日は、ここまで") }     // F-Z-15:撮りきった 日は 叱らない(knock)
             else { CaptureRequestStore.shared.pendingRequestID = UUID() }
         }
         a.openYesterday = { showYesterday = true }
@@ -513,5 +582,25 @@ struct HomeV64Host: View {
     private static func filmImage(_ d: HomeFilmDay) -> UIImage? {
         if case .photo(let data) = d.kind { return data.flatMap(UIImage.init(data:)) }
         return nil
+    }
+}
+
+/// F-F-09 ・ F-G-05:友だちの 通知を 押した 時 ・ 使えない 招待リンクの［@IDでさがす］を Home で 受ける(body の 型チェックを 軽く する ため 分けた)
+private struct FriendPushHooksV170: ViewModifier {
+    let onPush: () -> Void
+    let onSearch: () -> Void
+    let onActive: () async -> Void
+    @State private var lastActiveRefresh = Date.distantPast
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .friendPushOpenedV170)) { _ in onPush() }
+            .onReceive(NotificationCenter.default.publisher(for: .openFriendSearchV170)) { _ in onSearch() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                onPush()                                                            // のこって いる 行き先を もう一度
+                let now = Date()
+                guard FriendPushTimingV170.refreshDue(last: lastActiveRefresh, now: now) else { return }
+                lastActiveRefresh = now
+                Task { await onActive() }
+            }
     }
 }

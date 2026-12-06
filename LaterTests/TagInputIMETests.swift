@@ -26,15 +26,18 @@ struct TagInputIMETests {
     // MARK: 欄ひとつ(IMESafeTagField)
 
     final class Box { var text = ""; var commits = 0 }
-    private func hostField(_ box: Box) async -> (UIWindow, UITextField) {
+    /// 欄が 出るまで 0.1秒ごとに 見る(重い 時でも 0.5秒 1回で 決めない ・ 見つからなければ 落とさず 失敗に する)
+    private func hostField(_ box: Box) async throws -> (UIWindow, UITextField) {
         let w = makeWindow(size: CGSize(width: 390, height: 300), IMESafeTagField(text: Binding(get: { box.text }, set: { box.text = $0 }), focused: .constant(false)) { box.commits += 1 })
         await settle()
-        return (w, findField(w)!)
+        var f = findField(w)
+        for _ in 0..<30 where f == nil { await settle(0.1); f = findField(w) }
+        return (w, try #require(f))
     }
     private func type(_ f: UITextField, _ s: String) { f.insertText(s); f.sendActions(for: .editingChanged) }
 
     @Test func 変換中は_text_にさわらない_確定したら_入る() async throws {
-        let box = Box(); let (w, f) = await hostField(box); defer { w.isHidden = true }
+        let box = Box(); let (w, f) = try await hostField(box); defer { w.isHidden = true }
         f.setMarkedText("にほん", selectedRange: NSRange(location: 3, length: 0))
         let composing = f.markedTextRange != nil
         f.sendActions(for: .editingChanged)                               // 変換中の 通知
@@ -44,7 +47,7 @@ struct TagInputIMETests {
     }
 
     @Test func 日本語_英語_絵文字で打てる() async throws {
-        let box = Box(); let (w, f) = await hostField(box); defer { w.isHidden = true }
+        let box = Box(); let (w, f) = try await hostField(box); defer { w.isHidden = true }
         type(f, "あさ"); #expect(box.text == "あさ")
         type(f, "ひ"); #expect(box.text == "あさひ")
         f.text = ""; type(f, "hello"); #expect(box.text == "hello")
@@ -53,7 +56,7 @@ struct TagInputIMETests {
     }
 
     @Test func シャープと空白は_確定したあとで消す_全角は半角に_10文字まで() async throws {
-        let box = Box(); let (w, f) = await hostField(box); defer { w.isHidden = true }
+        let box = Box(); let (w, f) = try await hostField(box); defer { w.isHidden = true }
         type(f, "#あ い　う"); #expect(box.text == "あいう"); #expect(f.text == "あいう")
         f.text = ""; type(f, "ＡＢＣ１２３"); #expect(box.text == "ABC123")
         f.text = ""; type(f, "あいうえおかきくけこさしす"); #expect(box.text == "あいうえおかきくけこ")
@@ -61,7 +64,7 @@ struct TagInputIMETests {
     }
 
     @Test func 改行_は_変換中なら_通し_そうでなければ_追加() async throws {
-        let box = Box(); let (w, f) = await hostField(box); defer { w.isHidden = true }
+        let box = Box(); let (w, f) = try await hostField(box); defer { w.isHidden = true }
         type(f, "あ")
         #expect(f.delegate?.textFieldShouldReturn?(f) == false)            // 追加(キーボードは 閉じない)
         #expect(box.commits == 1)
