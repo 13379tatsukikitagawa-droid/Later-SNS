@@ -75,7 +75,7 @@ struct MyPinsSectionV147: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeadV148(title: "Pinned", note: "Friendだけ")
+            SectionHeadV148(title: "Pinned", note: "友だちだけ")
             PinRowV147(owner: me, pins: pins, editable: true, liftedPinID: viewerIndex.map { pins[$0].id }, namespace: ns,
                        onOpen: { i in withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i } }, onAdd: { picking = true })
         }
@@ -143,7 +143,7 @@ struct PinPickerSheetV147: View {
                 Spacer()
                 CloseGlassButtonV147 { dismiss() }
             }
-            Label("のせた写真から3枚まで。Friendだけに見えます", systemImage: "lock")
+            Label("のせた写真から3枚まで。友だちだけに見えます", systemImage: "lock")
                 .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.bottom, 14)
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(pinned + posted.filter { !pinned.contains($0) }) { p in

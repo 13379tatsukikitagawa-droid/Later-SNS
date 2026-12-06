@@ -119,7 +119,7 @@ struct FriendQRScanView: View {
     private var status: some View {
         HStack(spacing: 8) {
             if !notLattag { PulseDot(color: lime) }
-            Text(notLattag ? "Lattag の QR では ありません" : (locked ? "見つけた" : "Friendの QR を わくに")).font(Typo.ui(700, 14)).foregroundStyle(notLattag ? Color(hex: "FF453A") : .white)
+            Text(notLattag ? "LattagのQRではありません" : (locked ? "見つけた" : "友だちのQRをわくに")).font(Typo.ui(700, 14)).foregroundStyle(notLattag ? Color(hex: "FF453A") : .white)
         }
     }
 
@@ -172,7 +172,7 @@ struct FriendQRScanView: View {
             Spacer()
             Image(systemName: "video.slash").font(.system(size: 30)).foregroundStyle(.white.opacity(0.85))
             Text("カメラが つかえません").font(Typo.ui(800, 18)).foregroundStyle(.white)
-            Text("Friendの QR を 読むには カメラの 許可が いります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 30)
+            Text("友だちのQRを読むには、カメラの許可がいります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 30)
             Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Text("設定を ひらく").font(Typo.ui(800, 15)).foregroundStyle(HV.ink).padding(.horizontal, 24).frame(height: 48).background(lime, in: Capsule()) }.buttonStyle(.plain)
             Spacer()
         }
