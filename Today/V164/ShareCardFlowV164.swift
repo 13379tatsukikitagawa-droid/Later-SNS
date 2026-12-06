@@ -16,6 +16,21 @@ import ImageIO
         }
         return nil
     }
+    /// F-F-10:描く 所(ImageRenderer)は メインの まま、JPEG に する 所だけ 外で(画面を 止めない)
+    static func jpegOffMain<V: View>(_ view: V, maxBytes: Int = ShareCardRulesV164.maxBytes) async -> Data? {
+        let r = ImageRenderer(content: view)
+        r.scale = 1
+        r.isOpaque = true
+        r.proposedSize = ProposedViewSize(width: ShareCardRulesV164.width, height: ShareCardRulesV164.height)
+        guard let img = r.uiImage else { return nil }
+        return await Task.detached(priority: .utility) { encode(img, maxBytes: maxBytes) }.value
+    }
+    nonisolated static func encode(_ img: UIImage, maxBytes: Int) -> Data? {
+        for q in stride(from: 0.85, through: 0.45, by: -0.1) {
+            if let d = img.jpegData(compressionQuality: q), d.count <= maxBytes { return d }
+        }
+        return nil
+    }
     /// JPEG の 幅・高さ(確かめ用)
     static func pixelSize(of jpeg: Data) -> CGSize? {
         guard let s = CGImageSourceCreateWithData(jpeg as CFData, nil), let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any],
@@ -46,7 +61,7 @@ extension LattagInvite {
         let ok = await withTaskGroup(of: Bool.self) { g in
             g.addTask { @MainActor in
                 let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard let data = ShareCardRendererV164.jpeg(LockCardV164(name: n.isEmpty ? nil : n, shared: now)) else { return false }
+                guard let data = await ShareCardRendererV164.jpegOffMain(LockCardV164(name: n.isEmpty ? nil : n, shared: now)) else { return false }
                 return await LattagInvite.uploadCard(code: code, jpeg: data)
             }
             g.addTask { try? await Task.sleep(nanoseconds: UInt64(budget * 1_000_000_000)); return false }

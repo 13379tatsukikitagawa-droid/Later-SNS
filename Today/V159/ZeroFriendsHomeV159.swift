@@ -12,6 +12,11 @@ enum ZeroFriendsFlowV159 {
     static let cameraDelay = 0.62
     /// 舞台を もとに もどす(カメラから もどって 来た とき)
     static let resetAfter = 1.6
+
+    enum Next: Equatable { case camera, inviteCard }
+    /// 段階8(F-D-05 の 行き止まりだけ):今日 撮りきった 日は カメラが ひらかず「今日は、ここまで」で 終わる ので、
+    /// 同じ 演出の あと 今の 招待カード(LINEで送る ・ ストーリー ・ コピー)を ひらく。撮った あとの 招待シートは 決めてほしいこと 5 の 答えまで 作らない
+    static func next(remaining: Int) -> Next { remaining <= 0 ? .inviteCard : .camera }
 }
 
 struct ZeroFriendsHomeV159: View {
@@ -69,7 +74,12 @@ struct ZeroFriendsHomeV159: View {
         guard !snapped else { return }
         // 振動は ShotButton が 鳴らす。「だれ？」を 直接 押した 時は ここで 同じ 振動
         snapped = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + ZeroFriendsFlowV159.cameraDelay) { actions.shoot() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + ZeroFriendsFlowV159.cameraDelay) {
+            switch ZeroFriendsFlowV159.next(remaining: FilmCounter.shared.remaining) {
+            case .camera: actions.shoot()
+            case .inviteCard: actions.openInviteCard()
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + ZeroFriendsFlowV159.resetAfter) { withAnimation(.easeOut(duration: 0.3)) { snapped = false } }
     }
 }
@@ -94,7 +104,7 @@ struct StoryInviteSheetHostV170: View {
         Color.clear
             .sheet(isPresented: Binding(get: { center.link != nil }, set: { if !$0 { center.link = nil } })) {
                 StoryShareSheetV157(handle: handle, link: center.link ?? "", onClose: { center.link = nil })
-                    .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                    .presentationDetents([.height(StoryShareSheetV157.sheetHeight)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
             }
             .accessibilityHidden(true)
     }
@@ -215,6 +225,8 @@ struct StoryStickerV157: View {
 }
 
 struct StoryShareSheetV157: View {
+    /// シートの 高さ(F-D-09 の 1行 ぶん 566 → 606。下の「あとで」を 押し出さない)
+    static let sheetHeight: CGFloat = 606
     var handle: String
     var link: String
     var onClose: () -> Void
@@ -233,6 +245,10 @@ struct StoryShareSheetV157: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hair2)).padding(.top, 18)
             .accessibilityHidden(true)
             Text("リンクはコピーされます。ストーリーで「リンク」のスタンプに貼ってね").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 28).padding(.top, 16)
+                .fixedSize(horizontal: false, vertical: true)
+            // F-D-09:見た 人に 何が 見えるか と、承認するまで 友だちに ならない こと(アイコンの 所は 決めてほしいこと 2 の 答えまで 今の まま)
+            Text(LTCopy.inviteStorySheetNote).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 28).padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
             PrimaryButton(title: "ストーリーに共有") { share() }.padding(.horizontal, 16).padding(.top, 14)
             Button { LTHaptics.tap(); onClose() } label: { Text("あとで").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).padding(.horizontal, 16) }.buttonStyle(.plain)
             Spacer(minLength: 0)

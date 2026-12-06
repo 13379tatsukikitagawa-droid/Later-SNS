@@ -38,7 +38,7 @@ test("worker 全体:lattag.app の / は LP・/i/ と AASA と /health と api. 
   assert.equal(await (await get("/")).text(), "LP-PAGE");
   assert.equal(await (await get("/privacy")).text(), "LP-PAGE");
   const inv = await get("/i/zzzzzzzzzzzz");
-  assert.equal(inv.status, 404); assert.match(await inv.text(), /Lattag の 招待/);                  // ないコード = 404 の 招待ページ
+  assert.equal(inv.status, 404); assert.match(await inv.text(), /このリンクは使えません/);           // ないコード = 404 の 招待ページ(F-D-13)
   const aasa = await get("/.well-known/apple-app-site-association");
   assert.equal(aasa.status, 200); assert.match(await aasa.text(), /G79GN2S2U5\.com\.tatsukikitagawa\.laternew2/);
   assert.equal(await (await get("/health")).text(), "ok");

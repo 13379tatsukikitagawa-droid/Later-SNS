@@ -521,7 +521,8 @@ struct RootView: View {
         }
     }
 
-    /// 招待リンク:サインインと 初回設定の あとで 出す(その前は 控えて おく)
+    /// 招待リンク:サインインと 初回設定の あとで 出す(その前は 控えて おく。初回設定の 友だちの 段でも 1タップで つながれる)。
+    /// 控えると 貼りつけシート(「招待されて、来ましたか?」)は 出さない(LattagInvitePending.set)
     private func handleInviteCode(_ code: String) {
         LattagInvitePending.set(code)
         showPendingInviteIfReady()
@@ -529,6 +530,7 @@ struct RootView: View {
     private func showPendingInviteIfReady() {
         guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, let code = LattagInvitePending.code else { return }
         LattagInvitePending.clear()
+        LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)       // 段階8(F-A-05):招待の シートを お願いより 先に
         inviteCode = code
     }
 

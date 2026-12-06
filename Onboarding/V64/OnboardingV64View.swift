@@ -68,6 +68,15 @@ struct OnboardingV64View: View {
     @State private var preparedShare: LattagShareItem?       // F-D-03:API の 時は 行き先で direct / story を 分けた 物だけ
     @State private var shareBusy = false
     @State private var showsContacts = false
+    /// 段階8(F-A-04):［LINEで送る］を 押して リンクを 待って いる 間
+    @State private var lineBusy = false
+    /// 段階8(F-A-02):連絡先の SMS に 入れる direct の リンク(ストアの URL には 落とさない)
+    @State private var contactsLink = ""
+    /// 段階8(F-A-02):この 設定で サーバーに 名前・@ID・タグを 登録 / そろえた(リンクを 作る 前提)
+    @State private var accountReady = false
+    /// 段階8(F-A-05):/i/<コード> で 来た 人の 招待(サインインの 直後に 名前で 出し、友だちの 段で 1タップ)
+    @State private var codeInvite: OnboardingInviteRulesV170.CodeInvite?
+    @State private var codeInviteLoading: String?
     @State private var isCheckingAccount = false
     @State private var holdLevel = 0.0
     @State private var finishStart: Date?
@@ -116,6 +125,7 @@ struct OnboardingV64View: View {
         .onChange(of: appleUserID) { _, _ in handleSignInChange() }
         .onChange(of: firebaseUID) { _, _ in handleSignInChange() }
         .onChange(of: photoItem) { _, item in loadPhoto(item) }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagInvitePending)) { _ in loadCodeInviter(announce: step != .fr) }   // F-A-05:とちゅうで リンクを ひらいた
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .legalSheet($legalLink)
         .sheet(isPresented: $showsIcon) {
@@ -124,7 +134,7 @@ struct OnboardingV64View: View {
         }
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
         .sheet(isPresented: $showsContacts) {
-            ContactInviteV144View(link: inviteLinkText) { showsContacts = false }         // 閉じたら FRIENDS の 段に もどる
+            ContactInviteV144View(link: contactsLink.isEmpty ? inviteLinkText : contactsLink) { showsContacts = false }         // 閉じたら FRIENDS の 段に もどる
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
     }
@@ -303,15 +313,17 @@ struct OnboardingV64View: View {
             VStack(spacing: 0) {
                 heading([("\(LTCopy.wordFriend)をさがす", false)])
                 VStack(spacing: 8) {
-                    if let invitedBy { inviteRow(invitedBy) }
+                    if let codeInvite { codeInviteRow(codeInvite) }                     // F-A-05:/i/ の コードで 来た(古い /u/ の 行より 先)
+                    else if let invitedBy { inviteRow(invitedBy) }
                     // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
-                    Button { Haptics.play(.click); showsContacts = true } label: {
+                    Button { Haptics.play(.click); openContacts() } label: {
                         HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
                             .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
                             .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
                     }.buttonStyle(.plain)
                     Button { Haptics.play(.pop); openShare() } label: { Text("リンクを送る").frame(height: 44).padding(.horizontal, 12) }
                         .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
+                        .modifier(ShareBusyV164(busy: shareBusy))
                 }
                 .padding(.horizontal, 24).padding(.top, 24)
             }
@@ -514,7 +526,14 @@ struct OnboardingV64View: View {
                 case .tag:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 34)
                 case .fr:
-                    Button { next() } label: { Text(requestedInvite ? "つぎへ" : "あとで") }.buttonStyle(OBButtonStyle()).padding(.bottom, 34)
+                    // F-A-04:やって ほしい［LINEで送る］(direct の リンク)を ライムの 主ボタンに。「あとで」は かくさず 字だけの ボタン
+                    VStack(spacing: 10) {
+                        Button { Haptics.play(.pop); sendLine() } label: { Text(LTCopy.onboardingInviteLine) }
+                            .buttonStyle(OBButtonStyle(kind: .lime)).modifier(ShareBusyV164(busy: lineBusy))
+                            .accessibilityIdentifier("obLineSend")
+                        Button { next() } label: { Text(OnboardingInviteRulesV170.skipTitle(connected: requestedInvite || codeInvite?.done == true)) }
+                            .buttonStyle(OBButtonStyle(kind: .plain))
+                    }.padding(.bottom, 34)
                 case .nt:
                     VStack(spacing: 10) {
                         Button { allowNotifications() } label: { Text("通知をオンにする") }.buttonStyle(OBButtonStyle())
@@ -563,7 +582,7 @@ struct OnboardingV64View: View {
     private func arrive(_ s: OBStep) {
         // F-A-07:着いた 時の 振動は .go の 成功 1回 だけ(通知を 許可した 時)。.nt に 着いた 時は 押した 時の click だけ
         if s == .id, handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }     // 再開した 時も 最初の ID を 入れる
-        if s == .fr { loadInviter() }
+        if s == .fr { loadInviter(); prepareInvites() }
         if OnboardingFeedbackRulesV170.arrivalSuccess(step: s, notification: ntResult) { Haptics.play(.success) }
         if s == .name || s == .mail {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { if step == s { focus = (s == .name ? .name : .mail) } }
@@ -690,6 +709,7 @@ struct OnboardingV64View: View {
         if isSetupCompleted { AuthLog.say("6/ 設定ずみ → Home へ(markCompleted)"); markCompleted(); return }
         AuthLog.say("6/ 名前の 画面へ go(.name)")
         go(.name)   // v143:質問と 理由は なくした(サインイン → 名前)
+        loadCodeInviter(announce: true)     // F-A-05:サインインの 直後に「〇〇からの招待」
         checkExistingAccountInBackground()
     }
 
@@ -793,6 +813,134 @@ struct OnboardingV64View: View {
         }
     }
 
+    // MARK: - 段階8:招待の 道(F-A-02 ・ F-A-04 ・ F-A-05)
+
+    /// 友だちの 段に 来た:名前・@ID・タグを サーバーに 登録して から、direct / story の リンクと カードを 先に 作って おく(押したら すぐ)
+    private func prepareInvites() {
+        guard SocialBackend.isAPI else { return }
+        loadCodeInviter(announce: false)
+        Task { @MainActor in
+            await ensureSetupAccount()
+            FriendRules.warmInviteShare(myName: name, after: 0)
+        }
+    }
+
+    /// F-A-02:設定の とちゅうでも サーバーに 登録する(1回 とおれば この 画面では もう 呼ばない)
+    private func ensureSetupAccount() async {
+        guard SocialBackend.isAPI, !accountReady else { return }
+        let h = HandleRules.normalize(UserProfile.current(from: profiles)?.username ?? userID)
+        if await LattagAccount.registerDuringSetup(handle: h, name: name, tags: tags) == .ok { accountReady = true }
+    }
+
+    /// リンクが 作れない 時の 1行(「もう一度」で やりなおす)。ストアの URL には 落とさない
+    private func linkFailed(retry: @escaping () -> Void) {
+        Haptics.play(.warn)
+        toastCenter.show(FriendRules.linkFailedMessage, kind: .error, button: LTToastButton(label: LTCopy.actionRetry, run: retry))
+    }
+
+    /// F-A-04:［LINEで送る］= LINE の 送る 画面に direct(すぐ友だち)の リンク。LINE が ない 端末は 行き先で 分ける 共有シート
+    private func sendLine() {
+        guard SocialBackend.isAPI else { showingShare = true; return }
+        guard !lineBusy else { return }
+        lineBusy = true
+        Task { @MainActor in
+            await ensureSetupAccount()
+            if let probe = InviteCardRulesV136.lineURL(text: ""), UIApplication.shared.canOpenURL(probe) {
+                // LINE に わたすのは direct の リンク だけ(story は 要らない)。カードは 先に 上げて あれば すぐ(なければ 3秒まで)
+                let direct = await LattagInvite.myLink(timeout: 5)
+                if let direct { await InviteCardShareV164.upload(name: name, link: direct) }
+                lineBusy = false
+                guard let direct, let u = InviteCardRulesV136.lineURL(text: OnboardingInviteRulesV170.lineText(name: name, direct: direct)) else { linkFailed { sendLine() }; return }
+                _ = await UIApplication.shared.open(u, options: [:])
+            } else {
+                // LINE が ない 端末:行き先で direct / story を 分ける 共有シート(SNS に direct を 流さない)
+                let item = await FriendRules.inviteShareItem(myName: name)
+                lineBusy = false
+                guard let item else { linkFailed { sendLine() }; return }
+                preparedShare = item; showingShare = true
+            }
+        }
+    }
+
+    /// 連絡先から 招待:SMS には direct の リンク(作れなければ ひらかずに 1行)
+    private func openContacts() {
+        guard SocialBackend.isAPI else { showsContacts = true; return }
+        guard !shareBusy else { return }
+        shareBusy = true
+        Task { @MainActor in
+            await ensureSetupAccount()
+            let u = await LattagInvite.myLink(timeout: 5)
+            shareBusy = false
+            guard let u else { linkFailed { openContacts() }; return }
+            contactsLink = u.absoluteString
+            showsContacts = true
+        }
+    }
+
+    /// F-A-05:控えた 招待コード(/i/)の 人を 名前で 出す。announce = サインインの 直後(1行の 知らせ)
+    private func loadCodeInviter(announce: Bool) {
+        guard SocialBackend.isAPI, let code = LattagInvitePending.code, codeInvite?.code != code, codeInviteLoading != code else { return }
+        codeInviteLoading = code                                                      // 同じ コードを 2回 聞かない(知らせも 1回)
+        Task { @MainActor in
+            defer { codeInviteLoading = nil }
+            guard let inv = OnboardingInviteRulesV170.codeInvite(code: code, preview: await LattagInvite.preview(code: code)) else { return }
+            codeInvite = inv
+            if announce { say(LTCopy.onboardingInviteFrom(name: inv.name)) }
+        }
+    }
+
+    /// F-A-05:1タップで つながる(direct = すぐ友だち ・ story = 申請)。受けたら 設定の あとの シートと 貼りつけシートは 出さない
+    private func acceptCodeInvite() {
+        guard var inv = codeInvite, inv.state == .ready else { return }
+        inv.state = .busy; codeInvite = inv
+        Task { @MainActor in
+            await ensureSetupAccount()
+            let r = await LattagInvite.accept(code: inv.code)
+            LTHaptics.play(InviteLinkRulesV170.haptic(r))
+            guard let next = OnboardingInviteRulesV170.state(after: r) else {
+                codeInvite = nil; say(LTCopy.inviteLinkUnusable, .error); return       // 使えない リンク(設定の あとの シートが［@IDでさがす］を 出す)
+            }
+            inv.state = next; codeInvite = inv
+            switch r {
+            case .friends, .requested:
+                LattagInvitePending.clear()
+                _ = InviteLinkRulesV170.takeJoined(code: inv.code)                      // 同じ リンクで joined の 全画面を 2回 出さない
+                if r == .requested { say(LTCopy.inviteLinkRequested(name: inv.name), .success) }
+            case .rateLimited: say(LTCopy.inviteLinkLimited, .error)
+            case .failed: toastCenter.show(LTCopy.inviteLinkFailed, kind: .error, button: LTToastButton(label: LTCopy.actionRetry, run: { acceptCodeInvite() }))
+            case .notFound: break
+            }
+        }
+    }
+
+    /// /i/ の コードで 来た 人の 行(頭文字の 丸 ・ 名前 ・ @ID ・ 1タップの ボタン)。アイコンは 決めてほしいこと 2 の 答えまで 出さない
+    private func codeInviteRow(_ inv: OnboardingInviteRulesV170.CodeInvite) -> some View {
+        HStack(spacing: 12) {
+            AvatarViewV147(name: inv.name, id: inv.handle, image: nil, size: 40).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(inv.name).font(Typo.ui(800, 15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Text(inv.handle.isEmpty ? "招待してくれた" : "@\(inv.handle)").font(Typo.ui(500, 12)).foregroundStyle(OB.sub).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Button { acceptCodeInvite() } label: {
+                Text(inv.buttonTitle).font(Typo.ui(900, 13)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(inv.done ? OB.sub : LTColor.limeInk).padding(.horizontal, 16).frame(height: 36)
+                    .background(inv.done ? Color.clear : LTColor.lime, in: Capsule())
+                    .overlay(Capsule().strokeBorder(inv.done ? OB.line : .clear, lineWidth: 1.2))
+                    .opacity(inv.state == .busy ? 0.55 : 1)
+                    .overlay { if inv.state == .busy { ProgressView().controlSize(.small).tint(LTColor.limeInk) } }
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(inv.state != .ready)
+            .accessibilityIdentifier("obCodeInviteAccept")
+        }
+        .padding(10).frame(minHeight: 60)
+        .background(LTColor.lime.opacity(0.16), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(LTColor.lime.opacity(0.55), lineWidth: 1.2))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(LTCopy.onboardingInviteFrom(name: inv.name))
+    }
+
     // MARK: - タグ・色・写真
 
     private func pickColor(_ i: Int) { photo = nil; col = i }
@@ -879,7 +1027,7 @@ struct OnboardingV64View: View {
 
     /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ リンク)
     private var inviteLinkText: String {
-        if SocialBackend.isAPI { return LattagInvite.cachedLink?.absoluteString ?? AppLinks.storeURL }      // v162:招待リンクが なければ ストアの URL(古い firebaseapp.com の リンクは 作らない)
+        if SocialBackend.isAPI { return LattagInvite.cachedLink?.absoluteString ?? "" }      // 段階8(F-A-02):API の 時は openContacts が direct の リンクを 用意して から ひらく(ストアの URL には 落とさない)
         guard let rn = CloudKitManager.current?.currentUserRecordName else { return AppLinks.storeURL }
         return FriendRules.shareLink(recordName: rn).absoluteString
     }
@@ -890,9 +1038,10 @@ struct OnboardingV64View: View {
         guard !shareBusy else { return }
         shareBusy = true
         Task { @MainActor in
-            let item = await FriendRules.inviteShareItem(myName: "")
+            await ensureSetupAccount()
+            let item = await FriendRules.inviteShareItem(myName: name)
             shareBusy = false
-            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage, .error); return }
+            guard let item else { linkFailed { openShare() }; return }
             preparedShare = item; showingShare = true
         }
     }

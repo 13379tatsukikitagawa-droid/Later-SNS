@@ -207,5 +207,5 @@ test("F-Z-13:招待ページの「App Store で 入手」は 押した 時に �
   const html = await (await call(h, "GET", `/i/${code}`)).text();
   assert.ok(html.includes(`data-copy="${h.env.INVITE_ORIGIN}/i/${code}"`));
   assert.ok(html.includes("onclick=\"return lattagCopyThenGo(this)\"") && html.includes("function lattagCopyThenGo"));
-  assert.ok(html.includes("入れたあと、Lattagで貼りつけると招待がひらきます"));
+  assert.ok(html.includes("入れたら、このリンクをもう一度押してね"));
 });
