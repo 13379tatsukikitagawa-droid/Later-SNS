@@ -124,7 +124,7 @@ struct Stage11OnboardingTests {
         let src = try String(contentsOf: Stage03aSource.root.appendingPathComponent("Onboarding/V64/OnboardingV64View.swift"), encoding: .utf8)
         #expect(!src.contains("Haptics.play(.tick, gap: 0.04)"))
         let allow = src.components(separatedBy: "private func allowNotifications()").last ?? ""
-        let body = allow.components(separatedBy: "private func spawnSpark()").first ?? ""
+        let body = allow.components(separatedBy: "private func beginFinish()").first ?? ""
         #expect(!body.contains(".success"))
         #expect(body.contains("notifDeniedHint"))
     }

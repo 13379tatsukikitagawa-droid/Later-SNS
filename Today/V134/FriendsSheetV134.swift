@@ -47,6 +47,7 @@ struct FriendsSheetV134: View {
         }
         .friendActionNoticeHostV165()                       // F-D-02 ・ F-G-08:承認が 送れなかった 時の 1行(シートの いちばん 上に 入れて 中身を ずらす)
         .friendProfileCoverV147(id: $profileID)
+        .appleReconnectOnFriendsOpen()                      // F-A-14(段階19):つなぎなおしが 要る 人に、ひらいた 時 1回
         .onAppear {
             for f in input.friendList { PeopleStoreV147.shared.upsert(PersonV147(id: f.id, name: f.name, avatar: f.avatar, relation: .friend)) }
             for r in input.requestItems { PeopleStoreV147.shared.upsert(PersonV147(id: r.id, name: r.name, relation: .incoming)) }

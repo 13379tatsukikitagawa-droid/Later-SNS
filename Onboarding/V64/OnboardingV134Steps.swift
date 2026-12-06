@@ -71,44 +71,4 @@ struct OBWhyV134: View {
     }
 }
 
-/// 長押しで はじめる:大きい #レンズ(176)+ まわりに 刻印の 輪(ゆっくり まわる)+ 1.6秒。振動は だんだん 強く → 「ブイッ」
-struct OBGoV134: View {
-    var onProgress: (Double) -> Void
-    var onFinish: () -> Void
-    @State private var p = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let text = "3 SHOTS A DAY · OPENS AT 9:00 · FILM FOR TOMORROW · LATTAG · "
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            ZStack {
-                Circle().fill(RadialGradient(colors: [LTColor.lime.opacity(0.28 + 0.4 * p), .clear], center: .center, startRadius: 0, endRadius: 190)).frame(width: 380, height: 380).allowsHitTesting(false)
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { ctx in
-                    ring(angle: reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate * 6)
-                }.frame(width: 250, height: 250).accessibilityHidden(true)
-                Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1.5).frame(width: 214, height: 214)
-                Circle().trim(from: 0, to: max(0.003, p)).stroke(Color.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: 214, height: 214)
-                LTAppMark(size: 176).scaleEffect(1 - 0.06 * p)
-            }
-            .contentShape(Circle())
-            .holdToConfirm(duration: 1.6, progress: $p) { LTHaptics.play(.enter); onFinish() }
-            .onChange(of: p) { _, v in onProgress(v) }
-            .accessibilityElement(children: .ignore).accessibilityLabel("長押しで、はじめる").accessibilityAddTraits(.isButton)
-            .accessibilityAction { LTHaptics.play(.enter); onFinish() }
-            Text("長押しで、はじめる").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 20)
-            Spacer()
-            Spacer()
-        }
-    }
-
-    private func ring(angle: Double) -> some View {
-        let chars = Array(text)
-        return ZStack {
-            ForEach(0..<chars.count, id: \.self) { i in
-                Text(String(chars[i])).font(LTFont.stamp(8)).foregroundStyle(LTColor.ink2)
-                    .offset(y: -118).rotationEffect(.degrees(Double(i) / Double(chars.count) * 360 + angle))
-            }
-        }
-    }
-}
+// F-A-18(段階19):前の「長押しで はじめる」(OBGoV134 ・ 回る 刻印の 輪)は 消した。はじめるは OBDialGoV143 だけ。

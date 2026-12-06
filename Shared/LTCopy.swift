@@ -113,6 +113,13 @@ enum LTCopy {
         "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
+        "onboarding.signin.kicker": "きょうの1枚が、あしたの9:00に友だちとひらく",
+        "reconnect.title": "Appleでつなぎなおす",
+        "reconnect.lead": "つなぐまで、友だちと通知が使えません",
+        "reconnect.keep": "これまでの写真と友だちは、そのままです",
+        "reconnect.later": "あとで",
+        "reconnect.error.mismatch": "ちがうApple IDです。いつものApple IDでえらんでください",
+        "reconnect.error.failed": "つなげませんでした。あとでもう一度ためしてください",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -348,4 +355,18 @@ enum LTCopy {
     static func onboardingInviteFrom(name: String) -> String { text("onboarding.invite.from", ["name": name]) }
     /// LINEで送る
     static var onboardingInviteLine: String { text("onboarding.invite.line") }
+    /// きょうの1枚が、あしたの9:00に友だちとひらく
+    static var onboardingSigninKicker: String { text("onboarding.signin.kicker") }
+    /// Appleでつなぎなおす
+    static var reconnectTitle: String { text("reconnect.title") }
+    /// つなぐまで、友だちと通知が使えません
+    static var reconnectLead: String { text("reconnect.lead") }
+    /// これまでの写真と友だちは、そのままです
+    static var reconnectKeep: String { text("reconnect.keep") }
+    /// あとで
+    static var reconnectLater: String { text("reconnect.later") }
+    /// ちがうApple IDです。いつものApple IDでえらんでください
+    static var reconnectErrorMismatch: String { text("reconnect.error.mismatch") }
+    /// つなげませんでした。あとでもう一度ためしてください
+    static var reconnectErrorFailed: String { text("reconnect.error.failed") }
 }

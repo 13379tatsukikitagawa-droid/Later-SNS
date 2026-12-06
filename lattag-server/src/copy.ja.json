@@ -107,5 +107,12 @@
   "invite.page.searchInApp": "アプリで@IDをさがす",
   "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
   "onboarding.invite.from": "{name}からの招待",
-  "onboarding.invite.line": "LINEで送る"
+  "onboarding.invite.line": "LINEで送る",
+  "onboarding.signin.kicker": "きょうの1枚が、あしたの9:00に友だちとひらく",
+  "reconnect.title": "Appleでつなぎなおす",
+  "reconnect.lead": "つなぐまで、友だちと通知が使えません",
+  "reconnect.keep": "これまでの写真と友だちは、そのままです",
+  "reconnect.later": "あとで",
+  "reconnect.error.mismatch": "ちがうApple IDです。いつものApple IDでえらんでください",
+  "reconnect.error.failed": "つなげませんでした。あとでもう一度ためしてください"
 }

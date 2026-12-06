@@ -46,6 +46,7 @@ struct SettingsV143Sheet: View {
     @State private var confirmRegen = false            // F-G-03
     @State private var regenBusy = false
     @State private var regenNote: String?
+    @State private var showsReconnect = false          // F-A-14(段階19)
     @StateObject private var placeProvider = CapturePlaceProvider()
 
     var body: some View {
@@ -58,6 +59,13 @@ struct SettingsV143Sheet: View {
                         Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
                     }.accessibilityLabel("閉じる")
                 }.padding(.top, 20)
+                // F-A-14(段階19):つなぎなおしが 要る 人には いちばん 上に 同じ 行(つなぐ まで いつでも)
+                if AppleReconnectRulesV19.showsSettingsRow(needsReconnect: needsReconnect) {
+                    group {
+                        row(LTCopy.reconnectTitle, LTCopy.reconnectLead) { LTHaptics.play(.sheet); showsReconnect = true }
+                            .accessibilityIdentifier("settings.appleReconnect")
+                    }.padding(.top, 14)
+                }
                 group {
                     // F-G-09:行 全体(高さ 76)で 切りかえる。Toggle には「振動」の 名前(見た目は 隠す)。
                     Button { setHaptics(!hapticsOn) } label: {
@@ -121,6 +129,7 @@ struct SettingsV143Sheet: View {
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
         }
         .sheet(isPresented: $showsBlocked) { SettingsBlockedList() }
+        .sheet(isPresented: $showsReconnect) { AppleReconnectSheet() }
         .sheet(isPresented: $showsHelp) {
             HelpSheetV143 { showsHelp = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
@@ -197,6 +206,9 @@ struct SettingsV143Sheet: View {
     }
 
  
+    /// F-A-14:appleUserID ・ firebaseUID(AppStorage)が 変わると 行も 消える
+    private var needsReconnect: Bool { !appleUserID.isEmpty && firebaseUID.isEmpty && AppleFirebaseAuth.needsReconnect }
+
     private func signOutState() {
         LattagAccount.signOutCleanup()          // lattag-server:この 端末の 通知を 止め、Friend・写真の 控えを 消す(API モードだけ)
         appleUserID = ""; appleFullName = ""; firebaseUID = ""; firebaseEmail = ""; currentProfileID = ""; isSetupCompleted = false
