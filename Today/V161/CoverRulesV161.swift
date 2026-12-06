@@ -54,9 +54,9 @@ enum CoverRulesV161 {
 
     // MARK: 輪の 字
 
-    /// 自分:`@TATSUKI • LATTAG • 9:00 • `(2回)/ 相手:`@ID • SINCE 2026 • `(56字を こえない 回数)
+    /// 自分:`@tatsuki • LATTAG • 9:00 • `(2回)/ 相手:`@ID • SINCE 2026 • `(56字を こえない 回数)
     static func ringText(isMe: Bool, handle: String, sinceYear: Int) -> String {
-        let id = "@" + handle.uppercased()
+        let id = "@" + handle.lowercased()                     // F-E-08:ID は 英小文字(さがす 時に 打つ 形の まま)
         let unit = isMe ? "\(id) • LATTAG • 9:00 • " : "\(id) • SINCE \(sinceYear) • "
         let n = unit.count
         let times = max(1, 56 / n)

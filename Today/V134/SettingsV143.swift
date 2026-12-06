@@ -118,7 +118,7 @@ struct SettingsV143Sheet: View {
         .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }) }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
-                .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
         }
         .sheet(isPresented: $showsBlocked) { SettingsBlockedList() }
         .sheet(isPresented: $showsHelp) {

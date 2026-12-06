@@ -1017,10 +1017,10 @@ struct TodayFriendsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Friend").font(.custom("InstrumentSerif-Regular", size: 34)).foregroundStyle(palette.ink)
+                Text("Friend").font(LTFont.face(.serif, 34)).foregroundStyle(palette.ink)
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text(verbatim: "\(data.friends.count)").font(.custom("InstrumentSerif-Regular", size: 20)).foregroundStyle(palette.ink)
-                    Text(verbatim: "/\(FriendRules.maxFriends)").font(.custom("InstrumentSerif-Italic", size: 14)).foregroundStyle(palette.sub)
+                    Text(verbatim: "\(data.friends.count)").font(LTFont.face(.serif, 20)).foregroundStyle(palette.ink)
+                    Text(verbatim: "/\(FriendRules.maxFriends)").font(LTFont.face(.serifItalic, 14)).foregroundStyle(palette.sub)
                 }
                 if shotCount > 0 {
                     HStack(spacing: 4) {
@@ -1051,7 +1051,7 @@ struct TodayFriendsSection: View {
                                 .fill(Darkroom.orange)
                                 .overlay(Image(systemName: "plus").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white))
                                 .frame(width: 64, height: 64)
-                            Text(verbatim: "Add").font(.custom("InstrumentSerif-Italic", size: 14)).foregroundStyle(palette.ink)
+                            Text(verbatim: "Add").font(LTFont.face(.serifItalic, 14)).foregroundStyle(palette.ink)
                             Color.clear.frame(height: 24)
                         }
                         .frame(width: 76)
@@ -1128,7 +1128,7 @@ private struct TodayFriendRing: View {
             .accessibilityLabel(friend.name + (status == .shot ? "、撮った" : "、まだ"))
 
             Text(friend.name)
-                .font(.custom("InstrumentSerif-Italic", size: 15))
+                .font(LTFont.face(.serifItalic, 15))
                 .foregroundStyle(palette.ink)
                 .lineLimit(1)
             Group {

@@ -378,6 +378,14 @@ enum WFont {
         return .custom(name, fixedSize: size)
     }
 
+    /// 英語の 大きな 数字(Barlow Condensed)。ウィジェットでは 大きく しない
+    static func display(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
+
+    /// システム書体(ウィジェットの 字は ここから。今の 大きさの まま)
+    static func system(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        .system(size: size, weight: weight, design: design)
+    }
+
     static func mono(_ size: CGFloat, bold: Bool = true) -> Font {
         .custom(bold ? "SpaceMono-Bold" : "SpaceMono-Regular", fixedSize: size)
     }

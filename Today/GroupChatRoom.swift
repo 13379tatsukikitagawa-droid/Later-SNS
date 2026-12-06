@@ -187,7 +187,7 @@ struct GroupChatRoomView: View {
             }
         }
         .sheet(item: $openPhoto) { photo in photoViewer(photo) }
-        .sheet(isPresented: $showsStickers) { stickerBox.presentationDetents([.height(260)]) }
+        .sheet(isPresented: $showsStickers) { stickerBox.sheetFitsContent(allowsLarge: false, background: bg) }   // F-Z-19
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }
         }

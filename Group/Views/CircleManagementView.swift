@@ -524,11 +524,11 @@ struct CircleCreateGroupView: View {
             ZStack {
                 if groupName.isEmpty {
                     Text("グループ名を書く")
-                        .font(.custom("Snell Roundhand", size: 21))
+                        .font(LTFont.face(.snell, 21))
                         .foregroundStyle(Self.placeholderColor)
                 }
                 TextField("", text: $groupName)
-                    .font(.custom("Snell Roundhand", size: 21))
+                    .font(LTFont.face(.snell, 21))
                     .foregroundStyle(Self.handwriting)
                     .multilineTextAlignment(.center)
                     .focused($isCaptionFocused)

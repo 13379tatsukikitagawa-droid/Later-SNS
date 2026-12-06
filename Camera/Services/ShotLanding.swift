@@ -76,7 +76,7 @@ struct MilkCheki: View {
                                 .foregroundStyle(Color(hex: "FF8A2A"))
                         }
                         Spacer(minLength: 0)
-                        Text(stamp).font(.custom("Caveat-Bold", size: max(10, w * 0.09))).foregroundStyle(Color(hex: "FF7A1A"))
+                        Text(stamp).font(LTFont.face(.caveatBold, max(10, w * 0.09))).foregroundStyle(Color(hex: "FF7A1A"))
                     }
                     .padding(.top, pad * 0.6)
                     Spacer(minLength: 0)

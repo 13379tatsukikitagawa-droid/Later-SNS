@@ -77,9 +77,9 @@ struct LattagUntil9View: View {
                 }
             }
             Spacer(minLength: 4)
-            Text(night ? "24:00まで" : "ひらくまで").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+            Text(night ? "24:00まで" : "ひらくまで").font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
             WTimer(from: model.now, to: target)
-                .font(.custom("BarlowCondensed-ExtraBold", size: 40)).foregroundStyle(LinearGradient(colors: [.white, Color(hex6: 0x8C8C94)], startPoint: .top, endPoint: .bottom)).widgetAccentable()
+                .font(WFont.display(40)).foregroundStyle(LinearGradient(colors: [.white, Color(hex6: 0x8C8C94)], startPoint: .top, endPoint: .bottom)).widgetAccentable()
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.12))
@@ -170,7 +170,7 @@ struct LattagFriendView: View {
             }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             Color.black.opacity(0.25)
             VStack(spacing: 8) {
-                Image(systemName: "lock.fill").font(.system(size: 20, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 46, height: 46).background(WColor.lime, in: Circle()).widgetAccentable()
+                Image(systemName: "lock.fill").font(WFont.system(size: 20, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 46, height: 46).background(WColor.lime, in: Circle()).widgetAccentable()
                 // F-F-05:「1枚撮るとひらく」は 撮って いなくて ひらく 写真が ある 時 だけ。撮った 友だちは 数で なく 同じ 形の 顔の 丸
                 Text(WidgetCopy.text(WidgetCopy.openLine(m))).font(WFont.inter(900, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                 if let f = m.friends.first(where: { $0.shotsToday > 0 }) { WFaceStack(front: f, tint: WColor.hex(f.colorHex), size: 22, edge: .black.opacity(0.6)) }

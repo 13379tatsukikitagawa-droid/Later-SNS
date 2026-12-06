@@ -37,13 +37,13 @@ import UIKit
         #expect(CoverRulesV161.cover(scrollY: 200, reduceMotion: true) == (0, 1))
         #expect(CoverRulesV161.isPast(scrollY: 391) && !CoverRulesV161.isPast(scrollY: 390))     // 540 - 150
     }
-    @Test func ringTextFollowsSpec() {
+    @Test func ringTextFollowsSpec() {                                                     // F-E-08:ID は 小文字の まま
         let me = CoverRulesV161.ringText(isMe: true, handle: "tatsuki", sinceYear: 2026)
-        #expect(me == String(repeating: "@TATSUKI • LATTAG • 9:00 • ", count: 2))
+        #expect(me == String(repeating: "@tatsuki • LATTAG • 9:00 • ", count: 2))
         let other = CoverRulesV161.ringText(isMe: false, handle: "yoko_0918", sinceYear: 2026)
-        #expect(other == String(repeating: "@YOKO_0918 • SINCE 2026 • ", count: 2) && other.count <= 56)
+        #expect(other == String(repeating: "@yoko_0918 • SINCE 2026 • ", count: 2) && other.count <= 56)
         let long = CoverRulesV161.ringText(isMe: false, handle: "a_very_long_handle_20", sinceYear: 2026)
-        #expect(long == "@A_VERY_LONG_HANDLE_20 • SINCE 2026 • ")                        // 1回だけ(56字を こえても 1回は 出す)
+        #expect(long == "@a_very_long_handle_20 • SINCE 2026 • ")                        // 1回だけ(56字を こえても 1回は 出す)
     }
     @Test func ringAnglesAndRotation() {
         let a = CoverRulesV161.ringAngles(count: 4)

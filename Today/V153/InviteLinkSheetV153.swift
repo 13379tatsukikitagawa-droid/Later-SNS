@@ -54,7 +54,6 @@ struct InviteLinkSheetV153: View {
     @Query private var profiles: [UserProfile]
     @State private var phase: Phase = .loading
     @State private var busy = false
-    @State private var height: CGFloat = 320
     @State private var after: After = .none
     enum Phase: Equatable { case loading, ready(name: String, handle: String, story: Bool), own(name: String, handle: String), joined(name: String), friends(name: String), requested(name: String), unusable, limited, failed }
     /// 閉じた あとに する こと(閉じてから 次を ひらく)
@@ -64,12 +63,13 @@ struct InviteLinkSheetV153: View {
 
     var body: some View {
         Group {
-            if case .joined(let name) = phase { joined(name) }
-            else { card.fixedSize(horizontal: false, vertical: true).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 } }
+            if case .joined(let name) = phase {
+                joined(name).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).presentationDetents([.large])
+            } else {
+                card.sheetFitsContent(allowsLarge: false)              // F-Z-19:高さは 中身から(共通の 部品)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(LTColor.sheet.ignoresSafeArea())
-        .presentationDetents(isJoined ? [.large] : [.height(max(height, 200))])
         .presentationCornerRadius(LTRadius.sheet)
         .presentationDragIndicator(.hidden)
         .preferredColorScheme(.dark)

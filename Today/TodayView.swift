@@ -65,7 +65,6 @@ struct TodayView: View {
     @State private var toastCenter = LTToastCenter()
     /// 「追加」タイルから出す、参加する / つくる のシート
     @State private var showingAddGroupSheet = false
-    @State private var addSheetHeight: CGFloat = 300
     /// グループ作成(4ステップ)
     @State private var showingNewGroup = false
     /// 空の GROUP 画面のステッカーから開いたとき、最初から入れておくグループ名
@@ -1157,8 +1156,7 @@ struct TodayView: View {
                 onJoin: { chooseFromAddSheet { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
                 onCreate: { chooseFromAddSheet { newGroupPrefill = nil; showingNewGroup = true } }
             )
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { addSheetHeight = $0 }
-            .presentationDetents([.height(addSheetHeight)])
+            .sheetFitsContent(allowsLarge: false)                // F-Z-19:高さは 中身から
             // 背景・文字・アイコンは、すべて Palette(昼:白 / 夜:#1C1C1F)から。すりガラス+白い文字はやめる
             .presentationBackground(palette.groupAdd.sheet)
             .presentationCornerRadius(34)

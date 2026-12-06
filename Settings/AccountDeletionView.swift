@@ -33,7 +33,6 @@ struct AccountDeletionView: View {
     @State private var isDeleting = false
     @State private var errorMessage: String?
     @State private var confirmStep = 0
-    @State private var sheetHeight: CGFloat = 480
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -75,8 +74,7 @@ struct AccountDeletionView: View {
         .padding(.horizontal, 24)
         .padding(.top, 30)
         .padding(.bottom, 20)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
-        .presentationDetents([.height(sheetHeight)])
+        .sheetFitsContent(allowsLarge: false)                 // F-Z-19:高さは 中身から
         .presentationCornerRadius(34)
         .presentationBackground(.ultraThinMaterial)
         .presentationDragIndicator(.hidden)

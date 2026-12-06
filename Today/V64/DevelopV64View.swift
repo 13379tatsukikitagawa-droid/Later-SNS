@@ -119,7 +119,7 @@ struct DevelopV64View: View {
                 HStack {
                     Text(times[safe: i] ?? "--:--").font(Typo.label(11)).fontWeight(.bold).foregroundStyle(Color(hex: "E0481A")).shadow(color: Color(hex: "E0481A").opacity(0.5), radius: 3)
                     Spacer()
-                    HStack(spacing: 4) { Image(systemName: "lock.fill").font(.system(size: 10)); Text("9:00").font(.custom("Caveat-Bold", size: 19)) }.foregroundStyle(Color(hex: "3A362F"))
+                    HStack(spacing: 4) { Image(systemName: "lock.fill").font(.system(size: 10)); Text("9:00").font(LTFont.face(.caveatBold, 19)) }.foregroundStyle(Color(hex: "3A362F"))
                     Spacer()
                     Text("PHOTO").font(Typo.label(9)).tracking(1.8).foregroundStyle(Color(hex: "8A857B"))
                 }.padding(.horizontal, 16).frame(maxHeight: .infinity)

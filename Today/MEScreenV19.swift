@@ -502,8 +502,8 @@ struct MEScreenV19: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your").font(.custom("InstrumentSerif-Regular", size: 46)).foregroundStyle(.white)
-                    Text("week.").font(.custom("InstrumentSerif-Italic", size: 52)).foregroundStyle(LattagPalette.lime)
+                    Text("Your").font(LTFont.face(.serif, 46)).foregroundStyle(.white)
+                    Text("week.").font(LTFont.face(.serifItalic, 52)).foregroundStyle(LattagPalette.lime)
                     HStack(spacing: 4) {
                         statNumber(shots.count); Text("shots").font(statLabelFont)
                         statNumber(7); Text("days").font(statLabelFont)
@@ -531,7 +531,7 @@ struct MEScreenV19: View {
     private var statLabelFont: Font { .system(size: 10, weight: .bold, design: .monospaced) }
 
     private func statNumber(_ n: Int) -> some View {
-        Text("\(n)").font(.custom("InstrumentSerif-Regular", size: 20)).foregroundStyle(.white)
+        Text("\(n)").font(LTFont.face(.serif, 20)).foregroundStyle(.white)
     }
 
     /// 2×2(すき間3pt)の 写真コラージュ。足りない分は 色で うめる。
@@ -887,7 +887,7 @@ private struct MECheki: View {
                         .font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Color(hex: "FF8A2A")).padding(.trailing, 9).padding(.bottom, 9)
                 } else {
                     Text(shot.takenAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
-                        .font(.custom("Caveat-Bold", size: 16)).foregroundStyle(Color(hex: "3A3A3C")).padding(.trailing, 9).padding(.bottom, 7)
+                        .font(LTFont.face(.caveatBold, 16)).foregroundStyle(Color(hex: "3A3A3C")).padding(.trailing, 9).padding(.bottom, 7)
                 }
             }
             // 動画:絵の左右にフィルムの穴

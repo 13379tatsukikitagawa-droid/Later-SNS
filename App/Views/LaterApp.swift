@@ -39,6 +39,7 @@ struct LaterApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().preferredColorScheme(.dark)      // v152:アプリ全体を ダークに 固定(昼も 白に しない)
+                .dynamicTypeSize(...LTTypeScale.maxSize)   // 段階6(F-Z-02):本文 ・ ボタンは accessibility2 まで 大きく なる
         }
         .modelContainer(Self.sharedModelContainer)
     } // ← Scene を閉じるカッコ

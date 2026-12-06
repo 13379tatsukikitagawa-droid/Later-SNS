@@ -1712,7 +1712,7 @@ struct GroupCreateStage: View {
             ZStack {
                 Circle().fill(.white)
                 Text(verbatim: "you")
-                    .font(.custom("InstrumentSerif-Italic", size: 12))
+                    .font(LTFont.face(.serifItalic, 12))
                     .foregroundStyle(Color(hex: "111111"))
             }
             .frame(width: Self.seat, height: Self.seat)
@@ -1816,7 +1816,7 @@ private struct GroupKeyReveal: View {
                     .allowsHitTesting(false)
                 HStack(spacing: 1) {
                     Text(verbatim: "#")
-                        .font(.custom("InstrumentSerif-Italic", size: 32))
+                        .font(LTFont.face(.serifItalic, 32))
                         .foregroundStyle(Darkroom.orange)
                         .opacity(revealedCount > 0 ? 1 : 0)
                         .blur(radius: revealedCount > 0 ? 0 : 6)
@@ -1902,7 +1902,7 @@ private struct GroupActionTiles: View {
             VStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 18, weight: .semibold))
                 Text(verbatim: title)
-                    .font(.custom("InstrumentSerif-Regular", size: 17))
+                    .font(LTFont.face(.serif, 17))
                     .contentTransition(.opacity)
                 Text(verbatim: subtitle)
                     .font(.system(size: 9.5, weight: .medium))

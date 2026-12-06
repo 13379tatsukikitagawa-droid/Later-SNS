@@ -97,7 +97,7 @@ struct HomeV134View: View {
         .background { StoryInviteSheetHostV170() }                                          // F-B-09:ストーリーに 貼る シート(夜の 層が 9:00 で 消えても 閉じない)
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now, onShoot: { shoot() })
-                .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
         }
         .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }
         .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
@@ -271,7 +271,7 @@ struct HomeV134View: View {
                 .frame(height: safeTop + 84).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
             HStack {
                 Button { LTHaptics.play(.tap); actions.openRequests() } label: {
-                    Image(systemName: "bell").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    Image(systemName: "bell").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 40, height: 40).background(Color.white.opacity(0.08), in: Circle())
                         .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.8))
                         .overlay(alignment: .topTrailing) {
@@ -294,11 +294,11 @@ struct HomeV134View: View {
 
     @ViewBuilder private var avatar: some View {
         if let a = input.avatar { Image(uiImage: a).resizable().scaledToFill() }
-        else { Circle().fill(HomeV134Parts.color(input.avatarName)).overlay(Text(String(input.avatarName.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)) }
+        else { Circle().fill(HomeV134Parts.color(input.avatarName)).overlay(Text(String(input.avatarName.prefix(1))).font(LTFont.fixed(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)) }
     }
 
     private func countBadge(_ n: Int) -> some View {
-        Text(n > 9 ? "9+" : "\(n)").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(.white)
+        Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(11, weight: .heavy))   // 小さな 丸の 数(大きく しない).foregroundStyle(.white)
             .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(LTColor.badge, in: Capsule())
             .overlay(Capsule().strokeBorder(.black, lineWidth: 2))
     }
@@ -361,7 +361,7 @@ struct HomeV134View: View {
                 }
                 Button { LTHaptics.play(.tap); showFriends = true } label: {
                     VStack(spacing: 7) {
-                        Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        Image(systemName: "plus").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
                             .overlay(Circle().strokeBorder(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
                         Text("さがす").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
@@ -377,7 +377,7 @@ struct HomeV134View: View {
             ZStack {
                 Group {
                     if let a = p.avatar { Image(uiImage: a).resizable().scaledToFill() }
-                    else { Circle().fill(HomeV134Parts.color(p.name)).overlay(Text(String(p.name.prefix(1))).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)) }
+                    else { Circle().fill(HomeV134Parts.color(p.name)).overlay(Text(String(p.name.prefix(1))).font(LTFont.fixed(24, weight: .heavy)).foregroundStyle(.white)) }
                 }
                 .frame(width: 56, height: 56).clipShape(Circle()).opacity(on ? 1 : 0.5)
                 Circle().strokeBorder(LTColor.lime, lineWidth: on ? 2.2 : 0).frame(width: 64, height: 64)
@@ -458,7 +458,7 @@ struct HomeV134View: View {
             HStack(spacing: 10) {
                 if compact {
                     Button { LTHaptics.play(.select); withAnimation(anim) { tab = tab == 0 ? 1 : 0 } } label: {
-                        Image(systemName: tab == 0 ? "person.2" : "ticket").font(.system(size: 21, weight: .semibold)).foregroundStyle(.white).frame(width: 56, height: 56)
+                        Image(systemName: tab == 0 ? "person.2" : "ticket").font(LTFont.fixed(21, weight: .semibold)).foregroundStyle(.white).frame(width: 56, height: 56)
                     }.lgGlass(radius: 28, interactive: true).accessibilityLabel(tab == 0 ? "Friends" : "Trip")
                     accessory(compact: true)
                 } else {
@@ -469,7 +469,7 @@ struct HomeV134View: View {
                 Button { shoot() } label: {
                     ZStack {
                         Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 27).foregroundStyle(status.lensLocked ? LTColor.ink3 : LTColor.lime)
-                        if status.lensLocked { Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).offset(x: 16, y: 16) }
+                        if status.lensLocked { Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(.white).offset(x: 16, y: 16) }
                     }.frame(width: 62, height: 62)
                 }
                 .lgGlass(radius: 31, interactive: true)
@@ -492,7 +492,7 @@ struct HomeV134View: View {
     private func tabButton(_ title: String, icon: String, index: Int, badge: Int) -> some View {
         Button { if tab != index { LTHaptics.play(.select); tab = index } else { withAnimation(.easeOut(duration: 0.3)) { if index == 0 { feedPos.scrollTo(edge: .top) } else { tripPos.scrollTo(edge: .top) } } } } label: {
             VStack(spacing: 3) {
-                Image(systemName: icon).font(.system(size: 20, weight: .semibold))
+                Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold))
                 Text(title).font(LTFont.ui(11.5, weight: .heavy))
             }
             .foregroundStyle(tab == index ? .white : Color.white.opacity(0.62)).frame(width: 92, height: 56)
@@ -521,7 +521,7 @@ struct HomeV134View: View {
                     FilmCountdownV170(target: s.target, font: LTFont.display(28), style: .white, minimumScale: 1)
                 }
             }
-            .padding(.horizontal, compact ? 12 : 14).frame(height: compact ? 56 : 64).frame(maxWidth: .infinity)
+            .padding(.horizontal, compact ? 12 : 14).frame(minHeight: compact ? 56 : 64).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
@@ -687,7 +687,7 @@ struct FilmDropLineV134: View {
 
     private func label(_ text: String) -> some View {
         HStack(spacing: 3) {
-            Image(systemName: "exclamationmark.circle").font(.system(size: 11, weight: .semibold))
+            Image(systemName: "exclamationmark.circle").font(LTFont.fixed(11, weight: .semibold))
             Text(text).font(LTFont.ui(11.5))
         }
         .foregroundStyle(LTColor.ink2).lineLimit(1)

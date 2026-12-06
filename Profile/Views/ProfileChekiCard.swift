@@ -146,7 +146,7 @@ struct ProfileChekiCard: View {
     private var nameBlock: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(name)
-                .font(.custom("Snell Roundhand", size: 26))
+                .font(LTFont.face(.snell, 26))
                 .italic()
                 .foregroundStyle(nameColor)
                 .shadow(color: .black.opacity(0.55), radius: 4)
@@ -183,7 +183,7 @@ struct ProfileChekiCard: View {
     private var dateRow: some View {
         HStack {
             Text(dateString)
-                .font(.custom("Courier New", size: 11))
+                .font(LTFont.face(.courier, 11))
             Spacer()
         }
         .foregroundStyle(captionColor.opacity(0.8))

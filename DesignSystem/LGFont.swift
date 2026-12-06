@@ -11,16 +11,13 @@ enum LGFont {
     /// Later Mincho(Noto Serif JP Black を 切った 物。日本語の 大きな 名前)
     static func mincho(_ size: CGFloat) -> Font { Typo.mincho(size) }
     /// Klee One SemiBold(日本語の 手書き)
-    static func klee(_ size: CGFloat) -> Font { .custom("KleeOne-SemiBold", fixedSize: size) }
+    static func klee(_ size: CGFloat) -> Font { LTFont.face(.klee, size) }
 
     /// 入れて いる 書体の PostScript 名(Info.plist の UIAppFonts で 登録した もの)
-    static let postScriptNames: [String] = [
-        "InstrumentSerif-Regular", "InstrumentSerif-Italic",
-        "Caveat-SemiBold", "Caveat-Bold", Typo.minchoName, "KleeOne-SemiBold",
-    ]
+    static let postScriptNames: [String] = [LTFont.Face.serif, .serifItalic, .caveat, .caveatBold, .mincho, .klee].map(\.rawValue)
 
     /// 名前で 解決できない 書体の 一覧(空なら OK)
     static func missingFonts() -> [String] {
-        postScriptNames.filter { UIFont(name: $0, size: 12) == nil }
+        postScriptNames.filter { LTFont.Face(rawValue: $0).map { !LTFont.has($0) } ?? true }
     }
 }

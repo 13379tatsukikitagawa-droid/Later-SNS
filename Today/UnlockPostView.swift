@@ -392,8 +392,8 @@ struct UnlockPostView: View {
                     .font(Darkroom.mono(10.5)).tracking(0.18 * 10.5)
                     .foregroundStyle(Darkroom.weak)
                 Spacer()
-                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(.custom("InstrumentSerif-Italic", size: 21))
-                 + Text(verbatim: "%").font(.custom("InstrumentSerif-Italic", size: 15)).foregroundColor(Darkroom.weak))
+                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.face(.serifItalic, 21))
+                 + Text(verbatim: "%").font(LTFont.face(.serifItalic, 15)).foregroundColor(Darkroom.weak))
                     .foregroundStyle(.white)
             }
             GeometryReader { proxy in

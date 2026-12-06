@@ -94,7 +94,7 @@ struct StoryInviteSheetHostV170: View {
         Color.clear
             .sheet(isPresented: Binding(get: { center.link != nil }, set: { if !$0 { center.link = nil } })) {
                 StoryShareSheetV157(handle: handle, link: center.link ?? "", onClose: { center.link = nil })
-                    .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                    .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
             }
             .accessibilityHidden(true)
     }
@@ -104,8 +104,12 @@ struct StoryInviteSheetHostV170: View {
 struct ZeroFriendsInviteTilesV170: View {
     var actions: YesterdayV64Actions
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 8) {
+        // 段階6:大きな 文字では 3つを 縦に ならべる(横に つめて 字を 切らない)
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
             tile("ストーリーに貼る", systemImage: "plus.rectangle.portrait") {
                 LTHaptics.tap()
                 // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
@@ -126,10 +130,10 @@ struct ZeroFriendsInviteTilesV170: View {
     private func tile(_ title: String, systemImage: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 7) {
-                Image(systemName: systemImage).font(.system(size: 20, weight: .medium)).foregroundStyle(.white)
-                Text(title).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: systemImage).font(LTFont.fixed(20, weight: .medium)).foregroundStyle(.white)
+                Text(title).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity).frame(height: 70)
+            .padding(.vertical, 10).frame(maxWidth: .infinity).frame(minHeight: 70)
             .background(LinearGradient(colors: [Color.white.opacity(0.075), Color.white.opacity(0.025)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hair))
@@ -159,9 +163,9 @@ struct ZeroFriendsSuggestionsV159: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white)
+                Text("知りあいかも").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
-                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text("連絡先から").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
             }.padding(.horizontal, 20)
             findRow
                 .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -172,14 +176,14 @@ struct ZeroFriendsSuggestionsV159: View {
 
     private var findRow: some View {
         HStack(spacing: 12) {
-            Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
+            Image(systemName: "person.crop.circle.badge.plus").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
                 .accessibilityHidden(true)
-            Text("連絡先から招待").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+            Text("連絡先から招待").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.85)
                 .accessibilityHidden(true)                                                              // ボタンが 同じ 名前を 読む(2回 読まない)
             Spacer()
             Button { askContacts() } label: {
                 Text(CNContactStore.authorizationStatus(for: .contacts) == .notDetermined ? "許可する" : "ひらく").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .padding(.horizontal, 14).frame(height: 36).background(LTColor.lime, in: Capsule())
+                    .lineLimit(1).padding(.horizontal, 14).frame(minHeight: 36).background(LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44)
             .accessibilityLabel("連絡先から招待")
         }.padding(.horizontal, 14).frame(minHeight: 64)
@@ -205,8 +209,8 @@ struct StoryStickerV157: View {
     var body: some View {
         VStack(spacing: 8) {
             Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
-            Text("あしたの9:00、\nいっしょにひらこう").font(.system(size: 14, weight: .heavy)).foregroundStyle(LTColor.paperInk).multilineTextAlignment(.center)
-            Text("lattag.app").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+            Text("あしたの9:00、\nいっしょにひらこう").font(LTFont.fixed(14, weight: .heavy)).foregroundStyle(LTColor.paperInk).multilineTextAlignment(.center)
+            Text("lattag.app").font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 24).background(Color.black, in: Capsule())
         }
         .padding(.vertical, 14).frame(width: 150).background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

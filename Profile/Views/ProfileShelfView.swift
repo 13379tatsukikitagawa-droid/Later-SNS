@@ -46,8 +46,8 @@ enum ShelfFont {
 
     /// 小さな「you」と数字:Instrument Serif の斜体
     static func serifItalic(_ size: CGFloat) -> Font {
-        UIFont(name: "InstrumentSerif-Italic", size: size) != nil
-            ? .custom("InstrumentSerif-Italic", fixedSize: size)
+        LTFont.has(.serifItalic)
+            ? LTFont.face(.serifItalic, size)
             : .system(size: size, design: .serif).italic()
     }
 
@@ -591,7 +591,7 @@ struct ProfileShelfView: View {
             Rectangle().fill(.white).frame(height: 46)
                 .overlay(
                     VStack(spacing: 2) {
-                        Text(displayName).font(.custom("InstrumentSerif-Italic", size: 17)).foregroundStyle(.black)
+                        Text(displayName).font(LTFont.face(.serifItalic, 17)).foregroundStyle(.black)
                         Text(Self.stampFormatter.string(from: Date())).font(.system(size: 9, design: .monospaced)).foregroundStyle(.black.opacity(0.5))
                     }
                 )
@@ -772,7 +772,7 @@ struct ProfileShelfView: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: systemName).font(.system(size: 24, weight: .regular)).foregroundStyle(palette.ink)
-                Text(label).font(.custom("InstrumentSerif-Regular", size: 17)).foregroundStyle(palette.ink)
+                Text(label).font(LTFont.face(.serif, 17)).foregroundStyle(palette.ink)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 82)

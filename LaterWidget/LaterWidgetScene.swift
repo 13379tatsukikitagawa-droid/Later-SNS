@@ -30,12 +30,12 @@ struct LaterSceneView: View {
                     if family == .systemMedium {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("預けた日々")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(WFont.system(size: 10, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.8))
                                 .widgetAccentable()
                             Spacer(minLength: 0)
                             Text("写真は 7 日で消えます")
-                                .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                .font(WFont.system(size: 9.5, weight: .medium, design: .monospaced))
                                 .foregroundStyle(.white.opacity(0.72))
                         }
                         .frame(width: layout.weekFrame.width, height: size.height - 28, alignment: .leading)
@@ -83,7 +83,7 @@ struct LaterSceneView: View {
             }
             if family == .systemLarge {
                 Text(open ? "昨日が、ひらけます" : "昨日・封をされています")
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .font(WFont.system(size: 9.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.75))
                     .fixedSize()
             }
@@ -101,7 +101,7 @@ struct LaterSceneView: View {
         let labelSize: CGFloat = large ? 12 : 10
         VStack(alignment: .leading, spacing: 3) {
             Text(LaterWidgetCopy.title(state.phase))
-                .font(.system(size: large ? 22 : 15, weight: .bold))
+                .font(WFont.system(size: large ? 22 : 15, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -115,7 +115,7 @@ struct LaterSceneView: View {
                 LaterBigNumber(state: state, size: 28, percentSize: 15)
             }
             Text(LaterWidgetCopy.sub(state))
-                .font(.system(size: labelSize, weight: .medium, design: .monospaced))
+                .font(WFont.system(size: labelSize, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.82))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -139,12 +139,12 @@ struct LaterBigNumber: View {
             switch state.phase {
             case .U:
                 Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true)
-                    .font(.system(size: size, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: size, weight: .semibold, design: .rounded))
             case .R, .D:
-                Text("\(Text("\(state.developPercent)").font(.system(size: size, weight: .semibold, design: .rounded)))\(Text("%").font(.system(size: percentSize, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.88)))")
+                Text("\(Text("\(state.developPercent)").font(WFont.system(size: size, weight: .semibold, design: .rounded)))\(Text("%").font(WFont.system(size: percentSize, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.88)))")
             case .M:
                 Text("09:00")
-                    .font(.system(size: size, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: size, weight: .semibold, design: .rounded))
             }
         }
         .monospacedDigit()

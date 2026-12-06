@@ -57,10 +57,10 @@ struct FriendsClockCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("Friend").font(.custom("InstrumentSerif-Regular", size: 38)).foregroundStyle(.white)
+            Text("Friend").font(LTFont.face(.serif, 38)).foregroundStyle(.white)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(verbatim: "\(friends.count)").font(.custom("InstrumentSerif-Regular", size: 22)).foregroundStyle(.white)
-                Text(verbatim: "/\(Self.seatCount)").font(.custom("InstrumentSerif-Italic", size: 15)).foregroundStyle(.white)
+                Text(verbatim: "\(friends.count)").font(LTFont.face(.serif, 22)).foregroundStyle(.white)
+                Text(verbatim: "/\(Self.seatCount)").font(LTFont.face(.serifItalic, 15)).foregroundStyle(.white)
             }
             if shotCount > 0 {
                 HStack(spacing: 4) {

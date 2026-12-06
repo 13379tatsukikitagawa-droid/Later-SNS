@@ -444,7 +444,7 @@ struct ProfileV82Host: View {
             .sheet(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
                 if let day = openDay {
                     ProfileDaySheetV143(day: day, user: me, onClose: { openDay = nil }, onToast: { t in toast = t; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } })
-                        .presentationDetents([.height(640)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                        .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
                 }
             }
             .sheet(isPresented: $showsIcon) {

@@ -50,11 +50,10 @@ struct LanguageSheet: View {
                 .font(.system(size: 11.5))
                 .foregroundStyle(Color(hex: "8E8E93"))
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
         .padding(22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(hex: "111114").ignoresSafeArea())
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .sheetFitsContent(allowsLarge: false, background: Color(hex: "111114"))   // F-Z-19:高さは 中身から
         .preferredColorScheme(.dark)
     }
 

@@ -17,7 +17,7 @@ enum V5 {
 
     /// 手書き風(ハッシュタグなど、写真の上の文字)
     static func hand(_ size: CGFloat) -> Font {
-        .custom("HiraMaruProN-W4", size: size)
+        LTFont.face(.hiraMaru, size)
     }
 
     /// 等幅(数字・日付)

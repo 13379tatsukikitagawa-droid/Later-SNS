@@ -78,7 +78,7 @@ struct OBIntroView: View {
                 Text(OpeningStyle.shortDate(Date(), apostrophe: true)).font(Typo.label(10)).tracking(0.6)
                     .foregroundStyle(Color(hex: "E0481A")).opacity(0.9).fixedSize()
                     .offset(x: 14, y: ckH - 15 - 15)
-                SevenSegmentText(text: "9:00", height: 16.7, color: t >= 1.88 ? OB.stamp : Color(hex: "3A2010"))
+                SevenSegmentText(text: "9:00", height: 16.7, color: t >= 1.88 ? OB.date : Color(hex: "3A2010"))
                     .frame(width: 42, height: 20).offset(x: ckW - 12 - 42, y: ckH - 11 - 20)
             }
             .frame(width: ckW, height: ckH)

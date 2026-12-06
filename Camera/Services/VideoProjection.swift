@@ -155,7 +155,7 @@ struct VideoProjectionView: View {
                 HStack {
                     Text("MOVIE ・ RETRO-8").font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color(hex: "FF8A2A"))
                     Spacer()
-                    Text(RetroStamp.text(for: Date())).font(.custom("Caveat-Bold", size: 20)).foregroundStyle(Color(hex: "FF7A1A"))
+                    Text(RetroStamp.text(for: Date())).font(LTFont.face(.caveatBold, 20)).foregroundStyle(Color(hex: "FF7A1A"))
                 }
                 .padding(.top, 10)
             }
