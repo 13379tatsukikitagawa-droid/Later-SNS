@@ -5,7 +5,8 @@ import XCTest
 final class LayoutFitUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private static let signedIn = ["-devUID", "sim_user", "-debugNoHandle", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+    /// Home の 時計を 昼に 止める(夜 0:00〜9:00 に 回すと 消灯の 層が 出て 中身が 読めない)
+    private static let signedIn = ["-debugClock", "12:00:00", "-devUID", "sim_user", "-debugNoHandle", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                    "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                    "-appleUserID", "simapple", "-userName", "シム", "-userID", "sim_user", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
     private static let onboarding = ["-isSetupCompleted", "NO", "-onboardingCompleted", "NO", "-debugName", "たつき"]

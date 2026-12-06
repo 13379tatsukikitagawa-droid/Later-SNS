@@ -6,7 +6,8 @@ import UIKit
 final class LaunchPromptsUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private static let signedIn = ["-debugSeedProfile", "YES", "-onboardingCompleted", "YES",
+    /// Home の 時計を 昼に 止める(夜 0:00〜9:00 に 回すと 消灯の 層が 出て 中身が 読めない)
+    private static let signedIn = ["-debugClock", "12:00:00", "-debugSeedProfile", "YES", "-onboardingCompleted", "YES",
                                    "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                    "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle",
                                    "-invitePastePromptShown", "YES"]
@@ -73,7 +74,7 @@ final class LaunchPromptsUITests: XCTestCase {
         let app = XCUIApplication()
         // サインイン ずみ ・ 初回設定は まだ(はじめるの 段から)。終わった 時に 1回 だけ 貼りつけの シートが 出る
         app.launchArguments += ["-debugSeedProfile", "YES", "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user",
-                                "-debugNoHandle", "-debugOnbStep", "go", "-invitePastePromptShown", "NO"]
+                                "-debugNoHandle", "-debugClock", "12:00:00", "-debugOnbStep", "go", "-invitePastePromptShown", "NO"]
         app.launch()
         var taps = 0
         // はじめる(長押し 1回)

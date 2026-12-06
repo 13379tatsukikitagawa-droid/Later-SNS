@@ -7,7 +7,8 @@ import XCTest
 final class VoiceOverFlowUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private static let signedIn = ["-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+    /// Home の 時計を 昼に 止める(夜 0:00〜9:00 に 回すと 消灯の 層が 出て 中身が 読めない)
+    private static let signedIn = ["-debugClock", "12:00:00", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                    "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                    "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"]
 
@@ -18,6 +19,12 @@ final class VoiceOverFlowUITests: XCTestCase {
         return app
     }
     private func value(_ e: XCUIElement) -> String { e.value as? String ?? "" }
+    /// 値が かわるまで 少し 待つ(タップの あと 読み上げの 木が 作りなおされる まで)
+    private func waitValue(_ e: XCUIElement, contains s: String, timeout: TimeInterval = 3) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end { if value(e).contains(s) { return true }; RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+        return value(e).contains(s)
+    }
 
     // 注:accessibilityAdjustableAction(上下スワイプ)を 呼ぶ API は iOS の XCUITest に ない(increment / decrement は macOS だけ)。
     // ここでは 1つの 要素で 名前 + 値(「…枚中…枚」)を 読む ことと、写真の 右の タップで 値が かわる ことを 見る。
@@ -48,9 +55,9 @@ final class VoiceOverFlowUITests: XCTestCase {
         XCTAssertFalse(c.label.isEmpty, "カードに 名前が ない")
         XCTAssertFalse(value(c).contains("/"), "進みを「1/3」で 読んで いる(\(value(c)))")
         c.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-        XCTAssertTrue(value(c).contains("枚中2枚"), "右の タップで 2枚目に ならない(\(value(c)))")
+        XCTAssertTrue(waitValue(c, contains: "枚中2枚"), "右の タップで 2枚目に ならない(\(value(c)))")
         c.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
-        XCTAssertTrue(value(c).contains("枚中1枚"), "左の タップで もどらない(\(value(c)))")
+        XCTAssertTrue(waitValue(c, contains: "枚中1枚"), "左の タップで もどらない(\(value(c)))")
     }
 
     /// 0人の Home:同じ 名前の ボタンが 2つ ない(まんなかの チェキと［撮って招待］が 2つ 読まれた)
