@@ -46,6 +46,25 @@ enum LattagAccount {
         } catch { return .failed }
     }
 
+    /// 段階8(F-A-02):初回設定の とちゅう(ID と タグを 決めて 友だちの 段に 来た 時)に 名前・@ID・タグを 登録する。
+    /// 友だちの 段で 招待リンク(direct / story)を 作る・招待を 受ける 前提。登録ずみなら 名前と タグだけ そろえる(@ID が かわって いれば かえる)。
+    /// @ID が かぶっても ここでは「@ID を かえて ください」を 出さない(設定の あとの ensureRegistered が 出す)
+    @discardableResult
+    static func registerDuringSetup(handle: String, name: String, tags: [String]) async -> RegisterResult {
+        guard LattagAPI.enabled, tag != nil, HandleRules.validate(handle) == nil else { return .failed }
+        if isRegistered {
+            var b = body(handle: handle, name: name, tags: tags)
+            b.removeValue(forKey: "terms_version")
+            do { _ = try await LattagAPI.call("PATCH", "/v1/me", json: b); return .ok }
+            catch let f as LattagAPI.Failure { return f.code == "handle_taken" ? .handleTaken : .failed }
+            catch { return .failed }
+        }
+        guard await AppleFirebaseAuth.idToken() != nil else { return .failed }
+        let r = await register(handle: handle, name: name, tags: tags)
+        if r == .ok { await registerDevice() }
+        return r
+    }
+
     private static var registering: Task<Void, Never>?
 
     /// サインインずみ・初回設定ずみで、まだ 登録して いなければ 登録する(何回 呼んでも 1回ずつ)。API の 呼び出しの 前に 呼ばれる

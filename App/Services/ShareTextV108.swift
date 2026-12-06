@@ -61,6 +61,18 @@ extension FriendRules {
         await InviteCardShareV164.uploadBoth(name: name, direct: links.direct, story: links.story)
         return LattagShareItem.friendInvite(name: name, direct: links.direct, story: links.story)
     }
+    /// F-F-10(v164「招待を 作る 時に 上げる」):リンクの 先読みに つづけて カードも 描いて 上げて おく(手の すいた 時・失敗しても 何も 出さない)。
+    /// あとで 押した 時は リンク(10分 おぼえる)と カード(その日・その コードで 上げずみ)が すぐ そろうので、待たずに 共有シートが ひらく
+    @MainActor static func warmInviteShare(myName: String, after delay: TimeInterval = 1.2) {
+        guard SocialBackend.isAPI, !warming else { return }
+        warming = true
+        Task(priority: .utility) { @MainActor in
+            defer { warming = false }
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            _ = await inviteShareItem(myName: myName)
+        }
+    }
+    @MainActor private static var warming = false
     /// QR に 入れる リンク(API モードは 招待リンク。作れなければ nil)
     @MainActor static func qrLinkAsync(recordName: String) async -> URL? {
         guard SocialBackend.isAPI else { return shareLink(recordName: recordName) }

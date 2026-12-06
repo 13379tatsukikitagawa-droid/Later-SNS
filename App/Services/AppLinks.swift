@@ -19,7 +19,7 @@ enum AppLinks {
 
     enum Link: Equatable { case friend(handle: String), trip(token: String), invite(code: String) }
 
-    /// 招待リンク(`/i/<コード>`)を 受ける ドメイン:lattag-server の ドメイン(dev は workers.dev・本番は lattag.app を 買って から)。Release は 空(受けない)
+    /// 招待リンク(`/i/<コード>`)を 受ける ドメイン:lattag-server の ドメイン(Debug = dev の workers.dev ・ Release = lattag.app)。空の ビルドは 受けない
     /// Info.plist の `LattagInviteHost`(ビルド設定 `LATTAG_INVITE_HOST`)。dev は workers.dev・本番は lattag.app(API は api.lattag.app で ちがう ため 別に 持つ)
     static var inviteHost: String? {
         guard LattagAPI.enabled, let h = Bundle.main.object(forInfoDictionaryKey: "LattagInviteHost") as? String, !h.isEmpty else { return nil }

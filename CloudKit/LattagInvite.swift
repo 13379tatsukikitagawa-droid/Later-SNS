@@ -1,8 +1,8 @@
 import Foundation
 
 /// 招待リンク(https://<サーバー>/i/<コード>):Friend に なって もらう リンクを 作る / 開く / 受ける。
-/// DEBUG の API モードだけ(Release は `LattagAPI.enabled == false` なので 何も 受けない・作らない)。
-/// 受けると その場で Friend(招待した 本人に 通知)。外す 時は ふつうの Friend 解除。
+/// API の 版(Debug = dev の Worker・Release = 本番の api.lattag.app。`LattagAPI.enabled`)で 使う。
+/// direct の リンクは 受けると その場で 友だち(招待した 本人に 通知)・story の リンクは 申請(承認で 友だち)。
 enum LattagInvite {
     static func isValid(code: String) -> Bool { code.count == 12 && code.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
 
@@ -175,11 +175,18 @@ enum LattagInvite {
     }
 }
 
-/// ログイン前に ひらいた 招待コードを 控えて おく(ログイン・初回設定の あとで 出す)
+/// ログイン前に ひらいた 招待コードを 控えて おく(初回設定の 友だちの 段で 出す・受けなければ 設定の あとで シート)
 enum LattagInvitePending {
     private static let key = "pendingInviteCode"
+    /// 「招待されて、来ましたか?」の 貼りつけシートを 出したか(LaterApp の @AppStorage と 同じ 名前)
+    static let pastePromptKey = "invitePastePromptShown"
     static var code: String? { UserDefaults.standard.string(forKey: key) }
-    static func set(_ c: String) { UserDefaults.standard.set(c, forKey: key) }
+    /// 段階8(F-A-05):招待コードが ある 人には 貼りつけシートを 出さない(コードで もう 来て いる)。初回設定の 画面にも 知らせる
+    static func set(_ c: String) {
+        UserDefaults.standard.set(c, forKey: key)
+        UserDefaults.standard.set(true, forKey: pastePromptKey)
+        NotificationCenter.default.post(name: .lattagInvitePending, object: c)
+    }
     static func clear() { UserDefaults.standard.removeObject(forKey: key) }
 }
 
@@ -189,6 +196,8 @@ extension Notification.Name {
 }
 
 extension Notification.Name {
+    /// 段階8(F-A-05):招待コード(`/i/<コード>`)を 控えた(object = コード)。初回設定の 友だちの 段が 招待した 人を 出す
+    static let lattagInvitePending = Notification.Name("lattagInvitePending")
     /// F-G-03:招待リンクを 作りなおした(前の リンクを 持って いる 画面は すてる)
     static let lattagInviteRegenerated = Notification.Name("lattagInviteRegenerated")
 }

@@ -118,7 +118,11 @@ struct HomeV64Host: View {
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendAnnounce)) { _ in showFriendAnnounce() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in showFriendAnnounce() }
         .onAppear { showFriendAnnounce() }
-        .task { if SocialBackend.isAPI { serverInviteURL = await LattagInvite.myLink() } }
+        .task {
+            guard SocialBackend.isAPI else { return }
+            serverInviteURL = await LattagInvite.myLink()
+            FriendRules.warmInviteShare(myName: UserProfile.current(from: profiles)?.name ?? "")     // F-F-10:カードも 先に 上げて おく(押したら すぐ 共有シート)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .lattagInviteRegenerated)) { _ in serverInviteURL = nil; preparedShare = nil }   // F-G-03:止めた リンクを 持たない       // 先読み(キャッシュに のる。共有を 押した 時に 待たせない)
         .onReceive(NotificationCenter.default.publisher(for: .lattagFriendsChanged)) { _ in Task { await refreshRequests(); syncPeople() } }
         .onReceive(NotificationCenter.default.publisher(for: ConnectivityMonitor.changed)) { n in       // F-G-04:電波が もどったら 自動で 取りなおす

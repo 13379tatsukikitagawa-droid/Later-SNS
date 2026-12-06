@@ -243,7 +243,8 @@ private struct OBShine: View {
 // MARK: - ボタン
 
 struct OBButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary, plain }
+    /// lime = やって ほしい 1つ(F-A-04:友だちの 段の［LINEで送る］)
+    enum Kind { case primary, lime, secondary, plain }
     var kind: Kind = .primary
     @Environment(\.isEnabled) private var enabled
 
@@ -256,6 +257,11 @@ struct OBButtonStyle: ButtonStyle {
                     .foregroundStyle(enabled ? Color(hex: "111111") : OB.sub)
                     .frame(maxWidth: .infinity).frame(height: 60)
                     .background(enabled ? Color.white : OB.line, in: Capsule())
+            case .lime:
+                label.font(Typo.ui(800, 16.5)).tracking(0.165)
+                    .foregroundStyle(enabled ? LTColor.limeInk : OB.sub)
+                    .frame(maxWidth: .infinity).frame(height: 60)
+                    .background(enabled ? LTColor.lime : OB.line, in: Capsule())
             case .secondary:
                 label.font(Typo.ui(800, 16)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56)
@@ -439,4 +445,49 @@ enum OBLayout {
                            chekiSlot: chekiHeight * k, chekiScale: step.chekiScale * k, headingScale: compact ? 0.83 : 1)
         }
     }
+}
+
+// MARK: - 段階8:友だちの 段の 招待(F-A-02 ・ F-A-04 ・ F-A-05)
+
+/// 画面から 切りはなした 決まり(LaterTests/Stage08InviteTests)
+enum OnboardingInviteRulesV170 {
+    /// ［LINEで送る］で LINE に わたす 文:v164 の「{名前}が Lattag で待ってる」+ direct(すぐ友だち)の リンク。
+    /// 共有シートで LINE を えらんだ 時(LattagShareItem.text(for: LINE))と 同じ 文
+    static func lineText(name: String, direct: URL) -> String { ShareCardRulesV164.friendText(name: name, link: direct) }
+
+    /// /i/<コード> で 来た 人の 招待(サインインの 直後に 名前で 出し、友だちの 段で 1タップ で つながる)
+    struct CodeInvite: Equatable {
+        enum State: Equatable { case ready, busy, friends, requested }
+        let code: String
+        let name: String
+        let handle: String
+        /// story = ストーリーの リンク(申請 → 承認)。direct = LINE ・ QR(すぐ友だち)
+        let story: Bool
+        var state: State = .ready
+        var done: Bool { state == .friends || state == .requested }
+        /// 行の ボタンの 字:受ける 前 = 友だちになる / 申請する ・ 受けた あと = 友だちになりました / 申請中
+        var buttonTitle: String {
+            switch state {
+            case .ready, .busy: return InviteLinkRulesV170.button(story: story)
+            case .friends: return LTCopy.friendBecameShort
+            case .requested: return LTCopy.actionRequested
+            }
+        }
+    }
+    static func codeInvite(code: String, preview: LattagInvite.PreviewResult) -> CodeInvite? {
+        // LOCKED 5:種類は 同じ 返事から。わからない 時は 行を 出さない(設定の あとの 招待の シートが［もう一度］を 出す)
+        guard case .found(let name, let handle, let kind?) = preview else { return nil }
+        return CodeInvite(code: code, name: name, handle: handle, story: kind == .story)
+    }
+    /// 受けた 結果 → 行の 状態(nil = 行を けす:使えない リンク)。受けられなかった 時は もとに もどす
+    static func state(after r: LattagInvite.AcceptResult) -> CodeInvite.State? {
+        switch r {
+        case .friends: return .friends
+        case .requested: return .requested
+        case .notFound: return nil
+        case .rateLimited, .failed: return .ready
+        }
+    }
+    /// 下の 字だけの ボタン:だれかと つながった(申請した)なら「つぎへ」、まだ なら「あとで」
+    static func skipTitle(connected: Bool) -> String { connected ? "つぎへ" : "あとで" }
 }

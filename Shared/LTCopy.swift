@@ -41,7 +41,7 @@ enum LTCopy {
         "notif.ask.invite.sub": "来た時と、友だちの申請・承認",
         "notif.denied.hint": "設定からいつでもオンにできます",
         "onboarding.finish.firstShot": "きょう1枚撮ると、あしたの9:00にひらく",
-        "invite.page.storeHint": "入れたあと、Lattagで貼りつけると招待がひらきます",
+        "invite.page.storeHint": "入れたら、このリンクをもう一度押してね。貼りつけでもひらきます",
         "invite.paste.title": "招待されて、来ましたか?",
         "onboarding.notify.sub": "朝の1回と、友だちのことだけ",
         "film.sub.night": "9:00から撮れる",
@@ -103,6 +103,16 @@ enum LTCopy {
         "invite.link.failed": "つながりませんでした",
         "joined.line": "あしたの9:00、{name}の写真もひらきます",
         "friend.became.short": "友だちになりました",
+        "invite.page.direct": "{name}からの招待です。アプリで開くと、すぐ友だちになります",
+        "invite.page.get": "App Storeで入手",
+        "invite.page.getSoon": "App Storeで入手(準備中)",
+        "invite.page.open": "アプリで開く",
+        "invite.page.about": "Lattagは、撮った次の日の9:00にひらく写真のSNSです",
+        "invite.page.unusable.sub": "もう一度送ってもらうか、アプリで相手の@IDをさがしてください",
+        "invite.page.searchInApp": "アプリで@IDをさがす",
+        "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
+        "onboarding.invite.from": "{name}からの招待",
+        "onboarding.invite.line": "LINEで送る",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -194,7 +204,7 @@ enum LTCopy {
     static var notifDeniedHint: String { text("notif.denied.hint") }
     /// きょう1枚撮ると、あしたの9:00にひらく
     static var onboardingFinishFirstShot: String { text("onboarding.finish.firstShot") }
-    /// 入れたあと、Lattagで貼りつけると招待がひらきます
+    /// 入れたら、このリンクをもう一度押してね。貼りつけでもひらきます
     static var invitePageStoreHint: String { text("invite.page.storeHint") }
     /// 招待されて、来ましたか?
     static var invitePasteTitle: String { text("invite.paste.title") }
@@ -318,4 +328,24 @@ enum LTCopy {
     static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
     /// 友だちになりました
     static var friendBecameShort: String { text("friend.became.short") }
+    /// {name}からの招待です。アプリで開くと、すぐ友だちになります
+    static func invitePageDirect(name: String) -> String { text("invite.page.direct", ["name": name]) }
+    /// App Storeで入手
+    static var invitePageGet: String { text("invite.page.get") }
+    /// App Storeで入手(準備中)
+    static var invitePageGetSoon: String { text("invite.page.getSoon") }
+    /// アプリで開く
+    static var invitePageOpen: String { text("invite.page.open") }
+    /// Lattagは、撮った次の日の9:00にひらく写真のSNSです
+    static var invitePageAbout: String { text("invite.page.about") }
+    /// もう一度送ってもらうか、アプリで相手の@IDをさがしてください
+    static var invitePageUnusableSub: String { text("invite.page.unusable.sub") }
+    /// アプリで@IDをさがす
+    static var invitePageSearchInApp: String { text("invite.page.searchInApp") }
+    /// 見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません
+    static var inviteStorySheetNote: String { text("invite.story.sheetNote") }
+    /// {name}からの招待
+    static func onboardingInviteFrom(name: String) -> String { text("onboarding.invite.from", ["name": name]) }
+    /// LINEで送る
+    static var onboardingInviteLine: String { text("onboarding.invite.line") }
 }

@@ -77,28 +77,43 @@ function page(opts: { title: string; desc: string; body: string; noindex?: boole
 <style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f7;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 main{width:100%;max-width:380px;text-align:center}.logo{font-weight:900;font-size:30px;letter-spacing:-.5px;margin-bottom:28px}.card{background:#0e0e10;border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:28px 20px}
 .av{width:88px;height:88px;border-radius:50%;background:#26262a;margin:0 auto 14px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
-h1{font-size:20px;margin:0 0 4px}.sub{color:#a3a3ab;font-size:14px;margin:0 0 18px}.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}.tag{background:#151517;border-radius:999px;padding:3px 10px;font-size:12px;color:#a3a3ab}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#a3a3ab;font-size:14px;margin:0 0 14px}.how{font-size:15px;margin:0 0 18px;color:#f5f5f7}
 .btn{display:block;width:100%;border-radius:18px;padding:16px;font-weight:800;font-size:16px;text-decoration:none;margin-top:10px}.p{background:#c8f25a;color:#14180a}.g{background:#151517;color:#f5f5f7}.d{background:#151517;color:#66666e}
 small{display:block;color:#66666e;margin-top:16px;font-size:12px}</style></head><body><main><div class="logo">Lattag</div>${opts.body}</main></body></html>`;
 }
 
 // 招待ページ(アプリが 入っていれば Universal Links で アプリが ひらく。入って いなければ この ページ)
+// F-D-04:アプリが ない 人の ための ページなので、いちばん 目立つ ボタン(ライム)は「App Storeで入手」。「アプリで開く」(lattag://)は 2番目。
+//  APP_STORE_URL は 設定値の まま(空の 間は 押せない「準備中」を 同じ 場所に 出す)。
+// F-D-09:story(ストーリーに 貼る・申請制)は v170 の 文「申請すると、〇〇に届きます。〇〇が承認したら友だちです」。タグは 出さない(友だち前に 見せない)。
+// F-D-13:使えない リンクは「このリンクは使えません」と @ID で さがす 道(アプリの 招待の シートの［@IDでさがす］へ)。
+export function storeButtons(storeUrl: string | undefined, copyUrl: string | null): string {
+  if (!storeUrl) return `<span class="btn d">${esc(copy("invite.page.getSoon"))}</span>`;
+  const data = copyUrl ? ` data-copy="${esc(copyUrl)}" onclick="return lattagCopyThenGo(this)"` : "";
+  return `<a class="btn p" href="${esc(storeUrl)}"${data}>${esc(copy("invite.page.get"))}</a>${copyUrl ? `<script>${COPY_THEN_GO_JS}</script>` : ""}`;
+}
+const lines = (s: string) => s.split("\n").map(esc).join("<br>");
+
 inviteWeb.get("/i/:code", async (c) => {
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
   const h = { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" };
-  if (!(await hit(c.env, "invitePage", ip, c.get("now")))) return c.body("しばらく してから もう一度", 429, h);
+  if (!(await hit(c.env, "invitePage", ip, c.get("now")))) return c.body("しばらくしてから、もう一度", 429, h);
   const code = c.req.param("code");
   const p = await invitePayload(c);
   const origin = c.env.INVITE_ORIGIN, path = `/i/${code}`;
-  if (!p) return c.html(page({ title: "Lattag の 招待", desc: "この リンクは 使えません", origin, path, body: `<div class="card"><h1>リンクの 期限が 切れました</h1><p class="sub">もう一度 送って もらって ください</p></div>` }), 404, h);
-  // F-Z-13:「App Store で 入手」を 押した 時に この ページの リンクを コピーして おく(入れた あと、アプリの 貼りつけ 1回で 招待が ひらく)
-  const store = c.env.APP_STORE_URL
-    ? `<a class="btn g" href="${esc(c.env.APP_STORE_URL)}" data-copy="${esc(`${origin}${path}`)}" onclick="return lattagCopyThenGo(this)">App Store で 入手</a><small>${esc(copy("invite.page.storeHint"))}</small><script>${COPY_THEN_GO_JS}</script>`
-    : `<span class="btn d">App Store で 入手(準備中)</span>`;
+  if (!p) {
+    // アプリが あれば 招待の シート(このリンクは使えません ・［@IDでさがす］)へ。形が ちがう コードは アプリに わたさない
+    const inApp = CODE_RE.test(code) ? `<a class="btn g" href="lattag://i/${esc(code)}">${esc(copy("invite.page.searchInApp"))}</a>` : "";
+    const body = `<div class="card"><h1>${esc(copy("invite.link.unusable"))}</h1><p class="sub">${esc(copy("invite.page.unusable.sub"))}</p>${inApp}${storeButtons(c.env.APP_STORE_URL, null)}</div>`;
+    return c.html(page({ title: "Lattagの招待", desc: copy("invite.link.unusable"), origin, path, body }), 404, h);
+  }
+  // F-Z-13:「App Storeで入手」を 押した 時に この ページの リンクを コピーして おく(入れた あと、アプリの 貼りつけ 1回で 招待が ひらく)
+  const store = storeButtons(c.env.APP_STORE_URL, `${origin}${path}`);
+  const hint = c.env.APP_STORE_URL ? `<small>${esc(copy("invite.page.storeHint"))}</small>` : "";
   const av = p.avatarUrl ? `<img class="av" src="${esc(p.avatarUrl)}" alt="">` : `<div class="av">${esc(Array.from(p.name)[0] ?? "L")}</div>`;
-  const tags = p.tags?.length ? `<div class="tags">${p.tags.map((t: any) => `<span class="tag">#${esc(String(t.t ?? t))}</span>`).join("")}</div>` : "";
-  const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)} から Friend の 招待</p>${tags}
-<a class="btn p" href="lattag://i/${esc(code)}">アプリで 開く</a>${store}<small>Lattag は 撮った 次の 日の 9:00 に ひらく 写真の SNS です</small></div>`;
+  const how = p.kind === "story" ? copy("invite.link.how.story", { name: p.name }) : copy("invite.page.direct", { name: p.name });
+  const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)}</p><p class="how">${lines(how)}</p>
+${store}<a class="btn g" href="lattag://i/${esc(code)}">${esc(copy("invite.page.open"))}</a>${hint}<small>${esc(copy("invite.page.about"))}</small></div>`;
   const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));
   return c.html(page({ title: `${p.name}から Lattag の招待`, desc: "撮った写真は、あしたの9:00 にいっしょにひらく。", origin, path, body,
     ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が ひらきました` } : {}) }), 200, h);

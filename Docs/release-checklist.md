@@ -57,3 +57,36 @@ Release(TestFlight / App Store のビルド)は `https://api.lattag.app`(本番�
 - `ProfileIdentityV152`(ななめの チェキ・テープ・タグの シール・大きな 名前・SINCE)と `TagStickerV149`・`ProfileHeroCardV147`(いまは どの 画面からも 使わない)
 - `ProfileV143View` の `developing`(アイコンを かえた 時の チェキの 現像)と `ProfileV82Host.developChekiV149`(呼ばなく した)。カバーを かえた 時の 現像は `ProfileCoverV161`
 - サーバー(`lattag-server`)の v161 は dev だけ。本番に 出す 手順は `lattag-server/docs/production.md`
+
+## 公開前の手順:招待の土台(段階8・F-D-04・F-Z-04)
+**本番(api.lattag.app・本番の D1・CloudKit Production)・TestFlight は、あなたの OK のあと(決めてほしいこと 24)。** ここまでは dev だけで作って確かめた。順番を守らないと、本番で「LINE は即友だち・ストーリーは申請」がくずれる
+
+### いまの差(2026-12-07)
+- 本番の D1 は migration 0001〜0004 だけ。**0005(カバー)・0006(リンクの種類 direct / story)・0007(通知の種類ごとのオフ)は dev だけ**
+- 0006 のない本番は `kind` を知らない → ストーリーの「申請のリンク」を頼んでも direct(即友だち)のリンクを返す。アプリは「story と名のらない返事」を受けとらない(SNS には出さない)ので、ストーリーに貼る・共有シート(リンクを送る)は本番では「リンクを作れませんでした」になる(即友だちのリンクが SNS に流れることはない)。初回設定の［LINEで送る］(direct だけ)・QR は 0006 がなくても動く
+- 本番の `wrangler.toml` に `APP_STORE_URL` がない → 招待ページの主ボタンは押せない「App Storeで入手(準備中)」のまま
+- 新しいサーバーを先に deploy すると、列がなくてプロフィールなどが 500 になる(**migration が先**)
+
+### 手順(OK のあと・この順番で)
+1. 本番の D1 に migration を入れる:`cd lattag-server && npx wrangler d1 migrations apply DB --env production --remote`(0005・0006・0007)
+2. `npm run check:prod`(dev の道具が入っていない・型・本番のテスト)
+3. `[env.production.vars]` に `APP_STORE_URL = "https://apps.apple.com/app/id<本番のID>"` を入れる(公開前は TestFlight の公開リンクでもよい。**値は本人が決める**)
+4. `npx wrangler deploy --env production`
+5. 確かめる(読むだけ):
+   - `https://lattag.app/.well-known/apple-app-site-association` が 200・`/i/*` だけ・`G79GN2S2U5.com.tatsukikitagawa.laternew2`
+   - `https://lattag.app/i/<ないコード>` が 404・「このリンクは使えません」・［アプリで@IDをさがす］
+   - 自分の招待リンクのページ:いちばん目立つライムが「App Storeで入手」(押すとリンクをコピーしてから App Store)・2番目が「アプリで開く」・下に「入れたら、このリンクをもう一度押してね」
+   - ストーリー用のリンクのページ:「申請すると、〇〇に届きます。〇〇が承認したら友だちです」・タグが出ない
+6. アプリの `AppLinks.storeURL`(`id6797838593`)が本番の App Store の ID と同じかを見る(ちがえばアプリも直す)
+
+### TestFlight で通しで試す4本(OK のあと・2台 / 2人で)
+1. **LINE**:初回設定の［LINEで送る］→ 相手が LINE でリンクを押す → アプリが開く → すぐ友だち(承認なし)→ あしたの 9:00 にいっしょにひらく
+2. **QR**:プロフィールの QR を読む → すぐ友だち
+3. **ストーリー**:0人 Home の［ストーリーに貼る］→ 見た人がリンクを押す → **申請になる**(すぐ友だちにならない)→ 承認で友だち。承認するまで写真は見えない
+4. **ページから入手**:アプリのない端末で招待リンクを開く → ［App Storeで入手］→ 入れる → 招待リンクをもう一度押す(か、貼りつける)→ サインインの直後に「〇〇からの招待」→ 初回設定の友だちの段で 1タップでつながる
+- 4本とも、つながった人が通知で知らされること・数がどこにも出ないことも見る
+
+### のこり(答え待ち)
+- ストーリーのリンクの回数(いまは direct と同じ 10回)と 1日の申請数:決めてほしいこと 6
+- 招待ページのアイコン(いまは出す):決めてほしいこと 2
+- ［撮って招待］の撮ったあとの招待シート:決めてほしいこと 5(撮りきった日は、今の招待カードを開くようにだけ直した)

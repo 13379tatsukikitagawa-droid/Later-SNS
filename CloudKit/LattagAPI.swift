@@ -2,8 +2,8 @@ import Foundation
 
 /// lattag-server(Cloudflare Workers + D1 + R2)への つなぎ。Friend の 写真・申請・DM・Trip の 合言葉が 使う 共通の 口。
 ///
-/// 接続先:`Info.plist` の `LattagAPIBaseURL`(ビルド設定 `LATTAG_API_BASE_URL`)。**Debug は dev の Worker・Release は 空**
-/// (空の 間は `enabled == false` で、今までの CloudKit / 古い Worker の ままに なる)。
+/// 接続先:`Info.plist` の `LattagAPIBaseURL`(ビルド設定 `LATTAG_API_BASE_URL`)。**Debug は dev の Worker・Release は 本番(`https://api.lattag.app`)**
+/// (空に した ビルドだけ `enabled == false` で、今までの CloudKit / 古い Worker の ままに なる。元に もどす 時の 道。Docs/release-checklist.md)。
 /// 手で つなぐ 時は UserDefaults `tripInviteServer`(前から ある 名前)に URL を 入れる。
 enum LattagAPI {
     static let devURL = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
