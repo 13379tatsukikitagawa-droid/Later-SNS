@@ -474,11 +474,10 @@ struct Stage03aColorTests {
     }
 
     /// 禁止の 緑(#24A03C など)と その 名前が まだ のこる ファイル。ここ 以外で 使ったら 落ちる(へらす だけ)。
-    /// 見える 所は ライムに した。のこりは 見えない 古い 画面(段階22 で 片づけ)・初回設定の OB.accent / OB.stamp(F-A-03)・
+    /// 見える 所は ライムに した。のこりは 見えない 古い 画面(段階22 で 片づけ)・
     /// 色の 置き場の 定義(LaterColor ・ Darkroom)
     static let greenLegacyFiles: Set<String> = [
-        "Group/Views/NewGroupFlowView.swift", "Onboarding/V64/OnboardingV64Intro.swift", "Onboarding/V64/OnboardingV64Parts.swift",
-        "Onboarding/V64/OnboardingV64View.swift", "Theme/LaterColor.swift", "Today/FriendScreenV48.swift", "Today/FriendsClockCard.swift",
+        "Group/Views/NewGroupFlowView.swift", "Theme/LaterColor.swift", "Today/FriendScreenV48.swift", "Today/FriendsClockCard.swift",
         "Today/HomeDarkroom.swift", "Today/HomeDevelopViewer.swift",
         "Today/HomeLightsPanel.swift", "Today/HomeMoon.swift", "Today/HomeV22.swift", "Today/HomeV5Group.swift", "Today/LaterHeader.swift",
         "Today/OnThisDaySection.swift", "Today/UnlockPostView.swift",
@@ -521,7 +520,7 @@ struct Stage03aColorTests {
     @Test("禁止の 緑は 新しい 所で 使わない(hex ・ 名前 ・ red: ・ hue: の どの 書きかたでも ・ LTColor にも ない)")
     func bannedGreensDoNotSpread() {
         guard Stage03aSource.available else { return }
-        let green = ##"(?i)(?:0x|"#?)(24A03C|3BD35A|239E3C|7EE08F|24A73E|28A842|9ED6A5)\b|\b(?:LaterColor\.(?:film|filmLight|filmPale|liveGreen)|OB\.(?:accent|stamp)|Darkroom\.(?:orange|paleGreen)|HV\.green|LGColor\.film)\b"##
+        let green = ##"(?i)(?:0x|"#?)(24A03C|3BD35A|239E3C|7EE08F|24A73E|28A842|9ED6A5)\b|\b(?:LaterColor\.(?:film|filmLight|filmPale|liveGreen)|OB\.stamp|Darkroom\.(?:orange|paleGreen)|HV\.green|LGColor\.film)\b"##
         var hits: [String] = []
         for (path, lines) in Stage03aSource.swiftFiles() where !Self.greenLegacyFiles.contains(path) {
             for (n, line) in lines.enumerated() where !Stage03aSource.isCommentLine(line) {

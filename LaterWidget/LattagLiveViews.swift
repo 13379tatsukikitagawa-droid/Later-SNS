@@ -96,7 +96,7 @@ struct LiveLastCallView: View {
             WHashBand(color: .black.opacity(0.07)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    ZStack { RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black); Image(systemName: "number").font(.system(size: 12, weight: .black)).foregroundStyle(WColor.lime) }.frame(width: 22, height: 22)
+                    ZStack { RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black); Image(systemName: "number").font(WFont.system(size: 12, weight: .black)).foregroundStyle(WColor.lime) }.frame(width: 22, height: 22)
                     Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.black)
                     HStack(spacing: 5) { Circle().fill(WColor.lime).frame(width: 6, height: 6); Text("LAST CALL").font(WFont.mono(11)).tracking(1.5).foregroundStyle(WColor.lime) }.padding(.horizontal, 9).frame(height: 22).background(Color.black, in: Capsule())
                     Spacer()
@@ -173,7 +173,7 @@ struct WLiveLens: View {
     var body: some View {
         ZStack {
             Circle().fill(RadialGradient(colors: [Color(hex6: 0xF6FFD2), Color(hex6: 0xDDFB7D), WColor.lime, Color(hex6: 0x8DB928)], center: UnitPoint(x: 0.3, y: 0.18), startRadius: 0, endRadius: size * 0.8))
-            Image(systemName: "number").font(.system(size: size * 0.5, weight: .black)).foregroundStyle(Color(hex6: 0x0B0D06))
+            Image(systemName: "number").font(WFont.system(size: size * 0.5, weight: .black)).foregroundStyle(Color(hex6: 0x0B0D06))
         }
         .frame(width: size, height: size)
         .shadow(color: WColor.lime.opacity(0.5), radius: size * 0.16, y: size * 0.08)
@@ -193,12 +193,12 @@ struct LiveWaitingView: View {
             HStack(spacing: 12) {
                 WLiveLens(size: 46)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(stale ? LattagLiveCopy.openedTitle : "9:00まで").font(.system(size: 17, weight: .heavy)).foregroundStyle(.white)
+                    Text(stale ? LattagLiveCopy.openedTitle : "9:00まで").font(WFont.system(size: 17, weight: .heavy)).foregroundStyle(.white)
                     if stale {
-                        Text(LattagLiveCopy.openedSub).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                        Text(LattagLiveCopy.openedSub).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     } else {
                         (Text("あと ") + Text(timerInterval: range, pauseTime: nil, countsDown: true, showsHours: true)).monospacedDigit()
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                            .font(WFont.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     }
                 }
                 Spacer(minLength: 6)
@@ -215,9 +215,9 @@ struct LiveWaitingView: View {
                 ProgressView(timerInterval: shotAt...max(s.endsAt, shotAt.addingTimeInterval(1)), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .tint(WColor.lime)
                 HStack {
-                    Text("撮った \(clock.string(from: shotAt))").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text("撮った \(clock.string(from: shotAt))").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text("9:00 ひらく").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                 }
             }
         }
@@ -232,7 +232,7 @@ struct LiveWaitingView: View {
 /// まん中:「9:00になりました」(時計の 0:00 は 出さない)
 struct LiveIslandOpenedCenter: View {
     var body: some View {
-        Text(LattagLiveCopy.openedTitle).font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+        Text(LattagLiveCopy.openedTitle).font(WFont.system(size: 22, weight: .heavy)).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.6)
     }
 }
@@ -241,7 +241,7 @@ struct LiveIslandOpenedCenter: View {
 struct LiveIslandOpenedBottom: View {
     var body: some View {
         HStack {
-            Text(LattagLiveCopy.openedSub).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+            Text(LattagLiveCopy.openedSub).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.85)
             Spacer()
             Button(intent: OpenCameraIntent()) {
@@ -283,7 +283,7 @@ struct LattagLiveWidget: Widget {
                 DynamicIslandExpandedRegion(.leading) { if lens { WLiveLens(size: 30) } else { WIcon(size: 26) } }
                 DynamicIslandExpandedRegion(.trailing) {
                     if opened { EmptyView() }
-                    else if s.phase == .waiting { Text("9:00 ひらく").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+                    else if s.phase == .waiting { Text("9:00 ひらく").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
                     else { Text("● LIVE").font(WFont.mono(11)).foregroundStyle(WColor.lime) }
                 }
                 DynamicIslandExpandedRegion(.center) {

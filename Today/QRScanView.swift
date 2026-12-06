@@ -230,7 +230,7 @@ struct QRScanView: View {
                     // 「見つかった」の強い1回は、パスワードの画面で鳴らしている
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { lock(url, haptic: false) }
                 }
-                .presentationDetents([.height(max(320, size.height - 196))])
+                .presentationDetents([.large])                         // F-Z-19:決めうちの 高さを やめる(中は スクロール)
                 .presentationBackground(.ultraThinMaterial)
                 .presentationCornerRadius(36)
                 .presentationDragIndicator(.visible)

@@ -23,7 +23,7 @@ struct LockedDayFaceV170: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
-            Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
+            Image(systemName: "lock.fill").font(LTFont.fixed(12, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
         }.accessibilityHidden(true)
     }
 }
@@ -203,7 +203,7 @@ struct ProfileV143View: View {
     @ViewBuilder private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         if barShown {
             Button(action: action) {
-                Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
+                Image(systemName: icon).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
         } else { CoverGlassButtonV161(symbol: icon, label: label, action: action) }
@@ -248,7 +248,7 @@ struct ProfileV143View: View {
                 if n < 0 { LTHaptics.play(.warning); flash("これより前の写真は、ありません") }
                 else { NotYetV171.touch(condition: "まだ、あしたのことです"); flash("まだ、あしたのことです") }     // F-Z-15:先の 月は 叱らない(knock)
             }
-        } label: { Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
+        } label: { Image(systemName: symbol).font(LTFont.fixed(14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(PressShrinkStyle()).accessibilityLabel(n < 0 ? "前の月" : "次の月")
     }
 
@@ -324,7 +324,7 @@ struct ProfileV143View: View {
                     if let c = info.cover, !veiled { Image(uiImage: c).resizable().scaledToFill() }
                     else { LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom) }
                 }.frame(width: 184, height: 245).clipped()
-                if veiled { Image(systemName: "lock.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                if veiled { Image(systemName: "lock.fill").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 LinearGradient(colors: [.clear, .black.opacity(veiled ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
                 Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(veiled ? LTColor.paperInk : .white).padding(12)
             }
@@ -388,7 +388,7 @@ struct ProfileHeaderV144: View {
     }
     private var qrButton: some View {
         Button { LTHaptics.play(.sheet); onQR() } label: {
-            Image(systemName: "qrcode").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface2, in: Circle())
+            Image(systemName: "qrcode").font(LTFont.fixed(18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface2, in: Circle())
         }.buttonStyle(PressShrinkStyle()).accessibilityLabel("QRを見せる")
     }
 }
@@ -487,7 +487,7 @@ struct ProfileDaySheetV143: View {
                     else { Text("のこした1枚").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }
                 }
                 Spacer()
-                Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
+                Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
             }.padding(.horizontal, 18).padding(.top, 20)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) { ForEach(items) { cheki($0) } }.padding(.horizontal, 18)
@@ -524,7 +524,7 @@ struct ProfileDaySheetV143: View {
                 if canPick {
                     Circle().fill(on ? LTColor.lime : Color.black.opacity(0.4)).frame(width: 34, height: 34)
                         .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-                        .overlay { if on { Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(LTColor.limeInk) } }
+                        .overlay { if on { Image(systemName: "checkmark").font(LTFont.fixed(14, weight: .black)).foregroundStyle(LTColor.limeInk) } }
                         .padding(10)
                 }
             }.padding(.top, 10)
@@ -656,7 +656,7 @@ struct ProfileEditSheetV143: View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack { DisplayTitle(text: "Edit", size: 52); Spacer()
-                    Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
+                    Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
                 }.padding(.top, 20)
                 HStack(spacing: 14) {
                     Group { if let avatar { Image(uiImage: ChekiTexture.apply(avatar)).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)) } }.frame(width: 68, height: 68).clipShape(Circle())
@@ -667,14 +667,14 @@ struct ProfileEditSheetV143: View {
                 field("なまえ") { TextField("", text: $text).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($focus).submitLabel(.done)
                     .onChange(of: text) { _, v in if v.count > GroupNameRules.maxLength { text = String(v.prefix(GroupNameRules.maxLength)) } } }
                 Button { LTHaptics.play(.sheet); onID() } label: {
-                    field("ID") { HStack { Text("@").foregroundStyle(LTColor.ink2); Text(username).foregroundStyle(.white); Spacer(); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3) }.font(LTFont.ui(20, weight: .heavy)) }
+                    field("ID") { HStack { Text("@").foregroundStyle(LTColor.ink2); Text(username).foregroundStyle(.white); Spacer(); Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3) }.font(LTFont.ui(20, weight: .heavy)) }
                 }.buttonStyle(.plain)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("タグ").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     HStack(spacing: 8) {
                         ForEach(chips, id: \.self) { t in
                             Button { LTHaptics.play(.select); chips.removeAll { $0 == t } } label: {
-                                HStack(spacing: 6) { Text("#").foregroundStyle(LTColor.ink2); Text(t); Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.ink3) }
+                                HStack(spacing: 6) { Text("#").foregroundStyle(LTColor.ink2); Text(t); Image(systemName: "xmark").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink3) }
                                     .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 44).background(LTColor.surface1, in: Capsule())
                             }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
                         }
@@ -697,7 +697,7 @@ struct ProfileEditSheetV143: View {
     /// 「カバー」:自分が のせた 写真の サムネイル(3:4)を 6列。えらんだ ものは ライムの 線 2.5pt。もう 1回 押すと はずれる
     private var coverRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("カバー").font(.system(size: 12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
+            Text("カバー").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
             if covers.isEmpty {
                 Text("のせた写真が出ると、ここからえらべます").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 4)
             } else {
@@ -720,12 +720,12 @@ struct ProfileEditSheetV143: View {
     /// 「名前のとなり」:なし・🌙🫧🍋📷🎧🌷(高さ 44pt)。えらんだ ものは ライムの 地
     private var emojiRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("名前のとなり").font(.system(size: 12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
+            Text("名前のとなり").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
             HStack(spacing: 6) {
                 ForEach([""] + CoverRulesV161.emojis, id: \.self) { e in
                     let on = emoji == e
                     Button { LTHaptics.play(.select); emoji = e } label: {
-                        Group { if e.isEmpty { Text("なし").font(.system(size: 12, weight: .heavy)).foregroundStyle(on ? LTColor.limeInk : LTColor.ink2) } else { Text(e).font(.system(size: 20)) } }
+                        Group { if e.isEmpty { Text("なし").font(LTFont.fixed(12, weight: .heavy)).foregroundStyle(on ? LTColor.limeInk : LTColor.ink2) } else { Text(e).font(LTFont.fixed(20)) } }
                             .frame(maxWidth: .infinity).frame(height: 44)
                             .background(on ? LTColor.lime : LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? .clear : LTColor.hair))
@@ -743,7 +743,7 @@ struct ProfileEditSheetV143: View {
 
     private func field<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 14) {
-            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 64, alignment: .leading)
+            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(width: 64, alignment: .leading)
             content()
         }.padding(.horizontal, 16).frame(height: 64).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
@@ -773,7 +773,7 @@ struct SelfQRSheetV143: View {
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(.system(size: 13, weight: .semibold)); Text("読みこむと、Friend申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、Friend申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", "コピー") { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash("コピーしました") }
                 pill("paperplane", "送る") { LTHaptics.play(.tap); showShare = true }

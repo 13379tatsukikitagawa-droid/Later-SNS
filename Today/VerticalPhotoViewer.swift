@@ -721,8 +721,8 @@ enum ChekiImageLoader {
 
 /// 手書きの文字(Yusei Magic・アプリに同梱。サブセットにない字は、システムの文字で出る)
 enum ChekiFont {
-    static let handName = "YuseiMagic-Regular"
-    static func hand(_ size: CGFloat) -> Font { .custom(handName, size: size) }
+    static let handName = LTFont.Face.yusei.rawValue
+    static func hand(_ size: CGFloat) -> Font { LTFont.hand(size) }
 }
 
 /// ハッシュタグ(必ず1行。22pt から最小 15pt まで小さくなる)

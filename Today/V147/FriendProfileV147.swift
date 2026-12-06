@@ -102,7 +102,7 @@ struct FriendProfileV147View: View {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
                                     onMute: { let was = MutedFriendsStore.ids.contains(p.id); if was { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; if LattagFriends.on { Task { _ = was ? await LattagFriends.unmute(uid: p.id) : await LattagFriends.mute(uid: p.id) } }; LTHaptics.play(.tap) })
-                    .presentationDetents([.height(400)]).presentationBackground(LTColor.sheet)
+                    .sheetFitsContent(allowsLarge: false, background: LTColor.sheet)   // F-Z-19
             }
             .onAppear {
                 let v = p.avatarVersion.map { "\($0.timeIntervalSince1970)" } ?? "v0"
@@ -142,7 +142,7 @@ struct FriendProfileV147View: View {
                 .ignoresSafeArea(edges: .top)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("なまえ なまえ").font(.system(size: 44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+                Text("なまえ なまえ").font(LTFont.ui(44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
                 Text("@lattag_user").font(LTFont.stamp(12.5)).lineLimit(1)
             }
             .foregroundStyle(.white)
@@ -202,6 +202,7 @@ struct FriendProfileV147View: View {
             }
         }
         .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)   // F-E-08:札は 名前と 同じ 左に そろえる
     }
 
     @ViewBuilder private func requestButton(_ p: PersonV147) -> some View {
@@ -313,7 +314,7 @@ struct GhostPrintsV147: View {
                 RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x0C0C0D)).frame(width: 72, height: 96).offset(x: -68)
                 RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x0C0C0D)).frame(width: 72, height: 96).offset(x: 68)
                 RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x151517)).frame(width: 96, height: 128)
-                    .overlay { if lock { Image(systemName: "lock").font(.system(size: 20)).foregroundStyle(LTColor.ink3) } }
+                    .overlay { if lock { Image(systemName: "lock").font(LTFont.fixed(20)).foregroundStyle(LTColor.ink3) } }
                     .background(RoundedRectangle(cornerRadius: 9).fill(.black).padding(-4))
             }
             .frame(width: 208, height: 132)
@@ -387,7 +388,7 @@ struct FriendMenuSheetV147: View {
     private func row(_ icon: String, _ title: String, _ sub: String, red: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 19)).frame(width: 24).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink2)
+                Image(systemName: icon).font(LTFont.fixed(19)).frame(width: 24).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink)
                     Text(sub).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.leading)

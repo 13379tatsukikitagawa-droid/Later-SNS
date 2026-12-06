@@ -48,7 +48,7 @@ struct YesterdayCardV134: View {
                 }
             }.frame(width: 56 + CGFloat(max(0, items.count - 1)) * 15, height: 76, alignment: .leading)
             if opened < max(1, input.mine.count) {
-                Image(systemName: "lock.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 24, height: 24).background(.black, in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 1))
                     .offset(x: 4, y: 4)
             }
@@ -117,7 +117,7 @@ struct PostV134: View {
             if !post.friendID.isEmpty {
                 Button { LTHaptics.play(.tap); onReply() } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "bubble.left").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))
                         Text("\(post.name)に返信").font(LTFont.ui(15))
                         Spacer()
                     }.foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(height: 48)
@@ -139,7 +139,7 @@ struct PostV134: View {
                 if p.opened { Image(uiImage: img).resizable().scaledToFill() }
                 else { Image(uiImage: p.lockedPlate ?? Self.lockedImage(id: p.id, img)).resizable().scaledToFill() }   // ふつうは 受けとった 時に 作った 絵(lockedPlate)
             }
-            if !p.opened { Image(systemName: "lock.fill").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+            if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
         .overlay(alignment: .top) {
@@ -241,7 +241,7 @@ struct TodaysFilmSheetV134: View {
                 DisplayTitle(text: "Today's Film", size: 46)
                 Spacer()
                 Button { LTHaptics.play(.tap); dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
+                    Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
                 }.accessibilityLabel("閉じる")
             }.padding(.top, 20)
             HStack(spacing: 14) {
@@ -289,7 +289,7 @@ struct TodaysFilmSheetV134: View {
 
     private func statusRow(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
+            Image(systemName: icon).font(LTFont.fixed(15, weight: .semibold)).accessibilityHidden(true)
             Text(text).font(LTFont.ui(13, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(LTColor.ink2)

@@ -80,7 +80,7 @@ struct MyPinsSectionV147: View {
         }
         .sheet(isPresented: $picking) {
             PinPickerSheetV147(pinned: pins, posted: recentPosted) { pick($0) }
-                .presentationDetents([.height(560)])
+                .presentationDetents([.large])                  // F-Z-19:写真の 一覧は 画面の 高さ
         }
         .onAppear {
             // 写真が 消えて 読めない ピンは、舞台から 静かに 外す

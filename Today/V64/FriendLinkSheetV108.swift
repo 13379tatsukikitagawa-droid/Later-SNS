@@ -37,10 +37,10 @@ struct FriendLinkSheetV108: View {
             Button("とじる") { dismiss() }.font(Typo.ui(700, 14)).foregroundStyle(HV.gray).frame(height: 44)
         }
         .padding(.horizontal, 24).padding(.bottom, 16).frame(maxWidth: .infinity)
-        .background(Color(hex: "111113").ignoresSafeArea()).preferredColorScheme(.dark)
+        .preferredColorScheme(.dark)
         .friendActionNoticeHostV165(center: toastCenter)   // F-D-02:送れなかった 時の 1行(シートの 中)
         // F-G-08:知らせが 出て いる 間は その ぶん のばす(「とじる」を 押し出さない)
-        .presentationDetents([.height(380 + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))])
+        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight), allowsLarge: false, background: Color(hex: "111113"))   // F-Z-19:中身から
         .task { await load() }
     }
 

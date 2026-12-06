@@ -271,7 +271,7 @@ struct HomeDevelopViewer: View {
                 DevelopFilmPhoto(photo: photo(i), progress: densities[i], tones: tones)
                     .overlay(alignment: .topTrailing) {
                         Text(verbatim: "\(Int((densities[i] * 100).rounded()))%")
-                            .font(.custom("InstrumentSerif-Italic", size: 24)).foregroundStyle(Color(hex: "3A362F").opacity(0.85))
+                            .font(LTFont.face(.serifItalic, 24)).foregroundStyle(Color(hex: "3A362F").opacity(0.85))
                             .padding(.trailing, 18).padding(.top, 14)
                     }
                     .overlay(alignment: .bottom) {
@@ -294,7 +294,7 @@ struct HomeDevelopViewer: View {
                         .padding(10)
                     VStack(spacing: 8) {
                         Image(systemName: "plus").font(.system(size: 30, weight: .medium))
-                        Text(verbatim: "shoot").font(.custom("InstrumentSerif-Regular", size: 30))
+                        Text(verbatim: "shoot").font(LTFont.face(.serif, 30))
                         Text(verbatim: "\(DevelopViewerRules.ordinal(i + 1)) SHOT")
                             .font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(0.2 * 10).foregroundStyle(Darkroom.weak)
                     }
@@ -302,7 +302,7 @@ struct HomeDevelopViewer: View {
                 .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 1.5))
             } else {
                 VStack(spacing: 8) {
-                    Text(verbatim: "later").font(.custom("InstrumentSerif-Regular", size: 30)).foregroundStyle(Darkroom.faint)
+                    Text(verbatim: "later").font(LTFont.face(.serif, 30)).foregroundStyle(Darkroom.faint)
                     Text(verbatim: "ONE BY ONE")
                         .font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(0.2 * 10).foregroundStyle(Darkroom.weak)
                 }
@@ -355,8 +355,8 @@ struct HomeDevelopViewer: View {
             if i < taken {
                 let k = target(i), d = densities[i]
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(verbatim: "\(Int((d * 100).rounded()))").font(.custom("InstrumentSerif-Italic", size: 46)).monospacedDigit()
-                    Text(verbatim: "%").font(.custom("InstrumentSerif-Italic", size: 22)).foregroundStyle(Darkroom.weak)
+                    Text(verbatim: "\(Int((d * 100).rounded()))").font(LTFont.face(.serifItalic, 46)).monospacedDigit()
+                    Text(verbatim: "%").font(LTFont.face(.serifItalic, 22)).foregroundStyle(Darkroom.weak)
                     Spacer()
                     Text(verbatim: d >= k - 0.004 ? "NOW" : (playing ? "DEVELOPING…" : "REPLAY"))
                         .font(.system(size: 10.5, weight: .bold, design: .monospaced)).tracking(0.2 * 10.5).foregroundStyle(Darkroom.stamp)

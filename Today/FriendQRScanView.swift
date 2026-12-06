@@ -197,12 +197,12 @@ struct FriendQRScanView: View {
                     .background(sent ? lime : ink, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(isFriend || sent || sending || found?.cloudKitUserRecordName == nil).padding(.horizontal, 24).padding(.top, 20)
             Button { Haptics.play(.tick); showsCard = false } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(ink.opacity(0.55)).frame(height: 44) }.buttonStyle(.plain).padding(.top, 4)
-            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity).background(Color(hex: "F4F1EA").ignoresSafeArea())
+        .frame(maxWidth: .infinity)
         .environment(\.colorScheme, .light)
         .ltToastHost(.underBar, center: cardToast)
-        .presentationDetents([.height(380 + (cardToast.item == nil ? 0 : LTToastRules.slotHeight))]).presentationCornerRadius(36).presentationDragIndicator(.hidden)
+        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (cardToast.item == nil ? 0 : LTToastRules.slotHeight), allowsLarge: false, background: Color(hex: "F4F1EA"))   // F-Z-19
+        .presentationCornerRadius(36).presentationDragIndicator(.hidden)
     }
 
     private func request() {

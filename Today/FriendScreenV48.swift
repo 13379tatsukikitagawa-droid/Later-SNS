@@ -534,7 +534,7 @@ struct FriendScreenV48: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(.system(size: 24, weight: .regular))
-                Text(title).font(.custom("InstrumentSerif-Regular", size: 20))
+                Text(title).font(LTFont.face(.serif, 20))
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)

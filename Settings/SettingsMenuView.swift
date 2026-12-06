@@ -127,8 +127,7 @@ struct SettingsMenuView: View {
         .sheet(isPresented: $showingBlocked) { SettingsBlockedList() }
         .sheet(isPresented: $showingPromise) { LaterPromiseView() }
         .sheet(isPresented: $showingLanguage) {
-            LanguageSheet { showingLanguage = false }
-                .presentationDetents([.height(380)])
+            LanguageSheet { showingLanguage = false }            // F-Z-19:高さは シートの 中身から(LanguageSheet の 中)
         }
         .fullScreenCover(isPresented: $showingHowTo) { HowToReplayView() }
         .fullScreenCover(isPresented: $showingShootGuide) { ShootGuideReplayView() }

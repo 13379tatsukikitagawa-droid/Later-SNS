@@ -16,7 +16,7 @@ struct LTAppMark: View {
             if locked {
                 shape.fill(Color.white.opacity(0.06))
                 shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2)
-                Image(systemName: "lock.fill").font(.system(size: size * 0.3, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Image(systemName: "lock.fill").font(LTFont.fixed(size * 0.3, weight: .semibold)).foregroundStyle(LTColor.ink2)
             } else {
                 Image("AppIconShare").resizable().scaledToFit().clipShape(shape)
             }

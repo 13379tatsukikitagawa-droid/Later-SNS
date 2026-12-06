@@ -139,18 +139,18 @@ struct LattagYesterdayView: View {
             LinearGradient(colors: [.black.opacity(0.35), .clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    Circle().fill(.white).frame(width: 22, height: 22).overlay(Text(String((first?.name ?? "き").prefix(1))).font(.system(size: 11, weight: .heavy)).foregroundStyle(.black))
-                    Text(first.map { "\($0.name)の きのう" } ?? "きのう").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                    Circle().fill(.white).frame(width: 22, height: 22).overlay(Text(String((first?.name ?? "き").prefix(1))).font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.black))
+                    Text(first.map { "\($0.name)の きのう" } ?? "きのう").font(WFont.system(size: 14, weight: .heavy)).foregroundStyle(.white)
                     Spacer()
                 }
                 Spacer()
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 0) {
                         if locked {
-                            Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                            Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.system(size: 14, weight: .heavy)).foregroundStyle(.white)
                         } else if let w = first.flatMap({ Self.waited($0.time) }) {
-                            Text(w).font(.custom("BarlowCondensed-ExtraBold", size: 30)).foregroundStyle(.white)
-                            Text("見ないで待った").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                            Text(w).font(WFont.display(30)).foregroundStyle(.white)
+                            Text("見ないで待った").font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
                         }
                     }
                     Spacer()
@@ -253,7 +253,7 @@ struct LattagBoardView: View {
                 }
                 if locked {
                     HStack(spacing: 8) {
-                        Image(systemName: "lock.fill").font(.system(size: 12, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 26, height: 26).background(WColor.lime, in: Circle())
+                        Image(systemName: "lock.fill").font(WFont.system(size: 12, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 26, height: 26).background(WColor.lime, in: Circle())
                         Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.inter(900, 14)).foregroundStyle(.white)
                     }.padding(.horizontal, 12).frame(height: 40).background(.black.opacity(0.88), in: Capsule()).overlay(Capsule().strokeBorder(WColor.lime, lineWidth: 2))
                 } else {
@@ -286,14 +286,14 @@ struct LattagBoardView: View {
         let title = item?.title ?? (model.remaining > 0 ? "のこり\(model.remaining)枚・撮る" : "今日はここまで")
         let sub = item?.sub ?? "24:00まで " + WTimeText.hm(model.lightsOutAt.timeIntervalSince(model.now))
         return HStack(spacing: 10) {
-            Image(systemName: "camera.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 40, height: 40).background(WColor.lime, in: Circle()).widgetAccentable()
+            Image(systemName: "camera.fill").font(WFont.system(size: 15, weight: .bold)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 40, height: 40).background(WColor.lime, in: Circle()).widgetAccentable()
             VStack(alignment: .leading, spacing: 1) {
                 Text("つぎ").font(WFont.mono(11)).foregroundStyle(WColor.lime)
                 Text(title).font(WFont.inter(900, 14)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 Text(sub).font(WFont.inter(600, 10)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(width: 30, height: 30).background(Color.white.opacity(0.1), in: Circle())
+            Image(systemName: "chevron.right").font(WFont.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(width: 30, height: 30).background(Color.white.opacity(0.1), in: Circle())
         }
         .padding(.horizontal, 10).frame(height: 56).background(Color.white.opacity(0.07), in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
     }

@@ -107,9 +107,9 @@ struct ProfileCoverHeadV161: View {
     @ViewBuilder private var sinceText: some View {
         if let since = model.since {
             HStack(spacing: 8) {
-                Circle().fill(LTColor.lime).frame(width: 3, height: 3)
+                Circle().fill(LTColor.ink2).frame(width: 3, height: 3)                // F-E-08:頭の ライムは 押せる えんぴつ だけ
                 // F-Z-03:12pt 未満に 縮めない
-                Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
                     .accessibilityIdentifier("profileSince")
             }
         }
@@ -117,11 +117,11 @@ struct ProfileCoverHeadV161: View {
 
     private var nameRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(model.name).font(.system(size: 44, weight: .heavy)).tracking(-44 * 0.025).lineSpacing(0)
+            Text(model.name).font(LTFont.ui(44, weight: .heavy)).tracking(-44 * 0.025).lineSpacing(0)
                 .foregroundStyle(.white).shadow(color: .black.opacity(0.45), radius: 15, y: 2)
                 .lineLimit(1).minimumScaleFactor(24.0 / 44.0)
             if !model.nameEmoji.isEmpty {
-                Text(model.nameEmoji).font(.system(size: 44 * 0.6)).rotationEffect(.degrees(10)).offset(y: -44 * 0.6 * 0.55)
+                Text(model.nameEmoji).font(LTFont.fixed(44 * 0.6)).rotationEffect(.degrees(10)).offset(y: -44 * 0.6 * 0.55)
                     .shadow(color: .black.opacity(0.5), radius: 3, y: 3).layoutPriority(1).accessibilityHidden(true)
             }
         }
@@ -135,9 +135,9 @@ struct ProfileCoverHeadV161: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 1) {
                         Text(s.value).font(LTFont.display(34)).foregroundStyle(.white)
-                        if let u = s.unit { Text(u).font(LTFont.display(34 * 0.55)).foregroundStyle(LTColor.lime) }
+                        if let u = s.unit { Text(u).font(LTFont.display(34 * 0.55)).foregroundStyle(LTColor.ink2) }
                     }
-                    Text(s.label).font(.system(size: 10.5, weight: .heavy)).tracking(10.5 * 0.14).foregroundStyle(LTColor.ink2)
+                    Text(s.label).font(LTFont.ui(12, weight: .heavy)).tracking(12 * 0.14).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)   // F-Z-03:12pt 以上(言葉は 質問12 待ち)
                 }
             }
         }
@@ -146,8 +146,8 @@ struct ProfileCoverHeadV161: View {
     private var tagRow: some View {
         HStack(spacing: 6) {
             ForEach(Array(model.tags.prefix(3).enumerated()), id: \.offset) { _, t in
-                HStack(spacing: 2) { Text("#").foregroundStyle(LTColor.lime); Text(t).foregroundStyle(.white) }
-                    .font(.system(size: 13, weight: .bold)).lineLimit(1)
+                HStack(spacing: 2) { Text("#").foregroundStyle(LTColor.ink2); Text(t).foregroundStyle(.white) }
+                    .font(LTFont.ui(13, weight: .bold)).lineLimit(1)
                     .padding(.leading, 10).padding(.trailing, 12).frame(height: 28)
                     .background(Color.white.opacity(0.09), in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.16)))
@@ -163,10 +163,10 @@ struct CoverChipV161: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: "camera").font(.system(size: 16, weight: .semibold))
-                Text("カバー").font(.system(size: 13, weight: .heavy))
+                Image(systemName: "camera").font(LTFont.fixed(16, weight: .semibold))
+                Text("カバー").font(LTFont.ui(13, weight: .heavy))
             }
-            .foregroundStyle(.white).padding(.leading, 11).padding(.trailing, 14).frame(height: 36)
+            .lineLimit(1).foregroundStyle(.white).padding(.leading, 11).padding(.trailing, 14).frame(minHeight: 36)
             .modifier(CoverGlassV161(shape: Capsule()))
             .frame(minHeight: 44).contentShape(Rectangle())
         }
@@ -194,7 +194,7 @@ struct CoverGlassButtonV161: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
+            Image(systemName: symbol).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
                 .modifier(CoverGlassV161(shape: Circle())).contentShape(Circle())
         }.buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel(label)
     }
@@ -224,7 +224,7 @@ struct CoverPhotoV161: View {
                     if let hz = hazyImage { Image(uiImage: hz).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().opacity(haze) }
                 } else {                                                           // 写真が ない:その 人の 色 + 頭文字(260pt・白 22%)
                     model.hue.gradient
-                    Text(model.initial).font(.system(size: 260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)   // 飾りの字(写真の ない カバーの 地)
+                    Text(model.initial).font(LTFont.fixed(260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)   // 飾りの字(写真の ない カバーの 地)
                         .frame(maxWidth: .infinity).offset(y: -CoverRulesV161.coverHeight * 0.04)
                 }
                 Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.2).allowsHitTesting(false)       // フィルムの 粒
@@ -297,7 +297,7 @@ struct AvatarRingV161: View {
                 // 写真
                 Group {
                     if let a = model.avatar { Image(uiImage: ChekiTexture.apply(a)).resizable().scaledToFill() }
-                    else { ZStack { model.hue.gradient; Text(model.initial).font(.system(size: 40, weight: .heavy)).foregroundStyle(.white) } }
+                    else { ZStack { model.hue.gradient; Text(model.initial).font(LTFont.fixed(40, weight: .heavy)).foregroundStyle(.white) } }
                 }
                 .frame(width: d, height: d).clipShape(Circle())
                 .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
@@ -309,7 +309,7 @@ struct AvatarRingV161: View {
                 .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)
                 // 自分:右下に ライムの えんぴつ
                 if model.isMe {
-                    Image(systemName: "pencil").font(.system(size: 16, weight: .bold)).foregroundStyle(LTColor.limeInk)
+                    Image(systemName: "pencil").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.limeInk)
                         .frame(width: 34, height: 34).background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 3))
                         .offset(x: d / 2 - 14 + 2, y: d / 2 - 14 + 2).rotationEffect(.degrees(4)).accessibilityHidden(true)
                 }
@@ -340,7 +340,7 @@ struct RingTextV161: View {
         let angles = CoverRulesV161.ringAngles(count: chars.count)
         ZStack {
             ForEach(Array(chars.enumerated()), id: \.offset) { i, ch in
-                Text(String(ch)).font(LTFont.stamp(10.5)).foregroundStyle(ch == "•" ? LTColor.lime : .white)
+                Text(String(ch)).font(LTFont.stamp(10.5)).foregroundStyle(ch == "•" ? LTColor.ink2 : .white)
                     .offset(y: -(CoverRulesV161.ringRadius + 4))                   // 字の 下はしが 半径 62pt の 円に のる
                     .rotationEffect(.degrees(angles[i]))
             }

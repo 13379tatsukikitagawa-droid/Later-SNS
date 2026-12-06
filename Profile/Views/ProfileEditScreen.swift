@@ -456,7 +456,7 @@ struct ProfileEditScreen: View {
         .padding(.horizontal, 24)
         .padding(.top, 30)
         .padding(.bottom, 12)
-        .presentationDetents([.height(380)])
+        .sheetFitsContent(allowsLarge: false)                 // F-Z-19
         .presentationCornerRadius(34)
         .presentationBackground(.ultraThinMaterial)
     }
@@ -500,7 +500,7 @@ struct ProfileEditScreen: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 12)
-        .presentationDetents([.height(270)])
+        .sheetFitsContent(allowsLarge: false)                 // F-Z-19
         .presentationCornerRadius(34)
         .presentationBackground(.ultraThinMaterial)
     }

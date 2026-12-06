@@ -128,10 +128,9 @@ nonisolated enum TapeStyle {
 // MARK: - フォント(入っていなければ、システムの代わり。新しく足さない)
 
 enum CaptureFont {
-    nonisolated private static func available(_ name: String) -> Bool { UIFont(name: name, size: 12) != nil }
-    private static let serifItalicName: String? = ["InstrumentSerif-Italic"].first(where: available)
-    private static let handName: String? = ["ZenKurenaido-Regular", "Kurenaido-Regular", "Kurenaido"].first(where: available)
-    private static let headingName: String? = ["HiraginoSans-W8", "HiraginoSans-W7"].first(where: available)
+    private static let serifFace: LTFont.Face? = LTFont.has(.serifItalic) ? .serifItalic : nil
+    private static let handFace: LTFont.Face? = LTFont.has(.kurenaido) ? .kurenaido : nil
+    private static let headingFace: LTFont.Face? = [LTFont.Face.hiraginoW8, .hiraginoW7].first(where: LTFont.has)
 
     /// 数字・日付・のこり(v118:SF Pro の 太字)
     static func mono(_ size: CGFloat, bold: Bool = true) -> Font {
@@ -140,19 +139,19 @@ enum CaptureFont {
 
     /// 「today's mood」だけ(Instrument Serif 斜体)
     static func serifItalic(_ size: CGFloat) -> Font {
-        if let serifItalicName { return .custom(serifItalicName, size: size) }
+        if let serifFace { return LTFont.face(serifFace, size) }
         return .system(size: size, design: .serif).italic()
     }
 
     /// 人の手で書いたもの(Kurenaido。なければ丸ゴシック系)
     static func hand(_ size: CGFloat) -> Font {
-        if let handName { return .custom(handName, size: size) }
+        if let handFace { return LTFont.face(handFace, size) }
         return .system(size: size, weight: .medium, design: .rounded)
     }
 
     /// 見出し(ヒラギノ角ゴ W8。なければシステムの太字)
     static func heading(_ size: CGFloat) -> Font {
-        if let headingName { return .custom(headingName, size: size) }
+        if let headingFace { return LTFont.face(headingFace, size) }
         return .system(size: size, weight: .black)
     }
 }

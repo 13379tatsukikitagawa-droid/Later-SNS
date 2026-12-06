@@ -17,7 +17,7 @@ struct LayerSheetContent: View {
             switch sheet {
             case .friend(let friend):
                 LayerFriendSheet(friend: friend, state: state, windowKey: data.windowKey, actions: actions, onClose: onClose)
-                    .presentationDetents([.height(friend.isMe ? 360 : 520), .large])
+                    .presentationDetents([.medium, .large])                   // F-Z-19:決めうちの 高さを やめる(中は スクロール)
             case .invite:
                 LayerInviteSheet(groups: data.inviteGroups, actions: actions, onClose: onClose)
                     .presentationDetents([.medium])

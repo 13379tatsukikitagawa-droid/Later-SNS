@@ -23,8 +23,8 @@ struct AppleReconnectSheet: View {
             Button("あとで") { dismiss() }.font(Typo.ui(700, 14)).foregroundStyle(HV.gray).frame(height: 44)
         }
         .padding(.horizontal, 24).padding(.bottom, 12).frame(maxWidth: .infinity)
-        .background(Color(hex: "111113").ignoresSafeArea()).preferredColorScheme(.dark)
-        .presentationDetents([.height(330)])
+        .preferredColorScheme(.dark)
+        .sheetFitsContent(allowsLarge: false, background: Color(hex: "111113"))   // F-Z-19
     }
 
     private func start() {

@@ -104,9 +104,9 @@ struct TripSettingsV106Sheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text("TRIP PASS").font(Typo.label(10)).tracking(2.4).foregroundStyle(HV.lime)
+                Text("TRIP PASS").font(Typo.label(12)).tracking(2.4).foregroundStyle(HV.lime)
                 Text(name.isEmpty ? " " : name).font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
-                Text("\(group.members.count)人").font(Typo.label(11)).foregroundStyle(.white.opacity(0.7))
+                Text("\(group.members.count)人").font(Typo.label(12)).foregroundStyle(.white.opacity(0.7))
             }.padding(18)
         }
         .frame(width: 250, height: 330)
@@ -131,7 +131,7 @@ struct TripSettingsV106Sheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picker, matching: .images) {
-                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(.system(size: 22, weight: .semibold)); Text("写真を えらぶ").font(Typo.ui(700, 11)) }
+                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text("写真を えらぶ").font(Typo.ui(700, 11)) }
                             .foregroundStyle(.white).frame(width: 84, height: 112).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     ForEach(tripPhotos, id: \.id) { p in
@@ -186,7 +186,7 @@ struct TripSettingsV106Sheet: View {
                     }.padding(.horizontal, 16).frame(height: 52)
                 } else {
                     Button { Haptics.play(.pop); withAnimation(.easeOut(duration: 0.2)) { hasDates = true } } label: {
-                        HStack { Image(systemName: "calendar.badge.plus").font(.system(size: 16, weight: .semibold)); Text("日にちを 入れる").font(Typo.ui(800, 15)); Spacer() }
+                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text("日にちを 入れる").font(Typo.ui(800, 15)); Spacer() }
                             .foregroundStyle(HV.lime).padding(.horizontal, 16).frame(height: 54)
                     }.buttonStyle(.plain)
                 }
@@ -223,12 +223,12 @@ struct TripSettingsV106Sheet: View {
                                 Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
                                 if let d = m.profileImageData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(m.name.prefix(1))).font(Typo.ui(900, 16)).foregroundStyle(.white) }
                             }.frame(width: 40, height: 40).clipShape(Circle())
-                            Text(m.name).font(Typo.ui(600, 11)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).frame(width: 56)
+                            Text(m.name).font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7).frame(width: 56)
                         }
                     }
                     Button { Haptics.play(.click); onInvite() } label: {
                         VStack(spacing: 6) {
-                            Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime).frame(width: 40, height: 40)
+                            Image(systemName: "plus").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(HV.lime).frame(width: 40, height: 40)
                                 .overlay(Circle().strokeBorder(HV.lime.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                             Text("よぶ").font(Typo.ui(700, 11)).foregroundStyle(HV.lime)
                         }.frame(minWidth: 44, minHeight: 44)

@@ -141,7 +141,7 @@ struct HeroChekiV169: View {
         VStack(spacing: 0) {
             window
                 .padding(.top, HeroSpecV169.edge)
-            Text(PileScrimV162.caption).font(LTFont.hand(13)).tracking(-13 * 0.02).foregroundStyle(LTColor.chekiInkV169)
+            Text(PileScrimV162.caption).font(LTFont.handV169(13)).tracking(-13 * 0.02).foregroundStyle(LTColor.chekiInkV169)
                 .lineLimit(1).minimumScaleFactor(11.0 / 13.0).frame(maxWidth: .infinity).frame(height: HeroSpecV169.captionH).padding(.horizontal, 4)
         }
         .frame(width: HeroSpecV169.paperW, height: HeroSpecV169.paperH, alignment: .top)
@@ -211,7 +211,7 @@ struct HeroChekiV169: View {
         ZStack {
             LinearGradient(colors: [Color(red: 226 / 255, green: 252 / 255, blue: 150 / 255).opacity(0.92), LTColor.lime.opacity(0.88)], startPoint: .top, endPoint: .bottom)
             TapeFibersV169().stroke(.white.opacity(0.12), lineWidth: 2)
-            Text("9:00").font(LTFont.stamp(11.5)).tracking(11.5 * 0.06).foregroundStyle(LTColor.limeInk)
+            Text("9:00").font(LTFont.stampV169(11.5)).tracking(11.5 * 0.06).foregroundStyle(LTColor.limeInk)
         }
         .frame(width: 76, height: 23)
         .clipShape(TornTapeShapeV169())
@@ -307,7 +307,8 @@ private struct InviteShotLabelV169: View {
     var body: some View {
         HStack(spacing: 12) {
             ring
-            Text(title).font(.system(size: 17.5, weight: .heavy)).tracking(17.5 * 0.06).foregroundStyle(Color(hex6: 0x0B0F02))
+            Text(title).font(LTFont.ui(17.5, weight: .heavy)).tracking(17.5 * 0.06).foregroundStyle(Color(hex6: 0x0B0F02))
+                .lineLimit(1).minimumScaleFactor(0.6)                                       // 段階6:文字サイズで 大きく なる(ボタンの 高さは そのまま)
         }
         .frame(maxWidth: .infinity).frame(height: ShotButtonSpecV158.height)
         .background { face }

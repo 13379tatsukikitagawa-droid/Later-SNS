@@ -31,7 +31,7 @@ struct V17Ink {
 enum V17Font {
     static func mono(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .monospaced) }
     static func serif(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif).italic() }
-    static func hand(_ size: CGFloat) -> Font { .custom("Caveat-Bold", size: size) }
+    static func hand(_ size: CGFloat) -> Font { LTFont.face(.caveatBold, size) }
 }
 
 // MARK: - 区画の見出し

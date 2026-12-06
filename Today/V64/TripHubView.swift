@@ -79,9 +79,9 @@ struct TripHubView: View {
                     }
                     if let s = t.start, let e = t.end {
                         HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 0) { Text("FROM").font(LTFont.ui(10.5, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: s)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
+                            VStack(alignment: .leading, spacing: 0) { Text("FROM").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: s)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
                             Rectangle().fill(LTColor.paperInk2.opacity(0.4)).frame(height: 1).overlay(Circle().fill(LTColor.paperInk).frame(width: 9, height: 9))
-                            VStack(alignment: .trailing, spacing: 0) { Text("TO").font(LTFont.ui(10.5, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: e)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
+                            VStack(alignment: .trailing, spacing: 0) { Text("TO").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: e)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
                         }
                     }
                     HStack(spacing: 8) {
@@ -96,9 +96,9 @@ struct TripHubView: View {
             Rectangle().fill(.clear).frame(width: 1).overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1.4, dash: [5, 4])).foregroundColor(LTColor.paperInk2.opacity(0.4)))
             Button { LTHaptics.play(.sheet); onQR(t.id) } label: {
                 VStack(spacing: 6) {
-                    Image(systemName: "qrcode").font(.system(size: 44, weight: .regular)).foregroundStyle(LTColor.paperInk)
+                    Image(systemName: "qrcode").font(LTFont.fixed(44, weight: .regular)).foregroundStyle(LTColor.paperInk)
                         .frame(width: 84, height: 84).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Text("9:00に\nひらく").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.paperLabel).multilineTextAlignment(.center)
+                    Text("9:00に\nひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel).multilineTextAlignment(.center)
                     Text(timerInterval: now...max(next, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(24)).monospacedDigit().foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
                 }.frame(width: 116).padding(.vertical, 12).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("\(t.name)のQRをひらく")
@@ -109,7 +109,7 @@ struct TripHubView: View {
     private func ticketFace(_ img: UIImage?, _ name: String, _ size: CGFloat) -> some View {
         ZStack {
             if let img { Image(uiImage: img).resizable().scaledToFill() }
-            else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.ui(size * 0.42, weight: .heavy)).foregroundStyle(.white)) }
+            else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.fixed(size * 0.42, weight: .heavy)).foregroundStyle(.white)) }
         }.frame(width: size, height: size).clipShape(Circle()).overlay(Circle().strokeBorder(LTColor.paper, lineWidth: 2))
     }
 
@@ -179,7 +179,7 @@ struct TripHubView: View {
             }
             .overlay(alignment: .topLeading) {
                 if t.photoCount > 0 {
-                    HStack(spacing: 5) { Image(systemName: "play.fill").font(.system(size: 11, weight: .bold)); Text("Recap").font(LTFont.ui(15, weight: .heavy)) }
+                    HStack(spacing: 5) { Image(systemName: "play.fill").font(LTFont.fixed(11, weight: .bold)); Text("Recap").font(LTFont.ui(15, weight: .heavy)) }
                         .foregroundStyle(LTColor.limeInk).padding(.horizontal, 12).frame(height: 32).background(LTColor.lime, in: Capsule()).padding(10)
                 }
             }

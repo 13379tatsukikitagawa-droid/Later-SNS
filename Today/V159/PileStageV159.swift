@@ -125,7 +125,7 @@ struct ChekiCardV159: View {
                 if sealed {
                     if let i = PileImagesV159.sealedPhoto(photoName) { Image(uiImage: i).resizable().scaledToFill().scaleEffect(1.25) }
                     LinearGradient(colors: [Color(hex6: 0xEDEAE2).opacity(0.92), Color(hex6: 0xCFCABD).opacity(0.88)], startPoint: UnitPoint(x: 0.3, y: 0), endPoint: UnitPoint(x: 0.7, y: 1))
-                    Image(systemName: "lock").font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.black.opacity(0.38))
+                    Image(systemName: "lock").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(Color.black.opacity(0.38))
                 } else if let i = PileImagesV159.photo(photoName) {
                     Image(uiImage: i).resizable().scaledToFill().saturation(1.1).contrast(1.05)
                 }
@@ -315,6 +315,7 @@ struct PileStageV159: View {
             .frame(width: 320, height: 320).scaleEffect(a.scale).opacity(a.opacity).position(center).allowsHitTesting(false)
     }
 
+    /// 段階6:見本の 字は 舞台の 飾り(大きく しない。字と 印は 質問4 の あと)
     /// 通知の 見本(上から noticeTop・左右 14pt・6秒ごとに ふわっと)。F-B-03:チェキの テープより 上(zeroLayout)
     private func notice(size: CGSize) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !isActive || reduceMotion)) { ctx in
@@ -323,11 +324,11 @@ struct PileStageV159: View {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 34 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Lattag").font(.system(size: 11, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        Text("Lattag").font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         Spacer(minLength: 4)
-                        Text("いま").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(LTColor.ink3)   // 飾りの字:v169 の 舞台の 見本(依頼の 4章の 4。字と 印は 質問4 の あと)
+                        Text("いま").font(LTFont.fixed(10.5, weight: .semibold)).foregroundStyle(LTColor.ink3)   // 飾りの字:v169 の 舞台の 見本(依頼の 4章の 4。字と 印は 質問4 の あと)
                     }
-                    Text("\(myName.isEmpty ? "あなた" : myName)の1枚に、あなたが写ってる").font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(myName.isEmpty ? "あなた" : myName)の1枚に、あなたが写ってる").font(LTFont.fixed(12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 9)

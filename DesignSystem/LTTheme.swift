@@ -49,6 +49,13 @@ enum LTColor {
     /// プロフィールの 頭の タグの シール(1枚目 ライム ・ 2枚目 ピンク ・ 3枚目 空色)。ここ だけで 使う
     static let sticker: [Color] = [Color(hex6: 0xC8F25A), Color(hex6: 0xEE5E9C), Color(hex6: 0x9ED8FF)]
 
+    /// F-A-03:はじめての 設定の アイコンの 色の 候補(2色の グラデ)。禁止の 緑を 外し、のこりの 値は 前の まま 名前だけ ここに
+    static let avatarPairs: [(Color, Color)] = [
+        (lime, sticker[1]), (sticker[2], Color(hex6: 0x9B8CFF)),
+        (lime, tagYellow), (tagSky, Color(hex6: 0xFFD25A)),
+        (Color(hex6: 0xB28CFF), Color(hex6: 0xF27CC0)), (Color(hex6: 0x5AC8FF), Color(hex6: 0x3A4ACF)),
+    ]
+
     /// v143 撮影:タップで ピントの 場所を えらんだ 時の カギ
     static let focusTap   = Color(hex6: 0xFFD84D)
 
@@ -76,15 +83,147 @@ enum LTColor {
     ]
 }
 
+/// 段階6(F-Z-01 ・ F-Z-02):アプリの 字は ここ 1か所から 出す(ウィジェットは `WFont`)。
+/// 書体の 名前(PostScript 名)を 書くのも ここだけ。書体は 今の まま(足さない ・ 外さない ・ 置きかえない ・ 質問1 待ち)。
+/// - 本文 ・ ボタン ・ ラベル(`ui` ・ `label`)= システム書体。iPhone の 文字サイズの 設定で 大きく なる(上限は ルートの accessibility2)。
+///   ふつうの 大きさ(.large)では 前の `.system(size:weight:)` と 同じ 見た目(テストで 画素を くらべる)。
+/// - 写真の 上の 飾り ・ 大見出し ・ 決めうちの 枠の 中の アイコン(`fixed` ・ `display` ・ `stamp` ・ `hand` ・ `serif` など)= 大きく しない。
+/// - v169 の キャプションと テープ(`handV169` ・ `stampV169`)は 今の まま(質問4 の ⑥ 待ち)。
 enum LTFont {
-    /// 英語の 大見出し(GOOD MORNING / FRIENDS / TRIP / 時刻の 大きい 数字)
-    static func display(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", size: size) }
-    /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)
-    static func stamp(_ size: CGFloat) -> Font { .custom("SpaceMono-Bold", size: size) }
-    /// 手書き:はじめての 設定で、プリントの フチに 書く 名前だけ
-    static func hand(_ size: CGFloat) -> Font { .custom("YuseiMagic-Regular", size: size) }
-    /// それ以外は システム書体
-    static func ui(_ size: CGFloat, weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight) }
+    /// 書体の 名前(Info.plist の UIAppFonts と iOS に ある 物)。ほかの ファイルに 書かない
+    enum Face: String, CaseIterable {
+        case barlow = "BarlowCondensed-ExtraBold"
+        case spaceMono = "SpaceMono-Bold"
+        case yusei = "YuseiMagic-Regular"
+        case serif = "InstrumentSerif-Regular"
+        case serifItalic = "InstrumentSerif-Italic"
+        case mincho = "LaterMincho-Black"
+        case caveat = "Caveat-SemiBold"
+        case caveatBold = "Caveat-Bold"
+        case klee = "KleeOne-SemiBold"
+        // iOS に ある 物(古い 画面が 使う。無い 物は システム書体に なる)
+        case hiraMaru = "HiraMaruProN-W4"
+        case hiraginoW8 = "HiraginoSans-W8"
+        case hiraginoW7 = "HiraginoSans-W7"
+        case kurenaido = "ZenKurenaido-Regular"
+        case snell = "Snell Roundhand"
+        case courier = "Courier New"
+    }
+
+    /// 英語の 大見出し(GOOD MORNING / FRIENDS / TRIP / 時刻の 大きい 数字)。大きく しない
+    static func display(_ size: CGFloat) -> Font { .custom(Face.barlow.rawValue, fixedSize: size) }
+    /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)。大きく しない(写真の 上の 飾り)
+    static func stamp(_ size: CGFloat) -> Font { .custom(Face.spaceMono.rawValue, fixedSize: size) }
+    /// 手書き:プリントの フチに 書く 名前。大きく しない(写真の 上の 飾り)
+    static func hand(_ size: CGFloat) -> Font { .custom(Face.yusei.rawValue, fixedSize: size) }
+    /// v169 の チェキの キャプション(手書き)。今の まま 文字サイズで 大きく なる(質問4 の ⑥ 待ち)
+    static func handV169(_ size: CGFloat) -> Font { .custom(Face.yusei.rawValue, size: size) }
+    /// v169 の テープの「9:00」。今の まま 文字サイズで 大きく なる(質問4 の ⑥ 待ち)
+    static func stampV169(_ size: CGFloat) -> Font { .custom(Face.spaceMono.rawValue, size: size) }
+
+    /// 本文 ・ ボタン ・ ラベル(システム書体)。文字サイズの 設定で 大きく なる(上限 accessibility2)。
+    /// ふつうの 大きさ(.large)では `.system(size:weight:design:)` そのもの(見た目は 前と 同じ)
+    static func ui(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default) -> Font {
+        .system(size: LTTypeScale.scaled(size), weight: weight, design: design)
+    }
+    /// 小さな ラベル ・ 時刻(数字の 幅を そろえる)。文字サイズで 大きく なる
+    static func label(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font { ui(size, weight: weight).monospacedDigit() }
+    /// 大きく しない システム書体(写真の 上の 飾り ・ 決めうちの 丸や 枠の 中の アイコン)
+    static func fixed(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        .system(size: size, weight: weight, design: design)
+    }
+
+    /// 見出しの セリフ(Instrument Serif)。日本語は うしろに Later Mincho を つなぐ。大きく しない
+    static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
+        Font(cascaded(base: italic ? .serifItalic : .serif, fallback: .mincho, size: size))
+    }
+    /// 日本語の 見出し(名前 ・ Trip 名)。大きく しない
+    static func mincho(_ size: CGFloat) -> Font { .custom(Face.mincho.rawValue, fixedSize: size) }
+    /// 古い 手書き(Caveat + 日本語は Klee One)。大きく しない
+    static func caveat(_ size: CGFloat) -> Font { Font(cascaded(base: .caveat, fallback: .klee, size: size)) }
+    /// 名前で 書体を 出す(古い 画面の 飾り)。大きく しない。入って いなければ システム書体
+    static func face(_ face: Face, _ size: CGFloat) -> Font { .custom(face.rawValue, fixedSize: size) }
+    /// その 書体が この 端末で 使えるか
+    static func has(_ face: Face) -> Bool { UIFont(name: face.rawValue, size: 12) != nil }
+    /// 1行の 高さ(明朝の 行間を 合わせる 所だけ)
+    static func lineHeight(_ face: Face, _ size: CGFloat) -> CGFloat? { UIFont(name: face.rawValue, size: size)?.lineHeight }
+
+    // MARK: - 文字サイズ(Dynamic Type)
+
+    /// pt の 大きさに いちばん 近い 文字の 役割(大きく なる 割合が 役割ごとに ちがう)。
+    /// .large では 指定の 大きさの まま、AX2 では その 役割の 割合だけ 大きく なる
+    nonisolated static func uiTextStyle(for size: CGFloat) -> UIFont.TextStyle {
+        switch textStyle(for: size) {
+        case .caption2: return .caption2
+        case .caption: return .caption1
+        case .footnote: return .footnote
+        case .subheadline: return .subheadline
+        case .callout: return .callout
+        case .body: return .body
+        case .title3: return .title3
+        case .title2: return .title2
+        case .title: return .title1
+        default: return .largeTitle
+        }
+    }
+    nonisolated static func textStyle(for size: CGFloat) -> Font.TextStyle {
+        switch size {
+        case ..<11.5: return .caption2
+        case ..<12.5: return .caption
+        case ..<13.5: return .footnote
+        case ..<15.5: return .subheadline
+        case ..<16.5: return .callout
+        case ..<18.5: return .body
+        case ..<21: return .title3
+        case ..<25: return .title2
+        case ..<31: return .title
+        default: return .largeTitle
+        }
+    }
+
+    /// 英語の 書体に 日本語の 字が 無い 時、`.cascadeList` で 日本語の 書体を うしろに つなぐ
+    static func cascaded(base: Face, fallback: Face, size: CGFloat) -> UIFont {
+        let key = "\(base.rawValue)|\(fallback.rawValue)|\(size)" as NSString
+        if let hit = cascadeCache.object(forKey: key) { return hit }
+        let baseFont = UIFont(name: base.rawValue, size: size) ?? .systemFont(ofSize: size)
+        var font = baseFont
+        if let fb = UIFont(name: fallback.rawValue, size: size) {
+            font = UIFont(descriptor: baseFont.fontDescriptor.addingAttributes([.cascadeList: [fb.fontDescriptor]]), size: size)
+        }
+        cascadeCache.setObject(font, forKey: key)
+        return font
+    }
+    nonisolated(unsafe) private static let cascadeCache = NSCache<NSString, UIFont>()
+}
+
+/// 段階6(F-Z-02):文字サイズ。本文 ・ ボタン ・ ラベル(`LTFont.ui` ・ `label`)は iPhone の 文字サイズの 設定で 大きく なる。
+/// 大きさは 役割(`LTFont.textStyle(for:)`)ごとの 割合で、上限は accessibility2(ルートの `.dynamicTypeSize` と 同じ)。
+/// `.system(size:)` の まま 大きさだけ 変える ので、ふつうの 大きさでは 前と 画素まで 同じ
+/// (`.custom(relativeTo:)` で システム書体を 出すと 0.5pt きざみの 大きさで 字の 幅が かわる ため 使わない)。
+/// 文字サイズを アプリを 開いた まま 変えた 時は、その 画面が 描きなおされた 所から 新しい 大きさに なる
+enum LTTypeScale {
+    static let maxSize: DynamicTypeSize = .accessibility2
+    static let maxCategory: UIContentSizeCategory = .accessibilityLarge
+    /// テスト用(nil = iPhone の 設定)。ほかの テストに もれない ように タスクの 中だけ
+    @TaskLocal static var override: UIContentSizeCategory?
+
+    static var category: UIContentSizeCategory {
+        let c = override ?? UIApplication.shared.preferredContentSizeCategory
+        if c == .unspecified { return .large }
+        return c > maxCategory ? maxCategory : c
+    }
+
+    /// pt → 今の 文字サイズでの pt(.large では そのまま)
+    static func scaled(_ size: CGFloat) -> CGFloat {
+        let c = category
+        if c == .large { return size }
+        let key = "\(c.rawValue)|\(size)" as NSString
+        if let hit = cache.object(forKey: key) { return CGFloat(hit.doubleValue) }
+        let v = UIFontMetrics(forTextStyle: LTFont.uiTextStyle(for: size)).scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: c))
+        cache.setObject(NSNumber(value: Double(v)), forKey: key)
+        return v
+    }
+    nonisolated(unsafe) private static let cache = NSCache<NSString, NSNumber>()
 }
 
 enum LTRadius {

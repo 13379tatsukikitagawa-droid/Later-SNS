@@ -26,13 +26,13 @@ enum Darkroom {
     /// 見出し:英字は Instrument Serif、日本語が 入れば ヒラギノ明朝 W6
     static func title(_ text: String, size: CGFloat) -> Font {
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
-        return japanese ? Typo.mincho(size * 0.82) : .custom("InstrumentSerif-Regular", size: size)
+        return japanese ? Typo.mincho(size * 0.82) : LTFont.face(.serif, size)
     }
 
     /// 数字・名前:Instrument Serif イタリック(日本語は 明朝)
     static func italic(_ text: String, size: CGFloat) -> Font {
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
-        return japanese ? Typo.mincho(size * 0.8) : .custom("InstrumentSerif-Italic", size: size)
+        return japanese ? Typo.mincho(size * 0.8) : LTFont.face(.serifItalic, size)
     }
 
     /// ラベル(大文字・字間 広め)
@@ -367,8 +367,8 @@ struct TodayDevelopCard: View {
             HStack(alignment: .lastTextBaseline) {
                 Text(verbatim: "Today").font(Darkroom.title("Today", size: 34))
                 Spacer()
-                (Text(verbatim: "\(used)").font(.custom("InstrumentSerif-Italic", size: 30))
-                 + Text(verbatim: "/3").font(.custom("InstrumentSerif-Italic", size: 20)).foregroundColor(Color(hex: "6E6E75")))
+                (Text(verbatim: "\(used)").font(LTFont.face(.serifItalic, 30))
+                 + Text(verbatim: "/3").font(LTFont.face(.serifItalic, 20)).foregroundColor(Color(hex: "6E6E75")))
             }
             HStack(spacing: 7) {
                 Circle().fill(Darkroom.orange).frame(width: 6, height: 6)
@@ -422,7 +422,7 @@ struct TodayDevelopCard: View {
                 ZStack(alignment: .topTrailing) {
                     // v30:現像ビューと 同じ 式(DevelopLook)の 小さい 版
                     DevelopFilmPhoto(photo: shots[i].photo, progress: p, blurScale: 0.5, shineDelay: Double(i) * 0.5, shinePeriod: 3.4)
-                    Text(verbatim: "\(Int((p * 100).rounded()))%").font(.custom("InstrumentSerif-Italic", size: 17)).foregroundStyle(Color(hex: "3A362F"))
+                    Text(verbatim: "\(Int((p * 100).rounded()))%").font(LTFont.face(.serifItalic, 17)).foregroundStyle(Color(hex: "3A362F"))
                         .padding(.trailing, 9).padding(.top, 7)
                 }
                 .overlay(alignment: .bottomLeading) {
@@ -632,7 +632,7 @@ struct DarkroomSection: View {
 
     private func stat(value: String, label: String) -> some View {
         VStack(spacing: 3) {
-            Text(verbatim: value).font(.custom("InstrumentSerif-Italic", size: 31))
+            Text(verbatim: value).font(LTFont.face(.serifItalic, 31))
             Text(verbatim: label).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.62))
         }
         .frame(maxWidth: .infinity)
@@ -729,7 +729,7 @@ struct DarkroomSection: View {
                                 .saturation(locked ? 0.3 : 1)
                                 .blur(radius: locked ? 9 : 0)
                             LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.38), .init(color: .black.opacity(0.65), location: 1)], startPoint: .top, endPoint: .bottom)
-                            Text(verbatim: String(format: "%02d", i + 1)).font(.custom("InstrumentSerif-Italic", size: 30)).padding(.leading, 12).padding(.top, 10)
+                            Text(verbatim: String(format: "%02d", i + 1)).font(LTFont.face(.serifItalic, 30)).padding(.leading, 12).padding(.top, 10)
                             Text(verbatim: "#\(word.tag)").font(Typo.mincho(17)).lineLimit(2)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                                 .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 13)

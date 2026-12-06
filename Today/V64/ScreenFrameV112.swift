@@ -191,9 +191,7 @@ struct ScreenFrameColorSheet: View {
         }
         .padding(.horizontal, 22).padding(.top, 20).padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: "0B0C0D").ignoresSafeArea())
-        .presentationDetents([.height(300)])
-        .presentationBackground(Color(hex: "0B0C0D"))
+        .sheetFitsContent(allowsLarge: false, background: Color(hex: "0B0C0D"))   // F-Z-19
     }
 
     private func swatch(_ c: ScreenFrameColor) -> some View {

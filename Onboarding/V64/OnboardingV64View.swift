@@ -95,6 +95,7 @@ struct OnboardingV64View: View {
     /// v95-1: 名前 / ID を 打って いる 間(キーボードが 出て いる)。チェキを 小さく 上へ、入力欄を その すぐ 下へ
     private var editing: Bool { (step == .name || step == .id) && kbShown }
     /// F-A-01:チェキの 大きさ。名前 / ID を 打つ 間は 0.4、ほかで キーボードが 出て いる 間(タグを 自分で 書く)は しまう
+    @Environment(\.dynamicTypeSize) private var typeSize      // 段階6:大きな 文字では チェキを 小さく して 字の 場所を あける
     private var chekiMode: OBLayout.ChekiMode { editing ? .small : (kbShown ? .hidden : .full) }
     private var validName: Bool { OnboardingRules.validateName(name).problem == nil }
 
@@ -168,7 +169,7 @@ struct OnboardingV64View: View {
             .onTapGesture { focus = nil }
             // 前(上の はしから・下は キーボード / ホームバーの 帯の 上まで)
             GeometryReader { g in
-                let m = OBLayout.metrics(step: step, height: g.size.height, mode: chekiMode)
+                let m = OBLayout.metrics(step: step, height: g.size.height, mode: chekiMode, largeText: typeSize.isAccessibilitySize)
                 VStack(spacing: 0) {
                     header.padding(.top, m.headerTop)
                     Color.clear.frame(minHeight: m.minTop, maxHeight: m.top)
@@ -189,7 +190,7 @@ struct OnboardingV64View: View {
                 // ながおしの 光(前と 同じく チェキと 見出しの 上に 重ねる)
                 .overlay {
                     if step == .go {
-                        RadialGradient(colors: [OB.stamp.opacity(0.8 * holdLevel), .clear], center: UnitPoint(x: 0.5, y: 0.66), startRadius: 0, endRadius: max(g.size.width, g.size.height) * (0.18 + holdLevel * 0.62))
+                        RadialGradient(colors: [OB.accent.opacity(0.8 * holdLevel), .clear], center: UnitPoint(x: 0.5, y: 0.66), startRadius: 0, endRadius: max(g.size.width, g.size.height) * (0.18 + holdLevel * 0.62))
                             .allowsHitTesting(false)
                     }
                 }
@@ -210,7 +211,7 @@ struct OnboardingV64View: View {
             HStack {
                 if let b = step.back {
                     Button { Haptics.play(.tick); go(b, back: true) } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                        Image(systemName: "chevron.left").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(OB.line, in: Circle())
                     }
                     .buttonStyle(.plain).accessibilityLabel("もどる")
@@ -238,7 +239,7 @@ struct OnboardingV64View: View {
 
     private var brandHeader: some View {
         HStack(alignment: .top, spacing: 3) {
-            Text(Brand.name).font(Typo.ui(900, 34)).tracking(-0.065 * 34).foregroundStyle(.white).frame(height: 34)
+            Text(Brand.name).font(LTFont.fixed(34, weight: .black)).tracking(-0.065 * 34).foregroundStyle(.white).frame(height: 34)
         }
         .frame(maxWidth: .infinity)
     }
@@ -250,7 +251,7 @@ struct OnboardingV64View: View {
                 Text(" / 05").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)   // 飾りの字(01 / 05 の 札)
             }
             Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18)
-            Text(step.pageLabel).font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.stamp)
+            Text(step.pageLabel).font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.kicker)
         }
         .frame(maxWidth: .infinity).frame(height: 20)
     }
@@ -263,7 +264,7 @@ struct OnboardingV64View: View {
         case .signin:
             VStack(spacing: 12) {
                 HStack(spacing: 8) {
-                    Circle().fill(OB.stamp).frame(width: 6, height: 6).shadow(color: OB.stamp, radius: 4)
+                    Circle().fill(OB.accent).frame(width: 6, height: 6).shadow(color: OB.accent, radius: 4)
                     Text("あしたの9:00に、ひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(OB.kicker)
                 }
                 VStack(spacing: 0) {
@@ -316,7 +317,7 @@ struct OnboardingV64View: View {
                     else if let invitedBy { inviteRow(invitedBy) }
                     // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
                     Button { Haptics.play(.click); openContacts() } label: {
-                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
+                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(LTFont.fixed(16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
                             .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
                             .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
                     }.buttonStyle(.plain)
@@ -328,7 +329,7 @@ struct OnboardingV64View: View {
             }
         case .nt:
             VStack(spacing: 9) {
-                (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.stamp) + Text("に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
+                (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.accent) + Text("に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
                     .lineSpacing(0).lineLimit(1).minimumScaleFactor(0.8)
                 Text(LTCopy.onboardingNotifySub).font(Typo.ui(500, 13)).foregroundStyle(OB.sub)
             }
@@ -350,7 +351,8 @@ struct OnboardingV64View: View {
                     // F-A-07:打鍵では 鳴らさない
                     col = v.isEmpty ? 0 : OB.colorIndex(for: v)
                 }
-                .frame(height: editing ? 50 : 58)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(minHeight: editing ? 50 : 58)
             Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
             // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
             Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
@@ -363,15 +365,15 @@ struct OnboardingV64View: View {
             HStack(spacing: 14) {
                 ZStack(alignment: .bottomTrailing) {
                     ZStack {
-                        Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        Circle().fill(LinearGradient(colors: [OB.palette[0].0, OB.palette[0].1], startPoint: .topLeading, endPoint: .bottomTrailing))
                         if let d = iconData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
-                        else { Text(String(name.prefix(1))).font(Typo.ui(900, 28)).foregroundStyle(.white) }
+                        else { Text(String(name.prefix(1))).font(LTFont.fixed(28, weight: .black)).foregroundStyle(.white) }
                     }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(OB.accent, lineWidth: 3).padding(-3))
-                    Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).padding(-4)
+                    Image(systemName: "plus").font(LTFont.fixed(13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).padding(-4)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white)
-                    Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.75)
+                    Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(2).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
             }
@@ -400,7 +402,7 @@ struct OnboardingV64View: View {
                 .buttonStyle(.plain).accessibilityLabel("色 \(i + 1)")
             }
             Button { Haptics.play(.pop); showPhotoPicker = true } label: {
-                Image(systemName: "camera").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "camera").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 34, height: 34).background(OB.line, in: Circle())
                     .overlay(Circle().stroke(OB.bg, lineWidth: photo != nil ? 2.5 : 0).padding(photo != nil ? -2.5 : 0))
                     .overlay(Circle().stroke(.white, lineWidth: photo != nil ? 2.5 : 0).padding(photo != nil ? -5 : 0))
@@ -419,7 +421,7 @@ struct OnboardingV64View: View {
         ForEach(OB.tags + custom, id: \.self) { t in
             let on = tags.contains(String(t.dropFirst()))
             Button { toggleTag(String(t.dropFirst())) } label: {
-                Text(t).font(Typo.ui(700, 14)).foregroundStyle(on ? Color(hex: "111111") : .white)
+                Text(t).font(Typo.ui(700, 14)).foregroundStyle(on ? LTColor.paperInk : .white)
                     .padding(.horizontal, 14).frame(height: 38)
                     .background(on ? Color.white : OB.line, in: Capsule())
             }
@@ -459,7 +461,7 @@ struct OnboardingV64View: View {
 
     private func inviteRow(_ n: String) -> some View {
         HStack(spacing: 12) {
-            Text(String(n.prefix(1))).font(Typo.ui(800, 15)).foregroundStyle(.white)
+            Text(String(n.prefix(1))).font(LTFont.fixed(15, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 40, height: 40).background(LinearGradient(colors: [colors.0, colors.1], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(n).font(Typo.ui(800, 15)).foregroundStyle(.white)
@@ -470,7 +472,7 @@ struct OnboardingV64View: View {
                 requestedInvite.toggle(); Haptics.play(requestedInvite ? .pop : .tick)
             } label: {
                 Text(requestedInvite ? "申請した" : "申請").font(Typo.ui(900, 13))
-                    .foregroundStyle(requestedInvite ? OB.sub : Color(hex: "111111")).padding(.horizontal, 16).frame(height: 36)
+                    .foregroundStyle(requestedInvite ? OB.sub : LTColor.paperInk).padding(.horizontal, 16).frame(height: 36)
                     .background(requestedInvite ? Color.clear : Color.white, in: Capsule())
                     .overlay(Capsule().strokeBorder(requestedInvite ? OB.line : .clear, lineWidth: 1.2))
             }.buttonStyle(.plain)
@@ -489,14 +491,14 @@ struct OnboardingV64View: View {
                 case .signin:
                     VStack(spacing: 0) {
                         OBAppleCircle(busy: busy, glow: appleGlow, reduceMotion: reduceMotion) { startApple() }
-                        Text("Appleでつづける").font(Typo.ui(800, 16)).foregroundStyle(.white).padding(.top, 10)
+                        Text("Appleでつづける").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 10)
                         HStack(spacing: 10) {
-                            Image(systemName: "eye.slash").font(.system(size: 15, weight: .semibold)).foregroundStyle(HV.lime)
-                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
+                            Image(systemName: "eye.slash").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(HV.lime)
+                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
                             Toggle("メールはかくす", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
-                        .padding(.leading, 16).padding(.trailing, 8).frame(height: 44)
+                        .padding(.leading, 16).padding(.trailing, 8).frame(minHeight: 44)
                         .background(HV.lime.opacity(0.08), in: Capsule())
                         .overlay(Capsule().strokeBorder(HV.lime.opacity(0.3), lineWidth: 1))
                         .padding(.top, 14)
@@ -1144,8 +1146,8 @@ private struct OBSparkView: View {
         TimelineView(.animation) { ctx in
             let k = min(1, ctx.date.timeIntervalSince(spark.born) / (0.52 - strength * 0.2))
             let r = spark.radius * (1 - k)
-            Circle().fill(Color(hex: "86E499")).frame(width: 4, height: 4)
-                .shadow(color: OB.stamp, radius: 4)
+            Circle().fill(OB.accent).frame(width: 4, height: 4)
+                .shadow(color: OB.accent, radius: 4)
                 .scaleEffect(1 - 0.6 * k).opacity(k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8)
                 .position(x: center.x + cos(spark.angle) * r, y: center.y + sin(spark.angle) * r)
         }
@@ -1190,7 +1192,7 @@ struct OBFinishView: View {
         let dy: CGFloat = reduceMotion || sh <= 0 || sh >= 1 ? 0 : [3, -4, 2, 0][min(3, Int(sh * 4))]
         return ZStack {
             Color.black
-            Text(Brand.name).font(Typo.ui(900, 112)).tracking(-0.075 * 112).foregroundStyle(.white).fixedSize()
+            Text(Brand.name).font(LTFont.fixed(112, weight: .black)).tracking(-0.075 * 112).foregroundStyle(.white).fixedSize()
                 .scaleEffect(scale).blur(radius: reduceMotion ? 0 : 16 * (1 - k)).opacity(reduceMotion ? 1 : k)
                 .offset(x: dx, y: dy)
             Color.white.opacity(flash)
@@ -1251,7 +1253,7 @@ struct OBAppleCircle: View {
                 if glow { Circle().strokeBorder(HV.lime, lineWidth: 4).frame(width: 96, height: 96).blur(radius: 3).transition(.opacity) }
                 // 丸の 中:白い 面 + 黒い ロゴ(かえない)
                 Circle().fill(Color.white).frame(width: 88, height: 88)
-                Image(systemName: "apple.logo").font(.system(size: 42)).foregroundStyle(Color.black).opacity(busy ? 0.35 : 1)
+                Image(systemName: "apple.logo").font(LTFont.fixed(42)).foregroundStyle(Color.black).opacity(busy ? 0.35 : 1)
             }
             .frame(width: 112, height: 112)
             .scaleEffect(entered || reduceMotion ? 1 : 0.6).opacity(entered || reduceMotion ? 1 : 0)

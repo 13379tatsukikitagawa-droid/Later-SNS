@@ -59,8 +59,8 @@ private enum HeaderFont {
     }
 
     static func label() -> Font {
-        UIFont(name: "InstrumentSerif-Italic", size: 16) != nil
-            ? .custom("InstrumentSerif-Italic", fixedSize: 16)
+        LTFont.has(.serifItalic)
+            ? LTFont.face(.serifItalic, 16)
             : .system(size: 16, design: .serif).italic()
     }
 

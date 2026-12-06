@@ -9,7 +9,7 @@ struct WIcon: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.224, style: .continuous).fill(WColor.lime)
-            Image(systemName: "number").font(.system(size: size * 0.58, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C))
+            Image(systemName: "number").font(WFont.system(size: size * 0.58, weight: .black)).foregroundStyle(Color(hex6: 0x0B0B0C))
         }.frame(width: size, height: size)
     }
 }
@@ -74,7 +74,7 @@ struct WLens: View {
             ZStack {
                 Circle().fill(done ? Color(hex6: 0x16170F) : WColor.lime).frame(width: size * 0.38, height: size * 0.38)
                 Circle().strokeBorder(done ? WColor.lime.opacity(0.4) : WColor.lime.opacity(0.0), lineWidth: 2).frame(width: size * 0.42, height: size * 0.42)
-                Image(systemName: "number").font(.system(size: size * 0.2, weight: .black)).foregroundStyle(done ? WColor.lime : Color(hex6: 0x0B0B0C))
+                Image(systemName: "number").font(WFont.system(size: size * 0.2, weight: .black)).foregroundStyle(done ? WColor.lime : Color(hex6: 0x0B0B0C))
             }
         }
         .frame(width: size, height: size)

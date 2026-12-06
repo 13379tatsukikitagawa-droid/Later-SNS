@@ -4,26 +4,24 @@ import SwiftUI
 // 色は TOKENS.md の ものだけ。見本の写真(PH)は 実機に 作らない ので、壁の 写真は 色の 面に している。
 
 enum OB {
-    // F-Z-07:灰と 紙は LTColor の 別名。緑(accent ・ stamp ・ 色の 候補)と 地は F-A-03(段階6)で LTColor を 指す ように する
-    static let bg = Color(hex: "070708")
+    // F-A-03(段階6):色は LTColor を 指す だけ。禁止の 緑は 使わない。強調は ライム(1かたまりに 1つ)、チェキの 日付は スタンプの オレンジ
+    static let bg = LTColor.bg
     static let sub = LTColor.ink2
     static let kicker = LTColor.ink2
-    static let line = Color.white.opacity(0.10)
-    static let accent = Color(hex: "239E3C")
-    static let stamp = Color(hex: "24A73E")
+    static let line = LTColor.hairline
+    /// 強調(見出しの 1語 ・ 入力中の 下線と カーソル ・ アイコンの 輪)
+    static let accent = LTColor.lime
+    /// チェキの 日付
+    static let date = LTColor.stamp
     static let paper = LTColor.chekiFrame
 
-    /// 名前の ハッシュで 決まる 色(OBP)
-    static let palette: [(Color, Color)] = [
-        (Color(hex: "61D278"), Color(hex: "EE5E9C")), (Color(hex: "9ED8FF"), Color(hex: "9B8CFF")),
-        (LattagPalette.lime, Color(hex: "18FA45")), (Color(hex: "63DC7B"), Color(hex: "FFD25A")),
-        (Color(hex: "B28CFF"), Color(hex: "F27CC0")), (Color(hex: "5AC8FF"), Color(hex: "3A4ACF")),
-    ]
+    /// 名前の ハッシュで 決まる 色(OBP)。緑は 外した
+    static let palette: [(Color, Color)] = LTColor.avatarPairs
     /// タグの 候補(OBT)
     static let tags = ["#ねむい", "#推し活", "#カフェ", "#部活", "#音楽", "#さんぽ", "#甘党", "#夜型", "#ゲーム", "#映画", "#ダンス"]
     /// チェキに はる タグの 色・字・かたむき(OBTC)
     static let tagStyle: [(bg: Color, fg: Color, rot: Double)] = [
-        (Color(hex: "EE5E9C"), .white, -8), (LattagPalette.lime, Color(hex: "111111"), 7), (Color(hex: "9ED8FF"), Color(hex: "111111"), 5),
+        (LTColor.sticker[1], .white, -8), (LTColor.lime, LTColor.paperInk, 7), (LTColor.sticker[2], LTColor.paperInk, 5),
     ]
     /// ミルク色の 膜の 濃さ(OBMK)
     static func milk(_ s: OBStep) -> Double {
@@ -173,7 +171,7 @@ struct OBCheki: View {
                     Image(uiImage: photo).resizable().scaledToFill()
                 } else {
                     LinearGradient(colors: [colors.0, colors.1], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
-                    Text(initial).font(Typo.ui(900, 76)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 7, y: 2)
+                    Text(initial).font(LTFont.fixed(76, weight: .black)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 7, y: 2)
                 }
                 // ミルク色の 膜(現像前)+ さっと 光が 走る
                 ZStack {
@@ -187,7 +185,7 @@ struct OBCheki: View {
             .clipShape(RoundedRectangle(cornerRadius: 2))
             .offset(x: 10, y: 10)
             Text(OpeningStyle.shortDate(Date(), apostrophe: true)).font(Typo.label(10)).tracking(0.6)
-                .foregroundStyle(OB.stamp).shadow(color: Color(red: 1, green: 0.48, blue: 0.16).opacity(0.55), radius: 6)
+                .foregroundStyle(OB.date).shadow(color: LTColor.stampGlow.opacity(0.7), radius: 6)
                 .fixedSize()
                 .frame(width: 180 - 12, height: 12, alignment: .trailing)
                 .offset(y: 216 - 13 - 12)
@@ -199,7 +197,7 @@ struct OBCheki: View {
             ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, tag in
                 let s = OB.tagStyle[i]
                 // v95-2: 頭文字に かからない 3つの 席(左上の 角 / 右の ふち / 左下)
-                Text("#" + tag).font(Typo.ui(900, 12.5)).foregroundStyle(s.fg).lineLimit(1).fixedSize()
+                Text("#" + tag).font(LTFont.fixed(12.5, weight: .black)).foregroundStyle(s.fg).lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(s.bg, in: RoundedRectangle(cornerRadius: 10))
                     .shadow(color: .black.opacity(0.6), radius: 6, y: 6)
@@ -210,9 +208,9 @@ struct OBCheki: View {
             }
             // ういている Friendの 丸(申請した 人)
             ForEach(Array(friendInitials.prefix(6).enumerated()), id: \.offset) { i, f in
-                Text(f.0).font(Typo.ui(800, 13)).foregroundStyle(.white)
+                Text(f.0).font(LTFont.fixed(13, weight: .heavy)).foregroundStyle(.white)
                     .frame(width: 34, height: 34).background(f.1, in: Circle())
-                    .overlay(Circle().stroke(Color(hex: "070708"), lineWidth: 2.5).padding(-2.5))
+                    .overlay(Circle().stroke(OB.bg, lineWidth: 2.5).padding(-2.5))
                     .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1.5).padding(-4))
                     .position(x: 90 + OB.dots[i].x, y: OB.dots[i].y)
                     .transition(.scale.combined(with: .opacity))
@@ -254,8 +252,9 @@ struct OBButtonStyle: ButtonStyle {
             switch kind {
             case .primary:
                 label.font(Typo.ui(800, 16.5)).tracking(0.165)
-                    .foregroundStyle(enabled ? Color(hex: "111111") : OB.sub)
-                    .frame(maxWidth: .infinity).frame(height: 60)
+                    .foregroundStyle(enabled ? LTColor.paperInk : OB.sub)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity).frame(minHeight: 60)                         // 段階6:大きな 文字でも 字が 切れない
                     .background(enabled ? Color.white : OB.line, in: Capsule())
             case .lime:
                 label.font(Typo.ui(800, 16.5)).tracking(0.165)
@@ -264,12 +263,14 @@ struct OBButtonStyle: ButtonStyle {
                     .background(enabled ? LTColor.lime : OB.line, in: Capsule())
             case .secondary:
                 label.font(Typo.ui(800, 16)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 56)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity).frame(minHeight: 56)
                     .background(Color.white.opacity(0.08), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1))
             case .plain:
                 label.font(Typo.ui(700, 13.5)).foregroundStyle(OB.sub)
-                    .frame(maxWidth: .infinity).frame(height: 36)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity).frame(minHeight: 36)
                     .contentShape(Rectangle().inset(by: -4))   // 押せる 広さは 44pt
             }
         }
@@ -285,10 +286,10 @@ struct OBHeading: View {
 
     var body: some View {
         parts.reduce(Text("")) { acc, p in
-            acc + Text(p.0).foregroundColor(p.1 ? OB.stamp : .white)
+            acc + Text(p.0).foregroundColor(p.1 ? OB.accent : .white)
         }
         .font(LGFont.mincho(size))
-        .lineSpacing(size * 1.42 - (UIFont(name: Typo.minchoName, size: size)?.lineHeight ?? size * 1.45))
+        .lineSpacing(size * 1.42 - (LTFont.lineHeight(.mincho, size) ?? size * 1.45))
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -366,14 +367,14 @@ struct OBHoldButton: View {
 struct OBNoticeCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("9:00").font(Typo.label(12)).foregroundStyle(OB.accent).shadow(color: OB.accent, radius: 4)
+            Text("9:00").font(LTFont.fixed(12, weight: .heavy).monospacedDigit()).foregroundStyle(OB.accent).shadow(color: OB.accent, radius: 4)
                 .frame(width: 42, height: 42).background(Color(hex: "0B0B0D"), in: RoundedRectangle(cornerRadius: 11))
                 .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.12), lineWidth: 1))
                 .padding(.top, 14)
             VStack(alignment: .leading, spacing: 2) {
-                HStack { Text(Brand.name).font(Typo.ui(700, 13.5)); Spacer(); Text("9:00").font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.55)) }
+                HStack { Text(Brand.name).font(LTFont.fixed(13.5, weight: .bold)); Spacer(); Text("9:00").font(LTFont.fixed(12, weight: .semibold)).foregroundStyle(.white.opacity(0.55)) }
                     .frame(height: 16)
-                Text("きのうが、ひらきました").font(Typo.ui(500, 14.5)).frame(height: 21, alignment: .leading)
+                Text("きのうが、ひらきました").font(LTFont.fixed(14.5, weight: .semibold))   // 通知の 見本(決めうちの 枠の 飾り).frame(height: 21, alignment: .leading)
             }
             .foregroundStyle(.white)
             .padding(.top, 8.3)
@@ -429,7 +430,16 @@ enum OBLayout {
     }
 
     /// height = 列の 高さ(キーボードが 出て いれば その 上まで)。のびた 分は 上 5 : まんなか 3(のこりは 下の ボタンの 上)
-    static func metrics(step: OBStep, height: CGFloat, mode: ChekiMode) -> Metrics {
+    /// largeText(段階6):文字サイズが 大きい(アクセシビリティの 大きさ)時は 字の 場所を あける。
+    /// 低い 画面(SE)では チェキを 小さく、ほかは 低い 画面と 同じ 1段 小さい 形に
+    static func metrics(step: OBStep, height: CGFloat, mode: ChekiMode, largeText: Bool = false) -> Metrics {
+        if largeText, mode == .full {
+            if height > 0 && height < compactHeight { return metrics(step: step, height: height, mode: .small) }
+            var m = metrics(step: step, height: min(height, compactHeight - 1), mode: .full)
+            m.top = max(8, ideal(step).top + (height - referenceHeight) * 0.5)
+            m.mid = max(12, ideal(step).mid + (height - referenceHeight) * 0.3)
+            return m
+        }
         switch mode {
         case .small:
             return Metrics(headerTop: headerTop, top: 4, minTop: 2, mid: 34, minMid: 12, chekiSlot: chekiHeight * 0.4, chekiScale: 0.4, headingScale: 1)
