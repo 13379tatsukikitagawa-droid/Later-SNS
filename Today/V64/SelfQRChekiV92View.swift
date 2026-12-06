@@ -247,7 +247,7 @@ struct SelfQRChekiV92View: View {
                 }.padding(.horizontal, 20).frame(maxHeight: .infinity)
             }
             .overlay(alignment: .top) {
-                HashLensView(size: 80, glowing: false).padding(5).background(paper, in: Circle())
+                LTAppMark(size: 80).padding(5).background(paper, in: RoundedRectangle(cornerRadius: LTAppMark.cornerRadius(90), style: .continuous))
                     .scaleEffect(iconPop || reduceMotion ? 1 : 0.01).padding(.top, -46)
             }
         }

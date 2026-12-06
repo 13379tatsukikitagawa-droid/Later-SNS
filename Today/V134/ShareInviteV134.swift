@@ -31,7 +31,7 @@ struct ShareCardArt: View {
         .overlay(alignment: .topLeading) {
             // v150 答え合わせ:きのう 予告した 1枚の Film カードには「ANSWER」の 札
             if kind == .film, TeaserStoreV152.wasTeased(shotDay: captured) {
-                Text("ANSWER").font(LTFont.stamp(9)).tracking(1.2).foregroundStyle(LTColor.limeInk)
+                Text("ANSWER").font(LTFont.stamp(12)).tracking(1.2).foregroundStyle(LTColor.limeInk)
                     .padding(.horizontal, 9).frame(height: 20).background(LTColor.lime, in: Capsule()).padding(12)
                     .accessibilityLabel("答え合わせ")
             }
@@ -284,7 +284,7 @@ struct InviteV134View: View {
             Text(tagged ? "\(name)の1枚に、あなたが写ってる。見られるのは、あなたがLattagで1枚撮ったあと。" : Self.body(name: name)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color(hex6: 0x2FBF63))
             ZStack {
                 if photos.indices.contains(pick), let p = photos[pick] { Image(uiImage: p).resizable().scaledToFill().blur(radius: 30).scaleEffect(1.3) } else { Color(hex6: 0x4A4D5C) }
-                HashLensView(size: 52, glowing: false)
+                LTAppMark(size: 52)
             }.frame(height: 130).clipped()
             VStack(alignment: .leading, spacing: 2) {
                 Text(tagged ? "あなたが写ってる1枚 · Lattag" : "\(name)のきのう · Lattag").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.black)

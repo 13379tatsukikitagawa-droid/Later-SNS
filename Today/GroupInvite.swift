@@ -552,8 +552,8 @@ struct InviteQROverlay: View {
 
             VStack(spacing: 18) {
                 Text(verbatim: "YOUR TRIP IS READY")
-                    .font(Darkroom.mono(10.5)).tracking(0.2 * 10.5)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .font(Darkroom.mono(12)).tracking(0.2 * 12)
+                    .foregroundStyle(LTColor.ink2)          // F-F-13:12pt ・ ink2(言葉は 質問7 の あと)
 
                 passCard
 
@@ -616,7 +616,7 @@ struct InviteQROverlay: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(verbatim: "LATER · TRIP PASS")
-                    .font(Darkroom.mono(8.5)).tracking(0.18 * 8.5).foregroundStyle(.white.opacity(0.6))
+                    .font(Darkroom.mono(12)).tracking(0.18 * 12).foregroundStyle(LTColor.ink2)   // F-F-13:8.5pt → 12pt ・ ink2
                 Text(verbatim: group.name)
                     .font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
                 Text(verbatim: "\(memberCount) aboard · 23 / day")
@@ -697,7 +697,7 @@ struct InviteQROverlay: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 16, weight: .semibold))
-                Text(verbatim: title).font(.system(size: 10.5, weight: .semibold))
+                Text(verbatim: title).font(.system(size: 12, weight: .semibold))     // F-F-13:12pt
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)

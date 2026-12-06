@@ -191,7 +191,7 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// 上の 列:もどる ・「Lattag today」/ ページの 札(かさねず、高さ 46 の 中に)
+    /// 上の 列:もどる ・「Lattag」/ ページの 札(F-Z-16:ロゴの 横に today を 置かない)(かさねず、高さ 46 の 中に)
     private var header: some View {
         ZStack(alignment: .top) {
             brandHeader.padding(.top, 12)
@@ -229,7 +229,6 @@ struct OnboardingV64View: View {
     private var brandHeader: some View {
         HStack(alignment: .top, spacing: 3) {
             Text(Brand.name).font(Typo.ui(900, 34)).tracking(-0.065 * 34).foregroundStyle(.white).frame(height: 34)
-            Text("today").font(Typo.title(15, italic: true)).foregroundStyle(OB.sub)
         }
         .frame(maxWidth: .infinity)
     }

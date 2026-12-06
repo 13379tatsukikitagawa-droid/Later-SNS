@@ -113,8 +113,6 @@ struct TripNewV83View: View {
     var startDraft: TripDraft? = nil
     var onCreated: (String) -> Void = { _ in }
     var onClose: () -> Void
-    /// DEBUG:作らず に パスを 見せる
-    var previewPass = false
     /// DEBUG:今日の 日付を 固定(見本どり)
     var todayOverride: Date? = nil
 
@@ -126,7 +124,6 @@ struct TripNewV83View: View {
     @State private var draft = TripDraft()
     @State private var pickingStart = true
     @State private var creating = false
-    @State private var pass: TripPassData?
     @State private var errorText: String?
     @FocusState private var focus: Bool
     @State private var seeded = false
@@ -149,15 +146,13 @@ struct TripNewV83View: View {
     var body: some View {
         ZStack {
             Color(hex: "0B0C0D").ignoresSafeArea()
-            if let pass { TripPassView(data: pass, newlyMade: true, onStart: { onCreated(pass.name); NotifAskCenter.post(.trip); onClose() }, onClose: onClose).transition(.opacity) }
-            else { wizard.transition(.opacity) }
+            wizard.transition(.opacity)
         }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .onAppear {
             guard !seeded else { return }
             seeded = true; step = startStep; if let d = startDraft { draft = d }
-            if previewPass { pass = TripPassData(name: draft.name.isEmpty ? "Kyoto" : "Kyoto", sub: draft.name, from: "NOV 17", to: "NOV 19", days: 3, key: "mango515", link: "lattag://join?x=sample", cover: cover, members: members.map { $0.1 }, names: members.map { $0.0 }) }
         }
     }
 
@@ -489,7 +484,7 @@ struct TripNewV83View: View {
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { sink = false; lift = true }
                     try? await Task.sleep(for: .milliseconds(620))
                 }
-                pass = TripPassData(name: made.name, sub: draft.name, from: Self.upper(draft.start), to: Self.upper(draft.end), days: draft.days, key: made.key, link: made.link, cover: cover, members: members.map { $0.1 }, names: members.map { $0.0 })
+                onCreated(made.name); NotifAskCenter.post(.trip); onClose()          // F-F-13:前の パスの 画面は 消した
             case .failure(let message):
                 Haptics.play(.warn); errorText = message
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { errorText = nil }
@@ -566,22 +561,6 @@ enum TripCreator {
     }
 }
 
-// MARK: - パス(T03 T05)
-
-struct TripPassData {
-    var name: String
-    var sub: String
-    var from: String
-    var to: String
-    var days: Int
-    var key: String
-    var link: String
-    var cover: UIImage?
-    var members: [UIImage?]
-    var names: [String]
-}
-
-// TripPassView は `TripPassV98.swift`(v98)
 
 
 // MARK: - 候補(あとで サーバーから 季節で 変えられる ように ここに まとめる)

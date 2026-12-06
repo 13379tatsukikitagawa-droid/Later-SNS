@@ -74,7 +74,8 @@ enum GroupTogether {
 
 // MARK: - 画面
 
-struct PassBox: Identifiable { let id = UUID(); let data: TripPassData }
+/// F-F-13:Trip の QR(今の 券 = InviteQROverlay)を 出す 時の リンク
+struct PassBox: Identifiable { let id = UUID(); let url: URL }
 
 struct GroupChatRoomView: View {
     let group: LaterGroup
@@ -89,7 +90,7 @@ struct GroupChatRoomView: View {
     @State private var showsInviteFriends = false
     /// v98:Trip の KEY と パス(だれも いない 時の BOARDING)
     @State private var tripKey = ""
-    @State private var tripPass: TripPassData?
+    @State private var tripPass: URL?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.palette) private var palette
@@ -191,8 +192,10 @@ struct GroupChatRoomView: View {
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }
         }
-        .fullScreenCover(item: Binding(get: { tripPass.map { PassBox(data: $0) } }, set: { if $0 == nil { tripPass = nil } })) { box in
-            TripPassView(data: box.data, newlyMade: false, onStart: { tripPass = nil }, onClose: { tripPass = nil })
+        .fullScreenCover(item: Binding(get: { tripPass.map { PassBox(url: $0) } }, set: { if $0 == nil { tripPass = nil } })) { box in
+            // F-F-13:前の TripPassView は 消した。今の Trip の QR の カード(GroupSheet の「QR」と 同じ)
+            InviteQROverlay(group: group, url: box.url, auraIndex: max(0, group.colorIndex), memberCount: max(1, group.members.count)) { tripPass = nil }
+                .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showsInviteFriends) {
             // v98:古い「Friend ・ 呼ぶ」画面は 消した。どこから 来ても v94 の さがす 画面
@@ -760,7 +763,8 @@ struct GroupChatRoomView: View {
         Haptics.play(.click)
         Task {
             let link = (try? await GroupInviteService.link(for: group, context: modelContext)).flatMap { InviteConfig.shareURL(from: $0) ?? $0 }
-            tripPass = TripPassData(group: group, key: tripKey, link: link?.absoluteString ?? "")
+            guard let link else { show(FriendRules.linkFailedMessage); return }
+            tripPass = link
         }
     }
 

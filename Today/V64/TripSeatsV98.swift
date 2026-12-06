@@ -84,19 +84,19 @@ struct TripInvitePreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("送ると、こう 見える").font(Typo.label(9.5)).tracking(1.7).foregroundStyle(Color(hex: "6E6E75"))
+            Text("送ると、こう 見える").font(Typo.label(12)).tracking(1.7).foregroundStyle(LTColor.ink2)       // F-F-13:12pt ・ ink2
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Group {
                         if let cover { Image(uiImage: cover).resizable().scaledToFill() }
                         else { Color(hex: "2A2A2E").overlay(HV72HashShape().fill(LattagPalette.lime).frame(width: 46, height: 46)) }
                     }
-                    .frame(width: 92, height: 118).clipped()
+                    .frame(width: 92).frame(maxHeight: .infinity).clipped()
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("TRIP PASS").font(Typo.label(8)).tracking(1.6).foregroundStyle(Color(hex: "8A857B"))
+                        Text("TRIP PASS").font(Typo.label(12)).tracking(1.6).foregroundStyle(LTColor.paperInk2)             // 紙の 上:paperInk2(言葉は 質問7)
                         Text(name).font(Typo.ui(900, 19)).tracking(-0.4).lineLimit(2).minimumScaleFactor(0.7).foregroundStyle(Color(hex: "111111"))
                         Spacer(minLength: 0)
-                        Text("\(date)\nKEY \(key.hasPrefix("#") ? key : "#" + key)").font(Typo.label(8.5)).lineSpacing(2).foregroundStyle(Color(hex: "5F5A52"))
+                        Text("\(date)\nKEY \(key.hasPrefix("#") ? key : "#" + key)").font(Typo.label(12)).lineSpacing(2).foregroundStyle(LTColor.paperInk2).lineLimit(2).minimumScaleFactor(0.85)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(hex: "F4F1EA"))
@@ -106,16 +106,16 @@ struct TripInvitePreview: View {
                             while y < s.height { c.fill(Path(CGRect(x: 0, y: y, width: s.width, height: min(5, s.height - y))), with: .color(Color(hex: lime ? "C8F25A" : "5E8A12"))); y += 5; lime.toggle() }
                         }.frame(width: 6)
                     }
-                }.frame(height: 118)
+                }.frame(minHeight: 118)                                    // 字を 大きく した 分 のびる(重ねない)
                 Text(TripKeyLink.url(forKey: key).replacingOccurrences(of: "https://", with: ""))
-                    .font(Typo.ui(600, 11)).foregroundStyle(Color(hex: "C9C9CF")).padding(.horizontal, 12).padding(.vertical, 8)
+                    .font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 12).padding(.vertical, 8)
             }
             .frame(width: 250)
             .background(Color(hex: "2A2A2E"))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20, style: .continuous))
             .shadow(color: .black.opacity(0.5), radius: 10, y: 10)
             .frame(maxWidth: .infinity, alignment: .trailing)
-            Text("\(me) から Trip の 招待 ✈︎").font(Typo.ui(600, 10.5)).foregroundStyle(Color(hex: "6E6E75")).frame(maxWidth: .infinity, alignment: .trailing)
+            Text("\(me) から Trip の 招待 ✈︎").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.top, 4)
     }
@@ -197,21 +197,5 @@ struct TripBoardingView: View {
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 40)
         }
         .background(Color(hex: "0B0B0C"))
-    }
-}
-
-extension TripPassData {
-    /// 今ある グループから パス(あとで ひらく 時)
-    init(group: LaterGroup, key: String, link: String) {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMM dd"
-        let cal = Calendar.current
-        // v110:日にちが 保存されて いれば それを 出す(ない 時は 今までどおり 作った 日 → 今日)
-        let start = group.tripStart ?? group.creationDate, end = group.tripEnd ?? Date()
-        let day = max(1, (cal.dateComponents([.day], from: cal.startOfDay(for: start), to: cal.startOfDay(for: end)).day ?? 0) + 1)
-        self.init(name: group.name, sub: "", from: f.string(from: start).uppercased(), to: f.string(from: end).uppercased(), days: day,
-                  key: key, link: link,
-                  cover: V64Images.image(key: "tg\(group.id)", data: group.iconImageData, maxPixel: 360),
-                  members: group.members.map { V64Images.image(key: "tm\($0.id)", data: $0.profileImageData, maxPixel: 120) },
-                  names: group.members.map(\.name))
     }
 }
