@@ -19,6 +19,8 @@ enum FriendRequests {
         let fromName: String
         let createdAt: Date
         var fromUsername: String = ""
+        /// F-D-15:共通の 友だち(サーバーが 返す 時だけ。顔だけ 出す・数は 出さない)
+        var mutual: [RosterCache.Person] = []
     }
 
     struct Response: Equatable {
@@ -88,7 +90,8 @@ enum FriendRequests {
         if LattagFriends.on {
             guard let list = await LattagFriends.incoming() else { return nil }
             return list.map { r in
-                Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle)
+                Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle,
+                        mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) })
             }
         }
         if SocialFlag.useWorker {

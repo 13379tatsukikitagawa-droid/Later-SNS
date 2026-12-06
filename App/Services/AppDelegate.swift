@@ -141,6 +141,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         // v129 D:いま ひらいて いる Trip の 部屋の チャット通知は 出さない
         let userInfo = notification.request.content.userInfo
+        // F-F-09:人の 通知は 裏で アプリを 起こさない(content-available なし)。画面に 出た 時に 取りなおす
+        if SocialBackend.isAPI, FriendPushRouteV170.isPersonPush(userInfo) { Task { @MainActor in await FriendFeedStore.shared.refresh("通知が来た") } }
         DispatchQueue.main.async {
             if TripChatPushRules.shouldPresentInForeground(userInfo: userInfo, openRoom: GroupChatStore.shared.openRoom) {
                 completionHandler([.banner, .sound, .badge])
@@ -161,6 +163,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         } else if let groupID = TripChatPushRules.groupID(fromPush: userInfo) {
             // v129 D:Worker の Trip チャット通知(tripId つき)→ その 部屋を ひらく
             Task { @MainActor in NotificationCenter.default.post(name: .chatNotificationTapped, object: groupID) }
+        } else if SocialBackend.isAPI, FriendPushRouteV170.isPersonPush(userInfo) {
+            // F-F-09:押した 時に 取りなおし、申請 → お知らせの その 行 / 友だちに なった → その 人の プロフィール
+            let route = FriendPushRouteV170.route(userInfo: userInfo)
+            Task { @MainActor in
+                if let route { FriendPushInboxV170.deliver(route) }
+                await FriendFeedStore.shared.refresh("通知を押した")
+            }
         }
         completionHandler()
     }

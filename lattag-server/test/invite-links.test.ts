@@ -197,3 +197,15 @@ test("story の リンクは 承認まで つながらない:申請中は カバ
   assert.deepEqual(await J(await acc(h, "C", s2.code)), { status: "requested" }); assert.ok(!areF(h, "A", "C"));
   assert.equal((await acc(h, "C", s.code)).status, 404);                                                        // 作りなおす 前の story は 止まった
 });
+
+test("F-Z-13:招待ページの「App Store で 入手」は 押した 時に この 招待の リンクを コピーする(貼りつけ 1回で ひらく)・準備中の 時は コピーしない", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "あ");
+  const { code } = await mk(h, "A");
+  const before = await (await call(h, "GET", `/i/${code}`)).text();
+  assert.ok(!before.includes("data-copy") && !before.includes("lattagCopyThenGo"));
+  h.env.APP_STORE_URL = "https://apps.apple.com/app/id1";
+  const html = await (await call(h, "GET", `/i/${code}`)).text();
+  assert.ok(html.includes(`data-copy="${h.env.INVITE_ORIGIN}/i/${code}"`));
+  assert.ok(html.includes("onclick=\"return lattagCopyThenGo(this)\"") && html.includes("function lattagCopyThenGo"));
+  assert.ok(html.includes("入れたあと、Lattagで貼りつけると招待がひらきます"));
+});

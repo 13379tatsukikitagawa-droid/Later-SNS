@@ -10,15 +10,20 @@ struct HandleField: View {
     var autofocus = false
     /// v144 F5:状態を 右に 短い 言葉で(使える / 使われてる / 3文字から / 「.」は間だけ)。下の 説明の 行は 出さない
     var shortStatus = false
+    /// F-A-08:入力欄の すぐ 下に いつも 出す 説明(キーボードが 出て いても 消さない)
+    var hint: String? = nil
     var onResult: (HandleService.Availability) -> Void = { _ in }
 
     @State private var state: HandleService.Availability = .unknown
     @State private var checking = false
     @State private var task: Task<Void, Never>?
     @State private var altChips: [String] = []
+    /// F-A-08:たしかめに 行って 答えが 来なかった(電波なし)。はじめの .unknown(まだ 何も して いない)と 分ける
+    @State private var offline = false
     @FocusState private var focus: Bool
     private let lime = HV.lime, red = Color(hex: "FF453A")
 
+    private var showsAltChips: Bool { if case .taken = state { return !altChips.isEmpty }; return false }
     private var bad: Bool { if case .taken = state { return true }; if case .invalid = state { return !text.isEmpty }; return false }
 
     var body: some View {
@@ -39,8 +44,12 @@ struct HandleField: View {
             .padding(.horizontal, 16).frame(height: 56)
             .background(Color(hex: "1C1C1F"), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(bad ? red : (focus ? lime.opacity(0.65) : .white.opacity(0.08)), lineWidth: 1.5))
+            if let hint, !showsAltChips {                                                   // 候補の 列が 出る 時は「使われてる」が 説明に なる(下の 部品を 押し下げない)
+                Text(hint).font(Typo.ui(600, 12.5)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
+            }
             if !shortStatus { statusLine }
-            if case .taken = state, !altChips.isEmpty {
+            if showsAltChips {
                 HStack(spacing: 8) {
                     ForEach(altChips, id: \.self) { c in
                         Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
@@ -75,8 +84,24 @@ struct HandleField: View {
             case .invalid(let p):
                 if text.isEmpty { EmptyView() }
                 else { Text(Self.short(p)).font(Typo.ui(800, 13)).foregroundStyle(.white.opacity(0.6)) }
-            case .unknown: EmptyView()
+            case .unknown:
+                // F-A-08:電波が ない 時は 空に しない。押すと もう一度 たしかめる
+                if offline {
+                    Button { Haptics.play(.tick); schedule(HandleRules.normalize(text)) } label: {
+                        Text(LTCopy.handleOffline).font(Typo.ui(800, 13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44)
+                    }.buttonStyle(.plain).layoutPriority(1)
+                } else { EmptyView() }
             }
+        }
+    }
+
+    /// F-A-08:たしかめた 結果を VoiceOver で 1回 読む 文(入力の とちゅうの きまり違反は 読まない)
+    static func resultSpoken(_ r: HandleService.Availability, text: String) -> String? {
+        switch r {
+        case .ok, .mine: return "@\(text)はつかえます"
+        case .taken: return "@\(text)は、もうつかわれています"
+        case .invalid: return nil
+        case .unknown: return LTCopy.handleOffline
         }
     }
 
@@ -94,7 +119,7 @@ struct HandleField: View {
         case .ok, .mine: return "たしかめています"
         case .taken: return "@\(text)は、もうつかわれています"
         case .invalid(let p): return text.isEmpty ? "IDを入れてください" : p.message
-        case .unknown: return "ネットワークをたしかめてください"
+        case .unknown: return LTCopy.handleOffline
         }
     }
 
@@ -106,7 +131,7 @@ struct HandleField: View {
                 case .ok, .mine: Text("@\(text)はつかえます").foregroundStyle(lime)
                 case .taken: Text("もうつかわれています").foregroundStyle(red)
                 case .invalid(let p): if text.isEmpty { Text("英小文字 ・ 数字 ・ _ ・ . ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
-                case .unknown: Text("ネットワークをたしかめてください").foregroundStyle(LTColor.ink2)
+                case .unknown: if offline { Text(LTCopy.handleOffline).foregroundStyle(LTColor.ink2) } else { EmptyView() }
                 }
             }
         }.font(Typo.ui(600, 13)).padding(.leading, 4)
@@ -115,6 +140,7 @@ struct HandleField: View {
     /// 0.35秒 まって から たしかめる
     private func schedule(_ h: String) {
         task?.cancel()
+        offline = false
         if let p = HandleRules.validate(h) { checking = false; state = .invalid(p); onResult(state); return }
         checking = true
         task = Task {
@@ -124,7 +150,9 @@ struct HandleField: View {
             if Task.isCancelled || HandleRules.normalize(text) != h { return }
             await MainActor.run {
                 checking = false
-                withAnimation(.easeOut(duration: 0.2)) { state = r }
+                withAnimation(.easeOut(duration: 0.2)) { state = r; offline = (r == .unknown) }
+                // F-A-08:たしかめ おわった 結果ごとに 1回 読む(入力の とちゅうで 取り消した 分は ここに 来ない)
+                if UIAccessibility.isVoiceOverRunning, let line = Self.resultSpoken(r, text: h) { AccessibilityNotification.Announcement(line).post() }
                 if r == .ok || r == .mine { Haptics.play(.tick) } else if r == .taken { Haptics.play(.warn) }
                 if r == .taken {
                     let pool = suggestions + HandleRules.suggestions(fromName: h, salt: h.count + 3)

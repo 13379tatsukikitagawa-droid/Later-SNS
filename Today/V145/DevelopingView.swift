@@ -35,7 +35,7 @@ struct DevelopingView: View {
     @State private var tilt = TiltModel()
     @State private var showTeaser = false              // v152:予告(フィルムが 1枚 以上の 時だけ)
     @State private var notYet = false                 // 「まだ見られません」
-    @State private var shakeX: CGFloat = 0
+    @State private var nudges: [Int: Int] = [:]         // F-Z-15:さわった プリントだけ 4pt 浮いて 戻る(ページごと)
     @State private var pullY: CGFloat = 0              // F-C-03:下に 引いて 閉じる(指に ついて くる 量)
     @State private var screenH: CGFloat = 844          // F-C-03:画面の 高さ(下の 字の あき に 使う)
 
@@ -62,7 +62,7 @@ struct DevelopingView: View {
                     .layoutPriority(1)
                     .overlay {
                         if notYet {
-                            Text("まだ見られません").font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
+                            Text(LTCopy.notYetDevelop).font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
                                 .foregroundStyle(.white).glassCapsule().transition(.opacity.combined(with: .offset(y: 8)))
                         }
                     }
@@ -168,8 +168,8 @@ struct DevelopingView: View {
                 ForEach(Array(shots.enumerated()), id: \.element.id) { i, s in
                     let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
                     DevelopingPrint(shot: s, t: step.latentT * (i == (page ?? 0) ? replay : 1), tilt: tilt, width: w)
-                        .offset(x: i == (page ?? 0) ? shakeX : 0)
-                        .onTapGesture { tapNotYet() }
+                        .notYetLift(trigger: nudges[i, default: 0])
+                        .onTapGesture { tapNotYet(i) }
                         .containerRelativeFrame(.horizontal)
                         .frame(maxHeight: .infinity)
                         .id(i)
@@ -202,15 +202,9 @@ struct DevelopingView: View {
         replay = 0
         withAnimation(reduceMotion ? nil : .easeOut(duration: 1.4).delay(0.26)) { replay = 1 }
     }
-    private func tapNotYet() {
-        // 今の warn（.warning）＋ プリントが小さく横にゆれる
-        LTHaptics.play(.warning)
-        if !reduceMotion {
-            withAnimation(.linear(duration: 0.05)) { shakeX = -6 }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { withAnimation(.linear(duration: 0.07)) { shakeX = 6 } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { withAnimation(.linear(duration: 0.07)) { shakeX = -3 } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.19) { withAnimation(.easeOut(duration: 0.06)) { shakeX = 0 } }
-        }
+    private func tapNotYet(_ i: Int) {
+        // F-Z-15:叱らない。knock ・ プリントが 4pt 浮いて 戻る ・ ひらく 条件の 1行(「9:00にひらく」)
+        NotYetV171.touch(condition: LTCopy.notYetDevelop); nudges[i, default: 0] += 1
         withAnimation(.snappy) { notYet = true }
         Task { try? await Task.sleep(for: .seconds(1.3)); withAnimation(.snappy) { notYet = false } }
     }

@@ -115,7 +115,7 @@ struct SelfQRChekiV92View: View {
         }
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
-        .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
+        .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done && trip == nil { NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showsMessage) { MessageComposeV92(body: inviteText, image: exportImage()) { showsMessage = false }.ignoresSafeArea() }
     }
 
@@ -301,6 +301,7 @@ struct SelfQRChekiV92View: View {
         let text = inviteText
         guard let u = Self.lineURL(text: text), Self.lineInstalled(u) else { openShareSheet(); return }
         UIApplication.shared.open(u, options: [:]) { ok in
+            if ok, trip == nil { NotifAskCenter.shared.noteInviteHandOff() }   // F-A-12:LINE が ひらけた 時 だけ。もどった 時に 1回
             if !ok { openShareSheet() }
         }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // v134 Phase 5:ストーリー(Friendの 丸から 全画面)。見本 screens/25 ・ 26。
-// 全画面の 写真 ・ 上に バー(1枚 4.8秒)・ 名前と「16:42に撮った ・ 16h20m 待った」・ ×。左タップで 前 ・ 右タップで 次。最後まで 行ったら 次の 人。
+// 全画面の 写真 ・ 上に バー(1枚 4.8秒)・ 名前と「16:42に撮った ・ 16時間20分待った」・ ×。左タップで 前 ・ 右タップで 次。最後まで 行ったら 次の 人。
 // まだ ひらいていない 人:写真は 見せず(色の 板を 強く ぼかして)、タグだけ。「◯◯は、まだひらいていません」。
 // 返信は 1対1の チャットを ひらく(#で返す は しない)。
 
@@ -104,7 +104,7 @@ struct StoryV134View: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(current.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).onTapGesture { openProfile() }
                     if let p = shown, let c = p.captured, p.opened {
-                        Text("\(HomeV134Rules.clock(c))に撮った · \(HomeV134Rules.waitedLabel(captured: c)) 待った").font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.7))
+                        Text("\(HomeV134Rules.clock(c))に撮った · \(HomeV134Rules.waitedLabel(captured: c))").font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.7))
                     }
                 }
                 Spacer()

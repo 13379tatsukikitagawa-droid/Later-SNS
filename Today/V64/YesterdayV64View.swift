@@ -8,7 +8,9 @@ struct YesterdayV64Input {
     /// 1枚(1日 3枚まで)
     struct Photo: Identifiable { let id: String; var image: UIImage?; var time: String; var tag: String?; var music: MusicPick? = nil
         /// v134:撮った 時刻(「待った」の 計算)と、ひらいて いるか(false の 間は ぼかし + 鍵)
-        var captured: Date? = nil; var opened = true }
+        var captured: Date? = nil; var opened = true
+        /// F-B-10:まだの 写真の ぼかしの 絵(受けとった 時に 1回 だけ 作る ・ PostV134.lockedImage)。表示の たびに blur を かけない
+        var lockedPlate: UIImage? = nil }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
@@ -95,7 +97,8 @@ struct YesterdayV64Actions {
     var newTrip: () -> Void = {}
     var joinKey: () -> Void = {}
     // v134
-    var dismissRequest: (String) -> Void = { _ in }
+    /// F-D-08:申請を 断る(4秒 もどせる 間の あとに 呼ぶ)。サーバーが 受けたら true
+    var declineRequest: (String) async -> Bool = { _ in false }
     /// F-G-04:申請の 一覧を もう一度 読む
     var reloadRequests: () -> Void = {}
     var showQR: () -> Void = {}
@@ -108,6 +111,8 @@ struct YesterdayV64Actions {
     var openInviteCard: () -> Void = {}
     // v143:自分の きのうの ビューア
     var openMyYesterday: () -> Void = {}
+    /// F-B-16:今日の フィルムの バー(1枚 以上)→ v145 の 現像中
+    var openDevelop: () -> Void = {}
     // v143:Trip の QR(一覧の 搭乗券の 半券から)
     var openTripQR: (UUID) -> Void = { _ in }
     // v143:連絡先から さがす

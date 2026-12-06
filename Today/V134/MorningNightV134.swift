@@ -34,13 +34,19 @@ struct MilkFilmV134: View {
 /// 9:00 に はじめて ひらいた とき(1日1回)
 struct GoodMorningV134: View {
     var times: [Date]
+    /// まだ ひらいて いない きのうの 枚数(段階7 と 同じ 名前。見出しの 文は 段階7)
+    var waiting: Int = 0
     var now: Date = Date()
+    /// F-B-15:本当に 出た 時(ここで「今日は 出した」の 印を つける)
+    var onShown: () -> Void = {}
     var onShoot: () -> Void
     var onLater: () -> Void
-    /// v150:「9:00に みんなで ひらく」。Friend の 顔(3人まで)。0人 なら 出さない。数は 出さない
-    /// TODO(api):「いま ひらいた 人」は サーバーに まだ 無い。今は きのう のせた Friend を 代わりに 使う
+    /// v150:「9:00に みんなで ひらく」。友だちの 顔(3人まで)。0人 なら 出さない。数は 出さない
+    /// だれの 顔を 出すかは 質問14 の 答えまで 待つ(今は 呼ぶ 側が 空を わたす。DEBUG の 代用も しない)
     var friends: [(name: String, avatar: UIImage?, id: String)] = []
     @State private var lit = false
+    /// F-B-15:友だちが ひらいた 振動の 予約。閉じたら 取り消す(閉じた あとに 鳴らさない)
+    @State private var cheer: Task<Void, Never>?
     @State private var rise = [false, false, false]
     @State private var litWho = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -51,11 +57,15 @@ struct GoodMorningV134: View {
             RadialGradient(colors: [Color(hex6: 0xC8D4A0).opacity(0.5), Color(hex6: 0x2A3318).opacity(0.25), .clear], center: UnitPoint(x: 0.5, y: 0.05), startRadius: 0, endRadius: 420)
                 .ignoresSafeArea().opacity(lit ? 1 : 0).allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 0) {
+                // F-B-15:見出しは 時間で 変える(11:00 より 後は YESTERDAY)
+                let headline = HomeV134Rules.goodMorningHeadline(now: now)
                 VStack(alignment: .leading, spacing: -28) {
-                    Text("GOOD").foregroundStyle(.white)
-                    Text("MORNING").foregroundStyle(LinearGradient(colors: [Color(hex6: 0xDADADF), LTColor.tagGray], startPoint: .top, endPoint: .bottom))
+                    ForEach(Array(headline.enumerated()), id: \.offset) { i, word in
+                        Text(word).lineLimit(1).minimumScaleFactor(0.6)
+                            .foregroundStyle(i == 0 ? AnyShapeStyle(Color.white) : AnyShapeStyle(LinearGradient(colors: [Color(hex6: 0xDADADF), LTColor.tagGray], startPoint: .top, endPoint: .bottom)))
+                    }
                 }
-                .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel("GOOD MORNING").accessibilityAddTraits(.isHeader)
+                .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
                     Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 4)
@@ -63,9 +73,16 @@ struct GoodMorningV134: View {
                 Spacer(minLength: 16)
                 HStack(spacing: 14) {
                     ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in
-                        MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0)
-                            .frame(maxWidth: .infinity)
-                            .offset(y: rise[i] ? 0 : 60).opacity(rise[i] ? 1 : 0)
+                        // F-Z-12:ひらく 瞬間に 待った 時間(「16時間20分待った」)
+                        VStack(spacing: 8) {
+                            MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0)
+                            Text(HomeV134Rules.waitedLabel(captured: t)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                                .lineLimit(1).minimumScaleFactor(0.85).accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(HomeV134Rules.clock(t))に撮った1枚。\(HomeV134Rules.waitedLabel(captured: t))")
+                        .offset(y: rise[i] ? 0 : 60).opacity(rise[i] ? 1 : 0)
                     }
                 }
                 VStack(spacing: 6) {
@@ -73,8 +90,9 @@ struct GoodMorningV134: View {
                     Text("今日1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
                 }.frame(maxWidth: .infinity).padding(.top, 24)
                 VStack(spacing: 14) {
-                    Button { onShoot() } label: { HashLensView(size: 84) }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("撮る")
-                    Text("撮るとひらく").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    // F-B-11:名前は 見えて いる 字「撮るとひらく」(音声コントロールで 押せる)。下の 字は 2回 読まない
+                    Button { onShoot() } label: { HashLensView(size: 84) }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("撮るとひらく")
+                    Text("撮るとひらく").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).accessibilityHidden(true)
                     Button { LTHaptics.play(.tap); onLater() } label: {
                         Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
                     }.buttonStyle(.plain)
@@ -83,14 +101,24 @@ struct GoodMorningV134: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
+            onShown()
             LTHaptics.play(.nineAM)
             if reduceMotion { lit = true; rise = [true, true, true]; litWho = friends.prefix(3).count; return }
-            for i in 0..<min(3, friends.count) {          // 1.3秒から 0.7秒おき ・ 1人に 1回 コツ
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.3 + 0.7 * Double(i)) { withAnimation(LTMotion.springSpec) { litWho = i + 1 }; LTHaptics.friendOpened() }
+            let n = min(3, friends.count)
+            if n > 0 {                                     // 1.3秒から 0.7秒おき ・ 1人に 1回 コツ(Task で 持ち、閉じたら 取り消す)
+                cheer = Task { @MainActor in
+                    for i in 0..<n {
+                        try? await Task.sleep(for: .seconds(i == 0 ? 1.3 : 0.7))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(LTMotion.springSpec) { litWho = i + 1 }
+                        LTHaptics.friendOpened()
+                    }
+                }
             }
             withAnimation(.easeOut(duration: 1.6)) { lit = true }
             for i in 0..<3 { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.7).delay(0.5 + 0.18 * Double(i))) { rise[i] = true } }
         }
+        .onDisappear { cheer?.cancel(); cheer = nil }
     }
 }
 
@@ -123,6 +151,8 @@ struct LightsOutV134: View {
     var times: [Date]
     var target: Date
     var now: Date
+    /// 入らない 高さ(夜の 招待と ならべる 時)では フィルムの 列を はぶく(F-B-09)
+    var compact = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -133,9 +163,11 @@ struct LightsOutV134: View {
             // F-Z-05:うその 数(max(1, n))を やめ、「撮ると」を 入れる。0枚の 日は 撮れる ことだけ 言う(DESIGN_SPEC 7.4)
             Text(times.isEmpty ? LTCopy.nightLeadZero : LTCopy.nightLeadShot(count: "\(times.count)")).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
-            HStack(spacing: 12) {
-                ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
-            }.padding(.top, 34)
+            if !compact {
+                HStack(spacing: 12) {
+                    ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
+                }.padding(.top, 34)
+            }
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

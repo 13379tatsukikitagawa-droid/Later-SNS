@@ -51,14 +51,27 @@ enum OP72 {
     static let openStart = 1440.0                             // 「ひらく」の はじまり(とばす 時の ゆきさき ・ onReveal)
     static let homeStart = 1640.0, homeDur = 460.0            // Home が 1.25 → 1
     static let total = 2100.0
-    /// 0.6秒 たったら タップで とばせる
-    static let skipAfter = 600.0
     /// 通知 ・ リンク:この 時間の あと すぐ 「ひらく」へ
     static let shortCut = 220.0
     /// 組みの 寸法
     static let iconStart: CGFloat = 132, iconEnd: CGFloat = 78, gap: CGFloat = 18
     static let letterFont: CGFloat = 54, nineFont: CGFloat = 15
     static let homeFrom: CGFloat = 1.25
+}
+
+/// F-A-09:オープニングを タップした 時に どう とばすか(いつ タップしても とばせる)
+enum OpeningSkipRule {
+    enum Action: Equatable { case jumpToOpen, finishNow }
+    static func action(variant: OpeningVariant, elapsedMs ms: Double, alreadySkipped: Bool) -> Action {
+        if variant == .full && !alreadySkipped && ms < OP72.openStart { return .jumpToOpen }
+        return .finishNow
+    }
+}
+
+/// F-A-09:Home の 寄り(1.25 → 1)を 動かすか。時間の 流れで「ひらく」に 来た 時 だけ。
+/// フェード(視差効果を減らす)と、ひらく 前に 終わった 時(短い 版の タップ)は 前と 同じく すぐ 出す(黒い すきま ・ 寄り なし)
+enum OpeningZoomRuleV170 {
+    static func animates(fromTimeline: Bool, variant: OpeningVariant) -> Bool { fromTimeline && variant != .fade }
 }
 
 /// 光 ・ 輪 ・ うしろの 光:起動時に 1回だけ 作る 画像(動かす 時に ぼかし ・ 影の 半径を 変えない)
@@ -122,9 +135,8 @@ struct OpeningV72View: View {
     /// はじめての 設定へ 進む 人は、丸く ひらく かわりに フェードで オンボーディングの 1枚目へ
     var fadeOut = false
     /// 「ひらく」が 始まった(1回だけ)
-    var onReveal: () -> Void = {}
-    /// Home の 1.06倍 → 1(ひらく 間 だけ 動く)
-    var homeScale: Binding<CGFloat>? = nil
+    /// 引数:時間の 流れで「ひらく」に 来た(true)か、終わる 時に まとめて 呼んだ(false = フェード ・ 短い 版の タップ。Home は すぐ 出す)
+    var onReveal: (_ fromTimeline: Bool) -> Void = { _ in }
     let onFinish: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -147,11 +159,8 @@ struct OpeningV72View: View {
                 let ms = effective(raw * 1000)
                 scene(ms: ms, size: size)
                     .onChange(of: ms >= endMs) { _, done in if done { finish() } }
-                    .onChange(of: ms >= OP72.openStart) { _, go in if go { reveal() } }
-                    .onChange(of: Int(ms / 16)) { _, _ in
-                        let hu = (ms - OP72.homeStart) / OP72.homeDur
-                        homeScale?.wrappedValue = hu <= 0 ? OP72.homeFrom : OP72.homeFrom - (OP72.homeFrom - 1) * CGFloat(OPBez(0.16, 1, 0.3, 1).at(hu))
-                    }
+                    .onChange(of: ms >= OP72.openStart) { _, go in if go { reveal(fromTimeline: true) } }
+                    // F-A-09:Home の 寄り(1.25 → 1)は 外側(RootView)が onReveal の あと 1回の アニメーションで 動かす(毎コマ 根もとの 状態を 書かない)
             }
             .frame(width: size.width, height: size.height)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
@@ -165,7 +174,7 @@ struct OpeningV72View: View {
         .onReceive(NotificationCenter.default.publisher(for: .openGroupRequested)) { _ in shortNow() }
         .onDisappear { hapticTask?.cancel() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lattag。タップで とばす")
+        .accessibilityLabel("Lattag。タップで とばす").accessibilityIdentifier("opening")
         .accessibilityAddTraits(.isButton)
         .background(measure)
     }
@@ -204,24 +213,39 @@ struct OpeningV72View: View {
         skipAt = ms; hapticTask?.cancel(); Haptics.play(.land)
     }
 
+    /// F-A-09:いつ タップしても とばせる。「ひらく」の 前なら すぐ「ひらく」へ(land 1回)、ひらいて いる 間 ・ 短い 版 ・ フェードは そのまま 終わる
     private func skip() {
-        guard variant == .full, skipAt == nil else { return }
-        let ms = Date().timeIntervalSince(start) * 1000
-        guard ms >= OP72.skipAfter, ms < OP72.openStart else { return }
-        skipAt = ms
-        hapticTask?.cancel()
-        Haptics.play(.land)
+        let real = Date().timeIntervalSince(start) * 1000
+        #if DEBUG
+        // 時間を 止めた 見本(-debugT)では、止めた 時刻で 決める(UI テストが 早い タップを ためせる)。とばしたら 時間を 動かす
+        let frozen = OpeningDebug.frozenT.map { $0 * 1000 }
+        let ms = frozen ?? real
+        #else
+        let ms = real
+        #endif
+        switch OpeningSkipRule.action(variant: variant, elapsedMs: ms, alreadySkipped: skipAt != nil) {
+        case .jumpToOpen:
+            skipAt = real
+            #if DEBUG
+            if frozen != nil { OpeningDebug.frozenT = nil }
+            #endif
+            hapticTask?.cancel()
+            Haptics.play(.land)
+        case .finishNow:
+            hapticTask?.cancel()
+            finish()
+        }
     }
 
     @State private var revealed = false
-    private func reveal() {
+    private func reveal(fromTimeline: Bool) {
         guard !revealed else { return }
         revealed = true
-        onReveal()
+        onReveal(OpeningZoomRuleV170.animates(fromTimeline: fromTimeline, variant: variant))
     }
 
     private func finish() {
-        reveal()
+        reveal(fromTimeline: false)
         guard !finished else { return }
         finished = true
         hapticTask?.cancel()

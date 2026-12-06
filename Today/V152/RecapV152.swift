@@ -124,7 +124,8 @@ struct RecapV152View: View {
     var onClose: () -> Void
 
     @State private var page = 0
-    @State private var paused = false
+    /// F-B-02(段階2の 部品):おさえて いる 間 だけ 止まる・VoiceOver / スイッチコントロールでは 自動で 進めない
+    @State private var playback = StoryPlaybackV134()
     @State private var shown = false
     @State private var hours = 0.0
     @State private var shareImage: UIImage?
@@ -148,16 +149,11 @@ struct RecapV152View: View {
                 }
             }
             .id(page).transition(.opacity)
-            // 左右タップで 前後(カードの ページは ボタンを 優先)
-            if page < count - 1 || true {
-                HStack(spacing: 0) {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { go(-1) }.frame(maxWidth: .infinity)
-                    Color.clear.contentShape(Rectangle()).onTapGesture { go(1) }.frame(maxWidth: .infinity)
-                }
-                .padding(.top, 90).padding(.bottom, page == count - 1 ? 230 : 0)
-                .accessibilityHidden(true)
-                .gesture(LongPressGesture(minimumDuration: 0.25).onChanged { _ in paused = true }.onEnded { _ in paused = false }.sequenced(before: DragGesture(minimumDistance: 0)).onEnded { _ in paused = false })
-            }
+            // 左 40% = 前 ・ 右 60% = 次(カードの ページは 下の ボタンを 優先)。おさえて いる 間 だけ 止まる。
+            // 読み上げでは 1つの 調整できる 要素(上下スワイプで めくる・値は「7枚中2枚」)
+            StoryTapZonesV134(playback: $playback, label: "Recap \(String(year))", value: HomeV134Rules.spokenProgress(page, of: count),
+                              onBack: { go(-1) }, onNext: { go(1) })
+                .padding(.bottom, page == count - 1 ? 230 : 0)
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     ForEach(0..<count, id: \.self) { i in
@@ -178,13 +174,13 @@ struct RecapV152View: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { LTHaptics.begin(); enter() }
-        .task(id: page) {                      // 5秒で つぎへ(長押しで 止まる)。最後の ページは 止まる
+        .task(id: page) {                      // 5秒で つぎへ(おさえて いる 間は 止まる・VoiceOver では 進めない)。最後の ページは 止まる
             guard page < count - 1 else { return }
             var t = 0.0
             while t < dwell {
                 try? await Task.sleep(nanoseconds: 100_000_000)
                 if Task.isCancelled { return }
-                if !paused { t += 0.1 }
+                if !playback.paused && StoryPlaybackV134.autoAdvancesNow { t += 0.1 }
             }
             go(1, auto: true)
         }
@@ -198,6 +194,7 @@ struct RecapV152View: View {
     private func go(_ d: Int, auto: Bool = false) {
         let n = min(count - 1, max(0, page + d))
         guard n != page else { return }
+        playback.turned()                      // めくったら 止まりを のこさない
         if !auto { LTHaptics.tick() }
         withAnimation(.easeOut(duration: 0.25)) { page = n }
         enter()

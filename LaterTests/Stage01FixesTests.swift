@@ -240,10 +240,10 @@ struct ShotUploadRulesTests {
     @Test func バーの_読み上げ() {
         let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "ひらくまで", target: Date(), lensLocked: false, night: false)
         let drop = "2枚、送れませんでした・日をまたいだため"
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil) == "今日のフィルム 1/3。1枚、送る準備中・電波がもどったら送ります")
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .later, dropLine: drop) == "今日のフィルム 1/3。1枚、送る準備中・少ししたら、もう一度送ります")
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: drop) == "今日のフィルム 1/3。\(drop)")
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil) == "今日のフィルム 1/3。あしたの9:00にひらく")
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil) == "今日のフィルム。1枚、送る準備中・電波がもどったら送ります")
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .later, dropLine: drop) == "今日のフィルム。1枚、送る準備中・少ししたら、もう一度送ります")
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: drop) == "今日のフィルム。\(drop)")
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil) == "今日のフィルム。あしたの9:00にひらく")
     }
 
     @Test func あきらめた_時の_1行() {

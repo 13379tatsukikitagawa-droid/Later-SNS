@@ -6,6 +6,7 @@ import { hit } from "../limits.ts";
 import { OG_INVITE_JPEG_BASE64 } from "../og_invite.ts";
 import { cardKey } from "../invite_card.ts";
 import { validCode as validTripKey } from "./trips.ts";
+import { copy } from "../copy.ts";
 
 // ログインなしで 見られる 招待:名前・@ID・写真の URL・タグ だけ(検索エンジンには 出さない)
 export const inviteWeb = new Hono<AppEnv>();
@@ -59,6 +60,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "
 // LINE の 中の ブラウザ(userAgent に " Line/")では、外の ブラウザで ひらきなおす(?openExternalBrowser=1)。ページの JS で やる(サーバーの 302 だと LINE が カードを 作る 時に og タグを 読めない)
 export const LINE_JS = `(function(){try{var l=location;if(/ Line\\//.test(navigator.userAgent)&&!/[?&]openExternalBrowser=/.test(l.search)){l.replace(l.pathname+(l.search?l.search+"&":"?")+"openExternalBrowser=1"+l.hash)}}catch(e){}})();`;
 
+// F-Z-13:リンクを コピーしてから App Store へ(コピーできない 時も そのまま 進む ・ 待つのは 最大 0.6秒)
+export const COPY_THEN_GO_JS = `function lattagCopyThenGo(a){var u=a.getAttribute("data-copy"),h=a.href,done=false;function go(){if(!done){done=true;location.href=h}}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(go,go);setTimeout(go,600);return false}
+var t=document.createElement("textarea");t.value=u;t.setAttribute("readonly","");t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();document.execCommand("copy");document.body.removeChild(t)}catch(e){}
+return true}`;
+
 function page(opts: { title: string; desc: string; body: string; noindex?: boolean; origin: string; path: string; image?: string; alt?: string }) {
   const img = opts.image ?? `${opts.origin}${OG_INVITE_PATH}`, alt = opts.alt ?? "Lattag で友だちに なろう";
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -84,7 +91,10 @@ inviteWeb.get("/i/:code", async (c) => {
   const p = await invitePayload(c);
   const origin = c.env.INVITE_ORIGIN, path = `/i/${code}`;
   if (!p) return c.html(page({ title: "Lattag の 招待", desc: "この リンクは 使えません", origin, path, body: `<div class="card"><h1>リンクの 期限が 切れました</h1><p class="sub">もう一度 送って もらって ください</p></div>` }), 404, h);
-  const store = c.env.APP_STORE_URL ? `<a class="btn g" href="${esc(c.env.APP_STORE_URL)}">App Store で 入手</a>` : `<span class="btn d">App Store で 入手(準備中)</span>`;
+  // F-Z-13:「App Store で 入手」を 押した 時に この ページの リンクを コピーして おく(入れた あと、アプリの 貼りつけ 1回で 招待が ひらく)
+  const store = c.env.APP_STORE_URL
+    ? `<a class="btn g" href="${esc(c.env.APP_STORE_URL)}" data-copy="${esc(`${origin}${path}`)}" onclick="return lattagCopyThenGo(this)">App Store で 入手</a><small>${esc(copy("invite.page.storeHint"))}</small><script>${COPY_THEN_GO_JS}</script>`
+    : `<span class="btn d">App Store で 入手(準備中)</span>`;
   const av = p.avatarUrl ? `<img class="av" src="${esc(p.avatarUrl)}" alt="">` : `<div class="av">${esc(Array.from(p.name)[0] ?? "L")}</div>`;
   const tags = p.tags?.length ? `<div class="tags">${p.tags.map((t: any) => `<span class="tag">#${esc(String(t.t ?? t))}</span>`).join("")}</div>` : "";
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)} から Friend の 招待</p>${tags}

@@ -39,7 +39,9 @@ enum ProfileLoaderV153 {
         person.avatarDate = p.avatarDate.flatMap { ISO8601DateFormatter.lattag.date(from: $0) }
         person.shots = p.stats?.shots; person.kept = p.stats?.kept
         person.pins = pins
+        person.mutual = (p.mutual ?? []).map { MutualFriendsV152.Face.from(.init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl)) }   // F-D-15
         PeopleStoreV147.shared.upsert(person)
+        PeopleStoreV147.shared.setMutual(uid, person.mutual)
         // 関係が かわった(申請 → Friend など)時は ピンを 入れかえる
         PeopleStoreV147.shared.setRelationKeepingData(uid, person.relation, pins: pins)
         // 2) 画像は あとから(2つ いっしょに 読む)

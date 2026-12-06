@@ -142,11 +142,10 @@ struct TeaserScreenV152: View {
     var onClose: () -> Void
 
     @State private var kind: TeaserKindV152 = .sealed
-    @State private var shake: CGFloat = 0
+    @State private var nudge = 0                       // F-Z-15:プリントを 押すと 4pt 浮いて 戻る
     @State private var share: Share?
     @State private var posting = false
     @State private var linkFailed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var dayLabel: String {
         let f = DateFormatter(); f.dateFormat = "M.dd"; return f.string(from: shot.shotAt)
@@ -172,12 +171,10 @@ struct TeaserScreenV152: View {
                     .shadow(color: .black.opacity(0.5), radius: 18, y: 10).padding(.top, 18)
                     .overlay {                       // プリントを 押すと ゆれるだけ
                         Color.clear.contentShape(Rectangle()).frame(width: 130, height: 180).onTapGesture {
-                            LTHaptics.cannot()
-                            guard !reduceMotion else { return }
-                            withAnimation(.linear(duration: 0.5)) { shake += 1 }
+                            NotYetV171.touch(condition: LTCopy.notYetDevelop); nudge += 1     // F-Z-15:叱らない
                         }
                     }
-                    .modifier(ShakeV152(t: shake)).id(kind)
+                    .notYetLift(trigger: nudge).id(kind)
                     .accessibilityLabel("まだ見られない1枚").accessibilityHint("押しても、ひらきません")
 
                 Picker("かたち", selection: Binding(get: { kind }, set: { v in LTHaptics.tick(); withAnimation(.easeOut(duration: 0.2)) { kind = v } })) {

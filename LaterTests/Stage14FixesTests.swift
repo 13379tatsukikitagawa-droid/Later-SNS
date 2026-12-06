@@ -137,10 +137,10 @@ struct Stage14RevealWaitTests {
         #expect(LattagReveal.offlineNote == "電波がもどったらひらきます")
         let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "", target: Date(), lensLocked: false, night: false)
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil, revealLine: RevealPrepRules.line(1, offline: true))
-                == "今日のフィルム 1/3。1枚、ひらく準備中・電波がもどったらひらきます")
+                == "今日のフィルム。1枚、ひらく準備中・電波がもどったらひらきます")
         // 送る 準備中が ある 時は そちらが 先
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil, revealLine: RevealPrepRules.line(1, offline: true))
-                == "今日のフィルム 1/3。1枚、送る準備中・電波がもどったら送ります")
+                == "今日のフィルム。1枚、送る準備中・電波がもどったら送ります")
     }
 
     @Test("「N枚、ひらく準備中」は本当の枚数")

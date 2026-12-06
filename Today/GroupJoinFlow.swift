@@ -1150,7 +1150,8 @@ struct InvitePasteSheet: View {
     let onDismiss: () -> Void
 
     @Query private var profiles: [UserProfile]
-    @State private var open: Int? = nil
+    /// F-Z-13:貼りつけ(招待ページの「App Store で 入手」で コピーした リンク)は はじめから ひらいて おく(貼りつけ 1回で 招待が ひらく)
+    @State private var open: Int? = 0
     @State private var message: String?
     @State private var toastCenter = LTToastCenter()
     @State private var idText = ""
@@ -1162,7 +1163,7 @@ struct InvitePasteSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Capsule().fill(.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 10)
-            Text("招待されて、来ましたか?")
+            Text(LTCopy.invitePasteTitle)
                 .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
             Text("入り方を えらんでください。ひとつ だけ ひらきます。")
                 .font(.system(size: 13)).foregroundStyle(Color(hex: "BCBBC0")).padding(.top, 8)
@@ -1175,6 +1176,7 @@ struct InvitePasteSheet: View {
                         else { message = "Lattag の招待ではありません" }
                     }
                     .buttonBorderShape(.capsule).controlSize(.large).tint(HV.lime)
+                    .accessibilityIdentifier("invitePaste")
                     if let message { Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")) }
                 }
                 route(1, "airplane", "Trip の コード") {

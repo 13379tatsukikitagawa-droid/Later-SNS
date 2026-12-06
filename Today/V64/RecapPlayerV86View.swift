@@ -15,7 +15,8 @@ struct RecapPlayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var elapsed: Double = 0
-    @State private var paused = false
+    /// F-B-02(段階2の 部品):おさえて いる 間 だけ 止まる・VoiceOver / スイッチコントロールでは 自動で 進めない
+    @State private var playback = StoryPlaybackV134()
     @State private var ended = false
     @State private var exporting = false
     @State private var exportURL: URL?
@@ -35,11 +36,8 @@ struct RecapPlayer: View {
             // 上の 線(1日 = 1本)
             if t < total, !shots.isEmpty { bars(t).padding(.horizontal, 12).padding(.top, 56).frame(maxHeight: .infinity, alignment: .top) }
             if t < total {
-                HStack(spacing: 0) {
-                    Color.clear.frame(maxWidth: .infinity).contentShape(Rectangle()).onTapGesture { go(-1) }
-                    Color.clear.frame(maxWidth: .infinity).frame(maxWidth: .infinity).contentShape(Rectangle()).onTapGesture { go(1) }
-                    Color.clear.frame(maxWidth: .infinity).contentShape(Rectangle()).onTapGesture { go(1) }
-                }.simultaneousGesture(LongPressGesture(minimumDuration: 0.24).onChanged { _ in }.onEnded { _ in paused = true }.sequenced(before: DragGesture(minimumDistance: 0)).onEnded { _ in paused = false })
+                // 左 40% = 前 ・ 右 60% = 次。読み上げでは 1つの 調整できる 要素(値は「8枚中3枚」)
+                StoryTapZonesV134(playback: $playback, label: "Recap", value: spokenValue(t), onBack: { go(-1) }, onNext: { go(1) })
             }
             Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .black)).foregroundStyle(.white).frame(width: 40, height: 40).background(.black.opacity(0.35), in: Circle()) }
                 .buttonStyle(.plain).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 78)
@@ -56,7 +54,7 @@ struct RecapPlayer: View {
     }
 
     private func tick() {
-        guard debugT == nil, !paused, scenePhase == .active, elapsed < total else { return }
+        guard debugT == nil, !playback.paused, StoryPlaybackV134.autoAdvancesNow, scenePhase == .active, elapsed < total else { return }
         let before = elapsed
         elapsed += 1.0 / 30
         if before < total && elapsed >= total { finish() }
@@ -69,7 +67,14 @@ struct RecapPlayer: View {
         if !Calendar.current.isDate(shots[i].date, inSameDayAs: shots[i - 1].date) { Haptics.play(.soft) }
     }
     private func finish() { guard !ended else { return }; ended = true; Haptics.play(.success); onEnd() }
+    /// 読み上げの 値(題の 間は 1枚目)
+    private func spokenValue(_ t: Double) -> String {
+        let i = max(0, min(shots.count - 1, Int((t - titleLen) / Self.photoDur)))
+        return HomeV134Rules.spokenProgress(t < titleLen ? 0 : i, of: max(1, shots.count))
+    }
+
     private func go(_ d: Int) {
+        playback.turned()
         Haptics.play(.tick)
         let idx = max(0, Int((elapsed - titleLen) / Self.photoDur) + d)
         elapsed = idx < 0 ? 0 : (elapsed < titleLen && d < 0 ? 0 : titleLen + Double(idx) * Self.photoDur + 0.01)

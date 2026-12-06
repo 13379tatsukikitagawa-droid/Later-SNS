@@ -2,7 +2,7 @@
 // PinViewerV147.swift — Lattag v146
 // ピンを大きく見る：舞台のまん中のプリントが、その場所から大きくなる（matchedGeometryEffect）。
 // ・横になぞる → 次のピン（コツ）／下になぞる・外を押す・× → とじる。とじると、見ていた1枚が舞台のまん中へ帰る
-// ・下に「11.18 · 16h20m 待った」と点。自分のピンの時だけ［ピンを外す］
+// ・下に「11.18 · 16時間20分待った」と点。自分のピンの時だけ［ピンを外す］
 // モック：parts/app.js の pvOpen / pvStep / pvClose / pvUnpin
 
 import SwiftUI

@@ -26,6 +26,12 @@ struct HomeV134View: View {
     @State private var reporting: YesterdayV64Input.Post?
     @State private var blocking: YesterdayV64Input.Post?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    /// F-B-15:アプリが 前面に もどった 回数(GOOD MORNING の 判定を もう一度 する)
+    @State private var activeCount = 0
+    /// F-B-15:GOOD MORNING が 本当に 出たか(出せなかった 時は 印を つけず、あとで もう一度)
+    @State private var morningAppeared = false
+    @State private var morningForced = false
     @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
     @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
 
@@ -39,7 +45,9 @@ struct HomeV134View: View {
     }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
     private var sheetOpen: Bool { showFilm || showFriends || showMorning || story != nil || reporting != nil || blocking != nil }
-    private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now) }
+    private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now, yesterdayWaiting: yesterdayWaiting) }
+    /// きのうの 写真で まだ ひらいて いない 枚数(F-B-08 の バーの 1行 ・ GOOD MORNING)
+    private var yesterdayWaiting: Int { input.mine.filter { !$0.opened }.count }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
     private var yesterdayTimes: [Date] { input.mine.compactMap(\.captured) }
 
@@ -51,15 +59,15 @@ struct HomeV134View: View {
         .preferredColorScheme(.dark)
         .onAppear {
             tab = startTab
-            if HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: !yesterdayTimes.isEmpty) || UserDefaults.standard.bool(forKey: "debugGM") {
-                GoodMorningStore.markShown(now: input.now)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showMorning = true }
-            }
             #if DEBUG
             switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "friends": showFriends = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
             #endif
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
         }
+        // F-B-15:GOOD MORNING の 判定は Home が 出た 時と、前面に もどった 時(scenePhase)。日が かわった 時 ・ きのうの 写真が 来た 時も
+        // 開いた まま 9:00 を むかえた 時(夜 → 朝)・ シートが 閉じた 時も もう一度 見る
+        .task(id: "\(activeCount)|\(HomeV134Rules.dayKey(input.now))|\(night)|\(yesterdayTimes.isEmpty)|\(sheetOpen)") { await checkGoodMorning() }
+        .onChange(of: scenePhase) { _, p in if p == .active { activeCount &+= 1 } }
         .onChange(of: tab) { _, _ in scrollY = 0 }
         .onReceive(NotificationCenter.default.publisher(for: .openFriendsSheetV147)) { _ in friendsSeg = 1; showFriends = true }      // 自分の Profile の [Friends]
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
@@ -69,8 +77,10 @@ struct HomeV134View: View {
             StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
-            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: goodMorningFriends)
+            // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
+            GoodMorningV134(times: yesterdayTimes, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
         }
+        .background { StoryInviteSheetHostV170() }                                          // F-B-09:ストーリーに 貼る シート(夜の 層が 9:00 で 消えても 閉じない)
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
                 .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
@@ -86,14 +96,33 @@ struct HomeV134View: View {
         }
     }
 
-    /// v150「9:00に みんなで ひらく」の 顔。実際に ひらいた 人の データは サーバーに まだ 無い(TODO(api))。
-    /// 本当で ない 人の 名前を 出さない ため、DEBUG の ときだけ 代用(きのう のせた Friend)・ Release は データが 来るまで 空(欄を 出さない)
-    private var goodMorningFriends: [(name: String, avatar: UIImage?, id: String)] {
-        #if DEBUG
-        return input.posts.filter { $0.published }.prefix(3).map { ($0.name, $0.avatar, $0.friendID.isEmpty ? $0.name : $0.friendID) }
-        #else
-        return []
-        #endif
+    /// F-B-15:GOOD MORNING を 出すか(1日1回)。時刻と 中身は 同じ input から(前面に もどった 直後の 古い 中身では 決めない:
+    /// 夜 → 朝 ・ 日付が かわると task が もう一度 走る)。ほかの シートや 全画面が 出て いる 間は 出さない(閉じたら もう一度)。
+    /// 「出した」印は GOOD MORNING が 本当に 出た 時(onShown)だけ。Host の 全画面などで 出せなかった 時は もどして、次の 機会に
+    @MainActor private func checkGoodMorning() async {
+        guard !sheetOpen else { return }
+        let forced = UserDefaults.standard.bool(forKey: "debugGM") && !morningForced      // 見本どり 用(-debugGM YES):1回だけ
+        guard HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: !yesterdayTimes.isEmpty) || forced else { return }
+        try? await Task.sleep(for: .seconds(0.4))
+        guard !Task.isCancelled, !sheetOpen else { return }
+        morningForced = true
+        morningAppeared = false
+        showMorning = true
+        // 出せなかった(Host の 全画面の 上など)時は もどす。この task は showMorning で id が かわって 止まるので、別の Task で 見る
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            if showMorning && !morningAppeared { showMorning = false }
+        }
+    }
+
+    /// F-B-16:今日の フィルムの バー。1枚 以上 撮った 日は 現像中、0枚の 日は シート。
+    /// 現像中へ 行く 時、バーに 出て いた 送れなかった 写真の 1行は「見た」(バーの 字と 読み上げで 伝えた)
+    private func openFilm() {
+        LTHaptics.play(.tap)
+        switch HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed) {
+        case .develop: _ = LattagUploadStatus.shared.markDropsSeen(); actions.openDevelop()
+        case .sheet: showFilm = true
+        }
     }
 
     /// v159:Friend 0人の Home =「C 奥から来る」(前の v156 の ZeroFriendsHomeV156 は 消さずに のこす)。v156:Friend 0人。「撮る前」だけ アプリに 出る。「送った あと」(ZeroFriendsSentV156)は「写ってるよ」招待の サーバー側が できる まで 出さない
@@ -131,7 +160,8 @@ struct HomeV134View: View {
                 }
                 .animation(.easeOut(duration: 0.18), value: tab)
                 .blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
-                if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
+                .accessibilityHidden(night)                                                     // F-B-09:ぼかした 中身は 読まない
+                if night { nightLayer(invite: tab == 0, bottom: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)).transition(.opacity) }
                 header(safeTop: g.safeAreaInsets.top, width: g.size.width)
                 bottomBar(safeBottom: g.safeAreaInsets.bottom)
             }
@@ -148,7 +178,7 @@ struct HomeV134View: View {
                 MorningGlowV147(level: night ? 0 : 0.8)
                 TabView(selection: Binding(get: { tab }, set: { selectTab($0) })) {
                     Tab(value: 0) {
-                        tabLayer { feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: 0, screenHeight: g.size.height, modern: true) }
+                        tabLayer(invite: true) { feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: 0, screenHeight: g.size.height, modern: true) }
                     } label: { Label("Friends", systemImage: tab == 0 ? "person.2.fill" : "person.2") }
                     Tab(value: 1) {
                         tabLayer {
@@ -165,7 +195,7 @@ struct HomeV134View: View {
                 }
                 .tint(LTColor.lime)
                 .tabBarMinimizeBehavior(.onScrollDown)
-                .tabViewBottomAccessory { FilmAccessoryV143(status: status, input: input) { LTHaptics.play(.tap); showFilm = true } }
+                .tabViewBottomAccessory { FilmAccessoryV143(status: status, input: input) { openFilm() } }
                 header(safeTop: g.safeAreaInsets.top, width: g.size.width)
             }
         }
@@ -173,12 +203,38 @@ struct HomeV134View: View {
 
     /// 1つの タブの 中身。夜(0:00〜9:00)は ぼかして 暗くし、上に「9:00まで」の 画面を 重ねる(タブの バーは 隠さない)
     @available(iOS 26.0, *)
-    private func tabLayer<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+    private func tabLayer<C: View>(invite: Bool = false, @ViewBuilder _ content: () -> C) -> some View {
         ZStack {
             content().blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
-            if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
+                .accessibilityHidden(night)                                                     // F-B-09:ぼかした 中身は 読まない
+            if night { nightLayer(invite: invite, bottom: 12).transition(.opacity) }
         }
     }
+
+    /// 消灯中(0:00〜9:00)の 上の 層:カウントダウン。友だち 0人の Friends では その 下に 招待の タイルと［IDでさがす］を
+    /// ぼかしの 外に 出して 押せる ように する(F-B-09)。縦に ならべて 重ならない
+    /// 招待が ある 時は 上の バー(ベル ・ ロゴ ・ プロフィール 約 56pt)の 下から ならべ、入らない 高さでは フィルムの 列を はぶく(ViewThatFits)
+    private func nightLayer(invite: Bool, bottom: CGFloat) -> some View {
+        let showsInvite = invite && noFriends
+        return VStack(spacing: 0) {
+            ViewThatFits(in: .vertical) {
+                LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now)
+                LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now, compact: true)
+            }
+            if showsInvite {
+                VStack(spacing: 10) {
+                    Text(LTCopy.nightInviteLine).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    ZeroFriendsInviteTilesV170(actions: actions).padding(.horizontal, 16)
+                    ZeroFriendsInviteTilesV170.idSearchButton(actions)
+                }
+                .padding(.bottom, bottom)
+            }
+        }
+        .padding(.top, showsInvite ? 56 : 0)
+    }
+
+    private var noFriends: Bool { HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) }
 
     /// タブ・# の 選びかた。# は タブに ならず、撮影を はじめる(いまの タブは そのまま)
     private func selectTab(_ v: Int) {
@@ -233,7 +289,7 @@ struct HomeV134View: View {
     private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
-                if HomeV134Rules.hasNoFriends(friendCount: max(input.friendCount, input.friendList.count, input.posts.count)) {
+                if noFriends {
                     // v156:Friend 0人は「撮って誘う」。「あなたのきのう」カードも 出さない。(前の「#の奥へ」= EmptyFriendsV134 は 消さずに のこす)
                     zeroFriendsContent(safeTop: safeTop)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
@@ -371,7 +427,7 @@ struct HomeV134View: View {
     // MARK: 下
 
     private func shoot() {
-        if status.lensLocked { LTHaptics.play(.warning); actions.toast(status.night ? "9:00から撮れます" : "今日は、ここまで"); return }
+        if status.lensLocked { NotYetV171.touch(); actions.toast(status.night ? "9:00から撮れます" : "今日は、ここまで"); return }
         LTHaptics.play(.tap); actions.shoot()
     }
 
@@ -432,7 +488,7 @@ struct HomeV134View: View {
         let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
         let rv = LattagRevealStatus.shared                                                  // F-C-04 ・ F-G-08:撮った あと ひらけなかった 1枚は トーストに せず バーに のこす
         let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
-        return Button { LTHaptics.play(.tap); showFilm = true } label: {
+        return Button { openFilm() } label: {
             HStack(spacing: compact ? 8 : 12) {
                 filmFrames(small: compact)
                 if compact {
@@ -451,6 +507,7 @@ struct HomeV134View: View {
         }
         .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
+        .modifier(FilmBarA11yV170(status: s, shots: input.shotsUsed, now: input.now, route: HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed)))
     }
 
     private func filmFrames(small: Bool) -> some View {
@@ -508,6 +565,26 @@ struct BarEdgeFadeV136: ViewModifier {
 }
 
 
+/// F-B-11:今日の フィルムの バーの 読み上げの 値(「あと7時間5分。3枚中1枚」)を 1分ごとに 作りなおし、押すと 何が ひらくかを Hint で 言う
+struct FilmBarA11yV170: ViewModifier {
+    var status: HomeV134Rules.FilmStatus
+    var shots: Int
+    /// Home の 時計(input.now。DEBUG の 時計も ふくむ)
+    var now: Date
+    /// 押すと ひらく 先(0枚 = シート ・ 1枚 以上 = 現像中)
+    var route: HomeV134Rules.FilmBarRoute
+    /// now を 受けとった 時刻(そこから 進んだ 分だけ 時計を 進める)
+    private let anchor = Date()
+    func body(content: Content) -> some View {
+        TimelineView(.everyMinute) { ctx in
+            content
+                .accessibilityValue(HomeV134Rules.filmAccessibilityValue(status, shots: shots, now: now.addingTimeInterval(max(0, ctx.date.timeIntervalSince(anchor)))))
+                .accessibilityHint(HomeV134Rules.filmBarHint(route))
+                .accessibilityIdentifier("home.filmBar")
+        }
+    }
+}
+
 /// v143:「今日の フィルム」(tabViewBottomAccessory の 中身)。小さく なった 時(.inline)は 短い 文言だけ
 @available(iOS 26.0, *)
 struct FilmAccessoryV143: View {
@@ -544,6 +621,7 @@ struct FilmAccessoryV143: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
+        .modifier(FilmBarA11yV170(status: status, shots: input.shotsUsed, now: input.now, route: HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed)))
     }
 
     private var frames: some View {

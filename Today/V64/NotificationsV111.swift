@@ -156,59 +156,96 @@ extension SocialClient {
     }
 }
 
+/// F-G-07:設定 › お知らせ の 決まり(画面から 切りはなして テスト)
+enum NotifSettingsRulesV170 {
+    /// スイッチの 列は 許可が ある 時 だけ
+    static func showsSwitches(_ p: NotifPermission) -> Bool { p == .on }
+}
+
 // MARK: - 許可を 聞く タイミング(§8-1)
 
-enum NotifAskWhy: String, Identifiable {
-    case friend, trip
+enum NotifAskWhy: String, Identifiable, Hashable {
+    /// F-A-12:招待を 送った(共有で 送れた ・ QR を 閉じた ・ LINE から もどった)
+    case friend, trip, invite
     var id: String { rawValue }
-    var line: String { self == .friend ? LTCopy.notifAskFriendLine : LTCopy.notifAskTripLine }
-    var sub: String { self == .friend ? LTCopy.notifAskFriendSub : LTCopy.notifAskTripSub }
+    var line: String {
+        switch self {
+        case .friend: return LTCopy.notifAskFriendLine
+        case .trip: return LTCopy.notifAskTripLine
+        case .invite: return LTCopy.notifAskInviteLine
+        }
+    }
+    var sub: String {
+        switch self {
+        case .friend: return LTCopy.notifAskFriendSub
+        case .trip: return LTCopy.notifAskTripSub
+        case .invite: return LTCopy.notifAskInviteSub
+        }
+    }
 }
 
 extension Notification.Name { static let notifAskTrigger = Notification.Name("notifAskTrigger") }
 
+/// 通知の おすすめ(F-A-10 ・ F-A-11 ・ F-A-12)。出すのは 起動の 時の 順番待ち(LaunchPromptQueueV170)。
+/// 自動で 出すのは 理由ごとに 1回 まで(出した 時に 書く)。「あとで」(下に 引いて 閉じた 時も)から 7日は どの 理由でも 出さない。
 @MainActor @Observable
 final class NotifAskCenter {
     static let shared = NotifAskCenter()
-    var why: NotifAskWhy?
+    /// 「オンにする」を 押した(閉じた 時に「あとで」と 書かない)
+    var answered = false
     private let laterKey = "notifAskLaterAt"
-    private let askedKey = "notifAskedFriend"
+    private func askedKey(_ why: NotifAskWhy) -> String { "notifAsked.\(why.rawValue)" }
+    /// F-A-12:LINE へ 招待を 送りに 出た(もどった 時に 1回 聞く)
+    private let handOffKey = "notifAskInviteHandOff"
 
-    /// はじめて Friend申請を 送った / 受けた 時、はじめて Trip を 作った / 入った 時。`あとで` の 人には 7日 まで 出さない。
+    /// はじめて Friend申請を 送った / 受けた 時、はじめて Trip を 作った / 入った 時、招待を 送った 時。
     func trigger(_ why: NotifAskWhy) async {
-        guard self.why == nil, await NotifPermission.current() == .unset else { return }
-        if let t = UserDefaults.standard.object(forKey: laterKey) as? Date, Date().timeIntervalSince(t) < 7 * 86400 { return }
-        self.why = why
+        guard mayAsk(why) else { return }
+        #if DEBUG
+        let unset = UserDefaults.standard.bool(forKey: "debugNotifUnset") ? true : await NotifPermission.current() == .unset   // UI テスト:許可を まだ 聞いて いない 事に する
+        #else
+        let unset = await NotifPermission.current() == .unset
+        #endif
+        guard unset else { return }
+        LaunchPromptQueueV170.shared.request(.notif(why))
     }
-    func later() { UserDefaults.standard.set(Date(), forKey: laterKey); why = nil }
-    func accept() async {
-        why = nil
+    /// 理由ごとに 1回 ・「あとで」から 7日(許可の 状態は trigger が 見る)
+    func mayAsk(_ why: NotifAskWhy) -> Bool {
+        NotifAskRulesV170.mayAsk(alreadyAsked: UserDefaults.standard.bool(forKey: askedKey(why)),
+                                 laterAt: UserDefaults.standard.object(forKey: laterKey) as? Date)
+    }
+    /// 本当に 出した(この 理由では もう 自動で 出さない)
+    func presented(_ why: NotifAskWhy) { UserDefaults.standard.set(true, forKey: askedKey(why)) }
+    func later() { UserDefaults.standard.set(Date(), forKey: laterKey) }
+
+    /// 許可を 聞く。許可 = 成功(success)・ことわった = soft と「設定からいつでもオンにできます」の 1行(初回設定と 同じ)
+    @discardableResult func accept(feedback: LTToastAction? = nil) async -> DailyOpenNotification.AuthorizationResult {
         let r = await DailyOpenNotification.requestAuthorization(timeout: 20)
         if r == .granted {
             Haptics.play(.success)
             UIApplication.shared.registerForRemoteNotifications()
             await NotifPrefsStore.applyLocal(NotifPrefsStore.load())
             if let hex = UserDefaults.standard.string(forKey: "apnsTokenHex"), SocialFlag.useWorker { await SocialClient.registerDevice(tokenHex: hex) }
+        } else if r == .denied {
+            Haptics.play(.soft)
+            feedback?(LTCopy.notifDeniedHint)
         }
+        return r
     }
-    static func post(_ why: NotifAskWhy) { NotificationCenter.default.post(name: .notifAskTrigger, object: why.rawValue) }
-}
 
-/// 画面の いちばん 上の 入れ物に 1回 つける(シートを 出す)
-struct NotifAskHost: ViewModifier {
-    @State private var center = NotifAskCenter.shared
-    func body(content: Content) -> some View {
-        content
-            .onReceive(NotificationCenter.default.publisher(for: .notifAskTrigger)) { n in
-                if let raw = n.object as? String, let why = NotifAskWhy(rawValue: raw) { Task { await center.trigger(why) } }
-            }
-            .sheet(item: $center.why) { why in
-                NotifAskSheetV111(why: why, onOK: { Task { await center.accept() } }, onLater: { center.later() })
-                    .presentationDetents([.height(500)]).presentationDragIndicator(.hidden).presentationCornerRadius(34)
-            }
+    /// F-A-12:LINE を ひらいて 招待を 送りに 出た
+    func noteInviteHandOff() { UserDefaults.standard.set(true, forKey: handOffKey) }
+    /// アプリに もどった:LINE へ 出て いたら 1回 聞く
+    func resumeAfterHandOff() {
+        guard UserDefaults.standard.bool(forKey: handOffKey) else { return }
+        UserDefaults.standard.removeObject(forKey: handOffKey)
+        Task { await trigger(.invite) }
     }
+
+    static func post(_ why: NotifAskWhy) { NotificationCenter.default.post(name: .notifAskTrigger, object: why.rawValue) }
+    /// F-A-12:招待を 送れた(共有で 送れた ・ QR を 閉じた)
+    static func inviteSent() { post(.invite) }
 }
-extension View { func notifAskHost() -> some View { modifier(NotifAskHost()) } }
 
 // MARK: - 許可の 前の シート(§8-2)
 
@@ -239,15 +276,15 @@ struct NotifAskSheetV111: View {
             .padding(12).background(Color(hex: "2A2A2E"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 20).accessibilityHidden(true)
             Text(why.line).font(.system(size: 24, weight: .black)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.top, 4)
-            Text(why.sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center)
-            Spacer(minLength: 6)
+            Text(why.sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                .padding(.bottom, 6)   // F-A-11:シートは 中身の 高さ(Spacer で のばさない)
             PopButton(title: "オンにする", kind: .lime) { onOK() }.padding(.horizontal, 20)
             Button { Haptics.play(.tick); onLater() } label: {
                 Text("あとで").font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity).frame(height: 44)
             }.buttonStyle(.plain).padding(.bottom, 10)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(hex: "151517"))
+        .frame(maxWidth: .infinity)
+        .background(Color(hex: "151517").ignoresSafeArea())
         .loopWhileVisible(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: $swing)
         .onAppear { Haptics.play(.pop) }
     }
@@ -263,6 +300,8 @@ struct NotifSettingsV111View: View {
     @State private var note: String?
     @State private var busy = false
     @State private var localEdits = 0
+    /// F-G-07:iOS の ダイアログで 断った 直後(カードの 下に 1行)
+    @State private var denied = false
 
     /// F-G-02:効く スイッチだけ 出す(NotifSwitchRulesV170)。文は 表から(F-Z-05)
     private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
@@ -291,15 +330,17 @@ struct NotifSettingsV111View: View {
             ScrollView {
                 VStack(spacing: 16) {
                     permCard
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                            toggle(r.0, r.1, r.2)
-                            if i < rows.count - 1 { Rectangle().fill(.white.opacity(0.07)).frame(height: 1).padding(.leading, 16) }
+                    // F-G-07:許可が ない 時は スイッチの 列を 出さない(オンに 見えて 届かない を なくす)。上の カード だけ
+                    if NotifSettingsRulesV170.showsSwitches(perm) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                                toggle(r.0, r.1, r.2)
+                                if i < rows.count - 1 { Rectangle().fill(.white.opacity(0.07)).frame(height: 1).padding(.leading, 16) }
+                            }
                         }
+                        .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
-                    .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .opacity(perm == .on ? 1 : 0.4)
-                    Text("お知らせが 届かない 時:iPhone の 設定 › 通知 › Lattag を オン ・ 集中モードを 確かめる")
+                    Text("お知らせが届かない時:iPhoneの設定›通知›Lattagをオン・集中モードを確かめる")
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 12)
                 }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
             }
@@ -323,9 +364,9 @@ struct NotifSettingsV111View: View {
     private var permCard: some View {
         let (title, line, button): (String, String, String) = {
             switch perm {
-            case .unset: return ("まだ 決めて いません", "オンに すると、Friend申請や Trip の 招待を すぐ 受けとれます", "オンにする")
-            case .on: return ("オン", "この iPhone に 届きます", "テスト通知を 送る")
-            case .off: return ("オフ", "iPhone の 設定で 止まって います", "設定アプリを ひらく")
+            case .unset: return (LTCopy.notifUndecided, "オンにすると、友だちの申請やTripの招待をすぐ受けとれます", "オンにする")
+            case .on: return ("オン", "このiPhoneに届きます", "テスト通知を送る")
+            case .off: return ("オフ", "iPhoneの設定で止まっています", "設定アプリをひらく")
             }
         }()
         return VStack(spacing: 12) {
@@ -333,9 +374,9 @@ struct NotifSettingsV111View: View {
                 Image(systemName: perm == .off ? "bell.slash.fill" : "bell.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Color(hex: "111113"))
                     .frame(width: 56, height: 56).background(perm == .on ? PopColor.lime : (perm == .unset ? PopColor.pink : PopColor.sky), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("お知らせ").font(Typo.label(10)).tracking(2).foregroundStyle(.white.opacity(0.5))
+                    Text("お知らせ").font(Typo.label(10)).tracking(2).foregroundStyle(LTColor.ink2)
                     Text(title).font(.system(size: 19, weight: .black)).foregroundStyle(.white)
-                    Text(line).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                    Text(line).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -343,6 +384,9 @@ struct NotifSettingsV111View: View {
                 Text(button).font(.system(size: 14, weight: .heavy)).foregroundStyle(perm == .on ? .white : Color(hex: "111113")).frame(maxWidth: .infinity).frame(height: 44)
                     .background(perm == .on ? Color.white.opacity(0.12) : (perm == .unset ? PopColor.lime : PopColor.sky), in: Capsule())
             }.buttonStyle(.plain).disabled(busy)
+            if denied, perm == .off {
+                Text(LTCopy.notifDeniedHint).font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
+            }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -352,7 +396,7 @@ struct NotifSettingsV111View: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) { Text(title).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white); Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
             Spacer()
-            Toggle("", isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
+            Toggle(title, isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
                 guard perm == .on else { flash("先に お知らせを オンに してね"); return }
                 Haptics.play(.click); prefs[keyPath: kp] = v; commit()
             })).labelsHidden().toggleStyle(V87Toggle())
@@ -381,6 +425,10 @@ struct NotifSettingsV111View: View {
         case .unset:
             let r = await DailyOpenNotification.requestAuthorization(timeout: 20)
             await refresh()
+            if r == .denied {                                                                   // F-G-07:断った 直後は 直す 道を 1行 出して 読む
+                denied = true
+                AccessibilityNotification.Announcement(LTCopy.notifDeniedHint).post()
+            }
             if r == .granted {
                 UIApplication.shared.registerForRemoteNotifications()
                 await NotifPrefsStore.applyLocal(prefs)

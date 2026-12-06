@@ -4,7 +4,8 @@ import SwiftUI
 // 長押しで、あしたへ:#レンズの まわりに 24時間ダイヤル(上の 三角が「いま」・数字は 行き先の「9」だけ オレンジ)。
 // 長押しで いま → あしたの 9:00 まで 2.4秒で 回る(はじめと 終わりが ゆっくり)。1時間ごとに カチ(だんだん 強く)。
 // 9:00 の 手前(進み 55%)から プリントが 小さく ふるえる。途中で はなすと 巻きもどる(0.48秒)。
-// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」(1.2秒)→ Home。
+// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)→ Home。
+// F-A-13:1行は「きょう1枚撮ると、あしたの9:00にひらく」(0:00〜9:00 は Home の 帯と 同じ「9:00から撮れる」)。自動で カメラは ひらかない。
 // VoiceOver では「あしたへ進む」の アクションで 長押し なしに 進める。「視差効果を減らす」の 時は 光らせない。
 
 enum OBDialRulesV143 {
@@ -149,7 +150,7 @@ struct OBMorningV143: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fired = Set<Int>()
 
-    static let hello = 2.0, flash = 0.3, wordmark = 1.2
+    static let hello = 2.0, flash = 0.3, wordmark = 2.4
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60)) { ctx in
@@ -162,14 +163,19 @@ struct OBMorningV143: View {
                     Text("おはよう、\(name)").font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 24)
                         .opacity(min(1, t / 0.5))
                 } else {
-                    Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(width: 230).foregroundStyle(.white)
-                        .opacity(min(1, (t - Self.hello) / 0.25)).accessibilityLabel("Lattag")
+                    VStack(spacing: 20) {
+                        Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(width: 230).foregroundStyle(.white)
+                            .opacity(min(1, (t - Self.hello) / 0.25)).accessibilityLabel("Lattag")
+                        Text(OnboardingFinishRulesV170.line(now: start)).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24)
+                            .opacity(min(1, max(0, (t - Self.hello - 0.35) / 0.3)))
+                    }
                 }
                 Color.white.opacity(flashK).ignoresSafeArea().allowsHitTesting(false)
             }
             .onChange(of: Int(t * 10)) { _, _ in tick(t) }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("おはよう、\(name)")
+        .accessibilityElement(children: .ignore).accessibilityLabel("おはよう、\(name)。\(OnboardingFinishRulesV170.line(now: start))")
     }
 
     private func tick(_ t: Double) {
@@ -197,5 +203,12 @@ struct OBLockNoticeV143: View {
             .padding(.horizontal, 20)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("あしたの9:00のロック画面の見本。9:00になりました。きのうの写真が3枚ひらけます。")
+    }
+}
+
+/// F-A-13:初回設定の 終わりの 1行(最初の 1枚へ つなぐ)。夜(0:00〜9:00)は Home の 帯と 同じ 文
+enum OnboardingFinishRulesV170 {
+    static func line(now: Date, calendar: Calendar = .current) -> String {
+        HomeV134Rules.isNight(now, calendar: calendar) ? LTCopy.filmSubNight : LTCopy.onboardingFinishFirstShot
     }
 }

@@ -168,7 +168,6 @@ Today/V64/DirectMessageView.swift	8
 Today/V64/FeedEndV106.swift	3
 Today/V64/FriendCardV82Sheet.swift	17
 Today/V64/FriendLinkSheetV108.swift	2
-Today/V64/FriendRequestsView.swift	3
 Today/V64/FriendsTabV110.swift	10
 Today/V64/FriendsV68View.swift	34
 Today/V64/HandleChangeSheetV94.swift	4

@@ -81,7 +81,7 @@ struct PinRowV147: View {
 /// この14日(7×2)。写真の ある 日は 押すと その 日の シート。今日は 現像中の マス(写真は 出さない)
 struct MemoriesStripV148: View {
     var dayInfo: (Date) -> ProfileDayInfoV143
-    var monthWord: String                 // 「11月、見ないで待った 312時間」
+    var monthWord: String                 // 「11月、312時間待った」(F-Z-12)
     var onDay: (Date) -> Void
     var onDevelop: () -> Void
     var onAll: () -> Void
@@ -120,7 +120,7 @@ struct MemoriesStripV148: View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         Button {
             if isToday { onDevelop() } else if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
-            else if info.kind == .locked { LTHaptics.play(.warning); onLocked(info) }                                     // F-E-05
+            else if info.kind == .locked { NotYetV171.touch(); onLocked(info) }                                          // F-Z-15:まだ ひらかない 日は knock                                     // F-E-05
             else { LTHaptics.play(.warning) }
         } label: {
             ZStack(alignment: .bottomLeading) {

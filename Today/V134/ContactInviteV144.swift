@@ -141,7 +141,7 @@ struct ContactInviteV144View: View {
             }.ignoresSafeArea()
         }
         .sheet(isPresented: Binding(get: { shareText != nil || shareItem != nil }, set: { if !$0 { shareText = nil; shareItem = nil } })) {
-            ShareSheet(activityItems: shareItem.map { [$0] as [Any] } ?? [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id) }; shareText = nil; shareItem = nil }
+            ShareSheet(activityItems: shareItem.map { [$0] as [Any] } ?? [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id); NotifAskCenter.inviteSent() }; shareText = nil; shareItem = nil }
         }
         .overlay(alignment: .top) {
             if let failNote { Text(failNote).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10).ltGlass(in: Capsule()).padding(.top, 16).padding(.horizontal, 24).transition(.opacity) }

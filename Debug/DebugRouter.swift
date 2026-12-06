@@ -62,6 +62,7 @@ enum DebugRouter {
         case "profileedit": showRaw(ProfileEditV88View(name: "ゆい", tags: ["カフェ", "音楽", "夜型"], avatar: SampleData.photo("f"), onPhoto: {}, onSave: { _, _ in }, onClose: {}))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, onFinish: { _ in }))
+        case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
         case "qr": showRaw(SelfQRChekiV92View(name: "ゆい", username: "yui_0612", link: "https://later-app-f2606.firebaseapp.com/u/yui_0612", photo: SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], onClose: {}))
         case "shutter": showRaw(HStack(spacing: 8) { ForEach([0.0, 0.4, 0.75, 1.0], id: \.self) { k in ShutterIconV94(progress: k, holding: k > 0, video: false, recording: false, dead: false, late: false, snapToken: 0).frame(width: 104, height: 104) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
         case "trippass": showRaw(TripPassView(data: DebugTripV98.pass, newlyMade: UserDefaults.standard.object(forKey: "debugNew") as? Bool ?? true, onStart: {}, onClose: {}))
@@ -84,6 +85,7 @@ enum DebugRouter {
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
+        case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
         case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
@@ -645,12 +647,13 @@ enum FriendProfileDebugV147 {
         // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・記録(Friend だけ)。`-debugNoCover 1` で カバーなし
         yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
         yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
+        if r != .friend { yoko.mutual = [.init(id: "m1", name: "りこ", avatar: nil), .init(id: "m2", name: "れな", avatar: nil)] }     // F-D-15:友だち前も 共通の 友だちの 顔
         PeopleStoreV147.shared.upsert(yoko)
         // F-D-02:`-debugFriendAction busy|fail|ok`:申請する・承認するを 押した あと(busy = 読みこみ中 ・ fail = 失敗の 1行 ・ ok = 0.8秒で 成功)
         let action = d.string(forKey: "debugFriendAction") ?? ""
         var a = FriendProfileActionsV147()
         let answer: (String) async -> Bool = { _ in try? await Task.sleep(for: .seconds(0.8)); return action == "ok" }
-        a.request = answer; a.accept = answer
+        a.request = answer; a.accept = answer; a.decline = answer
         return AnyView(FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", actions: a, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {})
             .environment(SeenPinsV147.shared).environment(\.friendActionDebugV165, action))
     }
@@ -710,10 +713,29 @@ enum InboxDebugV108 {
     @MainActor static func view() -> some View {
         let action = UserDefaults.standard.string(forKey: "debugFriendAction") ?? ""
         let rows = [
-            InboxV108View.row(request: FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982")),
+            InboxV108View.row(request: FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982",
+                                                              mutual: [.init(uid: "m1", handle: "", name: "ようこ", avatarUrl: nil), .init(uid: "m2", handle: "", name: "れな", avatarUrl: nil)])),   // F-D-15:共通の 友だちの 顔
             InboxV108View.row(card: FriendInviteCard(id: "debug-card", fromName: "ようこ", groupName: "大阪", memberCount: 3, shareURL: URL(string: "https://www.icloud.com/share/0debugInvite"), status: .pending)),
         ]
         return InboxV108View(myName: "you", injectedRows: rows).environment(\.friendActionDebugV165, action)
+    }
+}
+
+/// 段階9(F-D-10 ・ F-D-11 ・ F-G-05):招待リンクを ひらいた 側の シート(本物の InviteLinkSheetV153 を サーバーに 聞かずに 出す)
+enum InviteLinkDebugV170 {
+    @MainActor static func view() -> some View {
+        let phase: InviteLinkSheetV153.Phase
+        switch UserDefaults.standard.string(forKey: "debugInviteLinkPhase") ?? "" {
+        case "story": phase = .ready(name: "たつき", handle: "tatsuki_1204", story: true)
+        case "own": phase = .own(name: "たつき", handle: "tatsuki_1204")
+        case "requested": phase = .requested(name: "たつき")
+        case "joined": phase = .joined(name: "たつき")
+        case "unusable": phase = .unusable
+        case "failed": phase = .failed
+        default: phase = .ready(name: "たつき", handle: "tatsuki_1204", story: false)
+        }
+        return Color.black.ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) { InviteLinkSheetV153(code: "debugdebug00", debugPhase: phase) }
     }
 }
 
