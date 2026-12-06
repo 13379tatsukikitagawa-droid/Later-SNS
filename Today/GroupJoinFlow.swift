@@ -20,6 +20,8 @@ extension Notification.Name {
     static let joinFlowRequested = Notification.Name("joinFlowRequested")
     /// グループに入った(object: UUID)。Home の列に「ぽんと入る」+ お知らせ
     static let groupJoined = Notification.Name("groupJoined")
+    /// 招待を しらべたら もう 入って いた(userInfo["shareURL"]: URL)。お知らせの 招待カードを かたづける だけ(.groupJoined の 受け手は 動かさない)
+    static let groupJoinAlreadyMember = Notification.Name("groupJoinAlreadyMember")
     /// Home に小さなお知らせ(object: String)
     static let homeToastRequested = Notification.Name("homeToastRequested")
 }
@@ -212,7 +214,7 @@ struct JoinFlowView: View {
                         withAnimation(.easeInOut(duration: 0.3)) {
                             switch result {
                             case .success(let prepared):
-                                phase = prepared.check == .ok ? .invitation(prepared) : .failure(.check(prepared.check), prepared)
+                                show(prepared)
                             case .failure(let failure):
                                 phase = .failure(failure, nil)
                             }
@@ -239,7 +241,8 @@ struct JoinFlowView: View {
                     memberLimit: prepared.memberLimit, occupied: prepared.memberCount,
                     myName: myProfile?.name ?? "", myAvatar: myProfile?.profileImageData.flatMap { UIImage(data: $0) },
                     onDone: {
-                        NotificationCenter.default.post(name: .groupJoined, object: group.id)
+                        // F-D-02:どの 招待で 入れたか(お知らせの Trip の 行は ここで はじめて「参加しました」)
+                        NotificationCenter.default.post(name: .groupJoined, object: group.id, userInfo: ["shareURL": prepared.invitation.shareURL, "name": group.name])
                         NotificationCenter.default.post(name: .homeToastRequested, object: "\(group.name) に入りました")
                         NotifAskCenter.post(.trip)   // v111 §8-1
                         onFinish()
@@ -276,6 +279,14 @@ struct JoinFlowView: View {
         return false
     }
 
+    /// しらべた 招待を 出す。もう 入って いた 時は、お知らせで 待って いる その 招待を かたづける(F-D-02:「参加しました」は 書かない)
+    private func show(_ prepared: PreparedInvitation) {
+        if prepared.check == .alreadyMember {
+            NotificationCenter.default.post(name: .groupJoinAlreadyMember, object: nil, userInfo: ["shareURL": prepared.invitation.shareURL])
+        }
+        phase = prepared.check == .ok ? .invitation(prepared) : .failure(.check(prepared.check), prepared)
+    }
+
     private func load(_ shareURL: URL) {
         withAnimation(.easeInOut(duration: 0.4)) { phase = .loading }
         Task {
@@ -283,7 +294,7 @@ struct JoinFlowView: View {
             withAnimation(.easeInOut(duration: 0.4)) {
                 switch result {
                 case .success(let prepared):
-                    phase = prepared.check == .ok ? .invitation(prepared) : .failure(.check(prepared.check), prepared)
+                    show(prepared)
                 case .failure(let failure):
                     phase = .failure(failure, nil)
                 }
@@ -1190,10 +1201,12 @@ struct InvitePasteSheet: View {
                                 Text("@" + hit.profile.username).font(Typo.label(11)).foregroundStyle(Color(hex: "BCBBC0"))
                             }
                             Spacer()
-                            Button { sendRequest(hit) } label: {
-                                Text(requested ? "✓ 申請中" : "申請").font(.system(size: 13, weight: .heavy)).foregroundStyle(HV.ink)
-                                    .padding(.horizontal, 16).frame(height: 36).background(HV.lime.opacity(requested ? 0.5 : 1), in: Capsule())
-                            }.buttonStyle(.plain).disabled(requested)
+                            // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
+                            // 振動は 前の まま(押した 時は なし ・ 成功は Haptics .success)。形は PopButton の 小さい ライム
+                            FriendActionButtonV165(title: requested ? "申請中" : "申請", perform: { await sendRequest(hit) }, onSuccess: { requested = true }) { busy in
+                                PopButtonLabel(title: requested ? "✓ 申請中" : "申請", small: true, busy: busy).opacity(requested ? 0.5 : 1)
+                            }
+                            .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }
                     } else if searching { ProgressView().tint(.white) }
                     else if idText.count >= 3 { Text("見つかりません").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0")) }
@@ -1208,6 +1221,7 @@ struct InvitePasteSheet: View {
         .frame(maxWidth: .infinity)
         .sheetFitsContent()
         .background(Color(hex: "16161A").ignoresSafeArea())
+        .friendActionNoticeHostV165()                  // F-D-02:申請が 送れなかった 時の 1行(シートの 中)
         .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.3), value: open)
     }
 
@@ -1242,12 +1256,10 @@ struct InvitePasteSheet: View {
         }
     }
 
-    private func sendRequest(_ h: UserDirectoryService.Hit) {
-        guard let rn = h.profile.cloudKitUserRecordName else { message = "申請できません"; return }
+    /// F-D-02:サーバーが 受けたら true(振動・表示・失敗の 1行は FriendActionButtonV165)
+    private func sendRequest(_ h: UserDirectoryService.Hit) async -> Bool {
+        guard let rn = h.profile.cloudKitUserRecordName else { return false }
         let me = UserProfile.current(from: profiles)
-        Task {
-            let ok = await FriendRequests.send(to: rn, toName: h.profile.name, myName: me?.name ?? "", myUsername: me?.username ?? "")
-            await MainActor.run { if ok { requested = true; Haptics.play(.success) } else { Haptics.play(.warn) } }
-        }
+        return await FriendRequests.send(to: rn, toName: h.profile.name, myName: me?.name ?? "", myUsername: me?.username ?? "")
     }
 }

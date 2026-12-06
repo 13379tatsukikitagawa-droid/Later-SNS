@@ -7,9 +7,11 @@ import UIKit
 // 見本:design/v147/reference/FriendProfileView.swift 。今の データに ない 物(@ID・タグ・いっしょの Trip・Friend に なった 日)は 出さない。
 
 struct FriendProfileActionsV147 {
-    var request: (String) -> Void = { _ in }
+    /// F-D-02:サーバーが 受けたら true(表示を 変えるのは true の あと だけ)
+    var request: (String) async -> Bool = { _ in false }
     var cancelRequest: (String) -> Void = { _ in }
-    var accept: (String) -> Void = { _ in }
+    /// F-D-02:サーバーが 受けたら true
+    var accept: (String) async -> Bool = { _ in false }
     var unfriend: (String) -> Void = { _ in }
     var report: (String) -> Void = { _ in }
     var block: (String) -> Void = { _ in }
@@ -44,11 +46,13 @@ struct FriendProfileV147View: View {
     @State private var showReport = false
     @State private var loadFailed = false               // F-E-03:読めなかった / 5秒 こえた
     @State private var attempt = 0                       // 「もう一度」で +1
+    @State private var accepting = false                 // F-D-02:承認の 返事を 待つ 間(「けす」を 止める)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
     var body: some View {
         content
+            .friendActionNoticeHostV165()                                           // F-D-02:申請・承認が 送れなかった 時の 1行
             .task(id: loadKey) {                                                    // サーバーの Friend:プロフィールを 読んで 入れる(API モードだけ)
                 let ok = await loader(personID)
                 if !ok, !Task.isCancelled, store.person(personID) == nil { loadFailed = true }
@@ -197,25 +201,39 @@ struct FriendProfileV147View: View {
     private func requestButton(_ p: PersonV147) -> some View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
         return HStack(spacing: 10) {
-            Button {
-                if incoming {
-                    actions.accept(p.id); store.setRelation(p.id, .friend); LTHaptics.posted()      // テープが 白 → ライム、ピンが 1枚ずつ
-                    stageID = UUID()
-                } else if sent { actions.cancelRequest(p.id); store.setRelation(p.id, .none) }
-                else { actions.request(p.id); store.setRelation(p.id, .requested); LTHaptics.play(.success) }
-            } label: {
-                Text(incoming ? "承認する" : sent ? "申請中" : "申請する").font(LTFont.ui(17, weight: .heavy)).frame(minWidth: incoming ? 150 : 210).frame(height: 54)       // v165b:いちばん 目立つ ボタン
-                    .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
+            if sent {
+                Button { actions.cancelRequest(p.id); store.setRelation(p.id, .none) } label: { requestLabel("申請中", sent: true, minWidth: 210) }
+                    .buttonStyle(PressScaleV147()).accessibilityValue("申請中")
+            } else if incoming {
+                // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)
+                // 振動は 前の まま(押した 時は なし ・ 成功は LTHaptics.posted)。返事を 待つ 間は「けす」を 止める
+                FriendActionButtonV165(title: "承認する", perform: { await actions.accept(p.id) },
+                                       onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
+                                       successHaptic: { LTHaptics.posted() }, onBusyChange: { accepting = $0 }) { busy in requestLabel("承認する", sent: false, minWidth: 150, busy: busy) }
+                    .buttonStyle(PressScaleV147())
+            } else {
+                FriendActionButtonV165(title: "申請する", perform: { await actions.request(p.id) },
+                                       onSuccess: { store.setRelation(p.id, .requested) },
+                                       successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel("申請する", sent: false, minWidth: 210, busy: busy) }
+                    .buttonStyle(PressScaleV147())
             }
-            .buttonStyle(PressScaleV147()).accessibilityValue(sent ? "申請中" : "")
             if incoming {
-                Button { LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose() } label: {      // 相手には 知らせない
+                Button {
+                    guard !accepting else { return }                                    // 承認の 返事を 待つ 間は 消さない(サーバーに 承認と 削除を 両方 送らない)
+                    LTHaptics.play(.tap); actions.decline(p.id); store.setRelation(p.id, .none); onClose()
+                } label: {      // 相手には 知らせない
                     Text("けす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
                         .background(LTColor.surface2, in: Capsule())
                 }
-                .buttonStyle(PressScaleV147()).accessibilityHint("相手には知らされません")
+                .buttonStyle(PressScaleV147()).disabled(accepting).accessibilityHint("相手には知らされません")
             }
         }
+    }
+
+    /// v165b:いちばん 目立つ ボタン(申請する・承認する = ライム / 申請中 = 灰)。busy = 返事を 待つ 間(字だけ 消す)
+    private func requestLabel(_ text: String, sent: Bool, minWidth: CGFloat, busy: Bool = false) -> some View {
+        Text(text).font(LTFont.ui(17, weight: .heavy)).opacity(busy ? 0 : 1).frame(minWidth: minWidth).frame(height: 54)
+            .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
     }
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
@@ -368,8 +386,14 @@ struct FriendProfileEnvV147: ViewModifier {
         content.environment(\.profileBuilderV147, { id, close in
             let myName = UserProfile.current(from: profiles)?.name ?? ""
             var a = FriendProfileActionsV147()
-            a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: myName) } } }
-            a.accept = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: true, myName: myName) } } }
+            a.request = { pid in   // F-D-02:返事を 返す(結果を すてない)
+                guard let p = PeopleStoreV147.shared.person(pid) else { return false }
+                return await FriendRequests.send(to: pid, toName: p.name, myName: myName)
+            }
+            a.accept = { pid in
+                guard let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) else { return false }
+                return await FriendRequests.respond(to: r, accept: true, myName: myName)
+            }
             a.decline = { pid in Task { if let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) { _ = await FriendRequests.respond(to: r, accept: false, myName: myName) } } }
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
             a.block = { pid in Task {

@@ -23,19 +23,19 @@ struct MyYesterdayViewerV143: View {
     var onClose: () -> Void
     var onToast: (String) -> Void = { _ in }
     var onStory: (Item) -> Void = { _ in }
+    /// DEBUG の 見本どり 用(本番は nil ・ 自分の きのうの 写真から 作る)
+    var debugItems: [Item]? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var items: [Item] = []
     @State private var index = 0
-    @State private var progress = 0.0
-    @State private var paused = false
+    @State private var playback = StoryPlaybackV134()     // F-B-02:ストーリーと 同じ 進み(おさえて いる 間だけ 止まる・読み上げ中は 自動で 進めない)
     @State private var task: Task<Void, Never>?
     @State private var dragY: CGFloat = 0
     @State private var confirmDelete = false
     @State private var loaded = false
 
-    static let seconds = 4.8
     private var current: Item? { items.isEmpty ? nil : items[max(0, min(index, items.count - 1))] }
 
     var body: some View {
@@ -57,8 +57,8 @@ struct MyYesterdayViewerV143: View {
                 .ignoresSafeArea(edges: .top)
             }
             .offset(y: max(0, dragY))
-            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; paused = true } }
-                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; paused = false } })
+            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; playback.dragging = true } }
+                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; playback.dragging = false } })
         }
         .preferredColorScheme(.dark)
         .onAppear { reload(); start() }
@@ -79,6 +79,9 @@ struct MyYesterdayViewerV143: View {
     private static func key(_ d: Date) -> String { String(Int(d.timeIntervalSince1970)) }
 
     private func reload() {
+        #if DEBUG
+        if let debugItems { if items.isEmpty { items = debugItems }; loaded = true; return }
+        #endif
         guard let user else { return }
         let all = YesterdayPostStore.yesterdayOwnPhotos(of: user, now: now).filter(\.isUnlocked)
         let groups = Dictionary(grouping: all) { Self.key($0.captureDate) }
@@ -110,7 +113,7 @@ struct MyYesterdayViewerV143: View {
                     GeometryReader { b in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.white.opacity(0.35))
-                            Capsule().fill(Color.white).frame(width: b.size.width * (i < index ? 1 : (i == index ? progress : 0)))
+                            Capsule().fill(Color.white).frame(width: b.size.width * (i < index ? 1 : (i == index ? playback.progress : 0)))
                         }
                     }.frame(height: 3)
                 }
@@ -148,14 +151,15 @@ struct MyYesterdayViewerV143: View {
         .padding(.horizontal, 14).padding(.bottom, 14)
     }
 
+    /// F-B-02:ストーリーと 同じ 部品(左 40% = 前 ・ 右 60% = 次・おさえて いる 間は 止まる・読み上げでは 上下スワイプで めくる)
     private var tapZones: some View {
-        HStack(spacing: 0) {
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { back() }
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).layoutPriority(1).onTapGesture { next() }
-        }
-        .padding(.top, 110)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.2).onChanged { _ in paused = true }.onEnded { _ in paused = false })
-        .accessibilityHidden(true)
+        StoryTapZonesV134(playback: $playback, label: "あなた", value: spokenValue, onBack: { back() }, onNext: { next() })
+    }
+
+    /// 読み上げの 値「2枚目。16時間20分待った」(名前「あなた」は ラベル ・ のせて いない 写真は「自分だけ」)
+    private var spokenValue: String {
+        guard let c = current else { return "" }
+        return StoryPlaybackV134.spokenValue(index: index, captured: c.captured, opened: c.posted, note: c.posted ? nil : "自分だけ")
     }
 
     private var caption: some View {
@@ -178,7 +182,7 @@ struct MyYesterdayViewerV143: View {
                         .background(LTColor.lime, in: Capsule())
                 }.buttonStyle(PressShrinkStyle())
             }
-            circleButton("trash", label: "この写真を消す", tint: Color(hex6: 0xFF6B6B)) { LTHaptics.play(.warning); paused = true; confirmDelete = true }
+            circleButton("trash", label: "この写真を消す", tint: Color(hex6: 0xFF6B6B)) { LTHaptics.play(.warning); confirmDelete = true }      // 確認の 間は 止まる(やめたら また 進む)
         }
     }
 
@@ -210,7 +214,6 @@ struct MyYesterdayViewerV143: View {
     private func deleteCurrent() {
         guard let c = current else { return }
         YesterdayPostStore.deleteOwn(ownCopies(at: c.id), context: context)
-        paused = false
         reload()                              // 最後の 1枚なら reload の 中で 閉じる
     }
 
@@ -218,27 +221,27 @@ struct MyYesterdayViewerV143: View {
 
     private func start() {
         task?.cancel()
-        progress = 0
+        playback.turned()
         task = Task { @MainActor in
             var last = Date()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(16))
                 let n = Date(); let dt = n.timeIntervalSince(last); last = n
-                if paused || confirmDelete || !loaded { continue }
-                progress = min(1, progress + dt / Self.seconds)
-                if progress >= 1 { next(); last = Date() }
+                // F-B-02:おさえて いる 間・下に 引いて いる 間・消す 確認の 間・VoiceOver / スイッチコントロールの 間は 進めない
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: confirmDelete || !loaded) { next(); last = Date() }
             }
         }
     }
 
+    /// F-B-02:めくったら 止まりを のこさない(playback.turned)
     private func next() {
-        if index + 1 < items.count { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { index += 1; progress = 0 } }
+        if index + 1 < items.count { Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { index += 1; playback.turned() } }
         else { close() }
     }
 
     private func back() {
-        if progress > 0.15 || index == 0 { withAnimation(.easeOut(duration: 0.15)) { progress = 0 }; if index > 0, progress <= 0.15 { index -= 1 }; return }
-        LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { index -= 1; progress = 0 }
+        if playback.progress > 0.15 || index == 0 { withAnimation(.easeOut(duration: 0.15)) { playback.turned() }; if index > 0 { index -= 1 }; return }
+        Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { index -= 1; playback.turned() }
     }
 
     private func close() { task?.cancel(); onClose() }

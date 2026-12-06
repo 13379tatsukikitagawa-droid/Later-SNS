@@ -15,6 +15,8 @@ struct InboxV108View: View {
     var onChanged: () -> Void = {}
     var onOpenFriends: () -> Void = {}
     var onOpenChat: (_ friendID: String, _ name: String) -> Void = { _, _ in }
+    /// DEBUG の 見本どり 用(本番は nil ・ サーバーと CloudKit から とる)
+    var injectedRows: [Row]? = nil
     @Environment(\.dismiss) private var dismiss
 
     enum Kind { case friend, trip }
@@ -42,6 +44,7 @@ struct InboxV108View: View {
     @State private var loading = true
     @State private var burst: String?
     @State private var profileID: String?          // v147 S5
+    @State private var approving: Set<String> = []  // F-D-02:承認の 返事を 待って いる 行(その 間は × と プロフィールを ひらく を 止める)
 
     private static let pastKey = "inboxPastV108"
     private static func loadPast() -> [Past] {
@@ -49,9 +52,17 @@ struct InboxV108View: View {
         return all.filter { Date().timeIntervalSince($0.date) < 30 * 86400 }
     }
     private func savePast() { UserDefaults.standard.set(try? JSONEncoder().encode(past), forKey: Self.pastKey) }
+    /// 画面の 外から 履歴に 1行 たす(Trip に 入れた あと = InboxTripJoinV108)
+    static func appendPast(_ p: Past, defaults: UserDefaults = .standard) {
+        var all = storedPast(defaults: defaults)
+        all.insert(p, at: 0)
+        defaults.set(try? JSONEncoder().encode(all), forKey: pastKey)
+    }
+    static func storedPast(defaults: UserDefaults = .standard) -> [Past] {
+        (defaults.data(forKey: pastKey)).flatMap { try? JSONDecoder().decode([Past].self, from: $0) } ?? []
+    }
 
-
-    var body: some View { content.friendProfileCoverV147(id: $profileID) }
+    var body: some View { content.friendActionNoticeHostV165().friendProfileCoverV147(id: $profileID) }
 
     private var content: some View {
         VStack(spacing: 0) {
@@ -133,7 +144,7 @@ struct InboxV108View: View {
     }
 
     private func openProfile(of r: Row) {
-        guard let q = r.request else { return }
+        guard let q = r.request, !approving.contains(r.id) else { return }      // 承認の 返事を 待つ 間は ひらかない(2つめの 承認を 送らない)
         PeopleStoreV147.shared.upsert(PersonV147(id: q.fromUserID, name: r.title, handle: q.fromUsername.isEmpty ? nil : q.fromUsername, relation: .incoming))
         LTHaptics.play(.tap); profileID = q.fromUserID
     }
@@ -152,7 +163,7 @@ struct InboxV108View: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.title).font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1)
-                if done { Text(r.kind == .friend ? "Friendになりました" : "参加しました").font(Typo.ui(600, 12)).foregroundStyle(HV.lime).fixedSize(horizontal: false, vertical: true) }
+                if done { Text(r.kind == .friend ? "友だちになりました" : "参加しました").font(Typo.ui(600, 12)).foregroundStyle(HV.lime).fixedSize(horizontal: false, vertical: true) }
                 else {
                     if !r.handle.isEmpty { Text("@\(r.handle)").font(Typo.ui(600, 12)).foregroundStyle(HV.gray).lineLimit(1) }
                     Text(r.sub).font(Typo.ui(500, 12)).foregroundStyle(HV.gray).lineLimit(1)
@@ -165,11 +176,19 @@ struct InboxV108View: View {
                 Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(HV.ink).frame(width: 40, height: 40).background(HV.lime, in: Circle())
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             } else {
-                Button { dismissRow(r) } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(HV.gray).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("消す")
+                Button { dismissRow(r) } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(HV.gray).frame(width: 44, height: 44) }.buttonStyle(.plain)
+                    .disabled(approving.contains(r.id)).accessibilityLabel("消す")
                 if r.expired {
                     PopButton(title: "KEY で 入る", kind: .lime, small: true) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
+                } else if r.kind == .friend, let req = r.request {
+                    // F-D-02:返事が 来て 承認できて から「友だちになりました」(失敗は そのまま + 1行)。
+                    // 振動は 前の まま(押した 時 .pop = PopButton と 同じ ・ 成功は Haptics .success)。返事を 待つ 間は × と 行の タップを 止める
+                    FriendActionButtonV165(title: "承認", pressHaptic: .pop, perform: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
+                                           onSuccess: { approved(r) }, onBusyChange: { setApproving(r.id, $0) }) { busy in PopButtonLabel(title: "承認", small: true, busy: busy) }
+                        .buttonStyle(PopPressStyle()).frame(minHeight: 44)
                 } else {
-                PopButton(title: r.kind == .friend ? "承認" : "参加", kind: .lime, small: true) { accept(r) }
+                    // Trip:入る 画面へ わたす だけ。「参加しました」は 入れた あと(InboxTripJoinV108)
+                    FriendActionNoticeReaderV165 { notice in PopButton(title: "参加", kind: .lime, small: true) { join(r, notice: notice) } }
                 }
             }
         }
@@ -193,6 +212,7 @@ struct InboxV108View: View {
     // MARK: データ
 
     private func load() async {
+        if let injectedRows { rows = injectedRows; loading = false; return }
         let reqs = await FriendRequests.incoming()
         let invites = await FriendCloud.inbox().filter { $0.status == .pending }
         var linkRow: Row?
@@ -207,12 +227,18 @@ struct InboxV108View: View {
             }
             TripLinkInbox.clear()
         }
-        var out: [Row] = reqs.map { r in
-            Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? "Friend" : r.fromName, sub: "Friend申請 ・ " + Self.ago(r.createdAt), handle: r.fromUsername, request: r)
-        }
-        out += invites.map { c in Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に 招待", sub: "\(c.fromName) から ・ \(c.memberCount)人", card: c) }
+        var out: [Row] = reqs.map(Self.row(request:))
+        out += invites.map(Self.row(card:))
         if let linkRow { out.insert(linkRow, at: 0) }
         rows = out; loading = false
+    }
+
+    static func row(request r: FriendRequests.Request) -> Row {
+        Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? "Friend" : r.fromName, sub: "Friend申請 ・ " + Self.ago(r.createdAt), handle: r.fromUsername, request: r)
+    }
+
+    static func row(card c: FriendInviteCard) -> Row {
+        Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に 招待", sub: "\(c.fromName) から ・ \(c.memberCount)人", card: c)
     }
 
     private static func ago(_ d: Date) -> String {
@@ -222,31 +248,43 @@ struct InboxV108View: View {
         return "\(s / 86400)日"
     }
 
-    private func accept(_ r: Row) {
-        if r.kind == .friend, let req = r.request {
-            Haptics.play(.success); mark(r, .done)
-            Task { _ = await FriendRequests.respond(to: req, accept: true, myName: myName); onChanged() }
-            finish(r, text: "\(r.title) と Friendに なりました", kind: "friend", other: req.fromUserID)
-        } else if let url = r.linkURL {
-            Haptics.play(.success); mark(r, .done)
-            finish(r, text: "Trip に 参加しました", kind: "trip", other: "")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                dismiss()
-                NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.link(url))
-            }
+    /// F-D-02:承認の 返事を 待つ 間(FriendActionButtonV165 の onBusyChange)
+    private func setApproving(_ id: String, _ on: Bool) {
+        if on { approving.insert(id) } else { approving.remove(id) }
+    }
+
+    /// 承認の 返事が 来た 時に「友だちになりました」に して よい 行か。待つ 間に 消えた(.gone)行・もう 終わった 行は よみがえらせない
+    static func approvalLands(on state: Row.State?) -> Bool { state == .pending }
+
+    /// F-D-02:サーバーが 承認を 受けた あと だけ(振動は FriendActionButtonV165 が 鳴らす)
+    private func approved(_ r: Row) {
+        guard Self.approvalLands(on: rows.first(where: { $0.id == r.id })?.state) else { return }
+        mark(r, .done)
+        finish(r, text: "\(r.title)と友だちになりました", kind: "friend", other: r.request?.fromUserID ?? "")
+        onChanged()
+    }
+
+    /// F-D-02:Trip の 招待は 入る 画面(JoinFlowView)へ わたす だけ。ここでは 成功の 振動も「参加しました」も 出さない。
+    /// 入れたら(.groupJoined)InboxTripJoinV108 が 履歴に「『名前』に参加しました」を のこし、カードを 参加ずみに する。入らなければ 行は のこる
+    private func join(_ r: Row, notice: (String) -> Void) {
+        var target: URL?
+        if let url = r.linkURL {
+            InboxTripJoinV108.expect(url, cardID: nil); target = url
         } else if let card = r.card {
-            guard let url = card.shareURL else { Haptics.play(.warn); return }
-            InviteCardStore.set(.accepted, for: card.id)
-            Haptics.play(.success); mark(r, .done)
-            finish(r, text: "『\(card.groupName)』に 参加しました", kind: "trip", other: "")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                dismiss()
-                NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.link(url))
+            guard let url = card.shareURL else {
+                // 振動だけに しない(1行も 出す)。warn は PopButton の pop の あと(40ms の 間引きで 消えない ように)
+                DispatchQueue.main.asyncAfter(deadline: .now() + FriendActionRunnerV165.resultGap) { Haptics.play(.warn) }
+                notice(InboxTripJoinV108.unusableText); return
             }
+            InboxTripJoinV108.expect(url, cardID: card.id); target = url
         }
+        guard let target else { return }
+        dismiss()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.link(target)) }
     }
 
     private func dismissRow(_ r: Row) {
+        guard !approving.contains(r.id) else { return }      // 承認の 返事を 待つ 間は 消さない(承認と 削除を 両方 送らない)
         Haptics.play(.tick)
         if let req = r.request { Task { _ = await FriendRequests.respond(to: req, accept: false, myName: myName); onChanged() } }
         if let card = r.card { InviteCardStore.set(.declined, for: card.id) }
@@ -281,4 +319,58 @@ struct InboxV108View: View {
             }.onAppear { withAnimation(.easeOut(duration: 0.6)) { go = true } }.allowsHitTesting(false)
         }
     }
+}
+
+// MARK: - F-D-02:Trip の 招待は 入れた あとで「参加しました」
+
+/// お知らせの Trip の 行は、入る 画面(JoinFlowView)で 本当に 入れた あと(`.groupJoined`)に はじめて 履歴に「『名前』に参加しました」を のこす。
+/// 入らなかった(やめた・失敗した)時は 何も のこさず、カードも 招待の まま(もう一度 お知らせから 入れる)。
+/// もう 入って いた(`.groupJoinAlreadyMember`)時は カードを 参加ずみに して お知らせと ベルの 数から 消す だけ(「参加しました」は 書かない)
+@MainActor
+enum InboxTripJoinV108 {
+    /// 招待カードに 入る ための リンクが ない 時の 1行(DESIGN_SPEC 7.5「使えないリンク」)
+    static let unusableText = "このリンクは使えません"
+
+    private(set) static var pending: [URL: String?] = [:]      // 入る 画面へ わたした 招待(リンク → カードの id)
+    private static var observers: [NSObjectProtocol] = []
+
+    /// 入る 画面へ わたす 前に おぼえる
+    static func expect(_ url: URL, cardID: String?) {
+        pending[url] = .some(cardID)
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: .groupJoined, object: nil, queue: .main) { note in
+            let url = note.userInfo?["shareURL"] as? URL
+            let name = note.userInfo?["name"] as? String ?? ""
+            MainActor.assumeIsolated { _ = joined(url: url, name: name) }
+        })
+        observers.append(center.addObserver(forName: .groupJoinAlreadyMember, object: nil, queue: .main) { note in
+            let url = note.userInfo?["shareURL"] as? URL
+            MainActor.assumeIsolated { _ = alreadyMember(url: url) }
+        })
+    }
+
+    /// 入れた 時(`.groupJoined`)。わたして いた 招待なら 履歴に 1行 + カードを 参加ずみに。返り値:のこしたか
+    @discardableResult
+    static func joined(url: URL?, name: String, defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
+        guard let url, let entry = pending.removeValue(forKey: url) else { return false }
+        if let id = entry { InviteCardStore.set(.accepted, for: id, defaults: defaults) }
+        InboxV108View.appendPast(.init(text: joinedText(name), kind: "trip", otherID: "", name: name, date: now), defaults: defaults)
+        return true
+    }
+
+    /// 入る 画面で「もう 入っています」だった 時。わたして いた 招待なら カードを 参加ずみに(お知らせと ベルの 数から 消える)。
+    /// 今 入った わけでは ない ので 履歴に「参加しました」は 書かない。返り値:かたづけたか
+    @discardableResult
+    static func alreadyMember(url: URL?, defaults: UserDefaults = .standard) -> Bool {
+        guard let url, let entry = pending.removeValue(forKey: url) else { return false }
+        if let id = entry { InviteCardStore.set(.accepted, for: id, defaults: defaults) }
+        return true
+    }
+
+    static func joinedText(_ name: String) -> String { name.isEmpty ? "Tripに参加しました" : "『\(name)』に参加しました" }
+
+    #if DEBUG
+    static func resetForTesting() { pending = [:] }
+    #endif
 }

@@ -86,7 +86,8 @@ struct YesterdayV64Actions {
     var shoot: () -> Void = {}
     var openProfile: () -> Void = {}
     var scanQR: () -> Void = {}
-    var approve: (String) -> Void = { _ in }
+    /// F-D-02:サーバーが 受けたら true(承認の ボタンは FriendActionButtonV165 で 返事を 待つ)
+    var approve: (String) async -> Bool = { _ in false }
     var openChat: (String, String) -> Void = { _, _ in }
     var openTrip: (UUID) -> Void = { _ in }
     var newTrip: () -> Void = {}
@@ -543,7 +544,7 @@ struct YesterdayV64View: View {
             }
             Spacer(minLength: 0)
             if let id = n.approveID {
-                Button { Haptics.play(.success); actions.approve(id) } label: { Text("承認").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 32).background(HV.lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.94))
+                FriendActionButtonV165(title: "承認", spinner: HV.ink, perform: { await actions.approve(id) }) { busy in Text("承認").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).opacity(busy ? 0 : 1).padding(.horizontal, 16).frame(height: 32).background(HV.lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.94))
             }
         }
     }

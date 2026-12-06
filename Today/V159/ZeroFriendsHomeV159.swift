@@ -131,6 +131,7 @@ struct ZeroFriendsSuggestionsV159: View {
             .padding(.horizontal, 12)
         }
         .task { if CNContactStore.authorizationStatus(for: .contacts) == .authorized { await contacts.search() } }   // 許可ずみの 時だけ(聞かない)
+        .environment(\.friendActionNoticeV165) { text in actions.toast(text); AccessibilityNotification.Announcement(text).post() }   // F-D-02:失敗の 1行は Home の トースト + 読み上げ
     }
 
     private var findRow: some View {
@@ -155,9 +156,11 @@ struct ZeroFriendsSuggestionsV159: View {
                 }
                 Spacer(minLength: 0)
             }
-            Button { add(c) } label: {
+            // F-D-02:返事が 来て 送れて から「申請中」(失敗は「申請する」の まま + 1行)。振動は 前の まま(押した 時は なし ・ 成功は LTHaptics .success)
+            FriendActionButtonV165(title: contacts.requested.contains(c.id) ? "申請中" : "申請する", perform: { await send(c) }, onSuccess: { contacts.markRequested(c.id) },
+                                   successHaptic: { LTHaptics.play(.success) }) { busy in
                 Text(contacts.requested.contains(c.id) ? "申請中" : "申請する").font(LTFont.ui(13, weight: .heavy))
-                    .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).padding(.horizontal, 14).frame(height: 36)
+                    .foregroundStyle(contacts.requested.contains(c.id) ? LTColor.ink2 : LTColor.limeInk).opacity(busy ? 0 : 1).padding(.horizontal, 14).frame(height: 36)
                     .background(contacts.requested.contains(c.id) ? LTColor.surface3 : LTColor.lime, in: Capsule())
             }.buttonStyle(PressScaleV147()).frame(minHeight: 44).disabled(contacts.requested.contains(c.id))
             Button { UISelectionFeedbackGenerator().selectionChanged(); contacts.dismiss(c.id) } label: {
@@ -166,11 +169,10 @@ struct ZeroFriendsSuggestionsV159: View {
         }.padding(.horizontal, 14).frame(minHeight: 64)
     }
 
-    private func add(_ c: SocialClient.ContactMatch) {
-        guard !contacts.requested.contains(c.id) else { return }
-        LTHaptics.play(.success)
-        contacts.markRequested(c.id)
-        Task { _ = await FriendRequests.send(to: c.recordName, toName: c.name, myName: myName, myUsername: me?.username ?? "") }
+    /// F-D-02:サーバーが 受けたら true(結果を すてない)
+    private func send(_ c: SocialClient.ContactMatch) async -> Bool {
+        guard !contacts.requested.contains(c.id) else { return false }
+        return await FriendRequests.send(to: c.recordName, toName: c.name, myName: myName, myUsername: me?.username ?? "")
     }
 
     private func askContacts() {

@@ -69,6 +69,9 @@ enum DebugRouter {
         case "onbwhy": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBWhyV134 {}.padding(.top, 56); OBProgressV134(filled: 2, onBack: {}) }.preferredColorScheme(.dark))
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBGoV134(onProgress: { _ in }, onFinish: {}).padding(.top, 56); OBProgressV134(filled: 5, onBack: {}) }.preferredColorScheme(.dark))
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
+        case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
+        case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
+        case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
         case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
@@ -284,7 +287,7 @@ struct YesterdayV64Preview: View {
         for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < d.integer(forKey: "debugOpened") }
         for pi in y.posts.indices { for k in y.posts[pi].photos.indices { y.posts[pi].photos[k].captured = yd(16 + k, 42 - k * 7) } }
         y.shotTimes = (0..<min(3, y.shotsUsed)).map { _ in y.now.addingTimeInterval(-3600) }
-        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通のFriend 3人"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
+        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通の友だち ようこ"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
         y.tripBadge = 1
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
         if !d.bool(forKey: "debugGM") { GoodMorningStore.markShown(now: y.now) } else { UserDefaults.standard.removeObject(forKey: GoodMorningStore.key) }
@@ -619,7 +622,13 @@ enum FriendProfileDebugV147 {
         yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
         yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
         PeopleStoreV147.shared.upsert(yoko)
-        return AnyView(FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {}).environment(SeenPinsV147.shared))
+        // F-D-02:`-debugFriendAction busy|fail|ok`:申請する・承認するを 押した あと(busy = 読みこみ中 ・ fail = 失敗の 1行 ・ ok = 0.8秒で 成功)
+        let action = d.string(forKey: "debugFriendAction") ?? ""
+        var a = FriendProfileActionsV147()
+        let answer: (String) async -> Bool = { _ in try? await Task.sleep(for: .seconds(0.8)); return action == "ok" }
+        a.request = answer; a.accept = answer
+        return AnyView(FriendProfileV147View(personID: "yoko", hasNewStory: rel == "friend", actions: a, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), onClose: {})
+            .environment(SeenPinsV147.shared).environment(\.friendActionDebugV165, action))
     }
 }
 
@@ -667,5 +676,48 @@ struct TagDebugHostV153: View {
     @State var tags: [String]
     init(initial: [String]) { _tags = State(initialValue: initial) }
     var body: some View { TagScreenV134(left: 3, tags: $tags, placeProvider: CapturePlaceProvider()) }
+}
+#endif
+
+#if DEBUG
+/// F-D-02:お知らせの 確認用(`-debugRoute inbox`)。友だちの 申請 1つ + Trip の 招待 1つ。
+/// `-debugFriendAction busy` = 承認を 押した あとの 読みこみ中 ・ `fail` = 送れなかった 時の 1行
+enum InboxDebugV108 {
+    @MainActor static func view() -> some View {
+        let action = UserDefaults.standard.string(forKey: "debugFriendAction") ?? ""
+        let rows = [
+            InboxV108View.row(request: FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982")),
+            InboxV108View.row(card: FriendInviteCard(id: "debug-card", fromName: "ようこ", groupName: "大阪", memberCount: 3, shareURL: URL(string: "https://www.icloud.com/share/0debugInvite"), status: .pending)),
+        ]
+        return InboxV108View(myName: "you", injectedRows: rows).environment(\.friendActionDebugV165, action)
+    }
+}
+
+/// F-D-02:`/u/<ID>` の カードの 確認用(`-debugRoute friendlink`)。さがさずに 見本の 人を 出す(本物の シートと 同じ 高さ 380)。
+/// `-debugLinkIncoming YES` = 相手から 申請が 来て いる(承認)・ `-debugFriendAction busy|fail|ok` = 押した あと(読みこみ中 ・ 失敗の 1行 ・ 0.8秒で 成功)
+enum FriendLinkDebugV108 {
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard
+        let sample = FriendLinkSheetV108.DebugSample(name: "りこ", incoming: d.bool(forKey: "debugLinkIncoming"))
+        return Color.black.ignoresSafeArea()
+            .sheet(isPresented: .constant(true)) {
+                FriendLinkSheetV108(handle: "riko_6982", myName: "you", myUsername: "", debugSample: sample)
+            }
+    }
+}
+
+/// F-B-02:自分の きのうの ビューアの 確認用(`-debugRoute myyesterday`)。見本の 3枚(2枚 のせた ・ 1枚 自分だけ)
+enum MyYesterdayDebugV143 {
+    @MainActor static func view() -> some View {
+        let cal = Calendar.current
+        let yesterday = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        func at(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: yesterday) ?? yesterday }
+        let items: [MyYesterdayViewerV143.Item] = [
+            .init(id: "dbg-m1", image: SampleData.photo("b"), captured: at(16, 40), tag: "帰り道", place: "目黒区", posted: true),
+            .init(id: "dbg-m2", image: SampleData.photo("d"), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
+            .init(id: "dbg-m3", image: SampleData.photo("e"), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
+        ]
+        return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: items)
+    }
 }
 #endif

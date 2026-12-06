@@ -374,6 +374,7 @@ struct FriendsV68View: View {
                 }
             }.padding(.horizontal, 16).padding(.top, 8)
         }
+        .environment(\.friendActionNoticeV165) { text in show(text); AccessibilityNotification.Announcement(text).post() }   // F-D-02:失敗の 1行は この 画面の トースト + 読み上げ
     }
 
     private func requestRow(_ r: FriendRequests.Request) -> some View {
@@ -387,9 +388,10 @@ struct FriendsV68View: View {
                 Text(r.fromUsername.isEmpty ? ago : "@\(r.fromUsername) ・ \(ago)").font(Typo.ui(600, 12.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Button { Haptics.play(.click); withAnimation(.easeOut(duration: 0.3)) { hidden.insert(r.id) }
-                Task { _ = await FriendRequests.respond(to: r, accept: true, myName: myName); Haptics.play(.success); incoming = await FriendRequests.incoming() } } label: {
-                Text("承認").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).frame(width: 64, height: 40).background(HV.lime, in: Capsule())
+            // F-D-02:返事が 来て 承認できて から 行を 消す(失敗は そのまま + 1行)。振動は 前の まま(押した 時 .click ・ 成功は Haptics .success)
+            FriendActionButtonV165(title: "承認", spinner: HV.ink, pressHaptic: .click, perform: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
+                                   onSuccess: { withAnimation(.easeOut(duration: 0.3)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } }) { busy in
+                Text("承認").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).opacity(busy ? 0 : 1).frame(width: 64, height: 40).background(HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.95))
             Button { Haptics.play(.soft); withAnimation(.easeOut(duration: 0.24)) { hidden.insert(r.id) } } label: {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.85)).frame(width: 40, height: 40).background(.white.opacity(0.10), in: Circle())

@@ -69,20 +69,32 @@ struct PopButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.play(.pop); action() } label: {
-            Text(title).font(Typo.ui(800, small ? 13 : 16))
-                .foregroundStyle(kind == .ghost ? .white : Color(hex: "111113"))
-                .frame(maxWidth: small ? nil : .infinity, minHeight: small ? 36 : 50)
-                .padding(.horizontal, small ? 14 : 0)
-                .background {
-                    switch kind {
-                    case .lime: Capsule().fill(PopColor.lime).shadow(color: PopColor.limeDeep, radius: 0, y: 3)
-                    case .sky: Capsule().fill(PopColor.sky).shadow(color: PopColor.skyDeep, radius: 0, y: 3)
-                    case .ghost: Capsule().fill(PopColor.raised).overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
-                    }
-                }
-        }
+        Button { Haptics.play(.pop); action() } label: { PopButtonLabel(title: title, kind: kind, small: small) }
         .buttonStyle(PopPressStyle())
         .frame(minHeight: 44)
+    }
+}
+
+/// PopButton の 中身(形と 色は ここ 1か所)。返事を 待つ ボタン(FriendActionButtonV165)も 同じ 見た目で 使う。
+/// busy = 返事を 待つ 間(字だけ 消す。形と 色は のこす)
+struct PopButtonLabel: View {
+    var title: String
+    var kind: PopButtonKind = .lime
+    var small = false
+    var busy = false
+
+    var body: some View {
+        Text(title).font(Typo.ui(800, small ? 13 : 16))
+            .foregroundStyle(kind == .ghost ? .white : Color(hex: "111113"))
+            .opacity(busy ? 0 : 1)
+            .frame(maxWidth: small ? nil : .infinity, minHeight: small ? 36 : 50)
+            .padding(.horizontal, small ? 14 : 0)
+            .background {
+                switch kind {
+                case .lime: Capsule().fill(PopColor.lime).shadow(color: PopColor.limeDeep, radius: 0, y: 3)
+                case .sky: Capsule().fill(PopColor.sky).shadow(color: PopColor.skyDeep, radius: 0, y: 3)
+                case .ghost: Capsule().fill(PopColor.raised).overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
+                }
+            }
     }
 }

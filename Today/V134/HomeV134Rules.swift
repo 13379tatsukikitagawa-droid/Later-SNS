@@ -73,6 +73,14 @@ enum HomeV134Rules {
         return String(format: "%dh%02dm", secs / 3600, (secs % 3600) / 60)
     }
 
+    /// 読み上げ 用。例 "16時間20分待った"(DESIGN_SPEC 7.2 の 書き方 ・ F-B-02 の ストーリーの 読み上げ)
+    static func waitedSpoken(captured: Date, calendar: Calendar = .current) -> String {
+        let secs = max(0, Int(unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured)))
+        let h = secs / 3600, m = (secs % 3600) / 60
+        if h == 0 { return "\(m)分待った" }
+        return m == 0 ? "\(h)時間待った" : "\(h)時間\(m)分待った"
+    }
+
     // MARK: 日付の 書き方
 
     /// 例 "11.25 WED"

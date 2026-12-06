@@ -1,11 +1,17 @@
 import SwiftUI
 
 /// v108 §5-4:`/u/<ID>` を ひらいた 時の カード。申請 ボタン(相手から もう 申請が 来て いれば 承認)。自分の ID なら 自分の QR。
+/// F-D-02:申請・承認は 共通の 部品(FriendActionButtonV165)。返事が 来て 受けられて から 表示を 変える ・ 失敗は そのまま + warn +「送れませんでした」
 struct FriendLinkSheetV108: View {
     let handle: String
     let myName: String
     let myUsername: String
     var onShowMine: () -> Void = {}
+    #if DEBUG
+    /// 見本どり 用(本番は nil):さがさずに この 人を 出す。送る は サーバーへ 行かず 0.8秒 後に `-debugFriendAction ok` の 時 だけ 受けられる
+    var debugSample: DebugSample? = nil
+    struct DebugSample { var name: String; var incoming: Bool }
+    #endif
     @Environment(\.dismiss) private var dismiss
     @State private var profile: UserDirectoryService.DirectoryProfile?
     @State private var incoming: FriendRequests.Request?
@@ -31,6 +37,7 @@ struct FriendLinkSheetV108: View {
         }
         .padding(.horizontal, 24).padding(.bottom, 16).frame(maxWidth: .infinity)
         .background(Color(hex: "111113").ignoresSafeArea()).preferredColorScheme(.dark)
+        .friendActionNoticeHostV165()                  // F-D-02:送れなかった 時の 1行(シートの 中)
         .presentationDetents([.height(380)])
         .task { await load() }
     }
@@ -42,7 +49,11 @@ struct FriendLinkSheetV108: View {
         case .sent: pill("申請を 送りました", dim: true)
         case .connected: pill("Friendに なりました", dim: true)
         default:
-            PopButton(title: incoming != nil ? "承認" : "Friend申請", kind: .lime) { Task { await tap() } }.padding(.top, 8)
+            // 振動は 前の まま(押した 時 .pop ・ 成功は Haptics .success)。前に 2つめに 鳴って いた .click は なくした(2重に 鳴らさない)
+            let title = incoming != nil ? "承認" : "Friend申請"
+            FriendActionButtonV165(title: title, pressHaptic: .pop, perform: { await send() },
+                                   onSuccess: { state = incoming != nil ? .connected : .sent }) { busy in PopButtonLabel(title: title, busy: busy) }
+                .buttonStyle(PopPressStyle()).frame(minHeight: 44).padding(.top, 8)
         }
     }
 
@@ -52,6 +63,13 @@ struct FriendLinkSheetV108: View {
     }
 
     private func load() async {
+        #if DEBUG
+        if let s = debugSample {
+            profile = .init(id: UUID(), name: s.name, username: handle, bio: "", avatarData: nil, cloudKitUserRecordName: "debug-\(handle)")
+            if s.incoming { incoming = FriendRequests.Request(id: "debug-r", fromUserID: "debug-\(handle)", toUserID: "me", fromName: s.name, createdAt: Date(), fromUsername: handle) }
+            state = .ready; return
+        }
+        #endif
         if HandleRules.normalize(myUsername) == handle { state = .mine; return }
         let hit = await UserDirectoryService.searchUsers(handle).first { $0.kind == .exact }?.profile
         guard let hit, let rn = hit.cloudKitUserRecordName else { state = .missing; return }
@@ -62,15 +80,16 @@ struct FriendLinkSheetV108: View {
         state = .ready
     }
 
-    private func tap() async {
-        guard let p = profile, let rn = p.cloudKitUserRecordName else { return }
-        Haptics.play(.click)
-        if let r = incoming {
-            let ok = await FriendRequests.respond(to: r, accept: true, myName: myName)
-            Haptics.play(ok ? .success : .warn); if ok { state = .connected }
-        } else {
-            let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: myUsername)
-            Haptics.play(ok ? .success : .warn); if ok { state = .sent }
+    /// F-D-02:サーバーが 受けたら true(振動・表示・失敗の 1行は FriendActionButtonV165)
+    private func send() async -> Bool {
+        #if DEBUG
+        if debugSample != nil {
+            try? await Task.sleep(for: .seconds(0.8))
+            return UserDefaults.standard.string(forKey: "debugFriendAction") == "ok"
         }
+        #endif
+        guard let p = profile, let rn = p.cloudKitUserRecordName else { return false }
+        if let r = incoming { return await FriendRequests.respond(to: r, accept: true, myName: myName) }
+        return await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: myUsername)
     }
 }

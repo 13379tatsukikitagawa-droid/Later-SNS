@@ -213,12 +213,28 @@ struct HomeV64Host: View {
         let post = input.posts.first { $0.friendID == id }
         var a = FriendProfileActionsV147()
         a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
-        a.request = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName) } } }
-        a.accept = { pid in makeActions().approve(pid) }
+        a.request = { pid in   // F-D-02:返事を 返す(結果を すてない)
+            guard let p = PeopleStoreV147.shared.person(pid) else { return false }
+            return await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName)
+        }
+        a.accept = { pid in await approveRequest(pid) }
         a.decline = { pid in makeActions().dismissRequest(pid) }
         a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
         a.block = { pid in Task { if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
         return AnyView(FriendProfileV147View(personID: id, hasNewStory: post?.published == true, hasPendingStory: post != nil && post?.published == false, actions: a, onClose: close))
+    }
+
+    /// 来て いる 申請を さがす。id は 申請の id でも 相手の uid でも よい(お知らせ・プロフィールからは uid で 来る。FriendProfileEnvV147 と 同じ きまり)
+    private func incomingRequest(_ id: String) -> FriendRequests.Request? {
+        incoming.first { $0.id == id || $0.fromUserID == id }
+    }
+
+    /// F-D-02:来て いる 申請を 承認する。サーバーが 受けたら true(結果を すてない)。一覧の 取りなおしは 返事の あと 裏で
+    private func approveRequest(_ id: String) async -> Bool {
+        guard let r = incomingRequest(id) else { return false }
+        let ok = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName)
+        Task { await refreshRequests() }
+        return ok
     }
 
     /// 申請を とりにいく(承認された 返事が あれば こちら側の つながりも つくる)
@@ -305,8 +321,8 @@ struct HomeV64Host: View {
         a.openTrip = { id in src.onOpenChat(id) }
         a.newTrip = { src.onCreateGroup() }
         a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
-        a.approve = { id in Task { if let r = incoming.first(where: { $0.id == id }) { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() } } }
-        a.dismissRequest = { id in Task { if let r = incoming.first(where: { $0.id == id }) { _ = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName); await refreshRequests() } } }
+        a.approve = { id in await approveRequest(id) }
+        a.dismissRequest = { id in Task { if let r = incomingRequest(id) { _ = await FriendRequests.respond(to: r, accept: false, myName: src.avatarName); await refreshRequests() } } }
         return a
     }
 
@@ -323,7 +339,7 @@ struct HomeV64Host: View {
         a.openTrip = { id in showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onOpenChat(id) } }
         a.newTrip = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onCreateGroup() } }
         a.joinKey = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
-        a.approve = { id in Task { if let r = incoming.first(where: { $0.id == id }) { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() } } }
+        a.approve = { id in await approveRequest(id) }
         return a
     }
 

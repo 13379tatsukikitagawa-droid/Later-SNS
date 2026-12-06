@@ -15,13 +15,12 @@ struct StoryV134View: View {
 
     @State private var person = 0
     @State private var photo = 0
-    @State private var progress = 0.0
-    @State private var paused = false
+    @State private var playback = StoryPlaybackV134()     // F-B-02:進み・おさえて いる 間だけ 止まる・読み上げ中は 自動で 進めない
+    @State private var nameInValue = false                 // F-B-02:別の 人へ めくった 直後(読み上げの 値の 頭に 名前を 入れる)
     @State private var task: Task<Void, Never>?
     @State private var dragY: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let seconds = 4.8
     private var current: YesterdayV64Input.Post { people[max(0, min(person, people.count - 1))] }
     private var pending: Bool { !current.published || current.photos.isEmpty }
     private var shown: YesterdayV64Input.Photo? { pending ? nil : current.photos[min(photo, current.photos.count - 1)] }
@@ -57,8 +56,8 @@ struct StoryV134View: View {
                 .ignoresSafeArea(edges: .top)
             }
             .offset(y: max(0, dragY))
-            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; paused = true } }
-                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; paused = false } })
+            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; playback.dragging = true } }
+                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; playback.dragging = false } })
         }
         .preferredColorScheme(.dark)
         .onAppear { person = min(startIndex, max(0, people.count - 1)); start() }
@@ -93,7 +92,7 @@ struct StoryV134View: View {
                     GeometryReader { b in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.white.opacity(0.35))
-                            Capsule().fill(Color.white).frame(width: b.size.width * (i < photo ? 1 : (i == photo ? progress : 0)))
+                            Capsule().fill(Color.white).frame(width: b.size.width * (i < photo ? 1 : (i == photo ? playback.progress : 0)))
                         }
                     }.frame(height: 3)
                 }
@@ -127,15 +126,16 @@ struct StoryV134View: View {
         .padding(.horizontal, 14).padding(.bottom, 14)
     }
 
-    /// 左 40% = 前 ・ 右 60% = 次(おさえている 間は 止まる)
+    /// 左 40% = 前 ・ 右 60% = 次(おさえている 間は 止まる)。F-B-02:読み上げでは 上下スワイプで めくる
     private var tapZones: some View {
-        HStack(spacing: 0) {
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { back() }
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).frame(maxWidth: .infinity).layoutPriority(1).onTapGesture { next() }
-        }
-        .padding(.top, 110)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.2).onChanged { _ in paused = true }.onEnded { _ in paused = false })
-        .accessibilityHidden(true)
+        StoryTapZonesV134(playback: $playback, label: current.name, value: spokenValue, onBack: { back() }, onNext: { next() })
+    }
+
+    /// 読み上げの 値「2枚目。16時間20分待った」(名前は ラベル。別の 人へ めくった 直後 だけ 頭に 名前 ・ まだの 人は 画面と 同じ 文)
+    private var spokenValue: String {
+        let name = nameInValue ? current.name : nil
+        if pending { return StoryPlaybackV134.pendingValue(name: name) }
+        return StoryPlaybackV134.spokenValue(name: name, index: photo, captured: shown?.captured, opened: shown?.opened ?? false)
     }
 
     private var replyRow: some View {
@@ -153,32 +153,32 @@ struct StoryV134View: View {
 
     private func start() {
         task?.cancel()
-        progress = 0
+        playback.turned()
         task = Task { @MainActor in
             var last = Date()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(16))
                 let now = Date(); let dt = now.timeIntervalSince(last); last = now
-                if paused { continue }
-                progress = min(1, progress + dt / Self.seconds)
-                if progress >= 1 { next(); last = Date() }
+                // F-B-02:おさえて いる 間・下に 引いて いる 間・VoiceOver / スイッチコントロールの 間は 進めない
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow) { next(); last = Date() }
             }
         }
     }
 
+    /// F-B-02:めくったら 止まりを のこさない(playback.turned)
     private func next() {
         if photo + 1 < count { go(photo: photo + 1) }
-        else if person + 1 < people.count { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { person += 1; photo = 0; progress = 0 } }
+        else if person + 1 < people.count { Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { person += 1; photo = 0; playback.turned() }; nameInValue = true }
         else { close() }
     }
 
     private func back() {
-        if progress > 0.15 || (photo == 0 && person == 0) { withAnimation(.easeOut(duration: 0.15)) { progress = 0 }; if photo > 0 { go(photo: photo - 1) }; return }
+        if playback.progress > 0.15 || (photo == 0 && person == 0) { withAnimation(.easeOut(duration: 0.15)) { playback.turned() }; if photo > 0 { go(photo: photo - 1) }; return }
         if photo > 0 { go(photo: photo - 1) }
-        else if person > 0 { withAnimation(.easeOut(duration: 0.2)) { person -= 1; photo = 0; progress = 0 } }
+        else if person > 0 { withAnimation(.easeOut(duration: 0.2)) { person -= 1; photo = 0; playback.turned() }; nameInValue = true }
     }
 
-    private func go(photo p: Int) { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { photo = p; progress = 0 } }
+    private func go(photo p: Int) { Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { photo = p; playback.turned() }; nameInValue = false }
 
     private func close() { task?.cancel(); onClose() }
 }

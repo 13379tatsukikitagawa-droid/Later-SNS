@@ -14,6 +14,8 @@ struct FriendsSheetV134: View {
     @State private var showContacts = false
     @State private var profileID: String?          // v147 S5:その 人の プロフィール(もどると この シートの 同じ タブ)
     @State private var dismissed: Set<String> = []
+    @State private var approving: Set<String> = []        // F-D-02:承認の 返事を 待って いる 行(その 間は × と プロフィールを ひらく を 止める)
+    @State private var headerHeight: CGFloat = 84          // 「Friends」の 見出し(上の すきま こみ)。失敗の 1行は その 下に 出す
 
     private var requests: [YesterdayV64Input.Request] { input.requestItems.filter { !dismissed.contains($0.id) } }
 
@@ -27,6 +29,7 @@ struct FriendsSheetV134: View {
                         Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
                     }.accessibilityLabel("閉じる")
                 }.padding(.top, 22)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
                 segment.padding(.top, 16)
                 HStack(spacing: 12) {
                     bigButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.showQR() } }
@@ -45,6 +48,7 @@ struct FriendsSheetV134: View {
                 Text("Friendの数は、どこにも出ません。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 34)
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
+        .friendActionNoticeHostV165(top: headerHeight + 8)  // F-D-02:承認が 送れなかった 時の 1行(シートの 中・「Friends」の 見出しの 下)
         .friendProfileCoverV147(id: $profileID)
         .onAppear {
             for f in input.friendList { PeopleStoreV147.shared.upsert(PersonV147(id: f.id, name: f.name, avatar: f.avatar, relation: .friend)) }
@@ -113,17 +117,29 @@ struct FriendsSheetV134: View {
             } else {
                 Text("リクエスト").font(LTFont.ui(14)).foregroundStyle(LTColor.ink3)
                 ForEach(requests) { r in
-                    row(name: r.name, sub: r.sub, avatar: nil, profile: r.id, request: r, trailing: HStack(spacing: 10) {
-                        Button { LTHaptics.play(.posted); actions.approve(r.id); dismissed.insert(r.id) } label: {
-                            Text("承認").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 44).background(LTColor.lime, in: Capsule())
+                    let waiting = approving.contains(r.id)
+                    row(name: r.name, sub: r.sub, avatar: nil, profile: waiting ? nil : r.id, request: r, trailing: HStack(spacing: 10) {
+                        // F-D-02:返事が 来て 承認できて から 行を 消す(失敗は そのまま + 1行)。振動は 前の まま(押した 時は なし ・ 成功は LTHaptics .posted)
+                        FriendActionButtonV165(title: "承認", perform: { await actions.approve(r.id) }, onSuccess: { dismissed.insert(r.id) },
+                                               successHaptic: { LTHaptics.play(.posted) },
+                                               onBusyChange: { setApproving(r.id, $0) }) { busy in
+                            Text("承認").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).opacity(busy ? 0 : 1).padding(.horizontal, 20).frame(height: 44).background(LTColor.lime, in: Capsule())
                         }.buttonStyle(HVPress(scale: 0.95))
-                        Button { LTHaptics.play(.tap); actions.dismissRequest(r.id); dismissed.insert(r.id) } label: {
+                        Button {
+                            guard !approving.contains(r.id) else { return }     // 承認の 返事を 待つ 間は 消さない(承認と 削除を 両方 送らない)
+                            LTHaptics.play(.tap); actions.dismissRequest(r.id); dismissed.insert(r.id)
+                        } label: {
                             Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44)
-                        }.accessibilityLabel("\(r.name)のリクエストを消す")
+                        }.disabled(waiting).accessibilityLabel("\(r.name)のリクエストを消す")
                     })
                 }
             }
         }
+    }
+
+    /// F-D-02:承認の 返事を 待つ 間(FriendActionButtonV165 の onBusyChange)
+    private func setApproving(_ id: String, _ on: Bool) {
+        if on { approving.insert(id) } else { approving.remove(id) }
     }
 
     private var friendList: some View {
