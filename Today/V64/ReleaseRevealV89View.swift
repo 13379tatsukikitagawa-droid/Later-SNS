@@ -124,7 +124,7 @@ struct ReleaseRevealV89View: View {
                         .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                 }.buttonStyle(HVPress(scale: 0.97))
             }
-            Text("のせると、FriendのHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)
             Button { LTHaptics.play(.warning); confirmDelete = true } label: {
                 Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(minWidth: 160, minHeight: 44)
@@ -133,7 +133,7 @@ struct ReleaseRevealV89View: View {
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { LTHaptics.play(.tap); finish(.deleted) }
             Button("やめる", role: .cancel) {}
-        } message: { Text("FriendのHomeからも消えます。もとにもどせません。") }
+        } message: { Text("\(LTCopy.wordFriend)のHomeからも消えます。もとにもどせません。") }
     }
 
     // MARK: 動き

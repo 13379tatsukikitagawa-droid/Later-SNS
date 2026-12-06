@@ -10,13 +10,13 @@ enum FriendAnnounceRulesV165 {
     /// いまの Friend の うち、まだ 知らせて いない 人の 名前。`seen == nil`(はじめて)は ぜんぶ 知らせずに 控えるだけ
     static func newNames(current: [(uid: String, name: String)], seen: Set<String>?) -> [String] {
         guard let seen else { return [] }
-        return current.filter { !seen.contains($0.uid) }.map { $0.name.isEmpty ? "Friend" : $0.name }
+        return current.filter { !seen.contains($0.uid) }.map { $0.name.isEmpty ? LTCopy.wordFriend : $0.name }
     }
     /// 「〇〇と友だちになりました」(何人か いっしょなら「A、Bと…」。3人目からは「ほか」・数は 出さない F-B-01)
     static func message(names: [String]) -> String? {
         guard !names.isEmpty else { return nil }
-        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか" : "")
-        return "\(shown)と友だちになりました"
+        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか" : "")     // F-B-01:数は 出さない
+        return LTCopy.friendBecame(name: shown)       // 文は 表から(F-Z-05)
     }
 }
 
@@ -67,9 +67,9 @@ enum SearchRelationV165 {
         return .add
     }
     static func label(_ k: Kind) -> String {
-        switch k { case .friend: "友だち"; case .requested: "申請中"; case .incoming: "承認する"; case .add: "申請する" }
+        switch k { case .friend: LTCopy.wordFriend; case .requested: LTCopy.actionRequested; case .incoming: LTCopy.actionApprove; case .add: LTCopy.actionRequest }
     }
-    static let notFound = "この ID の人は いません。招待リンクを 送りましょう"
+    static var notFound: String { LTCopy.friendSearchNotFound }
 }
 
 /// 自動で ついた ID(`later_` + 英数字 8文字)

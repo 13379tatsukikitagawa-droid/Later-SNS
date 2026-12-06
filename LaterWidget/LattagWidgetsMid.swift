@@ -283,7 +283,7 @@ struct LattagBoardView: View {
 
     private var nextCapsule: some View {
         let item = model.next
-        let title = item?.title ?? (model.remaining > 0 ? "のこり\(model.remaining)枚・撮る" : "今日は ここまで")
+        let title = item?.title ?? (model.remaining > 0 ? "のこり\(model.remaining)枚・撮る" : "今日はここまで")
         let sub = item?.sub ?? "24:00まで " + WTimeText.hm(model.lightsOutAt.timeIntervalSince(model.now))
         return HStack(spacing: 10) {
             Image(systemName: "camera.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 40, height: 40).background(WColor.lime, in: Circle()).widgetAccentable()

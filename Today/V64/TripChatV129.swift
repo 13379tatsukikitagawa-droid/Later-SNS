@@ -29,7 +29,7 @@ struct TripChatV129View: View {
     @State private var replyPhoto: LaterPhoto?
     @State private var reporting: ChatMessage?
     @State private var blocking: ChatMessage?
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()     // F-G-08:知らせは 1つの 部品
     @State private var now = Date()
 
     private enum Tray { case photos, stickers }
@@ -52,13 +52,14 @@ struct TripChatV129View: View {
         .background(bg.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) { inputArea }
         .overlay(alignment: .top) {
-            if let toast {
-                Text(toast).font(Typo.ui(800, 13)).foregroundStyle(Color(hex: "111113"))
-                    .padding(.horizontal, 16).padding(.vertical, 10).background(Capsule().fill(.white))
-                    .padding(.top, 70).transition(.opacity.combined(with: .move(edge: .top)))
+            // 置き場所:上の 見出しの すぐ 下に 重ねる(下の 入力欄に かけない)
+            if let item = toastCenter.item {
+                LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                    .padding(.top, 70).padding(.horizontal, 16).id(item.id)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: toast)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: toastCenter.item?.id)
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .onAppear {
@@ -366,7 +367,7 @@ struct TripChatV129View: View {
         if kind == .text, let refusal = ChatRules.check(text) { LayerHaptics.softDouble(); show(refusal); return }
         if kind == .photo {
             // きょうの 写真は 送れない(一覧に 出さない + ここでも 止める)
-            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show("きょうの 写真は あした 9:00 から 送れます"); return }
+            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show("きょうの写真は、あしたの9:00から送れます"); return }
             tray = nil
         }
         if kind == .sticker { tray = nil }
@@ -401,17 +402,18 @@ struct TripChatV129View: View {
 
     // MARK: 通報 ・ ブロック
 
-    private func show(_ s: String) {
-        toast = s
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { if toast == s { toast = nil } }
-    }
+    private func show(_ s: String, kind: LTToastKind = .note) { toastCenter.show(s, kind: kind) }
 
     private func report(_ m: ChatMessage, reason: ChatReport.Reason) {
         reporting = nil
         store.hide(m.id)
-        show("通報しました。24時間以内に 確認します")
         let copy = m.kind == .sticker ? "#" + (m.stickerId ?? "") : (m.kind == .photo ? "(写真)" : m.text)
-        Task { try? await ChatReport.submit(messageID: m.id, senderId: m.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me) }
+        Task {   // 成功は 返事の あと(DESIGN_SPEC 0.4 の 1)
+            do {
+                try await ChatReport.submit(messageID: m.id, senderId: m.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
+                show("通報しました。24時間以内に確認します", kind: .success)
+            } catch { show("通報を送れませんでした。電波のよい所でもう一度", kind: .error) }
+        }
     }
 
     private func block(_ m: ChatMessage) {
@@ -419,8 +421,10 @@ struct TripChatV129View: View {
         Haptics.play(.thud)
         let target = m.senderId, displayName = name(of: target)
         Task {
-            _ = try? await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
-            show("\(displayName) を ブロックしました")
+            do {
+                _ = try await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
+                show("\(displayName)をブロックしました", kind: .success)
+            } catch { show("ブロックできませんでした。もう一度", kind: .error) }
         }
     }
 }

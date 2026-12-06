@@ -78,7 +78,7 @@ struct FriendActionButtonV165<Label: View>: View {
     @ViewBuilder var label: (_ busy: Bool) -> Label
 
     @State private var runner = FriendActionRunnerV165()
-    @Environment(\.friendActionNoticeV165) private var notice
+    @Environment(\.ltToast) private var toast
     #if DEBUG
     @Environment(\.friendActionDebugV165) private var debugMode
     #endif
@@ -94,7 +94,7 @@ struct FriendActionButtonV165<Label: View>: View {
         Button {
             Task {
                 await runner.press(pressHaptic: pressHaptic, perform: perform, onBusy: onBusyChange,
-                                   onSuccess: onSuccess, successHaptic: successHaptic, onFailure: notice)
+                                   onSuccess: onSuccess, successHaptic: successHaptic, onFailure: { toast($0, kind: .error) })
             }
         } label: {
             label(busy)
@@ -108,97 +108,47 @@ struct FriendActionButtonV165<Label: View>: View {
     }
 }
 
-// MARK: - 失敗の 1行
+// MARK: - 失敗の 1行(知らせの 部品 LTToast に まとめた ・ F-G-08)
 
-private struct FriendActionNoticeKeyV165: EnvironmentKey {
-    /// お知らせの 場所が ない 所(Home の 中)は Home の トーストへ
-    static let defaultValue: (String) -> Void = { text in NotificationCenter.default.post(name: .homeToastRequested, object: text) }
-}
 #if DEBUG
 /// 見本どり 用:"busy" = 押した あとの 読みこみ中 ・ "fail" = 失敗の 1行(`-debugFriendAction busy|fail`)。
 /// 起動引数を そのまま 読む ので、本物の Home の シート(お知らせ・Friends シート)でも 効く
 private struct FriendActionDebugKeyV165: EnvironmentKey {
     nonisolated static var defaultValue: String { UserDefaults.standard.string(forKey: "debugFriendAction") ?? "" }
 }
-#endif
+
+/// 見本どり 用:"fail" の 時、ひらいて 0.8秒で 失敗の 1行を 出す(出し先は いちばん 近い ltToastHost)
+private struct FriendActionDebugFailV165: ViewModifier {
+    @Environment(\.friendActionDebugV165) private var debugMode
+    @Environment(\.ltToast) private var toast
+    func body(content: Content) -> some View {
+        content.onAppear { if debugMode == "fail" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { toast(FriendActionV165.failedText, kind: .error) } } }
+    }
+}
 
 extension EnvironmentValues {
-    /// 申請・承認が 送れなかった 時の 1行を 出す 先(いちばん 近い FriendActionNoticeHostV165)
-    var friendActionNoticeV165: (String) -> Void {
-        get { self[FriendActionNoticeKeyV165.self] }
-        set { self[FriendActionNoticeKeyV165.self] = newValue }
-    }
-    #if DEBUG
     var friendActionDebugV165: String {
         get { self[FriendActionDebugKeyV165.self] }
         set { self[FriendActionDebugKeyV165.self] = newValue }
     }
-    #endif
 }
-
-/// シート・全画面の 中は Home の トーストが 見えない ので、そこで 1行を 出す。
-/// 形は DESIGN_SPEC 8.4(ガラスの カプセル・14 semibold・白 12% の ふち)。エラーは 6秒 か 押して とじる まで・出す 時に 読み上げる。
-/// 置き場所は 上(上の バーの すぐ 下 = `top`)。小さい 画面では［申請する］が 下に あり、下に 出すと もう一度 押す ボタンに かぶる
-struct FriendActionNoticeHostV165: ViewModifier {
-    static let seconds: TimeInterval = 6
-    /// ふつうの 上の バー(もどる・とじる 44pt + すきま)の 下
-    static let defaultTop: CGFloat = 56
-    /// 画面の 上から 1行の 上の はし まで(見出しが 高い 画面は その 下を わたす)
-    var top: CGFloat = Self.defaultTop
-
-    @State private var text: String?
-    @State private var shown = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if DEBUG
-    @Environment(\.friendActionDebugV165) private var debugMode
-    #endif
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.friendActionNoticeV165, { show($0) })
-            .overlay(alignment: .top) {
-                if let text {
-                    Text(text)
-                        .font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .padding(.horizontal, 20).padding(.vertical, 12)
-                        .frame(minHeight: 44)                                    // 押して とじる 所は 44pt
-                        .ltGlass(in: Capsule(), interactive: true)              // iOS 26 は Liquid Glass ・ それ より 前は すりガラス
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-                        .contentShape(Capsule())
-                        .onTapGesture { hide() }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint("とじる")
-                        .padding(.horizontal, 16).padding(.top, top)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -12)))
-                }
-            }
-            #if DEBUG
-            .onAppear { if debugMode == "fail" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { show(FriendActionV165.failedText) } } }
-            #endif
-    }
-
-    private func show(_ t: String) {
-        shown += 1
-        let mine = shown
-        withAnimation(.easeOut(duration: 0.2)) { text = t }
-        AccessibilityNotification.Announcement(t).post()
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) { if shown == mine { hide() } }
-    }
-
-    private func hide() { withAnimation(.easeOut(duration: 0.2)) { text = nil } }
-}
+#endif
 
 extension View {
-    /// 申請・承認の 失敗の 1行を この 画面の 上(上から `top`)に 出す
-    func friendActionNoticeHostV165(top: CGFloat = FriendActionNoticeHostV165.defaultTop) -> some View {
-        modifier(FriendActionNoticeHostV165(top: top))
+    /// 申請・承認の 失敗の 1行を この シート ・ 全画面に 出す(知らせの 部品 LTToast。上の バーの 下に 置いた LTToastSlot に 入る)。
+    /// エラーは 6秒 か 押して とじる まで ・ 出す 時に 読み上げる(DESIGN_SPEC 8.4)
+    func friendActionNoticeHostV165(center: LTToastCenter? = nil) -> some View {
+        #if DEBUG
+        modifier(FriendActionDebugFailV165()).ltToastHost(.underBar, center: center)
+        #else
+        ltToastHost(.underBar, center: center)
+        #endif
     }
 }
 
-/// 部品の 外から 同じ 1行を 出したい 時に、いちばん 近い 出し先を 読む(お知らせの Trip の 行など)
-struct FriendActionNoticeReaderV165<Content: View>: View {
-    @Environment(\.friendActionNoticeV165) private var notice
-    @ViewBuilder var content: (_ notice: @escaping (String) -> Void) -> Content
-    var body: some View { content(notice) }
+/// 部品の 外から 同じ 知らせを 出したい 時に、いちばん 近い 出し先を 読む(お知らせの Trip の 行など)
+struct LTToastReader<Content: View>: View {
+    @Environment(\.ltToast) private var toast
+    @ViewBuilder var content: (_ toast: LTToastAction) -> Content
+    var body: some View { content(toast) }
 }

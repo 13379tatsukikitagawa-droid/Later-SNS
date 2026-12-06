@@ -62,9 +62,9 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
         return ShareTargetRulesV170.isDirect(activityType) ? text : storyText
     }
 
-    /// Friend:「たつき から Lattag の Friend申請」
+    /// 友だち(CloudKit の 古い 道):題は friendInvite と 同じ v164 の「{名前}から Lattag の招待」(Friend の 字は 使わない)
     static func friend(text: String, name: String) -> LattagShareItem {
-        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の Friend申請" : "\(name) から Lattag の Friend申請")
+        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の招待" : ShareCardRulesV164.friendTitle(name: name))
     }
 
     /// Trip:「『修学旅行』の Trip に 招待」

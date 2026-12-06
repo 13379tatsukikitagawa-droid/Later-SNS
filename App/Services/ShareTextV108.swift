@@ -66,7 +66,7 @@ extension FriendRules {
         guard SocialBackend.isAPI else { return shareLink(recordName: recordName) }
         return await LattagInvite.myLink(timeout: 5)
     }
-    static let linkFailedMessage = "リンクを 作れませんでした。電波の よい 所で もう一度"
+    static let linkFailedMessage = "リンクを作れませんでした。電波のよい所でもう一度"
 
     /// 自分の Friendリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
     @MainActor static func shareLink(recordName: String) -> URL {

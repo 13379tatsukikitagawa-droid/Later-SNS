@@ -52,7 +52,7 @@ struct FriendNoticeV165Tests {
         #expect(S.kind(relation: "incoming", sent: false, accepted: true, knownFriend: false) == .friend)   // 承認した あと
         #expect(S.kind(relation: "none", sent: false, accepted: false, knownFriend: false) == .add)
         #expect(S.label(.friend) == "友だち" && S.label(.requested) == "申請中" && S.label(.incoming) == "承認する")
-        #expect(S.notFound == "この ID の人は いません。招待リンクを 送りましょう")
+        #expect(S.notFound == "このIDの人はいません。招待リンクを送りましょう")      // 3b:文字列表から ・ つめて 書く
     }
 
     @Test func 自動で_ついた_ID_の_判定() {

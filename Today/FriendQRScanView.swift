@@ -12,7 +12,10 @@ struct FriendQRScanView: View {
     var friendIDs: Set<String> = []
     var myUsername = ""
     var onSearchID: (() -> Void)? = nil
-    let onToast: (String) -> Void
+    /// F-G-08:知らせは この 画面の 中に 出す(Home の 知らせは カバーの うしろで 見えない)
+    @State private var toastCenter = LTToastCenter()
+    /// カードの シートの 中の 知らせ
+    @State private var cardToast = LTToastCenter()
     @Query private var profiles: [UserProfile]
 
     @Environment(\.dismiss) private var dismiss
@@ -43,6 +46,13 @@ struct FriendQRScanView: View {
                     frame.position(x: g.size.width / 2, y: 206 + side / 2)
                     status.position(x: g.size.width / 2, y: 206 + side + 24 + 10)
                     VStack { topBar; Spacer(); bottomButtons }.padding(.horizontal, 16).padding(.top, 54).padding(.bottom, 40)
+                }
+                if let item = toastCenter.item {
+                    // 置き場所:カメラは 上(上の バーの 下 ・ 下の ボタンに かけない)
+                    LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                        .padding(.horizontal, 16).padding(.top, 54 + 56)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .id(item.id).transition(.opacity)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -121,7 +131,7 @@ struct FriendQRScanView: View {
                 Spacer()
                 Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分の QR")
                 Spacer()
-                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { onToast("Friends の さがすで @ID") } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
+                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show("Friendsのさがすで@IDを入れてください") } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
             }
             .padding(.horizontal, 24)
         }
@@ -191,7 +201,8 @@ struct FriendQRScanView: View {
         }
         .frame(maxWidth: .infinity).background(Color(hex: "F4F1EA").ignoresSafeArea())
         .environment(\.colorScheme, .light)
-        .presentationDetents([.height(380)]).presentationCornerRadius(36).presentationDragIndicator(.hidden)
+        .ltToastHost(.underBar, center: cardToast)
+        .presentationDetents([.height(380 + (cardToast.item == nil ? 0 : LTToastRules.slotHeight))]).presentationCornerRadius(36).presentationDragIndicator(.hidden)
     }
 
     private func request() {
@@ -201,8 +212,8 @@ struct FriendQRScanView: View {
             let ok = await FriendRequests.send(to: rn, toName: name, myName: myName, myUsername: myUsername)
             await MainActor.run {
                 sending = false
-                if ok { sent = true; Haptics.play(.success); DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { showsCard = false; dismiss(); onToast("\(name) に 申請を 送りました") } }
-                else { Haptics.play(.warn); onToast("送れませんでした") }
+                if ok { sent = true; Haptics.play(.success); DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { showsCard = false; dismiss() } }   // 成功は 「申請中」に 変わって とじる こと(8.4:成功の 知らせは 出さない)
+                else { Haptics.play(.warn); cardToast.show(FriendActionV165.failedText, kind: .error) }
             }
         }
     }
@@ -245,7 +256,7 @@ struct FriendQRScanView: View {
     private func present(_ p: UserDirectoryService.DirectoryProfile?, record: String?) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
             if let p { found = p; sent = false; showsCard = true }
-            else { locked = false; camera.isPaused = false; Haptics.play(.warn); onToast("プロフィールを 読めませんでした") }
+            else { locked = false; camera.isPaused = false; Haptics.play(.warn); toastCenter.show("プロフィールを読めませんでした", kind: .error) }
         }
     }
     private func reject(_ code: String) {

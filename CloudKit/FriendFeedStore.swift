@@ -120,7 +120,7 @@ final class FriendFeedStore: ObservableObject {
         // F-G-04:電波が もどったら 自動で 取りなおす(見張りは ConnectivityMonitor 1つ)
         NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
             guard n.userInfo?["online"] as? Bool ?? false else { return }
-            Task { @MainActor in await FriendFeedStore.shared.refresh("電波が もどった") }
+            Task { @MainActor in await FriendFeedStore.shared.refresh("電波がもどった") }
         }
     }
 

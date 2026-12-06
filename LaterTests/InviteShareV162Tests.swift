@@ -55,7 +55,7 @@ struct InviteShareV162Tests {
     @Test func 招待リンクの_おぼえは_ログアウトで_消える() {
         LattagInvite.clearCache()
         #expect(LattagInvite.cachedLink == nil)
-        #expect(FriendRules.linkFailedMessage.contains("リンクを 作れませんでした"))
+        #expect(FriendRules.linkFailedMessage.contains("リンクを作れませんでした"))
     }
 
     /// Release の 共有・QR・ストーリーの コードが 古い firebaseapp.com / later-social の リンクを 新しく 作らない

@@ -34,8 +34,8 @@ struct LiveFilmView: View {
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    (Text("のこり ").foregroundColor(.white) + Text("\(max(0, 3 - s.shotsTaken))枚").foregroundColor(WColor.lime)).font(WFont.inter(800, 15))
-                    Text("今日の フィルム").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.85))
+                    (Text("のこり").foregroundColor(.white) + Text("\(max(0, 3 - s.shotsTaken))枚").foregroundColor(WColor.lime)).font(WFont.inter(800, 15))
+                    Text("今日のフィルム").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.85))
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
@@ -297,7 +297,7 @@ struct LattagLiveWidget: Widget {
                     if opened { LiveIslandOpenedBottom() }
                     else {
                         HStack {
-                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00 に ひらく" : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
+                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00にひらく" : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
                             Spacer()
                             if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
                                 Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain)

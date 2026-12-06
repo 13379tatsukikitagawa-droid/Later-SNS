@@ -88,7 +88,7 @@ test("dm: only friends; sender cannot be sent by the client; third parties read 
 test("dm: push text never contains the message body", async () => {
   const { PUSH_TEXT } = await import("../src/push.ts");
   const t = PUSH_TEXT.dm("れな");
-  assert.equal(t.body, "れなから メッセージ");
+  assert.equal(t.body, "れなからメッセージ");                                                                    // 文字列表(copy.ja.json)・つめて書く(F-Z-05)
 });
 
 test("dm: 7 days + 1 minute later cron deletes it and reads no longer show it; unfriend/block remove both sides", async () => {

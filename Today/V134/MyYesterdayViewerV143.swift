@@ -199,7 +199,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current else { return }
         YesterdayPostStore.unpost(ownCopies(at: c.id), context: context)
         LTHaptics.play(.tap)
-        onToast("FriendのHomeから外しました")
+        onToast("\(LTCopy.wordFriend)のHomeから外しました")
         reload()
     }
 
@@ -207,7 +207,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current, let user else { return }
         YesterdayPostStore.post(ownCopies(at: c.id), user: user, context: context)
         LTHaptics.play(.success)
-        onToast("FriendのHomeにのせました")
+        onToast("\(LTCopy.wordFriend)のHomeにのせました")
         reload()
     }
 

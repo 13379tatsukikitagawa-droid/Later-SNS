@@ -1,4 +1,5 @@
 import UIKit
+import Observation
 
 // 段階 B:ひらく → のせる(DEBUG の API モードだけ。Release は 何も しない)。
 // ・ひらく 写真は **サーバーが 選んだ 1枚だけ**。端末の 時計や 撮った 順では ひらかない(抜け道を 作らない)
@@ -101,8 +102,8 @@ enum LattagReveal {
         max(0, OwnReveal.localExpectedOpenCount(now: now, ownCaptureDates: ownCaptureDates) - LattagOpenState.today(now).count)
     }
 
-    /// ひらく 画面に 見せる 文(つながらない 時)
-    static let offlineNote = RevealPrepRules.offlineNote
+    /// つながらない 時の 1行(文字列表)。F-G-08:トーストに しない ・ 今日の フィルムの バーに のこす(LattagRevealStatus)
+    static var offlineNote: String { LTCopy.revealOffline }
 
     /// F-C-04:撮った 直後に サーバーを 待つ 長さ(電波が ない 時は 待たない)
     static let serverWait: TimeInterval = RevealPrepRules.serverWait
@@ -208,6 +209,7 @@ enum TopPresentation {
 
 /// 撮った 直後に ひらけなかった(電波なし ・ 失敗 ・ 画像が とれない)時の 文
 nonisolated enum RevealPrepRules {
+    /// 表の reveal.offline と 同じ 文(この enum は nonisolated なので LTCopy を 直接 読めない。Stage14 と 3b の テストが 同じかを 見る)
     static let offlineNote = "電波がもどったらひらきます"
     static let serverWait: TimeInterval = 8
     static let imageTimeout: TimeInterval = 5
@@ -259,6 +261,8 @@ final class LattagRevealStatus {
         #if DEBUG
         // `-debugRevealPreparing offline`(または later):今日の フィルムの バーの「1枚、ひらく準備中」を 見る
         if let v = UserDefaults.standard.string(forKey: "debugRevealPreparing") { preparing = 1; offline = v != "later"; forced = true }
+        // `-debugRevealOffline YES`(段階3b の 見本どり):電波なしの「1枚、ひらく準備中」
+        else if UserDefaults.standard.bool(forKey: "debugRevealOffline") { preparing = 1; offline = true; forced = true }
         #endif
     }
     /// DEBUG の 起動引数で 決めた 時は 本物の 様子で 上書きしない

@@ -437,7 +437,7 @@ struct ProfileV82Host: View {
                 RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values), year: year), year: year, keptImages: recapKept(year: year), coverImages: recapCover(year: year), handle: me?.username ?? "", onClose: { showsRecap = false })
             }
             .onAppear { RecapTallyV152.fold((me?.photos ?? []).map { ($0.id.uuidString, $0.captureDate, $0.tags) }) }
-            .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) { _ in } }
+            .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) }
             // v144 F3:自分の QR は 前の チェキの 演出(SelfQRChekiV92View)に もどした。中身は 今の 自分の リンク
             .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
             .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }

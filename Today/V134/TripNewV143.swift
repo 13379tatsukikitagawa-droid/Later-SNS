@@ -59,7 +59,7 @@ struct TripNewV143View: View {
     @State private var invited: Set<String> = []
     @State private var holdProgress = 0.0
     @State private var creating = false
-    @State private var error: String?
+    @State private var toastCenter = LTToastCenter()      // F-G-08:知らせは 1つの 部品(エラー 6秒 ・ 読み上げ つき ・ 上に 入れて 中身を ずらす)
     @State private var made: TripCreator.Made?
     // v144 F4:発券の 流れ(印刷 → スタンプ → ちぎれる → 半券)
     @StateObject private var seq = IssueSequenceV144()
@@ -67,7 +67,6 @@ struct TripNewV143View: View {
     @State private var issueStart = Date()
     @State private var finalShown = false
     @State private var showShare = false
-    @State private var toast: String?
     @FocusState private var focused: Bool
 
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
@@ -82,8 +81,8 @@ struct TripNewV143View: View {
         ZStack {
             LTColor.bg.ignoresSafeArea()
             if seq.phase != .rules { issueStage } else { wizard }
-            if let error { Text(error).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10).background(Color(hex6: 0xFF4F4F), in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 100) }
         }
+        .ltToastHost(.underBar, center: toastCenter)
         .preferredColorScheme(.dark)
     }
 
@@ -119,7 +118,7 @@ struct TripNewV143View: View {
 
     private var nextButton: some View {
         Button {
-            if canNext { go(step + 1) } else { LTHaptics.play(.warning); error = step == 0 ? "行き先か、旅の名前を入れてください" : "日にちをえらんでください"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { error = nil } }
+            if canNext { go(step + 1) } else { LTHaptics.play(.warning); toastCenter.show(step == 0 ? "行き先か、旅の名前を入れてください" : "日にちをえらんでください", kind: .error) }
         } label: {
             Text("つぎへ").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(canNext ? LTColor.limeInk : LTColor.ink2).frame(maxWidth: .infinity).frame(height: 56)
                 .background(canNext ? Color.white : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
@@ -221,7 +220,7 @@ struct TripNewV143View: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 10) {
                 if friends.isEmpty {
-                    Text("Friendがいなくても、つくれます。QRやリンクで追加するのは、発券のあとです。").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.tripNewNoFriends).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 14)
                 } else {
                     ForEach(friends) { f in
@@ -303,8 +302,7 @@ struct TripNewV143View: View {
                 }
             case .failure(let message):
                 seq.reset()
-                LTHaptics.play(.warning); error = message
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { error = nil }
+                LTHaptics.play(.warning); toastCenter.show(message, kind: .error)
             }
         }
     }
@@ -381,7 +379,6 @@ struct TripNewV143View: View {
                 .animation(reduceMotion ? nil : .easeIn(duration: 0.55), value: torn)
                 .allowsHitTesting(false)
         }
-        .overlay(alignment: .top) { if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 60) } }
         .sheet(isPresented: $showShare) {
             // F-F-19:部屋の「メンバーを追加」と 同じ v164 の 文 + 同じ ドメインの /t/<KEY>
             ShareSheet(activityItems: [LattagShareItem.trip(text: TripNewShareV143.text(name: cleanName, link: link?.text ?? made?.link), groupName: cleanName)]) { _ in showShare = false }
@@ -406,8 +403,7 @@ struct TripNewV143View: View {
         guard let img = r.uiImage else { return }
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
         LTHaptics.play(.tap)
-        withAnimation { toast = "保存しました" }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
+        toastCenter.show("保存しました", kind: .success)
     }
 }
 

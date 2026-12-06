@@ -82,7 +82,7 @@ struct FriendScreenV48: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: toast)
         .fullScreenCover(isPresented: $showsFriendScan) {
-            FriendQRScanView(myName: myName, friendCount: friends.count) { message in show(message) }
+            FriendQRScanView(myName: myName, friendCount: friends.count)
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in

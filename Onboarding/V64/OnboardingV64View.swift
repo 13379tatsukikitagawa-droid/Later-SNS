@@ -59,7 +59,7 @@ struct OnboardingV64View: View {
 
     // 状態
     @State private var busy = false
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()      // F-G-08:知らせは 1つの 部品(初回設定は 下の ボタンの 上)
     @State private var legalLink: LegalLink?
     @AppStorage("hideEmailOnApple") private var hideEmail = true
     @State private var appleError = false
@@ -106,13 +106,12 @@ struct OnboardingV64View: View {
             if let finishStart {
                 OBMorningV143(name: name, start: finishStart, onDone: completeFinish).ignoresSafeArea().transition(.opacity)
             }
-            if let toast {
-                Text(toast).font(Typo.ui(700, 13)).foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .lgGlass(radius: 18)
+            if let item = toastCenter.item {
+                LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
+                    .padding(.horizontal, 24)
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 190)
+                    .id(item.id)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    .allowsHitTesting(false)
             }
         }
         .background(OB.bg.ignoresSafeArea())
@@ -253,7 +252,7 @@ struct OnboardingV64View: View {
         case .name:
             VStack(spacing: 0) {
                 Text("Name").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
-                if !editing { Text("\(Brand.name) で よばれる なまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
+                if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
             }
             .frame(width: W).offset(y: editing ? 222 : 453 + mid)
             VStack(alignment: .leading, spacing: 0) {
@@ -283,8 +282,8 @@ struct OnboardingV64View: View {
                         Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).offset(x: 4, y: 4)
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("アイコンの 写真").font(Typo.ui(800, 16)).foregroundStyle(.white)
-                        Text("タップして えらぶ ・ あとで かえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.75)
+                        Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white)
+                        Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.75)
                     }
                     Spacer()
                 }
@@ -313,7 +312,7 @@ struct OnboardingV64View: View {
             swatches.frame(width: W).offset(y: 488 + mid)
             OBFlow(spacing: 8, rowSpacing: 8) { chips }.frame(width: w).offset(x: 24, y: 539 + mid)
         case .fr:
-            heading([("Friendを さがす", false)]).offset(y: 424 + mid)
+            heading([("\(LTCopy.wordFriend)をさがす", false)]).offset(y: 424 + mid)
             VStack(spacing: 8) {
                 if let invitedBy { inviteRow(invitedBy) }
                 // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
@@ -325,16 +324,16 @@ struct OnboardingV64View: View {
                     }.buttonStyle(.plain)
                 }
                 HStack(spacing: 12) {
-                    Button { Haptics.play(.pop); openShare() } label: { Text("リンクを おくる").frame(height: 44).padding(.horizontal, 12) }
+                    Button { Haptics.play(.pop); openShare() } label: { Text("リンクを送る").frame(height: 44).padding(.horizontal, 12) }
                 }
                 .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
             }
             .frame(width: w).offset(x: 24, y: 489 + mid)
         case .nt:
             VStack(spacing: 9) {
-                (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.stamp) + Text(" に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
+                (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.stamp) + Text("に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
                     .lineSpacing(0)
-                Text("朝の 1回と、なかまの ことだけ").font(Typo.ui(500, 13)).foregroundStyle(OB.sub)
+                Text(LTCopy.onboardingNotifySub).font(Typo.ui(500, 13)).foregroundStyle(OB.sub)
             }
             .frame(width: W).offset(y: 492 + mid)
         case .go:
@@ -367,7 +366,7 @@ struct OnboardingV64View: View {
                     .overlay(Circle().stroke(.white, lineWidth: photo != nil ? 2.5 : 0).padding(photo != nil ? -5 : 0))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel("写真を えらぶ")
+            .buttonStyle(.plain).accessibilityLabel("写真をえらぶ")
         }
         .frame(maxWidth: .infinity)
         .animation(.timingCurve(0.3, 1.6, 0.4, 1, duration: 0.3), value: col)
@@ -451,10 +450,10 @@ struct OnboardingV64View: View {
                 case .signin:
                     VStack(spacing: 0) {
                         OBAppleCircle(busy: busy, glow: appleGlow, reduceMotion: reduceMotion) { startApple() }
-                        Text("Apple で つづける").font(Typo.ui(800, 16)).foregroundStyle(.white).padding(.top, 10)
+                        Text("Appleでつづける").font(Typo.ui(800, 16)).foregroundStyle(.white).padding(.top, 10)
                         HStack(spacing: 10) {
                             Image(systemName: "eye.slash").font(.system(size: 15, weight: .semibold)).foregroundStyle(HV.lime)
-                            Text("メールは かくす").font(Typo.ui(800, 13)).foregroundStyle(.white)
+                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white)
                             Toggle("", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
@@ -463,15 +462,15 @@ struct OnboardingV64View: View {
                         .overlay(Capsule().strokeBorder(HV.lime.opacity(0.3), lineWidth: 1))
                         .padding(.top, 14)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("メールは かくす").accessibilityValue(hideEmail ? "オン" : "オフ")
+                        .accessibilityLabel("メールはかくす").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
-                        Text(appleError ? "サインインできませんでした。もう一度 どうぞ" : (hideEmail ? "Lattag は メールアドレスを うけとりません" : "Apple の 画面で メールの あつかいを えらべます"))
+                        Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスをうけとりません" : "Appleの画面でメールのあつかいをえらべます"))
                             .font(Typo.ui(500, 12)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
-                        // 1行に 入らない 幅(SE)では「に 同意(13歳以上)」を 2行目に 送る(字は 変えない)
+                        // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 0) { legalLinksRow; Text(" に 同意(13歳以上)").fixedSize() }
-                            VStack(spacing: 0) { legalLinksRow; Text(" に 同意(13歳以上)") }   // 字は 1行の 時と 同じ キー
+                            HStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)").fixedSize() }
+                            VStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)") }   // 字は 1行の 時と 同じ キー
                         }
                         .font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.plain)
                     }
@@ -500,7 +499,7 @@ struct OnboardingV64View: View {
                             if level > 0.05 { spawnSpark() }
                         }, onFinish: beginFinish)
                         Text("HOLD").font(Typo.label(10)).tracking(2.6).foregroundStyle(OB.sub).padding(.top, 27)   // 飾りの字(HOLD の 札 ・ 意味は 下の 行)
-                        Text("ながおしで はじめる").font(Typo.ui(500, 12)).tracking(0.23).foregroundStyle(OB.sub).padding(.top, 6)
+                        Text("ながおしではじめる").font(Typo.ui(500, 12)).tracking(0.23).foregroundStyle(OB.sub).padding(.top, 6)
                     }.padding(.bottom, 44)
                 }
             }
@@ -554,11 +553,15 @@ struct OnboardingV64View: View {
             go(.id)
         case .id:
             // v144 F5:使える ID に なるまで 進めない(押したら .warning + 欄が 横に ゆれる。文字の エラーは 出さない)
-            guard handleState == .ok || handleState == .mine, !busy else { LTHaptics.play(.warning); idShake += 1; return }
+            guard handleState == .ok || handleState == .mine, !busy else {
+                LTHaptics.play(.warning); idShake += 1
+                AccessibilityNotification.Announcement(HandleField.blockedReason(busy ? .ok : handleState, text: handle)).post()   // F-G-08:理由も 読む
+                return
+            }
             confirmHandle()
         case .tag:
             // v144 F1-4:TAG は 3つ そろうまで 進めない(押したら .warning)
-            guard tags.count == 3 else { LTHaptics.play(.warning); say("タグを 3つ えらんで ください"); return }
+            guard tags.count == 3 else { LTHaptics.play(.warning); say("タグを3つえらんでください", .error); return }
             confirmTags(); go(.fr)
         case .fr: sendFriendRequest(); go(.nt)
         default: break
@@ -765,7 +768,7 @@ struct OnboardingV64View: View {
 
     private func toggleTag(_ t: String) {
         if let i = tags.firstIndex(of: t) { tags.remove(at: i); Haptics.play(.tick); return }
-        guard tags.count < 3 else { Haptics.play(.warn); say("タグは 3つまで"); return }
+        guard tags.count < 3 else { Haptics.play(.warn); say("タグは3つまで"); return }
         tags.append(t); Haptics.play(.pop)
     }
 
@@ -838,10 +841,8 @@ struct OnboardingV64View: View {
 
     // MARK: - 小物
 
-    private func say(_ text: String) {
-        withAnimation(.easeOut(duration: 0.2)) { toast = text }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { if toast == text { withAnimation(.easeIn(duration: 0.2)) { toast = nil } } }
-    }
+    /// F-G-08:知らせは 1つの 部品(ふつう 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
+    private func say(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
 
     /// 招待に 入れる リンク(いまの「プロフィールを 送る」と 同じ リンク)
     private var inviteLinkText: String {
@@ -858,14 +859,14 @@ struct OnboardingV64View: View {
         Task { @MainActor in
             let item = await FriendRules.inviteShareItem(myName: "")
             shareBusy = false
-            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage); return }
+            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage, .error); return }
             preparedShare = item; showingShare = true
         }
     }
 
     private var shareItems: [Any] {
         if SocialBackend.isAPI { return preparedShare.map { [$0] } ?? [] }
-        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう", title: "Lattag の Friend申請")] }
+        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name)で\(LTCopy.wordFriend)になろう", title: "Lattag の招待")] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }
 }
@@ -1076,7 +1077,7 @@ struct OBAppleCircle: View {
         }
         .buttonStyle(OBApplePress())
         .disabled(busy)
-        .accessibilityLabel("Apple で つづける").accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Appleでつづける").accessibilityAddTraits(.isButton)
         .onAppear { withAnimation(.spring(response: 0.7, dampingFraction: 0.72)) { entered = true } }
     }
 }

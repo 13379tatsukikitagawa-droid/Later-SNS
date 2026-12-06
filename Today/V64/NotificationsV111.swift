@@ -97,8 +97,8 @@ enum LastCallNotification {
     static func schedule() async {
         let c = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent()
-        content.title = "ラストコール"
-        content.body = "あと 10分。今日の 1枚を 撮ろう"
+        content.title = LTCopy.notifLastCallTitle
+        content.body = LTCopy.notifLastCallBody
         content.sound = .default
         var dc = DateComponents(); dc.hour = 23; dc.minute = 50
         let req = UNNotificationRequest(identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true))
@@ -161,8 +161,8 @@ extension SocialClient {
 enum NotifAskWhy: String, Identifiable {
     case friend, trip
     var id: String { rawValue }
-    var line: String { self == .friend ? "相手が 承認したら 知らせます" : "みんなが 撮ったら 知らせます" }
-    var sub: String { self == .friend ? "Friend申請 ・ 承認 ・ Trip の 招待" : "Trip の チャット ・ 9:00 ひらいた" }
+    var line: String { self == .friend ? LTCopy.notifAskFriendLine : LTCopy.notifAskTripLine }
+    var sub: String { self == .friend ? LTCopy.notifAskFriendSub : LTCopy.notifAskTripSub }
 }
 
 extension Notification.Name { static let notifAskTrigger = Notification.Name("notifAskTrigger") }
@@ -231,7 +231,7 @@ struct NotifAskSheetV111: View {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Lattag").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                    Text("ようこ が Friend申請を 承認しました").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(LTCopy.friendBecame(name: "ようこ")).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)   // 見本:本物の 通知と 同じ 文
                 }
                 Spacer(minLength: 0)
                 Text("いま").font(.system(size: 12, weight: .medium)).foregroundStyle(LTColor.ink2)
@@ -264,12 +264,12 @@ struct NotifSettingsV111View: View {
     @State private var busy = false
     @State private var localEdits = 0
 
-    /// F-G-02:効く スイッチだけ 出す(NotifSwitchRulesV170)
+    /// F-G-02:効く スイッチだけ 出す(NotifSwitchRulesV170)。文は 表から(F-Z-05)
     private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
         NotifSwitchRulesV170.visibleRows(isAPI: SocialBackend.isAPI).map { r in
             switch r {
-            case .friendRequest: return (\.friend_request, "Friend申請", "だれかが 申請した 時")
-            case .friendAccepted: return (\.friend_accepted, "Friendに なった", "相手が 承認した 時")
+            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, "だれかが申請した時")
+            case .friendAccepted: return (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時")
             case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
             case .tripInvite: return (\.trip_invite, "Trip の 招待", "Trip に よばれた 時")
             case .tripChat: return (\.trip_chat, "Trip の チャット", "みんなが 書いた 時")

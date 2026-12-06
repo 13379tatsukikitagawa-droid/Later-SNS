@@ -102,6 +102,8 @@ struct YesterdayV64Actions {
     var shareLink: () -> Void = {}
     var searchByID: () -> Void = {}
     var toast: (String) -> Void = { _ in }
+    /// F-G-08:エラーの 知らせ(6秒 か 押して とじる まで)
+    var toastError: (String) -> Void = { _ in }
     // v136
     var openInviteCard: () -> Void = {}
     // v143:自分の きのうの ビューア
@@ -271,7 +273,7 @@ struct YesterdayV64View: View {
             }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.top, 10)
             VStack(alignment: .leading, spacing: 4) {
                 Text("FRIENDS 見本").font(Typo.label(10.5)).tracking(2).foregroundStyle(HV.lime)
-                Text("Friendが できると、毎朝 9:00 に ここに ならぶ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55))
+                Text("\(LTCopy.wordFriend)ができると、毎朝9:00にここにならぶ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55))
             }.padding(.horizontal, 16).padding(.top, 26)
             SamplePostV94().padding(.top, 12)
             VStack(spacing: 14) { ghostPost }.padding(.top, 14).mask(LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom))
@@ -314,7 +316,7 @@ struct YesterdayV64View: View {
                         }
                         Text("よぼう").font(Typo.ui(700, 11.5)).foregroundStyle(HV.lime)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("Friendを よぶ")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("\(LTCopy.wordFriend)を招待する")
             }.padding(.horizontal, 16)
         }
     }
@@ -380,7 +382,7 @@ struct YesterdayV64View: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("今日 1枚 撮ると、きのうが ひらく").font(Typo.ui(800, 14)).foregroundStyle(.white)
-                Text("Friendの 写真は ぼかしと ひとこと だけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.55))
+                Text("\(LTCopy.wordFriend)の写真は、ぼかしとひとことだけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.55))
             }
             Spacer(minLength: 0)
             Button { Haptics.play(.click); actions.shoot() } label: { Text("撮る").font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(HV.lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.95))

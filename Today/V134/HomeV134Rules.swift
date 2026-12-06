@@ -14,6 +14,19 @@ enum HomeV134Rules {
         /// #レンズが 鍵の 状態(消灯中 ・ 3枚 撮りきった あと)
         var lensLocked: Bool
         var night: Bool
+        /// 下の 行の 短い 形(せまい 時 ・ SE)。nil = 同じ
+        var subShort: String? = nil
+    }
+
+    /// 今日の フィルムの バーの 下の 行(長い 形, 短い 形)。送る 準備中 → ひらく 準備中(LattagRevealStatus.sub:電波なし / 少ししたら)→ ふだん。
+    /// 送れなかった 1行(dropLine)は FilmDropLineV134 が 出す。「…」で 切らない ように 短い 形を 持つ(F-G-01 ・ F-G-08 ・ F-C-04)
+    static func filmSubLine(_ s: FilmStatus, pending: Bool, cause: ShotUploadRules.WaitCause, revealSub: String?) -> (full: String, short: String) {
+        if pending {
+            let full = ShotUploadRules.pendingSub(cause)
+            return (full, cause == .later ? LTCopy.filmPendingLaterShort : full)
+        }
+        if let r = revealSub { return (r, r) }
+        return (s.sub, s.subShort ?? s.sub)
     }
 
     static func isNight(_ now: Date, calendar: Calendar = .current) -> Bool { calendar.component(.hour, from: now) < 9 }
@@ -29,13 +42,13 @@ enum HomeV134Rules {
         let tomorrowNine = calendar.date(byAdding: .day, value: 1, to: todayNine) ?? now.addingTimeInterval(86400)
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
         if isNight(now, calendar: calendar) {
-            return .init(title: "今日のフィルム", sub: "9:00から撮れる", shortLabel: "9:00まで", target: todayNine, lensLocked: true, night: true)
+            return .init(title: "今日のフィルム", sub: LTCopy.filmSubNight, shortLabel: "9:00まで", target: todayNine, lensLocked: true, night: true)
         }
         if shots <= 0 {
-            return .init(title: "今日のフィルム", sub: "24:00まで、あと3枚撮れる", shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false)
+            return .init(title: "今日のフィルム", sub: LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false)
         }
         let n = min(3, shots)
-        return .init(title: "今日のフィルム \(n)/3", sub: "あしたの9:00にひらく", shortLabel: "ひらくまで", target: tomorrowNine, lensLocked: n >= 3, night: false)
+        return .init(title: "今日のフィルム \(n)/3", sub: LTCopy.filmSubShot, shortLabel: "ひらくまで", target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort)
     }
 
     // MARK: あなたのきのう(カード)

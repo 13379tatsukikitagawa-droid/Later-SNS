@@ -70,7 +70,7 @@ struct ZeroFriendsHomeV159: View {
                 // v162:招待リンク(`/i/<コード>`)を 用意して から シートを ひらく(作れなければ 古い リンクに 落とさず メッセージ)
                 Task { @MainActor in
                     if SocialBackend.isAPI {
-                        guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toast(FriendRules.linkFailedMessage); return }
+                        guard let u = await LattagInvite.storyLink(timeout: 5) else { LTHaptics.play(.warning); actions.toastError(FriendRules.linkFailedMessage); return }
                         storyLinkText = u.absoluteString
                     }
                     showStory = true
