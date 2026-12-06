@@ -13,7 +13,23 @@ enum CoverRulesV161 {
     static let ringSize: CGFloat = 160                 // ガラスの 輪(写真の まわり 30pt)
     static let ringRadius: CGFloat = 62
     static let ringPeriod: Double = 26                 // 1周 26秒
-    static let nameReserve: CGFloat = 140              // 名前の 右は アイコンの ために あける
+    static let ringTrailing: CGFloat = 38              // 輪は 右から 38pt
+    /// F-E-04:輪の 大きさは 置かれた 幅から(390pt 以上は 160 の まま・せまい 画面は 小さく・最小 128)。0 = まだ 測って いない
+    static func ringDiameter(width: CGFloat) -> CGFloat {
+        guard width > 0 else { return ringSize }
+        return min(ringSize, max(128, (width * ringSize / 390).rounded()))
+    }
+    /// F-E-04:名前と @ID の 列の 右に あける 幅。写真は 右から 38pt(v161)で、ガラスの 輪は 写真の まわりに (輪 − 写真) / 2 × k はみ出す。
+    /// = 右の 38 + 写真 × k + はみ出し × k − 文字の 余白 20 + すきま 8(字が ガラスの 輪の 下に 入らない)
+    static func textReserve(ringDiameter d: CGFloat) -> CGFloat {
+        let k = d / ringSize
+        return ringTrailing + avatarSize * k + (ringSize - avatarSize) / 2 * k - 20 + 8
+    }
+    /// ガラスの 輪の 左はし(置かれた 幅 w の 中)
+    static func ringOuterLeft(width w: CGFloat, ringDiameter d: CGFloat) -> CGFloat {
+        let k = d / ringSize
+        return w - ringTrailing - avatarSize * k - (ringSize - avatarSize) / 2 * k
+    }
     static let pullDivisor: CGFloat = 380              // 上に 引くと 1 + 引いた 量 / 380
     static let parallax: CGFloat = 0.42                // 下へ スクロールすると 指の 0.42 倍だけ 遅れて 動く
     static let barRevealBefore: CGFloat = 150          // カバーの 下はしの 150pt 手前から @ID と 黒い 帯

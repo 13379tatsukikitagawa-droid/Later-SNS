@@ -94,6 +94,7 @@ struct PostV134: View {
     var onBlock: () -> Void = {}
     @State private var index = 0
     @State private var pressed = false
+    @State private var photoWidth: CGFloat = 0
     /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ
     @State private var peeking = false
 
@@ -157,6 +158,7 @@ struct PostV134: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { photoWidth = $0 }
         .scaleEffect(pressed ? 0.97 : 1)
         .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
         .onTapGesture { location in
@@ -165,7 +167,7 @@ struct PostV134: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { pressed = false }
             // 左 ・ 右の タップで 前後の 写真
             guard post.photos.count > 1 else { return }
-            let w = UIScreen.main.bounds.width - 20
+            let w = photoWidth > 0 ? photoWidth : 0                       // F-Z-10:写真の 置かれた 幅(UIScreen は 読まない)
             let next = location.x < w * 0.4 ? max(0, index - 1) : min(post.photos.count - 1, index + 1)
             if next != index { LTHaptics.play(.select); index = next }
         }
@@ -196,20 +198,19 @@ struct PostV134: View {
     }
 }
 
-/// 今日の フィルム(シート)
+/// 今日の フィルム(シート)。段階7(F-B-04):文は filmStatus から。数字の すぐ 上に 何までの 時間かを 書く。
+/// 空の コマは 点線の 枠 + 番号の 丸 ・ ライムの「撮る」は 1つ だけ。撮って いない 日は 線に 点を 出さない
 struct TodaysFilmSheetV134: View {
     var shotTimes: [Date]
     var status: HomeV134Rules.FilmStatus
     var now: Date
+    var onShoot: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     /// F-G-01:この シートで 見せた 送れなかった 写真(見た ので 共有の 知らせは 消す。閉じるまでは 出しておく)
     @State private var seenDrops: [ShotUploadRules.DropReason] = []
 
-    private var progress: Double {
-        guard let first = shotTimes.min() else { return 0 }
-        let total = status.target.timeIntervalSince(first)
-        return total > 0 ? min(1, max(0.02, now.timeIntervalSince(first) / total)) : 0
-    }
+    private var progress: Double { HomeV134Rules.filmProgress(shotTimes: shotTimes, target: status.target, now: now) }
+    private var shootSlot: Int? { HomeV134Rules.shootSlot(shots: shotTimes.count, status: status) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -221,31 +222,22 @@ struct TodaysFilmSheetV134: View {
                 }.accessibilityLabel("閉じる")
             }.padding(.top, 20)
             HStack(spacing: 14) {
+                let sorted = shotTimes.sorted()
                 ForEach(0..<3, id: \.self) { i in
-                    let t = i < shotTimes.count ? shotTimes.sorted()[i] : nil
-                    VStack {
-                        Spacer(minLength: 0)
-                        Text(t.map(HomeV134Rules.clock) ?? "–").font(LTFont.stamp(12)).foregroundStyle(t == nil ? LTColor.ink2 : LTColor.paperLabel).padding(.bottom, 8)
-                    }
-                    .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-                    .background {
-                        if t != nil {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LTColor.chekiFrame)
-                                .overlay(alignment: .top) { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)).padding(8).padding(.bottom, 26) }
-                        } else { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex6: 0x0B0B0D)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1.5)) }
-                    }
+                    if i < sorted.count { shotFrame(sorted[i]) } else { emptyFrame(i) }
                 }
             }.padding(.top, 22).padding(.horizontal, 6)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.1))
-                    Capsule().fill(LTColor.lime).frame(width: max(6, g.size.width * progress))
+                    // ライムは 1かたまりに 1つ:「撮る」が ある 間は 線を 白に
+                    if progress > 0 { Capsule().fill(shootSlot == nil ? LTColor.lime : Color.white.opacity(0.85)).frame(width: max(6, g.size.width * progress)) }
                 }
-            }.frame(height: 6).padding(.top, 26)
+            }.frame(height: 6).padding(.top, 26).accessibilityHidden(true)
             HStack {
                 Text(shotTimes.min().map { "撮った \(HomeV134Rules.clock($0))" } ?? " ").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
                 Spacer()
-                Text("あした 9:00").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+                Text(status.endLabel).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             }.padding(.top, 8)
             // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
@@ -256,13 +248,46 @@ struct TodaysFilmSheetV134: View {
                 statusRow("exclamationmark.circle", drop)
             }
             Spacer(minLength: 0)
-            HStack { Spacer(); Text(timerInterval: now...max(status.target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(84)).monospacedDigit().foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)); Spacer() }
-            Text("中身は、あしたの9:00まで見えない").font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 6)
+            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(84), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
+            Text(status.sub).font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
             Spacer(minLength: 0)
         }.padding(.horizontal, 18).padding(.bottom, 24)
         // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに
         .onAppear { seeDrops() }
         .onChange(of: LattagUploadStatus.shared.unseenDrops.count) { _, _ in seeDrops() }
+    }
+
+    private func shotFrame(_ t: Date) -> some View {
+        VStack {
+            Spacer(minLength: 0)
+            Text(HomeV134Rules.clock(t)).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperLabel).padding(.bottom, 8)
+        }
+        .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LTColor.chekiFrame)
+                .overlay(alignment: .top) { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)).padding(8).padding(.bottom, 26) }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(HomeV134Rules.clock(t))に撮った1枚")
+    }
+
+    /// 空の コマ:点線の 枠 + 番号の 丸。撮れる 日は 最初の 空きに ライムの「撮る」を 1つ
+    private func emptyFrame(_ i: Int) -> some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+            .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
+            .overlay {
+                if shootSlot == i {
+                    Button { LTHaptics.play(.tap); dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onShoot() } } label: {
+                        Text(LTCopy.filmEmptyShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                            .frame(minWidth: 64, minHeight: 44).padding(.horizontal, 4).background(LTColor.lime, in: Capsule())
+                    }
+                    .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(LTCopy.filmEmptyShoot)
+                } else {
+                    Text("\(i + 1)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        .frame(width: 28, height: 28).overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.5))
+                        .accessibilityLabel(LTCopy.filmEmptyA11y(n: "\(i + 1)"))
+                }
+            }
     }
 
     private func seeDrops() { seenDrops += LattagUploadStatus.shared.markDropsSeen() }

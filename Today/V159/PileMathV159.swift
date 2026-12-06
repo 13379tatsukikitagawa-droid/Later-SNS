@@ -1,6 +1,5 @@
 import Foundation
 import CoreGraphics
-import UIKit
 
 // v159:Friend 0人の Home「C 奥から来る」の 式。正解:Reference/v159/DESIGN_SPEC_v159_zero_friends_C.md の 2・5
 // 16枚の チェキが 奥(z = -1500)から 手前(z = +540)へ 11秒で 1周。見え方は 遠近(perspective 700):倍率 s = 700 / (700 - z)
@@ -11,10 +10,53 @@ enum PileMathV159 {
     static let perspective: Double = 700
     static let zStart: Double = -1500, zEnd: Double = 540
     static let stageHeight: CGFloat = 470        // v162:520 → 470(見出しを なくした ぶん。チェキの 式は 舞台の 高さの 割合なので そのまま)
-    /// v170:小さな 画面(高さ 700pt 以下 = iPhone SE など)だけ 舞台を 詰めて、［撮って招待］が 下の「今日の フィルム」バーに かくれ ないように する。iPhone 16 などは 470 の まま
-    static let compactStageHeight: CGFloat = 430
-    static func stageHeight(screenHeight: CGFloat) -> CGFloat { screenHeight <= 700 ? compactStageHeight : stageHeight }
-    @MainActor static var currentStageHeight: CGFloat { stageHeight(screenHeight: UIScreen.main.bounds.height) }
+
+    // MARK: F-B-03 / F-Z-10:舞台の 高さと 通知の 見本の 位置は、置かれた 大きさ(見える 高さ・上の 安全域)から 決める(UIScreen は 読まない)
+
+    /// まんなかの チェキの 中心(舞台の 高さの 54%・v169 の まま)
+    static let heroCenterRatio: CGFloat = 0.54
+    /// 通知の 見本の 高さ(アイコン 34 + 上下 9)と、チェキの テープとの すきま
+    static let noticeHeight: CGFloat = 52
+    static let noticeGap: CGFloat = 6
+    /// テープが チェキの 上に はみ出す 分(-12pt)
+    static let tapeRise: CGFloat = 12
+    /// 舞台の 下に 来る 物:［撮って招待］(上 12)・3つの 招待(上 12・高さ 70)・バーとの すきま 12
+    static func belowStage(ctaHeight: CGFloat) -> CGFloat { 12 + ctaHeight + 12 + 70 + 12 }
+    /// どんな 画面でも これより 小さく しない(チェキの 式は 舞台の 割合)
+    static let minStageHeight: CGFloat = 360
+
+    struct ZeroLayout: Equatable {
+        var stageHeight: CGFloat
+        /// 上に 足した 高さ(0 = v169 の 470 の まま)。チェキより 下(チェキ → ［撮って招待］の あき・チェキの 飛んで くる 中心)は 470 の 時と 同じ
+        var delta: CGFloat
+        /// まんなかの チェキの 中心(舞台の 上から)= 470 × 0.54 + delta
+        var heroCenterY: CGFloat
+        /// 通知の 見本の 上の 位置(舞台の 上から)
+        var noticeTop: CGFloat
+        /// 見本が チェキの テープより 上に 入って いる(入らない 画面で 出すか どうかは 質問4 の あと)
+        var noticeClearsHero: Bool
+    }
+
+    /// LOCKED 4 の いちばん 小さな 直し:チェキより 下は v169 の 470 の まま。見本(上の バーの 下 = 安全域 + 55)が テープに かぶる 分 だけ、チェキより 上を のばす。
+    /// delta = max(0, 見本の 上 + 52 + 6 + 12 − (470 × 0.54 − チェキの 半分))。チェキと［撮って招待］は いっしょに delta だけ 下がり、間に 新しい あきは できない。
+    /// visibleHeight = スクロールの 見える 高さ(下の バーの 上まで)。0 = まだ 測って いない。3つの 招待が バーに かくれる 時は delta を 減らし、それでも 入らない 画面(SE など)は 舞台ごと 詰める
+    static func zeroLayout(visibleHeight: CGFloat, safeTop: CGFloat, heroHalfHeight: CGFloat, ctaHeight: CGFloat) -> ZeroLayout {
+        let base = stageHeight
+        let noticeTop = safeTop > 0 ? safeTop + 55 : 114
+        let heroTopNow = base * heroCenterRatio - heroHalfHeight
+        var delta = max(0, noticeTop + noticeHeight + noticeGap + tapeRise - heroTopNow)
+        var h = base + delta
+        if visibleHeight > 0 {
+            let room = visibleHeight - belowStage(ctaHeight: ctaHeight)
+            if room >= base { delta = min(delta, room - base); h = base + delta }
+            else { delta = 0; h = max(minStageHeight, room.rounded(.down)) }
+        }
+        if delta > 0 { delta = delta.rounded(.up); h = base + delta } else { h = h.rounded(.down) }
+        let heroCenter = h < base ? h * heroCenterRatio : base * heroCenterRatio + delta
+        let heroTop = heroCenter - heroHalfHeight
+        return ZeroLayout(stageHeight: h, delta: delta, heroCenterY: heroCenter, noticeTop: noticeTop,
+                          noticeClearsHero: heroTop - tapeRise >= noticeTop + noticeHeight + noticeGap - 0.5)
+    }
     static let cardWidth: CGFloat = 120
     static let heroWidth: CGFloat = 150
 

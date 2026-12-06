@@ -32,30 +32,39 @@ struct ProfileCoverHeadV161: View {
     /// 「カバーを 現像」:保存して カバーが かわった 時に +1
     var developToken = 0
     var onAvatar: () -> Void = {}
-    var onChangeCover: (() -> Void)? = nil          // 自分だけ(右上の「カバー」)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
 
+    /// F-E-04:置かれた 幅(onGeometryChange)。輪の 大きさは ここから 決める(UIScreen は 読まない)
+    @State private var width: CGFloat = 0
+
     var body: some View {
+        let ring = CoverRulesV161.ringDiameter(width: width)
         // 縦:カバーの 下はしから 204pt 上が 文字ブロックの 上(ブロックが 204pt より 高ければ 下へ のびる)
         VStack(spacing: 0) {
             Color.clear.frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
                 .overlay(alignment: .bottomLeading) { stampView.padding(.leading, 22).padding(.bottom, 12) }
-            textBlock
+            textBlock(ring: ring)
         }
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .overlay(alignment: .topTrailing) {                                        // アイコン:右から 38pt・ブロックの 上から 24pt 上
+            // F-E-04:せまい 画面では 輪ごと 小さく(形は 同じ)。写真が 目印:k = 1 の 時は v161 の 位置(写真 100pt・右から 38pt・ブロックの 上から 24pt 上)
+            let k = ring / CoverRulesV161.ringSize
             AvatarRingV161(model: model, onTap: onAvatar)
-                .padding(.trailing, 38)
+                .scaleEffect(k)
+                .frame(width: CoverRulesV161.avatarSize * k, height: CoverRulesV161.avatarSize * k)
+                .background {                                                       // UI テスト用:見える ガラスの 輪(160pt × k)の 枠
+                    Rectangle().fill(Color.white.opacity(0.001)).frame(width: ring, height: ring).allowsHitTesting(false)
+                        .accessibilityElement().accessibilityLabel("").accessibilityIdentifier("profileRing")
+                }
+                .padding(.trailing, CoverRulesV161.ringTrailing)
                 .padding(.top, CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap - 24)
         }
         .background(alignment: .top) {
             CoverPhotoV161(model: model, scrollY: scrollY, developToken: developToken)
                 .frame(height: CoverRulesV161.coverHeight)
-        }
-        .overlay(alignment: .topTrailing) {
-            if let onChangeCover { coverChip(onChangeCover) }
         }
     }
 
@@ -68,23 +77,42 @@ struct ProfileCoverHeadV161: View {
         }
     }
 
-    private var textBlock: some View {
+    /// F-E-04:名前と @ID の 列は 輪の 左に 並べる(HStack・右は 輪の ぶん あける)。字は 輪の 下に 入らない
+    private func textBlock(ring: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            nameRow.padding(.top, 10)
-            HStack(spacing: 8) {                                                    // @ID の 行
-                Text("@\(model.handle)").font(LTFont.stamp(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).truncationMode(.middle)
-                if let since = model.since {
-                    HStack(spacing: 8) {
-                        Circle().fill(LTColor.lime).frame(width: 3, height: 3)
-                        // F-Z-03:12pt 未満に 縮めない。せまい 時は 左の @ID が まんなかで 省略される
-                        Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
-                    }.layoutPriority(1)
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    nameRow.padding(.top, 10)
+                    idRow.padding(.top, 6)
                 }
-            }.padding(.top, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: CoverRulesV161.textReserve(ringDiameter: ring), height: 1).accessibilityHidden(true)   // 輪の 席
+            }
             if !model.stats.isEmpty { statsRow.padding(.top, 16) }
             if !model.tags.isEmpty { tagRow.padding(.top, 14) }
         }
         .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: CoverRulesV161.blockOverlap, alignment: .topLeading)
+    }
+
+    /// @ID と SINCE。1行に 入らない 幅では SINCE を 2行目へ(字の 大きさは 変えない)
+    private var idRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { handleText; sinceText }
+            VStack(alignment: .leading, spacing: 4) { handleText; sinceText }
+        }
+    }
+    private var handleText: some View {
+        Text("@\(model.handle)").font(LTFont.stamp(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).truncationMode(.middle)
+    }
+    @ViewBuilder private var sinceText: some View {
+        if let since = model.since {
+            HStack(spacing: 8) {
+                Circle().fill(LTColor.lime).frame(width: 3, height: 3)
+                // F-Z-03:12pt 未満に 縮めない
+                Text(CoverRulesV161.sinceLabel(since)).font(.system(size: 12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                    .accessibilityIdentifier("profileSince")
+            }
+        }
     }
 
     private var nameRow: some View {
@@ -98,7 +126,6 @@ struct ProfileCoverHeadV161: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.trailing, CoverRulesV161.nameReserve)
         .accessibilityElement(children: .ignore).accessibilityLabel(model.name).accessibilityAddTraits(.isHeader)
     }
 
@@ -128,9 +155,12 @@ struct ProfileCoverHeadV161: View {
         }
     }
 
-    // MARK: 「カバー」のチップ(自分だけ・上から 110pt・右 16pt)
+}
 
-    private func coverChip(_ action: @escaping () -> Void) -> some View {
+/// F-E-04:「カバー」の チップ(自分だけ)。上の バーの 歯車と 同じ 列に 置く(歯車との 間は 12pt)。前は カバーの 上から 110pt に 決めうちで、Pro Max で 歯車に 重なった
+struct CoverChipV161: View {
+    var action: () -> Void
+    var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: "camera").font(.system(size: 16, weight: .semibold))
@@ -140,7 +170,7 @@ struct ProfileCoverHeadV161: View {
             .modifier(CoverGlassV161(shape: Capsule()))
             .frame(minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(PressScaleV147(scale: 0.94)).padding(.trailing, 16).padding(.top, 110 - 4).accessibilityLabel("カバーを変える")
+        .buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel("カバーを変える")
     }
 }
 

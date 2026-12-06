@@ -13,15 +13,13 @@ struct FirstHintTests {
     }
 
     @Test func 文言は表のとおり() {
-        #expect(FirstHintKey.allCases == [.first, .unlock, .tag, .shoot, .orb, .keep, .grp])
+        #expect(FirstHintKey.allCases == [.first, .unlock, .tag, .orb, .keep, .grp])     // F-C-02:撮影の 吹き出し(.shoot)は なくした
         #expect(FirstHintKey.keep.text == "長押しで、1年 のこす")
         #expect(FirstHintKey.first.text == "ここから、1枚目")
         #expect(FirstHintKey.unlock.text == "撮ると、きのうが 1枚 ひらく")
         #expect(FirstHintKey.tag.text == "ひとこと タグ。なくても OK")
-        #expect(FirstHintKey.shoot.text == "長押しで 撮る")
         #expect(FirstHintKey.orb.text == "まんなかは、いま いちばんの こと")
         #expect(FirstHintKey.grp.text == "Friendと、見せあう")
-        #expect(FirstHintKey.shoot.dwell == 1.3)
         #expect(FirstHintKey.orb.dwell == 0.8)
         #expect(FirstHintKey.first.spotlight && FirstHintKey.unlock.spotlight && !FirstHintKey.orb.spotlight)
     }
@@ -69,10 +67,10 @@ struct FirstHintTests {
     @Test func 画面を移ると消える() {
         let (center, _) = fresh()
         let t0 = Date()
-        center.update(.shoot, ready: true, now: t0)
+        center.update(.orb, ready: true, now: t0)
         center.evaluate(now: t0.addingTimeInterval(1.4))
-        #expect(center.active == .shoot)
-        center.update(.shoot, ready: false)
+        #expect(center.active == .orb)
+        center.update(.orb, ready: false)
         #expect(center.active == nil)
     }
 
@@ -110,10 +108,9 @@ struct FirstHintSnapshotTests {
                     ZStack {
                         Circle().stroke(.white.opacity(0.28), lineWidth: 2).frame(width: 98, height: 98)
                         Circle().fill(.white).frame(width: 76, height: 76)
-                        if HintCenter.shared.active == .shoot { ShutterHintDemo() }
                     }
                     .frame(width: 104, height: 104)
-                    .firstHint(.shoot, eligible: dark, edge: .top, shape: .circle, onDark: true, gap: 22)
+                    .firstHint(.orb, eligible: dark, edge: .top, shape: .circle, onDark: true, gap: 22)
                 }
             }
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

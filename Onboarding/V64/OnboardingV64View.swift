@@ -72,8 +72,8 @@ struct OnboardingV64View: View {
     @State private var holdLevel = 0.0
     @State private var finishStart: Date?
     @State private var sparks: [Spark] = []
-    /// キーボードの 上の はし(画面の y)。出ていない ときは 無限大
-    @State private var kbTop: CGFloat = .greatestFiniteMagnitude
+    /// F-A-01:キーボードが 出て いるか(位置は 計算しない。上に のる 物は safeAreaInset と VStack に まかせる)
+    @State private var kbShown = false
 
     struct Spark: Identifiable { let id = UUID(); let angle: Double; let radius: Double; let born = Date() }
 
@@ -81,24 +81,15 @@ struct OnboardingV64View: View {
     @State private var col = 0
     private var colors: (Color, Color) { OB.palette[col] }
     private var initial: String { name.first.map(String.init) ?? "" }
-    /// 入力欄の 下の 位置(モックの y)。キーボードで 下の ボタンが 上がった とき、ここが 隠れない ように 押し上げる
-    private func contentBottom(_ s: OBStep) -> CGFloat { s == .name ? 684 : (s == .mail ? 604 : (s == .tag ? 716 : 0)) }
-    private func lift(mid: CGFloat) -> CGFloat {
-        let b = contentBottom(step)
-        guard b > 0, kbTop < .greatestFiniteMagnitude, !editing else { return 0 }
-        // 下の ボタンは キーボードの 上に のる(下の すきま 34pt)。入力欄の 下は その ボタンより 上に
-        let groupHeight: CGFloat = (step == .mail) ? 106 : 60
-        let buttonTop = kbTop - 34 - groupHeight
-        return max(0, b + mid + 14 - buttonTop)
-    }
     /// v95-1: 名前 / ID を 打って いる 間(キーボードが 出て いる)。チェキを 小さく 上へ、入力欄を その すぐ 下へ
-    private var editing: Bool { (step == .name || step == .id) && kbTop < .greatestFiniteMagnitude }
+    private var editing: Bool { (step == .name || step == .id) && kbShown }
+    /// F-A-01:チェキの 大きさ。名前 / ID を 打つ 間は 0.4、ほかで キーボードが 出て いる 間(タグを 自分で 書く)は しまう
+    private var chekiMode: OBLayout.ChekiMode { editing ? .small : (kbShown ? .hidden : .full) }
     private var validName: Bool { OnboardingRules.validateName(name).problem == nil }
 
     var body: some View {
         ZStack {
-            stage.ignoresSafeArea()
-            bottomLayer.ignoresSafeArea(.container)
+            stage
             if step == .go { v134Layer.transition(.opacity) }
             if let introStart {
                 OBIntroView(start: introStart) { finishIntro() }.transition(.opacity)
@@ -115,10 +106,8 @@ struct OnboardingV64View: View {
             }
         }
         .background(OB.bg.ignoresSafeArea())
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
-            kbTop = end.minY >= UIScreen.main.bounds.height - 1 ? .greatestFiniteMagnitude : end.minY
-        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in kbShown = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in kbShown = false }
         .statusBarHidden()
         .preferredColorScheme(.dark)
         .onAppear(perform: start)
@@ -152,60 +141,87 @@ struct OnboardingV64View: View {
         .statusBarHidden()
     }
 
-    // MARK: - 画面(上から 下まで・キーボードで ずれない)
+    // MARK: - 画面(F-A-01:上から 1本の 縦の 列。決めうちの offset ・ 844pt の 位置 ・ キーボードの 位置の 計算は 使わない)
 
     private var stage: some View {
-        GeometryReader { g in
-            let W = g.size.width, H = g.size.height
-            let mid = (H - 844) / 2
-            let up = lift(mid: mid)
-            ZStack(alignment: .topLeading) {
+        ZStack(alignment: .top) {
+            // うしろ(画面 いっぱい・キーボードでも 動かない)
+            ZStack {
                 OB.bg
                 OBGlow(c1: colors.0, c2: colors.1, opacity: step == .signin ? 0.16 : 0.26)
-                OBWall(opacity: step.wallOpacity).frame(width: W, height: H).clipped()
-                    .opacity(entered ? 1 : 0)
-                // 「Lattag today」(サインイン・メール)
-                brandHeader.frame(width: W).offset(y: 64)
-                    .opacity(step.showsBrand && entered ? 1 : 0).animation(.easeOut(duration: 0.4), value: step)
-                // ページの 目印「01 / 04  YOU」
-                if let n = step.page { pageMark(n).frame(width: W).offset(y: 66).transition(.opacity) }
-                // チェキ
-                OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags, handle: step == .name || step == .signin ? "" : handle,
-                        friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [])
-                    .scaleEffect(editing ? 0.4 : step.chekiScale)
-                    .rotationEffect(.degrees(step.chekiRotation))
-                    .position(x: W / 2, y: editing ? 100 + 108 * 0.4 : step.chekiTop + mid + 108)
-                    .offset(y: entered ? 0 : -300)
-                    .rotationEffect(.degrees(entered ? 0 : -14))
-                    .opacity(entered ? 1 - min(1, up / 60) : 0)
-                    .animation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.6), value: step)
-                    .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: editing)
-                    .onTapGesture { if step == .tag { Haptics.play(.pop); showPhotoPicker = true } }
-                if step == .nt { OBLockNoticeV143().frame(width: W).offset(y: 120).transition(.opacity.combined(with: .offset(y: -20))) }
-                // 戻る
-                if step.back != nil {
-                    Button { Haptics.play(.tick); go(step.back!, back: true) } label: {
+                OBWall(opacity: step.wallOpacity).opacity(entered ? 1 : 0)
+            }
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture { focus = nil }
+            // 前(上の はしから・下は キーボード / ホームバーの 帯の 上まで)
+            GeometryReader { g in
+                let m = OBLayout.metrics(step: step, height: g.size.height, mode: chekiMode)
+                VStack(spacing: 0) {
+                    header.padding(.top, m.headerTop)
+                    Color.clear.frame(minHeight: m.minTop, maxHeight: m.top)
+                    cheki(scale: m.chekiScale).frame(height: m.chekiSlot)
+                    Color.clear.frame(minHeight: m.minMid, maxHeight: m.mid)
+                    content(step, headingScale: m.headingScale)
+                        .frame(maxWidth: .infinity)
+                        .offset(y: slideY).opacity(slideOpacity)       // 場面の 入れかわり(動きだけ)
+                    Spacer(minLength: 12)
+                    bottomButtons
+                }
+                .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: chekiMode)
+                // 9:00 の 見本(通知の 段):チェキに 重なって 出る 見本(上から の 位置は モックの まま)
+                .overlay(alignment: .top) {
+                    if step == .nt { OBLockNoticeV143().padding(.top, OBLayout.lockNoticeTop).transition(.opacity.combined(with: .offset(y: -20))).allowsHitTesting(false) }
+                }
+                // ながおしの 光(前と 同じく チェキと 見出しの 上に 重ねる)
+                .overlay {
+                    if step == .go {
+                        RadialGradient(colors: [OB.stamp.opacity(0.8 * holdLevel), .clear], center: UnitPoint(x: 0.5, y: 0.66), startRadius: 0, endRadius: max(g.size.width, g.size.height) * (0.18 + holdLevel * 0.62))
+                            .allowsHitTesting(false)
+                    }
+                }
+                .overlay {
+                    ForEach(sparks) { s in OBSparkView(spark: s, center: CGPoint(x: g.size.width / 2, y: g.size.height * 0.66), strength: holdLevel) }
+                }
+            }
+            .ignoresSafeArea(.container)
+        }
+    }
+
+    /// 上の 列:もどる ・「Lattag today」/ ページの 札(かさねず、高さ 46 の 中に)
+    private var header: some View {
+        ZStack(alignment: .top) {
+            brandHeader.padding(.top, 12)
+                .opacity(step.showsBrand && entered ? 1 : 0).animation(.easeOut(duration: 0.4), value: step)
+            if let n = step.page { pageMark(n).padding(.top, 14).transition(.opacity) }
+            HStack {
+                if let b = step.back {
+                    Button { Haptics.play(.tick); go(b, back: true) } label: {
                         Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(OB.line, in: Circle())
                     }
-                    .buttonStyle(.plain).offset(x: 16, y: 52).accessibilityLabel("もどる")
+                    .buttonStyle(.plain).accessibilityLabel("もどる")
                 }
-                // 見出し・入力・チップ
-                content(step, W: W, mid: mid)
-                    .offset(y: slideY - up).opacity(slideOpacity)
-                    .animation(.easeOut(duration: 0.25), value: up)
-                    .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: editing)
-                // ながおしの 光
-                if step == .go {
-                    RadialGradient(colors: [OB.stamp.opacity(0.8 * holdLevel), .clear], center: UnitPoint(x: 0.5, y: 0.66), startRadius: 0, endRadius: max(W, H) * (0.18 + holdLevel * 0.62))
-                        .allowsHitTesting(false)
-                }
-                ForEach(sparks) { s in OBSparkView(spark: s, center: CGPoint(x: W / 2, y: 560 + mid), strength: holdLevel) }
+                Spacer(minLength: 0)
             }
-            .frame(width: W, height: H, alignment: .topLeading)
-            .contentShape(Rectangle())
-            .onTapGesture { focus = nil }
+            .padding(.leading, 16)
         }
+        .frame(height: OBLayout.headerHeight, alignment: .top)
+    }
+
+    /// チェキ(見た目と 動きは 前の まま。場所は 列の 中)
+    private func cheki(scale: CGFloat) -> some View {
+        OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags, handle: step == .name || step == .signin ? "" : handle,
+                friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [])
+            .scaleEffect(scale)
+            .rotationEffect(.degrees(step.chekiRotation))
+            .offset(y: entered ? 0 : -300)
+            .rotationEffect(.degrees(entered ? 0 : -14))
+            .opacity(entered && chekiMode != .hidden ? 1 : 0)
+            .animation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.6), value: step)
+            .onTapGesture { if step == .tag { Haptics.play(.pop); showPhotoPicker = true } }
+            .frame(maxWidth: .infinity)
     }
 
     private var brandHeader: some View {
@@ -228,11 +244,10 @@ struct OnboardingV64View: View {
         .frame(maxWidth: .infinity).frame(height: 20)
     }
 
-    // MARK: - 中身(場面ごと・モックの y を そのまま)
+    // MARK: - 中身(場面ごと・F-A-01:縦に 並べる。間の あきは OBLayout)
 
     @ViewBuilder
-    private func content(_ s: OBStep, W: CGFloat, mid: CGFloat) -> some View {
-        let w = W - 48
+    private func content(_ s: OBStep, headingScale: CGFloat = 1) -> some View {
         switch s {
         case .signin:
             VStack(spacing: 12) {
@@ -244,101 +259,115 @@ struct OnboardingV64View: View {
                     Text("昨日を共有する").foregroundColor(.white).frame(height: 50)
                     Text("SNS").foregroundColor(HV.lime).frame(height: 50)
                 }
-                .font(LGFont.mincho(46)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
+                .font(LGFont.mincho(46 * headingScale)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
                 .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS")
             }
-            .frame(width: W).offset(y: 372 + mid)
         case .mail, .sent, .q, .why: EmptyView()   // v104:メールの リンクは やめた / v134:質問と 理由は 別の 層
         case .name:
+            // 打って いない 時:Name → アイコン → 入力欄。打って いる 時:Name → 入力欄 → アイコン(入力欄は 同じ 場所の まま = フォーカスが 切れない)
             VStack(spacing: 0) {
-                Text("Name").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
-                if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
-            }
-            .frame(width: W).offset(y: editing ? 222 : 453 + mid)
-            VStack(alignment: .leading, spacing: 0) {
-                TextField("", text: $name, prompt: Text("なまえ").foregroundColor(OB.sub.opacity(0.5)))
-                    .font(Typo.ui(900, 27)).tracking(-0.54).foregroundStyle(.white).tint(OB.accent).multilineTextAlignment(.center)
-                    .submitLabel(.next).focused($focus, equals: .name)
-                    .onSubmit { if validName { next() } }
-                    .onChange(of: name) { _, v in
-                        if v.count > OnboardingRules.nameMaxLength { name = String(v.prefix(OnboardingRules.nameMaxLength)) }
-                        Haptics.play(.tick, gap: 0.04)
-                        col = v.isEmpty ? 0 : OB.colorIndex(for: v)
-                    }
-                    .frame(height: editing ? 50 : 58)
-                Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
-                // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
-                Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
-            }
-            .frame(width: w).offset(x: 24, y: editing ? 268 : 691 + mid)
-            Button { Haptics.play(.click); showsIcon = true } label: {
-                HStack(spacing: 14) {
-                    ZStack(alignment: .bottomTrailing) {
-                        ZStack {
-                            Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            if let d = iconData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
-                            else { Text(String(name.prefix(1))).font(Typo.ui(900, 28)).foregroundStyle(.white) }
-                        }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(OB.accent, lineWidth: 3).padding(-3))
-                        Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).offset(x: 4, y: 4)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white)
-                        Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.75)
-                    }
-                    Spacer()
+                VStack(spacing: 0) {
+                    Text("Name").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
+                    if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
                 }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }.buttonStyle(.plain).frame(width: w).offset(x: 24, y: editing ? 340 : 592 + mid)
+                .frame(maxWidth: .infinity)
+                if !editing { iconRow.padding(.top, 24) }
+                nameField.padding(.top, editing ? 8 : 14)
+                if editing { iconRow.padding(.top, 10) }
+            }
+            .padding(.horizontal, 24)
         case .id:
             VStack(spacing: 0) {
                 Text("ID").font(LTFont.display(editing ? 40 : 54)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).frame(height: editing ? 44 : 60)
                     .accessibilityAddTraits(.isHeader)
-            }
-            .frame(width: W).offset(y: editing ? 214 : 453 + mid)
-            HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true) { handleState = $0 }
-                .modifier(IDFieldShakeV144(count: idShake))
-                .frame(width: w).offset(x: 24, y: editing ? 266 : 560 + mid)
-            // 下の 2行(キーボードが 出たら 消す)
-            if !editing {
-                VStack(spacing: 4) {
-                    Text("Friendが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
-                    Text("半角の英数字と _ . ・3〜20文字・あとから変えられます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(OB.sub.opacity(0.8))
-                }.frame(width: W).offset(y: 700 + mid).transition(.opacity)
+                HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true) { handleState = $0 }
+                    .modifier(IDFieldShakeV144(count: idShake))
+                    .padding(.horizontal, 24).padding(.top, editing ? 8 : 36)
+                // 下の 2行(キーボードが 出たら 消す)
+                if !editing {
+                    VStack(spacing: 4) {
+                        Text("Friendが、さがす時に使います").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
+                        Text("半角の英数字と _ . ・3〜20文字・あとから変えられます").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(OB.sub.opacity(0.8))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .padding(.horizontal, 24).padding(.top, 20).transition(.opacity)
+                }
             }
         case .tag:
-            heading([("じぶんを、", false), ("タグ", true), ("で。", false)]).offset(y: 424 + mid)
-            swatches.frame(width: W).offset(y: 488 + mid)
-            OBFlow(spacing: 8, rowSpacing: 8) { chips }.frame(width: w).offset(x: 24, y: 539 + mid)
+            VStack(spacing: 0) {
+                heading([("じぶんを、", false), ("タグ", true), ("で。", false)])
+                swatches.padding(.top, 20)
+                OBFlow(spacing: 8, rowSpacing: 8) { chips }.padding(.horizontal, 24).padding(.top, 12)
+            }
         case .fr:
-            heading([("\(LTCopy.wordFriend)をさがす", false)]).offset(y: 424 + mid)
-            VStack(spacing: 8) {
-                if let invitedBy { inviteRow(invitedBy) }
-                // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
-                do {
+            VStack(spacing: 0) {
+                heading([("\(LTCopy.wordFriend)をさがす", false)])
+                VStack(spacing: 8) {
+                    if let invitedBy { inviteRow(invitedBy) }
+                    // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
                     Button { Haptics.play(.click); showsContacts = true } label: {
                         HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(.system(size: 16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
                             .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
                             .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
                     }.buttonStyle(.plain)
-                }
-                HStack(spacing: 12) {
                     Button { Haptics.play(.pop); openShare() } label: { Text("リンクを送る").frame(height: 44).padding(.horizontal, 12) }
+                        .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
                 }
-                .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
+                .padding(.horizontal, 24).padding(.top, 24)
             }
-            .frame(width: w).offset(x: 24, y: 489 + mid)
         case .nt:
             VStack(spacing: 9) {
                 (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.stamp) + Text("に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
-                    .lineSpacing(0)
+                    .lineSpacing(0).lineLimit(1).minimumScaleFactor(0.8)
                 Text(LTCopy.onboardingNotifySub).font(Typo.ui(500, 13)).foregroundStyle(OB.sub)
             }
-            .frame(width: W).offset(y: 492 + mid)
+            .padding(.horizontal, 24)
         case .go:
-            heading([("ようこそ、\n\(name.isEmpty ? "あなた" : name)。", false)], size: 31).offset(y: 487.7 + mid)
+            heading([("ようこそ、\n\(name.isEmpty ? "あなた" : name)。", false)], size: 31)
         }
+    }
+
+    /// 名前の 入力欄 + 字数(線の 下 ・ 右)
+    private var nameField: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TextField("", text: $name, prompt: Text("なまえ").foregroundColor(OB.sub.opacity(0.5)))
+                .font(Typo.ui(900, 27)).tracking(-0.54).foregroundStyle(.white).tint(OB.accent).multilineTextAlignment(.center)
+                .submitLabel(.next).focused($focus, equals: .name)
+                .onSubmit { if validName { next() } }
+                .onChange(of: name) { _, v in
+                    if v.count > OnboardingRules.nameMaxLength { name = String(v.prefix(OnboardingRules.nameMaxLength)) }
+                    Haptics.play(.tick, gap: 0.04)
+                    col = v.isEmpty ? 0 : OB.colorIndex(for: v)
+                }
+                .frame(height: editing ? 50 : 58)
+            Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
+            // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
+            Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
+        }
+    }
+
+    /// アイコンの 写真の 行
+    private var iconRow: some View {
+        Button { Haptics.play(.click); showsIcon = true } label: {
+            HStack(spacing: 14) {
+                ZStack(alignment: .bottomTrailing) {
+                    ZStack {
+                        Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        if let d = iconData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
+                        else { Text(String(name.prefix(1))).font(Typo.ui(900, 28)).foregroundStyle(.white) }
+                    }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(OB.accent, lineWidth: 3).padding(-3))
+                    Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).padding(-4)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white)
+                    Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }.buttonStyle(.plain)
     }
 
     private func heading(_ parts: [(String, Bool)], size: CGFloat = 29) -> some View {
@@ -442,9 +471,8 @@ struct OnboardingV64View: View {
 
     // MARK: - 下の ボタン(キーボードの 上に のる)
 
-    private var bottomLayer: some View {
+    private var bottomButtons: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
             Group {
                 switch step {
                 case .signin:
@@ -465,7 +493,7 @@ struct OnboardingV64View: View {
                         .accessibilityLabel("メールはかくす").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
                         Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスをうけとりません" : "Appleの画面でメールのあつかいをえらべます"))
-                            .font(Typo.ui(500, 12)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)
+                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
                         // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
                         ViewThatFits(in: .horizontal) {

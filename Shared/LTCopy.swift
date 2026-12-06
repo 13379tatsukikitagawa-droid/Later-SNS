@@ -30,6 +30,10 @@ enum LTCopy {
         "trip.ended.title": "このTripは、\n終わりました。",
         "notif.lastCall.title": "ラストコール",
         "notif.lastCall.body": "あと10分。今日の1枚を撮ろう",
+        "notif.lastCall.bodyYesterday": "あと10分。撮ると、きのうの1枚がひらく",
+        "notif.setting.morning.title": "朝9:00",
+        "notif.setting.morning.sub": "きのう撮った日だけ",
+        "notif.setting.lastCall.sub": "23:50・今日まだ撮っていない日だけ",
         "notif.ask.friend.line": "相手が承認したら知らせます",
         "notif.ask.friend.sub": "友だちの申請・承認・Tripの招待",
         "notif.ask.trip.line": "みんなが撮ったら知らせます",
@@ -37,13 +41,23 @@ enum LTCopy {
         "onboarding.notify.sub": "朝の1回と、友だちのことだけ",
         "film.sub.night": "9:00から撮れる",
         "film.sub.zero": "24:00まで、あと3枚撮れる",
+        "film.sub.waiting": "撮るとひらく・24:00まで",
+        "film.lead.zero": "今日撮れるのは、あと",
+        "film.lead.shot": "ひらくまで",
+        "film.lead.night": "9:00まで",
+        "film.empty.shoot": "撮る",
+        "film.empty.a11y": "{n}枚目。まだ撮っていない",
+        "time.left": "あと{time}",
         "film.sub.shot": "あしたの9:00から、撮るとひらく",
         "film.sub.shot.short": "あした撮るとひらく",
         "film.pending.later.short": "あとで送ります",
-        "night.lead.shot": "きのう撮った{count}枚は、\n9:00から、撮るとひらく",
+        "night.lead.shot": "9:00から、\n1枚撮るたびに1枚ひらく",
         "night.lead.zero": "9:00から、\n今日の3枚が撮れる",
-        "night.a11y.shot": "9:00まで。きのう撮った{count}枚は、9:00から、撮るとひらく。",
-        "night.a11y.zero": "9:00まで。9:00から、今日の3枚が撮れる。",
+        "night.a11y": "9:00まで、{left}。{lead}",
+        "morning.lead": "きのうの{count}枚が待ってる",
+        "morning.sub": "今日1枚撮るたびに、1枚ずつひらきます。",
+        "reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます",
+        "faq.wait.a": "撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、のせなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。",
         "camera.denied.used.title": "今日は、ここまで",
         "camera.denied.used.detail": "3枚、撮りました",
         "camera.denied.used.spoken": "今日は、ここまで。あしたの9:00から、また3枚撮れる",
@@ -121,6 +135,14 @@ enum LTCopy {
     static var notifLastCallTitle: String { text("notif.lastCall.title") }
     /// あと10分。今日の1枚を撮ろう
     static var notifLastCallBody: String { text("notif.lastCall.body") }
+    /// あと10分。撮ると、きのうの1枚がひらく
+    static var notifLastCallBodyYesterday: String { text("notif.lastCall.bodyYesterday") }
+    /// 朝9:00
+    static var notifSettingMorningTitle: String { text("notif.setting.morning.title") }
+    /// きのう撮った日だけ
+    static var notifSettingMorningSub: String { text("notif.setting.morning.sub") }
+    /// 23:50・今日まだ撮っていない日だけ
+    static var notifSettingLastCallSub: String { text("notif.setting.lastCall.sub") }
     /// 相手が承認したら知らせます
     static var notifAskFriendLine: String { text("notif.ask.friend.line") }
     /// 友だちの申請・承認・Tripの招待
@@ -135,20 +157,40 @@ enum LTCopy {
     static var filmSubNight: String { text("film.sub.night") }
     /// 24:00まで、あと3枚撮れる
     static var filmSubZero: String { text("film.sub.zero") }
+    /// 撮るとひらく・24:00まで
+    static var filmSubWaiting: String { text("film.sub.waiting") }
+    /// 今日撮れるのは、あと
+    static var filmLeadZero: String { text("film.lead.zero") }
+    /// ひらくまで
+    static var filmLeadShot: String { text("film.lead.shot") }
+    /// 9:00まで
+    static var filmLeadNight: String { text("film.lead.night") }
+    /// 撮る
+    static var filmEmptyShoot: String { text("film.empty.shoot") }
+    /// {n}枚目。まだ撮っていない
+    static func filmEmptyA11y(n: String) -> String { text("film.empty.a11y", ["n": n]) }
+    /// あと{time}
+    static func timeLeft(time: String) -> String { text("time.left", ["time": time]) }
     /// あしたの9:00から、撮るとひらく
     static var filmSubShot: String { text("film.sub.shot") }
     /// あした撮るとひらく
     static var filmSubShotShort: String { text("film.sub.shot.short") }
     /// あとで送ります
     static var filmPendingLaterShort: String { text("film.pending.later.short") }
-    /// きのう撮った{count}枚は、⏎9:00から、撮るとひらく
-    static func nightLeadShot(count: String) -> String { text("night.lead.shot", ["count": count]) }
+    /// 9:00から、⏎1枚撮るたびに1枚ひらく
+    static var nightLeadShot: String { text("night.lead.shot") }
     /// 9:00から、⏎今日の3枚が撮れる
     static var nightLeadZero: String { text("night.lead.zero") }
-    /// 9:00まで。きのう撮った{count}枚は、9:00から、撮るとひらく。
-    static func nightA11yShot(count: String) -> String { text("night.a11y.shot", ["count": count]) }
-    /// 9:00まで。9:00から、今日の3枚が撮れる。
-    static var nightA11yZero: String { text("night.a11y.zero") }
+    /// 9:00まで、{left}。{lead}
+    static func nightA11y(left: String, lead: String) -> String { text("night.a11y", ["left": left, "lead": lead]) }
+    /// きのうの{count}枚が待ってる
+    static func morningLead(count: String) -> String { text("morning.lead", ["count": count]) }
+    /// 今日1枚撮るたびに、1枚ずつひらきます。
+    static var morningSub: String { text("morning.sub") }
+    /// 24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます
+    static var revealPostRule: String { text("reveal.postRule") }
+    /// 撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、のせなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。
+    static var faqWaitA: String { text("faq.wait.a") }
     /// 今日は、ここまで
     static var cameraDeniedUsedTitle: String { text("camera.denied.used.title") }
     /// 3枚、撮りました

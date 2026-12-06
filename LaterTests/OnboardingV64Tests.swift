@@ -47,4 +47,18 @@ struct OnboardingV64Tests {
         #expect(OpeningStyle.shortDate(d) == "11.06")
         #expect(OpeningStyle.shortDate(d, apostrophe: true) == "'26 11 06")
     }
+
+    /// F-A-01:縦の 並びは 置かれた 高さから。844pt で 見本の あき・高い 画面では 上に 多く 足す・低い 画面は 小さく・打って いる 間は 小さな チェキ
+    @Test("初回設定:縦の あきは 画面の 高さから")
+    func onboardingLayoutFromHeight() {
+        let ref = OBLayout.metrics(step: .signin, height: 844, mode: .full)
+        #expect(ref.top == 30 && ref.mid == 28 && ref.chekiSlot == 216 && ref.headerTop == 52 && ref.headingScale == 1)
+        let tall = OBLayout.metrics(step: .signin, height: 956, mode: .full)        // Pro Max:見出しと Apple の 丸の 間が 空きすぎない(のびた 分の 8割は 上と まんなか)
+        #expect(tall.top - ref.top > tall.mid - ref.mid && tall.top + tall.mid - ref.top - ref.mid >= 0.75 * 112)
+        let low = OBLayout.metrics(step: .name, height: 667, mode: .full)           // SE:1段 小さく
+        #expect(low.chekiSlot < 216 && low.headingScale < 1 && low.top >= low.minTop && low.mid >= low.minMid)
+        let typing = OBLayout.metrics(step: .name, height: 500, mode: .small)
+        #expect(typing.chekiSlot == 216 * 0.4 && typing.chekiScale == 0.4)
+        #expect(OBLayout.metrics(step: .tag, height: 500, mode: .hidden).chekiSlot == 0)
+    }
 }

@@ -178,24 +178,20 @@ struct OBMorningV143: View {
     }
 }
 
-/// 4つめ(NOTICE)の ロック画面の 見本。時計が 8:59 → 9:00、通知が 下から 出る。文面は いまの サーバーの 文面
+/// 4つめ(NOTICE)の ロック画面の 見本。段階7(F-A-06):9:00 で 止める(行き来しない)。文は 本物の 朝の 通知と 同じ 文字列。
+/// 時計と 通知は VStack で 分けて 置く(重ねない)
 struct OBLockNoticeV143: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            let phase = Int(t / 2.5) % 2          // 8:59 → 9:00 を くりかえす(見本)
-            VStack(spacing: 14) {
-                Text(phase == 0 ? "8:59" : "9:00").font(LTFont.display(84)).foregroundStyle(.white).contentTransition(.numericText())
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack { Text("Lattag").font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(.white.opacity(0.6)) }
-                    Text("9:00になりました。きのうの写真が3枚ひらけます。").font(LTFont.ui(15)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .opacity(phase == 1 ? 1 : 0).offset(y: phase == 1 ? 0 : 24).animation(.easeOut(duration: 0.4), value: phase)
+        VStack(spacing: 12) {
+            Text("9:00").font(LTFont.display(64)).foregroundStyle(.white).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack { Text("Lattag").font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(.white.opacity(0.6)) }
+                Text(NotifScheduleV170.morningBody).font(LTFont.ui(15)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 20)
+            .foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("あしたの9:00のロック画面の見本。9:00になりました。きのうの写真が3枚ひらけます。")
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .ignore).accessibilityLabel("9:00のロック画面の見本。\(NotifScheduleV170.morningBody)")
     }
 }

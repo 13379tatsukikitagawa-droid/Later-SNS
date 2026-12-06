@@ -51,10 +51,7 @@ enum OBStep: String, CaseIterable {
         switch self { case .name: return 1; case .id: return 2; case .tag: return 3; case .fr: return 4; case .nt: return 5; default: return nil }
     }
     var pageLabel: String { ["", "NAME", "ID", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
-    /// チェキの 上の 位置・かたむき・大きさ(`.obc`)
-    var chekiTop: CGFloat {
-        switch self { case .mail, .sent: return 150; case .signin: return 128; case .nt: return 206; case .go: return 150; default: return 128 }
-    }
+    /// チェキの かたむき・大きさ(`.obc`)。上からの 位置は OBLayout(F-A-01)
     var chekiRotation: Double { self == .nt ? 2 : (self == .go ? -2 : -3) }
     var chekiScale: CGFloat { self == .nt ? 0.92 : (self == .go ? 1.22 : 1) }
     var showsBrand: Bool { self == .signin || self == .mail || self == .sent }
@@ -94,6 +91,8 @@ struct OBWall: View {
     private let tint: [Color] = [Color(hex: "3D5A48"), Color(hex: "5A4A3D"), Color(hex: "3D4A5A"), Color(hex: "5A3D4F"), Color(hex: "4E5A3D"), Color(hex: "3D5558")]
 
     var body: some View {
+        // F-A-01:大きさは 置かれた 大きさ(中の 壁は 450×924 で 画面より 大きいので、Color.clear の 上に かさねて 外へ はみ出させない)
+        Color.clear.overlay {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || opacity == 0)) { ctx in
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             HStack(alignment: .top, spacing: 12) {
@@ -107,7 +106,9 @@ struct OBWall: View {
             .frame(width: 390 + 60, height: 844 + 80, alignment: .top)
             .clipped()
         }
-        .frame(width: 390, height: 844)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)       // F-A-01:置かれた 大きさ いっぱい(390×844 に 決めうちしない。マスクも 画面の 高さの 割合)
+        .clipped()
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0.04), .init(color: .black, location: 0.20), .init(color: .black, location: 0.40), .init(color: .clear, location: 0.60)], startPoint: .top, endPoint: .bottom))
         .opacity(opacity)
         .animation(.easeInOut(duration: 1.2), value: opacity)
@@ -378,5 +379,64 @@ struct OBNoticeCard: View {
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.08), lineWidth: 1))
         .shadow(color: .black.opacity(0.8), radius: 20, y: 20)
         .padding(.horizontal, 16)
+    }
+}
+
+// MARK: - F-A-01:はじめての 設定の 縦の 並び(置かれた 高さから 決める。844pt の 位置を 決めうちしない)
+
+enum OBLayout {
+    enum ChekiMode: Equatable { case full, small, hidden }
+
+    /// もどる ・ ロゴ ・ ページの 札の 列(画面の 上から 52pt・高さ 46)
+    static let headerTop: CGFloat = 52
+    static let compactHeaderTop: CGFloat = 24
+    static let headerHeight: CGFloat = 46
+    static let chekiHeight: CGFloat = 216
+    /// 通知の 段の 9:00 の 見本(チェキに 重ねて 出す 見本。上から)
+    static let lockNoticeTop: CGFloat = 120
+    /// 見本の 高さ(この 高さの 時に モックの 位置に なる)
+    static let referenceHeight: CGFloat = 844
+    /// これより 低い 画面(SE など)は チェキと 見出しを 1段 小さく
+    static let compactHeight: CGFloat = 700
+
+    struct Metrics: Equatable {
+        var headerTop: CGFloat
+        var top: CGFloat, minTop: CGFloat
+        var mid: CGFloat, minMid: CGFloat
+        var chekiSlot: CGFloat
+        /// チェキの 大きさ(場面の 大きさ × 画面の 大きさ)
+        var chekiScale: CGFloat
+        var headingScale: CGFloat
+    }
+
+    /// 場面ごとの 見本の あき(844pt の 時):列の 上 → チェキ、チェキ → 中身
+    static func ideal(_ s: OBStep) -> (top: CGFloat, mid: CGFloat) {
+        switch s {
+        case .nt: return (108, 70)
+        case .go: return (52, 121)
+        case .signin, .mail, .sent: return (30, 28)
+        case .name: return (30, 60)
+        case .id: return (30, 80)
+        case .tag, .fr: return (30, 80)
+        case .q, .why: return (30, 80)
+        }
+    }
+
+    /// height = 列の 高さ(キーボードが 出て いれば その 上まで)。のびた 分は 上 5 : まんなか 3(のこりは 下の ボタンの 上)
+    static func metrics(step: OBStep, height: CGFloat, mode: ChekiMode) -> Metrics {
+        switch mode {
+        case .small:
+            return Metrics(headerTop: headerTop, top: 4, minTop: 2, mid: 34, minMid: 12, chekiSlot: chekiHeight * 0.4, chekiScale: 0.4, headingScale: 1)
+        case .hidden:
+            return Metrics(headerTop: headerTop, top: 8, minTop: 4, mid: 8, minMid: 4, chekiSlot: 0, chekiScale: 0.4, headingScale: 1)
+        case .full:
+            let compact = height > 0 && height < compactHeight
+            let k: CGFloat = compact ? 0.78 : 1
+            let i = ideal(step), extra = height - referenceHeight
+            return Metrics(headerTop: compact ? compactHeaderTop : headerTop,
+                           top: max(8, i.top + extra * 0.5), minTop: 8,
+                           mid: max(12, i.mid + extra * 0.3), minMid: 12,
+                           chekiSlot: chekiHeight * k, chekiScale: step.chekiScale * k, headingScale: compact ? 0.83 : 1)
+        }
     }
 }

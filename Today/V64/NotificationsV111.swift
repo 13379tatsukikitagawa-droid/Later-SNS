@@ -82,29 +82,19 @@ enum NotifPrefsStore {
         if pendingGeneration == g { UserDefaults.standard.set(0, forKey: pendingKey) }
     }
 
-    /// 端末で 出す 2つ(9:00 ひらいた ・ ラストコール)を スイッチの とおりに そろえる(許可が ある 時だけ)
+    /// 端末で 出す 2つ(朝 9:00 ・ ラストコール)を スイッチの とおりに そろえる(許可が ある 時だけ)。
+    /// 段階7:1日ずつ 7日 ぶん 作りなおす(NotifScheduleV170)
     static func applyLocal(_ p: NotifPrefs) async {
         guard await NotifPermission.current() == .on else { return }
-        if p.opened { _ = await DailyOpenNotification.schedule() } else { DailyOpenNotification.cancel() }
-        if p.lastcall { await LastCallNotification.schedule() } else { LastCallNotification.cancel() }
+        await NotifScheduleV170.refresh(prefs: p)
     }
 }
 
-/// ラストコール:毎日 23:50(端末の ローカル通知 ・ 初期 オフ)
+/// ラストコール:23:50(端末の ローカル通知 ・ 初期 オフ)。段階7:その 日 まだ 撮って いない 日だけ、1日ずつ 予約(NotifScheduleV170)
 enum LastCallNotification {
     static let identifier = "later.lastcall"
-    static func cancel() { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier]) }
-    static func schedule() async {
-        let c = UNUserNotificationCenter.current()
-        let content = UNMutableNotificationContent()
-        content.title = LTCopy.notifLastCallTitle
-        content.body = LTCopy.notifLastCallBody
-        content.sound = .default
-        var dc = DateComponents(); dc.hour = 23; dc.minute = 50
-        let req = UNNotificationRequest(identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true))
-        c.removePendingNotificationRequests(withIdentifiers: [identifier])
-        try? await c.add(req)
-    }
+    static func cancel() { Task { await NotifScheduleV170.remove(prefixes: [NotifScheduleV170.lastCallPrefix], plain: [identifier]) } }
+    static func schedule() async { await NotifScheduleV170.refresh() }
 }
 
 extension SocialClient {
@@ -273,8 +263,8 @@ struct NotifSettingsV111View: View {
             case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
             case .tripInvite: return (\.trip_invite, "Trip の 招待", "Trip に よばれた 時")
             case .tripChat: return (\.trip_chat, "Trip の チャット", "みんなが 書いた 時")
-            case .opened: return (\.opened, "9:00 ひらいた", "きのうの 写真が ひらいた 時")
-            case .lastcall: return (\.lastcall, "ラストコール", "23:50 まだ 撮って いない 時")
+            case .opened: return (\.opened, LTCopy.notifSettingMorningTitle, LTCopy.notifSettingMorningSub)     // 段階7:本当の 送り方(きのう 撮った 日だけ)
+            case .lastcall: return (\.lastcall, LTCopy.notifLastCallTitle, LTCopy.notifSettingLastCallSub)
             }
         }
     }
@@ -323,9 +313,9 @@ struct NotifSettingsV111View: View {
     private var permCard: some View {
         let (title, line, button): (String, String, String) = {
             switch perm {
-            case .unset: return ("まだ 決めて いません", "オンに すると、Friend申請や Trip の 招待を すぐ 受けとれます", "オンにする")
-            case .on: return ("オン", "この iPhone に 届きます", "テスト通知を 送る")
-            case .off: return ("オフ", "iPhone の 設定で 止まって います", "設定アプリを ひらく")
+            case .unset: return ("まだ決めていません", "オンにすると、友だち申請やTripの招待をすぐ受けとれます", "オンにする")
+            case .on: return ("オン", "このiPhoneに届きます", "テスト通知を送る")
+            case .off: return ("オフ", "iPhoneの設定で止まっています", "設定アプリをひらく")
             }
         }()
         return VStack(spacing: 12) {

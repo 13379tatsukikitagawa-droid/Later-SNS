@@ -39,19 +39,29 @@ struct HomeV134View: View {
     }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
     private var sheetOpen: Bool { showFilm || showFriends || showMorning || story != nil || reporting != nil || blocking != nil }
-    private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now) }
+    private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now, yesterdayWaiting: yesterdayWaiting) }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
-    private var yesterdayTimes: [Date] { input.mine.compactMap(\.captured) }
+    /// 自分の きのうの 写真(撮った 時刻)。`mine` が 空なら Host が 読んだ 時刻(段階7)
+    private var yesterdayTimes: [Date] { input.mine.isEmpty ? input.myYesterdayTimes : input.mine.compactMap(\.captured) }
+    /// きのうの 写真で まだ ひらいて いない 枚数(1枚 撮ると 1枚 ひらく)
+    private var yesterdayWaiting: Int {
+        input.mine.isEmpty ? HomeV134Rules.morningWaiting(yesterday: input.myYesterdayTimes.count, shotsToday: input.shotsUsed) : input.mine.filter { !$0.opened }.count
+    }
+    /// 段階7(F-B-06):消灯の 絵を 出して いるか。9:00 に なったら 0.8秒で 不透明度 だけ 下げる(ぼかしの 半径は 動かさない)
+    @State private var veilNight: Bool?
+    private var showNight: Bool { veilNight ?? night }
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         rootContent
-        // F-G-04:電波が ない 間は いちばん 上に「オフライン・〇時〇分の分」。上の バーと 中身は その 下に ずれる(重ねない)
+        // F-G-04:電波が ない 間は いちばん 上に「オフライン・〇:〇〇時点」。上の バーと 中身は その 下に ずれる(重ねない)
         .safeAreaInset(edge: .top, spacing: 0) { if net.offline { OfflineBandV170(asOf: feedStore.lastUpdated).transition(.opacity) } }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: net.offline)
         .preferredColorScheme(.dark)
         .onAppear {
             tab = startTab
-            if HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: !yesterdayTimes.isEmpty) || UserDefaults.standard.bool(forKey: "debugGM") {
+            veilNight = night
+            if !checkMorning(), UserDefaults.standard.bool(forKey: "debugGM") {
                 GoodMorningStore.markShown(now: input.now)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showMorning = true }
             }
@@ -61,6 +71,14 @@ struct HomeV134View: View {
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
         }
         .onChange(of: tab) { _, _ in scrollY = 0 }
+        // 段階7(F-B-06):開いた まま 9:00 を むかえた ・ 裏から もどった 時も 1回だけ
+        .onChange(of: night) { was, isNight in
+            guard was && !isNight else { veilNight = isNight; return }
+            withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.8)) { veilNight = false }
+            if !checkMorning() { LTHaptics.play(.nineAM) }            // GOOD MORNING が 出る 時は そちらで 1回 鳴る
+        }
+        .onChange(of: HomeV134Rules.dayKey(input.now)) { _, _ in _ = checkMorning() }
+        .onChange(of: scenePhase) { _, p in if p == .active { _ = checkMorning() } }
         .onReceive(NotificationCenter.default.publisher(for: .openFriendsSheetV147)) { _ in friendsSeg = 1; showFriends = true }      // 自分の Profile の [Friends]
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
             if let id = n.object as? String, let i = input.posts.firstIndex(where: { $0.friendID == id }) { story = i }
@@ -69,10 +87,10 @@ struct HomeV134View: View {
             StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
-            GoodMorningV134(times: yesterdayTimes, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: goodMorningFriends)
+            GoodMorningV134(times: yesterdayTimes, waiting: yesterdayWaiting, now: input.now, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false }, friends: goodMorningFriends)
         }
         .sheet(isPresented: $showFilm) {
-            TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now)
+            TodaysFilmSheetV134(shotTimes: input.shotTimes, status: status, now: input.now, onShoot: { shoot() })
                 .presentationDetents([.height(560)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }
@@ -83,6 +101,23 @@ struct HomeV134View: View {
         .sheet(isPresented: $showFriends) {
             FriendsSheetV134(input: input, actions: actions, startSeg: friendsSeg) { showFriends = false; friendsSeg = 0 }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+        }
+    }
+
+    /// GOOD MORNING を 出すか 見て、出すなら 出す(1日 1回)。出した 時 true
+    @discardableResult private func checkMorning() -> Bool {
+        guard !showMorning, HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: yesterdayWaiting > 0) else { return false }
+        GoodMorningStore.markShown(now: input.now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showMorning = true }
+        return true
+    }
+
+    /// 段階7(F-B-06):夜は ぼかした 絵 + 消灯。朝に なると 下に ふつうの 絵を 入れ、上の ぼかしを 不透明度 だけで 消す
+    @ViewBuilder private func nightVeiled<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        ZStack {
+            if !showNight { content().transition(.identity) }
+            if showNight { content().blur(radius: 26).brightness(-0.5).allowsHitTesting(false).transition(.opacity) }
+            if showNight { LightsOutV134(times: input.shotTimes, target: status.target, now: input.now).transition(.opacity) }
         }
     }
 
@@ -119,19 +154,19 @@ struct HomeV134View: View {
         GeometryReader { g in
             ZStack(alignment: .top) {
                 LTColor.bg.ignoresSafeArea()
-                MorningGlowV147(level: night ? 0 : 0.8)
-                ZStack {
-                    feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
-                        .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
-                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
-                        .ignoresSafeArea(edges: .top)
-                        .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
-                        .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
+                MorningGlowV147(level: showNight ? 0 : 0.8)
+                nightVeiled {
+                    ZStack {
+                        feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
+                            .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
+                        TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
+                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
+                            .ignoresSafeArea(edges: .top)
+                            .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
+                            .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
+                    }
+                    .animation(.easeOut(duration: 0.18), value: tab)
                 }
-                .animation(.easeOut(duration: 0.18), value: tab)
-                .blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
-                if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
                 header(safeTop: g.safeAreaInsets.top, width: g.size.width)
                 bottomBar(safeBottom: g.safeAreaInsets.bottom)
             }
@@ -145,7 +180,7 @@ struct HomeV134View: View {
         GeometryReader { g in
             ZStack(alignment: .top) {
                 LTColor.bg.ignoresSafeArea()
-                MorningGlowV147(level: night ? 0 : 0.8)
+                MorningGlowV147(level: showNight ? 0 : 0.8)
                 TabView(selection: Binding(get: { tab }, set: { selectTab($0) })) {
                     Tab(value: 0) {
                         tabLayer { feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: 0, screenHeight: g.size.height, modern: true) }
@@ -174,10 +209,7 @@ struct HomeV134View: View {
     /// 1つの タブの 中身。夜(0:00〜9:00)は ぼかして 暗くし、上に「9:00まで」の 画面を 重ねる(タブの バーは 隠さない)
     @available(iOS 26.0, *)
     private func tabLayer<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        ZStack {
-            content().blur(radius: night ? 26 : 0).brightness(night ? -0.5 : 0).allowsHitTesting(!night)
-            if night { LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now).transition(.opacity) }
-        }
+        nightVeiled(content)
     }
 
     /// タブ・# の 選びかた。# は タブに ならず、撮影を はじめる(いまの タブは そのまま)
@@ -428,7 +460,6 @@ struct HomeV134View: View {
 
     private func accessory(compact: Bool) -> some View {
         let s = status
-        let range = input.now...max(s.target, input.now.addingTimeInterval(1))
         let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
         let rv = LattagRevealStatus.shared                                                  // F-C-04 ・ F-G-08:撮った あと ひらけなかった 1枚は トーストに せず バーに のこす
         let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
@@ -437,14 +468,14 @@ struct HomeV134View: View {
                 filmFrames(small: compact)
                 if compact {
                     Text(pending ?? up.dropTitle ?? s.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(timerInterval: range, countsDown: true).font(LTFont.display(24)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    FilmCountdownV170(target: s.target, font: LTFont.display(24), style: .white)
                 } else {
                     VStack(spacing: 2) {
                         Text(pending ?? s.title).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(s, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    Text(timerInterval: range, countsDown: true).font(LTFont.display(28)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
+                    FilmCountdownV170(target: s.target, font: LTFont.display(28), style: .white, minimumScale: 1)
                 }
             }
             .padding(.horizontal, compact ? 12 : 14).frame(height: compact ? 56 : 64).frame(maxWidth: .infinity)
@@ -519,7 +550,6 @@ struct FilmAccessoryV143: View {
     private var compact: Bool { placement == .inline }
 
     var body: some View {
-        let range = input.now...max(status.target, input.now.addingTimeInterval(1))
         // F-G-01:送れずに 列に のこって いる 写真が ある 間は「N枚、送る準備中」+ いつ 送るか。
         // 送れなかった 写真が あれば(見るまで)下の 行を「N枚、送れませんでした・〇〇ため」に
         let up = LattagUploadStatus.shared
@@ -530,14 +560,14 @@ struct FilmAccessoryV143: View {
                 frames
                 if compact {
                     Text(pending ?? up.dropTitle ?? status.shortLabel).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(timerInterval: range, countsDown: true).font(LTFont.display(22)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: .white)
                 } else {
                     VStack(spacing: 2) {
                         Text(pending ?? status.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    Text(timerInterval: range, countsDown: true).font(LTFont.display(26)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
+                    FilmCountdownV170(target: status.target, font: LTFont.display(26), style: .white, minimumScale: 1)
                 }
             }
             .padding(.horizontal, 14).frame(maxWidth: .infinity)

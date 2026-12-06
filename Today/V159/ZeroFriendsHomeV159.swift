@@ -25,6 +25,7 @@ struct ZeroFriendsHomeV159: View {
     @Query private var profiles: [UserProfile]
     @State private var snapped = false
     @State private var showStory = false
+    @State private var visibleHeight: CGFloat = 0    // F-B-03:スクロールの 見える 高さ(下の バーの 上まで)。測る まで 0
     @State private var storyLinkText = ""          // v165b:ストーリーに 貼る リンクは 申請制(LINE などの リンク・QR とは べつ)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -37,7 +38,9 @@ struct ZeroFriendsHomeV159: View {
             if let partners = sentPartners {
                 ZeroFriendsSentV156(partners: partners, onMore: { shootToInvite() }, onResend: {}).padding(.top, safeTop + 56)
             } else {
-                PileStageV159(myName: shownName, isActive: isActive, snapped: snapped) { shootToInvite() }
+                let l = layout
+                PileStageV159(myName: shownName, isActive: isActive, snapped: snapped, stageHeight: l.stageHeight, noticeTop: l.noticeTop,
+                              delta: l.delta, heroCenterY: l.heroCenterY) { shootToInvite() }
                 InviteShotButtonV169 { shootToInvite() }.padding(.horizontal, 16).padding(.top, 12)        // v169:磨いた ［撮って招待］
             }
             tiles.padding(.horizontal, 16).padding(.top, 12)
@@ -45,10 +48,26 @@ struct ZeroFriendsHomeV159: View {
             textButton("IDでさがす") { LTHaptics.tap(); actions.searchByID() }.padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
+        .background {
+            // F-B-03 / F-Z-10:UIScreen を 読まず、入って いる スクロールの 見える 高さを 測る(安全域と 下の バーを のぞいた 高さ)
+            Color.clear.containerRelativeFrame(.vertical)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                    var t = Transaction(); t.disablesAnimations = true                  // はじめて 測った 時に 舞台が 動いて 見えない ように
+                    withTransaction(t) { visibleHeight = h }
+                }
+                .hidden().allowsHitTesting(false)
+        }
         .sheet(isPresented: $showStory) {
             StoryShareSheetV157(handle: handle, link: storyLinkText.isEmpty ? actions.inviteLink() : storyLinkText, onClose: { showStory = false })
                 .presentationDetents([.height(566)]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
+    }
+
+    /// F-B-03:舞台の 高さと 見本の 位置。iOS 18〜25 の 自作の バーは スクロールの 上に 重なる ので、その 分も 引く
+    private var layout: PileMathV159.ZeroLayout {
+        var visible = visibleHeight
+        if #unavailable(iOS 26.0), visible > 0 { visible -= HomeV134Rules.bottomBarInset(safeBottom: 0) - 10 }
+        return PileMathV159.zeroLayout(visibleHeight: visible, safeTop: safeTop, heroHalfHeight: HeroSpecV169.paperH / 2, ctaHeight: ShotButtonSpecV158.height)
     }
 
     // MARK: 撮って招待(押した時:舞台が 1.5倍に ひろがって きえる・白い フラッシュ・0.62秒後に カメラ)

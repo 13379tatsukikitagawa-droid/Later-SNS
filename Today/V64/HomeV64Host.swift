@@ -6,6 +6,9 @@ import SwiftData
 struct HomeV64Host: View {
     let src: HomeViewSwitch
     @State private var sessionStart = Date()
+    @Environment(\.scenePhase) private var scenePhase
+    /// 段階7(F-B-06):画面に もどった 時に「今」を 読みなおす 合図
+    @State private var wakeTick = 0
     @State private var showYesterday = false
     @State private var showProfileOverYesterday = false
     @State private var showRequests = false
@@ -95,9 +98,12 @@ struct HomeV64Host: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            HomeV134View(input: makeYesterdayInput(now: ctx.date), actions: makeHomeActions(), startTab: widgetStartTab)
+        // 段階7(F-B-06):30秒ごとに 読まない。読みなおすのは 次の 9:00 と 0:00 ・ 画面に もどった 時だけ(残り時間は 部品が 自分で 動く)
+        let _ = wakeTick
+        TimelineView(.explicit(HomeClockV170.homeSchedule())) { ctx in
+            HomeV134View(input: makeYesterdayInput(now: max(HomeClockV170.now(), ctx.date.addingTimeInterval(HomeClockV170.offset))), actions: makeHomeActions(), startTab: widgetStartTab)
         }
+        .onChange(of: scenePhase) { _, p in if p == .active { wakeTick += 1 } }
         .onReceive(NotificationCenter.default.publisher(for: .openDevelopingV148)) { _ in if src.shotsToday > 0 { showDevelop = true } }
         .environment(\.openProfileV147, { id in openFriendProfile(id) })
         .environment(\.profileBuilderV147, { id, close in friendProfileView(id, close: close) })
@@ -306,6 +312,9 @@ struct HomeV64Host: View {
         y.requestCount = incoming.count
         // v134
         y.shotTimes = src.todayShots.map(\.takenAt)
+        let ywin = DailyWindow.yesterday(for: now)
+        let myYesterday = (UserProfile.current(from: profiles)?.photos ?? []).filter { $0.captureDate >= ywin.open && $0.captureDate < ywin.close }
+        y.myYesterdayTimes = Dictionary(myYesterday.map { ($0.dedupeKey, $0.captureDate) }, uniquingKeysWith: { a, _ in a }).values.sorted()
         y.tripBadge = tripInviteCount
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
         y.requestsFailed = requestsFailed

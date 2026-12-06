@@ -21,11 +21,11 @@ enum LoadStateRulesV170 {
     /// Home の 上の「読みこめませんでした」:サーバーを 使う 版で、さいごの 読みこみが 失敗し、しかも 電波は ある 時(電波なしは 帯で 知らせる)
     static func showsFeedFailure(isAPI: Bool, failed: Bool, offline: Bool) -> Bool { isAPI && failed && !offline }
 
-    /// 「オフライン・12時05分の分」。時刻は 画面の 中身を 最後に 読めた 時刻(FriendFeedStore.lastUpdated)。分からなければ「オフライン」だけ
+    /// 「オフライン・12:05時点」。時刻は 画面の 中身を 最後に 読めた 時刻(FriendFeedStore.lastUpdated)。分からなければ「オフライン」だけ
     static func offlineLine(asOf: Date?, calendar: Calendar = .current) -> String {
         guard let asOf else { return "オフライン" }
         let c = calendar.dateComponents([.hour, .minute], from: asOf)
-        return "オフライン・\(c.hour ?? 0)時\(String(format: "%02d", c.minute ?? 0))分の分"
+        return "オフライン・\(c.hour ?? 0):\(String(format: "%02d", c.minute ?? 0))時点"
     }
 }
 

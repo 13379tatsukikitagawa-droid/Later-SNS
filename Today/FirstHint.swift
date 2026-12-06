@@ -6,19 +6,18 @@ import UIKit
 // - 画面に 出るのは 1回に 1つだけ(HintCenter が 表の 順に 1つ えらぶ)
 // - 文は 1行。ボタンなし。その部品に さわったら すぐ 消える。画面を 移っても 消える
 // - 1つの 合図は 一生に 1回だけ(出した 瞬間に UserDefaults に 保存。端末ごと)
-// - 画面に 入って 0.8秒(撮影画面は 1.3秒)落ち着いてから 出す
+// - 画面に 入って 0.8秒 落ち着いてから 出す(F-C-02:撮影画面の 吹き出し .shoot は なくした)
 // - シート・グループ作成・現像画面・トーストが 出ている間は 出さない。部品が 画面に 見えていないときも 出さない
 // - 合図は 見た目だけ。ヒット判定を 持たない(部品の タップは そのまま 通る)
 
 enum FirstHintKey: String, CaseIterable, Sendable {
-    case first, unlock, tag, shoot, orb, keep, grp
+    case first, unlock, tag, orb, keep, grp
 
     var text: String {
         switch self {
         case .first: "ここから、1枚目"
         case .unlock: "撮ると、きのうが 1枚 ひらく"
         case .tag: "ひとこと タグ。なくても OK"
-        case .shoot: "長押しで 撮る"
         case .orb: "まんなかは、いま いちばんの こと"
         case .keep: "長押しで、1年 のこす"
         case .grp: "Friendと、見せあう"
@@ -26,7 +25,7 @@ enum FirstHintKey: String, CaseIterable, Sendable {
     }
 
     /// 画面に 入ってから 出すまでの 待ち
-    var dwell: Double { self == .shoot ? 1.3 : 0.8 }
+    var dwell: Double { 0.8 }
 
     /// ほかを うすく ぼかす(スポットライト)
     var spotlight: Bool { self == .first || self == .unlock }
@@ -316,35 +315,5 @@ private struct HintRing: View {
         case .capsule: Capsule().strokeBorder(color, lineWidth: lineWidth)
         case .rounded(let r): RoundedRectangle(cornerRadius: r + 4, style: .continuous).strokeBorder(color, lineWidth: lineWidth)
         }
-    }
-}
-
-/// 撮影の 見本:シャッターの まわりの リングが 2.2秒かけて オレンジで 1周 たまる + 中央に 指の 丸が 押しこまれる → ループ
-struct ShutterHintDemo: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var start = Date()
-
-    var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
-            let cycle = 2.8
-            let t = reduceMotion ? 1.6 : context.date.timeIntervalSince(start).truncatingRemainder(dividingBy: cycle)
-            let fill = min(1, t / 2.2)
-            let press = t < 0.25 ? t / 0.25 : (t < 2.2 ? 1 : max(0, 1 - (t - 2.2) / 0.3))
-            ZStack {
-                Circle().trim(from: 0, to: fill)
-                    .stroke(Color(hex: "FF6A1A"), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 98, height: 98)
-                    .opacity(t > 2.4 ? max(0, 1 - (t - 2.4) / 0.4) : 1)
-                Circle()
-                    .fill(Color.white.opacity(0.55))
-                    .overlay(Circle().strokeBorder(Color(hex: "FF6A1A").opacity(0.9), lineWidth: 2))
-                    .frame(width: 34, height: 34)
-                    .scaleEffect(1.25 - 0.3 * press)
-                    .opacity(0.35 + 0.6 * press)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }

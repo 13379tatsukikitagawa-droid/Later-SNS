@@ -163,11 +163,11 @@ struct Stage16LoadStateTests {
         #expect(!LoadStateRulesV170.showsFeedFailure(isAPI: false, failed: true, offline: false))
     }
 
-    @Test("オフラインの 帯は「オフライン・〇時〇分の分」(時刻は 中身を 最後に 読めた 時刻)")
+    @Test("オフラインの 帯は「オフライン・〇:〇〇時点」(時刻は 中身を 最後に 読めた 時刻)")
     func offlineLine() {
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let t = c.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 9, minute: 5))!
-        #expect(LoadStateRulesV170.offlineLine(asOf: t, calendar: c) == "オフライン・9時05分の分")
+        #expect(LoadStateRulesV170.offlineLine(asOf: t, calendar: c) == "オフライン・9:05時点")
         #expect(LoadStateRulesV170.offlineLine(asOf: nil) == "オフライン")
     }
 

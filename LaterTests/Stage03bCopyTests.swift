@@ -174,9 +174,9 @@ struct Stage03bCopyTests {
 
     @Test("夜の 文:きのう 撮って いない 日に「きのう撮った1枚」と 言わない")
     func nightLeadDoesNotLie() {
-        #expect(!LTCopy.nightLeadZero.contains("{count}"))
-        #expect(LTCopy.nightLeadShot(count: "2").contains("2"))
-        #expect(!LTCopy.nightLeadZero.contains("きのう") && !LTCopy.nightA11yZero.contains("きのう"))
+        // 段階7(F-B-05):夜の 文は 数を 言わない 形に した(撮った 日 =「1枚撮るたびに1枚ひらく」)。読み上げは HomeV134Rules.nightSpoken
+        #expect(!LTCopy.nightLeadZero.contains("{count}") && !LTCopy.nightLeadShot.contains("{count}"))
+        #expect(!LTCopy.nightLeadZero.contains("きのう") && !HomeV134Rules.nightSpoken(shots: 0, now: Date(), target: Date().addingTimeInterval(3600)).contains("きのう"))
     }
 
     @Test("撮れない 時の 文は 表から(枚 ・ 撮れる)")

@@ -125,6 +125,8 @@ struct ReleaseRevealV89View: View {
                 }.buttonStyle(HVPress(scale: 0.97))
             }
             Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            // 段階7(F-Z-06):消える 決まりは ここで 1回 はっきり 書く(ふだんの 画面は「撮るとひらく・24:00まで」)
+            Text(LTCopy.revealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
             // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)
             Button { LTHaptics.play(.warning); confirmDelete = true } label: {
                 Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(minWidth: 160, minHeight: 44)

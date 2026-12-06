@@ -16,6 +16,10 @@ enum HomeV134Rules {
         var night: Bool
         /// 下の 行の 短い 形(せまい 時 ・ SE)。nil = 同じ
         var subShort: String? = nil
+        /// 残り時間の 数字の すぐ 上に 書く「何までの 時間か」(F-B-04:0枚 = 24:00まで ・ 撮った あと = あしたの 9:00まで ・ 夜 = 9:00まで)
+        var lead: String = ""
+        /// シートの 線の 右の 端(何時まで)
+        var endLabel: String = ""
     }
 
     /// 今日の フィルムの バーの 下の 行(長い 形, 短い 形)。送る 準備中 → ひらく 準備中(LattagRevealStatus.sub:電波なし / 少ししたら)→ ふだん。
@@ -37,18 +41,86 @@ enum HomeV134Rules {
         "\(s.title)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
     }
 
-    static func filmStatus(shots: Int, now: Date, calendar: Calendar = .current) -> FilmStatus {
+    /// 今日の フィルム(バー ・ シート ・ 消灯)の 文と 数える 先。文は ここ だけで 作る(F-B-04)。
+    /// yesterdayWaiting = きのうの 写真で まだ ひらいて いない 枚数(0枚の 日だけ「撮るとひらく・24:00まで」を 出す。F-Z-06)
+    static func filmStatus(shots: Int, now: Date, yesterdayWaiting: Int = 0, calendar: Calendar = .current) -> FilmStatus {
         let todayNine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: now) ?? now
         let tomorrowNine = calendar.date(byAdding: .day, value: 1, to: todayNine) ?? now.addingTimeInterval(86400)
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
         if isNight(now, calendar: calendar) {
-            return .init(title: "今日のフィルム", sub: LTCopy.filmSubNight, shortLabel: "9:00まで", target: todayNine, lensLocked: true, night: true)
+            return .init(title: "今日のフィルム", sub: LTCopy.filmSubNight, shortLabel: LTCopy.filmLeadNight, target: todayNine, lensLocked: true, night: true, lead: LTCopy.filmLeadNight, endLabel: "9:00")
         }
         if shots <= 0 {
-            return .init(title: "今日のフィルム", sub: LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false)
+            return .init(title: "今日のフィルム", sub: yesterdayWaiting > 0 ? LTCopy.filmSubWaiting : LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
         }
         let n = min(3, shots)
-        return .init(title: "今日のフィルム \(n)/3", sub: LTCopy.filmSubShot, shortLabel: "ひらくまで", target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort)
+        return .init(title: "今日のフィルム \(n)/3", sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: "あしたの9:00")
+    }
+
+    /// シートの 進みの 線(0〜1)。撮って いない 日は 0(ライムの 点を 出さない)
+    static func filmProgress(shotTimes: [Date], target: Date, now: Date) -> Double {
+        guard let first = shotTimes.min() else { return 0 }
+        let total = target.timeIntervalSince(first)
+        return total > 0 ? min(1, max(0.02, now.timeIntervalSince(first) / total)) : 0
+    }
+
+    /// 空の コマに ライムの「撮る」を 置く 場所(1つだけ)。撮れない 時(夜 ・ 3枚)は nil
+    static func shootSlot(shots: Int, status: FilmStatus) -> Int? {
+        status.lensLocked || status.night || shots >= 3 ? nil : max(0, shots)
+    }
+
+    // MARK: 残り時間(バー ・ シート ・ 現像中で 1つの 部品 `FilmCountdownV170`)
+
+    /// 最後の 何秒だけ 秒まで 出すか(ふだんは 時:分)
+    static let secondsWindow: TimeInterval = 600
+
+    /// 見た目の 字。ふだんは「7:05」(時:分 ・ 切りすて)。最後の 10分は nil(秒まで 動く timerInterval に まかせる)
+    static func countdownText(remaining: TimeInterval) -> String? {
+        let s = max(0, Int(remaining))
+        guard Double(s) > secondsWindow else { return nil }
+        return "\(s / 3600):" + String(format: "%02d", (s % 3600) / 60)
+    }
+
+    /// 読み上げ。例「あと7時間5分」「あと45分」「あと1分」(1分ごとに 新しく する。F-B-05 ・ F-B-11)
+    static func remainingSpoken(_ remaining: TimeInterval) -> String {
+        let m = max(0, Int((remaining / 60).rounded(.up)))
+        let h = m / 60, mm = m % 60
+        let t = h == 0 ? "\(max(1, mm))分" : (mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分")
+        return LTCopy.timeLeft(time: t)
+    }
+
+    // MARK: 消灯(0:00〜9:00)の 文(F-B-05)
+
+    /// 枚数から 作る。撮った 日 =「9:00から、1枚撮るたびに1枚ひらく」・ 0枚の 日 =「9:00から、今日の3枚が撮れる」
+    static func nightLead(shots: Int) -> String { shots > 0 ? LTCopy.nightLeadShot : LTCopy.nightLeadZero }
+
+    /// 読み上げは 見た目と 同じ 文 + のこり時間
+    static func nightSpoken(shots: Int, now: Date, target: Date) -> String {
+        LTCopy.nightA11y(left: remainingSpoken(target.timeIntervalSince(now)), lead: nightLead(shots: shots).replacingOccurrences(of: "\n", with: ""))
+    }
+
+    // MARK: 9:00 と 0:00 の 切りかえ(F-B-06)
+
+    enum Flip: Equatable { case none, morning, night }
+
+    /// 前に 見た 時刻 → 今。夜(消灯)から 朝に なった = .morning(1回だけ ぼかしを 消して nineAM)
+    static func flip(from old: Date, to new: Date, calendar: Calendar = .current) -> Flip {
+        let a = isNight(old, calendar: calendar), b = isNight(new, calendar: calendar)
+        if a && !b { return .morning }
+        if !a && b { return .night }
+        return .none
+    }
+
+    /// now より あとの 9:00 と 0:00(count 個 ・ 古い 順)。Home は この 時刻 だけで 読みなおす(30秒ごとに 読まない)
+    static func flipTimes(after now: Date, count: Int = 14, calendar: Calendar = .current) -> [Date] {
+        var out: [Date] = []
+        var day = calendar.startOfDay(for: now)
+        while out.count < count {
+            let nine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
+            for t in [day, nine] where t > now && out.count < count { out.append(t) }
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86400)
+        }
+        return out
     }
 
     // MARK: あなたのきのう(カード)
@@ -140,6 +212,9 @@ enum HomeV134Rules {
         let c = calendar.dateComponents([.year, .month, .day], from: d)
         return String(format: "%04d%02d%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
+
+    /// GOOD MORNING の 見出し。まだ ひらいて いない 枚数だけ(うその 数を 言わない ・ 0枚 なら 出さない)
+    static func morningWaiting(yesterday: Int, shotsToday: Int) -> Int { max(0, yesterday - max(0, shotsToday)) }
 
     /// きのう 撮った 写真が あり、9:00 を すぎて いて、きょうは まだ 出して いない
     static func shouldShowGoodMorning(now: Date, lastShownDay: String?, hasYesterday: Bool, calendar: Calendar = .current) -> Bool {

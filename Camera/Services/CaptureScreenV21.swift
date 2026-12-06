@@ -64,7 +64,7 @@ struct CaptureScreenV21: View {
             CaptureCameraPreview(
                 session: camera.session,
                 volumeEnabled: camera.status == .ready,
-                onVolumePress: { HintCenter.shared.touched(.shoot); gesture.press(.volume) },
+                onVolumePress: { gesture.press(.volume) },
                 onVolumeRelease: { gesture.release(.volume) },
                 onFocusTap: { layerPoint, devicePoint in focusTapped(layerPoint: layerPoint, devicePoint: devicePoint) }
             )
@@ -95,11 +95,8 @@ struct CaptureScreenV21: View {
             modeOrRecording
             stamp
             volChip
-            tagRow
             zoomRow
-            sideButtons
-            shutter
-            hint
+            bottomStack
             if let item = toastCenter.item {
                 LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
                     .padding(.horizontal, 16)
@@ -347,9 +344,26 @@ struct CaptureScreenV21: View {
                 if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
             }.padding(.horizontal, 16).frame(minWidth: layout.size.width)
         }
-        .frame(width: layout.size.width, height: 36)
-        .position(x: layout.size.width / 2, y: win.maxY + layout.y(14) + 18)
+        .frame(width: layout.size.width, height: CaptureLayout.tagRowHeight)
         .opacity(appearOpacity)
+    }
+
+    /// F-C-02:ファインダーの 下は 1つの 縦の 列(タグ → シャッターの 行 → 説明)。決めうちの 位置で 置かない ので、どの 高さでも 重ならない
+    private var bottomStack: some View {
+        VStack(spacing: 0) {
+            tagRow.padding(.top, CaptureLayout.tagRowTop)
+            Spacer(minLength: CaptureLayout.tagToShutterMin)
+            ZStack {
+                HStack(spacing: 0) { hashButton; Spacer(minLength: 0); flipButton }.padding(.horizontal, 40)
+                shutter
+            }
+            .frame(height: CaptureLayout.shutterRowHeight)
+            hint.frame(height: CaptureLayout.hintHeight).padding(.top, CaptureLayout.hintTop)
+        }
+        .frame(width: layout.size.width)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, win.maxY)
+        .padding(.bottom, layout.bottomInset)
     }
 
     private func chip(icon: String?, text: String, tint: Color) -> some View {
@@ -370,25 +384,24 @@ struct CaptureScreenV21: View {
         .accessibilityHint("タグを なおす")
     }
 
-    private var sideButtons: some View {
-        let y = layout.shutterCenter.y
-        return ZStack(alignment: .topLeading) {
-            // 左:# → タグへ
-            Button { Haptics.play(.tick); onEditTags() } label: {
-                Text("#").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
-                    .frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグを なおす")
-            .position(x: 16 + 28 + 24, y: y)
-            // 右:カメラ切りかえ
-            Button { flipCamera() } label: {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                    .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).disabled(gesture.isRecording)
-            .accessibilityLabel("カメラを きりかえる。いま \(front ? "インカメ" : "外カメ")")
-            .position(x: layout.size.width - 16 - 28 - 24, y: y)
+    /// 左:# → タグへ(シャッターの 行の 左はしから 40pt)
+    private var hashButton: some View {
+        Button { Haptics.play(.tick); onEditTags() } label: {
+            Text("#").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
+                .frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
         }
+        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグを なおす")
+        .opacity(appearOpacity)
+    }
+
+    /// 右:カメラ切りかえ
+    private var flipButton: some View {
+        Button { flipCamera() } label: {
+            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
+        }
+        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).disabled(gesture.isRecording)
+        .accessibilityLabel("カメラを きりかえる。いま \(front ? "インカメ" : "外カメ")")
         .opacity(appearOpacity)
     }
 
@@ -443,15 +456,12 @@ struct CaptureScreenV21: View {
                     .animation(snapRing ? .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.52) : nil, value: snapRing)
             }
             .frame(width: 104, height: 104)
-            // はじめての 合図(shoot):「押しつづける」見本
-            .overlay { if HintCenter.shared.active == .shoot && gesture.phase == .idle { ShutterHintDemo() } }
-            // F-C-01:カメラが 動いて いる 時 だけ(許可なし ・ 失敗の 間は 出さない ・ 使いきらない。見せた 時に 見た ことに なる)
-            .firstHint(.shoot, eligible: (appeared || !playsEntrance) && left > 0 && CameraNoticeRulesV21.showsShootHint(camera.status), edge: .top, shape: .circle, onDark: true, gap: 22)
+            // F-C-02:はじめての 案内は 1つだけ = 上の「音量ボタンの長押しでも撮れます」(v152)。シャッターの 上の 吹き出しと オレンジの 見本の 輪は 出さない
             .animation(.spring(response: 0.38, dampingFraction: 0.6), value: recording)
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in if !pressedScreen { pressedScreen = true; HintCenter.shared.touched(.shoot); gesture.press(.screen) } }
+                    .onChanged { _ in if !pressedScreen { pressedScreen = true; gesture.press(.screen) } }
                     .onEnded { _ in pressedScreen = false; gesture.release(.screen) }
             )
             .accessibilityElement()
@@ -459,7 +469,6 @@ struct CaptureScreenV21: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { gesture.accessibilityActivate() }
         }
-        .position(layout.shutterCenter)
         .opacity(appeared || !playsEntrance ? 1 : 0)
     }
 
@@ -475,11 +484,9 @@ struct CaptureScreenV21: View {
         return Text(text)
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(hintOverride != nil ? .white : LTColor.ink2)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8)
             .frame(width: layout.size.width - 20)
-            .position(x: layout.size.width / 2, y: min(layout.size.height - max(layout.safeBottom, 12) - 8, layout.y(792) + 6))
-            // 合図の 見本の 間は、下の 小さな 説明文を かくす
-            .opacity(HintCenter.shared.active == .shoot ? 0 : appearOpacity)
+            .opacity(appearOpacity)
             .animation(.easeOut(duration: 0.2), value: text)
     }
 

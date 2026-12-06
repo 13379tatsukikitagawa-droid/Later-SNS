@@ -39,6 +39,7 @@ enum AccountDeletionService {
         await MondoService.shared.withdrawAll()
         await MainActor.run { MondoService.isPublic = false }
         DailyOpenNotification.cancel()
+        LastCallNotification.cancel()      // 段階7:1日ずつの ラストコールも 消す
 
         // Public DBの公開ディレクトリ(検索・QRプロフィール共有用)から自分を消す。
         let directoryRecordID = CKRecord.ID(recordName: "userdir_\(user.id.uuidString)")

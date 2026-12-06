@@ -78,6 +78,7 @@ final class FilmCounter {
         save()
         // v96:ウィジェット(レンズ ・ 9:00 まで ・ ロック)は App Group の こまを 読む。すぐ 書きなおす
         WidgetSnapshotWriter.reloadAfterShot()
+        NotifScheduleV170.refreshSoon()       // 段階7:撮ったら 朝の 予約を 足し、今日の ラストコールを 消す
         #if DEBUG
         print("[Film] consume id=\(id) source=\(source) remaining=\(remaining)")
         #endif

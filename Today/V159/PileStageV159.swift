@@ -152,6 +152,13 @@ struct PileStageV159: View {
     var myName: String
     var isActive: Bool
     var snapped: Bool                      // ［撮って招待］を 押した:ぜんたいが 1.5倍に ひろがって きえる / 「だれ？」は ふくらむ
+    /// F-B-03:舞台の 高さと 見本の 位置は 呼ぶ 側が 置かれた 大きさから 決める(PileMathV159.zeroLayout)
+    var stageHeight: CGFloat = PileMathV159.stageHeight
+    var noticeTop: CGFloat = 114
+    /// 上に 足した 高さ(zeroLayout.delta)。チェキの 飛んで くる 中心と 黒の グラデーションは 470 の 枠の まま この 分 下へ
+    var delta: CGFloat = 0
+    /// まんなかの チェキの 中心(nil = 舞台の 54%)
+    var heroCenterY: CGFloat? = nil
     var onHero: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -160,13 +167,15 @@ struct PileStageV159: View {
 
     var body: some View {
         GeometryReader { g in
-            let size = CGSize(width: g.size.width, height: PileMathV159.currentStageHeight)
+            let size = CGSize(width: g.size.width, height: stageHeight)
+            let pile = CGSize(width: size.width, height: stageHeight - delta)            // v169 の 470 の 枠(上に delta だけ 足した 下に ある)
             let origin = PileMathV159.origin(finger: reduceMotion ? nil : finger)
-            let shift = CGSize(width: size.width * (origin.x - 0.5), height: size.height * (origin.y - 0.52))
+            let shift = CGSize(width: size.width * (origin.x - 0.5), height: pile.height * (origin.y - 0.52))
             ZStack {
                 TimelineView(.animation(minimumInterval: 1 / 60, paused: !isActive || reduceMotion)) { ctx in
                     let time = ctx.date.timeIntervalSinceReferenceDate
-                    let center = PileMathV159.center(origin: CGPoint(x: 0.5, y: 0.52), stage: size)
+                    let c0 = PileMathV159.center(origin: CGPoint(x: 0.5, y: 0.52), stage: pile)
+                    let center = CGPoint(x: c0.x, y: c0.y + delta)
                     ZStack {
                     ZStack {
                         aura(time: time, center: center)
@@ -189,11 +198,14 @@ struct PileStageV159: View {
                 Color.clear.frame(width: size.width, height: size.height).overlay {
                     HeroChekiV169(onTap: onHero)
                         .scaleEffect(snapped ? 1.14 : 1).animation(.spring(response: 0.45, dampingFraction: 0.6), value: snapped)
-                        .position(x: size.width / 2, y: size.height * 0.54)
+                        .position(x: size.width / 2, y: heroCenterY ?? size.height * PileMathV159.heroCenterRatio)
                 }
                 // 見た目を しめる 黒の グラデーション(v162 で 弱めた)と フィルムの 粒
-                LinearGradient(stops: PileScrimV162.stops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)
-                    .allowsHitTesting(false)
+                VStack(spacing: 0) {                                                       // 上に 足した 分は グラデーションの いちばん 上の 色
+                    Color.black.opacity(PileScrimV162.stops[0].opacity).frame(height: delta)
+                    LinearGradient(stops: PileScrimV162.stops.map { .init(color: .black.opacity($0.opacity), location: $0.at) }, startPoint: .top, endPoint: .bottom)
+                }
+                .allowsHitTesting(false)
                 Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.13).allowsHitTesting(false)
                 notice(size: size)
                 Color.white.opacity(flash).allowsHitTesting(false)                                  // 白い フラッシュ(0.5秒)
@@ -209,7 +221,7 @@ struct PileStageV159: View {
                 flash = 0.9; withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
             }
         }
-        .frame(height: PileMathV159.currentStageHeight)
+        .frame(height: stageHeight)
         .accessibilityElement(children: .contain)
     }
 
@@ -220,7 +232,7 @@ struct PileStageV159: View {
             .frame(width: 320, height: 320).scaleEffect(a.scale).opacity(a.opacity).position(center).allowsHitTesting(false)
     }
 
-    /// 通知の 見本(上から 114pt・左右 14pt・6秒ごとに ふわっと)
+    /// 通知の 見本(上から noticeTop・左右 14pt・6秒ごとに ふわっと)。F-B-03:チェキの テープより 上(zeroLayout)
     private func notice(size: CGSize) -> some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !isActive || reduceMotion)) { ctx in
             let n = reduceMotion ? (opacity: 1.0, dy: 0.0) : PileMathV159.notice(time: ctx.date.timeIntervalSinceReferenceDate)
@@ -242,7 +254,7 @@ struct PileStageV159: View {
             .shadow(color: .black.opacity(0.9), radius: 15, y: 14)
             .opacity(n.opacity).offset(y: n.dy)
             .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 114)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, noticeTop)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }

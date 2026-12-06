@@ -105,14 +105,31 @@ struct CaptureFlowLogicTests {
         #expect(CaptureEase.spring(0.25) > 1)     // 少し行きすぎる
     }
 
-    /// v134:見本の 390×844 のとき、窓は 左右8・上112・3:4(幅374 × 高さ498.67)、シャッターの中心は 728(上端 676 + 52)
+    /// v134:見本の 390×844 のとき、窓は 左右8・上112・3:4(幅374 × 高さ498.67)。
+    /// F-C-02:シャッターは 決めうちの 中心(728)を やめ、窓の 下の 縦の 列(タグ → シャッター → 説明)で 置く
     @Test func layoutMatchesTheReferenceSize() {
         let layout = CaptureLayout(size: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34)
-        #expect(layout.shutterCenter == CGPoint(x: 195, y: 728))
         #expect(layout.finder == CGRect(x: 8, y: 112, width: 374, height: 374.0 * 4 / 3))
         // 小さい画面(SE):上のバーと窓は重ならない
         let se = CaptureLayout(size: CGSize(width: 375, height: 667), safeTop: 20, safeBottom: 0)
         #expect(se.finder.minY >= se.topBarCenterY + 23)
-        #expect(se.finder.maxY < se.shutterCenter.y - 52)
+    }
+
+    /// F-C-02:どの iPhone でも、窓の 下に タグ(36)・すきま 8 以上・シャッターの 行(104)・説明が 入り、ホームバーの 帯に かからない
+    @Test("撮影画面:窓の 下の 列は どの 高さでも 入る")
+    func bottomStackFitsEveryPhone() {
+        let phones: [(CGSize, CGFloat, CGFloat)] = [
+            (CGSize(width: 375, height: 667), 20, 0),      // SE
+            (CGSize(width: 375, height: 812), 50, 34),     // mini
+            (CGSize(width: 393, height: 852), 59, 34),     // 16
+            (CGSize(width: 402, height: 874), 62, 34),     // 17 Pro
+            (CGSize(width: 440, height: 956), 62, 34),     // Pro Max
+        ]
+        for (size, top, bottom) in phones {
+            let l = CaptureLayout(size: size, safeTop: top, safeBottom: bottom)
+            #expect(l.finder.maxY + l.belowFinder <= size.height + 0.5, "\(size)")
+            #expect(l.finder.height >= 300, "\(size)")
+            #expect(l.bottomInset >= bottom)
+        }
     }
 }

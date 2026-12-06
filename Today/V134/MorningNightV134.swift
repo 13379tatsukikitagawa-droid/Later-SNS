@@ -34,6 +34,8 @@ struct MilkFilmV134: View {
 /// 9:00 に はじめて ひらいた とき(1日1回)
 struct GoodMorningV134: View {
     var times: [Date]
+    /// まだ ひらいて いない きのうの 枚数(段階7:うその 数を 言わない。0 なら 見出しを 出さない)
+    var waiting: Int = 0
     var now: Date = Date()
     var onShoot: () -> Void
     var onLater: () -> Void
@@ -69,12 +71,12 @@ struct GoodMorningV134: View {
                     }
                 }
                 VStack(spacing: 6) {
-                    Text("きのうの写真が\(max(1, times.count))枚ひらけます").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-                    Text("今日1枚撮るたびに、1枚ずつひらきます。").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
-                }.frame(maxWidth: .infinity).padding(.top, 24)
+                    if waiting > 0 { Text(LTCopy.morningLead(count: "\(waiting)")).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white) }
+                    Text(LTCopy.morningSub).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
+                }.frame(maxWidth: .infinity).padding(.top, 24).accessibilityElement(children: .combine)
                 VStack(spacing: 14) {
                     Button { onShoot() } label: { HashLensView(size: 84) }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("撮る")
-                    Text("撮るとひらく").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    Text(LTCopy.filmSubWaiting).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)     // F-Z-06:「あとで」の 上に 1行
                     Button { LTHaptics.play(.tap); onLater() } label: {
                         Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
                     }.buttonStyle(.plain)
@@ -118,29 +120,30 @@ extension GoodMorningV134 {
     }
 }
 
-/// 消灯中(0:00〜9:00):Home の 中身は 強く ぼかして 暗く(呼ぶ 側で)、まんなかに カウントダウン
+/// 消灯中(0:00〜9:00):Home の 中身は 強く ぼかして 暗く(呼ぶ 側で)、まんなかに カウントダウン。
+/// 段階7(F-B-05):文は 枚数から 作る(times = 9:00 から ひらく 自分の 写真 = 直近の 窓の 写真)。読み上げも 同じ 文 + のこり時間(1分ごと)
 struct LightsOutV134: View {
     var times: [Date]
     var target: Date
     var now: Date
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text("9:00まで").font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
-            Text(timerInterval: now...max(target, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(86)).monospacedDigit()
-                .foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, 6)
-            // F-Z-05:うその 数(max(1, n))を やめ、「撮ると」を 入れる。0枚の 日は 撮れる ことだけ 言う(DESIGN_SPEC 7.4)
-            Text(times.isEmpty ? LTCopy.nightLeadZero : LTCopy.nightLeadShot(count: "\(times.count)")).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
-            HStack(spacing: 12) {
-                ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
-            }.padding(.top, 34)
+        TimelineView(ClockMinutesScheduleV170()) { _ in
+            VStack(spacing: 0) {
+                Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
+                FilmCountdownV170(target: target, font: LTFont.display(86), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), minimumScale: 0.6)
+                    .padding(.top, 6)
+                Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
+                HStack(spacing: 12) {
+                    ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
+                }.padding(.top, 34)
+            }
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RadialGradient(colors: [Color(hex6: 0x2A2118).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 260).allowsHitTesting(false))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(HomeV134Rules.nightSpoken(shots: times.count, now: HomeClockV170.now(), target: target))
         }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RadialGradient(colors: [Color(hex6: 0x2A2118).opacity(0.5), .clear], center: .center, startRadius: 0, endRadius: 260).allowsHitTesting(false))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(times.isEmpty ? LTCopy.nightA11yZero : LTCopy.nightA11yShot(count: "\(times.count)"))
     }
 }

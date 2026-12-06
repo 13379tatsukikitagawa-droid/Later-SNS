@@ -20,7 +20,7 @@ struct ProfileHeadV149: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: developToken, onAvatar: onPhoto, onChangeCover: onEdit)
+            ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: developToken, onAvatar: onPhoto)   // F-E-04:「カバー」は 上の バーの 歯車の 列(ProfileV143View)
 
             HStack(spacing: 8) {                                                   // 4つの四角(80pt)
                 TileV149("QR", "qrcode", lime: true, action: onQR)

@@ -68,6 +68,8 @@ struct YesterdayV64Input {
     struct Request: Identifiable { let id: String; var name: String; var sub: String; var avatar: UIImage? = nil; var mutual: [MutualFriendsV152.Face] = [] }
     struct Friend: Identifiable { let id: String; var name: String; var avatar: UIImage? }
     var shotTimes: [Date] = []
+    /// 段階7(F-B-06):自分が きのう(前の 窓)撮った 時刻。`mine` が 空の 時の GOOD MORNING ・ 0枚の 日の「撮るとひらく・24:00まで」に 使う
+    var myYesterdayTimes: [Date] = []
     var tripBadge = 0
     var requestItems: [Request] = []
     /// F-G-04:申請の 一覧を 読めなかった(requestItems は 前に 読めた 分)。「いま、リクエストはありません」と 言わない

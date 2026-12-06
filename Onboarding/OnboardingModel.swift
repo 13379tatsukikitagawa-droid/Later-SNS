@@ -260,15 +260,15 @@ enum DailyOpenNotification {
     static let hour = DailyExposureRules.openingHour
     static let identifier = "later.daily.open"
 
-    /// 毎朝9:00のお知らせが登録されているか(設定のトグル)
+    /// 毎朝9:00のお知らせがオンか(設定のトグル)。段階7:1日ずつの予約なので、予約の有無ではなくスイッチと許可で見る
     static func isScheduled() async -> Bool {
-        let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
-        return requests.contains { $0.identifier == identifier }
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        return (s.authorizationStatus == .authorized || s.authorizationStatus == .provisional) && NotifPrefsStore.load().opened
     }
 
-    /// 毎朝9:00のお知らせを解除する
+    /// 毎朝9:00のお知らせを解除する(1日ずつの予約と、前の版のくり返しの予約)
     static func cancel() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        Task { await NotifScheduleV170.remove(prefixes: [NotifScheduleV170.morningPrefix], plain: [identifier]) }
     }
 
     /// 許可のダイアログの結果。許可 / 拒否 / エラー / 時間切れ(どれでも「ようこそ」へ進む)
@@ -309,30 +309,14 @@ enum DailyOpenNotification {
         }
     }
 
-    /// 毎日9:00のローカル通知を登録する(許可されているときだけ)。「ようこそ」の演出とは独立に、待たずに呼ぶ。
+    /// 9:00のローカル通知を登録する(許可されているときだけ)。「ようこそ」の演出とは独立に、待たずに呼ぶ。
+    /// 段階7(F-F-01):毎日くり返す1つの予約をやめ、きのう撮った日だけ1日ずつ予約する(NotifScheduleV170)
     @discardableResult
     static func schedule() async -> Bool {
-        let center = UNUserNotificationCenter.current()
-        let settings = await center.notificationSettings()
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return false }
-
-        let content = UNMutableNotificationContent()
-        // 届いた ときの 言語で 出す
-        content.body = NSString.localizedUserNotificationString(forKey: "notification.daily.body", arguments: nil)
-        content.sound = .default
-        var components = DateComponents()
-        components.hour = hour
-        components.minute = 0
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        do {
-            try await center.add(request)
-            return true
-        } catch {
-            print("[DailyOpenNotification] 登録に失敗: \(error)")
-            return false
-        }
+        await NotifScheduleV170.refresh()
+        return true
     }
 }
 

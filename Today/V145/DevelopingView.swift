@@ -184,16 +184,11 @@ struct DevelopingView: View {
         .scrollIndicators(.hidden)
     }
 
-    // MARK: カウントダウン（時:分だけ。秒は出さない）
+    // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは 時:分、最後の 10分だけ 秒。数字の 上に 何までか)
     private func countdown(to opens: Date, now: Date) -> some View {
-        let s = max(0, Int(opens.timeIntervalSince(now)))
-        return VStack(spacing: 6) {
-            Text("\(s / 3600):\(String(format: "%02d", s / 60 % 60))").font(LTFont.display(54)).monospacedDigit()
-                .foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom))
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
-            Text("見られるまで").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2)
-        }
-        .frame(maxWidth: .infinity)
+        FilmCountdownBlockV170(lead: LTCopy.filmLeadShot, target: opens, font: LTFont.display(54),
+                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
         .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
         .accessibilityElement(children: .combine)
     }

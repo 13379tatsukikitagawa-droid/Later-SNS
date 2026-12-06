@@ -482,6 +482,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 themeClock.refresh()
+                NotifScheduleV170.refreshSoon()     // 段階7:朝 ・ ラストコールを 先の 7日 ぶん 作りなおす
                 LattagLive.startObserving()
                 LattagLive.sync(snapshot: WidgetSnapshot.load())
                 if LattagLive.consumeOpenCamera() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { CaptureRequestStore.shared.pendingRequestID = UUID() } }

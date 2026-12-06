@@ -174,9 +174,11 @@ struct ProfileV143View: View {
 
     private var topBar: some View {
         ZStack {
-            HStack {
+            HStack(spacing: 12) {
                 circle("chevron.down", "とじる") { LTHaptics.play(.sheet); onBack() }
-                Spacer()
+                Spacer(minLength: 0)
+                // F-E-04:「カバー」は 歯車と 同じ 列(間 12pt)。カバーを すぎたら 消す(帯の まんなかは @ID)
+                if !barShown { CoverChipV161(action: onEdit).transition(.opacity) }
                 circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
             }
             if showsHandleInBar && barShown {

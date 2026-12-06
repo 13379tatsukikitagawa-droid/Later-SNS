@@ -168,7 +168,7 @@ enum FlowMotion {
     static let spring = Animation.spring(response: 0.4, dampingFraction: 0.6)
 }
 
-// MARK: - 配置(基準 390×844。画面の大きさに合わせる)
+// MARK: - 配置(基準 390×844。画面の大きさに合わせる。F-Z-10:size は 置かれた 大きさ(GeometryReader)で、UIScreen は 読まない)
 
 struct CaptureLayout: Equatable {
     /// 画面全体(セーフエリアを含む)
@@ -180,19 +180,28 @@ struct CaptureLayout: Equatable {
     var ky: CGFloat { max(0.72, size.height / 844) }
     func y(_ v: CGFloat) -> CGFloat { v * ky }
 
-    /// シャッターの中心(見本:上端 676・104pt の円)
-    var shutterCenter: CGPoint {
-        CGPoint(x: size.width / 2, y: y(728))
+    // F-C-02:ファインダーの 下の 縦の 列(CaptureScreenV21.bottomStack)。タグ → シャッターの 行 → 説明 を 上から 積む
+    static let tagRowTop: CGFloat = 14
+    static let tagRowHeight: CGFloat = 36
+    static let tagToShutterMin: CGFloat = 8
+    static let shutterRowHeight: CGFloat = 104
+    static let hintTop: CGFloat = 10
+    static let hintHeight: CGFloat = 16
+    /// 列の 下の あき(ホームバーの 帯 or 12)
+    var bottomInset: CGFloat { max(safeBottom, 12) }
+    /// ファインダーの 下に いる 高さ(この 分は かならず あける)
+    var belowFinder: CGFloat {
+        Self.tagRowTop + Self.tagRowHeight + Self.tagToShutterMin + Self.shutterRowHeight + Self.hintTop + Self.hintHeight + bottomInset
     }
 
     /// 上のバー(高さ 46)の中心
     var topBarCenterY: CGFloat { max(safeTop + 26, y(56) + 23) }
 
-    /// 撮影の窓(左右16・上112・高さ500・角30)。上のバーとは重ねない
+    /// 撮影の窓(左右16・上112・高さ500・角30)。上のバーとは重ねない。F-C-02:下の 列(タグ・シャッター・説明)の 分は かならず のこす
     var finder: CGRect {
         let top = max(y(112), topBarCenterY + 23 + 8)
         let w = max(0, size.width - 16)
-        return CGRect(x: 8, y: top, width: w, height: min(w * 4 / 3, y(520)))
+        return CGRect(x: 8, y: top, width: w, height: max(0, min(w * 4 / 3, y(520), size.height - top - belowFinder)))
     }
 
     /// 撮影後の画面の、上のスロット(幅270×高18)
