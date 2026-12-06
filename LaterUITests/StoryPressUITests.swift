@@ -20,6 +20,17 @@ final class StoryPressUITests: XCTestCase {
     private func waitUntil(_ predicate: NSPredicate, _ e: XCUIElement, timeout: TimeInterval) -> Bool {
         XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: e)], timeout: timeout) == .completed
     }
+    /// 値が old から かわるまで 待つ(0.1秒 おきに 自分で 読む)。
+    /// XCTNSPredicateExpectation は 外れる たびに 画面 全体の 記録を 取るので、重い 時は 1回に 3〜10秒 かかり、
+    /// 9秒の 間に 1回 しか 見ない ことが ある(4.8秒で めくれて いても 見のがす)。待つ 長さは 同じ
+    private func waitForValueChange(from old: String, _ e: XCUIElement, timeout: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            if e.exists, value(e) != old { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        } while Date() < end
+        return false
+    }
 
     /// 右を タップ → めくれる → さわらずに 待つと 次へ 進む(止まりが のこらない)
     /// → 8秒 おさえる → その 間は 進まない ・ はなしても めくらない → はなすと また 進む
@@ -34,7 +45,7 @@ final class StoryPressUITests: XCTestCase {
         XCTAssertNotEqual(v1, v0, "右の タップで めくれない(\(v0))")
 
         // タップの あとも 自動で 進む(前の 版は ここで 止まった まま)
-        XCTAssertTrue(waitUntil(NSPredicate(format: "value != %@", v1), p, timeout: 9), "タップで めくった あと 自動で 進まない(\(v1))")
+        XCTAssertTrue(waitForValueChange(from: v1, p, timeout: 9), "タップで めくった あと 自動で 進まない(\(v1))")
         let v2 = value(p)
 
         // おさえて いる 間は 進まない(1枚 4.8秒 より 長く おさえる)。はなした 時も めくらない
@@ -42,7 +53,7 @@ final class StoryPressUITests: XCTestCase {
         XCTAssertEqual(value(p), v2, "おさえて いる 間に 進んだ か、はなした 時に めくれた")
 
         // はなすと また 進む
-        XCTAssertTrue(waitUntil(NSPredicate(format: "value != %@", v2), p, timeout: 9), "はなした あと 進まない(\(v2))")
+        XCTAssertTrue(waitForValueChange(from: v2, p, timeout: 9), "はなした あと 進まない(\(v2))")
     }
 
     /// 下に 引くと とじる(おさえて 止める 仕組みが 引く 動きを じゃましない)
