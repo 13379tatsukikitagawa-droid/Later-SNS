@@ -367,7 +367,7 @@
 		E5A000000000000000000029 /* ../DesignSystem/LTTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000028 /* ../DesignSystem/LTTheme.swift */; };
 		E5A00000000000000000002B /* ../DesignSystem/LTHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002A /* ../DesignSystem/LTHaptics.swift */; };
 		E5A00000000000000000002D /* ../DesignSystem/LTHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */; };
-		E5A00000000000000000002F /* ../DesignSystem/LTHashLens.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */; };
+		E5A00000000000000000002F /* ../DesignSystem/LTAppMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000002E /* ../DesignSystem/LTAppMark.swift */; };
 		E5A00000000000000000003F /* V134/HomeV134Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000003E /* V134/HomeV134Rules.swift */; };
 		3942FAA727782B525591BC36 /* V134/NotYetV171.swift in Sources */ = {isa = PBXBuildFile; fileRef = C82D619B64D5B673F24D80C6 /* V134/NotYetV171.swift */; };
 		E5A000000000000000000041 /* V134/HomeV134View.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000040 /* V134/HomeV134View.swift */; };
@@ -873,7 +873,7 @@
 		E5A000000000000000000028 /* ../DesignSystem/LTTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTTheme.swift; sourceTree = "<group>"; };
 		E5A00000000000000000002A /* ../DesignSystem/LTHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTHaptics.swift; sourceTree = "<group>"; };
 		E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTHold.swift; sourceTree = "<group>"; };
-		E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTHashLens.swift; sourceTree = "<group>"; };
+		E5A00000000000000000002E /* ../DesignSystem/LTAppMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTAppMark.swift; sourceTree = "<group>"; };
 		E5A00000000000000000003E /* V134/HomeV134Rules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134Rules.swift; sourceTree = "<group>"; };
 		C82D619B64D5B673F24D80C6 /* V134/NotYetV171.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/NotYetV171.swift; sourceTree = "<group>"; };
 		E5A000000000000000000040 /* V134/HomeV134View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134View.swift; sourceTree = "<group>"; };
@@ -1422,7 +1422,7 @@
 				E73A072F7C82C272396C2210 /* V134/FilmCountdownV170.swift */,
 				C82D619B64D5B673F24D80C6 /* V134/NotYetV171.swift */,
 				7AA77DFF5515FDFAA92BBC68 /* V134/LoadStateV170.swift */,
-				E5A00000000000000000002E /* ../DesignSystem/LTHashLens.swift */,
+				E5A00000000000000000002E /* ../DesignSystem/LTAppMark.swift */,
 				E5A00000000000000000002C /* ../DesignSystem/LTHold.swift */,
 				E5A00000000000000000002A /* ../DesignSystem/LTHaptics.swift */,
 				E5A000000000000000000028 /* ../DesignSystem/LTTheme.swift */,
@@ -2174,7 +2174,7 @@
 				43396C1B52FAE42EB75CEC35 /* V134/FilmCountdownV170.swift in Sources */,
 				3942FAA727782B525591BC36 /* V134/NotYetV171.swift in Sources */,
 				24DB95F635912EEBFFA82FD4 /* V134/LoadStateV170.swift in Sources */,
-				E5A00000000000000000002F /* ../DesignSystem/LTHashLens.swift in Sources */,
+				E5A00000000000000000002F /* ../DesignSystem/LTAppMark.swift in Sources */,
 				E5A00000000000000000002D /* ../DesignSystem/LTHold.swift in Sources */,
 				E5A00000000000000000002B /* ../DesignSystem/LTHaptics.swift in Sources */,
 				E5A000000000000000000029 /* ../DesignSystem/LTTheme.swift in Sources */,

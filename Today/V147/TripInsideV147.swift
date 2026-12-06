@@ -319,7 +319,7 @@ struct TripLensButtonV147: View {
                 withAnimation(.easeIn(duration: 0.17)) { dive = true }                           // レンズに 飛びこむ ように
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { action(); dive = false }
             } label: {
-                HashLensView(size: 64, locked: left <= 0).scaleEffect(dive ? 1.4 : 1).opacity(dive ? 0 : 1)
+                LTAppMark(size: 64, locked: left <= 0).scaleEffect(dive ? 1.4 : 1).opacity(dive ? 0 : 1)
             }
             .buttonStyle(PressScaleV147(scale: 0.92))
             .accessibilityLabel(left > 0 ? "\(dest)のフィルムで撮る(あと\(left)枚)" : "\(dest)のフィルムは、きょうは撮りきった")

@@ -89,7 +89,7 @@ struct OBGoV134: View {
                 }.frame(width: 250, height: 250).accessibilityHidden(true)
                 Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1.5).frame(width: 214, height: 214)
                 Circle().trim(from: 0, to: max(0.003, p)).stroke(Color.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: 214, height: 214)
-                HashLensView(size: 176).scaleEffect(1 - 0.06 * p)
+                LTAppMark(size: 176).scaleEffect(1 - 0.06 * p)
             }
             .contentShape(Circle())
             .holdToConfirm(duration: 1.6, progress: $p) { LTHaptics.play(.enter); onFinish() }

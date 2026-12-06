@@ -65,7 +65,6 @@ enum DebugRouter {
         case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
         case "qr": showRaw(SelfQRChekiV92View(name: "ゆい", username: "yui_0612", link: "https://later-app-f2606.firebaseapp.com/u/yui_0612", photo: SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], onClose: {}))
         case "shutter": showRaw(HStack(spacing: 8) { ForEach([0.0, 0.4, 0.75, 1.0], id: \.self) { k in ShutterIconV94(progress: k, holding: k > 0, video: false, recording: false, dead: false, late: false, snapToken: 0).frame(width: 104, height: 104) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
-        case "trippass": showRaw(TripPassView(data: DebugTripV98.pass, newlyMade: UserDefaults.standard.object(forKey: "debugNew") as? Bool ?? true, onStart: {}, onClose: {}))
         case "tripboard": showRaw(TripBoardingView(name: "京都 2泊3日", date: "11/18", key: "meadow95", cover: SampleData.photo("d"), me: "ゆい", people: [TripSeatPerson(id: "1", name: "ゆい", image: SampleData.photo("f"))], onSend: {}, onQR: {}))
         case "tripseats": showRaw(VStack { TripSeatMap(people: DebugTripV98.people, small: true).padding(16) }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: "111113")))
         case "intro": showRaw(IntroStoryView(kind: IntroKind(rawValue: UserDefaults.standard.string(forKey: "debugIntroKind") ?? "") ?? .friends, startAt: UserDefaults.standard.double(forKey: "debugIntroAt"), onClose: { _ in }))
@@ -334,7 +333,7 @@ struct TripV83Preview: View {
         let step = d.integer(forKey: "debugStep")
         draft.coverIndex = step == 3 && !d.bool(forKey: "debugPass") ? 3 : 0
         let friends = [("a", "れな"), ("b", "あや"), ("c", "そら"), ("d", "ひなた")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }
-        return TripNewV83View(friends: friends, photos: ["a", "b", "c", "d", "e", "f"].map { ph($0) }, myAvatar: ph("f"), startStep: step, startDraft: draft, onClose: {}, previewPass: d.bool(forKey: "debugPass"), todayOverride: draft.start)
+        return TripNewV83View(friends: friends, photos: ["a", "b", "c", "d", "e", "f"].map { ph($0) }, myAvatar: ph("f"), startStep: step, startDraft: draft, onClose: {}, todayOverride: draft.start)
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
     }
 }
@@ -473,10 +472,6 @@ struct FriendsV68Preview: View {
 #if DEBUG
 enum DebugTripV98 {
     static var people: [TripSeatPerson] { [("ゆい", "f"), ("れな", "d"), ("そら", "f"), ("みお", "d")].enumerated().map { TripSeatPerson(id: "\($0.offset)", name: $0.element.0, image: SampleData.photo($0.element.1)) } }
-    static var pass: TripPassData {
-        TripPassData(name: "京都 2泊3日", sub: "Kyoto trip", from: "NOV 18", to: "NOV 20", days: 3, key: "meadow95", link: "https://later-app-f2606.firebaseapp.com/t/meadow95",
-                     cover: SampleData.photo("d"), members: people.map(\.image), names: people.map(\.name))
-    }
 }
 #endif
 

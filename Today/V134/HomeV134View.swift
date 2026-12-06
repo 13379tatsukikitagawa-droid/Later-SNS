@@ -437,7 +437,7 @@ struct HomeV134View: View {
 
     private var endMark: some View {
         VStack(spacing: 8) {
-            HashLensView(size: 34, locked: false, glowing: false).accessibilityHidden(true)
+            LTAppMark(size: 34)
             Text(HomeV134Rules.endTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).padding(.top, 10)
             Text(HomeV134Rules.endSub).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
         }.frame(maxWidth: .infinity)

@@ -64,7 +64,7 @@ struct OBDialGoV143: View {
             Spacer()
             ZStack {
                 dial
-                HashLensView(size: 150).scaleEffect(1 - 0.05 * p)
+                LTAppMark(size: 150).scaleEffect(1 - 0.05 * p)
                     .offset(x: reduceMotion ? 0 : shake)
                 // 「いま」の 三角
                 Image(systemName: "triangle.fill").font(.system(size: 13)).foregroundStyle(.white).rotationEffect(.degrees(180)).offset(y: -140)

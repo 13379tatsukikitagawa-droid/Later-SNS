@@ -104,6 +104,7 @@ struct HomeV64Host: View {
         let _ = wakeTick
         TimelineView(.explicit(HomeClockV170.homeSchedule())) { ctx in
             HomeV134View(input: makeYesterdayInput(now: max(HomeClockV170.now(), ctx.date.addingTimeInterval(HomeClockV170.offset))), actions: makeHomeActions(), startTab: widgetStartTab)
+                .environment(\.homeCoveredV169, homeCovered)                // F-B-13:シート・全画面の 下では 0人 Home の 舞台と 光を 止める
         }
         .onChange(of: scenePhase) { _, p in if p == .active { wakeTick += 1 } }
         // F-B-07:ひらいた 画面(友だち 0人)の「見せたい人を招待する」→ 招待の シート(写真は 出さない)
@@ -202,6 +203,12 @@ struct HomeV64Host: View {
     }
 
     /// F-A-12:共有で 送れたら「来たら知らせる」を 1回(お願いの 順番待ちへ)
+    /// F-B-13:Home の 上に Host(と TodayView)の シート・全画面が 出て いる
+    private var homeCovered: Bool {
+        src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInvite || showInviteCard || showFriendsSheet
+            || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
+    }
+
     private func shareFinished(_ done: Bool) {
         showShare = false
         if done { NotifAskCenter.inviteSent() }

@@ -31,8 +31,17 @@ struct ZeroFriendsHomeV159: View {
     @State private var snapped = false
     @State private var visibleHeight: CGFloat = 0    // F-B-03:スクロールの 見える 高さ(下の バーの 上まで)。測る まで 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // F-B-13:見えて いない 時は 舞台と 光を 止める(アプリが 裏・Host の シートや 全画面の 下・ほかの タブ・スクロールで 外)
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.homeCoveredV169) private var covered
+    @State private var appeared = false
+    @State private var stageOnScreen = true
+    @State private var ctaOnScreen = true
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
+    private func live(onScreen: Bool) -> Bool {
+        StageMotionRulesV169.isLive(isActive: isActive, sceneActive: scenePhase == .active, covered: covered, appeared: appeared, onScreen: onScreen)
+    }
     private var shownName: String { (me?.name.isEmpty == false ? me?.name : nil) ?? myName }
 
     var body: some View {
@@ -41,15 +50,20 @@ struct ZeroFriendsHomeV159: View {
                 ZeroFriendsSentV156(partners: partners, onMore: { shootToInvite() }, onResend: {}).padding(.top, safeTop + 56)
             } else {
                 let l = layout
-                PileStageV159(myName: shownName, isActive: isActive, snapped: snapped, stageHeight: l.stageHeight, noticeTop: l.noticeTop,
+                PileStageV159(myName: shownName, isActive: live(onScreen: stageOnScreen), snapped: snapped, stageHeight: l.stageHeight, noticeTop: l.noticeTop,
                               delta: l.delta, heroCenterY: l.heroCenterY) { shootToInvite() }
+                    .onScrollVisibilityChange(threshold: 0.01) { stageOnScreen = $0 }
                 InviteShotButtonV169 { shootToInvite() }.padding(.horizontal, 16).padding(.top, 12)        // v169:磨いた ［撮って招待］
+                    .environment(\.stageMotionLiveV169, live(onScreen: ctaOnScreen))
+                    .onScrollVisibilityChange(threshold: 0.01) { ctaOnScreen = $0 }
             }
             ZeroFriendsInviteTilesV170(actions: actions).padding(.horizontal, 16).padding(.top, 12)
             ZeroFriendsSuggestionsV159(actions: actions, myName: shownName).padding(.top, 26)
             ZeroFriendsInviteTilesV170.idSearchButton(actions).padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
+        .onAppear { appeared = true }
+        .onDisappear { appeared = false }
         .background {
             // F-B-03 / F-Z-10:UIScreen を 読まず、入って いる スクロールの 見える 高さを 測る(安全域と 下の バーを のぞいた 高さ)
             Color.clear.containerRelativeFrame(.vertical)

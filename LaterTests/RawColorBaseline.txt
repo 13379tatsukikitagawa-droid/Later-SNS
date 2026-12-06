@@ -18,7 +18,6 @@ Camera/Views/MusicSheet.swift	10
 Camera/Views/PlaceSheetV143.swift	2
 Camera/Views/TagScreen.swift	14
 DesignSystem/LTComponents.swift	1
-DesignSystem/LTHashLens.swift	6
 DesignSystem/LTHold.swift	4
 DesignSystem/ShotButtonV158.swift	4
 Group/Views/CircleManagementView.swift	11

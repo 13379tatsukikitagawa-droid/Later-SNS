@@ -214,7 +214,7 @@ struct HV68Lens: View {
         .frame(width: HV68Lens.size, height: HV68Lens.size)
         .overlay {
             if !input.done {
-                HV72Shutter(pressing: pressing).scaleEffect(k)
+                LTAppMark(size: 80).scaleEffect(k * (pressing ? 0.88 : 1))
             }
         }
         .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.28), value: pressing)
