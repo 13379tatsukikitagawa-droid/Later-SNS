@@ -54,12 +54,12 @@ enum NotifScheduleV170 {
     // MARK: 日ごとの 枚数(朝と ラストコールの ために、前の 日の 枚数を 1つ 覚える)
 
     private static let countsKey = "notifScheduleV170.counts"
-    /// いまの 日の 枚数を 覚えて、前の 日の 枚数を 返す
+    /// いまの 日の 枚数を 覚えて(今の 枚数で 上書き)、前の 日の 枚数を 返す
     static func rememberShots(_ shots: Int, now: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) -> Int {
         let key = LaterDay.key(for: now, calendar: calendar)
         let prevKey = LaterDay.key(for: LaterDay.start(of: now, calendar: calendar).addingTimeInterval(-3600), calendar: calendar)
         var d = (defaults.dictionary(forKey: countsKey) as? [String: Int]) ?? [:]
-        d[key] = max(d[key] ?? 0, shots)
+        d[key] = max(0, shots)                                            // 今の 枚数で 上書き(戻した 1枚を 数えたまま に しない)
         d = d.filter { $0.key >= prevKey }                                // 2日 ぶん だけ のこす
         defaults.set(d, forKey: countsKey)
         return d[prevKey] ?? 0

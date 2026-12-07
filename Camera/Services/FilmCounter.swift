@@ -117,6 +117,7 @@ final class FilmCounter {
         guard !usedIDs.isEmpty else { return }
         usedIDs.removeLast()
         save()
+        NotifScheduleV170.refreshSoon()       // 戻した 枚数で 朝の 予約 ・ 今日の ラストコールを 作りなおす
         #if DEBUG
         print("[Film] refund reason=\(reason) remaining=\(remaining)")
         #endif

@@ -361,19 +361,31 @@ struct HomeV64Host: View {
             if !p.opened, let src = p.image { p.lockedPlate = PostV134.lockedImage(id: c.id, src) }
             return p
         }
-        let mine = L.yesterday.filter { $0.authorName == src.avatarName }
-        y.mine = mine.sorted { $0.captureDate < $1.captureDate }.map(photo)
+        // あなたの きのう:自分の 写真は L.yesterday には 入らない(HomeLayerBuilder が 先に 外す)。本当の 出どころ = 自分の LaterPhoto
+        let ywin = DailyWindow.yesterday(for: now)
+        let myPhotos = (UserProfile.current(from: profiles)?.photos ?? []).filter { $0.captureDate >= ywin.open && $0.captureDate < ywin.close }
+        let myByKey = Dictionary(myPhotos.map { ($0.dedupeKey, $0) }, uniquingKeysWith: { a, _ in a })
+        let myShots = HomeV134Rules.myYesterdayShots(myPhotos.map { (key: $0.dedupeKey, captured: $0.captureDate) }, window: ywin,
+                                                     openedCount: OwnReveal.openedYesterdayCount(now: now))
+        y.mine = myShots.map { s in
+            let p = myByKey[s.key]
+            // ひらく 前は 小さな 絵 だけ(カードが ぼかす)。ひらいた 後は 写真
+            let img = s.opened ? image(p?.imageData, "my\(s.key)", max: 640) : (image(p?.mosaicTiny, "mym\(s.key)", max: 160) ?? image(p?.imageData, "myl\(s.key)", max: 120))
+            return YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened)
+        }
+        // 投稿は 作者の ID で まとめる(同じ 名前の 友だち 2人を 1つに しない)。L.yesterday は 自分の 写真を ふくまない
         var order: [String] = []
         var byAuthor: [String: [HomeYesterdayCard]] = [:]
-        for c in L.yesterday where c.authorName != src.avatarName { if byAuthor[c.authorName] == nil { order.append(c.authorName) }; byAuthor[c.authorName, default: []].append(c) }
+        for c in L.yesterday { let k = c.authorKey.isEmpty ? "name:" + c.authorName : c.authorKey; if byAuthor[k] == nil { order.append(k) }; byAuthor[k, default: []].append(c) }
         let others = L.friends.filter { !$0.isMe }
-        y.posts = order.map { name in
-            let cs = (byAuthor[name] ?? []).sorted { $0.captureDate > $1.captureDate }
-            let f = others.first { $0.name == name }
+        y.posts = order.map { key in
+            let cs = (byAuthor[key] ?? []).sorted { $0.captureDate > $1.captureDate }
+            let f = others.first { $0.id == key }
+            let name = f?.name ?? cs.first?.authorName ?? ""
             let last = cs.first?.captureDate
-            return .init(id: name, name: name, avatar: f.flatMap { image($0.avatarData, "av\($0.id)", max: 96) ?? image($0.mosaicTiny, "mt\($0.id)", max: 96) },
+            return .init(id: key, name: name, avatar: f.flatMap { image($0.avatarData, "av\($0.id)", max: 96) ?? image($0.mosaicTiny, "mt\($0.id)", max: 96) },
                          place: f?.city ?? "", when: last.map { "きのう \(df.string(from: $0))" } ?? "きのう", photos: cs.prefix(3).map(photo), caption: nil, reactors: [], published: true, friendID: f?.id ?? "")
-        } + others.filter { f in !order.contains(f.name) }.map { f in
+        } + others.filter { f in !order.contains(f.id) }.map { f in
             YesterdayV64Input.Post(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96), photos: [], caption: nil, published: false, friendID: f.id)
         }
         // 通知:来て いる Friend申請 + きのうが ひらいた 合図(リアクション ・ コメントの 通知は データが できたら 足す)
@@ -382,13 +394,11 @@ struct HomeV64Host: View {
             let ago = secs >= 86400 ? "\(secs / 86400)日" : (secs >= 3600 ? "\(secs / 3600)時間" : "\(max(1, secs / 60))分")
             return .init(id: r.id, name: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, avatar: nil, text: LTCopy.friendRequestReceived, time: ago, isNew: true, approveID: r.id)
         }
-        if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの \(mine.count)枚が ひらきました", time: "9:00")) }
+        if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの \(y.mine.count)枚が ひらきました", time: "9:00")) }
         y.requestCount = incoming.count
         // v134
         y.shotTimes = src.todayShots.map(\.takenAt)
-        let ywin = DailyWindow.yesterday(for: now)
-        let myYesterday = (UserProfile.current(from: profiles)?.photos ?? []).filter { $0.captureDate >= ywin.open && $0.captureDate < ywin.close }
-        y.myYesterdayTimes = Dictionary(myYesterday.map { ($0.dedupeKey, $0.captureDate) }, uniquingKeysWith: { a, _ in a }).values.sorted()
+        y.myYesterdayTimes = myShots.map(\.captured)
         y.tripBadge = tripInviteCount
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
         y.requestsFailed = requestsFailed

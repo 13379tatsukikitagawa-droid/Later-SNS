@@ -96,6 +96,7 @@ enum LTCopy {
         "a11y.remaining": "あと{time}",
         "a11y.film.hint.develop": "現像中をひらく",
         "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
+        "a11y.film.hint.night": "残り時間をひらく",
         "a11y.photo.locked": "まだひらいていません",
         "night.invite.line": "9:00から、いっしょに撮れる",
         "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
@@ -337,6 +338,8 @@ enum LTCopy {
     static var a11yFilmHintDevelop: String { text("a11y.film.hint.develop") }
     /// 残り時間と、撮るボタンをひらく
     static var a11yFilmHintSheet: String { text("a11y.film.hint.sheet") }
+    /// 残り時間をひらく
+    static var a11yFilmHintNight: String { text("a11y.film.hint.night") }
     /// まだひらいていません
     static var a11yPhotoLocked: String { text("a11y.photo.locked") }
     /// 9:00から、いっしょに撮れる
