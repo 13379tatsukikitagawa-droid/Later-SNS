@@ -188,7 +188,7 @@ struct TeaserScreenV152: View {
                 Text(linkFailed ? FriendRules.linkFailedMessage : TeaserRulesV152.stickerNote)
                     .font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 28).padding(.bottom, 12)
-                PrimaryButton(title: "ストーリーで予告", systemImage: "square.and.arrow.up") { post() }
+                PrimaryButton(title: "ストーリーで予告", systemImage: "square.and.arrow.up", haptic: nil) { post() }   // 振動は post() の 中で 1回
                     .disabled(posting).opacity(posting ? 0.6 : 1)
                     .padding(.horizontal, 16).padding(.bottom, 24)
             }

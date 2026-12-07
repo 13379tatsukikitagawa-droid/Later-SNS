@@ -1,0 +1,289 @@
+import SwiftUI
+
+// 段階53(2-A):ボタン ・ 丸い ボタン ・ シートの 頭 ・ 上の バー ・ シートの 形。色 ・ 字 ・ 形は LTTheme の トークン だけ。
+//  主ボタン(DESIGN_SPEC 8.1):1かたまりに 1つ。ライムは 押せる 物 だけ ・ 1かたまりに 1つ(CLAUDE.md v119 ③)。
+//  丸い ボタン:見た目 40 ・ 押せる 所 48(8.1 ・ 8.6)。アイコン だけの ボタンには 読み上げの 名前を かならず つける。
+//  シート(8.3):中身の 高さ ・ 地は LTColor.sheet の 1色(material に しない)・ 上の 角丸 34 ・ システムの つまみ。
+
+// MARK: - 主ボタン
+
+/// 主ボタンの 色。ライム = 1かたまりに 1つ ・ 白 = 白黒の 画面(撮る 流れ)・ 灰 = 2番目(主ボタンの となり)
+enum PrimaryButtonKind: CaseIterable {
+    case lime, white, gray
+}
+
+/// 主ボタンの 大きさ。regular = 高さ 56 ・ 角丸 18(のせる ・ つぎへ)/ hero = 高さ 62 ・ カプセル(画面に 1つの 大きな ボタン)
+enum PrimaryButtonSize: CaseIterable {
+    case regular, hero
+
+    /// 最低の 高さ(字が 大きく なったら のびる)
+    var height: CGFloat { self == .hero ? 62 : 56 }
+    /// 角丸(hero は 高さの 半分 = カプセル)
+    var cornerRadius: CGFloat { self == .hero ? 31 : LTRadius.button }
+    var fontSize: CGFloat { self == .hero ? 17.5 : 16 }
+    /// 字間(hero は 0.06em)
+    var tracking: CGFloat { self == .hero ? 17.5 * 0.06 : 0 }
+}
+
+/// 主ボタンの 形(色 ・ 大きさ ・ 押すと 0.97 ・ 振動 1回)。
+/// 振動は 押された 時(action)だけ ・ 取り消した 押しでは 鳴らさない(LTPressStyle と 同じ 作り:PrimitiveButtonStyle の 中に Button)
+struct PrimaryButtonStyle: PrimitiveButtonStyle {
+    var kind: PrimaryButtonKind = .lime
+    var size: PrimaryButtonSize = .regular
+    /// 押された 時の 振動(nil = action で 鳴らす)
+    var haptic: LTHaptics.Moment? = .tap
+
+    /// 面の 色 ・ 字の 色(テストで 見る)
+    static func face(_ kind: PrimaryButtonKind) -> Color {
+        switch kind {
+        case .lime: return LTColor.lime
+        case .white: return LTColor.ink
+        case .gray: return LTColor.surface3
+        }
+    }
+    static func ink(_ kind: PrimaryButtonKind) -> Color {
+        switch kind {
+        case .lime: return LTColor.limeInk
+        case .white: return LTColor.bg
+        case .gray: return LTColor.ink
+        }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            LTPressRules.fire(haptic: haptic) { configuration.trigger() }
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(PrimaryButtonLook(kind: kind, size: size))
+    }
+}
+
+/// 主ボタンの 見た目 だけ(振動は PrimaryButtonStyle の action で 鳴らす)
+private struct PrimaryButtonLook: ButtonStyle {
+    let kind: PrimaryButtonKind
+    let size: PrimaryButtonSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
+        return configuration.label
+            .font(LTFont.ui(size.fontSize, weight: .heavy))
+            .tracking(size.tracking)
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .foregroundStyle(PrimaryButtonStyle.ink(kind))
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: size.height)
+            .background(PrimaryButtonStyle.face(kind), in: shape)
+            .overlay { if kind == .gray { shape.strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .shadow(color: kind == .lime ? LTColor.lime.opacity(0.45) : .clear, radius: 13, y: 8)
+            .contentShape(shape)
+            .modifier(LTPressLookBody(pressed: configuration.isPressed))
+    }
+}
+
+/// 主ボタン:ライム ・ 高さ 56 ・ 角 18 が 基本。字は 動詞で 終える
+struct PrimaryButton: View {
+    let title: String
+    var systemImage: String? = nil
+    var kind: PrimaryButtonKind = .lime
+    var size: PrimaryButtonSize = .regular
+    /// 押した 瞬間の 振動(nil = action の 中で 鳴らす ボタン)
+    var haptic: LTHaptics.Moment? = .tap
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+        }
+        .buttonStyle(PrimaryButtonStyle(kind: kind, size: size, haptic: haptic))
+    }
+}
+
+/// 主ボタンの 押した 時の 見た目(0.97 ・ 視差効果を減らす では 不透明度 だけ)。LTPressStyle(.button) と 同じ 決まり
+private struct LTPressLookBody: ViewModifier {
+    let pressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(LTPressRules.scale(.button, pressed: pressed, reduceMotion: reduceMotion))
+            .opacity(LTPressRules.opacity(pressed: pressed, reduceMotion: reduceMotion))
+            .animation(LTPressRules.animation(reduceMotion: reduceMotion), value: pressed)
+    }
+}
+
+// MARK: - 丸い ボタン(とじる ・ もどる ・ メニュー)
+
+/// 丸い アイコンの ボタン。見た目 size(既定 40)・ 押せる 所は 48 以上
+struct LTCircleButton: View {
+    enum Style {
+        /// 写真 ・ バーの 上に 浮く(ガラス)
+        case glass
+        /// シート ・ 暗い 地の 上(白 10% の 丸。シートに ガラスを 置かない)
+        case solid
+    }
+    /// 見た目 ・ 押せる 所の 大きさ(テストで 見る)
+    static let defaultSize: CGFloat = 40
+    static let hitSize: CGFloat = 48
+    static func iconSize(_ size: CGFloat) -> CGFloat { (size * 0.39).rounded() }
+
+    let systemImage: String
+    /// 読み上げの 名前(かならず)
+    let label: String
+    var style: Style = .solid
+    var size: CGFloat = LTCircleButton.defaultSize
+    var haptic: LTHaptics.Moment? = .tap
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(LTFont.fixed(Self.iconSize(size), weight: .bold))
+                .foregroundStyle(LTColor.ink)
+                .frame(width: size, height: size)
+                .modifier(LTCircleFace(style: style, size: size))
+                .frame(minWidth: max(Self.hitSize, size), minHeight: max(Self.hitSize, size))
+                .contentShape(Circle())
+        }
+        .buttonStyle(LTPressStyle(.icon, haptic: haptic))
+        .accessibilityLabel(label)
+    }
+}
+
+private struct LTCircleFace: ViewModifier {
+    let style: LTCircleButton.Style
+    let size: CGFloat
+    func body(content: Content) -> some View {
+        switch style {
+        case .glass: content.ltGlass(in: Circle(), interactive: true)
+        case .solid: content.background(Color.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+        }
+    }
+}
+
+/// とじる(×)。シートの 右上 ・ 全画面の 左上
+struct LTCloseButton: View {
+    var style: LTCircleButton.Style = .solid
+    var action: () -> Void
+    var body: some View {
+        LTCircleButton(systemImage: "xmark", label: LTCopy.actionClose, style: style, action: action)
+    }
+}
+
+/// もどる(<)。押した 先の 画面の 左上
+struct LTBackButton: View {
+    var style: LTCircleButton.Style = .solid
+    var action: () -> Void
+    var body: some View {
+        LTCircleButton(systemImage: "chevron.left", label: "もどる", style: style, action: action)
+    }
+}
+
+// MARK: - シートの 頭 ・ 上の バー
+
+/// シートの いちばん 上:題(SF Pro heavy 20 ・ 2行まで)+ 1行の 説明(ink2)+ 右に とじる
+struct LTSheetHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    /// nil = とじる を 出さない(下に 引いて とじる だけの シート)
+    var onClose: (() -> Void)? = nil
+
+    static let titleSize: CGFloat = 20
+    static let subtitleSize: CGFloat = 13
+
+    var body: some View {
+        HStack(alignment: .top, spacing: LTSpacing.m) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(LTFont.ui(Self.titleSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(LTFont.ui(Self.subtitleSize, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, onClose == nil ? 0 : 10)
+            if let onClose { LTCloseButton(action: onClose) }
+        }
+        .padding(.horizontal, LTSpacing.l)
+        .padding(.top, LTSpacing.m)
+    }
+}
+
+/// 全画面の 上の バー:左に もどる / とじる ・ まんなかに 題 ・ 右に 1つ(なくて よい)。
+/// Home ・ Friends ・ Trip の 上の バー(ベル ・ ロゴ ・ アイコン)は HomeV134View の バーの まま(ここでは ない)
+struct LTNavBar<Trailing: View>: View {
+    enum Leading {
+        case none
+        case back(() -> Void)
+        case close(() -> Void)
+    }
+    var title: String = ""
+    var leading: Leading = .none
+    var style: LTCircleButton.Style = .solid
+    @ViewBuilder var trailing: () -> Trailing
+
+    static var height: CGFloat { LTCircleButton.hitSize + 8 }
+
+    var body: some View {
+        HStack(spacing: LTSpacing.s) {
+            Group {
+                switch leading {
+                case .none: Color.clear.frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).accessibilityHidden(true)
+                case .back(let run): LTBackButton(style: style, action: run)
+                case .close(let run): LTCloseButton(style: style, action: run)
+                }
+            }
+            Text(title)
+                .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHidden(title.isEmpty)
+            trailing().frame(minWidth: LTCircleButton.hitSize, minHeight: LTCircleButton.hitSize, alignment: .trailing)
+        }
+        .padding(.horizontal, LTSpacing.gutter - 4)
+        .frame(minHeight: Self.height)
+    }
+}
+
+extension LTNavBar where Trailing == EmptyView {
+    init(title: String = "", leading: Leading = .none, style: LTCircleButton.Style = .solid) {
+        self.init(title: title, leading: leading, style: style) { EmptyView() }
+    }
+}
+
+// MARK: - シートの 形(1つ)
+
+/// シートの 決まり(テストで 見る)
+enum LTSheetRules {
+    static let background = LTColor.sheet
+    static let cornerRadius = LTRadius.sheet
+}
+
+private struct LTSheetModifier: ViewModifier {
+    let fit: Bool
+    let allowsLarge: Bool
+    let extra: CGFloat
+    func body(content: Content) -> some View {
+        Group {
+            if fit {
+                content.sheetFitsContent(extra: extra, allowsLarge: allowsLarge, background: LTSheetRules.background)
+            } else {
+                content.presentationDetents([.large]).presentationBackground(LTSheetRules.background)
+            }
+        }
+        .presentationCornerRadius(LTSheetRules.cornerRadius)
+        .presentationDragIndicator(.visible)
+    }
+}
+
+extension View {
+    /// 段階53:シートの 形は これ 1つ(中身の 高さ ・ 地 LTColor.sheet ・ 角丸 34 ・ システムの つまみ)。
+    /// fit: false = 中身が 長い 一覧(.large)。高さの 数を 書かない(`.presentationDetents([.height(数)])` は テストが 止める)
+    func ltSheet(fit: Bool = true, allowsLarge: Bool = false, extra: CGFloat = SheetFitsContent.bottomInset) -> some View {
+        modifier(LTSheetModifier(fit: fit, allowsLarge: allowsLarge, extra: extra))
+    }
+}

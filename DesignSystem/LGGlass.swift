@@ -87,15 +87,10 @@ enum LGLightRules {
     static func runs(users: Int, reduceMotion: Bool) -> Bool { users > 0 && !reduceMotion }
 }
 
-/// ふちの 光(角度の グラデーション)。iOS 26 より 前の 端末で 使う。
-/// 角度の グラデーションの 絵は 1回 だけ 作って 使いまわし、傾きでは 絵を 回転させる だけ(毎回 描きなおさない)。
-struct LGGlassEdge: View {
-    var radius: CGFloat
-    var width: CGFloat = 1.2
-    @ObservedObject private var light = LGLightDirection.shared
-
+/// ふちの 光の 絵(角度の グラデーション)。1回 だけ 作って 使いまわす(ジェネリックな 型には static を 置けない ため ここ)
+enum LGGlassConic {
     /// 白 95% → 22% 地点 18% → 45% 地点 8% → 52% 地点 55% → 72% 地点 12% → 白 95%(PROMPT_v65 §6)
-    private static let conic: UIImage = {
+    static let image: UIImage = {
         let n = 256
         return UIGraphicsImageRenderer(size: CGSize(width: n, height: n)).image { ctx in
             let stops: [(Double, CGFloat)] = [(0, 0.95), (0.22, 0.18), (0.45, 0.08), (0.52, 0.55), (0.72, 0.12), (1, 0.95)]
@@ -120,44 +115,94 @@ struct LGGlassEdge: View {
             }
         }
     }()
+}
+
+/// ふちの 光(角度の グラデーション)。iOS 26 より 前の 端末で 使う。
+/// 角度の グラデーションの 絵は 1回 だけ 作って 使いまわし、傾きでは 絵を 回転させる だけ(毎回 描きなおさない)。
+/// 段階53:形は 角丸の 四角 だけで なく、カプセル ・ 丸 にも 使える(ふちを 形に そって 切る)
+struct LGGlassEdge<S: InsettableShape>: View {
+    var shape: S
+    var width: CGFloat = 1.2
+    @ObservedObject private var light = LGLightDirection.shared
+
+    init(shape: S, width: CGFloat = 1.2) { self.shape = shape; self.width = width }
 
     var body: some View {
         // 角度 0 = 真上。モックの `from <angle>deg` と 同じ 向きで 回す
         Color.clear
             .overlay {
-                Image(uiImage: Self.conic).resizable().frame(width: 600, height: 600)
+                Image(uiImage: LGGlassConic.image).resizable().frame(width: 600, height: 600)
                     .rotationEffect(.degrees(light.angle))
             }
-            .mask(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white, lineWidth: width))
+            .mask(shape.strokeBorder(Color.white, lineWidth: width))
             .allowsHitTesting(false)
             .onAppear { light.start() }
             .onDisappear { light.stop() }
     }
 }
 
-/// すりガラス。iOS 26:`.glassEffect`(押せる 物は `.interactive()`)。それ より 前:`.ultraThinMaterial` + 白 + ふち。
-struct LGGlassModifier: ViewModifier {
-    var radius: CGFloat
+/// 動かない ふちの 光(角度 210° で 止めた 同じ 絵)。`.ltGlass` の iOS 26 より 前の ふち。
+/// LGLightDirection を 見ない ので、Core Motion ・ 30Hz の Timer ・ 毎回の 描きなおしが 動かない
+/// (カメラの ズーム ・ トーストなど、撮影中や 動きの 間にも 出る ガラスに 重い 仕事を させない。CLAUDE.md 重さ)
+struct LGGlassStaticEdge<S: InsettableShape>: View {
+    /// 止めた 角度(LGLightDirection の 初めの 値 ・ 視差効果を減らす の 時と 同じ)
+    static var angle: Double { 210 }
+    var shape: S
+    var width: CGFloat = 1.2
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                Image(uiImage: LGGlassConic.image).resizable().frame(width: 600, height: 600)
+                    .rotationEffect(.degrees(Self.angle))
+            }
+            .mask(shape.strokeBorder(Color.white, lineWidth: width))
+            .allowsHitTesting(false)
+    }
+}
+
+extension LGGlassEdge where S == RoundedRectangle {
+    init(radius: CGFloat, width: CGFloat = 1.2) { self.init(shape: RoundedRectangle(cornerRadius: radius, style: .continuous), width: width) }
+}
+
+/// すりガラス(1つの 入口 `.ltGlass`)。iOS 26:`.glassEffect`(押せる 物は `.interactive()`)。
+/// それ より 前:`.ultraThinMaterial` + 白 12% + ふちの 光(CLAUDE.md の ガラスの 決まり)。
+/// ふちの 光は ふだん 止めた まま(LGGlassStaticEdge)。傾きに ついて 動く ふち(LGGlassEdge ・ Core Motion + 30Hz)は
+/// 前から ある `.lgGlass` だけ(段階53 より 前と 同じ)。
+struct LTGlassModifier<S: InsettableShape>: ViewModifier {
+    var shape: S
     var interactive: Bool
     var edge: CGFloat
+    /// ふちの 光を 端末の 傾きで 動かすか(`.lgGlass` だけ true)
+    var followsTilt: Bool = false
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *), LGGlassMode.native {
-            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             if interactive { content.glassEffect(.regular.interactive(), in: shape) }
             else { content.glassEffect(.regular, in: shape) }
         } else {
             content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(LGGlassEdge(radius: radius, width: edge))
+                .background(.ultraThinMaterial, in: shape)
+                .background(Color.white.opacity(0.12), in: shape)
+                .overlay {
+                    if followsTilt { LGGlassEdge(shape: shape, width: edge) }
+                    else { LGGlassStaticEdge(shape: shape, width: edge) }
+                }
         }
     }
 }
 
 extension View {
+    /// 段階53:ガラスの 入口は これ 1つ。ガラスは「浮いている 操作」だけに 使う(DESIGN_SPEC 4.3 ・ 1画面 8枚まで)。
+    /// iOS 26 は Liquid Glass、それより 前は マテリアル + 白 12% + 止めた ふちの 光(Core Motion ・ Timer は 動かさない)。
+    /// 生の `.ultraThinMaterial` は 画面で 書かない
+    func ltGlass<S: InsettableShape>(in shape: S, interactive: Bool = false, edge: CGFloat = 1.2) -> some View {
+        modifier(LTGlassModifier(shape: shape, interactive: interactive, edge: edge, followsTilt: false))
+    }
+
+    /// 前の 名前(角丸の 四角の ガラス)。iOS 26 より 前は ふちの 光が 傾きで 動く(段階53 より 前と 同じ)
     func lgGlass(radius: CGFloat = 18, interactive: Bool = false, edge: CGFloat = 1.2) -> some View {
-        modifier(LGGlassModifier(radius: radius, interactive: interactive, edge: edge))
+        modifier(LTGlassModifier(shape: RoundedRectangle(cornerRadius: radius, style: .continuous), interactive: interactive, edge: edge, followsTilt: true))
     }
 }
 

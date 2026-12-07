@@ -30,47 +30,9 @@ enum EmptySlotRulesV171 {
     static func showsLine(filled: Int) -> Bool { filled <= 0 }
 }
 
-/// 空の コマ 1つ:点線の 枠(3:4)+ まんなかに 番号の 丸 か 行動 1つ
-struct EmptySlotFrameV171<Action: View>: View {
-    var number: Int?
-    var cornerRadius: CGFloat = 10
-    /// 行動の 時だけ 枠を ライムに 寄せる(ライムは 行動 1つ だけ)
-    var emphasized = false
-    /// 番号の 丸の 読み上げ(nil = 「N枚目。空いています」)
-    var numberLabel: String? = nil
-    @ViewBuilder var action: () -> Action
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .strokeBorder(emphasized ? LTColor.lime.opacity(0.45) : Color.white.opacity(0.28), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-            .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
-            .overlay {
-                if let number {
-                    Text("\(number)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                        .frame(width: 28, height: 28).overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.5))
-                        .accessibilityLabel(numberLabel ?? LTCopy.emptySlotA11y(n: "\(number)"))
-                } else {
-                    action()
-                }
-            }
-    }
-}
-
-extension EmptySlotFrameV171 where Action == EmptyView {
-    /// 番号の 丸 だけの 空き
-    init(number: Int, cornerRadius: CGFloat = 10, numberLabel: String? = nil) {
-        self.init(number: number, cornerRadius: cornerRadius, emphasized: false, numberLabel: numberLabel) { EmptyView() }
-    }
-}
-
-/// 空の 1行の 説明(ink2 ・ 12pt 以上)
-struct EmptyStateLineV171: View {
-    var text: String
-    var body: some View {
-        Text(text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
-    }
-}
+/// 段階53:部品は DesignSystem/LTStates.swift の LTEmptySlot ・ LTEmptyLine。前の 名前で 使える(見た目は 同じ)
+typealias EmptySlotFrameV171<Action: View> = LTEmptySlot<Action>
+typealias EmptyStateLineV171 = LTEmptyLine
 
 // MARK: 読みこみ中
 
@@ -81,48 +43,5 @@ enum LoadingRulesV171 {
     static func phase(elapsed: TimeInterval) -> Phase { elapsed >= timeout ? .failed : .loading }
 }
 
-/// 読みこみ中の 部品:字を 出さず 形の 見本(.redacted)。もどるは いつも 出す(onBack が ある 時)。5秒で［もう一度］
-struct LoadingSkeletonV171: View {
-    var rows: Int = 3
-    var onBack: (() -> Void)?
-    var onRetry: () -> Void
-    @State private var phase: LoadingRulesV171.Phase = .loading
-    @State private var attempt = 0
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let onBack {
-                Button { LTHaptics.play(.tap); onBack() } label: {
-                    Image(systemName: "chevron.left").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(.plain).accessibilityLabel("もどる")
-            }
-            if phase == .failed {
-                LoadFailedBarV170 { attempt += 1; phase = .loading; onRetry() }
-            } else {
-                ForEach(0..<max(1, rows), id: \.self) { _ in placeholderRow }
-                    .redacted(reason: .placeholder)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(LTCopy.a11yLoading)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: attempt) {
-            try? await Task.sleep(for: .seconds(LoadingRulesV171.timeout))
-            guard !Task.isCancelled else { return }
-            phase = LoadingRulesV171.phase(elapsed: LoadingRulesV171.timeout)
-        }
-    }
-
-    private var placeholderRow: some View {
-        HStack(spacing: 12) {
-            Circle().fill(LTColor.surface2).frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ーーーーーーーー").font(LTFont.ui(15, weight: .heavy))
-                Text("ーーーーーーーーーーーー").font(LTFont.ui(13))
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
+/// 段階53:部品は DesignSystem/LTStates.swift の LTLoading。前の 名前で 使える(見た目は 同じ)
+typealias LoadingSkeletonV171 = LTLoading
