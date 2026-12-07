@@ -39,7 +39,6 @@ Today/EmptyYesterdayView.swift	6
 Today/FirstGuideView.swift	3
 Today/FirstHint.swift	1
 Today/FriendQRScanView.swift	5
-Today/GroupChatRoom.swift	25
 Today/GroupCircleViews.swift	6
 Today/GroupEmptyYouth.swift	11
 Today/GroupInvite.swift	16
@@ -85,7 +84,6 @@ Today/V165/FriendNoticeV165.swift	3
 Today/V165/FriendRequestRowV170.swift	1
 Today/V64/BoardingGateV111.swift	7
 Today/V64/DevelopV64View.swift	3
-Today/V64/DirectMessageView.swift	3
 Today/V64/FeedEndV106.swift	1
 Today/V64/FriendCardV82Sheet.swift	3
 Today/V64/FriendsTabV110.swift	5
@@ -108,7 +106,6 @@ Today/V64/ScreenFrameV112.swift	2
 Today/V64/SelfQRChekiV92View.swift	6
 Today/V64/SettingsV87Sheet.swift	2
 Today/V64/TopBar.swift	2
-Today/V64/TripChatV129.swift	7
 Today/V64/TripNewV83View.swift	11
 Today/V64/TripPassV98.swift	2
 Today/V64/TripRoomView.swift	6

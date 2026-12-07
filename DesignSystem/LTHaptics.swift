@@ -32,6 +32,7 @@ enum LTHaptics {
         case enter      // はじめる:ブイッ
         case lensPress  // v136 レンズを 押した:ふにっ(soft)
         case lensDone   // v136 レンズの 長押しが できた:パキッ(rigid)→ 0.08秒 あと success。`opened`(9:00 に ひらく)とは 別の 意味なので 別の case
+        case sent       // 段階61 チャットで 送った(字 ・ ステッカー ・ 写真):ポッ。送る たびに 1回
     }
 
     /// F-Z-08:名前の 付けかえ だけ。鳴らすのは `Haptics.play` の 1つの 入口
@@ -66,6 +67,7 @@ enum LTHaptics {
         case .enter: return .enter
         case .lensPress: return .lensPress
         case .lensDone: return .lensDone
+        case .sent: return .pop
         }
     }
 

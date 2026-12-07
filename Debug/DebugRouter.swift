@@ -27,7 +27,8 @@ enum DebugRouter {
         case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())
         case "pop": showRaw(PopPreview())
-        case "tripchat": showRaw(TripChatV129Preview())
+        case "tripchat": showRaw(TripChatV129Preview())      // `-debugTray photos|stickers` ・ `-debugChatEmpty YES` ・ `-debugOffline YES` ・ `-debugChatFocus YES` ・ `-debugChatMany YES`
+        case "roomchat": showRaw(GroupChatRoomPreviewS61())  // 段階61:個人の 部屋(Trip で ない 部屋)の チャット
         case "tripsettings": showRaw(TripSettingsPreviewV106())
         case "invitepass":   // F-Z-03:今の Tripの 券(InviteQROverlay)。KEY は 手元の 合言葉 だけ(人の Trip に して 通信しない)
             let g = LaterGroup(name: "大阪")
@@ -37,7 +38,7 @@ enum DebugRouter {
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
-        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", yesterdayCount: 4, injected: [.init(id: "1", senderID: "れな", text: "きのうの 写真 みた?", createdAt: Date()), .init(id: "2", senderID: "れな", text: "わたしの 帰り道", createdAt: Date())]))
+        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", injected: DirectMessagePreviewS61.messages, debugMe: "me"))   // 段階61:入口は 閉じた まま ・ 見た目だけ ChatKit
         case "profile": showRaw(ProfileDebugV132.view())
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
@@ -343,11 +344,56 @@ struct TripChatV129Preview: View {
         func m(_ id: String, _ who: String, _ at: Date, _ kind: ChatMessage.Kind = .text, text: String = "", sticker: String? = nil, photo: String? = nil) -> ChatMessage {
             ChatMessage(id: id, groupID: gid, senderId: who, kind: kind, text: text, stickerId: sticker, photoRecordName: photo, sentAt: at, expiresAt: at.addingTimeInterval(86400 * 7))
         }
-        let msgs = [m("s", "rena", t(0, 8, 1), .system, text: "れなが 乗りました"), m("1", "rena", t(0, 8, 2), text: "のった〜!"), m("2", "aya", t(0, 8, 3), .sticker, sticker: "star-sun"),
-                    m("3", "me", t(0, 8, 10), text: "あした 9:00 に ひらくの 楽しみ"), m("4", "aya", t(1, 10, 24), .photo, photo: "ph1"), m("5", "rena", t(1, 10, 31), text: "あと そらだけ。はよ 撮って"),
-                    m("6", "rena", t(1, 10, 32), text: "さむい"), m("7", "me", t(1, 13, 4), text: "まって 今 京都タワー"), m("8", "sora", t(1, 13, 4), text: "えらい")]
-        return TripChatV129View(group: g, onClose: {}, readCount: { $0.senderId == "me" ? 3 : 0 }, debugMessages: msgs, debugMe: "me", debugTray: UserDefaults.standard.string(forKey: "debugTray"))
+        let msgs = [m("s", "rena", t(0, 8, 1), .system, text: "れなが乗りました"), m("1", "rena", t(0, 8, 2), text: "のった〜!"), m("2", "aya", t(0, 8, 3), .sticker, sticker: "star-sun"),
+                    m("3", "me", t(0, 8, 10), text: "あした9:00にひらくの楽しみ"), m("4", "aya", t(1, 10, 24), .photo, photo: "ph1"), m("5", "rena", t(1, 10, 31), text: "あとそらだけ。"),
+                    m("6", "rena", t(1, 10, 32), text: "さむい"), m("7", "me", t(1, 13, 4), text: "まって今京都タワー"), m("7b", "me", t(1, 13, 4), text: "いっしょに撮ろ"), m("8", "sora", t(1, 13, 6), text: "えらい")]
+        let d = UserDefaults.standard
+        let reactions = [ChatSticker(id: "r1", groupID: gid, messageID: "4", senderId: "rena", stickerId: "heart-pink"), ChatSticker(id: "r2", groupID: gid, messageID: "4", senderId: "sora", stickerId: "heart-pink"),
+                         ChatSticker(id: "r3", groupID: gid, messageID: "7b", senderId: "aya", stickerId: "star-sun")]
+        container.mainContext.insert(g)     // 写真(group.photos)を 引ける ように
+        // `-debugChatMany YES` = 1日目に 16件 たして 一覧を スクロール できる 長さに(吹き出しの 上から スクロールが 始まるかの UI テスト)
+        let filler = (0..<16).map { i in m("f\(i)", i % 2 == 0 ? "rena" : "me", t(0, 9, i), text: "メッセージ\(i + 1)") }
+        let all = d.bool(forKey: "debugChatMany") ? Array(msgs.prefix(4)) + filler + Array(msgs.dropFirst(4)) : msgs
+        let shown = d.bool(forKey: "debugChatEmpty") ? [] : (d.bool(forKey: "debugChatShort") ? Array(msgs.dropFirst(4)) : all)   // `-debugChatShort YES` = 2日目 だけ(「Day 2」の 区切りが 見える)
+        return TripChatV129View(group: g, onClose: {}, readers: { $0.senderId == "me" ? ["rena", "aya", "sora"] : [] }, debugMessages: shown, debugMe: "me",
+                                debugTray: d.string(forKey: "debugTray"), debugReactions: reactions, debugOffline: d.bool(forKey: "debugOffline"), debugFocus: d.bool(forKey: "debugChatFocus") ? "4" : nil)
             .modelContainer(container)
+    }
+}
+
+/// DEBUG:段階61 個人の 部屋(Trip で ない 部屋)。見本の 3人 + メッセージ + リアクション
+struct GroupChatRoomPreviewS61: View {
+    @State private var container: ModelContainer = {
+        let schema = Schema([LaterPhoto.self, LaterGroup.self, UserProfile.self, PhotoVote.self, BlockedUser.self, ExposureDay.self])
+        return try! ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }()
+    var body: some View {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        func t(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: today) ?? today }
+        let g = LaterGroup(name: "放課後クラブ")
+        for (rn, n) in [("me", "ゆい"), ("rena", "れな"), ("sora", "そら")] { let u = UserProfile(name: n, username: rn); u.cloudKitUserRecordName = rn; g.members.append(u) }
+        let gid = g.id
+        func m(_ id: String, _ who: String, _ at: Date, _ kind: ChatMessage.Kind = .text, text: String = "", sticker: String? = nil) -> ChatMessage {
+            ChatMessage(id: id, groupID: gid, senderId: who, kind: kind, text: text, stickerId: sticker, sentAt: at, expiresAt: at.addingTimeInterval(86400 * 7))
+        }
+        let msgs = [m("1", "rena", t(8, 2), text: "きのうの夕焼け、やばかった"), m("2", "rena", t(8, 3), text: "あとそらだけ"), m("3", "sora", t(8, 40), text: "いま撮る!"),
+                    m("4", "sora", t(8, 41), .sticker, sticker: "spark-sky"), m("5", "me", t(9, 5), text: "ひらいた!"), m("6", "me", t(9, 5), text: "みんなの見た"), m("7", "rena", t(9, 7), text: "😂")]
+        let reactions = [ChatSticker(id: "r1", groupID: gid, messageID: "1", senderId: "sora", stickerId: "heart-pink"), ChatSticker(id: "r2", groupID: gid, messageID: "6", senderId: "rena", stickerId: "flower-lime")]
+        container.mainContext.insert(g)
+        return GroupChatRoomView(group: g, onClose: {}, onOpenGroupSheet: {}, debugMessages: msgs, debugMe: "me", debugReactions: reactions)
+            .modelContainer(container)
+    }
+}
+
+/// DEBUG:段階61 1対1(入口は 閉じた まま)の 見本
+enum DirectMessagePreviewS61 {
+    static var messages: [DirectMessages.Message] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        func t(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: today) ?? today }
+        return [.init(id: "1", senderID: "x", text: "きのうの写真みた?", createdAt: t(9, 2)), .init(id: "2", senderID: "x", text: "わたしの帰り道", createdAt: t(9, 3)),
+                .init(id: "3", senderID: "me", text: "みた!空きれいすぎ", createdAt: t(9, 30)), .init(id: "4", senderID: "me", text: "あした一緒に撮ろ", createdAt: t(9, 31))]
     }
 }
 

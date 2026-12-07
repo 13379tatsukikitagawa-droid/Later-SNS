@@ -1,16 +1,16 @@
 import SwiftUI
 import SwiftData
 
-/// Friendとの 1対1 チャット(F07)。明るい ベージュの 地 + 吹き出し + 下の 入力。5秒ごとに 読みなおす。
-/// 上:名前 + `ふたり ・ 7日で きえる` ・ 2人の 丸 + 7日の 点。7日で きえる メッセージの きまりは そのまま。
+/// Friendとの 1対1 チャット(F07)。段階61(4-A):見た目は ChatKit(Trip の チャットと 同じ 黒い 地 ・ 吹き出し ・ 入力)。
+/// 入口は 閉じた まま(`DirectMessages.isEnabled = false`)。7日で きえる メッセージの きまりは そのまま。5秒ごとに 読みなおす。
+/// リアクション ・ 既読は 1対1 の サーバーの API が ない ので 出さない(DM を もどす 時に いっしょに 作る)。
 struct DirectMessageView: View {
     let friendID: String
     let friendName: String
     var friendAvatar: UIImage? = nil
-    /// 相手の きのうの こま数(0 なら カードを 出さない)
-    var yesterdayCount = 0
-    /// DEBUG:見本の メッセージ(本番は nil ・ CloudKit から)
+    /// DEBUG:見本の メッセージ(本番は nil ・ CloudKit から)・ 見本の 自分
     var injected: [DirectMessages.Message]? = nil
+    var debugMe: String? = nil
 
     @State private var messages: [DirectMessages.Message] = []
     @State private var draft = ""
@@ -22,46 +22,47 @@ struct DirectMessageView: View {
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let ink = Color(hex: "0B0C0D"), cream = Color(hex: "F5F4F0")
-    /// F-Z-07:前の 緑 #24A03C は 使わない(v93)。ライムの 上 ・ 紙の 上の 印は limeInk、ボタンの 面は lime
-    private let mark = LTColor.limeInk
+    private var me: String? { debugMe ?? DirectMessages.me }
+    /// ChatKit の 並べ方(区切り ・ 15分の 時刻 ・ かたまり)に わたす 形
+    private var chat: [ChatMessage] { DirectMessageRules.chatMessages(messages) }
+    private var items: [TripChatRules.Item] { TripChatRules.items(chat, me: me, tripStart: nil) }
 
     var body: some View {
         VStack(spacing: 0) {
             header
+            ChatOfflineBar()
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 10) {
-                        Text(Self.day(messages.first?.createdAt ?? Date())).font(Typo.label(12)).tracking(1.5).foregroundStyle(ink.opacity(0.45)).padding(.top, 14)
-                        if yesterdayCount > 0 { yesterdayCard }
+                    LazyVStack(spacing: 0) {
                         // F-Z-05:文字列表から。SE で 入らない 時は 短い 行(「…」に しない)
                         ViewThatFits(in: .horizontal) {
                             Text(LTCopy.friendDmStarted).lineLimit(1).fixedSize()
                             Text(LTCopy.friendDmStartedShort).lineLimit(1).fixedSize()
                             Text(LTCopy.friendDmStarted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
-                        .font(Typo.ui(700, 13)).foregroundStyle(LTColor.paperInk2).padding(.horizontal, 20).padding(.vertical, 7).frame(minHeight: 30).background(ink.opacity(0.07), in: Capsule()).padding(.top, 14)
-                        ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in bubble(m, first: i == 0 || messages[i - 1].senderID != m.senderID).id(m.id) }
-                    }.padding(.horizontal, 16).padding(.bottom, 20)
-                }
-                .onChange(of: messages.count) { _, _ in if let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
-            }
-            HStack(spacing: 10) {
-                Text("#").font(Typo.ui(900, 26)).foregroundStyle(mark).frame(width: 52, height: 52).background(.white, in: Circle()).shadow(color: .black.opacity(0.06), radius: 4, y: 2)
-                HStack {
-                    TextField("", text: $draft, prompt: Text("メッセージ").foregroundColor(ink.opacity(0.35))).font(Typo.ui(500, 18)).foregroundStyle(ink).focused($focused).submitLabel(.send).onSubmit(send)
-                    // 段階51:押せる 所は 44pt(見た目の 丸は 36)・送って いる 間は 回る
-                    if DirectMessages.clean(draft) != nil || sending {
-                        Button(action: send) {
-                            ZStack { if sending { ProgressView().tint(LTColor.limeInk) } else { Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(LTColor.limeInk) } }
-                                .frame(width: 36, height: 36).background(LTColor.lime, in: Circle()).frame(width: 44, height: 44).contentShape(Circle())
-                        }.buttonStyle(.plain).disabled(sending).accessibilityLabel(LTCopy.s51DmSendA11y)
+                        .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        ForEach(items) { item in row(item).transition(ChatKit.insertion(reduceMotion: reduceMotion)) }
+                        Color.clear.frame(height: 12).id("bottom")
                     }
-                }.padding(.leading, 20).padding(.trailing, 4).frame(height: 52).background(.white, in: Capsule()).shadow(color: .black.opacity(0.06), radius: 4, y: 2)
-            }.padding(.horizontal, 14).padding(.vertical, 10)
+                    .padding(.horizontal, 12)
+                    .animation(ChatKit.motion(reduceMotion: reduceMotion), value: items.count)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .defaultScrollAnchor(.bottom)
+                .lgScrollEdgeSoft()
+                .onChange(of: messages.count) { _, _ in withAnimation(LTMotion.list) { proxy.scrollTo("bottom", anchor: .bottom) } }
+            }
         }
-        .background(cream.ignoresSafeArea()).environment(\.colorScheme, .light)
+        .background(ChatKit.background.ignoresSafeArea())
+        .chatBottomBar {
+            // 段階51:押せる 所は 44pt(見た目の 丸は 34)・送って いる 間は 回る(ChatInputBar の 送る ボタン)
+            ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, onSend: send)
+        }
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
         .ltToastHost(.underBar, center: toastCenter)            // 段階51:送れなかった 時の 知らせ(共通の 部品)
         .sheet(isPresented: $reporting) { ReportSheet(targetType: .user, targetID: friendID) }
         .confirmationDialog(LTCopy.s51DmBlockTitle(name: friendName), isPresented: $confirmingBlock, titleVisibility: .visible) {
@@ -75,70 +76,49 @@ struct DirectMessageView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                VStack(spacing: 2) {
-                    Text(friendName).font(LGFont.mincho(30)).foregroundStyle(ink)
-                    Text("ふたり・7日で消えます").font(Typo.ui(700, 14)).foregroundStyle(LTColor.paperInk2)
-                }
-                HStack {
-                    circleButton("chevron.left") { dismiss() }
-                    Spacer()
-                    moreMenu
-                }
-            }.padding(.horizontal, 14).padding(.top, 50)
-            HStack {
-                ZStack { Circle().strokeBorder(ink.opacity(0.25), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).frame(width: 46, height: 46); Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "B9A8A0")], startPoint: .top, endPoint: .bottom)).frame(width: 38, height: 38) }
-                avatar(friendAvatar, friendName, 46).overlay(Circle().strokeBorder(mark, lineWidth: 3).padding(-3))
-                Spacer()
-                HStack(spacing: 6) { ForEach(0..<7, id: \.self) { i in Circle().fill(i == 0 ? mark : .clear).overlay(Circle().strokeBorder(i <= 1 ? mark : ink.opacity(0.25), lineWidth: 1.5)).frame(width: i == 1 ? 14 : 8, height: i == 1 ? 14 : 8) } }
-            }.padding(.horizontal, 22)
-        }.padding(.bottom, 12)
+        HStack(spacing: 10) {
+            LTBackButton(style: .glass) { dismiss() }
+                .accessibilityIdentifier("chat.back")
+            LTAvatar(name: friendName, id: friendID, image: friendAvatar, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(friendName).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(LTCopy.s61DmSub).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            moreMenu
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.header")
     }
 
     /// 段階51:右上の「…」= 通報 ・ ブロック(DM を もどす 日の ため。今は 入口を 閉じて いる)
     private var moreMenu: some View {
         Menu {
-            Button(LTCopy.s51DmReport, systemImage: "exclamationmark.bubble") { Haptics.play(.tick); reporting = true }
-            Button(LTCopy.s51DmBlock, systemImage: "hand.raised", role: .destructive) { Haptics.play(.tick); confirmingBlock = true }
+            Button(LTCopy.s51DmReport, systemImage: "exclamationmark.bubble") { LTHaptics.play(.tap); reporting = true }
+            Button(LTCopy.s51DmBlock, systemImage: "hand.raised", role: .destructive) { LTHaptics.play(.tap); confirmingBlock = true }
         } label: {
-            Image(systemName: "ellipsis").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(ink).frame(width: 44, height: 44).background(ink.opacity(0.07), in: Circle())
+            Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
+                .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
+                .ltGlass(in: Circle(), interactive: true)
+                .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
         }
         .accessibilityLabel(LTCopy.s51DmMenuA11y)
     }
 
-    private func circleButton(_ icon: String, _ a: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.tick); a() } label: { Image(systemName: icon).font(.system(size: 17, weight: .bold)).foregroundStyle(ink).frame(width: 44, height: 44).background(ink.opacity(0.07), in: Circle()) }.buttonStyle(.plain)
-    }
-
-    private func avatar(_ img: UIImage?, _ name: String, _ s: CGFloat) -> some View {
-        ZStack { if let img { Image(uiImage: img).resizable().scaledToFill() } else { Circle().fill(LinearGradient(colors: [Color(hex: "7FB0FF"), Color(hex: "B28CFF")], startPoint: .top, endPoint: .bottom)).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, s * 0.4)).foregroundStyle(.white)) } }.frame(width: s, height: s).clipShape(Circle())
-    }
-
-    private var yesterdayCard: some View {
-        HStack {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [ink.opacity(0.5), ink.opacity(0.2), ink.opacity(0.5)], startPoint: .leading, endPoint: .trailing)).blur(radius: 6).frame(width: 200, height: 52)
-                HStack(spacing: 6) { Image(systemName: "lock").font(.system(size: 13, weight: .bold)); Text("撮ると、ひらく").font(Typo.ui(800, 17)) }.foregroundStyle(.white).padding(.horizontal, 20).frame(height: 38).background(ink, in: Capsule())
+    @ViewBuilder private func row(_ item: TripChatRules.Item) -> some View {
+        switch item {
+        case .day(_, let number, let date): ChatDayDivider(day: number, date: date)
+        case .time(_, let text): ChatTimeLine(text: text)
+        case .system(let m): ChatSystemLine(text: m.text)
+        case .bubble(let m, let first, let last, let mine):
+            // 相手は 1人 なので 顔と 名前は 出さない(上の バーに ある)
+            ChatMessageRow(mine: mine, first: first, last: last, showsFace: false) {
+                ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) { Text("yesterday").font(Typo.title(32, italic: true)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7); Text("\(yesterdayCount)枚").font(Typo.label(12)).foregroundStyle(LTColor.paperInk2) }
-        }.padding(.horizontal, 18).frame(height: 110).background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous)).shadow(color: .black.opacity(0.08), radius: 12, y: 6).padding(.top, 18)
-    }
-
-    private func bubble(_ m: DirectMessages.Message, first: Bool) -> some View {
-        let mine = m.senderID == DirectMessages.me
-        return HStack(alignment: .bottom, spacing: 8) {
-            if mine { Spacer(minLength: 60) } else { if first { avatar(friendAvatar, friendName, 30) } else { Color.clear.frame(width: 30, height: 1) } }
-            VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
-                if first && !mine { Text(friendName).font(Typo.ui(700, 12)).foregroundStyle(ink.opacity(0.45)).padding(.leading, 6) }
-                Text(m.text).font(Typo.ui(500, 18)).foregroundStyle(ink).padding(.horizontal, 18).padding(.vertical, 12).background(mine ? Color(hex: "D9F5C9") : Color(hex: "E8EEFF"), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            }
-            if !mine { Spacer(minLength: 60) }
         }
     }
-
-    private static func day(_ d: Date) -> String { let f = DateFormatter(); f.dateFormat = "MM.dd"; return f.string(from: d) }
 
     /// 段階51:送れて から 下書きを 消す。送れなかった 時は 下書きを のこし、知らせ(もう一度)を 出す(だまって 消さない)
     private func send() {
@@ -149,7 +129,7 @@ struct DirectMessageView: View {
             sending = false
             draft = DirectMessages.draftAfterSend(current: draft, sent: text, delivered: m != nil)
             if let m {
-                Haptics.play(.pop)
+                LTHaptics.play(.sent)
                 messages.append(m)
             } else {
                 Haptics.play(.warn)
@@ -167,6 +147,19 @@ struct DirectMessageView: View {
             } catch {
                 toastCenter.show(LTCopy.s51DmBlockFailed, kind: .error)
             }
+        }
+    }
+}
+
+/// 1対1 の 発言を ChatKit の 並べ方に わたす(画面を 持たない ・ テストする)
+enum DirectMessageRules {
+    /// 部屋の 印(1対1 は グループで ない ので 決まった 値)
+    static let roomID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+
+    static func chatMessages(_ list: [DirectMessages.Message]) -> [ChatMessage] {
+        DirectMessages.ordered(list).map {
+            ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: .text, text: $0.text,
+                        sentAt: $0.createdAt, expiresAt: $0.createdAt.addingTimeInterval(DirectMessages.lifetime))
         }
     }
 }

@@ -14,7 +14,6 @@ Settings/AccountDeletionView.swift	1
 Settings/SettingsMenuView.swift	1
 Today/CameraOpenRule.swift	1
 Today/FriendQRScanView.swift	3
-Today/GroupChatRoom.swift	1
 Today/GroupInvite.swift	1
 Today/GroupLeave.swift	1
 Today/HomeKeptStyles.swift	1

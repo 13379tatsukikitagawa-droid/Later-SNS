@@ -19,7 +19,6 @@ Today/DevelopPager.swift	4
 Today/FirstGuideView.swift	1
 Today/FirstHint.swift	1
 Today/FriendQRScanView.swift	2
-Today/GroupChatRoom.swift	3
 Today/GroupSheet.swift	1
 Today/HomeKeptStyles.swift	2
 Today/HomeMoon.swift	1
@@ -47,7 +46,6 @@ Today/V64/ReleaseRevealV89View.swift	1
 Today/V64/SelfQRChekiV92View.swift	3
 Today/V64/SettingsV87Sheet.swift	1
 Today/V64/TopBar.swift	2
-Today/V64/TripChatV129.swift	3
 Today/V64/TripHubView.swift	1
 Today/V64/TripSettingsV106.swift	1
 Today/V64/WidgetHowToV104.swift	1

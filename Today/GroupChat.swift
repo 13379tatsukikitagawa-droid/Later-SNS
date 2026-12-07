@@ -10,7 +10,8 @@ import UserNotifications
 //   書くときは ゾーンへ 直接、受けとるのは いつもの 同期(CKSyncEngine)で apply(record:) から。
 // - 端末では SwiftData に 入れず、グループごとの JSON に 持つ(7日で 消えるので スキーマを ふやさない)
 // - 7日を すぎた ものは 出さない + 掃除で 消す(自分が 送った ものは サーバーからも 消す)
-// - はった スタンプ:GroupChatSticker(1人 1メッセージに 1つ)。数は 出さない
+// - はった スタンプ:GroupChatSticker(1人 1メッセージに 1つ)。段階61:ChatKit の ステッカーの リアクション(id = ChatKit.stickers の id)。
+//   吹き出しの 角に 小さく + つけた 人の 数(2つ 以上)。スキーマは 変えない(今 ある レコードの まま)
 //
 // CloudKit(Development で 作る → 実機で 確かめる → Production に Deploy):
 //   GroupChatMessage:groupRef(REFERENCE)/ senderId(STRING)/ kind(STRING)/ text(STRING)/ stickerId(STRING)/
@@ -27,12 +28,7 @@ enum ChatRules {
     static let maxLength = 200
     static let lifetime: TimeInterval = 7 * 86_400
 
-    /// スタンプ = ハッシュタグ(Later の 言葉)
-    static let stickers = ["それな", "エモい", "草", "天才", "かわいい", "うける", "わかる", "えぐい", "優勝", "おつかれ", "ねむい", "すき"]
-    /// 長押しの 上に 出す 5つ
-    static let quickStickers = ["それな", "エモい", "草", "天才", "かわいい"]
-    /// ダブルタップで はる
-    static let doubleTapSticker = "それな"
+    // 段階61:前の ハッシュタグの スタンプ(「それな」など)は やめた。ステッカー ・ リアクションは ChatKit.stickers(前の id は # の 形で 出す)
 
     /// 絵文字だけ(3つまで)なら 大きく
     static func isEmojiOnly(_ text: String) -> Bool {
@@ -61,9 +57,25 @@ enum ChatRules {
         return nil
     }
 
+    /// 取りけせる 状態(段階61 レビュー):送信中は だめ(保存と 消しが 入れちがう)
+    static func canUnsend(_ status: ChatMessage.Status) -> Bool { status != .sending }
+
+    /// リアクションを 押した 時の 変化:同じ 物を もう一度 = はがす ・ ちがう 物 / はじめて = つける(入れかえ)
+    static func reactionChange(previous: String?, picked: String) -> ChatReactionChange {
+        previous == picked ? .removed : .added
+    }
+
+    /// 自分の リアクション(レコード名 `name`)を `sticker` に する(nil = はがす)。ほかの 人の 物は さわらない
+    static func applying(_ sticker: ChatSticker?, named name: String, to list: [ChatSticker]) -> [ChatSticker] {
+        list.filter { $0.id != name } + (sticker.map { [$0] } ?? [])
+    }
+
     /// 禁止ワード(いやがらせ・性的な ことば)。運用で ふやす
     static let banned: [String] = ["死ね", "しね", "殺す", "ころす", "きもい", "キモい", "ブス", "うざい", "消えろ", "せっくす", "セックス", "ちんこ", "まんこ", "おっぱい", "裸", "エロ", "援交", "パパ活", "line交換", "ライン交換", "インスタ教えて"]
 }
+
+/// リアクションを 押した 時の 変化(段階61 レビュー)
+enum ChatReactionChange: Equatable { case added, removed }
 
 /// 1つの メッセージ(端末に 持つ 形)
 struct ChatMessage: Codable, Identifiable, Equatable {
@@ -209,7 +221,7 @@ final class GroupChatStore {
     func receive(record: CKRecord, groupID: UUID, myRecordName: String?) {
         switch record.recordType {
         case ChatRecordType.message:
-            guard let message = Self.message(from: record, groupID: groupID) else { return }
+            guard let message = Self.message(from: record, groupID: groupID), !unsending.contains(message.id) else { return }
             var list = messages[groupID] ?? []
             let isNew = !list.contains { $0.id == message.id }
             list.removeAll { $0.id == message.id }
@@ -325,35 +337,104 @@ final class GroupChatStore {
         persist()
     }
 
-    /// とりけす(自分の メッセージ):画面から 消して、サーバーからも 消す
-    func unsend(_ message: ChatMessage, group: LaterGroup) {
-        removeRecord(named: message.id)
-        guard message.status != .failed, let target = LayerCloud.target(for: group) else { return }
-        Task { _ = try? await target.database.deleteRecord(withID: CKRecord.ID(recordName: message.id, zoneID: target.zoneID)) }
+    /// いま 取りけせるか(段階61 レビュー):送信中は だめ(保存が まだ 走って いて、消しが 先に 着くと 空振りし、あとから 保存が 通って 相手に のこる)
+    func canUnsend(_ message: ChatMessage) -> Bool {
+        let current = messages[message.groupID]?.first { $0.id == message.id } ?? message
+        return ChatRules.canUnsend(current.status)
     }
 
-    /// スタンプを はる / もう一度で はがす(1人 1メッセージに 1つ。ちがう スタンプなら 入れかえ)
-    func toggleSticker(_ stickerId: String, on message: ChatMessage, group: LaterGroup) -> Bool {
-        guard let me = CloudKitManager.current?.currentUserRecordName, let target = LayerCloud.target(for: group) else { return false }
-        let name = "chatstk_\(message.id)_\(LampIdentity.userHash(source: me))"
-        let mine = (stickers[group.id] ?? []).first { $0.id == name }
-        var list = (stickers[group.id] ?? []).filter { $0.id != name }
-        if mine?.stickerId == stickerId {
-            stickers[group.id] = list
-            persist()
-            Task { _ = try? await target.database.deleteRecord(withID: CKRecord.ID(recordName: name, zoneID: target.zoneID)) }
+    /// とりけす(自分の メッセージ):画面から 消して、サーバーからも 消す。
+    /// 段階61 レビュー:送信中は 何も しない(false)。サーバーの 消しに 失敗したら 画面に もどして false(だまって 捨てない)。
+    /// 送れなかった(failed)物は サーバーに 無いので 端末から 消す だけ(もし 届いて いれば、次の 同期で もどって くる = 本当の 姿)
+    @discardableResult
+    func unsend(_ message: ChatMessage, group: LaterGroup) async -> Bool {
+        guard let current = messages[group.id]?.first(where: { $0.id == message.id }) else { return true }
+        guard ChatRules.canUnsend(current.status) else { return false }
+        let keptStickers = (stickers[group.id] ?? []).filter { $0.messageID == current.id }
+        removeRecord(named: current.id)
+        guard current.status == .sent else { return true }
+        guard let target = LayerCloud.target(for: group) else {
+            restore(current, stickers: keptStickers)
             return false
         }
-        list.append(ChatSticker(id: name, groupID: group.id, messageID: message.id, senderId: me, stickerId: stickerId))
-        stickers[group.id] = list
+        unsending.insert(current.id)
+        defer { unsending.remove(current.id) }
+        do {
+            _ = try await target.database.deleteRecord(withID: CKRecord.ID(recordName: current.id, zoneID: target.zoneID))
+            return true
+        } catch let error as CKError where error.code == .unknownItem {
+            return true     // もう 無い(ほかの 端末で 消した など)= 消えて いる
+        } catch {
+            CloudDiagnostics.record("メッセージを取り消す", CloudDiagnostics.report(error))
+            restore(current, stickers: keptStickers)
+            return false
+        }
+    }
+
+    /// 取りけしに 失敗した 物を もとに もどす
+    private func restore(_ message: ChatMessage, stickers kept: [ChatSticker]) {
+        var list = messages[message.groupID] ?? []
+        guard !list.contains(where: { $0.id == message.id }) else { return }
+        list.append(message)
+        messages[message.groupID] = list
+        stickers[message.groupID] = (stickers[message.groupID] ?? []).filter { s in !kept.contains { $0.id == s.id } } + kept
         persist()
-        let record = CKRecord(recordType: ChatRecordType.sticker, recordID: CKRecord.ID(recordName: name, zoneID: target.zoneID))
-        record["messageRef"] = CKRecord.Reference(recordID: CKRecord.ID(recordName: message.id, zoneID: target.zoneID), action: .none)
-        record["senderId"] = me
-        record["stickerId"] = stickerId
-        if let parent = target.parent { record.parent = CKRecord.Reference(recordID: parent, action: .none) }
-        Task { _ = try? await target.database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys) }
-        return true
+    }
+
+    /// 取りけし中の メッセージ(同期で もどって きても 出さない)
+    @ObservationIgnored private var unsending: Set<String> = []
+    /// リアクションの 最後の 操作(古い 操作の 失敗で 新しい 物を 消さない)
+    @ObservationIgnored private var reactionOps: [String: UUID] = [:]
+
+    typealias ReactionChange = ChatReactionChange
+
+    /// スタンプを はる / もう一度で はがす(1人 1メッセージに 1つ。ちがう スタンプなら 入れかえ)。
+    /// 段階61 レビュー:nil = まだ はれない(サインイン前 ・ 共有の 準備前)で、画面は 何も 変えない。
+    /// 保存 / 消しに 失敗したら 画面を 前に もどし、`onFailure` で 知らせる(だまって 捨てない)
+    @discardableResult
+    func toggleSticker(_ stickerId: String, on message: ChatMessage, group: LaterGroup,
+                       onFailure: @escaping @MainActor () -> Void = {}) -> ReactionChange? {
+        guard let me = CloudKitManager.current?.currentUserRecordName, let target = LayerCloud.target(for: group) else { return nil }
+        let name = "chatstk_\(message.id)_\(LampIdentity.userHash(source: me))"
+        let before = stickers[group.id] ?? []
+        let previous = before.first { $0.id == name }
+        let change = ChatRules.reactionChange(previous: previous?.stickerId, picked: stickerId)
+        let next = ChatSticker(id: name, groupID: group.id, messageID: message.id, senderId: me, stickerId: stickerId)
+        stickers[group.id] = ChatRules.applying(change == .added ? next : nil, named: name, to: before)
+        persist()
+        let token = UUID()
+        reactionOps[name] = token
+        let groupID = group.id
+        let recordID = CKRecord.ID(recordName: name, zoneID: target.zoneID)
+        let record: CKRecord? = change == .removed ? nil : {
+            let r = CKRecord(recordType: ChatRecordType.sticker, recordID: recordID)
+            r["messageRef"] = CKRecord.Reference(recordID: CKRecord.ID(recordName: message.id, zoneID: target.zoneID), action: .none)
+            r["senderId"] = me
+            r["stickerId"] = stickerId
+            if let parent = target.parent { r.parent = CKRecord.Reference(recordID: parent, action: .none) }
+            return r
+        }()
+        Task { @MainActor in
+            do {
+                if let record {
+                    let result = try await target.database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+                    if case .failure(let error) = result.saveResults[recordID] { throw error }
+                } else {
+                    do { _ = try await target.database.deleteRecord(withID: recordID) }
+                    catch let error as CKError where error.code == .unknownItem { /* もう 無い = はがれて いる */ }
+                }
+            } catch {
+                CloudDiagnostics.record("リアクション", CloudDiagnostics.report(error))
+                // この 後に べつの 操作が あれば、そちらを 生かす(もどさない)
+                if reactionOps[name] == token {
+                    stickers[groupID] = ChatRules.applying(previous, named: name, to: stickers[groupID] ?? [])
+                    persist()
+                }
+                onFailure()
+            }
+            if reactionOps[name] == token { reactionOps[name] = nil }
+        }
+        return change
     }
 
     // MARK: 7日を すぎた ものの 掃除

@@ -77,6 +77,8 @@ enum GroupTogether {
 /// F-F-13:Trip の QR(今の 券 = InviteQROverlay)を 出す 時の リンク
 struct PassBox: Identifiable { let id = UUID(); let url: URL }
 
+/// 個人の 部屋(Trip で ない 部屋)。段階61(4-A):地は いつも 黒 ・ 吹き出し ・ 区切り ・ 入力 ・ リアクションは ChatKit(Trip の チャットと 同じ 部品)。
+/// 上:もどる ・ 名前 +「あと N人で そろう」・ メニュー → メンバーの 列 + 今週の 点 → きのうの カード → メッセージ → 入力。
 struct GroupChatRoomView: View {
     let group: LaterGroup
     /// ホームの Friend(今は 使わない)
@@ -87,13 +89,16 @@ struct GroupChatRoomView: View {
     var onToast: (String) -> Void = { _ in }
     /// v28:はじめから この 写真への 返信に する
     var initialReply: LaterPhoto? = nil
+    /// DEBUG:見本の メッセージ ・ リアクション(本番は nil)
+    var debugMessages: [ChatMessage]? = nil
+    var debugMe: String? = nil
+    var debugReactions: [ChatSticker] = []
     @State private var showsInviteFriends = false
     /// v98:Trip の KEY と パス(だれも いない 時の BOARDING)
     @State private var tripKey = ""
     @State private var tripPass: URL?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var blockedUsers: [BlockedUser]
     @Query private var profiles: [UserProfile]
@@ -107,22 +112,18 @@ struct GroupChatRoomView: View {
     @State private var blocking: ChatMessage?
     @State private var openPhoto: LaterPhoto?
     @State private var replyPhoto: LaterPhoto?
-    @State private var toast: String?
+    @State private var toastCenter = LTToastCenter()
     @State private var shareItems: [Any]?
     @State private var now = Date()
+    @State private var localReactions: [ChatSticker]?
 
-    private var me: String? { CloudKitManager.current?.currentUserRecordName }
+    private var me: String? { debugMe ?? CloudKitManager.current?.currentUserRecordName }
     private var blocked: Set<String> { Set(blockedUsers.map(\.blockedCloudKitUserRecordName)) }
-    /// v98:だれも いない 時は いつも 黒(`#0B0B0C`)
-    private var night: Bool { palette.isNight || members.count <= 1 }
-    private var bg: Color { night ? Color(hex: "0B0B0E") : Color(hex: "F7F5F1") }
-    private var ink: Color { night ? Color(hex: "F5F5F7") : Color(hex: "111111") }
-    private var sub: Color { night ? Color(hex: "A1A1A8") : Color(hex: "8E8E95") }
-    private var card: Color { night ? Color.white.opacity(0.07) : .white }
     private var members: [GroupTogether.Member] {
         GroupTogether.members(of: group, me: me, myShots: FilmCounter.shared.used, now: now)
     }
-    private var messages: [ChatMessage] { store.visible(group.id, blocked: blocked, now: now) }
+    private var messages: [ChatMessage] { debugMessages ?? store.visible(group.id, blocked: blocked, now: now) }
+    private var items: [TripChatRules.Item] { TripChatRules.items(messages, me: me, tripStart: nil) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -130,46 +131,46 @@ struct GroupChatRoomView: View {
             if members.count <= 1 {
                 emptyRoom
             } else {
+                ChatOfflineBar()
                 ScrollViewReader { reader in
                     ScrollView {
                         LazyVStack(spacing: 0) {
                             membersRow.padding(.top, 6)
                             yesterdayCard.padding(.top, 14)
-                            messageList.padding(.top, 18)
-                            Color.clear.frame(height: 8).id("bottom")
+                            if items.isEmpty {
+                                LTEmpty(text: LTCopy.s61ChatEmpty, systemImage: "bubble.left.and.bubble.right").padding(.top, 24)
+                                    .accessibilityIdentifier("chat.empty")
+                            }
+                            messageList.padding(.top, 6)
+                            Color.clear.frame(height: 12).id("bottom")
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 12)
+                        .animation(ChatKit.motion(reduceMotion: reduceMotion), value: items.count)
                     }
                     .scrollDismissesKeyboard(.interactively)
+                    .defaultScrollAnchor(.bottom)
+                    .lgScrollEdgeSoft()
+                    .accessibilityIdentifier("chat.list")
                     .onAppear { DispatchQueue.main.async { reader.scrollTo("bottom", anchor: .bottom) } }
                     .onChange(of: inputFocused) { _, focused in
-                        if focused { withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("bottom", anchor: .bottom) } }
+                        if focused { withAnimation(LTMotion.list) { reader.scrollTo("bottom", anchor: .bottom) } }
                     }
-                    .onChange(of: messages.count) { _, _ in
-                        withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo("bottom", anchor: .bottom) }
+                    .onChange(of: items.count) { _, _ in
+                        withAnimation(LTMotion.list) { reader.scrollTo("bottom", anchor: .bottom) }
                         store.markSeen(group.id)
                     }
                 }
-                inputBar
+                .chatBottomBar { inputBar.opacity(focus == nil ? 1 : 0).allowsHitTesting(focus == nil) }   // 長押しの 間は かくす
             }
         }
-        .background(bg.ignoresSafeArea())
-        .overlay { if let focus { focusOverlay(focus) } }
-        .overlay(alignment: .top) {
-            if let toast {
-                Text(toast)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(night ? Color(hex: "111111") : .white)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(Capsule().fill(night ? .white : Color(hex: "111111")))
-                    .padding(.top, 70)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: toast)
-        .preferredColorScheme(night ? .dark : .light)
+        .background(ChatKit.background.ignoresSafeArea())
+        .overlayPreferenceValue(ChatFocusAnchorKey.self) { source in if let focus { focusOverlay(focus, source: source) } }
+        .animation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion), value: focus?.id)
+        .ltToastHost(.underBar, center: toastCenter)
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
         .onAppear {
-            Haptics.play(.pop)
+            if debugMessages != nil { localReactions = debugReactions; return }
             store.openRoom = group.id
             store.markSeen(group.id)
             if let initialReply {
@@ -188,7 +189,7 @@ struct GroupChatRoomView: View {
             }
         }
         .sheet(item: $openPhoto) { photo in photoViewer(photo) }
-        .sheet(isPresented: $showsStickers) { stickerBox.sheetFitsContent(allowsLarge: false, background: bg) }   // F-Z-19
+        .sheet(isPresented: $showsStickers) { stickerBox.ltSheet() }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }
         }
@@ -206,11 +207,11 @@ struct GroupChatRoomView: View {
             ForEach(ChatReport.Reason.allCases) { reason in
                 Button(reason.rawValue) { if let message = reporting { report(message, reason: reason) } }
             }
-            Button("やめる", role: .cancel) { reporting = nil }
+            Button(LTCopy.s51DmCancel, role: .cancel) { reporting = nil }
         }
         .alert(blockTitle, isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
-            Button("ブロックする", role: .destructive) { if let message = blocking { block(message) } }
-            Button("やめる", role: .cancel) { blocking = nil }
+            Button(LTCopy.s51DmBlock, role: .destructive) { if let message = blocking { block(message) } }
+            Button(LTCopy.s51DmCancel, role: .cancel) { blocking = nil }
         } message: {
             Text("その人のメッセージと写真が、あなたに見えなくなります。相手には知らせません。")
         }
@@ -225,25 +226,16 @@ struct GroupChatRoomView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Button {
-                Haptics.play(.tick)
-                onClose()
-            } label: {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("もどる")
+            LTBackButton(style: .glass) { inputFocused = false; onClose() }
+                .accessibilityIdentifier("chat.back")
             VStack(alignment: .leading, spacing: 2) {
-                // v28:見出しは セリフ体(日本語は 明朝)、下に 小さく オレンジ
-                Text(group.name).font(Darkroom.title(group.name, size: 24)).foregroundStyle(ink).lineLimit(1)
+                Text(group.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
                 if let status = GroupTogether.status(members) {
-                    Text(status)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color(hex: "FF6A1A"))
-                        .contentTransition(.opacity)
+                    Text(status).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).contentTransition(.opacity)
                 }
             }
-            Spacer()
+            Spacer(minLength: 8)
             Menu {
                 Button("メンバー・グループの画面", systemImage: "person.2") { onOpenGroupSheet() }
                 Button(store.isMuted(group.id) ? "通知をオンにする" : "通知をオフにする", systemImage: store.isMuted(group.id) ? "bell" : "bell.slash") {
@@ -254,13 +246,17 @@ struct GroupChatRoomView: View {
                 Button("友だちから招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
                 Button("ぬける", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onOpenGroupSheet() }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
-                    .frame(width: 44, height: 44)
+                Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
+                    .ltGlass(in: Circle(), interactive: true)
+                    .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
             }
-            .accessibilityLabel("メニュー")
+            .accessibilityLabel(LTCopy.s61ChatMenuA11y)
+            .accessibilityIdentifier("chat.menu")
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 4)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.header")
     }
 
     // MARK: メンバーの 列 + 今週の 点
@@ -268,10 +264,10 @@ struct GroupChatRoomView: View {
     private var membersRow: some View {
         HStack(alignment: .center, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     ForEach(members) { member in memberIcon(member) }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 2)
             }
             weekDots
         }
@@ -279,23 +275,19 @@ struct GroupChatRoomView: View {
 
     private func memberIcon(_ member: GroupTogether.Member) -> some View {
         Button { tapMember(member) } label: {
-            LayerAvatar(data: member.avatarData, seed: member.seed, name: member.name)
-                .frame(width: 38, height: 38)
-                .padding(3)
-                .overlay(
-                    Circle().strokeBorder(member.shotToday ? Color(hex: "FF6A1A") : sub.opacity(0.7),
-                                          style: StrokeStyle(lineWidth: 2, dash: member.shotToday ? [] : [3, 3]))
-                )
+            LTAvatar(name: member.name, id: member.id, image: member.avatarData.flatMap { V64Images.image(key: "gm\(member.id)\($0.count)", data: $0, maxPixel: 120) },
+                     size: 38, ring: member.shotToday ? .new : .pending)
+                .frame(width: LTSpacing.minTap + 4, height: LTSpacing.minTap + 4).contentShape(Circle())
         }
-        .buttonStyle(SquishButtonStyle())
-        .accessibilityLabel("\(member.name)。\(member.shotToday ? "今日 撮った" : "まだ")")
+        .buttonStyle(.lt(.icon, haptic: nil))
+        .accessibilityLabel("\(member.name)。\(member.shotToday ? "今日撮った" : "まだ")")
         .accessibilityHint(member.isMe ? (member.shotToday ? "撮った写真を見ます" : "撮影へ") : "")
     }
 
     /// v47:自分(撮った)→ 現像 / 自分(まだ)→ 撮影 / ほかの人(撮った)→ 知らせる / ほかの人(まだ)→ 何もしない
     private func tapMember(_ member: GroupTogether.Member) {
         if member.isMe {
-            Haptics.play(.tick)
+            LTHaptics.play(.tap)
             if member.shotToday {
                 DevelopRequestStore.shared.request()
             } else {
@@ -304,7 +296,7 @@ struct GroupChatRoomView: View {
             return
         }
         if member.shotToday {
-            Haptics.play(.tick)
+            LTHaptics.play(.tap)
             show("\(member.name)・今日撮った・9:00にひらく")
             return
         }
@@ -315,10 +307,10 @@ struct GroupChatRoomView: View {
         return HStack(spacing: 5) {
             ForEach(dots) { dot in
                 Circle()
-                    .fill(dot.together ? Color(hex: "FF6A1A") : Color.clear)
-                    .overlay(Circle().strokeBorder(dot.together ? Color.clear : sub.opacity(dot.isFuture ? 0.3 : 0.6), lineWidth: 1.2))
+                    .fill(dot.together ? LTColor.ink : Color.clear)
+                    .overlay(Circle().strokeBorder(dot.together ? Color.clear : LTColor.hairline2, lineWidth: 1.2).opacity(dot.isFuture ? 0.5 : 1))
                     .frame(width: dot.isToday ? 11 : 7, height: dot.isToday ? 11 : 7)
-                    .overlay { if dot.isToday { Circle().strokeBorder(ink, lineWidth: 1.5).frame(width: 15, height: 15) } }
+                    .overlay { if dot.isToday { Circle().strokeBorder(LTColor.ink, lineWidth: 1.5).frame(width: 15, height: 15) } }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -342,30 +334,26 @@ struct GroupChatRoomView: View {
         let photos = yesterdayPhotos
         let locked = FilmCounter.shared.used == 0
         return VStack(alignment: .leading, spacing: 10) {
-            Text("きのうのみんな")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(sub)
+            Text("きのうのみんな").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
             if photos.isEmpty {
-                Text("きのうの写真はありません")
-                    .font(.system(size: 13))
-                    .foregroundStyle(sub)
-                    .frame(maxWidth: .infinity, minHeight: 60)
+                LTEmptyLine(text: "きのうの写真はありません").frame(maxWidth: .infinity, minHeight: 60)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
+                        ForEach(photos, id: \.id) { photo in
                             Button {
                                 guard !locked else {
-                                    LayerHaptics.softDouble()
-                                    show("今日1枚撮ると、ひらきます")
+                                    LTHaptics.play(.notYet)
+                                    show(LTCopy.s54RuleShort)
                                     return
                                 }
-                                Haptics.play(.pop)
+                                LTHaptics.play(.tap)
                                 openPhoto = photo
                             } label: {
-                                miniCheki(photo, rotation: index.isMultiple(of: 2) ? -3 : 3)
+                                ChekiFrame(caption: "", captionSize: 10, tilt: 0) { ChatPhotoThumb(photo: photo) }
+                                    .frame(width: 70).environment(\.dynamicTypeSize, .medium)
                             }
-                            .buttonStyle(SquishButtonStyle())
+                            .buttonStyle(.lt(.card, haptic: nil))
                         }
                     }
                     .padding(.vertical, 6)
@@ -374,246 +362,187 @@ struct GroupChatRoomView: View {
                 .blur(radius: locked ? 10 : 0)
                 .overlay {
                     if locked {
-                        Label("撮ると、ひらく", systemImage: "lock.fill")
-                            .font(.system(size: 13, weight: .heavy))
-                            .foregroundStyle(ink)
-                            .padding(.horizontal, 14).frame(height: 34)
-                            .background(Capsule().fill(card))
+                        Label(LTCopy.s54RuleShort, systemImage: "lock.fill")
+                            .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink)
+                            .padding(.horizontal, 14).frame(minHeight: 34)
+                            .background(LTColor.surface3, in: Capsule())
                     }
                 }
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(card))
-    }
-
-    private func miniCheki(_ photo: LaterPhoto, rotation: Double) -> some View {
-        VStack(spacing: 0) {
-            ChatPhotoThumb(photo: photo)
-                .frame(width: 62, height: 78)
-                .clipShape(RoundedRectangle(cornerRadius: 2))
-            Color.clear.frame(height: 14)
-        }
-        .padding(.horizontal, 4).padding(.top, 4)
-        .background(RoundedRectangle(cornerRadius: 3).fill(.white))
-        .shadow(color: .black.opacity(0.15), radius: 6, y: 4)
-        .rotationEffect(.degrees(rotation))
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
     }
 
     private func photoViewer(_ photo: LaterPhoto) -> some View {
         VStack(spacing: 18) {
             ChatPhotoThumb(photo: photo, maxPixel: 1200)
                 .aspectRatio(3 / 4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .padding(.horizontal, 24)
             Text("\(name(of: photo.authorCloudKitUserRecordName ?? ""))・\(TodayFilmRules.timeText(photo.captureDate))")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white.opacity(0.7))
-            Button {
-                Haptics.play(.click)
+                .font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+            PrimaryButton(title: LTCopy.s61ChatReplyButton, kind: .white) {
                 replyPhoto = photo
                 openPhoto = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { inputFocused = true }
-            } label: {
-                Text("これに返信").font(.system(size: 16, weight: .heavy)).foregroundStyle(Color(hex: "111111"))
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Capsule().fill(.white))
             }
             .padding(.horizontal, 24)
         }
         .padding(.vertical, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(hex: "0B0B0E").ignoresSafeArea())
+        .background(ChatKit.background.ignoresSafeArea())
         .presentationDetents([.large])
     }
 
-    // MARK: メッセージ
+    // MARK: メッセージ(ChatKit)
 
     private var messageList: some View {
-        let list = messages
-        return VStack(spacing: 2) {
-            ForEach(Array(list.enumerated()), id: \.element.id) { index, message in
-                let previous = index > 0 ? list[index - 1] : nil
-                if let divider = ChatDivider.text(between: previous, and: message) {
-                    Text(divider)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(sub)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity)
+        LazyVStack(spacing: 0) {
+            ForEach(items) { item in row(item).transition(ChatKit.insertion(reduceMotion: reduceMotion)) }
+        }
+    }
+
+    /// 既読の 行は 出さない(v23 の 部屋の きまり ・ 個人の 部屋に 既読の データは ない)
+    @ViewBuilder private func row(_ item: TripChatRules.Item) -> some View {
+        switch item {
+        case .day(_, let number, let date):
+            ChatDayDivider(day: number, date: date)
+        case .time(_, let text):
+            ChatTimeLine(text: text)
+        case .system(let m):
+            ChatSystemLine(text: m.text)
+        case .bubble(let m, let first, let last, let mine):
+            VStack(spacing: 0) {
+                ChatMessageRow(mine: mine, first: first, last: last, name: name(of: m.senderId), avatar: avatar(for: m.senderId),
+                               reactions: reactions(on: m), onReactions: { openFocus(m) }, lifted: focus?.id == m.id) {
+                    content(m, mine: mine, first: first, last: last)
+                        .chatFocusSource(focus?.id == m.id)
+                        .opacity(m.status == .sending ? 0.6 : 1)
+                        .chatBubbleGestures(onDoubleTap: { if m.status == .sent { toggleReaction(ChatKit.doubleTapReaction, on: m) } },
+                                            onLongPress: { openFocus(m) })
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(name(of: m.senderId))。\(preview(m))")
+                        .accessibilityAction(named: LTCopy.s61ChatMenuA11y) { openFocus(m) }
+                        .accessibilityIdentifier("chat.bubble.\(m.id)")
                 }
-                messageRow(message, showsHeader: previous?.senderId != message.senderId || ChatDivider.text(between: previous, and: message) != nil)
-                    .id(message.id)
+                if mine, m.status != .sent {
+                    ChatStatusLine(failed: m.status == .failed) { store.retry(m, group: group) }
+                }
             }
         }
     }
 
-    @ViewBuilder
-    private func messageRow(_ message: ChatMessage, showsHeader: Bool) -> some View {
-        if message.kind == .system {
-            Text(message.text)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(sub)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity)
-        } else {
-            let mine = message.senderId == me
-            HStack(alignment: .bottom, spacing: 8) {
-                if mine { Spacer(minLength: 48) }
-                if !mine {
-                    if showsHeader {
-                        avatar(for: message.senderId).frame(width: 30, height: 30)
-                    } else {
-                        Color.clear.frame(width: 30, height: 1)
+    @ViewBuilder private func content(_ m: ChatMessage, mine: Bool, first: Bool, last: Bool) -> some View {
+        switch m.kind {
+        case .sticker:
+            ChatStickerView(id: m.stickerId ?? "")
+        case .photo where photo(named: m.photoRecordName) == nil:
+            // 段階61 レビュー:写真が 無い 時に 空の 吹き出しを 出さない(読みこみ中 → 見られません)
+            ChatPhotoPlaceholder(mine: mine, first: first, last: last, messageID: m.id)
+        case .photoReply, .photo:
+            ChatBubble(mine: mine, first: first, last: last) {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let p = photo(named: m.photoRecordName) {
+                        ChatPhotoThumb(photo: p).frame(width: 120, height: 150).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
+                    if !m.text.isEmpty { Text(m.text).fixedSize(horizontal: false, vertical: true) }
                 }
-                VStack(alignment: mine ? .trailing : .leading, spacing: 3) {
-                    if showsHeader && !mine {
-                        Text(name(of: message.senderId)).font(.system(size: 11, weight: .bold)).foregroundStyle(sub)
-                    }
-                    bubble(message, mine: mine)
-                        .onTapGesture(count: 2) { toggle(ChatRules.doubleTapSticker, on: message) }
-                        .onLongPressGesture(minimumDuration: 0.4) {
-                            Haptics.play(.thud)
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { focus = message }
-                        }
-                        .onTapGesture {
-                            if mine, message.status == .failed {
-                                Haptics.play(.click)
-                                store.retry(message, group: group)
-                            }
-                        }
-                    stickerChips(message)
-                }
-                if !mine { Spacer(minLength: 48) }
             }
-            .padding(.top, showsHeader ? 10 : 2)
+        default:
+            ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
         }
     }
 
-    private func bubble(_ message: ChatMessage, mine: Bool) -> some View {
-        let tint = ChatColors.tint(seed: seed(of: message.senderId), night: night)
-        return VStack(alignment: .leading, spacing: 6) {
-            if message.kind == .photoReply, let photo = photo(named: message.photoRecordName) {
-                ChatPhotoThumb(photo: photo)
-                    .frame(width: 120, height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-            if message.kind == .sticker, let sticker = message.stickerId {
-                Text("#\(sticker)")
-                    .font(.system(size: 22, weight: .black))
-                    .foregroundStyle(Color(hex: "FF6A1A"))
-            } else if ChatRules.isEmojiOnly(message.text) {
-                Text(message.text).font(.system(size: 44))
-            } else if !message.text.isEmpty {
-                Text(message.text)
-                    .font(.system(size: 15))
-                    .foregroundStyle(mine ? (night ? Color(hex: "111111") : .white) : ink)
-            }
-        }
-        .padding(.horizontal, message.kind == .sticker || ChatRules.isEmojiOnly(message.text) ? 4 : 13)
-        .padding(.vertical, message.kind == .sticker || ChatRules.isEmojiOnly(message.text) ? 2 : 9)
-        .background {
-            if message.kind != .sticker && !ChatRules.isEmojiOnly(message.text) {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(mine ? (night ? Color.white : Color(hex: "111111")) : tint)
-            }
-        }
-        .overlay(alignment: .bottomLeading) {
-            if mine, message.status == .failed {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Color(hex: "FF3B30"))
-                    .background(Circle().fill(bg))
-                    .offset(x: -24)
-                    .accessibilityLabel("送れませんでした。タップでもういちど")
-            }
-        }
-        .opacity(message.status == .sending ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(mine ? "あなた" : name(of: message.senderId))。\(message.kind == .sticker ? "#" + (message.stickerId ?? "") : message.text)")
-        .accessibilityAction(named: "#それなをはる") { toggle(ChatRules.doubleTapSticker, on: message) }
-        .accessibilityAction(named: "メニュー") { focus = message }
-    }
+    // MARK: 長押し(浮く + 上に リアクション + 下に 操作)
 
-    /// はった スタンプ(数は 出さない。種類だけ)
-    @ViewBuilder
-    private func stickerChips(_ message: ChatMessage) -> some View {
-        let kinds = Array(Set(store.stickers(on: message.id, groupID: group.id).filter { !blocked.contains($0.senderId) }.map(\.stickerId))).sorted()
-        if !kinds.isEmpty {
-            HStack(spacing: 4) {
-                ForEach(kinds, id: \.self) { kind in
-                    Text("#\(kind)")
-                        .font(.system(size: 10.5, weight: .heavy))
-                        .foregroundStyle(Color(hex: "FF6A1A"))
-                        .padding(.horizontal, 7).frame(height: 20)
-                        .background(Capsule().fill(card))
-                        .overlay(Capsule().strokeBorder(Color(hex: "FF6A1A").opacity(0.35), lineWidth: 1))
-                }
-            }
+    /// 長押しの 操作(自分 = コピー ・ 取り消す、相手 = コピー ・ 通報 ・ ブロック)
+    private func actions(for m: ChatMessage) -> [ChatAction] {
+        var actions: [ChatAction] = []
+        if !m.text.isEmpty {
+            actions.append(ChatAction(title: LTCopy.s54ActionCopy, systemImage: "doc.on.doc") {
+                UIPasteboard.general.string = m.text
+                closeFocus()
+                show(LTCopy.s54ActionCopied)
+            })
         }
-    }
-
-    // MARK: 長押し(浮く + 上に スタンプ 5つ + 下に メニュー)
-
-    private func focusOverlay(_ message: ChatMessage) -> some View {
-        let mine = message.senderId == me
-        return ZStack {
-            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
-                .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { focus = nil } }
-            VStack(spacing: 14) {
-                HStack(spacing: 6) {
-                    ForEach(ChatRules.quickStickers, id: \.self) { kind in
-                        Button {
-                            toggle(kind, on: message)
-                            withAnimation(.easeOut(duration: 0.2)) { focus = nil }
-                        } label: {
-                            Text("#\(kind)").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color(hex: "FF6A1A"))
-                                .padding(.horizontal, 9).frame(height: 32)
-                                .background(Capsule().fill(card))
+        if m.senderId == me {
+            // 段階61 レビュー:送信中は 出さない(保存と 消しが 入れちがい、相手に のこる)。消しに 失敗したら もどして 知らせる
+            if debugMessages == nil ? store.canUnsend(m) : ChatRules.canUnsend(m.status) {
+                actions.append(ChatAction(title: LTCopy.s61ChatUnsend, systemImage: "arrow.uturn.backward", destructive: true) {
+                    closeFocus()
+                    guard debugMessages == nil else { return }
+                    Task {
+                        if !(await store.unsend(m, group: group)) {
+                            LTHaptics.play(.warning)
+                            show(LTCopy.s61ChatUnsendFailed, kind: .error)
                         }
                     }
-                }
-                bubble(message, mine: mine)
-                    .scaleEffect(reduceMotion ? 1 : 1.04)
-                    .shadow(color: .black.opacity(0.2), radius: 16, y: 10)
-                VStack(spacing: 0) {
-                    menuRow("コピー", icon: "doc.on.doc") {
-                        UIPasteboard.general.string = message.kind == .sticker ? "#" + (message.stickerId ?? "") : message.text
-                        show("コピーしました")
-                    }
-                    if mine {
-                        menuRow("とりけす", icon: "arrow.uturn.backward", destructive: true) {
-                            Haptics.play(.soft)
-                            store.unsend(message, group: group)
-                        }
-                    } else {
-                        menuRow("通報する", icon: "exclamationmark.bubble", destructive: true) { reporting = message }
-                        menuRow("ブロック", icon: "hand.raised", destructive: true) { blocking = message }
-                    }
-                }
-                .frame(width: 220)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(card))
+                })
             }
-            .padding(.horizontal, 24)
+        } else if m.status != .failed {
+            actions.append(ChatAction(title: LTCopy.s51DmReport, systemImage: "exclamationmark.bubble", destructive: true) { closeFocus(); reporting = m })
+            actions.append(ChatAction(title: LTCopy.s51DmBlock, systemImage: "hand.raised", destructive: true) { closeFocus(); blocking = m })
         }
-        .transition(.opacity)
+        return actions
     }
 
-    private func menuRow(_ title: String, icon: String, destructive: Bool = false, action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.2)) { focus = nil }
-            action()
-        } label: {
-            HStack {
-                Text(title).font(.system(size: 15, weight: .semibold))
-                Spacer()
-                Image(systemName: icon)
-            }
-            .foregroundStyle(destructive ? Color(hex: "FF3B30") : ink)
-            .padding(.horizontal, 16).frame(height: 46)
-            .contentShape(Rectangle())
+    /// 一覧の 中の かたまりの 位置(重ねでも 同じ 角の 形に する)
+    private func joins(of m: ChatMessage) -> (first: Bool, last: Bool) {
+        for item in items { if case .bubble(let x, let first, let last, _) = item, x.id == m.id { return (first, last) } }
+        return (true, true)
+    }
+
+    private func focusOverlay(_ m: ChatMessage, source: Anchor<CGRect>?) -> some View {
+        let mine = m.senderId == me
+        let (first, last) = joins(of: m)
+        return ChatFocusOverlay(mine: mine, showsReactions: m.status == .sent, selected: myReaction(on: m), actions: actions(for: m), source: source,
+                                onPick: { id in toggleReaction(id, on: m); closeFocus() }, onDismiss: closeFocus) {
+            content(m, mine: mine, first: first, last: last)
         }
-        .buttonStyle(.plain)
+        .zIndex(20)
+    }
+
+    private func openFocus(_ m: ChatMessage) {
+        guard m.status == .sent || !actions(for: m).isEmpty else { return }
+        inputFocused = false
+        LTHaptics.play(.peek)
+        focus = m
+    }
+
+    private func closeFocus() { focus = nil }
+
+    // MARK: リアクション(GroupChatSticker:1人 1メッセージに 1つ)
+
+    private var allReactions: [ChatSticker] { localReactions ?? (store.stickers[group.id] ?? []) }
+
+    private func reactions(on m: ChatMessage) -> [ChatKit.Reaction] {
+        ChatKit.reactions(allReactions.filter { $0.messageID == m.id && !blocked.contains($0.senderId) }.map(\.stickerId))
+    }
+
+    private func myReaction(on m: ChatMessage) -> String? {
+        allReactions.first { $0.messageID == m.id && $0.senderId == me }?.stickerId
+    }
+
+    private func toggleReaction(_ id: String, on m: ChatMessage) {
+        if localReactions != nil {     // DEBUG の 見本:手元 だけ
+            let mine = localReactions?.first { $0.messageID == m.id && $0.senderId == me }
+            localReactions?.removeAll { $0.messageID == m.id && $0.senderId == me }
+            if mine?.stickerId != id { localReactions?.append(ChatSticker(id: "dbg_\(m.id)", groupID: group.id, messageID: m.id, senderId: me ?? "", stickerId: id)); LTHaptics.play(.react) }
+            else { LTHaptics.play(.select) }
+            return
+        }
+        // 段階61 レビュー:はれない(nil)・ 保存に 失敗 は 知らせる(だまって 捨てない ・ 画面は 前に もどる)
+        guard let change = store.toggleSticker(id, on: m, group: group, onFailure: { reactionFailed(LTCopy.s61ChatReactionFailed) }) else {
+            reactionFailed(LTCopy.s61ChatReactionUnavailable)
+            return
+        }
+        LTHaptics.play(change == .added ? .react : .select)
+    }
+
+    private func reactionFailed(_ text: String) {
+        LTHaptics.play(.warning)
+        show(text, kind: .error)
     }
 
     // MARK: 入力
@@ -621,84 +550,55 @@ struct GroupChatRoomView: View {
     private var inputBar: some View {
         VStack(spacing: 6) {
             if let replyPhoto {
-                HStack(spacing: 8) {
-                    ChatPhotoThumb(photo: replyPhoto).frame(width: 30, height: 38).clipShape(RoundedRectangle(cornerRadius: 4))
-                    Text("この写真に返信").font(.system(size: 12, weight: .bold)).foregroundStyle(sub)
+                HStack(spacing: 10) {
+                    ChatPhotoThumb(photo: replyPhoto).frame(width: 30, height: 38).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    Text(LTCopy.s61ChatReply).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
                     Spacer()
-                    Button { self.replyPhoto = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(sub) }
-                        .accessibilityLabel("返信をやめる")
+                    LTCircleButton(systemImage: "xmark", label: LTCopy.s61ChatReplyCancel, size: 32) { self.replyPhoto = nil }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, LTSpacing.gutter)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                Button {
-                    Haptics.play(.pop)
-                    showsStickers = true
-                } label: {
-                    Text("#").font(.system(size: 20, weight: .black)).foregroundStyle(ink)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(card))
+            ChatInputBar(text: $draft, focused: $inputFocused,
+                         canSend: !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || replyPhoto != nil,
+                         sticker: ChatInputButton(systemImage: "face.smiling", label: LTCopy.s61ChatStickerA11y, on: showsStickers) { inputFocused = false; showsStickers = true },
+                         onSend: sendDraft)
+                .onChange(of: draft) { _, value in
+                    if value.count > ChatRules.maxLength { draft = String(value.prefix(ChatRules.maxLength)) }
                 }
-                .accessibilityLabel("タグのスタンプ")
-                TextField("メッセージ", text: $draft, axis: .vertical)
-                    .lineLimit(1...4)
-                    .font(.system(size: 15))
-                    .focused($inputFocused)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(card))
-                    .onChange(of: draft) { _, value in
-                        if value.count > ChatRules.maxLength { draft = String(value.prefix(ChatRules.maxLength)) }
-                    }
-                if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || replyPhoto != nil {
-                    Button(action: sendDraft) {
-                        Image(systemName: "arrow.up").font(.system(size: 16, weight: .heavy))
-                            .foregroundStyle(night ? Color(hex: "111111") : .white)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(Color(hex: "FF6A1A")))
-                    }
-                    .transition(.scale.combined(with: .opacity))
-                    .accessibilityLabel("送る")
-                }
-            }
-            .padding(.horizontal, 12)
         }
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-        .background(bg.opacity(0.96))
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: draft.isEmpty)
+        .padding(.top, 6)
     }
 
+    /// ステッカー(Trip の チャットと 同じ 8つ)
     private var stickerBox: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("タグでひとこと").font(.system(size: 13, weight: .heavy)).foregroundStyle(sub)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 10) {
-                ForEach(ChatRules.stickers, id: \.self) { kind in
+        VStack(alignment: .leading, spacing: 0) {
+            LTSheetHeader(title: LTCopy.s61ChatStickerA11y, onClose: { showsStickers = false })
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
+                ForEach(ChatKit.stickers) { art in
                     Button {
-                        Haptics.play(.pop)
+                        LTHaptics.play(.sent)
                         showsStickers = false
-                        store.send(kind: .sticker, stickerId: kind, group: group)
+                        store.send(kind: .sticker, stickerId: art.id, group: group)
                     } label: {
-                        Text("#\(kind)").font(.system(size: 15, weight: .heavy)).foregroundStyle(Color(hex: "FF6A1A"))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(card))
+                        PopSticker(shape: art.shape, color: art.color, size: 48, tilt: art.tilt).frame(maxWidth: .infinity, minHeight: 72)
                     }
-                    .buttonStyle(SquishButtonStyle())
+                    .buttonStyle(.lt(.icon, haptic: nil))
+                    .accessibilityLabel(art.label)
                 }
             }
+            .padding(LTSpacing.l)
         }
-        .padding(20)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(bg)
     }
 
     private func sendDraft() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty || replyPhoto != nil else { return }
         if let refusal = ChatRules.check(text) {
             LayerHaptics.softDouble()
             show(refusal)
             return
         }
-        Haptics.play(.click)
+        LTHaptics.play(.sent)
         if let replyPhoto {
             store.send(kind: .photoReply, text: text, photoRecordName: replyPhoto.ckRecordName, group: group)
         } else {
@@ -708,23 +608,17 @@ struct GroupChatRoomView: View {
         replyPhoto = nil
     }
 
-    private func toggle(_ sticker: String, on message: ChatMessage) {
-        if store.toggleSticker(sticker, on: message, group: group) {
-            Haptics.play(.pop)
-        } else {
-            Haptics.play(.tick)
-        }
-    }
-
     // MARK: 通報・ブロック
 
     private func report(_ message: ChatMessage, reason: ChatReport.Reason) {
         reporting = nil
         store.hide(message.id)
-        show("通報しました。24時間以内に確認します")
         let copy = message.kind == .sticker ? "#" + (message.stickerId ?? "") : message.text
-        Task {
-            try? await ChatReport.submit(messageID: message.id, senderId: message.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
+        Task {   // 成功は 返事の あと(DESIGN_SPEC 0.4 の 1)
+            do {
+                try await ChatReport.submit(messageID: message.id, senderId: message.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
+                show("通報しました。24時間以内に確認します", kind: .success)
+            } catch { show("通報を送れませんでした。電波のよい所でもう一度", kind: .error) }
         }
     }
 
@@ -734,8 +628,10 @@ struct GroupChatRoomView: View {
         let target = message.senderId
         let displayName = name(of: target)
         Task {
-            _ = try? await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
-            show("\(displayName)をブロックしました")
+            do {
+                _ = try await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
+                show("\(displayName)をブロックしました", kind: .success)
+            } catch { show("ブロックできませんでした。もう一度", kind: .error) }
         }
     }
 
@@ -789,62 +685,42 @@ struct GroupChatRoomView: View {
 
     // MARK: 小さな 道具
 
-    private func show(_ text: String) {
-        toast = text
+    private func show(_ text: String, kind: LTToastKind = .note) {
+        toastCenter.show(text, kind: kind)
         onToast(text)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { if toast == text { toast = nil } }
     }
 
     private func profile(_ id: String) -> UserProfile? {
-        group.members.first { $0.cloudKitUserRecordName == id }
+        group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == id }
     }
 
     private func name(of id: String) -> String {
         if id == me { return "あなた" }
-        return profile(id)?.name ?? "なかま"
+        return profile(id)?.name ?? "だれか"
     }
 
-    private func seed(of id: String) -> UUID { profile(id)?.id ?? UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) }
-
-    private func avatar(for id: String) -> some View {
+    private func avatar(for id: String) -> LTAvatar {
         let p = profile(id)
-        return LayerAvatar(data: p?.profileImageData, seed: p?.id ?? seed(of: id), name: p?.name ?? "")
+        let data = p?.profileImageData
+        return LTAvatar(name: p?.name ?? "", id: id, image: V64Images.image(key: "gcf\(id)\(data?.count ?? 0)", data: data, maxPixel: 96), size: ChatKit.avatarSize)
     }
 
     private func photo(named name: String?) -> LaterPhoto? {
         guard let name else { return nil }
         return group.photos.first { $0.ckRecordName == name }
     }
+
+    private func preview(_ m: ChatMessage) -> String {
+        switch m.kind {
+        case .sticker: return ChatKit.artOrHash(m.stickerId ?? "").label
+        case .photo: return LTCopy.s61ChatPhoto
+        case .photoReply: return LTCopy.s61ChatPhoto + LTCopy.s54Sep + m.text
+        default: return m.text
+        }
+    }
 }
 
 // MARK: - 部品
-
-/// 相手の ふきだしの 色(その人の 色を うすく)
-enum ChatColors {
-    static func tint(seed: UUID, night: Bool) -> Color {
-        let base = LayerAvatar.colors(seed).first ?? .gray
-        return base.opacity(night ? 0.28 : 0.2)
-    }
-}
-
-/// 区切り(「9:00 ・ きのうが ひらいた」・日付)
-enum ChatDivider {
-    static func text(between previous: ChatMessage?, and message: ChatMessage, calendar: Calendar = .current) -> String? {
-        let window = DailyWindow.latest(for: message.sentAt, calendar: calendar)
-        guard let previous else { return dayText(message.sentAt, calendar: calendar) }
-        // 9:00 を またいだ
-        if previous.sentAt < window.open && message.sentAt >= window.open {
-            return "9:00・きのうがひらいた"
-        }
-        if !calendar.isDate(previous.sentAt, inSameDayAs: message.sentAt) { return dayText(message.sentAt, calendar: calendar) }
-        return nil
-    }
-
-    private static func dayText(_ date: Date, calendar: Calendar) -> String {
-        let c = calendar.dateComponents([.month, .day], from: date)
-        return String(format: "%d.%02d", c.month ?? 1, c.day ?? 1)
-    }
-}
 
 /// 写真の 小さな 画像
 struct ChatPhotoThumb: View {
@@ -854,7 +730,7 @@ struct ChatPhotoThumb: View {
     @State private var image: UIImage?
 
     var body: some View {
-        Color(hex: "26262B")
+        LTColor.surface3
             .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
             .clipped()
             .task(id: photo.id) {
