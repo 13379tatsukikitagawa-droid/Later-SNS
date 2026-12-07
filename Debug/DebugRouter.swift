@@ -68,6 +68,16 @@ enum DebugRouter {
         case "widgethowto": showRaw(WidgetHowToV104(choice: .lens, sample: WidgetGuideV96.sample(), onBack: {}))
         case "live": showRaw(DebugLiveView())
         case "widgets": showRaw(DebugWidgetsView())
+        case "visibility":       // 段階47:鍵 / 公開 の シート(`-debugVisTarget public|private` = 確認まで ひらく ・ `-debugVisibility public` = 今が 公開)
+            let target = UserDefaults.standard.string(forKey: "debugVisTarget").flatMap(AccountVisibilityS47.init(rawValue:))
+            showRaw(ZStack(alignment: .bottom) {
+                Color.black.ignoresSafeArea()
+                VisibilitySheetS47(current: MyVisibilityS47.shared.value, send: { v in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, startTarget: target)
+                    .background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet))
+            }.ignoresSafeArea(edges: .bottom))
+        case "follows":          // 段階47:フォロワー / フォロー中 の 一覧(`-debugFollowMode following`)
+            let mode: FollowListS47.Mode = UserDefaults.standard.string(forKey: "debugFollowMode") == "following" ? .following : .followers
+            showRaw(FollowListS47(mode: mode, injected: [("c1", "ちか", "chika_02"), ("c2", "みお", "mio.photo"), ("c3", "はると", "haruto_11")].map { .init(uid: $0.0, handle: $0.2, name: $0.1, avatarUrl: nil, followedAt: nil) }))
         case "settings143": showRaw(SettingsV143Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0, groupCount: 1))   // F-Z-03:今の 設定(版の 表示の 字)
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
@@ -235,6 +245,13 @@ struct YesterdayV64Preview: View {
         y.shotTimes = (0..<min(3, y.shotsUsed)).map { _ in y.now.addingTimeInterval(-3600) }
         y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通の友だち ようこ"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
         y.tripBadge = 1
+        // 段階47:`-debugFollowed YES`:友だちの 下の フォロー中(公開垢の 写真 ・ 動画も)
+        if d.bool(forKey: "debugFollowed") {
+            var aoi = YesterdayV64Input.Post(id: "f-aoi", name: "あおい", avatar: ph("f"), place: "", when: "きのう", photos: [.init(id: "fa1", image: ph("c") ?? SampleData.blurryPhoto(seed: 1), time: "", tag: "海"), .init(id: "fa2", image: ph("e") ?? SampleData.blurryPhoto(seed: 0), time: "", tag: "夕焼け")], caption: nil, reactors: [], published: true, friendID: "aoi")
+            aoi.followed = true
+            for k in aoi.photos.indices { aoi.photos[k].captured = yd(15 + k, 20) }
+            y.followed = [aoi]
+        }
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
         return y
     }
@@ -532,6 +549,20 @@ enum FriendProfileDebugV147 {
         yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
         yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
         if r != .friend { yoko.mutual = [.init(id: "m1", name: "りこ", avatar: nil), .init(id: "m2", name: "れな", avatar: nil)] }     // F-D-15:友だち前も 共通の 友だちの 顔
+        // 段階47:`-debugVis public`(公開垢)・ `-debugFollowing YES` ・ `-debugRecent locked|0|N`(公開の 写真。見本は 端末の 写真を キャッシュに 置く)
+        yoko.visibility = .from(d.string(forKey: "debugVis"))
+        yoko.following = d.bool(forKey: "debugFollowing")
+        if yoko.isPublic {
+            let rs = d.string(forKey: "debugRecent") ?? "4"
+            let n = Int(rs) ?? 0
+            let keys = ["c", "e", "a", "b", "d", "f"]
+            let shots = (0..<min(n, 6)).map { i -> LattagFollowsS47.Recent in
+                if let data = (SampleData.photo(keys[i]) ?? SampleData.blurryPhoto(seed: i)).jpegData(compressionQuality: 0.8) { Task { _ = await FeedImageCache.store(data, key: FeedBuilder.photoKey("dbg-pub-\(i)")) } }
+                return .init(id: "dbg-pub-\(i)", url: "https://example.invalid/dbg-pub-\(i).jpg", takenAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(i + 1) * 86400)), kind: i == 1 ? "video" : "photo")
+            }
+            yoko.publicRecent = .init(locked: rs == "locked", shots: rs == "locked" ? [] : shots)
+            if !d.bool(forKey: "debugPublicCover") { yoko.cover = nil }
+        }
         PeopleStoreV147.shared.upsert(yoko)
         // F-D-02:`-debugFriendAction busy|fail|ok`:申請する・承認するを 押した あと(busy = 読みこみ中 ・ fail = 失敗の 1行 ・ ok = 0.8秒で 成功)
         let action = d.string(forKey: "debugFriendAction") ?? ""
@@ -602,7 +633,9 @@ enum InboxDebugV108 {
                                                               mutual: [.init(uid: "m1", handle: "", name: "ようこ", avatarUrl: nil), .init(uid: "m2", handle: "", name: "れな", avatarUrl: nil)])),   // F-D-15:共通の 友だちの 顔
             InboxV108View.row(card: FriendInviteCard(id: "debug-card", fromName: "ようこ", groupName: "大阪", memberCount: 3, shareURL: URL(string: "https://www.icloud.com/share/0debugInvite"), status: .pending)),
         ]
-        return InboxV108View(myName: "you", injectedRows: rows).environment(\.friendActionDebugV165, action)
+        // 段階47:`-debugNewFollower YES`:新しい フォロワーの 行
+        let followers: [LattagFollowsS47.Person] = UserDefaults.standard.bool(forKey: "debugNewFollower") ? [.init(uid: "c1", handle: "chika_02", name: "ちか", avatarUrl: nil, followedAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-3600)))] : []
+        return InboxV108View(myName: "you", injectedRows: rows, injectedFollowers: followers).environment(\.friendActionDebugV165, action)
     }
 }
 

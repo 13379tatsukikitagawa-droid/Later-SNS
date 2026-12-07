@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ADB6F550575AFC0CE47D5F3D /* PublicViewsS47.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */; };
+		04929EDC68A586C1A510810C /* LattagFollowsS47.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */; };
 		2123B74B286042BBA60C586C /* VideoShotDebugV40.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */; };
 		C318F0AB189CE6EB726EE5A6 /* VideoBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */; };
 		4F6800DCBF15113CC87EB906 /* ShotVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */; };
@@ -447,6 +449,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Public/PublicViewsS47.swift; sourceTree = "<group>"; };
+		D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Public/LattagFollowsS47.swift; sourceTree = "<group>"; };
 		E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoShotDebugV40.swift; sourceTree = "<group>"; };
 		56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/VideoBadge.swift; sourceTree = "<group>"; };
 		98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/ShotVideoView.swift; sourceTree = "<group>"; };
@@ -1285,6 +1289,8 @@
 				D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */,
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				4AE541B7A15E0B3413D34515 /* V172/ZeroFriendsHomeV172.swift */,
+				CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */,
+				D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */,
 				32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */,
 				298E15DE0AE09E7B7052A891 /* V165/PromiseRulesV170.swift */,
 				014374F310E9427E354DC990 /* V165/FriendActionV165.swift */,
@@ -1811,6 +1817,8 @@
 				7D2B3A15DF15DC3713D1B8B1 /* LGPressable.swift in Sources */,
 				A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */,
 				638609F7314D58AE477B89F1 /* PausesWhenHidden.swift in Sources */,
+				ADB6F550575AFC0CE47D5F3D /* PublicViewsS47.swift in Sources */,
+				04929EDC68A586C1A510810C /* LattagFollowsS47.swift in Sources */,
 				2123B74B286042BBA60C586C /* VideoShotDebugV40.swift in Sources */,
 				C318F0AB189CE6EB726EE5A6 /* VideoBadge.swift in Sources */,
 				4F6800DCBF15113CC87EB906 /* ShotVideoView.swift in Sources */,

@@ -23,6 +23,12 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertFalse(fa.insetBy(dx: 0.5, dy: 0.5).intersects(fb.insetBy(dx: 0.5, dy: 0.5)), "\(what) が 重なって いる:\(fa) / \(fb)", file: file, line: line)
     }
 
+    private func assertInsideWidth(_ e: XCUIElement, _ app: XCUIApplication, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        let w = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(e.frame.minX, w.minX - 0.5, "\(what) が 左に はみ出す", file: file, line: line)
+        XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
+    }
+
     /// F-B-03 ・ v172 C2:Friend 0人の Home(封筒)。見出し → チェキ ・ 封筒 が 重ならず、封筒は「今日の フィルム」の バーより 上
     func testZeroFriendsHomeFitsAboveFilmBar() throws {
         let app = launch(Self.signedIn)
@@ -191,5 +197,31 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(cover.exists && gear.exists)
         XCTAssertGreaterThanOrEqual(gear.frame.minX - cover.frame.maxX, 12 - 0.5, "「カバー」と 歯車が 近すぎる")
         XCTAssertEqual(cover.frame.midY, gear.frame.midY, accuracy: 2, "「カバー」が 歯車と 同じ 列に ない")
+    }
+
+    /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中
+    func testPublicProfileButtonsFit() throws {
+        let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
+        let follow = app.buttons["profile.follow"].firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 20), "フォローの ボタンが ない")
+        let request = app.buttons["友だち申請"].firstMatch
+        XCTAssertTrue(request.exists, "友だち申請の ボタンが ない")
+        assertApart(follow, request, "フォローと 友だち申請")
+        XCTAssertGreaterThanOrEqual(follow.frame.height, 44)
+        assertInsideWidth(follow, app, "フォロー")
+        assertInsideWidth(request, app, "友だち申請")
+    }
+
+    /// 段階47:鍵 → 公開 の 確認(4行 + ボタン)が 画面の 中に 入り、ボタンが 押せる 大きさ
+    func testVisibilityConfirmFits() throws {
+        let app = launch(["-debugRoute", "visibility", "-debugVisTarget", "public"])
+        let confirm = app.buttons["visibility.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 20), "確認の ボタンが ない")
+        let pub = app.buttons["visibility.public"].firstMatch, priv = app.buttons["visibility.private"].firstMatch
+        XCTAssertTrue(pub.exists && priv.exists)
+        assertApart(pub, priv, "鍵と 公開")
+        XCTAssertLessThanOrEqual(confirm.frame.maxY, app.windows.firstMatch.frame.maxY, "確認の ボタンが 画面の 外")
+        XCTAssertGreaterThanOrEqual(confirm.frame.height, 44)
+        assertInsideWidth(confirm, app, "確認の ボタン")
     }
 }

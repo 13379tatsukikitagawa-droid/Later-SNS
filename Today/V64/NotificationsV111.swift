@@ -22,6 +22,8 @@ struct NotifPrefs: Codable, Equatable {
     var friend_request = true
     var friend_accepted = true
     var dm = true
+    /// 段階47:新しい フォロワー(公開垢 ・ push の follow)。古い サーバーは 返さない(初期 true)
+    var new_follower = true
     var trip_invite = true
     var trip_chat = true
     var opened = true
@@ -35,6 +37,7 @@ struct NotifPrefs: Codable, Equatable {
         friend_request = try c.decodeIfPresent(Bool.self, forKey: .friend_request) ?? d.friend_request
         friend_accepted = try c.decodeIfPresent(Bool.self, forKey: .friend_accepted) ?? d.friend_accepted
         dm = try c.decodeIfPresent(Bool.self, forKey: .dm) ?? d.dm
+        new_follower = try c.decodeIfPresent(Bool.self, forKey: .new_follower) ?? d.new_follower
         trip_invite = try c.decodeIfPresent(Bool.self, forKey: .trip_invite) ?? d.trip_invite
         trip_chat = try c.decodeIfPresent(Bool.self, forKey: .trip_chat) ?? d.trip_chat
         opened = try c.decodeIfPresent(Bool.self, forKey: .opened) ?? d.opened
@@ -45,9 +48,9 @@ struct NotifPrefs: Codable, Equatable {
 /// F-G-02:どの スイッチが 本当に 効くか。端末の 2つ(9:00・ラストコール)は いつも。
 /// 申請・承認・メッセージは lattag-server が 送る 前に 見るので、API の 時だけ。Trip の 招待・チャットは サーバーが 送らない(CloudKit)ので 出さない
 enum NotifSwitchRulesV170 {
-    enum Row: CaseIterable { case friendRequest, friendAccepted, dm, tripInvite, tripChat, opened, lastcall }
+    enum Row: CaseIterable { case friendRequest, friendAccepted, dm, newFollower, tripInvite, tripChat, opened, lastcall }
     static func visibleRows(isAPI: Bool) -> [Row] {
-        isAPI ? [.friendRequest, .friendAccepted, .dm, .opened, .lastcall] : [.opened, .lastcall]
+        isAPI ? [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall] : [.opened, .lastcall]
     }
     /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
     /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)
@@ -306,6 +309,7 @@ struct NotifSettingsV111View: View {
             case .friendRequest: return (\.friend_request, LTCopy.friendRequests, "だれかが申請した時")
             case .friendAccepted: return (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時")
             case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
+            case .newFollower: return (\.new_follower, LTCopy.publicPrefNewFollower, LTCopy.publicPrefNewFollowerSub)      // 段階47
             case .tripInvite: return (\.trip_invite, "Trip の 招待", "Trip に よばれた 時")
             case .tripChat: return (\.trip_chat, "Trip の チャット", "みんなが 書いた 時")
             case .opened: return (\.opened, LTCopy.notifSettingMorningTitle, LTCopy.notifSettingMorningSub)     // 段階7:本当の 送り方(きのう 撮った 日だけ)

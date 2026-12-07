@@ -19,6 +19,8 @@ struct InboxV108View: View {
     var onOpenChat: (_ friendID: String, _ name: String) -> Void = { _, _ in }
     /// DEBUG の 見本どり 用(本番は nil ・ サーバーと CloudKit から とる)
     var injectedRows: [Row]? = nil
+    /// 段階47:DEBUG の 見本の 新しい フォロワー(本番は nil ・ サーバーから)
+    var injectedFollowers: [LattagFollowsS47.Person]? = nil
     @Environment(\.dismiss) private var dismiss
     /// F-G-07:iOS の ダイアログで 断った 直後
     @State private var permDenied = false
@@ -53,6 +55,7 @@ struct InboxV108View: View {
     @State private var burst: String?
     @State private var profileID: String?          // v147 S5
     @State private var approving: Set<String> = []  // F-D-02:承認の 返事を 待って いる 行(その 間は × と プロフィールを ひらく を 止める)
+    @State private var newFollowers: [LattagFollowsS47.Person] = []   // 段階47:7日 以内に フォローした 人(承認 なし ・ バッジに 数えない)
 
     private static let pastKey = "inboxPastV108"
     private static func loadPast() -> [Past] {
@@ -93,10 +96,19 @@ struct InboxV108View: View {
                     if let card = InboxRulesV136.permissionCard(perm) { permissionCardView(card) }
                     if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
                     if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load() } }).padding(.top, 8) }     // 段階20(F-G-11):形の 見本 ・ 5秒で［もう一度］
-                    else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast, failed: loadFailed) { empty }
+                    else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast && newFollowers.isEmpty, failed: loadFailed) { empty }
                     if !friendRows.isEmpty {
                         sectionTitle(LTCopy.friendRequests)
                         ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity.combined(with: .offset(x: -40))) }
+                    }
+                    if !newFollowers.isEmpty {                                   // 段階47:フォローされました(押すと プロフィール)
+                        sectionTitle(LTCopy.publicFollowers)
+                        ForEach(newFollowers) { f in
+                            NewFollowerRowS47(person: f) {
+                                PeopleStoreV147.shared.upsert(PersonV147(id: f.uid, name: f.displayName, handle: f.handle, relation: .none))
+                                profileID = f.uid
+                            }
+                        }
                     }
                     if !tripRows.isEmpty {
                         sectionTitle("Tripの招待")
@@ -252,7 +264,7 @@ struct InboxV108View: View {
         guard !loadInFlight else { return }
         loadInFlight = true
         defer { loadInFlight = false }
-        if let injectedRows { rows = injectedRows; loading = false; return }
+        if let injectedRows { rows = injectedRows; newFollowers = injectedFollowers ?? []; loading = false; return }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "debugInboxFailed") { rows = []; loadFailed = true; loading = false; return }   // 見本どり 用
         #endif
@@ -279,6 +291,14 @@ struct InboxV108View: View {
         out += invites.map(Self.row(card:))
         if let linkRow { out.insert(linkRow, at: 0) }
         rows = out; loading = false
+        await loadNewFollowers()
+    }
+
+    /// 段階47:公開垢 だけ。7日 以内の フォロワー(友だちは のぞく)。読めない 時は 前の まま
+    private func loadNewFollowers() async {
+        guard SocialBackend.isAPI, MyVisibilityS47.shared.isPublic, let page = await LattagFollowsS47.followers() else { if !MyVisibilityS47.shared.isPublic { newFollowers = [] }; return }
+        let friends = Set(FriendFeedStore.shared.roster?.friends.map(\.uid) ?? [])
+        newFollowers = PublicRulesS47.newFollowers(page.all, now: Date(), friendIDs: friends)
     }
 
     static func row(request r: FriendRequests.Request) -> Row {

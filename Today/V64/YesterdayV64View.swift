@@ -31,6 +31,8 @@ struct YesterdayV64Input {
         var friendID = ""
         /// 「まだ」の 人の ぼかし(24×32)。Friend の 写真(lattag-server)の 「まだ」の 行で 使う
         var blur: UIImage? = nil
+        /// 段階47:フォロー中の 公開垢の 投稿(友だちでは ない ・ #で返す ・ 返信は 出さない)
+        var followed = false
     }
     struct Notice: Identifiable {
         enum Kind { case person, lattag }
@@ -66,6 +68,8 @@ struct YesterdayV64Input {
     var mine: [Photo] = []
     var mineCaption: String?
     var posts: [Post] = []
+    /// 段階47:フォロー中の 公開垢の 投稿(友だちの 下の「Following」。人数 ・ 丸 ・ ストーリーには 入れない)
+    var followed: [Post] = []
     var notices: [Notice] = []
     var openNotices = false
     var openMine = false

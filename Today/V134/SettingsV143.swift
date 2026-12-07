@@ -48,6 +48,10 @@ struct SettingsV143Sheet: View {
     @State private var regenNote: String?
     @State private var showsReconnect = false          // F-A-14(段階19)
     @StateObject private var placeProvider = CapturePlaceProvider()
+    // 段階47:鍵 / 公開(初期は 鍵)・ フォロワー / フォロー中 の 一覧(数は 出さない)
+    @State private var myVisibility = MyVisibilityS47.shared
+    @State private var showsVisibility = false
+    @State private var followList: FollowListS47.Mode?
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -91,6 +95,18 @@ struct SettingsV143Sheet: View {
                     divider
                     row("場所", "写真につける場所の、いつもの設定") { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
                 }.padding(.top, 14)
+                if SocialBackend.isAPI {
+                    group {
+                        row(LTCopy.publicSettingsTitle, myVisibility.isPublic ? LTCopy.publicSettingsSubPublic : LTCopy.publicSettingsSubPrivate) { LTHaptics.play(.sheet); showsVisibility = true }
+                            .accessibilityIdentifier("settings.visibility")
+                        if myVisibility.isPublic {                              // フォロワーは 公開垢 だけ(鍵に すると 全員 外れる)
+                            divider
+                            row(LTCopy.publicFollowers, LTCopy.publicFollowersSub) { LTHaptics.play(.sheet); followList = .followers }
+                        }
+                        divider
+                        row(LTCopy.publicFollowing, LTCopy.publicFollowingSub) { LTHaptics.play(.sheet); followList = .following }
+                    }.padding(.top, 14)
+                }
                 group {
                     row("ブロックした人", "ここから解除できます") { LTHaptics.play(.sheet); showsBlocked = true }
                     divider
@@ -129,6 +145,15 @@ struct SettingsV143Sheet: View {
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
         }
         .sheet(isPresented: $showsBlocked) { SettingsBlockedList() }
+        .sheet(isPresented: $showsVisibility) {
+            VisibilitySheetS47(current: myVisibility.value, onDone: { myVisibility.set($0) })
+                .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)
+        }
+        .sheet(item: Binding(get: { followList.map(FollowListItemS47.init) }, set: { followList = $0?.mode })) { item in
+            FollowListS47(mode: item.mode) { followList = nil }
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+        }
+        .task { if SocialBackend.isAPI { await myVisibility.refresh() } }
         .sheet(isPresented: $showsReconnect) { AppleReconnectSheet() }
         .sheet(isPresented: $showsHelp) {
             HelpSheetV143 { showsHelp = false }
@@ -211,6 +236,7 @@ struct SettingsV143Sheet: View {
 
     private func signOutState() {
         LattagAccount.signOutCleanup()          // lattag-server:この 端末の 通知を 止め、Friend・写真の 控えを 消す(API モードだけ)
+        MyVisibilityS47.reset()                 // 段階47:次の 人は 鍵から
         appleUserID = ""; appleFullName = ""; firebaseUID = ""; firebaseEmail = ""; currentProfileID = ""; isSetupCompleted = false
     }
 }

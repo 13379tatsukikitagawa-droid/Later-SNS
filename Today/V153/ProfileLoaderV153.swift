@@ -30,7 +30,9 @@ enum ProfileLoaderV153 {
         }
         // F-E-01(決まり6):カバーは 友だちの 時だけ 読む(サーバーも 友だち前は null。古い サーバーが 返しても 落とさない)
         let isFriend = relation(p.relation) == .friend
-        let avatarURL = p.avatarUrl.flatMap(URL.init(string:)), coverURL = isFriend ? p.coverUrl.flatMap(URL.init(string:)) : nil
+        // 段階47:公開垢の カバーは サーバーが 公開の 道で 見られる 時 だけ URL を 返す(7日 以内 ・ 9:00〜24:00)。鍵垢の 友だち前は 今の まま 読まない
+        let readsCover = PublicRulesS47.readsCover(isFriend: isFriend, visibility: .from(p.visibility))
+        let avatarURL = p.avatarUrl.flatMap(URL.init(string:)), coverURL = readsCover ? p.coverUrl.flatMap(URL.init(string:)) : nil
         // 1) 名前 ・ @ID ・ 関係(アイコンは 前に 読んだ 物が あれば それ。カバーは カバーの ある 人だけ 前の 物を のこす)
         var person = PersonV147(id: uid, name: p.name, handle: p.handle, avatar: nil, tags: Array((p.tags ?? []).compactMap(\.t).prefix(3)), relation: relation(p.relation))
         person.since = sinceDate(p.since)
@@ -39,6 +41,10 @@ enum ProfileLoaderV153 {
         person.avatarDate = p.avatarDate.flatMap { ISO8601DateFormatter.lattag.date(from: $0) }
         person.shots = p.stats?.shots; person.kept = p.stats?.kept
         person.pins = pins
+        // 段階47:公開垢 だけ visibility / recent が 来る(無い = 鍵 ・ 古い サーバーも 鍵)。友だちには 公開の 写真の 段を 出さない
+        person.visibility = .from(p.visibility)
+        person.following = p.following ?? false
+        person.publicRecent = person.visibility == .public ? (p.recent ?? .init(locked: false, shots: [])) : .init(locked: false, shots: [])
         person.mutual = (p.mutual ?? []).map { MutualFriendsV152.Face.from(.init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl)) }   // F-D-15
         PeopleStoreV147.shared.upsert(person)
         PeopleStoreV147.shared.setMutual(uid, person.mutual)
