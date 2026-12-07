@@ -114,6 +114,12 @@ enum FriendRequests {
         catch { print("[FriendRequests] cancel failed: \(error)"); return false }
     }
 
+    /// サーバーの 申請の 行(GET /v1/friend-requests)→ アプリの 申請
+    static func request(from r: LattagFriends.Req) -> Request {
+        Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle,
+                mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) })
+    }
+
     /// とどいている 申請(返事まえ)。読めなかった 時も 空(前の 呼び手 用)。失敗と 空を 分けたい 所は incomingResult()
     @MainActor static func incoming() async -> [Request] { await incomingResult() ?? [] }
 
@@ -121,10 +127,7 @@ enum FriendRequests {
     @MainActor static func incomingResult() async -> [Request]? {
         if LattagFriends.on {
             guard let list = await LattagFriends.incoming() else { return nil }
-            return list.map { r in
-                Request(id: r.id, fromUserID: r.user.uid, toUserID: "", fromName: r.user.name, createdAt: ISO8601DateFormatter.lattag.date(from: r.createdAt) ?? Date(), fromUsername: r.user.handle,
-                        mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) })
-            }
+            return list.map(request(from:))
         }
         if SocialFlag.useWorker {
             return await SocialClient.inbox().compactMap { r in

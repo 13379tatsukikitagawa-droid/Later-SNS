@@ -165,11 +165,14 @@ enum LattagInvite {
     /// リンクの 種類(サーバーの 1つの 返事から 読む)。ない ・ 知らない 種類は nil(LOCKED 5:わからない 時に 即 友だちの 文を 出さない)
     static func kind(_ raw: String?) -> Kind? { raw.flatMap(Kind.init(rawValue:)) }
 
+    /// リンクを 受けた 返事の status → 結果(direct = friends ・ story = requested ・ 知らない 値は 失敗。LOCKED 5:わからない 時に 友だちと 言わない)
+    static func acceptResult(status: String) -> AcceptResult { status == "friends" ? .friends : (status == "requested" ? .requested : .failed) }
+
     static func accept(code: String) async -> AcceptResult {
         guard isValid(code: code) else { return .notFound }
         await LattagAPI.ensureMe()
         struct R: Decodable { let status: String }
-        do { let r: R = try await LattagAPI.send("POST", "/v1/invites/\(code)/accept", json: [:]); return r.status == "friends" ? .friends : (r.status == "requested" ? .requested : .failed) }
+        do { let r: R = try await LattagAPI.send("POST", "/v1/invites/\(code)/accept", json: [:]); return acceptResult(status: r.status) }
         catch let f as LattagAPI.Failure { return f.status == 404 ? .notFound : (f.status == 429 ? .rateLimited : .failed) }
         catch { return .failed }
     }

@@ -40,12 +40,14 @@ enum LattagFriends {
         struct R: Decodable { let status: String }
         do {
             let r: R = try await LattagAPI.send("POST", "/v1/friend-requests", json: ["to_uid": toUID])
-            return r.status == "friends" ? .friends : .requested
+            return sendResult(status: r.status)
         } catch let f as LattagAPI.Failure {
             if f.code == "already_friends" { return .friends }
             return f.status == 429 ? .limited : (f.status == 404 ? .notFound : .failed)
         } catch { return .failed }
     }
+    /// 申請の 返事の status → 結果("friends" = おたがいに 申請して いて すぐ 友だち ・ それ以外 = 申請中)
+    static func sendResult(status: String) -> SendResult { status == "friends" ? .friends : .requested }
     static func outgoing() async -> [Req]? {
         struct R: Decodable { let requests: [Req] }
         guard on else { return nil }
@@ -163,6 +165,15 @@ nonisolated enum RosterCache {
     static func load() -> Disk? { (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Disk.self, from: $0) } }
     static func save(_ d: Disk) { try? JSONEncoder().encode(d).write(to: url, options: .atomic) }
     static func clear() { try? FileManager.default.removeItem(at: url) }
+}
+
+extension RosterCache {
+    /// サーバーの Friend の 一覧と 来た 申請 → 控え。申請を 読めなかった(nil)時は 前の 控えの 申請を のこす(F-G-04)
+    @MainActor static func disk(friends: [LattagFriends.User], requests: [LattagFriends.Req]?, previous: Disk?) -> Disk {
+        func person(_ u: LattagFriends.User) -> Person { .init(uid: u.uid, handle: u.handle, name: u.name, avatarUrl: u.avatarUrl) }
+        return Disk(friends: friends.map(person), requests: requests.map { list in list.map { r in
+            Req(id: r.id, createdAt: r.createdAt, person: person(r.user), mutual: (r.mutual ?? []).map { .init(uid: $0.uid, handle: "", name: $0.name, avatarUrl: $0.avatarUrl) }) } } ?? previous?.requests ?? [])
+    }
 }
 
 extension Notification.Name {
