@@ -86,6 +86,16 @@ enum LTColor {
     static let ctaTopV169      = Color(hex6: 0xE6FF9C)
     static let ctaMidV169      = Color(hex6: 0xCDF563)
     static let ctaBottomV169   = Color(hex6: 0xB9E546)
+    /// v169 の 紙(上 → 58% → 下)
+    static let paperTopV169    = Color(hex6: 0xFCFBF7)
+    static let paperMidV169    = Color(hex6: 0xF2EFE7)
+    static let paperBottomV169 = Color(hex6: 0xE5E0D3)
+    /// v172 C2 の 0人 Home:撮る前の 暗い 窓(まんなか → 76%)・ 封蝋の ふちの 盛り上がり
+    static let windowHiV172    = Color(hex6: 0x2A2620)
+    static let windowLoV172    = Color(hex6: 0x0B0A08)
+    static let sealRimV172     = Color(hex6: 0x3A3A3C)
+    /// LINE の 色(よぶ シートの LINE の 行の 印 ・ 自分の QR の LINE と 同じ 値)
+    static let lineV172        = Color(hex6: 0x06C755)
     /// v164 の カード:ライムの 上の 字 ・ 黒
     static let cardLimeInkV164 = Color(red: 0x1B / 255, green: 0x24 / 255, blue: 0x00 / 255)
     static let cardBlackV164   = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0A / 255)

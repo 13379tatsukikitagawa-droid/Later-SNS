@@ -30,19 +30,16 @@ final class LargeTextFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
     }
 
-    /// 0人の Home:［撮って招待］・ 3つの 招待 ・ 知りあいかも ・ IDでさがす ・ 上の バーが 重ならない。字は 大きく なって いる
+    /// 0人の Home(v172 C2):見出し ・ 封筒(チェキ)・ 上の バーが 重ならない。字は 大きく なって いる
     func testZeroFriendsHomeAtAX2() throws {
         let app = launch(Self.signedIn)
-        let story = app.buttons["ストーリーに貼る"].firstMatch
-        try XCTSkipUnless(story.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
+        let cta = app.buttons["友だちをよぶ"].firstMatch
+        try XCTSkipUnless(cta.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(2)
-        // 大きな 文字では 縦に のびるので、上から 順に 画面に 出して となり どうしを くらべる。
-        // 9:00 まえ(夜)は 舞台 ・［撮って招待］・ 知りあいかも の かわりに 夜の 案内が 出る(ある 物だけ くらべる)
+        // 9:00 まえ(夜)は 見出しと 枠の かわりに 夜の 案内が 出る(ある 物だけ くらべる)
         let seq: [(XCUIElement, String, Bool)] = [
-            (app.descendants(matching: .any).matching(NSPredicate(format: "label == '撮って招待'")).element(boundBy: 0), "［撮って招待］", false),
-            (story, "ストーリーに貼る", true), (app.buttons["リンクを送る"].firstMatch, "リンクを送る", true), (app.buttons["QRを見せる"].firstMatch, "QRを見せる", true),
-            (app.staticTexts["知りあいかも"].firstMatch, "知りあいかも", false), (app.buttons["連絡先から招待"].firstMatch, "連絡先から招待", false),
-            (app.buttons["IDでさがす"].firstMatch, "IDでさがす", true),
+            (app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch, "見出し", false),
+            (app.buttons["zero.cheki"].exists ? app.buttons["zero.cheki"].firstMatch : cta, "封筒(チェキ)", true),
         ]
         var prev: (XCUIElement, String)?
         for (e, name, required) in seq {
@@ -53,11 +50,11 @@ final class LargeTextFitUITests: XCTestCase {
             if let p = prev, p.0.exists { assertApart(p.0, e, "\(p.1) と \(name)") }
             prev = (e, name)
         }
-        // 下の フィルムの バーと IDでさがす(いちばん 下まで 送った 時)
         let bar = app.buttons["home.filmBar"].firstMatch
-        if bar.exists { XCTAssertLessThanOrEqual(seq[6].0.frame.maxY, bar.frame.minY + 0.5, "IDでさがす が バーに かくれる") }
-        // 字が 大きく なって いる(AX2 が きいて いる):タイルの 字(12pt → AX2 で 20pt より 高い)
-        XCTAssertGreaterThan(app.staticTexts["QRを見せる"].firstMatch.frame.height, 20, "文字サイズ AX2 で 本文が 大きく ならない")
+        if bar.exists, let last = prev { XCTAssertLessThanOrEqual(last.0.frame.maxY, bar.frame.minY + 0.5, "\(last.1) が バーに かくれる") }
+        // 字が 大きく なって いる(AX2 が きいて いる):見出しの 下の 1行(14.5pt → AX2 で 20pt より 高い)か 夜の 1行
+        let small = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '9:00'")).firstMatch
+        if small.exists { XCTAssertGreaterThan(small.frame.height, 20, "文字サイズ AX2 で 本文が 大きく ならない") }
         app.swipeDown(); app.swipeDown(); app.swipeDown()
         let bell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '通知'")).firstMatch
         let profile = app.buttons["プロフィール"].firstMatch

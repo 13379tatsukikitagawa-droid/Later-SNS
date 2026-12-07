@@ -141,33 +141,11 @@ private enum Stage26Source {
 
 @MainActor
 struct Stage26WeightTests {
-    @Test("舞台の 影:画素の ループは 裏(Task.detached)・描く 所だけ メイン")
-    func pileShadowOffMain() async throws {
-        guard let pile = Stage26Source.text("Today/V159/PileStageV159.swift") else { return }
-        #expect(pile.contains("Task.detached(priority: .userInitiated, operation: { shadowOnly("))
-        #expect(pile.contains("await PileShadowV159.image(sealed: sealed, scale: displayScale)"))
-        let img = try #require(await PileShadowV159.image(sealed: true, scale: 2))
-        #expect(img.size.height > 0)
-    }
-
-    @Test("舞台の 日付の 字は 1回 作って 渡す(毎コマ 計算しない)")
-    func stampsComputedOnce() {
-        let d = Date(timeIntervalSince1970: 1_800_000_000)
-        let s = PileSamplesV159.stamps(today: d)
-        #expect(s.count == PileMathV159.count)
-        #expect(s == (0..<PileMathV159.count).map { PileSamplesV159.stamp($0, today: d) })
-        guard let pile = Stage26Source.text("Today/V159/PileStageV159.swift") else { return }
-        #expect(pile.contains("stampText: stamps.indices.contains(i) ? stamps[i] : nil"))
-    }
-
-    @Test("［撮って招待］の 外の 光:値は v169 の まま ・ 2枚を opacity で 切りかえる(半径を アニメ しない)")
-    func inviteGlowCrossfade() {
-        #expect(InviteShotGlowV169.rest == .init(inset: 14, blur: 15, y: 16))
-        #expect(InviteShotGlowV169.pressed == .init(inset: 12, blur: 9, y: 8))
-        #expect(InviteShotGlowV169.opacity(of: .rest, pressed: false) == 1 && InviteShotGlowV169.opacity(of: .pressed, pressed: false) == 0)
-        #expect(InviteShotGlowV169.opacity(of: .rest, pressed: true) == 0 && InviteShotGlowV169.opacity(of: .pressed, pressed: true) == 1)
-        guard let hero = Stage26Source.text("Today/V169/HeroAndCTAV169.swift") else { return }
-        #expect(!hero.contains("blur(radius: pressed ?"))
+    @Test("0人 Home(v172 C2):光る ライムの ボタンを 置かない ・ ぼかしの 半径を 動かさない")
+    func zeroHomeNoGlow() {
+        guard let zero = Stage26Source.text("Today/V172/ZeroFriendsHomeV172.swift") else { return }
+        #expect(!zero.contains("blur(radius: pressed ?"))
+        #expect(!zero.contains("LimeCTA"))
     }
 
     @Test("くり返しの スイッチ:止める 時は 動き なしで もどす ・ 動かせる 時に 入れる(地球の 息)")
