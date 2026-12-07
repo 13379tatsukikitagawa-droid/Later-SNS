@@ -238,7 +238,7 @@ struct DayRing: View {
     private func timeLabel(_ hand: Double) -> String {
         let h = Int(hand) % 24, m = Int((hand - Double(Int(hand))) * 60)
         let base = String(format: "%d:%02d", hand >= 24 ? 24 : h, m)
-        return scene == 5 ? "翌日 \(base)" : base
+        return scene == 5 ? "翌日\(base)" : base
     }
 
     // MARK: 輪の中の絵(直径 約150pt)
@@ -653,7 +653,7 @@ struct OnboardingTagCount: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("タグ \(count)個、最大\(OnboardingRules.maxSelfTags)個")
+        .accessibilityLabel("タグ\(count)個、最大\(OnboardingRules.maxSelfTags)個")
     }
 }
 

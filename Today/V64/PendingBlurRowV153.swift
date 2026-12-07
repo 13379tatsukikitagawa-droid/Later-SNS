@@ -28,7 +28,7 @@ struct PendingBlurRowV153<Trailing: View>: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(Typo.ui(700, 14)).foregroundStyle(.white).lineLimit(1)
-                Text(place.isEmpty ? "まだ ひらいていない" : "\(place) ・ まだ ひらいていない").font(Typo.ui(500, 11.5)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                Text(place.isEmpty ? "まだひらいていない" : "\(place)・まだひらいていない").font(Typo.ui(500, 11.5)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
             }
             Spacer(minLength: 4)
             trailing()

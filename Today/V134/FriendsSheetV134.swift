@@ -139,7 +139,7 @@ struct FriendsSheetV134: View {
     private var friendList: some View {
         VStack(alignment: .leading, spacing: 4) {
             if input.friendList.isEmpty {
-                Text("まだ、Friendがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
+                Text("まだ、友だちがいません").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 12)
             }
             ForEach(input.friendList) { f in
                 row(name: f.name, sub: "", avatar: f.avatar, profile: f.id, trailing: Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3).frame(width: 44, height: 44))
@@ -149,7 +149,7 @@ struct FriendsSheetV134: View {
 
     private var searchPane: some View {
         VStack(spacing: 14) {
-            Text("IDで、Friendをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
+            Text("IDで、友だちをさがせます").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
             Button { LTHaptics.play(.tap); onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.searchByID() } } label: {
                 HStack(spacing: 8) { Image(systemName: "magnifyingglass"); Text("IDでさがす") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))

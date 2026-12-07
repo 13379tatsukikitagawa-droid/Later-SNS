@@ -389,7 +389,7 @@ struct OnboardingV64View: View {
                         .scaleEffect(on ? 1.08 : 1)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel("色 \(i + 1)")
+                .buttonStyle(.plain).accessibilityLabel("色\(i + 1)")
             }
             Button { Haptics.play(.pop); showPhotoPicker = true } label: {
                 Image(systemName: "camera").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(.white)
@@ -1025,7 +1025,7 @@ struct OnboardingV64View: View {
 
     private var shareItems: [Any] {
         if SocialBackend.isAPI { return preparedShare.map { [$0] } ?? [] }
-        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name)で\(LTCopy.wordFriend)になろう", title: "Lattag の招待")] }
+        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name)で\(LTCopy.wordFriend)になろう", title: "Lattagの招待")] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }
 }

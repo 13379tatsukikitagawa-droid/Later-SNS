@@ -82,10 +82,10 @@ final class TagInputUITests: XCTestCase {
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/private/tmp/claude-501/tag-ui-after-add-\(word).png"))
             XCTAssertTrue(chip(app, word).exists, "\(word) の チップが 出ない")
         }
-        // 4つ目:入らない(「タグは 3つまで」)・チップは 3つのまま
+        // 4つ目:入らない(「タグは3つまで」)・チップは 3つのまま
         f.typeText("no")
         app.buttons["追加"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["タグは 3つまで"].firstMatch.waitForExistence(timeout: 3), "4つ目の ことわりが 出ない")
+        XCTAssertTrue(app.staticTexts["タグは3つまで"].firstMatch.waitForExistence(timeout: 3), "4つ目の ことわりが 出ない")
         XCTAssertFalse(chip(app, "no").exists, "4つ目が 入った")
         // タグが 3つ 出て 欄が のびても「撮る」は キーボードに かくれない
         let kb = app.keyboards.firstMatch.frame, shoot = app.buttons["tag.shoot"].firstMatch.frame

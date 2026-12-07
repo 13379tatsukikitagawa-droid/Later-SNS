@@ -2,7 +2,7 @@ import SwiftUI
 
 // 段階7(F-B-04 ・ F-B-05 ・ F-B-06):9:00 の うそを なくす。
 // ・HomeClockV170:Home の「今」。DEBUG だけ `-debugClock 08:59:50` で 時計を ずらせる(8:59 → 9:00 の 切りかえを 見る)。
-// ・FilmCountdownV170:残り時間の 部品(バー ・ シート ・ 消灯 ・ 現像中で 1つ)。ふだんは 時:分、最後の 10分だけ 秒。
+// ・FilmCountdownV170:残り時間の 部品(バー ・ シート ・ 消灯 ・ 現像中で 1つ)。ふだんは「7時間5分」、1時間を 切ったら「59:12」(段階54)。
 //   読み上げは「あと7時間5分」を 1分ごとに。
 
 enum HomeClockV170 {
@@ -41,14 +41,16 @@ struct FilmCountdownV170<S: ShapeStyle>: View {
     var font: Font
     var style: S
     var minimumScale: CGFloat = 0.7
+    /// 段階54:「時間」「分」の 字(数字より 小さく)。nil = 数字と 同じ 字
+    var unitFont: Font? = nil
 
     var body: some View {
         TimelineView(ClockMinutesScheduleV170()) { _ in
             let now = HomeClockV170.now()
             let left = target.timeIntervalSince(now)
             Group {
-                if let t = HomeV134Rules.countdownText(remaining: left) {
-                    Text(t).contentTransition(.numericText(countsDown: true))
+                if let parts = HomeV134Rules.countdownParts(remaining: left) {
+                    Self.styled(parts, unitFont: unitFont).contentTransition(.numericText(countsDown: true))
                 } else {
                     Text(timerInterval: HomeClockV170.real(now)...HomeClockV170.real(max(target, now.addingTimeInterval(1))), countsDown: true)
                 }
@@ -60,17 +62,28 @@ struct FilmCountdownV170<S: ShapeStyle>: View {
     }
 }
 
+extension FilmCountdownV170 {
+    /// 「19時間59分」を 数字 と 単位 に わけて 組む(単位だけ unitFont)。字の 並びは LTCopy.remaining と 同じ
+    static func styled(_ parts: HomeV134Rules.CountdownParts, unitFont: Font?) -> Text {
+        func unit(_ s: String) -> Text { unitFont.map { Text(s).font($0) } ?? Text(s) }
+        var t = Text(verbatim: "\(parts.hours)") + unit(LTCopy.s54UnitH)
+        if parts.minutes > 0 { t = t + Text(verbatim: "\(parts.minutes)") + unit(LTCopy.s54UnitM) }
+        return t
+    }
+}
+
 /// 数字の すぐ 上に「何までの 時間か」+ 数字(シート ・ 現像中)
 struct FilmCountdownBlockV170<S: ShapeStyle>: View {
     var lead: String
     var target: Date
     var font: Font
     var style: S
+    var unitFont: Font? = nil
 
     var body: some View {
         VStack(spacing: 2) {
             Text(lead).ltFont(14, weight: .heavy).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-            FilmCountdownV170(target: target, font: font, style: style)
+            FilmCountdownV170(target: target, font: font, style: style, unitFont: unitFont)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

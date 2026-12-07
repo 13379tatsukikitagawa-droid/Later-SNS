@@ -183,7 +183,7 @@ struct CaptureFlow: View {
             VStack(spacing: 10) {
                 Text("おやすみの時間")
                     .font(CaptureFont.heading(26))
-                Text("9:00 になると、また撮れます")
+                Text("9:00になると、また撮れます")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color(hex: "9A9AA2"))
             }
@@ -358,7 +358,7 @@ struct CaptureFlow: View {
         tagEntrance = .instant
         withAnimation(.easeOut(duration: Self.backFade)) { step = .tags }
         BackTiming.mark("③切りかえの開始", on: .chipToTags)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.backFade) { BackTiming.mark("⑦動きが おわる(全部 見える)", on: .chipToTags) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.backFade) { BackTiming.mark("⑦動きがおわる(全部見える)", on: .chipToTags) }
     }
 
     /// 撮影画面 → タグ画面の クロスフェード
@@ -397,7 +397,7 @@ struct CaptureFlow: View {
         camera.stop(onStopped: { BackTiming.mark("②カメラの停止(おわり)", on: .backToHome) })
         BackTiming.mark("②カメラの停止(たのんだ)", on: .backToHome)
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        BackTiming.mark("④ホームへ 知らせた", on: .backToHome)
+        BackTiming.mark("④ホームへ知らせた", on: .backToHome)
         onCancel()
     }
 }

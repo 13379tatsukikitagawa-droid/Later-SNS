@@ -10,7 +10,10 @@ final class SelfQRShareUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-debugRoute", "qr", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                 "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
-                                "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"] + extra
+                                "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle",
+                                // API モード(DEBUG の 既定)では 招待リンクを サーバーで 作る ので、サインインして いない シミュレーターでは
+                                // 「リンクを作れませんでした」で 共有シートが 出ない(正しい 動き)。F-D-01(送る 文が 自分を 呼びつづけて 落ちた)の 道を ためす ため API を 切る
+                                "-socialBackendApi", "NO"] + extra
         app.launch()
         return app
     }

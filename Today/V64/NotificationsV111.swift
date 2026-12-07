@@ -136,16 +136,16 @@ extension SocialClient {
     /// テスト通知。lattag-server には テストの 送信が ない ので、API の 時は 端末の 通知(今 ある 道)。古い Worker の 時だけ APNs。戻り値は 画面に 出す ひとこと。
     static func sendTestPush() async -> String {
         if SocialFlag.useWorker && !SocialBackend.isAPI {
-            guard let d = try? await call("POST", "/v1/push/test"), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return "送れませんでした ・ もう一度" }
-            if (o["sent"] as? Int ?? 0) > 0 { return "送りました ・ すぐ 届きます" }
+            guard let d = try? await call("POST", "/v1/push/test"), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return "送れませんでした・もう一度" }
+            if (o["sent"] as? Int ?? 0) > 0 { return "送りました・すぐ届きます" }
             let reason = (o["reasons"] as? [String])?.first ?? (o["reason"] as? String) ?? ""
-            return reason == "no_device" ? "この iPhone が まだ 登録されて いません" : "届きませんでした(\(reason))"
+            return reason == "no_device" ? "このiPhoneがまだ登録されていません" : "届きませんでした(\(reason))"
         }
         let content = UNMutableNotificationContent()
-        content.title = "Lattag"; content.body = "テスト通知です。届いて います"; content.sound = .default
+        content.title = "Lattag"; content.body = "テスト通知です。届いています"; content.sound = .default
         let req = UNNotificationRequest(identifier: "later.test.local", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
         try? await UNUserNotificationCenter.current().add(req)
-        return "この iPhone に 送りました"
+        return "このiPhoneに送りました"
     }
 }
 
@@ -310,8 +310,8 @@ struct NotifSettingsV111View: View {
             case .friendAccepted: return (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時")
             case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
             case .newFollower: return (\.new_follower, LTCopy.publicPrefNewFollower, LTCopy.publicPrefNewFollowerSub)      // 段階47
-            case .tripInvite: return (\.trip_invite, "Trip の 招待", "Trip に よばれた 時")
-            case .tripChat: return (\.trip_chat, "Trip の チャット", "みんなが 書いた 時")
+            case .tripInvite: return (\.trip_invite, "Tripの招待", "Tripによばれた時")
+            case .tripChat: return (\.trip_chat, "Tripのチャット", "みんなが書いた時")
             case .opened: return (\.opened, LTCopy.notifSettingMorningTitle, LTCopy.notifSettingMorningSub)     // 段階7:本当の 送り方(きのう 撮った 日だけ)
             case .lastcall: return (\.lastcall, LTCopy.notifLastCallTitle, LTCopy.notifSettingLastCallSub)
             }
@@ -397,7 +397,7 @@ struct NotifSettingsV111View: View {
             VStack(alignment: .leading, spacing: 3) { Text(title).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white); Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Toggle(title, isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
-                guard perm == .on else { flash("先に お知らせを オンに してね"); return }
+                guard perm == .on else { flash("先にお知らせをオンにしてね"); return }
                 Haptics.play(.click); prefs[keyPath: kp] = v; commit()
             })).labelsHidden().toggleStyle(V87Toggle())
         }.padding(.horizontal, 16).frame(minHeight: 64)

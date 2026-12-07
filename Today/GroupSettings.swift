@@ -290,19 +290,19 @@ enum GroupLeaveService {
         let isZoneOwner = zoneID?.ownerName == cloudKitManager.currentUserRecordName
 
         PendingLeaveStore.begin(group.id)
-        leaveLog("開始 group=\(group.id.uuidString.prefix(8)) kind=\(kind) isHost=\(isHost) isZoneOwner=\(isZoneOwner) zone=\(zoneID?.zoneName.prefix(12) ?? "nil") owner=\(zoneID?.ownerName.prefix(10) ?? "nil")")
+        leaveLog("開始group=\(group.id.uuidString.prefix(8)) kind=\(kind) isHost=\(isHost) isZoneOwner=\(isZoneOwner) zone=\(zoneID?.zoneName.prefix(12) ?? "nil") owner=\(zoneID?.ownerName.prefix(10) ?? "nil")")
         do {
             if (kind == .lastOne && isZoneOwner) || zoneID == nil {
                 // 最後の1人:ゾーンごと消える(投稿も一緒に消える)
-                try await leaveStep("1 ゾーンごと削除") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
+                try await leaveStep("1ゾーンごと削除") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
             } else if let zoneID {
                 let isOwner = zoneID.ownerName == cloudKitManager.currentUserRecordName
                 let database = isOwner ? cloudKitManager.container.privateCloudDatabase : cloudKitManager.container.sharedCloudDatabase
                 leaveLog("DB=\(isOwner ? "private" : "shared")")
-                try await leaveStep("2 自分の投稿を消す") { try await deleteOwnPosts(in: group, user: user, zoneID: zoneID, database: database, context: context) }
-                try await leaveStep("3 left イベント") { try await writeLeftEvent(group: group, user: user, zoneID: zoneID, database: database) }
+                try await leaveStep("2自分の投稿を消す") { try await deleteOwnPosts(in: group, user: user, zoneID: zoneID, database: database, context: context) }
+                try await leaveStep("3 leftイベント") { try await writeLeftEvent(group: group, user: user, zoneID: zoneID, database: database) }
                 // 自分のプロフィールを消す(ホストならホスト役を次の人へ渡して、送る)
-                try await leaveStep("4 自分のプロフィール") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
+                try await leaveStep("4自分のプロフィール") { try await sharing.leaveGroup(group, currentUser: user, isHost: isHost) }
                 if isHost { await cloudKitManager.sendPendingChangesNow() }
                 if isOwner {
                     // 作った人は共有から外れられない(ゾーンは残る)。同期で届いても取りこまない
@@ -310,7 +310,7 @@ enum GroupLeaveService {
                 } else {
                     // 参加者は、shared DB からゾーンを消すと、共有から外れる
                     do {
-                        try await leaveStep("5 shared DB からゾーン削除") { _ = try await cloudKitManager.container.sharedCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
+                        try await leaveStep("5 shared DBからゾーン削除") { _ = try await cloudKitManager.container.sharedCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
                     } catch let error as CKError where error.code == .zoneNotFound || error.code == .unknownItem {
                         // すでに外れている
                     }
@@ -319,7 +319,7 @@ enum GroupLeaveService {
             }
         } catch {
             print("[GroupLeave] 抜ける途中で失敗(次の起動で続きから): \(error)")
-            leaveLog("失敗 \(describe(error))")
+            leaveLog("失敗\(describe(error))")
             throw LeaveError.failed
         }
         await SocialClient.leaveTripMembership(group)   // v111:チャット通知の 宛先から はずれる
@@ -387,7 +387,7 @@ enum GroupLeaveService {
             }
             var failure: Error?
             do { _ = try await cloudKitManager.container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
-            catch { failure = error; leaveLog("おわった Trip の ゾーン削除 失敗(次の 起動で もう一度) \(describe(error))") }
+            catch { failure = error; leaveLog("おわったTripのゾーン削除失敗(次の起動でもう一度) \(describe(error))") }
             if EndedTripZoneStore.isDone(failure) { EndedTripZoneStore.remove(zoneID) }
         }
     }
@@ -420,7 +420,7 @@ enum GroupLeaveService {
             record["groupRef"] = CKRecord.Reference(recordID: CKRecord.ID(recordName: groupRecordName, zoneID: zoneID), action: .none)
         }
         let (saved, _) = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
-        for (_, r) in saved { if case .failure(let e) = r { leaveLog("  left イベントの 保存で 個別に 失敗 \(describe(e))(先へ 進む)") } }
+        for (_, r) in saved { if case .failure(let e) = r { leaveLog("  leftイベントの保存で個別に失敗\(describe(e))(先へ進む)") } }
     }
 
     /// 起動のとき:抜けている最中で止まったものを、続きから(二重には実行しない)

@@ -180,7 +180,7 @@ struct TripRecapV143View: View {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
                 Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
                 Text(name).font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text("\(range) · \(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+                Text("\(range)・\(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
             }.padding(.horizontal, 24)
         }
     }
@@ -231,7 +231,7 @@ struct TripRecapV143View: View {
             VStack(spacing: 14) {
                 Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 56).foregroundStyle(LTColor.lime)
                 Text(name).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white)
-                Text("\(count)枚 · \(people)人で撮った").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text("\(count)枚・\(people)人で撮った").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 HStack(spacing: 10) {
                     endButton("arrow.counterclockwise", "もう一度") { LTHaptics.play(.tap); model.restart() }
                     endButton("arrow.down.to.line", exporting ? "書き出し中…" : "保存") { exportVideo(save: true) }

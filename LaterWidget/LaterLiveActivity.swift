@@ -87,7 +87,7 @@ struct LaterActivityBanner: View {
                     EmptyView()
                 }
                 .tint(LaterWidgetPalette.orange)
-                Text("あしたの朝 9:00")
+                Text("あしたの朝9:00")
                     .font(WFont.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.82))
             }

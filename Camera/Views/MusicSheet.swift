@@ -86,7 +86,7 @@ struct TagMusicButton: View {
             }
         }
         .animation(.spring(response: 0.5, dampingFraction: 0.72), value: pick)
-        .accessibilityLabel(pick.map { "音楽:\($0.title)、\($0.artist)。かえる" } ?? "音楽を つける")
+        .accessibilityLabel(pick.map { "音楽:\($0.title)、\($0.artist)。かえる" } ?? "音楽をつける")
     }
 }
 
@@ -192,7 +192,7 @@ struct MusicSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     DisplayTitle(text: "Music", size: 52)
-                    Text("Friendが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
+                    Text("友だちが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.horizontal, 20)
                 content
             }
@@ -209,8 +209,8 @@ struct MusicSheet: View {
         switch access {
         case .ready: readyBody
         case .notDetermined: connectBody
-        case .denied: fallback("Apple Music の 許可が ありません。設定アプリの「Lattag」で「メディアと Apple Music」を オンにして ください。")
-        case .unavailable: fallback("この 端末では、Apple Music を 使えません。")
+        case .denied: fallback("Apple Musicの許可がありません。設定アプリの「Lattag」で「メディアとApple Music」をオンにしてください。")
+        case .unavailable: fallback("この端末では、Apple Musicを使えません。")
         }
     }
 
@@ -226,7 +226,7 @@ struct MusicSheet: View {
                 }
             }.frame(height: 130)
             Text("曲をつける").font(Typo.ui(900, 24)).foregroundStyle(.white)
-            Text("Friendが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
+            Text("友だちが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
             Button {
                 Task {
                     let r = await AppleMusicCatalog.requestAccess()
@@ -234,7 +234,7 @@ struct MusicSheet: View {
                     withAnimation { access = r }
                     if r == .ready { await loadAll() }
                 }
-            } label: { Text("Apple Music と つなぐ").font(Typo.ui(800, 16)).foregroundStyle(Color(hex: "0B0C0D")).frame(maxWidth: .infinity).frame(height: 56).background(.white, in: Capsule()) }
+            } label: { Text("Apple Musicとつなぐ").font(Typo.ui(800, 16)).foregroundStyle(Color(hex: "0B0C0D")).frame(maxWidth: .infinity).frame(height: 56).background(.white, in: Capsule()) }
                 .buttonStyle(HVPress(scale: 0.97)).padding(.horizontal, 20)
             Spacer()
         }.frame(maxWidth: .infinity)
@@ -261,13 +261,13 @@ struct MusicSheet: View {
                         list(results)
                         if !libraryHits.isEmpty { head("ライブラリ"); list(libraryHits) }
                     } else if tab == 0 {
-                        if !recs.isEmpty { head("あなたへの おすすめ"); recsRow }
-                        if !charts.isEmpty { head("いま 人気"); list(charts) }
+                        if !recs.isEmpty { head("あなたへのおすすめ"); recsRow }
+                        if !charts.isEmpty { head("いま人気"); list(charts) }
                         if recs.isEmpty && charts.isEmpty { empty }
                     } else if tab == 1 {
-                        head("最近 聴いた 曲"); if recent.isEmpty { empty } else { list(recent) }
+                        head("最近聴いた曲"); if recent.isEmpty { empty } else { list(recent) }
                     } else {
-                        head("ライブラリ ・ 曲"); if library.isEmpty { empty } else { list(library) }
+                        head("ライブラリ・曲"); if library.isEmpty { empty } else { list(library) }
                     }
                     Color.clear.frame(height: 130)
                 }
@@ -275,7 +275,7 @@ struct MusicSheet: View {
         }
     }
 
-    private var empty: some View { Text("まだ ありません").font(Typo.ui(600, 13)).foregroundStyle(grey).padding(20) }
+    private var empty: some View { Text("まだありません").font(Typo.ui(600, 13)).foregroundStyle(grey).padding(20) }
     private func head(_ t: String) -> some View { Text(t).font(Typo.ui(800, 15)).foregroundStyle(.white).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 8) }
 
     private var searchField: some View {
@@ -350,7 +350,7 @@ struct MusicSheet: View {
     private var linkField: some View {
         HStack(spacing: 8) {
             Image(systemName: "link").foregroundStyle(grey)
-            TextField("music.apple.com の リンクを はる", text: $linkText).font(Typo.ui(600, 14)).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField("music.apple.comのリンクをはる", text: $linkText).font(Typo.ui(600, 14)).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onChange(of: linkText) { _, v in readLink(v) }
             if linkLoading { ProgressView().scaleEffect(0.8) }
         }.padding(.horizontal, 16).frame(height: 46).background(.white.opacity(0.08), in: Capsule())
@@ -367,7 +367,7 @@ struct MusicSheet: View {
                 }.padding(.horizontal, 6)
             }
             Button(action: choose) {
-                Text(selected == nil ? "曲を えらんでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
+                Text(selected == nil ? "曲をえらんでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
                     .frame(maxWidth: .infinity).frame(height: 56).background(selected == nil ? Color.white.opacity(0.08) : HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(selected == nil)
             if current != nil { Button(action: remove) { Text("曲をつけない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.plain) }

@@ -72,7 +72,7 @@ struct GroupChatTests {
         let a = GroupTogether.Member(id: "a", name: "a", seed: UUID(), avatarData: nil, isMe: true, shotToday: true)
         let b = GroupTogether.Member(id: "b", name: "b", seed: UUID(), avatarData: nil, isMe: false, shotToday: false)
         let c = GroupTogether.Member(id: "c", name: "c", seed: UUID(), avatarData: nil, isMe: false, shotToday: false)
-        #expect(GroupTogether.status([a, b, c]) == "あと 2人で そろう")
+        #expect(GroupTogether.status([a, b, c]) == "あと2人でそろう")
         let b2 = GroupTogether.Member(id: "b", name: "b", seed: UUID(), avatarData: nil, isMe: false, shotToday: true)
         let c2 = GroupTogether.Member(id: "c", name: "c", seed: UUID(), avatarData: nil, isMe: false, shotToday: true)
         #expect(GroupTogether.status([a, b2, c2]) == "そろった")
@@ -84,7 +84,7 @@ struct GroupChatTests {
         let day = cal.startOfDay(for: Date())
         let before = ChatMessage(id: "1", groupID: UUID(), senderId: "a", kind: .text, text: "x", sentAt: cal.date(byAdding: .hour, value: 8, to: day)!, expiresAt: .distantFuture)
         let after = ChatMessage(id: "2", groupID: UUID(), senderId: "a", kind: .text, text: "y", sentAt: cal.date(byAdding: .hour, value: 10, to: day)!, expiresAt: .distantFuture)
-        #expect(ChatDivider.text(between: before, and: after) == "9:00 ・ きのうが ひらいた")
+        #expect(ChatDivider.text(between: before, and: after) == "9:00・きのうがひらいた")
         #expect(ChatDivider.text(between: after, and: after) == nil)
     }
 }

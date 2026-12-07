@@ -117,9 +117,9 @@ struct FriendNoticeDebugV165: View {
                 InviteLinkSheetV153(code: UserDefaults.standard.string(forKey: "debugV165Code") ?? "")
             default:
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Friends(いまの 一覧)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.gray)
+                    Text("Friends(いまの一覧)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.gray)
                     ForEach(roster, id: \.self) { Text($0).font(.system(size: 20, weight: .heavy)).foregroundStyle(.white) }
-                    if roster.isEmpty { Text("(まだ いない)").foregroundStyle(.gray) }
+                    if roster.isEmpty { Text("(まだいない)").foregroundStyle(.gray) }
                     Spacer()
                 }.padding(24).padding(.top, 120).frame(maxWidth: .infinity, alignment: .leading)
             }

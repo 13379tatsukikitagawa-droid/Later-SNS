@@ -27,9 +27,9 @@ enum HVL {
 
     /// v119 5章:アルバムの のこり(「あと 6日 ・ 金」/「あした 消える」)。2日 以下は ライム
     static func albumLeft(daysLeft: Int, date: Date) -> (text: String, hot: Bool) {
-        if daysLeft <= 1 { return ("あした 消える", true) }
+        if daysLeft <= 1 { return ("あした消える", true) }
         let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "E"
-        return ("あと \(daysLeft)日 ・ \(f.string(from: date))", daysLeft <= 2)
+        return ("あと\(daysLeft)日・\(f.string(from: date))", daysLeft <= 2)
     }
 
     /// きのうの 曜日(「土曜日」)

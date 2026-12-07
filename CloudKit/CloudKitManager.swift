@@ -96,13 +96,13 @@ final class CloudKitManager: NSObject {
 
     /// サインイン後に一度だけ呼ぶ。CKSyncEngineの起動と自動同期の開始を行う。
     func start() async {
-        SignInPerf.mark("CloudKit の準備を開始")
+        SignInPerf.mark("CloudKitの準備を開始")
         do {
             currentUserRecordName = try await container.userRecordID().recordName
         } catch {
             print("CloudKitManager: failed to fetch userRecordID: \(error)")
         }
-        SignInPerf.mark("T4 iCloud の確認が終わった(userRecordID)")
+        SignInPerf.mark("T4 iCloudの確認が終わった(userRecordID)")
 
         // 自分のUserProfile.cloudKitUserRecordNameをできるだけ早く(サインイン直後に)
         // 確定させておく。以前はグループを作成/参加するまでこのフィールドがnilのままで、
@@ -114,7 +114,7 @@ final class CloudKitManager: NSObject {
                 try? modelContext.save()
             }
             await UserDirectoryService.publish(user)
-            SignInPerf.mark("T5 ユーザーの記録を公開した(UserDirectory)")
+            SignInPerf.mark("T5ユーザーの記録を公開した(UserDirectory)")
         }
 
         if let currentUserRecordName {
@@ -146,7 +146,7 @@ final class CloudKitManager: NSObject {
         sharedEngine = CKSyncEngine(sharedConfig)
 
         Self.current = self
-        SignInPerf.mark("T6 同期の準備ができた(CKSyncEngine)")
+        SignInPerf.mark("T6同期の準備ができた(CKSyncEngine)")
 
         // v107:前に 撮った 写真は 焼きなおさない(古い 解禁ずみの 写真への 遡り 焼きこみは やめた)
     }
@@ -454,7 +454,7 @@ final class CloudKitManager: NSObject {
         guard !photo.postDeclined else { return }
         let photoLabel = photo.ckRecordName ?? photo.id.uuidString
         if group.cachedZoneID == nil {
-            GroupSyncLogger.shared.warning("[GroupSync] markForUpload(photo): groupID=\(group.id, privacy: .public)のゾーン情報が未確定のため再同期を試みます recordName=\(photoLabel, privacy: .public)")
+            GroupSyncLogger.shared.warning("[GroupSync] markForUpload(photo): groupID=\(group.id, privacy: .public)のゾーン情報が未確定のため再同期を試みますrecordName=\(photoLabel, privacy: .public)")
             let resynced = await resyncGroupZoneInfoIfNeeded(group)
             GroupSyncLogger.shared.notice("[GroupSync] markForUpload(photo): 再同期\(resynced ? "成功" : "失敗", privacy: .public) groupID=\(group.id, privacy: .public), recordName=\(photoLabel, privacy: .public)")
         }
@@ -498,7 +498,7 @@ final class CloudKitManager: NSObject {
         if zoneName == nil { zoneName = group.ckZoneName }
         if zoneOwnerName == nil { zoneOwnerName = group.ckZoneOwnerName }
         if zoneName == nil || zoneOwnerName == nil {
-            GroupSyncLogger.shared.warning("[GroupSync] inheritZone: グループ自身のゾーン情報も未確定 groupID=\(group.id, privacy: .public), group.ckZoneName=\(group.ckZoneName ?? "nil", privacy: .public), group.ckZoneOwnerName=\(group.ckZoneOwnerName ?? "nil", privacy: .public)")
+            GroupSyncLogger.shared.warning("[GroupSync] inheritZone: グループ自身のゾーン情報も未確定groupID=\(group.id, privacy: .public), group.ckZoneName=\(group.ckZoneName ?? "nil", privacy: .public), group.ckZoneOwnerName=\(group.ckZoneOwnerName ?? "nil", privacy: .public)")
         }
     }
 
@@ -507,7 +507,7 @@ final class CloudKitManager: NSObject {
     /// 食い違う原因を追えるよう、中断した事実を必ず記録する。
     private func enqueueSave(zoneOwnerName: String?, recordName: String?, zoneName: String?) {
         guard let zoneOwnerName, let recordName, let zoneName else {
-            GroupSyncLogger.shared.error("[GroupSync] enqueueSave中断: ゾーン情報が未確定のため送信をスキップ recordName=\(recordName ?? "nil", privacy: .public), zoneName=\(zoneName ?? "nil", privacy: .public), zoneOwnerName=\(zoneOwnerName ?? "nil", privacy: .public)")
+            GroupSyncLogger.shared.error("[GroupSync] enqueueSave中断: ゾーン情報が未確定のため送信をスキップrecordName=\(recordName ?? "nil", privacy: .public), zoneName=\(zoneName ?? "nil", privacy: .public), zoneOwnerName=\(zoneOwnerName ?? "nil", privacy: .public)")
             return
         }
         let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: zoneOwnerName)

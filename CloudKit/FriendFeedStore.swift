@@ -278,8 +278,7 @@ nonisolated enum FeedBuilder {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let g = ISO8601DateFormatter()
         guard let iso, let d = f.date(from: iso) ?? g.date(from: iso) else { return (nil, "") }
-        let t = DateFormatter(); t.dateFormat = "HH:mm"; t.timeZone = TimeZone(identifier: "Asia/Tokyo")
-        return (d, t.string(from: d))
+        return (d, LTCopy.clock(d, timeZone: TimeZone(identifier: "Asia/Tokyo") ?? .current))      // 段階54:時刻は H:mm(12時間制の 端末でも)
     }
     static func avatarKey(_ o: FeedDTO.Owner) -> String? {
         guard let u = o.avatarUrl, let path = URL(string: u)?.path else { return nil }

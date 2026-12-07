@@ -331,7 +331,7 @@ struct TagScreenV134: View {
 
     private func refuse(_ word: String?) {
         LTHaptics.play(.warning)
-        flash("タグは \(TagRules.maxCount)つまで")
+        flash("タグは\(TagRules.maxCount)つまで")
         if let word { shakeCounts[word, default: 0] += 1 }
         fieldShake += 1                                                            // 欄が 横に ゆれる
     }

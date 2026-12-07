@@ -21,10 +21,10 @@ enum IntroKind: String, CaseIterable, Identifiable {
     var scenes: [Scene] {
         switch self {
         case .friends: return [
-            .init(label: "SHOOT", line: "Friendも、1日 3枚", haptics: [(0.55, .tick), (1.05, .tick), (1.55, .tick), (2.05, .tick), (2.3, .shutter)]),
+            .init(label: "SHOOT", line: "友だちも、1日3枚", haptics: [(0.55, .tick), (1.05, .tick), (1.55, .tick), (2.05, .tick), (2.3, .shutter)]),
             .init(label: "SLEEP", line: "夜は、ひみつ", night: true, haptics: [(0.3, .soft), (1.35, .click), (1.5, .click), (1.65, .click)]),
-            .init(label: "OPEN", line: "9:00 に、みんなで ひらく", haptics: [(0.7, .success), (1.3, .pop), (1.5, .pop), (1.7, .pop), (2.4, .heart)]),
-            .init(label: "CONNECT", line: "@ID で つながる", haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
+            .init(label: "OPEN", line: "9:00に、みんなでひらく", haptics: [(0.7, .success), (1.3, .pop), (1.5, .pop), (1.7, .pop), (2.4, .heart)]),
+            .init(label: "CONNECT", line: "@IDでつながる", haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
         ]
         case .trip: return [
             .init(label: "PRINT", line: "旅のパスをつくる", haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
@@ -194,7 +194,7 @@ struct IntroStoryView: View {
             if intro { titleFly(e) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(kind.name) の 説明。\(sc.label)。\(sc.line)")
+        .accessibilityLabel("\(kind.name)の説明。\(sc.label)。\(sc.line)")
     }
 
     private func progress(_ e: Double, _ i: Int) -> some View {
@@ -253,8 +253,8 @@ struct IntroStoryView: View {
 
     private var actionTitle: String {
         switch kind {
-        case .friends: return "Friendを さがす"
-        case .trip: return "Trip を つくる"
+        case .friends: return "友だちをさがす"
+        case .trip: return "Tripをつくる"
         }
     }
 

@@ -182,7 +182,7 @@ struct ScreenFrameColorSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("とじる")
             }
-            Text("画面の ふちの 色。いつでも かえられる").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+            Text("画面のふちの色。いつでもかえられる").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                 .padding(.top, 4)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
                 ForEach(ScreenFrameColor.allCases) { c in swatch(c) }

@@ -27,17 +27,17 @@ struct HandleChangeHost: View {
                 Spacer()
                 if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain) }
             }.padding(.top, 22)
-            Text("いま @\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
-            if conflict { Text("@ID を かえて ください。この ID は ほかの 人が すでに つかって います").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }
+            Text("いま@\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
+            if conflict { Text("@IDをかえてください。このIDはほかの人がすでにつかっています").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }
             HandleField(text: $text, ownerKey: me?.id.uuidString ?? "", suggestions: HandleRules.suggestions(fromName: me?.name ?? ""), autofocus: daysLeft == 0) { state = $0 }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 8) {
-                rule("英小文字 ・ 数字 ・ _ ・ . が つかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)")
-                rule("かえられるのは \(HandleRules.changeIntervalDays)日に 1回")
-                rule("前の ID は \(HandleRules.changeIntervalDays)日間 だれも とれません")
+                rule("英小文字・数字・ _・. がつかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)")
+                rule("かえられるのは\(HandleRules.changeIntervalDays)日に1回")
+                rule("前のIDは\(HandleRules.changeIntervalDays)日間だれもとれません")
             }.padding(.top, 16)
             if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 10) }
             Button { save() } label: {
-                Text(daysLeft > 0 ? "あと \(daysLeft)日で かえられます" : (saving ? "保存して います…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
+                Text(daysLeft > 0 ? "あと\(daysLeft)日でかえられます" : (saving ? "保存しています…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
                     .frame(maxWidth: .infinity).frame(height: 56).background(canSave ? lime : Color.white.opacity(0.08), in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(!canSave).padding(.top, 16).padding(.bottom, 16)
         }
@@ -62,7 +62,7 @@ struct HandleChangeHost: View {
         Task { @MainActor in
             // lattag-server:先に サーバーで 使えるか 見る(かぶって いたら ここで とめる)
             if LattagFriends.on, new != old || conflict, await LattagAccount.serverHandleAvailable(new) == false {
-                saving = false; Haptics.play(.warn); errorText = "この ID は ほかの 人が つかって います"; return
+                saving = false; Haptics.play(.warn); errorText = "このIDはほかの人がつかっています"; return
             }
             let r = await HandleService.claim(new, ownerKey: me.id.uuidString, previous: (forced || old.isEmpty) ? nil : old)
             saving = false
@@ -70,16 +70,16 @@ struct HandleChangeHost: View {
                 if LattagFriends.on {                                   // サーバーにも そろえる(かぶったら もどす)
                     switch await LattagAccount.changeHandle(new, name: me.name, tags: me.selfTags) {
                     case .ok: break
-                    case .taken: Haptics.play(.warn); errorText = "この ID は ほかの 人が つかって います"; return
-                    case .tooSoon: Haptics.play(.warn); errorText = "ID は 14日に 1回 かえられます"; return
-                    case .failed: Haptics.play(.warn); errorText = "保存できませんでした。つながってから、もう一度 ためして ください"; return
+                    case .taken: Haptics.play(.warn); errorText = "このIDはほかの人がつかっています"; return
+                    case .tooSoon: Haptics.play(.warn); errorText = "IDは14日に1回かえられます"; return
+                    case .failed: Haptics.play(.warn); errorText = "保存できませんでした。つながってから、もう一度ためしてください"; return
                     }
                 }
                 me.username = new; me.profileUpdatedAt = Date(); try? context.save()
                 await UserDirectoryService.publish(me)
                 Haptics.play(.success)
                 onDone(new)
-            } else { Haptics.play(.warn); errorText = r == .taken ? "もう つかわれて います" : "保存できませんでした。もう一度 ためして ください" }
+            } else { Haptics.play(.warn); errorText = r == .taken ? "もうつかわれています" : "保存できませんでした。もう一度ためしてください" }
         }
     }
 }

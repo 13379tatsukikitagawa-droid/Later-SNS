@@ -151,5 +151,5 @@ extension Array {
 
 /// 時刻 → "9:20"(残り 時間)
 enum WTimeText {
-    static func hm(_ seconds: TimeInterval) -> String { let s = max(0, Int(seconds)); return "\(s / 3600):" + String(format: "%02d", (s % 3600) / 60) }
+    static func hm(_ seconds: TimeInterval) -> String { LTCopy.remaining(seconds) }      // 段階54:「7時間5分」(「7:05」は 時刻に 見えた)
 }

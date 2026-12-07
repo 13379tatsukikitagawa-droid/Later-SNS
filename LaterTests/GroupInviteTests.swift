@@ -121,7 +121,7 @@ struct GroupInviteTests {
 
     @Test func 共有の文面にあおる言葉を入れない() {
         let text = InviteConfig.shareMessage(groupName: "よいしょー", url: InviteConfig.joinLink(shareURL: shareURL))
-        #expect(text == "「よいしょー」に招待されました。Lattag で、昨日をひらきあいましょう。\nlattag://join?shareUrl=\(shareURL.absoluteString)")
+        #expect(text == "「よいしょー」に招待されました。Lattagで、昨日をひらきあいましょう。\nlattag://join?shareUrl=\(shareURL.absoluteString)")
         for word in ["早く", "いまだけ", "今だけ", "急いで"] { #expect(!text.contains(word)) }
     }
 

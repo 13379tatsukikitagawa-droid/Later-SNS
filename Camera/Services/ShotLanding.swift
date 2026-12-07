@@ -162,7 +162,7 @@ struct MilkCheki: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isVideo ? "動画。あしたの朝 9:00 に ひらきます" : "写真。あしたの朝 9:00 に ひらきます")
+        .accessibilityLabel(isVideo ? LTCopy.s54LandingVideoA11y : LTCopy.s54LandingPhotoA11y)
     }
 
     private func sprockets(width: CGFloat) -> some View {

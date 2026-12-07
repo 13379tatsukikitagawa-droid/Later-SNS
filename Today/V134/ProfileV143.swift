@@ -116,13 +116,13 @@ struct ProfileV143View: View {
                         Button { LTHaptics.play(.tap); onChooseID() } label: {
                             HStack(spacing: 6) {
                                 Text("@").font(LTFont.stamp(11))
-                                Text("ID を決めよう").font(LTFont.ui(12, weight: .heavy))
+                                Text("IDを決めよう").font(LTFont.ui(12, weight: .heavy))
                             }
                             .foregroundStyle(LTColor.lime).padding(.horizontal, 12).frame(minHeight: 44)
                             .overlay(Capsule().strokeBorder(LTColor.lime.opacity(0.5), lineWidth: 1).frame(height: 30))
                         }
                         .buttonStyle(.plain).padding(.top, 6)
-                        .accessibilityLabel("ID を決めよう。Friend が さがす 時に 使う IDです")
+                        .accessibilityLabel("IDを決めよう。友だちがさがす時に使うIDです")
                     }
                     let friends = PeopleStoreV147.shared.friends
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() }).padding(.top, 14) }
@@ -339,7 +339,7 @@ struct ProfileV143View: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }.buttonStyle(PressShrinkStyle())
-        .accessibilityLabel(isToday ? "今日。あしたの9:00にひらきます" : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (info.kind == .locked ? info.lockedLine : (left.map { "あと\($0)日で消えます" } ?? "")))
+        .accessibilityLabel(isToday ? "今日。" + LTCopy.filmSubShot : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (info.kind == .locked ? info.lockedLine : (left.map { "あと\($0)日で消えます" } ?? "")))
     }
 }
 
@@ -780,11 +780,11 @@ struct SelfQRSheetV143: View {
                     Spacer()
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
-                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: "読みこむと、Friend申請が届く")
+                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: "読みこむと、友だち申請が届く")
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、Friend申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、友だち申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", "コピー") { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash("コピーしました") }
                 pill("paperplane", "送る") { LTHaptics.play(.tap); showShare = true }

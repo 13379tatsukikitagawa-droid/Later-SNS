@@ -36,7 +36,7 @@ struct RecapStillV143: View {
                     Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
                     Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
                     Text(name).font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                    Text("\(range) · \(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+                    Text("\(range)・\(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
                 }.padding(.horizontal, 24)
             case .day(let n, let d):
                 LTColor.paper

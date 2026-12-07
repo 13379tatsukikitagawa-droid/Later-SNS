@@ -120,7 +120,7 @@ struct Stage28ReviewFixesTests {
     func remainingSpokenFloors() {
         let secs: TimeInterval = 7 * 3600 + 5 * 60 + 40
         #expect(HomeV134Rules.remainingSpoken(secs) == "あと7時間5分")
-        #expect(HomeV134Rules.countdownText(remaining: secs) == "7:05")
+        #expect(HomeV134Rules.countdownText(remaining: secs) == "7時間5分")
         #expect(HomeV134Rules.remainingSpoken(secs) == LTCopy.a11yRemaining(time: HomeV134Rules.spokenDuration(secs)))
         #expect(HomeV134Rules.remainingSpoken(59 * 60 + 59) == "あと59分")
         #expect(HomeV134Rules.remainingSpoken(20) == "あと1分")
@@ -130,6 +130,6 @@ struct Stage28ReviewFixesTests {
     func nightHint() {
         #expect(HomeV134Rules.filmBarHint(.sheet, night: true) == "残り時間をひらく")
         #expect(HomeV134Rules.filmBarHint(.sheet, night: false) == "残り時間と、撮るボタンをひらく")
-        #expect(HomeV134Rules.filmBarHint(.develop, night: true) == "現像中をひらく")
+        #expect(HomeV134Rules.filmBarHint(.develop, night: true) == "今日撮った写真を見る")
     }
 }

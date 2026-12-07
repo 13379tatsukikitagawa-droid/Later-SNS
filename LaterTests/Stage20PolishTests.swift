@@ -159,7 +159,7 @@ struct Stage20PolishTests {
         #expect(ShutterRules.refusalHaptic(cameraReady: true, left: 0) == .soft)
         #expect(ShutterRules.refusalHaptic(cameraReady: false, left: 0) == .warn)
         #expect(ShutterRules.refusalHaptic(cameraReady: true, left: 1) == .warn)
-        #expect(LTCopy.filmDoneAfter == "あした撮るたびに、1枚ずつひらく")
+        #expect(LTCopy.filmDoneAfter == "あしたの9:00から、1枚撮るたびに1枚ひらく")
         guard let today = source("Today/TodayView.swift"), let cap = source("Camera/Services/CaptureScreenV21.swift") else { return }
         #expect(today.contains("landing.showFilmDone()"))
         #expect(!today.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { Haptics.play(.success) }"))

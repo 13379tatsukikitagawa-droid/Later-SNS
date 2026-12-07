@@ -55,7 +55,7 @@ struct LattagFriendsWidget: Widget {
             LattagFriendsView(model: e.model).widgetURL(LattagShared.Link.friends)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Friends").description("今日 だれが 撮った?")
+        .configurationDisplayName("Friends").description("今日だれが撮った?")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -69,7 +69,7 @@ struct LattagFriendsView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Friends").font(WFont.serif(24)).foregroundStyle(.white)
                 Spacer()
-                Text("9:00にひらく").font(WFont.mono(11)).foregroundStyle(.white.opacity(0.85))
+                Text("9:00から見られる").font(WFont.mono(11)).foregroundStyle(.white.opacity(0.85))
             }
             if model.friends.isEmpty {
                 Spacer()
@@ -96,7 +96,7 @@ struct LattagFriendsView: View {
         HStack(spacing: 8) {
             Circle().fill(WColor.lime).frame(width: 6, height: 6).widgetAccentable()
             // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
-            Text(model.beforeNine ? WidgetCopy.text(.beforeNine) : "今日の写真は、あしたの9:00にひらく").font(WFont.inter(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+            Text(model.beforeNine ? WidgetCopy.text(.beforeNine) : LTCopy.s54WidgetToday).font(WFont.inter(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
             Spacer(minLength: 0)
         }
         .padding(.leading, 12).padding(.trailing, 4).frame(height: 36).background(Color.white.opacity(0.07), in: Capsule())
@@ -112,7 +112,7 @@ struct LattagYesterdayWidget: Widget {
             LattagYesterdayView(model: e.model).widgetURL(LattagShared.Link.yesterday())
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("きのう").description("9:00 に ひらいた 3枚")
+        .configurationDisplayName("きのう").description(Text(LTCopy.s54WidgetYesterdayDesc))
         .supportedFamilies([.systemMedium])
     }
 }
@@ -125,7 +125,7 @@ struct LattagYesterdayView: View {
         let p = hm.split(separator: ":").compactMap { Int($0) }
         guard p.count == 2 else { return nil }
         let mins = ((9 * 60 - (p[0] * 60 + p[1])) % 1440 + 1440) % 1440
-        return String(format: "%dH %02dM", mins / 60, mins % 60)
+        return LTCopy.remaining(TimeInterval(mins * 60))      // 段階54:「19時間18分」(アプリと 同じ 書き方)
     }
     var body: some View {
         let ppl = wPeople(model)
@@ -140,7 +140,7 @@ struct LattagYesterdayView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Circle().fill(.white).frame(width: 22, height: 22).overlay(Text(String((first?.name ?? "き").prefix(1))).font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.black))
-                    Text(first.map { "\($0.name)の きのう" } ?? "きのう").font(WFont.system(size: 14, weight: .heavy)).foregroundStyle(.white)
+                    Text(first.map { "\($0.name)のきのう" } ?? "きのう").font(WFont.system(size: 14, weight: .heavy)).foregroundStyle(.white)
                     Spacer()
                 }
                 Spacer()
@@ -171,7 +171,7 @@ struct LattagTripWidget: Widget {
                 else { LattagTripEmpty().widgetURL(LattagShared.Link.friends) }
             }.containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Trip").description("みんなの 枚数")
+        .configurationDisplayName("Trip").description("みんなの枚数")
         .supportedFamilies([.systemMedium]).contentMarginsDisabled()
     }
 }
@@ -180,7 +180,7 @@ struct LattagTripEmpty: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("Trip").font(WFont.serif(30)).foregroundStyle(.white)
-            Text("旅行 ・ 合宿 ・ イベント。1日 23枚を、みんなで。").font(WFont.inter(700, 11)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 20)
+            Text("旅行・合宿・イベント。1日23枚を、みんなで。").font(WFont.inter(700, 11)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 20)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -204,7 +204,7 @@ struct LattagTripView: View {
                 Spacer(minLength: 2)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(trip.count)").font(WFont.inter(900, 36)).foregroundStyle(Color(hex6: 0x0B0B0C))
-                    Text("/ \(trip.total)枚 ・ みんなで").font(WFont.inter(700, 10)).foregroundStyle(Color(hex6: 0x555555))
+                    Text("/ \(trip.total)枚・みんなで").font(WFont.inter(700, 10)).foregroundStyle(Color(hex6: 0x555555))
                 }
                 cells.padding(.top, 4)
             }
@@ -234,7 +234,7 @@ struct LattagBoardWidget: Widget {
             LattagBoardView(model: e.model).widgetURL(LattagShared.Link.shoot)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Lattag ボード").description("きのうの Friendと 今日")
+        .configurationDisplayName("Lattagボード").description("きのうの友だちと今日")
         .supportedFamilies([.systemLarge])
     }
 }
@@ -284,7 +284,7 @@ struct LattagBoardView: View {
     private var nextCapsule: some View {
         let item = model.next
         let title = item?.title ?? (model.remaining > 0 ? "のこり\(model.remaining)枚・撮る" : "今日はここまで")
-        let sub = item?.sub ?? "24:00まで " + WTimeText.hm(model.lightsOutAt.timeIntervalSince(model.now))
+        let sub = item?.sub ?? "24:00まで・" + LTCopy.remaining(model.lightsOutAt.timeIntervalSince(model.now))
         return HStack(spacing: 10) {
             Image(systemName: "camera.fill").font(WFont.system(size: 15, weight: .bold)).foregroundStyle(Color(hex6: 0x0B0B0C)).frame(width: 40, height: 40).background(WColor.lime, in: Circle()).widgetAccentable()
             VStack(alignment: .leading, spacing: 1) {

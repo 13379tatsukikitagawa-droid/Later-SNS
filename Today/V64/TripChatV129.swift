@@ -76,14 +76,14 @@ struct TripChatV129View: View {
             if debugMessages == nil { TripReadStore.shared.markRead(group: group, flush: true) }
         }
         .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(30)); now = Date() } }
-        .confirmationDialog("通報する 理由", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
+        .confirmationDialog("通報する理由", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
             ForEach(ChatReport.Reason.allCases) { reason in Button(reason.rawValue) { if let m = reporting { report(m, reason: reason) } } }
             Button("やめる", role: .cancel) { reporting = nil }
         }
-        .alert(blocking.map { "\(name(of: $0.senderId)) を ブロックする?" } ?? "", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
+        .alert(blocking.map { "\(name(of: $0.senderId))をブロックする?" } ?? "", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
             Button("ブロックする", role: .destructive) { if let m = blocking { block(m) } }
             Button("やめる", role: .cancel) { blocking = nil }
-        } message: { Text("その人の メッセージと 写真が、あなたに 見えなく なります。相手には 知らせません。") }
+        } message: { Text("その人のメッセージと写真が、あなたに見えなくなります。相手には知らせません。") }
     }
 
     // MARK: 上(もどる ・ Trip の 名前 ・ メンバー)
@@ -107,7 +107,7 @@ struct TripChatV129View: View {
                 Text(group.name).font(Typo.title(22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 HStack(spacing: 5) {
                     Circle().fill(HV.lime).frame(width: 6, height: 6)
-                    Text("\(group.members.count)人 ・ \(dayText)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.55))
+                    Text("\(group.members.count)人・\(dayText)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.55))
                 }
             }
             Spacer(minLength: 8)
@@ -188,9 +188,9 @@ struct TripChatV129View: View {
         if last {
             VStack(alignment: mine ? .trailing : .leading, spacing: 0) {
                 if mine, m.status == .sending { Text("送信中").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2) }
-                else if mine, m.status == .failed { Text("送れなかった ・ タップで 再送").font(Typo.ui(700, 10)).foregroundStyle(HVCardTint.badge) }
+                else if mine, m.status == .failed { Text("送れなかった・タップで再送").font(Typo.ui(700, 10)).foregroundStyle(HVCardTint.badge) }
                 else {
-                    if mine, readCount(m) > 0 { Text("既読 \(readCount(m))").font(Typo.ui(800, 10)).foregroundStyle(.white.opacity(0.55)) }
+                    if mine, readCount(m) > 0 { Text("既読\(readCount(m))").font(Typo.ui(800, 10)).foregroundStyle(.white.opacity(0.55)) }
                     Text(Self.time(m.sentAt)).font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
                 }
             }
@@ -250,7 +250,7 @@ struct TripChatV129View: View {
             if let replyPhoto {
                 HStack(spacing: 10) {
                     ChatPhotoThumb(photo: replyPhoto, maxPixel: 120).frame(width: 36, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
-                    Text("この 写真に 返信").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.7))
+                    Text("この写真に返信").font(Typo.ui(700, 13)).foregroundStyle(.white.opacity(0.7))
                     Spacer()
                     Button { self.replyPhoto = nil } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.7)).frame(width: 44, height: 44) }
                 }
@@ -328,7 +328,7 @@ struct TripChatV129View: View {
             Text(TripChatRules.photoNote).font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.55)).padding(.horizontal, 14)
             let photos = TripChatRules.sendable(group.photos.filter { $0.ckRecordName != nil }, takenAt: \.captureDate, now: now)
             if photos.isEmpty {
-                Text("まだ ひらいた 写真は ありません").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 70)
+                Text("まだひらいた写真はありません").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 70)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 8) {
@@ -337,7 +337,7 @@ struct TripChatV129View: View {
                                 ChekiFrame(caption: "", captionSize: 10, tilt: 0) { ChatPhotoThumb(photo: p, maxPixel: 200) }
                                     .frame(width: 82).environment(\.dynamicTypeSize, .medium)
                             }
-                            .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("ひらいた 写真を 送る")
+                            .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("ひらいた写真を送る")
                         }
                     }
                     .padding(.horizontal, 12)

@@ -14,12 +14,12 @@ struct FirstHintTests {
 
     @Test func 文言は表のとおり() {
         #expect(FirstHintKey.allCases == [.first, .unlock, .tag, .orb, .keep, .grp])     // F-C-02:撮影の 吹き出し(.shoot)は なくした
-        #expect(FirstHintKey.keep.text == "長押しで、1年 のこす")
+        #expect(FirstHintKey.keep.text == "長押しで、1年のこす")
         #expect(FirstHintKey.first.text == "ここから、1枚目")
-        #expect(FirstHintKey.unlock.text == "撮ると、きのうが 1枚 ひらく")
-        #expect(FirstHintKey.tag.text == "ひとこと タグ。なくても OK")
-        #expect(FirstHintKey.orb.text == "まんなかは、いま いちばんの こと")
-        #expect(FirstHintKey.grp.text == "Friendと、見せあう")
+        #expect(FirstHintKey.unlock.text == "撮ると、きのうが1枚ひらく")
+        #expect(FirstHintKey.tag.text == "ひとことタグ。なくてもOK")
+        #expect(FirstHintKey.orb.text == "まんなかは、いまいちばんのこと")
+        #expect(FirstHintKey.grp.text == "友だちと、見せあう")
         #expect(FirstHintKey.orb.dwell == 0.8)
         #expect(FirstHintKey.first.spotlight && FirstHintKey.unlock.spotlight && !FirstHintKey.orb.spotlight)
     }

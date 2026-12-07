@@ -49,7 +49,7 @@ struct RecapRulesTests {
 
     @Test func 作成中は何日目かとできる日() {
         let sun = RecapRules.building(now: d(2026, 11, 15))
-        #expect(sun.dayNumber == 7 && sun.daysLeft == 0 && sun.dueText == "あした 9:00 に できる")
+        #expect(sun.dayNumber == 7 && sun.daysLeft == 0 && sun.dueText == "あした9:00にできる")
         let tue = RecapRules.building(now: d(2026, 11, 17))
         #expect(tue.dayNumber == 2 && tue.daysLeft == 5)
         #expect(RecapRules.nextMonday9(after: d(2026, 11, 17)) == d(2026, 11, 23, 9))

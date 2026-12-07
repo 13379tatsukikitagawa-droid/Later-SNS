@@ -5,7 +5,7 @@ import SwiftData
 enum ShareTextV108 {
     static func friend(name: String, handle: String) -> String? {
         guard !handle.isEmpty, let url = AppLinks.friendURL(handle: handle) else { return nil }
-        return "\(name)の「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。\n\n↓ タップで ひらく(アプリが ひらきます)\n\(url.absoluteString)"
+        return LTCopy.s54ShareFriend(name: name) + "\n\n↓ タップでひらく(アプリがひらきます)\n\(url.absoluteString)"
     }
 
     /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文(v164):「{名前}が Lattag で待ってる」+ 改行 1つ + リンク。
@@ -94,6 +94,6 @@ extension FriendRules {
     /// 送る 文(Friend)。ID が 無い 時だけ 名前 + リンクの 古い 文
     @MainActor static func shareText(myName: String, recordName: String) -> String {
         let me = ShareTextV108.me
-        return ShareTextV108.friend(name: myName.isEmpty ? me.name : myName, handle: me.handle) ?? "\(myName) と Lattag で つながろう\n\(link(recordName: recordName).absoluteString)"
+        return ShareTextV108.friend(name: myName.isEmpty ? me.name : myName, handle: me.handle) ?? "\(myName)とLattagでつながろう\n\(link(recordName: recordName).absoluteString)"
     }
 }

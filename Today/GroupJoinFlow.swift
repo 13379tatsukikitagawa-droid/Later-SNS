@@ -457,7 +457,7 @@ struct PassphraseEntryView: View {
         let locked = remaining > 0
         let enabled = canSearch && !locked
         let title: String = {
-            if locked { return String(format: "%d:%02d 後に、もう一度", remaining / 60, remaining % 60) }
+            if locked { return String(format: "%d:%02d後に、もう一度", remaining / 60, remaining % 60) }
             return isChecking ? "さがしています…" : "グループをさがす"
         }()
         return Button(action: search) {
@@ -800,7 +800,7 @@ struct InvitationView: View {
                 }
             }
             .accessibilityHidden(true)
-            Text("メンバー \(prepared.memberCount)人")
+            Text("メンバー\(prepared.memberCount)人")
                 .font(.system(size: 12))
                 .foregroundStyle(Color(hex: "BCBBC0"))
         }
@@ -984,7 +984,7 @@ struct InvitationView: View {
             Text(invitation.groupName)
                 .font(.system(size: 15, weight: .semibold))
                 .entrance(p1, blur: 0, dy: reduceMotion ? 0 : 12)
-            (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人 ・ 撮ると、このグループの昨日も、一緒にひらきます"))
+            (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人・撮ると、このグループの昨日も、一緒にひらきます"))
                 .font(.system(size: 12.5))
                 .foregroundStyle(Color(hex: "BCBBC0"))
                 .multilineTextAlignment(.center)
@@ -1099,16 +1099,16 @@ struct JoinErrorView: View {
                 switch failure {
                 case .check(.unavailable):
                     secondary("パスワードで入る", action: onPassphrase)
-                    primary("Home にもどる", action: onHome)
+                    primary("Homeにもどる", action: onHome)
                 case .check(.alreadyMember):
                     primary("グループをひらく", action: onOpenGroup)
                 case .check(.tooManyGroups):
                     primary("グループの一覧へ", action: onHome)
                 case .network:
                     primary("もういちど", action: onRetry)
-                    secondary("Home にもどる", action: onHome)
+                    secondary("Homeにもどる", action: onHome)
                 default:
-                    primary("Home にもどる", action: onHome)
+                    primary("Homeにもどる", action: onHome)
                 }
             }
         }
@@ -1166,28 +1166,28 @@ struct InvitePasteSheet: View {
             Capsule().fill(.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 10)
             Text(LTCopy.invitePasteTitle)
                 .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
-            Text("入り方を えらんでください。ひとつ だけ ひらきます。")
+            Text("入り方をえらんでください。ひとつだけひらきます。")
                 .font(.system(size: 13)).foregroundStyle(Color(hex: "BCBBC0")).padding(.top, 8)
             VStack(spacing: 10) {
-                route(0, "link", "招待リンクを 貼りつける") {
+                route(0, "link", "招待リンクを貼りつける") {
                     PasteButton(payloadType: String.self) { texts in
                         let tokens = texts.flatMap { $0.split(whereSeparator: { $0.isWhitespace }).compactMap { URL(string: String($0)) } }
                         if let shareURL = tokens.lazy.compactMap(InviteConfig.shareURL(from:)).first { onLink(shareURL) }
                         else if let link = tokens.lazy.compactMap({ AppLinks.parse($0) }).first { onWebLink(link) }
-                        else { message = "Lattag の招待ではありません" }
+                        else { message = "Lattagの招待ではありません" }
                     }
                     .buttonBorderShape(.capsule).controlSize(.large).tint(HV.lime)
                     .accessibilityIdentifier("invitePaste")
                     if let message { Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")) }
                 }
-                route(1, "airplane", "Trip の コード") {
-                    Text("Trip の パスワード(例 peach408)を 入れて 入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
+                route(1, "airplane", "Tripのコード") {
+                    Text("Tripのパスワード(例peach408)を入れて入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
                     Button { Haptics.play(.click); onTripCode() } label: {
-                        Text("コードを 入れる").font(.system(size: 15, weight: .heavy)).foregroundStyle(HV.ink)
+                        Text("コードを入れる").font(.system(size: 15, weight: .heavy)).foregroundStyle(HV.ink)
                             .frame(maxWidth: .infinity, minHeight: 48).background(HV.lime, in: Capsule())
                     }.buttonStyle(.plain)
                 }
-                route(2, "at", "Friendの @ID") {
+                route(2, "at", "友だちの@ID") {
                     HStack(spacing: 8) {
                         Text("@").font(Typo.label(18, bold: true)).foregroundStyle(HV.lime)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
@@ -1220,7 +1220,7 @@ struct InvitePasteSheet: View {
             }
             .padding(.top, 20)
             Button(action: onDismiss) {
-                Text("ちがいます ・ このまま はじめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44)
+                Text("ちがいます・このままはじめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44)
             }.buttonStyle(.plain).padding(.top, 6)
         }
         .padding(.horizontal, 20).padding(.bottom, 16)

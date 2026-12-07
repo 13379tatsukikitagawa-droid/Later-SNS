@@ -90,7 +90,7 @@ enum GroupSharingError: LocalizedError {
         case .deleteFailed(let underlying):
             return "グループの削除に失敗しました(\(underlying.localizedDescription))"
         case .notHost:
-            return "このTripを おわらせられるのは、作成者だけです"
+            return "このTripをおわらせられるのは、作成者だけです"
         case .quotaExceeded(let groupCreatedWithoutImages):
             let base = "iCloudの容量が不足しているため、画像を保存できません。設定アプリのiCloudストレージ管理から空き容量を確認するか、容量を追加してください。"
             guard groupCreatedWithoutImages else { return base }
@@ -139,11 +139,11 @@ enum GroupCreateFailureText {
         return reason(forCloudKit: error) ?? generic
     }
 
-    static let notSignedIn = "iCloud に サインインしていません。設定アプリで サインインしてから、もういちど"
-    static let network = "通信できませんでした。つながりを たしかめて、もういちど"
-    static let schema = "サーバー側の 設定が 足りないため、つくれませんでした(開発者に お知らせください)"
-    static let quota = "iCloud の 容量が 足りません。空きを つくってから、もういちど"
-    static let busy = "iCloud が 混みあっています。少しあとで、もういちど"
+    static let notSignedIn = "iCloudにサインインしていません。設定アプリでサインインしてから、もういちど"
+    static let network = "通信できませんでした。つながりをたしかめて、もういちど"
+    static let schema = "サーバー側の設定が足りないため、つくれませんでした(開発者にお知らせください)"
+    static let quota = "iCloudの容量が足りません。空きをつくってから、もういちど"
+    static let busy = "iCloudが混みあっています。少しあとで、もういちど"
 
     /// CKError(部分的な失敗の 中身も)から 理由を えらぶ。わからなければ nil
     static func reason(forCloudKit error: Error) -> String? {
@@ -301,7 +301,7 @@ final class GroupSharingService {
         do {
             let savedZone = try await container.privateCloudDatabase.save(zone)
             print("[GroupSync] ゾーン作成に成功: \(savedZone.zoneID)")
-            CloudDiagnostics.step("ゾーン OK")
+            CloudDiagnostics.step("ゾーンOK")
         } catch {
             _ = error.loggedDescription(context: "[GroupSync] ゾーン作成に失敗: \(zoneID)")
             error.logPartialItemErrors()
@@ -328,8 +328,8 @@ final class GroupSharingService {
                 } catch {
                     throw GroupSharingError.groupCreationFailed(underlying: error, detail: mismatch.detail)
                 }
-                CloudDiagnostics.record("グループを つくる:縮小して保存した",
-                                        "本番に ないフィールドが あったので、次を 除いて 保存しなおしました:\n"
+                CloudDiagnostics.record("グループをつくる:縮小して保存した",
+                                        "本番にないフィールドがあったので、次を除いて保存しなおしました:\n"
                                         + "LaterGroup: \(LaterGroup.lateCloudFields.joined(separator: ", "))\n"
                                         + "UserProfile: \(UserProfile.lateCloudFields.joined(separator: ", "))\n\n最初の失敗:\n\(first)")
             }
@@ -346,7 +346,7 @@ final class GroupSharingService {
                     } catch {
                         throw GroupSharingError.groupCreationFailed(underlying: error, detail: mismatch.detail)
                     }
-                    CloudDiagnostics.record("グループを つくる:縮小して保存した(画像なし)", "本番に ないフィールドが あったので、あとから 足したフィールドを 除いて 保存しなおしました")
+                    CloudDiagnostics.record("グループをつくる:縮小して保存した(画像なし)", "本番にないフィールドがあったので、あとから足したフィールドを除いて保存しなおしました")
                 }
             } catch is QuotaExceededDuringImageUpload {
                 // 画像を除いても容量超過になることは無いはずだが、念のため区別せず扱う。
@@ -406,7 +406,7 @@ final class GroupSharingService {
             // どのレコードが真因だったかをログへ残す。
             _ = error.loggedDescription(context: "CircleCreateGroupView.createGroup modifyRecords")
             error.logPartialItemErrors()
-            CloudDiagnostics.record("グループを つくる\(minimal ? "(縮小)" : "")", CloudDiagnostics.report(error, labels: recordLabels))
+            CloudDiagnostics.record("グループをつくる\(minimal ? "(縮小)" : "")", CloudDiagnostics.report(error, labels: recordLabels))
             if includeImages, error.asQuotaExceededCKError != nil {
                 throw QuotaExceededDuringImageUpload()
             }
@@ -448,7 +448,7 @@ final class GroupSharingService {
         // 画面表示用メッセージ(detail)にそのまま含める。
         let rootCause = rootCauseDetail(from: saveResults, labels: recordLabels)
         let failures = CloudDiagnostics.report(results: saveResults, labels: recordLabels)
-        if !failures.isEmpty { CloudDiagnostics.record("グループを つくる\(minimal ? "(縮小)" : "")", failures) }
+        if !failures.isEmpty { CloudDiagnostics.record("グループをつくる\(minimal ? "(縮小)" : "")", failures) }
         if !minimal {
             for (_, result) in saveResults {
                 if case .failure(let error) = result, CloudDiagnostics.isSchemaError(error) {
@@ -480,7 +480,7 @@ final class GroupSharingService {
             throw GroupSharingError.shareURLMissing
         }
         guard let savedShare = savedShareRecord as? CKShare, let shareURL = savedShare.url else {
-            CloudDiagnostics.record("グループを つくる", "共有(CKShare)は 保存できたが、url が nil でした")
+            CloudDiagnostics.record("グループをつくる", "共有(CKShare)は保存できたが、urlがnilでした")
             throw GroupSharingError.shareURLMissing
         }
 
@@ -502,7 +502,7 @@ final class GroupSharingService {
         group.ckZoneName = zoneID.zoneName
         group.ckZoneOwnerName = zoneID.ownerName
         group.ckShareURL = shareURL.absoluteString
-        CloudDiagnostics.step("グループ・共有の 保存 OK(リンク あり\(minimal ? "・縮小" : ""))")
+        CloudDiagnostics.step("グループ・共有の保存OK(リンクあり\(minimal ? "・縮小" : ""))")
 
         hostProfile.ckZoneName = zoneID.zoneName
         hostProfile.ckZoneOwnerName = zoneID.ownerName
@@ -636,7 +636,7 @@ final class GroupSharingService {
                         print("[GroupSync] CKAcceptSharesOperation 全体success")
                         continuation.resume()
                     case .failure(let error):
-                        _ = error.loggedDescription(context: "[GroupSync] CKAcceptSharesOperation 全体failure")
+                        _ = error.loggedDescription(context: "[GroupSync] CKAcceptSharesOperation全体failure")
                         continuation.resume(throwing: error)
                     }
                 }

@@ -295,10 +295,10 @@ enum WidgetCopy {
 
     static func text(_ line: OpenLine) -> String {
         switch line {
-        case .beforeNine: return "9:00にひらく"
+        case .beforeNine: return LTCopy.notYetDevelop
         case .shootToOpen: return "1枚撮るとひらく"
         case .shootToday: return "今日の1枚を撮ろう"
-        case .tomorrow: return "あしたの9:00にひらく"
+        case .tomorrow: return LTCopy.filmSubShot
         }
     }
 
@@ -313,15 +313,15 @@ enum WidgetCopy {
     static func lensSpeech(_ m: WidgetModel) -> String {
         guard m.isDone else { return "Lattag。撮る。今日のこり\(m.remaining)枚" }
         // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
-        return "Lattag。今日は、ここまで。" + (m.beforeNine ? text(.beforeNine) : "あしたの9:00にひらく")
+        return "Lattag。今日は、ここまで。" + (m.beforeNine ? text(.beforeNine) : LTCopy.filmSubShot)
     }
 
     /// S2 9:00 まで(夜は 24:00 まで)
     static func until9Speech(_ m: WidgetModel) -> String {
         switch m.part {
         case .evening: return "Lattag。今日撮れるのは24:00まで。" + remaining(m.lightsOutAt.timeIntervalSince(m.now))
-        case .lightsOut: return "Lattag。きのうの写真は9:00にひらく。" + remaining(m.opensAt.timeIntervalSince(m.now))
-        case .day: return "Lattag。今日の写真は、あしたの9:00にひらく。" + remaining(m.opensAt.timeIntervalSince(m.now))
+        case .lightsOut: return "Lattag。" + LTCopy.s54LiveYesterdayA11y + "。" + remaining(m.opensAt.timeIntervalSince(m.now))
+        case .day: return "Lattag。" + LTCopy.s54WidgetToday + "。" + remaining(m.opensAt.timeIntervalSince(m.now))
         }
     }
 

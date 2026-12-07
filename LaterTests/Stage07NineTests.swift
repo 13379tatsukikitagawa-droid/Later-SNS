@@ -19,16 +19,17 @@ struct Stage07NineTests {
         // F-Z-06 ・ F-B-08(段階13 と 合わせた):長い 形は きのうの 枚数、せまい 時は「撮るとひらく・24:00まで」。数える 先は 24:00
         #expect(w.sub == "きのうの2枚が待ってる・撮るとひらく" && w.subShort == "撮るとひらく・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
         let one = HomeV134Rules.filmStatus(shots: 1, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
-        #expect(one.lead == "ひらくまで" && one.target == date(9, 0, day: 27) && one.endLabel == "あしたの9:00" && one.sub == LTCopy.filmSubShot)
+        #expect(one.lead == "9:00まで" && one.target == date(9, 0, day: 27) && one.endLabel == "あしたの9:00" && one.sub == LTCopy.filmSubShot)
         let n = HomeV134Rules.filmStatus(shots: 0, now: date(2, 0), calendar: cal)
         #expect(n.lead == "9:00まで" && n.target == date(9, 0) && n.night)
     }
 
-    @Test("残り時間:ふだんは 時:分、最後の 10分だけ 秒(timerInterval)")
+    @Test("残り時間:ふだんは「7時間5分」、1時間を 切ったら 秒まで(timerInterval の「59:12」)")
     func countdownText() {
-        #expect(HomeV134Rules.countdownText(remaining: 7 * 3600 + 5 * 60 + 30) == "7:05")
-        #expect(HomeV134Rules.countdownText(remaining: 601) == "0:10")
-        #expect(HomeV134Rules.countdownText(remaining: 600) == nil)
+        #expect(HomeV134Rules.countdownText(remaining: 7 * 3600 + 5 * 60 + 30) == "7時間5分")
+        #expect(HomeV134Rules.countdownText(remaining: 3600) == "1時間")
+        #expect(HomeV134Rules.countdownText(remaining: 3599) == nil)
+        #expect(HomeV134Rules.countdownText(remaining: 601) == nil)
         #expect(HomeV134Rules.countdownText(remaining: 0) == nil)
     }
 

@@ -52,7 +52,7 @@ struct AccountDeletionView: View {
             VStack(alignment: .leading, spacing: 10) {
                 bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
                 bullet("入っているグループ(\(groupCount)つ)から、抜けます")
-                bullet("同じ Apple ID でも、引きつげません")
+                bullet("同じApple IDでも、引きつげません")
                 bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
             }
             .padding(.top, 20)

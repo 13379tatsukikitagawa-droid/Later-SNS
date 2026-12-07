@@ -221,7 +221,7 @@ struct InviteLinkSheetV153: View {
         case .friends:
             if InviteLinkRulesV170.takeJoined(code: code) { withAnimation(.easeOut(duration: 0.3)) { phase = .joined(name: name) } }
             else { phase = .friends(name: name) }
-            Task { await FriendFeedStore.shared.refreshRoster(announce: false); await FriendFeedStore.shared.refresh("招待を うけた") }       // v165:Friends に すぐ 出す(あとで もう一度 知らせない)
+            Task { await FriendFeedStore.shared.refreshRoster(announce: false); await FriendFeedStore.shared.refresh("招待をうけた") }       // v165:Friends に すぐ 出す(あとで もう一度 知らせない)
         case .requested: phase = .requested(name: name)
         case .notFound: phase = .unusable
         case .rateLimited: phase = .limited

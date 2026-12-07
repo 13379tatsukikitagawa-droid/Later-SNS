@@ -42,7 +42,7 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
 
     /// 友だちの 招待(API):行き先で direct / story の リンクを 分ける。題は v164 の「{名前}から Lattag の招待」
     static func friendInvite(name: String, direct: URL, story: URL) -> LattagShareItem {
-        LattagShareItem(text: ShareCardRulesV164.friendText(name: name, link: direct), title: name.isEmpty ? "Lattag の招待" : ShareCardRulesV164.friendTitle(name: name),
+        LattagShareItem(text: ShareCardRulesV164.friendText(name: name, link: direct), title: name.isEmpty ? "Lattagの招待" : ShareCardRulesV164.friendTitle(name: name),
                         url: direct, storyText: ShareCardRulesV164.friendText(name: name, link: story))
     }
 
@@ -54,12 +54,12 @@ final class LattagShareItem: NSObject, UIActivityItemSource {
 
     /// 友だち(CloudKit の 古い 道):題は friendInvite と 同じ v164 の「{名前}から Lattag の招待」(Friend の 字は 使わない)
     static func friend(text: String, name: String) -> LattagShareItem {
-        LattagShareItem(text: text, title: name.isEmpty ? "Lattag の招待" : ShareCardRulesV164.friendTitle(name: name))
+        LattagShareItem(text: text, title: name.isEmpty ? "Lattagの招待" : ShareCardRulesV164.friendTitle(name: name))
     }
 
     /// Trip:「『修学旅行』の Trip に 招待」
     static func trip(text: String, groupName: String) -> LattagShareItem {
-        LattagShareItem(text: text, title: "『\(groupName)』の Trip に 招待")
+        LattagShareItem(text: text, title: "『\(groupName)』のTripに招待")
     }
 
     static func firstURL(in text: String) -> URL? {

@@ -29,9 +29,9 @@ struct EmptyYesterdayView: View {
     static func copy(_ kind: Kind) -> Copy {
         switch kind {
         case .everyone:
-            return Copy(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
+            return Copy(kicker: "YESTERDAY・0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
         case .mine:
-            return Copy(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
+            return Copy(kicker: "YOU・0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
         }
     }
 
@@ -144,7 +144,7 @@ struct EmptyYesterdayView: View {
         HStack(spacing: 14) {
             CrescentIcon().frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text("TODAY ・ 9:00")
+                Text("TODAY・9:00")
                     .font(.system(size: 9.5, design: .monospaced))
                     .tracking(0.2 * 9.5)
                     .foregroundStyle(Color(hex: "8E8E93"))

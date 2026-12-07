@@ -115,7 +115,7 @@ struct MEV86View: View {
                     HStack(spacing: 10) {
                         if r.state == .ready { Text("NEW").font(Typo.ui(900, 12)).foregroundStyle(HV.ink).padding(.horizontal, 12).frame(height: 28).background(HV.lime, in: Capsule()) }
                         else { Text("▶ 見た").font(Typo.ui(800, 11)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 28).background(.white.opacity(0.2), in: Capsule()) }
-                        Text("RECAP ・ \(Self.range(r))").font(Typo.label(10)).tracking(1.6).foregroundStyle(.white)
+                        Text("RECAP・\(Self.range(r))").font(Typo.label(10)).tracking(1.6).foregroundStyle(.white)
                     }
                     HStack(spacing: 4) { ForEach(0..<7, id: \.self) { i in Capsule().fill(.white.opacity(Self.hasDay(r, i, data) ? 0.9 : 0.28)).frame(height: 3) } }
                     Spacer()
@@ -128,7 +128,7 @@ struct MEV86View: View {
                 PlayButton().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(18)
             }
             .frame(width: w, height: w * 1.25).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        }.buttonStyle(HVPress(scale: 0.985)).padding(.horizontal, 16).accessibilityLabel("Recap を 再生")
+        }.buttonStyle(HVPress(scale: 0.985)).padding(.horizontal, 16).accessibilityLabel("Recapを再生")
     }
 
     private func chip(_ t: String) -> some View {
@@ -158,8 +158,8 @@ struct MEV86View: View {
                 VStack(spacing: -2) { Text("\(b.dayNumber)").font(Typo.ui(900, 17)).foregroundStyle(.white); Text("/7").font(Typo.label(9)).foregroundStyle(.white.opacity(0.5)) }
             }.frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 4) {
-                Text("次の Recap を つくって います").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                Text("あと \(b.daysLeft)日 ・ \(b.dueText)").font(Typo.label(10.5)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(LTColor.ink2)
+                Text("次のRecapをつくっています").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Text("あと\(b.daysLeft)日・\(b.dueText)").font(Typo.label(10.5)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 0)
             HStack(spacing: 4) {
@@ -271,7 +271,7 @@ struct MEV86View: View {
         let first = cal.date(from: cal.dateComponents([.year, .month], from: month)) ?? month
         let count = cal.range(of: .day, in: .month, for: first)?.count ?? 30
         let lead = cal.component(.weekday, from: first) - 1
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "yyyy ・ MMM"
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "yyyy・MMM"
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Album").font(Typo.title(40)).foregroundStyle(.white)
@@ -338,13 +338,13 @@ private struct DaySection: ViewModifier {
     func body(content: Content) -> some View {
         let list = data.shots(on: day)
         let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "E M/d"
-        let g = DateFormatter(); g.locale = Locale(identifier: "en_US"); g.dateFormat = "EEE ・ MMM d"
+        let g = DateFormatter(); g.locale = Locale(identifier: "en_US"); g.dateFormat = "EEE・MMM d"
         return VStack(alignment: .leading, spacing: 0) {
             content
             HStack(alignment: .firstTextBaseline) {
                 Text(f.string(from: day)).font(Typo.title(40)).foregroundStyle(.white)
                 Spacer()
-                Text("\(g.string(from: day).uppercased()) ・ \(list.count) SHOTS").font(Typo.label(11)).tracking(1.6).foregroundStyle(HV.lime)
+                Text("\(g.string(from: day).uppercased())・\(list.count) SHOTS").font(Typo.label(11)).tracking(1.6).foregroundStyle(HV.lime)
             }.padding(.horizontal, 16).padding(.top, 30)
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { i in
@@ -413,9 +413,8 @@ struct MEDayFull: View {
     @State private var page = 0
     @State private var kept: Set<String> = []
     var body: some View {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "日 M/d"
+        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "日M/d"
         let g = DateFormatter(); g.locale = Locale(identifier: "en_US"); g.dateFormat = "EEE"
-        let t = DateFormatter(); t.dateFormat = "HH:mm"
         let cur = shots.indices.contains(page) ? shots[page] : nil
         return ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
@@ -424,7 +423,7 @@ struct MEDayFull: View {
                 Spacer()
                 VStack(spacing: 3) {
                     Text(f.string(from: day)).font(Typo.ui(900, 22)).foregroundStyle(.white)
-                    Text("\(g.string(from: day).uppercased()) ・ \(shots.count) SHOTS").font(Typo.label(11)).tracking(1.5).foregroundStyle(.white.opacity(0.5))
+                    Text("\(g.string(from: day).uppercased())・\(shots.count) SHOTS").font(Typo.label(11)).tracking(1.5).foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
                 Button { if let cur { Haptics.play(.pop); if kept.contains(cur.id) { kept.remove(cur.id) } else { kept.insert(cur.id) }; onKeep(cur.id) } } label: {
@@ -441,7 +440,7 @@ struct MEDayFull: View {
             VStack(spacing: 12) {
                 Spacer()
                 HStack(spacing: 8) {
-                    if let cur { Text(t.string(from: cur.date)).font(Typo.label(12)).foregroundStyle(HV.lime).padding(.horizontal, 12).frame(height: 30).background(.white.opacity(0.1), in: Capsule()) }
+                    if let cur { Text(LTCopy.clock(cur.date)).font(Typo.label(12)).foregroundStyle(HV.lime).padding(.horizontal, 12).frame(height: 30).background(.white.opacity(0.1), in: Capsule()) }
                     if let tag = cur?.tag { Text("#\(tag)").font(Typo.ui(800, 13)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 30).background(.white.opacity(0.1), in: Capsule()) }
                     if let cur, kept.contains(cur.id) || cur.kept { Text("★ KEPT").font(Typo.label(11)).foregroundStyle(HV.ink).padding(.horizontal, 12).frame(height: 30).background(HV.lime, in: Capsule()) }
                 }

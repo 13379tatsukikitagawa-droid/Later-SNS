@@ -37,7 +37,7 @@ enum MERevealOrigin {
 enum FriendRules {
     /// 友達の上限(v14 確定)
     static let maxFriends = 12
-    static let fullMessage = "Friendは \(maxFriends)人まで"
+    static let fullMessage = "友だちは\(maxFriends)人まで"
 
     /// つながれるか(自分・相手の、どちらかが 12人なら、つながれない)
     static func canConnect(myCount: Int, theirCount: Int) -> Bool {

@@ -44,7 +44,7 @@ enum GroupTogether {
     static func status(_ members: [Member]) -> String? {
         guard members.count >= 2 else { return nil }
         let left = remaining(members)
-        return left == 0 ? "そろった" : "あと \(left)人で そろう"
+        return left == 0 ? "そろった" : "あと\(left)人でそろう"
     }
 
     struct Dot: Identifiable, Equatable {
@@ -202,7 +202,7 @@ struct GroupChatRoomView: View {
             FriendsV68View(myName: UserProfile.current(from: profiles)?.name ?? "", friends: friends, groups: [group], onClose: { showsInviteFriends = false })
                 .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .friendsSearchFocus, object: nil) } }
         }
-        .confirmationDialog("通報する 理由", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
+        .confirmationDialog("通報する理由", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
             ForEach(ChatReport.Reason.allCases) { reason in
                 Button(reason.rawValue) { if let message = reporting { report(message, reason: reason) } }
             }
@@ -212,13 +212,13 @@ struct GroupChatRoomView: View {
             Button("ブロックする", role: .destructive) { if let message = blocking { block(message) } }
             Button("やめる", role: .cancel) { blocking = nil }
         } message: {
-            Text("その人の メッセージと 写真が、あなたに 見えなく なります。相手には 知らせません。")
+            Text("その人のメッセージと写真が、あなたに見えなくなります。相手には知らせません。")
         }
     }
 
     private var blockTitle: String {
         guard let blocking else { return "" }
-        return "\(name(of: blocking.senderId)) を ブロックする?"
+        return "\(name(of: blocking.senderId))をブロックする?"
     }
 
     // MARK: ヘッダー
@@ -245,13 +245,13 @@ struct GroupChatRoomView: View {
             }
             Spacer()
             Menu {
-                Button("メンバー・グループの 画面", systemImage: "person.2") { onOpenGroupSheet() }
-                Button(store.isMuted(group.id) ? "通知を オンにする" : "通知を オフにする", systemImage: store.isMuted(group.id) ? "bell" : "bell.slash") {
+                Button("メンバー・グループの画面", systemImage: "person.2") { onOpenGroupSheet() }
+                Button(store.isMuted(group.id) ? "通知をオンにする" : "通知をオフにする", systemImage: store.isMuted(group.id) ? "bell" : "bell.slash") {
                     store.setMuted(group.id, !store.isMuted(group.id))
-                    show(store.isMuted(group.id) ? "この 部屋の 通知を オフに しました" : "この 部屋の 通知を オンに しました")
+                    show(store.isMuted(group.id) ? "この部屋の通知をオフにしました" : "この部屋の通知をオンにしました")
                 }
-                Button("リンクで よぶ", systemImage: "link") { shareLink() }
-                Button("Friendから 招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
+                Button("リンクでよぶ", systemImage: "link") { shareLink() }
+                Button("友だちから招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
                 Button("ぬける", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onOpenGroupSheet() }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ink)
@@ -289,7 +289,7 @@ struct GroupChatRoomView: View {
         }
         .buttonStyle(SquishButtonStyle())
         .accessibilityLabel("\(member.name)。\(member.shotToday ? "今日 撮った" : "まだ")")
-        .accessibilityHint(member.isMe ? (member.shotToday ? "現像を見ます" : "撮影へ") : "")
+        .accessibilityHint(member.isMe ? (member.shotToday ? "撮った写真を見ます" : "撮影へ") : "")
     }
 
     /// v47:自分(撮った)→ 現像 / 自分(まだ)→ 撮影 / ほかの人(撮った)→ 知らせる / ほかの人(まだ)→ 何もしない
@@ -305,7 +305,7 @@ struct GroupChatRoomView: View {
         }
         if member.shotToday {
             Haptics.play(.tick)
-            show("\(member.name)・今日 撮った・9:00に ひらく")
+            show("\(member.name)・今日撮った・9:00にひらく")
             return
         }
     }
@@ -322,7 +322,7 @@ struct GroupChatRoomView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今週 そろった 日:\(dots.filter(\.together).count)日")
+        .accessibilityLabel("今週そろった日:\(dots.filter(\.together).count)日")
     }
 
     // MARK: きのうの カード
@@ -342,11 +342,11 @@ struct GroupChatRoomView: View {
         let photos = yesterdayPhotos
         let locked = FilmCounter.shared.used == 0
         return VStack(alignment: .leading, spacing: 10) {
-            Text("きのうの みんな")
+            Text("きのうのみんな")
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(sub)
             if photos.isEmpty {
-                Text("きのうの 写真は ありません")
+                Text("きのうの写真はありません")
                     .font(.system(size: 13))
                     .foregroundStyle(sub)
                     .frame(maxWidth: .infinity, minHeight: 60)
@@ -357,7 +357,7 @@ struct GroupChatRoomView: View {
                             Button {
                                 guard !locked else {
                                     LayerHaptics.softDouble()
-                                    show("今日 1枚 撮ると、ひらきます")
+                                    show("今日1枚撮ると、ひらきます")
                                     return
                                 }
                                 Haptics.play(.pop)
@@ -406,7 +406,7 @@ struct GroupChatRoomView: View {
                 .aspectRatio(3 / 4, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .padding(.horizontal, 24)
-            Text("\(name(of: photo.authorCloudKitUserRecordName ?? "")) ・ \(TodayFilmRules.timeText(photo.captureDate))")
+            Text("\(name(of: photo.authorCloudKitUserRecordName ?? ""))・\(TodayFilmRules.timeText(photo.captureDate))")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white.opacity(0.7))
             Button {
@@ -415,7 +415,7 @@ struct GroupChatRoomView: View {
                 openPhoto = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { inputFocused = true }
             } label: {
-                Text("これに 返信").font(.system(size: 16, weight: .heavy)).foregroundStyle(Color(hex: "111111"))
+                Text("これに返信").font(.system(size: 16, weight: .heavy)).foregroundStyle(Color(hex: "111111"))
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(Capsule().fill(.white))
             }
@@ -525,13 +525,13 @@ struct GroupChatRoomView: View {
                     .foregroundStyle(Color(hex: "FF3B30"))
                     .background(Circle().fill(bg))
                     .offset(x: -24)
-                    .accessibilityLabel("送れませんでした。タップで もういちど")
+                    .accessibilityLabel("送れませんでした。タップでもういちど")
             }
         }
         .opacity(message.status == .sending ? 0.6 : 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(mine ? "あなた" : name(of: message.senderId))。\(message.kind == .sticker ? "#" + (message.stickerId ?? "") : message.text)")
-        .accessibilityAction(named: "#それな を はる") { toggle(ChatRules.doubleTapSticker, on: message) }
+        .accessibilityAction(named: "#それなをはる") { toggle(ChatRules.doubleTapSticker, on: message) }
         .accessibilityAction(named: "メニュー") { focus = message }
     }
 
@@ -623,10 +623,10 @@ struct GroupChatRoomView: View {
             if let replyPhoto {
                 HStack(spacing: 8) {
                     ChatPhotoThumb(photo: replyPhoto).frame(width: 30, height: 38).clipShape(RoundedRectangle(cornerRadius: 4))
-                    Text("この 写真に 返信").font(.system(size: 12, weight: .bold)).foregroundStyle(sub)
+                    Text("この写真に返信").font(.system(size: 12, weight: .bold)).foregroundStyle(sub)
                     Spacer()
                     Button { self.replyPhoto = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(sub) }
-                        .accessibilityLabel("返信を やめる")
+                        .accessibilityLabel("返信をやめる")
                 }
                 .padding(.horizontal, 16)
             }
@@ -639,7 +639,7 @@ struct GroupChatRoomView: View {
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(card))
                 }
-                .accessibilityLabel("タグの スタンプ")
+                .accessibilityLabel("タグのスタンプ")
                 TextField("メッセージ", text: $draft, axis: .vertical)
                     .lineLimit(1...4)
                     .font(.system(size: 15))
@@ -670,7 +670,7 @@ struct GroupChatRoomView: View {
 
     private var stickerBox: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("タグで ひとこと").font(.system(size: 13, weight: .heavy)).foregroundStyle(sub)
+            Text("タグでひとこと").font(.system(size: 13, weight: .heavy)).foregroundStyle(sub)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 10) {
                 ForEach(ChatRules.stickers, id: \.self) { kind in
                     Button {
@@ -721,7 +721,7 @@ struct GroupChatRoomView: View {
     private func report(_ message: ChatMessage, reason: ChatReport.Reason) {
         reporting = nil
         store.hide(message.id)
-        show("通報しました。24時間以内に 確認します")
+        show("通報しました。24時間以内に確認します")
         let copy = message.kind == .sticker ? "#" + (message.stickerId ?? "") : message.text
         Task {
             try? await ChatReport.submit(messageID: message.id, senderId: message.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
@@ -735,7 +735,7 @@ struct GroupChatRoomView: View {
         let displayName = name(of: target)
         Task {
             _ = try? await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
-            show("\(displayName) を ブロックしました")
+            show("\(displayName)をブロックしました")
         }
     }
 
@@ -773,7 +773,7 @@ struct GroupChatRoomView: View {
         Haptics.play(.click)
         Task {
             guard let link = await NewGroupFlowView.makeLink(for: group, context: modelContext) else {
-                show("リンクを つくれませんでした")
+                show("リンクをつくれませんでした")
                 return
             }
             let shareURL = InviteConfig.shareURL(from: link) ?? link
@@ -834,7 +834,7 @@ enum ChatDivider {
         guard let previous else { return dayText(message.sentAt, calendar: calendar) }
         // 9:00 を またいだ
         if previous.sentAt < window.open && message.sentAt >= window.open {
-            return "9:00 ・ きのうが ひらいた"
+            return "9:00・きのうがひらいた"
         }
         if !calendar.isDate(previous.sentAt, inSameDayAs: message.sentAt) { return dayText(message.sentAt, calendar: calendar) }
         return nil
@@ -871,7 +871,7 @@ struct ChatPhotoThumb: View {
 enum ChatReport {
     enum Reason: String, CaseIterable, Identifiable {
         case harassment = "いやがらせ"
-        case sexual = "性的な 内容"
+        case sexual = "性的な内容"
         case personal = "個人情報"
         case other = "そのほか"
         var id: String { rawValue }

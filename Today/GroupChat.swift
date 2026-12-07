@@ -46,17 +46,17 @@ enum ChatRules {
         let t = text.lowercased()
         // 電話番号っぽい(数字 10〜11けた。ハイフン・空白は 無視)
         let digits = t.filter { $0.isNumber || "０１２３４５６７８９".contains($0) }
-        if digits.count >= 10 { return "電話番号は、ここでは 送れません" }
+        if digits.count >= 10 { return "電話番号は、ここでは送れません" }
         // 住所っぽい(丁目・番地・号 と 数字)
         if t.range(of: #"[0-9０-９]+\s*(丁目|番地|番|号)"#, options: .regularExpression) != nil || t.contains("〒") {
-            return "住所は、ここでは 送れません"
+            return "住所は、ここでは送れません"
         }
         // メール・外の SNS の ID
         if t.range(of: #"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"#, options: .regularExpression) != nil {
-            return "メールアドレスは、ここでは 送れません"
+            return "メールアドレスは、ここでは送れません"
         }
         for word in banned where t.contains(word) {
-            return "その ことばは、ここでは 送れません"
+            return "そのことばは、ここでは送れません"
         }
         return nil
     }
@@ -312,7 +312,7 @@ final class GroupChatStore {
                 if case .failure(let error) = result.saveResults[record.recordID] { throw error }
                 update(message.id, groupID: groupID) { $0.status = .sent }
             } catch {
-                CloudDiagnostics.record("メッセージを 送る", CloudDiagnostics.report(error))
+                CloudDiagnostics.record("メッセージを送る", CloudDiagnostics.report(error))
                 update(message.id, groupID: groupID) { $0.status = .failed }
             }
         }

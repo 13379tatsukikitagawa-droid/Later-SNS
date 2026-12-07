@@ -54,7 +54,7 @@ struct InviteCardStoryV148: View {
             Color.black
             VStack(spacing: 22) {
                 InviteCardArtV136(name: name, handle: handle, tags: tags, photo: photo)
-                Text("あしたの 9:00 に、いっしょに見よう").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text(LTCopy.s54ShareStory).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
             }
         }.frame(width: 270, height: 480)
     }

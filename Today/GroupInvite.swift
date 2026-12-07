@@ -20,7 +20,7 @@ enum InviteConfig {
         if english {
             return "You're invited to \"\(groupName)\". Open yesterday together on Lattag.\n\(url.absoluteString)"
         }
-        return "「\(groupName)」に招待されました。Lattag で、昨日をひらきあいましょう。\n\(url.absoluteString)"
+        return "「\(groupName)」に招待されました。Lattagで、昨日をひらきあいましょう。\n\(url.absoluteString)"
     }
 
     /// CKShare の URL → 招待リンク(アプリを直接ひらく later://join)
@@ -326,15 +326,15 @@ struct InviteQROverlay: View {
                 passCard
 
                 HStack(spacing: 10) {
-                    passButton(title: "Share", icon: "square.and.arrow.up") {
+                    passButton(title: LTCopy.s54ActionShare, icon: "square.and.arrow.up") {
                         Haptics.play(.click)
                         shareText = InviteConfig.shareMessage(groupName: group.name, url: url)
                     }
-                    passButton(title: "Save", icon: "arrow.down.to.line") {
+                    passButton(title: LTCopy.s54ActionSave, icon: "arrow.down.to.line") {
                         Haptics.play(.click)
                         savePassImage()
                     }
-                    passButton(title: copied ? "Copied" : "Copy key", icon: copied ? "checkmark" : "doc.on.doc") {
+                    passButton(title: copied ? LTCopy.s54ActionCopied : LTCopy.s54ActionCopyKey, icon: copied ? "checkmark" : "doc.on.doc") {
                         Haptics.play(.click)
                         UIPasteboard.general.string = passphrase.map { "#\($0)" } ?? url.absoluteString
                         copied = true
@@ -412,7 +412,7 @@ struct InviteQROverlay: View {
                         ProgressView().tint(Color(hex: "111111"))
                     }
                 }
-                Text(verbatim: "SCAN TO JOIN · あした 9:00 に 現像")
+                Text(verbatim: "SCAN TO JOIN・あした9:00にひらく")
                     .font(Darkroom.mono(12)).tracking(0.1 * 12).foregroundStyle(LTColor.paperInk2)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16)
             }

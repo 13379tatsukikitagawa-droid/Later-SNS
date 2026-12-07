@@ -52,8 +52,8 @@ struct V152RecapStatsTests {
 struct V152TeaserTests {
     @Test func remainingFormat() {
         let now = Date(timeIntervalSince1970: 0)
-        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(20 * 3600 + 29 * 60), now: now) == "20H 29M")
-        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(-5), now: now) == "0H 00M")
+        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(20 * 3600 + 29 * 60), now: now) == "20時間29分")
+        #expect(TeaserStoreV152.remaining(until: now.addingTimeInterval(-5), now: now) == "0:00")
     }
 
     @Test func markAndAnswer() {

@@ -24,9 +24,9 @@ struct ProfileHeadV149: View {
 
             HStack(spacing: 8) {                                                   // 4つの四角(80pt)
                 TileV149("QR", "qrcode", lime: true, action: onQR)
-                TileV149("EDIT", "pencil", action: onEdit)
-                TileV149("SHARE", "square.and.arrow.up", action: onShare)
-                TileV149("SCAN", "viewfinder", action: onScan)                         // v148 の QR の読み取り
+                TileV149(LTCopy.s54ProfileEdit, "pencil", action: onEdit)              // 段階54:押す 物の 字は 日本語(QR は そのまま)
+                TileV149(LTCopy.s54ProfileShare, "square.and.arrow.up", action: onShare)
+                TileV149(LTCopy.s54ProfileScan, "viewfinder", action: onScan)                         // v148 の QR の読み取り
             }
             .padding(.horizontal, 20).padding(.top, 22)
         }
@@ -76,11 +76,8 @@ struct ProfileIdentityV152: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 30).padding(.horizontal, 20)
             if let since {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("SINCE").font(.system(size: 11, weight: .heavy)).tracking(1.8).foregroundStyle(LTColor.ink2)
-                    Text(since.formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "en_US")))).font(.system(size: 20, weight: .semibold)).foregroundStyle(LTColor.lime)
-                }
-                .padding(.top, 8)
+                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)    // 段階54:SINCE を 消す(「2026年9月から」)
+                    .padding(.top, 8)
             }
         }
     }
@@ -126,7 +123,7 @@ private struct TileV149: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 22, weight: .semibold))
-                Text(title).font(LTFont.display(15)).tracking(0.9)
+                Text(title).font(LTFont.ui(14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(lime ? LTColor.limeInk : .white)
             .frame(maxWidth: .infinity).frame(height: 80)
@@ -134,6 +131,6 @@ private struct TileV149: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(lime ? 0 : 0.08)))
         }
         .buttonStyle(PressScaleV147(scale: 0.95))
-        .accessibilityLabel(["QR": "QRを見せる", "EDIT": "プロフィールを編集", "SHARE": "プロフィールを送る", "SCAN": "QRを読む"][title] ?? title)
+        .accessibilityLabel(["QR": "QRを見せる", LTCopy.s54ProfileEdit: "プロフィールを編集", LTCopy.s54ProfileShare: "プロフィールを送る", LTCopy.s54ProfileScan: "QRを読む"][title] ?? title)      // 段階54:四角の 字が 日本語に なった ので 引く 名前も 合わせる
     }
 }

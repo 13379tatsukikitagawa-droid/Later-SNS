@@ -44,7 +44,7 @@ struct FirstGuideView: View {
             row(
                 icon: AnyView(DoubleRingIcon()),
                 title: "アイコンを、2回タップ",
-                subtitle: "今日 ⇄ 昨日 のホームを切りかえ"
+                subtitle: "今日 ⇄ 昨日のホームを切りかえ"
             )
             Button(action: onDismiss) {
                 Text("わかった")

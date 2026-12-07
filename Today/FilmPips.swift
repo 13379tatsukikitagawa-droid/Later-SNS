@@ -20,7 +20,7 @@ struct FilmPips: View {
     static func caption(taken: Int, isNight: Bool) -> String {
         if isNight { return "あしたの朝、あたらしい3こま" }
         let remaining = FilmRoll.shotsRemaining(shotsToday: taken)
-        return remaining == 0 ? "今日は、ここまで" : "のこり \(remaining) こま"
+        return remaining == 0 ? "今日は、ここまで" : "のこり\(remaining)こま"
     }
 
     var body: some View {

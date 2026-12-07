@@ -83,7 +83,7 @@ enum FriendCloud {
     static func disconnect(from other: String) async -> Bool {
         if LattagFriends.on {
             let ok = await LattagFriends.unfriend(uid: other)
-            if ok { BumpFriendStore.cached = BumpFriendStore.cached.filter { $0.id != other }; await FriendFeedStore.shared.refresh("Friend を やめた") }
+            if ok { BumpFriendStore.cached = BumpFriendStore.cached.filter { $0.id != other }; await FriendFeedStore.shared.refresh("友だちをやめた") }
             return ok
         }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return false }
@@ -143,7 +143,7 @@ enum FriendCloud {
     /// 招待カードを送る(友達だけ。グループにはまだ入らない)
     /// 招待カード(公開DB・CloudKit の ID あて)は サーバーの Friend(uid)には とどかない。API モードでは 送らない(合言葉・QR・リンクで 招待)
     static var cardsAvailable: Bool { !LattagFriends.on }
-    static let cardsUnavailableNote = "合言葉か QR で 招待して ください"
+    static let cardsUnavailableNote = "合言葉かQRで招待してください"
 
     static func sendInvites(to friends: [String], groupName: String, memberCount: Int, shareURL: URL?, myName: String) async -> Bool {
         if !cardsAvailable { return false }
@@ -188,7 +188,7 @@ enum FriendError: Error, Equatable {
     var message: String {
         switch self {
         case .full: return FriendRules.fullMessage
-        case .notReady: return "iCloud に つながってから、もう一度"
+        case .notReady: return "iCloudにつながってから、もう一度"
         case .network: return "送れませんでした。つながってから、もう一度"
         }
     }

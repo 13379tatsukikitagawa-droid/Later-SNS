@@ -122,13 +122,13 @@ enum PhotoUnlockUtilities {
         
         if days > 0 {
             if hours > 0 {
-                return "\(days)日 \(hours)時間"
+                return "\(days)日\(hours)時間"
             } else {
                 return "\(days)日"
             }
         } else if hours > 0 {
             if minutes > 0 {
-                return "\(hours)時間 \(minutes)分"
+                return "\(hours)時間\(minutes)分"
             } else {
                 return "\(hours)時間"
             }

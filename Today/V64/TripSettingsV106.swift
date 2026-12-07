@@ -87,7 +87,7 @@ struct TripSettingsV106Sheet: View {
         HStack {
             Button { Haptics.play(.tick); onClose() } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(.white.opacity(0.8)).frame(minWidth: 64, minHeight: 44, alignment: .leading) }
             Spacer()
-            Text("Trip の 設定").font(Typo.ui(900, 17)).foregroundStyle(.white)
+            Text("Tripの設定").font(Typo.ui(900, 17)).foregroundStyle(.white)
             Spacer()
             Button { save() } label: {
                 Text("保存").font(Typo.ui(900, 14)).foregroundStyle(changed ? HV.ink : LTColor.ink2).padding(.horizontal, 16).frame(height: 36, alignment: .center)
@@ -131,7 +131,7 @@ struct TripSettingsV106Sheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picker, matching: .images) {
-                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text("写真を えらぶ").font(Typo.ui(700, 11)) }
+                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text("写真をえらぶ").font(Typo.ui(700, 11)) }
                             .foregroundStyle(.white).frame(width: 84, height: 112).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     ForEach(tripPhotos, id: \.id) { p in
@@ -161,7 +161,7 @@ struct TripSettingsV106Sheet: View {
         VStack(alignment: .leading, spacing: 10) {
             label("NAME")
             HStack {
-                TextField("", text: $name, prompt: Text("Trip の なまえ").foregroundColor(LTColor.ink2)).font(Typo.ui(800, 18)).foregroundStyle(.white).focused($focused)
+                TextField("", text: $name, prompt: Text("Tripのなまえ").foregroundColor(LTColor.ink2)).font(Typo.ui(800, 18)).foregroundStyle(.white).focused($focused)
                 Text("\(name.count) / \(GroupNameRules.maxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 16).frame(height: 54).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
@@ -186,7 +186,7 @@ struct TripSettingsV106Sheet: View {
                     }.padding(.horizontal, 16).frame(height: 52)
                 } else {
                     Button { Haptics.play(.pop); withAnimation(.easeOut(duration: 0.2)) { hasDates = true } } label: {
-                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text("日にちを 入れる").font(Typo.ui(800, 15)); Spacer() }
+                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text("日にちを入れる").font(Typo.ui(800, 15)); Spacer() }
                             .foregroundStyle(HV.lime).padding(.horizontal, 16).frame(height: 54)
                     }.buttonStyle(.plain)
                 }
@@ -249,8 +249,8 @@ struct TripSettingsV106Sheet: View {
 
     private var redZone: some View {
         VStack(spacing: 10) {
-            Button { Haptics.play(.warn); onLeave() } label: { redLabel("Trip を ぬける", "あなた だけ") }.buttonStyle(.plain)
-            if isHost { Button { Haptics.play(.warn); onEnd() } label: { redLabel("Trip を おわる", "みんな") }.buttonStyle(.plain) }
+            Button { Haptics.play(.warn); onLeave() } label: { redLabel("Tripをぬける", "あなただけ") }.buttonStyle(.plain)
+            if isHost { Button { Haptics.play(.warn); onEnd() } label: { redLabel("Tripをおわる", "みんな") }.buttonStyle(.plain) }
         }.padding(.top, 6)
     }
     private func redLabel(_ t: String, _ sub: String) -> some View {
@@ -269,12 +269,12 @@ struct TripSettingsV106Sheet: View {
                 if datesChanged { ts = .some(Calendar.current.startOfDay(for: start)); te = .some(Calendar.current.startOfDay(for: end)) }
                 try await GroupSettingsService.save(group: group, name: name, iconData: coverData.map { Optional($0) }, colorIndex: nil, tripStart: ts, tripEnd: te, tripColor: colorChanged ? color : nil, context: modelContext)
                 Haptics.play(.success)
-                withAnimation { toast = "Trip を 更新しました" }
+                withAnimation { toast = "Tripを更新しました" }
                 try? await Task.sleep(for: .seconds(0.9))
                 onClose()
             } catch {
                 Haptics.play(.warn)
-                withAnimation { toast = "つながって いません。あとで もう一度" }
+                withAnimation { toast = "つながっていません。あとでもう一度" }
                 try? await Task.sleep(for: .seconds(2))
                 withAnimation { toast = nil }
             }

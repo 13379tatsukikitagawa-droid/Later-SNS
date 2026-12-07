@@ -194,16 +194,16 @@ enum LattagReveal {
                 if stop { rest.append(a); continue }
                 guard let sid = a.serverID ?? a.clientID.flatMap({ LattagShotMap.serverID(forClient: $0) }) else {
                     // まだ サーバーに 送れて いない 写真(列に 残って いる)なら 待つ。列にも なければ あきらめる
-                    if let c = a.clientID, LattagShotSync.isQueued(c) { rest.append(a) } else { log("対応する 写真が ないので 捨てた \(a.kind.rawValue)") }
+                    if let c = a.clientID, LattagShotSync.isQueued(c) { rest.append(a) } else { log("対応する写真がないので捨てた\(a.kind.rawValue)") }
                     continue
                 }
                 do {
                     if a.kind == .delete { try await LattagAPI.call("DELETE", "/v1/shots/\(sid)") }
                     else { try await LattagAPI.call("POST", "/v1/shots/\(sid)/\(a.path)", json: [:]) }
-                    log("サーバーに 反映 \(a.kind.rawValue) \(sid.prefix(8))")
+                    log("サーバーに反映\(a.kind.rawValue) \(sid.prefix(8))")
                 } catch let f as LattagAPI.Failure {
-                    if f.isTransient { rest.append(a); stop = true; log("つながらない あとで \(a.kind.rawValue)") }
-                    else { log("反映できない(\(f.status) \(f.code))捨てた \(a.kind.rawValue) \(sid.prefix(8))") }      // 状態が ちがう(404)など
+                    if f.isTransient { rest.append(a); stop = true; log("つながらないあとで\(a.kind.rawValue)") }
+                    else { log("反映できない(\(f.status) \(f.code))捨てた\(a.kind.rawValue) \(sid.prefix(8))") }      // 状態が ちがう(404)など
                 } catch { rest.append(a); stop = true }
             }
             queued = rest

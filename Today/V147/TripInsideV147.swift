@@ -97,15 +97,9 @@ struct TripTicketV147: View {
         }
     }
 
-    /// 「20時間29分」：数字は大きく、単位は小さく。秒は出さない（v145：せかさない）。1分ごとに更新すれば十分
+    /// 「20時間29分」：数字は大きく、単位は小さく(段階54:アプリ全体で 同じ 形 ・ 1時間を 切ったら「59:12」)
     private func duration(_ sec: TimeInterval) -> some View {
-        let s = max(0, Int(sec)), h = s / 3600, m = (s / 60) % 60
-        return Group {
-            if h > 0 { Text("\(h)").font(LTFont.display(31)) + Text("時間").font(LTFont.ui(13, weight: .heavy)) + Text(String(format: "%02d", m)).font(LTFont.display(31)) + Text("分").font(LTFont.ui(13, weight: .heavy)) }
-            else { Text("\(m)").font(LTFont.display(31)) + Text("分").font(LTFont.ui(13, weight: .heavy)) }
-        }
-        .monospacedDigit()
-        .accessibilityLabel(h > 0 ? "\(h)時間\(m)分" : "\(m)分")
+        FilmCountdownV170(target: HomeClockV170.now().addingTimeInterval(sec), font: LTFont.display(31), style: LTColor.paperInk, minimumScale: 0.7, unitFont: LTFont.ui(13, weight: .heavy))
     }
 
     /// 切り取り線（点線 2pt）と、左右の丸ぬき 18pt（一覧のチケットと同じ）
@@ -203,7 +197,7 @@ struct TripDevelopingPileV147: View {
         }
         .simultaneousGesture(TapGesture().onEnded { hint = true; onHint() })    // さっと押した時：「長押しで、あなたの写真をのぞける」（トースト）
         .accessibilityElement()
-        .accessibilityLabel("現像中の\(shots.count)枚")
+        .accessibilityLabel("まだひらいていない\(shots.count)枚")
         .accessibilityHint(mine.isEmpty ? "あなたの写真は、まだない" : "ダブルタップで、あなたの\(mine.count)枚の時刻と場所")
         .accessibilityAction { showForVoiceOver() }
     }

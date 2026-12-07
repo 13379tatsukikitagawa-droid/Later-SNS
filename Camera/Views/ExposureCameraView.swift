@@ -423,7 +423,7 @@ struct ExposureCameraView: View {
         }
         .buttonStyle(.plain)
         .disabled(presetTags == nil || pressStart != nil)
-        .accessibilityLabel("タグ \(shown.joined(separator: "、"))。タップでタグ画面に戻る")
+        .accessibilityLabel("タグ\(shown.joined(separator: "、"))。タップでタグ画面に戻る")
     }
 
     private func tagRowContent(_ shown: [String], ellipsizeLast: Bool) -> some View {
@@ -665,8 +665,8 @@ struct ExposureCameraView: View {
     /// 撮ったあとの読み上げ(画面には出さない)
     private var announcement: String {
         switch purpose {
-        case .daily: return "今日の1枚を預けました。あした9時に撮れます。"
-        case .profilePhoto: return "あなたの1枚は、次の9:00に現像されます。"
+        case .daily: return "今日の1枚を預けました。" + LTCopy.filmSubShot
+        case .profilePhoto: return "あなたの1枚は、次の9:00に入れかわります。"
         }
     }
 

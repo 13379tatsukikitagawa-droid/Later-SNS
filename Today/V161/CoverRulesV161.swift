@@ -54,10 +54,10 @@ enum CoverRulesV161 {
 
     // MARK: 輪の 字
 
-    /// 自分:`@tatsuki • LATTAG • 9:00 • `(2回)/ 相手:`@ID • SINCE 2026 • `(56字を こえない 回数)
+    /// 自分も 相手も `@tatsuki • LATTAG • 9:00 • `(56字を こえない 回数)。段階54:SINCE は 消した(名前の 下に「2026年9月から」が ある)
     static func ringText(isMe: Bool, handle: String, sinceYear: Int) -> String {
         let id = "@" + handle.lowercased()                     // F-E-08:ID は 英小文字(さがす 時に 打つ 形の まま)
-        let unit = isMe ? "\(id) • LATTAG • 9:00 • " : "\(id) • SINCE \(sinceYear) • "
+        let unit = "\(id) • LATTAG • 9:00 • "
         let n = unit.count
         let times = max(1, 56 / n)
         return String(repeating: unit, count: times)
@@ -78,9 +78,10 @@ enum CoverRulesV161 {
         let c = calendar.dateComponents([.year, .month, .day], from: d)
         return String(format: "'%02d %02d %02d", (c.year ?? 2026) % 100, c.month ?? 1, c.day ?? 1)
     }
+    /// 例「2026年9月から」(段階54:SINCE を 消して 日本語に)
     static func sinceLabel(_ d: Date, calendar: Calendar = .current) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.calendar = calendar; f.dateFormat = "MMM yyyy"
-        return "SINCE " + f.string(from: d).uppercased()
+        let c = calendar.dateComponents([.year, .month], from: d)
+        return LTCopy.s54ProfileSince(year: "\(c.year ?? 2026)", month: "\(c.month ?? 1)")
     }
     static func year(_ d: Date?, calendar: Calendar = .current) -> Int { calendar.component(.year, from: d ?? Date()) }
 

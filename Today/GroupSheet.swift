@@ -46,7 +46,7 @@ struct GroupSheet: View {
                         .padding(.horizontal, 16).padding(.top, 14)
                         .modifier(SheetStagger(index: 1, appeared: appeared, reduceMotion: reduceMotion))
                     VStack(spacing: 10) {
-                        TripSendButton(sub: summary.isFull ? "満員です" : "あと \(summary.openSeats)席", action: sendInvite)
+                        TripSendButton(sub: summary.isFull ? "満員です" : "あと\(summary.openSeats)席", action: sendInvite)
                         TripTwoButtons(key: tripKey, onQR: showPass)
                     }
                     .padding(.horizontal, 16).padding(.top, 14)
@@ -146,7 +146,7 @@ struct GroupSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(LattagPalette.lime, lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 3) {
                 Text(group.name).font(Typo.title(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text("DAY \(dayNumber) ・ \(summary.memberCount) / \(summary.memberLimit)人")
+                Text("DAY \(dayNumber)・\(summary.memberCount) / \(summary.memberLimit)人")
                     .font(Typo.label(10)).tracking(1.2).foregroundStyle(Color(hex: "8C8C93"))
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5), value: summary.memberCount)
@@ -157,7 +157,7 @@ struct GroupSheet: View {
                     .frame(width: 44, height: 44).background(Circle().fill(Color(hex: "1C1C1F")))
             }
             .buttonStyle(PressScaleStyle(scale: 0.94))
-            .accessibilityLabel("Trip を かえる")
+            .accessibilityLabel("Tripをかえる")
         }
         .accessibilityElement(children: .combine)
     }
@@ -188,10 +188,10 @@ struct GroupSheet: View {
 
     private var note: String {
         switch state {
-        case .opened: return "きのうの Trip の 写真は ひらいて います"
-        case .ready: return "長押しで、きのうの Trip を ひらけます"
-        case .deciding: return "昨日の1枚を選ぶと、きのうの Trip が ひらく"
-        default: return "今日 1枚 撮ると、きのうの Trip が ひらく"
+        case .opened: return "きのうのTripの写真はひらいています"
+        case .ready: return "長押しで、きのうのTripをひらけます"
+        case .deciding: return "昨日の1枚を選ぶと、きのうのTripがひらく"
+        default: return "今日1枚撮ると、きのうのTripがひらく"
         }
     }
 

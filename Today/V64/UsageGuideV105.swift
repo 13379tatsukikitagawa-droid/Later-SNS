@@ -13,9 +13,9 @@ struct UsageGuideV105Sheet: View {
 
     private let lime = HV.lime
     private let items: [(IntroKind?, String, String, String)] = [
-        (.friends, "Friends", "Friendと 1日 3枚 ・ 9:00 に ひらく", "4 場面"),
-        (.trip, "Trip", "旅の あいだ みんなで 23枚", "4 場面"),
-        (nil, "ウィジェット", "ホーム画面に 置く", ""),
+        (.friends, "Friends", "友だちと1日3枚・9:00にひらく", "4場面"),
+        (.trip, "Trip", "旅のあいだみんなで23枚", "4場面"),
+        (nil, "ウィジェット", "ホーム画面に置く", ""),
     ]
 
     var body: some View {
@@ -25,11 +25,11 @@ struct UsageGuideV105Sheet: View {
                 Spacer()
                 Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain).accessibilityLabel("とじる")
             }.padding(.top, 14)
-            Text("見たい ところを えらぶと、動く 説明が はじまります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).padding(.top, 2)
+            Text("見たいところをえらぶと、動く説明がはじまります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).padding(.top, 2)
             Button { Haptics.play(.click); play([.friends, .trip]) } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "play.fill").font(.system(size: 14, weight: .black)).foregroundStyle(lime).frame(width: 36, height: 36).background(Color.black, in: Circle())
-                    Text("ぜんぶ 見る").font(Typo.ui(800, 17)).foregroundStyle(HV.ink)
+                    Text("ぜんぶ見る").font(Typo.ui(800, 17)).foregroundStyle(HV.ink)
                     Spacer()
                     Text("Friends → Trip").font(Typo.label(10, bold: false)).foregroundStyle(HV.ink.opacity(0.6))
                 }

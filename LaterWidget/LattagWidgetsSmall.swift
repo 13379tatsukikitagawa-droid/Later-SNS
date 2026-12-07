@@ -11,7 +11,7 @@ struct LattagLensWidget: Widget {
             LattagLensView(model: e.model).widgetURL(LattagShared.Link.shoot)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("レンズ").description("押すと すぐ 撮れる")
+        .configurationDisplayName("レンズ").description("押すとすぐ撮れる")
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }
@@ -31,7 +31,7 @@ struct LattagLensView: View {
     private var capsule: some View {
         HStack(spacing: 5) {
             WBars(remaining: done ? 0 : model.remaining, h: 12, w: 5).widgetAccentable()
-            Text(done ? "9:00にひらく" : "のこり \(model.remaining)").font(WFont.inter(900, 12)).foregroundStyle(.white).lineLimit(1).fixedSize().layoutPriority(2)
+            Text(done ? LTCopy.filmSubShotShort : "のこり\(model.remaining)").font(WFont.inter(900, 12)).foregroundStyle(.white).lineLimit(1).fixedSize().layoutPriority(2)
             Spacer(minLength: 0)
             // F-F-07:11pt ・ 白85%。撮り終えた 日は 24:00 までの 時間を 出さない(次は 9:00)
             if !done { WTimer(from: model.now, to: model.lightsOutAt).font(WFont.mono(11)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: 56, alignment: .trailing) }
@@ -49,7 +49,7 @@ struct LattagUntil9Widget: Widget {
             LattagUntil9View(model: e.model).widgetURL(LattagShared.Link.develop)
                 .containerBackground(for: .widget) { Color(hex6: 0x0E0E10) }
         }
-        .configurationDisplayName("9:00 まで").description("きのうの写真がひらくまで")
+        .configurationDisplayName("9:00まで").description("9:00までの時間")
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }
@@ -77,7 +77,7 @@ struct LattagUntil9View: View {
                 }
             }
             Spacer(minLength: 4)
-            Text(night ? "24:00まで" : "ひらくまで").font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+            Text(night ? "24:00まで" : LTCopy.filmLeadShot).font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
             WTimer(from: model.now, to: target)
                 .font(WFont.display(40)).foregroundStyle(LinearGradient(colors: [.white, Color(hex6: 0x8C8C94)], startPoint: .top, endPoint: .bottom)).widgetAccentable()
             GeometryReader { g in
@@ -101,7 +101,7 @@ struct LattagFriendWidget: Widget {
             LattagFriendView(entry: e)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Friendの 1枚").description("きのうの Friendを 1枚ずつ")
+        .configurationDisplayName("友だちの1枚").description("きのうの友だちを1枚ずつ")
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }

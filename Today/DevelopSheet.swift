@@ -131,7 +131,7 @@ struct DevelopSheet: View {
                 .padding(.top, 4)
 
             VStack(spacing: 6) {
-                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00 に、見られます")
+                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00に、見られます")
                     .font(.system(size: 17, weight: .bold))
                     .tracking(-0.03 * 17)
                     .foregroundStyle(.white)
@@ -270,7 +270,7 @@ struct DevelopSheet: View {
                     .font(.system(size: 15).italic())
                     .foregroundStyle(Color(hex: "8A867B"))
             }
-            Text("\(Self.filmDate(capturedAt)) ・ \(developed ? "現像ずみ" : "9:00 まで")")
+            Text("\(Self.filmDate(capturedAt))・\(developed ? "現像ずみ" : "9:00 まで")")
                 .font(.system(size: 9, design: .monospaced))
                 .tracking(0.14 * 9)
                 .foregroundStyle(Color(hex: "A09C91"))
@@ -306,9 +306,9 @@ struct DevelopSheet: View {
                 .position(x: x, y: 20)
             if !developed {
                 HStack {
-                    Text("\(Self.clock(capturedAt)) に預けた")
+                    Text("\(Self.clock(capturedAt))に預けた")
                     Spacer()
-                    Text("9:00 にひらく")
+                    Text("9:00にひらく")
                 }
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Color(hex: "6B6B70"))

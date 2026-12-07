@@ -58,12 +58,12 @@ enum GroupCreateName {
     /// 「つくる」ボタンの 文字(えらんだ Friendの 数で かわる)
     static func createTitle(friends: Int, creating: Bool) -> String {
         if creating { return "つくっています…" }
-        return friends == 0 ? "つくる" : "つくって \(friends)人に おくる"
+        return friends == 0 ? "つくる" : "つくって\(friends)人におくる"
     }
 
     /// 見出し右の「3人 えらびました」(0人は「あとでも OK」)
     static func pickedNote(_ count: Int) -> String {
-        count == 0 ? "あとでも OK" : "\(count)人 えらびました"
+        count == 0 ? "あとでもOK" : "\(count)人えらびました"
     }
 
     /// リンクの カプセルに 出す 短い 形(icloud.com/share/xxxxx…)
@@ -454,7 +454,7 @@ struct NewGroupFlowView: View {
             }
             .buttonStyle(PressScaleStyle())
             .onChange(of: coverPickerItem) { _, _ in Haptics.play(.sel) }
-            Text(verbatim: coverSourceImage == nil ? "カメラロールから えらぶ" : "ドラッグで 位置を 調整できます")
+            Text(verbatim: coverSourceImage == nil ? "カメラロールからえらぶ" : "ドラッグで位置を調整できます")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.5))
             // v58 §3 Cover の クロップ・色あい(旧 設定画面の FaceImageRenderer/FaceTone を そのまま 再利用)
             if coverSourceImage != nil {
@@ -523,7 +523,7 @@ struct NewGroupFlowView: View {
                 ForEach(0..<12, id: \.self) { i in dayCell(i) }
             }
             .padding(.horizontal, 24)
-            Text(verbatim: tripRangeText ?? "はじまりの日 → おわりの日 の 順に おしてください")
+            Text(verbatim: tripRangeText ?? "はじまりの日 → おわりの日の順におしてください")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.5))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
@@ -665,7 +665,7 @@ struct NewGroupFlowView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { endConfirmArmed = false }
                     }
                 } label: {
-                    Text(verbatim: endConfirmArmed ? "もういちど押すと おわります" : "Trip をおわる")
+                    Text(verbatim: endConfirmArmed ? "もういちど押すとおわります" : "Tripをおわる")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(LaterColor.red)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -753,7 +753,7 @@ struct NewGroupFlowView: View {
     private var failedBody: some View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 30)).foregroundStyle(.white.opacity(0.6))
-            Text(verbatim: "うまく つくれませんでした")
+            Text(verbatim: "うまくつくれませんでした")
                 .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
             if let failure {
                 Text(verbatim: failure.detail).font(.system(size: 11)).foregroundStyle(LTColor.ink2)
@@ -834,7 +834,7 @@ struct NewGroupFlowView: View {
 
     private var nameContent: some View {
         VStack(spacing: 0) {
-            Text("なまえを つけよう")
+            Text("なまえをつけよう")
                 .font(.system(size: keyboardUp ? 22 : 28, weight: .heavy))
                 .tracking(-0.03 * 28)
                 .foregroundStyle(colors.ink)
@@ -871,7 +871,7 @@ struct NewGroupFlowView: View {
                 text: $name,
                 isFocused: $isNameFocused,
                 isComposing: $isComposing,
-                placeholder: "グループの なまえ",
+                placeholder: "グループのなまえ",
                 textColor: UIColor(colors.ink),
                 placeholderColor: UIColor(colors.placeholder),
                 tintColor: UIColor(colors.accent),
@@ -916,7 +916,7 @@ struct NewGroupFlowView: View {
                             .overlay(Capsule().strokeBorder(colors.line.opacity(0.7), lineWidth: 1))
                     }
                     .buttonStyle(PressScaleStyle())
-                    .accessibilityLabel("なまえの 候補、\(seed)")
+                    .accessibilityLabel("なまえの候補、\(seed)")
                 }
             }
             .padding(.horizontal, 24)
@@ -957,7 +957,7 @@ struct NewGroupFlowView: View {
     private var friendsRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Friendも よぶ")
+                Text("友だちもよぶ")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(colors.ink)
                 Spacer()
@@ -968,7 +968,7 @@ struct NewGroupFlowView: View {
             }
             .padding(.horizontal, 24)
             if friends.isEmpty {
-                Text("まだ Friendが いません。あとで リンクで よべます")
+                Text("まだ友だちがいません。あとでリンクでよべます")
                     .font(.system(size: 13))
                     .foregroundStyle(colors.sub)
                     .padding(.horizontal, 24)
@@ -1012,7 +1012,7 @@ struct NewGroupFlowView: View {
         .buttonStyle(SquishButtonStyle())
         .accessibilityLabel(friend.name)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(on ? "えらぶのを やめます" : "グループに よびます")
+        .accessibilityHint(on ? "えらぶのをやめます" : "グループによびます")
     }
 
     // MARK: 3. できた画面
@@ -1035,7 +1035,7 @@ struct NewGroupFlowView: View {
                 .padding(.horizontal, 24)
                 .accessibilityAddTraits(.isHeader)
             if !invited.isEmpty {
-                Text("「入る」で なかまに なります")
+                Text("「入る」でなかまになります")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.top, 6)
@@ -1091,13 +1091,13 @@ struct NewGroupFlowView: View {
 
     private var failedContent: some View {
         VStack(spacing: 0) {
-            Text("うまく いきませんでした")
+            Text("うまくいきませんでした")
                 .font(.system(size: 26, weight: .heavy))
                 .foregroundStyle(colors.ink)
                 .padding(.top, 14)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 6) {
-                Text(failure?.kind == .cards ? "招待カードを おくれませんでした" : "リンクを つくれませんでした")
+                Text(failure?.kind == .cards ? "招待カードをおくれませんでした" : "リンクをつくれませんでした")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(colors.warn)
                 if let detail = failure?.detail, !detail.isEmpty {
@@ -1113,12 +1113,12 @@ struct NewGroupFlowView: View {
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(colors.warnCard))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(colors.warn.opacity(0.5), lineWidth: 1))
             .contextMenu {
-                Button("エラーを コピー", systemImage: "doc.on.doc") { UIPasteboard.general.string = failure?.detail }
+                Button("エラーをコピー", systemImage: "doc.on.doc") { UIPasteboard.general.string = failure?.detail }
             }
             .padding(.horizontal, 24)
             .padding(.top, 16)
             .accessibilityElement(children: .combine)
-            .accessibilityHint("長押しで、エラーの 内容を コピー")
+            .accessibilityHint("長押しで、エラーの内容をコピー")
         }
         .transition(.opacity)
     }
@@ -1132,14 +1132,14 @@ struct NewGroupFlowView: View {
                 primaryButton(isFull ? "グループは、\(GroupMembershipPolicy.maxGroupsPerUser)個までです" : GroupCreateName.createTitle(friends: picked.count, creating: isCreating),
                               enabled: canCreate) { createTapped() }
                     .disabled(isCreating)
-                    .accessibilityHint(nameStatus == .ok ? "グループを つくります" : "なまえを いれると 押せます")
+                    .accessibilityHint(nameStatus == .ok ? "グループをつくります" : "なまえをいれると押せます")
             case .done:
                 // v43:「リンクをおくる」「コピー」は Add / Link / Copy の タイルに 統合ずみ
                 laterButton
             case .failed:
                 primaryButton(retrying ? "やりなおしています…" : "もういちど", enabled: !retrying) { retryTapped() }
                     .disabled(retrying)
-                    .accessibilityHint(failure?.kind == .save ? "なまえ画面に もどります" : "もういちど ためします")
+                    .accessibilityHint(failure?.kind == .save ? "なまえ画面にもどります" : "もういちどためします")
                 if failure?.kind != .save { laterButton }
             }
         }
@@ -1164,7 +1164,7 @@ struct NewGroupFlowView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("とじて、ホームへ もどります")
+        .accessibilityHint("とじて、ホームへもどります")
     }
 
     /// 押せないときは グレー(文字は 読める 色)
@@ -1229,7 +1229,7 @@ struct NewGroupFlowView: View {
         // 自分を 入れて 8人まで
         guard picked.count < FriendRules.maxInvitees else {
             Haptics.play(.warn)
-            show("グループは \(GroupMembershipPolicy.maxMembersPerGroup)人まで")
+            show("グループは\(GroupMembershipPolicy.maxMembersPerGroup)人まで")
             return
         }
         Haptics.play(.pop)
@@ -1259,7 +1259,7 @@ struct NewGroupFlowView: View {
         guard let code = passphrase else { return }
         Haptics.play(.click)
         UIPasteboard.general.string = "#\(code)"
-        show("合言葉を コピーしました")
+        show("合言葉をコピーしました")
     }
 
     private func sendTapped() {
@@ -1418,10 +1418,10 @@ struct NewGroupFlowView: View {
             GroupInviteSentStore.add(ids, to: group.id)
             Haptics.play(.success)
             showingAddFriends = false
-            show("\(ids.count)人に 招待カードを おくりました")
+            show("\(ids.count)人に招待カードをおくりました")
         } else {
             Haptics.play(.warn)
-            show("招待カードを おくれませんでした")
+            show("招待カードをおくれませんでした")
         }
     }
 
@@ -1429,27 +1429,27 @@ struct NewGroupFlowView: View {
 
     private func create() {
         guard !isCreating, createdGroup == nil else { return }
-        CloudDiagnostics.begin("グループを つくる:押した")
+        CloudDiagnostics.begin("グループをつくる:押した")
         let started = Date()
         guard let user = currentUser else {
             // 黙って もどらない(自分の プロフィールが まだ 読めていない)
-            CloudDiagnostics.step("止まった:自分の プロフィール(UserProfile)が ない")
+            CloudDiagnostics.step("止まった:自分のプロフィール(UserProfile)がない")
             Task { @MainActor in
                 await waitForShow(since: started)
-                finishFailure(Failure(kind: .save, detail: "UserProfile が まだ 読めていません"))
+                finishFailure(Failure(kind: .save, detail: "UserProfileがまだ読めていません"))
             }
             return
         }
         guard let cloudKitManager = CloudKitManager.current else {
-            CloudDiagnostics.step("止まった:iCloud(CloudKitManager)が まだ 用意できていない")
+            CloudDiagnostics.step("止まった:iCloud(CloudKitManager)がまだ用意できていない")
             Task { @MainActor in
                 await waitForShow(since: started)
-                finishFailure(Failure(kind: .save, detail: "iCloud に まだ つながっていません(CloudKitManager なし)"))
+                finishFailure(Failure(kind: .save, detail: "iCloudにまだつながっていません(CloudKitManagerなし)"))
             }
             return
         }
         if cloudKitManager.currentUserRecordName == nil {
-            CloudDiagnostics.step("注意:iCloud の ユーザーが まだ わからない(サインイン・つながりを 確認)")
+            CloudDiagnostics.step("注意:iCloudのユーザーがまだわからない(サインイン・つながりを確認)")
         }
         isCreating = true
         failure = nil
@@ -1478,16 +1478,16 @@ struct NewGroupFlowView: View {
                 try await sharingService.createGroup(group, hostProfile: user)
             } catch GroupSharingError.quotaExceeded(groupCreatedWithoutImages: true) {
                 // iCloud の容量不足で、写真だけ除いて作れた(グループは作成ずみ)
-                CloudDiagnostics.step("注意:容量不足で 写真だけ のぞいて 作成")
+                CloudDiagnostics.step("注意:容量不足で写真だけのぞいて作成")
             } catch {
                 // 開発用の詳細(長押しで見る)。CKError は GroupSharingService が のこす。それ以外も ここで のこす
                 if !(error is GroupSharingError) || CloudDiagnostics.last == nil {
-                    CloudDiagnostics.record("グループを つくる", CloudDiagnostics.report(error))
+                    CloudDiagnostics.record("グループをつくる", CloudDiagnostics.report(error))
                 }
                 if case GroupSharingError.zoneCreationFailed(let underlying) = error {
-                    CloudDiagnostics.record("グループを つくる:ゾーン", CloudDiagnostics.report(underlying))
+                    CloudDiagnostics.record("グループをつくる:ゾーン", CloudDiagnostics.report(underlying))
                 }
-                CloudDiagnostics.step("止まった:作成に 失敗(\(String(describing: error).prefix(160)))")
+                CloudDiagnostics.step("止まった:作成に失敗(\(String(describing: error).prefix(160)))")
                 // 保存に 失敗:グループは 一覧に 入れない
                 modelContext.delete(group)
                 try? modelContext.save()
@@ -1499,18 +1499,18 @@ struct NewGroupFlowView: View {
                 return
             }
             createdGroup = group
-            CloudDiagnostics.step("作成 OK")
+            CloudDiagnostics.step("作成OK")
             // 本物の リンク(CKShare の URL)を つくる
             var madeLink = await Self.makeLink(for: group, context: modelContext)
             if madeLink == nil {
                 // リンクの 作成だけが 失敗:自動で 1回 やり直す(グループは もう 保存ずみ。だまって 止まらない)
-                CloudDiagnostics.step("リンク:失敗。自動で 1回 やり直す")
+                CloudDiagnostics.step("リンク:失敗。自動で1回やり直す")
                 try? await Task.sleep(for: .seconds(1))
                 madeLink = await Self.makeLink(for: group, context: modelContext)
             }
             inviteLink = madeLink
             createdShareURL = madeLink.flatMap { InviteConfig.shareURL(from: $0) } ?? madeLink
-            CloudDiagnostics.step(madeLink == nil ? "リンク:できなかった(画面で もういちど)" : "リンク OK")
+            CloudDiagnostics.step(madeLink == nil ? "リンク:できなかった(画面でもういちど)" : "リンクOK")
             // 合言葉は、画面には出さないが、これまでどおり作っておく(合言葉で入れるように・グループの設定で見られる)
             Task { @MainActor in passphrase = try? await GroupInviteService.passphrase(for: group, context: modelContext) }
             await waitForShow(since: started)
@@ -1831,7 +1831,7 @@ private struct GroupKeyReveal: View {
                 .tracking(1)
                 .opacity(flashCopied ? 0.55 : 1)
             }
-            Text(verbatim: flashCopied ? "COPIED" : "TAP TO COPY")
+            Text(verbatim: flashCopied ? LTCopy.s54ActionCopied : "タップでコピー")
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                 .tracking(0.18 * 10)
                 .foregroundStyle(flashCopied ? Darkroom.orange : Color(hex: "6E6E75"))
@@ -1849,8 +1849,8 @@ private struct GroupKeyReveal: View {
         .onChange(of: code) { _, _ in revealedCount = 0; reveal() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("合言葉")
-        .accessibilityValue("ハッシュタグ #\(code)")
-        .accessibilityHint("タップで コピー")
+        .accessibilityValue("ハッシュタグ#\(code)")
+        .accessibilityHint("タップでコピー")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -1880,16 +1880,16 @@ private struct GroupActionTiles: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
-                tile(icon: "person.badge.plus", title: "Add", subtitle: "Friend", primary: false, action: onAdd)
-                tile(icon: "square.and.arrow.up", title: "Link", subtitle: "共有する", primary: true, action: onLink)
-                tile(icon: "doc.on.doc", title: copied ? "Copied" : "Copy", subtitle: "KEY だけ", primary: false) {
+                tile(icon: "person.badge.plus", title: "追加", subtitle: "友だち", primary: false, action: onAdd)
+                tile(icon: "square.and.arrow.up", title: "リンク", subtitle: "共有する", primary: true, action: onLink)
+                tile(icon: "doc.on.doc", title: copied ? LTCopy.s54ActionCopied : LTCopy.s54ActionCopy, subtitle: "KEYだけ", primary: false) {
                     onCopy()
                     withAnimation(.easeOut(duration: 0.15)) { copied = true }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.easeOut(duration: 0.2)) { copied = false } }
                 }
             }
             if friendsEmpty {
-                Text("まだ Friendが いません ・ Link で よべます")
+                Text("まだ友だちがいません・Linkでよべます")
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .multilineTextAlignment(.center)
@@ -1935,7 +1935,7 @@ private struct GroupAddFriendsSheet: View {
             VStack(spacing: 18) {
                 if friends.isEmpty {
                     Spacer()
-                    Text("まだ Friendが いません。あとで Link で よべます")
+                    Text("まだ友だちがいません。あとでLinkでよべます")
                         .font(.system(size: 14))
                         .foregroundStyle(colors.sub)
                         .multilineTextAlignment(.center)
@@ -1952,7 +1952,7 @@ private struct GroupAddFriendsSheet: View {
                         Haptics.play(.click)
                         onSend(Array(picked))
                     } label: {
-                        Text(picked.isEmpty ? "えらんで おくる" : "\(picked.count)人に おくる")
+                        Text(picked.isEmpty ? "えらんでおくる" : "\(picked.count)人におくる")
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(picked.isEmpty ? colors.disabledText : colors.primaryText)
                             .frame(maxWidth: .infinity, minHeight: 54)
@@ -1965,7 +1965,7 @@ private struct GroupAddFriendsSheet: View {
                 }
             }
             .background(colors.bg.ignoresSafeArea())
-            .navigationTitle("Friendを よぶ")
+            .navigationTitle("友だちをよぶ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -2026,7 +2026,7 @@ extension NewGroupFlowView {
         do {
             return try await GroupInviteService.link(for: group, context: context)
         } catch {
-            CloudDiagnostics.record("招待リンクを つくる", CloudDiagnostics.report(error) + "\n(\(String(describing: error)))")
+            CloudDiagnostics.record("招待リンクをつくる", CloudDiagnostics.report(error) + "\n(\(String(describing: error)))")
             lastLinkFailureReason = GroupCreateFailureText.reason(for: error)
             return nil
         }
@@ -2086,7 +2086,7 @@ struct GroupNameTextField: UIViewRepresentable {
         field.autocorrectionType = .no
         field.spellCheckingType = .no
         field.enablesReturnKeyAutomatically = false
-        field.accessibilityLabel = "グループの なまえ"
+        field.accessibilityLabel = "グループのなまえ"
         field.adjustsFontSizeToFitWidth = true
         field.minimumFontSize = 18
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)

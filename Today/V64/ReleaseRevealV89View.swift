@@ -53,7 +53,7 @@ struct ReleaseRevealV89View: View {
                 VStack(spacing: 0) {
                     // 段階20(F-B-18):主役は 写真。上は 日付と「待った」1行(大きな 数字は 写真の 下の 小さな 字へ)
                     VStack(spacing: 10) {
-                        Text("YESTERDAY ・ \(Self.dateLabel) ・ \(time)").font(LTFont.ui(12, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.ink2)
+                        Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         if let captured { WaitedBadgeV171(captured: captured) }
                         if showsRandomHint {
                             Text(LTCopy.revealRandomFirst).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
@@ -136,7 +136,7 @@ struct ReleaseRevealV89View: View {
             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })
-            .accessibilityLabel(opened ? "きのうの写真" : "きのうの写真。現像中")
+            .accessibilityLabel(opened ? "きのうの写真" : "きのうの写真。" + LTCopy.a11yPhotoLocked)
             .accessibilityAction(named: "あたためる") { setWarming(true) }
             HStack {
                 if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(Color(hex6: 0x2A2A2E)).lineLimit(1) }
@@ -154,7 +154,7 @@ struct ReleaseRevealV89View: View {
 
     private var bottom: some View {
         VStack(spacing: 12) {
-            Text(count - ordinal > 0 ? "あと\(count - ordinal)枚は、今日撮るたびにひらきます" : "きのうの写真は、これでぜんぶ").font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
+            Text(count - ordinal > 0 ? LTCopy.s54RevealRest(n: "\(count - ordinal)") : LTCopy.s54RevealAllDone).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)      // 段階54:言いきりの 形
             HStack(spacing: 10) {
                 Button { publish(true) } label: {
                     Text("のせる").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56)

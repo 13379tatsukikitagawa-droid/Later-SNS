@@ -554,14 +554,14 @@ struct HomeV134View: View {
                 filmFrames(small: compact)
                 if compact {
                     Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? s.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    FilmCountdownV170(target: s.target, font: LTFont.display(24), style: .white)
+                    FilmCountdownV170(target: s.target, font: LTFont.display(24), style: .white, unitFont: LTFont.ui(11, weight: .heavy))
                 } else {
                     VStack(spacing: 2) {
                         Text(HomeV134Rules.filmBarTitle(fallback: pending ?? s.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(s, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    FilmCountdownV170(target: s.target, font: LTFont.display(28), style: .white, minimumScale: 1)
+                    FilmCountdownV170(target: s.target, font: LTFont.display(28), style: .white, minimumScale: 1, unitFont: LTFont.ui(12.5, weight: .heavy))
                 }
             }
             .padding(.horizontal, compact ? 12 : 14).frame(minHeight: compact ? 56 : 64).frame(maxWidth: .infinity)
@@ -662,14 +662,14 @@ struct FilmAccessoryV143: View {
                 frames
                 if compact {
                     Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: .white)
+                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: .white, unitFont: LTFont.ui(11, weight: .heavy))
                 } else {
                     VStack(spacing: 2) {
                         Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
                         if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                         else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                     }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    FilmCountdownV170(target: status.target, font: LTFont.display(26), style: .white, minimumScale: 1)
+                    FilmCountdownV170(target: status.target, font: LTFont.display(26), style: .white, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
                 }
             }
             .padding(.horizontal, 14).frame(maxWidth: .infinity)

@@ -39,7 +39,8 @@ struct AppLinksV108Tests {
 struct ShareTextV108Tests {
     @Test func friendText() {
         let t = ShareTextV108.friend(name: "ゆい", handle: "yui_0612")!
-        #expect(t.hasPrefix("ゆいの「きのう」が届いています。あなたも1枚撮ると、あしたの9:00にいっしょにひらきます。"))
+        #expect(t.hasPrefix("ゆいの「きのう」が届いています。友だちになると、ゆいがのせた写真が見られます。"))
+        #expect(!t.contains("9:00") && !t.contains("いっしょにひらき"))   // 段階54:外へ 送る 文で 9:00 に いっしょに ひらくと 言わない
         #expect(!t.contains("アプリが ない 時"))
         #expect(t.contains("https://later-app-f2606.firebaseapp.com/u/yui_0612?openExternalBrowser=1"))
         #expect(!t.contains("later://"))

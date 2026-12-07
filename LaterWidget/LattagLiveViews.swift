@@ -139,9 +139,9 @@ struct LiveOpeningView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         if s.phase == .opened {
-                            Text("ひらいた ・ 見る").font(WFont.inter(900, 26)).foregroundStyle(WColor.lime).padding(.top, 14)
+                            Text("ひらいた・見る").font(WFont.inter(900, 26)).foregroundStyle(WColor.lime).padding(.top, 14)
                         } else {
-                            Text("9:00 まで").font(WFont.mono(11)).foregroundStyle(WColor.lime).padding(.top, 6)
+                            Text("9:00まで").font(WFont.mono(11)).foregroundStyle(WColor.lime).padding(.top, 6)
                             Text(timerInterval: now...max(s.endsAt, now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true)
                                 .font(WFont.inter(900, 42)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                         }
@@ -157,7 +157,7 @@ struct LiveOpeningView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(s.phase == .opened ? "きのうがひらいた" : "きのうが9:00にひらく").font(WFont.inter(900, 13)).foregroundStyle(.white)
+                Text(s.phase == .opened ? "きのうがひらいた" : LTCopy.s54LiveYesterday).font(WFont.inter(900, 13)).foregroundStyle(.white)
             }.padding(14)
         }
         .accessibilityElement(children: .ignore)
@@ -186,7 +186,6 @@ struct LiveWaitingView: View {
     var stale = false
     var now: Date = Date()
     private var range: ClosedRange<Date> { now...max(s.endsAt, now.addingTimeInterval(1)) }
-    private var clock: DateFormatter { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "HH:mm"; return f }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -215,9 +214,9 @@ struct LiveWaitingView: View {
                 ProgressView(timerInterval: shotAt...max(s.endsAt, shotAt.addingTimeInterval(1)), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .tint(WColor.lime)
                 HStack {
-                    Text("撮った \(clock.string(from: shotAt))").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(LTCopy.s54ShotAt(time: LTCopy.clock(shotAt))).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    Text("9:00 ひらく").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(LTCopy.notYetDevelop).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                 }
             }
         }
@@ -283,7 +282,7 @@ struct LattagLiveWidget: Widget {
                 DynamicIslandExpandedRegion(.leading) { if lens { WLiveLens(size: 30) } else { WIcon(size: 26) } }
                 DynamicIslandExpandedRegion(.trailing) {
                     if opened { EmptyView() }
-                    else if s.phase == .waiting { Text("9:00 ひらく").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+                    else if s.phase == .waiting { Text(LTCopy.notYetDevelop).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
                     else { Text("● LIVE").font(WFont.mono(11)).foregroundStyle(WColor.lime) }
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -297,7 +296,7 @@ struct LattagLiveWidget: Widget {
                     if opened { LiveIslandOpenedBottom() }
                     else {
                         HStack {
-                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? "9:00にひらく" : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
+                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? LTCopy.notYetDevelop : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
                             Spacer()
                             if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
                                 Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain)

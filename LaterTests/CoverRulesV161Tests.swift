@@ -41,9 +41,9 @@ import UIKit
         let me = CoverRulesV161.ringText(isMe: true, handle: "tatsuki", sinceYear: 2026)
         #expect(me == String(repeating: "@tatsuki • LATTAG • 9:00 • ", count: 2))
         let other = CoverRulesV161.ringText(isMe: false, handle: "yoko_0918", sinceYear: 2026)
-        #expect(other == String(repeating: "@yoko_0918 • SINCE 2026 • ", count: 2) && other.count <= 56)
+        #expect(other == "@yoko_0918 • LATTAG • 9:00 • " && !other.contains("SINCE"))          // 段階54:SINCE は 消した
         let long = CoverRulesV161.ringText(isMe: false, handle: "a_very_long_handle_20", sinceYear: 2026)
-        #expect(long == "@a_very_long_handle_20 • SINCE 2026 • ")                        // 1回だけ(56字を こえても 1回は 出す)
+        #expect(long == "@a_very_long_handle_20 • LATTAG • 9:00 • ")                        // 1回だけ(56字を こえても 1回は 出す)
     }
     @Test func ringAnglesAndRotation() {
         let a = CoverRulesV161.ringAngles(count: 4)
@@ -63,6 +63,6 @@ import UIKit
         #expect(CoverRulesV161.friendStats(isFriend: true, shots: 31, kept: 4, trips: nil).map(\.label) == ["SHOTS", "KEPT"])
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))!
-        #expect(CoverRulesV161.stamp(d, calendar: cal) == "'26 11 01" && CoverRulesV161.sinceLabel(d, calendar: cal) == "SINCE NOV 2026")
+        #expect(CoverRulesV161.stamp(d, calendar: cal) == "'26 11 01" && CoverRulesV161.sinceLabel(d, calendar: cal) == "2026年11月から")
     }
 }
