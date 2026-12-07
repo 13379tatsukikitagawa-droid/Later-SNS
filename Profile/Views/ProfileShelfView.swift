@@ -474,7 +474,7 @@ struct ProfileShelfView: View {
 
     /// 夜の、右上のオレンジの光もれ(9秒の往復)
     private var lightLeak: some View {
-        TimelineView(.animation(paused: calm)) { context in
+        PausableTimeline(minimumInterval: nil, paused: calm, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let phase = calm ? 0.5 : (1 - cos(t * 2 * .pi / 18)) / 2
             RadialGradient(

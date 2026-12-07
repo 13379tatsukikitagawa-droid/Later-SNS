@@ -113,7 +113,7 @@ struct SettingsV143Sheet: View {
                 }.padding(.top, 14)
                 group {
                     Button { LTHaptics.play(.warning); confirmLogout = true } label: {
-                        Text("ログアウト").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 60).contentShape(Rectangle())
+                        Text("ログアウト").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 60).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }.padding(.top, 14)
                 Button { LTHaptics.play(.tap); showsDelete = true } label: {

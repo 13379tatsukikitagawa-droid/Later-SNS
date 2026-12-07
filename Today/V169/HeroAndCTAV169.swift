@@ -133,7 +133,7 @@ struct HeroChekiV169: View {
             .blur(radius: 30)
             .compositingGroup().drawingGroup()                  // 1枚の 絵に して から opacity を うごかす
             .opacity(on ? 0.5 : 1)
-            .animation(!running ? nil : .easeInOut(duration: HeroSpecV169.glowPeriod / 2).repeatForever(autoreverses: true), value: on)
+            .repeatingAnimation(.easeInOut(duration: HeroSpecV169.glowPeriod / 2), running: running, value: on)
             .allowsHitTesting(false)
     }
 
@@ -189,7 +189,7 @@ struct HeroChekiV169: View {
         .frame(width: w, height: h)
         .compositingGroup().drawingGroup()
         .opacity(on ? 0.55 : 1).offset(y: on ? -2 : 0)
-        .animation(!running ? nil : .easeInOut(duration: HeroSpecV169.ghostPeriod / 2).repeatForever(autoreverses: true), value: on)
+        .repeatingAnimation(.easeInOut(duration: HeroSpecV169.ghostPeriod / 2), running: running, value: on)
         .allowsHitTesting(false)
     }
     private func blob(width: CGFloat, height: CGFloat) -> some View {

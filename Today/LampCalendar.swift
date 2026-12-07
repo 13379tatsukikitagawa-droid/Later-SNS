@@ -402,10 +402,7 @@ private struct CalendarCell: View {
                     .opacity(pulse ? 1 : 0.5)
                 VStack { dayNumber(ChicColor.sub); Spacer(minLength: 0) }.padding(5)
             }
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { pulse = true }
-            }
+            .loopWhileVisible(.easeInOut(duration: 1.4), value: $pulse)
         case .today:
             ZStack {
                 RoundedRectangle(cornerRadius: corner, style: .continuous).fill(ChicColor.fill)

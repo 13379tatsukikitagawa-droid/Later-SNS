@@ -39,7 +39,7 @@ struct HomeDotRing: View {
     static let diameter: CGFloat = 300
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 30.0, paused: !isAnimating, stopsForReduceMotion: false) { context in
             Canvas { graphics, size in
                 draw(in: &graphics, size: size, time: context.date)
             }

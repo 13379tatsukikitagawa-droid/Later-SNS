@@ -202,7 +202,7 @@ struct GroupSheet: View {
         let shape = RoundedRectangle(cornerRadius: 31, style: .continuous)
         switch state {
         case .ready:
-            TimelineView(.animation(paused: !holdModel.isMoving)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !holdModel.isMoving, stopsForReduceMotion: false) { context in
                 let p = holdModel.progress(at: context.date)
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {

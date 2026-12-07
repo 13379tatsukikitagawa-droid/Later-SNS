@@ -84,7 +84,7 @@ struct IntroStoryView: View {
     var body: some View {
         GeometryReader { geo in
             let s = min(geo.size.width / 390, geo.size.height / 844)
-            TimelineView(.animation(paused: paused)) { ctx in
+            PausableTimeline(minimumInterval: nil, paused: paused, stopsForReduceMotion: false) { ctx in
                 let e = elapsed(ctx.date)
                 stage(e)
                     .frame(width: 390, height: 844)

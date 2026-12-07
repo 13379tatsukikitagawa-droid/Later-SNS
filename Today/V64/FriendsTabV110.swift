@@ -296,7 +296,7 @@ struct FeedEndV110: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || scenePhase != .active)) { ctx in
+            PausableTimeline(minimumInterval: 1.0 / 30.0, paused: reduceMotion || scenePhase != .active, stopsForReduceMotion: true) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 HStack(spacing: 8) {
                     ForEach(Array(PopColor.tripCycle.enumerated()), id: \.offset) { i, c in

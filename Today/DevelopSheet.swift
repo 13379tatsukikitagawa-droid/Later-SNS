@@ -57,7 +57,7 @@ struct DevelopSheet: View {
             // 小さい機種:チェキの全体を縮める(下の部分は縮めない)
             let available = proxy.size.height - 12 - 17 - 18 - Layout.lowerHeight
             let scale = min(1, max(0.5, available / Layout.block.height))
-            TimelineView(.animation(paused: !isPlaying)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !isPlaying, stopsForReduceMotion: false) { context in
                 let fraction = targetFraction * playbackProgress(at: context.date)
                 content(fraction: fraction, scale: scale)
             }
@@ -388,7 +388,7 @@ struct SealDotFrame: View {
     let isAnimating: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let pulse = isAnimating ? DevelopDots.pulse(context.date.timeIntervalSinceReferenceDate) : 0
             Canvas { ctx, size in
                 let rect = CGRect(origin: .zero, size: size)

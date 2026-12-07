@@ -367,7 +367,7 @@ private struct PlayButton: View {
     var body: some View {
         ZStack {
             if !reduceMotion {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active)) { ctx in
+                PausableTimeline(minimumInterval: 1.0 / 30, paused: scenePhase != .active, stopsForReduceMotion: false) { ctx in
                     let u = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.2) / 2.2
                     Circle().stroke(HV.lime.opacity(0.5 * (1 - u)), lineWidth: 1.5).frame(width: 58 + 22 * u, height: 58 + 22 * u)
                 }

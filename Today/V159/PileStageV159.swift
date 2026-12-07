@@ -249,7 +249,7 @@ struct PileStageV159: View {
             let origin = PileMathV159.origin(finger: reduceMotion ? nil : finger)
             let shift = CGSize(width: size.width * (origin.x - 0.5), height: pile.height * (origin.y - 0.52))
             ZStack {
-                TimelineView(.animation(minimumInterval: 1 / 60, paused: !isActive || reduceMotion)) { ctx in
+                PausableTimeline(minimumInterval: 1 / 60, paused: !isActive || reduceMotion, stopsForReduceMotion: true) { ctx in
                     let time = ctx.date.timeIntervalSinceReferenceDate
                     let c0 = PileMathV159.center(origin: CGPoint(x: 0.5, y: 0.52), stage: pile)
                     let center = CGPoint(x: c0.x, y: c0.y + delta)
@@ -318,7 +318,7 @@ struct PileStageV159: View {
     /// 段階6:見本の 字は 舞台の 飾り(大きく しない。字と 印は 質問4 の あと)
     /// 通知の 見本(上から noticeTop・左右 14pt・6秒ごとに ふわっと)。F-B-03:チェキの テープより 上(zeroLayout)
     private func notice(size: CGSize) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !isActive || reduceMotion)) { ctx in
+        PausableTimeline(minimumInterval: 1 / 30, paused: !isActive || reduceMotion, stopsForReduceMotion: true) { ctx in
             let n = reduceMotion ? (opacity: 1.0, dy: 0.0) : PileMathV159.notice(time: ctx.date.timeIntervalSinceReferenceDate)
             HStack(spacing: 10) {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 34 * 0.224, style: .continuous))

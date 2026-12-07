@@ -67,7 +67,7 @@ struct MarqueeRow: View {
 
     var body: some View {
         // F-C-06:30fps。止めて いる 間は 描かない(位置は pausedAt で 止まった まま)
-        TimelineView(.animation(minimumInterval: MarqueeMath.frameInterval, paused: frozen)) { context in
+        PausableTimeline(minimumInterval: MarqueeMath.frameInterval, paused: frozen, stopsForReduceMotion: false) { context in
             let date = pausedAt ?? context.date
             let x = MarqueeMath.offset(
                 time: date.timeIntervalSinceReferenceDate - pausedTotal,

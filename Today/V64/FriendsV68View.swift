@@ -560,7 +560,7 @@ private struct ScanFrame: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active, stopsForReduceMotion: true) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
             let k = reduceMotion ? 0.5 : (t < 0.5 ? t * 2 : (1 - t) * 2)
             ZStack {

@@ -95,7 +95,7 @@ private struct DashedRing: View {
     let spinning: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !spinning)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !spinning, stopsForReduceMotion: false) { context in
             let angle = spinning ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 14) / 14 * 360 : 0
             Circle()
                 .strokeBorder(.white.opacity(0.28), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3.5]))
@@ -111,7 +111,7 @@ struct MusicDisc: View {
     let spinning: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !spinning)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !spinning, stopsForReduceMotion: false) { context in
             let angle = spinning ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6 * 360 : 0
             ZStack {
                 AsyncImage(url: artworkURL.flatMap(URL.init(string:))) { phase in
@@ -140,7 +140,7 @@ struct MusicEqualizer: View {
     private static let opacities: [Double] = [1, 0.7, 0.45]
 
     var body: some View {
-        TimelineView(.animation(paused: !animating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !animating, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(0..<3, id: \.self) { i in

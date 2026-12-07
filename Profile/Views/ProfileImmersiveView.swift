@@ -655,7 +655,7 @@ private struct ProfileStarLiveScene: View {
     var body: some View {
         // 止めている時(視差を減らす・低電力)も、押し続けのリングと現像の進みのために、ゆっくり進める
         let moving = input.motion.isMoving || isPressing
-        TimelineView(.animation(minimumInterval: moving ? nil : 30, paused: !isRunning)) { context in
+        PausableTimeline(minimumInterval: moving ? nil : 30, paused: !isRunning, stopsForReduceMotion: false) { context in
             ProfileStarFrame(
                 input: input,
                 time: context.date,

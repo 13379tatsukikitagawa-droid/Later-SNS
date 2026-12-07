@@ -185,7 +185,7 @@ struct NewMoon: View {
     let flashStart: Date?
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating && !isFlashing(Date()))) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating && !isFlashing(Date()), stopsForReduceMotion: false) { context in
             let t = isAnimating ? context.date.timeIntervalSinceReferenceDate : 0
             let flash = flashAmount(context.date)
             ZStack {
@@ -288,7 +288,7 @@ struct EmptyStarfield: View {
     let avoid: CGRect
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 var g = SeededGenerator(seed: "empty-yesterday-stars")

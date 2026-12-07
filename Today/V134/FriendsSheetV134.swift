@@ -161,3 +161,20 @@ struct FriendsSheetV134: View {
         }
     }
 }
+
+/// 「連絡先から」の 1行(Friends シートと Home の 0人で 共通)。連絡先は 招待を 送る ためだけ(v144 F6)なので、「Lattagに いる 人を さがす」とは 書かない
+struct ContactsRowV147: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "person.badge.plus").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("連絡先から招待").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 76).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+    }
+}

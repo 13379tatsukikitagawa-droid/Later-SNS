@@ -26,7 +26,7 @@ struct MilkFilmV134: View {
         }
         .padding(.top, 6).padding(.horizontal, 6)
         .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .onAppear { if sheen && !reduceMotion { withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: false).delay(0.6)) { sweep = true } } }
+        .loopWhileVisible(.easeInOut(duration: 2.4), autoreverses: false, delay: 0.6, value: $sweep, active: sheen)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(time)に撮った1枚")
     }
 }

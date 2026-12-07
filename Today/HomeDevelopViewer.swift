@@ -130,7 +130,7 @@ private struct DevelopShine: View {
     let period: Double
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 30, stopsForReduceMotion: true) { context in
             GeometryReader { proxy in
                 let t = (context.date.timeIntervalSinceReferenceDate - delay).truncatingRemainder(dividingBy: period) / period
                 let phase = t < 0 ? t + 1 : t

@@ -132,10 +132,7 @@ struct NotPostedYetPhoto: View {
                 .opacity(reduceMotion ? 0.6 : (breathe ? 0.8 : 0.45))   // 3.6秒で 0.45 ↔ 0.8
             )
             .clipped()
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true }
-            }
+            .loopWhileVisible(.easeInOut(duration: 1.8), value: $breathe)
             .accessibilityLabel("まだひらいていない写真")
     }
 }

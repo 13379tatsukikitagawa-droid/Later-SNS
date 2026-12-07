@@ -834,10 +834,7 @@ private struct MELifeBars: View {
                     .opacity(left == 1 && k == 0 ? (blink ? 0.35 : 1) : 1)
             }
         }
-        .onAppear {
-            guard left == 1 else { return }
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { blink = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 0.6), value: $blink, active: left == 1)
         .accessibilityLabel("のこり \(left)日")
     }
 

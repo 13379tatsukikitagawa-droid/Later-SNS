@@ -41,7 +41,7 @@ struct HomeGroupStrip: View {
     private var isFull: Bool { !canCreate }
 
     var body: some View {
-        TimelineView(.animation(paused: !ambient && entranceStart == nil)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !ambient && entranceStart == nil, stopsForReduceMotion: false) { context in
             let now = context.date
             VStack(alignment: .leading, spacing: 12) {
                 headerRow

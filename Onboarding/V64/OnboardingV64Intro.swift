@@ -13,7 +13,7 @@ struct OBIntroView: View {
 
     var body: some View {
         GeometryReader { g in
-            TimelineView(.animation) { ctx in
+            PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { ctx in
                 #if DEBUG
                 let t = OnboardingDebug.introT ?? ctx.date.timeIntervalSince(start)
                 #else

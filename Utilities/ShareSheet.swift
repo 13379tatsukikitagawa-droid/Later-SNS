@@ -22,16 +22,6 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-enum LinkInviteGenerator {
-    static func profileInviteURL(for id: UUID, code: String? = nil) -> URL {
-        if let code, !code.isEmpty {
-            return URL(string: "https://later.app/i/\(code)")!
-        } else {
-            return URL(string: "https://later.app/user/\(id.uuidString)")!
-        }
-    }
-}
-
 // MARK: - 共有の 中身(v111 §2 ・ Friend と Trip で 1つ)
 
 /// 共有シートに 渡す 物。送る 中身は 文と URL のまま、共有シートの 左上の 絵だけ Lattag の アイコン(Assets の `AppIconShare` ・ 1024px ・ 角丸は iOS が つける)に する。

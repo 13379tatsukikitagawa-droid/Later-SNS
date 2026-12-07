@@ -92,7 +92,7 @@ private struct UsageThumb: View {
     private let lime = HV.lime
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30.0, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             ZStack {
                 Color(hex: "1C1C1E")

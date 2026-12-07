@@ -203,7 +203,7 @@ private struct GroupEmptyHero: View {
             let screenWidth = proxy.size.width + V5.edge * 2
             let rx = GroupEmptyYouth.horizontalRadius(screenWidth: screenWidth)
             let center = CGPoint(x: proxy.size.width / 2, y: height / 2)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isActive || reduceMotion)) { context in
+            PausableTimeline(minimumInterval: 1.0 / 30, paused: !isActive || reduceMotion, stopsForReduceMotion: true) { context in
                 let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                 ZStack {
                     ForEach(0..<7, id: \.self) { index in

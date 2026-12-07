@@ -112,7 +112,7 @@ struct ReleaseRevealV89View: View {
         let photoW = width - 28
         let photoH = photoW * 4 / 3
         return VStack(spacing: 0) {
-            TimelineView(.animation(paused: frozen)) { ctx in
+            PausableTimeline(minimumInterval: nil, paused: frozen, stopsForReduceMotion: false) { ctx in
                 let st = RevealTiming.state(at: playsReveal ? clock.value(at: ctx.date) : 1_000, reduceMotion: reduceMotion)
                 ZStack {
                     if st.phase == .wave, let latentImage {
@@ -178,7 +178,7 @@ struct ReleaseRevealV89View: View {
             Text(LTCopy.revealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
             // v143:この 写真を 消す(確認は 1回だけ・警告の 振動)
             Button { LTHaptics.play(.tap); confirmDelete = true } label: {
-                Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(minWidth: 160, minHeight: 44)
+                Text("この写真を消す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.danger).frame(minWidth: 160, minHeight: 44)
             }.buttonStyle(PressShrinkStyle())
         }
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {

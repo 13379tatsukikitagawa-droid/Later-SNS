@@ -118,8 +118,8 @@ private struct HV68LensGlass: View {
                 .frame(width: 81, height: 59).position(x: 201, y: 204)
             // 回る 色の 帯(黄緑 ・ 緑 16%)
             // v111:16秒で 1回転と ゆっくり なので 12fps で 十分(60fps の 状態アニメは かえって 重い)
-            PausableTimeline(minimumInterval: 1.0 / 12) { date in
-                let a = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 16) / 16 * 360
+            PausableTimeline(minimumInterval: 1.0 / 12) { frame in
+                let a = frame.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 16) / 16 * 360
                 Circle().fill(AngularGradient(stops: [
                     .init(color: .clear, location: 0), .init(color: LattagPalette.lime.opacity(0.16), location: 0.12),
                     .init(color: .clear, location: 0.2), .init(color: .clear, location: 0.55),

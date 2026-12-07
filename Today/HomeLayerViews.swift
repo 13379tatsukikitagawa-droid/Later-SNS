@@ -808,7 +808,7 @@ private struct LayerMarquee: View {
     private var moving: Bool { isActive && !reduceMotion && !holding }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !moving)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 60.0, paused: !moving, stopsForReduceMotion: false) { context in
             let date = pausedAt ?? context.date
             let x = moving || pausedAt != nil
                 ? MarqueeMath.offset(time: date.timeIntervalSinceReferenceDate - pausedTotal, secondsPerLoop: seconds, phase: phase, setWidth: setWidth, reversed: reversed)
@@ -1222,7 +1222,7 @@ struct DevelopingFrame: View {
     static let ink = Color(hex: "4A3A2C")
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20.0, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             // 5秒で、もやが濃く → うすく(視差を減らすときは止める)
             let breath = reduceMotion ? 0.5 : (1 - cos(t * 2 * .pi / 5)) / 2

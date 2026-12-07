@@ -506,7 +506,7 @@ struct TodayView: View {
             (isChicHome && screen == .home ? palette.bg : Color.black).ignoresSafeArea()
 
             if rendersToday {
-            TimelineView(.animation(paused: launchClock == nil && sparkleStart == nil)) { context in
+            PausableTimeline(minimumInterval: nil, paused: launchClock == nil && sparkleStart == nil, stopsForReduceMotion: false) { context in
             HomeViewSwitch(
                 state: state,
                 now: now,
@@ -636,7 +636,7 @@ struct TodayView: View {
 
             // 月は画面の下端からの距離で置くため、セーフエリアを含む全画面の座標で配置する。
             GeometryReader { proxy in
-                TimelineView(.animation(paused: launchClock == nil)) { context in
+                PausableTimeline(minimumInterval: nil, paused: launchClock == nil, stopsForReduceMotion: false) { context in
                     let frame = launchFrame(at: context.date)
                     moonLayer(size: proxy.size, launch: frame)
                         .offset(y: frame.moonOffset)
@@ -2849,10 +2849,7 @@ struct RevealWaitCurtainV14: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("撮った1枚を届けています。しばらくお待ちください")
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 0.9), value: $dim)
         .onDisappear { dim = false }
     }
 }

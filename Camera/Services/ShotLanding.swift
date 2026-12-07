@@ -145,7 +145,7 @@ struct ShotSequenceOverlay: View {
     let reduceMotion: Bool
 
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSince(start)
             ZStack {
                 // ブリンク(0〜0.15 窓が黒く)
@@ -200,7 +200,7 @@ struct ShotFlightOverlay: View {
 
     var body: some View {
         let landing = FilmLanding.shared
-        TimelineView(.animation(paused: landed)) { context in
+        PausableTimeline(minimumInterval: nil, paused: landed, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSince(start) + ShotTiming.handOff
             let from = handOff.rect
             // 着く先:物干しのこま(わからなければ、上の方)

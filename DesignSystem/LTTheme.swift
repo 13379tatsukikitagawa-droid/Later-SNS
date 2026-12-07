@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // v134 Phase 1:デザインの 決まり(トークン)。色の 数字は ここと `LattagPalette`(Shared)だけに 書く。
 // 守る こと:土台は 真っ黒 ・ ライムは 押せる 物だけ ・ ガラスは 浮いている 操作だけ(`lgGlass`)・
@@ -10,13 +11,28 @@ enum LTColor {
     static let surface2  = Color(hex6: 0x151517)
     static let surface3  = Color(hex6: 0x1D1D20)
     static let surface4  = Color(hex6: 0x28282C)       // v135〜 押した時の 台
-    static let hairline  = Color.white.opacity(0.08)
-    static let hairline2 = Color.white.opacity(0.14)
-    static let ink       = Color(hex6: 0xF5F5F7)
-    static let ink2      = Color(hex6: 0xA3A3AB)
-    static let ink3      = Color(hex6: 0x66666E)       // 飾りの 字だけ(小さい 字は ink2 以上)
+    // 段階22(F-Z-23):iPhone の「コントラストを上げる」の 時の 値も ここ 1か所に 持つ(字は 1段 濃く ・ ink3 は ink2 に ・ ふちの 線は 白 40% 以上)。
+    // 呼ぶ 側は 今の 名前の まま(UIColor の 動的な 色なので 設定を 変えると すぐ 変わる)
+    static let hairline  = highContrast(UIColor(white: 1, alpha: 0.08), high: UIColor(white: 1, alpha: 0.40))
+    static let hairline2 = highContrast(UIColor(white: 1, alpha: 0.14), high: UIColor(white: 1, alpha: 0.48))
+    static let ink       = highContrast(0xF5F5F7, high: 0xFFFFFF)
+    static let ink2      = highContrast(0xA3A3AB, high: 0xD4D4DA)
+    static let ink3      = highContrast(0x66666E, high: 0xA3A3AB)       // 飾りの 字だけ(小さい 字は ink2 以上)。コントラストを上げる では ink2 と 同じ
     /// 写真 ・ カメラ ・ ぼかし ・ ガラスの 上の 2番目の 字(下が 透けて 見える ink2。白 64%)。かたい 暗い 地では ink2 を 使う
-    static let ink2OnPhoto = Color.white.opacity(0.64)
+    static let ink2OnPhoto = highContrast(UIColor(white: 1, alpha: 0.64), high: UIColor(white: 1, alpha: 0.88))
+    /// 段階22(F-G-13):危険の 赤(ログアウト ・ 写真を 消す ・ Trip を ぬける ・ 入力の まちがい)。ここ 1つから 使う
+    static let danger    = Color(hex6: 0xFF5A5A)
+
+    /// 段階22(F-Z-23):ふつうの 時と「コントラストを上げる」の 時の 2つの 値を 持つ 色
+    static func highContrast(_ normal: UIColor, high: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.accessibilityContrast == .high ? high : normal })
+    }
+    static func highContrast(_ normal: UInt32, high: UInt32) -> Color {
+        highContrast(rgb(normal), high: rgb(high))
+    }
+    private static func rgb(_ v: UInt32) -> UIColor {
+        UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
 
     static let lime      = LattagPalette.lime          // 押せる 物だけ(定義は 1か所)
     static let limeHi    = Color(hex6: 0xE9FFB0)       // ライムの 光った 所(#レンズの ハイライト)
@@ -41,8 +57,8 @@ enum LTColor {
     static let paperLabel = Color(hex6: 0x726E65)      // 紙の 上の 小さい ラベル(4.5:1 以上)
 
     // v152 Phase 1:仕様の 表の 足りなかった 分(足すだけ)
-    static let hair       = Color.white.opacity(0.08)          // 仕様の hair(= hairline)
-    static let hair2      = Color.white.opacity(0.14)          // 仕様の hair2(= hairline2)
+    static let hair       = hairline                           // 仕様の hair(= hairline。コントラストを上げる でも 同じ)
+    static let hair2      = hairline2                          // 仕様の hair2(= hairline2)
     static let veil       = Color(hex6: 0xC9D4CE)              // 現像中の 膜(0.79,0.83,0.81)
     static let handInk    = Color(hex6: 0x2B2823)              // 紙の 上の 字・チェキの 手書きの 名前
     static let stampGlow  = Color(hex6: 0xFF821E, opacity: 0.75)   // スタンプの うっすら 光

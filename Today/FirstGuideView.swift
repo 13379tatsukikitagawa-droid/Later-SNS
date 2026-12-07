@@ -88,7 +88,7 @@ private struct DoubleRingIcon: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
             ZStack {
                 ring(progress: t)

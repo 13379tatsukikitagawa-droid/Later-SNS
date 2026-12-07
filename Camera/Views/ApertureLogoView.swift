@@ -38,13 +38,8 @@ struct ApertureLogoView: View {
                     .foregroundStyle(tint)
                     .scaleEffect(isPulsing ? 1.06 : 0.96)
             }
-            .animation(
-                isAnimated ? .easeInOut(duration: 2.6).repeatForever(autoreverses: true) : .default,
-                value: isPulsing
-            )
-            .onAppear {
-                if isAnimated { isPulsing = true }
-            }
+            // 段階22(F-Z-22):裏 ・ 画面の 外 ・ 視差効果を 減らす で 止める
+            .loopWhileVisible(.easeInOut(duration: 2.6), value: $isPulsing, active: isAnimated)
 
             Text("Lattag")
                 .font(.system(size: 44, weight: wordmarkWeight))

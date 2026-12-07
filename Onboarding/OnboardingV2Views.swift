@@ -37,7 +37,7 @@ struct LaterDayView: View {
     var body: some View {
         GeometryReader { proxy in
             let metrics = OnboardingMetrics(size: proxy.size)
-            TimelineView(.animation(paused: !isActive || !autoplays)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !isActive || !autoplays, stopsForReduceMotion: false) { context in
                 let t = sceneProgress(at: context.date)
                 ZStack(alignment: .topLeading) {
                     DayRing(scene: index, t: t)
@@ -400,7 +400,7 @@ struct OnboardingWelcomeView: View {
         GeometryReader { proxy in
             let metrics = OnboardingMetrics(size: proxy.size)
             let orbCenter = CGPoint(x: proxy.size.width / 2, y: metrics.y(OnboardingMetrics.orbCenterY))
-            TimelineView(.animation(paused: finished)) { context in
+            PausableTimeline(minimumInterval: nil, paused: finished, stopsForReduceMotion: false) { context in
                 let t = context.date.timeIntervalSince(start) * 1000
                 ZStack {
                     if reduceMotion || voiceOverEnabled {

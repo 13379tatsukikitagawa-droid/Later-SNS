@@ -635,7 +635,7 @@ struct ProfileChekiArea: View {
             .padding(.horizontal, 18)
             .padding(.top, 22).padding(.bottom, 14)
             .frame(maxWidth: .infinity)
-            .onAppear { if editing && !reduceMotion { withAnimation(.easeInOut(duration: 0.18).repeatForever(autoreverses: true)) { wobble = true } } }
+            .loopWhileVisible(.easeInOut(duration: 0.18), value: $wobble, active: editing)
     }
 
     private var cheki: some View {

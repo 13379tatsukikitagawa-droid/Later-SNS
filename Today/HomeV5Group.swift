@@ -743,10 +743,7 @@ struct LocationModeButton: View {
         }
         .buttonStyle(.plain)
         .consumesTap()
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { breathe = true }
-        }
+        .loopWhileVisible(.easeOut(duration: 1.6), autoreverses: false, value: $breathe)
         .accessibilityLabel("位置の共有")
         .accessibilityValue(mode.title)
         .accessibilityHint("押すと、切りかわります")
@@ -918,7 +915,7 @@ struct V5GroupTileView: View {
 
     /// ゆっくり光の筋が横切る(3.6秒、overlay)
     private var shimmer: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isActive || reduceMotion)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 24, paused: !isActive || reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6) / 3.6
             GeometryReader { proxy in
                 LinearGradient(colors: [.clear, .white.opacity(0.28), .clear], startPoint: .leading, endPoint: .trailing)
@@ -1201,7 +1198,7 @@ struct MECard: View {
                     .padding(.leading, 24)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, 20)
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isActive)) { context in
+                PausableTimeline(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isActive, stopsForReduceMotion: true) { context in
                     let t = context.date.timeIntervalSinceReferenceDate
                     HStack(alignment: .top, spacing: 8) {
                         ForEach(0..<3, id: \.self) { i in

@@ -94,10 +94,7 @@ struct LampBadge: View {
         }
         .frame(width: diameter, height: diameter)
         .shadow(color: LampPalette.glowMid.opacity(0.7), radius: diameter * 0.28)
-        .onAppear {
-            guard breathes, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathe = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.2), value: $breathe, active: breathes)
     }
 }
 
@@ -131,8 +128,9 @@ struct LampButton: View {
         .buttonStyle(.plain)
         .overlay { effects }
         .consumesTap()
-        .onAppear(perform: startLoops)
-        .onChange(of: isLit) { _, _ in startLoops() }
+        // 段階22(F-Z-22):点いて いる 間は 呼吸 ・ 消えて いる 間は 誘いの 波(裏 ・ 画面の 外 ・ 視差効果を 減らす で 止まる)
+        .loopWhileVisible(.easeInOut(duration: 1.2), value: $breathe, active: isLit)
+        .loopWhileVisible(.easeOut(duration: 2.8), autoreverses: false, value: $hint, active: !isLit)
         .onChange(of: burst) { _, _ in playBurst() }
         .accessibilityLabel("灯をともす")
         .accessibilityValue(isLit ? "ともっています" : "")
@@ -182,18 +180,6 @@ struct LampButton: View {
             }
         }
         .allowsHitTesting(false)
-    }
-
-    private func startLoops() {
-        guard !reduceMotion else { return }
-        if isLit {
-            hint = false
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathe = true }
-        } else {
-            breathe = false
-            hint = false
-            withAnimation(.easeOut(duration: 2.8).repeatForever(autoreverses: false)) { hint = true }
-        }
     }
 
     private func playBurst() {

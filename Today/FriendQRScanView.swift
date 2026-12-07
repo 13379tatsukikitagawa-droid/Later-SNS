@@ -105,7 +105,7 @@ struct FriendQRScanView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.6), value: locked)
             if !locked {
                 HashOutlineShape().stroke(lime.opacity(0.16), lineWidth: 6).blur(radius: 1.5).frame(width: side * 0.62, height: side * 0.62)
-                TimelineView(.animation(paused: reduceMotion)) { ctx in
+                PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6) / 3.6
                     let k = reduceMotion ? 0.5 : (t < 0.5 ? t * 2 : (1 - t) * 2)
                     LinearGradient(colors: [.clear, lime.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(width: side - 36, height: 46).offset(y: (k - 0.5) * (side - 46 - 20))
@@ -119,7 +119,7 @@ struct FriendQRScanView: View {
     private var status: some View {
         HStack(spacing: 8) {
             if !notLattag { PulseDot(color: lime) }
-            Text(notLattag ? "LattagのQRではありません" : (locked ? "見つけた" : "友だちのQRをわくに")).font(Typo.ui(700, 14)).foregroundStyle(notLattag ? Color(hex: "FF453A") : .white)
+            Text(notLattag ? "LattagのQRではありません" : (locked ? "見つけた" : "友だちのQRをわくに")).font(Typo.ui(700, 14)).foregroundStyle(notLattag ? LTColor.danger : .white)
         }
     }
 
@@ -300,6 +300,6 @@ private struct PulseDot: View {
     @State private var on = false
     var body: some View {
         Circle().fill(color).frame(width: 8, height: 8).scaleEffect(on ? 1 : 0.7).opacity(on ? 1 : 0.5)
-            .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { on = true } }
+            .loopWhileVisible(.easeInOut(duration: 0.9), value: $on)        // 段階22(F-Z-22):裏 ・ 画面の 外 ・ 視差効果を 減らす で 止める
     }
 }

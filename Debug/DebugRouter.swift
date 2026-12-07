@@ -18,19 +18,15 @@ enum DebugRouter {
         switch name {
         case "hide": hide()
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
-        case "home": show(HomeV64Preview())
         case "yesterday": show(YesterdayV64Preview())
         case "yesterday64": showRaw(YesterdayV64View(input: YesterdayV64Preview.makeInput()))   // F-Z-03 ・ LOCKED(3):きのうの 画面(Friends タブ ・ 0人の「Friendを よぶ」は -debugFriendsMode nofriends)
-        case "develop": show(DevelopV64View(count: 3, times: ["11:57", "12:30", "14:02"], now: Calendar.current.date(bySettingHour: 11, minute: 57, second: 0, of: Date()) ?? Date()))
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "profilebereal": showRaw(ProfileDebugV161.me())
         case "tripinside": showRaw(TripInsideDebugV147.view())
         case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())
-        case "trip": showRaw(TripV83Preview())
         case "pop": showRaw(PopPreview())
-        case "triphome": showRaw(TripHomeV83Preview())
         case "tripchat": showRaw(TripChatV129Preview())
         case "tripsettings": showRaw(TripSettingsPreviewV106())
         case "invitepass":   // F-Z-03:今の Tripの 券(InviteQROverlay)。KEY は 手元の 合言葉 だけ(人の Trip に して 通信しない)
@@ -59,7 +55,6 @@ enum DebugRouter {
                                                        recent: [(id: "t0", image: nil, label: ProfileRevealRulesV170.developingNote, locked: true), (id: "t1", image: nil, label: ProfileRevealRulesV170.lockedNote, locked: true)]
                                                            + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.photo($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },
                                                        onSave: { _ in }, onClose: {}))
-        case "profileedit": showRaw(ProfileEditV88View(name: "ゆい", tags: ["カフェ", "音楽", "夜型"], avatar: SampleData.photo("f"), onPhoto: {}, onSave: { _, _ in }, onClose: {}))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, captured: Calendar.current.date(byAdding: .minute, value: -(15 * 60 + 18), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))
         case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
@@ -73,7 +68,6 @@ enum DebugRouter {
         case "widgethowto": showRaw(WidgetHowToV104(choice: .lens, sample: WidgetGuideV96.sample(), onBack: {}))
         case "live": showRaw(DebugLiveView())
         case "widgets": showRaw(DebugWidgetsView())
-        case "settings": showRaw(SettingsV87Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0))
         case "settings143": showRaw(SettingsV143Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0, groupCount: 1))   // F-Z-03:今の 設定(版の 表示の 字)
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
@@ -90,7 +84,6 @@ enum DebugRouter {
         case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
-        case "invite": showRaw(InviteV134View(name: "たつき", photos: ["d", "a", "b", "c"].map { SampleData.photo($0) }, onSend: {}, onCopy: {}, onQR: {}, onClose: {}))
         case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))
         default: return false
         }
@@ -124,7 +117,7 @@ enum DebugRouter {
         // 暗い キーボードは 下の `overrideUserInterfaceStyle = .dark` で 出す
         hide()
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
-        let vc = UIHostingController(rootView: view.dynamicTypeSize(...LTTypeScale.maxSize))
+        let vc = UIHostingController(rootView: view.dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))   // 段階22:窓に じかに 置くと scenePhase が 来ない(くり返しの 部品が 止まった ままに ならない ように)
         vc.view.frame = window.bounds
         vc.view.backgroundColor = .clear
         vc.overrideUserInterfaceStyle = .dark
@@ -147,78 +140,6 @@ enum DebugRouter {
 /// オープニングの 時間を 止めて 撮る ための 値
 enum OpeningDebug {
     nonisolated(unsafe) static var frozenT: Double?
-}
-
-/// DEBUG:Home(V64)を 起動引数の 状態で 直接 出す。
-/// 例:`-debugRoute home -debugShots 2 -debugFriends 3 -debugRequests 1 -debugHint 1 -debugBackdrop 1`
-struct HomeV64Preview: View {
-    var body: some View {
-        let d = UserDefaults.standard
-        var input = HomeV64Input()
-        input.shotsUsed = d.integer(forKey: "debugShots")
-        input.isNight = d.bool(forKey: "debugNight")
-        input.isFirstDay = d.bool(forKey: "debugFirstDay")
-        let friends = d.integer(forKey: "debugFriends")
-        input.friendCount = friends
-        input.requestCount = d.integer(forKey: "debugRequests")
-        input.showHint = d.bool(forKey: "debugHint")
-        input.pressedFocus = d.bool(forKey: "debugFocus")
-        input.spotlight = d.bool(forKey: "debugVeil")
-        input.openLiveAtStart = d.bool(forKey: "debugLive")
-        input.debugClock = d.bool(forKey: "debugLive") ? Calendar.current.date(bySettingHour: 11, minute: 54, second: 59, of: Date()) : nil
-        // v68 の 見本は 朝 7:33:50(ひらくまで 1:26:10)。-debugMock 1 で 見本と 同じ 時刻 ・ 同じ アバターに する
-        if d.bool(forKey: "debugMock") {
-            // v82 の 見本は 12:39:22(消灯まで 11:20:38)。夜は -debugNight 1(7:33:50)
-            input.debugClock = d.bool(forKey: "debugNight") ? Calendar.current.date(bySettingHour: 7, minute: 33, second: 50, of: Date()) : Calendar.current.date(bySettingHour: 12, minute: 39, second: 22, of: Date())
-            input.avatar = SampleData.photo("f")
-            input.avatarName = "たつき"
-        }
-        input.avatarBadge = d.object(forKey: "debugBadge") == nil ? true : d.bool(forKey: "debugBadge")
-        input.faces = SampleData.faces(count: d.integer(forKey: "debugFaces"))
-        if d.bool(forKey: "debugBackdrop") {
-            let k = d.string(forKey: "debugPhoto") ?? "d"
-            input.backdrop = [SampleData.photo(k) ?? SampleData.blurryPhoto(seed: 1)]
-            input.yesterdayPhoto = SampleData.photo("a") ?? SampleData.blurryPhoto(seed: 2)
-        }
-        input.page = d.integer(forKey: "debugPage")
-        if d.string(forKey: "debugTrips") != "none" {
-            let cal = Calendar.current, today = cal.startOfDay(for: Date())
-            func day(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: today) ?? today }
-            func ti(_ name: String, _ s: Int, _ e: Int, _ color: Int, _ cover: String, shots: Int = 0) -> TripHubItem {
-                TripHubItem.debugSample(id: UUID(), name: name, members: 3, memberImages: [SampleData.photo("a"), SampleData.photo("b"), SampleData.photo("c")], memberNames: ["よ", "れ", "か"], cover: SampleData.photo(cover), start: day(s), end: day(e), created: day(s - 5), color: color, shotsToday: shots, photoCount: 20)
-            }
-            input.tripItems = [ti("大阪", -1, 1, 0, "e", shots: 14), ti("部活の 合宿", 4, 6, 2, "c"), ti("京都", -28, -26, 3, "a")]
-        }
-        let names = ["あや", "れな", "そら"], cols = [Color(hex: "61DD7A"), Color(hex: "7FB0FF"), Color(hex: "6FCB8C")]
-        input.friends = (0..<min(3, friends)).map { HomeV64Friend(id: "fr\($0)", name: names[$0], color: cols[$0], image: SampleData.photo(["b", "b", "f"][$0]), avatar: SampleData.photo(["b", "b", "f"][$0]), shots: [3, 2, 0][$0], time: ["17:05", "12:40", nil][$0]) }
-        input.friendsCardPhoto = friends > 0 ? SampleData.photo("b") : nil
-        if input.requestCount > 0 {
-            let rn = friends > 0 ? [("ひなた", "@hinata_3304", "1h", "a"), ("りこ", "@riko_6982", "2h", "c"), ("さき", "@saki_6611", "5h", "b")] : [("りこ", "@riko_6982", "2h", "c"), ("さき", "@saki_6611", "5h", "b")]
-            input.requests = rn.enumerated().map { i, r in HomeV64Request(id: "rq\(i)", name: r.0, handle: r.1, ago: r.2, color: Color(hex: "7FB0FF"), image: SampleData.photo(r.3)) }
-        }
-        input.requestFaces = SampleData.faces(count: input.requestCount > 0 ? 3 : 0)
-        input.yesterdayThumbs = true ? [HomeV64Thumb(id: "t0", image: SampleData.photo("a"), time: "18:42"), HomeV64Thumb(id: "t1", image: SampleData.photo("b"), time: "16:05"), HomeV64Thumb(id: "t2", image: SampleData.photo("c"), time: "21:13")] : []
-        input.tripSamples = ["f", "c", "e"].compactMap { SampleData.photo($0) }
-        if d.bool(forKey: "debugTrip") {
-            let faces = [("ゆ", "F4F1EA"), ("れ", "7FB0FF"), ("あ", "61DD7A"), ("そ", "61D278")].map { HomeV64Face(id: $0.0, initial: $0.0, color: Color(hex: $0.1)) }
-            input.trip = HomeV64TripInfo(id: UUID(), name: "Kyoto", members: faces, frames: [0, 1, 2, 1, 3, 2, 0, 1] + [Int?](repeating: nil, count: 15), cover: SampleData.photo("b"), sub: "京都 2泊3日 ・ 11.16 — 11.18", dayText: "DAY 2 / 3", unread: 2)
-        }
-        input.debugScroll = CGFloat(d.integer(forKey: "debugScroll"))
-        input.debugSection = d.string(forKey: "debugSection")
-        var low = HomeV64LowerData()
-        let P = SampleData.photo
-        low.today = { let c = Calendar.current; let ds = [(9, 12), (13, 40), (20, 43)].compactMap { c.date(bySettingHour: $0.0, minute: $0.1, second: 0, of: Date()) }
-            return .init(thumbs: [P("c"), P("a"), P("e")], times: ["09:12", "13:40", "20:43"], dates: ds) }()
-        low.hero = .init(photo: P("d"), tag: "#朝", tagColor: Color(hex: "9ED8FF"), dateLabel: "11/15", moments: 6, people: 4, daysLeft: 6)
-        low.tiles = [.init(photo: P("d"), name: "あや", time: "17:05"), .init(photo: P("b"), name: "you", time: "16:05", own: true), .init(photo: P("d"), name: "れな", time: "12:40"), .init(photo: P("e"), name: "そら", time: "09:12")]
-        low.albums = (1...6).map { k in let lf = HVL.albumLeft(daysLeft: 7 - k, date: Calendar.current.date(byAdding: .day, value: -k, to: Date()) ?? Date()); return .init(label: "Nov \(16 - k)", left: lf.text, tiles: [[P("c"), P("d"), P("e")], [P("e"), P("f"), nil], [P("a"), P("b"), P("c")], [P("d"), P("e"), P("f")], [P("a"), P("c"), P("e")], [P("b"), P("d"), P("f")]][k - 1], more: [8, 5, 12, 3, 9, 6][k - 1], hot: lf.hot) }
-        low.onThisDay = (P("c"), 335, "'26 10 17")
-        if d.bool(forKey: "debugTrip") { low.trips = [(id: UUID(), name: "Kyoto", sub: "京都 2泊3日", cover: SampleData.photo("b"), day: "DAY 2 / 3", unread: 2)] }
-        input.lower = low
-        // -debugHour 7 で 9:00 まえ(きのうの カードは ぼかし + 鍵)
-        input.now = Calendar.current.date(bySettingHour: d.object(forKey: "debugHour") == nil ? 11 : d.integer(forKey: "debugHour"), minute: 54, second: 0, of: Date()) ?? Date()
-        return HomeV64View(input: input).background(Color.black).ignoresSafeArea()
-    }
 }
 
 extension SampleData {
@@ -315,41 +236,6 @@ struct YesterdayV64Preview: View {
         y.tripBadge = 1
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
         return y
-    }
-}
-
-/// DEBUG:Trip を つくる(`-debugStep 0〜3 -debugPass 1 -debugTripName "京都 2泊3日"`)
-struct TripV83Preview: View {
-    var body: some View {
-        let d = UserDefaults.standard
-        let ph = { (k: String) in SampleData.photo(k) }
-        let cal = Calendar.current
-        let y = cal.component(.year, from: Date())
-        var draft = TripDraft()
-        draft.name = d.string(forKey: "debugTripName") ?? ""
-        draft.start = cal.date(from: DateComponents(year: y, month: 11, day: 17)) ?? Date()
-        draft.end = cal.date(from: DateComponents(year: y, month: 11, day: 19)) ?? Date()
-        draft.invited = ["a", "b"]
-        let step = d.integer(forKey: "debugStep")
-        draft.coverIndex = step == 3 && !d.bool(forKey: "debugPass") ? 3 : 0
-        let friends = [("a", "れな"), ("b", "あや"), ("c", "そら"), ("d", "ひなた")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }
-        return TripNewV83View(friends: friends, photos: ["a", "b", "c", "d", "e", "f"].map { ph($0) }, myAvatar: ph("f"), startStep: step, startDraft: draft, onClose: {}, todayOverride: draft.start)
-            .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
-    }
-}
-
-/// DEBUG:Trip の ホーム(`-debugScrollY 400`)
-struct TripHomeV83Preview: View {
-    var body: some View {
-        let d = UserDefaults.standard
-        let ph = { (k: String) in SampleData.photo(k) }
-        let ms: [TripRoomData.Member] = [.init(id: "me", name: "you", avatar: ph("f")), .init(id: "a", name: "れな", avatar: nil), .init(id: "b", name: "あや", avatar: nil), .init(id: "c", name: "そら", avatar: nil)]
-        var data = TripRoomData(name: "Kyoto", sub: "京都 2泊3日 ・ 11/20 〜 11/22", dayNumber: 2, dayTotal: 3, colorIndex: 1, cover: ph("b"), members: ms, shotsToday: 7, shooters: Array(ms.prefix(3)))
-        let all = ["b", "c", "d", "e", "f", "a", "b", "c"].map { ph($0) }
-        data.days = [.init(id: "d1", number: 1, date: "11/20(金)", opened: 23, photos: all), .init(id: "d2", number: 2, date: "11/21(土)", opened: 7, photos: all, isToday: true), .init(id: "d3", number: 3, date: "11/22(日)", opened: 0, photos: Array(repeating: nil, count: 4), isFuture: true)]
-        data.chat = .init(name: "れな", text: "あと そらだけ。はよ 撮って", face: ms[1])
-        data.unread = 2
-        return TripRoomView(data: data, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
     }
 }
 

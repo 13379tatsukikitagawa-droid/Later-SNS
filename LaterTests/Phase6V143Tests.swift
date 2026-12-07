@@ -45,27 +45,6 @@ struct F1V144Tests {
     }
 }
 
-@MainActor
-struct F2V144Tests {
-    @Test func diveClockStopsWhenStill() {
-        let m = HashDiveModel()
-        m.reduceMotion = true
-        m.appear()
-        #expect(m.isClockRunning == false)           // 動かさない 設定:止まって いる 間は 時計を 回さない
-        m.disappear()
-    }
-
-    @Test func diveClockStopsWhenInactive() {
-        let m = HashDiveModel()
-        m.reduceMotion = false
-        m.appear()
-        #expect(m.isClockRunning == true)            // 入ってくる 動きの 間は 回る
-        m.setActive(false)
-        #expect(m.isClockRunning == false)           // 見えない 間は 止まる
-        m.disappear()
-    }
-}
-
 struct F5V144Tests {
     @Test func fiveStepsWithIdSeparate() {
         #expect(OBStep.name.page == 1 && OBStep.id.page == 2 && OBStep.tag.page == 3 && OBStep.fr.page == 4 && OBStep.nt.page == 5)

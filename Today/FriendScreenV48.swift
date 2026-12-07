@@ -113,7 +113,7 @@ struct FriendScreenV48: View {
     // MARK: 背景:ぼけた 写真 + ぼけた チェキ + ビネット
 
     private var background: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             ZStack {
                 Color.black
@@ -587,9 +587,6 @@ private struct PulsingDashedSeatBig: View {
             Text("+").font(.system(size: 20, weight: .light)).foregroundStyle(Darkroom.orange)
         }
         .frame(width: 56, height: 56)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { pulse = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.1), value: $pulse)
     }
 }

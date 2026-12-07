@@ -67,7 +67,7 @@ struct GroupLeaveOverlay: View {
     private var textTime: Double { max(1.5, successAt ?? .infinity) }
 
     var body: some View {
-        TimelineView(.animation(paused: pressStart == nil && leaveStart == nil)) { context in
+        PausableTimeline(minimumInterval: nil, paused: pressStart == nil && leaveStart == nil, stopsForReduceMotion: false) { context in
             let t = leaveStart.map { context.date.timeIntervalSince($0) }
             ZStack {
                 // 画面が暗くぼける(66%・ぼかし)
@@ -272,7 +272,7 @@ struct GroupLeaveOverlay: View {
     private func dialogV106(now: Date) -> some View {
         let progress = pressStart.map { min(1, now.timeIntervalSince($0) / hold) } ?? 0
         let t = v106Texts
-        let red = Color(hex: "FF453A")
+        let red = LTColor.danger
         return VStack(spacing: 0) {
             passWithCut(progress: progress).padding(.top, 4)
             Text(t.title).font(.system(size: 21, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 18)

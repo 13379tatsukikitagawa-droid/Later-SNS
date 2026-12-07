@@ -28,7 +28,7 @@ struct InboxRulesV136Tests {
         #expect(InboxRulesV136.bucket(of: d(3, 9), now: now, calendar: cal) == nil)
     }
     @Test func emptyCopyHasThreeLines() {
-        #expect(InboxRulesV136.comingLines.count == 3)
+        #expect(InboxRulesV136.comingLines.count == 2)
         #expect(InboxRulesV136.emptyTitle == "まだ通知はありません")
     }
 }

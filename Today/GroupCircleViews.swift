@@ -42,7 +42,7 @@ struct GroupCircle: View {
 
     var body: some View {
         let colors = GroupRingMath.auraPalettes[(GroupPalette.isValid(colorIndex) ? colorIndex : 0)]
-        TimelineView(.animation(paused: !(rotates && !reduceMotion) && popStart == nil)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !(rotates && !reduceMotion) && popStart == nil, stopsForReduceMotion: false) { context in
             let now = context.date
             ZStack {
                 ring(now: now)
