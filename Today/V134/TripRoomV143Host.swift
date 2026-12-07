@@ -8,11 +8,14 @@ struct TripRoomV143Host: View {
     let group: LaterGroup
     var me: UserProfile?
     var unread: Int
+    /// 段階58:下の トークの バーの 1行
+    var lastChat: TripRoomV143Data.LastChat? = nil
     var onClose: () -> Void
     var onShoot: () -> Void
     var onChat: () -> Void
-    var onInvite: () -> Void
     var onSettings: () -> Void
+    /// 段階58:「…」の ぬける(長押しの 確認へ 直接)
+    var onLeave: () -> Void = {}
 
     @State private var showQR = false
     @State private var showMine = false
@@ -23,19 +26,20 @@ struct TripRoomV143Host: View {
     private struct ViewerRequest: Identifiable { let id = UUID(); let day: Int; let index: Int }
     private struct RecapRequest: Identifiable { let id = UUID(); let day: Int? }
 
-    private var data: TripRoomV143Data { TripRoomV143Builder.data(group: group, me: me, now: Date(), unread: unread) }
+    private var data: TripRoomV143Data { TripRoomV143Builder.data(group: group, me: me, now: Date(), unread: unread, lastChat: lastChat) }
 
     var body: some View {
         let d = data
         TripRoomV143View(
-            data: d, onClose: onClose, onShoot: onShoot, onChat: onChat, onInvite: onInvite, onSettings: onSettings,
+            // 段階58:メンバーを 追加 = この Trip の 新しい QR(古い「TRIP PASS」の 券へは 行かない)
+            data: d, onClose: onClose, onShoot: onShoot, onChat: onChat, onInvite: { showQR = true }, onSettings: onSettings, onLeave: onLeave,
             onQR: { showQR = true },
             onRecap: { day in openRecap(day, data: d) },
             onOpenPhoto: { day, index in viewer = ViewerRequest(day: day, index: index) },
             onOpenMyProfile: { showMine = true }
         )
         .overlay(alignment: .top) {
-            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity) }
+            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 38).ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity) }
         }
         .fullScreenCover(isPresented: $showMine) { ProfileV82Host(onBack: { showMine = false }, onShoot: { showMine = false }) }       // v147 S12:自分の 顔 → 自分の Profile(もどると 同じ 日・同じ 場所)
         .fullScreenCover(isPresented: $showQR) { TripQRChekiHostV147(group: group, me: me) { showQR = false } }       // v147 S13:プロフィール QR と 同じ 全画面

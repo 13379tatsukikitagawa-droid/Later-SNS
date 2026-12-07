@@ -14,7 +14,7 @@ struct TripV143Tests {
         #expect(TripV143Rules.state(of: days[0], now: d(11, 26), cal: cal) == .opened)
         #expect(TripV143Rules.state(of: days[1], now: d(11, 26), cal: cal) == .today)
         #expect(TripV143Rules.state(of: days[2], now: d(11, 26), cal: cal) == .tomorrow)
-        #expect(TripV143Rules.chipSub(day: days[1], now: d(11, 26), cal: cal) == "11.26 · きょう")
+        #expect(TripV143Rules.chipSub(day: days[1], now: d(11, 26), cal: cal) == "11.26・きょう")   // 段階58:区切りは s54Sep(「·」は 使わない)
         #expect(TripV143Rules.waitingLine(day: days[2], now: d(11, 26), cal: cal) == "あしたの9:00から撮れる")
     }
 

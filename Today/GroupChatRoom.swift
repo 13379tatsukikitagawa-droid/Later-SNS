@@ -195,7 +195,7 @@ struct GroupChatRoomView: View {
         }
         .fullScreenCover(item: Binding(get: { tripPass.map { PassBox(url: $0) } }, set: { if $0 == nil { tripPass = nil } })) { box in
             // F-F-13:前の TripPassView は 消した。今の Trip の QR の カード(GroupSheet の「QR」と 同じ)
-            InviteQROverlay(group: group, url: box.url, auraIndex: max(0, group.colorIndex), memberCount: max(1, group.members.count)) { tripPass = nil }
+            TripQRChekiHostV147(group: group, me: nil) { tripPass = nil }   // 段階58:古い 券は 消した。QR は 1つ(box.url は 同じ 招待)
                 .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $showsInviteFriends) {

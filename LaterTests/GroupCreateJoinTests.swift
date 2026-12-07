@@ -18,7 +18,7 @@ struct GroupCreateJoinTests {
     }
 
     @Test func 名前は12文字まで_改行と絵文字はとりのぞく() {
-        #expect(GroupNameRules.sanitizeInput("あいうえおかきくけこさしすせそ") == "あいうえおかきくけこさし")
+        #expect(GroupNameRules.sanitizeInput("あいうえおかきくけこさしすせそ") == "あいうえおかきくけこさしすせ")   // 段階58:上限は 14(新しい Trip と 同じ)
         #expect(GroupNameRules.sanitizeInput("帰り道\nの4人") == "帰り道の4人")
         #expect(GroupNameRules.sanitizeInput("朝活🌅ぐみ👍🏽") == "朝活ぐみ")
         #expect(GroupNameRules.finalize("  しずかな会  ") == "しずかな会")

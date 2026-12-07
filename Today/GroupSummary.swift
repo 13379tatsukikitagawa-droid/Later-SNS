@@ -187,9 +187,10 @@ enum GroupPalette {
 }
 
 enum GroupNameRules {
-    static let maxLength = 12
+    /// 段階58:名前の 上限は これ 1つ(新しい Trip ・ 設定 ・ 保存 が 同じ 数を 読む。前は 新しい Trip 14 ・ 設定 12 で ずれて いた)
+    static let maxLength = 14
 
-    /// 入力中の名前を整える:改行・絵文字を取りのぞき、12文字まで(前後の空白は確定時に削る)
+    /// 入力中の名前を整える:改行・絵文字を取りのぞき、maxLength 文字まで(前後の空白は確定時に削る)
     static func sanitizeInput(_ input: String) -> String {
         let filtered = input.filter { character in
             !character.isNewline && !isEmoji(character)

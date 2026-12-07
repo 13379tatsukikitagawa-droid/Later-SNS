@@ -16,13 +16,6 @@ struct TripHubView: View {
     var title: String? = nil
     var onScroll: (CGFloat) -> Void = { _ in }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var weekOffset = 0
-    @State private var picked: Date?
-    @State private var frontRequest: UUID?
-    @State private var note: String?
-    @State private var frontID: UUID?
     @State private var visibleHeight: CGFloat = 0
 
     /// 0件の 中身に つかう 高さ(上の バーの 下 〜 下の バーの 上)
@@ -31,10 +24,7 @@ struct TripHubView: View {
         return TripEmptyLayoutV44.available(visibleHeight: visibleHeight, topInset: topInset, legacyBar: legacy)
     }
 
-    private static let wd = ["月", "火", "水", "木", "金", "土", "日"]
     private var cal: Calendar { .current }
-    private var thisWeek: Date { TripHubRules.weekStart(of: now, cal: cal) }
-    private var week: Date { cal.date(byAdding: .day, value: weekOffset * 7, to: thisWeek) ?? thisWeek }
 
     private func phaseOf(_ t: TripHubItem) -> (phase: TripPhase, needsDates: Bool) { TripHubRules.phase(start: t.start, end: t.end, created: t.created, now: now, cal: cal) }
     private var live: [TripHubItem] { items.filter { phaseOf($0).phase == .live }.sorted { ($0.start ?? $0.created) > ($1.start ?? $1.created) } }
@@ -54,11 +44,15 @@ struct TripHubView: View {
                     }
                     .frame(minHeight: emptyHeight > 0 ? emptyHeight : nil, alignment: .top)
                 } else {
-                if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
-                    if let front = live.first ?? upcoming.first { ticket(front).padding(.horizontal, 14) }
-                    actions.padding(.horizontal, 14).padding(.top, 12)
-                    let rest = (live.dropFirst().map { $0 } + upcoming.filter { $0.id != (live.first ?? upcoming.first)?.id })
-                    if !rest.isEmpty { section("これから", sub: nil).padding(.top, 28); VStack(spacing: 8) { ForEach(rest) { smallRow($0) } }.padding(.horizontal, 14) }
+                    if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
+                    let front = live.first ?? upcoming.first
+                    if let front {
+                        ticket(front).padding(.horizontal, 14)
+                        openedRow(front).padding(.horizontal, 14).padding(.top, 14)
+                    }
+                    actions.padding(.horizontal, 14).padding(.top, 14)
+                    let rest = (live.dropFirst().map { $0 } + upcoming.filter { $0.id != front?.id })
+                    if !rest.isEmpty { section(LTCopy.s58HubUpcoming, sub: nil).padding(.top, 28); VStack(spacing: 12) { ForEach(rest) { smallRow($0) } }.padding(.horizontal, 14) }
                     if !ended.isEmpty { endedSection }
                 }
                 Color.clear.frame(height: items.isEmpty ? TripEmptyLayoutV44.trailing : 140)
@@ -76,110 +70,167 @@ struct TripHubView: View {
         .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in onScroll(v) }
     }
 
-    // MARK: 搭乗券(紙)。左 = Trip を ひらく / 右の 半券 = この Trip の QR + 9:00 までの 時間(押すと QR の シート)
+    // MARK: 搭乗券(段階58:共通の TripPass)。押すと Trip の 部屋 ・ 半券の # = この Trip の QR
+
+    private func dayText(_ t: TripHubItem) -> String {
+        let (phase, _) = phaseOf(t)
+        if phase == .upcoming { return LTCopy.s58PassStartsIn(n: "\(t.start.map { TripHubRules.daysUntil($0, now: now, cal: cal) } ?? 0)") }
+        let total = (t.start != nil && t.end != nil) ? TripHubRules.totalDays(start: t.start!, end: t.end!, cal: cal) : nil
+        let dayNo = t.start.map { TripHubRules.dayNumber(start: $0, now: now, cal: cal) } ?? 1
+        return total.map { LTCopy.s58PassDayOf(day: "\(dayNo)", total: "\($0)") } ?? LTCopy.s58PassDay(day: "\(dayNo)")
+    }
 
     private func ticket(_ t: TripHubItem) -> some View {
         let f = DateFormatter(); f.dateFormat = "M.d"
-        let (phase, _) = phaseOf(t)
-        let total = (t.start != nil && t.end != nil) ? TripHubRules.totalDays(start: t.start!, end: t.end!, cal: cal) : nil
-        let dayNo = t.start.map { TripHubRules.dayNumber(start: $0, now: now, cal: cal) } ?? 1
-        let dayText: String = phase == .upcoming ? "あと\(t.start.map { TripHubRules.daysUntil($0, now: now, cal: cal) } ?? 0)日" : (total.map { "\(dayNo)日目 / \($0)日間" } ?? "\(dayNo)日目")
-        let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: now) ?? now
-        let next = nine > now ? nine : (cal.date(byAdding: .day, value: 1, to: nine) ?? nine.addingTimeInterval(86400))
-        return HStack(spacing: 0) {
-            Button { LTHaptics.play(.tap); onOpen(t.id) } label: {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("LATTAG TRIP").font(LTFont.ui(12.5, weight: .heavy)).tracking(1.6).foregroundStyle(LTColor.paperLabel)
-                        Spacer(minLength: 4)
-                        HStack(spacing: 6) { Circle().fill(LTColor.lime).frame(width: 8, height: 8); Text(dayText).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7) }
-                            .padding(.horizontal, 12).frame(height: 32).background(Color(hex6: 0x111111), in: Capsule())
-                    }
-                    HStack(alignment: .lastTextBaseline, spacing: 10) {
-                        Text(TripV143Rules.destinationCode(t.name)).font(LTFont.display(66)).foregroundStyle(LTColor.paperInk)
-                        Text(t.name).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    if let s = t.start, let e = t.end {
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 0) { Text("FROM").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: s)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
-                            Rectangle().fill(LTColor.paperInk2.opacity(0.4)).frame(height: 1).overlay(Circle().fill(LTColor.paperInk).frame(width: 9, height: 9))
-                            VStack(alignment: .trailing, spacing: 0) { Text("TO").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel); Text(f.string(from: e)).font(LTFont.display(26)).foregroundStyle(LTColor.paperInk) }
+        let status = dayText(t)
+        return Button { onOpen(t.id) } label: {
+            TripPass(size: .large, code: TripV143Rules.destinationCode(t.name), name: t.name, status: status, live: phaseOf(t).phase == .live) {
+                HStack(alignment: .bottom, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let s = t.start, let e = t.end {
+                            HStack(alignment: .bottom, spacing: 10) {
+                                TripPassField(label: LTCopy.s58PassFrom, value: f.string(from: s))
+                                Rectangle().fill(LTColor.paperInk2.opacity(0.35)).frame(height: 1).padding(.bottom, 12)
+                                    .overlay { Image(systemName: "airplane").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.paperInk2).padding(.bottom, 12) }
+                                    .accessibilityHidden(true)
+                                TripPassField(label: LTCopy.s58PassTo, value: f.string(from: e), alignment: .trailing)
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            HStack(spacing: -10) { ForEach(Array(t.memberImages.prefix(4).enumerated()), id: \.offset) { i, img in ticketFace(img, t.memberNames[safe: i] ?? "", 32) } }
+                            Spacer(minLength: 4)
+                            (Text(LTCopy.s58PassToday).foregroundColor(LTColor.paperInk2) + Text("\(t.shotsToday)").font(LTFont.display(22)).foregroundColor(LTColor.paperInk) + Text(" / \(t.perDay)枚").foregroundColor(LTColor.paperInk2))
+                                .font(LTFont.ui(13, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
-                    HStack(spacing: 8) {
-                        HStack(spacing: -10) { ForEach(Array(t.memberImages.prefix(4).enumerated()), id: \.offset) { i, img in ticketFace(img, t.memberNames[safe: i] ?? "", 34) } }
-                        Text("\(t.members)人").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
-                        Spacer(minLength: 4)
-                        (Text("きょう ").foregroundColor(LTColor.paperInk2) + Text("\(t.shotsToday)").font(LTFont.display(22)).foregroundColor(LTColor.paperInk) + Text(" / \(t.perDay)枚").foregroundColor(LTColor.paperInk2))
-                            .font(LTFont.ui(13.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel("\(t.name)をひらく。\(dayText)。きょう\(t.shotsToday)枚、\(t.perDay)枚まで")
-            Rectangle().fill(.clear).frame(width: 1).overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1.4, dash: [5, 4])).foregroundColor(LTColor.paperInk2.opacity(0.4)))
-            Button { LTHaptics.play(.sheet); onQR(t.id) } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: "qrcode").font(LTFont.fixed(44, weight: .regular)).foregroundStyle(LTColor.paperInk)
-                        .frame(width: 84, height: 84).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Text("9:00に\nひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel).multilineTextAlignment(.center)
-                    FilmCountdownV170(target: next.addingTimeInterval(HomeClockV170.offset), font: LTFont.display(24), style: LTColor.paperInk, minimumScale: 0.6, unitFont: LTFont.ui(11, weight: .heavy))   // 段階54:のこり時間は「20時間57分」(秒は 1時間を 切ってから)
-                }.frame(width: 116).padding(.vertical, 12).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel("\(t.name)のQRをひらく")
+                    qrStub(t)
+                }
+            }
         }
-        .background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous))
+        .buttonStyle(.lt(.card))
+        .accessibilityLabel("\(t.name)をひらく。\(status)。きょう\(t.shotsToday)枚、\(t.perDay)枚まで")
+        .accessibilityAction(named: LTCopy.s58PassQrA11y(name: t.name)) { onQR(t.id) }   // 半券の # は 券の 中の ボタン。読み上げでは 動作で 出す
+    }
+
+    /// 半券の QR(本物の QR は 押した 先の シート)。段階58 レビュー:ライムの # の 印(= 撮る)は 使わない。
+    /// 券の ライムは いま の Trip の 点 1つ だけ(ライムの 面は 1かたまりに 1つ)。印は Lattag の QR と 同じ 形
+    /// (3つの 目 + まんなかの #)を 紙の 黒 1色で(システムの 仮の 絵 ・ ライムの アイコンは 使わない)
+    private func qrStub(_ t: TripHubItem) -> some View {
+        Button { onQR(t.id) } label: {
+            VStack(spacing: 4) {
+                qrMark.frame(width: 48, height: 48)
+                Text(verbatim: "QR").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+            }
+            .frame(minWidth: 56, minHeight: 64).contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.icon, haptic: .sheet))
+        .accessibilityLabel(LTCopy.s58PassQrA11y(name: t.name))
+    }
+
+    /// 半券の QR の 印(かざり ・ 読みこめる QR は シートの 方)。目 3つ(外 枠 + 中の 四角)+ 右下に #
+    private var qrMark: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let eye = s * 0.4, gap = s - eye * 2
+            let eyeView = ZStack {
+                RoundedRectangle(cornerRadius: eye * 0.22, style: .continuous).strokeBorder(LTColor.paperInk, lineWidth: eye * 0.16)
+                RoundedRectangle(cornerRadius: eye * 0.1, style: .continuous).fill(LTColor.paperInk).padding(eye * 0.3)
+            }.frame(width: eye, height: eye)
+            VStack(spacing: gap) {
+                HStack(spacing: gap) { eyeView; eyeView }
+                HStack(spacing: gap) {
+                    eyeView
+                    Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().foregroundStyle(LTColor.paperInk)
+                        .padding(eye * 0.14).frame(width: eye, height: eye)
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 
     private func ticketFace(_ img: UIImage?, _ name: String, _ size: CGFloat) -> some View {
-        ZStack {
-            if let img { Image(uiImage: img).resizable().scaledToFill() }
-            else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.fixed(size * 0.42, weight: .heavy)).foregroundStyle(.white)) }
-        }.frame(width: size, height: size).clipShape(Circle()).overlay(Circle().strokeBorder(LTColor.paper, lineWidth: 2))
+        LTAvatar(name: name, image: img, size: size).overlay(Circle().strokeBorder(LTColor.paper, lineWidth: 2))
     }
 
+    /// v132:ひらいた 写真の 1行(サムネ だけ ・ きょうの 分は ぼかし + 鍵)。何も ない 時は 出さない
+    @ViewBuilder private func openedRow(_ t: TripHubItem) -> some View {
+        if !t.openedThumbs.isEmpty || t.hasLocked {
+            Button { onOpen(t.id) } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(t.openedDay > 0 ? LTCopy.s58HubOpened(day: "\(t.openedDay)", n: "\(t.openedCount)") : LTCopy.s58HubNotYet)
+                        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    HStack(spacing: 6) {
+                        ForEach(Array(t.openedThumbs.enumerated()), id: \.offset) { _, img in thumb(img) }
+                        if t.hasLocked { lockedThumb(t.lockedThumb) }
+                        Spacer(minLength: 0)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.lt(.card))
+            .accessibilityLabel(t.openedDay > 0 ? LTCopy.s58HubOpened(day: "\(t.openedDay)", n: "\(t.openedCount)") : LTCopy.s58HubNotYet)
+        }
+    }
+
+    private func thumb(_ img: UIImage?) -> some View {
+        Group { if let img { Image(uiImage: img).resizable().scaledToFill() } else { LTColor.surface3 } }
+            .frame(width: 54, height: 72).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func lockedThumb(_ img: UIImage?) -> some View {
+        ZStack {
+            if let img { Image(uiImage: img).resizable().scaledToFill() } else { LTColor.surface3 }
+            Image(systemName: "lock.fill").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink)
+        }
+        .frame(width: 54, height: 72).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+    }
+
+    /// 0件と 同じ 2つ(文 ・ 段 ・ 角丸)。一覧では ライムに しない(主役は 券)
     private var actions: some View {
         HStack(spacing: 10) {
-            Button { LTHaptics.play(.tap); onNew() } label: {
-                HStack(spacing: 8) { Image(systemName: "plus").foregroundStyle(LTColor.lime); Text("新しいTrip") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-            }.buttonStyle(PressShrinkStyle())
-            Button { LTHaptics.play(.tap); onJoinKey() } label: {
-                HStack(spacing: 8) { Image(systemName: "viewfinder"); Text("QRで参加") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-            }.buttonStyle(PressShrinkStyle())
+            Button { onNew() } label: {
+                Label(LTCopy.tripEmptyCreate, systemImage: "plus").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity).frame(minHeight: 52).contentShape(Rectangle())
+            }.buttonStyle(.lt(.ledge(face: LTColor.surface1, ledge: LTColor.surface4, radius: LTRadius.button, depth: 4)))
+            Button { onJoinKey() } label: {
+                Label(LTCopy.tripEmptyJoin, systemImage: "qrcode.viewfinder").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity).frame(minHeight: 52).contentShape(Rectangle())
+            }.buttonStyle(.lt(.ledge(face: LTColor.surface1, ledge: LTColor.surface4, radius: LTRadius.button, depth: 4)))
         }
     }
 
     private func section(_ title: String, sub: String?) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
+            Text(title).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.ink)
             Spacer()
             if let sub { Text(sub).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
         }.padding(.horizontal, 20).padding(.bottom, 12)
     }
 
-    /// 「これから」の Trip(小さい 行)
+    /// 「これから」の Trip(小さい 券)
     private func smallRow(_ t: TripHubItem) -> some View {
         let f = DateFormatter(); f.dateFormat = "M.d"
-        let until = t.start.map { TripHubRules.daysUntil($0, now: now, cal: cal) }
-        return Button { LTHaptics.play(.tap); onOpen(t.id) } label: {
-            HStack(spacing: 12) {
-                Text(TripV143Rules.destinationCode(t.name)).font(LTFont.display(30)).foregroundStyle(LTColor.paperInk).frame(width: 64, height: 48).background(LTColor.paper, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                    Text([t.start.map { f.string(from: $0) }, t.end.map { f.string(from: $0) }].compactMap { $0 }.joined(separator: " – ") + "・\(t.members)人").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                }
-                Spacer()
-                if let until { Text(until == 0 ? "きょうから" : "あと\(until)日").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2) }
-            }.padding(.horizontal, 12).frame(height: 68).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }.buttonStyle(PressShrinkStyle())
+        let range = [t.start.map { f.string(from: $0) }, t.end.map { f.string(from: $0) }].compactMap { $0 }.joined(separator: " → ")
+        return Button { onOpen(t.id) } label: {
+            TripPass(size: .small, code: TripV143Rules.destinationCode(t.name), name: t.name, status: dayText(t), showsLabel: false) {
+                Text(range.isEmpty ? "—" : range)
+                    .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.lt(.card))
+        .accessibilityLabel("\(t.name)。\(dayText(t))")
     }
 
     // MARK: おわった Trip(写真の 表紙 + ▶ Recap・2列)
 
     private var endedSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            section("おわったTrip", sub: ended.contains { $0.photoCount > 0 } ? "Recapができています" : nil).padding(.top, 30)
+            section(LTCopy.s58HubEnded, sub: ended.contains { $0.photoCount > 0 } ? LTCopy.s58HubRecapReady : nil).padding(.top, 30)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(ended) { t in endedCard(t) }
             }.padding(.horizontal, 14)
@@ -189,26 +240,26 @@ struct TripHubView: View {
     private func endedCard(_ t: TripHubItem) -> some View {
         let f = DateFormatter(); f.dateFormat = "M.dd"
         let range = [t.start, t.end].compactMap { $0 }.map { f.string(from: $0) }.joined(separator: " – ")
-        return Button { LTHaptics.play(.tap); onOpen(t.id) } label: {
+        return Button { onOpen(t.id) } label: {
             ZStack(alignment: .bottomLeading) {
-                Group { if let c = t.cover { Image(uiImage: c).resizable().scaledToFill() } else { LinearGradient(colors: [Color(hex6: 0x3A3A3F), Color(hex6: 0x1C1C1F)], startPoint: .top, endPoint: .bottom) } }
+                Group { if let c = t.cover { Image(uiImage: c).resizable().scaledToFill() } else { LinearGradient(colors: [LTColor.surface4, LTColor.surface2], startPoint: .top, endPoint: .bottom) } }
                     .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t.name).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                    Text("\(range)・\(t.members)人・\(t.photoCount)枚").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(t.name).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text("\(range)・\(t.members)人・\(t.photoCount)枚").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.7)
                 }.padding(12)
             }
             .overlay(alignment: .topLeading) {
                 if t.photoCount > 0 {                                                   // F-F-21:押せない 札は ライムに しない(押すと カード全体 = 部屋。Recap は 部屋の メニュー)
-                    HStack(spacing: 5) { Image(systemName: "play.fill").font(LTFont.fixed(11, weight: .bold)); Text("Recap").font(LTFont.ui(TripEndedBadgeV21.textSize, weight: .heavy)) }
+                    HStack(spacing: 5) { Image(systemName: "play.fill").font(LTFont.fixed(11, weight: .bold)); Text(verbatim: "Recap").font(LTFont.ui(TripEndedBadgeV21.textSize, weight: .heavy)) }
                         .foregroundStyle(LTColor.ink).padding(.horizontal, 10).frame(height: TripEndedBadgeV21.height)
                         .background(TripEndedBadgeV21.fill, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1)).padding(10)
                         .accessibilityHidden(true)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(t.photoCount > 0 ? "\(t.name)。おわったTrip。Recapあり" : "\(t.name)。おわったTrip")
+        }.buttonStyle(.lt(.card)).accessibilityLabel(t.photoCount > 0 ? "\(t.name)。おわったTrip。Recapあり" : "\(t.name)。おわったTrip")
     }
 }
 
@@ -249,43 +300,8 @@ enum TripEmptyLayoutV44 {
     static func bottom(compact: Bool) -> CGFloat { compact ? 12 : bottomGap }
 }
 
-/// 段階44:押せる 物は 下に 段(色の 影)・ 押すと しずむ(offset と 影の 長さ だけ 動かす)
-struct TripLedgeButtonStyleV44: ButtonStyle {
-    var fill: Color
-    var ledge: Color
-    var stroke: Color? = nil
-    var depth: CGFloat = 4
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous)
-        let down = configuration.isPressed ? depth - 1 : 0
-        return configuration.label
-            .background(fill, in: shape)
-            .overlay { if let stroke { shape.strokeBorder(stroke, lineWidth: 1.2) } }
-            .compositingGroup()
-            .shadow(color: ledge, radius: 0, y: depth - down)
-            .offset(y: down)
-            .padding(.bottom, depth)
-            .animation(reduceMotion ? nil : .spring(response: 0.18, dampingFraction: 0.7), value: configuration.isPressed)
-    }
-}
-
-/// 搭乗券の 形(角丸 + 左右の まんなかに 切りこみ)
-struct TripTicketShapeV44: Shape {
-    var radius: CGFloat = LTRadius.pass
-    var notch: CGFloat = 9
-    func path(in r: CGRect) -> Path {
-        let base = Path(roundedRect: r, cornerRadius: radius, style: .continuous)
-        let cut = Path { p in
-            p.addEllipse(in: CGRect(x: r.minX - notch, y: r.midY - notch, width: notch * 2, height: notch * 2))
-            p.addEllipse(in: CGRect(x: r.maxX - notch, y: r.midY - notch, width: notch * 2, height: notch * 2))
-        }
-        return base.subtracting(cut)
-    }
-}
-
-/// Trip が 0の 時(見本 72 ・ 段階44 で みがいた):紙の 搭乗券「WHERE TO?」+ 行き先の アイデア + [Tripをつくる] [QRかリンクで参加]
+/// Trip が 0の 時(見本 72 ・ 段階44 で みがいた ・ ユーザーが 決めた 形):紙の 搭乗券「WHERE TO?」+ 行き先の アイデア + [Tripをつくる] [QRかリンクで参加]
+/// 段階58:紙の 券は 共通の TripPass。地名チップを 押すと その 地名で 新しい Trip(TripNewPrefillV58)
 struct TripEmptyV143: View {
     var onNew: () -> Void
     var onJoin: () -> Void
@@ -301,14 +317,14 @@ struct TripEmptyV143: View {
             Spacer(minLength: TripEmptyLayoutV44.gapBelow(compact: compact))
             chips
             VStack(spacing: 10) {
-                Button { LTHaptics.play(.tap); onNew() } label: {
+                Button { onNew() } label: {
                     Text(LTCopy.tripEmptyCreate).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .frame(maxWidth: .infinity).frame(height: 56).contentShape(Rectangle())
-                }.buttonStyle(TripLedgeButtonStyleV44(fill: LTColor.lime, ledge: LTColor.limeLo))
-                Button { LTHaptics.play(.tap); onJoin() } label: {
+                        .frame(maxWidth: .infinity).frame(minHeight: 56).contentShape(Rectangle())
+                }.buttonStyle(.lt(.ledge(face: LTColor.lime, ledge: LTColor.limeLo, radius: LTRadius.button, depth: 4)))
+                Button { onJoin() } label: {
                     Text(LTCopy.tripEmptyJoin).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                        .frame(maxWidth: .infinity).frame(height: 52).contentShape(Rectangle())
-                }.buttonStyle(TripLedgeButtonStyleV44(fill: LTColor.surface1, ledge: LTColor.surface4, stroke: LTColor.hairline2))
+                        .frame(maxWidth: .infinity).frame(minHeight: 52).contentShape(Rectangle())
+                }.buttonStyle(.lt(.ledge(face: LTColor.surface1, ledge: LTColor.surface4, radius: LTRadius.button, depth: 4)))
             }
             .padding(.horizontal, 14).padding(.top, compact ? 10 : 14)
             Color.clear.frame(height: TripEmptyLayoutV44.bottom(compact: compact))
@@ -316,44 +332,51 @@ struct TripEmptyV143: View {
         .frame(maxHeight: .infinity)
     }
 
-    /// 紙の 搭乗券(封筒と 同じ 紙 ・ 内側に 細い 点線 ・ 左右の 切りこみ ・ -1° ・ 影)
+    /// 紙の 搭乗券(共通の TripPass ・ 内側に 細い 点線 ・ 左右の 切りこみ ・ -1° ・ 影)
     private var card: some View {
-        let shape = TripTicketShapeV44()
-        let inner = RoundedRectangle(cornerRadius: LTRadius.pass - 9, style: .continuous)
-        return VStack(spacing: 0) {
-            if !compact { Text(verbatim: "LATTAG TRIP").font(LTFont.stamp(12)).tracking(2.6).foregroundStyle(LTColor.paperLabel).padding(.bottom, 8) }
-            Text(verbatim: "WHERE TO?").font(LTFont.display(compact ? 46 : 58)).tracking(0.6).foregroundStyle(LTColor.paperInk)
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Text(LTCopy.tripEmptyTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-                .lineLimit(1).minimumScaleFactor(0.75).padding(.top, compact ? 8 : 12)
-            Text(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
-                .lineLimit(TripEmptyLayoutV44.lineLimit).minimumScaleFactor(0.75).padding(.top, 6)
+        TripPass(size: compact ? .medium : .large, code: "WHERE TO?", showsLabel: !compact, alignment: .center, perforated: false) {
+            VStack(spacing: 6) {
+                Text(LTCopy.tripEmptyTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.paperInk)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
+                    .lineLimit(TripEmptyLayoutV44.lineLimit).minimumScaleFactor(0.75)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.top, compact ? 2 : 4)
         }
-        .padding(.horizontal, 26).padding(.top, compact ? 18 : 26).padding(.bottom, compact ? 20 : 28)
-        .frame(maxWidth: .infinity)
-        .background { ZeroPaperV172(sheen: true) }
-        .overlay { inner.inset(by: 9).strokeBorder(LTColor.paperInk2.opacity(0.32), style: StrokeStyle(lineWidth: 1, dash: [4, 4])) }
-        .overlay { shape.stroke(LinearGradient(colors: [.white.opacity(0.7), .clear, LTColor.chekiInkV169.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 1) }   // 角の すれ ・ 上の 光
-        .clipShape(shape)
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.55), radius: 18, y: 14)
         .rotationEffect(.degrees(TripEmptyLayoutV44.tilt))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("trip.empty.card")
     }
 
-    /// 行き先の アイデア(見るだけ)。右端は フェードで 切る
+    /// 行き先の アイデア:押すと その 地名で 新しい Trip(段階58)。右端は フェードで 切る
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(Self.ideas, id: \.self) { w in
-                    Text(w).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 14).frame(height: 40)
-                        .background(LTColor.surface1, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                    Button { TripNewPrefillV58.set(w); onNew() } label: { LTChip(w, style: .filter(selected: false)) }
+                        .buttonStyle(.lt(.button, haptic: .select))
+                        .accessibilityLabel(LTCopy.s58EmptyChipA11y(place: w))
                 }
             }
         }
         .contentMargins(.horizontal, 14, for: .scrollContent)
         .mask { HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36) } }
-        .accessibilityHidden(true)
+    }
+}
+
+/// 段階58:0件の 地名チップ → 新しい Trip の 名前に 入れておく(1分 だけ ・ 1回 だけ 取りだす)。
+/// Home の 入口(HomeV64Host ・ TodayView)は 今の まま(onNew の 形を 変えない)
+@MainActor
+enum TripNewPrefillV58 {
+    private static var pending: (name: String, at: Date)?
+    static let lifetime: TimeInterval = 60
+
+    static func set(_ name: String, now: Date = Date()) { pending = (name, now) }
+    /// 1回 だけ 取りだす(古い 物は すてる)
+    static func take(now: Date = Date()) -> String? {
+        defer { pending = nil }
+        guard let p = pending, now.timeIntervalSince(p.at) <= lifetime else { return nil }
+        return p.name
     }
 }

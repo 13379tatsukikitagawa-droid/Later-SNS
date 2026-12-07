@@ -2,18 +2,20 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// v106 §5:Trip の 設定(編集の とき だけ ・ 全画面 シート 1枚)。新しく つくる 流れ(NewGroupFlowView)は そのまま。
-/// パスの 見本が 下の 項目に 合わせて すぐ 変わる。保存 = 名前 ・ 表紙(`GroupSettingsService.save`)。
+/// v106 §5:Trip の 設定(編集の とき だけ ・ 全画面 シート 1枚)。新しく つくる 流れ(TripNewV143View)は そのまま。
+/// パスの 見本が 下の 項目に 合わせて すぐ 変わる。保存 = 名前 ・ 表紙 ・ 日にち ・ 色(`GroupSettingsService.save`)。
 /// ぬける / おわる は 今までの 確認 + 演出(GroupLeaveOverlay)に つなぐ。
+/// 段階58:券は 共通の TripPass(傾けない)・ ライムは 下の「保存」1つ ・ ラベルは 日本語 ・ 左上は 丸い × ・
+/// 「よぶ」は この Trip の 新しい QR(古い 券へは 行かない)・ 知らせは 共通の トースト。
 struct TripSettingsV106Sheet: View {
     let group: LaterGroup
     let isHost: Bool
-    var onInvite: () -> Void = {}
     var onLeave: () -> Void = {}
     var onEnd: () -> Void = {}
     var onClose: () -> Void = {}
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query private var profiles: [UserProfile]
     @State private var name = ""
     @State private var cover: UIImage?
     @State private var coverData: Data?
@@ -25,7 +27,9 @@ struct TripSettingsV106Sheet: View {
     @State private var end = Calendar.current.startOfDay(for: Date())
     @State private var pulse = false
     @State private var saving = false
-    @State private var toast: String?
+    @State private var showQR = false
+    @State private var toastCenter = LTToastCenter()
+    @State private var pickedID: UUID?
     @FocusState private var focused: Bool
 
     private var datesChanged: Bool {
@@ -40,40 +44,49 @@ struct TripSettingsV106Sheet: View {
     }
     private var changed: Bool { colorChanged || GroupEditRules.canSave(originalName: group.name, name: name, photoChanged: coverData != nil, colorChanged: false) || datesChanged }
     private var tripPhotos: [LaterPhoto] { Array(group.photos.sorted { $0.captureDate > $1.captureDate }.prefix(24)) }
+    private var datesText: String {
+        guard hasDates else { return "" }
+        let f = DateFormatter(); f.dateFormat = "MM.dd"
+        return "\(f.string(from: start)) → \(f.string(from: end))"
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(hex: "0B0B0C").ignoresSafeArea()
-            VStack(spacing: 0) {
-                topBar
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 26) {
-                        passPreview.frame(maxWidth: .infinity).padding(.top, 6)
-                        coverRow
-                        nameRow
-                        whenRow
-                        colorRow
-                        membersRow
-                        noticeRow
-                        redZone
-                    }.padding(.horizontal, 16).padding(.bottom, 60)
-                }.scrollDismissesKeyboard(.interactively)
+        VStack(spacing: 0) {
+            LTNavBar(title: LTCopy.s58SettingsTitle, leading: .close { onClose() })
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    passPreview.padding(.top, 6)
+                    coverRow
+                    nameRow
+                    whenRow
+                    colorRow
+                    membersRow
+                    noticeRow
+                    redZone
+                }.padding(.horizontal, 16).padding(.bottom, 24)
             }
-            if let toast {
-                Text(toast).font(Typo.ui(700, 13)).foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(.black.opacity(0.85), in: Capsule()).padding(.top, 70).transition(.opacity)
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // ライムは これ 1つ(変えた 時 だけ)
+                PrimaryButton(title: saving ? LTCopy.s54ActionSave + "…" : LTCopy.s54ActionSave, kind: changed ? .lime : .gray, haptic: nil) { save() }
+                    .disabled(!changed || saving)
+                    .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
+                    .background(LTColor.sheet)
             }
         }
+        .background(LTColor.sheet.ignoresSafeArea())
+        .ltToastHost(.underBar, center: toastCenter)
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $showQR) { TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { showQR = false } }
         .onAppear {
-            name = group.name
+            name = GroupNameRules.sanitizeInput(group.name)
             cover = group.iconImageData.flatMap { UIImage(data: $0) }
             chatOn = !GroupChatStore.shared.isMuted(group.id)
             if let s = group.tripStart, let e = group.tripEnd { hasDates = true; start = s; end = e }
             color = resolvedColor
         }
         .onChange(of: start) { _, v in if end < v { end = v } }
-        .onChange(of: name) { _, v in name = GroupNameRules.sanitizeInput(v); bump() }
+        .onChange(of: name) { _, v in let c = GroupNameRules.sanitizeInput(v); if c != v { name = c }; bump() }
         .onChange(of: picker) { _, item in
             guard let item else { return }
             Task {
@@ -83,70 +96,59 @@ struct TripSettingsV106Sheet: View {
         }
     }
 
-    private var topBar: some View {
-        HStack {
-            Button { Haptics.play(.tick); onClose() } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(.white.opacity(0.8)).frame(minWidth: 64, minHeight: 44, alignment: .leading) }
-            Spacer()
-            Text("Tripの設定").font(Typo.ui(900, 17)).foregroundStyle(.white)
-            Spacer()
-            Button { save() } label: {
-                Text("保存").font(Typo.ui(900, 14)).foregroundStyle(changed ? HV.ink : LTColor.ink2).padding(.horizontal, 16).frame(height: 36, alignment: .center)
-                    .background(changed ? HV.lime : Color.white.opacity(0.08), in: Capsule()).frame(minWidth: 64, minHeight: 44, alignment: .trailing)
-            }.disabled(!changed || saving)
-        }.padding(.horizontal, 16).padding(.top, 14)
-    }
-
-    // パスの 見本(250 × 330 ・ -2° ・ 角丸 22)
+    // パスの 見本(共通の TripPass small ・ 傾けない)。表紙を えらぶと 半券に 小さく 出る
     private var passPreview: some View {
-        ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(hex: "2A2326"))
-                .overlay { if let cover { Image(uiImage: cover).resizable().scaledToFill() } }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
-                Text("TRIP PASS").font(Typo.label(12)).tracking(2.4).foregroundStyle(HV.lime)
-                Text(name.isEmpty ? " " : name).font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
-                Text("\(group.members.count)人").font(Typo.label(12)).foregroundStyle(.white.opacity(0.7))
-            }.padding(18)
+        TripPass(size: .small, code: TripV143Rules.destinationCode(name), name: name.isEmpty ? " " : name) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !datesText.isEmpty { Text(datesText).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperInk2).lineLimit(1) }
+                    HStack(spacing: 6) {
+                        Circle().fill(PopColor.trip(color)).frame(width: 10, height: 10).overlay(Circle().strokeBorder(LTColor.paperInk.opacity(0.2), lineWidth: 1))
+                    }
+                }
+                Spacer(minLength: 4)
+                if let cover {
+                    Image(uiImage: cover).resizable().scaledToFill().frame(width: 52, height: 52)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            }
         }
-        .frame(width: 250, height: 330)
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1))
-        .rotationEffect(.degrees(-2))
         .scaleEffect(pulse ? 1.02 : 1)
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
         .accessibilityHidden(true)
     }
 
     private func bump() {
         guard !reduceMotion else { return }
         withAnimation(.easeOut(duration: 0.16)) { pulse = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.2)) { pulse = false } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(LTMotion.tap) { pulse = false } }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2) }
+    private func label(_ t: String) -> some View { Text(t).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader) }
+
+    private var field: some Shape { RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous) }
 
     private var coverRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("COVER")
+            label(LTCopy.s58SettingsCover)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picker, matching: .images) {
-                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text("写真をえらぶ").font(Typo.ui(700, 11)) }
-                            .foregroundStyle(.white).frame(width: 84, height: 112).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text(LTCopy.s58SettingsPickPhoto).font(LTFont.ui(12, weight: .bold)).multilineTextAlignment(.center) }
+                            .foregroundStyle(LTColor.ink).padding(.horizontal, 6).frame(width: 84, height: 112).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     ForEach(tripPhotos, id: \.id) { p in
                         let img = V64Images.image(key: "tc\(p.id)", data: p.imageData, maxPixel: 240)
+                        let on = pickedID == p.id && coverData != nil
                         Button { if let full = UIImage(data: p.imageData) { select(full); pickedID = p.id } } label: {
-                            ZStack { Color(hex: "222222"); if let img { Image(uiImage: img).resizable().scaledToFill() } }
+                            ZStack { LTColor.surface3; if let img { Image(uiImage: img).resizable().scaledToFill() } }
                                 .frame(width: 84, height: 112).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(pickedID == p.id && coverData != nil ? HV.lime : .clear, lineWidth: 3))
-                        }.buttonStyle(.plain)
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? LTColor.ink : .clear, lineWidth: 3))
+                        }.buttonStyle(.lt(.card, haptic: nil)).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
             }
         }
     }
-    @State private var pickedID: UUID?
 
     private func select(_ img: UIImage) {
         let maxSide: CGFloat = 1200
@@ -154,58 +156,57 @@ struct TripSettingsV106Sheet: View {
         let size = CGSize(width: img.size.width * s, height: img.size.height * s)
         let scaled = UIGraphicsImageRenderer(size: size).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
         cover = scaled; coverData = scaled.jpegData(compressionQuality: 0.85)
-        Haptics.play(.sel); bump()
+        LTHaptics.play(.select); bump()
     }
 
     private var nameRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("NAME")
+            label(LTCopy.s58SettingsName)
             HStack {
-                TextField("", text: $name, prompt: Text("Tripのなまえ").foregroundColor(LTColor.ink2)).font(Typo.ui(800, 18)).foregroundStyle(.white).focused($focused)
-                Text("\(name.count) / \(GroupNameRules.maxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2)
-            }.padding(.horizontal, 16).frame(height: 54).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                TextField("", text: $name, prompt: Text(LTCopy.s58SettingsNamePlaceholder).foregroundColor(LTColor.ink2)).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).focused($focused)
+                Text("\(name.count) / \(GroupNameRules.maxLength)").font(LTFont.label(13)).foregroundStyle(LTColor.ink2)
+            }.padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
         }
     }
 
-    /// v110 §5:日にち(週の 帯 ・ いま / これから / おわった に 使う)。なければ「日にちを 入れる」
+    /// v110 §5:日にち(いま / これから / おわった に 使う)。なければ「日にちを 入れる」
     private var whenRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("WHEN")
+            label(LTCopy.s58SettingsWhen)
             VStack(spacing: 0) {
                 if hasDates {
                     HStack {
-                        Text("はじまり").font(Typo.ui(700, 14)).foregroundStyle(.white.opacity(0.7))
+                        Text(LTCopy.s58SettingsStart).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
                         Spacer()
-                        DatePicker("", selection: $start, displayedComponents: .date).labelsHidden().tint(HV.lime)
-                    }.padding(.horizontal, 16).frame(height: 52)
-                    Divider().overlay(.white.opacity(0.08))
+                        DatePicker("", selection: $start, displayedComponents: .date).labelsHidden().tint(LTColor.ink)
+                    }.padding(.horizontal, 16).frame(minHeight: 52)
+                    Divider().overlay(LTColor.hairline)
                     HStack {
-                        Text("おわり").font(Typo.ui(700, 14)).foregroundStyle(.white.opacity(0.7))
+                        Text(LTCopy.s58SettingsEnd).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
                         Spacer()
-                        DatePicker("", selection: $end, in: start..., displayedComponents: .date).labelsHidden().tint(HV.lime)
-                    }.padding(.horizontal, 16).frame(height: 52)
+                        DatePicker("", selection: $end, in: start..., displayedComponents: .date).labelsHidden().tint(LTColor.ink)
+                    }.padding(.horizontal, 16).frame(minHeight: 52)
                 } else {
-                    Button { Haptics.play(.pop); withAnimation(.easeOut(duration: 0.2)) { hasDates = true } } label: {
-                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text("日にちを入れる").font(Typo.ui(800, 15)); Spacer() }
-                            .foregroundStyle(HV.lime).padding(.horizontal, 16).frame(height: 54)
-                    }.buttonStyle(.plain)
+                    Button { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { hasDates = true } } label: {
+                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text(LTCopy.s58SettingsAddDates).font(LTFont.ui(15, weight: .heavy)); Spacer() }
+                            .foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 54).contentShape(Rectangle())
+                    }.buttonStyle(.lt(.button, haptic: .select))
                 }
-            }.background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }.background(LTColor.surface3, in: field)
         }
     }
 
     /// v110 §3-1:Trip の 色(4つの 丸)。週の 帯の 線 ・ いまの カードの ふち ・ 日の ブロックに 使う
     private var colorRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("COLOR")
+            label(LTCopy.s58SettingsColor)
             HStack(spacing: 16) {
                 ForEach(0..<4, id: \.self) { i in
-                    Button { Haptics.play(.sel); withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { color = i } } label: {
+                    Button { withAnimation(LTMotion.tap) { color = i } } label: {
                         Circle().fill(PopColor.trip(i)).frame(width: 40, height: 40)
-                            .overlay(Circle().strokeBorder(.white, lineWidth: color == i ? 3 : 0))
-                            .scaleEffect(color == i ? 1.12 : 1)
-                            .frame(width: 48, height: 48).contentShape(Rectangle())
-                    }.buttonStyle(PopPressStyle()).accessibilityLabel(["ピンク", "空色", "黄色", "ライム"][i]).accessibilityAddTraits(color == i ? .isSelected : [])
+                            .overlay(Circle().strokeBorder(LTColor.ink, lineWidth: color == i ? 3 : 0).padding(-5))
+                            .frame(width: 52, height: 52).contentShape(Rectangle())
+                    }.buttonStyle(.lt(.icon, haptic: .select)).accessibilityLabel(["ピンク", "空色", "黄色", "ライム"][i]).accessibilityAddTraits(color == i ? .isSelected : [])
                 }
                 Spacer(minLength: 0)
             }
@@ -214,25 +215,22 @@ struct TripSettingsV106Sheet: View {
 
     private var membersRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("MEMBERS")
+            label(LTCopy.s58SettingsMembers)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
+                HStack(alignment: .top, spacing: 14) {
                     ForEach(group.members, id: \.id) { m in
                         VStack(spacing: 6) {
-                            ZStack {
-                                Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                if let d = m.profileImageData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(m.name.prefix(1))).font(Typo.ui(900, 16)).foregroundStyle(.white) }
-                            }.frame(width: 40, height: 40).clipShape(Circle())
-                            Text(m.name).font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7).frame(width: 56)
+                            LTAvatar(name: m.name, id: m.cloudKitUserRecordName ?? "", image: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, size: 40)
+                            Text(m.name).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(width: 56)
                         }
                     }
-                    Button { Haptics.play(.click); onInvite() } label: {
+                    Button { showQR = true } label: {
                         VStack(spacing: 6) {
-                            Image(systemName: "plus").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(HV.lime).frame(width: 40, height: 40)
-                                .overlay(Circle().strokeBorder(HV.lime.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                            Text("よぶ").font(Typo.ui(700, 11)).foregroundStyle(HV.lime)
-                        }.frame(minWidth: 44, minHeight: 44)
-                    }.buttonStyle(.plain)
+                            Image(systemName: "plus").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40)
+                                .overlay(Circle().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                            Text(LTCopy.s58SettingsInvite).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        }.frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())
+                    }.buttonStyle(.lt(.icon, haptic: .sheet)).accessibilityLabel(LTCopy.s58RoomMenuInvite)
                 }
             }
         }
@@ -240,23 +238,24 @@ struct TripSettingsV106Sheet: View {
 
     private var noticeRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            label("NOTICE")
-            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(Typo.ui(700, 15)).foregroundStyle(.white) }   // F-F-20:していること(この Trip の チャットの 通知)
-                .tint(HV.lime).padding(.horizontal, 16).frame(minHeight: 54).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .onChange(of: chatOn) { _, on in GroupChatStore.shared.setMuted(group.id, !on); Haptics.play(.sel) }
+            label(LTCopy.s58SettingsNotice)
+            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink) }   // F-F-20:していること(この Trip の チャットの 通知)
+                .tint(PopColor.trip(color))      // 段階58:ライムは 保存 だけ。スイッチは この Trip の 色
+                .padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
+                .onChange(of: chatOn) { _, on in GroupChatStore.shared.setMuted(group.id, !on); LTHaptics.play(.select) }
         }
     }
 
     private var redZone: some View {
         VStack(spacing: 10) {
-            Button { Haptics.play(.warn); onLeave() } label: { redLabel("Tripをぬける", "あなただけ") }.buttonStyle(.plain)
-            if isHost { Button { Haptics.play(.warn); onEnd() } label: { redLabel("Tripをおわる", "みんな") }.buttonStyle(.plain) }
+            Button { onLeave() } label: { redLabel(LTCopy.s58SettingsLeave, LTCopy.s58SettingsLeaveSub) }.buttonStyle(.lt(.button, haptic: .warning))
+            if isHost { Button { onEnd() } label: { redLabel(LTCopy.s58SettingsEndTrip, LTCopy.s58SettingsEndSub) }.buttonStyle(.lt(.button, haptic: .warning)) }
         }.padding(.top, 6)
     }
     private func redLabel(_ t: String, _ sub: String) -> some View {
-        HStack { Text(t).font(Typo.ui(800, 15)); Spacer(); Text(sub).font(Typo.ui(600, 12)).opacity(0.7) }
-            .foregroundStyle(LTColor.danger).padding(.horizontal, 16).frame(height: 54)
-            .background(LTColor.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        HStack { Text(t).font(LTFont.ui(15, weight: .heavy)); Spacer(); Text(sub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+            .foregroundStyle(LTColor.danger).padding(.horizontal, 16).frame(minHeight: 54)
+            .background(LTColor.danger.opacity(0.12), in: field)
     }
 
     private func save() {
@@ -268,15 +267,13 @@ struct TripSettingsV106Sheet: View {
                 var ts: Date?? = nil, te: Date?? = nil
                 if datesChanged { ts = .some(Calendar.current.startOfDay(for: start)); te = .some(Calendar.current.startOfDay(for: end)) }
                 try await GroupSettingsService.save(group: group, name: name, iconData: coverData.map { Optional($0) }, colorIndex: nil, tripStart: ts, tripEnd: te, tripColor: colorChanged ? color : nil, context: modelContext)
-                Haptics.play(.success)
-                withAnimation { toast = "Tripを更新しました" }
+                LTHaptics.play(.success)
+                toastCenter.show(LTCopy.s58SettingsSaved, kind: .success)
                 try? await Task.sleep(for: .seconds(0.9))
                 onClose()
             } catch {
-                Haptics.play(.warn)
-                withAnimation { toast = "つながっていません。あとでもう一度" }
-                try? await Task.sleep(for: .seconds(2))
-                withAnimation { toast = nil }
+                LTHaptics.play(.warning)
+                toastCenter.show(LTCopy.s58SettingsFailed, kind: .error)
             }
         }
     }

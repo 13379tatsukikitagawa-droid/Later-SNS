@@ -72,13 +72,12 @@ struct Stage18TripPassTests {
         #expect(TripKeyLink.key(from: TripKeyLink.url(forKey: "meadow95")) == "meadow95")
     }
 
-    @Test("Trip の QR の カード(InviteQROverlay)の 字は 12pt 以上")
-    func inviteQRLabelsAreReadable() {
-        guard let all = Stage18Source.text("Today/GroupInvite.swift"),
-              let a = all.range(of: "struct InviteQROverlay"), let b = all.range(of: "private func savePassImage", range: a.upperBound..<all.endIndex) else { return }
-        let src = String(all[a.lowerBound..<b.lowerBound])
-        for small in ["mono(8.5)", "mono(10.5)", "size: 10.5", "mono(8)"] { #expect(!src.contains(small), "\(small)") }
-        #expect(!src.contains(".foregroundStyle(.white.opacity(0.6))"))
+    @Test("段階58:古い Trip の 券(InviteQROverlay)は 消した(呼び先も)")
+    func inviteQROverlayIsGone() {
+        let files = Stage18Source.appSources()
+        guard files.count > 100 else { return }
+        let hits = files.filter { _, s in s.contains("InviteQROverlay(") || s.contains("struct InviteQROverlay") }.map(\.0)
+        #expect(hits.isEmpty, "\(hits)")
     }
 
     @Test("送ると こう 見える(TripInvitePreview)の 字は 12pt 以上 ・ 紙の 上は paperInk2")

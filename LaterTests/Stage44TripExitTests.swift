@@ -195,7 +195,7 @@ struct Stage44TripEmptyTests {
         #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")
         #expect(TripEmptyV143.ideas.contains("京都") && TripEmptyV143.ideas.count == 6)
         let src = Stage44Source.text("Today/V64/TripHubView.swift")
-        #expect(src.contains("TripLedgeButtonStyleV44(fill: LTColor.lime, ledge: LTColor.limeLo)"))
+        #expect(src.contains(".ledge(face: LTColor.lime, ledge: LTColor.limeLo"))      // 段階58:共通の LTPressStyle(.ledge)
         #expect(!src.contains("次の朝9:00にまとめて見られます"))
         // ライムは［Tripをつくる］だけ
         let empty = src.components(separatedBy: "struct TripEmptyV143").last ?? ""

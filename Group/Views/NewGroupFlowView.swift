@@ -741,8 +741,8 @@ struct NewGroupFlowView: View {
     /// v58 §4:できた → QR パス(前の ラウンドで 作った InviteQROverlay を そのまま 使う)
     @ViewBuilder
     private var doneBody: some View {
-        if let createdGroup, let url = createdShareURL {
-            InviteQROverlay(group: createdGroup, url: url, auraIndex: createdGroup.colorIndex, memberCount: picked.count + 1, onClose: closeTapped)
+        if let createdGroup, createdShareURL != nil {
+            TripQRChekiHostV147(group: createdGroup, me: nil, onClose: closeTapped)   // 段階58:古い 券は 消した。QR は 1つ
         } else {
             // 保険:リンクが まだ ない(通常は ここに 来ない。create() が .failed に 回す)
             ProgressView().tint(.white)

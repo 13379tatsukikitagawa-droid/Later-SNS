@@ -30,11 +30,8 @@ enum DebugRouter {
         case "tripchat": showRaw(TripChatV129Preview())      // `-debugTray photos|stickers` ・ `-debugChatEmpty YES` ・ `-debugOffline YES` ・ `-debugChatFocus YES` ・ `-debugChatMany YES`
         case "roomchat": showRaw(GroupChatRoomPreviewS61())  // 段階61:個人の 部屋(Trip で ない 部屋)の チャット
         case "tripsettings": showRaw(TripSettingsPreviewV106())
-        case "invitepass":   // F-Z-03:今の Tripの 券(InviteQROverlay)。KEY は 手元の 合言葉 だけ(人の Trip に して 通信しない)
-            let g = LaterGroup(name: "大阪")
-            g.inviteCode = "peach-meadow-river-3827"; g.ckZoneName = "debug"; g.ckZoneOwnerName = "debug_other"
-            showRaw(InviteQROverlay(group: g, url: InviteConfig.joinLink(shareURL: URL(string: "https://www.icloud.com/share/0abcDEF123#Later")!), auraIndex: 1, memberCount: 4, onClose: {})
-                .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))
+        case "invitepass":   // 段階58:古い 券(InviteQROverlay)は 消した。今の Trip の QR を 出す
+            showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
@@ -722,7 +719,8 @@ enum TripInsideDebugV147 {
         let states: [TripV143Rules.DayState] = [.opened, .today, .tomorrow]
         let days = (0..<3).map { i in TripRoomV143Data.Day(number: i + 1, date: cal.date(byAdding: .day, value: i - 1, to: today) ?? today, state: states[i], photos: i == 1 ? photos : []) }
         let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: cal.date(byAdding: .day, value: 1, to: today) ?? today) ?? today
-        let data = TripRoomV143Data(id: UUID(), name: "大阪", code: "OSA-LDNE", destCode: "OSA", start: days[0].date, end: days[2].date, dayTotal: 3, dayNumber: dayNo, members: members, days: days, unread: 2, nextOpen: nine)
+        let data = TripRoomV143Data(id: UUID(), name: "大阪", code: "OSA-LDNE", destCode: "OSA", start: days[0].date, end: days[2].date, dayTotal: 3, dayNumber: dayNo, members: members, days: days, unread: 2, nextOpen: nine,
+                                    lastChat: .init(name: "ようこ", text: "道頓堀のたこ焼き、もう1回行きたい"))
         return TripRoomV143View(data: data)
     }
 }

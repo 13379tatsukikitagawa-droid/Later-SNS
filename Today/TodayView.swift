@@ -602,13 +602,20 @@ struct TodayView: View {
             }
 
             if let group = tripHome {
+                let roomData = tripHomeData(group)
                 TripRoomV143Host(
-                    group: group, me: currentUser, unread: tripHomeData(group).unread,
+                    group: group, me: currentUser, unread: roomData.unread,
+                    lastChat: roomData.chat.map { TripRoomV143Data.LastChat(name: $0.name, text: $0.text) },   // 段階58:下の トークの バー
                     onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { tripHome = nil } },
                     onShoot: { tripHome = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { CaptureRequestStore.shared.pendingRequestID = UUID() } },
                     onChat: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = group } },
-                    onInvite: { sheetGroup = group },
-                    onSettings: { settingsGroup = group }
+                    onSettings: { settingsGroup = group },
+                    onLeave: {
+                        // 段階58:「…」の ぬける = 設定を 通らず 長押しの 確認へ
+                        guard let user = currentUser else { return }
+                        leavingGroup = group
+                        withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                    }
                 )
                 .transition(.move(edge: .trailing))
                 .zIndex(8)
@@ -668,7 +675,6 @@ struct TodayView: View {
                         TripSettingsV106Sheet(
                             group: group,
                             isHost: GroupLeaveService.isHost(group, currentUserRecordName: CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName),
-                            onInvite: { settingsGroup = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sheetGroup = group } },
                             onLeave: {
                                 guard let user = currentUser else { return }
                                 settingsGroup = nil
@@ -740,7 +746,8 @@ struct TodayView: View {
             }
 
             if let inviteQR {
-                InviteQROverlay(group: inviteQR.group, url: inviteQR.url, auraIndex: inviteQR.aura, memberCount: inviteQR.memberCount) {
+                // 段階58:QR は 新しい 全画面の QR(TripQRChekiHostV147)1つ。古い「TRIP PASS」の 券は 消した
+                TripQRChekiHostV147(group: inviteQR.group, me: currentUser) {
                     withAnimation(.easeOut(duration: 0.25)) { self.inviteQR = nil }
                 }
                 .transition(.opacity)
@@ -857,7 +864,8 @@ struct TodayView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openGroupRequested)) { note in
             // 招待リンクをひらいた人が、すでにメンバーだった:そのグループの画面へ
             guard let id = note.object as? UUID, let group = sharedGroups.first(where: { $0.id == id }) else { return }
-            if screen == .home { sheetGroup = group }
+            // 段階58:Trip は その 部屋へ(古い グループの シート ・ 券へは 行かない)
+            if screen == .home { if group.isPersonalSpace { sheetGroup = group } else { openChat(group.id) } }
         }
         .onReceive(NotificationCenter.default.publisher(for: .replayLaunchAnimation)) { note in
             replayLaunch(note)

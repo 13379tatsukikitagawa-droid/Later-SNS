@@ -25,9 +25,4 @@ struct GroupSnapshotTests {
         try write(view.environment(\.dynamicTypeSize, .accessibility1), size: CGSize(width: 390, height: 420), name: "group_add_sheet_\(count)_ax1")
     }
 
-    @Test func qr() throws {
-        let group = LaterGroup(name: "京都")
-        let view = InviteQROverlay(group: group, url: InviteConfig.joinLink(shareURL: URL(string: "https://www.icloud.com/share/0abcDEF123#Later")!), auraIndex: 1, memberCount: 4, onClose: {})
-        try write(view, size: CGSize(width: 390, height: 844), name: "invite_qr")
-    }
 }
