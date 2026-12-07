@@ -791,7 +791,7 @@ struct OnboardingV64View: View {
         guard requestedInvite, let rn = invitedRecord else { return }
         let myName = name
         Task { @MainActor in
-            if await FriendRequests.send(to: rn, toName: invitedBy ?? "", myName: myName) {
+            if await FriendRequests.sendOutcome(to: rn, toName: invitedBy ?? "", myName: myName) != nil {   // 申請中 でも すぐ 友だち でも 控えは もう いらない
                 UserDefaults.standard.removeObject(forKey: "pendingFriendRecordName")
             }
         }

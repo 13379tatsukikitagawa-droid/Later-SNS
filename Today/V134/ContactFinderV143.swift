@@ -230,7 +230,14 @@ struct ContactFinderV143View: View {
             Button {
                 guard !sending.contains(m.id) else { return }
                 sending.insert(m.id); LTHaptics.play(.tap)
-                Task { if await FriendRequests.send(to: m.recordName, toName: m.name, myName: myName) { LTHaptics.play(.success); model.markRequested(m.id) }; sending.remove(m.id) }
+                Task {
+                    // おたがいに 申請 → すぐ 友だち(.friend)・ 申請中(.success)。どちらも この 一覧からは 外す
+                    if let o = await FriendRequests.sendOutcome(to: m.recordName, toName: m.name, myName: myName) {
+                        if o == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) }
+                        model.markRequested(m.id)
+                    }
+                    sending.remove(m.id)
+                }
             } label: {
                 Text(sending.contains(m.id) ? "…" : "申請").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 18).frame(height: 44).background(LTColor.lime, in: Capsule())
             }.buttonStyle(PressShrinkStyle()).accessibilityLabel("\(m.name)に申請")

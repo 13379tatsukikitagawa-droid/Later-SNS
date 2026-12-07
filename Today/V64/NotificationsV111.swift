@@ -360,7 +360,7 @@ struct NotifSettingsV111View: View {
     private var permCard: some View {
         let (title, line, button): (String, String, String) = {
             switch perm {
-            case .unset: return (LTCopy.notifUndecided, "オンにすると、友だちの申請やTripの招待をすぐ受けとれます", "オンにする")
+            case .unset: return (LTCopy.notifUndecided, LTCopy.notifPermissionBody, "オンにする")
             case .on: return ("オン", "このiPhoneに届きます", "テスト通知を送る")
             case .off: return ("オフ", "iPhoneの設定で止まっています", "設定アプリをひらく")
             }

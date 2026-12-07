@@ -56,8 +56,17 @@ meRoutes.get("/me", async (c) => {
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
-  coverPhotoId: z.string().max(64).nullable().optional(), nameEmoji: z.string().max(8).optional() });
+  coverPhotoId: z.string().max(64).nullable().optional(), nameEmoji: z.string().max(8).optional(), setup: z.boolean().optional() });
 const HANDLE_CHANGE_DAYS = 14;
+/** はじめての 設定の とちゅうと みなす 長さ(登録 = POST /me から) */
+export const SETUP_WINDOW_HOURS = 24;
+/** アプリの HandleService.claim(initialSetup:)と 同じ 考え:はじめての 設定の とちゅうの 変更は 14日の 数に 入れない。
+ *  アプリが setup: true を 送り、まだ 1回も @ID を 変えて いない(handle_changed_at が 空)・登録から SETUP_WINDOW_HOURS 以内 の 時だけ */
+export const isSetupChange = (setup: boolean | undefined, u: { handle_changed_at: string | null; created_at: string }, now: Date) => {
+  if (setup !== true || u.handle_changed_at) return false;
+  const age = now.getTime() - new Date(u.created_at).getTime();
+  return Number.isFinite(age) && age >= 0 && age < SETUP_WINDOW_HOURS * 3_600_000;
+};
 meRoutes.patch("/me", async (c) => {
   const uid = c.get("uid");
   const b = await body(c, patchMe);
@@ -65,11 +74,17 @@ meRoutes.patch("/me", async (c) => {
   if (b.handle !== undefined) {                                           // @ID を かえる(14日に 1回・ほかの 人と かぶらない)
     const handle = b.handle.toLowerCase();
     if (!handleOk(handle)) return err(c, 400, "bad_handle");
-    const cur = await c.env.DB.prepare("SELECT handle, handle_changed_at FROM users WHERE uid = ?1").bind(uid).first<{ handle: string; handle_changed_at: string | null }>();
+    const cur = await c.env.DB.prepare("SELECT handle, handle_changed_at, created_at FROM users WHERE uid = ?1").bind(uid).first<{ handle: string; handle_changed_at: string | null; created_at: string }>();
     if (cur && cur.handle !== handle) {
-      if (cur.handle_changed_at && c.get("now").getTime() - new Date(cur.handle_changed_at).getTime() < HANDLE_CHANGE_DAYS * 86_400_000) return err(c, 409, "too_soon");
-      try { await c.env.DB.prepare("UPDATE users SET handle = ?2, handle_changed_at = ?3 WHERE uid = ?1").bind(uid, handle, iso(c.get("now"))).run(); }
-      catch { return err(c, 409, "handle_taken"); }
+      const now = c.get("now");
+      if (isSetupChange(b.setup, cur, now)) {                              // はじめての 設定の とちゅう:too_soon も 出さず、14日の 数も 始めない
+        try { await c.env.DB.prepare("UPDATE users SET handle = ?2 WHERE uid = ?1").bind(uid, handle).run(); }
+        catch { return err(c, 409, "handle_taken"); }
+      } else {
+        if (cur.handle_changed_at && now.getTime() - new Date(cur.handle_changed_at).getTime() < HANDLE_CHANGE_DAYS * 86_400_000) return err(c, 409, "too_soon");
+        try { await c.env.DB.prepare("UPDATE users SET handle = ?2, handle_changed_at = ?3 WHERE uid = ?1").bind(uid, handle, iso(now)).run(); }
+        catch { return err(c, 409, "handle_taken"); }
+      }
     }
   }
   // v161:カバーは「自分が のせた 写真」だけ(shots.id か、アプリの 写真の ID = client_shot_id)。F-E-01:posted だけ(自分だけ・ひらいただけは 不可)。nameEmoji は 決まった 6つか 空だけ

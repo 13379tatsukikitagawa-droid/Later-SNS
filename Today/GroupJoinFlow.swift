@@ -1158,6 +1158,7 @@ struct InvitePasteSheet: View {
     @State private var hit: UserDirectoryService.Hit?
     @State private var searching = false
     @State private var requested = false
+    @State private var sendOutcome: FriendRequests.SendOutcome?   // おたがいに 申請 → すぐ 友だち(「申請中」と 言わない)
     @State private var task: Task<Void, Never>?
 
     var body: some View {
@@ -1206,8 +1207,10 @@ struct InvitePasteSheet: View {
                             Spacer()
                             // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
                             // 振動は 前の まま(押した 時は なし ・ 成功は Haptics .success)。形は PopButton の 小さい ライム
-                            FriendActionButtonV165(title: requested ? "申請中" : "申請", perform: { await sendRequest(hit) }, onSuccess: { requested = true }) { busy in
-                                PopButtonLabel(title: requested ? "✓ 申請中" : "申請", small: true, busy: busy).opacity(requested ? 0.5 : 1)
+                            let doneTitle = sendOutcome == .friends ? LTCopy.wordFriend : "申請中"
+                            FriendActionButtonV165(title: requested ? doneTitle : "申請", perform: { await sendRequest(hit) }, onSuccess: { requested = true },
+                                                   successHaptic: { if sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in
+                                PopButtonLabel(title: requested ? "✓ \(doneTitle)" : "申請", small: true, busy: busy).opacity(requested ? 0.5 : 1)
                             }
                             .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }
@@ -1247,7 +1250,7 @@ struct InvitePasteSheet: View {
     }
 
     private func lookup(_ v: String) {
-        task?.cancel(); hit = nil; requested = false
+        task?.cancel(); hit = nil; requested = false; sendOutcome = nil
         let q = HandleRules.normalize(v)
         guard q.count >= 3 else { searching = false; return }
         searching = true
@@ -1264,6 +1267,7 @@ struct InvitePasteSheet: View {
     private func sendRequest(_ h: UserDirectoryService.Hit) async -> Bool {
         guard let rn = h.profile.cloudKitUserRecordName else { return false }
         let me = UserProfile.current(from: profiles)
-        return await FriendRequests.send(to: rn, toName: h.profile.name, myName: me?.name ?? "", myUsername: me?.username ?? "")
+        sendOutcome = await FriendRequests.sendOutcome(to: rn, toName: h.profile.name, myName: me?.name ?? "", myUsername: me?.username ?? "")
+        return sendOutcome != nil
     }
 }
