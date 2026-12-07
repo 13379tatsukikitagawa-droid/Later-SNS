@@ -222,14 +222,14 @@ extension HomeState {
     func moonPlan(yesterday: YesterdayLight) -> MoonPlan {
         switch self {
         case .night, .rest:
-            return .locked(title: "9:00に、ひらきます", subtitle: "いまは、おやすみの時間")
+            return .locked(title: LTCopy.notYetDevelop, subtitle: "いまは、おやすみの時間")      // 段階54:9:00 に ひとりでに ひらかない(撮ると ひらく)
         case .dawn, .first, .more:
             return .shoot
         case .deciding:
             return .decide
         case .ready:
             if yesterday == .count(0) {
-                return .locked(title: "あしたの朝に、ひらきます", subtitle: "今日の1枚が、最初の昨日になる")
+                return .locked(title: LTCopy.filmSubShot, subtitle: "今日の1枚が、最初の昨日になる")
             }
             return .open
         case .opened:
@@ -357,7 +357,7 @@ enum TodayFilmRules {
     static func moonTitle(shots: Int) -> String {
         switch shots {
         case ..<1: return "今日を撮る"
-        case frameCount...: return "9:00に、ひらきます"
+        case frameCount...: return LTCopy.filmSubShot
         default: return "もう1枚撮る"
         }
     }
@@ -367,7 +367,7 @@ enum TodayFilmRules {
         let used = min(frameCount, max(0, shots))
         let left = frameCount - used
         guard left > 0 else { return "今日は、ここまで" }
-        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + "  のこり\(left)こま"
+        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + "  のこり\(left)枚"
     }
 
     /// 撮った時刻「23:41」

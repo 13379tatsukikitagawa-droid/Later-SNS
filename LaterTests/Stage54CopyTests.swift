@@ -56,6 +56,9 @@ struct Stage54CopyTests {
             #expect(s.contains(LTCopy.s54RuleShort), "\(s)")
         }
         #expect(LTCopy.onboardingSigninKicker.contains("撮るとひらき") && LTCopy.onboardingSigninKicker.contains("友だち"))
+        // Today の 月(夜 ・ 3枚 撮った あと ・ はじめての 日)も 撮ると ひらく と 言う
+        #expect(TodayFilmRules.moonTitle(shots: 3).contains(LTCopy.s54RuleShort))
+        if case .locked(let t, _) = HomeState.night.moonPlan(yesterday: .count(3)) { #expect(t.contains(LTCopy.s54RuleShort), "\(t)") } else { Issue.record("夜は月をロックする") }
         #expect(LTCopy.morningSub.contains("撮るたびに") && !LTCopy.morningSub.hasSuffix("ます。"))
     }
 
