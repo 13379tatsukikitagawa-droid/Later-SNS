@@ -402,14 +402,18 @@ struct DisplayTitle: View {
 }
 
 /// 写真の 上の 日付スタンプ(オレンジ ・ 少し にじむ)
+/// 段階56:チェキの 白い 紙の 上は `onPaper: true`(paperInk2 ・ にじみ なし)。紙の 上に オレンジの 字を 置かない(DESIGN_SPEC:stamp / chekiFrame 1.94)
 struct DateStamp: View {
     let text: String            // 例 "'26 11 25"
     var size: CGFloat = 12.5
+    var onPaper = false
+    /// 字の 色(テストで 見る)。紙の 上 = paperInk2 ・ 写真と 黒の 上 = stamp
+    static func ink(onPaper: Bool) -> Color { onPaper ? LTColor.paperInk2 : LTColor.stamp }
     var body: some View {
         Text(text)
             .font(LTFont.stamp(size))
-            .foregroundStyle(LTColor.stamp)
-            .shadow(color: Color(hex6: 0xFF821E, opacity: 0.75), radius: 2.5)
+            .foregroundStyle(Self.ink(onPaper: onPaper))
+            .shadow(color: onPaper ? .clear : Color(hex6: 0xFF821E, opacity: 0.75), radius: 2.5)
             .accessibilityHidden(true)   // 飾り。同じ 情報は 別の 所で 読む
     }
 }

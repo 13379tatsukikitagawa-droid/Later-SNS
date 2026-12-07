@@ -63,14 +63,14 @@ struct DevelopingView: View {
                     .overlay {
                         if notYet {
                             Text(LTCopy.notYetDevelop).font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
-                                .foregroundStyle(.white).glassCapsule().transition(.opacity.combined(with: .offset(y: 8)))
+                                .foregroundStyle(.white).ltGlass(in: Capsule()).transition(.opacity.combined(with: .offset(y: 8)))
                         }
                     }
 
                 if let s = layoutShot {
                     let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
                     VStack(spacing: 0) {
-                        Text(LTCopy.s54ShotAt(time: LTCopy.clock(s.shotAt)) + LTCopy.s54Sep + (s.place ?? LTCopy.s54NoPlace))      // 段階54:H:mm ・ 区切りは「・」
+                        Text(Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 10)
                         StepWedge(step: step, latent: s.latent, progress: replay)
                             .padding(.horizontal, 34).padding(.top, 14)
@@ -79,7 +79,7 @@ struct DevelopingView: View {
                             Spacer()
                             Text(LTCopy.s54DevelopingEnd)
                         }
-                        .font(LTFont.stamp(11)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)
+                        .font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)      // 段階56:12pt 以上
                     }
                     .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
                 }
@@ -114,11 +114,17 @@ struct DevelopingView: View {
         .background(Color.black.ignoresSafeArea()).environment(\.colorScheme, .dark).preferredColorScheme(.dark)
     }
 
-    /// 閉じる。振動は 押した ボタン(chevron)の tick だけ(引いて 閉じる ・ VoiceOver の エスケープは 鳴らさない)
-    private func close(tapped: Bool = false) {
-        if tapped { Haptics.play(.tick) }
+    /// 閉じる。振動は 押した ボタン(LTCircleButton の tap)だけ(引いて 閉じる ・ VoiceOver の エスケープは 鳴らさない)
+    private func close() {
         if let onClose { onClose() } else { dismiss() }
     }
+
+    /// 段階56:プリントの 下の 1行「9:12に撮った・目黒区」。場所が ない 時は「9:12に撮った」だけ
+    static func shotLine(time: String, place: String?) -> String {
+        let p = place?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return LTCopy.s54ShotAt(time: time) + (p.isEmpty ? "" : LTCopy.s54Sep + p)
+    }
+    private static func shotLine(_ s: DevelopingShot) -> String { shotLine(time: LTCopy.clock(s.shotAt), place: s.place) }
 
     /// F-C-03:下に 引いて 閉じる(全画面の カバーは iOS の 引いて 閉じる が ない)。縦に 引いた 時だけ(写真の 列の 横送りと ぶつからない)
     private var pullToClose: some Gesture {
@@ -139,18 +145,19 @@ struct DevelopingView: View {
     // MARK: 上のバー（ガラスはここだけ）
     private var topBar: some View {
         HStack {
-            Button { close(tapped: true) } label: { Image(systemName: "chevron.down").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40) }
-                .glassCircle().frame(width: 44, height: 44).accessibilityLabel("とじる")
+            LTCircleButton(systemImage: "chevron.down", label: LTCopy.actionClose, style: .glass) { close() }     // 段階56:丸い ボタンは 1つの 部品
             Spacer()
             Text("今日のフィルム").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
             Spacer()
             if shots.isEmpty {
                 Text("\(shots.count)/3").font(LTFont.display(20)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
             } else {
-                Button { LTHaptics.play(.sheet); showTeaser = true } label: {
-                    Text("予告する").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).environment(\.colorScheme, .dark)
+                Button { showTeaser = true } label: {
+                    Text("予告する").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 36).ltGlass(in: Capsule(), interactive: true)
                         .frame(minHeight: 44).contentShape(Rectangle())
-                }.accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
+                }
+                .buttonStyle(.lt(.button, haptic: .sheet))           // 段階56:押した 形と 振動は 部品(シートを 出す ボタンは sheet)
+                .accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
                 .fullScreenCover(isPresented: $showTeaser) {
                     TeaserScreenV152(shot: shots.indices.contains(page ?? 0) ? shots[page ?? 0] : shots[0], handle: handle, onClose: { showTeaser = false })
                 }
@@ -229,9 +236,9 @@ struct DevelopingPrint: View {
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
                 Text(shot.tags.isEmpty ? "タグなし" : shot.tags.map { "#" + $0 }.joined(separator: " "))
-                    .font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(Color(white: 0.16)).lineLimit(1)
+                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(shot.stamp).font(LTFont.stamp(11)).foregroundStyle(LTColor.stamp)
+                DateStamp(text: shot.stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない
             }
             .padding(.horizontal, 2).frame(height: 32, alignment: .bottom)
         }
@@ -334,8 +341,11 @@ private struct EmptySlotV145: View {
         VStack(spacing: 6) {
             Text("\(remaining)").font(LTFont.display(64)).foregroundStyle(.white.opacity(0.22))   // 飾りの字(下の「のこりN枚」と 同じ 数)
             Text("のこり\(remaining)枚").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            Button("撮る", action: onShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                .padding(.horizontal, 22).frame(height: 44).background(LTColor.lime, in: Capsule()).padding(.top, 10)
+            Button(action: onShoot) {
+                Text("撮る").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                    .padding(.horizontal, 22).frame(height: 44).background(LTColor.lime, in: Capsule())
+            }
+            .buttonStyle(.lt(.button)).padding(.top, 10)
         }
         .frame(width: width, height: DevelopingLayoutV145.emptyHeight(width: width))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.16), lineWidth: 1.5))
@@ -375,18 +385,5 @@ enum DevelopingLayoutV145 {
     /// 指を はなした 時に 閉じるか(120pt 引いた か、はじいて 260pt 先まで 行く)
     static func closes(dx: CGFloat, dy: CGFloat, predictedDY: CGFloat) -> Bool {
         isPullDown(dx: dx, dy: dy) && (dy > 120 || predictedDY > 260)
-    }
-}
-
-// MARK: - ガラス（iOS 26 は glassEffect、前の OS は material）
-
-extension View {
-    @ViewBuilder func glassCircle() -> some View {
-        if #available(iOS 26, *) { self.glassEffect(.regular.interactive(), in: Circle()) }
-        else { self.background(.ultraThinMaterial, in: Circle()) }
-    }
-    @ViewBuilder func glassCapsule() -> some View {
-        if #available(iOS 26, *) { self.glassEffect(.regular, in: Capsule()) }
-        else { self.background(.ultraThinMaterial, in: Capsule()) }
     }
 }

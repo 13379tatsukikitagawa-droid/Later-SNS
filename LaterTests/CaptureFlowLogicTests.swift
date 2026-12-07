@@ -105,14 +105,16 @@ struct CaptureFlowLogicTests {
         #expect(CaptureEase.spring(0.25) > 1)     // 少し行きすぎる
     }
 
-    /// v134:見本の 390×844 のとき、窓は 左右8・上112・3:4(幅374 × 高さ498.67)。
+    /// v134:見本の 390×844 のとき、窓は 左右8 ・ 3:4(幅374 × 高さ498.67)。
+    /// 段階56:上の ロゴを 消した ので、窓は 安全域の すぐ 下(12pt)から。
     /// F-C-02:シャッターは 決めうちの 中心(728)を やめ、窓の 下の 縦の 列(タグ → シャッター → 説明)で 置く
     @Test func layoutMatchesTheReferenceSize() {
         let layout = CaptureLayout(size: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34)
-        #expect(layout.finder == CGRect(x: 8, y: 112, width: 374, height: 374.0 * 4 / 3))
-        // 小さい画面(SE):上のバーと窓は重ならない
+        #expect(layout.finder == CGRect(x: 8, y: 47 + 12, width: 374, height: 374.0 * 4 / 3))
+        // 小さい画面(SE):上の はしに つけない
         let se = CaptureLayout(size: CGSize(width: 375, height: 667), safeTop: 20, safeBottom: 0)
-        #expect(se.finder.minY >= se.topBarCenterY + 23)
+        #expect(se.finder.minY >= CaptureLayout.finderTopMin)
+        #expect(se.finder.minY >= se.safeTop + CaptureLayout.finderTopGap)
     }
 
     /// F-C-02:どの iPhone でも、窓の 下に タグ(36)・すきま 8 以上・シャッターの 行(104)・説明が 入り、ホームバーの 帯に かからない

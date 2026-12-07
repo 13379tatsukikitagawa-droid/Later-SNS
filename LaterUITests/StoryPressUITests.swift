@@ -6,8 +6,9 @@ import XCTest
 final class StoryPressUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += extra
         app.launchArguments += ["-debugRoute", "yesterday", "-debugSheet", "story", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                 "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                 "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"]
@@ -64,5 +65,32 @@ final class StoryPressUITests: XCTestCase {
         let start = p.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 360)))
         XCTAssertTrue(waitUntil(NSPredicate(format: "exists == false"), p, timeout: 6), "下に 引いても とじない")
+    }
+
+    // MARK: 段階56 の レビュー:写真の 絵を 待つ
+
+    /// 絵も キーも ない 写真(待っても 来ない)は 待たずに 1枚の 時間で 次へ 進む ・ エラーの 列は 出さない
+    func testPhotoWithNothingToLoadAdvances() {
+        let app = launch(["-debugStoryPhotos", "none"])
+        let p = photo(app)
+        XCTAssertTrue(p.waitForExistence(timeout: 20), "ストーリーが 出ない")
+        let v0 = value(p)
+        XCTAssertTrue(waitForValueChange(from: v0, p, timeout: 9), "絵の ない 写真で 止まった ままに なる(\(v0))")
+        XCTAssertFalse(app.descendants(matching: .any)["story.loadFailed"].exists, "読みこむ 物が ないのに エラーの 列が 出た")
+    }
+
+    /// 絵が 来ない 写真:5秒 まで 止まる → エラーの 列 → もう一度で 消えて また 待つ → 時間切れの あとは 自動で 次へ 進む
+    func testPhotoThatNeverLoadsShowsErrorRetriesAndMovesOn() {
+        let app = launch(["-debugStoryPhotos", "keyOnly"])
+        let p = photo(app)
+        XCTAssertTrue(p.waitForExistence(timeout: 20), "ストーリーが 出ない")
+        let v0 = value(p)
+        let bar = app.descendants(matching: .any)["story.loadFailed"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 9), "5秒 たっても エラーの 列が 出ない")
+        XCTAssertEqual(value(p), v0, "絵が 来る 前に 進んだ")
+        bar.buttons.firstMatch.tap()                              // もう一度
+        XCTAssertTrue(waitUntil(NSPredicate(format: "exists == false"), bar, timeout: 3), "もう一度で エラーの 列が 消えない")
+        XCTAssertTrue(bar.waitForExistence(timeout: 9), "もう一度の あと また 5秒で エラーの 列に ならない")
+        XCTAssertTrue(waitForValueChange(from: v0, p, timeout: 9), "時間切れの あと 自動で 進まない(\(v0))")
     }
 }

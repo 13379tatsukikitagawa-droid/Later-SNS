@@ -6,6 +6,8 @@ import SwiftData
 // のせた 写真:下に「FriendのHomeに出ています」+ [のせるのをやめる] [ストーリー] [🗑]
 // 自分だけの 写真:下に「自分だけ。Friendには見えません」+ [のせる] [🗑]
 // 消す:確認は 1回だけ(警告の 振動)。最後の 1枚を 消したら 閉じる。
+// 段階56:消す は 右上の「…」へ(ひらく 画面と 同じ)。下は のせる / のせるのをやめる + ストーリー だけ。人の 丸 ・ とじる ・ 主ボタンは 部品。
+// 「待った」の 1行は 写真が ある 時だけ(自分の 写真は 端末に ある ので 待たない ・ 絵が 作れない 1枚で 止まらない)。
 // 中の 仕組みは 今の `YesterdayPostStore`(のせる / のせるのを やめる / 消す)を 使う。
 
 struct MyYesterdayViewerV143: View {
@@ -36,9 +38,12 @@ struct MyYesterdayViewerV143: View {
     @State private var task: Task<Void, Never>?
     @State private var dragY: CGFloat = 0
     @State private var confirmDelete = false
+    @State private var menuOpen = false                  // 段階56:右上の「…」
     @State private var loaded = false
 
     private var current: Item? { items.isEmpty ? nil : items[max(0, min(index, items.count - 1))] }
+    /// 段階56:写真の 絵が ない(動画は 動画の 部品が 読む)。「待った」の 1行を 出さない
+    private var noPhoto: Bool { current != nil && current?.video == nil && current?.image == nil }
 
     var body: some View {
         GeometryReader { g in
@@ -46,7 +51,7 @@ struct MyYesterdayViewerV143: View {
                 LTColor.bg.ignoresSafeArea()
                 VStack(spacing: 8) {
                     ZStack {
-                        Color(hex6: 0x151517).overlay { photoLayer }.clipped()
+                        LTColor.surface2.overlay { photoLayer }.clipped()
                         tapZones
                         // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。右下の スピーカーだけ 押せる
                         if let v = current?.video { ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
@@ -67,6 +72,10 @@ struct MyYesterdayViewerV143: View {
         .preferredColorScheme(.dark)
         .onAppear { reload(); start() }
         .onDisappear { task?.cancel() }
+        .confirmationDialog(LTCopy.s56More, isPresented: $menuOpen, titleVisibility: .hidden) {
+            Button(LTCopy.s56RevealDelete, role: .destructive) { DispatchQueue.main.async { LTHaptics.play(.warning); confirmDelete = true } }
+            Button("やめる", role: .cancel) {}
+        }
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { deleteCurrent() }
             Button("やめる", role: .cancel) {}
@@ -105,7 +114,7 @@ struct MyYesterdayViewerV143: View {
 
     @ViewBuilder private var photoLayer: some View {
         ZStack {
-            Color(hex6: 0x151517)
+            LTColor.surface2
             if let img = current?.image { Image(uiImage: img).resizable().scaledToFill() }
         }
         .clipped().id(current?.id ?? "-").transition(.opacity)
@@ -124,19 +133,18 @@ struct MyYesterdayViewerV143: View {
                 }
             }.padding(.horizontal, 10).padding(.top, 8)
             HStack(spacing: 10) {
-                Circle().fill(HomeV134Parts.color(user?.name ?? "あなた")).frame(width: 38, height: 38)
-                    .overlay(Text(String((user?.name ?? "あ").prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white))
+                LTAvatar(name: user?.name ?? "あなた", size: 38)      // 段階56:人の 丸は 1つの 部品
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    if let c = current {
-                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った・\(HomeV134Rules.waitedLabel(captured: c.captured))" : "自分だけ・友だちには出ていない")
-                            .font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.75))
+                    if let c = current, !noPhoto {
+                        Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : "自分だけ・友だちには出ていない")
+                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
                 Spacer()
-                Button { close() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.black.opacity(0.35), in: Circle())
-                }.accessibilityLabel("とじる")
+                LTCircleButton(systemImage: "ellipsis", label: LTCopy.s56More, style: .glass, haptic: .sheet) { menuOpen = true }
+                    .accessibilityIdentifier("myyesterday.menu")
+                LTCloseButton(style: .glass) { close() }
             }.padding(.horizontal, 12)
         }
         .padding(.bottom, 24)
@@ -173,29 +181,17 @@ struct MyYesterdayViewerV143: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// 段階56:下は 主ボタン 1つ(+ のせた 写真は ストーリー)。消す は 右上の「…」
     private var actions: some View {
         HStack(spacing: 10) {
             if current?.posted == true {
-                Button { unpostCurrent() } label: {
-                    Text("のせるのをやめる").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
-                }.buttonStyle(PressShrinkStyle())
-                circleButton("square.and.arrow.up", label: "ストーリー") { if let c = current { LTHaptics.play(.tap); task?.cancel(); onStory(c) } }
+                PrimaryButton(title: "のせるのをやめる", kind: .gray, haptic: nil) { unpostCurrent() }      // 振動は unpost の 中で 1回
+                LTCircleButton(systemImage: "square.and.arrow.up", label: "ストーリー", size: 56) { if let c = current { task?.cancel(); onStory(c) } }
             } else {
-                Button { postCurrent() } label: {
-                    Text("のせる").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56)
-                        .background(LTColor.lime, in: Capsule())
-                }.buttonStyle(PressShrinkStyle())
+                PrimaryButton(title: "のせる", haptic: nil) { postCurrent() }                                 // 振動は post の 中で 1回(.success)
             }
-            circleButton("trash", label: "この写真を消す", tint: Color(hex6: 0xFF6B6B)) { LTHaptics.play(.warning); confirmDelete = true }      // 確認の 間は 止まる(やめたら また 進む)
         }
-    }
-
-    private func circleButton(_ symbol: String, label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(tint)
-                .frame(width: 56, height: 56).overlay(Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+        .frame(minHeight: 56)
     }
 
     // MARK: 操作(今の YesterdayPostStore を 使う)
@@ -233,7 +229,7 @@ struct MyYesterdayViewerV143: View {
                 try? await Task.sleep(for: .milliseconds(16))
                 let n = Date(); let dt = n.timeIntervalSince(last); last = n
                 // F-B-02:おさえて いる 間・下に 引いて いる 間・消す 確認の 間・VoiceOver / スイッチコントロールの 間は 進めない
-                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: confirmDelete || !loaded,
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: confirmDelete || menuOpen || !loaded,
                                  seconds: ShotVideoRules.storySeconds(durationMs: current?.video?.durationMs, photoSeconds: StoryPlaybackV134.seconds)) { next(); last = Date() }
             }
         }

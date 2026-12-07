@@ -31,7 +31,9 @@ enum TeaserKindV152: Int { case sealed, guess }
 /// F-C-07:予告カードの 字。ストーリーの 画像は 押せない ので「タップ」と 書かない。見た人が たどり着ける ように @ID と ストーリー用の 招待リンク(申請 → 承認)
 enum TeaserRulesV152 {
     static let guessHint = "リンクから予想"
-    static let stickerNote = "リンクはコピーされます。ストーリーで「リンク」のスタンプに貼ってね"
+    static var stickerNote: String { LTCopy.s56TeaserStickerNote }          // 段階56:言いきりの 形(「貼ってね」を やめた)
+    /// 段階56:切りかえの 下の 1行(かくす / あてっこ が 何かを 書く)
+    static func kindNote(_ k: TeaserKindV152) -> String { k == .sealed ? LTCopy.s56TeaserSealedNote : LTCopy.s56TeaserGuessNote }
     /// カードの 小さな @ID(ID が なければ 出さない)
     static func handleLabel(_ handle: String) -> String? {
         let h = handle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,7 +70,7 @@ struct TeaserCardV152: View {
             RoundedRectangle(cornerRadius: 3 * k).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom))
                 .overlay { if let latent { LatentTintV152(grid: latent).blur(radius: 14 * k).opacity(0.22).clipShape(RoundedRectangle(cornerRadius: 3 * k)) } }
                 .padding(.init(top: 10 * k, leading: 10 * k, bottom: 44 * k, trailing: 10 * k))
-            if kind == .sealed { DateStamp(text: stamp, size: 9 * k).padding(10 * k) }
+            if kind == .sealed { DateStamp(text: stamp, size: 9 * k, onPaper: true).padding(10 * k) }      // 段階56:紙の 上は オレンジに しない
         }
         .frame(width: w, height: w * 1.33)
         .shadow(color: .black.opacity(0.35), radius: 14 * k, y: 8 * k)
@@ -93,7 +95,7 @@ struct TeaserCardV152: View {
             Spacer().frame(height: 56 * k)
             print(k, big: true)
             VStack(spacing: 4 * k) {
-                Text("なに撮ったと思う？").font(.system(size: 26 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
+                Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
                 Text(TeaserRulesV152.guessHint).font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7))
             }.padding(.top, 26 * k)
             Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
@@ -105,7 +107,7 @@ struct TeaserCardV152: View {
     private func footer(_ k: CGFloat, dark: Bool) -> some View {
         HStack {
             HStack(spacing: 6 * k) {
-                Image(systemName: "number").font(.system(size: 10 * k, weight: .black)).foregroundStyle(dark ? LTColor.limeInk : LTColor.lime)
+                Image(systemName: "number").font(LTFont.fixed(10 * k, weight: .black)).foregroundStyle(dark ? LTColor.limeInk : LTColor.lime)
                     .frame(width: 18 * k, height: 18 * k).background(dark ? LTColor.lime : LTColor.limeInk, in: RoundedRectangle(cornerRadius: 5 * k))
                 VStack(alignment: .leading, spacing: 1 * k) {
                     Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
@@ -159,14 +161,7 @@ struct TeaserScreenV152: View {
         ZStack {
             LTColor.bg.ignoresSafeArea()
             VStack(spacing: 0) {
-                ZStack {
-                    Text("予告する").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                    HStack {
-                        Button { LTHaptics.tap(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
-                            .accessibilityLabel("とじる")
-                        Spacer()
-                    }
-                }.padding(.horizontal, 16).padding(.top, 8)
+                LTNavBar(title: "予告する", leading: .close { onClose() }).padding(.top, 4)      // 段階56:上の バーは 1つの 部品
 
                 card().frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .shadow(color: .black.opacity(0.5), radius: 18, y: 10).padding(.top, 18)
@@ -182,15 +177,17 @@ struct TeaserScreenV152: View {
                     Text(LTCopy.s54TeaserSealed).tag(TeaserKindV152.sealed); Text(LTCopy.s54TeaserGuess).tag(TeaserKindV152.guess)
                 }.pickerStyle(.segmented).frame(width: 220).padding(.top, 18)
 
-                Text("写真は、あなたにもまだ見えません").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12)
+                Text(TeaserRulesV152.kindNote(kind)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12)
+                    .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, LTSpacing.gutter)
+                    .contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: kind)
                 Spacer(minLength: 12)
                 // F-C-07:送る 前に 1画面で「リンクの スタンプに 貼る」を 見せる(リンクは 押した 時に コピー)
                 Text(linkFailed ? FriendRules.linkFailedMessage : TeaserRulesV152.stickerNote)
-                    .font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 28).padding(.bottom, 12)
+                    .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, LTSpacing.gutter).padding(.bottom, 12)
                 PrimaryButton(title: "ストーリーで予告", systemImage: "square.and.arrow.up", haptic: nil) { post() }   // 振動は post() の 中で 1回
                     .disabled(posting).opacity(posting ? 0.6 : 1)
-                    .padding(.horizontal, 16).padding(.bottom, 24)
+                    .padding(.horizontal, LTSpacing.gutter).padding(.bottom, 24)
             }
         }
         .preferredColorScheme(.dark)

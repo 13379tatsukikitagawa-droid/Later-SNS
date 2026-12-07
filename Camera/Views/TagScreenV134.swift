@@ -144,11 +144,7 @@ struct TagScreenV134: View {
 
     private func topRow(showsDate: Bool) -> some View {
         HStack(spacing: 8) {
-            Button { close() } label: {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.ink)
-                    .frame(width: 44, height: 44).background(LTColor.surface2, in: Circle())
-                    .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
-            }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("とじる")
+            LTCloseButton { close() }          // 段階56:とじるは 1つの 部品(白黒の まま)
             // 段階49:日付 ・ のこりは 見本に ない ので 上の 行に 小さく(入らなければ のこり だけ → 出さない)
             if showsDate {
                 ViewThatFits(in: .horizontal) {
@@ -292,7 +288,7 @@ struct TagScreenV134: View {
                     .background(trimmed.isEmpty ? LTColor.ink2 : LTColor.ink, in: Capsule())
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(PressShrinkStyle())
+            .buttonStyle(.lt(.button, haptic: nil))
             .disabled(trimmed.isEmpty)
             .accessibilityHint("書いたことばをタグにする")
         }
@@ -369,8 +365,7 @@ struct TagScreenV134: View {
 
     private func close() {
         guard !closing else { return }
-        closing = true
-        LTHaptics.play(.tap)
+        closing = true                      // 振動は LTCloseButton の tap(2重に しない)
         guard focused else { onClose(); return }
         focused = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { onClose() }

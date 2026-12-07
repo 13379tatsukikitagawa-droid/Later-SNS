@@ -1483,7 +1483,7 @@ struct TodayView: View {
     /// (今日の フィルムの バーに「1枚、ひらく準備中」)。画像は 5秒で 打ち切る。幕の 出入りは VoiceOver に 知らせる
     private func waitForServerReveal() async {
         withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = true }
-        AccessibilityNotification.Announcement("撮った1枚を届けています").post()
+        AccessibilityNotification.Announcement(LTCopy.s56WaitLine).post()      // 段階56:「届けています」と 言わない
         var result: LattagReveal.OpenResult = .offline
         var online = true
         var saveUnknown = false
@@ -2377,12 +2377,11 @@ struct OwedRevealV14 {
     let openedAt: Date
 }
 
-/// F-C-04:撮った 直後、ひらく 1枚を 待つ 間の 幕。撮った チェキの ぼかし(小さな 絵を 1回だけ ぼかして 引きのばす)+「届けています」。
-/// 動きは 不透明度だけ(Reduce Motion では 止める)
+/// F-C-04:撮った 直後、ひらく 1枚を 待つ 間の 幕。撮った チェキの ぼかし(小さな 絵を 1回だけ ぼかして 引きのばす)+ 1行。
+/// 段階56:点めつを やめた(チェキは 不透明の まま ・ 動くのは 小さな ぐるぐる だけ)。文は「きのうの1枚を、ひらく準備をしています」
+/// (まだ 誰にも 送って いない ので「届けています」と 言わない)
 struct RevealWaitCurtainV14: View {
     let blur: UIImage?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
 
     var body: some View {
         VStack(spacing: 22) {
@@ -2394,13 +2393,14 @@ struct RevealWaitCurtainV14: View {
                 .animation(.easeOut(duration: 0.3), value: blur != nil)
             }
             .frame(width: 200)
-            .opacity(dim ? 0.55 : 1)
-            Text("届けています…").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                .lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 10) {
+                LTSpinner()
+                Text(LTCopy.s56WaitLine).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, LTSpacing.gutter)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("撮った1枚を届けています。しばらくお待ちください")
-        .loopWhileVisible(.easeInOut(duration: 0.9), value: $dim)
-        .onDisappear { dim = false }
+        .accessibilityLabel(LTCopy.s56WaitA11y)
     }
 }

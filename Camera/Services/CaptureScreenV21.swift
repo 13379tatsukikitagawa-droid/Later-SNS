@@ -6,6 +6,8 @@ import SwiftUI
 // 段階43(案 A):ファインダーの 下に「PHOTO   VIDEO」の 列 ・ 場所 + タグの カプセルは ファインダーの 中の 左下 ・
 // シャッター(写真 = 白い 丸 / 動画 = 白い 丸に 黒い 点 → 押すと 白い 角丸の 四角)・ 動画の 間は ファインダーの 上に 秒数の 札 ・ ヒント。
 // 段階49:色を 足さない(白 ・ 黒 ・ 灰 だけ)。日付スタンプ(写真に 焼く 橙)は そのまま。
+// 段階56:上の ロゴは 消した(ファインダーは 安全域の すぐ 下から)。カメラが 使えない 時は シャッター ・ # ・ 切りかえ ・ フラッシュ ・ モードの 列を
+// うすく(0.35)して 押せなく する(シャッターは 押すと 案内が ゆれる ので 形だけ うすく)。丸い ボタンは LTCircleButton。
 // 撮影中も ファインダーは ふつうの映像(動画でも加工しない。レトロは書き出しの1回だけ:C)。
 
 struct CaptureScreenV21: View {
@@ -60,6 +62,8 @@ struct CaptureScreenV21: View {
     private var ky: CGFloat { layout.ky }
     private var win: CGRect { layout.finder }
     private var shots: Int { max(0, FilmRoll.shotsPerDay - left) }
+    /// 段階56:カメラが 使えない(許可なし / 起動できない)。この 間は 撮る 道具を うすく して 押せなく する
+    private var cameraOff: Bool { CaptureOffRulesS56.isOff(camera.status) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -94,7 +98,6 @@ struct CaptureScreenV21: View {
                 .position(x: win.midX, y: win.midY)
                 .transition(.opacity)
             }
-            topBar
             finderTop
             videoTimer
             finderChips
@@ -105,7 +108,7 @@ struct CaptureScreenV21: View {
             if let item = toastCenter.item {
                 LTToastView(item: item, onClose: { toastCenter.dismiss() }, onButton: { toastCenter.press() })
                     .padding(.horizontal, 16)
-                    .position(x: layout.size.width / 2, y: layout.y(60) + 20)
+                    .position(x: layout.size.width / 2, y: win.minY + 100)        // 段階56:上の 列(もどる ・ のこり ・ フラッシュ)の 下
                     .id(item.id)
                     .transition(.opacity)
             }
@@ -176,23 +179,10 @@ struct CaptureScreenV21: View {
 
     // MARK: 上
 
-    private var topBar: some View {
-        Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 20)
-            .foregroundStyle(.white.opacity(0.5))
-            .frame(width: layout.size.width, height: 30)
-            .position(x: layout.size.width / 2, y: layout.topBarCenterY)
-            .opacity(appearOpacity)
-            .accessibilityHidden(true)
-    }
-
     /// v134:ファインダーの 上:もどる(→ タグ)・ フィルムの のこり ・ フラッシュ
     private var finderTop: some View {
         HStack {
-            Button { Haptics.play(.tick); onBack() } label: {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(Color.black.opacity(0.35), in: Circle())
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.88)).accessibilityLabel("もどる")
+            LTBackButton(style: .glass) { onBack() }
             Spacer()
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
@@ -203,13 +193,10 @@ struct CaptureScreenV21: View {
             }
             .accessibilityElement(children: .ignore).accessibilityLabel("のこり\(max(0, left))枚")
             Spacer()
-            Button { flashAuto.toggle(); Haptics.play(.click) } label: {
-                Image(systemName: flashAuto ? "bolt.fill" : "bolt.slash").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(Color.black.opacity(0.35), in: Circle())
-            }
-            .buttonStyle(.plain).accessibilityLabel("フラッシュ、\(flashAuto ? "オート" : "オフ")")
+            LTCircleButton(systemImage: flashAuto ? "bolt.fill" : "bolt.slash", label: "フラッシュ、\(flashAuto ? "オート" : "オフ")", style: .glass) { flashAuto.toggle() }
+                .disabled(cameraOff).opacity(cameraOff ? CaptureOffRulesS56.dimmed : 1)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 8)
         .frame(width: win.width)
         .position(x: win.midX, y: win.minY + 34)
         .opacity(appearOpacity)
@@ -292,9 +279,10 @@ struct CaptureScreenV21: View {
     /// F-C-02:ファインダーの 下は 1つの 縦の 列(タグ → シャッターの 行 → 説明)。決めうちの 位置で 置かない ので、どの 高さでも 重ならない
     private var bottomStack: some View {
         VStack(spacing: 0) {
-            CaptureModeRow(mode: mode, enabled: !gesture.isBusy) { switchMode($0) }
+            CaptureModeRow(mode: mode, enabled: !gesture.isBusy && !cameraOff) { switchMode($0) }
                 .padding(.top, CaptureLayout.modeRowTop)
-                .opacity(appearOpacity)
+                .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
+                .allowsHitTesting(!cameraOff)
             Spacer(minLength: CaptureLayout.modeToShutterMin)
             ZStack {
                 HStack(spacing: 0) { hashButton; Spacer(minLength: 0); flipButton }.padding(.horizontal, 40)
@@ -331,23 +319,24 @@ struct CaptureScreenV21: View {
 
     /// 左:# → タグへ(シャッターの 行の 左はしから 40pt)
     private var hashButton: some View {
-        Button { Haptics.play(.tick); onEditTags() } label: {
-            Text("#").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
+        Button { onEditTags() } label: {
+            Text("#").font(LTFont.fixed(26, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
-        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグをなおす")
-        .opacity(appearOpacity)
+        .buttonStyle(.lt(.icon)).accessibilityLabel("タグをなおす")
+        .disabled(cameraOff)
+        .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
     }
 
     /// 右:カメラ切りかえ
     private var flipButton: some View {
         Button { flipCamera() } label: {
-            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+            Image(systemName: "arrow.triangle.2.circlepath").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(.white)
                 .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
-        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).disabled(gesture.isRecording)
+        .buttonStyle(.lt(.icon, haptic: nil)).disabled(gesture.isRecording || cameraOff)      // 振動は flipCamera の 中(sel)
         .accessibilityLabel("カメラをきりかえる。いま\(front ? "インカメ" : "外カメ")")
-        .opacity(appearOpacity)
+        .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
     }
 
     // MARK: シャッター
@@ -362,7 +351,7 @@ struct CaptureScreenV21: View {
         let video = mode == .video
         let recording = gesture.isRecording
         let holding = isHoldingPhoto
-        let dead = left <= 0 && !recording
+        let dead = (left <= 0 && !recording) || cameraOff      // 段階56:カメラが 使えない 時も うすく(押すと 案内が ゆれる)
         return ZStack {
             // 写真の 長押しの 後ろの 白い 光(段階49:色を 足さない ・ F-C-09:進みは この 部品だけが 読む)
             ShutterMeterReader(meter: gesture.meter) { p in
@@ -379,7 +368,7 @@ struct CaptureScreenV21: View {
                 if video || recording {
                     // 段階43:動画 = 白い 輪(90)の 中に 白い 丸(58 ・ まんなかに 黒い 点)。押した 瞬間(録画が 始まる)に 白い 角丸の 四角(34)へ。輪は 10秒で 1周
                     VideoShutterFace(recording: recording, progress: recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : 0, reduceMotion: reduceMotion)
-                        .opacity(dead ? 0.35 : 1)
+                        .opacity(dead ? CaptureOffRulesS56.dimmed : 1)
                 } else {
                     // v143:白い 輪(90)+ 白い 丸(70)。押している 間は 丸が 0.86倍(半押し)。リング・ゲージは 出さない
                     ZStack {
@@ -387,7 +376,7 @@ struct CaptureScreenV21: View {
                         Circle().fill(.white).frame(width: 70, height: 70)
                             .scaleEffect(gesture.phase == .idle ? 1 : 0.86)
                             .animation(gesture.phase == .idle ? LTMotion.spring : .timingCurve(0.16, 1, 0.3, 1, duration: 0.18), value: gesture.phase == .idle)
-                    }.opacity(dead ? 0.35 : 1)
+                    }.opacity(dead ? CaptureOffRulesS56.dimmed : 1)
                 }
             }
             .frame(width: 104, height: 104)
@@ -451,7 +440,7 @@ struct CaptureScreenV21: View {
     /// ズーム .5 / 1× / 2(外カメで 写真・動画の どちらでも)。超広角が ない 機種と インカメラでは 列ごと 出さない。
     /// 置き場所:ファインダーの 下の 行(左 場所 ・ タグ ・ 右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
     @ViewBuilder private var zoomRow: some View {
-        if !front, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
+        if !front, !cameraOff, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
             HStack(spacing: 0) {
                 ForEach(camera.zoomStops, id: \.self) { z in
                     Button { guard camera.zoom != z else { return }; LTHaptics.play(.select); camera.setZoom(z) } label: {
@@ -681,21 +670,21 @@ struct CameraNoticeV21: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(CameraNoticeRulesV21.spoken(kind))
             // 主ボタン(段階49:白い 面 + 黒い 字 ・ 高さ 56 ・ 角丸 18 ・ 下の 段に しずむ。撮影画面は 白黒)
-            Button { Haptics.play(.tick); action() } label: {
+            Button { action() } label: {
                 Text(CameraNoticeRulesV21.button(kind)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.bg)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
             }
-            .buttonStyle(HVLedgePress(face: LTColor.ink, ledge: LTColor.ink3, radius: LTRadius.button, depth: 4))
+            .buttonStyle(.lt(.ledge(face: LTColor.ink, ledge: LTColor.ink3, radius: LTRadius.button, depth: 4)))       // 段階56:押した 形は 1つの 部品
             .frame(maxWidth: 280)
             // 字の ボタン(仕様 8.1:14 heavy ・ ink2 ・ 高さ 44 以上)
             if let label = CameraNoticeRulesV21.secondaryButton(kind), let secondaryAction {
-                Button { Haptics.play(.tick); secondaryAction() } label: {
+                Button { secondaryAction() } label: {
                     Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 20).frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.lt(.button))
             }
         }
         .padding(.horizontal, 24)
@@ -707,4 +696,12 @@ struct CameraNoticeV21: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { bump = 1 } }
         }
     }
+}
+
+/// 段階56:カメラが 使えない 時の 撮る 道具の 形(テストで 見る)
+enum CaptureOffRulesS56 {
+    /// うすさ(押せない 見た目)
+    static let dimmed: Double = 0.35
+    /// 許可なし / 起動できない(案内が 出て いる 間)
+    static func isOff(_ status: CaptureCameraModel.Status) -> Bool { CameraNoticeRulesV21.kind(for: status) != nil }
 }

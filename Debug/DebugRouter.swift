@@ -270,6 +270,12 @@ struct YesterdayV64Preview: View {
             .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "きのう 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
             .init(id: "yui", name: "ゆい", avatar: ph("e"), photos: [.init(id: "y1", image: ph("a"), time: "", tag: nil)], caption: nil, published: false, friendID: "yui"),
         ]
+        // 段階56:ストーリーの 読みこみの 確認(`-debugStoryPhotos keyOnly` = キー だけで 絵が 来ない ・ `none` = 絵も キーも ない)
+        switch d.string(forKey: "debugStoryPhotos") ?? "" {
+        case "keyOnly": y.posts = y.posts.map { var p = $0; p.photos = p.photos.map { var x = $0; x.image = nil; x.imageKey = "p-dbg-missing-\(x.id)"; return x }; return p }
+        case "none": y.posts = y.posts.map { var p = $0; p.photos = p.photos.map { var x = $0; x.image = nil; x.imageKey = nil; return x }; return p }
+        default: break
+        }
         y.cells = [.init(id: "a1", photo: ph("a"), name: "あや", time: "17:05", tag: "夕焼け"), .init(id: "m", photo: ph("a"), name: "鎌倉市", time: nil, tag: "夕焼け")]
         y.notices = [
             .init(id: "n1", name: "あや", avatar: ph("a"), text: "あなたの #夕焼け に リアクション", time: "2分", isNew: true),
@@ -602,11 +608,13 @@ struct CaptureDebugV134: View {
     @StateObject private var camera = CaptureCameraModel()
     @State private var mode: CaptureMode = UserDefaults.standard.string(forKey: "debugCaptureMode") == "video" ? .video : .photo
     var body: some View {
+        // 段階56:CaptureFlow と 同じ 測りかた(GeometryReader は 安全域を 守る ・ 撮影画面が 自分で 全面に ひろがる)。
+        // 前は GeometryReader に .ignoresSafeArea() を かけて いて 安全域が 0 → ファインダーが Dynamic Island の 下に 入って いた
         GeometryReader { g in
-            CaptureScreenV21(camera: camera, layout: CaptureLayout(size: g.size, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom),
+            CaptureScreenV21(camera: camera, layout: CaptureLayout.fullScreen(size: g.size, insets: g.safeAreaInsets),
                              tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in },
                              debugRecordingElapsed: UserDefaults.standard.string(forKey: "debugCaptureMode") == "recording" ? 3.4 : nil)
-        }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
+        }.background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark)
         .onAppear {
             switch UserDefaults.standard.string(forKey: "debugCameraStatus") {
             case "denied": camera.debugForce(.denied)
@@ -801,9 +809,9 @@ enum MyYesterdayDebugV143 {
         let yesterday = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date()
         func at(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: yesterday) ?? yesterday }
         let items: [MyYesterdayViewerV143.Item] = [
-            .init(id: "dbg-m1", image: SampleData.photo("b"), captured: at(16, 40), tag: "帰り道", place: "目黒区", posted: true),
-            .init(id: "dbg-m2", image: SampleData.photo("d"), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
-            .init(id: "dbg-m3", image: SampleData.photo("e"), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
+            .init(id: "dbg-m1", image: SampleData.photo("b") ?? SampleData.blurryPhoto(seed: 1), captured: at(16, 40), tag: "帰り道", place: "目黒区", posted: true),
+            .init(id: "dbg-m2", image: SampleData.photo("d") ?? SampleData.blurryPhoto(seed: 2), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
+            .init(id: "dbg-m3", image: SampleData.photo("e") ?? SampleData.blurryPhoto(seed: 3), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
         ]
         return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: items)
     }
