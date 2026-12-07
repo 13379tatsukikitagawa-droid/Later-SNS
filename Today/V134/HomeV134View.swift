@@ -32,6 +32,12 @@ struct HomeV134View: View {
     /// F-B-15:GOOD MORNING が 本当に 出たか(出せなかった 時は 印を つけず、あとで もう一度)
     @State private var morningAppeared = false
     @State private var morningForced = false
+    /// 撮影画面 ・ Host の シートと 全画面が Home の 上に ある(GOOD MORNING を 出さない)
+    @Environment(\.homeCoveredV169) private var covered
+    /// 1回 出せなかった。覆いが かわる ・ 前面に もどる まで 出しなおさない(くりかえし 出さない)
+    @State private var morningBlocked = false
+    /// 前の 判定で 見た 夜か(夜 → 朝 の 9:00 の 振動を 1回 だけ 鳴らす)
+    @State private var morningCheckedNight: Bool?
     @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
     @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
 
@@ -73,15 +79,15 @@ struct HomeV134View: View {
         }
         // F-B-15:GOOD MORNING の 判定は Home が 出た 時と、前面に もどった 時(scenePhase)。日が かわった 時 ・ きのうの 写真が 来た 時も
         // 開いた まま 9:00 を むかえた 時(夜 → 朝)・ シートが 閉じた 時も もう一度 見る
-        .task(id: "\(activeCount)|\(HomeV134Rules.dayKey(input.now))|\(night)|\(yesterdayWaiting > 0)|\(sheetOpen)") { await checkGoodMorning() }
-        .onChange(of: scenePhase) { _, p in if p == .active { activeCount &+= 1 } }
+        .task(id: "\(activeCount)|\(HomeV134Rules.dayKey(input.now))|\(night)|\(yesterdayWaiting > 0)|\(sheetOpen)|\(covered)|\(morningBlocked)") { await checkGoodMorning() }
+        .onChange(of: scenePhase) { _, p in if p == .active { morningBlocked = false; activeCount &+= 1 } }
+        .onChange(of: covered) { _, _ in morningBlocked = false }
         .onChange(of: tab) { _, _ in scrollY = 0 }
         // 段階7(F-B-06):開いた まま 9:00 を むかえた ・ 裏から もどった 時も 1回だけ
         .onChange(of: night) { was, isNight in
             guard was && !isNight else { veilNight = isNight; return }
             withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.8)) { veilNight = false }
-            // GOOD MORNING が 出る 時は そちらで 1回 鳴る(出すかは 上の task が 決める)
-            if !HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: yesterdayWaiting > 0) { LTHaptics.play(.nineAM) }
+            // 9:00 の 振動は ここでは 鳴らさない。checkGoodMorning が「出さない」と 決めた 時 だけ 鳴らす(出す 時は GOOD MORNING が 1回 鳴らす)
         }
         .onReceive(NotificationCenter.default.publisher(for: .openFriendsSheetV147)) { _ in friendsSeg = 1; showFriends = true }      // 自分の Profile の [Friends]
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
@@ -124,18 +130,22 @@ struct HomeV134View: View {
     /// 夜 → 朝 ・ 日付が かわると task が もう一度 走る)。ほかの シートや 全画面が 出て いる 間は 出さない(閉じたら もう一度)。
     /// 「出した」印は GOOD MORNING が 本当に 出た 時(onShown)だけ。Host の 全画面などで 出せなかった 時は もどして、次の 機会に
     @MainActor private func checkGoodMorning() async {
-        guard !sheetOpen else { return }
         let forced = UserDefaults.standard.bool(forKey: "debugGM") && !morningForced      // 見本どり 用(-debugGM YES):1回だけ
-        guard HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: yesterdayWaiting > 0) || forced else { return }
+        let wants = HomeV134Rules.shouldShowGoodMorning(now: input.now, lastShownDay: GoodMorningStore.lastShownDay, hasYesterday: yesterdayWaiting > 0) || forced
+        // 開いた まま 9:00 を むかえた:GOOD MORNING を 出さない 時 だけ ここで 1回 鳴らす
+        let flipped = HomeV134Rules.morningFlipped(lastCheckedNight: morningCheckedNight, night: night)
+        morningCheckedNight = night
+        if HomeV134Rules.ringsNineAMOnCheck(flipped: flipped, willShowGoodMorning: wants) { LTHaptics.play(.nineAM) }
+        guard wants, HomeV134Rules.canPresentGoodMorning(sheetOpen: sheetOpen, covered: covered, blocked: morningBlocked) else { return }
         try? await Task.sleep(for: .seconds(0.4))
-        guard !Task.isCancelled, !sheetOpen else { return }
+        guard !Task.isCancelled, HomeV134Rules.canPresentGoodMorning(sheetOpen: sheetOpen, covered: covered, blocked: morningBlocked) else { return }
         morningForced = true
         morningAppeared = false
         showMorning = true
         // 出せなかった(Host の 全画面の 上など)時は もどす。この task は showMorning で id が かわって 止まるので、別の Task で 見る
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
-            if showMorning && !morningAppeared { showMorning = false }
+            if showMorning && !morningAppeared { morningBlocked = true; showMorning = false }
         }
     }
 
@@ -238,7 +248,7 @@ struct HomeV134View: View {
         return VStack(spacing: 0) {
             ViewThatFits(in: .vertical) {
                 LightsOutV134(times: input.shotTimes, target: status.target, now: input.now)
-                LightsOutV134(times: yesterdayTimes, target: status.target, now: input.now, compact: true)
+                LightsOutV134(times: input.shotTimes, target: status.target, now: input.now, compact: true)
             }
             if showsInvite {
                 VStack(spacing: 10) {
@@ -592,7 +602,7 @@ struct FilmBarA11yV170: ViewModifier {
         TimelineView(.everyMinute) { ctx in
             content
                 .accessibilityValue(HomeV134Rules.filmAccessibilityValue(status, shots: shots, now: now.addingTimeInterval(max(0, ctx.date.timeIntervalSince(anchor)))))
-                .accessibilityHint(HomeV134Rules.filmBarHint(route))
+                .accessibilityHint(HomeV134Rules.filmBarHint(route, night: status.night))
                 .accessibilityIdentifier("home.filmBar")
         }
     }

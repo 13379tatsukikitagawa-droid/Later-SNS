@@ -130,10 +130,12 @@ enum HomeV134Rules {
     }
 
     /// 読み上げ。例「あと7時間5分」「あと45分」「あと1分」(1分ごとに 新しく する。F-B-05 ・ F-B-11)
+    /// 分は 切りすてる(見た目の countdownText ・ spokenDuration と そろえる。0秒 より 先は 1分)
     static func remainingSpoken(_ remaining: TimeInterval) -> String {
-        let m = max(0, Int((remaining / 60).rounded(.up)))
+        let total = max(0, Int(remaining))
+        let m = max(1, total / 60)
         let h = m / 60, mm = m % 60
-        let t = h == 0 ? "\(max(1, mm))分" : (mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分")
+        let t = h == 0 ? "\(mm)分" : (mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分")
         return LTCopy.timeLeft(time: t)
     }
 
@@ -180,7 +182,11 @@ enum HomeV134Rules {
     static func filmBarRoute(shotCount: Int) -> FilmBarRoute { shotCount > 0 ? .develop : .sheet }
 
     /// F-B-11:バーを 押すと 何が ひらくか(読み上げの Hint)。ひらく 先に あわせる
-    static func filmBarHint(_ r: FilmBarRoute) -> String { r == .develop ? LTCopy.a11yFilmHintDevelop : LTCopy.a11yFilmHintSheet }
+    /// 夜(0:00〜9:00)の シートには 撮るボタンが ない ので「残り時間をひらく」
+    static func filmBarHint(_ r: FilmBarRoute, night: Bool = false) -> String {
+        if r == .develop { return LTCopy.a11yFilmHintDevelop }
+        return night ? LTCopy.a11yFilmHintNight : LTCopy.a11yFilmHintSheet
+    }
 
     // MARK: あなたのきのう(カード)
 
@@ -280,6 +286,43 @@ enum HomeV134Rules {
     /// F-B-15:見出しは 時間で 変える。11:00 より 後は「おはよう」と 言わない(YESTERDAY)
     static func goodMorningHeadline(now: Date, calendar: Calendar = .current) -> [String] {
         calendar.component(.hour, from: now) < 11 ? ["GOOD", "MORNING"] : ["YESTERDAY"]
+    }
+
+    /// 9:00 の 振動を 判定の 時に 鳴らすか。夜 → 朝に かわった(flipped)時 だけ、GOOD MORNING を 出さない と 決めた 時に 1回。
+    /// 出す 時は GOOD MORNING が 出た 時に 1回 鳴る(onChange では 鳴らさない ・ 2回に しない)
+    static func ringsNineAMOnCheck(flipped: Bool, willShowGoodMorning: Bool) -> Bool { flipped && !willShowGoodMorning }
+
+    /// 前の 判定で 見た 夜か(nil = まだ 見て いない)→ 今。夜 → 朝 だけ true(ひらいた 時に もう 朝 なら 鳴らさない)
+    static func morningFlipped(lastCheckedNight: Bool?, night: Bool) -> Bool { lastCheckedNight == true && !night }
+
+    /// GOOD MORNING を 今 出せるか。Home の シート ・ Host の 全画面 ・ 撮影画面(covered)の 上には 出さない。
+    /// 1回 出せなかった(blocked)時は、覆いが かわる か 前面に もどる まで 待つ だけ(くりかえし 出しなおさない)
+    static func canPresentGoodMorning(sheetOpen: Bool, covered: Bool, blocked: Bool) -> Bool { !sheetOpen && !covered && !blocked }
+
+    // MARK: あなたのきのう(自分の 写真の 本当の 出どころから)
+
+    struct MyYesterdayShot: Equatable {
+        var key: String
+        var captured: Date
+        var opened: Bool
+    }
+
+    /// 自分の きのう(DailyWindow.yesterday)の 写真。同じ 1枚(グループごとの 写し)は 1つ ・ 古い 順。
+    /// 1枚 撮ると 1枚 ひらく(古い 順に openedCount 枚)。数え方は OwnReveal.openedYesterdayCount と 同じ
+    static func myYesterdayShots(_ photos: [(key: String, captured: Date)], window: (open: Date, close: Date), openedCount: Int) -> [MyYesterdayShot] {
+        var seen = Set<String>()
+        let list = photos.filter { $0.captured >= window.open && $0.captured < window.close }
+            .sorted { $0.captured < $1.captured }
+            .filter { seen.insert($0.key).inserted }
+        return list.enumerated().map { i, p in .init(key: p.key, captured: p.captured, opened: i < max(0, openedCount)) }
+    }
+
+    /// きのうの 投稿を 作者ごとに まとめる キー(表示名 では なく ID。同じ 名前の 2人を 1つに しない)
+    static func authorKey(recordName: String?, ownerRecordName: String?, ownerID: String?, name: String) -> String {
+        if let r = recordName, !r.isEmpty { return r }
+        if let r = ownerRecordName, !r.isEmpty { return r }
+        if let r = ownerID, !r.isEmpty { return r }
+        return "name:" + name
     }
 
     /// きのう 撮った 写真が あり、9:00 を すぎて いて、きょうは まだ 出して いない

@@ -55,7 +55,7 @@ struct Stage13MorningTests {
     func checkedOnForegroundAndCancellable() {
         guard let home = Stage13Source.text("Today/V134/HomeV134View.swift"), let gm = Stage13Source.text("Today/V134/MorningNightV134.swift") else { return }
         #expect(home.contains("onChange(of: scenePhase)") && home.contains("checkGoodMorning"))
-        #expect(home.contains("guard !sheetOpen else { return }"))                       // ほかの シートの 上では 出さない
+        #expect(home.contains("HomeV134Rules.canPresentGoodMorning(sheetOpen: sheetOpen, covered: covered"))   // ほかの シート ・ 撮影画面の 上では 出さない(段階28)
         #expect(home.contains("|\\(night)|"))                                              // 開いた まま 9:00 でも もう一度 見る
         #expect(!home.contains("GoodMorningStore.markShown(now: now)"))                   // 印は 本当に 出た 時(onShown)だけ
         #expect(gm.contains("onShown()"))
