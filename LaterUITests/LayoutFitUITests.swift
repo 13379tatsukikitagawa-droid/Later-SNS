@@ -216,6 +216,42 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("9:00にひらく"), "カードに 1行の 説明が ない")
     }
 
+    /// 段階57 の レビュー:鍵垢の 友だち前(申請 なし ・ 申請が 来た)。封を した チェキが ガラスの 輪に 重ならない
+    func testSealedChekiClearsProfileRing() throws {
+        for rel in ["none", "incoming"] {
+            let app = launch(Self.signedIn + ["-debugRoute", "friendprofile", "-debugRel", rel])
+            let ring = app.descendants(matching: .any)["profileRing"].firstMatch
+            XCTAssertTrue(ring.waitForExistence(timeout: 20), "輪が ない(\(rel))")
+            sleep(1)
+            let sealed = app.descendants(matching: .any)["profile.sealed"].firstMatch
+            XCTAssertTrue(sealed.exists, "封を した チェキが ない(\(rel))")
+            XCTAssertGreaterThanOrEqual(ring.frame.width, 120, "profileRing が ガラスの 輪を 測って いない")
+            assertApart(sealed, ring, "封を した チェキと ガラスの 輪(\(rel))")
+            XCTAssertGreaterThanOrEqual(ring.frame.minY - sealed.frame.maxY, 8, "チェキと 輪が 近すぎる(\(rel))")
+            app.terminate()
+        }
+    }
+
+    /// 段階57 の レビュー:公開垢の 友だち前は「友だちになると見られる」と 言わない(公開の 写真が 見られる)
+    func testPublicProfileHasNoSealedCheki() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
+        XCTAssertTrue(app.descendants(matching: .any)["profileRing"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        XCTAssertFalse(app.descendants(matching: .any)["profile.sealed"].firstMatch.exists, "公開垢に 封を した チェキが 出て いる")
+        XCTAssertFalse(app.staticTexts["友だちになると見られる"].exists)
+    }
+
+    /// 段階57 の レビュー:Friends の 自分の ID カード。@ID / ［IDを決める］の 押せる 所は 44pt 以上
+    func testFriendsMyIDTapTarget() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "friends"])
+        let id = app.descendants(matching: .any)["friends.myID"].firstMatch
+        XCTAssertTrue(id.waitForExistence(timeout: 20), "自分の ID の ボタンが ない")
+        XCTAssertGreaterThanOrEqual(id.frame.height, 44 - 0.5, "押せる 所が 44pt より 小さい:\(id.frame)")
+        assertInsideWidth(id, app, "自分の ID")
+        let qr = app.buttons["friends.qr"].firstMatch
+        if qr.exists { assertApart(id, qr, "自分の ID と QR") }
+    }
+
     /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中
     func testPublicProfileButtonsFit() throws {
         let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])

@@ -451,6 +451,41 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s55_pending.a11y": "{name}。まだひらいていない",
         "s55_feedCaption.more": "など",
         "s55_card.shootShort": "撮ると1枚ひらく",
+        "s57_ago.now": "たった今",
+        "s57_ago.m": "{n}分前",
+        "s57_ago.h": "{n}時間前",
+        "s57_ago.d": "{n}日前",
+        "s57_friends.myID": "あなたのID",
+        "s57_friends.setID": "IDを決める",
+        "s57_friends.copyID": "IDをコピー",
+        "s57_friends.editID": "IDを変える",
+        "s57_friends.myQR.a11y": "自分のQRを見せる",
+        "s57_friends.sendLink": "リンクを送る",
+        "s57_friends.empty": "リンクを送ると、すぐ友だちになれます",
+        "s57_friends.noneToday": "まだだれも撮っていません",
+        "s57_friends.took": "今日撮った",
+        "s57_friends.notYet": "まだ撮っていない",
+        "s57_friends.prefix": "@{id}ではじまるID",
+        "s57_friends.menu.profile": "プロフィールを見る",
+        "s57_friends.menu.trip": "Tripに誘う",
+        "s57_friends.row.hint": "押すとプロフィール、長押しで早見",
+        "s57_card.today": "今日",
+        "s57_card.count": "今日{n}枚",
+        "s57_inbox.band": "申請とTripの招待がすぐ届きます",
+        "s57_inbox.bandOff": "通知がオフです。申請とTripの招待は知らせません",
+        "s57_inbox.trips": "Tripの招待",
+        "s57_inbox.joined": "参加しました",
+        "s57_profile.sealed": "友だちになると見られる",
+        "s57_profile.sealedTop": "友だちになると",
+        "s57_profile.sealedBottom": "見られる",
+        "s57_stat.shots": "撮った",
+        "s57_stat.kept": "のこした",
+        "s57_stat.waited": "待った",
+        "s57_public.requestNote": "毎日の写真を、おたがいに見せあえる",
+        "s57_public.followNote": "公開の写真だけ見られる",
+        "s57_link.missing": "見つかりませんでした",
+        "s57_link.missingSub": "リンクをもう一度送ってもらってください",
+        "s57_link.showMine": "自分のQRを見る",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1380,4 +1415,74 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s55FeedCaptionMore: String { text("s55_feedCaption.more") }
     /// 撮ると1枚ひらく
     static var s55CardShootShort: String { text("s55_card.shootShort") }
+    /// たった今
+    static var s57AgoNow: String { text("s57_ago.now") }
+    /// {n}分前
+    static func s57AgoM(n: String) -> String { text("s57_ago.m", ["n": n]) }
+    /// {n}時間前
+    static func s57AgoH(n: String) -> String { text("s57_ago.h", ["n": n]) }
+    /// {n}日前
+    static func s57AgoD(n: String) -> String { text("s57_ago.d", ["n": n]) }
+    /// あなたのID
+    static var s57FriendsMyID: String { text("s57_friends.myID") }
+    /// IDを決める
+    static var s57FriendsSetID: String { text("s57_friends.setID") }
+    /// IDをコピー
+    static var s57FriendsCopyID: String { text("s57_friends.copyID") }
+    /// IDを変える
+    static var s57FriendsEditID: String { text("s57_friends.editID") }
+    /// 自分のQRを見せる
+    static var s57FriendsMyQRA11y: String { text("s57_friends.myQR.a11y") }
+    /// リンクを送る
+    static var s57FriendsSendLink: String { text("s57_friends.sendLink") }
+    /// リンクを送ると、すぐ友だちになれます
+    static var s57FriendsEmpty: String { text("s57_friends.empty") }
+    /// まだだれも撮っていません
+    static var s57FriendsNoneToday: String { text("s57_friends.noneToday") }
+    /// 今日撮った
+    static var s57FriendsTook: String { text("s57_friends.took") }
+    /// まだ撮っていない
+    static var s57FriendsNotYet: String { text("s57_friends.notYet") }
+    /// @{id}ではじまるID
+    static func s57FriendsPrefix(id: String) -> String { text("s57_friends.prefix", ["id": id]) }
+    /// プロフィールを見る
+    static var s57FriendsMenuProfile: String { text("s57_friends.menu.profile") }
+    /// Tripに誘う
+    static var s57FriendsMenuTrip: String { text("s57_friends.menu.trip") }
+    /// 押すとプロフィール、長押しで早見
+    static var s57FriendsRowHint: String { text("s57_friends.row.hint") }
+    /// 今日
+    static var s57CardToday: String { text("s57_card.today") }
+    /// 今日{n}枚
+    static func s57CardCount(n: String) -> String { text("s57_card.count", ["n": n]) }
+    /// 申請とTripの招待がすぐ届きます
+    static var s57InboxBand: String { text("s57_inbox.band") }
+    /// 通知がオフです。申請とTripの招待は知らせません
+    static var s57InboxBandOff: String { text("s57_inbox.bandOff") }
+    /// Tripの招待
+    static var s57InboxTrips: String { text("s57_inbox.trips") }
+    /// 参加しました
+    static var s57InboxJoined: String { text("s57_inbox.joined") }
+    /// 友だちになると見られる
+    static var s57ProfileSealed: String { text("s57_profile.sealed") }
+    /// 友だちになると
+    static var s57ProfileSealedTop: String { text("s57_profile.sealedTop") }
+    /// 見られる
+    static var s57ProfileSealedBottom: String { text("s57_profile.sealedBottom") }
+    /// 撮った
+    static var s57StatShots: String { text("s57_stat.shots") }
+    /// のこした
+    static var s57StatKept: String { text("s57_stat.kept") }
+    /// 待った
+    static var s57StatWaited: String { text("s57_stat.waited") }
+    /// 毎日の写真を、おたがいに見せあえる
+    static var s57PublicRequestNote: String { text("s57_public.requestNote") }
+    /// 公開の写真だけ見られる
+    static var s57PublicFollowNote: String { text("s57_public.followNote") }
+    /// 見つかりませんでした
+    static var s57LinkMissing: String { text("s57_link.missing") }
+    /// リンクをもう一度送ってもらってください
+    static var s57LinkMissingSub: String { text("s57_link.missingSub") }
+    /// 自分のQRを見る
+    static var s57LinkShowMine: String { text("s57_link.showMine") }
 }

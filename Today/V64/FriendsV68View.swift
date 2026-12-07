@@ -16,11 +16,13 @@ enum FriendsV68Rules {
         return LTCopy.s51FriendsTook(names: n.prefix(2).joined(separator: "、") + (n.count > 2 ? "ほか" : ""))
     }
 
-    /// 友だちを 押した 時に ひらく 所:DM が 閉じて いる 間は カード(チャットは ひらかない)
-    enum FriendTap: Equatable { case chat, card }
-    static func friendTap(dmEnabled: Bool = DirectMessages.isEnabled) -> FriendTap { dmEnabled ? .chat : .card }
+    /// 友だちを 押した 時に ひらく 所:DM が 閉じて いる 間は プロフィール(段階57:カードは 長押しの 早見)
+    enum FriendTap: Equatable { case chat, profile }
+    static func friendTap(dmEnabled: Bool = DirectMessages.isEnabled) -> FriendTap { dmEnabled ? .chat : .profile }
     /// 行の 右の 吹き出し(DM の 入口)を 出すか
     static func showsChatButton(dmEnabled: Bool = DirectMessages.isEnabled) -> Bool { dmEnabled }
+    /// 段階57:上の 入口は 2つ(さがす ・ 自分の QR)。QR を 読むのは 自分の QR の 画面から、リンクは 共有シート
+    static let entryPoints = ["search", "myQR"]
 }
 
 struct FriendsV68View: View {
@@ -49,19 +51,16 @@ struct FriendsV68View: View {
     @State private var acceptedTo: Set<UUID> = []          // v165:検索から 承認した 人
     @State private var linkBusy = false          // v164:リンク(招待 + カード)を 用意している 間
     @State private var chat: HomeFriend?
-    @State private var actionFriend: HomeFriend?
-    @State private var cardFriend: HomeFriend?
+    @State private var profileID: String?                  // 段階57:行を 押すと その 人の プロフィール(V147)
     @State private var confirmingBlock: HomeFriend?
     @State private var reportingFriend: HomeFriend?
     @State private var toastCenter = LTToastCenter()          // F-G-08:知らせは 1つの 部品(LTToast)
-    @State private var scrollY: CGFloat = 0
     @Query private var profiles: [UserProfile]
     @State private var search = FriendSearchV170.State()     // F-D-06:検索欄の 状態
     @State private var searchTask: Task<Void, Never>?
     @State private var sentTo: Set<UUID> = []
     @State private var busyIDs: Set<UUID> = []                  // F-D-06:送っている 間は 押せない
     @State private var showsHandle = false
-    @State private var copiedID = false
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -77,38 +76,33 @@ struct FriendsV68View: View {
     private var on: Bool { appeared || reduceMotion }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            backdrop
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 14)
-                    if isSearching { resultsBlock } else {
-                        idCard.rise(on, 0)
-                        pathsRow.rise(on, 1)
-                        if !requests.isEmpty { requestsBlock.rise(on, 2) }
-                        if !empty { todayLine.padding(.top, 26).rise(on, 3); friendsBlock.rise(on, 4) }
-                        footer
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if isSearching { resultsBlock } else {
+                    idCard.rise(on, 0)
+                    if !requests.isEmpty { requestsBlock.rise(on, 1) }
+                    if empty {
+                        emptyBlock.rise(on, 2)
+                    } else {
+                        todayLine.padding(.top, 26).rise(on, 2)
+                        friendsBlock.rise(on, 3)
+                        sendLinkButton.padding(.horizontal, LTSpacing.gutter).padding(.top, 28).rise(on, 4)
                     }
-                    Color.clear.frame(height: 60)
                 }
             }
-            .scrollIndicators(.hidden)
-            .scrollHaptics()
-            .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in scrollY = v }
-            // 段階51:もどる ・ 題 ・ 検索欄は 安全な 領域の 下に VStack で 並べる(決めうちの offset を 使わない ・ SE で 上が 空かない)
-            .safeAreaInset(edge: .top, spacing: 0) { topBar }
+            .padding(.top, LTSpacing.m).padding(.bottom, 60)
         }
-        .background(Color(hex: "0B0B0C"))
+        .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        // 段階51:もどる ・ 題 ・ 検索欄は 安全な 領域の 下に VStack で 並べる(決めうちの offset を 使わない ・ SE で 上が 空かない)
+        .safeAreaInset(edge: .top, spacing: 0) { topBar }
+        .background(LTColor.bg.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .ltToastHost(.aboveBars(12), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側 ・ 安全な 領域の 上から 12)
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
         .task { if let inj = injectedRequests { incoming = inj } else { incoming = await FriendRequests.incoming() } }
-        .onAppear {
-            guard !appeared else { return }
-            Haptics.play(.sel)
-            withAnimation(.easeOut(duration: 0.4)) { appeared = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.play(.tick) }
-        }
+        // 段階57:開いた だけでは 鳴らさない(押した 側の 1回 だけ ・ スクロールでも 鳴らさない)
+        .onAppear { guard !appeared else { return }; withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { appeared = true } }
         .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false; NotifAskCenter.inviteSent() }) }   // F-A-12 ・ F-A-10
         .onReceive(NotificationCenter.default.publisher(for: .friendsSearchFocus)) { _ in searching = true }
         .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: myName, friendCount: list.count, friendIDs: Set(list.map(\.id)), myUsername: me?.username ?? "", onSearchID: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { searching = true } }) }
@@ -117,258 +111,238 @@ struct FriendsV68View: View {
             query = seed; submitSearch()
         }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
-            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success); NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
+            ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { LTHaptics.play(.success); NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
         }
         .sheet(item: Binding(get: { DirectMessages.isEnabled ? chat : nil }, set: { chat = $0 })) { f in DirectMessageView(friendID: f.id, friendName: f.name, friendAvatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160)) }
-        .overlay {
-            FriendCardOverlay(isPresented: Binding(get: { cardFriend != nil }, set: { if !$0 { cardFriend = nil } })) {
-                if let f = cardFriend {
-                    FriendCardV82Sheet(name: f.name, avatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 320), tag: f.tag, city: f.city,
-                                       times: f.hasShot ? [""] : [], mosaics: [V64Images.image(key: "lw\(f.id)", data: f.mosaicTiny, maxPixel: 96)],
-                                       onChat: { guard DirectMessages.isEnabled else { return }; cardFriend = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chat = f } },
-                                       onTrip: { cardFriend = nil; onOpenInviteToGroup() },
-                                       onMore: { cardFriend = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actionFriend = f } },
-                                       onClose: { cardFriend = nil })
-                }
-            }
-        }
-        .confirmationDialog("", isPresented: Binding(get: { actionFriend != nil }, set: { if !$0 { actionFriend = nil } }), titleVisibility: .hidden) {
-            if let f = actionFriend {
-                Button("ふたりの グループを つくる") { onOpenInviteToGroup() }
-                Button("ブロックする", role: .destructive) { confirmingBlock = f }
-                Button("通報する", role: .destructive) { reportingFriend = f }
-                Button("やめる", role: .cancel) {}
-            }
-        }
-        .confirmationDialog("\(confirmingBlock?.name ?? "") を ブロックしますか?", isPresented: Binding(get: { confirmingBlock != nil }, set: { if !$0 { confirmingBlock = nil } }), titleVisibility: .visible) {
-            Button("ブロックする", role: .destructive) { if let f = confirmingBlock { block(f) } }
-            Button("やめる", role: .cancel) {}
+        .friendProfileCoverV147(id: $profileID)
+        .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
+        .confirmationDialog(LTCopy.s51DmBlockTitle(name: confirmingBlock?.name ?? ""), isPresented: Binding(get: { confirmingBlock != nil }, set: { if !$0 { confirmingBlock = nil } }), titleVisibility: .visible) {
+            Button(LTCopy.s51DmBlock, role: .destructive) { if let f = confirmingBlock { block(f) } }
+            Button(LTCopy.s51DmCancel, role: .cancel) {}
         }
         .sheet(item: $reportingFriend) { f in ReportSheet(targetType: .user, targetID: f.id) }
     }
 
-    // MARK: うしろ(Friendの 写真を ぼかして 上 400pt に)
+    // MARK: ヘッダー(もどる ・ 題 ・ 検索欄 を 縦に 並べる)
 
-    private var backdrop: some View {
-        ZStack(alignment: .top) {
-            Color(hex: "0B0B0C")
-            GeometryReader { g in
-                Circle().fill(RadialGradient(colors: [HV.lime.opacity(0.11), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.45))
-                    .frame(width: g.size.width * 0.9, height: g.size.width * 0.9).scaleEffect(x: 1, y: 0.42).position(x: g.size.width * 0.85, y: 80)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
-    }
-
-    // MARK: ヘッダー(もどる ・ 題 ・ QR ・ 検索欄 を 縦に 並べる)
-
+    /// 段階57:題は お知らせと 同じ DisplayTitle(同じ 領域で そろえる)。右上の QR は やめた(自分の QR は IDカード 1つ)
     private var topBar: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                Button { Haptics.play(.tick); onClose() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44)
-                        .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("もどる").accessibilityIdentifier("friends.back")
-                Text("Friends").font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(height: 44)
-                Spacer(minLength: 8)
-                Button { Haptics.play(.sel); showsMyQR = true } label: {
-                    Image(systemName: "qrcode").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
-                        .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("QR").accessibilityIdentifier("friends.qr")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: LTSpacing.m) {
+                LTBackButton { onClose() }.accessibilityIdentifier("friends.back")
+                DisplayTitle(text: "Friends", size: 40).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 18)
-            searchBar.padding(.horizontal, 16).accessibilityIdentifier("friends.search")
+            .padding(.horizontal, LTSpacing.gutter - 4)
+            searchBar.padding(.horizontal, LTSpacing.gutter).accessibilityIdentifier("friends.search")
         }
-        .padding(.top, 15)
-        .background(alignment: .top) {
-            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5))
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .padding(.bottom, -16).ignoresSafeArea(edges: .top)
-                .opacity(scrollY > 16 ? 1 : 0).animation(.easeOut(duration: 0.3), value: scrollY > 16)
-                .allowsHitTesting(false)
-        }
+        .padding(.top, 4).padding(.bottom, 8)
+        .background(LTColor.bg.ignoresSafeArea(edges: .top))
     }
 
     // MARK: 今日の 一行
 
-    /// 段階51:人数は 出さない。顔の 重ね(3つまで)+「あや、れなが撮った」(2人まで + ほか)
+    /// 段階51:人数は 出さない。顔の 重ね(3つまで)+「あや、れなが撮った」(2人まで + ほか)。右は 9:00 の 1文の 短い 形
     private var todayLine: some View {
-        HStack(spacing: 0) {
-            let took = list.filter(\.hasShot)
-            HStack(spacing: -8) {
-                ForEach(Array(took.prefix(3)), id: \.id) { f in avatar(f, 26).overlay(Circle().strokeBorder(Color(hex: "0A0A0B"), lineWidth: 2)) }
+        let took = list.filter(\.hasShot)
+        return HStack(spacing: 10) {
+            if !took.isEmpty {
+                HStack(spacing: -8) {
+                    ForEach(Array(took.prefix(3)), id: \.id) { f in
+                        LTAvatar(name: f.name, id: f.id, image: avatarImage(f), size: 26).overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 2))
+                    }
+                }
             }
-            .padding(.leading, 20).padding(.trailing, took.isEmpty ? 0 : 10)
-            if let line = FriendsV68Rules.tookLine(names: took.map(\.name)) {
-                Text(line).font(Typo.ui(600, 13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-            } else {
-                Text("きょうは まだ だれも 撮って いない").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.7))
-            }
+            Text(FriendsV68Rules.tookLine(names: took.map(\.name)) ?? LTCopy.s57FriendsNoneToday)
+                .font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(took.isEmpty ? LTColor.ink2 : LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
-            Text("9:00 OPEN").font(Typo.label(9.5)).tracking(1.1).foregroundStyle(.white.opacity(0.55)).padding(.trailing, 20)
-        }.frame(height: 26)
+            Text(LTCopy.s54RuleShort).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+        }
+        .padding(.horizontal, LTSpacing.l).frame(minHeight: 26)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: さがす(上に はりつく 検索欄)
 
     private var searchBar: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime)
+        HStack(spacing: LTSpacing.m) {
+            Image(systemName: "magnifyingglass").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             TextField("", text: $query, prompt: Text(FriendSearchV170.placeholder).foregroundColor(LTColor.ink2))
-                .font(Typo.ui(600, 16)).foregroundStyle(.white).tint(HV.lime).focused($searching).submitLabel(.search)
+                .font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($searching).submitLabel(.search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onSubmit { submitSearch() }                                    // F-D-23:さがすのは「検索」を 押した 時だけ
                 .onChange(of: query) { _, v in if search.edit(v) { searchTask?.cancel() } }
-            if !query.isEmpty { Button { Haptics.play(.tick); query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.white.opacity(0.45)).frame(width: 44, height: 44) }.buttonStyle(.plain) }
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(LTColor.ink2).frame(width: 44, height: 44) }
+                    .buttonStyle(.lt(.icon)).accessibilityLabel(LTCopy.actionClose)
+            }
         }
-        .padding(.leading, 18).padding(.trailing, query.isEmpty ? 18 : 4).frame(height: 54)
-        .background(Color(hex: "1C1C1F").opacity(0.92), in: Capsule()).background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(searching ? HV.lime.opacity(0.65) : .white.opacity(0.08), lineWidth: 1.5))
-        .shadow(color: searching ? HV.lime.opacity(0.08) : .clear, radius: 12)
-        .animation(.easeOut(duration: 0.2), value: searching)
+        .padding(.leading, 18).padding(.trailing, query.isEmpty ? 18 : 4).frame(height: 52)
+        .background(LTColor.surface2, in: Capsule())
+        .overlay(Capsule().strokeBorder(searching ? LTColor.hairline2 : LTColor.hairline, lineWidth: 1))
+        .animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: searching)
     }
 
-    // 自分の ID カード
+    // MARK: 自分の ID カード(入口 2つの 1つ = 自分の QR)
+
+    /// 段階57:紙の カード。@ID は 押すと「コピー ・ 変える」のメニュー(えんぴつと コピーの 丸を やめた)・ ID が 空なら［IDを決める］・ 右に 自分の QR
     private var idCard: some View {
         let handle = me?.username ?? ""
-        let ink = Color(hex: "0B0C0D")
-        return HStack(spacing: 12) {
-            avatarMe.frame(width: 48, height: 48)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("あなたの ID").font(Typo.label(9)).tracking(1.5).foregroundStyle(ink.opacity(0.5))
-                Text("@\(handle)").font(Typo.label(16.5)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
-                Text(myName).font(ChekiFont.hand(16)).foregroundStyle(ink.opacity(0.75)).lineLimit(1)
+        return HStack(spacing: LTSpacing.m) {
+            LTAvatar(name: myName, id: myRecordName, image: myImage, size: 48)
+            // 段階57 の レビュー:押せる 所は 44pt 以上。@ID の 1行 だけで なく「あなたのID ・ @ID ・ 名前」の 列 ぜんぶを 押せる ように した(見た目は 同じ)
+            if handle.isEmpty {
+                Button { showsHandle = true } label: { idColumn(handle: handle) }
+                    .buttonStyle(.lt(.button))
+                    .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.s57FriendsSetID).accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("friends.myID")
+            } else {
+                Menu {
+                    Button { copyID(handle) } label: { Label(LTCopy.s57FriendsCopyID, systemImage: "doc.on.doc") }
+                    Button { showsHandle = true } label: { Label(LTCopy.s57FriendsEditID, systemImage: "pencil") }
+                } label: { idColumn(handle: handle) }
+                .accessibilityLabel("@\(handle)").accessibilityHint(LTCopy.s57FriendsCopyID)
+                .accessibilityIdentifier("friends.myID")
             }
             Spacer(minLength: 4)
-            Button { UIPasteboard.general.string = handle; Haptics.play(.success); copiedID = true; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { copiedID = false } } label: { Image(systemName: copiedID ? "checkmark" : "doc.on.doc").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("ID を コピー")
-            Button { Haptics.play(.tick); showsHandle = true } label: { Image(systemName: "pencil").font(.system(size: 14, weight: .semibold)).foregroundStyle(ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("ID を かえる")
-            Button { Haptics.play(.click); showsMyQR = true } label: {
-                HStack(spacing: 5) { Image(systemName: "qrcode").font(.system(size: 13, weight: .bold)); Text("QR").font(Typo.ui(800, 13)) }.foregroundStyle(HV.lime).padding(.horizontal, 12).frame(height: 44).background(ink, in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.95))
+            Button { showsMyQR = true } label: {
+                Label("QR", systemImage: "qrcode").font(LTFont.ui(14, weight: .heavy)).labelStyle(.titleAndIcon)
+                    .lineLimit(1).fixedSize()
+                    .foregroundStyle(LTColor.ink).padding(.horizontal, 14).frame(minHeight: 44)
+                    .background(LTColor.paperInk, in: Capsule())
+            }
+            .buttonStyle(.lt(.button))
+            .accessibilityLabel(LTCopy.s57FriendsMyQRA11y).accessibilityIdentifier("friends.qr")
         }
-        .padding(.horizontal, 14).padding(.vertical, 12).background(Color(hex: "F4F1EA"), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .padding(.horizontal, 16).padding(.top, 4)
-        .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
+        .padding(.horizontal, 14).padding(.vertical, LTSpacing.m)
+        .background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+        .padding(.horizontal, LTSpacing.gutter)
     }
 
-    private var avatarMe: some View {
-        ZStack {
-            Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing))
-            if let d = me?.profileImageData ?? myAvatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(myName.prefix(1))).font(Typo.ui(900, 20)).foregroundStyle(.white) }
-        }.clipShape(Circle()).overlay(Circle().strokeBorder(.white, lineWidth: 2.5).padding(-1)).overlay(Circle().strokeBorder(HV.lime, lineWidth: 1.5).padding(-3))
+    /// 自分の ID カードの 字の 列(あなたのID ・ @ID か［IDを決める］・ 名前)。押せる 所は 列 ぜんぶ(44pt 以上)
+    private func idColumn(handle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(LTCopy.s57FriendsMyID).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+            if handle.isEmpty {
+                Text(LTCopy.s57FriendsSetID).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.paperInk).underline()
+            } else {
+                HStack(spacing: 4) {
+                    Text("@\(handle)").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
+                    Image(systemName: "chevron.down").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.paperInk2).accessibilityHidden(true)
+                }
+            }
+            Text(myName).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.paperInk2).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: LTSpacing.minTap, alignment: .leading).contentShape(Rectangle())
     }
 
-    // 3つの 道:QR を 読む ・ リンク ・ 連絡先
-    /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ
+    private var myImage: UIImage? { (me?.profileImageData ?? myAvatarData).flatMap(UIImage.init(data:)) }
+
+    private func copyID(_ handle: String) {
+        UIPasteboard.general.string = handle
+        LTHaptics.play(.success)
+        show(LTCopy.s54ActionCopied, .success)
+    }
+
+    // MARK: リンク(共有シート ・ 連絡先も ここから)
+
+    /// v162:API モードは 招待リンク(`/i/<コード>`)を 作って から 共有シートを ひらく。作れなければ メッセージ。
+    /// 段階57:前の「連絡先(じゅんび中)」は やめて、共有シート(メッセージ ・ LINE ・ 連絡先の 人)に まとめた
     private func shareMyLink() {
         guard !linkBusy else { return }
         linkBusy = true
         Task { @MainActor in
             defer { linkBusy = false }
             if let it = await FriendRules.shareItemAsync(myName: myName, recordName: myRecordName) { shareItems = [it] }
-            else { Haptics.play(.warn); show(FriendRules.linkFailedMessage, .error) }
+            else { LTHaptics.play(.warning); show(FriendRules.linkFailedMessage, .error) }
         }
     }
 
-    private var pathsRow: some View {
-        HStack(spacing: 8) {
-            path("viewfinder", "QR を 読む", lime: true) { Haptics.play(.click); showsScan = true }
-            path("link", "リンク", lime: false, busy: linkBusy) { Haptics.play(.tick); shareMyLink() }
-            path("person.crop.circle", "連絡先", lime: false) { Haptics.play(.tick); show("連絡先は、ゆるした時だけ使います(じゅんび中)") }
-        }.padding(.horizontal, 16).padding(.top, 10)
+    /// 友だちが いる 時の 下の［リンクを送る］(2番目の 形 ・ ライムは 申請の［承認する］に ゆずる)
+    private var sendLinkButton: some View {
+        PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up", kind: .gray) { shareMyLink() }
+            .disabled(linkBusy).opacity(linkBusy ? 0.6 : 1)
+            .overlay { if linkBusy { LTSpinner() } }
     }
 
-    private func path(_ icon: String, _ title: String, lime: Bool, busy: Bool = false, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 22, weight: .semibold))
-                Text(title).font(Typo.ui(800, 13)).lineLimit(1).minimumScaleFactor(0.7)
-            }.foregroundStyle(lime ? HV.ink : .white).frame(maxWidth: .infinity).frame(height: 86)
-                .background(lime ? HV.lime : Color(hex: "151517"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shareBusyV164(busy)
-        }.buttonStyle(HVPress(scale: 0.96))
+    /// 0人:点線の 枠 + 1行 + ライムの［リンクを送る］1つ(段階57)
+    private var emptyBlock: some View {
+        LTEmpty(text: LTCopy.s57FriendsEmpty, systemImage: "person.2") {
+            PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up") { shareMyLink() }
+                .disabled(linkBusy).opacity(linkBusy ? 0.6 : 1)
+                .overlay { if linkBusy { LTSpinner() } }
+        }
+        .padding(.horizontal, LTSpacing.gutter).padding(.top, 26)
     }
 
     // 検索の 結果(F-D-06:打っている 間は 注意だけ ・ さがしている 間は 回転 ・ 終わってから 結果か 理由)
     private var resultsBlock: some View {
         let hits = search.hits
         return VStack(alignment: .leading, spacing: 0) {
-            Text(FriendSearchV170.exactNote).font(Typo.ui(600, 13)).foregroundStyle(LTColor.ink2)
-                .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 2)
+            Text(FriendSearchV170.exactNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, LTSpacing.l).padding(.top, 2)
             switch search.phase {
             case .idle, .typing:
                 EmptyView()
             case .searching:
-                ProgressView().tint(HV.lime).frame(maxWidth: .infinity).padding(.top, 40).accessibilityLabel("さがしています")
+                LTSpinner().frame(maxWidth: .infinity).padding(.top, 40)
             case .found:
                 ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
-                    hitRow(h, big: h.kind == .exact).padding(.horizontal, 16)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    hitRow(h).padding(.horizontal, LTSpacing.gutter)
+                        .transition(.opacity)
                     if h.kind == .exact && i + 1 < hits.count && hits[i + 1].kind != .exact {
-                        Text("@\(HandleRules.normalize(query)) で はじまる ID").font(Typo.label(12)).tracking(1.5).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 4)
+                        sectionLabel(LTCopy.s57FriendsPrefix(id: HandleRules.normalize(query))).padding(.top, 16)
                     }
                 }
             case .notFound:
-                searchMessage(FriendSearchV170.notFoundTitle, FriendSearchV170.notFoundSub, button: "リンクを送る", busy: linkBusy) { Haptics.play(.tick); shareMyLink() }
+                LTEmpty(text: LTCopy.friendSearchNotFound) {
+                    PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up") { shareMyLink() }.disabled(linkBusy)
+                }
+                .padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
             case .mine:
-                searchMessage(FriendSearchV170.mineTitle, nil, button: nil, busy: false) {}
+                LTEmpty(text: FriendSearchV170.mineTitle).padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
             case .failed:
-                searchMessage(FriendSearchV170.failedTitle, FriendSearchV170.failedSub, button: "もう一度", busy: false) { Haptics.play(.tick); submitSearch() }
+                LTErrorRow(title: FriendSearchV170.failedTitle) { submitSearch() }.padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
             case .notID:
-                searchMessage(FriendSearchV170.notIDTitle, nil, button: nil, busy: false) {}
+                LTEmpty(text: FriendSearchV170.notIDTitle).padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
             }
-        }.animation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.26), value: hits.map(\.id))
+        }.animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: hits.map(\.id))
     }
 
-    /// 終わった 時の 1かたまり:何が 起きたか + 次に できる こと(ライムの ボタン 1つ)
-    private func searchMessage(_ title: String, _ sub: String?, button: String?, busy: Bool, _ action: @escaping () -> Void) -> some View {
-        VStack(spacing: 10) {
-            Text(title).font(Typo.title(30)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            if let sub { Text(sub).font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55)).multilineTextAlignment(.center) }
-            if let button {
-                Button(action: action) { Text(button).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 20).frame(height: 44).background(HV.lime, in: Capsule()).shareBusyV164(busy) }
-                    .buttonStyle(.plain).disabled(busy)
-            }
-        }.frame(maxWidth: .infinity).padding(.top, 40).padding(.horizontal, 24)
-    }
-
-    private func hitRow(_ h: UserDirectoryService.Hit, big: Bool) -> some View {
+    private func hitRelation(_ h: UserDirectoryService.Hit) -> SearchRelationV165.Kind {
         let p = h.profile
-        let rel = SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
+        return SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
+    }
+    /// 段階57 の レビュー(きまり③):結果が 何人 いても、ライムは 申請 / 承認 できる いちばん 上の 人 だけ
+    private var limeHitID: UUID? {
+        PersonRowRules.limeID(search.hits.filter { let r = hitRelation($0); return r != .friend && r != .requested }.map(\.profile.id))
+    }
+
+    private func hitRow(_ h: UserDirectoryService.Hit) -> some View {
+        let p = h.profile
+        let rel = hitRelation(h)
         let sentAlready = rel == .requested
         let isFriend = rel == .friend
         let isIncoming = rel == .incoming
         let busy = busyIDs.contains(p.id)
-        let size: CGFloat = big ? 64 : 48
-        return HStack(spacing: 14) {
-            ZStack {
-                Circle().fill(Color(hex: "7FB0FF"))
-                if let d = p.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Text(String(p.name.prefix(1))).font(Typo.ui(800, size * 0.4)).foregroundStyle(HV.ink) }
-            }.frame(width: size, height: size).clipShape(Circle()).overlay { if big { Circle().strokeBorder(HV.lime, lineWidth: 2.5).padding(-4) } }
-            VStack(alignment: .leading, spacing: 3) {
-                highlighted(p.name, query).font(Typo.ui(700, big ? 19 : 16)).lineLimit(1)
-                highlighted("@" + p.username, "@" + HandleRules.normalize(query)).font(Typo.label(12.5)).lineLimit(1)
-            }
-            Spacer(minLength: 6)
+        let kind: PersonRowActionLabel.Kind = isFriend ? .gray : (sentAlready ? .outline : PersonRowRules.actionKind(isFirst: p.id == limeHitID))
+        return PersonRow(name: p.name, id: p.cloudKitUserRecordName ?? p.username, image: p.avatarData.flatMap(UIImage.init(data:)),
+                         nameText: highlighted(p.name, query), sub: "@" + p.username) {
             Button { if isFriend { openFriend(list.first { $0.id == p.cloudKitUserRecordName }) } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
-                Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(isFriend || sentAlready ? .white.opacity(sentAlready ? 0.5 : 1) : HV.ink)
-                    .opacity(busy ? 0 : 1)
-                    .padding(.horizontal, 14).frame(minWidth: 72, minHeight: 44).background(isFriend ? Color.white.opacity(0.12) : (sentAlready ? Color.white.opacity(0.08) : HV.lime), in: Capsule())
-                    .overlay { if busy { ProgressView().tint(HV.ink) } }
-            }.buttonStyle(HVPress(scale: 0.95)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
-                .accessibilityLabel(busy ? "送っています" : SearchRelationV165.label(rel))
+                PersonRowActionLabel(title: SearchRelationV165.label(rel), kind: kind, busy: busy)
+            }
+            .buttonStyle(.lt(.button, haptic: nil)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
+            .accessibilityLabel(busy ? "送っています" : SearchRelationV165.label(rel))
         }
-        .padding(.horizontal, big ? 14 : 4).padding(.vertical, big ? 14 : 8)
-        .background { if big { RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: "151517")).overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(HV.lime.opacity(0.45), lineWidth: 1)) } }
-        .padding(.top, big ? 6 : 0)
+        .padding(.top, h.kind == .exact ? 6 : 0)
     }
 
-    /// 一致した 部分は ライムの 字
+    /// 一致した 部分は 白(のこりは ink2)。ライムは 押せる 物 だけ
     private func highlighted(_ text: String, _ q: String) -> Text {
         let key = q.lowercased().trimmingCharacters(in: .whitespaces)
-        guard !key.isEmpty, let r = text.lowercased().range(of: key), text.lowercased().distance(from: text.lowercased().startIndex, to: r.lowerBound) == 0 else { return Text(text).foregroundColor(.white.opacity(text.hasPrefix("@") ? 0.55 : 1)) }
+        guard !key.isEmpty, let r = text.lowercased().range(of: key), text.lowercased().distance(from: text.lowercased().startIndex, to: r.lowerBound) == 0 else { return Text(text).foregroundColor(LTColor.ink) }
         let n = key.count
-        return Text(String(text.prefix(n))).foregroundColor(HV.lime) + Text(String(text.dropFirst(n))).foregroundColor(.white.opacity(text.hasPrefix("@") ? 0.55 : 1))
+        return Text(String(text.prefix(n))).foregroundColor(LTColor.ink) + Text(String(text.dropFirst(n))).foregroundColor(LTColor.ink2)
     }
 
     /// F-D-23:キーボードの「検索」(と［もう一度］)で だけ さがす。返事が 来たら 1回 だけ 読みあげる
@@ -385,13 +359,20 @@ struct FriendsV68View: View {
         }
     }
 
-    /// 段階51:検索の「友だち」を 押した 時。DM が 閉じて いる 間は カード(チャットは ひらかない)
+    /// 段階51:検索の「友だち」を 押した 時。段階57:DM が 閉じて いる 間は その 人の プロフィール(チャットは ひらかない)
     private func openFriend(_ f: HomeFriend?) {
         guard let f else { return }
         switch FriendsV68Rules.friendTap() {
         case .chat: chat = f
-        case .card: Haptics.play(.sel); searching = false; cardFriend = f
+        case .profile: openProfile(f)
         }
+    }
+
+    /// 段階57:行を 押すと 新しい プロフィール(V147)。手元の 名前 ・ 顔を 先に 入れて おく(読みこみ中も 名前が 出る)
+    private func openProfile(_ f: HomeFriend) {
+        PeopleStoreV147.shared.upsert(PersonV147(id: f.id, name: f.name, avatar: avatarImage(f), relation: .friend))
+        searching = false
+        profileID = f.id
     }
 
     /// v165:相手から 申請が 来ている 人を 検索で 見つけた 時の「承認する」
@@ -424,210 +405,124 @@ struct FriendsV68View: View {
         }
     }
 
-    // MARK: Requests
+    // MARK: 申請
+
+    /// お知らせと 同じ 小さな 見出し(段階57:セリフの 大きな 見出しを やめた)
+    private func sectionLabel(_ t: String, dot: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            Text(t).font(LTFont.ui(12, weight: .heavy)).tracking(0.8).foregroundStyle(LTColor.ink2)
+            if dot { Circle().fill(LTColor.badge).frame(width: 7, height: 7).accessibilityHidden(true) }
+        }
+        .padding(.horizontal, LTSpacing.l)
+        .accessibilityAddTraits(.isHeader)
+    }
 
     private var requestsBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text("Requests").font(Typo.title(28)).foregroundStyle(.white)
-                Circle().fill(Color(hex: "FF3B30")).frame(width: 9, height: 9).offset(y: 3)
-            }.frame(height: 28).padding(.leading, 20).padding(.top, 30)
+            sectionLabel(LTCopy.friendRequests, dot: true).padding(.top, 28)
             VStack(spacing: 0) {
                 ForEach(Array(requests.enumerated()), id: \.element.id) { i, r in
-                    requestRow(r)
-                    if i < requests.count - 1 { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 74) }
+                    requestRow(r, primary: i == 0)            // 段階57 の レビュー:ライムは かたまりの 上の 行 1つ
+                    if i < requests.count - 1 { divider }
                 }
-            }.padding(.horizontal, 16).padding(.top, 8)
+            }.padding(.horizontal, LTSpacing.gutter).padding(.top, 4)
         }
         // F-D-02 ・ F-G-08:失敗の 1行は この 画面の 知らせ(ltToastHost の LTToast)
     }
 
+    private var divider: some View {
+        Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, PersonRowRules.avatarSize + LTSpacing.m)
+    }
+
     /// F-D-08:申請の 行は 1つの 部品(FriendRequestRowV170:右はしに［承認する］・その 左に［断る］= 4秒 もどせる)。
-    /// F-D-15:共通の 友だちの 顔。行を 押しても 何も ひらかない(この 画面の 今の まま)
-    private func requestRow(_ r: FriendRequests.Request) -> some View {
+    /// F-D-15:共通の 友だちの 顔。段階57:経った 時間は「2時間前」・ 行を 押すと プロフィール
+    private func requestRow(_ r: FriendRequests.Request, primary: Bool) -> some View {
         let name = r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName
-        let secs = max(0, Int(Date().timeIntervalSince(r.createdAt)))
-        let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
-        return FriendRequestRowV170(id: r.fromUserID, name: name, handle: r.fromUsername, sub: ago,
-                                    mutual: r.mutual.map(MutualFriendsV152.Face.from), avatarSize: 52,
+        return FriendRequestRowV170(id: r.fromUserID, name: name, handle: r.fromUsername, sub: PersonRowRules.ago(r.createdAt),
+                                    mutual: r.mutual.map(MutualFriendsV152.Face.from),
                                     approve: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
-                                    onApproved: { withAnimation(.easeOut(duration: 0.3)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } },
+                                    onApproved: { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } },
                                     decline: { await FriendRequests.respond(to: r, accept: false, myName: myName) },
-                                    onDeclined: { withAnimation(.easeOut(duration: 0.24)) { _ = hidden.insert(r.id) } })
-            .padding(.horizontal, 7).padding(.vertical, 10).frame(minHeight: 76)
-            .transition(.move(edge: .trailing).combined(with: .opacity))
+                                    onDeclined: { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { _ = hidden.insert(r.id) } },
+                                    onOpenProfile: {
+                                        PeopleStoreV147.shared.upsert(PersonV147(id: r.fromUserID, name: name, handle: r.fromUsername.isEmpty ? nil : r.fromUsername, relation: .incoming))
+                                        searching = false; profileID = r.fromUserID
+                                    }, primary: primary)
+            .padding(.vertical, 4)
+            .transition(.opacity)
     }
 
     // MARK: Friends 一覧(撮った 人が 上)
 
     private var friendsBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Friends").font(Typo.title(28)).foregroundStyle(.white)
-                Spacer()
-                // 段階51:「N SHOT TODAY」(撮った 人数)は 消した(友だちの 数を 出さない)
-            }.frame(height: 28).padding(.horizontal, 20).padding(.top, requests.isEmpty ? 30 : 27)
+            // 段階51:「N SHOT TODAY」(撮った 人数)は 消した(友だちの 数を 出さない)
+            sectionLabel(LTCopy.wordFriend).padding(.top, 22)
             VStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { i, f in
-                    friendRow(f).hapticSection(f.id)
-                    if i < shown.count - 1 { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 74) }
+                    friendRow(f)
+                    if i < shown.count - 1 { divider }
                 }
-            }.padding(.horizontal, 16).padding(.top, 8)
+            }.padding(.horizontal, LTSpacing.gutter).padding(.top, 4)
         }
     }
 
+    /// 段階57:人の 行(PersonRow)。押す = プロフィール ・ 長押し = カードの 早見(+ Trip に 誘う ・ ブロック ・ 通報)
     private func friendRow(_ f: HomeFriend) -> some View {
-        HStack(spacing: 0) {
-            Button { Haptics.play(.sel); cardFriend = f } label: {
-                HStack(spacing: 18) {
-                    ZStack {
-                        if f.hasShot {
-                            ForEach(0..<3, id: \.self) { i in
-                                Circle().trim(from: 0.02, to: 0.30).stroke(HV.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(Double(i) * 120 - 90)).frame(width: 56, height: 56)
-                            }
-                        }
-                        avatar(f, 46)
-                    }.frame(width: 56, height: 56).padding(.leading, 5)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(f.name).font(Typo.ui(700, 17)).foregroundStyle(.white).lineLimit(1)
-                        Text(f.hasShot ? "今日 撮った" : "まだ 撮って いない").font(Typo.ui(600, 12.5)).foregroundStyle(f.hasShot ? HV.lime : .white.opacity(0.55))
-                    }
-                    Spacer(minLength: 4)
-                }
-            }.buttonStyle(.plain)
+        PersonRow(name: f.name, id: f.id, image: avatarImage(f), sub: f.hasShot ? LTCopy.s57FriendsTook : LTCopy.s57FriendsNotYet,
+                  onTap: { openFriend(f) }) {
             if f.hasShot { lockedWindows(f) }
             if FriendsV68Rules.showsChatButton() {          // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
-                Button { Haptics.play(.sel); chat = f } label: {
-                    Image(systemName: "bubble.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.10), in: Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).padding(.leading, 8).accessibilityLabel("チャット")
+                LTCircleButton(systemImage: "bubble.left", label: "チャット") { chat = f }
             }
         }
-        .padding(.trailing, 6).frame(height: 76)
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+        .contextMenu {
+            Button { openProfile(f) } label: { Label(LTCopy.s57FriendsMenuProfile, systemImage: "person.crop.circle") }
+            Button { onOpenInviteToGroup() } label: { Label(LTCopy.s57FriendsMenuTrip, systemImage: "suitcase") }
+            Divider()
+            Button(role: .destructive) { confirmingBlock = f } label: { Label(LTCopy.s51DmBlock, systemImage: "nosign") }
+            Button(role: .destructive) { reportingFriend = f } label: { Label(LTCopy.s51DmReport, systemImage: "flag") }
+        } preview: {
+            FriendCardV82Sheet(name: f.name, id: f.id, avatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 320), tag: f.tag, city: f.city,
+                               times: f.hasShot ? [""] : [], mosaics: [V64Images.image(key: "lw\(f.id)", data: f.mosaicTiny, maxPixel: 96)])
+        }
+        .accessibilityHint(LTCopy.s57FriendsRowHint)
     }
 
-    /// 今日の 写真の ぼかした 小窓(30×40)。いちばん 上に 鍵。48px の ロック用 だけ 使う
+    /// 今日の 写真の ぼかした 小窓(30×40)を 重ねて 3枚 ・ いちばん 上に 鍵。48px の ロック用 だけ 使う(重ねは HStack の 負の 間 ・ 決めうちの offset なし)
     private func lockedWindows(_ f: HomeFriend) -> some View {
         let img = V64Images.image(key: "lw\(f.id)", data: f.mosaicTiny, maxPixel: 48)
-        return ZStack(alignment: .leading) {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return HStack(spacing: -18) {
             ForEach(0..<3, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color(hex: "222222"))
+                shape.fill(LTColor.surface3)
                     .overlay { if let img { Image(uiImage: img).resizable().scaledToFill().saturation(0.7) } }
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
-                    .frame(width: 30, height: 40).offset(x: CGFloat(i) * 18)
-                    .overlay { if i == 2 { Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white).offset(x: 36) } }
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(LTColor.hairline2, lineWidth: 1))
+                    .overlay { if i == 2 { Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink) } }
+                    .frame(width: 30, height: 40)
             }
-        }.frame(width: 66, height: 40, alignment: .leading)
-    }
-
-    private var footer: some View {
-        Group {
-            if empty {
-                Text("さいしょの\(LTCopy.wordFriend)を招待しよう。\nつながると、あしたの朝9:00にきのうを見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
-            }
-            // F-D-08:「友だちの数は、どこにも出ません。」は 消した
-            Text("名前で見つかるのは「名前で見つかる」がオンの人だけ")
-                .font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
+        .accessibilityHidden(true)
     }
 
     // MARK: 部品
 
-    private func avatar(_ f: HomeFriend, _ size: CGFloat) -> some View {
-        ZStack {
-            Circle().fill(Color(hex: ["61DD7A", "7FB0FF", "EE5E9C", "C8F25A", "B28CFF", "5AC8FF", "FFD25A"][abs(f.seed.hashValue) % 7]))
-            if let img = V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160) { Image(uiImage: img).resizable().scaledToFill() }
-            else { Text(String(f.name.prefix(1))).font(Typo.ui(800, size * 0.4)).foregroundStyle(HV.ink) }
-        }.frame(width: size, height: size).clipShape(Circle())
-    }
-
-    private func initialCircle(_ name: String, _ size: CGFloat, seed: String) -> some View {
-        ZStack {
-            Circle().fill(Color(hex: ["61DD7A", "7FB0FF", "EE5E9C", "C8F25A", "B28CFF", "5AC8FF", "FFD25A"][abs(seed.hashValue) % 7]))
-            Text(String(name.prefix(1))).font(Typo.ui(800, size * 0.4)).foregroundStyle(HV.ink)
-        }.frame(width: size, height: size)
-    }
+    private func avatarImage(_ f: HomeFriend) -> UIImage? { V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160) }
 
     // MARK: 処理(今ある ものを 呼ぶだけ)
 
+    /// 段階57:ブロックは プロフィールと 同じ 手伝い(BlockActionS50:API モードは サーバー ・ それ以外は CloudKit)
     private func block(_ friend: HomeFriend) {
-        Task {
-            do { _ = try await ModerationService.blockUser(cloudKitUserRecordName: friend.id, displayName: friend.name, modelContext: modelContext); Haptics.play(.warn); show("\(friend.name)をブロックしました", .success) }
-            catch { show("ブロックできませんでした", .error) }
+        Task { @MainActor in
+            if await BlockActionS50.block(uid: friend.id, name: friend.name, modelContext: modelContext) { LTHaptics.play(.success); show(LTCopy.s50BlockDone(name: friend.name), .success) }
+            else { LTHaptics.play(.warning); show(LTCopy.s50BlockFailed, .error) }
         }
     }
 
     /// F-G-08:知らせは 1つの 部品(成功 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
     private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
-}
-
-// MARK: - 自分の QR(大)。プロフィールの チェキを 裏返す 画面が できる まで、これで 見せる
-
-private struct MyQRSheet: View {
-    let name: String
-    let link: String
-    var body: some View {
-        VStack(spacing: 18) {
-            Text(name).font(Typo.ui(900, 22)).foregroundStyle(.white)
-            MiniQR(text: link, box: 260)
-            Text("会った\(LTCopy.wordFriend)に読んでもらう").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(hex: "0A0A0B"))
-        .presentationDetents([.medium])
-    }
-}
-
-// MARK: - 自分の QR(小)と 読み取りの 枠
-
-private struct MiniQR: View {
-    let text: String
-    let box: CGFloat
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: box > 60 ? 18 : 12, style: .continuous).fill(Color(hex: "F4F1EA"))
-            if let ui = QRImage.make(text) {
-                Image(uiImage: ui).interpolation(.none).resizable().frame(width: box - (box > 60 ? 10 : 8), height: box - (box > 60 ? 10 : 8))
-            }
-        }
-        .frame(width: box, height: box)
-    }
-}
-
-/// 読み取りの 枠(4すみの かぎ + 上下に 動く 線 ・ 1.8秒)。見えない / Reduce Motion では 止める
-private struct ScanFrame: View {
-    let size: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    var body: some View {
-        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active, stopsForReduceMotion: true) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
-            let k = reduceMotion ? 0.5 : (t < 0.5 ? t * 2 : (1 - t) * 2)
-            ZStack {
-                Corners().stroke(HV.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)).frame(width: size * 0.75, height: size * 0.75)
-                Capsule().fill(HV.lime).frame(width: size * 0.8, height: 2)
-                    .offset(y: (k - 0.5) * size * 0.7)
-            }
-            .frame(width: size, height: size)
-        }
-    }
-    private struct Corners: Shape {
-        func path(in r: CGRect) -> Path {
-            let l = r.width * 0.28, c = r.width * 0.09
-            var p = Path()
-            for (sx, sy) in [(CGFloat(0), CGFloat(0)), (1, 0), (0, 1), (1, 1)] {
-                let x = r.minX + sx * r.width, y = r.minY + sy * r.height
-                let dx: CGFloat = sx == 0 ? 1 : -1, dy: CGFloat = sy == 0 ? 1 : -1
-                p.move(to: CGPoint(x: x + dx * l, y: y))
-                p.addLine(to: CGPoint(x: x + dx * c, y: y))
-                p.addQuadCurve(to: CGPoint(x: x, y: y + dy * c), control: CGPoint(x: x, y: y))
-                p.addLine(to: CGPoint(x: x, y: y + dy * l))
-            }
-            return p
-        }
-    }
 }
 
 // MARK: - F-D-06 / F-D-23:検索欄の 状態(さがすのは キーボードの「検索」を 押した 時だけ)

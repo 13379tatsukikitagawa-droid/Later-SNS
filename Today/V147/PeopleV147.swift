@@ -197,23 +197,16 @@ enum PinFormatV147 {
 
 struct AvatarViewV147: View {
     let image: UIImage?
-    let initial: String
-    let hue: AvatarHueV147
+    let name: String
+    let id: String
     var size: CGFloat = 36
 
-    init(_ p: PersonV147, size: CGFloat = 36) { image = p.avatar; initial = p.initial; hue = p.hue; self.size = size }
+    init(_ p: PersonV147, size: CGFloat = 36) { image = p.avatar; name = p.name; id = p.id; self.size = size }
     /// 今の データ(名前・写真だけ)から
-    init(name: String, id: String, image: UIImage?, size: CGFloat = 36) { self.image = image; initial = String(name.prefix(1)); hue = AvatarHueV147.of(id); self.size = size }
+    init(name: String, id: String, image: UIImage?, size: CGFloat = 36) { self.image = image; self.name = name; self.id = id; self.size = size }
 
-    var body: some View {
-        ZStack {
-            Circle().fill(hue.gradient)
-            Text(initial).font(.system(size: size * 0.42, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.25), radius: 1, y: 1)
-            if let image { Image(uiImage: image).resizable().scaledToFill() }
-        }
-        .frame(width: size, height: size).clipShape(Circle())
-        .accessibilityHidden(true)
-    }
+    /// 段階57:頭文字の 色の 決め方を 1つに(LTAvatar ・ frameInitials を uid の FNV-1a で)
+    var body: some View { LTAvatar(name: name, id: id, image: image, size: size) }
 }
 
 /// 名前と アイコンを 押すと、その 人の プロフィールへ(投稿・ストーリー・一覧・通知で そろえる)

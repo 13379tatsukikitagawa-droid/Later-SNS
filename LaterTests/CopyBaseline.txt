@@ -17,8 +17,6 @@ Today/V147/FriendProfileV147.swift	0	1
 Today/V164/ShareCardDebugV164.swift	0	6
 Today/V164/ShareCardRulesV164.swift	0	5
 Today/V164/ShareCardViewsV164.swift	0	2
-Today/V64/FriendCardV82Sheet.swift	0	3
-Today/V64/FriendsV68View.swift	0	11
 Today/V64/HomeV64Host.swift	0	5
 Today/V64/SettingsV87Sheet.swift	1	0
 Today/V64/TripSeatsV98.swift	1	0

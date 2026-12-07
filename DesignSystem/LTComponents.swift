@@ -147,22 +147,129 @@ struct LTChip: View {
     }
 }
 
+// MARK: - 人の 行(段階57)
+
+/// 人の 行の 決まり(大きさ ・ 経った 時間の 言い方)。Friends ・ 検索 ・ お知らせ ・ フォロワーで 同じ
+enum PersonRowRules {
+    static let minHeight: CGFloat = 64
+    static let avatarSize: CGFloat = 44
+    static let nameSize: CGFloat = 16
+    static let subSize: CGFloat = 12.5
+    /// 右の 動きの ボタン:見た目の 高さ(押せる 所は 44)
+    static let actionHeight: CGFloat = 40
+
+    /// 経った 時間(日本語):1分 未満 =「たった今」・「3分前」・「2時間前」・「3日前」。先の 時刻(時計の ずれ)も「たった今」
+    static func ago(_ date: Date, now: Date = Date()) -> String {
+        let s = Int(now.timeIntervalSince(date))
+        if s < 60 { return LTCopy.s57AgoNow }
+        if s < 3600 { return LTCopy.s57AgoM(n: "\(s / 60)") }
+        if s < 86_400 { return LTCopy.s57AgoH(n: "\(s / 3600)") }
+        return LTCopy.s57AgoD(n: "\(s / 86_400)")
+    }
+
+    /// 段階57 の レビュー(きまり③ ライムの 面は 1かたまりに 1つ):行が 何本 あっても、ライムは かたまりの いちばん 上の 行の 動き だけ。
+    /// のこりの 行は 同じ 形の 2番目(gray)。上の 行が 済むと 次の 行が ライムに なる
+    static func actionKind(isFirst: Bool) -> PersonRowActionLabel.Kind { isFirst ? .lime : .gray }
+    /// ライムに する 行(並びの いちばん 上。無ければ nil)
+    static func limeID<ID>(_ ids: [ID]) -> ID? { ids.first }
+}
+
+/// 人の 行(1つ):顔(LTAvatar 44)・ 名前(16 heavy ink)・ 下の 1行(12.5 ink2)・ 共通の 友だちの 顔 ・ 右に 動き 1つ。
+/// 地は ぬらない(並べる 側が 線で 区切る)。onTap が あれば 左の かたまりを 押せる(.lt(.button))
+struct PersonRow<Trailing: View>: View {
+    let name: String
+    var id: String = ""
+    var image: UIImage? = nil
+    /// 名前の 字を 呼ぶ 側で 作る 時(検索の 一致を 強める など)。nil = name
+    var nameText: Text? = nil
+    var sub: String? = nil
+    var mutual: [MutualFriendsV152.Face] = []
+    var ring: LTAvatar.Ring = .none
+    var avatarSize: CGFloat = PersonRowRules.avatarSize
+    /// 行を 押した 時(プロフィール)。nil = 押せない
+    var onTap: (() -> Void)? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: LTSpacing.m) {
+            if let onTap {
+                Button(action: onTap) { identity }
+                    .buttonStyle(.lt(.button))
+                    .accessibilityHint(LTCopy.s57FriendsMenuProfile)
+            } else {
+                identity
+            }
+            trailing()
+        }
+        .frame(minHeight: PersonRowRules.minHeight)
+    }
+
+    private var identity: some View {
+        HStack(spacing: LTSpacing.m) {
+            LTAvatar(name: name, id: id, image: image, size: avatarSize, ring: ring)
+            VStack(alignment: .leading, spacing: 2) {
+                (nameText ?? Text(name)).font(LTFont.ui(PersonRowRules.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                if let sub, !sub.isEmpty {
+                    Text(sub).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                }
+                if !mutual.isEmpty { MutualFriendsV152(faces: mutual, facesOnly: true).padding(.top, 2) }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension PersonRow where Trailing == EmptyView {
+    init(name: String, id: String = "", image: UIImage? = nil, sub: String? = nil, ring: LTAvatar.Ring = .none, onTap: (() -> Void)? = nil) {
+        self.init(name: name, id: id, image: image, sub: sub, ring: ring, onTap: onTap) { EmptyView() }
+    }
+}
+
+/// 人の 行の 右の ボタンの 見た目(カプセル ・ 高さ 40 ・ 押せる 所 44)。lime = この 行の ライム 1つ ・ gray = 2番目 ・ outline = 線 だけ。
+/// busy = 返事を 待つ 間(字を 消して ぐるぐる)。押した 時の 形は 呼ぶ 側の `.buttonStyle(.lt(.button))`
+struct PersonRowActionLabel: View {
+    enum Kind: Equatable { case lime, gray, outline }
+    let title: String
+    var kind: Kind = .lime
+    var busy = false
+    /// busy の 時の ぐるぐるを ここで 出すか(FriendActionButtonV165 の 中は あちらが 出すので false)
+    var spinner = true
+
+    var body: some View {
+        Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+            .opacity(busy ? 0 : 1)
+            .foregroundStyle(kind == .lime ? LTColor.limeInk : LTColor.ink)
+            .padding(.horizontal, 16).frame(minWidth: 64, minHeight: PersonRowRules.actionHeight)
+            .background(kind == .lime ? LTColor.lime : (kind == .gray ? LTColor.surface3 : Color.clear), in: Capsule())
+            .overlay { if kind != .lime { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .overlay { if busy && spinner { ProgressView().controlSize(.small).tint(kind == .lime ? LTColor.limeInk : LTColor.ink) } }
+            .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
+    }
+}
+
 /// v152:共通の 友だち(顔 3つまで + 名前「ようこ・れな」)。人数は 出さない(F-D-15)。いない 時は 何も 出さない
+/// 段階57:facesOnly = 顔 だけ(行の 中で 名前が とちゅうで 切れない)。読み上げは どちらも 名前
 /// TODO(api):共通の Friend は サーバーから 来る まで 空(空なら 行ごと 出ない)
 struct MutualFriendsV152: View {
     struct Face: Identifiable { let id: String; var name: String; var avatar: UIImage? }
     let faces: [Face]
+    var facesOnly = false
     var body: some View {
         if !faces.isEmpty {
             HStack(spacing: 6) {
                 HStack(spacing: -6) {
                     ForEach(faces.prefix(3)) { f in
-                        AvatarViewV147(name: f.name, id: f.id, image: f.avatar, size: 18)
+                        LTAvatar(name: f.name, id: f.id, image: f.avatar, size: 18)
                             .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
                     }
                 }
-                Text(faces.prefix(3).map(\.name).joined(separator: "・") + "も" + LTCopy.wordFriend)      // 質問11 の 答えまで「友だち」
-                    .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                if !facesOnly {
+                    Text(faces.prefix(3).map(\.name).joined(separator: "・") + "も" + LTCopy.wordFriend)      // 質問11 の 答えまで「友だち」
+                        .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(faces.prefix(3).map(\.name).joined(separator: "、") + "も" + LTCopy.wordFriend)
@@ -170,17 +277,14 @@ struct MutualFriendsV152: View {
     }
 }
 
-/// 申請の 行の アイコン:写真(なければ 頭文字 + 人の 色)+ ライムの 輪
+/// 申請の 行の アイコン:写真(なければ 頭文字 + 人の 色)。段階57:ライムの 輪を やめた(ライムは［承認する］1つ)
 struct RequestAvatarV152: View {
     let name: String
     let id: String
     var image: UIImage?
     var size: CGFloat = 48
     var body: some View {
-        AvatarViewV147(name: name, id: id, image: image, size: size)
-            .padding(3)
-            .overlay(Circle().strokeBorder(LTColor.lime, lineWidth: 2.5))
-            .accessibilityHidden(true)
+        LTAvatar(name: name, id: id, image: image, size: size)
     }
 }
 

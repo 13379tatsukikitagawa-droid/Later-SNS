@@ -30,6 +30,26 @@ enum CoverRulesV161 {
         let k = d / ringSize
         return w - ringTrailing - avatarSize * k - (ringSize - avatarSize) / 2 * k
     }
+    /// ガラスの 輪の 上はし(頭の 中の 座標)。写真は ブロックの 上から 24pt 上に 置き、輪は そのまわりに (輪 − 写真) / 2 × k はみ出す
+    static func ringTop(ringDiameter d: CGFloat) -> CGFloat {
+        let k = d / ringSize
+        return coverHeight - blockOverlap - 24 - (ringSize - avatarSize) / 2 * k
+    }
+
+    // MARK: 友だち前の 封を した チェキ(段階57 の レビュー:幅 168 で 輪に 重なった)
+    /// 幅(写真の 窓は 幅 − 20)。窓に 2行の 字が 入り、下はしが 輪の 上はしより 上に とどまる 幅
+    static let veiledChekiWidth: CGFloat = 132
+    /// 上はし(カバーの 上から。上の バーの 丸い ボタンの 下)
+    static let veiledChekiTop: CGFloat = 64
+    /// 輪との すきま(下はし → 輪の 上はし)
+    static let veiledRingGap: CGFloat = 12
+    /// ChekiFrame の 高さ(上の ふち 10 + 窓 4:5 + 下の 帯 46)
+    static func chekiHeight(width w: CGFloat) -> CGFloat { 10 + (w - 20) * 5 / 4 + 46 }
+    /// 封を した チェキが 輪に 重ならないか(輪が いちばん 大きい 160 の 時が いちばん 上に くる)
+    static func veiledChekiClearsRing(ringDiameter d: CGFloat) -> Bool {
+        veiledChekiTop + chekiHeight(width: veiledChekiWidth) + veiledRingGap <= ringTop(ringDiameter: d)
+    }
+
     static let pullDivisor: CGFloat = 380              // 上に 引くと 1 + 引いた 量 / 380
     static let parallax: CGFloat = 0.42                // 下へ スクロールすると 指の 0.42 倍だけ 遅れて 動く
     static let barRevealBefore: CGFloat = 150          // カバーの 下はしの 150pt 手前から @ID と 黒い 帯
@@ -54,13 +74,10 @@ enum CoverRulesV161 {
 
     // MARK: 輪の 字
 
-    /// 自分も 相手も `@tatsuki • LATTAG • 9:00 • `(56字を こえない 回数)。段階54:SINCE は 消した(名前の 下に「2026年9月から」が ある)
-    static func ringText(isMe: Bool, handle: String, sinceYear: Int) -> String {
-        let id = "@" + handle.lowercased()                     // F-E-08:ID は 英小文字(さがす 時に 打つ 形の まま)
-        let unit = "\(id) • LATTAG • 9:00 • "
-        let n = unit.count
-        let times = max(1, 56 / n)
-        return String(repeating: unit, count: times)
+    /// 段階57:輪の 字は `LATTAG • 9:00 • ` だけ(56字を こえない 回数)。@ID は 名前の 下に 1回 だけ(くりかえさない)。SINCE は 段階54 で 消した
+    static func ringText() -> String {
+        let unit = "LATTAG • 9:00 • "
+        return String(repeating: unit, count: max(1, 56 / unit.count))
     }
 
     /// 1文字ずつの 角度(度)。左はし(9時)から 時計まわりに、1周に 均等。上(12時)が 0°
@@ -87,16 +104,17 @@ enum CoverRulesV161 {
 
     /// 記録の 1つ分(数字・ラベル・単位)
     struct Stat: Equatable { var value: String; var label: String; var unit: String? = nil }
-    /// 自分:SHOTS・KEPT・WAITED(h)/ 相手:Friend の 時だけ SHOTS・KEPT(わかる 数だけ。TRIPS は サーバーに 数が ないので 出さない)
+    /// 自分:撮った ・ のこした ・ 待った(時間)/ 相手:Friend の 時だけ 撮った ・ のこした(わかる 数だけ。Trip は サーバーに 数が ないので 出さない)。
+    /// 段階57:小さな 字は 日本語(きまり⑤)
     static func myStats(shots: Int, kept: Int, waitedHours: Int) -> [Stat] {
-        [Stat(value: "\(shots)", label: "SHOTS"), Stat(value: "\(kept)", label: "KEPT"), Stat(value: "\(waitedHours)", label: "WAITED", unit: "h")]
+        [Stat(value: "\(shots)", label: LTCopy.s57StatShots), Stat(value: "\(kept)", label: LTCopy.s57StatKept), Stat(value: "\(waitedHours)", label: LTCopy.s57StatWaited, unit: LTCopy.s54UnitH)]
     }
     static func friendStats(isFriend: Bool, shots: Int?, kept: Int?, trips: Int?) -> [Stat] {
         guard isFriend else { return [] }
         var out: [Stat] = []
-        if let shots { out.append(Stat(value: "\(shots)", label: "SHOTS")) }
-        if let kept { out.append(Stat(value: "\(kept)", label: "KEPT")) }
-        if let trips { out.append(Stat(value: "\(trips)", label: "TRIPS")) }
+        if let shots { out.append(Stat(value: "\(shots)", label: LTCopy.s57StatShots)) }
+        if let kept { out.append(Stat(value: "\(kept)", label: LTCopy.s57StatKept)) }
+        if let trips { out.append(Stat(value: "\(trips)", label: "Trip")) }
         return out
     }
 }

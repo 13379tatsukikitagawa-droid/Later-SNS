@@ -21,8 +21,6 @@ Today/QRScanView.swift	7
 Today/UnlockPostView.swift	1
 Today/V145/DevelopingView.swift	3
 Today/V147/PinViewerV147.swift	1
-Today/V149/ProfileHeadV149.swift	1
-Today/V64/FriendsV68View.swift	2
 Today/V64/MEV86View.swift	1
 Today/V64/SelfQRChekiV92View.swift	1
 Today/V64/YesterdayV64View.swift	1

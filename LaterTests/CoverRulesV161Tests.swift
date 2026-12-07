@@ -37,13 +37,10 @@ import UIKit
         #expect(CoverRulesV161.cover(scrollY: 200, reduceMotion: true) == (0, 1))
         #expect(CoverRulesV161.isPast(scrollY: 391) && !CoverRulesV161.isPast(scrollY: 390))     // 540 - 150
     }
-    @Test func ringTextFollowsSpec() {                                                     // F-E-08:ID は 小文字の まま
-        let me = CoverRulesV161.ringText(isMe: true, handle: "tatsuki", sinceYear: 2026)
-        #expect(me == String(repeating: "@tatsuki • LATTAG • 9:00 • ", count: 2))
-        let other = CoverRulesV161.ringText(isMe: false, handle: "yoko_0918", sinceYear: 2026)
-        #expect(other == "@yoko_0918 • LATTAG • 9:00 • " && !other.contains("SINCE"))          // 段階54:SINCE は 消した
-        let long = CoverRulesV161.ringText(isMe: false, handle: "a_very_long_handle_20", sinceYear: 2026)
-        #expect(long == "@a_very_long_handle_20 • LATTAG • 9:00 • ")                        // 1回だけ(56字を こえても 1回は 出す)
+    @Test func ringTextFollowsSpec() {                                                     // 段階57:@ID は 名前の 下に 1回 だけ(輪に くりかえさない)
+        let t = CoverRulesV161.ringText()
+        #expect(t == String(repeating: "LATTAG • 9:00 • ", count: 3))
+        #expect(!t.contains("@") && !t.contains("SINCE") && t.count <= 56)                  // 段階54:SINCE は 消した
     }
     @Test func ringAnglesAndRotation() {
         let a = CoverRulesV161.ringAngles(count: 4)
@@ -58,9 +55,9 @@ import UIKit
         for e in ["🔥", "abc", "🌙🌙"] { #expect(!CoverRulesV161.isValidEmoji(e)) }
     }
     @Test func statsAndLabels() {
-        #expect(CoverRulesV161.myStats(shots: 38, kept: 6, waitedHours: 412) == [.init(value: "38", label: "SHOTS"), .init(value: "6", label: "KEPT"), .init(value: "412", label: "WAITED", unit: "h")])
+        #expect(CoverRulesV161.myStats(shots: 38, kept: 6, waitedHours: 412) == [.init(value: "38", label: "撮った"), .init(value: "6", label: "のこした"), .init(value: "412", label: "待った", unit: LTCopy.s54UnitH)])   // 段階57:日本語
         #expect(CoverRulesV161.friendStats(isFriend: false, shots: 3, kept: 1, trips: 2).isEmpty)       // Friend でない 人には 出さない
-        #expect(CoverRulesV161.friendStats(isFriend: true, shots: 31, kept: 4, trips: nil).map(\.label) == ["SHOTS", "KEPT"])
+        #expect(CoverRulesV161.friendStats(isFriend: true, shots: 31, kept: 4, trips: nil).map(\.label) == ["撮った", "のこした"])
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))!
         #expect(CoverRulesV161.stamp(d, calendar: cal) == "'26 11 01" && CoverRulesV161.sinceLabel(d, calendar: cal) == "2026年11月から")

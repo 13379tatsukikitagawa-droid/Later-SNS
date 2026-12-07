@@ -192,9 +192,9 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
         #expect(OB.palette.count == 6)
     }
 
-    @Test("F-E-08:輪の @ID は 小文字の まま(大文字に しない)")
+    @Test("F-E-08 → 段階57:輪に @ID を 入れない(@ID は 名前の 下に 小文字の まま 1回)")
     func ringIDLowercase() {
-        let t = CoverRulesV161.ringText(isMe: true, handle: "tatsuki_1130", sinceYear: 2026)
-        #expect(t.contains("@tatsuki_1130") && !t.contains("@TATSUKI"))
+        let t = CoverRulesV161.ringText()
+        #expect(!t.contains("@"))
     }
 }

@@ -168,9 +168,9 @@ struct ProfileV143View: View {
     /// v161:カバーに わたす 中身。写真は 「カバー → なければ アイコンの 写真 → なければ 色」
     private var coverModel: ProfileCoverModelV161 {
         ProfileCoverModelV161(name: data.name, nameEmoji: data.nameEmoji, handle: data.username, isMe: true, since: data.sinceDate, avatarDate: data.avatarDate,
-                              avatar: data.avatar, cover: data.coverImage ?? data.avatar, hue: AvatarHueV147.of(data.recordName ?? data.username),
-                              initial: String(data.name.prefix(1)), tags: data.tags,
-                              stats: CoverRulesV161.myStats(shots: data.shots, kept: data.kept, waitedHours: data.waitedHours))
+                              avatar: data.avatar, cover: data.coverImage ?? data.avatar, tags: data.tags,
+                              stats: CoverRulesV161.myStats(shots: data.shots, kept: data.kept, waitedHours: data.waitedHours),
+                              avatarKey: data.recordName ?? "")     // 段階57 の レビュー:Friends の 自分の 丸と 同じ もと(recordName)で 同じ 色
     }
 
     // MARK: 上(丸 40・押せる 範囲 44)

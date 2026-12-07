@@ -12,7 +12,7 @@ import SwiftUI
 
 struct ProfileHeadV149: View {
     /// v161:頭は「カバー + 文字ブロック + A 文字の輪」(ProfileCoverHeadV161)。前の ななめの チェキ・テープ・タグの シール・SHOTS / KEPT の 箱は 置きかえた
-    /// (ProfileIdentityV152 は 消さずに のこす)。QR・EDIT・SHARE・SCAN の タイルは カバーの 下に そのまま
+    /// (段階57:前の ProfileIdentityV152 ・ TagStickerV149 は 消した)。編集 ・ 送る ・ QR ・ 読む の タイルは カバーの 下
     let model: ProfileCoverModelV161
     var scrollY: CGFloat = 0
     var developToken = 0
@@ -22,93 +22,14 @@ struct ProfileHeadV149: View {
         VStack(spacing: 0) {
             ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: developToken, onAvatar: onPhoto)   // F-E-04:「カバー」は 上の バーの 歯車の 列(ProfileV143View)
 
-            HStack(spacing: 8) {                                                   // 4つの四角(80pt)
-                TileV149("QR", "qrcode", lime: true, action: onQR)
-                TileV149(LTCopy.s54ProfileEdit, "pencil", action: onEdit)              // 段階54:押す 物の 字は 日本語(QR は そのまま)
-                TileV149(LTCopy.s54ProfileShare, "square.and.arrow.up", action: onShare)
+            HStack(spacing: 8) {                                                   // 4つの四角(80pt)。段階57:v132 の 順(編集 ・ 送る = ライム ・ QR ・ 読む)
+                TileV149(LTCopy.s54ProfileEdit, "pencil", action: onEdit)
+                TileV149(LTCopy.s54ProfileShare, "square.and.arrow.up", lime: true, action: onShare)   // 友だちを ふやす 動きが 主役(ライムは これ 1つ)
+                TileV149("QR", "qrcode", action: onQR)
                 TileV149(LTCopy.s54ProfileScan, "viewfinder", action: onScan)                         // v148 の QR の読み取り
             }
             .padding(.horizontal, 20).padding(.top, 22)
         }
-    }
-}
-
-/// v152:自分と 相手で 同じ 頭(ななめの チェキ・テープ・タグの シール・大きな 名前・SINCE)。テープの 色だけが 関係で かわる
-/// (自分 = ライム ・ Friend = ライム ・ 申請中 / まだ = 白)。@ID は 呼ぶ 側が 下に 足す
-struct ProfileIdentityV152: View {
-    let name: String
-    let initial: String
-    let hue: AvatarHueV147
-    let photo: UIImage?
-    let tags: [String]
-    let since: Date?
-    var tape: Color = LTColor.lime
-    var developing = false
-    var showPhotoChip = false
-    var ring: ProfileHeroCardV147.Ring = .none
-    var onPhoto: (() -> Void)? = nil
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .top) {
-                ProfileHeroCardV147(name: name, initial: initial, hue: hue, photo: photo.map(ChekiTexture.apply),
-                                photoDate: nil, ring: ring, width: 240, develop: developing, action: onPhoto)
-                    .overlay(alignment: .bottomTrailing) { if showPhotoChip { photoChip.padding(.trailing, 22).padding(.bottom, 70) } }
-                    .rotationEffect(.degrees(-2.4))
-                    .shadow(color: .black.opacity(0.95), radius: 25, y: 26)
-                // テープ(104×26・+3°・82%)。色は 関係で かわる(白 → ライム を アニメ)
-                Rectangle().fill(tape.opacity(0.82))
-                    .frame(width: 104, height: 26).rotationEffect(.degrees(3))
-                    .offset(x: 12, y: -13).shadow(color: .black.opacity(0.25), radius: 1, y: 1)
-                    .animation(.easeInOut(duration: 0.5), value: tape)
-                    .accessibilityHidden(true)
-                ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, t in
-                    TagStickerV149(text: t, style: TagStickerV149.styles[i]).offset(TagStickerV149.offsets[i])
-                }
-                .accessibilityHidden(true)
-            }
-            .frame(width: 240, height: 354)
-            .padding(.top, 22)
-
-            Text(name)
-                .font(.system(size: 50, weight: .black))
-                .foregroundStyle(LinearGradient(colors: [.white, Color(white: 0.61)], startPoint: UnitPoint(x: 0.5, y: 0.3), endPoint: .bottom))
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, 30).padding(.horizontal, 20)
-            if let since {
-                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)    // 段階54:SINCE を 消す(「2026年9月から」)
-                    .padding(.top, 8)
-            }
-        }
-    }
-
-    private var photoChip: some View {
-        Label("写真", systemImage: "camera").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
-            .padding(.horizontal, 10).frame(height: 28)
-            .background(.ultraThinMaterial.opacity(0.9), in: Capsule()).environment(\.colorScheme, .dark)
-            .allowsHitTesting(false)
-    }
-}
-
-struct TagStickerV149: View {
-    struct Style { let bg: Color; let fg: Color; let angle: Double }
-    static let styles: [Style] = [
-        .init(bg: Color(hex6: 0xC8F25A), fg: Color(hex6: 0x111111), angle: -6),   // 左上
-        .init(bg: Color(hex6: 0xEE5E9C), fg: .white, angle: 5),                   // 右
-        .init(bg: Color(hex6: 0x9ED8FF), fg: Color(hex6: 0x111111), angle: -3),    // 左下
-    ]
-    // チェキ（240×354）の左上を基準にした位置。モック：left -46/top 20、right -50/top 86、left -54/top 252
-    static let offsets: [CGSize] = [CGSize(width: -120 + 2, height: 20), CGSize(width: 116, height: 86), CGSize(width: -122, height: 252)]
-    let text: String
-    let style: Style
-    var body: some View {
-        Text("#" + text)
-            .font(.system(size: 17, weight: .black)).foregroundStyle(style.fg).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 112)
-            .padding(.horizontal, 13).padding(.vertical, 7)
-            .background(style.bg, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .shadow(color: .black.opacity(0.35), radius: 0, y: 4)                 // 下に 4pt のかげ（シールの厚み）
-            .shadow(color: .black.opacity(0.6), radius: 9, y: 8)
-            .rotationEffect(.degrees(style.angle))
     }
 }
 
@@ -122,15 +43,15 @@ private struct TileV149: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 22, weight: .semibold))
+                Image(systemName: icon).font(LTFont.fixed(22, weight: .semibold))
                 Text(title).font(LTFont.ui(14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(lime ? LTColor.limeInk : .white)
             .frame(maxWidth: .infinity).frame(height: 80)
-            .background(lime ? LTColor.lime : Color(white: 0.043), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(lime ? 0 : 0.08)))
+            .background(lime ? LTColor.lime : LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(lime ? Color.clear : LTColor.hairline))
         }
-        .buttonStyle(PressScaleV147(scale: 0.95))
+        .buttonStyle(.lt(.card, haptic: nil))      // 振動は 呼ぶ 側(前と 同じ)
         .accessibilityLabel(["QR": "QRを見せる", LTCopy.s54ProfileEdit: "プロフィールを編集", LTCopy.s54ProfileShare: "プロフィールを送る", LTCopy.s54ProfileScan: "QRを読む"][title] ?? title)      // 段階54:四角の 字が 日本語に なった ので 引く 名前も 合わせる
     }
 }

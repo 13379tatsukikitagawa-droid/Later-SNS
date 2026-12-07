@@ -190,17 +190,20 @@ struct FriendProfileV147View: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// v161:自分と 同じ 頭(カバー + 文字ブロック + A 文字の輪)。ななめの チェキ・テープ・シールは 置きかえた(ProfileIdentityV152 は のこす)。
+    /// v161:自分と 同じ 頭(カバー + 文字ブロック + A 文字の輪)。ななめの チェキ・テープ・シールは 置きかえた(段階57:前の ProfileIdentityV152 は 消した)。
     /// カバーは「その 人が えらんだ カバー → なければ アイコンの 写真 → なければ 色」。記録は Friend の 時だけ
     private func head(_ p: PersonV147) -> some View {
         let h = p.handle ?? ""
         let showsCover = PublicRulesS47.showsCover(isMe: false, isFriend: p.isFriend, isPublic: p.isPublic, hasCover: p.cover != nil)   // 段階47:公開垢は 公開の カバー だけ
+        // F-E-01(決まり6):鍵垢の 友だち前は カバーの 写真を 出さず 封を した チェキ。アイコンは 今の まま(決めてほしいこと 2)。
+        // 段階57 の レビュー:公開垢は 公開の 写真が 見える ので「友だちになると見られる」とは 言わない(公開の カバーが なければ 色 + 頭文字)
         let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
-                                          avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil, coverVeiled: !showsCover,      // F-E-01(決まり6):友だち前は カバーの 写真を 出さない(中身なしの チェキ)。アイコンは 今の まま(決めてほしいこと 2)
-                                          hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
+                                          avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil,
+                                          coverVeiled: PublicRulesS47.veilsCover(isFriend: p.isFriend, isPublic: p.isPublic),
+                                          tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
                                           stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
                                           ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
-                                          avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory))
+                                          avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory), avatarKey: p.id)
         return ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: 0,
                                     onAvatar: { if p.isFriend && (hasNewStory || hasPendingStory) { actions.openStory(p.id) } })
     }
@@ -223,42 +226,40 @@ struct FriendProfileV147View: View {
 
     private func mode(_ p: PersonV147) -> PublicRulesS47.ProfileMode { PublicRulesS47.profileMode(isFriend: p.isFriend, visibility: p.visibility ?? .private) }
 
+    /// 段階57:主ボタンは いつも 友だちの 申請 / 承認(ライム 1つ)。公開垢の 友だち前は その 下に 線の［フォロー］と、
+    /// それぞれで 何が 見られるかの 1行(友だち = 毎日の 写真を 見せあう ・ フォロー = 公開の 写真だけ)
     @ViewBuilder private func requestButton(_ p: PersonV147) -> some View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
-        // 段階47:公開垢 + 友だち前(申請が 来て いない)= ライムの「フォロー」+ 白の「友だち申請」を 横に(ライムは 1つ)
-        let followMode = PublicRulesS47.limeIsFollow(mode: mode(p), relation: p.relation)
-        if incoming, declineUndo.isDeclining(p.id) {
-            // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
-            VStack(spacing: 10) {
+        let followMode = PublicRulesS47.showsFollow(mode: mode(p), relation: p.relation)
+        VStack(spacing: 10) {
+            if incoming, declineUndo.isDeclining(p.id) {
+                // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
                 Text(LTCopy.friendRequestDeclineNote).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-                Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: {
-                    Text(LTCopy.actionUndo).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 210).frame(height: 54)
-                        .background(LTColor.surface2, in: Capsule())
-                }
-                .buttonStyle(PressScaleV147()).disabled(!declineUndo.canUndo(p.id))
-            }
-        } else {
-            HStack(spacing: 10) {
-                if followMode { FollowButtonS47(person: p, follow: actions.follow, unfollow: actions.unfollow) }
-                if sent {
-                    // F-E-10:押しただけでは 取り消さない。「申請を取り消しますか」の 確認 → サーバーの 返事を 待って から「申請する」に もどす(soft を 1回)
-                    LTToastReader { toast in
-                        Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: followMode ? 0 : 210, busy: cancelFlow.busy, wide: followMode) }
-                            .buttonStyle(PressScaleV147()).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
-                            .confirmationDialog(LTCopy.friendRequestCancelTitle, isPresented: Binding(get: { cancelFlow.confirming == p.id }, set: { if !$0 { cancelFlow.dismiss() } }),
-                                                titleVisibility: .visible) {
-                                Button(LTCopy.friendRequestCancelButton, role: .destructive) {
-                                    Task {
-                                        guard let ok = await cancelFlow.confirm(p.id, send: actions.cancelRequest) else { return }
-                                        if ok { Haptics.play(.soft); store.setRelation(p.id, .none) }
-                                        else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
-                                    }
-                                }
-                                Button("やめる", role: .cancel) { cancelFlow.dismiss() }
-                            }
+                Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: { Text(LTCopy.actionUndo) }
+                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(!declineUndo.canUndo(p.id))
+            } else if sent {
+                // F-E-10:押しただけでは 取り消さない。「申請を取り消しますか」の 確認 → サーバーの 返事を 待って から「申請する」に もどす(soft を 1回)
+                LTToastReader { toast in
+                    Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: {
+                        Text(LTCopy.actionRequested).opacity(cancelFlow.busy ? 0 : 1)
+                            .overlay { if cancelFlow.busy { LTSpinner() } }
                     }
-                } else if incoming {
-                    // F-D-08:お知らせ・Friends シートと 同じ 並び(左に［断る］・右に ライムの［承認する］)
+                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
+                    .confirmationDialog(LTCopy.friendRequestCancelTitle, isPresented: Binding(get: { cancelFlow.confirming == p.id }, set: { if !$0 { cancelFlow.dismiss() } }),
+                                        titleVisibility: .visible) {
+                        Button(LTCopy.friendRequestCancelButton, role: .destructive) {
+                            Task {
+                                guard let ok = await cancelFlow.confirm(p.id, send: actions.cancelRequest) else { return }
+                                if ok { Haptics.play(.soft); store.setRelation(p.id, .none) }
+                                else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
+                            }
+                        }
+                        Button("やめる", role: .cancel) { cancelFlow.dismiss() }
+                    }
+                }
+            } else if incoming {
+                // F-D-08:お知らせ・Friends シートと 同じ 並び(左に［断る］・右に ライムの［承認する］)
+                HStack(spacing: 10) {
                     LTToastReader { toast in Button {
                         guard !accepting else { return }                                    // 承認の 返事を 待つ 間は 断らない(承認と 断るを 両方 送らない)
                         LTHaptics.play(.tap)
@@ -268,46 +269,47 @@ struct FriendProfileV147View: View {
                             if ok { store.setRelation(p.id, .none); if FriendProfileRulesV170.closesAfterDecline(declined: p.id, shown: shownID) { onClose() } }
                             else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
                         }
-                    } label: {
-                        Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(minWidth: 80).frame(height: 44)
-                            .background(LTColor.surface2, in: Capsule())
-                    }
-                    .buttonStyle(PressScaleV147()).disabled(accepting)
+                    } label: { Text(LTCopy.actionDecline) }
+                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(accepting)
                     .accessibilityLabel(LTCopy.friendRequestDeclineA11y(name: p.name)).accessibilityHint(LTCopy.friendRequestDeclineNote) }
+                    .frame(maxWidth: 120)
                     // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)。成功は .friend(1回)
                     FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
                                            onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
-                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
-                        .buttonStyle(PressScaleV147())
-                } else {
-                    FriendActionButtonV165(title: followMode ? LTCopy.publicRequestFriend : LTCopy.actionRequest, spinner: followMode ? LTColor.ink : LTColor.limeInk, perform: { let o = await actions.request(p.id); requestOutcome = o; return o != nil },
-                                           onSuccess: {
-                                               let o = requestOutcome ?? .requested
-                                               store.setRelation(p.id, FriendProfileActionsV147.relation(after: o))
-                                               if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
-                                           },
-                                           successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in
-                                               if followMode { requestLabel(LTCopy.publicRequestFriend, sent: true, minWidth: 0, busy: busy, wide: true) }      // 段階47:2番目の 形(ライムは フォロー)
-                                               else { requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) } }
-                        .buttonStyle(PressScaleV147())
+                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in Text(LTCopy.actionApprove).opacity(busy ? 0 : 1) }
+                        .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil))
                 }
+            } else {
+                let title = followMode ? LTCopy.publicRequestFriend : LTCopy.actionRequest
+                FriendActionButtonV165(title: title, perform: { let o = await actions.request(p.id); requestOutcome = o; return o != nil },
+                                       onSuccess: {
+                                           let o = requestOutcome ?? .requested
+                                           store.setRelation(p.id, FriendProfileActionsV147.relation(after: o))
+                                           if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
+                                       },
+                                       successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in
+                    Text(title).opacity(busy ? 0 : 1)
+                }
+                .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil))
             }
-            .padding(.horizontal, followMode ? 20 : 0)
+            if followMode {
+                Text(LTCopy.s57PublicRequestNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: LTSpacing.m) {                                                // 段階47 → 57:フォローは 線の 2番目(ライムは 申請 1つ)
+                    FollowButtonS47(person: p, follow: actions.follow, unfollow: actions.unfollow, outlined: true).frame(width: 132)
+                    Text(LTCopy.s57PublicFollowNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 6)
+            }
         }
-    }
-
-    /// v165b:いちばん 目立つ ボタン(申請する・承認する = ライム / 申請中 = 灰)。busy = 返事を 待つ 間(字だけ 消す)
-    /// 段階47:wide = 公開垢の 2つ ならび(半分ずつ ・ 長い 字は 縮める)
-    private func requestLabel(_ text: String, sent: Bool, minWidth: CGFloat, busy: Bool = false, wide: Bool = false) -> some View {
-        Text(text).font(LTFont.ui(17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8).opacity(busy ? 0 : 1)
-            .frame(minWidth: minWidth, maxWidth: wide ? .infinity : nil).frame(height: 54)
-            .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
-            .overlay(Capsule().strokeBorder(wide ? LTColor.hairline2 : .clear, lineWidth: 1))
+        .padding(.horizontal, LTSpacing.l)
     }
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
         if !p.isFriend {
-            GhostPrintsV147(lock: true, text: "友だちになると見られます")
+            GhostPrintsV147(lock: true, text: "", a11y: LTCopy.s57ProfileSealed)      // 段階57:1行は 上の 封を した チェキに 1回 だけ
         } else {
             PinRowV147(owner: p.id, pins: p.pins, editable: false, liftedPinID: viewerIndex.map { p.pins[$0].id }, namespace: ns) { i in
                 withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i }
@@ -353,31 +355,24 @@ struct FriendProfileV147View: View {
 struct GhostPrintsV147: View {
     var lock: Bool
     var text: String
+    /// 字を 出さない 時の 読み上げ
+    var a11y: String = ""
     var body: some View {
         VStack(spacing: 14) {
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x0C0C0D)).frame(width: 72, height: 96).offset(x: -68)
-                RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x0C0C0D)).frame(width: 72, height: 96).offset(x: 68)
-                RoundedRectangle(cornerRadius: 6).fill(Color(hex6: 0x151517)).frame(width: 96, height: 128)
-                    .overlay { if lock { Image(systemName: "lock").font(LTFont.fixed(20)).foregroundStyle(LTColor.ink3) } }
-                    .background(RoundedRectangle(cornerRadius: 9).fill(.black).padding(-4))
+            // 段階57:3枚の 重ねは HStack の 負の 間で(決めうちの offset なし)。まんなかが 前
+            HStack(alignment: .bottom, spacing: -20) {
+                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface1).frame(width: 72, height: 96)
+                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface2).frame(width: 96, height: 128)
+                    .overlay { if lock { Image(systemName: "lock").font(LTFont.fixed(20)).foregroundStyle(LTColor.ink2) } }
+                    .background(RoundedRectangle(cornerRadius: 9).fill(LTColor.bg).padding(-4))
+                    .zIndex(1)
+                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface1).frame(width: 72, height: 96)
             }
-            .frame(width: 208, height: 132)
-            Text(text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            .frame(height: 132, alignment: .bottom)
+            if !text.isEmpty { Text(text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center) }
         }
         .padding(.top, 6).padding(.horizontal, 24).accessibilityElement(children: .combine)
-    }
-}
-
-struct SectionTitleV147: View {
-    var text: String; var note: String? = nil
-    init(_ text: String, note: String? = nil) { self.text = text; self.note = note }
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text.uppercased()).font(LTFont.display(30))
-            if let note { Text(note).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2) }
-            Spacer()
-        }.padding(.horizontal, 20).padding(.bottom, 12)
+        .accessibilityLabel(text.isEmpty ? a11y : text)
     }
 }
 
@@ -436,9 +431,9 @@ struct FriendMenuSheetV147: View {
     private func row(_ icon: String, _ title: String, _ sub: String, red: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(LTFont.fixed(19)).frame(width: 24).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink2)
+                Image(systemName: icon).font(LTFont.fixed(19)).frame(width: 24).foregroundStyle(red ? LTColor.danger : LTColor.ink2)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(red ? Color(hex6: 0xFF5A5F) : LTColor.ink)
+                    Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(red ? LTColor.danger : LTColor.ink)
                     Text(sub).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.leading)
                 }
                 Spacer()

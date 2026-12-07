@@ -20,6 +20,7 @@
 | 全画面の上のバー | `LTNavBar(title:leading: .back {} / .close {}) { 右に1つ }` | 画面ごとの HStack | `LTButtons.swift` |
 | シートの形 | `.ltSheet()`(中身の高さ)・`.ltSheet(fit: false)`(長い一覧) | `.sheetFitsContent(…background: 生の hex)`・`presentationCornerRadius`・`presentationBackground` の手書き | `LTButtons.swift` |
 | 人の丸 | `LTAvatar(name:id:image:size:ring:)`・`LTAvatar(person)` | `AvatarViewV147`・`LayerAvatar`・`AvatarRingV161`・`PopAvatar`・`IAvatar`・`RequestAvatarV152`・`LTAvatarRing`(消した)・7色の配列・`61D278→EE5E9C` のグラデ | `LTComponents.swift` |
+| 人の行(友だち・申請・検索・お知らせ・フォロー) | `PersonRow(name:id:image:sub:mutual:ring:onTap:) { 右に動き1つ }`・右のボタンは `PersonRowActionLabel(title:kind: .lime / .gray / .outline)`・寸法と「2時間前」は `PersonRowRules` | 画面ごとの HStack + 丸 + 2行(`FriendsV68View.friendRow`・`hitRow`・お知らせの surface3 の箱) | `LTComponents.swift` |
 | 人の丸の色だけ(ウィジェットなど) | `LTAvatarRules.color(for:)`・`colorIndex(for:)` | `AvatarHueV147`・`HomeV134Parts.color`・`avatarPairs` | `LTComponents.swift` |
 | タグ・えらぶチップ・札 | `LTChip(_:style: .tag(hash:) / .filter(selected:) / .status, systemImage:)` | `TagChip`(別名として残す)・`ProfileTagChipV147`・`TagGlassChip`・`FriendMusicChip`・`TripDayChipV147` | `LTComponents.swift` |
 | 読みこみ中(形の見本) | `LTLoading(rows:onBack:onRetry:)` | `LoadingSkeletonV171`(別名)・`ProgressView` の手書き | `LTStates.swift` |
@@ -56,6 +57,11 @@
 - 写真があれば写真。なければ名前の1文字(前後の空白と「@」を外す・英字は大文字)+ `LTColor.frameInitials` の6色のどれか。
 - 色は uid(なければ名前)の FNV-1a で決める(端末がちがっても同じ)。色の決め方はこの1つだけ。
 - 輪:`.new` = ライム2.5、`.pending` = hairline2 の点線。友だちの数は出さない。
+
+### 人の行(`PersonRow`)
+- 丸44 + 名前16 heavy ink + 下の1行12.5 bold ink2・高さ64以上・地はぬらない(行の間は hairline の線)。
+- 左(丸と名前)を押すとプロフィール(`onTap`)。右に置くのは動き1つ(`PersonRowActionLabel`)。ライムは1かたまりに1つ(承認・申請・参加)。
+- 経った時間は `PersonRowRules.ago(_:)`(「たった今」「5分前」「2時間前」「3日前」)。英語の「2h」は使わない。
 
 ### 空・読みこみ・エラー
 - 失敗(読めない=nil)を「まだありません」と言わない。空(本当に [])だけ `LTEmpty`。

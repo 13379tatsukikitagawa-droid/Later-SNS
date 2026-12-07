@@ -34,7 +34,7 @@ enum DebugRouter {
             showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
-        case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).padding(8).frame(maxHeight: .infinity, alignment: .bottom) })
+        case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous)) })   // 段階57:長押しの 早見(まんなか)
         case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", injected: DirectMessagePreviewS61.messages, debugMe: "me"))   // 段階61:入口は 閉じた まま ・ 見た目だけ ChatKit
         case "profile": showRaw(ProfileDebugV132.view())
         case "teaser": showRaw(TeaserDebugV152.view())

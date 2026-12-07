@@ -28,11 +28,11 @@ struct Stage51DMGateTests {
 
     // MARK: 入口
 
-    @Test("DM は 閉じて いる ・ 閉じて いる 間は 吹き出しを 出さず、友だちを 押すと カード")
+    @Test("DM は 閉じて いる ・ 閉じて いる 間は 吹き出しを 出さず、友だちを 押すと プロフィール(段階57)")
     func dmEntryRules() {
         #expect(DirectMessages.isEnabled == false)
         #expect(FriendsV68Rules.showsChatButton() == false)
-        #expect(FriendsV68Rules.friendTap() == .card)
+        #expect(FriendsV68Rules.friendTap() == .profile)
         #expect(FriendsV68Rules.friendTap(dmEnabled: true) == .chat)
         #expect(FriendsV68Rules.showsChatButton(dmEnabled: true))
     }
@@ -59,7 +59,7 @@ struct Stage51DMGateTests {
         #expect(friends.contains("if FriendsV68Rules.showsChatButton() {"))
         #expect(friends.contains("if isFriend { openFriend("))
         #expect(!friends.contains("if isFriend { chat ="))
-        #expect(friends.contains("onChat: { guard DirectMessages.isEnabled else { return }"))
+        #expect(friends.contains("case .profile: openProfile(f)"))          // 段階57:カードの チャット ボタンは なくした(行を 押すと プロフィール)
         let inbox = try code("Today/V64/InboxV108View.swift")
         #expect(inbox.contains("if p.kind == \"friend\", !p.otherID.isEmpty, DirectMessages.isEnabled {"))
         let host = try code("Today/V64/HomeV64Host.swift")

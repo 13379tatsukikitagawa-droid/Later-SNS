@@ -141,9 +141,7 @@ struct Stage54CopyTests {
 
     @Test("プロフィール:SINCE を 出さない ・ 押す 四角は 日本語")
     func profileWords() {
-        let me = CoverRulesV161.ringText(isMe: true, handle: "tatsuki", sinceYear: 2026)
-        let other = CoverRulesV161.ringText(isMe: false, handle: "yoko", sinceYear: 2026)
-        #expect(!me.contains("SINCE") && !other.contains("SINCE"))
+        #expect(!CoverRulesV161.ringText().contains("SINCE"))
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         #expect(CoverRulesV161.sinceLabel(cal.date(from: DateComponents(year: 2026, month: 9, day: 3))!, calendar: cal) == "2026年9月から")
         #expect([LTCopy.s54ProfileEdit, LTCopy.s54ProfileShare, LTCopy.s54ProfileScan] == ["編集", "送る", "読む"])
@@ -166,7 +164,7 @@ struct Stage54CopyTests {
         let allowGenzo: Set<String> = ["LaterWidget/LaterLiveActivity.swift", "LaterWidget/LaterWidgetAccessory.swift", "LaterWidget/LaterWidgetTimeline.swift",
                                        "LaterWidget/LaterWidgets.swift", "Onboarding/OnboardingModel.swift", "Onboarding/OnboardingV2Views.swift",
                                        "Onboarding/WidgetSetupFlow.swift", "Today/DevelopPager.swift", "Today/DevelopSheet.swift"]
-        let allowFriend: Set<String> = ["Today/V64/FriendCardV82Sheet.swift", "Today/V64/FriendsV68View.swift", "Today/V64/HomeV64Host.swift"]
+        let allowFriend: Set<String> = ["Today/V64/HomeV64Host.swift"]      // 段階57:Friends と カードは 直した
         let allowDot: Set<String> = ["Today/V134/StoryV134.swift", "Today/V164/ShareCardViewsV164.swift"]
         var bad: [String] = []
         for (path, line, text) in Stage54Scan.shownLiterals() where Stage54Scan.isJapanese(text) {
