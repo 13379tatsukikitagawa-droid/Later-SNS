@@ -137,6 +137,72 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThan(chip.frame.maxY, shutter.frame.minY)
     }
 
+    /// 段階56 の レビュー:撮影画面の 上の 列(もどる)は Dynamic Island / ノッチの 下(安全域の 中)。
+    /// DEBUG の 撮影画面も CaptureFlow と 同じ 測りかた(CaptureLayout.fullScreen)。ホームバーの ある 端末(高さ 812 以上)は 上が 44 以上 あく
+    func testCaptureTopRowBelowSensorHousing() throws {
+        let app = launch(["-debugRoute", "capture"])
+        let back = app.buttons["もどる"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 20))
+        sleep(1)
+        let screen = app.windows.firstMatch.frame
+        let minTop: CGFloat = screen.height >= 812 ? 56 : 30
+        XCTAssertGreaterThanOrEqual(back.frame.minY, minTop, "もどる が 上の はし(センサーの 所)に かかって いる:\(back.frame)")
+        let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
+        XCTAssertTrue(shutter.exists)
+        XCTAssertLessThanOrEqual(shutter.frame.maxY, screen.maxY, "シャッターが 画面の 外")
+    }
+
+    /// 段階56 の レビュー:本物の 撮影の 流れ(Home の チェキ → CaptureFlow)でも、上の 列は 安全域の 中(本物の 安全域で 測る)
+    func testRealCaptureFlowTopRowBelowSensorHousing() throws {
+        let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
+        let cheki = app.buttons["zero.cheki"].firstMatch
+        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        sleep(2)
+        cheki.tap()
+        let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
+        let tagShoot = app.buttons["tag.shoot"].firstMatch
+        let sys = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let end = Date().addingTimeInterval(20)
+        while Date() < end && !shutter.exists {
+            if sys.exists { sys.buttons.element(boundBy: sys.buttons.count - 1).tap() }        // カメラの 許可(どちらでも 画面の 形は 同じ)
+            else if tagShoot.exists && tagShoot.isHittable { tagShoot.tap() }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        }
+        try XCTSkipUnless(shutter.exists, "撮影の 画面まで 行けない(今日は もう 撮れない など)")
+        sleep(1)
+        let back = app.buttons["もどる"].firstMatch
+        XCTAssertTrue(back.exists)
+        let screen = app.windows.firstMatch.frame
+        let minTop: CGFloat = screen.height >= 812 ? 56 : 30
+        XCTAssertGreaterThanOrEqual(back.frame.minY, minTop, "本物の 撮影画面で もどる が センサーの 所に かかって いる:\(back.frame)")
+    }
+
+    /// 段階56 の レビュー:ひらいた 直後の「…」→「この写真を消す」→ 2つ目の 確認(「消す」)が 出る(1つ目が 閉じた あとに 出す)
+    func testRevealMenuDeleteAsksTwice() throws {
+        let app = launch(["-debugRoute", "reveal0"])
+        let menu = app.buttons["reveal.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        sleep(1)
+        menu.tap()
+        let del = app.buttons["この写真を消す"].firstMatch
+        XCTAssertTrue(del.waitForExistence(timeout: 5), "「…」で 消すが 出ない")
+        del.tap()
+        XCTAssertTrue(app.staticTexts["この写真を消しますか?"].firstMatch.waitForExistence(timeout: 5), "2つ目の 確認が 出ない")
+        XCTAssertTrue(app.buttons["消す"].firstMatch.exists, "2つ目の 確認に「消す」が ない")
+    }
+
+    /// 段階56 の レビュー:24:00 の きまりは まだ 見て いない 時 だけ、ひらいた あとの 下の 段に 出る
+    func testRevealPostRuleOnlyUntilSeen() throws {
+        let first = launch(["-debugRoute", "reveal0", "-reveal.postRuleSeen.s56", "NO"])
+        XCTAssertTrue(first.buttons["のせる"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(first.descendants(matching: .any)["reveal.postRule"].waitForExistence(timeout: 3), "はじめての 時に 24:00 の きまりが 出ない")
+        first.terminate()
+        let again = launch(["-debugRoute", "reveal0", "-reveal.postRuleSeen.s56", "YES"])
+        XCTAssertTrue(again.buttons["のせる"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        XCTAssertFalse(again.descendants(matching: .any)["reveal.postRule"].exists, "見た あとも 24:00 の きまりが 出る")
+    }
+
     /// 段階43:PHOTO / VIDEO の 列(ファインダーの 下 ・ 押せる 高さ 44 ・ 選択状態)。タップと 左右スワイプで 切りかわり、
     /// 動画の 時は 秒数の 札と シャッターの 名前が 変わる。タグの カプセル(ファインダーの 中)は 列より 上
     func testCaptureModeRowSwitchesPhotoAndVideo() throws {

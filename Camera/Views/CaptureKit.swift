@@ -198,6 +198,13 @@ struct CaptureLayout: Equatable {
     static let finderTopGap: CGFloat = 12
     static let finderTopMin: CGFloat = 32
 
+    /// 段階56:安全域を 守る GeometryReader の 大きさ と 安全域 から、画面全体の 配置を 作る(CaptureFlow と DEBUG の 撮影画面で 同じ 物)。
+    /// GeometryReader に .ignoresSafeArea() を かけると 安全域が 0 に なり、ファインダーが Dynamic Island の 下に 入る ので、かならず ここを 通す
+    static func fullScreen(size: CGSize, insets: EdgeInsets) -> CaptureLayout {
+        CaptureLayout(size: CGSize(width: size.width + insets.leading + insets.trailing, height: size.height + insets.top + insets.bottom),
+                      safeTop: insets.top, safeBottom: insets.bottom)
+    }
+
     /// 撮影の窓(左右8・安全域の 下 12・3:4・角30)。F-C-02:下の 列(タグ・シャッター・説明)の 分は かならず のこす
     var finder: CGRect {
         let top = max(safeTop + Self.finderTopGap, Self.finderTopMin)

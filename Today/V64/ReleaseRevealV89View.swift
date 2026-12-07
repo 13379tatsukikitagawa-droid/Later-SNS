@@ -187,11 +187,14 @@ struct ReleaseRevealV89View: View {
                 PrimaryButton(title: "自分だけ", kind: .gray, haptic: nil) { publish(false) }
                     .frame(width: 130)
             }
-            if showsPostRule {
-                Text(LTCopy.s56RevealPostRule).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !noFriends {
+            // 段階56:「のせると…」は いつも(友だちが いる 時)・ 24:00 の きまりは はじめて ひらいた 時 だけ 下に そえる
+            if !noFriends {
                 Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            }
+            if showsPostRule {
+                Text(LTCopy.s56RevealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reveal.postRule")
             }
             if noFriends {
                 // F-B-07:Home の 招待の シート(写真は 出さない)。主ボタンの 下の 字の ボタン
@@ -226,15 +229,23 @@ struct ReleaseRevealV89View: View {
     static let randomHintSeenKey = "reveal.randomHintSeen"
     static func showsRandomHint(seen: Bool, playsReveal: Bool, count: Int) -> Bool { !seen && playsReveal && count > 1 }
 
-    /// 段階56:24:00 の きまり(のせない ・ ひらかない 写真の ゆくえ)は はじめて ひらいた 時 だけ
+    /// 段階56:24:00 の きまり(のせない ・ ひらかない 写真の ゆくえ)は はじめて ひらいた 時 だけ。
+    /// 「見た」に するのは 写真が ひらいて 下の 段が 出た 時(ひらく 前に 下へ 払って 出ても、次に また 出す)
     static let postRuleSeenKey = "reveal.postRuleSeen.s56"
     static func showsPostRule(seen: Bool) -> Bool { !seen }
+    /// ひらいた 時に「見た」に する か(この 画面で きまりを 出して いる 時 だけ)
+    static func marksPostRuleSeen(showing: Bool, opened: Bool) -> Bool { showing && opened }
+
+    /// 下の 段が 出た(= ひらいた)。24:00 の きまりを 出して いれば、ここで はじめて「見た」に する
+    private func didOpen() {
+        if Self.marksPostRuleSeen(showing: showsPostRule, opened: opened) { postRuleSeen = true }
+    }
 
     private func begin() {
         if Self.showsRandomHint(seen: randomHintSeen, playsReveal: playsReveal, count: count) { showsRandomHint = true; randomHintSeen = true }
-        if Self.showsPostRule(seen: postRuleSeen) { showsPostRule = true; postRuleSeen = true }
+        if Self.showsPostRule(seen: postRuleSeen) { showsPostRule = true }       // 「見た」は ひらいた 時(didOpen)
         latentImage = Self.latent(of: image)
-        guard playsReveal else { opened = true; frozen = true; return }
+        guard playsReveal else { opened = true; frozen = true; didOpen(); return }
         clock.start(); haptics.start(reduceMotion: reduceMotion); scheduleDone()
     }
 
@@ -276,6 +287,7 @@ struct ReleaseRevealV89View: View {
         warming = false; clock.setRate(1); haptics.setRate(1); LTHaptics.endHold()
         LTHaptics.play(.opened)                                   // ひらいた:トトトン
         withAnimation(.easeOut(duration: 0.4)) { opened = true }
+        didOpen()
         // 後追い(60秒)が おわったら 描くのを 止める
         settleTask = Task { @MainActor in try? await Task.sleep(for: .seconds(60)); if !Task.isCancelled { frozen = true } }
     }

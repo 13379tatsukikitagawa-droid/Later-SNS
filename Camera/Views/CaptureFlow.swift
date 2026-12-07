@@ -78,12 +78,7 @@ struct CaptureFlow: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = CaptureLayout(
-                size: CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
-                             height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom),
-                safeTop: proxy.safeAreaInsets.top,
-                safeBottom: proxy.safeAreaInsets.bottom
-            )
+            let layout = CaptureLayout.fullScreen(size: proxy.size, insets: proxy.safeAreaInsets)
             ZStack {
                 if isRestTime {
                     restView

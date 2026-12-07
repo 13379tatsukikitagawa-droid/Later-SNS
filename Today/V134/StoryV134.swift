@@ -30,10 +30,8 @@ struct StoryV134View: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.ltToast) private var toast                // 閉じた あとの 1行(Home)
     @State private var storyToast = LTToastCenter()          // 開いて いる 間の 1行(失敗)
-    /// 段階56:絵が 出た 写真の キー(この キーに なるまで 進めない)・ 5秒で 読みこめない 時の 形 ・ もう一度の 回数
-    @State private var readyKey: String?
-    @State private var loadFailed = false
-    @State private var retry = 0
+    /// 段階56:写真の 絵を 待つ 形(絵が 出た キー ・ 時間切れの キー ・ もう一度の 回数)
+    @State private var load = StoryLoadStateS56()
     /// 段階50:メニュー ・ 通報 ・ ブロックの 確認が 出て いる 間は 進めない
     private var safetyOpen: Bool { menuOpen || reporting != nil || blockConfirm }
 
@@ -42,9 +40,11 @@ struct StoryV134View: View {
     private var shown: YesterdayV64Input.Photo? { pending ? nil : current.photos[min(photo, current.photos.count - 1)] }
     private var count: Int { pending ? 1 : current.photos.count }
     /// 段階56:いま 出す 写真の キー(人 ・ 何枚目 ・ もう一度)
-    private var photoKey: String { "\(person)-\(photo)-\(retry)" }
+    private var photoKey: String { load.key(person: person, photo: photo) }
+    /// 段階56:読みこむ 物が ある 写真(絵 か キーが ある ・ 動画では ない)。何も ない 写真は 待たない(待っても 来ない)
+    private var loadable: Bool { StoryLoadRulesS56.loadable(shown) }
     /// 段階56:写真の 絵を 待って いる(動画は 動画の 部品が 読みこむ ので 待たない)
-    private var waitingPhoto: Bool { StoryLoadRulesS56.waiting(hasPhoto: shown != nil, isVideo: shown?.video != nil, readyKey: readyKey, key: photoKey) }
+    private var waitingPhoto: Bool { load.waiting(loadable: loadable, key: photoKey) }
 
     /// 自分の ストーリーなら 自分の Profile(friendID が 空)。ほかの 人は その 人の プロフィール
     private func openProfile() {
@@ -73,7 +73,7 @@ struct StoryV134View: View {
                         VStack(spacing: 0) {
                             top
                             Spacer(minLength: 0)
-                            if loadFailed && waitingPhoto { failedRow; Spacer(minLength: 0) }     // 段階56:めくる 面より 上(押せる)
+                            if load.showsError(loadable: loadable, key: photoKey) { failedRow; Spacer(minLength: 0) }     // 段階56:めくる 面より 上(押せる)
                             bottomOverPhoto
                         }.allowsHitTesting(true)
                     }
@@ -136,18 +136,22 @@ struct StoryV134View: View {
                             // 段階56:まだの 写真は 受けとった 時に 作った 絵(lockedPlate)。無ければ カードと 同じ 作り方で 1回 だけ(キャッシュ)
                             else { Image(uiImage: p.lockedPlate ?? PostV134.lockedImage(id: p.id, img)).resizable().scaledToFill() }
                         }
-                        .onAppear { readyKey = key; loadFailed = false }
+                        .onAppear { load.appeared(key) }
                         if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
-                    } else if p.video == nil {
-                        // 段階56:読みこみ中(ぐるぐる)→ 5秒で「読みこめませんでした ・ もう一度」(押せる 列は めくる 面の 上:failedRow)
+                    } else if StoryLoadRulesS56.loadable(p) {
+                        // 段階56:読みこみ中(ぐるぐる)→ 5秒で「読みこめませんでした ・ もう一度」(押せる 列は めくる 面の 上:failedRow)。
+                        // 時間切れの あとは 自動で 進む(止まった ままに しない)
                         LTSpinner()
-                            .opacity(loadFailed ? 0 : 1)
+                            .opacity(load.failed(key) ? 0 : 1)
                             .task(id: key) {
-                                loadFailed = false
+                                load.started(key)                       // もどって きた 1枚は また 5秒 待つ
                                 try? await Task.sleep(for: .seconds(LoadingRulesV171.timeout))
-                                guard !Task.isCancelled, readyKey != key else { return }
-                                loadFailed = true
+                                guard !Task.isCancelled else { return }
+                                load.timedOut(key)
                             }
+                    } else if !p.opened {
+                        // 段階56:絵も キーも ない まだの 写真(鍵の 板が 作れない)= 鍵 だけ。待たずに 進む
+                        Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     }
                 }
             }
@@ -157,9 +161,17 @@ struct StoryV134View: View {
         .transition(.opacity)
     }
 
-    /// 段階56:5秒 たっても 写真が 来ない 時(もう一度 = 読みなおす ・ めくる タップでも 次へ 行ける)
+    /// 段階56:5秒 たっても 写真が 来ない 時(もう一度 = 友だちの 写真を 取りなおして 読みなおす ・ 1枚の 時間も はじめから ・ めくる タップでも 次へ 行ける)
     private var failedRow: some View {
-        LTErrorRow { loadFailed = false; retry += 1 }.padding(.horizontal, 24)
+        LTErrorRow { retryPhoto() }.padding(.horizontal, 24)
+            .accessibilityElement(children: .contain).accessibilityIdentifier("story.loadFailed")     // UI テスト(Home の 下の 列と 分ける)
+    }
+
+    private func retryPhoto() {
+        let needsDownload = StoryLoadRulesS56.needsDownload(shown)
+        load.retried()
+        playback.turned()
+        if needsDownload { Task { await FriendFeedStore.shared.refresh("ストーリーでもう一度") } }      // 取れたら imageReady が かわり、読む 部品が 読みなおす
     }
 
     private var top: some View {
@@ -243,8 +255,9 @@ struct StoryV134View: View {
                 // F-B-02:おさえて いる 間・下に 引いて いる 間・VoiceOver / スイッチコントロールの 間は 進めない
                 // 段階40:動画は 終わるまで(上限 10秒)。写真は 4.8秒
                 let secs = ShotVideoRules.storySeconds(durationMs: shown?.opened == true ? shown?.video?.durationMs : nil, photoSeconds: StoryPlaybackV134.seconds)
-                // 段階56:写真の 絵が 出るまで 進めない(電波が 弱くても 見ないまま 次へ 行かない)
-                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: safetyOpen || waitingPhoto, seconds: secs) { next(); last = Date() }
+                // 段階56:写真の 絵が 出るまで 進めない(電波が 弱くても 見ないまま 次へ 行かない)。5秒で 時間切れ → また 進む
+                let waits = load.blocksAdvance(loadable: loadable, key: photoKey)
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: safetyOpen || waits, seconds: secs) { next(); last = Date() }
             }
         }
     }
@@ -269,8 +282,39 @@ struct StoryV134View: View {
 
 /// 段階56:ストーリーの 写真を 待つ 決まり(テストで 見る)
 enum StoryLoadRulesS56 {
-    /// 写真が ある(まだの 人では ない)・ 動画では ない ・ その 写真の 絵が まだ 出て いない → 待つ
-    static func waiting(hasPhoto: Bool, isVideo: Bool, readyKey: String?, key: String) -> Bool {
-        hasPhoto && !isVideo && readyKey != key
+    /// 読みこむ 物が ある:写真が ある(まだの 人では ない)・ 動画では ない ・ 絵 か キーを 持つ。
+    /// 絵も キーも ない 写真(例:Home の まだの 写真で モザイクも 無い)は FeedPhotoReaderV25 が ずっと nil を 返す ので 待たない
+    static func loadable(_ p: YesterdayV64Input.Photo?) -> Bool {
+        guard let p, p.video == nil else { return false }
+        return p.image != nil || p.imageKey != nil
     }
+    /// もう一度で サーバーから 取りなおす 写真(絵を 持たず キー だけ)
+    static func needsDownload(_ p: YesterdayV64Input.Photo?) -> Bool {
+        guard let p, p.video == nil else { return false }
+        return p.image == nil && p.imageKey != nil
+    }
+}
+
+/// 段階56:ストーリーの 1枚の 絵を 待つ 形。キー =「人-何枚目-もう一度の 回数」(めくる か もう一度で かわる)。
+/// 絵が 出たら 進む ・ 5秒で 時間切れ → エラーの 列を 出して また 自動で 進む ・ もう一度 = 新しい キーで また 待つ
+struct StoryLoadStateS56: Equatable {
+    private(set) var readyKey: String?
+    private(set) var failedKey: String?
+    private(set) var retry = 0
+
+    func key(person: Int, photo: Int) -> String { "\(person)-\(photo)-\(retry)" }
+    /// この キーの 絵を 待って いる
+    func waiting(loadable: Bool, key: String) -> Bool { loadable && readyKey != key }
+    /// この キーは 時間切れ(絵は まだ)
+    func failed(_ key: String) -> Bool { failedKey == key && readyKey != key }
+    /// 自動で 進めない = 待って いて まだ 時間切れ 前
+    func blocksAdvance(loadable: Bool, key: String) -> Bool { waiting(loadable: loadable, key: key) && !failed(key) }
+    /// 「読みこめませんでした ・ もう一度」を 出す
+    func showsError(loadable: Bool, key: String) -> Bool { waiting(loadable: loadable, key: key) && failed(key) }
+
+    /// 待ちはじめ(前に 時間切れ だった 同じ 1枚へ もどった 時も、また 5秒 待つ)
+    mutating func started(_ key: String) { if failedKey == key { failedKey = nil } }
+    mutating func appeared(_ key: String) { readyKey = key }
+    mutating func timedOut(_ key: String) { if readyKey != key { failedKey = key } }
+    mutating func retried() { retry += 1 }
 }
