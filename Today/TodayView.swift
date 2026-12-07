@@ -59,8 +59,6 @@ struct TodayView: View {
     /// その日の最初の1枚のあと、月の中心から広がる光(白→ピンク)。progress 0〜1・opacity は消えるとき
     @State private var firstLightProgress: CGFloat = 0
     @State private var firstLightOpacity = 0.0
-    /// 光の下で、2画面(v5)をフェードインさせるための不透明度
-    @State private var v5Opacity = 1.0
     /// F-G-08:Home の 知らせ(1つの 部品 LTToast。下の バーの 上 ・ 成功 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
     @State private var toastCenter = LTToastCenter()
     /// 「追加」タイルから出す、参加する / つくる のシート
@@ -116,8 +114,6 @@ struct TodayView: View {
     @State private var launchClock: LaunchClock?
     /// Reduce Motion の起動:黒 → Home の250msフェード
     @State private var launchFadeOpacity = 0.0
-    /// ウォーム起動の、光だけ0.4秒きらめく開始時刻
-    @State private var sparkleStart: Date?
     @State private var wasInBackground = false
     /// Mondo へのダイブ中(光の球に吸い込まれる)
     @State private var isDivingToMondo = false
@@ -127,8 +123,6 @@ struct TodayView: View {
     @State private var yesterdayLeadID: String?
     /// ビューアの「Mondo」の範囲の取得
     @State private var mondoLoad: MondoLoad = .idle
-    /// 撮った瞬間の合図(撮影後の Home v5:写真が右上のアバターへ飛び、1.4秒後に GROUP の解禁)
-    @State private var shotEvent: ShotEvent?
     /// 【D】撮ったあとの 現像の画面(前日の 自分の N枚目)と、1枚ずつの 投稿の 選択
     @State private var revealRequest: RevealRequest?
     /// v134:のせた あと「ストーリーにのせる」(シェアカード)
@@ -153,23 +147,6 @@ struct TodayView: View {
     @State private var revealBaseline: (opened: Int, total: Int)?
     @State private var lastSaveOK: Bool?
 
-    // MARK: 今日 / 昨日 のホームの手動切りかえ(アバターの2回タップ・長押し)
-    /// 手で選んだ日(DailyWindow.key)。その日だけ有効(次の日・9:00以降は、自動の決めかたにもどる)
-    @AppStorage("home.pickedOnDay") private var pickedOnDay: String = ""
-    /// 手で選んだホーム(HomeKind.rawValue)
-    @AppStorage("home.current") private var pickedKindRaw: String = ""
-    private enum IrisMode { case circle, fade }
-    /// 切りかえ中だけ、2つのホームを重ねて出す(nil なら、いまのホームだけ)
-    @State private var irisMode: IrisMode?
-    @State private var irisRadius: CGFloat = 0
-    @State private var irisFade = 1.0
-    @State private var isSwitchingHome = false
-    @State private var avatarCenter: CGPoint = .zero
-    @State private var avatarFlipToken = 0
-    @State private var showsHomeMenu = false
-    @State private var switchChip: HomeKind?
-    @State private var chipGeneration = 0
-    @State private var rootFrame: CGRect = .zero
     private let v5Signals = HomeV5Signals.shared
 
     // MARK: 撮影画面をひらく
@@ -278,37 +255,8 @@ struct TodayView: View {
 
     private var state: HomeState { homeState(at: now) }
 
-    /// 自動で決まるホーム:撮影後(ready / opened / more)は昨日のホーム、それ以外は今日のホーム。
-    private var autoHomeKind: HomeKind { state.usesGroupHome ? .yesterday : .today }
-
-    /// いま見せるホーム。今日手で選んでいれば、それ。なければ自動(撮ったあとは昨日、まだなら今日)。
-    private var homeKind: HomeKind {
-        if pickedOnDay == DailyWindow.key(for: now), let kind = HomeKind(rawValue: pickedKindRaw) { return kind }
-        return autoHomeKind
-    }
-
-    /// 昨日のホーム(v5:MONDO / GROUP / カレンダー)を見せているか。
-    private var usesV5Home: Bool { homeKind == .yesterday && !UIFlag.v64 }
-
-    /// 今日を撮る前に、手で昨日のホームをひらいている(昨日のものは、ぼかしてロック)
-    private var yesterdayLocked: Bool { usesV5Home && !state.usesGroupHome }
-
-    /// 切りかえ中は、2つのホームをどちらも出す
-    private var rendersToday: Bool { !usesV5Home || irisMode != nil }
-    private var rendersV5: Bool { usesV5Home || irisMode != nil }
-
     /// 白 × シックのホームを見せているか(撮る前の今日のホーム。背景・月の下のフェードも白地用にする)
-    private var isChicHome: Bool { state.usesChicHome && !usesV5Home }
-
-    private var avatarSwitch: AvatarSwitch {
-        AvatarSwitch(
-            current: homeKind,
-            flipToken: avatarFlipToken,
-            onSwitch: { switchHome(to: homeKind.other) },
-            onMenu: presentHomeMenu,
-            onCenter: { avatarCenter = $0 }
-        )
-    }
+    private var isChicHome: Bool { state.usesChicHome }
 
     /// 今日、シャッターを切った数(FilmCounter。切った瞬間に増え、保存の成否では戻らない。上限は FilmRoll.shotsPerDay)
     private var filmUsed: Int { FilmCounter.shared.used }
@@ -505,108 +453,24 @@ struct TodayView: View {
         return ZStack {
             (isChicHome && screen == .home ? palette.bg : Color.black).ignoresSafeArea()
 
-            if rendersToday {
-            PausableTimeline(minimumInterval: nil, paused: launchClock == nil && sparkleStart == nil, stopsForReduceMotion: false) { context in
             HomeViewSwitch(
-                state: state,
-                now: now,
-                light: WorldCountStore.shared.light,
-                developContent: developContent,
-                developTexture: developTexture,
                 shotsToday: filmUsed,
-                tones: developTones,
-                openedTones: DevelopProgress.defaultTones,
-                groupSummaries: groupSummaries,
-                canCreateGroup: canCreateGroup,
                 isCovered: isHomeCovered,
-                holdModel: holdModel,
                 avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
-                avatarSeed: currentUser?.id,
                 showsAvatarBadge: !avatarBadgePending.isEmpty,
                 onOpenProfile: onOpenProfile,
-                onOpenMe: onOpenMe,
-                avatarSwitch: avatarSwitch,
                 avatarName: currentUser?.name ?? "",
-                onDevelopTap: { developPage = 0; showingDevelopSheet = true },
-                onSelectGroup: { id in openChat(id) },
                 onCreateGroup: { gateIntro(.trip) { newGroupPrefill = nil; showingNewGroup = true } },
-                onJoinGroup: {
-                    NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan)
-                },
-                onAddGroup: { showingAddGroupSheet = true },
-                arrivingGroupID: arrivingGroupID,
-                launch: launchFrame(at: context.date),
-                sparkle: sparkle(at: context.date),
-                onOrbTap: tapOrb,
-                onOpenYesterday: { openYesterday(scope: .mine) },
-                isDiving: isDivingToMondo,
                 layerData: layerData(sharedGroups: sharedGroups),
                 layerActions: layerActions(sharedGroups: sharedGroups),
                 todayShots: todayShots,
-                onOpenShot: { index in
-                    developPage = index
-                    showingDevelopSheet = true
-                },
-                v17: v17Data(sharedGroups: sharedGroups),
-                v17Actions: v17Actions(sharedGroups: sharedGroups),
                 groups: sharedGroups,
-                onOpenChat: { id in openChat(id) },
-                onReplyPhoto: { id, photo in
-                    chatReply = photo
-                    openChat(id)
-                }
+                onOpenChat: { id in openChat(id) }
             )
-            }
             .opacity(homeOpacity)
-            .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil && irisMode == nil)
+            .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil)
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "撮影画面をひらく") { openCameraFromAccessibility() }
-            }
-
-            // 撮影後の Home(v5)。撮影画面などの下にも残しておく(もどったとき、画面の位置を保つ)
-            if rendersV5 {
-                HomeV5Container(
-                    state: state,
-                    now: now,
-                    haptics: haptics,
-                    shotsToday: filmUsed,
-                    currentUser: currentUser,
-                    sharedGroups: sharedGroups,
-                    canCreateGroup: canCreateGroup,
-                    avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
-                    showsAvatarBadge: !avatarBadgePending.isEmpty,
-                    isCovered: isHomeCovered,
-                    shotEvent: shotEvent,
-                    onOpenProfile: onOpenProfile,
-                    onOpenMe: onOpenMe,
-                    onOpenGroupSheet: { id in openChat(id) },
-                    onAddGroup: { showingAddGroupSheet = true },
-                    onCreateGroup: { prefill in
-                        gateIntro(.trip) { newGroupPrefill = prefill; showingNewGroup = true }
-                    },
-                    onJoinGroup: {
-                        NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan)
-                    },
-                    locked: yesterdayLocked,
-                    avatarSwitch: avatarSwitch,
-                    friendsData: layerData(sharedGroups: sharedGroups),
-                    friendsActions: layerActions(sharedGroups: sharedGroups),
-                    onInviteFriend: { gateIntro(.friends) { showingFriendsHub = true } }
-                )
-                .opacity(v5Opacity * (irisMode == .fade ? irisFade : 1))
-                // カメラの絞り:アバターの中心から広がる円の中だけ、昨日のホームを見せる
-                .clipShape(IrisClip(active: irisMode == .circle, center: irisCenterLocal, radius: irisRadius))
-                .allowsHitTesting(screen == .home && launchClock == nil && v5Opacity > 0.99 && irisMode == nil)
-                .accessibilityElement(children: .contain)
-                .accessibilityAction(named: "撮影画面をひらく") { openCameraFromAccessibility() }
-                // 切りかえ中だけ、今日のホームの上に重ねる(ふだんは宣言の順のまま)
-                .zIndex(irisMode == nil ? 0 : 1)
-
-                if irisMode == .circle {
-                    IrisRing(center: irisCenterLocal, radius: irisRadius)
-                        .zIndex(2)
-                }
-            }
 
             switch screen {
             case .home:
@@ -625,7 +489,6 @@ struct TodayView: View {
                     .transition(.opacity)
             }
 
-            if rendersToday {
             // 月のうしろの、画面の下から黒へのフェード(月の下半分は黒へ溶ける)。白 × シックのホームでは出さない
             LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 120)
@@ -640,8 +503,8 @@ struct TodayView: View {
                     let frame = launchFrame(at: context.date)
                     moonLayer(size: proxy.size, launch: frame)
                         .offset(y: frame.moonOffset)
-                        .opacity(frame.moonOpacity * (isDivingToMondo || UIFlag.v64 ? 0 : 1))
-                        .allowsHitTesting(!UIFlag.v64)
+                        .opacity(0)   // 月は 見せない(撮影画面へ ひろがる 動きの 起点 だけ)
+                        .allowsHitTesting(false)
                         .animation(.easeOut(duration: 0.32), value: isDivingToMondo)
                 }
                 .onAppear { screenSize = proxy.size }
@@ -725,7 +588,6 @@ struct TodayView: View {
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
-            }
 
             // 撮影画面。月のタップでひらく。
             if screen == .shoot {
@@ -748,13 +610,7 @@ struct TodayView: View {
                     },
                     onFinishVideo: { video, tags, place, _ in saveCapturedVideo(video, tags: tags, place: place) }
                 )
-                .transition(
-                    !usesV5Home ? .opacity.combined(with: .scale(scale: 1.06))
-                        : (reduceMotion ? .opacity : .asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 1.06)),
-                            removal: .move(edge: .leading)
-                        ))
-                )
+                .transition(.opacity.combined(with: .scale(scale: 1.06)))
                 .zIndex(10)
             }
 
@@ -767,27 +623,6 @@ struct TodayView: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("起動のアニメーションを飛ばす")
                     .zIndex(20)
-            }
-
-            // 切りかえたあとの小さなチップ(アバターの下に1.1秒)
-            if let chip = switchChip, !showsHomeMenu {
-                HomeSwitchChip(avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)), avatarSeed: currentUser?.id, kind: chip)
-                    .position(x: min(max(irisCenterLocal.x, 80), max(80, rootFrame.width - 80)), y: irisCenterLocal.y + 22 + 36)
-                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                    .allowsHitTesting(false)
-                    .zIndex(17)
-            }
-
-            // 長押しのメニュー(アバターの下・右そろえ)
-            if showsHomeMenu {
-                HomeSwitchMenu(
-                    current: homeKind,
-                    avatarCenter: avatarCenter,
-                    onPick: pickHomeFromMenu,
-                    onClose: { withAnimation(.easeOut(duration: 0.15)) { showsHomeMenu = false } }
-                )
-                .transition(.opacity)
-                .zIndex(18)
             }
 
             // Reduce Motion の起動(黒 → Home の250msフェード)
@@ -890,7 +725,7 @@ struct TodayView: View {
                 .fullScreenCover(isPresented: Binding(get: { settingsGroup != nil }, set: { if !$0 { settingsGroup = nil } })) {
                     // v58 §5:TRIP SETTINGS。見た目は New trip と 同じ ウィザード。
                     // 保存(なまえ・表紙)・ぬける・おわるの 本物の 処理は、今までと 同じ 呼び出しに まかせる(ここでは 新しく 作らない)。
-                    if let group = settingsGroup, UIFlag.v64 {
+                    if let group = settingsGroup {
                         // v106 §5:編集は 1枚の シート(新しく つくる 流れは そのまま)
                         TripSettingsV106Sheet(
                             group: group,
@@ -1069,11 +904,6 @@ struct TodayView: View {
                 syncWidget()
                 // Mondo:送れなかった公開を、もう一度送る
                 Task { await MondoService.shared.retryPending(context: context) }
-                // ウォーム起動:アニメーションなし。光だけ0.4秒きらめく。
-                if wasInBackground, launchClock == nil, !reduceMotion {
-                    sparkleStart = Date()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { sparkleStart = nil }
-                }
                 wasInBackground = false
             }
         }
@@ -1126,14 +956,6 @@ struct TodayView: View {
         // (その画面で始めた横の動きは、その画面のもの)
         .preference(key: HomeNoSwipeRegionKey.self, value: isHomeCovered ? [CGRect.infinite] : [])
         .onGeometryChange(for: CGSize.self) { $0.size } action: { rootSize = $0 }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rootFrame = $0 }
-        .onChange(of: state.usesGroupHome) { _, shot in
-            // 撮ったら、手で選んだ分は外す(今日のホームで撮ったときは、これまでどおり昨日のホームへ)
-            if shot { pickedOnDay = ""; pickedKindRaw = "" }
-        }
-        .onChange(of: screen) { _, value in
-            if value != .home, showsHomeMenu { showsHomeMenu = false }
-        }
     }
 
     /// F-A-10:Home 以外(撮影 ・ きのう ・ 決める)か、ひらく 演出が 出て いる
@@ -1191,29 +1013,17 @@ struct TodayView: View {
             )
         }
         .fullScreenCover(isPresented: $showingNewGroup) {
-            if UIFlag.v64 {
-                TripNewV143View(
-                    friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
-                        GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
-                    },
-                    myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
-                    onCreated: { name in
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」をつくりました", kind: .success) }
-                    },
-                    onOpenTrip: { id in openChat(id) },
-                    onClose: { showingNewGroup = false }
-                )
-            } else {
-            NewGroupFlowView(
-                initialName: newGroupPrefill,
+            TripNewV143View(
                 friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
                     GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
                 },
+                myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
                 onCreated: { name in
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」をつくりました", kind: .success) }
-                }
-            ) { showingNewGroup = false }
-            }
+                },
+                onOpenTrip: { id in openChat(id) },
+                onClose: { showingNewGroup = false }
+            )
         }
         // ウィジェット:撮影・昨日をひらく・日付が変わる(状態が変わる)たびに、値を書いて更新
         .onAppear { syncWidget() }
@@ -1265,10 +1075,7 @@ struct TodayView: View {
             guard screen == .home else { return }
             if homeState(at: clock()).canShoot {
                 if refuseIfFilmEmpty() { return }
-                if usesV5Home { openShootV5() } else { expandMoon(to: .shoot) }
-            } else if usesV5Home {
-                // もう撮れない・時間外:カードで知らせる
-                showCameraDenied(deniedDecision(for: homeState(at: clock())), feedback: true)
+                expandMoon(to: .shoot)
             }
         }
         // v47:ライブパネルの「develop」から、今日撮ったこまの現像シートを開く
@@ -1280,113 +1087,11 @@ struct TodayView: View {
         }
     }
 
-    // MARK: - 今日 / 昨日 の切りかえ
-
-    /// アバターの中心(このビューの座標)。まだ測れていないときは、右上の角に近い場所
-    private var irisCenterLocal: CGPoint {
-        if avatarCenter == .zero { return CGPoint(x: max(0, rootFrame.width - 42), y: 70) }
-        return CGPoint(x: avatarCenter.x - rootFrame.minX, y: avatarCenter.y - rootFrame.minY)
-    }
-
-    private func presentHomeMenu() {
-        guard !isSwitchingHome, screen == .home, launchClock == nil, !isMoonAnimating, !isHomeCovered else { return }
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { showsHomeMenu = true }
-    }
-
-    /// メニューの行をタップ:とじて、0.12秒あとに切りかえる
-    private func pickHomeFromMenu(_ kind: HomeKind) {
-        withAnimation(.easeOut(duration: 0.15)) { showsHomeMenu = false }
-        guard kind != homeKind else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { switchHome(to: kind) }
-    }
-
-    /// 手でホームを切りかえる(その日だけ有効)。切りかえ中のタップは無視する。
-    /// 昨日のホームは円(カメラの絞り)で 0.6 秒、もどるときは 0.55 秒。視差効果を減らす が入っているときは、0.2秒のクロスフェードだけ。
-    private func switchHome(to target: HomeKind) {
-        guard !isSwitchingHome, target != homeKind, screen == .home, launchClock == nil, !isMoonAnimating else { return }
-        isSwitchingHome = true
-        showsHomeMenu = false
-        switchChip = nil
-        avatarFlipToken &+= 1
-
-        func commit() {
-            pickedOnDay = DailyWindow.key(for: clock())
-            pickedKindRaw = target.rawValue
-        }
-        var instant = Transaction()
-        instant.disablesAnimations = true
-        let diagonal = max(1, hypot(rootFrame.width, rootFrame.height))
-        let duration: Double
-
-        if reduceMotion {
-            duration = 0.2
-            withTransaction(instant) {
-                irisFade = target == .yesterday ? 0 : 1
-                irisMode = .fade
-                commit()
-            }
-            DispatchQueue.main.async {
-                withAnimation(.easeInOut(duration: duration)) { irisFade = target == .yesterday ? 1 : 0 }
-            }
-        } else if target == .yesterday {
-            duration = 0.6
-            withTransaction(instant) {
-                irisRadius = 0
-                irisMode = .circle
-                commit()
-            }
-            DispatchQueue.main.async {
-                withAnimation(.timingCurve(0.6, 0, 0.2, 1, duration: duration)) { irisRadius = diagonal }
-            }
-        } else {
-            duration = 0.55
-            withTransaction(instant) {
-                irisRadius = diagonal
-                irisMode = .circle
-                commit()
-            }
-            DispatchQueue.main.async {
-                withAnimation(.timingCurve(0.6, 0, 0.2, 1, duration: duration)) { irisRadius = 0 }
-            }
-        }
-
-        // 切りかえた直後:カチッ(rigid)→ 0.04秒あとにふわっ(soft)。F-Z-08:形は 前の まま、入口だけ Haptics.play
-        Haptics.play(.homeSwitch)
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.03) {
-            withTransaction(instant) {
-                irisMode = nil
-                irisFade = 1
-                irisRadius = 0
-            }
-            isSwitchingHome = false
-            showSwitchChip(target)
-            AccessibilityNotification.Announcement("\(target.title)のホーム").post()
-        }
-    }
-
-    /// 切りかえたあと、アバターの下に小さなチップを1.1秒だけ出す
-    private func showSwitchChip(_ kind: HomeKind) {
-        chipGeneration += 1
-        let generation = chipGeneration
-        withAnimation(.easeOut(duration: 0.2)) { switchChip = kind }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
-            guard generation == chipGeneration else { return }
-            withAnimation(.easeOut(duration: 0.25)) { switchChip = nil }
-        }
-    }
-
     // MARK: - 起動アニメーション
 
     private func launchFrame(at date: Date) -> LaunchFrame {
         guard let launchClock else { return .finished }
         return LaunchFrame.at(launchClock.t(at: date), kind: launchClock.kind)
-    }
-
-    private func sparkle(at date: Date) -> Double {
-        guard let sparkleStart else { return 0 }
-        let u = date.timeIntervalSince(sparkleStart) / 0.4
-        return u >= 1 ? 0 : sin(.pi * max(0, u))
     }
 
     /// コールドスタートの最初の1回だけ。ネットワークは待たず、前回の値(端末内のデータ)でそのまま進める。
@@ -1514,7 +1219,7 @@ struct TodayView: View {
 
     /// 今日 まだ 0枚で、月が「今日を撮る」のとき(Home が 前面・起動の 動きが おわった)
     private var moonHintEligible: Bool {
-        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating, irisMode == nil, !usesV5Home, !isDivingToMondo else { return false }
+        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating, !isDivingToMondo else { return false }
         guard filmUsed == 0, FilmCounter.shared.remaining > 0 else { return false }
         if case .shoot = state.moonPlan(yesterday: yesterdayLight) { return true }
         return false
@@ -1642,14 +1347,6 @@ struct TodayView: View {
         guard !isMoonAnimating, screen != .home else { return }
         let token = UUID()
         moonToken = token
-        if usesV5Home {
-            // 撮影後の Home:撮影画面が左へ引っこむ(視差効果を減らす が入っているときは、フェード)
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            // v22 A:0.3秒で おわる(前は spring 0.45)
-            withAnimation(HomeReturnMotion.v5(reduceMotion: reduceMotion)) { screen = .home }
-            HomeReturnMotion.markStarted()
-            return
-        }
         isMoonAnimating = true
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 
@@ -2156,7 +1853,6 @@ struct TodayView: View {
             playFirstShotLight()
             return
         }
-        shotEvent = ShotEvent()
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -2181,7 +1877,6 @@ struct TodayView: View {
         var reset = Transaction()
         reset.disablesAnimations = true
         withTransaction(reset) {
-            v5Opacity = 0
             firstLightProgress = 0
             firstLightOpacity = 1
         }
@@ -2199,9 +1894,7 @@ struct TodayView: View {
                 bottomFadeOpacity = 1
                 now = clock()
             }
-            shotEvent = ShotEvent()
             withAnimation(.easeOut(duration: 0.6)) {
-                v5Opacity = 1
                 firstLightOpacity = 0
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
@@ -2410,7 +2103,7 @@ struct TodayView: View {
             return
         }
         dismissIntroCards()
-        if usesV5Home { openShootV5() } else { expandMoon(to: .shoot) }
+        expandMoon(to: .shoot)
     }
 
     /// ことわりのカードの層
@@ -2428,16 +2121,6 @@ struct TodayView: View {
         lifecycleLayer
             .background(Color.black.ignoresSafeArea())
             .overlay { cameraDeniedOverlay }
-    }
-
-    /// 撮影後の Home(v5)から撮影画面へ。
-    /// 触覚「トトン」・撮影画面は scale 1.06 → 1・フェードイン(0.55秒)。
-    /// Reduce Motion のときは、0.2秒のフェード。
-    private func openShootV5() {
-        guard !isMoonAnimating, screen == .home else { return }
-        haptics.playPattern(HomeHapticPattern.openShoot)
-        shootEntranceDelay = nil
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeOut(duration: 0.55)) { screen = .shoot }
     }
 
     /// 撮影後の Home(v5)に入ったら、昨日をひらいたことにする(月の長押しは、もうない)
@@ -2512,51 +2195,6 @@ struct TodayView: View {
             blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)),
             words: WorldWordsStore.words(now: now),
             picks: AnnouncedPickStore.shared.picks
-        )
-    }
-
-    // MARK: - v17 の区画
-
-    private func v17Data(sharedGroups: [LaterGroup]) -> HomeV17Data {
-        let current = clock()
-        let layer = layerData(sharedGroups: sharedGroups)
-        let words = WorldWordsStore.entries(now: current)
-        let window = DailyWindow.latest(for: current)
-        var durations: [Date: Double] = [:]
-        for photo in currentUser?.photos ?? [] where photo.isVideo && photo.captureDate >= window.open && photo.captureDate < window.close {
-            durations[photo.captureDate] = photo.durationSeconds
-        }
-        return HomeV17Data(
-            shots: todayShots.map(\.takenAt),
-            videoDurations: durations,
-            words: words.words,
-            countries: words.countries,
-            friends: HomeV17Rules.friends(
-                group: layer.friends,
-                bump: bumpFriends,
-                counts: HomeV17Rules.shotCounts(groups: sharedGroups, now: current),
-                myID: CloudKitManager.current?.currentUserRecordName
-            )
-        )
-    }
-
-    private func v17Actions(sharedGroups: [LaterGroup]) -> HomeV17Actions {
-        let layer = layerActions(sharedGroups: sharedGroups)
-        return HomeV17Actions(
-            toast: { presentToast($0) },
-            shoot: {
-                // 月と同じく、タグ画面(撮影の流れ)へ
-                guard screen == .home, !isMoonAnimating, homeState(at: clock()).canShoot else { return }
-                if refuseIfFilmEmpty() { return }
-                expandMoon(to: .shoot)
-            },
-            openMondo: {
-                // v47:Mondo の タブを 強制して、昨日のホームへ(前回 Groups を 見ていても Mondo が ひらく)
-                UserDefaults.standard.set("mondo", forKey: "homeV5LastTab")
-                switchHome(to: .yesterday)
-            },
-            openFriends: { gateIntro(.friends) { showingFriendsHub = true } },
-            openWord: { openMondoWord($0) }
         )
     }
 
@@ -2696,7 +2334,7 @@ struct TodayView: View {
         guard let group = sharedGroups.first(where: { $0.id == id }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.88)) {
             // v83:Trip を ひらく = いつも ホーム。チャットは ホームの 右下から
-            if UIFlag.v64 && !group.isPersonalSpace { tripHome = group } else { chatGroup = group }
+            if !group.isPersonalSpace { tripHome = group } else { chatGroup = group }
         }
     }
 

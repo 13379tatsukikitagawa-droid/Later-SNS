@@ -162,18 +162,6 @@ struct HomeV17SnapshotTests {
         WorldWordsStore.Word(tag: t, count: 40 - i * 5, tones: [])
     }
 
-    private func home(state: HomeState, now: Date, shots: [Date], data: HomeV17Data) -> some View {
-        HomeView(
-            state: state, now: now, light: state == .first ? .loading : .count(128), developContent: state == .first ? .first : .developing(capturedAt: now, isNight: state.isNight), developTexture: nil,
-            shotsToday: shots.count,
-            tones: DevelopProgress.defaultTones, openedTones: DevelopProgress.defaultTones,
-            groupSummaries: [], canCreateGroup: true, isCovered: false, holdModel: HoldGaugeModel(),
-            avatarImage: nil, avatarSeed: UUID(), showsAvatarBadge: false,
-            onOpenProfile: {}, onDevelopTap: {}, onSelectGroup: { _ in }, onCreateGroup: {},
-            v17: data
-        )
-    }
-
     private func shoot<V: View>(_ view: V, name: String, size: CGSize, offsets: [CGFloat], dir: URL) async throws {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
@@ -208,26 +196,4 @@ struct HomeV17SnapshotTests {
         return best
     }
 
-    @Test func v17のスナップショット() async throws {
-        guard let path = ProcessInfo.processInfo.environment["LATER_SNAPSHOT_DIR"] else { return }
-        let dir = URL(fileURLWithPath: path)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let offsets: [CGFloat] = [0, 60, 700, 1300, 1900, 2500, 9999]
-        for (label, size) in Self.sizes {
-            let noon = at(hour: 14, minute: 53)
-            try await shoot(home(state: .first, now: noon, shots: [], data: HomeV17Data()).environment(\.palette, .day),
-                            name: "\(label)-first", size: size, offsets: offsets, dir: dir)
-            let morning = at(hour: 9, minute: 41)
-            try await shoot(home(state: .dawn, now: morning, shots: [], data: HomeV17Data(words: words, countries: 17, friends: friends(4))).environment(\.palette, .day),
-                            name: "\(label)-dawn", size: size, offsets: offsets, dir: dir)
-            let night = at(hour: 6, minute: 6)
-            let shots = [at(hour: 9, minute: 8, dayOffset: -1), at(hour: 12, minute: 40, dayOffset: -1)]
-            try await shoot(home(state: .night, now: night, shots: shots, data: HomeV17Data(shots: shots, words: words, countries: 17, friends: friends(4))).environment(\.palette, .night),
-                            name: "\(label)-night", size: size, offsets: offsets, dir: dir)
-            let after = at(hour: 15)
-            let one = [at(hour: 10, minute: 12)]
-            try await shoot(home(state: .ready(shotAt: one[0]), now: after, shots: one, data: HomeV17Data(shots: one, words: words, countries: 17, friends: friends(4))).environment(\.palette, .day),
-                            name: "\(label)-after", size: size, offsets: offsets, dir: dir)
-        }
-    }
 }

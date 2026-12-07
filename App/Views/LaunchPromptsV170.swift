@@ -190,7 +190,7 @@ struct LaunchPromptHostV170: ViewModifier {
             .task {
                 try? await Task.sleep(for: .seconds(LaunchPromptRulesV170.startDelay))
                 // ID を まだ 決めて いない 人(前の 自動の ID も ふくむ)は、ID を 決める(とじられない)
-                if !HandleService.hasClaimed && UIFlag.v64 && !Self.debugSkipsHandle && UserDefaults.standard.bool(forKey: OnboardingStorage.completedKey) {
+                if !HandleService.hasClaimed && !Self.debugSkipsHandle && UserDefaults.standard.bool(forKey: OnboardingStorage.completedKey) {
                     queue.request(.handle)
                 }
                 #if DEBUG

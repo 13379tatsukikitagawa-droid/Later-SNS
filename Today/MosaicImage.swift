@@ -79,29 +79,3 @@ enum MosaicRenderer {
         return Color(hex: hex)
     }
 }
-
-/// モザイク(粗い四角のドット)。補間しない。mosaicTiny が無ければ、色のグラデーションだけ出す。
-struct MosaicView: View {
-    let tiny: Data?
-    let key: String
-    var level: MosaicLevel = .l0
-    /// tiny が無いときの色
-    var fallback: Color = Color(hex: "3A2A22")
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                LinearGradient(colors: [fallback.opacity(0.9), fallback.opacity(0.5)], startPoint: .top, endPoint: .bottom)
-                if let tiny, let image = MosaicRenderer.image(fromTiny: tiny, key: key, level: level == .l3 ? .l2 : level) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .interpolation(.none)
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .clipped()
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}

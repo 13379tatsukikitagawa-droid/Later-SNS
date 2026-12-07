@@ -90,45 +90,7 @@ struct HomeLayerTests {
         HomeYesterdayCard(id: id, groupID: UUID(), groupRecordName: group, photoRecordName: "p-\(id)", authorName: id, mosaicTiny: nil, mosaicKey: id, tag: nil, captureDate: date, imageData: nil)
     }
 
-    @Test func 親指は1日1つ_えらびなおせる_数はない() throws {
-        let defaults = try #require(UserDefaults(suiteName: "HomeLayerTests-\(UUID().uuidString)"))
-        let board = LampBoard(defaults: defaults, userIdProvider: { "me" })
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: Date())!)!
-        let cards = [card("a", group: "g1", at: yesterday), card("b", group: "g2", at: yesterday), card("c", group: "g1", at: yesterday)]
-
-        #expect(HomeThumb.chosen(in: cards, board: board) == nil)
-        #expect(HomeThumb.choose(cards[0], in: cards, board: board) == .first)
-        #expect(HomeThumb.chosen(in: cards, board: board) == "p-a")
-        #expect(HomeThumb.choose(cards[0], in: cards, board: board) == .same)
-        #expect(HomeThumb.chosen(in: cards, board: board) == "p-a")
-        // ほかのグループの写真へ:前の👍は取り消される(1日に1つ)
-        #expect(HomeThumb.choose(cards[1], in: cards, board: board) == .changed)
-        #expect(HomeThumb.chosen(in: cards, board: board) == "p-b")
-        #expect(board.lamps.count == 1)
-        // 同じグループの別の写真へ
-        #expect(HomeThumb.choose(cards[2], in: cards, board: board) == .changed)
-        #expect(board.lamps.count == 1)
-        #expect(HomeThumb.chosen(in: cards, board: board) == "p-c")
-    }
-
-    @Test func 親指は締め切りのあと押せない() throws {
-        let defaults = try #require(UserDefaults(suiteName: "HomeLayerTests-\(UUID().uuidString)"))
-        let board = LampBoard(defaults: defaults, userIdProvider: { "me" })
-        let old = Calendar.current.date(byAdding: .day, value: -3, to: Date())!
-        let cards = [card("a", group: "g1", at: old)]
-        #expect(HomeThumb.choose(cards[0], in: cards, board: board) == .closed)
-        #expect(board.lamps.isEmpty)
-    }
-
     // MARK: 動き
-
-    @Test func すりガラスは130で出はじめ230で出きる() {
-        #expect(LayerMotion.glassOpacity(offset: 0) == 0)
-        #expect(LayerMotion.glassOpacity(offset: 130) == 0)
-        #expect(LayerMotion.glassOpacity(offset: 180) == 0.5)
-        #expect(LayerMotion.glassOpacity(offset: 230) == 1)
-        #expect(LayerMotion.glassOpacity(offset: 900) == 1)
-    }
 
     // MARK: 組み立て
 

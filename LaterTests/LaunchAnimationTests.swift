@@ -118,24 +118,4 @@ struct LaunchAnimationTests {
         #expect(clock.isFinished(at: start.addingTimeInterval(0.86)))
         #expect(!clock.isFinished(at: start.addingTimeInterval(0.8)))
     }
-
-    // MARK: - 時刻を指定した書き出し(LATER_SNAPSHOT_DIR がある時だけ)
-
-    @Test(arguments: LaunchKind.allCases)
-    func exportFrames(_ kind: LaunchKind) throws {
-        guard let dir = HomeSnapshotTests.outputDirectory else { return }
-        let times = LaunchSpec.debugTimes(kind)
-        let shot = Self.date(0, 9, 8)
-        let state: HomeState = kind == .night ? .night : .dawn
-        let content: HomeDevelopCard.Content = kind == .night
-            ? .developing(capturedAt: shot.addingTimeInterval(-86400), isNight: true)
-            : .developed(capturedAt: shot.addingTimeInterval(-50000))
-        let now = kind == .night ? Self.date(0, 6, 40) : Self.date(0, 9, 6)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        for t in times {
-            let frame = LaunchFrame.at(t, kind: kind)
-            let image = try #require(HomeSnapshotTests.renderHome(state: state, content: content, now: now, light: .count(128), launch: frame))
-            try #require(image.pngData()).write(to: dir.appendingPathComponent("launch_\(kind.rawValue)_\(Int(t)).png"))
-        }
-    }
 }

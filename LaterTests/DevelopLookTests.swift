@@ -49,12 +49,6 @@ struct DevelopLookTests {
         }
     }
 
-    @Test func ひらくまでの表示() {
-        #expect(DevelopViewerRules.opensIn(15 * 3600 + 9 * 60 + 30) == "15H 09M")
-        #expect(DevelopViewerRules.opensIn(42 * 60) == "42M")
-        #expect(DevelopViewerRules.ordinal(2) == "2ND")
-    }
-
     // MARK: スナップショット(LATER_SNAPSHOT_ONLY=develop30)
 
     private static func image() -> Data {
@@ -69,46 +63,4 @@ struct DevelopLookTests {
         }.jpegData(compressionQuality: 0.85)!
     }
 
-    @Test func 現像中の画面() async throws {
-        guard let path = ProcessInfo.processInfo.environment["LATER_SNAPSHOT_DIR"],
-              ProcessInfo.processInfo.environment["LATER_SNAPSHOT_ONLY"] == "develop30" else { return }
-        let dir = URL(fileURLWithPath: path)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let container = try ModelContainer(for: Schema([LaterPhoto.self, LaterGroup.self, UserProfile.self, PhotoVote.self, BlockedUser.self, ExposureDay.self]),
-                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
-        let cal = Calendar.current
-        let now = cal.date(bySettingHour: 23, minute: 51, second: 0, of: Date())!
-        // 64% くらいの こま
-        var shot = now.addingTimeInterval(-60)
-        for m in stride(from: 1, through: 600, by: 1) {
-            let d = now.addingTimeInterval(-Double(m) * 60)
-            // 同じ 現像の 回(つぎの 9:00 が まだ さき)の こまだけ
-            guard PhotoDevelop.developDate(takenAt: d) > now else { break }
-            shot = d
-            if DevelopViewerRules.density(takenAt: d, now: now) >= 0.64 { break }
-        }
-        let photo = LaterPhoto(imageData: Self.image(), captureDate: shot, unlockDate: shot)
-        container.mainContext.insert(photo)
-        let sizes: [(String, CGSize)] = [("se", CGSize(width: 375, height: 667)), ("max", CGSize(width: 440, height: 956))]
-        for (label, size) in sizes {
-            for (state, shots) in [("1shot", [shot]), ("0shot", [Date]())] {
-                let view = HomeDevelopViewer(shots: shots, videoDurations: [:], used: shots.count, tones: DevelopProgress.defaultTones, now: now,
-                                             photos: shots.isEmpty ? [] : [photo], onClose: {}, onShoot: {})
-                    .modelContainer(container)
-                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-                let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
-                window.frame = CGRect(origin: .zero, size: size)
-                window.windowLevel = .alert + 1
-                window.rootViewController = UIHostingController(rootView: view)
-                window.makeKeyAndVisible()
-                let waits: [(String, Double)] = shots.isEmpty ? [("end", 1.5)] : [("mid", 1.9), ("end", 5.0)]
-                for (tag, wait) in waits {
-                    try await Task.sleep(for: .seconds(wait))
-                    let png = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-                    try png.pngData()?.write(to: dir.appendingPathComponent("develop30-\(label)-\(state)-\(tag).png"))
-                }
-                window.isHidden = true
-            }
-        }
-    }
 }

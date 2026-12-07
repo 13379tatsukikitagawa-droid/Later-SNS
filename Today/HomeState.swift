@@ -283,24 +283,6 @@ enum DevelopProgress {
     }
 }
 
-/// 現像カードに出す1枚(写真そのものではなく、色と時刻だけ)。
-struct DevelopSubject: Equatable {
-    enum Kind: Equatable {
-        /// 昨日の1枚(①②)
-        case yesterday
-        /// 今日の1枚(③・③')
-        case today
-        /// お休み明けで待っている1枚(④)、または9:00前に昨日より前の1枚が待っている
-        case waiting(Date)
-    }
-
-    let kind: Kind
-    let capturedAt: Date
-    let tones: [Color]
-}
-
-// MARK: - データ
-
 /// 今日撮った1枚(本物の写真データは持たない。時刻と街だけ)
 struct TodayShot: Identifiable, Equatable {
     let id: String
@@ -392,4 +374,3 @@ enum TodayFilmRules {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 }
-

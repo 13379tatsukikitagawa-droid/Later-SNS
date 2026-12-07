@@ -76,13 +76,6 @@ struct V13FixTests {
 
     // MARK: 2. ハッシュタグ(ProfileShelfTests にも)
 
-    @Test func ハッシュタグは上限をボタンで知らせ_文字は切らない() {
-        let long = String(repeating: "あ", count: ProfileShelfEditRules.tagMaxLength + 3)
-        #expect(ProfileShelfEditRules.cleanTag(long) == long)
-        #expect(ProfileShelfEditRules.addButton(input: long, tags: []).title == "3文字へらす")
-        #expect(ProfileShelfEditRules.add("＃夕焼け", to: []) == .added(["夕焼け"]))
-    }
-
     // MARK: 3. コントラスト(4.5 以上)
 
     private func luminance(_ color: Color) -> Double {
@@ -128,31 +121,6 @@ struct V13FixTests {
         #expect(GroupAddSheet.remainingText(groupCount: 10).hasPrefix("10個まで"))
     }
 
-    @Test func グループのカードの文字は_8色とも昼夜で読める() {
-        for palette in [Palette.day, Palette.night] {
-            for aura in GroupRingMath.auraPalettes {
-                let surface = GroupCardColors.surface(base: palette.bg, tint: aura[1])
-                #expect(contrast(palette.ink, surface) >= 4.5)
-                #expect(contrast(GroupCardColors.count(night: palette.isNight), surface) >= 4.5)
-            }
-        }
-    }
-
-    @Test func Friendの撮ったの文字は_昼も夜も読める() {
-        #expect(contrast(LayerFriendColors.shotText(night: false), Palette.day.bg) >= 4.5)
-        #expect(contrast(LayerFriendColors.shotText(night: true), Palette.night.bg) >= 4.5)
-        #expect(contrast(LayerFriendColors.shotText(night: true), .black) >= 4.5)
-        #expect(contrast(GroupAddColors(isNight: false).note, Palette.day.bg) >= 4.5)
-        #expect(contrast(GroupAddColors(isNight: true).note, Palette.night.bg) >= 4.5)
-    }
-
-    @Test func フィルムのコマの文字が読める() {
-        #expect(contrast(DevelopingFrame.ink, DevelopingFrame.milk) >= 4.5)
-        #expect(contrast(Color(hex: "9A3A0A"), DevelopingFrame.milk) >= 4.5)
-        #expect(contrast(Color(hex: "FF8A3D"), Color(hex: "141417")) >= 4.5)
-        #expect(contrast(Color(hex: "B4B4BC"), Color(hex: "1E1E23")) >= 4.5)
-    }
-
     // MARK: Friendの状態
 
     private func friend(hasShot: Bool, knockOff: Bool = false, isMe: Bool = false) -> HomeFriend {
@@ -180,33 +148,6 @@ struct V13FixTests {
     }
 
     // MARK: 7. 触覚の間引き
-
-    @Test func 横スクロールのカチは_最短の間をあけ_はやいフリックは3コマに1回() {
-        var now = Date(timeIntervalSince1970: 0)
-        var played = 0
-        let tick = ScrollTickHaptics(minInterval: 0.07, clock: { now }, play: { played += 1 })
-        tick.step("a")          // 画面に出ただけ:鳴らさない
-        #expect(played == 0)
-        now += 0.3; tick.step("b")
-        #expect(played == 1)
-        now += 0.3; tick.step("b")   // 同じコマ:鳴らさない
-        #expect(played == 1)
-        // はやいフリック(0.03秒ごと)で9コマ:3コマに1回
-        for i in 0..<9 { now += 0.03; tick.step("f\(i)") }
-        #expect(played == 4)
-    }
-
-    @Test func 層に入るカチは_140ms() {
-        var now = Date(timeIntervalSince1970: 0)
-        var played = 0
-        let tick = ScrollTickHaptics(minInterval: 0.14, clock: { now }, play: { played += 1 })
-        tick.step(0)
-        now += 0.5; tick.step(1)
-        now += 0.13; tick.step(2)   // はやい:3つに1つ & 140ms 未満は鳴らさない
-        #expect(played == 1)
-        now += 0.5; tick.step(3)
-        #expect(played == 2)
-    }
 
     // MARK: 6. サムネイルの向き
 

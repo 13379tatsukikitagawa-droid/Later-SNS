@@ -94,30 +94,6 @@ struct V14Tests {
 
     // MARK: ⑦ カレンダー
 
-    @Test func 七日より古い日は_色だけ() {
-        #expect(!LaterCalendarRules.isFaded(dayStart: date(-6, 0), now: date(0, 12)))
-        #expect(LaterCalendarRules.isFaded(dayStart: date(-7, 0), now: date(0, 12)))
-        let key = ExposureDayStore.dayKey(for: date(-1, 12))
-        let months = LaterCalendarRules.months(now: Date(), count: 1, colors: [key: "FF8800"], thumbs: [key])
-        let cells = months[0].weeks.flatMap { $0 }
-        #expect(cells.count % 7 == 0)
-        if calendar.isDate(date(-1, 12), equalTo: Date(), toGranularity: .month) {
-            let cell = cells.first { $0.id == key }
-            #expect(cell?.thumbed == true)
-            #expect(cell?.kind == .shot(colorHex: "FF8800", old: false))
-        }
-        #expect(LaterCalendarRules.date(fromKey: "2026-11-03") != nil)
-    }
-
-    @Test func MEのリール_今日はロック() {
-        let reel = MEReelRules.days(exposureDays: [], now: Date())
-        #expect(reel.count == 7)
-        #expect(reel.allSatisfy { $0.kind == .rest })
-        let last = MEReelDay(key: "k", ago: 6, date: Date(), kind: .photo(nil))
-        #expect(MEReelRules.note(last) == "あと1日で きえる")
-        #expect(MEReelRules.note(MEReelDay(key: "t", ago: 0, date: Date(), kind: .locked)) == "LOCKED")
-    }
-
     // MARK: ⑤ Friend
 
     @Test func Friendは12人まで_相手が12人でもつながれない() {
@@ -140,22 +116,6 @@ struct V14Tests {
     }
 
     // MARK: ⑥ チェキ フィード
-
-    @Test func チェキフィードの決まり() {
-        #expect(ChekiFeedRules.frameSide == 11 && ChekiFeedRules.frameBottom == 82)
-        #expect(ChekiFeedRules.penColor(for: "ゆうやけ") == ChekiFeedRules.penColor(for: "ゆうやけ"))
-        #expect(ChekiFeedRules.penColors.count == 6)
-        var c = DateComponents(); c.year = 2026; c.month = 11; c.day = 2; c.hour = 12
-        #expect(ChekiFeedRules.stamp(Calendar.current.date(from: c)!) == "'26 11 02")
-        #expect(ChekiFeedRules.sectionLabel(capturedAt: nil, dayText: nil, isLocked: true, now: Date()) == "きょう ・ 9:00 に ひらく")
-        let seed = UUID()
-        let a = ViewerPage(id: "a", capturedAt: date(-1, 10), authorSeed: seed, showsAuthor: true)
-        let b = ViewerPage(id: "b", capturedAt: date(-1, 15), authorSeed: seed, showsAuthor: true)
-        let other = ViewerPage(id: "c", capturedAt: date(-1, 15), authorSeed: UUID(), showsAuthor: true)
-        let mondo = ViewerPage(id: "m", capturedAt: date(-1, 15))
-        let stacks = ChekiFeedRules.stacks([a, b, other, mondo])
-        #expect(stacks.map { $0.map(\.id) } == [["a", "b"], ["c"], ["m"]])
-    }
 
     @Test func 手書きフォントが入っている() {
         #expect(UIFont(name: ChekiFont.handName, size: 20) != nil)

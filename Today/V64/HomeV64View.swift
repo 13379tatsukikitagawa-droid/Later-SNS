@@ -91,20 +91,6 @@ struct HomeV64Actions {
 
 // MARK: - 下の ピル / 上の チップ
 
-struct HVLiveDot: View {
-    @State private var p: Double = 0
-    var body: some View {
-        ZStack {
-            Circle().stroke(HV.lime.opacity(0.5 * (1 - p)), lineWidth: 4.5 * p + 0.5).frame(width: 7 + 9 * p, height: 7 + 9 * p)
-            Circle().fill(HV.lime).frame(width: 7, height: 7)
-        }
-        .frame(width: 7, height: 7)
-        .loopWhileVisible(.linear(duration: 2.2), autoreverses: false, value: $p)   // v111
-    }
-}
-
-// MARK: - v131:写真の カード 3枚(NEXT の 下)と スクロール 中の 小さな 列
-
 /// カードの 色(v114 の 3色。この カードと 小さな 列 だけに 使う)
 enum HVCardTint {
     static let friends = Color(hex: "FF9CC8")
@@ -114,16 +100,3 @@ enum HVCardTint {
     static let ground = Color(hex: "141416")
     static let milk = Color(hex: "FAFAF7")
 }
-
-/// 人の 丸(写真 か 名前の 1文字 + 色)
-struct HVCardFace: View {
-    let face: HomeV64Face
-    var body: some View {
-        ZStack {
-            Circle().fill(face.color)
-            if let img = face.image { Image(uiImage: img).resizable().scaledToFill().clipShape(Circle()) }
-            else { Text(face.initial).font(Typo.ui(800, 11)).foregroundStyle(Color(hex: "111113")) }
-        }
-    }
-}
-
