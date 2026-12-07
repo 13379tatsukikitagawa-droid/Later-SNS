@@ -45,7 +45,6 @@ struct GroupLeaveOverlay: View {
 
     /// v106 §6:Trip(V64)では 1.2秒
     private var hold: TimeInterval { 1.2 }
-    private static let orange = Color(hex: "FFB26E")
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -103,33 +102,30 @@ struct GroupLeaveOverlay: View {
         ], "ぬける")
     }
 
-    /// パスの 小さな 見本(180 × 150)。`open` = 点線から 左右に ひらく 量(0〜1)
-    private func miniPass(open: Double, half: Int?) -> some View {
-        let card = ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(hex: "2A2326"))
-                .overlay { if let img = snapshot.image { Image(uiImage: img).resizable().scaledToFill() } }
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("TRIP PASS").font(Typo.label(8.5)).tracking(2).foregroundStyle(HV.lime)
-                Text(snapshot.name).font(Typo.title(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
-            }.padding(14)
-        }.frame(width: 180, height: 150)
-        return Group {
-            if let half {
-                card.mask(alignment: half == 0 ? .leading : .trailing) { Rectangle().frame(width: 90) }
-                    .rotationEffect(.degrees((half == 0 ? -3 : 3) * open), anchor: half == 0 ? .bottomLeading : .bottomTrailing)
-                    .offset(x: (half == 0 ? -4 : 4) * open)
-            } else { card }
-        }
+    /// 段階58:パスの 小さな 見本 = 共通の TripPass small(幅 200 ・ 高さは 中身から)
+    static let passWidth: CGFloat = 200
+
+    private var pass: some View {
+        TripPass(size: .small, code: TripV143Rules.destinationCode(snapshot.name), name: snapshot.name, showsLabel: true)
+            .frame(width: Self.passWidth)
+    }
+
+    /// 半分(0 = 左 / 1 = 右)。`open` = 点線から 左右に ひらく 量(0〜1)
+    private func half(_ side: Int, open: Double) -> some View {
+        pass
+            .mask(alignment: side == 0 ? .leading : .trailing) { Rectangle().frame(width: Self.passWidth / 2) }
+            .frame(width: Self.passWidth / 2, alignment: side == 0 ? .leading : .trailing)
+            .rotationEffect(.degrees((side == 0 ? -3 : 3) * open), anchor: side == 0 ? .bottomLeading : .bottomTrailing)
+            .offset(x: (side == 0 ? -4 : 4) * open)     // 動き(ひらく 量)だけ
     }
 
     private func passWithCut(progress: Double) -> some View {
-        ZStack {
-            HStack(spacing: 0) { miniPass(open: progress, half: 0).frame(width: 90, height: 150, alignment: .leading); miniPass(open: progress, half: 1).frame(width: 90, height: 150, alignment: .trailing) }
-            Path { p in p.move(to: CGPoint(x: 94, y: 0)); p.addLine(to: CGPoint(x: 94, y: 150)) }
-                .stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1.4, dash: [4, 4]))
-        }.frame(width: 188, height: 150)
+        HStack(spacing: 0) { half(0, open: progress); half(1, open: progress) }
+            .overlay {
+                Rectangle().fill(.clear).frame(width: 1.4)
+                    .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1.4, dash: [4, 4])).foregroundStyle(LTColor.paperInk2.opacity(0.7)))
+            }
+            .accessibilityHidden(true)
     }
 
     private func dialogV106(now: Date) -> some View {
@@ -138,24 +134,25 @@ struct GroupLeaveOverlay: View {
         let red = LTColor.danger
         return VStack(spacing: 0) {
             passWithCut(progress: progress).padding(.top, 4)
-            Text(t.title).font(.system(size: 21, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+            Text(t.title).font(LTFont.ui(21, weight: .heavy)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(t.bullets, id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Capsule().fill(red).frame(width: 10, height: 2.5).offset(y: -3)
+                        Text(verbatim: "—").foregroundStyle(red).accessibilityHidden(true)
                         Text(line).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-            }.font(.system(size: 13)).foregroundStyle(Color(hex: "BCBBC0")).padding(.top, 16)
-            if let message { Text(message).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Self.orange).padding(.top, 12) }
-            let shape = RoundedRectangle(cornerRadius: 29, style: .continuous)
+            }.font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 16)
+            if let message { Text(message).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 12) }
+            let shape = Capsule()
             ZStack {
                 shape.fill(red.opacity(0.12))
                 red.scaleEffect(x: max(0.0001, progress), y: 1, anchor: .leading).clipShape(shape)
                 shape.strokeBorder(red.opacity(0.45), lineWidth: 1)
-                Text(pressStart == nil ? "長押しで\(t.word)" : "そのまま、押し続けて").font(.system(size: 15.5, weight: .bold)).foregroundStyle(.white)
+                Text(pressStart == nil ? "長押しで\(t.word)" : "そのまま、押し続けて").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
             }
-            .frame(height: 58).contentShape(shape).padding(.top, 20)
+            .frame(maxWidth: .infinity, minHeight: 58).fixedSize(horizontal: false, vertical: true)   // 形は 字の 高さ(最小 58)まで。のびない
+            .contentShape(shape).padding(.top, 20)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
@@ -171,11 +168,13 @@ struct GroupLeaveOverlay: View {
             )
             .accessibilityElement().accessibilityLabel("長押しで\(t.word)").accessibilityAddTraits(.isButton)
             .accessibilityAction { confirmingVoiceOver = true }
-            Button(action: onCancel) { Text("やめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44) }.buttonStyle(.plain).padding(.top, 6)
+            Button(action: onCancel) { Text(LTCopy.s51DmCancel).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44) }
+                .buttonStyle(.lt(.button)).padding(.top, 6)
         }
-        .padding(22).frame(width: 336)
-        .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Color(hex: "1A1A1E")))
-        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .padding(22).frame(maxWidth: 360)
+        .background(RoundedRectangle(cornerRadius: LTRadius.sheet, style: .continuous).fill(LTColor.surface2))
+        .overlay(RoundedRectangle(cornerRadius: LTRadius.sheet, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+        .padding(.horizontal, 20)
         .accessibilityAddTraits(.isModal)
     }
 
@@ -185,15 +184,15 @@ struct GroupLeaveOverlay: View {
         let u = reduceMotion ? 0 : min(1, max(0, t / TripExitRules.tearSeconds))
         let e = u * u   // 落ちる
         let fade = reduceMotion ? min(1, t / TripExitRules.reducedMotionSeconds) : 0
-        return ZStack {
-            miniPass(open: 0, half: 0).frame(width: 90, height: 150, alignment: .leading)
-                .rotationEffect(.degrees(-28 * e), anchor: .bottomLeading).offset(x: -90 + (-34 * e), y: 220 * e)
-                .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
-            miniPass(open: 0, half: 1).frame(width: 90, height: 150, alignment: .trailing)
-                .rotationEffect(.degrees(32 * e), anchor: .bottomTrailing).offset(x: 90 + (38 * e), y: 220 * e)
-                .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
+        let alpha = reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3)
+        return HStack(spacing: 0) {
+            half(0, open: 0)
+                .rotationEffect(.degrees(-28 * e), anchor: .bottomLeading).offset(x: -34 * e, y: 220 * e)     // 動き(落ちる)だけ
+                .opacity(alpha)
+            half(1, open: 0)
+                .rotationEffect(.degrees(32 * e), anchor: .bottomTrailing).offset(x: 38 * e, y: 220 * e)
+                .opacity(alpha)
         }
-        .frame(height: 190).offset(x: 45)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
         .onChange(of: t >= 0.42) { _, on in if on, !reduceMotion { Haptics.play(.thud) } }
@@ -243,29 +242,20 @@ struct GroupEndedView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.92).ignoresSafeArea()
+            LTColor.bg.opacity(0.92).ignoresSafeArea()
             VStack(spacing: 0) {
                 Spacer()
-                GroupCircle(initial: GroupNameRules.initial(of: ended.name), colorIndex: GroupPalette.isValid(ended.colorIndex) ? ended.colorIndex : 0,
-                            memberLimit: GroupMembershipPolicy.maxMembersPerGroup, litCount: 0, diameter: 200, rotates: false, faded: true)
                 Text(LTCopy.tripEndedTitle)
-                    .font(.system(size: 27, weight: .bold))
+                    .font(LTFont.ui(27, weight: .heavy))
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LTColor.ink)
                     .padding(.top, 26)
-                Text(ended.name)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color(hex: "BCBBC0"))
-                    .padding(.top, 10)
+                TripPass(size: .small, code: TripV143Rules.destinationCode(ended.name), name: ended.name)
+                    .frame(maxWidth: 240)
+                    .opacity(0.6)
+                    .padding(.top, 18)
                 Spacer()
-                Button(action: onHome) {
-                    Text(LTCopy.navHome)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(Capsule().fill(.white))
-                }
-                .buttonStyle(PressScaleStyle(scale: 0.97))
+                PrimaryButton(title: LTCopy.navHome, kind: .white, size: .hero, action: onHome)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 30)
             }

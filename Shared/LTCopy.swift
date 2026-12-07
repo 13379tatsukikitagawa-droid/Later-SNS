@@ -42,6 +42,59 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "trip.chat.notify.row": "このTripのチャットの通知",
         "trip.boarding.title": "友だちをのせよう",
         "trip.boarding.linkNote": "アプリがない人も、リンクでパスが見えてそのまま入れます",
+        "s58_hub.upcoming": "これから",
+        "s58_hub.ended": "おわったTrip",
+        "s58_hub.recapReady": "Recapができています",
+        "s58_hub.opened": "{day}日目にひらいた{n}枚",
+        "s58_hub.notYet": "まだひらいた写真はありません",
+        "s58_pass.startsIn": "あと{n}日",
+        "s58_pass.dayOf": "{day}日目 / {total}日間",
+        "s58_pass.day": "{day}日目",
+        "s58_pass.from": "出発",
+        "s58_pass.to": "帰り",
+        "s58_pass.today": "きょう",
+        "s58_pass.qrA11y": "{name}のQRをひらく",
+        "s58_pass.until": "みんなの写真がひらくまで",
+        "s58_pass.tomorrow": "あしたの",
+        "s58_pass.departIn": "出発まで",
+        "s58_pass.startDay": "はじまる日",
+        "s58_pass.film": "旅のフィルム",
+        "s58_pass.allOpened": "ぜんぶひらいた",
+        "s58_empty.chipA11y": "{place}で新しいTripをつくる",
+        "s58_room.menu.settings": "設定",
+        "s58_room.menu.invite": "メンバーを追加",
+        "s58_room.menu.recap": "Recapを見る",
+        "s58_room.menu.leave": "Tripをぬける",
+        "s58_room.menu.a11y": "メニュー",
+        "s58_room.chat.title": "トーク",
+        "s58_room.chat.empty": "最初のひとことを送る",
+        "s58_room.chat.a11y": "トークをひらく",
+        "s58_room.chat.unread": "未読{n}件",
+        "s58_room.pileEmpty": "まだ",
+        "s58_settings.title": "Tripの設定",
+        "s58_settings.cover": "表紙",
+        "s58_settings.name": "名前",
+        "s58_settings.when": "日にち",
+        "s58_settings.color": "色",
+        "s58_settings.members": "メンバー",
+        "s58_settings.notice": "通知",
+        "s58_settings.pickPhoto": "写真をえらぶ",
+        "s58_settings.namePlaceholder": "Tripの名前",
+        "s58_settings.addDates": "日にちを入れる",
+        "s58_settings.start": "はじまり",
+        "s58_settings.end": "おわり",
+        "s58_settings.invite": "よぶ",
+        "s58_settings.leave": "Tripをぬける",
+        "s58_settings.leaveSub": "あなただけ",
+        "s58_settings.endTrip": "Tripをおわる",
+        "s58_settings.endSub": "みんな",
+        "s58_settings.saved": "Tripを更新しました",
+        "s58_settings.failed": "つながっていません。あとでもう一度",
+        "s58_gate.skip": "スキップ",
+        "s58_gate.passenger": "乗る人",
+        "s58_gate.seat": "席",
+        "s58_gate.opens": "ひらく",
+        "s58_gate.front": "前",
         "notif.lastCall.title": "ラストコール",
         "notif.lastCall.body": "あと10分。今日の1枚を撮ろう",
         "notif.lastCall.bodyYesterday": "あと10分。撮ると、きのうの1枚がひらく",
@@ -476,6 +529,112 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var tripBoardingTitle: String { text("trip.boarding.title") }
     /// アプリがない人も、リンクでパスが見えてそのまま入れます
     static var tripBoardingLinkNote: String { text("trip.boarding.linkNote") }
+    /// これから
+    static var s58HubUpcoming: String { text("s58_hub.upcoming") }
+    /// おわったTrip
+    static var s58HubEnded: String { text("s58_hub.ended") }
+    /// Recapができています
+    static var s58HubRecapReady: String { text("s58_hub.recapReady") }
+    /// {day}日目にひらいた{n}枚
+    static func s58HubOpened(day: String, n: String) -> String { text("s58_hub.opened", ["day": day, "n": n]) }
+    /// まだひらいた写真はありません
+    static var s58HubNotYet: String { text("s58_hub.notYet") }
+    /// あと{n}日
+    static func s58PassStartsIn(n: String) -> String { text("s58_pass.startsIn", ["n": n]) }
+    /// {day}日目 / {total}日間
+    static func s58PassDayOf(day: String, total: String) -> String { text("s58_pass.dayOf", ["day": day, "total": total]) }
+    /// {day}日目
+    static func s58PassDay(day: String) -> String { text("s58_pass.day", ["day": day]) }
+    /// 出発
+    static var s58PassFrom: String { text("s58_pass.from") }
+    /// 帰り
+    static var s58PassTo: String { text("s58_pass.to") }
+    /// きょう
+    static var s58PassToday: String { text("s58_pass.today") }
+    /// {name}のQRをひらく
+    static func s58PassQrA11y(name: String) -> String { text("s58_pass.qrA11y", ["name": name]) }
+    /// みんなの写真がひらくまで
+    static var s58PassUntil: String { text("s58_pass.until") }
+    /// あしたの
+    static var s58PassTomorrow: String { text("s58_pass.tomorrow") }
+    /// 出発まで
+    static var s58PassDepartIn: String { text("s58_pass.departIn") }
+    /// はじまる日
+    static var s58PassStartDay: String { text("s58_pass.startDay") }
+    /// 旅のフィルム
+    static var s58PassFilm: String { text("s58_pass.film") }
+    /// ぜんぶひらいた
+    static var s58PassAllOpened: String { text("s58_pass.allOpened") }
+    /// {place}で新しいTripをつくる
+    static func s58EmptyChipA11y(place: String) -> String { text("s58_empty.chipA11y", ["place": place]) }
+    /// 設定
+    static var s58RoomMenuSettings: String { text("s58_room.menu.settings") }
+    /// メンバーを追加
+    static var s58RoomMenuInvite: String { text("s58_room.menu.invite") }
+    /// Recapを見る
+    static var s58RoomMenuRecap: String { text("s58_room.menu.recap") }
+    /// Tripをぬける
+    static var s58RoomMenuLeave: String { text("s58_room.menu.leave") }
+    /// メニュー
+    static var s58RoomMenuA11y: String { text("s58_room.menu.a11y") }
+    /// トーク
+    static var s58RoomChatTitle: String { text("s58_room.chat.title") }
+    /// 最初のひとことを送る
+    static var s58RoomChatEmpty: String { text("s58_room.chat.empty") }
+    /// トークをひらく
+    static var s58RoomChatA11y: String { text("s58_room.chat.a11y") }
+    /// 未読{n}件
+    static func s58RoomChatUnread(n: String) -> String { text("s58_room.chat.unread", ["n": n]) }
+    /// まだ
+    static var s58RoomPileEmpty: String { text("s58_room.pileEmpty") }
+    /// Tripの設定
+    static var s58SettingsTitle: String { text("s58_settings.title") }
+    /// 表紙
+    static var s58SettingsCover: String { text("s58_settings.cover") }
+    /// 名前
+    static var s58SettingsName: String { text("s58_settings.name") }
+    /// 日にち
+    static var s58SettingsWhen: String { text("s58_settings.when") }
+    /// 色
+    static var s58SettingsColor: String { text("s58_settings.color") }
+    /// メンバー
+    static var s58SettingsMembers: String { text("s58_settings.members") }
+    /// 通知
+    static var s58SettingsNotice: String { text("s58_settings.notice") }
+    /// 写真をえらぶ
+    static var s58SettingsPickPhoto: String { text("s58_settings.pickPhoto") }
+    /// Tripの名前
+    static var s58SettingsNamePlaceholder: String { text("s58_settings.namePlaceholder") }
+    /// 日にちを入れる
+    static var s58SettingsAddDates: String { text("s58_settings.addDates") }
+    /// はじまり
+    static var s58SettingsStart: String { text("s58_settings.start") }
+    /// おわり
+    static var s58SettingsEnd: String { text("s58_settings.end") }
+    /// よぶ
+    static var s58SettingsInvite: String { text("s58_settings.invite") }
+    /// Tripをぬける
+    static var s58SettingsLeave: String { text("s58_settings.leave") }
+    /// あなただけ
+    static var s58SettingsLeaveSub: String { text("s58_settings.leaveSub") }
+    /// Tripをおわる
+    static var s58SettingsEndTrip: String { text("s58_settings.endTrip") }
+    /// みんな
+    static var s58SettingsEndSub: String { text("s58_settings.endSub") }
+    /// Tripを更新しました
+    static var s58SettingsSaved: String { text("s58_settings.saved") }
+    /// つながっていません。あとでもう一度
+    static var s58SettingsFailed: String { text("s58_settings.failed") }
+    /// スキップ
+    static var s58GateSkip: String { text("s58_gate.skip") }
+    /// 乗る人
+    static var s58GatePassenger: String { text("s58_gate.passenger") }
+    /// 席
+    static var s58GateSeat: String { text("s58_gate.seat") }
+    /// ひらく
+    static var s58GateOpens: String { text("s58_gate.opens") }
+    /// 前
+    static var s58GateFront: String { text("s58_gate.front") }
     /// ラストコール
     static var notifLastCallTitle: String { text("notif.lastCall.title") }
     /// あと10分。今日の1枚を撮ろう

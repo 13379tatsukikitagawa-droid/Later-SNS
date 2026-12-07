@@ -1,10 +1,10 @@
 // v147 S12:Trip の 中の 部品(チケット・現像中の 山・誰が 何枚の 帯・レンズ・メンバーの 列・日にち)。見本:design/v147/reference/TripInsideParts.swift
 import SwiftUI
 
-// MARK: - チケット
+// MARK: - チケット(段階58:共通の TripPass medium。紙の 色を 書き直さない)
 
 struct TripTicketV147: View {
-    enum Stub { case opensIn(TimeInterval, progress: Double)   // きょうの写真がひらくまで（秒は出さない）
+    enum Stub { case opensIn(TimeInterval, progress: Double)   // きょうの写真がひらくまで（秒は 1時間を 切ってから）
                 case startsIn(days: Int, date: String)          // はじまる前
                 case finished(total: Int) }                      // ぜんぶひらいた
     let code: String          // OSA
@@ -14,38 +14,15 @@ struct TripTicketV147: View {
     let live: Bool
     let stub: Stub
 
-    private let paper = Color(hex6: 0xF4F2EC), sub = Color(hex6: 0x6E6A61)
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(code).font(LTFont.display(20)).tracking(0.6)
-                    Text(range).font(LTFont.stamp(11.5)).foregroundStyle(sub)
+        TripPass(size: .medium, code: code, name: dest, status: status, live: live) {
+            VStack(alignment: .leading, spacing: 10) {
+                if !range.isEmpty {
+                    Text(range).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                Spacer(minLength: 8)
-                HStack(spacing: 6) {
-                    Circle().fill(live ? LTColor.lime : Color(hex6: 0x8A867C)).frame(width: 7, height: 7)
-                    Text(status).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(.white)
-                }
-                .padding(.leading, 9).padding(.trailing, 11).frame(height: 26).background(Color(hex6: 0x111111), in: Capsule())
+                stubView
             }
-            .padding(.top, 14).padding(.leading, 18).padding(.trailing, 14)
-
-            Text(dest).font(LTFont.ui(46, weight: .black)).tracking(-0.9)
-                .lineLimit(1).minimumScaleFactor(28 / 46)                 // 長い行き先は 28pt まで小さく
-                .padding(.horizontal, 18).padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-
-            stubView
-                .padding(.horizontal, 18).padding(.top, 13).padding(.bottom, 14)
-                .overlay(alignment: .top) { perforation }
-                .padding(.top, 12)
         }
-        .foregroundStyle(Color(hex6: 0x111111))
-        .background(paper)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.9), radius: 22, y: 20)
     }
 
     @ViewBuilder private var stubView: some View {
@@ -53,46 +30,35 @@ struct TripTicketV147: View {
         case let .opensIn(sec, progress):
             VStack(spacing: 12) {
                 HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("みんなの写真がひらくまで").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(LTCopy.s58PassUntil).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
                         duration(sec)
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 7) {
-                        Text("あしたの").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
-                        Text("9:00").font(LTFont.display(31)).foregroundStyle(sub)
-                    }
+                    Spacer(minLength: 8)
+                    TripPassField(label: LTCopy.s58PassTomorrow, value: "9:00", alignment: .trailing, valueFont: LTFont.display(31))
                 }
-                GeometryReader { g in
-                    Capsule().fill(Color(hex6: 0x2B2823).opacity(0.13))
-                        .overlay(alignment: .leading) { Capsule().fill(Color(hex6: 0x2B2823)).frame(width: g.size.width * progress) }
-                }
-                .frame(height: 3)
-                .accessibilityHidden(true)
+                Capsule().fill(LTColor.paperInk.opacity(0.13))
+                    .overlay(alignment: .leading) { Capsule().fill(LTColor.paperInk).scaleEffect(x: max(0.001, progress), y: 1, anchor: .leading) }
+                    .frame(height: 3)
+                    .accessibilityHidden(true)
             }
         case let .startsIn(days, date):
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("出発まで").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
-                    (Text("\(days)").font(LTFont.display(31)) + Text("日").font(LTFont.ui(13, weight: .heavy)))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(LTCopy.s58PassDepartIn).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+                    (Text("\(days)").font(LTFont.display(31)) + Text("日").font(LTFont.ui(13, weight: .heavy))).foregroundStyle(LTColor.paperInk)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 7) {
-                    Text("はじまる日").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
-                    Text(date).font(LTFont.display(31)).foregroundStyle(sub)
-                }
+                Spacer(minLength: 8)
+                TripPassField(label: LTCopy.s58PassStartDay, value: date, alignment: .trailing, valueFont: LTFont.display(31))
             }
         case let .finished(total):
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("旅のフィルム").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
-                    (Text("\(total)").font(LTFont.display(31)) + Text("枚").font(LTFont.ui(13, weight: .heavy)))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(LTCopy.s58PassFilm).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+                    (Text("\(total)").font(LTFont.display(31)) + Text("枚").font(LTFont.ui(13, weight: .heavy))).foregroundStyle(LTColor.paperInk)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 7) {
-                    Text("ぜんぶ").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(sub)
-                    Text("ひらいた").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(sub)
-                }
+                Spacer(minLength: 8)
+                Text(LTCopy.s58PassAllOpened).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
             }
         }
     }
@@ -101,18 +67,7 @@ struct TripTicketV147: View {
     private func duration(_ sec: TimeInterval) -> some View {
         FilmCountdownV170(target: HomeClockV170.now().addingTimeInterval(sec), font: LTFont.display(31), style: LTColor.paperInk, minimumScale: 0.7, unitFont: LTFont.ui(13, weight: .heavy))
     }
-
-    /// 切り取り線（点線 2pt）と、左右の丸ぬき 18pt（一覧のチケットと同じ）
-    private var perforation: some View {
-        ZStack {
-            LineV147().stroke(Color(hex6: 0xCFCABE), style: StrokeStyle(lineWidth: 2, dash: [5, 4])).frame(height: 2)
-            HStack { Circle().fill(.black).frame(width: 18, height: 18).offset(x: -9); Spacer(); Circle().fill(.black).frame(width: 18, height: 18).offset(x: 9) }
-        }
-        .offset(y: -1)
-    }
 }
-
-private struct LineV147: Shape { func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: 0, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } } }
 
 // MARK: - 現像中のプリントの山（長押しで、自分のプリントだけのぞく）
 
@@ -174,7 +129,7 @@ struct TripDevelopingPileV147: View {
     private var pile: some View {
         ZStack(alignment: .topLeading) {
             ForEach(0..<thickness, id: \.self) { j in                  // うしろの紙（3pt ずつ・だんだん暗く）
-                RoundedRectangle(cornerRadius: 4).fill(Color(hex6: 0xCFCBC1).opacity(1 - Double(j) * 0.15))
+                RoundedRectangle(cornerRadius: 4).fill(LTColor.milkBottom.opacity(1 - Double(j) * 0.15))
                     .frame(width: 82, height: 114).offset(x: 12 + CGFloat(j + 1) * 3, y: 8 - CGFloat(j + 1) * 3)
             }
             ForEach(Array(top3.enumerated()), id: \.element.id) { i, s in
@@ -226,8 +181,8 @@ struct TripDevelopingPileV147: View {
                 ForEach(Array(mine.enumerated()), id: \.element.id) { i, s in
                     VStack(alignment: .leading, spacing: 3) {
                         LatentPrintV147(grid: s.latent, t: latentT(s)).aspectRatio(3/4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 2))
-                        Text(s.takenAt, format: .dateTime.hour().minute()).font(LTFont.stamp(11)).foregroundStyle(Color(hex6: 0xB4420E)).padding(.top, 3)
-                        Text(s.place ?? "場所なし").font(LTFont.ui(9.5, weight: .heavy)).foregroundStyle(Color(hex6: 0x2B2823)).lineLimit(1)
+                        Text(LTCopy.clock(s.takenAt)).font(LTFont.stamp(12)).foregroundStyle(LTColor.stamp).padding(.top, 3)
+                        Text(s.place ?? LTCopy.s54NoPlace).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.handInk).lineLimit(1)
                     }
                     .padding(4).padding(.bottom, 2)
                     .frame(width: w)
@@ -296,52 +251,41 @@ struct TripFilmBarV147: View {
     }
 }
 
-// MARK: - 撮る：Lattag のレンズ
+// MARK: - 撮る：Lattag のレンズ(段階58:下の バー(トーク の となり)に 置く。字と かげは バーの 側)
 
 struct TripLensButtonV147: View {
     let dest: String
     let left: Int                  // あと何枚
     let action: () -> Void
     var onFull: () -> Void = {}
+    var size: CGFloat = 56
     @State private var dive = false
 
     var body: some View {
-        VStack(spacing: 7) {
-            Button {
-                guard left > 0 else { LTHaptics.play(.warning); onFull(); return }              // 撮りきった:warning + トースト
-                LTHaptics.play(.lensPress)                                                       // ふにっ
-                withAnimation(.easeIn(duration: 0.17)) { dive = true }                           // レンズに 飛びこむ ように
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { action(); dive = false }
-            } label: {
-                LTAppMark(size: 64, locked: left <= 0).scaleEffect(dive ? 1.4 : 1).opacity(dive ? 0 : 1)
-            }
-            .buttonStyle(PressScaleV147(scale: 0.92))
-            .accessibilityLabel(left > 0 ? "\(dest)のフィルムで撮る(あと\(left)枚)" : "\(dest)のフィルムは、きょうは撮りきった")
-
-            Text(left > 0 ? "あと\(left)枚" : "きょうは撮りきった")
-                .font(LTFont.ui(12, weight: .heavy))
-                .foregroundStyle(left > 0 ? LTColor.ink : LTColor.ink2)
-                .accessibilityHidden(true)
+        Button {
+            guard left > 0 else { LTHaptics.play(.warning); onFull(); return }              // 撮りきった:warning + トースト
+            LTHaptics.play(.lensPress)                                                       // ふにっ
+            withAnimation(.easeIn(duration: 0.17)) { dive = true }                           // レンズに 飛びこむ ように
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { action(); dive = false }
+        } label: {
+            LTAppMark(size: size, locked: left <= 0).scaleEffect(dive ? 1.4 : 1).opacity(dive ? 0 : 1)
+                .frame(minWidth: 56, minHeight: 56)
         }
-        .padding(.bottom, 22)
-        .background(alignment: .bottom) {
-            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(0.92), location: 0.66)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: 150).frame(maxWidth: .infinity)
-                .allowsHitTesting(false).ignoresSafeArea(edges: .bottom)
-        }
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .buttonStyle(.lt(.icon, haptic: nil))
+        .accessibilityLabel(left > 0 ? "\(dest)のフィルムで撮る(あと\(left)枚)" : "\(dest)のフィルムは、きょうは撮りきった")
+        .accessibilityIdentifier("trip.room.lens")
     }
 }
 
 // MARK: - 人の色（帯・メンバーの輪・「4枚」）
 
 enum TripFilmColorV147 {
-    /// ミルク色の 紙の 上で 4.5:1 以上に なる 色(モックの TCOL と 同じ)。帯・メンバーの 輪・「4枚」の 丸に 使う。自分(index 0)は 緑
+    /// 段階58:黒の 上で 見える トークンの 色(Trip の ポップ 3色 + ミルク + 灰)。自分(index 0)は 白。
+    /// 帯 ・ メンバーの 輪 ・「4枚」の 丸に 使う(丸の 字は paperInk)
+    static let others: [Color] = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow, LTColor.milkTop, LTColor.tagGray]
     static func of(_ index: Int, isMe: Bool) -> Color {
-        if isMe || index == 0 { return Color(hex6: 0x3A5C07) }
-        let palette: [UInt32] = [0xA8225F, 0x2850B8, 0x4A2FB0, 0x7E4A08, 0x1A6B44, 0x9A3412, 0x4B4B52]
-        return Color(hex6: palette[(index - 1) % palette.count])
+        if isMe || index == 0 { return LTColor.ink }
+        return others[(max(1, index) - 1) % others.count]
     }
 }
 
@@ -365,8 +309,7 @@ struct TripMemberRowV147: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text("メンバー").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
-                Text("\(members.count)人").font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s58SettingsMembers).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
             }.padding(.horizontal, 20)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
@@ -381,38 +324,39 @@ struct TripMemberRowV147: View {
         let color = TripFilmColorV147.of(m.colorIndex, isMe: m.isMe)
         let n = shotsToday?[m.colorIndex] ?? 0
         let name = m.isMe ? "あなた" : m.name
-        return Button { LTHaptics.play(.tap); if m.isMe { onOpenMe() } else { onOpenPerson(m) } } label: {
-            VStack(spacing: 11) {
-                AvatarViewV147(name: m.name, id: m.id.isEmpty ? m.name : m.id, image: m.avatar, size: 48)
+        return Button { if m.isMe { onOpenMe() } else { onOpenPerson(m) } } label: {
+            VStack(spacing: 12) {
+                LTAvatar(name: m.name, id: m.id, image: m.avatar, size: 48)
                     .overlay {
                         if shotsToday != nil {
-                            Circle().strokeBorder(.black, lineWidth: 2).padding(-2)
+                            Circle().strokeBorder(LTColor.bg, lineWidth: 2).padding(-2)
                             Circle().strokeBorder(color, lineWidth: 2).padding(-4)
                         }
                     }
                     .overlay(alignment: .bottom) {
                         if n > 0 {
-                            Text("\(n)枚").font(LTFont.ui(10.5, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 6).frame(height: 18)
-                                .background(color, in: Capsule()).overlay(Capsule().strokeBorder(.black, lineWidth: 2).padding(-2)).offset(y: 7)
+                            Text("\(n)枚").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).padding(.horizontal, 6).frame(minHeight: 20)
+                                .background(color, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.bg, lineWidth: 2).padding(-2))
+                                .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }        // 丸の 下の ふちに 札の まんなか(決めうちの offset なし)
                         }
                     }
-                Text(name).font(LTFont.ui(11.5, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Text(name).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
             }
             .frame(minWidth: 52).contentShape(Rectangle())
         }
-        .buttonStyle(PressScaleV147(scale: 0.94))
+        .buttonStyle(.lt(.icon))
         .accessibilityLabel(n > 0 ? "\(name)のプロフィール(きょう\(n)枚)" : "\(name)のプロフィール")
     }
 
     private var addButton: some View {
         Button(action: onAdd) {
-            VStack(spacing: 11) {
-                Circle().strokeBorder(.white.opacity(0.24), lineWidth: 1.5).frame(width: 48, height: 48)
-                    .overlay(Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).foregroundStyle(LTColor.lime))
-                Text("追加").font(LTFont.ui(11.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+            VStack(spacing: 12) {
+                Circle().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 48, height: 48)
+                    .overlay(Image(systemName: "plus").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink))
+                Text(LTCopy.s58SettingsInvite).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
             }.frame(minWidth: 52)
         }
-        .buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel("メンバーを追加")
+        .buttonStyle(.lt(.icon)).accessibilityLabel(LTCopy.s58RoomMenuInvite)
     }
 }
 
@@ -431,27 +375,27 @@ struct TripDayChipV147: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("\(day)日目").font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(selected ? .black : LTColor.ink)
+                Text(LTCopy.s58PassDay(day: "\(day)")).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(selected ? LTColor.paperInk : LTColor.ink)
                 HStack(spacing: 5) {
                     dot
-                    Text("\(date) · \(word)").font(LTFont.ui(11, weight: .bold))
+                    Text(date + LTCopy.s54Sep + word).font(LTFont.ui(12, weight: .bold)).lineLimit(1)
                 }
-                .foregroundStyle(selected ? .black : LTColor.ink2)
+                .foregroundStyle(selected ? LTColor.paperInk2 : LTColor.ink2)
             }
             .padding(.horizontal, 12)
             .frame(minWidth: 96, maxWidth: .infinity, minHeight: 50, alignment: .leading)
-            .background(selected ? Color(hex6: 0xF5F5F7) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(selected ? LTColor.ink : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(PressScaleV147(scale: 0.97))
+        .buttonStyle(.lt(.button, haptic: nil))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var dot: some View {
         switch state {
-        case .opened: Circle().fill(selected ? Color(hex6: 0x111111) : .white.opacity(0.5)).frame(width: 6, height: 6)
-        case .today: Circle().fill(selected ? Color(hex6: 0x111111) : LTColor.lime).frame(width: 6, height: 6)
-        case .tomorrow, .later: Circle().strokeBorder(selected ? Color(hex6: 0x111111) : .white.opacity(0.5), lineWidth: 1.2).frame(width: 6, height: 6)
+        case .opened: Circle().fill(selected ? LTColor.paperInk : LTColor.ink2).frame(width: 6, height: 6)
+        case .today: Circle().fill(selected ? LTColor.paperInk : LTColor.ink).frame(width: 6, height: 6)
+        case .tomorrow, .later: Circle().strokeBorder(selected ? LTColor.paperInk : LTColor.ink2, lineWidth: 1.2).frame(width: 6, height: 6)
         }
     }
 }

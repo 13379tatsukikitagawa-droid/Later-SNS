@@ -144,7 +144,8 @@ struct Stage21PolishTests {
 
     @Test func 通知のメニューと行は同じ字() {
         #expect(LTCopy.tripChatNotifyRow == "このTripのチャットの通知")
-        #expect(Self.source("Today/V134/TripRoomV143.swift").contains("LTCopy.tripChatNotifyRow"))
+        // 段階58:部屋の「…」は 設定 ・ 追加 ・ Recap ・ ぬける の 4つ(通知の 行は 設定を ひらく だけ だったので 設定の 中 1か所に)
+        #expect(!Self.source("Today/V134/TripRoomV143.swift").contains("このTripのチャットの通知"))
         #expect(Self.source("Today/V64/TripSettingsV106.swift").contains("LTCopy.tripChatNotifyRow"))
         #expect(!Self.source("Today/V134/TripRoomV143.swift").contains("このTripの通知をオフ"))
     }

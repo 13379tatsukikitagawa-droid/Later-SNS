@@ -34,7 +34,7 @@ enum TripV143Rules {
         let f = DateFormatter(); f.dateFormat = "M.d"
         let tail: String
         switch state(of: day, now: now, cal: cal) { case .opened: tail = "ひらいた"; case .today: tail = "きょう"; case .tomorrow: tail = "あした"; case .future: tail = "まだ" }
-        return "\(f.string(from: day)) · \(tail)"
+        return f.string(from: day) + LTCopy.s54Sep + tail
     }
 
     /// あと n 枚 撮れる(0 以下は 0)
@@ -93,11 +93,14 @@ struct TripRoomV143Data {
     var days: [Day]
     var unread: Int
     var nextOpen: Date
+    /// 段階58:下の トークの バーの 1行(最後の ことば)。nil = まだ 何も ない
+    struct LastChat: Equatable { var name: String; var text: String }
+    var lastChat: LastChat? = nil
 }
 
 @MainActor
 enum TripRoomV143Builder {
-    static func data(group: LaterGroup, me: UserProfile?, now: Date, unread: Int, cal: Calendar = .current) -> TripRoomV143Data {
+    static func data(group: LaterGroup, me: UserProfile?, now: Date, unread: Int, lastChat: TripRoomV143Data.LastChat? = nil, cal: Calendar = .current) -> TripRoomV143Data {
         let myID = me?.id
         // 自分が 先頭(頭文字の 色 = 自分が 緑)
         var ordered = group.members.sorted { $0.name < $1.name }
@@ -126,19 +129,37 @@ enum TripRoomV143Builder {
         let next = nine > now ? nine : (cal.date(byAdding: .day, value: 1, to: nine) ?? nine.addingTimeInterval(86400))
         return .init(id: group.id, name: group.name, code: TripV143Rules.code(name: group.name, id: group.id), destCode: TripV143Rules.destinationCode(group.name),
                      start: group.tripStart, end: group.tripEnd, dayTotal: group.tripEnd == nil ? nil : dates.count, dayNumber: today,
-                     members: members, days: days, unread: unread, nextOpen: next)
+                     members: members, days: days, unread: unread, nextOpen: next, lastChat: lastChat)
     }
 }
 
 // MARK: - 画面
+
+/// 段階58:部屋の 決まり(テストで 見る)
+enum TripRoomV58Rules {
+    /// 「…」の 行(押した 物と 起きる 事を 1対1 に)
+    enum MenuItem: CaseIterable { case settings, invite, recap, leave }
+    static let menu: [MenuItem] = MenuItem.allCases
+    /// 下の トークの バーの 2行目(最後の ことば。なければ さそう 1行)
+    static func chatLine(_ last: TripRoomV143Data.LastChat?) -> String {
+        guard let last, !last.text.isEmpty else { return LTCopy.s58RoomChatEmpty }
+        return last.name + ":" + last.text
+    }
+    /// アルバムは チェキ 2列(写真だけ 傾ける ・ 1枚ごとに ±1.5°)
+    static let albumColumns = 2
+    static func albumTilt(_ index: Int) -> Double { index % 2 == 0 ? -1.5 : 1.5 }
+}
 
 struct TripRoomV143View: View {
     var data: TripRoomV143Data
     var onClose: () -> Void = {}
     var onShoot: () -> Void = {}
     var onChat: () -> Void = {}
+    /// メンバーを 追加 = この Trip の QR(新しい 全画面の QR)
     var onInvite: () -> Void = {}
     var onSettings: () -> Void = {}
+    /// ぬける(長押しの 確認 → パスが やぶれる)
+    var onLeave: () -> Void = {}
     var onQR: () -> Void = {}
     var onRecap: (_ dayNumber: Int?) -> Void = { _ in }
     var onOpenPhoto: (_ day: Int, _ index: Int) -> Void = { _, _ in }
@@ -157,29 +178,27 @@ struct TripRoomV143View: View {
     private var now: Date { Date() }
     private var day: TripRoomV143Data.Day { data.days.first { $0.number == (selected ?? data.dayNumber) } ?? data.days.first ?? .init(number: 1, date: now, state: .today, photos: []) }
     private var today: TripRoomV143Data.Day? { data.days.first { $0.state == .today } }
-    /// 撮れる 日の「写真」タブだけ レンズを 出す
+    /// 撮れる 日だけ レンズを 出す
     private var canShoot: Bool { day.state == .today }
 
     var body: some View {
         ZStack(alignment: .top) {
             LTColor.bg.ignoresSafeArea()
             VStack(spacing: 0) {
-                topBar.padding(.horizontal, 16).padding(.top, 8)
+                topBar.padding(.horizontal, 12).padding(.top, 4)
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         TimelineView(.everyMinute) { ctx in ticket(now: ctx.date).padding(.horizontal, 14).padding(.top, 12) }
-                        tabs.padding(.top, 14)
-                        dayChips.padding(.horizontal, 14).padding(.top, 10)
+                        dayChips.padding(.horizontal, 14).padding(.top, 18)
                         content.padding(.horizontal, 14).padding(.top, 12)
                         TripMemberRowV147(members: memberItems, shotsToday: canShoot ? shotCounts : nil, onAdd: onInvite, onOpenMe: onOpenMyProfile, onOpenPerson: openPerson)
                             .padding(.top, 26)
-                        Color.clear.frame(height: canShoot ? 150 : 60)
                     }
+                    .padding(.bottom, 16)
                 }
-                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 70 } action: { _, v in withAnimation(.easeOut(duration: 0.2)) { scrolled = v } }
-            }
-            if canShoot {
-                VStack { Spacer(); TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() }, onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") }) }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 70 } action: { _, v in withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { scrolled = v } }
+                // 段階58:下は トークの バー 1本 + 撮る # を 並べる(中身の 上に 重ねない ・ スクロールは この 上で 止まる)
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
             }
             if let item = toastCenter.item {
                 // 置き場所:上の バー(もどる ・ DAY ・ 設定)の すぐ 下に 重ねる(下の「Trip で 撮る」に かけない)
@@ -198,32 +217,85 @@ struct TripRoomV143View: View {
     // MARK: 上(「大阪」は チケットが 上に 隠れて から 出す)
 
     private var topBar: some View {
-        HStack(spacing: 10) {
-            circle("chevron.left", "もどる") { LTHaptics.play(.tap); onClose() }
+        HStack(spacing: 4) {
+            LTBackButton { onClose() }
             Spacer()
-            Text(data.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
+            Text(data.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
+                .accessibilityHidden(!scrolled)
             Spacer()
-            circle("qrcode", "このTripのQR") { LTHaptics.play(.sheet); onQR() }
+            LTCircleButton(systemImage: "qrcode", label: LTCopy.s58PassQrA11y(name: data.name), haptic: .sheet) { onQR() }
             Menu {
-                Button { onSettings() } label: { Label("Tripの名前", systemImage: "pencil") }
-                Button { onInvite() } label: { Label("メンバーを追加", systemImage: "person.badge.plus") }
-                Button { onRecap(nil) } label: { Label("Recapを見る", systemImage: "play.rectangle") }
-                Button { onSettings() } label: { Label(LTCopy.tripChatNotifyRow, systemImage: "bell") }      // F-F-20:着いた 先の 行と 同じ 字
-                Button(role: .destructive) { onSettings() } label: { Label("Tripを抜ける", systemImage: "rectangle.portrait.and.arrow.right") }
-                Button("やめる", role: .cancel) {}
+                ForEach(TripRoomV58Rules.menu, id: \.self) { item in menuRow(item) }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-            }.accessibilityLabel("メニュー")
+                Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
+                    .background(Color.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+                    .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
+            }
+            .accessibilityLabel(LTCopy.s58RoomMenuA11y)
         }
     }
 
-    private func circle(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-        }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
+    /// 段階58:押した 物と 起きる 事を 1対1 に(前は 3つの 行が ぜんぶ 設定を ひらいた)
+    @ViewBuilder private func menuRow(_ item: TripRoomV58Rules.MenuItem) -> some View {
+        switch item {
+        case .settings: Button { onSettings() } label: { Label(LTCopy.s58RoomMenuSettings, systemImage: "slider.horizontal.3") }
+        case .invite: Button { onInvite() } label: { Label(LTCopy.s58RoomMenuInvite, systemImage: "person.badge.plus") }
+        case .recap: Button { onRecap(nil) } label: { Label(LTCopy.s58RoomMenuRecap, systemImage: "play.rectangle") }
+        case .leave: Button(role: .destructive) { onLeave() } label: { Label(LTCopy.s58RoomMenuLeave, systemImage: "rectangle.portrait.and.arrow.right") }
+        }
     }
 
-    // MARK: チケット(「大阪」が 主役・半券に ひらくまで)
+    // MARK: 下の バー(トーク 1本 + 撮る #)
+
+    private var bottomBar: some View {
+        HStack(spacing: 12) {
+            chatBar
+            if canShoot {
+                TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() },
+                                   onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") })
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 8)
+        .background(alignment: .bottom) {
+            LinearGradient(stops: [.init(color: LTColor.bg.opacity(0), location: 0), .init(color: LTColor.bg.opacity(0.92), location: 0.5)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom).allowsHitTesting(false)
+        }
+    }
+
+    /// v129:下に チャットの バー 1本(最後の ことば ・ 未読)。押すと トーク
+    private var chatBar: some View {
+        let line = TripRoomV58Rules.chatLine(data.lastChat)
+        return Button { onChat() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bubble.left.and.bubble.right.fill").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 36, height: 36).background(Color.white.opacity(0.1), in: Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(LTCopy.s58RoomChatTitle).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(line).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if data.unread > 0 {
+                    Text("\(min(99, data.unread))").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit()
+                        .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24).background(LTColor.badge, in: Capsule())
+                        .contentTransition(.numericText())
+                }
+                Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+            }
+            .padding(.leading, 10).padding(.trailing, 16)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .ltGlass(in: Capsule(), interactive: true)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.lt(.button, haptic: .select))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([LTCopy.s58RoomChatA11y, line, data.unread > 0 ? LTCopy.s58RoomChatUnread(n: "\(data.unread)") : nil].compactMap { $0 }.joined(separator: "。"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("trip.room.chatBar")
+    }
+
+    // MARK: チケット(共通の TripPass ・ 半券に ひらくまで)
 
     private var tripStarted: Bool { data.days.first.map { $0.state != .tomorrow && $0.state != .future } ?? true }
     private var allOpened: Bool { !data.days.isEmpty && data.days.allSatisfy { $0.state == .opened } }
@@ -238,38 +310,14 @@ struct TripRoomV143View: View {
         if allOpened { stub = .finished(total: data.days.reduce(0) { $0 + $1.photos.count }) }
         else if !tripStarted, let s = data.start {
             let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: s)).day ?? 1)
-            let g = DateFormatter(); g.dateFormat = "MM.dd"
-            stub = .startsIn(days: days, date: g.string(from: s))
+            stub = .startsIn(days: days, date: f.string(from: s))
         } else { stub = .opensIn(max(0, data.nextOpen.timeIntervalSince(now)), progress: min(1, max(0, now.timeIntervalSince(prev) / span))) }
         return TripTicketV147(code: data.destCode, dest: data.name, range: range, status: dayText, live: day.state == .today, stub: stub)
     }
 
-    private var dayText: String { data.dayTotal.map { "\(data.dayNumber)日目 / \($0)日間" } ?? "\(data.dayNumber)日目" }
+    private var dayText: String { data.dayTotal.map { LTCopy.s58PassDayOf(day: "\(data.dayNumber)", total: "\($0)") } ?? LTCopy.s58PassDay(day: "\(data.dayNumber)") }
 
-    // MARK: タブ(下線)・日
-
-    private var tabs: some View {
-        HStack(spacing: 0) {
-            underlineTab("写真", on: true, badge: 0, action: nil)
-            underlineTab("トーク", on: false, badge: data.unread) { LTHaptics.play(.select); onChat() }
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1) }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func underlineTab(_ title: String, on: Bool, badge: Int, action: (() -> Void)?) -> some View {
-        Button { action?() } label: {
-            VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(title).font(LTFont.ui(17, weight: .heavy))
-                    if badge > 0 { Text("\(min(99, badge))").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).frame(minWidth: 22, minHeight: 22).background(LTColor.badge, in: Capsule()) }
-                }
-                .foregroundStyle(on ? Color.white : LTColor.ink2)
-                Capsule().fill(on ? Color.white : .clear).frame(width: 36, height: 2.5)
-            }
-            .frame(maxWidth: .infinity).frame(minHeight: 48).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
+    // MARK: 日
 
     private var dayChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -279,7 +327,7 @@ struct TripRoomV143View: View {
                     let st: TripDayChipV147.State = { switch d.state { case .opened: .opened; case .today: .today; case .tomorrow: .tomorrow; case .future: .later } }()
                     TripDayChipV147(day: d.number, date: f.string(from: d.date), state: st, selected: d.number == day.number) {
                         guard d.number != day.number else { return }
-                        LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { selected = d.number; showAll = false }
+                        LTHaptics.play(.select); withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { selected = d.number; showAll = false }
                     }
                 }
             }
@@ -321,23 +369,26 @@ struct TripRoomV143View: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
-                        HStack(spacing: 7) { Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+                        HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2) }
                     }
-                    (Text("\(used)").font(LTFont.display(48)).foregroundColor(.white) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .heavy)).foregroundColor(LTColor.ink2))
+                    (Text("\(used)").font(LTFont.display(48)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .heavy)).foregroundColor(LTColor.ink2))
                         .contentTransition(.numericText())
                     TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
             }
-            .padding(14).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+            .padding(14).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         }
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { introDone = true } }
     }
 
+    /// まだ 1枚も ない 日:点線の 枠(共通の 空の コマ)
     private var emptyPile: some View {
-        RoundedRectangle(cornerRadius: 4).strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2).frame(width: 82, height: 114).padding(.top, 16).padding(.leading, 12)
-            .overlay { Text("まだ").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink3).padding(.top, 16).padding(.leading, 12) }.frame(width: 106, height: 130, alignment: .topLeading)
+        LTEmptySlot(number: nil, cornerRadius: 4) { Text(LTCopy.s58RoomPileEmpty).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+            .frame(width: 82, height: 114).padding(.top, 8).padding(.leading, 8)
+            .frame(width: 106, height: 130, alignment: .topLeading)
+            .accessibilityLabel(LTCopy.s58RoomPileEmpty)
     }
 
     private var barParts: [TripFilmBarV147.Part] {
@@ -354,34 +405,30 @@ struct TripRoomV143View: View {
         profileID = m.id
     }
 
-    // ひらいた 日:Recap + グリッド
+    // ひらいた 日:Recap + アルバム(チェキ 2列 ・ v132)
     private var openedPanel: some View {
         let list = day.photos.filter(\.developed)
-        let shown = showAll ? list : Array(list.prefix(12))
+        let shown = showAll ? list : Array(list.prefix(8))
         return VStack(alignment: .leading, spacing: 14) {
             if !list.isEmpty {
-                Button { LTHaptics.play(.sheet); onRecap(day.number) } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(day.number)日目のRecap").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-                            Text("みんなの\(list.count)枚で、自動でつくった").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
+                Button { onRecap(day.number) } label: {
+                    TripPass(size: .small, code: "Recap", name: LTCopy.s58PassDay(day: "\(day.number)"), showsLabel: false) {
+                        HStack(spacing: 12) {
+                            Text("みんなの\(list.count)枚で、自動でつくった").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+                            Spacer(minLength: 4)
+                            Image(systemName: "play.fill").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40).background(LTColor.paperInk, in: Circle())
                         }
-                        Spacer()
-                        Image(systemName: "play.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 44, height: 44).background(LTColor.lime, in: Circle())
                     }
-                    .padding(.horizontal, 16).frame(height: 76).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous))
-                }.buttonStyle(PressShrinkStyle()).accessibilityLabel("\(day.number)日目のRecap。みんなの\(list.count)枚で、自動でつくった")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                }.buttonStyle(.lt(.card, haptic: .sheet)).accessibilityLabel("\(day.number)日目のRecap。みんなの\(list.count)枚で、自動でつくった")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: TripRoomV58Rules.albumColumns), spacing: 18) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, p in
-                        Button { LTHaptics.play(.select); onOpenPhoto(day.number, i) } label: { photoCell(p) }.buttonStyle(.plain)
+                        Button { onOpenPhoto(day.number, i) } label: { photoCell(p, index: i) }.buttonStyle(.lt(.card, haptic: .select))
                             .accessibilityLabel("\(p.author)が\(HomeV134Rules.clock(p.captured))に撮った写真")
                     }
                 }
+                .padding(.horizontal, 4)
                 if list.count > shown.count {
-                    Button { LTHaptics.play(.tap); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { showAll = true } } label: {
-                        Text("ぜんぶ見る(\(list.count)枚)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 54)
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
-                    }.buttonStyle(PressShrinkStyle())
+                    PrimaryButton(title: "ぜんぶ見る(\(list.count)枚)", kind: .gray) { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showAll = true } }
                 }
             } else {
                 emptyDay("この日の写真は、まだありません")
@@ -389,31 +436,30 @@ struct TripRoomV143View: View {
         }
     }
 
-    private func photoCell(_ p: TripRoomV143Data.Photo) -> some View {
-        Group {
-            if let img = V64Images.image(key: "trp\(p.id)", data: p.imageData, maxPixel: 320) { Image(uiImage: img).resizable().scaledToFill() }
-            else { Color(hex6: 0x2A2A2E) }
+    private func photoCell(_ p: TripRoomV143Data.Photo, index: Int) -> some View {
+        ChekiFrame(caption: p.author, captionSize: 15, tilt: TripRoomV58Rules.albumTilt(index)) {
+            Group {
+                if let img = V64Images.image(key: "trp\(p.id)", data: p.imageData, maxPixel: 420) { Image(uiImage: img).resizable().scaledToFill() }
+                else { LTColor.surface3 }
+            }
+            .overlay(alignment: .bottomTrailing) { if let v = p.video { VideoBadge(durationMs: v.durationMs).padding(6) } }   // 段階40:アルバムの 動画は 印
         }
-        .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-        .overlay(alignment: .bottomTrailing) { if let v = p.video { VideoBadge(durationMs: v.durationMs).padding(6) } }   // 段階40:アルバムの 動画は 印
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var waitingPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)
+            Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
             TripFilmBarV147(parts: [], capacity: TripV143Rules.perDay)                       // 空の 帯だけ(コマの 列は 出さない)
             Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
         }
-        .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+        .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         .notYetLift(trigger: shake)
         .onTapGesture { NotYetV171.touch(); shake += 1 }                                     // F-Z-15:まだ ひらかない 日は 叱らない(knock)
         .accessibilityElement(children: .combine)
     }
 
     private func emptyDay(_ text: String) -> some View {
-        Text(text).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.vertical, 40)
-            .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        LTEmpty(text: text, systemImage: "photo.on.rectangle")
     }
 }
