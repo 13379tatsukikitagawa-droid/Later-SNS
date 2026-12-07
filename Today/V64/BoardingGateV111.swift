@@ -19,6 +19,9 @@ struct BoardingGateV111: View {
     @Namespace private var flight
     @State private var passIn = false
     @State private var passUp = false
+    /// 半券の ビリッ:0 つながって いる / 1 さける / 2 落ちた
+    @State private var tear = 0
+    @State private var tearY: CGFloat?
     @State private var seatsIn = false
     @State private var seated = false
     @State private var seatPop = false
@@ -75,21 +78,62 @@ struct BoardingGateV111: View {
     }
 
     // MARK: パス(共通の TripPass)
+    // 段階58 レビュー:v111 §7 の「ビリッ」を もどす。券の いちばん 下の 半券(ひらく 9:00 ・ バーコード)が 切り取り線で 切れて 落ちる。
+    // 同じ 券を 2枚 かさね、上の 1枚は 切り取り線より 上 だけ ・ 下の 1枚は 下 だけ 見せる(ぎざぎざの マスク)。
+    // 下の 1枚だけ 回して 落とす(動きは rotation ・ offset ・ opacity だけ)。読み上げ ・ 飛ぶ 丸は 上の 1枚 だけに 置く。
 
     private var pass: some View {
+        ZStack(alignment: .top) {
+            passCard(keepsTop: true)
+                .mask { GateTearMask(y: tearY, keepsTop: true) }
+            passCard(keepsTop: false)
+                .mask { GateTearMask(y: tearY, keepsTop: false) }
+                .rotationEffect(.degrees(tear == 0 ? 0 : (tear == 1 ? 5 : 22)), anchor: .topTrailing)
+                .offset(x: tear == 2 ? -24 : 0, y: tear == 0 ? 0 : (tear == 1 ? 4 : 320))        // 出入りの 動き だけ(置く 位置では ない)
+                .opacity(tear == 2 ? 0 : 1)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+        .coordinateSpace(name: Self.passSpace)
+    }
+
+    private static var passSpace: String { "gatePass" }
+
+    private func passCard(keepsTop: Bool) -> some View {
         TripPass(size: .medium, code: TripV143Rules.destinationCode(tripName), name: tripName, status: dateText) {
-            HStack(alignment: .center, spacing: 14) {
-                ZStack {
-                    Circle().strokeBorder(c, lineWidth: 3).frame(width: 50, height: 50)
-                    if !seated { avatar(44).matchedGeometryEffect(id: "me", in: flight) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center, spacing: 14) {
+                    ZStack {
+                        Circle().strokeBorder(c, lineWidth: 3).frame(width: 50, height: 50)
+                        if keepsTop && !seated { avatar(44).matchedGeometryEffect(id: "me", in: flight) }
+                    }
+                    .frame(width: 50, height: 50)
+                    TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTFont.ui(17, weight: .heavy))
+                    Spacer(minLength: 4)
+                    TripPassField(label: LTCopy.s58GateSeat, value: seatName, alignment: .trailing, valueFont: LTFont.display(26))
                 }
-                .frame(width: 50, height: 50)
-                TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTFont.ui(17, weight: .heavy))
-                TripPassField(label: LTCopy.s58GateSeat, value: seatName, valueFont: LTFont.display(26))
-                Spacer(minLength: 4)
-                TripPassField(label: LTCopy.s58GateOpens, value: "9:00", alignment: .trailing, valueFont: LTFont.display(26))
+                // 半券の 切り取り線(ここで ビリッ)
+                TripPassPerforation()
+                    .padding(.vertical, 14)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.passSpace)).midY } action: { if keepsTop { tearY = $0 } }
+                HStack(alignment: .bottom, spacing: 14) {
+                    TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.display(26))
+                    Spacer(minLength: 4)
+                    gateBarcode
+                }
             }
         }
+        .accessibilityHidden(!keepsTop)
+    }
+
+    /// 半券の バーコード(かざり)
+    private var gateBarcode: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(0..<22, id: \.self) { i in
+                Rectangle().fill(LTColor.paperInk).frame(width: i % 3 == 0 ? 2.5 : 1.2, height: 30)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private func avatar(_ s: CGFloat) -> some View {
@@ -156,7 +200,7 @@ struct BoardingGateV111: View {
 
     private func start() {
         if reduceMotion {
-            passIn = true; stamp = 2; seated = true; seatsIn = true
+            passIn = true; tear = 2; stamp = 2; seated = true; seatsIn = true
             LTHaptics.play(.success)
             task = Task { try? await Task.sleep(for: .milliseconds(900)); if !Task.isCancelled { finish() } }
             return
@@ -166,12 +210,14 @@ struct BoardingGateV111: View {
             var now = 0
             Haptics.play(.soft)
             withAnimation(LTMotion.card) { passIn = true }
-            await at(620, from: &now); if Task.isCancelled { return }
-            Haptics.play(.edge)
-            withAnimation(LTMotion.sheet) { passUp = true }
+            await at(BoardingGateRulesV58.tearMs, from: &now); if Task.isCancelled { return }
+            Haptics.play(.edge)                                                                     // ビリッ:半券が 切り取り線で さける
+            withAnimation(.timingCurve(0.3, 0.7, 0.3, 1, duration: 0.12)) { tear = 1 }
+            withAnimation(.timingCurve(0.5, 0, 0.75, 0, duration: 0.65).delay(0.12)) { tear = 2 }    // 落ちる
+            withAnimation(LTMotion.sheet.delay(0.12)) { passUp = true }
             await at(900, from: &now); if Task.isCancelled { return }
             withAnimation(LTMotion.card) { seatsIn = true }
-            await at(1180, from: &now); if Task.isCancelled { return }
+            await at(BoardingGateRulesV58.flyMs, from: &now); if Task.isCancelled { return }
             Haptics.play(.stretch)
             withAnimation(.timingCurve(0.3, 0.7, 0.3, 1, duration: 0.55)) { seated = true }          // 券 → 席へ 飛ぶ
             await at(1740, from: &now); if Task.isCancelled { return }
@@ -200,4 +246,36 @@ enum BoardingGateRulesV58 {
     static func seatCount(memberLimit: Int, seatIndex: Int) -> Int { max(8, ((max(memberLimit, seatIndex + 1) + 3) / 4) * 4) }
     /// 画面を ゆらさない(モック だけの 物)
     static let shakesScreen = false
+    /// v111 §7 の 順番:パス → ビリッ(半券が 切れて 落ちる)→ 席へ 飛ぶ → WELCOME ABOARD → ライム
+    static let tearsStub = true
+    static let tearMs = 620
+    static let flyMs = 1180
+}
+
+/// 段階58 レビュー:券を 切り取り線で 上 / 下に 分ける マスク(線の 所は ぎざぎざ ・ 上と 下で かみ合う)。
+/// 影が 切れない ように 左右 ・ 外側は 大きめに 出す。`y` が まだ ない 時は 上 = 全部 ・ 下 = なし
+struct GateTearMask: Shape {
+    var y: CGFloat?
+    var keepsTop: Bool
+    var tooth: CGFloat = 3
+    var pitch: CGFloat = 7
+
+    func path(in r: CGRect) -> Path {
+        let out: CGFloat = 80
+        guard let y else { return keepsTop ? Path(r.insetBy(dx: -out, dy: -out)) : Path() }
+        let left = r.minX - out, right = r.maxX + out
+        return Path { p in
+            p.move(to: CGPoint(x: left, y: keepsTop ? r.minY - out : r.maxY + out))
+            p.addLine(to: CGPoint(x: right, y: keepsTop ? r.minY - out : r.maxY + out))
+            p.addLine(to: CGPoint(x: right, y: y))
+            var x = right, up = true
+            while x > left {
+                x = max(left, x - pitch / 2)
+                p.addLine(to: CGPoint(x: x, y: y + (up ? -tooth : tooth)))
+                up.toggle()
+            }
+            p.addLine(to: CGPoint(x: left, y: y))
+            p.closeSubpath()
+        }
+    }
 }

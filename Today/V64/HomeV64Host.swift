@@ -30,6 +30,7 @@ struct HomeV64Host: View {
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
     @State private var showMine = false
     @State private var qrTripID: UUID?
+    @State private var qrTripOverYesterday: UUID?
     @State private var showContacts = false
     /// v147 S5:その 人の プロフィール(Home の 投稿・ストーリー・Friends シート・通知から)
     @State private var profileID: String?
@@ -188,6 +189,11 @@ struct HomeV64Host: View {
         }
         .fullScreenCover(isPresented: $showYesterday) {
             YesterdayV64View(input: makeYesterdayInput(now: Date()), actions: makeYesterdayActions())
+                .fullScreenCover(isPresented: Binding(get: { qrTripOverYesterday != nil }, set: { if !$0 { qrTripOverYesterday = nil } })) {
+                    if let id = qrTripOverYesterday, let group = allGroups.first(where: { $0.id == id }) {
+                        TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripOverYesterday = nil }
+                    }
+                }
                 .fullScreenCover(isPresented: $showProfileOverYesterday) {
                     ProfileV82Host(onBack: { showProfileOverYesterday = false }, onShoot: { showProfileOverYesterday = false; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } })
                 }
@@ -452,6 +458,7 @@ struct HomeV64Host: View {
         a.newTrip = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onCreateGroup() } }
         a.joinKey = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
         a.approve = { id in await approveRequest(id) }
+        a.openTripQR = { id in if allGroups.contains(where: { $0.id == id }) { qrTripOverYesterday = id } }                                                   // 段階58 レビュー:きのうの Trip タブの 券の QR(きのうの 上に 出す)
         return a
     }
 

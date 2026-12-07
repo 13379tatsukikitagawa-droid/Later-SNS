@@ -112,17 +112,41 @@ struct TripHubView: View {
         .accessibilityAction(named: LTCopy.s58PassQrA11y(name: t.name)) { onQR(t.id) }   // 半券の # は 券の 中の ボタン。読み上げでは 動作で 出す
     }
 
-    /// 半券の QR:システムの 絵を やめ、Lattag の # の レンズ(本物の QR は 押した 先の シート)
+    /// 半券の QR(本物の QR は 押した 先の シート)。段階58 レビュー:ライムの # の 印(= 撮る)は 使わない。
+    /// 券の ライムは いま の Trip の 点 1つ だけ(ライムの 面は 1かたまりに 1つ)。印は Lattag の QR と 同じ 形
+    /// (3つの 目 + まんなかの #)を 紙の 黒 1色で(システムの 仮の 絵 ・ ライムの アイコンは 使わない)
     private func qrStub(_ t: TripHubItem) -> some View {
         Button { onQR(t.id) } label: {
             VStack(spacing: 4) {
-                LTAppMark(size: 48)
+                qrMark.frame(width: 48, height: 48)
                 Text(verbatim: "QR").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
             }
             .frame(minWidth: 56, minHeight: 64).contentShape(Rectangle())
         }
         .buttonStyle(.lt(.icon, haptic: .sheet))
         .accessibilityLabel(LTCopy.s58PassQrA11y(name: t.name))
+    }
+
+    /// 半券の QR の 印(かざり ・ 読みこめる QR は シートの 方)。目 3つ(外 枠 + 中の 四角)+ 右下に #
+    private var qrMark: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height)
+            let eye = s * 0.4, gap = s - eye * 2
+            let eyeView = ZStack {
+                RoundedRectangle(cornerRadius: eye * 0.22, style: .continuous).strokeBorder(LTColor.paperInk, lineWidth: eye * 0.16)
+                RoundedRectangle(cornerRadius: eye * 0.1, style: .continuous).fill(LTColor.paperInk).padding(eye * 0.3)
+            }.frame(width: eye, height: eye)
+            VStack(spacing: gap) {
+                HStack(spacing: gap) { eyeView; eyeView }
+                HStack(spacing: gap) {
+                    eyeView
+                    Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().foregroundStyle(LTColor.paperInk)
+                        .padding(eye * 0.14).frame(width: eye, height: eye)
+                }
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 
     private func ticketFace(_ img: UIImage?, _ name: String, _ size: CGFloat) -> some View {

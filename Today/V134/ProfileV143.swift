@@ -661,7 +661,8 @@ struct ProfileEditSheetV143: View {
         _text = State(initialValue: name); _chips = State(initialValue: tags); _cover = State(initialValue: coverID); _emoji = State(initialValue: nameEmoji)
     }
 
-    private var cleanName: String { String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(GroupNameRules.maxLength)) }
+    /// 段階58 レビュー:自分の 名前の 上限は 名前の 決まり(OnboardingRules ・ v144 の 1〜20文字)。Trip の 名前(GroupNameRules)とは 別
+    private var cleanName: String { String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(OnboardingRules.nameMaxLength)) }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -676,7 +677,7 @@ struct ProfileEditSheetV143: View {
                     }.buttonStyle(PressShrinkStyle())
                 }
                 field("なまえ") { TextField("", text: $text).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($focus).submitLabel(.done)
-                    .onChange(of: text) { _, v in if v.count > GroupNameRules.maxLength { text = String(v.prefix(GroupNameRules.maxLength)) } } }
+                    .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } } }
                 Button { LTHaptics.play(.sheet); onID() } label: {
                     field("ID") { HStack { Text("@").foregroundStyle(LTColor.ink2); Text(username).foregroundStyle(.white); Spacer(); Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3) }.font(LTFont.ui(20, weight: .heavy)) }
                 }.buttonStyle(.plain)

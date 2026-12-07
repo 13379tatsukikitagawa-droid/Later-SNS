@@ -130,6 +130,15 @@ struct Stage58TripTests {
         #expect(TripNewV143Rules.cleanName(long) == GroupNameRules.finalize(long))
     }
 
+    @Test("自分の 名前(プロフィールの 編集)の 上限は Trip の 名前と 別(名前の 決まり 20)・ Trip の 上限を 変えても 動かない")
+    func profileNameLimitIsSeparate() throws {
+        #expect(OnboardingRules.nameMaxLength == 20)
+        guard available() else { return }
+        let src = try code("Today/V134/ProfileV143.swift")
+        #expect(!src.contains("GroupNameRules"), "プロフィールが Trip の 名前の 決まりを 読まない")
+        #expect(src.contains("prefix(OnboardingRules.nameMaxLength)"))
+    }
+
     // MARK: 設定
 
     @Test("設定:ライムは 保存 だけ ・ ラベルは 日本語 ・ とじるは 丸い ×(LTNavBar)・ 知らせは 共通の トースト")
@@ -146,12 +155,14 @@ struct Stage58TripTests {
 
     // MARK: 一覧 ・ 0件
 
-    @Test("一覧:QR は システムの 絵で なく Lattag の #(押すと QR の シート)・ 2つの ボタンは 0件と 同じ 文 ・ ひらいた 写真の 1行")
+    @Test("一覧:QR は システムの 絵 ・ ライムの # の アイコン(= 撮る)で なく 紙の 黒 1色の Lattag の QR の 印(押すと QR の シート)・ 2つの ボタンは 0件と 同じ 文 ・ ひらいた 写真の 1行")
     func hubDetails() throws {
         guard available() else { return }
         let src = try code("Today/V64/TripHubView.swift")
         #expect(!src.contains("systemName: \"qrcode\""))
-        #expect(src.contains("LTAppMark("))
+        #expect(!src.contains("LTAppMark("), "券の ライムは いま の 点 1つ(ライムの # は 撮る 印)")
+        #expect(src.contains("qrMark") && src.contains("\"HashGlyph\""))
+        #expect(src.contains("Button { onQR(t.id) }"))
         #expect(src.contains("LTCopy.tripEmptyCreate") && src.contains("LTCopy.tripEmptyJoin"))
         #expect(!src.contains("\"新しいTrip\"") && !src.contains("\"QRで参加\""))
         #expect(src.contains("openedThumbs") && src.contains("lockedThumb"))
@@ -183,6 +194,52 @@ struct Stage58TripTests {
             #expect(!src.contains(bad), "\(bad)")
         }
         #expect(src.contains("matchedGeometryEffect"))
+    }
+
+    @Test("ゲート:v111 §7 の 順番 ― パス → ビリッ(半券が 切り取り線で 切れて 落ちる)→ 席へ 飛ぶ")
+    func gateTearsStub() throws {
+        #expect(BoardingGateRulesV58.tearsStub)
+        #expect(BoardingGateRulesV58.tearMs < BoardingGateRulesV58.flyMs)
+        guard available() else { return }
+        let src = try code("Today/V64/BoardingGateV111.swift")
+        #expect(src.contains("@State private var tear"))
+        #expect(src.contains("GateTearMask(y: tearY, keepsTop: true)") && src.contains("GateTearMask(y: tearY, keepsTop: false)"))
+        #expect(src.contains("TripPassPerforation()"), "半券の 切り取り線")
+        // ビリッの バイブ(edge)の すぐ あとに 半券が さける
+        let edge = try #require(src.range(of: "Haptics.play(.edge)"))
+        let rip = try #require(src.range(of: "tear = 1"))
+        let fly = try #require(src.range(of: "seated = true }"))
+        #expect(edge.lowerBound < rip.lowerBound && rip.lowerBound < fly.lowerBound)
+        // 動き を 減らす 設定でも 半券は 切れた 形で 出す
+        #expect(src.contains("passIn = true; tear = 2;"))
+    }
+
+    @Test("ゲートの マスク:上と 下は 切り取り線で かみ合い、線の 前は 上 = 全部 ・ 下 = なし")
+    func gateTearMaskSplits() {
+        let r = CGRect(x: 0, y: 0, width: 300, height: 200)
+        let top = GateTearMask(y: 120, keepsTop: true).path(in: r), bottom = GateTearMask(y: 120, keepsTop: false).path(in: r)
+        #expect(top.contains(CGPoint(x: 150, y: 40)) && !top.contains(CGPoint(x: 150, y: 180)))
+        #expect(bottom.contains(CGPoint(x: 150, y: 180)) && !bottom.contains(CGPoint(x: 150, y: 40)))
+        #expect(top.contains(CGPoint(x: -20, y: 40)), "影が 切れない よう 外へ 出す")
+        #expect(GateTearMask(y: nil, keepsTop: true).path(in: r).contains(CGPoint(x: 150, y: 190)))
+        #expect(GateTearMask(y: nil, keepsTop: false).path(in: r).isEmpty)
+    }
+
+    @Test("きのうの Trip タブの 券の QR も ひらく(onQR を わたす ・ ホストが きのうの 上に QR を 出す)")
+    func yesterdayTripQR() throws {
+        guard available() else { return }
+        let y = try code("Today/V64/YesterdayV64View.swift")
+        #expect(y.contains("onQR: { actions.openTripQR($0) }"))
+        let host = try code("Today/V64/HomeV64Host.swift")
+        #expect(host.contains("qrTripOverYesterday = id"))
+        #expect(host.contains("TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripOverYesterday = nil }"))
+        // TripHubView を 使う 所は どれも onQR を わたす
+        for path in ["Today/V64/YesterdayV64View.swift", "Today/V134/HomeV134View.swift"] {
+            let src = try code(path)
+            let uses = src.components(separatedBy: "TripHubView(").count - 1
+            let withQR = src.components(separatedBy: "onQR: { actions.openTripQR($0) }").count - 1
+            #expect(uses > 0 && uses == withQR, "\(path)")
+        }
     }
 
     @Test("おわる / ぬける の 確認:券は TripPass ・ 字は LTFont ・ 生の 色なし")

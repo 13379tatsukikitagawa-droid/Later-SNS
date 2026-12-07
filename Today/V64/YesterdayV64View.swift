@@ -183,7 +183,7 @@ struct YesterdayV64View: View {
                 ZStack {
                     friendsTab(w: g.size.width).ignoresSafeArea(edges: .top)
                         .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
-                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() },
+                    TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
                                 position: $tripPos, topInset: 118, onScroll: { v in scrollNow(v, forTab: 1) })
                         .ignoresSafeArea(edges: .top)
                         .onAppear { if let y = input.debugScrollY, tab == 1 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { tripPos.scrollTo(y: y) } } }
