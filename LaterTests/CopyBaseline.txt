@@ -21,8 +21,6 @@ CloudKit/LattagBackgroundUpload.swift	0	6
 CloudKit/LattagFriends.swift	0	1
 CloudKit/LattagReveal.swift	0	3
 CloudKit/LattagShotSync.swift	0	12
-Group/Views/GroupCreatedShareView.swift	0	2
-Group/Views/GroupDetailView.swift	0	2
 Group/Views/NewGroupFlowView.swift	1	53
 LaterWidget/LaterLiveActivity.swift	0	1
 LaterWidget/LaterWidgetScene.swift	0	1
@@ -57,7 +55,6 @@ Today/GroupChatRoom.swift	1	28
 Today/GroupEmptyYouth.swift	2	1
 Today/GroupInvite.swift	1	4
 Today/GroupJoinFlow.swift	0	12
-Today/GroupLeave.swift	0	2
 Today/GroupSettings.swift	0	10
 Today/GroupSheet.swift	0	5
 Today/GroupSummary.swift	1	1
@@ -117,10 +114,8 @@ Today/V64/ScreenFrameV112.swift	0	1
 Today/V64/SelfQRChekiV92View.swift	0	17
 Today/V64/SettingsV87Sheet.swift	1	12
 Today/V64/TopBar.swift	0	2
-Today/V64/TripBoardingViews.swift	0	8
 Today/V64/TripChatRulesV129.swift	0	4
 Today/V64/TripChatV129.swift	0	8
-Today/V64/TripEmptyV111.swift	0	9
 Today/V64/TripNewV83View.swift	0	19
 Today/V64/TripPassV98.swift	0	11
 Today/V64/TripReadStore.swift	0	1

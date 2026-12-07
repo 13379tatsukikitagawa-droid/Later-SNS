@@ -169,14 +169,6 @@ struct Stage03aHapticsTests {
     func oldCallSitesReplayTheSameShape() {
         guard Stage03aSource.available else { return }
         let expected: [(String, String)] = [
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldLight, intensity: 0.5)"),
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldMedium, intensity: 0.7)"),
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldRigid, intensity: 0.4)"),
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldSoft, intensity: 0.3)"),
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldMedium, intensity: 0.8)"),
-            ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldHeavy, intensity: 1.0)"),
-            ("Theme/HapticsManager.swift", "public static func swipeFeedback() { Haptics.play(.oldLight) }"),
-            ("Theme/HapticsManager.swift", "public static func cardChange() { Haptics.play(.oldMedium) }"),
             ("Today/TodayView.swift", "Haptics.play(.oldError)"),
             ("Today/TodayView.swift", "Haptics.play(.oldSoft)"),
             ("Today/V152/RecapV152.swift", "{ Haptics.play(.oldSoft) } }"),
