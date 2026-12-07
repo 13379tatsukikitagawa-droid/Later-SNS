@@ -57,6 +57,8 @@ enum LTCopy {
         "film.lead.shot": "ひらくまで",
         "film.lead.night": "9:00まで",
         "film.empty.shoot": "撮る",
+        "tag.shoot": "Shoot",
+        "tag.shoot.a11y": "撮る",
         "film.empty.a11y": "{n}枚目。まだ撮っていない",
         "film.done.title": "今日のフィルム、ぜんぶ撮った",
         "film.done.after": "あした撮るたびに、1枚ずつひらく",
@@ -310,6 +312,10 @@ enum LTCopy {
     static var filmLeadNight: String { text("film.lead.night") }
     /// 撮る
     static var filmEmptyShoot: String { text("film.empty.shoot") }
+    /// Shoot
+    static var tagShoot: String { text("tag.shoot") }
+    /// 撮る
+    static var tagShootA11y: String { text("tag.shoot.a11y") }
     /// {n}枚目。まだ撮っていない
     static func filmEmptyA11y(n: String) -> String { text("film.empty.a11y", ["n": n]) }
     /// 今日のフィルム、ぜんぶ撮った

@@ -3,7 +3,9 @@ import SwiftUI
 // v143 Phase 3:#設定(撮る前)。見本 screens/40〜44。
 // 開いたら キーボードが 出ている。左上 ×、右上に ガラスの かたまり「♪ 曲 | 📍 場所」。
 // 日付 + フィルム + のこり、大きい お題、#を 書く 欄(えらんだ タグは 白い チップ・3つまで)、流れる 候補 3段。
-// 下に 白い 横長の「撮る」。ルール(TagRules / TagWords / TagDraft / MusicDraft)は 今までの まま。
+// 下に ライムの 横長の［Shoot］。ルール(TagRules / TagWords / TagDraft / MusicDraft)は 今までの まま。
+// 段階42:日付 ・ お題 ・ 書く欄 ・ 候補を 下に よせて［Shoot］の すぐ 上に(間の 大きな 空きを なくす)。候補の 段数は 見積もりで なく
+// 実際の 高さで 決める。［Shoot］は 光らない(段 + しずむ)。キーボードの すぐ 上(6pt)。
 
 struct TagScreenV134: View {
     let left: Int
@@ -22,7 +24,10 @@ struct TagScreenV134: View {
     @State private var shakeCounts: [String: Int] = [:]
     @State private var fieldShake = 0
     @State private var message: String?
-    @State private var music: MusicPick? = MusicDraft.load()
+    @State private var music: MusicPick?          // 段階42:読みこみは onAppear で 1回(@State の 初期値に 書くと 親が 描きなおす たびに 読む)
+    @State private var musicLoaded = false
+    /// 段階42:日付 ・ お題 ・ 書く欄 の かたまりの 実際の 高さ(候補の 段数を 決める)
+    @State private var headerHeight: CGFloat = 0
     @State private var showsMusic = false
     @State private var showsPlace = false
     @State private var closing = false
@@ -49,7 +54,8 @@ struct TagScreenV134: View {
             // 親が キーボードを よけて くれる 時は 差が 安全域 以下 → 自分では よけない
             let windowBottom = proxy.frame(in: .global).maxY + proxy.safeAreaInsets.bottom
             let kbHeight: CGFloat = kbTop.map { max(0, windowBottom - $0) } ?? 0
-            let lift: CGFloat = proxy.safeAreaInsets.bottom + 2 < kbHeight ? kbHeight : 0
+            // 段階42:中身は もう 下の 安全域(ホームバー)の 上に いる → 持ち上げるのは その 差 だけ(前は 安全域の ぶん［撮る］が 浮いて いた)
+            let lift: CGFloat = proxy.safeAreaInsets.bottom + 2 < kbHeight ? kbHeight - proxy.safeAreaInsets.bottom : 0
             screen
                 .padding(.bottom, lift)
                 .animation(.easeOut(duration: 0.22), value: lift)
@@ -68,7 +74,8 @@ struct TagScreenV134: View {
             // 書く 欄(UITextField)が つくりなおされて、日本語の 変換中の 字が きえる・キーボードが 閉じる。
             // 高さから 流れる 候補の 段数だけを 決め、同じ 画面の まま 段だけ 減らす(欄は つくりなおされない)
             GeometryReader { g in
-                mainColumn(TagLayoutRules.plan(forHeight: g.size.height, hasTags: !tags.isEmpty))
+                let plan = TagLayoutRules.plan(forHeight: g.size.height, hasTags: !tags.isEmpty)
+                mainColumn(plan, rows: TagLayoutRules.fitRows(height: g.size.height, header: headerHeight, fallback: plan.rows))
                     .frame(width: g.size.width, height: g.size.height)
             }
             .coordinateSpace(name: Self.space)
@@ -77,8 +84,10 @@ struct TagScreenV134: View {
                     .lgGlass(radius: 19).padding(.top, 70).transition(.opacity)
             }
         }
-        // 「撮る」は いつも キーボードの すぐ 上(10pt)。一番 外側の safeAreaInset に 置く
-        .safeAreaInset(edge: .bottom, spacing: 0) { shootButton.padding(.horizontal, 12).padding(.bottom, 10).padding(.top, 6).background(alignment: .bottom) { ShotGlowV158() } }
+        // ［Shoot］は いつも キーボードの すぐ 上。一番 外側の safeAreaInset に 置く(段階42:下の ライムの 光は やめた)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            shootButton.padding(.horizontal, 16).padding(.top, TagLayoutRules.buttonTop).padding(.bottom, focused ? TagLayoutRules.keyboardGap : 10)
+        }
         .sheet(isPresented: $showsMusic) {
             MusicSheet(current: music) { pick in MusicDraft.save(pick); music = pick }
         }
@@ -89,6 +98,7 @@ struct TagScreenV134: View {
         .preferredColorScheme(.dark)
         .onAppear {
             if rows.isEmpty { rows = TagWords.threeRows() }
+            if !musicLoaded { musicLoaded = true; music = MusicDraft.load() }
             MusicPlayback.shared.setVolume(0.9)
             placeProvider.request()
             #if DEBUG
@@ -98,23 +108,30 @@ struct TagScreenV134: View {
         }
     }
 
-    private func mainColumn(_ plan: TagLayoutRules.Plan) -> some View {
-        let count = plan.rows
-        return VStack(alignment: .leading, spacing: 0) {
+    private func mainColumn(_ plan: TagLayoutRules.Plan, rows count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             topRow.padding(.horizontal, 16).padding(.top, 8)
-            // v147 S3:日付・お題・書く欄・流れる候補を 1つの かたまりに して、上の ボタンと [撮る] の まん中に(空きを 上下で 分ける)
-            Spacer(minLength: 0)
+            // 段階42:のこりの 空きは 上(ボタンの 行の 下)に まとめる。かたまりは［Shoot］の すぐ 上
+            Spacer(minLength: TagLayoutRules.minTopGap)
             // F-C-06:せまい 時(SE + キーボード)は お題を 1行に、それでも 足りなければ 日付の 行を かくして、候補を 1段は 出す
-            if plan.showsDate { dateRow.padding(.horizontal, 22) }
-            Text(verbatim: DailyQuestion.text(offset: questionOffset))
-                .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
-                .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
-                .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
-                .accessibilityHint("タップで次のお題")
-            field.padding(.horizontal, 16).padding(.top, 20)
-            marquees(count: count).containerRelativeFrame(.horizontal).clipped().padding(.top, 18)
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                if plan.showsDate { dateRow.padding(.horizontal, 22) }
+                Text(verbatim: DailyQuestion.text(offset: questionOffset))
+                    .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
+                    .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
+                    .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
+                    .accessibilityHint("タップで次のお題")
+                field.padding(.horizontal, 16).padding(.top, TagLayoutRules.fieldGap)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            TagMarqueeStack(rows: rows, count: count, phases: phases, selected: tags, shakeCounts: shakeCounts,
+                            flows: TagCandidateRules.flows(voiceOver: voiceOver, reduceMotion: reduceMotion || Self.debugWrap),
+                            space: Self.space, onTap: { add($0) })
+                .equatable()
+                .containerRelativeFrame(.horizontal).clipped().padding(.top, TagLayoutRules.marqueeGap)
+            // キーボードが ない 時だけ、候補と［Shoot］の 間に 少し 息つぎ(のびすぎない)
+            if !focused { Spacer(minLength: 0).frame(maxHeight: TagLayoutRules.restGap) }
         }
     }
 
@@ -209,29 +226,10 @@ struct TagScreenV134: View {
         .modifier(FieldShake(count: fieldShake))
     }
 
-    // MARK: 流れる 候補(3段:感情 38秒 / 場面 46秒(逆向き)/ 時間や 場所 52秒)
-
-    @ViewBuilder
-    private func marquees(count: Int) -> some View {
-        if TagCandidateRules.flows(voiceOver: voiceOver, reduceMotion: reduceMotion || Self.debugWrap) {
-            VStack(spacing: 8) {
-                ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
-                    MarqueeRow(words: words, secondsPerLoop: MarqueeMath.rowSeconds[min(i, 2)],
-                               reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: tags, shakeCounts: shakeCounts,
-                               coordinateSpaceName: Self.space, glass: true, onTap: { w, _ in add(w) }, onHold: { LTHaptics.play(.select) }, rowHeight: 52)
-                }
-            }
-        } else {
-            // F-C-06:VoiceOver ・ 視差効果を減らす:流さずに 折り返す(1語 1回だけ 読む)。高さは 流す 時の 段の ぶん
-            TagCandidateWrap(words: rows.flatMap { $0 }, selected: tags, shakeCounts: shakeCounts,
-                             height: TagLayoutRules.marqueeHeight(rows: count)) { add($0) }
-        }
-    }
-
     private var shootButton: some View {
-        // v158:「撮る」系の ボタン(ShotButton)。撮影と 同じ 振動は ボタンの 中。書く 欄(入力)には さわらない
-        ShotButton(title: canShoot ? "撮る" : "今日は、ここまで", dim: !canShoot, haptic: canShoot) { start() }
-            .accessibilityLabel(canShoot ? "撮る" : "今日は、ここまで")
+        // 段階42:字は 英語の［Shoot］(読み上げは「撮る」)。撮影と 同じ 振動は ボタンの 中。書く 欄(入力)には さわらない
+        ShotButton(title: canShoot ? LTCopy.tagShoot : "今日は、ここまで", dim: !canShoot, haptic: canShoot) { start() }
+            .accessibilityLabel(canShoot ? LTCopy.tagShootA11y : "今日は、ここまで")
     }
 
     // MARK: 動き
@@ -311,12 +309,30 @@ enum TagLayoutRules {
     static let fieldGap: CGFloat = 20
     static let field: CGFloat = 56
     static let chipsRow: CGFloat = 12 + 44 + 10   // えらんだ タグの 行が 出た とき 欄が のびる ぶん
-    static let marqueeGap: CGFloat = 18
+    static let marqueeGap: CGFloat = 16
     static let marqueeRow: CGFloat = 52
     static let rowSpacing: CGFloat = 8
     static let margin: CGFloat = 16
 
     static let questionLine: CGFloat = 40 // お題を 1行に した 時に へる ぶん
+
+    // 段階42:実際の 高さで 段数を 決める(見積もりの お題 2行ぶんで 1段 へらし、ボタンの 上に 大きな 空きが 出ていた)
+    /// 上の ボタンの 行と かたまりの 間(いちばん せまい 時)
+    static let minTopGap: CGFloat = 8
+    /// 候補と［Shoot］の 間(ボタンの 上の 余白)
+    static let buttonTop: CGFloat = 8
+    /// ［Shoot］の 段と キーボードの 間
+    static let keyboardGap: CGFloat = 6
+    /// キーボードが ない 時の 候補と［Shoot］の 間の 息つぎ(これより のばさない)
+    static let restGap: CGFloat = 32
+
+    /// header = 日付 ・ お題 ・ 書く欄 の 実際の 高さ(まだ はかって いない 時は 0 → fallback)。1〜3段
+    static func fitRows(height: CGFloat, header: CGFloat, fallback: Int) -> Int {
+        guard header > 0 else { return fallback }
+        let room = height - top - minTopGap - header - marqueeGap
+        for n in stride(from: 3, through: 1, by: -1) where marqueeHeight(rows: n) <= room { return n }
+        return 1
+    }
 
     /// F-C-06:段数と、せまい 時の つめ方(お題 1行 → 日付の 行を かくす)。候補は いつも 1段 以上
     struct Plan: Equatable {
@@ -360,6 +376,41 @@ private struct SealShake: ViewModifier {
     func body(content: Content) -> some View {
         content.keyframeAnimator(initialValue: 0.0, trigger: count) { view, r in view.rotationEffect(.degrees(reduceMotion ? 0 : r)) } keyframes: { _ in
             KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-5, duration: 0.06); LinearKeyframe(5, duration: 0.08); LinearKeyframe(-3, duration: 0.07); LinearKeyframe(0, duration: 0.06) }
+        }
+    }
+}
+
+/// 段階42:流れる 候補(3段:感情 38秒 / 場面 46秒(逆向き)/ 時間や 場所 52秒)。
+/// 中身が 同じ なら 描きなおさない(字を 打つ たびに 候補 ぜんぶを つくりなおして いた)。onTap は くらべない
+private struct TagMarqueeStack: View, Equatable {
+    let rows: [[String]]
+    let count: Int
+    let phases: [Double]
+    let selected: [String]
+    let shakeCounts: [String: Int]
+    let flows: Bool
+    let space: String
+    var onTap: (String) -> Void
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.rows == b.rows && a.count == b.count && a.phases == b.phases && a.selected == b.selected
+            && a.shakeCounts == b.shakeCounts && a.flows == b.flows && a.space == b.space
+    }
+
+    var body: some View {
+        if flows {
+            VStack(spacing: TagLayoutRules.rowSpacing) {
+                ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
+                    MarqueeRow(words: words, secondsPerLoop: MarqueeMath.rowSeconds[min(i, 2)],
+                               reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: selected, shakeCounts: shakeCounts,
+                               coordinateSpaceName: space, glass: true, onTap: { w, _ in onTap(w) }, onHold: { LTHaptics.play(.select) },
+                               rowHeight: TagLayoutRules.marqueeRow)
+                }
+            }
+        } else {
+            // F-C-06:VoiceOver ・ 視差効果を減らす:流さずに 折り返す(1語 1回だけ 読む)。高さは 流す 時の 段の ぶん
+            TagCandidateWrap(words: rows.flatMap { $0 }, selected: selected, shakeCounts: shakeCounts,
+                             height: TagLayoutRules.marqueeHeight(rows: count)) { onTap($0) }
         }
     }
 }
