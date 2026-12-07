@@ -290,16 +290,19 @@ struct HomeV134View: View {
                             if input.inboxCount > 0 { countBadge(input.inboxCount).offset(x: 6, y: -6) }
                         }
                         .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel(input.inboxCount > 0 ? "通知。\(input.inboxCount)件" : "通知")
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel(input.inboxCount > 0 ? "通知。\(input.inboxCount)件" : "通知").accessibilityIdentifier("topBar.bell")
                 Spacer()
                 Button { LTHaptics.play(.tap); actions.openProfile() } label: {
                     avatar.frame(width: 40, height: 40).clipShape(Circle())
                         .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1.5))
                         .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("プロフィール")
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("プロフィール").accessibilityIdentifier("topBar.profile")
             }
             .padding(.horizontal, 12)
-            .overlay { Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 25).foregroundStyle(.white).allowsHitTesting(false) }
+            .overlay {
+                Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 25).foregroundStyle(.white).allowsHitTesting(false)
+                    .accessibilityLabel(Brand.name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("topBar.title")   // 段階48:題が 見えるかを UI テストが 見る
+            }
             .frame(maxHeight: .infinity, alignment: .top).padding(.top, 4)
         }
     }

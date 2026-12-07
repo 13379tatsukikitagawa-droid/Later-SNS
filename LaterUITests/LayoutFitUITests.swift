@@ -208,4 +208,62 @@ final class LayoutFitUITests: XCTestCase {
         if bar.exists { XCTAssertLessThanOrEqual(join.frame.maxY, bar.frame.minY + 0.5, "［QRかリンクで参加］が バーに かくれる") }
         XCTAssertTrue(card.label.contains("9:00にひらく"), "カードに 1行の 説明が ない")
     }
+
+    // MARK: 段階48:上の バー(通知 ・ Lattag の 題 ・ プロフィール)が ステータスバー(時計)と 重ならない
+
+    /// ステータスバーの 下端。見本どりの 画面(-debugRoute)は 重ねた 見本の 帯、本物は SpringBoard の ステータスバー
+    private func statusBarBottom(_ app: XCUIApplication) -> CGFloat? {
+        let mock = app.descendants(matching: .any)["debug.statusBar"].firstMatch
+        if mock.exists { return mock.frame.maxY }
+        for bar in [XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch, app.statusBars.firstMatch] where bar.exists && bar.frame.height > 0 {
+            return bar.frame.maxY
+        }
+        return nil
+    }
+
+    /// 通知 ・ 題 ・ プロフィールが ステータスバーの 下に あり、題が 画面の 中で 2つの ボタンと 重ならない。3つの 枠を 返す
+    @discardableResult
+    private func assertTopBarClear(_ app: XCUIApplication, _ page: String, file: StaticString = #filePath, line: UInt = #line) -> [CGRect] {
+        let bell = app.buttons["topBar.bell"].firstMatch
+        let title = app.descendants(matching: .any)["topBar.title"].firstMatch
+        let profile = app.buttons["topBar.profile"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 25), "\(page):通知が ない", file: file, line: line)
+        XCTAssertTrue(title.exists, "\(page):題(Lattag)が ない", file: file, line: line)
+        XCTAssertTrue(profile.exists, "\(page):プロフィールが ない", file: file, line: line)
+        guard let bottom = statusBarBottom(app) else { XCTFail("\(page):ステータスバーが 見つからない", file: file, line: line); return [] }
+        for (e, what) in [(bell, "通知"), (title, "題"), (profile, "プロフィール")] {
+            XCTAssertGreaterThanOrEqual(e.frame.minY, bottom - 0.5, "\(page):\(what)が ステータスバーに 重なる(上端 \(e.frame.minY) < \(bottom))", file: file, line: line)
+        }
+        let win = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(title.frame.width, 20, "\(page):題が つぶれて いる", file: file, line: line)
+        XCTAssertTrue(win.contains(title.frame.insetBy(dx: 0.5, dy: 0.5)), "\(page):題が 画面から はみ出す \(title.frame)", file: file, line: line)
+        assertApart(title, bell, "\(page):題と 通知", file: file, line: line)
+        assertApart(title, profile, "\(page):題と プロフィール", file: file, line: line)
+        return [bell.frame, title.frame, profile.frame]
+    }
+
+    /// 段階48:本物の Home(Friends)→ Trip。どちらも 時計の 下 ・ 移っても バーは 動かない(v133)
+    func testTopBarBelowStatusBarHomeAndTrip() throws {
+        let app = launch(Self.signedIn)
+        let home = assertTopBarClear(app, "Home")
+        let tabBtn = app.tabBars.buttons["Trip"].exists ? app.tabBars.buttons["Trip"].firstMatch : app.buttons["Trip"].firstMatch
+        XCTAssertTrue(tabBtn.waitForExistence(timeout: 5), "Trip の タブが ない")
+        tabBtn.tap()
+        sleep(1)
+        let trip = assertTopBarClear(app, "Trip(本物)")
+        for (a, b) in zip(home, trip) { XCTAssertEqual(a.minY, b.minY, accuracy: 0.5, "Home → Trip で 上の バーが 動いた") }
+    }
+
+    /// 段階48:見本どりの Trip 0件(SE で 題が 時計に 重なって 見えなかった 画面)
+    func testTopBarBelowStatusBarTripRoute() throws {
+        let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
+        XCTAssertTrue(app.descendants(matching: .any)["trip.empty.card"].firstMatch.waitForExistence(timeout: 25), "Trip 0件の カードが ない")
+        assertTopBarClear(app, "Trip")
+    }
+
+    /// 段階48:見本どりの Friends(友だち あり)
+    func testTopBarBelowStatusBarFriendsRoute() throws {
+        let app = launch(["-debugRoute", "yesterday", "-debugTab", "0", "-debugClock", "12:00:00"])
+        assertTopBarClear(app, "Friends")
+    }
 }

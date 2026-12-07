@@ -118,7 +118,7 @@ enum DebugRouter {
         // 暗い キーボードは 下の `overrideUserInterfaceStyle = .dark` で 出す
         hide()
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
-        let vc = UIHostingController(rootView: view.modifier(LTTypeScaleSync()).dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))   // 段階22:窓に じかに 置くと scenePhase が 来ない(くり返しの 部品が 止まった ままに ならない ように)
+        let vc = DebugHostVC(rootView: view.modifier(LTTypeScaleSync()).dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))   // 段階22:窓に じかに 置くと scenePhase が 来ない(くり返しの 部品が 止まった ままに ならない ように)
         vc.view.frame = window.bounds
         vc.view.backgroundColor = .clear
         vc.overrideUserInterfaceStyle = .dark
@@ -135,6 +135,40 @@ enum DebugRouter {
         host?.view.removeFromSuperview()
         host?.removeFromParent()
         host = nil
+    }
+}
+
+/// 段階48:見本どりの 窓。下に 置いた 画面(ログイン前の オンボーディング など)が ステータスバーを 隠すと、
+/// ホームボタンの 端末(SE)では 窓の 上の セーフエリアが 0 に なり、上の バーが 時計の 所まで 上がる(本物の 起動では 20pt ある)。
+/// 本物と 同じ 位置で 撮れる ように、足りない 分だけ 上に 足す(窓の 値を 見るので 何度 よばれても 2重に ならない)
+final class DebugHostVC<Content: View>: UIHostingController<Content> {
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        syncStatusBarInset()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        syncStatusBarInset()
+    }
+
+    private func syncStatusBarInset() {
+        guard let w = view.window else { return }
+        let top = DebugDeviceChrome.extraTop(windowTop: w.safeAreaInsets.top, windowBottom: w.safeAreaInsets.bottom)
+        if additionalSafeAreaInsets.top != top { additionalSafeAreaInsets.top = top }
+    }
+}
+
+/// 段階48:見本どりの 端末の 形(ホームボタンの 端末 = 下の セーフエリアが 0 ・ ステータスバー 20pt)
+enum DebugDeviceChrome {
+    static let homeButtonStatusBar: CGFloat = 20
+    static func isHomeButton(_ window: UIWindow) -> Bool { window.safeAreaInsets.bottom == 0 }
+    /// 見本どりの 窓に 足す 上の 余白:ホームボタンの 端末で ステータスバーが 隠れて いる 時 だけ、20pt に なるまで
+    static func extraTop(windowTop: CGFloat, windowBottom: CGFloat) -> CGFloat {
+        windowBottom == 0 ? max(0, homeButtonStatusBar - windowTop) : 0
+    }
+    @MainActor static var keyWindowIsHomeButton: Bool {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow).map(isHomeButton) ?? false
     }
 }
 
@@ -320,7 +354,26 @@ struct DebugMockChrome: View {
     var body: some View {
         GeometryReader { g in
             let ink = Color(hex: "111111")
+            let fg: Color = UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink
+            if DebugDeviceChrome.keyWindowIsHomeButton {
+                // 段階48:ホームボタンの 端末(SE)は アイランドも 丸い かども ない。20pt の ステータスバー(まんなかに 時計)だけ。
+                // アイランドを 描くと 上の バーの「Lattag」が かくれる(本物には ない)
+                ZStack {
+                    Text(clock).font(Typo.ui(700, 12)).foregroundStyle(fg)
+                    HStack {
+                        Image(systemName: "cellularbars").font(.system(size: 11, weight: .bold)).foregroundStyle(fg)
+                        Spacer()
+                        RoundedRectangle(cornerRadius: 3).stroke(fg, lineWidth: 1).frame(width: 22, height: 10).opacity(0.9)
+                    }
+                    .padding(.horizontal, 6)
+                }
+                .frame(width: g.size.width, height: DebugDeviceChrome.homeButtonStatusBar)
+                .accessibilityElement(children: .ignore).accessibilityIdentifier("debug.statusBar")
+            } else {
             ZStack(alignment: .topLeading) {
+                // 見本の ステータスバーの 帯(UI テストが 下端を 見る)
+                Color.clear.frame(width: g.size.width, height: 47)
+                    .accessibilityElement().accessibilityIdentifier("debug.statusBar")
                 // 丸い かど
                 Canvas { ctx, size in
                     var p = Path(CGRect(origin: .zero, size: size))
@@ -331,6 +384,7 @@ struct DebugMockChrome: View {
                 Capsule().fill(.black).frame(width: 122, height: 35).offset(x: (g.size.width - 122) / 2, y: 11)
                 Image(systemName: "cellularbars").font(.system(size: 13, weight: .bold)).foregroundStyle(UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink).offset(x: 310, y: 21)
                 RoundedRectangle(cornerRadius: 4).stroke(UserDefaults.standard.bool(forKey: "debugChromeLight") ? .white : ink, lineWidth: 1).frame(width: 25, height: 12).offset(x: 333, y: 23).opacity(0.9)
+            }
             }
         }
         .ignoresSafeArea().allowsHitTesting(false)
