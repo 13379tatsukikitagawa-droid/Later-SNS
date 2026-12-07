@@ -175,6 +175,9 @@
 		A76B1D8370E9671F3A761E47 /* ChekiPhotoFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF5F2153F01F43089097247 /* ChekiPhotoFrame.swift */; };
 		A8D588FAFE0DF0D7EEB5F8BF /* DebugStateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = D881D698B13AD2783A958080 /* DebugStateMenu.swift */; };
 		A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB985051FDA08E630C624743 /* LGGlass.swift */; };
+		5390A4906D8549C636678DF8 /* LTPress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537E95E16B0A34215178D72F /* LTPress.swift */; };
+		53CE2FCF4E534DBC01B5FC89 /* LTButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5310A1DE66F291C50B8A3494 /* LTButtons.swift */; };
+		53CC8E28F326FF7B2A271F29 /* LTStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534AB74F5D8DF857C58F2870 /* LTStates.swift */; };
 		A99E9F20DF14A6308F73DC5B /* OnboardingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF193B5747AE398EAD547C74 /* OnboardingModel.swift */; };
 		AF28ECC8E62CE129DE0FEF60 /* ExposureHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F2CF92F275B089847890306 /* ExposureHaptics.swift */; };
 		B1307E84F5C33C19142EAD65 /* V64/StyledQR.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B147E4D0B3D978B16F0E16 /* V64/StyledQR.swift */; };
@@ -831,6 +834,9 @@
 		F96C7548AF2068DC5BCAAB24 /* AccountDeletionService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountDeletionService.swift; sourceTree = "<group>"; };
 		FAA8B76602A62DD91102D131 /* V64/SheetFitV104.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/SheetFitV104.swift; sourceTree = "<group>"; };
 		FB985051FDA08E630C624743 /* LGGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LGGlass.swift; sourceTree = "<group>"; };
+		537E95E16B0A34215178D72F /* LTPress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTPress.swift; sourceTree = "<group>"; };
+		5310A1DE66F291C50B8A3494 /* LTButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTButtons.swift; sourceTree = "<group>"; };
+		534AB74F5D8DF857C58F2870 /* LTStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTStates.swift; sourceTree = "<group>"; };
 		FBAFB5A35389E3CFDF883284 /* CKRecordConvertible.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CKRecordConvertible.swift; sourceTree = "<group>"; };
 		FCD537320C68487D59243FA3 /* V64/MEV86Host.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/MEV86Host.swift; sourceTree = "<group>"; };
 		FDDA929744097E460EF15420 /* Services/FirebaseConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Services/FirebaseConfigurator.swift; sourceTree = "<group>"; };
@@ -1525,6 +1531,9 @@
 				0159D1A97715D4F4D7AB1471 /* LGMotion.swift */,
 				48D0F07632A5009E1A3721A3 /* LGPressable.swift */,
 				FB985051FDA08E630C624743 /* LGGlass.swift */,
+				537E95E16B0A34215178D72F /* LTPress.swift */,
+				5310A1DE66F291C50B8A3494 /* LTButtons.swift */,
+				534AB74F5D8DF857C58F2870 /* LTStates.swift */,
 				FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */,
 				56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */,
 				98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */,
@@ -1816,6 +1825,9 @@
 				F27CC6ECC52DCB98DAD70845 /* LGMotion.swift in Sources */,
 				7D2B3A15DF15DC3713D1B8B1 /* LGPressable.swift in Sources */,
 				A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */,
+				5390A4906D8549C636678DF8 /* LTPress.swift in Sources */,
+				53CE2FCF4E534DBC01B5FC89 /* LTButtons.swift in Sources */,
+				53CC8E28F326FF7B2A271F29 /* LTStates.swift in Sources */,
 				638609F7314D58AE477B89F1 /* PausesWhenHidden.swift in Sources */,
 				ADB6F550575AFC0CE47D5F3D /* PublicViewsS47.swift in Sources */,
 				04929EDC68A586C1A510810C /* LattagFollowsS47.swift in Sources */,

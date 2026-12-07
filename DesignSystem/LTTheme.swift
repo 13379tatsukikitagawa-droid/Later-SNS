@@ -363,6 +363,29 @@ enum LTMotion {
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.82)
     static let out = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)
     static let bounce = Animation.timingCurve(0.34, 1.5, 0.64, 1, duration: 0.45)   // ピントの カギが はずむ
+
+    // MARK: 段階53(2-A):役の 名前の 5つの 動き。新しく 書く 動きは この 5つから えらぶ(生の .spring(…) を ふやさない ・ テストが 見張る)
+
+    /// 押す(縮む ・ しずむ ・ もどる)。LTPressStyle ・ PrimaryButton が 使う
+    static let tap = Animation.spring(response: 0.32, dampingFraction: 0.72)
+    /// シート ・ 全画面 ・ 重ねた 板の 出入り
+    static let sheet = Animation.spring(response: 0.4, dampingFraction: 0.88)
+    /// カード ・ タイルが 出る ・ 動く ・ 大きさが 変わる(= spring と 同じ 値)
+    static let card = spring
+    /// ひらく(ぼかし ・ ベールが 消える。不透明度 だけに 使う ・ 0.8秒)
+    static let reveal = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.8)
+    /// 一覧の 行が ふえる ・ へる ・ 切りかえ
+    static let list = Animation.easeOut(duration: 0.25)
+    /// 視差効果を減らす 時(どの 動きも これ 1つ):0.3秒。動かすのは 不透明度 だけに する
+    static let reduced = Animation.easeInOut(duration: 0.3)
+
+    /// 視差効果を減らす を 見て 動きを えらぶ(`withAnimation(LTMotion.motion(.card, reduceMotion: rm))`)
+    static func motion(_ animation: Animation, reduceMotion: Bool) -> Animation { reduceMotion ? reduced : animation }
+
+    /// 5つの 名前(README ・ テスト)
+    static let roles: [(name: String, animation: Animation)] = [
+        ("tap", tap), ("sheet", sheet), ("card", card), ("reveal", reveal), ("list", list),
+    ]
 }
 
 /// 英語の 大見出し:大文字 ・ 白 → 灰の グラデ。1画面に 1つまで
@@ -395,16 +418,11 @@ struct DateStamp: View {
 }
 
 /// タグ(# だけに 色)。段階20(F-C-11):見るだけの # は スタンプの 色(v152)。押せる ・ えらんだ # だけ ライム(呼ぶ 側が 渡す)
+/// 段階53:中身は LTChip(.tag)。名前は 前の まま 使える(見た目は 同じ)
 struct TagChip: View {
     let text: String
     var hashColor: Color = TagHashColor.display
-    var body: some View {
-        (Text("#").foregroundColor(hashColor) + Text(text).foregroundColor(LTColor.ink))
-            .font(LTFont.ui(13))
-            .padding(.horizontal, 11)
-            .frame(height: 28)
-            .background(Color.white.opacity(0.07), in: Capsule())
-    }
+    var body: some View { LTChip(text, style: .tag(hash: hashColor)) }
 }
 
 /// 段階20(F-C-11):タグの「#」の 色は ここ だけで 決める。見るだけ = スタンプ(オレンジ)・ 押せる / えらんだ = ライム
@@ -414,22 +432,8 @@ enum TagHashColor {
     static func color(interactive: Bool) -> Color { interactive ? Self.interactive : display }
 }
 
-/// 大きい ライムの ボタン(のせる ・ つぎへ)
-struct LimeButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(LTFont.ui(16, weight: .heavy))
-            .foregroundStyle(LTColor.limeInk)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
-            .shadow(color: LTColor.lime.opacity(0.45), radius: 13, y: 8)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(LTMotion.spring, value: configuration.isPressed)
-    }
-}
-
 /// カード ・ 投稿 ・ Friendの 丸を 押した 時に 少しだけ 縮む(振動は なし)
+/// 段階53:新しく 使わない。`LTPressStyle(.button, haptic: nil)` へ 置きかえる(波2)。視差効果を減らす の 形だけ ちがう ので 今は 別名に しない
 struct PressShrinkStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
@@ -439,14 +443,3 @@ struct PressShrinkStyle: ButtonStyle {
     }
 }
 
-extension View {
-    /// ガラスは「浮いている 操作」だけに 使う。iOS 26 は Liquid Glass、それより 前は マテリアル
-    @ViewBuilder
-    func ltGlass<S: Shape>(in shape: S, interactive: Bool = false) -> some View {
-        if #available(iOS 26.0, *) {
-            self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
-        } else {
-            self.background(.ultraThinMaterial, in: shape)
-        }
-    }
-}

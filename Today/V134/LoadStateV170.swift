@@ -74,22 +74,5 @@ struct OfflineBandV170: View {
     }
 }
 
-/// 一覧の 上の 小さな「読みこめませんでした」［もう一度］(前に 読めた 分は その 下に のこす)
-struct LoadFailedBarV170: View {
-    var onRetry: () -> Void
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.circle").font(.system(size: 14, weight: .bold)).foregroundStyle(LTColor.ink2)
-            Text(LoadStateRulesV170.failedTitle).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 8)
-            Button { LTHaptics.play(.tap); onRetry() } label: {
-                Text(LoadStateRulesV170.retry).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain)
-        }
-        .padding(.leading, 14).padding(.trailing, 2)
-        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("loadFailedBar")
-    }
-}
+/// 一覧の 上の 小さな「読みこめませんでした」［もう一度］。段階53:部品は DesignSystem/LTStates.swift の LTErrorRow(見た目は 同じ)
+typealias LoadFailedBarV170 = LTErrorRow
