@@ -190,27 +190,19 @@ struct FriendsV68View: View {
         let handle = me?.username ?? ""
         return HStack(spacing: LTSpacing.m) {
             LTAvatar(name: myName, id: myRecordName, image: myImage, size: 48)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(LTCopy.s57FriendsMyID).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
-                if handle.isEmpty {
-                    Button { showsHandle = true } label: {
-                        Text(LTCopy.s57FriendsSetID).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.paperInk).underline()
-                            .frame(minHeight: 32, alignment: .leading).contentShape(Rectangle())
-                    }.buttonStyle(.lt(.button))
-                } else {
-                    Menu {
-                        Button { copyID(handle) } label: { Label(LTCopy.s57FriendsCopyID, systemImage: "doc.on.doc") }
-                        Button { showsHandle = true } label: { Label(LTCopy.s57FriendsEditID, systemImage: "pencil") }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text("@\(handle)").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
-                            Image(systemName: "chevron.down").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.paperInk2).accessibilityHidden(true)
-                        }
-                        .frame(minHeight: 32, alignment: .leading).contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("@\(handle)").accessibilityHint(LTCopy.s57FriendsCopyID)
-                }
-                Text(myName).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.paperInk2).lineLimit(1)
+            // 段階57 の レビュー:押せる 所は 44pt 以上。@ID の 1行 だけで なく「あなたのID ・ @ID ・ 名前」の 列 ぜんぶを 押せる ように した(見た目は 同じ)
+            if handle.isEmpty {
+                Button { showsHandle = true } label: { idColumn(handle: handle) }
+                    .buttonStyle(.lt(.button))
+                    .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.s57FriendsSetID).accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("friends.myID")
+            } else {
+                Menu {
+                    Button { copyID(handle) } label: { Label(LTCopy.s57FriendsCopyID, systemImage: "doc.on.doc") }
+                    Button { showsHandle = true } label: { Label(LTCopy.s57FriendsEditID, systemImage: "pencil") }
+                } label: { idColumn(handle: handle) }
+                .accessibilityLabel("@\(handle)").accessibilityHint(LTCopy.s57FriendsCopyID)
+                .accessibilityIdentifier("friends.myID")
             }
             Spacer(minLength: 4)
             Button { showsMyQR = true } label: {
@@ -225,6 +217,23 @@ struct FriendsV68View: View {
         .padding(.horizontal, 14).padding(.vertical, LTSpacing.m)
         .background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .padding(.horizontal, LTSpacing.gutter)
+    }
+
+    /// 自分の ID カードの 字の 列(あなたのID ・ @ID か［IDを決める］・ 名前)。押せる 所は 列 ぜんぶ(44pt 以上)
+    private func idColumn(handle: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(LTCopy.s57FriendsMyID).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+            if handle.isEmpty {
+                Text(LTCopy.s57FriendsSetID).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.paperInk).underline()
+            } else {
+                HStack(spacing: 4) {
+                    Text("@\(handle)").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
+                    Image(systemName: "chevron.down").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.paperInk2).accessibilityHidden(true)
+                }
+            }
+            Text(myName).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.paperInk2).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: LTSpacing.minTap, alignment: .leading).contentShape(Rectangle())
     }
 
     private var myImage: UIImage? { (me?.profileImageData ?? myAvatarData).flatMap(UIImage.init(data:)) }
@@ -300,14 +309,23 @@ struct FriendsV68View: View {
         }.animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: hits.map(\.id))
     }
 
+    private func hitRelation(_ h: UserDirectoryService.Hit) -> SearchRelationV165.Kind {
+        let p = h.profile
+        return SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
+    }
+    /// 段階57 の レビュー(きまり③):結果が 何人 いても、ライムは 申請 / 承認 できる いちばん 上の 人 だけ
+    private var limeHitID: UUID? {
+        PersonRowRules.limeID(search.hits.filter { let r = hitRelation($0); return r != .friend && r != .requested }.map(\.profile.id))
+    }
+
     private func hitRow(_ h: UserDirectoryService.Hit) -> some View {
         let p = h.profile
-        let rel = SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
+        let rel = hitRelation(h)
         let sentAlready = rel == .requested
         let isFriend = rel == .friend
         let isIncoming = rel == .incoming
         let busy = busyIDs.contains(p.id)
-        let kind: PersonRowActionLabel.Kind = isFriend ? .gray : (sentAlready ? .outline : .lime)
+        let kind: PersonRowActionLabel.Kind = isFriend ? .gray : (sentAlready ? .outline : PersonRowRules.actionKind(isFirst: p.id == limeHitID))
         return PersonRow(name: p.name, id: p.cloudKitUserRecordName ?? p.username, image: p.avatarData.flatMap(UIImage.init(data:)),
                          nameText: highlighted(p.name, query), sub: "@" + p.username) {
             Button { if isFriend { openFriend(list.first { $0.id == p.cloudKitUserRecordName }) } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
@@ -404,7 +422,7 @@ struct FriendsV68View: View {
             sectionLabel(LTCopy.friendRequests, dot: true).padding(.top, 28)
             VStack(spacing: 0) {
                 ForEach(Array(requests.enumerated()), id: \.element.id) { i, r in
-                    requestRow(r)
+                    requestRow(r, primary: i == 0)            // 段階57 の レビュー:ライムは かたまりの 上の 行 1つ
                     if i < requests.count - 1 { divider }
                 }
             }.padding(.horizontal, LTSpacing.gutter).padding(.top, 4)
@@ -418,7 +436,7 @@ struct FriendsV68View: View {
 
     /// F-D-08:申請の 行は 1つの 部品(FriendRequestRowV170:右はしに［承認する］・その 左に［断る］= 4秒 もどせる)。
     /// F-D-15:共通の 友だちの 顔。段階57:経った 時間は「2時間前」・ 行を 押すと プロフィール
-    private func requestRow(_ r: FriendRequests.Request) -> some View {
+    private func requestRow(_ r: FriendRequests.Request, primary: Bool) -> some View {
         let name = r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName
         return FriendRequestRowV170(id: r.fromUserID, name: name, handle: r.fromUsername, sub: PersonRowRules.ago(r.createdAt),
                                     mutual: r.mutual.map(MutualFriendsV152.Face.from),
@@ -429,7 +447,7 @@ struct FriendsV68View: View {
                                     onOpenProfile: {
                                         PeopleStoreV147.shared.upsert(PersonV147(id: r.fromUserID, name: name, handle: r.fromUsername.isEmpty ? nil : r.fromUsername, relation: .incoming))
                                         searching = false; profileID = r.fromUserID
-                                    })
+                                    }, primary: primary)
             .padding(.vertical, 4)
             .transition(.opacity)
     }

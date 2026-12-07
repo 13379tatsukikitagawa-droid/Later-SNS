@@ -69,6 +69,8 @@ struct FriendRequestRowV170: View {
     var onOpenProfile: (() -> Void)? = nil
     /// 承認の 返事を 待つ 間 true(呼ぶ 側で プロフィールを ひらく を 止める)
     var onBusyChange: (Bool) -> Void = { _ in }
+    /// 段階57 の レビュー:この 行の［承認する］を ライムに するか(かたまりの いちばん 上の 行 だけ ・ PersonRowRules.actionKind)
+    var primary = true
 
     @State private var undo = DeclineUndoV170()
     @State private var approving = false
@@ -84,7 +86,7 @@ struct FriendRequestRowV170: View {
     }
     private var canOpen: Bool { onOpenProfile != nil && !declining && !approving && !done }
 
-    /// 段階57:人の 行は PersonRow 1つ(顔は LTAvatar ・ ライムの 輪を やめた ・ ライムは［承認する］1つ)
+    /// 段階57:人の 行は PersonRow 1つ(顔は LTAvatar ・ ライムの 輪を やめた ・ ライムは かたまりの 上の［承認する］1つ)
     var body: some View {
         PersonRow(name: name, id: id, image: avatar, sub: subLine, mutual: declining || done ? [] : mutual, avatarSize: avatarSize,
                   onTap: canOpen ? { onOpenProfile?() } : nil) {
@@ -132,7 +134,7 @@ struct FriendRequestRowV170: View {
                 FriendActionButtonV165(title: LTCopy.actionApprove, perform: approve, onSuccess: onApproved,
                                        successHaptic: { LTHaptics.play(.friend) },
                                        onBusyChange: { approving = $0; onBusyChange($0) }) { busy in
-                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: .lime, busy: busy, spinner: false)
+                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: PersonRowRules.actionKind(isFirst: primary), busy: busy, spinner: false)
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
             }

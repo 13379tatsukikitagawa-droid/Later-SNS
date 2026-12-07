@@ -50,6 +50,9 @@ enum PublicRulesS47 {
     static func showsCover(isMe: Bool, isFriend: Bool, isPublic: Bool, hasCover: Bool) -> Bool {
         CoverVisibilityRulesV170.showsCoverPhoto(isMe: isMe, isFriend: isFriend) || (isPublic && hasCover)
     }
+    /// 段階57 の レビュー:カバーに 封を した チェキ(「友だちになると見られる」)を 置くか = 鍵垢の 友だち前 だけ。
+    /// 公開垢は 公開の 写真が 見られる ので 封を しない(公開の カバーが なければ 色 + 頭文字)
+    static func veilsCover(isFriend: Bool, isPublic: Bool) -> Bool { !isFriend && !isPublic }
     /// お知らせの「新しい フォロワー」の 行に 出す 長さ(7日)
     static let newFollowerWindow: TimeInterval = 7 * 86_400
     /// 新しい フォロワーの 行(新しい 順 ・ 7日 以内 ・ 友だちは のぞく ・ followedAt で 決める)。バッジには 数えない

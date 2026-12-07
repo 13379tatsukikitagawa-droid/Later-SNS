@@ -166,6 +166,12 @@ enum PersonRowRules {
         if s < 86_400 { return LTCopy.s57AgoH(n: "\(s / 3600)") }
         return LTCopy.s57AgoD(n: "\(s / 86_400)")
     }
+
+    /// 段階57 の レビュー(きまり③ ライムの 面は 1かたまりに 1つ):行が 何本 あっても、ライムは かたまりの いちばん 上の 行の 動き だけ。
+    /// のこりの 行は 同じ 形の 2番目(gray)。上の 行が 済むと 次の 行が ライムに なる
+    static func actionKind(isFirst: Bool) -> PersonRowActionLabel.Kind { isFirst ? .lime : .gray }
+    /// ライムに する 行(並びの いちばん 上。無ければ nil)
+    static func limeID<ID>(_ ids: [ID]) -> ID? { ids.first }
 }
 
 /// 人の 行(1つ):顔(LTAvatar 44)・ 名前(16 heavy ink)・ 下の 1行(12.5 ink2)・ 共通の 友だちの 顔 ・ 右に 動き 1つ。

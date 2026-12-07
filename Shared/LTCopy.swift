@@ -386,9 +386,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_card.today": "今日",
         "s57_card.count": "今日{n}枚",
         "s57_inbox.band": "申請とTripの招待がすぐ届きます",
+        "s57_inbox.bandOff": "通知がオフです。申請とTripの招待は知らせません",
         "s57_inbox.trips": "Tripの招待",
         "s57_inbox.joined": "参加しました",
         "s57_profile.sealed": "友だちになると見られる",
+        "s57_profile.sealedTop": "友だちになると",
+        "s57_profile.sealedBottom": "見られる",
         "s57_stat.shots": "撮った",
         "s57_stat.kept": "のこした",
         "s57_stat.waited": "待った",
@@ -1196,12 +1199,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s57CardCount(n: String) -> String { text("s57_card.count", ["n": n]) }
     /// 申請とTripの招待がすぐ届きます
     static var s57InboxBand: String { text("s57_inbox.band") }
+    /// 通知がオフです。申請とTripの招待は知らせません
+    static var s57InboxBandOff: String { text("s57_inbox.bandOff") }
     /// Tripの招待
     static var s57InboxTrips: String { text("s57_inbox.trips") }
     /// 参加しました
     static var s57InboxJoined: String { text("s57_inbox.joined") }
     /// 友だちになると見られる
     static var s57ProfileSealed: String { text("s57_profile.sealed") }
+    /// 友だちになると
+    static var s57ProfileSealedTop: String { text("s57_profile.sealedTop") }
+    /// 見られる
+    static var s57ProfileSealedBottom: String { text("s57_profile.sealedBottom") }
     /// 撮った
     static var s57StatShots: String { text("s57_stat.shots") }
     /// のこした

@@ -92,7 +92,7 @@ struct InboxV108View: View {
                     else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast && newFollowers.isEmpty, failed: loadFailed) { empty }
                     if !friendRows.isEmpty {
                         sectionTitle(LTCopy.friendRequests)
-                        ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity) }
+                        ForEach(friendRows) { r in row(r, primary: r.id == limeFriendRowID).id(r.id).transition(.opacity) }
                     }
                     // 段階57:通知の 許可は 申請の 下に 細い 帯 1本(申請より 上に 大きく 出さない)
                     if let card = InboxRulesV136.permissionCard(perm) { permissionBand(card).padding(.top, 10) }
@@ -107,7 +107,7 @@ struct InboxV108View: View {
                     }
                     if !tripRows.isEmpty {
                         sectionTitle(LTCopy.s57InboxTrips)
-                        ForEach(tripRows) { r in row(r).transition(.opacity) }
+                        ForEach(tripRows) { r in row(r, primary: r.id == limeTripRowID).transition(.opacity) }
                     }
                     ForEach(InboxRulesV136.Bucket.allCases, id: \.self) { b in
                         let items = pastShown.filter { InboxRulesV136.bucket(of: $0.date, now: Date()) == b }
@@ -140,6 +140,9 @@ struct InboxV108View: View {
 
     private var friendRows: [Row] { rows.filter { $0.kind == .friend && $0.state != .gone } }
     private var tripRows: [Row] { rows.filter { $0.kind == .trip && $0.state != .gone } }
+    /// 段階57 の レビュー(きまり③ ライムは 1かたまりに 1つ):申請 ・ Trip の 招待 それぞれ、まだ 済んで いない いちばん 上の 行 だけ ライム
+    private var limeFriendRowID: String? { PersonRowRules.limeID(friendRows.filter { $0.state != .done }.map(\.id)) }
+    private var limeTripRowID: String? { PersonRowRules.limeID(tripRows.filter { $0.state != .done }.map(\.id)) }
     private var pastShown: [Past] { past.filter { InboxRulesV136.bucket(of: $0.date, now: Date()) != nil } }
     private var hasPast: Bool { !pastShown.isEmpty }
 
@@ -151,9 +154,9 @@ struct InboxV108View: View {
     private func permissionBand(_ c: InboxRulesV136.PermissionCard) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: LTSpacing.m) {
-                Image(systemName: c.action == .turnOn ? "bell" : "bell.slash").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Image(systemName: InboxRulesV136.bandSymbol(c)).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink2)
                     .accessibilityHidden(true)
-                Text(LTCopy.s57InboxBand).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(InboxRulesV136.bandText(c)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
                     .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button { permissionTapped(c.action) } label: {
@@ -170,6 +173,7 @@ struct InboxV108View: View {
         .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(c.title)
+        .accessibilityIdentifier("inbox.permissionBand")
     }
 
     private func permissionTapped(_ a: InboxRulesV136.PermissionAction) {
@@ -200,7 +204,7 @@ struct InboxV108View: View {
         LTHaptics.play(.tap); profileID = q.fromUserID
     }
 
-    @ViewBuilder private func row(_ r: Row) -> some View {
+    @ViewBuilder private func row(_ r: Row, primary: Bool) -> some View {
         let done = r.state == .done
         Group {
             if r.kind == .friend, let req = r.request {
@@ -212,9 +216,9 @@ struct InboxV108View: View {
                                      decline: { await FriendRequests.respond(to: req, accept: false, myName: myName) },
                                      onDeclined: { declined(r) },
                                      onOpenProfile: { openProfile(of: r) },
-                                     onBusyChange: { setApproving(r.id, $0) })
+                                     onBusyChange: { setApproving(r.id, $0) }, primary: primary)
             } else {
-                tripRow(r, done: done)
+                tripRow(r, done: done, primary: primary)
             }
         }
         // 段階57:行は 地を ぬらない(Friends と 同じ 人の 行)。通知から 来た ・ リンクの 行 ・ 済んだ 行 だけ うすい 面(ライムの ふちは やめた)
@@ -225,8 +229,9 @@ struct InboxV108View: View {
     }
 
     /// Trip の 招待の 行(字と 色は LTFont ・ LTColor)。段階57:絵は Trip の 名前から 決まる 色(人の 丸と 同じ 決め方)+ 鞄 ・ ライムは［参加］1つ
-    private func tripRow(_ r: Row, done: Bool) -> some View {
-        HStack(spacing: LTSpacing.m) {
+    private func tripRow(_ r: Row, done: Bool, primary: Bool) -> some View {
+        let kind = PersonRowRules.actionKind(isFirst: primary)
+        return HStack(spacing: LTSpacing.m) {
             RoundedRectangle(cornerRadius: 12, style: .continuous).fill(LTAvatarRules.color(for: r.card?.groupName ?? r.title))
                 .frame(width: PersonRowRules.avatarSize, height: PersonRowRules.avatarSize)
                 .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink) }
@@ -245,12 +250,12 @@ struct InboxV108View: View {
                     .accessibilityLabel("消す")
                 if r.expired {
                     Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } } label: {
-                        PersonRowActionLabel(title: "KEYで入る")
+                        PersonRowActionLabel(title: "KEYで入る", kind: kind)
                     }.buttonStyle(.lt(.button))
                 } else {
                     // Trip:入る 画面へ わたす だけ。「参加しました」は 入れた あと(InboxTripJoinV108)
                     LTToastReader { toast in
-                        Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: "参加") }.buttonStyle(.lt(.button))
+                        Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: "参加", kind: kind) }.buttonStyle(.lt(.button))
                     }
                 }
             }

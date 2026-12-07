@@ -24,6 +24,9 @@ enum InboxRulesV136 {
         case .off: return PermissionCard(title: "通知がオフになっています", body: body, button: "設定をひらく", action: .openSettings)
         }
     }
+    /// 段階57 の レビュー:お知らせの 細い 帯の 1行と 絵。オフの 時に「すぐ届きます」と 言わない(うそに なる)
+    static func bandText(_ c: PermissionCard) -> String { c.action == .turnOn ? LTCopy.s57InboxBand : LTCopy.s57InboxBandOff }
+    static func bandSymbol(_ c: PermissionCard) -> String { c.action == .turnOn ? "bell" : "bell.slash" }
 
     // MARK: 「今日」「今週」
 

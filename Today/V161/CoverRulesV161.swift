@@ -30,6 +30,26 @@ enum CoverRulesV161 {
         let k = d / ringSize
         return w - ringTrailing - avatarSize * k - (ringSize - avatarSize) / 2 * k
     }
+    /// ガラスの 輪の 上はし(頭の 中の 座標)。写真は ブロックの 上から 24pt 上に 置き、輪は そのまわりに (輪 − 写真) / 2 × k はみ出す
+    static func ringTop(ringDiameter d: CGFloat) -> CGFloat {
+        let k = d / ringSize
+        return coverHeight - blockOverlap - 24 - (ringSize - avatarSize) / 2 * k
+    }
+
+    // MARK: 友だち前の 封を した チェキ(段階57 の レビュー:幅 168 で 輪に 重なった)
+    /// 幅(写真の 窓は 幅 − 20)。窓に 2行の 字が 入り、下はしが 輪の 上はしより 上に とどまる 幅
+    static let veiledChekiWidth: CGFloat = 132
+    /// 上はし(カバーの 上から。上の バーの 丸い ボタンの 下)
+    static let veiledChekiTop: CGFloat = 64
+    /// 輪との すきま(下はし → 輪の 上はし)
+    static let veiledRingGap: CGFloat = 12
+    /// ChekiFrame の 高さ(上の ふち 10 + 窓 4:5 + 下の 帯 46)
+    static func chekiHeight(width w: CGFloat) -> CGFloat { 10 + (w - 20) * 5 / 4 + 46 }
+    /// 封を した チェキが 輪に 重ならないか(輪が いちばん 大きい 160 の 時が いちばん 上に くる)
+    static func veiledChekiClearsRing(ringDiameter d: CGFloat) -> Bool {
+        veiledChekiTop + chekiHeight(width: veiledChekiWidth) + veiledRingGap <= ringTop(ringDiameter: d)
+    }
+
     static let pullDivisor: CGFloat = 380              // 上に 引くと 1 + 引いた 量 / 380
     static let parallax: CGFloat = 0.42                // 下へ スクロールすると 指の 0.42 倍だけ 遅れて 動く
     static let barRevealBefore: CGFloat = 150          // カバーの 下はしの 150pt 手前から @ID と 黒い 帯

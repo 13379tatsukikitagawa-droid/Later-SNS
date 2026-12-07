@@ -124,7 +124,7 @@ struct FriendsSheetV134: View {
                                          approve: { await actions.approve(r.id) }, onApproved: { dismissed.insert(r.id) },
                                          decline: { await actions.declineRequest(r.id) }, onDeclined: { dismissed.insert(r.id) },
                                          onOpenProfile: approving.contains(r.id) ? nil : { profileID = r.id },
-                                         onBusyChange: { setApproving(r.id, $0) })
+                                         onBusyChange: { setApproving(r.id, $0) }, primary: r.id == PersonRowRules.limeID(requests.map(\.id)))
                         .padding(.vertical, 8)
                 }
             }

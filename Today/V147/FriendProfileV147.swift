@@ -195,9 +195,12 @@ struct FriendProfileV147View: View {
     private func head(_ p: PersonV147) -> some View {
         let h = p.handle ?? ""
         let showsCover = PublicRulesS47.showsCover(isMe: false, isFriend: p.isFriend, isPublic: p.isPublic, hasCover: p.cover != nil)   // 段階47:公開垢は 公開の カバー だけ
+        // F-E-01(決まり6):鍵垢の 友だち前は カバーの 写真を 出さず 封を した チェキ。アイコンは 今の まま(決めてほしいこと 2)。
+        // 段階57 の レビュー:公開垢は 公開の 写真が 見える ので「友だちになると見られる」とは 言わない(公開の カバーが なければ 色 + 頭文字)
         let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
-                                          avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil, coverVeiled: !showsCover,      // F-E-01(決まり6):友だち前は カバーの 写真を 出さない(中身なしの チェキ)。アイコンは 今の まま(決めてほしいこと 2)
-                                          hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
+                                          avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil,
+                                          coverVeiled: PublicRulesS47.veilsCover(isFriend: p.isFriend, isPublic: p.isPublic),
+                                          tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
                                           stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
                                           ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
                                           avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory), avatarKey: p.id)
