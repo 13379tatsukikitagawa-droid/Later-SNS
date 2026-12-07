@@ -98,7 +98,7 @@ struct HomeV134View: View {
         }
         .fullScreenCover(isPresented: $showMorning) {
             // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
-            GoodMorningV134(times: yesterdayTimes, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
+            GoodMorningV134(times: yesterdayTimes, videoMs: input.myYesterdayVideoMs, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
         }
         .background { StoryInviteSheetHostV170() }                                          // F-B-09:ストーリーに 貼る シート(夜の 層が 9:00 で 消えても 閉じない)
         .sheet(isPresented: $showFilm) {
@@ -247,8 +247,8 @@ struct HomeV134View: View {
         let showsInvite = invite && noFriends
         return VStack(spacing: 0) {
             ViewThatFits(in: .vertical) {
-                LightsOutV134(times: input.shotTimes, target: status.target, now: input.now)
-                LightsOutV134(times: input.shotTimes, target: status.target, now: input.now, compact: true)
+                LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now)
+                LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now, compact: true)
             }
             if showsInvite {
                 VStack(spacing: 10) {

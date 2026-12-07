@@ -16,6 +16,8 @@ struct MyYesterdayViewerV143: View {
         var tag: String?
         var place: String?
         var posted: Bool
+        /// 段階40:動画なら 出どころ(端末の ファイル か CloudKit)。image は ポスター
+        var video: ShotVideoSource? = nil
     }
 
     let user: UserProfile?
@@ -46,6 +48,8 @@ struct MyYesterdayViewerV143: View {
                     ZStack {
                         Color(hex6: 0x151517).overlay { photoLayer }.clipped()
                         tapZones
+                        // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。右下の スピーカーだけ 押せる
+                        if let v = current?.video { ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
                         VStack(spacing: 0) { top; Spacer(); chips }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -88,7 +92,8 @@ struct MyYesterdayViewerV143: View {
         let next: [Item] = groups.values.compactMap { copies in
             guard let first = copies.sorted(by: { $0.imageData.count > $1.imageData.count }).first else { return nil }
             return Item(id: Self.key(first.captureDate), image: UIImage(data: first.imageData), captured: first.captureDate,
-                        tag: first.tags.first, place: first.locationName, posted: copies.contains(where: \.isPosted))
+                        tag: first.tags.first, place: first.locationName, posted: copies.contains(where: \.isPosted),
+                        video: ShotVideoSource.laterPhoto(copies.first { $0.videoFileName != nil } ?? first))
         }.sorted { $0.captured < $1.captured }
         items = next
         index = min(index, max(0, next.count - 1))
@@ -146,7 +151,7 @@ struct MyYesterdayViewerV143: View {
                     .foregroundStyle(.white).padding(.horizontal, 12).frame(height: 28).background(Color.white.opacity(0.12), in: Capsule())
             }
             Spacer()
-            if let c = current { DateStamp(text: HomeV134Rules.stamp(c.captured)) }
+            if let c = current { DateStamp(text: HomeV134Rules.stamp(c.captured)).padding(.trailing, c.video == nil ? 0 : 44) }   // 段階40:スピーカーの 左
         }
         .padding(.horizontal, 14).padding(.bottom, 14)
     }
@@ -228,7 +233,8 @@ struct MyYesterdayViewerV143: View {
                 try? await Task.sleep(for: .milliseconds(16))
                 let n = Date(); let dt = n.timeIntervalSince(last); last = n
                 // F-B-02:おさえて いる 間・下に 引いて いる 間・消す 確認の 間・VoiceOver / スイッチコントロールの 間は 進めない
-                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: confirmDelete || !loaded) { next(); last = Date() }
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: confirmDelete || !loaded,
+                                 seconds: ShotVideoRules.storySeconds(durationMs: current?.video?.durationMs, photoSeconds: StoryPlaybackV134.seconds)) { next(); last = Date() }
             }
         }
     }

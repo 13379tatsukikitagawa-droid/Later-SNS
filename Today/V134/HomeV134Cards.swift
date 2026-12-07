@@ -142,6 +142,8 @@ struct PostV134: View {
                 }
             }
             if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+            // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
+            if p.opened, let v = p.video { ShotVideoView(source: v) }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
         .overlay(alignment: .top) {
@@ -158,7 +160,8 @@ struct PostV134: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if p.opened, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, 16).padding(.bottom, 14) }
+            // 段階40:動画は 右下に スピーカー(44pt)が 来る ので 日付は その 左へ(重ねない)
+            if p.opened, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 16 : 56).padding(.bottom, 14) }
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())

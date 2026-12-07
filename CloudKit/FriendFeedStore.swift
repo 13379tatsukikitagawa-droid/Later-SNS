@@ -191,10 +191,14 @@ nonisolated enum FeedImageCache {
         if !gone.isEmpty { onDisk.withLock { $0.subtract(gone) } }
     }
     /// 段階25:prune を MainActor の 外で(待たない)
-    static func pruneInBackground() { Task.detached(priority: .utility) { prune() } }
+    static func pruneInBackground() {
+        Task.detached(priority: .utility) { prune() }
+        Task.detached(priority: .utility) { ShotVideoCache.prune() }      // 段階40:友だちの 動画も 7日で
+    }
     static func clear() {
         mem.removeAllObjects(); photoMem.removeAllObjects(); onDisk.withLock { $0.removeAll() }
         try? FileManager.default.removeItem(at: dir); makeDir(); removeLegacy()
+        ShotVideoCache.clear()                       // 段階40:友だちの 動画も
     }
     /// テスト 用:メモリ だけ 空に する(ディスクの 写真は のこす)
     static func clearMemory() { mem.removeAllObjects(); photoMem.removeAllObjects() }
@@ -253,9 +257,13 @@ nonisolated enum AvatarSyncMarkV12 {
 /// サーバーの feed の 形(必要な 所だけ)
 nonisolated struct FeedDTO: Codable, Sendable {
     struct Owner: Codable, Sendable { let uid: String; let handle: String?; let name: String?; let avatarUrl: String? }
-    struct Posted: Codable, Sendable { let id: String; let owner: Owner?; let url: String?; let takenAt: String?; let postedAt: String?; let tags: [String]?; let place: String? }
+    struct Posted: Codable, Sendable { let id: String; let owner: Owner?; let url: String?; let takenAt: String?; let postedAt: String?; let tags: [String]?; let place: String?
+        /// 段階40:動画(video_contract)。古い サーバーは 送らない → nil = 写真 として 出す
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
     /// まだ のせて いない 友だち:ぼかしと 場所だけ(F-C-05:タグは サーバーが 送らない)
-    struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String? }
+    struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
+        /// 段階40:動画か(videoUrl は ぼかしの 間 いつも null ・ 古い サーバーは 送らない)
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
     var lights_off: Bool?
     var posted: [Posted]?
     var pending: [Pending]?
@@ -289,7 +297,8 @@ nonisolated enum FeedBuilder {
             let photos = list.prefix(3).map { s -> YesterdayV64Input.Photo in
                 let (d, t) = jst(s.takenAt)
                 let key = photoKey(s.id)
-                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key))
+                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key),
+                             video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))     // 段階40:full は ポスター
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: "きのう", photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }

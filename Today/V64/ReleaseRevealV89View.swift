@@ -19,6 +19,8 @@ struct ReleaseRevealV89View: View {
     var noFriends = false
     /// 段階20(F-B-18):撮った 時刻。ある 時は 上に「17時間20分待った」(Home の 札と 同じ 部品 WaitedBadgeV171)
     var captured: Date? = nil
+    /// 段階40:動画なら ひらいた あと ポスターの 上で 流す(消音 ・ 右下で 音)
+    var video: ShotVideoSource? = nil
     var onFinish: (YesterdayRevealView.Outcome) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -130,6 +132,7 @@ struct ReleaseRevealV89View: View {
                 }
             }
             .frame(width: photoW, height: photoH).clipped()
+            .overlay { if opened, let video { ShotVideoView(source: video).transition(.opacity) } }
             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })

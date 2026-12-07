@@ -138,6 +138,11 @@ enum LTCopy {
         "reconnect.later": "あとで",
         "reconnect.error.mismatch": "ちがうApple IDです。いつものApple IDでえらんでください",
         "reconnect.error.failed": "つなげませんでした。あとでもう一度ためしてください",
+        "video.play.a11y": "動画を再生",
+        "video.sound.on.a11y": "音を出す",
+        "video.sound.off.a11y": "音を消す",
+        "video.badge.a11y": "動画・{time}",
+        "video.badge.plain.a11y": "動画",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -423,4 +428,14 @@ enum LTCopy {
     static var reconnectErrorMismatch: String { text("reconnect.error.mismatch") }
     /// つなげませんでした。あとでもう一度ためしてください
     static var reconnectErrorFailed: String { text("reconnect.error.failed") }
+    /// 動画を再生
+    static var videoPlayA11y: String { text("video.play.a11y") }
+    /// 音を出す
+    static var videoSoundOnA11y: String { text("video.sound.on.a11y") }
+    /// 音を消す
+    static var videoSoundOffA11y: String { text("video.sound.off.a11y") }
+    /// 動画・{time}
+    static func videoBadgeA11y(time: String) -> String { text("video.badge.a11y", ["time": time]) }
+    /// 動画
+    static var videoBadgePlainA11y: String { text("video.badge.plain.a11y") }
 }

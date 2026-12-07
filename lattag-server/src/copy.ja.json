@@ -132,5 +132,10 @@
   "reconnect.keep": "これまでの写真と友だちは、そのままです",
   "reconnect.later": "あとで",
   "reconnect.error.mismatch": "ちがうApple IDです。いつものApple IDでえらんでください",
-  "reconnect.error.failed": "つなげませんでした。あとでもう一度ためしてください"
+  "reconnect.error.failed": "つなげませんでした。あとでもう一度ためしてください",
+  "video.play.a11y": "動画を再生",
+  "video.sound.on.a11y": "音を出す",
+  "video.sound.off.a11y": "音を消す",
+  "video.badge.a11y": "動画・{time}",
+  "video.badge.plain.a11y": "動画"
 }

@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2123B74B286042BBA60C586C /* VideoShotDebugV40.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */; };
+		C318F0AB189CE6EB726EE5A6 /* VideoBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */; };
+		4F6800DCBF15113CC87EB906 /* ShotVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */; };
+		490FF8A80F9CD1DFA6E85FA4 /* ShotVideoCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91663BD6302267D4AA4B9B44 /* ShotVideo/ShotVideoCache.swift */; };
+		546019C710CEA65E684125F8 /* ShotVideoRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23670BA7D06810040D2B0D9C /* ShotVideo/ShotVideoRules.swift */; };
 		00075D19B9CD6F18D39C4796 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 769863F83DF8CA3E06CAE493 /* SampleData.swift */; };
 		000A9E2C3D9E75C3908921C1 /* LattagKeep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FC9296EFB38E7D47B1CFD3 /* LattagKeep.swift */; };
 		01A8C240724DD72EBDFE2FA8 /* LattagBackgroundUpload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */; };
@@ -446,6 +451,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoShotDebugV40.swift; sourceTree = "<group>"; };
+		56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/VideoBadge.swift; sourceTree = "<group>"; };
+		98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/ShotVideoView.swift; sourceTree = "<group>"; };
+		91663BD6302267D4AA4B9B44 /* ShotVideo/ShotVideoCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/ShotVideoCache.swift; sourceTree = "<group>"; };
+		23670BA7D06810040D2B0D9C /* ShotVideo/ShotVideoRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotVideo/ShotVideoRules.swift; sourceTree = "<group>"; };
 		014374F310E9427E354DC990 /* V165/FriendActionV165.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendActionV165.swift; sourceTree = "<group>"; };
 		9B55965D9AC3D08F4E2DC0E2 /* V165/FriendPushRouteV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendPushRouteV170.swift; sourceTree = "<group>"; };
 		ADEF2F71287B42A2CF72793C /* V165/FriendRequestRowV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendRequestRowV170.swift; sourceTree = "<group>"; };
@@ -891,6 +901,7 @@
 				4EFD2BE01B050559B5C12A7E /* DebugState.swift */,
 				860520ED2477CD6D28B8C7AA /* DebugWidgets.swift */,
 				57F36AA1B5669102F3368268 /* DebugRouter.swift */,
+				E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */,
 				D881D698B13AD2783A958080 /* DebugStateMenu.swift */,
 				3BF39B90BD0EE97062274ACA /* DebugDataVolume.swift */,
 				C35FB2F394F9AB8AA239628C /* DebugFilm.swift */,
@@ -1521,6 +1532,10 @@
 				48D0F07632A5009E1A3721A3 /* LGPressable.swift */,
 				FB985051FDA08E630C624743 /* LGGlass.swift */,
 				FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */,
+				56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */,
+				98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */,
+				91663BD6302267D4AA4B9B44 /* ShotVideo/ShotVideoCache.swift */,
+				23670BA7D06810040D2B0D9C /* ShotVideo/ShotVideoRules.swift */,
 				3A7A36861A3E59526C9F364D /* ../Pop/PopPreview.swift */,
 				3636F8CD3ED8AA8707BC4A11 /* ../Pop/PopParts.swift */,
 				88A19E043AC12326DE665B4A /* ../Pop/PopSticker.swift */,
@@ -1808,6 +1823,11 @@
 				7D2B3A15DF15DC3713D1B8B1 /* LGPressable.swift in Sources */,
 				A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */,
 				638609F7314D58AE477B89F1 /* PausesWhenHidden.swift in Sources */,
+				2123B74B286042BBA60C586C /* VideoShotDebugV40.swift in Sources */,
+				C318F0AB189CE6EB726EE5A6 /* VideoBadge.swift in Sources */,
+				4F6800DCBF15113CC87EB906 /* ShotVideoView.swift in Sources */,
+				490FF8A80F9CD1DFA6E85FA4 /* ShotVideoCache.swift in Sources */,
+				546019C710CEA65E684125F8 /* ShotVideoRules.swift in Sources */,
 				1931DD08FB41A42C7B239207 /* ../Pop/PopPreview.swift in Sources */,
 				697E0EF3BB22DEDCF9251572 /* ../Pop/PopParts.swift in Sources */,
 				42665476D9385007E3880C1A /* ../Pop/PopSticker.swift in Sources */,

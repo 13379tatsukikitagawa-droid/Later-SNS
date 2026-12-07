@@ -33,9 +33,10 @@ struct StoryPlaybackV134: Equatable {
     static var autoAdvancesNow: Bool { autoAdvances(voiceOver: UIAccessibility.isVoiceOverRunning, switchControl: UIAccessibility.isSwitchControlRunning) }
 
     /// 時間を dt 進める。1枚 おわったら true(呼ぶ 側が つぎへ)。blocked = 呼ぶ 側の 都合で 止める 間(消す 確認・読みこみ前)
-    mutating func tick(_ dt: TimeInterval, autoAdvance: Bool, blocked: Bool = false) -> Bool {
+    /// 段階40:seconds = この 1枚の 長さ(動画は 終わるまで ・ 上限 10秒 = ShotVideoRules.storySeconds)
+    mutating func tick(_ dt: TimeInterval, autoAdvance: Bool, blocked: Bool = false, seconds: Double = Self.seconds) -> Bool {
         guard autoAdvance, !paused, !blocked, dt > 0 else { return false }
-        progress = min(1, progress + dt / Self.seconds)
+        progress = min(1, progress + dt / max(0.1, seconds))
         return progress >= 1
     }
 

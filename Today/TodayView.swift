@@ -202,7 +202,7 @@ struct TodayView: View {
             .sorted { $0.captureDate < $1.captureDate }
             .compactMap { photo -> TodayShot? in
                 guard seen.insert(photo.dedupeKey).inserted else { return nil }
-                return TodayShot(id: photo.dedupeKey, takenAt: photo.captureDate, city: photo.locationName)
+                return TodayShot(id: photo.dedupeKey, takenAt: photo.captureDate, city: photo.locationName, durationMs: ShotVideoRules.ms(seconds: photo.durationSeconds))
             }
     }
 
@@ -406,6 +406,7 @@ struct TodayView: View {
                 onOpenChat: { id in openChat(id) }
             )
             .opacity(homeOpacity)
+            .environment(\.shotVideoCovered, revealCover || revealRequest != nil)      // 段階40:ひらく 画面の 下の Home の 動画は 止める
             .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil)
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "撮影画面をひらく") { openCameraFromAccessibility() }
@@ -469,7 +470,7 @@ struct TodayView: View {
                     if let request = revealRequest {
                         ReleaseRevealV89View(image: request.image, ordinal: request.ordinal, count: request.count, tag: request.tag, time: request.time,
                                              place: request.place, playsReveal: request.playsReveal,
-                                             noFriends: revealNoFriends, captured: request.captureDate) { outcome in      // F-B-07 ・ 段階20 F-B-18(待った 時間)
+                                             noFriends: revealNoFriends, captured: request.captureDate, video: request.video) { outcome in      // F-B-07 ・ 段階20 F-B-18(待った 時間)
                             finishReveal(request, outcome: outcome)
                         }
                         .id(request.id)
@@ -1544,7 +1545,8 @@ struct TodayView: View {
         let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Tokyo")
         return RevealRequest(captureDate: date, image: image, tiny: local?.mosaicTiny ?? local.map { MosaicRenderer.makeTiny(from: $0.imageData) } ?? nil,
                              key: "reveal-\(o.serverID)", ordinal: ordinal, playsReveal: true, count: max(ordinal, total),
-                             tag: local?.tags.first ?? o.tags.first, time: f.string(from: date), place: local?.locationName ?? o.place, serverID: o.serverID)
+                             tag: local?.tags.first ?? o.tags.first, time: f.string(from: date), place: local?.locationName ?? o.place, serverID: o.serverID,
+                             video: local.flatMap { ShotVideoSource.laterPhoto($0) } ?? o.video)
     }
 
     /// Today か Home の 画面に いる 時だけ(DM・プロフィール・設定 などの シート / 別タブ / 撮影中 では 出さない)
@@ -1639,7 +1641,8 @@ struct TodayView: View {
         guard let photo = photos.first(where: { abs($0.captureDate.timeIntervalSince(target)) < 1 }) else { return nil }
         return RevealRequest(captureDate: photo.captureDate, image: UIImage(data: photo.imageData), tiny: photo.mosaicTiny ?? MosaicRenderer.makeTiny(from: photo.imageData),
                              key: "reveal-\(Int(target.timeIntervalSinceReferenceDate))", ordinal: ordinal, playsReveal: playsReveal,
-                             count: dates.count, tag: photo.tags.first, time: { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: photo.captureDate) }(), place: photo.locationName)
+                             count: dates.count, tag: photo.tags.first, time: { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: photo.captureDate) }(), place: photo.locationName,
+                             video: ShotVideoSource.laterPhoto(photo))
     }
 
     /// 月の「昨日の1枚を選ぶ」:ひらいていて まだ 決めていない 1枚の、投稿の 選択から
@@ -2272,6 +2275,8 @@ struct RevealRequest: Identifiable {
     var place: String? = nil
     /// サーバー(lattag-server)の 撮影 ID。端末に 対応する 写真が ない 時の「のせる」などに 使う(API モードだけ)
     var serverID: String? = nil
+    /// 段階40:動画なら その 出どころ(端末の ファイル ・ CloudKit ・ サーバーの URL)。image は ポスター
+    var video: ShotVideoSource? = nil
 }
 
 

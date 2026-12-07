@@ -31,6 +31,8 @@ struct TripPhotoViewerV143: View {
                         Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { step(1) }
                             .accessibilityLabel("次の写真").accessibilityAddTraits(.isButton).accessibilityAction { step(1) }
                     }
+                    // 段階40:動画は 写真の 上で 流す(絵は 押せない ので めくる タップは 下へ 通る ・ 右下の スピーカーだけ 押せる)
+                    if let v = photo?.video { ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))

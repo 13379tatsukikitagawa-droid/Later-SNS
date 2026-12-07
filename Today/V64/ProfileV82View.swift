@@ -468,9 +468,10 @@ struct ProfileV82Host: View {
         if let first = ps.first {
             let distinct = Set(ps.map { Int($0.captureDate.timeIntervalSince1970) }).count
             let cover = keptID.flatMap { id in ps.first { $0.id.uuidString == id } } ?? first
-            return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil)
+            return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil,
+                         isVideo: cover.isVideo, videoMs: ShotVideoRules.ms(seconds: cover.durationSeconds))      // 段階40
         }
-        if let img = MEPickStore.image(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true) }
+        if let img = MEPickStore.image(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true, isVideo: MEPickStore.video(day: key) != nil) }
         if !all.isEmpty { return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal)) }                       // 撮った けれど まだ ひらいて いない(鍵・押すと「1枚撮るとひらく」)
         return .init(kind: .empty)
     }

@@ -70,6 +70,8 @@ struct TripRoomV143Data {
         var developed: Bool
         var latentKey = ""
         var isMine = false
+        /// 段階40:動画なら 出どころ(ひらいた あと だけ ・ 端末の ファイル か CloudKit の CKAsset)
+        var video: ShotVideoSource? = nil
         static func == (a: Photo, b: Photo) -> Bool { a.id == b.id }
     }
     struct Day: Identifiable {
@@ -114,7 +116,8 @@ enum TripRoomV143Builder {
                 // v147 S12:写真・サムネイルは 9:00 まで 読まない(ひらいた 写真だけ データを 持つ)
                 return .init(id: p.id.uuidString, captured: p.captureDate, author: p.owner.map { $0.id == myID ? "あなた" : $0.name } ?? (p.authorNameCache ?? "だれか"),
                              authorIndex: owner.flatMap { index[$0] } ?? 1, place: p.locationName, imageData: developed ? p.imageData : nil,
-                             developed: developed, latentKey: LatentKey.of(p), isMine: owner == myID.map { $0.uuidString })
+                             developed: developed, latentKey: LatentKey.of(p), isMine: owner == myID.map { $0.uuidString },
+                             video: developed ? ShotVideoSource.laterPhoto(p) : nil)
             }
             return .init(number: i + 1, date: d, state: TripV143Rules.state(of: d, now: now, cal: cal), photos: ps)
         }
@@ -392,6 +395,7 @@ struct TripRoomV143View: View {
             else { Color(hex6: 0x2A2A2E) }
         }
         .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
+        .overlay(alignment: .bottomTrailing) { if let v = p.video { VideoBadge(durationMs: v.durationMs).padding(6) } }   // 段階40:アルバムの 動画は 印
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
