@@ -8,7 +8,6 @@ struct HomeViewSwitch: View {
     /// タグ画面・撮影画面・昨日を見る画面などで、Homeが覆われているか
     let isCovered: Bool
     let avatarImage: UIImage?
-    let showsAvatarBadge: Bool
     let onOpenProfile: () -> Void
     var avatarName = ""
     let onCreateGroup: () -> Void

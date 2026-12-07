@@ -167,8 +167,6 @@ struct TodayView: View {
         let totalCount: Int
         let tag: String?
     }
-    @AppStorage(AvatarBadge.pendingKey) private var avatarBadgePending: String = ""
-    @AppStorage(AvatarBadge.acknowledgedKey) private var avatarBadgeAcknowledged: String = ""
 
     @Query private var profiles: [UserProfile]
     @Query private var groups: [LaterGroup]
@@ -318,19 +316,6 @@ struct TodayView: View {
         }
     }
 
-    private var developContent: HomeDevelopCard.Content {
-        switch state {
-        case .rest: return .rest
-        case .first: return .first
-        case .dawn:
-            guard let at = developCapture else { return .rest }
-            return .developed(capturedAt: at)
-        case .night, .deciding, .ready, .opened, .more:
-            guard let at = developCapture else { return .first }
-            return .developing(capturedAt: at, isNight: state.isNight)
-        }
-    }
-
     private var developDay: ExposureDay? {
         guard let at = developCapture else { return nil }
         let key = ExposureDayStore.dayKey(for: at)
@@ -413,7 +398,6 @@ struct TodayView: View {
                 shotsToday: filmUsed,
                 isCovered: isHomeCovered,
                 avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
-                showsAvatarBadge: !avatarBadgePending.isEmpty,
                 onOpenProfile: onOpenProfile,
                 avatarName: currentUser?.name ?? "",
                 onCreateGroup: { gateIntro(.trip) { newGroupPrefill = nil; showingNewGroup = true } },
@@ -887,7 +871,6 @@ struct TodayView: View {
         .onChange(of: state) { old, new in
             if case .ready = new { holdModel.reset() }
             openYesterdayForGroupHome()
-            reportDevelopFinishedIfNeeded()
             // 9:00 をまたいだ:決めないままの昨日の1枚は、静かに消す(お知らせなし)
             YesterdayPostStore.pruneUndecided(context: context, cloudKitManager: CloudKitManager.current, now: clock())
             if screen == .decide, !isFinishingDecision, !isDeciding(new) {
@@ -1090,14 +1073,6 @@ struct TodayView: View {
     private func updateNow() {
         FilmCounter.shared.refresh()   // 9:00 をまたいだら、のこりを 3 にもどす
         withAnimation(.easeInOut(duration: 0.5)) { now = clock() }
-    }
-
-    /// 現像ずみ(dawn)になったら、アバターの白い点を点ける(その1枚につき1度)。
-    private func reportDevelopFinishedIfNeeded() {
-        guard case .developed(let at) = developContent else { return }
-        let key = String(Int(at.timeIntervalSince1970))
-        guard key != avatarBadgeAcknowledged, key != avatarBadgePending else { return }
-        avatarBadgePending = key
     }
 
     // MARK: - 月
