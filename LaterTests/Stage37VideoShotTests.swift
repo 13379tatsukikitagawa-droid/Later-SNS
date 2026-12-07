@@ -41,7 +41,7 @@ struct Stage37VideoShotTests {
         let s = try source("Camera/Services/RetroExporter.swift")
         let apply = try #require(s.range(of: "private static func apply(job: Job, fileName: String, poster: Data)"))
         let tail = s[apply.upperBound...]
-        let attach = try #require(tail.range(of: "LattagShotSync.attachPoster(captureDate: job.captureDate, poster: poster)"))
+        let attach = try #require(tail.range(of: "LattagShotSync.attachPoster(captureDate: job.captureDate, poster: poster"))
         let guardCtx = try #require(tail.range(of: "guard let context else { return }"))
         #expect(attach.lowerBound < guardCtx.lowerBound)          // 写真の 書きかえ先が なくても サーバーへは 送る
     }

@@ -343,8 +343,9 @@ enum DailyExposureStore {
         // v145 D2:現像中の 画面に 使う「気配」(6×8 の 色)。端末の 中だけ。形は 入っていない
         if let first = inserted.first?.photo { LatentService.record(imageData: imageData, key: LatentKey.of(first)) }
         // 友だち写真(lattag-server):API モードだけ。端末の 保存は もう 終わって いる(送るのは 追加)。
-        // 段階37:動画も 送る(作る だけ 先に ・ 画像は 焼いた ポスターが できてから RetroExportQueue が 置く ・ mp4 は まだ 送らない)
-        LattagShotSync.enqueue(imageData: imageData, captureDate: captureDate, tags: tags, place: locationName, music: music, posterLater: video != nil)
+        // 段階37 ・ 41:動画も 送る(作る だけ 先に kind=video ・ 秒数 ・ ポスターと 焼いた mp4 は 書き出しの あと RetroExportQueue が 置く)
+        LattagShotSync.enqueue(imageData: imageData, captureDate: captureDate, tags: tags, place: locationName, music: music, posterLater: video != nil,
+                               videoDurationMs: video.map { Int(($0.duration * 1000).rounded()) })
         RecapTallyV152.fold([(QueuedShot.clientID(for: captureDate), captureDate, tags)])     // F-E-07:撮った 時に 数える
 
         guard let cloudKitManager = CloudKitManager.current else { return }

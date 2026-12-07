@@ -4,7 +4,7 @@ import SwiftData
 import UIKit
 
 // v21 C:撮ったあとに 1回だけ、もとの ふつうの映像から RETRO-8 の動画を書き出す(アプリの中・バックグラウンド)。
-// AVAssetReader → RetroLook(Core Image)→ AVAssetWriter。540×720・30fps・H.264 Main・約 1.2Mbps・キーフレーム 30・B フレームなし。
+// AVAssetReader → RetroLook(Core Image)→ AVAssetWriter。720×960・30fps・H.264 Main・約 3.5Mbps(10秒 約4.5MB)・キーフレーム 30・B フレームなし(VideoRules)。
 // 音:80Hz 以下と 7kHz 以上を切る・軽くコンプ・室内の「ジー」をごく小さく → AAC 64kbps モノ。
 // 成功したら、ポスター(image)・モザイクを RETRO-8 の1コマ目にして、もとの映像を すぐ消す。
 // 途中で落ちたら、次の起動で つづきから(もとの映像が のこっているので)。
@@ -299,8 +299,9 @@ enum RetroExportQueue {
 
     /// 写真(グループごとの写しすべて)を、RETRO-8 の動画・ポスターに入れかえる
     private static func apply(job: Job, fileName: String, poster: Data) {
-        // 段階37:サーバー(友だち写真)へは 焼いた ポスターだけ 送る(作る だけ 先に 送って ある 1件に 画像を 置く)
-        LattagShotSync.attachPoster(captureDate: job.captureDate, poster: poster)
+        // 段階37 ・ 41:サーバー(友だち写真)へ 焼いた ポスターと 焼いた mp4 を 送る(作る だけ 先に 送って ある 1件に 置く)。
+        // 元の 映像(raw-)は 送らない(この あと すぐ 消す)
+        LattagShotSync.attachPoster(captureDate: job.captureDate, poster: poster, video: LaterVideoStore.url(fileName: fileName))
         guard let context else { return }
         let date = job.captureDate
         let raw = job.rawName

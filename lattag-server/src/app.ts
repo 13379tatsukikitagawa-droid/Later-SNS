@@ -11,7 +11,24 @@ import { adminRoutes } from "./routes/admin.ts";
 import { tripRoutes } from "./routes/trips.ts";
 import { inviteWeb } from "./routes/invites.ts";
 
-export type Verify = (token: string, projectId: string) => Promise<string | null>;
+/** `Range: bytes=a-b` / `bytes=a-` / `bytes=-n` を 1つ だけ 読む。無い ・ 読めない ・ 2つ以上 は null(ぜんぶ 返す)。範囲の 外は "unsatisfiable" */
+export function parseRange(h: string | undefined, size: number): { offset: number; length: number } | "unsatisfiable" | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec((h ?? "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  if (m[1] === "") {                                            // 終わりから n バイト
+    const n = Number(m[2]);
+    if (n === 0 || size === 0) return "unsatisfiable";
+    const len = Math.min(n, size);
+    return { offset: size - len, length: len };
+  }
+  const start = Number(m[1]);
+  if (start >= size) return "unsatisfiable";
+  const end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (end < start) return null;                                 // 正しくない 形は 無視(ぜんぶ 返す)
+  return { offset: start, length: end - start + 1 };
+}
+
+export type Verify =(token: string, projectId: string) => Promise<string | null>;
 
 export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) {
   const app = new Hono<AppEnv>();
@@ -31,9 +48,20 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
   app.get("/m/:key", async (c) => {
     const key = await verifyMedia(c.env.MEDIA_SIGNING_SECRET, c.req.param("key"), c.req.query("e"), c.req.query("s"), c.get("now"));
     if (!key) return c.json({ error: "forbidden" }, 403);
+    // 中身の 種類は R2 に 置いた 時の httpMetadata(写真 = image/jpeg ・ 動画 = video/mp4)。動画の 再生は Range(206)で 少しずつ 読む
+    const head = await c.env.MEDIA.head(key);
+    if (!head) return c.json({ error: "not_found" }, 404);
+    const base: Record<string, string> = { "content-type": head.httpMetadata?.contentType ?? "image/jpeg", "cache-control": "private, max-age=600", "accept-ranges": "bytes" };
+    const range = parseRange(c.req.header("range"), head.size);
+    if (range === "unsatisfiable") return new Response(null, { status: 416, headers: { ...base, "content-range": `bytes */${head.size}` } });
+    if (range) {
+      const o = await c.env.MEDIA.get(key, { range: { offset: range.offset, length: range.length } });
+      if (!o) return c.json({ error: "not_found" }, 404);
+      return new Response(o.body, { status: 206, headers: { ...base, "content-length": String(range.length), "content-range": `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}` } });
+    }
     const o = await c.env.MEDIA.get(key);
     if (!o) return c.json({ error: "not_found" }, 404);
-    return new Response(o.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=600" } });
+    return new Response(o.body, { headers: { ...base, "content-length": String(head.size) } });
   });
 
   // ログインなしの 招待ページ(中身は 名前・@ID・写真・タグだけ)

@@ -1,0 +1,18 @@
+{
+  "opened": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "state": "opened",
+    "takenAt": "2026-12-01T11:00:00.000Z",
+    "unlockAt": "2026-12-02T00:00:00.000Z",
+    "tags": [
+      "夜"
+    ],
+    "place": "目黒区",
+    "url": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvZnVsbC5qcGc?e=1796173860&s=signature",
+    "pinned": false,
+    "kept": false,
+    "kind": "video",
+    "durationMs": 7000,
+    "videoUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvdmlkZW8ubXA0?e=1796173860&s=signature"
+  }
+}

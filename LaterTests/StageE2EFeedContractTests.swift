@@ -74,7 +74,10 @@ struct StageE2EFeedContractTests {
         // 「まだ」の 1件に 出るのは ぼかし ・ 場所 ・ 作者 だけ(フルの URL ・ タグ ・ 撮った 時刻は ない)
         let raw = try #require(try JSONSerialization.jsonObject(with: E2EFixture.data("feed_pending")) as? [String: Any])
         let row = try #require((raw["pending"] as? [[String: Any]])?.first)
-        #expect(Set(row.keys) == ["id", "owner", "blurUrl", "place"])
+        // 段階41:動画の ▶ の ため kind ・ durationMs も 来る(videoUrl は ぼかしの 間 いつも null)
+        #expect(Set(row.keys) == ["id", "owner", "blurUrl", "place", "kind", "durationMs", "videoUrl"])
+        #expect(row["kind"] as? String == "photo")
+        #expect(row["videoUrl"] is NSNull)
     }
 
     @Test("A が のせた あと:B の Home に A の 投稿 1つ ・ 写真 1枚 ・ ひらいた ・ 時刻は 日本時間 20:00")

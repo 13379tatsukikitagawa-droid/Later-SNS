@@ -8,23 +8,28 @@ import { canSeeShotBlur, canSeeShotFull, areFriends, type ShotRow } from "../pol
 import { hit } from "../limits.ts";
 import { signedUrl } from "../signing.ts";
 import { hasExif, isJpeg } from "../exif.ts";
+import { hasMp4Location, isMp4 } from "../mp4.ts";
 import { userCard, userRow } from "../profile.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
 const DAILY_MAX = 3;
 const KEEP_MS = 365 * 86_400_000;
+/** 動画の 上限(720×960 ・ 約3.5Mbps ・ 10秒 約4.5MB に 余裕) */
+export const VIDEO_MAX_BYTES = 6_000_000;
 
 async function tzOf(env: Env, uid: string): Promise<string> { return (await env.DB.prepare("SELECT tz FROM users WHERE uid = ?1").bind(uid).first<{ tz: string }>())?.tz ?? TZ_DEFAULT; }
 const url = (env: Env, key: string, now: Date) => signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now);
-const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at";
+const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at, kind, video_key, duration_ms";
 
 async function myShot(env: Env, uid: string, id: string) {
   return await env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1 AND owner_uid = ?2 AND state != 'deleted'`).bind(id, uid).first<any>();
 }
 
 const createShot = z.object({ client_shot_id: z.string().min(8).max(64), tags: tagsSchema.default([]), place_label: z.string().max(20).optional(),
-  song: z.object({ id: z.string().max(64), title: z.string().max(100), artist: z.string().max(100) }).optional() });
+  song: z.object({ id: z.string().max(64), title: z.string().max(100), artist: z.string().max(100) }).optional(),
+  // 動画(新しい アプリだけ 送る。送らない 古い アプリは 写真の まま)
+  kind: z.enum(["photo", "video"]).default("photo"), durationMs: z.number().int().min(0).max(120_000).optional() });
 
 // シャッターを 押した 時。サーバーの 時刻で 9:00〜24:00・今日 3枚までを 確かめる
 shotRoutes.post("/shots", async (c) => {
@@ -42,9 +47,10 @@ shotRoutes.post("/shots", async (c) => {
   if (n >= DAILY_MAX) return err(c, 409, "daily_limit");
   const id = uuid();
   const unlock = at(addDays(day, 1), "09:00", tz), openUntil = at(addDays(day, 1), "24:00", tz);
-  await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed')")
+  await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state, kind, duration_ms) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed',?12,?13)")
     .bind(id, me, b.client_shot_id, iso(now), day, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)),
-      JSON.stringify(b.tags.map((t) => clean(t))), b.place_label ? clean(b.place_label) : null, b.song ? JSON.stringify(b.song) : null).run();
+      JSON.stringify(b.tags.map((t) => clean(t))), b.place_label ? clean(b.place_label) : null, b.song ? JSON.stringify(b.song) : null,
+      b.kind, b.kind === "video" ? (b.durationMs ?? null) : null).run();
   return c.json({ shot_id: id, unlock_at: iso(unlock) }, 201);
 });
 
@@ -66,6 +72,26 @@ async function upload(c: any, which: "full" | "blur") {
 shotRoutes.put("/shots/:id/full", (c) => upload(c, "full"));
 shotRoutes.put("/shots/:id/blur", (c) => upload(c, "blur"));
 
+// 動画の 本体(焼いた RETRO-8 の mp4)。本人の kind=video の 1枚だけ。full / blur は 今までどおり ポスターの JPEG。
+// 2重(前と 裏で 2回 など)は 上書き しない(先に 置いた 1つの まま ・ 同じ 返事)
+shotRoutes.put("/shots/:id/video", async (c) => {
+  const me = c.get("uid");
+  if (!(await hit(c.env, "upload", me, c.get("now")))) return err(c, 429, "rate_limited");
+  const s = await myShot(c.env, me, c.req.param("id"));
+  if (!s || s.kind !== "video") return err(c, 404, "not_found");
+  if (!(c.req.header("content-type") ?? "").startsWith("video/mp4")) return err(c, 400, "bad_type");
+  if (Number(c.req.header("content-length") ?? 0) > VIDEO_MAX_BYTES) return err(c, 413, "too_large");    // 読む 前に 断る
+  if (s.video_key) return c.json({ ok: true });
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  if (buf.length > VIDEO_MAX_BYTES) return err(c, 413, "too_large");
+  if (!isMp4(buf)) return err(c, 400, "bad_type");
+  if (hasMp4Location(buf)) return err(c, 400, "location_not_allowed");             // 位置情報が まざらない ように
+  const key = `shots/${me}/${s.id}/video.mp4`;
+  await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "video/mp4" } });
+  await c.env.DB.prepare("UPDATE shots SET video_key = ?2 WHERE id = ?1 AND video_key IS NULL").bind(s.id, key).run();
+  return c.json({ ok: true });
+});
+
 // 今日の 1枚を 撮った あと。ひらける 枚数 = 今日 撮った 枚数 − きのうから もう ひらいた 枚数
 shotRoutes.post("/shots/open", async (c) => {
   const me = c.get("uid"), now = c.get("now");
@@ -83,10 +109,17 @@ shotRoutes.post("/shots/open", async (c) => {
   return c.json({ opened: await shotJson(c.env, me, s, now) });
 });
 
+/** 動画の 3つの 項目。videoUrl は 写真の url と 同じ 見える 決まり(full が 見える 時 だけ ・ ぼかしの 間 ・ 友だち前 ・ 9:00 前 は null) */
+async function videoFields(env: Env, s: any, fullVisible: boolean, now: Date) {
+  const video = s.kind === "video";
+  return { kind: video ? "video" : "photo", durationMs: video ? (s.duration_ms ?? null) : null,
+    videoUrl: video && fullVisible && s.video_key ? await url(env, s.video_key, now) : null };
+}
+
 async function shotJson(env: Env, viewer: string, s: any, now: Date) {
   const full = await canSeeShotFull(env, viewer, s as ShotRow, now);
   return { id: s.id, state: s.state, takenAt: s.taken_at, unlockAt: s.unlock_at, tags: JSON.parse(s.tags_json), place: s.place_label,
-    url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at };
+    url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at, ...(await videoFields(env, s, full, now)) };
 }
 
 shotRoutes.get("/shots/mine", async (c) => {
@@ -120,9 +153,9 @@ shotRoutes.post("/shots/:id/private", async (c) => {                            
 shotRoutes.delete("/shots/:id", async (c) => {
   const me = c.get("uid"), s = await myShot(c.env, me, c.req.param("id"));
   if (!s) return err(c, 404, "not_found");
-  const keys = [s.full_key, s.blur_key].filter((k: string | null): k is string => !!k);
+  const keys = [s.full_key, s.blur_key, s.video_key].filter((k: string | null): k is string => !!k);
   if (keys.length) await c.env.MEDIA.delete(keys);
-  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
+  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
   return new Response(null, { status: 204 });
 });
 
@@ -189,14 +222,16 @@ shotRoutes.get("/feed", async (c) => {
   const postedOut = [];
   for (const s of posted.slice(0, 30)) {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
-    postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null });
+    postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
+      ...(await videoFields(c.env, s, true, now)) });
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
     if (!(await canSeeShotBlur(c.env, me, s, now))) continue;
     // まだの 人:場所・ぼかしだけ。撮った 時刻は 返さない。
     // F-C-05:タグは 画面に 出さない(「まだ」の 板は 名前と 場所 ・ きのうの 画面は ぼかしと 場所)ので 送らない
-    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), place: s.place_label });
+    // 動画でも ぼかしの 間は 動画の URL を 出さない(▶ の 印の ため kind ・ 秒数 だけ)
+    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), place: s.place_label, ...(await videoFields(c.env, s, false, now)) });
   }
   const more = posted.length > 30 || pending.length > 30;
   return c.json({ me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null });
