@@ -76,7 +76,7 @@ struct Stage43CaptureModeTests {
         #expect(g.phase == .idle)
     }
 
-    /// ファインダーを なぞる 切りかえは 消した(ピント ・ 2回タップと ぶつけない)。動画の 色は tagPink(新しい 色を 足さない)
+    /// ファインダーを なぞる 切りかえは 消した(ピント ・ 2回タップと ぶつけない)。段階49:撮影画面は 白黒(ピンク ・ ライム ・ 朝焼けの 光 なし)
     @Test func 撮影画面の_ソース() throws {
         guard Stage03aSource.available else { return }
         let files = Stage03aSource.swiftFiles()
@@ -84,7 +84,7 @@ struct Stage43CaptureModeTests {
         #expect(!screen.contains("simultaneousGesture"), "ファインダーの なぞる 切りかえが のこって いる")
         #expect(!screen.contains("CaptureModeSwitch"))
         #expect(screen.contains("CaptureModeRow("))
-        #expect(screen.contains("LTColor.tagPink"))
+        #expect(!screen.contains("LTColor.tagPink"))
         let layer = try #require(files.first { $0.path == "Camera/Services/VideoModeLayer.swift" }).lines.joined(separator: "\n")
         #expect(!layer.contains("struct CaptureModeSwitch"), "古い ピルが のこって いる")
     }

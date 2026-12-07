@@ -178,7 +178,7 @@ struct MarqueeTapeSet: View, Equatable {
     private func chip(_ word: String) -> some View {
         if glass {
             // F-C-06:候補は「#」なしに そろえる(辞書の ことばだけ「#」が 付いて、世界の ことばに 付かない ことが あった)
-            TagGlassChip(text: TagCandidateRules.label(word), style: .glass, large: true, height: chipHeight)
+            TagGlassChip(text: TagCandidateRules.chipText(word), style: .glass, large: true, height: chipHeight)
                 .opacity(selected.contains(word) ? 0.3 : 1)
         } else {
             DymoTape(kind: .word(word), selected: selected.contains(word), tilted: true)
@@ -198,6 +198,9 @@ nonisolated enum TagCandidateRules {
         return w
     }
 
+    /// 段階49:チップに 見せる 字(見本 userfb/12 の とおり ぜんぶ「#」つき に そろえる。読み上げは label =「#」なし)
+    static func chipText(_ word: String) -> String { "#" + label(word) }
+
     /// 流すか(VoiceOver か「視差効果を減らす」の 時は 止めて 折り返す)
     static func flows(voiceOver: Bool, reduceMotion: Bool) -> Bool { !voiceOver && !reduceMotion }
 }
@@ -215,7 +218,7 @@ struct TagCandidateWrap: View {
             TagCandidateFlow(spacing: 8, lineSpacing: 8) {
                 ForEach(words, id: \.self) { word in
                     Button { onTap(word) } label: {
-                        TagGlassChip(text: TagCandidateRules.label(word), style: .glass, large: true, height: 44)
+                        TagGlassChip(text: TagCandidateRules.chipText(word), style: .glass, large: true, height: 44)
                             .opacity(selected.contains(word) ? 0.3 : 1)
                             .modifier(ShakeEffect(animatableData: CGFloat(shakeCounts[word] ?? 0)))
                             .animation(.linear(duration: 0.28), value: shakeCounts[word] ?? 0)

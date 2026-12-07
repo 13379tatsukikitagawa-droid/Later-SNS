@@ -74,14 +74,15 @@ struct Stage14FocusHazeTests {
 struct Stage14TagCandidateTests {
     @Test("SE(キーボードが出た高さ)でも候補が1段以上出る")
     func seShowsAtLeastOneRow() {
-        // SE:667 − 上 20 − キーボード 約260 − 撮るボタン 約76 ≒ 311
+        // SE:667 − 上 20 − キーボード 約260 − 下の すき間 6 ≒ 381(段階49:撮る ボタンは 書く 箱の 中)
         for h in stride(from: 200.0, through: 330.0, by: 10.0) {
             #expect(TagLayoutRules.plan(forHeight: h, hasTags: false).rows >= 1)
             #expect(TagLayoutRules.plan(forHeight: h, hasTags: true).rows >= 1)
         }
-        let se = TagLayoutRules.plan(forHeight: 311, hasTags: false)
+        let se = TagLayoutRules.plan(forHeight: 381, hasTags: false)
         #expect(se.rows == 1 && se.compactQuestion && se.showsDate)
-        #expect(TagLayoutRules.needed(rows: 1, hasTags: false, compactQuestion: true) <= 311)
+        #expect(TagLayoutRules.needed(rows: 1, hasTags: false, compactQuestion: true) <= 381)
+        #expect(TagLayoutRules.needed(rows: 1, hasTags: true, compactQuestion: true) <= 381)     // タグを えらんでも 1段 入る
         // 広い 画面は 今の まま(3段 ・ お題 2行 ・ 日付あり)
         #expect(TagLayoutRules.plan(forHeight: 700, hasTags: false) == TagLayoutRules.Plan(rows: 3))
     }

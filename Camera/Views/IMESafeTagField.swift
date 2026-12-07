@@ -9,6 +9,10 @@ struct IMESafeTagField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
     var placeholder: String = "じぶんで書く"
+    /// 段階49:字の 大きさ(タグ画面の 大きな 箱では 大きく)
+    var fontSize: CGFloat = 20
+    /// 段階49:変換中の 字も ふくめて 欄が 空か(撮る ボタンの 字を かえる だけ。text には さわらない)
+    var onRawEmpty: ((Bool) -> Void)? = nil
     var onCommit: () -> Void                         // 改行（完了）／［追加］
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -18,9 +22,9 @@ struct IMESafeTagField: UIViewRepresentable {
         f.delegate = context.coordinator
         f.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         f.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: UIColor(white: 1, alpha: 0.4)])
-        f.font = .systemFont(ofSize: 20, weight: .heavy)
+        f.font = .systemFont(ofSize: fontSize, weight: .heavy)
         f.textColor = .white
-        f.tintColor = UIColor(red: 0.784, green: 0.949, blue: 0.353, alpha: 1)   // ライムのカーソル
+        f.tintColor = .white                                                // 段階49:白い カーソル(白黒の 画面)
         f.returnKeyType = .done
         f.keyboardAppearance = .dark                                     // 暗い 画面なので 暗い キーボード(この 欄だけ。UIAppearance は 使わない)
         f.autocorrectionType = .no
@@ -49,6 +53,7 @@ struct IMESafeTagField: UIViewRepresentable {
         init(_ p: IMESafeTagField) { parent = p }
 
         @objc func changed(_ f: UITextField) {
+            parent.onRawEmpty?((f.text ?? "").isEmpty)
             guard f.markedTextRange == nil else { return }       // 変換中は、なにもしない
             let clean = TagRules.clean(f.text ?? "")
             if clean != f.text { f.text = clean }                // 変換が終わってから、# や空白をけす

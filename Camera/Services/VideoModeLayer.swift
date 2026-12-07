@@ -4,7 +4,7 @@ import SwiftUI
 // 撮影画面の動画モードの決めごと(画面は v21 の CaptureScreenV21・長押しは ShutterGesture)。
 // 段階43(ユーザーの 決定 2026-12-07 ・ 案 A):ファインダーの すぐ 下に「PHOTO   VIDEO」の 列(iOS の カメラと 同じ 形)。
 // 選んだ 方が まんなか ・ 白 ・ 下に 点。列の タップと 左右スワイプ だけで 切りかえる(ファインダーを なぞる 切りかえは 消した)。
-// 動画:押した 瞬間に 録画(ためない)・ シャッターの ピンクの 丸が 角丸の 四角に ・ はなすと とまる。10秒で 自動。1秒より みじかいと 1枚 使わない。
+// 動画:押した 瞬間に 録画(ためない)・ シャッターの 白い 丸が 白い 角丸の 四角に(段階49:白黒)・ はなすと とまる。10秒で 自動。1秒より みじかいと 1枚 使わない。
 
 enum CaptureMode: String, Equatable {
     case photo, video
@@ -43,7 +43,7 @@ enum VideoShutterRules {
         return 0.16 + 0.6 * k
     }
 
-    /// 秒数の 札「0:03 / 0:10」(点は 札の 中の ピンクの 丸)
+    /// 秒数の 札「0:03 / 0:10」(点は 札の 中の 白い 丸)
     static func timerText(_ elapsed: Double) -> String {
         let e = max(0, min(VideoRules.maxDuration, elapsed))
         return String(format: "%d:%02d / %d:%02d", Int(e) / 60, Int(e) % 60, Int(VideoRules.maxDuration) / 60, Int(VideoRules.maxDuration) % 60)

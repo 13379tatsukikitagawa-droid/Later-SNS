@@ -3,7 +3,7 @@ import SwiftUI
 // v143 Phase 3:#設定(撮る前)。見本 screens/40〜44。
 // 開いたら キーボードが 出ている。左上 ×、右上に ガラスの かたまり「♪ 曲 | 📍 場所」。
 // 日付 + フィルム + のこり、大きい お題、#を 書く 欄(えらんだ タグは 白い チップ・3つまで)、流れる 候補 3段。
-// 下に ライムの 横長の［Shoot］。ルール(TagRules / TagWords / TagDraft / MusicDraft)は 今までの まま。
+// 段階49:白黒(見本 userfb/12)。撮る ボタンは 書く 箱の 右下(つけずに撮る → タグで［Shoot］)。ルール(TagRules / TagWords / TagDraft / MusicDraft)は 今までの まま。
 // 段階42:日付 ・ お題 ・ 書く欄 ・ 候補を 下に よせて［Shoot］の すぐ 上に(間の 大きな 空きを なくす)。候補の 段数は 見積もりで なく
 // 実際の 高さで 決める。［Shoot］は 光らない(段 + しずむ)。キーボードの すぐ 上(6pt)。
 
@@ -82,14 +82,11 @@ struct TagScreenV134: View {
                     .frame(width: g.size.width, height: g.size.height)
             }
             .coordinateSpace(name: Self.space)
+            .padding(.bottom, focused ? TagLayoutRules.keyboardGap : 10)
             if let message {
                 Text(message).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38)
                     .lgGlass(radius: 19).padding(.top, 70).transition(.opacity)
             }
-        }
-        // ［Shoot］は いつも キーボードの すぐ 上。一番 外側の safeAreaInset に 置く(段階42:下の ライムの 光は やめた)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            shootButton.padding(.horizontal, 16).padding(.top, TagLayoutRules.buttonTop).padding(.bottom, focused ? TagLayoutRules.keyboardGap : 10)
         }
         .sheet(isPresented: $showsMusic) {
             MusicSheet(current: music) { pick in MusicDraft.save(pick); music = pick }
@@ -111,44 +108,58 @@ struct TagScreenV134: View {
         }
     }
 
+    /// 段階49(白黒 ・ 見本 userfb/12):上から ×と ♪ → お題 → 大きな 書く 箱(右下に 撮る)→ いま人気 + 追加 → 流れる 候補。
+    /// 撮る ボタンは 箱の 中 なので、キーボードの 上に 別の ボタンは 置かない。候補の 段数は 実際の 高さで 決める(段階42)
     private func mainColumn(_ plan: TagLayoutRules.Plan, rows count: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            topRow.padding(.horizontal, 16).padding(.top, 8)
-            // 段階42:のこりの 空きは 上(ボタンの 行の 下)に まとめる。かたまりは［Shoot］の すぐ 上
-            Spacer(minLength: TagLayoutRules.minTopGap)
-            // F-C-06:せまい 時(SE + キーボード)は お題を 1行に、それでも 足りなければ 日付の 行を かくして、候補を 1段は 出す
+            topRow(showsDate: plan.showsDate).padding(.horizontal, 16).padding(.top, 8)
+            // F-C-06:せまい 時(SE + キーボード)は お題を 1行 ・ 箱を 1行(# ・ 欄 ・ 撮る)に、それでも 足りなければ 日付を かくして、候補を 1段は 出す
             VStack(alignment: .leading, spacing: 0) {
-                if plan.showsDate { dateRow.padding(.horizontal, 22) }
                 Text(verbatim: DailyQuestion.text(offset: questionOffset))
-                    .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(.white)
+                    .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(LTColor.ink)
                     .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
                     .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
                     .accessibilityHint("タップで次のお題")
-                field.padding(.horizontal, 16).padding(.top, TagLayoutRules.fieldGap)
+                field(compact: plan.compactQuestion)
+                    .padding(.horizontal, 16).padding(.top, TagLayoutRules.fieldGap)
+                popularHead.padding(.leading, 22).padding(.trailing, 16).padding(.top, TagLayoutRules.popularTop)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            .padding(.top, TagLayoutRules.minTopGap)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height - TagLayoutRules.minTopGap } action: { headerHeight = $0 }
             TagMarqueeStack(rows: rows, count: count, phases: phases, selected: tags, shakeCounts: shakeCounts,
                             flows: TagCandidateRules.flows(voiceOver: voiceOver, reduceMotion: reduceMotion || Self.debugWrap),
                             space: Self.space, onTap: { add($0) })
                 .equatable()
                 .containerRelativeFrame(.horizontal).clipped().padding(.top, TagLayoutRules.marqueeGap)
-            // キーボードが ない 時だけ、候補と［Shoot］の 間に 少し 息つぎ(のびすぎない)
-            if !focused { Spacer(minLength: 0).frame(maxHeight: TagLayoutRules.restGap) }
+            Spacer(minLength: 0)
         }
     }
 
     @State private var questionOffset = 0
+    /// 段階49:変換中の 字も ふくめて 欄が 空か(撮る ボタンの 字だけ に 使う)
+    @State private var rawEmpty = true
 
     // MARK: 上
 
-    private var topRow: some View {
-        HStack {
+    private func topRow(showsDate: Bool) -> some View {
+        HStack(spacing: 8) {
             Button { close() } label: {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
+                Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 44, height: 44).background(LTColor.surface2, in: Circle())
+                    .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
             }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("とじる")
-            Spacer(minLength: 8)
+            // 段階49:日付 ・ のこりは 見本に ない ので 上の 行に 小さく(入らなければ のこり だけ → 出さない)
+            if showsDate {
+                ViewThatFits(in: .horizontal) {
+                    dateInfo(full: true)
+                    dateInfo(full: false)
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .frame(maxWidth: .infinity).layoutPriority(-1)
+            } else {
+                Spacer(minLength: 8)
+            }
             if PublicRulesS47.showsFriendsOnlyChip(visibility: myVisibility.value) {
                 // 段階47:× と 曲 | 場所 の 間(同じ 列 ・ 重ねない)。せまい 時は 鍵の 絵 だけ
                 ViewThatFits(in: .horizontal) {
@@ -156,90 +167,146 @@ struct TagScreenV134: View {
                     FriendsOnlyChipS47(isOn: $friendsOnly, iconOnly: true)
                 }
             }
-            // 右上の ガラスの かたまり:♪ 曲 | 📍 場所(シートを 出す ボタンは トンを 鳴らさない)
+            // 右上:♪ 曲 | 📍 場所(段階49:白黒の まる。えらぶ 前は 絵 だけ ・ えらんだら 名前も)。シートを 出す ボタンは トンを 鳴らさない
             HStack(spacing: 0) {
                 Button { LTHaptics.play(.sheet); focused = false; showsMusic = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "music.note").foregroundStyle(music == nil ? LTColor.ink2 : LTColor.lime)
-                        Text(music.map { $0.shortTitle } ?? "曲").lineLimit(1).frame(maxWidth: 96)
-                    }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 44)
+                    topItem(icon: "music.note", text: music.map { $0.shortTitle })
                 }.accessibilityLabel(music.map { "曲。\($0.shortTitle)" } ?? "曲をつける")
-                Rectangle().fill(Color.white.opacity(0.18)).frame(width: 1, height: 20)
+                Rectangle().fill(LTColor.hairline2).frame(width: 1, height: 20)
                 Button { LTHaptics.play(.sheet); focused = false; showsPlace = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "mappin").foregroundStyle(place == nil ? LTColor.ink2 : LTColor.lime)
-                        Text(place ?? "場所").lineLimit(1).frame(maxWidth: 96)
-                    }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 44)
+                    topItem(icon: "mappin", text: place)
                 }.accessibilityLabel(place.map { "場所。\($0)" } ?? "場所をつける")
             }
-            .buttonStyle(.plain).ltGlass(in: Capsule(), interactive: true)
+            .buttonStyle(.plain)
+            .background(LTColor.surface2, in: Capsule())
+            .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
         }
     }
 
-    private var dateRow: some View {
-        HStack(spacing: 10) {
-            Text(HomeV134Rules.dayLabel(Date())).font(LTFont.display(19)).tracking(0.5).foregroundStyle(LTColor.ink2)
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { i in
-                    let used = i < FilmRoll.shotsPerDay - left
-                    // v147 S3:のこりは うすく 塗った 四角(白 30%)・撮った コマは 白。線だけの 四角は やめる
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(used ? Color.white : Color.white.opacity(0.3))
-                        .frame(width: 11, height: 16)
-                }
-            }.accessibilityHidden(true)
-            Text("のこり\(max(0, left))枚").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            Spacer(minLength: 0)
-        }.accessibilityElement(children: .combine)
+    private func topItem(icon: String, text: String?) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(text == nil ? LTColor.ink2 : LTColor.ink)
+            if let text { Text(text).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).frame(maxWidth: 88) }
+        }
+        .padding(.horizontal, text == nil ? 0 : 14).frame(minWidth: 44).frame(height: 44)
+        .contentShape(Rectangle())
     }
 
-    // MARK: #を 書く 欄
+    /// 日付 ・ のこり(段階49:小さく ・ 灰色 ・ 上の 行の まんなか)
+    private func dateInfo(full: Bool) -> some View {
+        HStack(spacing: 6) {
+            if full {
+                Text(HomeV134Rules.dayLabel(Date())).tracking(0.5)
+                HStack(spacing: 3) {
+                    ForEach(0..<3, id: \.self) { i in
+                        let used = i < FilmRoll.shotsPerDay - left
+                        RoundedRectangle(cornerRadius: 2, style: .continuous).fill(used ? LTColor.ink : LTColor.surface4)
+                            .frame(width: 7, height: 11)
+                    }
+                }.accessibilityHidden(true)
+            }
+            Text("のこり\(max(0, left))枚")
+        }
+        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+        .accessibilityElement(children: .combine)
+    }
 
-    private var field: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 上に 白い 光 ・ 大きな 灰色の # ・ 左下 0 / 3 ・ 右下に 撮る)
+
+    /// compact(SE + キーボード)は 1行:# ・ 欄 ・ 撮る(0 / 3 は 出さない ・ えらんだ 札で わかる)
+    private func field(compact: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
             if !tags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(tags, id: \.self) { t in
                             Button { remove(t) } label: {
                                 HStack(spacing: 6) {
-                                    Text("#").foregroundStyle(LTColor.paperLabel); Text(t).foregroundStyle(LTColor.limeInk)   // F-Z-03:白い 札の 上は 紙の 字
-                                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.paperLabel)
+                                    Text("#").foregroundStyle(LTColor.ink3); Text(t).foregroundStyle(LTColor.bg)   // 白い 札に 黒い 字(# は 飾りの字)
+                                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.ink3)
                                 }
-                                .font(LTFont.ui(14, weight: .bold)).padding(.horizontal, 10).frame(height: 32).background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .font(LTFont.ui(15, weight: .heavy)).padding(.horizontal, 12).frame(height: 34)
+                                .background(LTColor.ink, in: Capsule())
                                 .modifier(SealShake(count: shakeCounts[t, default: 0]))
                                 .frame(minHeight: 44).contentShape(Rectangle())                   // 押せる 範囲は 44pt
                             }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
                         }
                     }
-                }.fixedSize(horizontal: false, vertical: true)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 4)
             }
-            HStack(spacing: 10) {
-                Text("#").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.lime)
-                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "じぶんで書く") { commitInput() }
-                    .frame(height: 40)
-                if trimmed.isEmpty {
-                    Text("\(tags.count)/\(TagRules.maxCount)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.lime).monospacedDigit()
-                        .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")
-                } else {
-                    Button { commitInput() } label: {
-                        Text("追加").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 16).frame(height: 36)
-                            .background(LTColor.lime, in: Capsule()).frame(minWidth: 44, minHeight: 44)
-                    }.buttonStyle(PressShrinkStyle())
+            // 見本:# は 箱の なかほど(光の 下)。タグの 札が ある 時と せまい 時は つめる
+            if !compact && tags.isEmpty { Spacer(minLength: 0) }
+            HStack(spacing: 8) {
+                Text("#").font(LTFont.ui(compact ? 30 : 40, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
+                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", fontSize: 24,
+                                onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }) { commitInput() }
+                    .frame(height: 48)
+                if compact { shootButton }
+            }
+            if !compact {
+                Spacer(minLength: 6)
+                HStack(alignment: .bottom, spacing: 8) {
+                    counter.padding(.bottom, 12)
+                    Spacer(minLength: 8)
+                    shootButton
                 }
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, tags.isEmpty ? 0 : 12)
-        .frame(minHeight: 56)                                   // v148 S1:書く 欄は 1行(56pt)。箱の 高さは 中身(えらんだ タグの 行 + 書く 欄)に 合わせる
-        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(focused || !tags.isEmpty ? LTColor.lime.opacity(0.7) : LTColor.hairline2, lineWidth: 1.5))
+        .padding(.leading, 20).padding(.trailing, 12).padding(.top, tags.isEmpty ? 12 : 10).padding(.bottom, compact ? 8 : 12)
+        .frame(maxWidth: .infinity, minHeight: (compact ? 0 : TagLayoutRules.field) + (tags.isEmpty ? 0 : TagLayoutRules.chipsRow), alignment: .topLeading)
+        .background {
+            // 上の 白い 光(色は 足さない ・ 動かさない ・ 1回 描く だけ)。タグの 白い 札が 出たら 消す(札が 読める ように)
+            shape.fill(LTColor.surface1)
+                .overlay(
+                    EllipticalGradient(colors: [LTColor.ink.opacity(0.8), LTColor.ink.opacity(0.18), .clear], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.55)
+                        .opacity(tags.isEmpty ? 1 : 0)
+                )
+                .clipShape(shape)
+        }
+        .overlay(shape.strokeBorder(focused ? LTColor.hairline2 : LTColor.hairline, lineWidth: 1))
+        .contentShape(shape)
+        .onTapGesture { if !isFull { focused = true } }
         .fixedSize(horizontal: false, vertical: true)
         .modifier(FieldShake(count: fieldShake))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: tags.isEmpty)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var counter: some View {
+        Text("\(tags.count) / \(TagRules.maxCount)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
+            .contentTransition(.numericText())
+            .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")
+    }
+
+    /// いま人気 + 追加(見本:左に 灰色の 小見出し ・ 右に 灰色の まる。書いた ことばが ある 時だけ 白く)
+    private var popularHead: some View {
+        HStack {
+            Text(LTCopy.tagPopular).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button { commitInput() } label: {
+                Text("追加").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.bg)
+                    .padding(.horizontal, 18).frame(height: 34)
+                    .background(trimmed.isEmpty ? LTColor.ink2 : LTColor.ink, in: Capsule())
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(PressShrinkStyle())
+            .disabled(trimmed.isEmpty)
+            .accessibilityHint("書いたことばをタグにする")
+        }
+        .frame(height: TagLayoutRules.popularHead)
     }
 
     private var shootButton: some View {
-        // 段階42:字は 英語の［Shoot］(読み上げは「撮る」)。撮影と 同じ 振動は ボタンの 中。書く 欄(入力)には さわらない
-        ShotButton(title: canShoot ? LTCopy.tagShoot : "今日は、ここまで", dim: !canShoot, haptic: canShoot) { start() }
-            .accessibilityLabel(canShoot ? LTCopy.tagShootA11y : "今日は、ここまで")
+        // 段階49:タグ(書きかけ も)が ない 時 = 灰色の「つけずに撮る」・ ある 時 = 白い［Shoot］(読み上げは「撮る」)。撮影と 同じ 振動は ボタンの 中
+        let words = !tags.isEmpty || !trimmed.isEmpty || !rawEmpty
+        return ShotButton(title: canShoot ? (words ? LTCopy.tagShoot : LTCopy.tagShootBare) : "今日は、ここまで",
+                          bare: !words || !canShoot, dim: !canShoot, haptic: canShoot) { start() }
+            .accessibilityLabel(canShoot ? (words ? LTCopy.tagShootA11y : LTCopy.tagShootBareA11y) : "今日は、ここまで")
+            .accessibilityIdentifier("tag.shoot")
+            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: words)
     }
 
     // MARK: 動き
@@ -271,17 +338,17 @@ struct TagScreenV134: View {
 
     private func commitInput() {
         let raw = input
-        guard !TagRules.clean(raw).isEmpty else { if !raw.isEmpty { input = "" }; return }
+        guard !TagRules.clean(raw).isEmpty else { if !raw.isEmpty { input = ""; rawEmpty = true }; return }
         var next = tags
         switch TagRules.add(raw, to: &next) {
         case .added:
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tags = next; input = "" }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.7)) { tags = next; input = ""; rawEmpty = true }
             LTHaptics.play(.select)
             DispatchQueue.main.async { focused = true }                                    // 続けて 打てる ように フォーカスを 残す
         case .alreadyThere:
-            LTHaptics.play(.select); shakeCounts[TagRules.clean(raw), default: 0] += 1; input = ""
+            LTHaptics.play(.select); shakeCounts[TagRules.clean(raw), default: 0] += 1; input = ""; rawEmpty = true
         case .full: refuse(nil)
-        case .empty: input = ""
+        case .empty: input = ""; rawEmpty = true
         }
     }
 
@@ -296,7 +363,7 @@ struct TagScreenV134: View {
         // 書きかけの まま「撮る」を 押したら、そのタグも つけて 撮る
         var next = tags
         if TagRules.add(input, to: &next) == .added { tags = next }
-        input = ""
+        input = ""; rawEmpty = true
         onStart(!tags.isEmpty)                                       // 振動は ShotButton(撮影と 同じ)
     }
 
@@ -314,26 +381,30 @@ struct TagScreenV134: View {
 /// 欄の 画面は かえず、候補の 段だけ 減らす(UITextField を つくりなおさない ため)
 enum TagLayoutRules {
     static let top: CGFloat = 52          // 上の ボタンの 行(8 + 44)
-    static let dateRow: CGFloat = 24
+    /// 段階49:日付 ・ のこりは 上の ボタンの 行の 中(高さを 使わない)
+    static let dateRow: CGFloat = 0
     static let question: CGFloat = 6 + 80 // お題(2行ぶん)
-    static let fieldGap: CGFloat = 20
-    static let field: CGFloat = 56
-    static let chipsRow: CGFloat = 12 + 44 + 10   // えらんだ タグの 行が 出た とき 欄が のびる ぶん
-    static let marqueeGap: CGFloat = 16
+    static let fieldGap: CGFloat = 14
+    /// 段階49:大きな 書く 箱(見本 userfb/12。右下に 撮る)。せまい 時は 低く
+    static let field: CGFloat = 148
+    static let fieldCompact: CGFloat = 76      // 1行(# ・ 欄 ・ 撮る)
+    static let chipsRow: CGFloat = 44 + 4     // えらんだ タグの 行が 出た とき 箱が のびる ぶん
+    /// いま人気 + 追加 の 行(上の あき + 44)
+    static let popularTop: CGFloat = 10
+    static let popularHead: CGFloat = 44
+    static let marqueeGap: CGFloat = 0
     static let marqueeRow: CGFloat = 52
     static let rowSpacing: CGFloat = 8
-    static let margin: CGFloat = 16
+    static let margin: CGFloat = 8
 
     static let questionLine: CGFloat = 40 // お題を 1行に した 時に へる ぶん
 
     // 段階42:実際の 高さで 段数を 決める(見積もりの お題 2行ぶんで 1段 へらし、ボタンの 上に 大きな 空きが 出ていた)
     /// 上の ボタンの 行と かたまりの 間(いちばん せまい 時)
     static let minTopGap: CGFloat = 8
-    /// 候補と［Shoot］の 間(ボタンの 上の 余白)
-    static let buttonTop: CGFloat = 8
-    /// ［Shoot］の 段と キーボードの 間
+    /// 候補と キーボードの 間
     static let keyboardGap: CGFloat = 6
-    /// キーボードが ない 時の 候補と［Shoot］の 間の 息つぎ(これより のばさない)
+    /// キーボードが ない 時の 下の 息つぎ(これより のばさない)
     static let restGap: CGFloat = 32
 
     /// header = 日付 ・ お題 ・ 書く欄 の 実際の 高さ(まだ はかって いない 時は 0 → fallback)。1〜3段
@@ -352,7 +423,8 @@ enum TagLayoutRules {
     }
 
     static func needed(rows: Int, hasTags: Bool, compactQuestion: Bool = false, showsDate: Bool = true) -> CGFloat {
-        var h = top + (showsDate ? dateRow : 0) + question - (compactQuestion ? questionLine : 0) + fieldGap + field + (hasTags ? chipsRow : 0) + margin
+        var h = top + minTopGap + (showsDate ? dateRow : 0) + question - (compactQuestion ? questionLine : 0)
+            + fieldGap + (compactQuestion ? fieldCompact : field) + (hasTags ? chipsRow : 0) + popularTop + popularHead + margin
         if rows > 0 { h += marqueeGap + marqueeHeight(rows: rows) }
         return h
     }

@@ -8,7 +8,7 @@ final class TagInputUITests: XCTestCase {
 
     private func launch() throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-debugRoute", "tag", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+        app.launchArguments += ["-debugRoute", "tag", "-devUID", "sim_user", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                 "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                 "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"]
         app.launch()
@@ -57,11 +57,12 @@ final class TagInputUITests: XCTestCase {
         sleep(1)
         XCTAssertEqual(app.state, .runningForeground)
         XCTAssertEqual(f.value as? String, "あかさ", "かなが 入らない")
-        // 「撮る」は キーボードの すぐ 上・欄は 「撮る」の 上(かくれない・かさならない)
-        let kb = app.keyboards.firstMatch.frame, shoot = app.buttons["撮る"].firstMatch.frame, fr = f.frame
+        // 「撮る」は 書く 箱の 中(段階49)・ キーボードに かくれない ・ 欄と かさならない(せまい 画面では 同じ 行の 右)
+        let kb = app.keyboards.firstMatch.frame, shoot = app.buttons["tag.shoot"].firstMatch.frame, fr = f.frame
         XCTAssertLessThanOrEqual(shoot.maxY, kb.minY + 1, "「撮る」が キーボードに かくれた")
-        XCTAssertLessThanOrEqual(fr.maxY, shoot.minY, "書く欄が 「撮る」に かさなった")
-        XCTAssertTrue(app.buttons["撮る"].firstMatch.isHittable)
+        XCTAssertFalse(fr.insetBy(dx: 1, dy: 1).intersects(shoot), "書く欄が 「撮る」に かさなった")
+        XCTAssertTrue(app.buttons["tag.shoot"].firstMatch.isHittable)
+        XCTAssertEqual(app.buttons["tag.shoot"].firstMatch.label, "撮る", "書きかけ(変換中)でも［Shoot］に ならない")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; add(shot)
     }
 
@@ -87,7 +88,7 @@ final class TagInputUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["タグは 3つまで"].firstMatch.waitForExistence(timeout: 3), "4つ目の ことわりが 出ない")
         XCTAssertFalse(chip(app, "no").exists, "4つ目が 入った")
         // タグが 3つ 出て 欄が のびても「撮る」は キーボードに かくれない
-        let kb = app.keyboards.firstMatch.frame, shoot = app.buttons["撮る"].firstMatch.frame
+        let kb = app.keyboards.firstMatch.frame, shoot = app.buttons["tag.shoot"].firstMatch.frame
         XCTAssertLessThanOrEqual(shoot.maxY, kb.minY + 1, "「撮る」が キーボードに かくれた")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; add(shot)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/private/tmp/claude-501/tag-ui-3tags.png"))

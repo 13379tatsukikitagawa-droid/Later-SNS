@@ -52,7 +52,7 @@ struct FocusBracketsV143: View {
             let r = FocusPullRules.rect(in: geo.size, focus: focus, progress: p)
             BracketCornersV143()
                 .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .shadow(color: phase == .locked ? LTColor.lime.opacity(0.8) : .black.opacity(0.45), radius: phase == .locked ? 6 : 3)
+                .shadow(color: phase == .locked ? LTColor.ink.opacity(0.7) : .black.opacity(0.45), radius: phase == .locked ? 6 : 3)
                 .frame(width: r.width, height: r.height)
                 .scaleEffect(phase == .locked ? 0.9 : 1)
                 .position(x: r.midX, y: r.midY)
@@ -63,13 +63,8 @@ struct FocusBracketsV143: View {
         .accessibilityHidden(true)
     }
 
-    private var color: Color {
-        switch phase {
-        case .tapped: return LTColor.focusTap
-        case .locked: return LTColor.lime
-        default: return .white
-        }
-    }
+    /// 段階49:撮影画面は 白黒(タップ ・ 合った 時は 光 ・ 縮みで 見せる。黄 ・ ライムは 使わない)
+    private var color: Color { LTColor.ink }
 }
 
 /// 四すみだけの 線(腕 22pt・角丸 7)
