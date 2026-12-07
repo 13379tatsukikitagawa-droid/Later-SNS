@@ -265,9 +265,7 @@ struct Stage03bToastTests {
     /// 3b で うつした:Home(TodayView)・Friends ・ さがす ・ Friends の シート ・ 通知 ・ QR を 読む ・ 撮影 ・ 新しい Trip ・ Trip の 部屋 ・ Trip の チャット ・ 初回設定。
     /// のこり(Trip の 外側 ・ プロフィール ・ 共有 ・ QR の チェキ ・ 古い 画面 ・ DEBUG の 確認画面)は 次の 段階で うつす(DESIGN_SPEC 8.4)
     static let legacyToastFiles: Set<String> = [
-        "Group/Views/NewGroupFlowView.swift", "Profile/Views/ProfileShelfView.swift", "Today/FriendScreenV48.swift",
-        "Today/GroupChatRoom.swift", "Today/GroupSettings.swift", "Today/MEScreenV19.swift",
-        "Today/RecapPlayerView.swift", "Today/V134/ProfileV143.swift", "Today/V134/ShareInviteV134.swift",
+        "Group/Views/NewGroupFlowView.swift", "Today/GroupChatRoom.swift", "Today/GroupSettings.swift", "Today/V134/ProfileV143.swift", "Today/V134/ShareInviteV134.swift",
         "Today/V134/TripPhotoViewerV143.swift", "Today/V134/TripQRSheetV143.swift", "Today/V134/TripRecapV143.swift",
         "Today/V134/TripRoomV143Host.swift", "Today/V152/RecapV152.swift",
         "Today/V165/FriendNoticeV165.swift", "Today/V64/ProfileEditV88View.swift", "Today/V64/ProfileV82View.swift",

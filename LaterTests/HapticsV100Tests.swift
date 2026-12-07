@@ -58,18 +58,6 @@ struct HapticsV100Tests {
         #expect(Haptics.Tuning.gaps[.notch] == 0.055)
     }
 
-    @Test func カウントダウンの数と音() {
-        #expect(HapticCountdown.shownNumber(10) == 10 && HapticCountdown.shownNumber(0.4) == 1)
-        #expect(HapticCountdown.shownNumber(10.5) == nil && HapticCountdown.shownNumber(0) == nil)
-        #expect(HapticCountdown.kind(for: 4) == .tick && HapticCountdown.kind(for: 3) == .click)
-        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 8, minute: 59, second: 50))!
-        let n = HapticCountdown.nearest(after: d, calendar: cal)
-        #expect(n.target == .open && abs(n.seconds - 10) < 0.001)
-        let e = cal.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 23, minute: 59, second: 55))!
-        #expect(HapticCountdown.nearest(after: e, calendar: cal).target == .lights)
-    }
-
     @Test func スクロール_区切りと_はやさ() {
         setup(.strong)
         let m = ScrollHapticsModel()

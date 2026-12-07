@@ -45,8 +45,8 @@ struct GroupLeaveOverlay: View {
 
     private static let holdDuration: TimeInterval = 1.0
     /// v106 §6:Trip(V64)では 1.2秒
-    private var hold: TimeInterval { UIFlag.v64 ? 1.2 : Self.holdDuration }
-    private var v106: Bool { UIFlag.v64 }
+    private var hold: TimeInterval { 1.2 }
+    private var v106: Bool { true }
     private static let circleDiameter: CGFloat = 220
     private static let red = Color(hex: "FF7A85")
     private static let orange = Color(hex: "FFB26E")

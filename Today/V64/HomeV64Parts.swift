@@ -25,55 +25,6 @@ enum HV {
 
 // MARK: - カメラの 絵(線画)
 
-/// モックの `CMG`(viewBox -4 -2 72 54):角丸の 本体 + 上の 出っぱり
-struct HVCameraBody: Shape {
-    func path(in r: CGRect) -> Path {
-        let sx = r.width / 72, sy = r.height / 54
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + (x + 4) * sx, y: r.minY + (y + 2) * sy) }
-        var p = Path()
-        p.move(to: P(10, 12))
-        p.addLine(to: P(19, 12))
-        p.addLine(to: P(23, 5.5))
-        p.addQuadCurve(to: P(25.6, 4), control: P(24, 4.3))
-        p.addLine(to: P(38.4, 4))
-        p.addQuadCurve(to: P(41, 5.5), control: P(40, 4.3))
-        p.addLine(to: P(45, 12))
-        p.addLine(to: P(54, 12))
-        p.addQuadCurve(to: P(60, 18), control: P(60, 12))
-        p.addLine(to: P(60, 42))
-        p.addQuadCurve(to: P(54, 48), control: P(60, 48))
-        p.addLine(to: P(10, 48))
-        p.addQuadCurve(to: P(4, 42), control: P(4, 48))
-        p.addLine(to: P(4, 18))
-        p.addQuadCurve(to: P(10, 12), control: P(4, 12))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// カメラの 絵:本体 + レンズ + 絞り + ライムの 点(フラッシュ)。`aperture` = 絞りの 大きさ(押すと 0.45)
-struct HVCameraGlyph: View {
-    var width: CGFloat = 67
-    var line: CGFloat = 3.2
-    var color: Color = .white
-    var aperture: CGFloat = 1
-    var showsFlash = true
-
-    var body: some View {
-        let s = width / 72
-        ZStack(alignment: .topLeading) {
-            HVCameraBody().stroke(color, style: StrokeStyle(lineWidth: line, lineJoin: .round))
-            Circle().stroke(color, lineWidth: line).frame(width: 23 * s, height: 23 * s).offset(x: (32 - 11.5 + 4) * s, y: (29 - 11.5 + 2) * s)
-            Circle().fill(color).frame(width: 10.4 * s * aperture, height: 10.4 * s * aperture)
-                .offset(x: (32 - 5.2 * aperture + 4) * s, y: (29 - 5.2 * aperture + 2) * s)
-            if showsFlash {
-                Circle().fill(HV.lime).frame(width: 4.8 * s, height: 4.8 * s).offset(x: (51.5 - 2.4 + 4) * s, y: (20 - 2.4 + 2) * s)
-            }
-        }
-        .frame(width: width, height: width * 54 / 72, alignment: .topLeading)
-    }
-}
-
 /// 写真が 重なった 絵(Yesterday)
 struct HVStackGlyph: View {
     var size: CGFloat = 26
@@ -116,36 +67,6 @@ struct HVIcon: View {
 
 // MARK: - ガラスの ふち(光の 向きで 動く)
 
-struct HVRim: View {
-    var radius: CGFloat
-    var width: CGFloat = 1.2
-    var body: some View { LGGlassEdge(radius: radius, width: width) }
-}
-
-/// すりガラス(旧 OS でも 同じ 見え方):白 + うしろを ぼかす + ふち
-struct HVGlass<S: InsettableShape>: ViewModifier {
-    let shape: S
-    var tint: Double = 0.14
-    var blur: Bool = true
-    var edge: CGFloat = 1.2
-    var radius: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .background(shape.fill(Color.white.opacity(tint)))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
-            .overlay(HVRim(radius: radius, width: edge))
-    }
-}
-
-extension View {
-    func hvGlass(radius: CGFloat, tint: Double = 0.14, edge: CGFloat = 1.2) -> some View {
-        modifier(HVGlass(shape: RoundedRectangle(cornerRadius: radius, style: .continuous), tint: tint, edge: edge, radius: radius))
-    }
-}
-
-// MARK: - 押した ときの ばね
-
 struct HVPress: ButtonStyle {
     var scale: CGFloat = 0.9
     var onPress: ((Bool) -> Void)? = nil
@@ -158,4 +79,3 @@ struct HVPress: ButtonStyle {
 }
 
 // MARK: - ステッカー(星・波線・花)
-

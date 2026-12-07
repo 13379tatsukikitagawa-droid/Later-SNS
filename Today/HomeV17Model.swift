@@ -1,5 +1,6 @@
 import SwiftUI
 
+// F-Z-20 の のこり:v17 の 区画の 画面は 消した。のこりは 今の 画面(ウィジェット など)が 使う きまりだけ。
 // v17「下までスクロールできる Home」の決めごと(見本:Docs/Mocks/later_home_v17_scroll.html の v17css と最後の script)。
 // 1画面目(v8)はそのまま。その下に続く区画の並び・数字・中身をここにまとめる。
 
@@ -263,41 +264,4 @@ struct V17Friend: Identifiable, Equatable {
     let shotsToday: Int
     /// グループのFriend(つつける)。QR で つながっただけの人は nil
     let home: HomeFriend?
-}
-
-/// v17 の区画に渡す中身
-struct HomeV17Data: Equatable {
-    var shots: [Date] = []
-    /// v20:動画のこま(撮った時刻 → 長さ)
-    var videoDurations: [Date: Double] = [:]
-    var words: [WorldWordsStore.Word] = []
-    var countries: Int?
-    var friends: [V17Friend] = []
-
-    static let empty = HomeV17Data()
-}
-
-/// v17 の区画からの操作(TodayView がつなぐ)
-struct HomeV17Actions {
-    var toast: (String) -> Void = { _ in }
-    /// 「+ 撮る」:月と同じく、タグ画面へ
-    var shoot: () -> Void = {}
-    /// 撮った日のことば:昨日のホーム(Mondo)へ(アイコン2回タップと同じ)
-    var openMondo: () -> Void = {}
-    /// 呼ぶ・合言葉・QR(Friendの画面)
-    var openFriends: () -> Void = {}
-    /// v47:ことばのカード → Mondo を そのことばで しぼって ひらく
-    var openWord: (String) -> Void = { _ in }
-}
-
-/// スクロール位置(ここを読む小さな View だけが、スクロールのたびに描きなおされる)
-@Observable
-final class HomeV17Scroll {
-    var offset: CGFloat = 0
-}
-
-/// 長押しでためている間の、画面の揺れ(0〜1)
-@Observable
-final class HomeV17Feel {
-    var rattle: Double = 0
 }

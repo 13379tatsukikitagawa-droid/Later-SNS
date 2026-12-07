@@ -177,10 +177,8 @@ struct Stage03aHapticsTests {
             ("Profile/Views/ProfileFilmHaptics.swift", "Haptics.play(.oldHeavy, intensity: 1.0)"),
             ("Theme/HapticsManager.swift", "public static func swipeFeedback() { Haptics.play(.oldLight) }"),
             ("Theme/HapticsManager.swift", "public static func cardChange() { Haptics.play(.oldMedium) }"),
-            ("Today/TodayView.swift", "Haptics.play(.homeSwitch)"),
             ("Today/TodayView.swift", "Haptics.play(.oldError)"),
             ("Today/TodayView.swift", "Haptics.play(.oldSoft)"),
-            ("Today/HomeV5Chrome.swift", "Haptics.play(.oldMedium)"),
             ("Today/V152/RecapV152.swift", "{ Haptics.play(.oldSoft) } }"),
             ("Today/V152/RecapV152.swift", "if page == 6 { Haptics.play(.oldSoft) }"),
             // ZeroFriendsHomeV159 の 候補の ×(contacts.dismiss)は 段階4(F-D-07)で 行ごと なくなった
@@ -364,7 +362,7 @@ struct Stage03aInkTests {
     /// ウィジェットと ライブ アクティビティ(LaterWidget/)は 段階17(F-F-07)で 11pt 以上(仕様 2.6)に した ので、のこり 0
     static let smallTextBaseline: [String: Int] = [
         "Camera/Views/ExposureCameraView.swift": 1, "Group/Views/NewGroupFlowView.swift": 2, "Onboarding/V64/OnboardingV134Steps.swift": 1,
-        "Profile/Views/ProfileEditScreen.swift": 1, "Today/FriendScreenV48.swift": 2, "Today/HomeDarkroom.swift": 1,
+        "Profile/Views/ProfileEditScreen.swift": 1,
         "Today/V134/EmptyFriendsV134.swift": 1, "Today/V134/HomeV134View.swift": 4, "Today/V134/ProfileV143.swift": 3,
         "Today/V134/TripStubV144.swift": 2, "Today/V145/DevelopingView.swift": 1, "Today/V147/PinStageV147.swift": 1,
         "Today/V147/TripInsideV147.swift": 2, "Today/V149/ProfileHeadV149.swift": 1, "Today/V152/TeaserV152.swift": 2,
@@ -477,11 +475,8 @@ struct Stage03aColorTests {
     /// 見える 所は ライムに した。のこりは 見えない 古い 画面(段階22 で 片づけ)・
     /// 色の 置き場の 定義(LaterColor ・ Darkroom)
     static let greenLegacyFiles: Set<String> = [
-        "Group/Views/NewGroupFlowView.swift", "Theme/LaterColor.swift", "Today/FriendScreenV48.swift", "Today/FriendsClockCard.swift",
-        "Today/HomeDarkroom.swift", "Today/HomeDevelopViewer.swift",
-        "Today/HomeLightsPanel.swift", "Today/HomeMoon.swift", "Today/HomeV22.swift", "Today/HomeV5Group.swift", "Today/LaterHeader.swift",
-        "Today/OnThisDaySection.swift", "Today/UnlockPostView.swift",
-        "Today/V64/FriendsV68View.swift", "Today/V64/HomeV68Lens.swift", "Today/V64/MEV86View.swift", "Today/V64/TripNewV83View.swift",
+        "Group/Views/NewGroupFlowView.swift", "Theme/LaterColor.swift", "Today/HomeKeptRules.swift", "Today/HomeMoon.swift", "Today/UnlockPostView.swift",
+        "Today/V64/FriendsV68View.swift", "Today/V64/MEV86View.swift", "Today/V64/TripNewV83View.swift",
     ]
 
     static let bannedGreens = ["24A03C", "3BD35A", "239E3C", "7EE08F", "24A73E", "28A842", "9ED6A5"]

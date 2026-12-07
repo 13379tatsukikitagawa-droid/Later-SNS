@@ -22,40 +22,6 @@ struct HomeV5LogicTests {
 
     // MARK: - 解禁
 
-    @Test func unlockCountIsTheSmallerOfTodayAndYesterday() {
-        #expect(UnlockPlan.credits(shotsToday: 2, candidates: 3) == 2)
-        #expect(UnlockPlan.credits(shotsToday: 3, candidates: 1) == 1)
-        #expect(UnlockPlan.credits(shotsToday: 0, candidates: 5) == 0)
-        #expect(UnlockPlan.credits(shotsToday: 9, candidates: 9) == FilmRoll.shotsPerDay)
-        #expect(UnlockPlan.credits(shotsToday: -1, candidates: 4) == 0)
-    }
-
-    @Test func unlockOrderIsFixedForTheDayAndDiffersByGroup() {
-        let keys = ["a", "b", "c", "d", "e", "f"]
-        let first = UnlockPlan.order(keys: keys, groupID: group, dayKey: "2026-10-25")
-        #expect(first == UnlockPlan.order(keys: keys.reversed(), groupID: group, dayKey: "2026-10-25"))
-        #expect(Set(first) == Set(keys))
-        let otherDay = UnlockPlan.order(keys: keys, groupID: group, dayKey: "2026-10-26")
-        let otherGroup = UnlockPlan.order(keys: keys, groupID: UUID(), dayKey: "2026-10-25")
-        // 同じ並びになることもありうるが、6枚で3通りとも同じになる確率は低い
-        #expect(first != otherDay || first != otherGroup)
-    }
-
-    @Test func morePhotosOpenInTheSameOrderAndKeepEarlierOnes() {
-        let keys = ["a", "b", "c", "d", "e"]
-        let one = UnlockPlan.unlockedKeys(keys: keys, groupID: group, dayKey: "2026-10-25", shotsToday: 1)
-        let two = UnlockPlan.unlockedKeys(keys: keys, groupID: group, dayKey: "2026-10-25", shotsToday: 2)
-        let three = UnlockPlan.unlockedKeys(keys: keys, groupID: group, dayKey: "2026-10-25", shotsToday: 3)
-        #expect(one.count == 1 && two.count == 2 && three.count == 3)
-        #expect(Array(two.prefix(1)) == one)
-        #expect(Array(three.prefix(2)) == two)
-    }
-
-    @Test func unlockNeverExceedsWhatArrived() {
-        #expect(UnlockPlan.unlockedKeys(keys: ["a"], groupID: group, dayKey: "d", shotsToday: 3).count == 1)
-        #expect(UnlockPlan.unlockedKeys(keys: [], groupID: group, dayKey: "d", shotsToday: 3).isEmpty)
-    }
-
     // MARK: - モザイクの段階・時間割
 
     @Test func mosaicLevelsGetFiner() {
@@ -64,22 +30,6 @@ struct HomeV5LogicTests {
         #expect(MosaicLevel.l2.grid?.columns == 22 && MosaicLevel.l2.grid?.rows == 48)
         #expect(MosaicLevel.l3.grid == nil)
         #expect(MosaicLevel.l0 < .l1 && MosaicLevel.l1 < .l2 && MosaicLevel.l2 < .l3)
-    }
-
-    @Test func unlockTimelineStepsThroughTheLevels() {
-        #expect(UnlockTimeline.level(atElapsed: -0.1) == .l0)
-        #expect(UnlockTimeline.level(atElapsed: 0) == .l1)
-        #expect(UnlockTimeline.level(atElapsed: 0.25) == .l1)
-        #expect(UnlockTimeline.level(atElapsed: 0.26) == .l2)
-        #expect(UnlockTimeline.level(atElapsed: 0.52) == .l3)
-        #expect(UnlockTimeline.level(atElapsed: 2) == .l3)
-    }
-
-    @Test func unlockStartsAfter1_4SecondsAndStaggersBy0_52() {
-        #expect(UnlockTimeline.startTime(forIndex: 0) == 1.4)
-        #expect(abs(UnlockTimeline.startTime(forIndex: 2) - 2.44) < 1e-9)
-        #expect(UnlockTimeline.totalDuration(count: 0) == 0)
-        #expect(abs(UnlockTimeline.totalDuration(count: 3) - (1.4 + 1.04 + 1.1)) < 1e-9)
     }
 
     // MARK: - 触覚・押し方
@@ -100,70 +50,6 @@ struct HomeV5LogicTests {
 
     private func entry(_ id: String, tags: [String], day: String = "2026-10-25") -> MondoEntry {
         MondoEntry(id: id, mondoID: "m-\(id)", name: id, place: nil, tags: tags, dayKey: day, toneHex: nil, isMine: false)
-    }
-
-    @Test func rankingSortsByCountAndMeasuresTheBar() {
-        let ranking = TagRanking.rank([("散歩", 18), ("夕焼け", 36), ("コーヒー", 9)], dayKey: "2026-10-25")
-        #expect(ranking.map(\.tag) == ["夕焼け", "散歩", "コーヒー"])
-        #expect(ranking.map(\.rank) == [1, 2, 3])
-        #expect(ranking[0].ratio == 1)
-        #expect(ranking[1].ratio == 0.5)
-        #expect(ranking[2].ratio == 0.25)
-    }
-
-    @Test func rankingKeepsTopSixOnly() {
-        let tags = (1...9).map { (tag: "t\($0)", count: $0) }
-        let ranking = TagRanking.rank(tags, dayKey: "2026-10-25")
-        #expect(ranking.count == 6)
-        #expect(ranking.first?.tag == "t9")
-    }
-
-    @Test func tiedCountsAreOrderedByTheDateSeedNotByInputOrder() {
-        let a = TagRanking.rank([("あ", 5), ("い", 5), ("う", 5)], dayKey: "2026-10-25")
-        let b = TagRanking.rank([("う", 5), ("あ", 5), ("い", 5)], dayKey: "2026-10-25")
-        #expect(a.map(\.tag) == b.map(\.tag))
-    }
-
-    @Test func rowPhotosAreAFixedShuffleForTheDay() {
-        let entries = (0..<10).map { entry("e\($0)", tags: ["散歩"]) }
-        let a = TagRanking.photos(for: "散歩", in: entries, dayKey: "2026-10-25")
-        let b = TagRanking.photos(for: "散歩", in: entries.reversed(), dayKey: "2026-10-25")
-        #expect(a.count == 10)
-        #expect(Set(a.map(\.id)) == Set(entries.map(\.id)))
-        // 入力の並びに関係なく、同じ並び方(速さ・人気で決めない)
-        #expect(Set(a.prefix(4).map(\.id)).count == 4)
-        #expect(TagRanking.photos(for: "散歩", in: entries, dayKey: "2026-10-25").map(\.id) == a.map(\.id))
-        _ = b
-        #expect(TagRanking.photos(for: "夜", in: entries, dayKey: "2026-10-25").isEmpty)
-    }
-
-    @Test func feedContinuesIntoTheNextTagInRankingOrder() {
-        let entries = (0..<3).map { entry("a\($0)", tags: ["夕焼け"]) } + (0..<2).map { entry("b\($0)", tags: ["散歩"]) }
-        let ranking = TagRanking.rank([("夕焼け", 3), ("散歩", 2)], dayKey: "2026-10-25")
-        let pages = TagFeed.pages(ranking: ranking, entries: entries, dayKey: "2026-10-25")
-        #expect(pages.map(\.tag) == ["夕焼け", "夕焼け", "夕焼け", "散歩", "散歩"])
-        #expect(pages.map(\.index) == [0, 1, 2, 0, 1])
-        #expect(pages[0].counterText == "01 / 03")
-        #expect(pages[4].counterText == "02 / 02")
-    }
-
-    @Test func feedCapsEachTagAtTheLimit() {
-        let entries = (0..<30).map { entry("x\($0)", tags: ["夕焼け"]) }
-        let ranking = TagRanking.rank([("夕焼け", 30)], dayKey: "2026-10-25")
-        let pages = TagFeed.pages(ranking: ranking, entries: entries, dayKey: "2026-10-25", perTag: 8)
-        #expect(pages.count == 8)
-        // 分母は、そのタグの光の数
-        #expect(pages[2].counterText == "03 / 30")
-    }
-
-    @Test func feedStartsFromThePressedPhoto() {
-        let entries = (0..<3).map { entry("a\($0)", tags: ["夕焼け"]) } + (0..<2).map { entry("b\($0)", tags: ["散歩"]) }
-        let ranking = TagRanking.rank([("夕焼け", 3), ("散歩", 2)], dayKey: "2026-10-25")
-        let pages = TagFeed.pages(ranking: ranking, entries: entries, dayKey: "2026-10-25")
-        let target = pages[4]
-        #expect(TagFeed.startIndex(in: pages, tag: target.tag, entryID: target.entry.id) == 4)
-        #expect(TagFeed.startIndex(in: pages, tag: "散歩", entryID: nil) == 3)
-        #expect(TagFeed.startIndex(in: pages, tag: "ない", entryID: nil) == 0)
     }
 
     // MARK: - 位置の共有
@@ -291,9 +177,4 @@ struct HomeV5LogicTests {
 
     // MARK: - 撮影のあとの合図
 
-    @Test func eachShotMakesANewEvent() {
-        let a = ShotEvent()
-        let b = ShotEvent()
-        #expect(a != b)
-    }
 }
