@@ -359,5 +359,13 @@
   "s51_dm_send_a11y": "送る",
   "s51_dm_cancel": "やめる",
   "s51_settings_notif_sub": "9:00と、申請",
-  "s51_yesterday_sub": "きのう"
+  "s51_yesterday_sub": "きのう",
+  "s56_wait.line": "きのうの1枚を、ひらく準備をしています",
+  "s56_wait.a11y": "きのうの1枚を、ひらく準備をしています。少し待ってください",
+  "s56_more": "ほかの操作",
+  "s56_reveal.delete": "この写真を消す",
+  "s56_reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに。\nひらかなかった写真は消えます",
+  "s56_teaser.sealedNote": "写真は、あなたにもまだ見えない",
+  "s56_teaser.guessNote": "見た人に、なにを撮ったか当ててもらう",
+  "s56_teaser.stickerNote": "押すとリンクをコピー。ストーリーの「リンク」スタンプに貼る"
 }

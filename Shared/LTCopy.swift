@@ -365,6 +365,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s51_dm_cancel": "やめる",
         "s51_settings_notif_sub": "9:00と、申請",
         "s51_yesterday_sub": "きのう",
+        "s56_wait.line": "きのうの1枚を、ひらく準備をしています",
+        "s56_wait.a11y": "きのうの1枚を、ひらく準備をしています。少し待ってください",
+        "s56_more": "ほかの操作",
+        "s56_reveal.delete": "この写真を消す",
+        "s56_reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに。\nひらかなかった写真は消えます",
+        "s56_teaser.sealedNote": "写真は、あなたにもまだ見えない",
+        "s56_teaser.guessNote": "見た人に、なにを撮ったか当ててもらう",
+        "s56_teaser.stickerNote": "押すとリンクをコピー。ストーリーの「リンク」スタンプに貼る",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1122,4 +1130,20 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
     /// きのう
     static var s51YesterdaySub: String { text("s51_yesterday_sub") }
+    /// きのうの1枚を、ひらく準備をしています
+    static var s56WaitLine: String { text("s56_wait.line") }
+    /// きのうの1枚を、ひらく準備をしています。少し待ってください
+    static var s56WaitA11y: String { text("s56_wait.a11y") }
+    /// ほかの操作
+    static var s56More: String { text("s56_more") }
+    /// この写真を消す
+    static var s56RevealDelete: String { text("s56_reveal.delete") }
+    /// 24:00をすぎると、のせなかった写真は自分だけに。⏎ひらかなかった写真は消えます
+    static var s56RevealPostRule: String { text("s56_reveal.postRule") }
+    /// 写真は、あなたにもまだ見えない
+    static var s56TeaserSealedNote: String { text("s56_teaser.sealedNote") }
+    /// 見た人に、なにを撮ったか当ててもらう
+    static var s56TeaserGuessNote: String { text("s56_teaser.guessNote") }
+    /// 押すとリンクをコピー。ストーリーの「リンク」スタンプに貼る
+    static var s56TeaserStickerNote: String { text("s56_teaser.stickerNote") }
 }

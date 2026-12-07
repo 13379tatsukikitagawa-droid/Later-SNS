@@ -194,12 +194,13 @@ struct CaptureLayout: Equatable {
         Self.modeRowTop + Self.modeRowHeight + Self.modeToShutterMin + Self.shutterRowHeight + Self.hintTop + Self.hintHeight + bottomInset
     }
 
-    /// 上のバー(高さ 46)の中心
-    var topBarCenterY: CGFloat { max(safeTop + 26, y(56) + 23) }
+    /// 段階56:上の ロゴを 消した。ファインダーは 安全域の すぐ 下(12pt)から(小さい 画面でも 上の はしに つけない)
+    static let finderTopGap: CGFloat = 12
+    static let finderTopMin: CGFloat = 32
 
-    /// 撮影の窓(左右16・上112・高さ500・角30)。上のバーとは重ねない。F-C-02:下の 列(タグ・シャッター・説明)の 分は かならず のこす
+    /// 撮影の窓(左右8・安全域の 下 12・3:4・角30)。F-C-02:下の 列(タグ・シャッター・説明)の 分は かならず のこす
     var finder: CGRect {
-        let top = max(y(112), topBarCenterY + 23 + 8)
+        let top = max(safeTop + Self.finderTopGap, Self.finderTopMin)
         let w = max(0, size.width - 16)
         return CGRect(x: 8, y: top, width: w, height: max(0, min(w * 4 / 3, y(520), size.height - top - belowFinder)))
     }

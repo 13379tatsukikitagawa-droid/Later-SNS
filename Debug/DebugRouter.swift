@@ -757,9 +757,9 @@ enum MyYesterdayDebugV143 {
         let yesterday = cal.date(byAdding: .day, value: -1, to: Date()) ?? Date()
         func at(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: yesterday) ?? yesterday }
         let items: [MyYesterdayViewerV143.Item] = [
-            .init(id: "dbg-m1", image: SampleData.photo("b"), captured: at(16, 40), tag: "帰り道", place: "目黒区", posted: true),
-            .init(id: "dbg-m2", image: SampleData.photo("d"), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
-            .init(id: "dbg-m3", image: SampleData.photo("e"), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
+            .init(id: "dbg-m1", image: SampleData.photo("b") ?? SampleData.blurryPhoto(seed: 1), captured: at(16, 40), tag: "帰り道", place: "目黒区", posted: true),
+            .init(id: "dbg-m2", image: SampleData.photo("d") ?? SampleData.blurryPhoto(seed: 2), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
+            .init(id: "dbg-m3", image: SampleData.photo("e") ?? SampleData.blurryPhoto(seed: 3), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
         ]
         return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: items)
     }
