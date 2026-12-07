@@ -75,9 +75,13 @@ struct StoryV134View: View {
                     Image(systemName: "lock.fill").font(.system(size: 28, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     Text("\(current.name)は、まだひらいていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
                 }
-            } else if let p = shown, let img = p.image {
-                Image(uiImage: img).resizable().scaledToFill().blur(radius: p.opened ? 0 : 28).saturation(p.opened ? 1 : 0.6)
-                if !p.opened { Image(systemName: "lock.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+            } else if let p = shown {
+                FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
+                    if let img = shownImage {
+                        Image(uiImage: img).resizable().scaledToFill().blur(radius: p.opened ? 0 : 28).saturation(p.opened ? 1 : 0.6)
+                        if !p.opened { Image(systemName: "lock.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+                    }
+                }
             }
         }
         .clipped()

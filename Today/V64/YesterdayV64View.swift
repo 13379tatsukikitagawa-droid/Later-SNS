@@ -10,7 +10,11 @@ struct YesterdayV64Input {
         /// v134:撮った 時刻(「待った」の 計算)と、ひらいて いるか(false の 間は ぼかし + 鍵)
         var captured: Date? = nil; var opened = true
         /// F-B-10:まだの 写真の ぼかしの 絵(受けとった 時に 1回 だけ 作る ・ PostV134.lockedImage)。表示の たびに blur を かけない
-        var lockedPlate: UIImage? = nil }
+        var lockedPlate: UIImage? = nil
+        /// 段階25:友だちの 写真は 絵を 持たず キー だけ(FeedImageCache)。表示は FeedPhotoReaderV25 が 出て いる 間 だけ にぎる
+        var imageKey: String? = nil
+        /// 段階25:キーの 絵が ディスク か メモリに ある(読みに 行く 合図)
+        var imageReady = false }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
@@ -423,9 +427,10 @@ struct YesterdayV64View: View {
             }.padding(.horizontal, 16).padding(.top, 2)
             // 写真
             ZStack(alignment: .topLeading) {
+                FeedPhotoReaderV25(photo: big) { bigImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
                 ZStack {
                     Color(hex: "111111")
-                    if let img = big?.image {
+                    if let img = bigImage {
                         // ひらく まえ(ぼかした 写真 + 鍵)/ ひらいた(写真)
                         if hidden {
                             Image(uiImage: V64Images.blurred(key: "yb\(post.id)\(idx)", source: img, maxPixel: 48, radius: 14, saturation: 1.0, brightness: 0.6)).resizable().scaledToFill()
@@ -442,16 +447,19 @@ struct YesterdayV64View: View {
                 }
                 .frame(width: w - 16, height: (w - 16) * 4 / 3).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(Rectangle())
-                .onTapGesture { if !hidden, let big { viewing = .init(id: big.id, photo: big.image, name: post.name, time: big.time, tag: big.tag, music: big.music); Haptics.play(.tick) } }
+                .onTapGesture { if !hidden, let big { viewing = .init(id: big.id, photo: bigImage, name: post.name, time: big.time, tag: big.tag, music: big.music); Haptics.play(.tick) } }
+                }
                 if post.published {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(smalls.prefix(2), id: \.element.id) { s in
                             Button { Haptics.play(.pop); withAnimation(.spring(response: 0.45, dampingFraction: 0.72)) { swapped[post.id] = s.offset } } label: {
+                                FeedPhotoReaderV25(photo: s.element) { smallImage in
                                 ZStack {
-                                    if let img = s.element.image {
+                                    if let img = smallImage {
                                         if hidden { Image(uiImage: V64Images.blurred(key: "yb\(post.id)\(s.offset)", source: img, maxPixel: 48, radius: 8, saturation: 1.0, brightness: 0.6)).resizable().scaledToFill() }
                                         else { Image(uiImage: img).resizable().scaledToFill() }
                                     } else { Color(hex: "222222") }
+                                }
                                 }.frame(width: 86, height: 112).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.black, lineWidth: 2))
                             }.buttonStyle(.plain)
