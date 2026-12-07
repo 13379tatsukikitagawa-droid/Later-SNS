@@ -132,7 +132,7 @@ struct ShareCardScreenV134: View {
     @State private var toast = LTToastCenter()             // 段階59:知らせは 共通の トースト
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 写真が まだ ない 間は のせる ・ 保存を 押せない(黒い 箱を 書き出さない)
+    /// 写真が ない 時は のせる ・ 保存を 押せない(黒い 箱を 書き出さない)。写真は 渡された 時に 決まる(読みこみ 待ちは ない)
     private var ready: Bool { ShareCardRulesS59.canExport(image: image) }
 
     var body: some View {
@@ -141,7 +141,6 @@ struct ShareCardScreenV134: View {
             LTNavBar(title: LTCopy.s59ShareTitle, leading: .close(onClose))
             ShareCardArt(kind: kind, image: image, captured: captured, tag: tag)
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10).padding(.top, 14)
-                .overlay { if !ready { LTSpinner().accessibilityLabel(LTCopy.s59SharePreparing) } }
                 .id(kind).transition(.opacity)
             HStack(spacing: 4) {
                 ForEach(ShareCardKind.allCases) { k in
@@ -152,6 +151,11 @@ struct ShareCardScreenV134: View {
                 }
             }.padding(4).background(LTColor.surface2, in: Capsule()).padding(.horizontal, 40).padding(.top, 22)
             Spacer(minLength: 0)
+            // 段階59 レビュー:写真は 渡された 1つ だけ(あとから 来ない)。無い 時は 回りつづける 印を 出さず、押せない わけを 1行で 言う
+            if !ready {
+                LTEmptyLine(text: LTCopy.s59ShareNoPhoto).padding(.horizontal, 24).padding(.bottom, 10)
+                    .accessibilityIdentifier("shareCard.noPhoto")
+            }
             HStack(spacing: 10) {
                 PrimaryButton(title: LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up", size: .regular, haptic: nil) { post() }
                     .disabled(!ready).opacity(ready ? 1 : 0.45)

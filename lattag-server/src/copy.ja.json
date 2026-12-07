@@ -417,7 +417,7 @@
   "s59_share.saveFailed": "保存できませんでした",
   "s59_share.saveDenied": "写真への保存がオフです",
   "s59_share.openSettings": "設定をひらく",
-  "s59_share.preparing": "写真を用意しています",
+  "s59_share.noPhoto": "この写真はカードにできません",
   "s59_share.answer": "答え合わせ",
   "s59_qr.saved": "チェキを写真に保存しました",
   "s59_qr.message": "メッセージ",

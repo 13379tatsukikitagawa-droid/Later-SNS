@@ -422,7 +422,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_share.saveFailed": "保存できませんでした",
         "s59_share.saveDenied": "写真への保存がオフです",
         "s59_share.openSettings": "設定をひらく",
-        "s59_share.preparing": "写真を用意しています",
+        "s59_share.noPhoto": "この写真はカードにできません",
         "s59_share.answer": "答え合わせ",
         "s59_qr.saved": "チェキを写真に保存しました",
         "s59_qr.message": "メッセージ",
@@ -1314,8 +1314,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59ShareSaveDenied: String { text("s59_share.saveDenied") }
     /// 設定をひらく
     static var s59ShareOpenSettings: String { text("s59_share.openSettings") }
-    /// 写真を用意しています
-    static var s59SharePreparing: String { text("s59_share.preparing") }
+    /// この写真はカードにできません
+    static var s59ShareNoPhoto: String { text("s59_share.noPhoto") }
     /// 答え合わせ
     static var s59ShareAnswer: String { text("s59_share.answer") }
     /// チェキを写真に保存しました

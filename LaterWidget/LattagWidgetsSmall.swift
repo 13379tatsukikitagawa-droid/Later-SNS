@@ -47,7 +47,7 @@ struct LattagUntil9Widget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: LattagShared.Kind.until9, provider: LattagProvider(hourly: true)) { e in     // 読み上げの「あと N時間」を 1時間ごとに
             LattagUntil9View(model: e.model).widgetURL(LattagShared.Link.develop)
-                .containerBackground(for: .widget) { Color(hex6: 0x0E0E10) }
+                .containerBackground(for: .widget) { LattagUntil9View.ground(e.model.part) }     // 段階59 レビュー:地は View と 同じ 決まり(昼 = ライム ・ 夜 = 黒)
         }
         .configurationDisplayName(LTCopy.s59WidgetUntil9).description(LTCopy.s59WidgetUntil9Desc)
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
@@ -56,11 +56,19 @@ struct LattagUntil9Widget: Widget {
 
 /// v134:ひらくまで(小)。#レンズ + フィルム 3枠 + 大きい 残り時間(Barlow)+ 進み(見本 70)
 /// 段階59:ライムの 地の 上の 字 ・ 数字 ・ 枠 ・ 進みは すべて 黒(limeInk)。白 → 灰の グラデは やめた(1.3:1 で 読めない)
+/// 段階59 レビュー:地と 字の 色は 1か所(`ground` / `ink(for:)`)で 決める。ウィジェット本体 ・ 案内の 見本 ・ DEBUG の 一覧が 同じ 物を 使う
+/// (前は 本体の 地が いつも 黒で、黒い 字が 見えなかった)。夜(21:00〜消灯)は 黒い 地に 白い 字。
 struct LattagUntil9View: View {
     let model: WidgetModel
     /// ライムの 上の 黒(LTColor.limeInk と 同じ)
     static let ink = Color(hex6: 0x0B0D06)
-    private var ink: Color { Self.ink }
+    /// 夜の 地(黒)の 上の 字
+    static let nightInk = Color.white
+    /// 夜の 地
+    static let nightGround = Color(hex6: 0x0E0E10)
+    static func ground(_ part: WidgetDayClock.Part) -> Color { part == .evening ? nightGround : WColor.lime }
+    static func ink(for part: WidgetDayClock.Part) -> Color { part == .evening ? nightInk : ink }
+    private var ink: Color { Self.ink(for: model.part) }
     private var night: Bool { model.part == .evening }
     private var target: Date { night ? model.lightsOutAt : model.opensAt }
     private var progress: Double {

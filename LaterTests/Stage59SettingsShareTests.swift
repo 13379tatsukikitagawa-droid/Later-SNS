@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 import SwiftUI
 import Photos
 @testable import Later_再度
@@ -84,7 +85,23 @@ struct Stage59WidgetOfferTests {
         #expect(notif != nil && widget != nil)
         if let notif, let widget { #expect(notif.lowerBound < widget.lowerBound) }
         #expect(settings.contains("WidgetGuideV96Sheet(firstTime: false)"))
-        #expect(host.contains("WidgetOfferRulesS59.noteShot()") && host.contains("WidgetGuideV96Sheet(firstTime: true)"))
+        #expect(host.contains("WidgetOfferRulesS59.noteShot()") && host.contains("LaunchPromptQueueV170.shared.request(.widget)"))
+    }
+
+    @Test("案内は 起動の お願いと 同じ 順番待ち 1つ から 出す。見た 印は 出た 時に だけ 書く")
+    func offerGoesThroughLaunchQueue() {
+        // いちばん あと(ID → Apple → 通知 → ウィジェット)
+        let all: Set<LaunchPromptV170> = [.widget, .notif(.trip), .handle]
+        #expect(LaunchPromptRulesV170.next(pending: all, askedThisLaunch: false, blocked: false) == .handle)
+        #expect(LaunchPromptRulesV170.next(pending: [.widget, .notif(.friend)], askedThisLaunch: false, blocked: false) == .notif(.friend))
+        #expect(LaunchPromptRulesV170.next(pending: [.widget], askedThisLaunch: false, blocked: true) == nil)      // ほかの シートが 出て いる
+        #expect(LaunchPromptRulesV170.next(pending: [.widget], askedThisLaunch: false, blocked: false) == .widget)
+        guard let host = Stage59Source.code("Today/V64/HomeV64Host.swift"),
+              let launch = Stage59Source.code("App/Views/LaunchPromptsV170.swift") else { return }
+        // Home は 自分で シートを 出さない ・ 印を 先に 書かない
+        #expect(!host.contains("WidgetGuideV96Sheet(") && !host.contains("markOffered"))
+        #expect(launch.contains("WidgetGuideV96Sheet(firstTime: true)"))
+        #expect(launch.contains(".onAppear { shown = p; WidgetOfferRulesS59.markOffered() }"))
     }
 
     @Test("ウィジェットの 名前と 説明は 日本語の 名詞 +「〜が見られる」")
@@ -108,6 +125,58 @@ struct Stage59WidgetInkTests {
         let body = String(small[start.lowerBound..<end.lowerBound]).components(separatedBy: "\n").filter { !Stage03aSource.isCommentLine($0) }.joined(separator: "\n")
         #expect(!body.contains("LinearGradient"))
         #expect(!body.contains(".foregroundStyle(.white"))
+    }
+
+    @Test("9:00まで:本体 ・ 案内の 見本 ・ DEBUG が 同じ 地。昼 = ライム + 黒い 字 ・ 夜 = 黒 + 白い 字")
+    func until9GroundMatchesInk() throws {
+        #expect(LattagUntil9View.ground(.day) == WColor.lime)
+        #expect(LattagUntil9View.ground(.lightsOut) == WColor.lime)
+        #expect(LattagUntil9View.ink(for: .day) == LTColor.limeInk)
+        #expect(LattagUntil9View.ground(.evening) != WColor.lime)
+        #expect(LattagUntil9View.ink(for: .evening) == .white)
+        #expect(LattagUntil9View.ground(.evening) != LattagUntil9View.ink(for: .evening))
+        guard let small = Stage59Source.code("LaterWidget/LattagWidgetsSmall.swift"),
+              let offer = Stage59Source.code("Today/V64/WidgetOfferV104.swift") else { return }
+        let start = try #require(small.range(of: "struct LattagUntil9Widget"))
+        let end = try #require(small.range(of: "struct LattagUntil9View"))
+        let widget = String(small[start.lowerBound..<end.lowerBound])
+        #expect(widget.contains(".containerBackground(for: .widget) { LattagUntil9View.ground(e.model.part) }"))
+        #expect(offer.contains("LattagUntil9View.ground(m.part)"))
+    }
+
+    @Test("Trip の ウィジェット:字は ぜんぶ 12pt 以上(12pt の 字を 縮めない)")
+    func tripWidgetText12() throws {
+        guard let mid = Stage59Source.code("LaterWidget/LattagWidgetsMid.swift") else { return }
+        let start = try #require(mid.range(of: "struct LattagTripView"))
+        let end = try #require(mid.range(of: "private var cells"))
+        let body = String(mid[start.lowerBound..<end.lowerBound])
+        let patterns = [#"WFont\.mono\((\d+)"#, #"WFont\.inter\(\d+, (\d+)"#, #"WFont\.system\(size: (\d+)"#]
+        var sizes: [Int] = []
+        for p in patterns {
+            let re = try NSRegularExpression(pattern: p)
+            for m in re.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
+                if let r = Range(m.range(at: 1), in: body), let n = Int(body[r]) { sizes.append(n) }
+            }
+        }
+        #expect(!sizes.isEmpty)
+        #expect(sizes.allSatisfy { $0 >= 12 }, "\(sizes)")
+        // 22pt の 題 と 36pt の 数 だけ 縮めて よい(12pt の 行は 縮めない)
+        for line in body.components(separatedBy: "\n") where line.contains("minimumScaleFactor") {
+            #expect(line.contains("inter(900, 22)") || line.contains("inter(900, 36)"), "\(line)")
+        }
+    }
+
+    @Test("Live Activity:札は 形ごとに 1つ(島も 同じ)。朝の 部 ・ 撮り終わりで「撮影中」と 言わない")
+    func liveBadgePerPhase() {
+        #expect(LattagLiveCopy.badge(.film) == LTCopy.s59LiveBadgeFilm)
+        #expect(LattagLiveCopy.badge(.lastCall) == LTCopy.s59LiveBadgeLastCall)
+        #expect(LattagLiveCopy.badge(.opening) == LTCopy.s59LiveBadgeOpening)
+        #expect(LattagLiveCopy.badge(.opened) == LTCopy.s59LiveBadgeOpen)
+        #expect(LattagLiveCopy.badge(.done) == nil)
+        #expect(LattagLiveCopy.badge(.waiting) == nil)
+        guard let live = Stage59Source.code("LaterWidget/LattagLiveViews.swift") else { return }
+        #expect(!live.contains("lime ? LTCopy.s59LiveBadgeLastCall : LTCopy.s59LiveBadgeFilm"))
+        #expect(live.contains("LattagLiveCopy.badge(s.phase)"))
     }
 
     @Test("Live Activity:札は 日本語 ・ 白。ライムは 撮る と ラストコール だけ")
@@ -169,6 +238,19 @@ struct Stage59ShareCardTests {
         #expect(ShareCardRulesS59.canExport(image: UIImage()))
     }
 
+    @Test("写真が ない 時は 回りつづける 印を 出さず、押せない わけを 1行で 言う(写真は あとから 来ない)")
+    func noPhotoSaysWhy() {
+        #expect(!LTCopy.s59ShareNoPhoto.isEmpty)
+        guard let src = Stage59Source.code("Today/V134/ShareInviteV134.swift") else { return }
+        let start = src.range(of: "struct ShareCardScreenV134")
+        #expect(start != nil)
+        if let start {
+            let screen = String(src[start.lowerBound...])
+            #expect(!screen.contains("LTSpinner"))
+            #expect(screen.contains("LTEmptyLine(text: LTCopy.s59ShareNoPhoto)"))
+        }
+    }
+
     @Test("保存は 許可を 見る(断られた 時に「保存しました」と 言わない)")
     func saveChecksPermission() {
         #expect(PhotoSaveS59.allowed(.authorized) && PhotoSaveS59.allowed(.limited))
@@ -178,6 +260,13 @@ struct Stage59ShareCardTests {
         #expect(src.contains("case .denied") && src.contains("case .failed"))
         #expect(!src.contains("LTColor.lime, in: Capsule()"))                // ANSWER の 札は ライムに しない
         #expect(src.contains("ViewThatFits(in: .horizontal)"))               // SHOT / OPENED を 折らない
+    }
+
+    @Test("QR の 知らせは 上の 決まった 場所(.underBar)。ヒントの 行(36pt)に 入れない")
+    func qrToastUnderBar() {
+        guard let qr = Stage59Source.code("Today/V64/SelfQRChekiV92View.swift") else { return }
+        #expect(qr.contains(".ltToastHost(.underBar, center: toast)"))
+        #expect(!qr.contains("LTToastView("))
     }
 
     @Test("自前の トーストを 持たない(共通の LTToastCenter)")

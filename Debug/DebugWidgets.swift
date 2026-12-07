@@ -19,7 +19,7 @@ struct DebugWidgetsView: View {
                 Text("shots \(shots) ・ \(hour):40").font(.caption).foregroundStyle(.white)
                 if part == "all" || part == "small" { HStack(spacing: 14) {
                     box(158, 158, WColor.ground) { LattagLensView(model: m) }
-                    box(158, 158, m.part == .evening ? WColor.ground : WColor.lime) { LattagUntil9View(model: m) }
+                    box(158, 158, LattagUntil9View.ground(m.part)) { LattagUntil9View(model: m) }
                 } }
                 if part == "all" || part == "small" { HStack(spacing: 14) {
                     box(158, 158, WColor.ground) { LattagFriendView(entry: e) }

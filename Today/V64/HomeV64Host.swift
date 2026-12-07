@@ -22,7 +22,6 @@ struct HomeV64Host: View {
     @State private var showShare = false
     @State private var showFriendsSheet = false
     @State private var showInviteCard = false
-    @State private var showWidgetOffer = false     // 段階59:最初の 1枚の あと 1回 だけ ウィジェットの 案内
     @State private var shareBusy = false             // v164:カードを 上げている 間
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
     @State private var preparedShare: LattagShareItem?   // F-D-03:行き先で direct / story を 分ける 共有の 中身(openShare で 作る)
@@ -156,7 +155,6 @@ struct HomeV64Host: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: LastShotCaption.didShoot)) { _ in WidgetOfferRulesS59.noteShot() }
         .onChange(of: homeCovered) { _, covered in offerWidgetIfNeeded(covered: covered) }
-        .sheet(isPresented: $showWidgetOffer) { WidgetGuideV96Sheet(firstTime: true) { showWidgetOffer = false } }
         .sheet(isPresented: $showFriendsSheet) {
             FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
@@ -202,17 +200,15 @@ struct HomeV64Host: View {
     /// F-B-13:Home の 上に Host(と TodayView)の シート・全画面が 出て いる
     private var homeCovered: Bool {
         src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
-            || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil || showWidgetOffer
+            || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
     }
 
-    /// 段階59:撮って Home に もどった(上に 何も ない)時に 1回 だけ。少し 待って まだ Home なら 出す
+    /// 段階59:撮って Home に もどった(上に 何も ない)時に 1回 だけ。
+    /// 段階59 レビュー:出すのは 起動の お願いと 同じ 順番待ち 1つ(LaunchPromptHostV170)。ほかの シートが ある 間は 待ち、
+    /// 見た 印は 本当に 出た 時に だけ 書く。1回の 起動で お願いは 1つ まで なので、ほかの お願いが 先なら 次の 起動で 出す
     private func offerWidgetIfNeeded(covered: Bool) {
         guard WidgetOfferRulesS59.shouldOffer(covered: covered) else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            guard WidgetOfferRulesS59.shouldOffer(covered: homeCovered) else { return }
-            WidgetOfferRulesS59.markOffered()
-            showWidgetOffer = true
-        }
+        LaunchPromptQueueV170.shared.request(.widget)
     }
 
     private func shareFinished(_ done: Bool) {

@@ -26,7 +26,7 @@ enum QRChekiLayoutRules {
     static let profileInset: CGFloat = 18
     /// カードの 上に はみ出す マーク(Trip 46 ・ 自分 52)
     static func overhang(trip: Bool) -> CGFloat { trip ? 46 : 52 }
-    /// カードの 下の「タップで うらがえす」の 行(トーストも ここに 出す)。段階59:トーストの 部品(高さ 44)は この 行の まんなかに 出す(上下 4pt は 余白に はみ出して よい ・ 板の 大きさは 変えない)
+    /// カードの 下の「タップで うらがえす」の 行。段階59 レビュー:トーストは ここに 出さない(画面の 上 ・ .underBar)
     static let belowCard: CGFloat = 44
     /// 板は これより 小さく しない(読めなく なる ため)
     static let minBoard: CGFloat = 140
@@ -155,19 +155,16 @@ struct SelfQRChekiV92View: View {
                             .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
                             .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップでうらがえす")
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
-                        // ヒントの 行(トーストは ヒントの 場所に 出す ・ 重ねない)
-                        ZStack {
-                            if let item = toast.item {
-                                LTToastView(item: item, onClose: { toast.dismiss() }, onButton: { toast.press() }).id(item.id).transition(.opacity)
-                            } else {
-                                Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
-                            }
-                        }.frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
+                        // ヒントの 行。段階59 レビュー:トーストは ここに 出さない(2行の 知らせが 36pt の 行から はみ出して カード ・ 共有の 列に 重なった)
+                        Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                            .frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
                         Spacer(minLength: 0)
                     }.frame(width: g.size.width, height: g.size.height)
                 }
                 actions.padding(.horizontal, 10).padding(.bottom, 16)
             }
+            // 段階59 レビュー:知らせは 部品の 決まり どおり 上(.underBar)。出て いる 間は 中身を 下へ ずらし、板は のこりの 高さで 決まる(重ならない)
+            .ltToastHost(.underBar, center: toast)
             if flash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
         }
         .environment(\.colorScheme, .dark)

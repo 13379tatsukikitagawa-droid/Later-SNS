@@ -30,7 +30,8 @@ enum WidgetChoice: String, CaseIterable, Identifiable {
         case .friend: LattagFriendView(entry: LattagEntry(date: Date(), model: m, hourIndex: 0))
         }
     }
-    var bg: Color { self == .until9 ? WColor.lime : WColor.ground }
+    /// 地の 色。9:00まで は 本体と 同じ 決まり(`LattagUntil9View.ground`)
+    func bg(_ m: WidgetModel) -> Color { self == .until9 ? LattagUntil9View.ground(m.part) : WColor.ground }
 }
 
 /// 段階59:はじめての 案内は 最初の 1枚を 撮って Home に もどった 時に 1回 だけ(設定 › ウィジェット からは 何度でも)
@@ -97,7 +98,7 @@ struct WidgetGuideV96Sheet: View {
         let on = c == choice
         return Button { choice = c } label: {
             HStack(spacing: 12) {
-                c.widget(m).frame(width: 158, height: 158).scaleEffect(52.0 / 158.0).frame(width: 52, height: 52).background(c.bg).clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous)).allowsHitTesting(false)
+                c.widget(m).frame(width: 158, height: 158).scaleEffect(52.0 / 158.0).frame(width: 52, height: 52).background(c.bg(m)).clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous)).allowsHitTesting(false)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(c.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
                     Text(c.desc).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)

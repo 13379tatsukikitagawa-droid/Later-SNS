@@ -30,7 +30,7 @@ struct LiveFilmView: View {
             HStack(spacing: 8) {
                 WIcon(size: 22)
                 Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.white)
-                LiveBadge(text: LTCopy.s59LiveBadgeFilm)
+                if let badge = LattagLiveCopy.badge(s.phase) { LiveBadge(text: badge) }     // 撮り終わり(.done)は 札なし
                 Spacer()
             }
             HStack(alignment: .bottom) {
@@ -133,7 +133,7 @@ struct LiveOpeningView: View {
                 HStack(spacing: 8) {
                     WIcon(size: 22)
                     Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.white)
-                    LiveBadge(text: s.phase == .opened ? LTCopy.s59LiveBadgeOpen : LTCopy.s59LiveBadgeOpening)
+                    LiveBadge(text: LattagLiveCopy.badge(s.phase) ?? LTCopy.s59LiveBadgeOpening)
                     Spacer()
                 }
                 HStack(alignment: .top) {
@@ -282,7 +282,7 @@ struct LattagLiveWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if opened { EmptyView() }
                     else if s.phase == .waiting { Text(LTCopy.notYetDevelop).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
-                    else { Text(lime ? LTCopy.s59LiveBadgeLastCall : LTCopy.s59LiveBadgeFilm).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)) }
+                    else if let badge = LattagLiveCopy.badge(s.phase) { Text(badge).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)) }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     if opened { LiveIslandOpenedCenter() }
