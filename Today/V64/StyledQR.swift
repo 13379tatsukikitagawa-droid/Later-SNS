@@ -45,7 +45,9 @@ struct StyledQRView: View, Animatable {
         ZStack {
             Canvas { ctx, size in
                 guard n > 0 else { return }
-                let cell = size.width / CGFloat(n)
+                // 段階36:点は かならず 正方形の マス(枠が 横長でも のびない)。まんなかに よせる
+                let cell = min(size.width, size.height) / CGFloat(n)
+                ctx.translateBy(x: (size.width - cell * CGFloat(n)) / 2, y: (size.height - cell * CGFloat(n)) / 2)
                 let mid = Double(n) / 2
                 let iconHalf = 7.6 / 2 + 0.4
                 func finder(_ cx: Int, _ cy: Int) -> Bool { (cx < 7 || cx >= n - 7) && (cy < 7 || cy >= n - 7) && !(cx >= n - 7 && cy >= n - 7) }

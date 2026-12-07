@@ -13,6 +13,40 @@ enum SelfQRDecorRulesV21 {
     static let hintSize: CGFloat = 13
 }
 
+/// 段階36:QR の チェキの 大きさ。QR の 板は かならず 正方形(1:1)。
+/// カードの 高さ = 板 以外の 高さ(chrome)+ 板。画面に 入らない 時(SE)は 板だけ 小さく する(字は 小さく しない ・ 重ねない)。
+/// Trip の 板の 左右は 字と 同じ 20pt(カードの 内側の 余白と そろえる)
+enum QRChekiLayoutRules {
+    static let cardWidth: CGFloat = 310
+    /// Trip:上(マークの 下)44 + コード 44 + 行き先 50 + 3文字 24 + すきま 10 + 切り取り線 28 + 参加中 46
+    static let tripChrome: CGFloat = 246
+    /// 自分:上(アイコンの 下)66 + 名前 112
+    static let profileChrome: CGFloat = 178
+    static let tripInset: CGFloat = 20
+    static let profileInset: CGFloat = 18
+    /// カードの 上に はみ出す マーク(Trip 46 ・ 自分 52)
+    static func overhang(trip: Bool) -> CGFloat { trip ? 46 : 52 }
+    /// カードの 下の「タップで うらがえす」の 行(トーストも ここに 出す)
+    static let belowCard: CGFloat = 44
+    /// 板は これより 小さく しない(読めなく なる ため)
+    static let minBoard: CGFloat = 140
+    /// 板の 中の 白い ふち(QR の 静かな ゾーン)
+    static let quietRatio: CGFloat = 0.077
+
+    static func maxBoard(trip: Bool) -> CGFloat { cardWidth - 2 * (trip ? tripInset : profileInset) }
+    static func chrome(trip: Bool) -> CGFloat { trip ? tripChrome : profileChrome }
+    /// まんなかの 場所の 高さ(上の ボタンと 下の 5つの 間)→ 板の 1辺
+    static func boardSide(trip: Bool, available: CGFloat) -> CGFloat {
+        let room = available - overhang(trip: trip) - belowCard - chrome(trip: trip)
+        return max(minBoard, min(maxBoard(trip: trip), room.rounded(.down)))
+    }
+    static func cardHeight(trip: Bool, board: CGFloat) -> CGFloat { chrome(trip: trip) + board }
+    /// 板の 中の QR の 1辺(正方形)
+    static func qrSide(board: CGFloat) -> CGFloat { (board * (1 - 2 * quietRatio)).rounded(.down) }
+    /// うらの 面:入る まで 人と 日を へらす(大きい 順に ためす)
+    static let backListLimits: [(members: Int, days: Int)] = [(6, 14), (6, 7), (6, 4), (4, 3), (3, 2), (2, 1), (2, 0)]
+}
+
 struct SelfQRChekiV92View: View {
     var name: String
     var username: String
@@ -97,27 +131,41 @@ struct SelfQRChekiV92View: View {
                         }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードの メニュー")
                     }
                     glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QR を 読む" : "QR で 参加(読みとる)")
-                }.padding(.horizontal, 16).padding(.top, 54)
-                Spacer(minLength: 0)
-                cheki
-                    .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                    .rotation3DEffect(.degrees(Double(tilt.width) * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.7)
-                    .rotation3DEffect(.degrees(Double(-tilt.height) * 5), axis: (x: 1, y: 0, z: 0), perspective: 0.7)
-                    .rotationEffect(.degrees(trip != nil ? 0 : (fall || reduceMotion ? -2 : -9)))      // Trip は まっすぐ
-                    .scaleEffect(sinking ? 0.96 : (fall || reduceMotion ? 1 : 0.92))
-                    .offset(y: fall || reduceMotion ? 8 : -90)
-                    .gesture(DragGesture(minimumDistance: 0).onChanged { v in
-                        guard !reduceMotion else { return }
-                        tilt = CGSize(width: max(-1, min(1, (v.location.x - 155) / 155)), height: max(-1, min(1, (v.location.y - 226) / 226)))
-                    }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
-                    .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
-                    .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで うらがえす")
-                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 14)   // F-D-19:ink2 の 13pt
-                ZStack {
-                    if let toast { Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity) }
-                }.frame(height: 40)
-                Spacer(minLength: 0)
-                actions.padding(.horizontal, 10).padding(.bottom, 40)
+                }.padding(.horizontal, 16).padding(.top, 8)      // 段階36:上は セーフエリアの 下 8pt(前の 54 は セーフエリアに 足されて カードを 押し出して いた)
+                // 段階36:まんなかの 高さから QR の 板(正方形)を 決める。SE では 板だけ 小さく
+                GeometryReader { g in
+                    let isTrip = trip != nil
+                    let board = QRChekiLayoutRules.boardSide(trip: isTrip, available: g.size.height)
+                    let cardH = QRChekiLayoutRules.cardHeight(trip: isTrip, board: board)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        cheki(board: board)
+                            .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+                            .rotation3DEffect(.degrees(Double(tilt.width) * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.7)
+                            .rotation3DEffect(.degrees(Double(-tilt.height) * 5), axis: (x: 1, y: 0, z: 0), perspective: 0.7)
+                            .rotationEffect(.degrees(trip != nil ? 0 : (fall || reduceMotion ? -2 : -9)))      // Trip は まっすぐ
+                            .scaleEffect(sinking ? 0.96 : (fall || reduceMotion ? 1 : 0.92))
+                            .offset(y: fall || reduceMotion ? 0 : -90)
+                            .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                                guard !reduceMotion else { return }
+                                let hw = QRChekiLayoutRules.cardWidth / 2, hh = cardH / 2
+                                tilt = CGSize(width: max(-1, min(1, (v.location.x - hw) / hw)), height: max(-1, min(1, (v.location.y - hh) / hh)))
+                            }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
+                            .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
+                            .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで うらがえす")
+                            .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
+                        // ヒントの 行(トーストは ヒントの 場所に 出す ・ 重ねない)
+                        ZStack {
+                            if let toast {
+                                Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity)
+                            } else {
+                                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                            }
+                        }.frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
+                        Spacer(minLength: 0)
+                    }.frame(width: g.size.width, height: g.size.height)
+                }
+                actions.padding(.horizontal, 10).padding(.bottom, 16)
             }
             if flash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
         }
@@ -147,14 +195,25 @@ struct SelfQRChekiV92View: View {
 
     // MARK: チェキ
 
-    private var cheki: some View {
+    private func cheki(board: CGFloat) -> some View {
         ZStack {
-            front.opacity(flipped ? 0 : 1)
-            back.opacity(flipped ? 1 : 0).rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+            front(board: board).opacity(flipped ? 0 : 1)
+            back(board: board).opacity(flipped ? 1 : 0).rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
         }
     }
 
-    private func paperBase(@ViewBuilder _ content: () -> some View) -> some View {
+    /// 段階36:QR の 板(正方形 ・ 1辺 = board)。QR は 板の 中で 正方形
+    private func qrBoard(_ board: CGFloat) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(hex: "FBFAF6"))
+                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.06), lineWidth: 1))
+            StyledQRView(matrix: matrix, progress: reduceMotion ? 1 : dots, side: QRChekiLayoutRules.qrSide(board: board))
+        }
+        .frame(width: board, height: board)
+        .frame(maxWidth: .infinity)          // 板が 小さい 時(SE)は まんなか
+    }
+
+    private func paperBase(board: CGFloat, @ViewBuilder _ content: () -> some View) -> some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 8, style: .continuous).fill(paper)
             Canvas { c, s in
@@ -164,21 +223,17 @@ struct SelfQRChekiV92View: View {
             content()
             // F-D-19:飾りは 1つ(上の # の 玉)。ライムの テープと 日付の スタンプは 置かない(SelfQRDecorRulesV21)
         }
-        .frame(width: 310, height: 452)
+        .frame(width: QRChekiLayoutRules.cardWidth, height: QRChekiLayoutRules.cardHeight(trip: trip != nil, board: board))
         .shadow(color: .black.opacity(0.7), radius: 30, y: 24)
     }
 
-    @ViewBuilder private var front: some View { if let trip { tripFront(trip) } else { profileFront } }
-    @ViewBuilder private var back: some View { if let trip { tripBack(trip) } else { profileBack } }
+    @ViewBuilder private func front(board: CGFloat) -> some View { if let trip { tripFront(trip, board: board) } else { profileFront(board: board) } }
+    @ViewBuilder private func back(board: CGFloat) -> some View { if let trip { tripBack(trip, board: board) } else { profileBack(board: board) } }
 
-    private var profileFront: some View {
-        paperBase {
+    private func profileFront(board: CGFloat) -> some View {
+        paperBase(board: board) {
             VStack(spacing: 0) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(hex: "FBFAF6"))
-                        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.06), lineWidth: 1))
-                    StyledQRView(matrix: matrix, progress: reduceMotion ? 1 : dots)
-                }.frame(height: 274).padding(.horizontal, 18).padding(.top, 66)
+                qrBoard(board).padding(.horizontal, QRChekiLayoutRules.profileInset).padding(.top, 66)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5).rotationEffect(.degrees(-2))
@@ -194,15 +249,15 @@ struct SelfQRChekiV92View: View {
         }
     }
 
-    private var profileBack: some View {
-        paperBase {
+    private func profileBack(board: CGFloat) -> some View {
+        paperBase(board: board) {
             VStack(spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
                     if let photo { Image(uiImage: photo).resizable().scaledToFill() } else { LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, 110)).foregroundStyle(.white.opacity(0.9))) }
                     HStack(spacing: 6) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, t in
                         Text("#\(t)").font(Typo.ui(900, 13)).foregroundStyle(i == 1 ? .white : ink).padding(.horizontal, 10).frame(height: 28).background([HV.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i % 3], in: RoundedRectangle(cornerRadius: 10, style: .continuous)).rotationEffect(.degrees([-5, 4, -3][i % 3]))
                     } }.padding(10)
-                }.frame(width: 274, height: 300).clipped().padding(.top, 20)
+                }.frame(width: QRChekiLayoutRules.maxBoard(trip: false), height: board + 26).clipped().padding(.top, 20)   // 段階36:表の 板と 同じだけ 小さく なる(大きい 時は 274 × 300)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5).rotationEffect(.degrees(-2))
                     Text("LATTAG ・ SINCE \(since)").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
@@ -213,8 +268,9 @@ struct SelfQRChekiV92View: View {
 
     // MARK: Trip 用の カード(同じ 紙・同じ QR・同じ レンズの バッジ)
 
-    private func tripFront(_ t: TripQRContentV147) -> some View {
-        paperBase {
+    /// 段階36:高さは QRChekiLayoutRules.tripChrome の 内訳と 同じ(44 + 44 + 50 + 24 + 10 + 板 + 28 + 46)
+    private func tripFront(_ t: TripQRContentV147, board: CGFloat) -> some View {
+        paperBase(board: board) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("LATTAG TRIP").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
@@ -227,22 +283,20 @@ struct SelfQRChekiV92View: View {
                             UIPasteboard.general.string = t.code; Haptics.play(.success); say("コードを コピーしました")
                         }
                         .accessibilityLabel("Trip の コード \(t.code)").accessibilityHint("長押しで コピー")
-                }.padding(.horizontal, 20).padding(.top, 58)
-                Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20).padding(.top, 2)
+                }.frame(height: 44).padding(.horizontal, 20).padding(.top, 44)
+                Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20)
+                    .frame(height: 50, alignment: .leading)
                 HStack(spacing: 10) {
                     Text(t.code3).font(LTFont.display(18)).foregroundStyle(ink)
                     Text(t.range).font(LTFont.stamp(11.5)).foregroundStyle(ink.opacity(0.55))
-                }.padding(.horizontal, 20)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(hex: "FBFAF6"))
-                        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.black.opacity(0.06), lineWidth: 1))
-                    StyledQRView(matrix: matrix, progress: reduceMotion ? 1 : dots)
-                }.frame(height: 226).padding(.horizontal, 18).padding(.top, 10)
+                }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 20).frame(height: 24)
+                // 段階36:QR の 板は 正方形 ・ 左右は 字と 同じ 20pt(SE で 板が 小さい 時は まんなか)
+                qrBoard(board).padding(.horizontal, QRChekiLayoutRules.tripInset).padding(.top, 10)
                 // 切り取り線(左右に 丸ぬき)
                 ZStack {
                     Rectangle().stroke(ink.opacity(0.18), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).frame(height: 1)
                     HStack { Circle().fill(LTColor.bg).frame(width: 16, height: 16).offset(x: -8); Spacer(); Circle().fill(LTColor.bg).frame(width: 16, height: 16).offset(x: 8) }
-                }.padding(.top, 12)
+                }.frame(height: 16).padding(.top, 12)
                 HStack(spacing: 10) {
                     HStack(spacing: -8) {
                         ForEach(Array(t.members.prefix(4).enumerated()), id: \.offset) { _, m in
@@ -252,8 +306,9 @@ struct SelfQRChekiV92View: View {
                     Text("\(t.members.count)人が参加中").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(ink)
                     Spacer(minLength: 6)
                     Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(LTColor.stamp)
-                }.padding(.horizontal, 20).frame(maxHeight: .infinity)
+                }.lineLimit(1).padding(.horizontal, 20).frame(height: 46)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .overlay(alignment: .top) {
                 LTAppMark(size: 80).padding(5).background(paper, in: RoundedRectangle(cornerRadius: LTAppMark.cornerRadius(90), style: .continuous))
                     .scaleEffect(iconPop || reduceMotion ? 1 : 0.01).padding(.top, -46)
@@ -261,20 +316,31 @@ struct SelfQRChekiV92View: View {
         }
     }
 
-    private func tripBack(_ t: TripQRContentV147) -> some View {
-        paperBase {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(t.dest).font(LTFont.ui(26, weight: .black)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 26)
-                Text("MEMBERS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 4)
-                ForEach(Array(t.members.prefix(6).enumerated()), id: \.offset) { _, m in
-                    HStack(spacing: 10) { AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30); Text(m.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(ink).lineLimit(1) }
+    private func tripBack(_ t: TripQRContentV147, board: CGFloat) -> some View {
+        paperBase(board: board) {
+            // 段階36:カードが 低い 時(SE)・長い Trip は 入る 数だけ 出す(はみ出さない ・ 重ねない)
+            ViewThatFits(in: .vertical) {
+                ForEach(Array(QRChekiLayoutRules.backListLimits.enumerated()), id: \.offset) { _, lim in
+                    tripBackList(t, members: lim.members, days: lim.days)
                 }
-                Text("DAYS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 6)
-                ForEach(Array(t.days.enumerated()), id: \.offset) { _, d in Text(d).font(LTFont.stamp(13)).foregroundStyle(ink) }
-                Spacer(minLength: 0)
-                Text("読みこんだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).padding(.bottom, 22)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
+            }
         }
+    }
+
+    private func tripBackList(_ t: TripQRContentV147, members: Int, days: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(t.dest).font(LTFont.ui(26, weight: .black)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 26)
+            Text("MEMBERS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 4)
+            ForEach(Array(t.members.prefix(members).enumerated()), id: \.offset) { _, m in
+                HStack(spacing: 10) { AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30); Text(m.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(ink).lineLimit(1) }
+            }
+            if days > 0 && !t.days.isEmpty {
+                Text("DAYS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 6)
+                ForEach(Array(t.days.prefix(days).enumerated()), id: \.offset) { _, d in Text(d).font(LTFont.stamp(13)).foregroundStyle(ink) }
+            }
+            Spacer(minLength: 0)
+            Text("読みこんだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 22)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
     }
 
     // MARK: 下の 5つ
@@ -347,7 +413,7 @@ struct SelfQRChekiV92View: View {
 
     /// チェキ ぜんぶを 画像に(3倍)
     private func exportImage() -> UIImage? {
-        LTExportImage.uiImage(scale: 3) { front.padding(30).environment(\.colorScheme, .dark) }   // 段階26:字は 標準の 大きさ
+        LTExportImage.uiImage(scale: 3) { front(board: QRChekiLayoutRules.maxBoard(trip: trip != nil)).padding(30).environment(\.colorScheme, .dark) }   // 段階26:字は 標準の 大きさ
     }
 
     private func save() {
@@ -371,6 +437,7 @@ struct SelfQRChekiV92View: View {
     private func begin() {
         #if DEBUG
         // DEBUG:押した あとの 共有を 撮る(`-debugRoute qr -debugQRTap line|message|more`)。押した 時と 同じ 処理(F-D-01)
+        if UserDefaults.standard.bool(forKey: "debugQRFlipped") { flipped = true }     // 段階36:うらの 面を 撮る(`-debugQRFlipped YES`)
         if let tap = UserDefaults.standard.string(forKey: "debugQRTap") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 switch tap { case "line": openLine(); case "message": openMessage(); case "more": openMore(); default: break }
