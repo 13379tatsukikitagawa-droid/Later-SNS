@@ -61,6 +61,17 @@ nonisolated enum ShotImagePrep {
         return stripMetadata(out as Data)         // ImageIO は properties を 渡さなくても 小さな Exif(寸法など)を 足す ことが ある → 取りのぞく
     }
 
+    /// 段階37:列の 1件に 送る 画像(full ・ blur)を 置く。ぼかしを 先に、本体を 後に(本体が ある = 画像が そろった)。
+    /// 動画の ポスター(焼いた 1コマ目)を あとから 置く 時に 使う。作れなければ false
+    static func writeImages(from data: Data, to dir: URL, options: Data.WritingOptions) -> Bool {
+        guard let full = fullJPEG(from: data), let blur = blurJPEG(from: data) else { return false }
+        do {
+            try blur.write(to: dir.appendingPathComponent("blur.jpg"), options: options)
+            try full.write(to: dir.appendingPathComponent("full.jpg"), options: options)
+            return true
+        } catch { return false }
+    }
+
     /// JPEG の APP1(Exif・XMP)と APP13(IPTC)を 取りのぞく。画像の 中身(DQT・SOF・SOS …)・JFIF・ICC プロファイルは そのまま
     static func stripMetadata(_ jpeg: Data) -> Data {
         let a = [UInt8](jpeg)
@@ -207,6 +218,12 @@ enum ShotUploadRules {
         case .rejected: return title
         }
     }
+
+    /// 段階37:動画の 1件は、焼いた ポスターが できるまで 画像が ない(作る だけ 先に 送る)。
+    /// meta.json は あるのに full.jpg が まだ ない 1件 = ポスター待ち(「送る準備中」に 数えない ・ 送る 失敗でも ない)
+    static func awaitingPoster(hasMeta: Bool, hasFull: Bool) -> Bool { hasMeta && !hasFull }
+    /// ポスターが 2日 たっても 来ない(書き出しが できなかった)1件は 列から 静かに 外す(もう ひらく 時間を すぎて いる)
+    static func posterGaveUp(captureMs: Double, now: Date) -> Bool { now.timeIntervalSince1970 * 1000 - captureMs > 2 * 86_400_000 }
 
     /// 列の 1件の meta.json の ようす
     enum MetaState: Equatable { case ok, missing, locked, broken }
@@ -362,7 +379,16 @@ enum LattagShotSync {
     }
 
     /// 列に 残って いる 件数(DEBUG 画面用 ・ 今日の フィルムの バー)
-    static var pendingCount: Int { (try? FileManager.default.contentsOfDirectory(atPath: queueDir.path))?.filter { !$0.hasPrefix(".") }.count ?? 0 }
+    /// 段階37:動画の ポスター待ち(数秒の 書き出し)は 数えない(「準備中」を ちらつかせない)
+    static var pendingCount: Int {
+        let fm = FileManager.default
+        return ((try? fm.contentsOfDirectory(atPath: queueDir.path)) ?? []).filter { name in
+            guard !name.hasPrefix(".") else { return false }
+            let d = queueDir.appendingPathComponent(name)
+            return !ShotUploadRules.awaitingPoster(hasMeta: fm.fileExists(atPath: d.appendingPathComponent("meta.json").path),
+                                                   hasFull: fm.fileExists(atPath: d.appendingPathComponent("full.jpg").path))
+        }.count
+    }
 
     /// この 撮影が まだ 列に 残って いるか(のせる などの 操作を 待たせる か 判定する)
     static func isQueued(_ clientID: String) -> Bool { FileManager.default.fileExists(atPath: queueDir.appendingPathComponent(clientID).path) }
@@ -440,8 +466,10 @@ enum LattagShotSync {
         else { kick("起動") }
     }
 
-    /// 撮った 直後に 呼ぶ。写真の 本体は ここで 小さく して 列に 置く(重い 処理は メインの 外)
-    static func enqueue(imageData: Data, captureDate: Date, tags: [String], place: String?, music: MusicPick?) {
+    /// 撮った 直後に 呼ぶ。写真の 本体は ここで 小さく して 列に 置く(重い 処理は メインの 外)。
+    /// 段階37:動画(`posterLater`)は 画像を 置かずに 作る だけ 先に 送る(サーバーの「今日 撮った 枚数」に すぐ 入る)。
+    /// 焼いた ポスター(RETRO-8 の 1コマ目)が できたら `attachPoster` で full ・ blur を 置く。mp4 は 送らない
+    static func enqueue(imageData: Data, captureDate: Date, tags: [String], place: String?, music: MusicPick?, posterLater: Bool = false) {
         guard SocialBackend.isAPI else { return }
         let id = QueuedShot.clientID(for: captureDate)
         latestClientID = id
@@ -451,6 +479,23 @@ enum LattagShotSync {
         // 別の 場所で 3つ そろえてから 列に 移す(書いて いる 途中の 1枚を「こわれた」と 見て 消さない ため)
         let staging = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LattagUploadStaging", isDirectory: true).appendingPathComponent(id, isDirectory: true)
+        if posterLater {
+            // meta.json だけ(小さい ので メインで すぐ。ポスターが 先に 来ても 置き場が ある)
+            let fm = FileManager.default
+            do {
+                try? fm.removeItem(at: staging)
+                try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+                try JSONEncoder().encode(item).write(to: staging.appendingPathComponent("meta.json"), options: [.atomic, fileProtection])
+                if fm.fileExists(atPath: dir.path) { try fm.removeItem(at: dir) }
+                try fm.moveItem(at: staging, to: dir)
+            } catch {
+                try? fm.removeItem(at: staging)
+                log("列に書けなかった(動画)\(id): \(error.localizedDescription)"); LattagUploadStatus.shared.noteDrop(.rejected); return
+            }
+            log("列に入れた(動画・ポスター待ち)\(id)")
+            kick("撮った直後")
+            return
+        }
         Task.detached(priority: .utility) {
             // F-G-01:列に 入れられない 時も 黙らない(バーと シートに「送れませんでした」。端末の 写真は のこって いる)
             guard let full = ShotImagePrep.fullJPEG(from: imageData), let blur = ShotImagePrep.blurJPEG(from: imageData) else {
@@ -471,6 +516,23 @@ enum LattagShotSync {
                 await MainActor.run { log("列に 書けなかった \(id): \(error.localizedDescription)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
             }
             await MainActor.run { log("列に 入れた \(id) full=\(full.count)B blur=\(blur.count)B"); kick("撮った 直後") }
+        }
+    }
+
+    /// 段階37:動画の 焼いた ポスター(RETRO-8 の 1コマ目 ・ JPEG)が できた。列で 待って いる 1件に full ・ blur を 置いて 送る。
+    /// 列に ない(日を またいで 外れた ・ もう 画像が ある)時は 何も しない。EXIF は `ShotImagePrep` が 取る
+    static func attachPoster(captureDate: Date, poster: Data) {
+        guard SocialBackend.isAPI else { return }
+        let id = QueuedShot.clientID(for: captureDate)
+        let d = dir(for: id)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: d.appendingPathComponent("meta.json").path),
+              !fm.fileExists(atPath: d.appendingPathComponent("full.jpg").path) else { return }
+        Task.detached(priority: .utility) {
+            let ok = ShotImagePrep.writeImages(from: poster, to: d, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            await MainActor.run {
+                if ok { log("ポスターを置いた \(id)"); kick("ポスター") } else { log("ポスターを送る形にできなかった \(id)") }
+            }
         }
     }
 
@@ -530,6 +592,14 @@ enum LattagShotSync {
                     NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた → ひらけるように なったかも
                 }
                 guard let sid = meta.serverID else { continue }
+                // 段階37:動画の ポスター待ち。作る だけで 今日の 枚数には 入った。画像は ポスターが できたら(attachPoster)
+                if ShotUploadRules.awaitingPoster(hasMeta: true, hasFull: fm.fileExists(atPath: dir.appendingPathComponent("full.jpg").path)) {
+                    if ShotUploadRules.posterGaveUp(captureMs: meta.captureMs, now: LattagAPI.now) {
+                        LattagShotMap.record(client: meta.clientID, server: sid)
+                        try? fm.removeItem(at: dir); log("ポスターが来ないまま2日すぎたので列から外した \(meta.clientID)")
+                    } else { log("ポスター待ち \(meta.clientID)") }
+                    continue
+                }
                 if !meta.fullDone, let d = try? Data(contentsOf: dir.appendingPathComponent("full.jpg")) {
                     try await LattagAPI.call("PUT", "/v1/shots/\(sid)/full", raw: d, contentType: "image/jpeg"); meta.fullDone = true
                     writeMeta(meta)

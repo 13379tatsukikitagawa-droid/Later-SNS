@@ -299,6 +299,8 @@ enum RetroExportQueue {
 
     /// 写真(グループごとの写しすべて)を、RETRO-8 の動画・ポスターに入れかえる
     private static func apply(job: Job, fileName: String, poster: Data) {
+        // 段階37:サーバー(友だち写真)へは 焼いた ポスターだけ 送る(作る だけ 先に 送って ある 1件に 画像を 置く)
+        LattagShotSync.attachPoster(captureDate: job.captureDate, poster: poster)
         guard let context else { return }
         let date = job.captureDate
         let raw = job.rawName
