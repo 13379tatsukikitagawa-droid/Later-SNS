@@ -110,7 +110,7 @@ struct HomeLayerActions {
     var toastError: (String) -> Void = { _ in }
     /// 昨日の1枚を、ビューア(そのグループの範囲)で、その写真からひらく
     var openYesterdayPhoto: (_ groupID: UUID, _ itemID: String) -> Void = { _, _ in }
-    /// Mondo の「ことばページ」をひらく
+    /// 「ことばページ」をひらく
     var openWord: (String) -> Void = { _ in }
     /// 撮影をひらく(フィルムの「+ きょう撮る」)
     var shoot: () -> Void = {}
@@ -190,7 +190,7 @@ enum HomeLayerRules {
 
     /// ことばをひらけるか(今の玉と同じ考え方:1枚撮ったあと)
     static func wordsUnlocked(state: HomeState, shotsToday: Int) -> Bool {
-        shotsToday >= 1 && state.mondoGate == .enter
+        shotsToday >= 1 && state != .rest
     }
 
     static let wordsLockedToast = "1枚撮ると、ことばがひらく"
@@ -362,7 +362,7 @@ enum HomeLayerBuilder {
                 }
             }
             let seed = ExposureDayStore.dayKey(for: window.open, calendar: calendar)
-            data.yesterday = Array(MondoAggregator.seededShuffle(cards.sorted { $0.id < $1.id }, seed: "home-layer-\(seed)").prefix(HomeLayerRules.yesterdayCount))
+            data.yesterday = Array(SeededGenerator.shuffle(cards.sorted { $0.id < $1.id }, seed: "home-layer-\(seed)").prefix(HomeLayerRules.yesterdayCount))
         }
 
         data.words = words

@@ -4,6 +4,12 @@ import SwiftUI
 /// プロフィール編集(Profile のピルの「鉛筆」/ 設定の「自分のカード」から)。
 /// フォームにしない:プロフィールそのものを、その場で直す(球 → 押して撮りなおす / 名前 → 押して打つ / タグ → 押して外す・足す)。
 /// 「顔は要らない」「撮りなおし・プレビューなし」の約束は、撮る前に伝える。
+/// 編集を ひらいた 時に 先に えらぶ 所
+enum ProfileEditFocus: String, Identifiable {
+    case none, photo, name, tags
+    var id: String { rawValue }
+}
+
 struct ProfileEditScreen: View {
     let initialFocus: ProfileEditFocus
 

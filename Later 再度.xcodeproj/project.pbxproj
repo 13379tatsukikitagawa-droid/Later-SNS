@@ -171,7 +171,6 @@
 		A8D588FAFE0DF0D7EEB5F8BF /* DebugStateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = D881D698B13AD2783A958080 /* DebugStateMenu.swift */; };
 		A94C41DB3DFE5C7C2AB18099 /* LGGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB985051FDA08E630C624743 /* LGGlass.swift */; };
 		A99E9F20DF14A6308F73DC5B /* OnboardingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF193B5747AE398EAD547C74 /* OnboardingModel.swift */; };
-		AA02B084116A54FB2CDB13B8 /* ProfileImmersiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 024F0344468148CF8D1F6B92 /* ProfileImmersiveView.swift */; };
 		AF28ECC8E62CE129DE0FEF60 /* ExposureHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F2CF92F275B089847890306 /* ExposureHaptics.swift */; };
 		B1307E84F5C33C19142EAD65 /* V64/StyledQR.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B147E4D0B3D978B16F0E16 /* V64/StyledQR.swift */; };
 		B193B2886C45D722DD984C84 /* V64/HomeV64Lower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 288E412DBA3D560B94FDA1C6 /* V64/HomeV64Lower.swift */; };
@@ -184,8 +183,6 @@
 		B2C3D4E5F60718293A4B5E91 /* GroupEmptyYouth.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C91 /* GroupEmptyYouth.swift */; };
 		B4507C32DBC1B2B23B22AE59 /* V64/HomeV72Hash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD03061F1111CC99997691B /* V64/HomeV72Hash.swift */; };
 		B6A1C0010000000000000002 /* BackgroundMaintenance.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6A1C0010000000000000001 /* BackgroundMaintenance.swift */; };
-		B6A1C0010000000000000004 /* ProfileDayViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6A1C0010000000000000003 /* ProfileDayViewer.swift */; };
-		B6A1C0010000000000000006 /* ProfileWeekDots.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6A1C0010000000000000005 /* ProfileWeekDots.swift */; };
 		B6A1C0010000000000000106 /* ProfileShot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6A1C0010000000000000105 /* ProfileShot.swift */; };
 		B7824F0868F782C69F76B8D7 /* OnboardingComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6389BC965BF1D800AEC6D /* OnboardingComponents.swift */; };
 		B80C9B2C4B6FC1C947110095 /* ModerationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8289C9CCB22AFFDABCEC81E /* ModerationService.swift */; };
@@ -210,7 +207,6 @@
 		C1565AA0EF2BB474DA1247FD /* GroupSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0565AA0EF2BB474DA1247FD /* GroupSettings.swift */; };
 		C1565AA0EF2BB474DA1247FE /* GroupLeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0565AA0EF2BB474DA1247FE /* GroupLeave.swift */; };
 		C1565AA0EF2BB474DA1247FF /* QRScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0565AA0EF2BB474DA1247FF /* QRScanView.swift */; };
-		C1565AA0EF2BB474DA124800 /* ProfileStarScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0565AA0EF2BB474DA124800 /* ProfileStarScene.swift */; };
 		C1796A7EB21A829B77534490 /* GroupSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0796A7EB21A829B77534490 /* GroupSheet.swift */; };
 		C17D40A7096ABD32830661B7 /* HandleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBDC7FAD56546EBF6A12F48 /* HandleService.swift */; };
 		C197B853CFE8E966184565D5 /* EmptyYesterdayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C097B853CFE8E966184565D5 /* EmptyYesterdayView.swift */; };
@@ -340,7 +336,6 @@
 		E6A00000000000000000002E /* V134/SettingsV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000002D /* V134/SettingsV143.swift */; };
 		E6A000000000000000000030 /* V134/ProfileV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A00000000000000000002F /* V134/ProfileV143.swift */; };
 		E6A000000000000000000032 /* ../Onboarding/V64/OnboardingV143Parts.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000031 /* ../Onboarding/V64/OnboardingV143Parts.swift */; };
-		E6A000000000000000000034 /* V134/ContactFinderV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000033 /* V134/ContactFinderV143.swift */; };
 		E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */; };
 		E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */; };
 		E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A000000000000000000039 /* V134/TripStubV144.swift */; };
@@ -456,7 +451,6 @@
 		9B55965D9AC3D08F4E2DC0E2 /* V165/FriendPushRouteV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendPushRouteV170.swift; sourceTree = "<group>"; };
 		ADEF2F71287B42A2CF72793C /* V165/FriendRequestRowV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendRequestRowV170.swift; sourceTree = "<group>"; };
 		0159D1A97715D4F4D7AB1471 /* LGMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LGMotion.swift; sourceTree = "<group>"; };
-		024F0344468148CF8D1F6B92 /* ProfileImmersiveView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileImmersiveView.swift; sourceTree = "<group>"; };
 		05216E330849EB495639DB92 /* V64/TripSeatsV98.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/TripSeatsV98.swift; sourceTree = "<group>"; };
 		0548D25953234EAF947739A5 /* ImageCacheLimits.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageCacheLimits.swift; sourceTree = "<group>"; };
 		06663B61C77C6DDC2FA74575 /* V64/RecapPlayerV86View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/RecapPlayerV86View.swift; sourceTree = "<group>"; };
@@ -617,8 +611,6 @@
 		323275151599014D445D46BB /* VoiceOverFlowUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceOverFlowUITests.swift; sourceTree = "<group>"; };
 		B487B61014CE42019517C66B /* LaterFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaterFont.swift; sourceTree = "<group>"; };
 		B6A1C0010000000000000001 /* BackgroundMaintenance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundMaintenance.swift; sourceTree = "<group>"; };
-		B6A1C0010000000000000003 /* ProfileDayViewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileDayViewer.swift; sourceTree = "<group>"; };
-		B6A1C0010000000000000005 /* ProfileWeekDots.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileWeekDots.swift; sourceTree = "<group>"; };
 		B6A1C0010000000000000105 /* ProfileShot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileShot.swift; sourceTree = "<group>"; };
 		B6C21640B170159AAEF45324 /* V64/ImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ImageCache.swift; sourceTree = "<group>"; };
 		B70F544C1C0EB84F5C709FB0 /* FriendRequestBridgeV108.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendRequestBridgeV108.swift; sourceTree = "<group>"; };
@@ -645,7 +637,6 @@
 		C0565AA0EF2BB474DA1247FD /* GroupSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupSettings.swift; sourceTree = "<group>"; };
 		C0565AA0EF2BB474DA1247FE /* GroupLeave.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupLeave.swift; sourceTree = "<group>"; };
 		C0565AA0EF2BB474DA1247FF /* QRScanView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QRScanView.swift; sourceTree = "<group>"; };
-		C0565AA0EF2BB474DA124800 /* ProfileStarScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfileStarScene.swift; sourceTree = "<group>"; };
 		C0796A7EB21A829B77534490 /* GroupSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GroupSheet.swift; sourceTree = "<group>"; };
 		C097B853CFE8E966184565D5 /* EmptyYesterdayView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EmptyYesterdayView.swift; sourceTree = "<group>"; };
 		C0B4A711DA772BC198ED1577 /* MondoModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MondoModel.swift; sourceTree = "<group>"; };
@@ -779,7 +770,6 @@
 		E6A00000000000000000002D /* V134/SettingsV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/SettingsV143.swift; sourceTree = "<group>"; };
 		E6A00000000000000000002F /* V134/ProfileV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ProfileV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000031 /* ../Onboarding/V64/OnboardingV143Parts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV143Parts.swift; sourceTree = "<group>"; };
-		E6A000000000000000000033 /* V134/ContactFinderV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ContactFinderV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/RecapVideoExporterV143.swift; sourceTree = "<group>"; };
 		E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/CameraZoomV144.swift; sourceTree = "<group>"; };
 		E6A000000000000000000039 /* V134/TripStubV144.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/TripStubV144.swift; sourceTree = "<group>"; };
@@ -890,12 +880,8 @@
 		0494DAB1DA710927E2CE0CDA /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				B6A1C0010000000000000003 /* ProfileDayViewer.swift */,
 				B6A1C0010000000000000105 /* ProfileShot.swift */,
-				B6A1C0010000000000000005 /* ProfileWeekDots.swift */,
-				024F0344468148CF8D1F6B92 /* ProfileImmersiveView.swift */,
 				C0565AA0EF2BB474DA1247F0 /* ProfileEditScreen.swift */,
-				C0565AA0EF2BB474DA124800 /* ProfileStarScene.swift */,
 				A38EEAB92FC852D600D23F0C /* UserDetailView.swift */,
 			);
 			path = Views;
@@ -1246,7 +1232,6 @@
 				E6A000000000000000000039 /* V134/TripStubV144.swift */,
 				E6A000000000000000000037 /* ../Camera/Views/CameraZoomV144.swift */,
 				E6A000000000000000000035 /* V134/RecapVideoExporterV143.swift */,
-				E6A000000000000000000033 /* V134/ContactFinderV143.swift */,
 				E6A000000000000000000031 /* ../Onboarding/V64/OnboardingV143Parts.swift */,
 				E6A00000000000000000002F /* V134/ProfileV143.swift */,
 				E6A00000000000000000002D /* V134/SettingsV143.swift */,
@@ -1844,11 +1829,7 @@
 				1054D4672E2B4B9DAEE4F2B7 /* LaterFont.swift in Sources */,
 				3A9FA94E4B924942AA5DE5E9 /* Metrics.swift in Sources */,
 				A3B65AD22FBFD72D00ADFC09 /* AppColors.swift in Sources */,
-				AA02B084116A54FB2CDB13B8 /* ProfileImmersiveView.swift in Sources */,
 				C1565AA0EF2BB474DA1247F0 /* ProfileEditScreen.swift in Sources */,
-				C1565AA0EF2BB474DA124800 /* ProfileStarScene.swift in Sources */,
-				B6A1C0010000000000000006 /* ProfileWeekDots.swift in Sources */,
-				B6A1C0010000000000000004 /* ProfileDayViewer.swift in Sources */,
 				B6A1C0010000000000000106 /* ProfileShot.swift in Sources */,
 				B6A1C0010000000000000002 /* BackgroundMaintenance.swift in Sources */,
 				A341E82C2FAA11E200E03515 /* LaterApp.swift in Sources */,
@@ -1931,7 +1912,6 @@
 				E6A00000000000000000003A /* V134/TripStubV144.swift in Sources */,
 				E6A000000000000000000038 /* ../Camera/Views/CameraZoomV144.swift in Sources */,
 				E6A000000000000000000036 /* V134/RecapVideoExporterV143.swift in Sources */,
-				E6A000000000000000000034 /* V134/ContactFinderV143.swift in Sources */,
 				E6A000000000000000000032 /* ../Onboarding/V64/OnboardingV143Parts.swift in Sources */,
 				E6A000000000000000000030 /* V134/ProfileV143.swift in Sources */,
 				E6A00000000000000000002E /* V134/SettingsV143.swift in Sources */,

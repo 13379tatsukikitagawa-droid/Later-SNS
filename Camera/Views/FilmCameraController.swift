@@ -78,9 +78,6 @@ final class CameraLocationNameProvider: NSObject, ObservableObject, CLLocationMa
         geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, error in
             guard let self, error == nil, let placemark = placemarks?.first else { return }
             self.placeName = placemark.locality ?? placemark.subLocality ?? placemark.name
-            // Mondo 用:国コード+地域(都道府県レベル)だけ。座標は保存も送信もしない。
-            let place = MondoPlace(placemark: placemark)
-            Task { @MainActor in MondoPlaceCache.latest = place }
         }
     }
 

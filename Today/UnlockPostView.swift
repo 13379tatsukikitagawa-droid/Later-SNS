@@ -14,8 +14,6 @@ struct UnlockPostView: View {
     let capturedAt: Date
     /// 共有先(MEを除くグループ)
     let groups: [ProfileShareGroup]
-    /// アカウントの「Mondo に出す」がオンか
-    let showsMondo: Bool
     /// 昨日ぜんぶで何こま(「YESTERDAY · 1 / 3」の表示だけ。決めるのは今まで通りまとめて)
     let totalCount: Int
     /// タグの1つめ(右上のステッカー)
@@ -33,7 +31,6 @@ struct UnlockPostView: View {
         image: UIImage?,
         capturedAt: Date,
         groups: [ProfileShareGroup],
-        showsMondo: Bool,
         totalCount: Int = 1,
         tag: String? = nil,
         playsUnlock: Bool,
@@ -45,7 +42,6 @@ struct UnlockPostView: View {
         self.image = image
         self.capturedAt = capturedAt
         self.groups = groups
-        self.showsMondo = showsMondo
         self.totalCount = totalCount
         self.tag = tag
         self.playsUnlock = playsUnlock

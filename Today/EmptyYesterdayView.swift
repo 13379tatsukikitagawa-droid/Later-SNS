@@ -6,18 +6,15 @@ struct EmptyYesterdayView: View {
     enum Kind: Equatable {
         case everyone
         case mine
-        case mondo
     }
 
     let kind: Kind
     /// 「自分」のとき、みんなに1枚以上あるか(「みんなの昨日を見る ›」を出す)
     let everyoneHasPhotos: Bool
-    let isReloading: Bool
     /// 今日の1枚を撮ったか(今日のカードを出す)
     let showsTodayCard: Bool
     let haptics: ExposureHaptics
     let onSeeEveryone: () -> Void
-    let onReload: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -35,8 +32,6 @@ struct EmptyYesterdayView: View {
             return Copy(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
         case .mine:
             return Copy(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
-        case .mondo:
-            return Copy(kicker: "MONDO", title: "まだ写真が\n届いていません。", body: "時間をおいて、もう一度ひらいてください。")
         }
     }
 
@@ -122,11 +117,6 @@ struct EmptyYesterdayView: View {
             pillButton("みんなの昨日を見る ›", enabled: true) {
                 haptics.playTransient(intensity: 0.3, sharpness: 0.4)
                 onSeeEveryone()
-            }
-        case .mondo:
-            pillButton(isReloading ? "読みこみ中…" : "もう一度読みこむ", enabled: !isReloading) {
-                haptics.playTransient(intensity: 0.3, sharpness: 0.4)
-                onReload()
             }
         default:
             Color.clear.frame(height: 44)

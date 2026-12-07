@@ -157,3 +157,12 @@ extension EnvironmentValues {
         set { self[SelectedMainTabIndexKey.self] = newValue }
     }
 }
+
+/// Profileの全画面ビューアが開いているか。開いている間は、右スワイプでHomeへ戻らない
+/// (ビューアの右スワイプは「前の日へ」)。
+struct ProfileViewerOpenKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}

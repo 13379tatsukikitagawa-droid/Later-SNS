@@ -35,10 +35,7 @@ Onboarding/V64/OnboardingV64Parts.swift	0	1
 Onboarding/V64/OnboardingV64View.swift	0	4
 Onboarding/WidgetSetupFlow.swift	0	9
 Pop/PopPreview.swift	0	4
-Profile/Views/ProfileDayViewer.swift	0	2
 Profile/Views/ProfileEditScreen.swift	0	6
-Profile/Views/ProfileImmersiveView.swift	0	2
-Profile/Views/ProfileWeekDots.swift	0	1
 Settings/AccountDeletionView.swift	0	1
 Settings/SettingsMenuView.swift	0	13
 Shared/LattagLiveAttributes.swift	0	1

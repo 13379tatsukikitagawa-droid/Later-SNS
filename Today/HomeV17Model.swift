@@ -178,7 +178,7 @@ enum HomeV17Rules {
         case empty
         /// 今日まだ撮っていない:鍵
         case locked
-        /// 撮った日:タップで Mondo へ
+        /// 撮った日:ひらける
         case open
     }
 

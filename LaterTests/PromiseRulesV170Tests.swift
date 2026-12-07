@@ -164,14 +164,7 @@ struct PromiseRulesV170Tests {
         #expect(NotifPrefsStore.load().friend_request == false)
     }
 
-    // MARK: F-D-07 連絡先
-
-    @Test("古い later-social には 照合を 聞かない")
-    func contactMatchingIsOff() async {
-        #expect(!ContactDiscoveryRulesV143.serverMatching)
-        await ContactDiscoveryV143.shared.search()
-        #expect(ContactDiscoveryV143.shared.phase == .unavailable)
-    }
+    // MARK: F-D-07 連絡先:照合の 画面(ContactFinderV143)ごと 消した(段階31 ・ Stage31MondoCleanupTests)
 
     // MARK: F-G-03
 

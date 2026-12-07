@@ -41,12 +41,8 @@ Pop/PopParts.swift	3
 Pop/PopPreview.swift	3
 Pop/PopTabBar.swift	3
 Profile/Services/QRCodeGenerator.swift	4
-Profile/Views/ProfileDayViewer.swift	21
 Profile/Views/ProfileEditScreen.swift	14
-Profile/Views/ProfileImmersiveView.swift	4
 Profile/Views/ProfileShot.swift	1
-Profile/Views/ProfileStarScene.swift	10
-Profile/Views/ProfileWeekDots.swift	3
 Services/PhotoProcessing/InstaxShareFrame.swift	2
 Settings/AccountDeletionView.swift	2
 Settings/SettingsMenuView.swift	13
@@ -54,7 +50,6 @@ Shared/LattagWidgetSnapshot.swift	8
 Theme/AppColors.swift	26
 Theme/LaterColor.swift	27
 Theme/Palette.swift	26
-Today/AnnouncedPick.swift	2
 Today/AppLanguage.swift	4
 Today/ChekiDevelopImage.swift	3
 Today/ChicTheme.swift	18
@@ -79,8 +74,7 @@ Today/HomeKeptRules.swift	12
 Today/HomeKeptStyles.swift	14
 Today/HomeMoon.swift	6
 Today/HomeState.swift	1
-Today/HomeV5Signals.swift	2
-Today/MosaicImage.swift	2
+Today/MosaicImage.swift	1
 Today/QRScanView.swift	5
 Today/TodayView.swift	5
 Today/UnlockPostView.swift	23
@@ -173,5 +167,4 @@ Today/V64/UsageGuideV105.swift	2
 Today/V64/WidgetHowToV104.swift	4
 Today/V64/WidgetOfferV104.swift	1
 Today/V64/YesterdayV64View.swift	31
-Today/VerticalPhotoViewer.swift	9
-Today/YesterdayViewer.swift	3
+Today/YesterdayViewer.swift	2
