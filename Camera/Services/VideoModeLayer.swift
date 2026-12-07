@@ -1,10 +1,10 @@
 import AVFoundation
 import SwiftUI
 
-// 撮影画面の動画モードの決めごと(v20。画面は v21 の CaptureScreenV21・長押しは ShutterGesture)。
-// 上のまん中のガラスのカプセル「写真 / 動画」・ファインダーを よこになぞっても切りかわる(左へ = 動画)。
-// 動画のシャッターは珊瑚いろ:おして 0.62秒ためる → ドン・カチッで録画 → 目もり 24こが 0.42秒ごとにともる →
-// 7秒すぎで赤 → はなすと とまる(10秒ぴったりは自動)。1秒より みじかいと 1こま使わない。
+// 撮影画面の動画モードの決めごと(画面は v21 の CaptureScreenV21・長押しは ShutterGesture)。
+// 段階43(ユーザーの 決定 2026-12-07 ・ 案 A):ファインダーの すぐ 下に「PHOTO   VIDEO」の 列(iOS の カメラと 同じ 形)。
+// 選んだ 方が まんなか ・ 白 ・ 下に 点。列の タップと 左右スワイプ だけで 切りかえる(ファインダーを なぞる 切りかえは 消した)。
+// 動画:押した 瞬間に 録画(ためない)・ シャッターの ピンクの 丸が 角丸の 四角に ・ はなすと とまる。10秒で 自動。1秒より みじかいと 1枚 使わない。
 
 enum CaptureMode: String, Equatable {
     case photo, video
@@ -22,9 +22,9 @@ enum VideoShutterRules {
         }
     }
 
-    /// よこになぞる:46pt 以上・縦は 40pt 以内
+    /// PHOTO / VIDEO の 列を よこに スワイプ:24pt 以上 ・ 縦より 横が 大きい。左へ = 動画(右の 物を 引きよせる)
     static func swipe(dx: CGFloat, dy: CGFloat) -> CaptureMode? {
-        guard abs(dx) >= 46, abs(dy) <= 40 else { return nil }
+        guard abs(dx) >= 24, abs(dx) > abs(dy) else { return nil }
         return dx < 0 ? .video : .photo
     }
 
@@ -33,7 +33,7 @@ enum VideoShutterRules {
         min(VideoRules.tickCount, max(0, Int(elapsed / VideoRules.tickInterval)))
     }
 
-    /// のこり わずか(赤)
+    /// のこり わずか(ヒントが「もうすぐ10秒」・ 脈が 強く なる)
     static func isWarning(elapsed: Double) -> Bool { elapsed >= VideoRules.warnAfter }
 
     /// 録画中の連続バイブ(reel):ふだん 0.14「カラカラ」、7秒すぎで 0.16 → 0.76「ぎゅーっ」
@@ -43,48 +43,72 @@ enum VideoShutterRules {
         return 0.16 + 0.6 * k
     }
 
-    /// 「● 00:03 / 10」
+    /// 秒数の 札「0:03 / 0:10」(点は 札の 中の ピンクの 丸)
     static func timerText(_ elapsed: Double) -> String {
-        String(format: "● %02d:%02d / %d", Int(elapsed) / 60, Int(elapsed) % 60, Int(VideoRules.maxDuration))
+        let e = max(0, min(VideoRules.maxDuration, elapsed))
+        return String(format: "%d:%02d / %d:%02d", Int(e) / 60, Int(e) % 60, Int(VideoRules.maxDuration) / 60, Int(VideoRules.maxDuration) % 60)
     }
-
-    static let coral: [Color] = [Color(hex: "FF9A7A"), Color(hex: "FF5A3C"), Color(hex: "D63A26")]
 }
 
-/// 上のまん中:写真 / 動画(白いつまみが ばねで左右に。動画のときは橙〜桃)
-struct CaptureModeSwitch: View {
+/// 段階43:ファインダーの 下の「PHOTO   VIDEO」(案 A)。選んだ 方が まんなか(白 ・ 下に 点)、もう 1つは となり(ink2)。
+/// 押せる 高さ 44pt ・ 字 15pt heavy ・ VoiceOver は「写真 / 動画」と 選択状態。Reduce Motion では すべらせず すぐ 変える
+struct CaptureModeRow: View {
     let mode: CaptureMode
+    /// 録画中 ・ 長押し中は 切りかえない
+    var enabled = true
     let onChange: (CaptureMode) -> Void
 
-    var body: some View {
-        ZStack(alignment: mode == .photo ? .leading : .trailing) {
-            Capsule().fill(.white.opacity(0.085)).background(.ultraThinMaterial.opacity(0.5), in: Capsule())
-                .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-            Capsule()
-                .fill(mode == .photo ? AnyShapeStyle(Color.white) : AnyShapeStyle(LinearGradient(colors: [Color(hex: "FFB36A"), Color(hex: "FF5DA2")], startPoint: .leading, endPoint: .trailing)))
-                .frame(width: 54, height: 26)
-                .padding(2)
-            HStack(spacing: 0) {
-                label("写真", .photo)
-                label("動画", .video)
-            }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// となりの 字までの 中心の きょり
+    static let pitch: CGFloat = 92
+    static let height: CGFloat = 44
+
+    /// 字の 横の ずれ(選んだ 方が 0)
+    static func offset(of item: CaptureMode, selected: CaptureMode) -> CGFloat {
+        switch (item, selected) {
+        case (.photo, .photo), (.video, .video): return 0
+        case (.photo, .video): return -pitch
+        case (.video, .photo): return pitch
         }
-        .frame(width: 112, height: 30)
-        .animation(.spring(response: 0.38, dampingFraction: 0.7), value: mode)
+    }
+
+    var body: some View {
+        ZStack {
+            item(.photo)
+            item(.video)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 12).onEnded { v in
+                guard enabled, let next = VideoShutterRules.swipe(dx: v.translation.width, dy: v.translation.height), next != mode else { return }
+                onChange(next)
+            }
+        )
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.84), value: mode)
         .accessibilityElement(children: .contain)
     }
 
-    private func label(_ text: String, _ value: CaptureMode) -> some View {
-        Button { if mode != value { onChange(value) } } label: {
-            Text(text)
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(mode == value ? Color(hex: "111111") : .white.opacity(0.75))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+    private func item(_ value: CaptureMode) -> some View {
+        let selected = mode == value
+        return Button { if enabled, !selected { onChange(value) } } label: {
+            VStack(spacing: 5) {
+                Text(value == .photo ? LTCopy.captureModePhoto : LTCopy.captureModeVideo)
+                    .font(LTFont.ui(15, weight: .heavy)).tracking(2.1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Circle().frame(width: 5, height: 5).opacity(selected ? 1 : 0)
+            }
+            .foregroundStyle(selected ? LTColor.ink : LTColor.ink2)
+            .frame(width: Self.pitch, height: Self.height)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(text)
-        .accessibilityAddTraits(mode == value ? .isSelected : [])
+        .offset(x: Self.offset(of: value, selected: mode))
+        .accessibilityLabel(value == .photo ? LTCopy.captureModePhotoA11y : LTCopy.captureModeVideoA11y)
+        .accessibilityHint(LTCopy.captureModeA11yHint)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(value == .photo ? "capture.mode.photo" : "capture.mode.video")
     }
 }
-

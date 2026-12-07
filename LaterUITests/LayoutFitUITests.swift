@@ -130,6 +130,51 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThan(chip.frame.maxY, shutter.frame.minY)
     }
 
+    /// 段階43:PHOTO / VIDEO の 列(ファインダーの 下 ・ 押せる 高さ 44 ・ 選択状態)。タップと 左右スワイプで 切りかわり、
+    /// 動画の 時は 秒数の 札と シャッターの 名前が 変わる。タグの カプセル(ファインダーの 中)は 列より 上
+    func testCaptureModeRowSwitchesPhotoAndVideo() throws {
+        let app = launch(["-debugRoute", "capture"])
+        let photo = app.buttons["capture.mode.photo"].firstMatch
+        let video = app.buttons["capture.mode.video"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 20))
+        sleep(1)
+        XCTAssertTrue(video.exists)
+        XCTAssertGreaterThanOrEqual(photo.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(video.frame.height, 44)
+        XCTAssertTrue(photo.isSelected, "はじめは 写真")
+        XCTAssertFalse(video.isSelected)
+        let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
+        XCTAssertTrue(shutter.exists)
+        XCTAssertLessThanOrEqual(photo.frame.maxY, shutter.frame.minY + 0.5, "列が シャッターに かかる")
+        let chip = app.buttons["#エモい"].firstMatch
+        XCTAssertTrue(chip.exists)
+        XCTAssertLessThanOrEqual(chip.frame.maxY, photo.frame.minY + 0.5, "タグの カプセルが 列に かかる")
+        XCTAssertFalse(app.descendants(matching: .any)["capture.videoTimer"].exists, "写真の 時に 秒数の 札が 出て いる")
+
+        video.tap()
+        let videoShutter = app.buttons["押しているあいだ録画。10秒まで"].firstMatch
+        XCTAssertTrue(videoShutter.waitForExistence(timeout: 3), "動画の シャッターに ならない")
+        XCTAssertTrue(app.buttons["capture.mode.video"].firstMatch.isSelected)
+        XCTAssertTrue(app.descendants(matching: .any)["capture.videoTimer"].exists, "動画の 秒数の 札が ない")
+        XCTAssertTrue(app.staticTexts["押しているあいだ録画・10秒まで"].exists)
+
+        // 左右スワイプ(右へ = 写真)
+        let row = app.buttons["capture.mode.video"].firstMatch
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 120, dy: 0)))
+        XCTAssertTrue(shutter.waitForExistence(timeout: 3), "スワイプで 写真に もどらない")
+        XCTAssertTrue(app.buttons["capture.mode.photo"].firstMatch.isSelected)
+    }
+
+    /// 段階43:録画中(DEBUG の 止めた 見た目)。秒数の 札 ・ ヒント ・ 録画を 止める シャッター
+    func testCaptureRecordingStateShows() throws {
+        let app = launch(["-debugRoute", "capture", "-debugCaptureMode", "recording"])
+        let stop = app.buttons["録画を止める"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["はなすと止まる"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["capture.videoTimer"].exists)
+    }
+
     /// F-E-04:自分の プロフィール。輪は SINCE の 字に 重ならない・「カバー」と 歯車は 12pt 以上 はなれる
     func testProfileRingAndCoverChipFit() throws {
         let app = launch(["-debugRoute", "profilebereal"])

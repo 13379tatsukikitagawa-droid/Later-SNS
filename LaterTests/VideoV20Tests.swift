@@ -19,10 +19,11 @@ struct VideoV20Tests {
     }
 
     @Test func なぞって切りかえ() {
+        // 段階43:PHOTO / VIDEO の 列の スワイプ(24pt 以上 ・ 横が 縦より 大きい)
         #expect(VideoShutterRules.swipe(dx: -50, dy: 10) == .video)
         #expect(VideoShutterRules.swipe(dx: 50, dy: -10) == .photo)
-        #expect(VideoShutterRules.swipe(dx: -40, dy: 0) == nil)
-        #expect(VideoShutterRules.swipe(dx: -80, dy: 45) == nil)
+        #expect(VideoShutterRules.swipe(dx: -20, dy: 0) == nil)
+        #expect(VideoShutterRules.swipe(dx: -40, dy: 45) == nil)
     }
 
     @Test func 録画の目もりとバイブ() {
@@ -33,7 +34,7 @@ struct VideoV20Tests {
         #expect(VideoShutterRules.isWarning(elapsed: 7))
         #expect(VideoShutterRules.reelLevel(elapsed: 3) == 0.14)
         #expect(abs(VideoShutterRules.reelLevel(elapsed: 10) - 0.76) < 0.0001)
-        #expect(VideoShutterRules.timerText(3.4) == "● 00:03 / 10")
+        #expect(VideoShutterRules.timerText(3.4) == "0:03 / 0:10")
         #expect(MilkCheki.durationText(8.2) == "0:08")
     }
 
@@ -43,7 +44,7 @@ struct VideoV20Tests {
         #expect(ShutterRules.clickBeats(elapsed: 0.5) == 2)
         #expect(ShutterRules.clickBeats(elapsed: 1) == 5)
         #expect(ShutterRules.photoHint(stage: 1) == "● ○ ○  もうすこし")
-        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る ・ 音量ボタンも 長押し")
+        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る")
         #expect(ShutterRules.idleHint(mode: .video, left: 0) == "今日は、ここまで")
     }
 

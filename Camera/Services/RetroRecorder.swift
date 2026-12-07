@@ -36,8 +36,6 @@ enum VideoRules {
     static let rawBitRate = 6_000_000
     static let maxDuration: Double = 10
     static let minDuration: Double = 1
-    /// おして ためる
-    static let charge: Double = 0.62
     /// 目もり 24 こ(10 秒で一周 → 0.42 秒ごと)
     static let tickCount = 24
     static var tickInterval: Double { maxDuration / Double(tickCount) }

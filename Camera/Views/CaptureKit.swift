@@ -179,10 +179,11 @@ struct CaptureLayout: Equatable {
     var ky: CGFloat { max(0.72, size.height / 844) }
     func y(_ v: CGFloat) -> CGFloat { v * ky }
 
-    // F-C-02:ファインダーの 下の 縦の 列(CaptureScreenV21.bottomStack)。タグ → シャッターの 行 → 説明 を 上から 積む
-    static let tagRowTop: CGFloat = 14
-    static let tagRowHeight: CGFloat = 36
-    static let tagToShutterMin: CGFloat = 8
+    // F-C-02:ファインダーの 下の 縦の 列(CaptureScreenV21.bottomStack)。上から 積む。
+    // 段階43:PHOTO / VIDEO の 列 → シャッターの 行 → 説明(場所 ・ タグの チップは ファインダーの 中の 左下へ)
+    static let modeRowTop: CGFloat = 8
+    static let modeRowHeight: CGFloat = CaptureModeRow.height
+    static let modeToShutterMin: CGFloat = 8
     static let shutterRowHeight: CGFloat = 104
     static let hintTop: CGFloat = 10
     static let hintHeight: CGFloat = 16
@@ -190,7 +191,7 @@ struct CaptureLayout: Equatable {
     var bottomInset: CGFloat { max(safeBottom, 12) }
     /// ファインダーの 下に いる 高さ(この 分は かならず あける)
     var belowFinder: CGFloat {
-        Self.tagRowTop + Self.tagRowHeight + Self.tagToShutterMin + Self.shutterRowHeight + Self.hintTop + Self.hintHeight + bottomInset
+        Self.modeRowTop + Self.modeRowHeight + Self.modeToShutterMin + Self.shutterRowHeight + Self.hintTop + Self.hintHeight + bottomInset
     }
 
     /// 上のバー(高さ 46)の中心
