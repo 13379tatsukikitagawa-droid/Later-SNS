@@ -365,6 +365,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s51_dm_cancel": "やめる",
         "s51_settings_notif_sub": "9:00と、申請",
         "s51_yesterday_sub": "きのう",
+        "s55_film.bar.zero": "あと3枚撮れる",
+        "s55_pending.title": "まだひらいていない",
+        "s55_pending.a11y": "{name}。まだひらいていない",
+        "s55_feedCaption.more": "など",
+        "s55_card.shootShort": "撮ると1枚ひらく",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1122,4 +1127,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
     /// きのう
     static var s51YesterdaySub: String { text("s51_yesterday_sub") }
+    /// あと3枚撮れる
+    static var s55FilmBarZero: String { text("s55_film.bar.zero") }
+    /// まだひらいていない
+    static var s55PendingTitle: String { text("s55_pending.title") }
+    /// {name}。まだひらいていない
+    static func s55PendingA11y(name: String) -> String { text("s55_pending.a11y", ["name": name]) }
+    /// など
+    static var s55FeedCaptionMore: String { text("s55_feedCaption.more") }
+    /// 撮ると1枚ひらく
+    static var s55CardShootShort: String { text("s55_card.shootShort") }
 }

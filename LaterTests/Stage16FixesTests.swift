@@ -187,7 +187,7 @@ struct Stage16LoadStateTests {
         }
         if let s = Stage16Source.text("Today/V134/HomeV134View.swift") {
             #expect(s.contains("OfflineBandV170(asOf: feedStore.lastUpdated)"))
-            #expect(s.contains("LoadFailedBarV170"))
+            #expect(s.contains("LTErrorRow {"))                   // 段階55:前の 名前(LoadFailedBarV170)を 部品の 名前へ
         }
         if let s = Stage16Source.text("CloudKit/LattagShotSync.swift") {
             #expect(!s.contains("NWPathMonitor()"))               // 見張りは ConnectivityMonitor 1つ

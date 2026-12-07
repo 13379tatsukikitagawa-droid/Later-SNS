@@ -359,5 +359,10 @@
   "s51_dm_send_a11y": "送る",
   "s51_dm_cancel": "やめる",
   "s51_settings_notif_sub": "9:00と、申請",
-  "s51_yesterday_sub": "きのう"
+  "s51_yesterday_sub": "きのう",
+  "s55_film.bar.zero": "あと3枚撮れる",
+  "s55_pending.title": "まだひらいていない",
+  "s55_pending.a11y": "{name}。まだひらいていない",
+  "s55_feedCaption.more": "など",
+  "s55_card.shootShort": "撮ると1枚ひらく"
 }
