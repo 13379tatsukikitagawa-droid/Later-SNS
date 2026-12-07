@@ -113,6 +113,20 @@ enum ZeroFriendsLayoutV172 {
         m.heading + 12 + 20 + m.gap + m.room(open: true) + m.envH + m.hintGap + 17 + minEdge * 2
     }
 
+    /// 中身の 高さ(その 状態の 封筒 ・ 字が ふつうの 大きさ)。あきを 決める ために 使う
+    static func content(_ m: Metrics, open: Bool) -> CGFloat {
+        m.heading + 12 + 20 + m.room(open: open) + m.envH + m.hintGap + 17
+    }
+
+    /// 縦の あき(段階45):のこりを「見出しの 上 ・ 説明 → 封筒 ・ 手がかりの 下」の 3つに そろえて 分ける。
+    /// まんなかは 24k 〜 64k(封筒と 見出しが はなれすぎない)。上と 下は のこりを 半分ずつ(Spacer)
+    static let midMax: CGFloat = 64
+    static func midGap(available h: CGFloat, _ m: Metrics, open: Bool) -> CGFloat {
+        guard h > 0 else { return m.gap }
+        let free = max(0, h - content(m, open: open) - minEdge * 2)
+        return min(midMax * m.k, max(m.gap, free / 3))
+    }
+
     static func metrics(available h: CGFloat, width w: CGFloat = 390) -> Metrics {
         let widthK = max(floorK, (w - sideMargin * 2) / envW)
         func make(_ k: CGFloat) -> Metrics { Metrics(k: k, heading: k < 0.9 ? headingSmall : headingLarge) }
@@ -179,10 +193,10 @@ struct ZeroFriendsHomeV172: View {
         VStack(spacing: 0) {
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
             header(m)
-            Color.clear.frame(height: m.gap)
+            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m, open: open))
             ZeroEnvelopeV172(state: state, myName: myName, todayPhoto: todayPhoto, now: now, k: m.k,
                              onShoot: onShoot, onInvite: onInvite, onInbox: onInbox)
-            Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
                 .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
                 .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
@@ -304,81 +318,105 @@ struct ZeroEnvelopeLayerV172: View {
     var k: CGFloat
     @Environment(\.envelopePressedV172) private var pressed
 
+    /// ふたの 深さ(封蝋は この 先に のる)
+    static let flapDepth: CGFloat = 0.52
+
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
+            let flapH = h * Self.flapDepth
             ZStack(alignment: .topLeading) {
                 if part == .back {
-                    ZeroPaperV172(shade: 0.86).clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                        .shadow(color: .black.opacity(0.7), radius: 18, y: 16)
-                    ZeroPaperV172(shade: 0.9).clipShape(ZeroFlapShapeV172()).frame(height: h * 0.54)
-                        .scaleEffect(x: 1, y: -1, anchor: .top).opacity(open ? 1 : 0)
-                } else {
-                    ZeroPaperV172(shade: 1).clipShape(ZeroPocketShapeV172())
-                        .overlay { ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.12), lineWidth: 0.75) }
-                    ZStack(alignment: .top) {
-                        ZeroFlapShapeV172().fill(.black.opacity(0.2)).blur(radius: 2).offset(y: 3)
-                        ZeroPaperV172(shade: 1, sheen: true).clipShape(ZeroFlapShapeV172())
+                    // 裏:紙の ふちに 細い 影の 線 + 下へ 落ちる 影(近い 影 と 遠い 影の 2つ)
+                    ZeroPaperV172(shade: 0.86).clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
+                        .shadow(color: .black.opacity(0.5), radius: 1.5, y: 1)
+                        .shadow(color: .black.opacity(0.6), radius: 22, y: 18)
+                    // ひらいた ふたの 内がわ:折り目に 近い ほど 少し 暗い
+                    ZStack {
+                        ZeroPaperV172(shade: 0.9)
+                        LinearGradient(colors: [LTColor.chekiInkV169.opacity(0.14), .clear], startPoint: .top, endPoint: .bottom)
                     }
-                    .frame(height: h * 0.54)
+                    .clipShape(ZeroFlapShapeV172()).frame(height: flapH)
+                    .scaleEffect(x: 1, y: -1, anchor: .top).opacity(open ? 1 : 0)
+                } else {
+                    // ポケット:左右の 三角と 下の ふたを うすく 塗りわけ、折り目は 影の 線 + 光の 線(紙の 段)
+                    ZeroPaperV172(shade: 1).clipShape(ZeroPocketShapeV172())
+                        .overlay { ZeroPocketSidesV172().fill(LTColor.chekiInkV169.opacity(0.035)) }
+                        .overlay { ZeroPocketFoldsV172().stroke(.white.opacity(0.55), lineWidth: 0.75).offset(y: 0.75) }
+                        .overlay { ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.13), lineWidth: 0.5) }
+                        .overlay { RoundedRectangle(cornerRadius: 2.5, style: .continuous).strokeBorder(LTColor.paperBottomV169, lineWidth: 0.5) }
+                    // 閉じた ふた:ふたの 下に 落ちる やわらかい 影(ふちから 少し だけ)
+                    ZStack(alignment: .top) {
+                        ZeroFlapShapeV172().fill(LTColor.chekiInkV169.opacity(0.22)).blur(radius: 3).offset(y: 2.5)
+                        ZeroPaperV172(shade: 1, sheen: true).clipShape(ZeroFlapShapeV172())
+                            .overlay { ZeroFlapShapeV172().stroke(.white.opacity(0.5), lineWidth: 0.5) }
+                    }
+                    .frame(height: flapH)
                     .scaleEffect(x: 1, y: open ? -1 : 1, anchor: .top).opacity(open ? 0 : 1)
-                    ZeroSealV172(k: k).position(x: w / 2, y: h * 0.54).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
+                    ZeroSealV172(k: k).position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
                         .opacity(open ? 0 : 1)
-                    ZeroStampV172(k: k).position(x: w - 35 * k, y: 37 * k).opacity(open ? 0 : 1)
+                    ZeroStampV172(k: k).position(x: w - 36 * k, y: 36 * k).opacity(open ? 0 : 1)
                     address(w: w, h: h)
                 }
             }
         }
     }
 
+    /// 宛名書き:FROM / TO は 小さな ゴシック(字間 控えめ)・ 名前は 明朝 ・ TO の 1行は 細めの インクの 色
     private func address(w: CGFloat, h: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 10 * k) {
-            line(LTCopy.zeroEnvelopeFrom) { Text(name.isEmpty ? "じぶん" : name).font(LTFont.hand(18 * k)).foregroundStyle(LTColor.chekiInkV169) }
+        VStack(alignment: .leading, spacing: 9 * k) {
+            line(LTCopy.zeroEnvelopeFrom) {
+                Text(name.isEmpty ? "じぶん" : name).font(LTFont.mincho(19 * k)).foregroundStyle(LTColor.chekiInkV169)
+            }
             line(LTCopy.zeroEnvelopeTo) {
-                Text(ZeroFriendsStateV172.toLine(inbox: inbox)).font(LTFont.fixed(max(12.5, 13 * k), weight: .heavy))
+                Text(ZeroFriendsStateV172.toLine(inbox: inbox)).font(LTFont.fixed(max(13, 14 * k), weight: inbox ? .semibold : .regular))
+                    .tracking(0.3 * k)
                     .foregroundStyle(inbox ? LTColor.chekiInkV169 : LTColor.paperInk2)
             }
         }
-        .padding(.horizontal, 26 * k).padding(.bottom, 20 * k)
+        .padding(.leading, 24 * k).padding(.trailing, 30 * k).padding(.bottom, 18 * k)
         .frame(width: w, height: h, alignment: .bottom)
         .accessibilityHidden(true)
     }
 
     private func line<V: View>(_ key: String, @ViewBuilder _ v: () -> V) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
-            Text(key).font(LTFont.stamp(max(12, 12 * k))).tracking(1.6 * k).foregroundStyle(LTColor.paperInk2).fixedSize().padding(.trailing, 6).frame(minWidth: 46 * k, alignment: .leading)
-            v().lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 2).padding(.bottom, 4 * k)
+            Text(key).font(LTFont.fixed(12, weight: .semibold)).tracking(0.9).foregroundStyle(LTColor.paperLabel)
+                .fixedSize().frame(width: max(48, 44 * k), alignment: .leading)        // SE でも FROM が 名前に つかない
+            v().lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 2).padding(.bottom, 5 * k)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { Rectangle().fill(LTColor.paperInk2.opacity(0.7)).frame(height: 0.75) }
+                .overlay(alignment: .bottom) { Rectangle().fill(LTColor.paperInk2.opacity(0.42)).frame(height: 0.5) }
         }
     }
 }
 
-/// 紙(クリームの 縦の 階調 ・ 細かな 粒子 ・ 上の 光)。shade で 裏 ・ ふたの 暗さを かえる
+/// 紙(クリームの 縦の 階調 ・ 細かな 粒子 ・ 上の 光 ・ ふちの うすい 陰)。shade で 裏 ・ ふたの 暗さを かえる
 struct ZeroPaperV172: View {
     var shade: Double = 1
     var sheen = false
     var body: some View {
         ZStack {
             LinearGradient(stops: [.init(color: LTColor.paperTopV169, location: 0), .init(color: LTColor.paperMidV169, location: 0.55), .init(color: LTColor.paperBottomV169, location: 1)], startPoint: .top, endPoint: .bottom)
-            ZeroGrainV172().opacity(0.6)
-            RadialGradient(colors: [.clear, LTColor.chekiInkV169.opacity(0.1)], center: UnitPoint(x: 0.5, y: 0), startRadius: 60, endRadius: 360)
-            if sheen { LinearGradient(colors: [.white.opacity(0.18), LTColor.chekiInkV169.opacity(0.08)], startPoint: .top, endPoint: .bottom) }
+            ZeroGrainV172().opacity(0.55)
+            RadialGradient(colors: [.clear, LTColor.chekiInkV169.opacity(0.09)], center: UnitPoint(x: 0.42, y: 0.1), startRadius: 80, endRadius: 380)
+            if sheen { LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0), LTColor.chekiInkV169.opacity(0.06)], startPoint: .top, endPoint: .bottom) }
             if shade < 1 { Color.black.opacity(1 - shade) }
         }
     }
 }
 
-/// 粒子:決まった 点を 1回 だけ 描く(毎コマ 計算しない ・ 乱数を 使わない)
+/// 粒子:決まった 点を 1回 だけ 描く(毎コマ 計算しない ・ 乱数を 使わない)。濃い 点と 明るい 点の 2つで 紙の 繊維に
 struct ZeroGrainV172: View {
-    static let dots: [(CGFloat, CGFloat, CGFloat)] = (0..<260).map { i in
+    static let dots: [(CGFloat, CGFloat, CGFloat)] = (0..<320).map { i in
         let a = CGFloat((i * 7919) % 1000) / 1000, b = CGFloat((i * 104_729) % 997) / 997, r = CGFloat((i * 31) % 5) / 10 + 0.3
         return (a, b, r)
     }
     var body: some View {
         Canvas { c, s in
-            for d in Self.dots {
-                c.fill(Path(ellipseIn: CGRect(x: d.0 * s.width, y: d.1 * s.height, width: d.2, height: d.2)), with: .color(LTColor.chekiInkV169.opacity(0.22)))
+            for (i, d) in Self.dots.enumerated() {
+                let light = i % 3 == 0
+                c.fill(Path(ellipseIn: CGRect(x: d.0 * s.width, y: d.1 * s.height, width: d.2, height: d.2)),
+                       with: .color(light ? Color.white.opacity(0.5) : LTColor.chekiInkV169.opacity(0.2)))
             }
         }
         .drawingGroup().allowsHitTesting(false)
@@ -390,8 +428,8 @@ struct ZeroFlapShapeV172: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
         p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.midX + r.width * 0.03, y: r.maxY - r.height * 0.03))
-        p.addQuadCurve(to: CGPoint(x: r.midX - r.width * 0.03, y: r.maxY - r.height * 0.03), control: CGPoint(x: r.midX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX + r.width * 0.035, y: r.maxY - r.height * 0.035))
+        p.addQuadCurve(to: CGPoint(x: r.midX - r.width * 0.035, y: r.maxY - r.height * 0.035), control: CGPoint(x: r.midX, y: r.maxY))
         p.closeSubpath()
         return p
     }
@@ -418,34 +456,105 @@ struct ZeroPocketFoldsV172: Shape {
     }
 }
 
-/// 封蝋(控えめな 黒 ・ ふちの 盛り上がり ・ 刻印 9:00)
+/// ポケットの 左右の 三角(下の ふたより 1段 奥 = うすく 暗い)
+struct ZeroPocketSidesV172: Shape {
+    func path(in r: CGRect) -> Path {
+        let tip = CGPoint(x: r.minX + r.width * 0.36, y: r.minY + r.height * 0.40)
+        let tipR = CGPoint(x: r.maxX - r.width * 0.36, y: tip.y)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: tip); p.addLine(to: CGPoint(x: r.minX, y: r.maxY)); p.closeSubpath()
+        p.move(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: tipR); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.closeSubpath()
+        return p
+    }
+}
+
+/// 封蝋(控えめな 黒):少し いびつな ふち(ろうが 流れた 形)・ 盛り上がった 外の 輪 ・ 押した 内の 輪 ・ 左上の 光 ・ 刻印 9:00(セリフ = 大きな 数字)
 struct ZeroSealV172: View {
     var k: CGFloat = 1
     var body: some View {
+        let d = 48 * k
         ZStack {
-            Circle().fill(RadialGradient(stops: [.init(color: LTColor.chekiInkV169, location: 0.54), .init(color: LTColor.sealRimV172, location: 0.64),
-                                                  .init(color: LTColor.chekiInkV169, location: 0.74), .init(color: LTColor.windowLoV172, location: 1)],
-                                         center: .center, startRadius: 0, endRadius: 25 * k))
-            Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.2), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-            Text("9:00").font(LTFont.stamp(max(12, 12 * k))).foregroundStyle(LTColor.paperMidV169.opacity(0.85)).shadow(color: .black.opacity(0.8), radius: 0, y: -1)
+            // ろう:外の ふちは 左上が 明るく 右下が 暗い(盛り上がり)
+            ZeroWaxShapeV172().fill(RadialGradient(stops: [.init(color: LTColor.sealRimV172, location: 0), .init(color: LTColor.chekiInkV169, location: 0.55),
+                                                            .init(color: LTColor.windowLoV172, location: 1)],
+                                                    center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: d * 0.75))
+            ZeroWaxShapeV172().stroke(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+            // 押した 内の 輪(へこみ:上が 暗く 下が 明るい)
+            Circle().fill(LinearGradient(colors: [LTColor.windowLoV172, LTColor.chekiInkV169], startPoint: .top, endPoint: .bottom))
+                .frame(width: d * 0.7, height: d * 0.7)
+            Circle().strokeBorder(LinearGradient(colors: [.black.opacity(0.7), .white.opacity(0.16)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                .frame(width: d * 0.7, height: d * 0.7)
+            // 左上の 光(1回 だけ 描く ・ 動かさない)
+            Ellipse().fill(.white.opacity(0.14)).frame(width: d * 0.3, height: d * 0.14).rotationEffect(.degrees(-35)).blur(radius: 1.5)
+                .offset(x: -d * 0.26, y: -d * 0.3)
+            // 刻印:へこんだ 字(下に 光 ・ 上に 影)
+            Text("9:00").font(LTFont.serif(max(15, 17 * k))).foregroundStyle(LTColor.paperMidV169.opacity(0.78))
+                .shadow(color: .white.opacity(0.14), radius: 0, y: 0.75)
+                .shadow(color: .black.opacity(0.9), radius: 0, y: -0.75)
         }
-        .frame(width: 50 * k, height: 50 * k)
-        .shadow(color: .black.opacity(0.55), radius: 2, y: 2)
+        .frame(width: d, height: d)
+        .shadow(color: .black.opacity(0.35), radius: 0.5, y: 0.75)
+        .shadow(color: .black.opacity(0.4), radius: 3, y: 2.5)
         .accessibilityHidden(true)
     }
 }
 
-/// 切手(ライムは ここ だけ ・ Lattag の # ・ ふちは 紙の 色の 点線 = ミシン目)
+/// ろうの 形:円に ごく 小さな うねり(決まった 形 ・ 毎コマ 計算しない)
+struct ZeroWaxShapeV172: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = CGPoint(x: r.midX, y: r.midY), base = min(r.width, r.height) / 2
+        var p = Path()
+        let n = 72
+        for i in 0...n {
+            let t = Double(i) / Double(n) * 2 * .pi
+            let rr = base * (0.975 + 0.012 * sin(t * 5 + 0.7) + 0.008 * sin(t * 11 + 2.1))
+            let pt = CGPoint(x: c.x + rr * cos(t), y: c.y + rr * sin(t))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// 切手(ライムは ここ だけ ・ Lattag の #):白い 紙に ミシン目の ふち ・ ライムの 図柄 ・ 細い 内わく ・ 少し 傾ける
 struct ZeroStampV172: View {
     var k: CGFloat = 1
     var body: some View {
-        Text("#").font(LTFont.fixed(19 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
-            .frame(width: 34 * k, height: 42 * k)
-            .background(LTColor.lime)
-            .overlay { Rectangle().strokeBorder(LTColor.paperMidV169, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.1, 5])).padding(-1) }
-            .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
-            .rotationEffect(.degrees(3))
-            .accessibilityHidden(true)
+        let w = 36 * k, h = 44 * k, inset = 3.5 * k
+        ZStack {
+            LTColor.paperTopV169
+            Rectangle().fill(LTColor.lime).padding(inset)
+            Rectangle().strokeBorder(LTColor.limeInk.opacity(0.22), lineWidth: 0.5).padding(inset + 2.5 * k)
+            Text("#").font(LTFont.fixed(17 * k, weight: .bold)).foregroundStyle(LTColor.limeInk)
+        }
+        .frame(width: w, height: h)
+        .clipShape(ZeroPerforationV172(hole: 1.6 * k, pitch: 4.6 * k))
+        .shadow(color: .black.opacity(0.28), radius: 0.6, y: 0.6)
+        .rotationEffect(.degrees(4))
+        .accessibilityHidden(true)
+    }
+}
+
+/// ミシン目:四角から ふちの 小さな 半円を ぬく(Path の 引き算 ・ 1回 だけ)
+struct ZeroPerforationV172: Shape {
+    var hole: CGFloat
+    var pitch: CGFloat
+    func path(in r: CGRect) -> Path {
+        var holes = Path()
+        func row(from a: CGPoint, to b: CGPoint) {
+            let len = hypot(b.x - a.x, b.y - a.y)
+            let n = max(2, Int((len / pitch).rounded()))
+            for i in 0...n {
+                let t = CGFloat(i) / CGFloat(n)
+                let x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t
+                holes.addEllipse(in: CGRect(x: x - hole, y: y - hole, width: hole * 2, height: hole * 2))
+            }
+        }
+        row(from: CGPoint(x: r.minX, y: r.minY), to: CGPoint(x: r.maxX, y: r.minY))
+        row(from: CGPoint(x: r.minX, y: r.maxY), to: CGPoint(x: r.maxX, y: r.maxY))
+        row(from: CGPoint(x: r.minX, y: r.minY), to: CGPoint(x: r.minX, y: r.maxY))
+        row(from: CGPoint(x: r.maxX, y: r.minY), to: CGPoint(x: r.maxX, y: r.maxY))
+        return Path(r).subtracting(holes)
     }
 }
 
