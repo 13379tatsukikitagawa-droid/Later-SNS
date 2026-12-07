@@ -420,4 +420,28 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'チャット'")).count, 0, "DM が 閉じて いるのに チャットの ボタンが ある")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'SHOT TODAY'")).firstMatch.exists, "撮った 人数が 出て いる")
     }
+
+    /// 段階60:解禁の 選ぶ 画面(UnlockPostView)。ひらいている 間(55%)も ひらいた 後も、上の「きのう・1/3」は 時計の 下 ・ 2つの 状態で 同じ 高さ
+    func testUnlockPostHeaderBelowStatusBarBothStates() throws {
+        var tops: [CGFloat] = []
+        for route in ["unlockdev", "unlockpost"] {
+            let app = launch(["-debugRoute", route])
+            let header = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'きのう・1/3'")).firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 25), "\(route):上の 見出しが ない")
+            sleep(1)
+            if let bottom = statusBarBottom(app) {
+                XCTAssertGreaterThanOrEqual(header.frame.minY, bottom - 0.5, "\(route):見出しが ステータスバーに 重なる(上端 \(header.frame.minY) < \(bottom))")
+            }
+            let win = app.windows.firstMatch.frame
+            XCTAssertTrue(win.contains(header.frame.insetBy(dx: 0.5, dy: 0.5)), "\(route):見出しが 画面から はみ出す \(header.frame)")
+            if route == "unlockpost" {
+                let keep = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '自分だけ' OR label ==[c] 'keep it to me'")).firstMatch
+                XCTAssertTrue(keep.waitForExistence(timeout: 5), "自分だけ の ボタンが ない")
+                XCTAssertLessThanOrEqual(keep.frame.maxY, win.maxY - 20, "ボタンが ホームの バーに かかる \(keep.frame)")
+            }
+            tops.append(header.frame.minY)
+            app.terminate()
+        }
+        XCTAssertEqual(tops[0], tops[1], accuracy: 0.5, "ひらいている 間と ひらいた 後で 見出しの 高さが ちがう(セーフエリアの 扱いが ちがう)")
+    }
 }

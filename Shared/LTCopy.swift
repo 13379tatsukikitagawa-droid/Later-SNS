@@ -572,6 +572,13 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_onb.link": "リンクを送る",
         "s59_onb.ntHeading": "9:00に、しらせる。",
         "s59_onb.lockSample": "9:00のロック画面の見本。{body}",
+        "s60_unlock.count": "きのう・1/{n}",
+        "s60_unlock.shake": "指で左右にふると、色が出る",
+        "s60_unlock.keepShaking": "そのまま、ふって",
+        "s60_unlock.post": "のせる",
+        "s60_unlock.keep": "自分だけ",
+        "s60_unlock.keptToast": "自分だけにしました\n友だちには見えません",
+        "s60_join.invitation": "招待",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1743,4 +1750,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59OnbNtHeading: String { text("s59_onb.ntHeading") }
     /// 9:00のロック画面の見本。{body}
     static func s59OnbLockSample(body: String) -> String { text("s59_onb.lockSample", ["body": body]) }
+    /// きのう・1/{n}
+    static func s60UnlockCount(n: String) -> String { text("s60_unlock.count", ["n": n]) }
+    /// 指で左右にふると、色が出る
+    static var s60UnlockShake: String { text("s60_unlock.shake") }
+    /// そのまま、ふって
+    static var s60UnlockKeepShaking: String { text("s60_unlock.keepShaking") }
+    /// のせる
+    static var s60UnlockPost: String { text("s60_unlock.post") }
+    /// 自分だけ
+    static var s60UnlockKeep: String { text("s60_unlock.keep") }
+    /// 自分だけにしました⏎友だちには見えません
+    static var s60UnlockKeptToast: String { text("s60_unlock.keptToast") }
+    /// 招待
+    static var s60JoinInvitation: String { text("s60_join.invitation") }
 }

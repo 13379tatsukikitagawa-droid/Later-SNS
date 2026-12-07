@@ -60,7 +60,6 @@ struct HomeV64Input {
 
 struct HomeV64Actions {
     var shoot: () -> Void = {}
-    var openYesterday: () -> Void = {}
     var openFriends: () -> Void = {}
     var openTrip: () -> Void = {}
     var openTripHome: (_ id: UUID) -> Void = { _ in }

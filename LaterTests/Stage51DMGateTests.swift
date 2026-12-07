@@ -107,7 +107,6 @@ struct Stage51DMGateTests {
         let card = try code("Today/V64/FriendCardV82Sheet.swift")
         #expect(!card.contains("共通の Friend") && !card.contains("mutualCount"))
         #expect(card.contains("MutualFriendsV152(faces: mutual)"))
-        #expect(!(try code("Today/V64/FriendsTabV110.swift")).contains("\\(pending.count)人"))
     }
 
     // MARK: 置き方

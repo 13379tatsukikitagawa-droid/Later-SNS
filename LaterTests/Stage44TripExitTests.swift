@@ -109,7 +109,8 @@ struct Stage44TripExitSourceTests {
         let end = g.components(separatedBy: "static func endTrip(").last ?? ""
         #expect(end.contains("LeftGroupsStore.add(zoneID)"))
         #expect(end.contains("context.delete(group)"))
-        #expect(Stage44Source.text("Today/V64/ProfileV82View.swift").contains("TripLeaveStore.shared.visible(me.groups"))
+        // 段階60:プロフィールの Trip の 列(前の アーカイブ画面だけが 出して いた)は 消した。ぬけた Trip が プロフィールに 出る 所は ない
+        #expect(!Stage44Source.text("Today/V64/ProfileV82View.swift").contains("ProfileTripRow"))
     }
 }
 

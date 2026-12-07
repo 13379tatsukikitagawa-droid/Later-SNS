@@ -179,6 +179,7 @@ enum GroupJoinService {
 }
 
 // MARK: - 入るための画面(入り口 → 招待を受ける → 加入アニメ / エラー)
+// 段階60:色 ・ 字 ・ ボタン ・ 読みこみを トークンと 共通の 部品(PrimaryButton ・ LTCloseButton ・ LTSpinner ・ .ltSheet)に。中身(文 ・ 流れ)は 変えない
 
 struct JoinFlowView: View {
     let start: JoinFlowStart
@@ -202,7 +203,7 @@ struct JoinFlowView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            LTColor.bg.ignoresSafeArea()
             switch phase {
             case .scan, .passphrase:
                 // 読みとれたら、窓が丸になって招待の円につながる(中身はこの画面の中で取りに行く)
@@ -224,7 +225,7 @@ struct JoinFlowView: View {
                 )
                 .transition(.opacity)
             case .loading:
-                ProgressView().tint(.white)
+                LTSpinner()
             case .invitation(let prepared):
                 InvitationView(prepared: prepared, haptics: haptics, onFailure: { failure in
                     withAnimation(.easeInOut(duration: 0.4)) { phase = .failure(failure, prepared) }
@@ -330,11 +331,11 @@ struct PassphraseEntryView: View {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
                         Text("パスワードを、\n入れてください。")
-                            .font(.system(size: 27, weight: .bold))
-                            .foregroundStyle(.white)
+                            .font(LTFont.ui(27, weight: .bold))
+                            .foregroundStyle(LTColor.ink)
                         Text("教えてもらった言葉を、そのまま。")
-                            .font(.system(size: 13))
-                            .foregroundStyle(Color(hex: "BCBBC0"))
+                            .font(LTFont.ui(13, weight: .regular))
+                            .foregroundStyle(LTColor.ink2)
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -346,9 +347,9 @@ struct PassphraseEntryView: View {
                         .padding(.top, 28)
 
                     Text(passphraseNote)
-                        .font(.system(size: 12.5))
+                        .font(LTFont.ui(12.5, weight: .regular))
                         .lineSpacing(3)
-                        .foregroundStyle(passphraseFeedback == .notFound || passphraseFeedback == .rateLimited ? Color(hex: "FF9D92") : Color(hex: "8E8E93"))
+                        .foregroundStyle(passphraseFeedback == .notFound || passphraseFeedback == .rateLimited ? LTColor.danger : LTColor.ink2)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 14)
@@ -373,23 +374,23 @@ struct PassphraseEntryView: View {
     }
 
     private var passphraseField: some View {
-        let border: Color = passphraseFeedback == .notFound ? Color(hex: "FF7A6E") : .white.opacity(0.5)
+        let border: Color = passphraseFeedback == .notFound ? LTColor.danger : LTColor.ink2
         return VStack(alignment: .leading, spacing: 2) {
             Text("パスワード")
-                .font(.system(size: 10.5))
-                .foregroundStyle(Color(hex: "8E8E93"))
+                .font(LTFont.ui(12, weight: .regular))
+                .foregroundStyle(LTColor.ink2)
                 .accessibilityHidden(true)
-            TextField("", text: $input, prompt: Text("例:OSA-7Q2K").foregroundStyle(Color(hex: "4A4A50")))
+            TextField("", text: $input, prompt: Text("例:OSA-7Q2K").foregroundStyle(LTColor.ink2))
                 .font(LTFont.stamp(22))
-                .foregroundStyle(.white)
-                .tint(.white)
+                .foregroundStyle(LTColor.ink)
+                .tint(LTColor.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused($focused)
                 .onSubmit(search)
                 .disabled(isChecking || isLocked)
-                .padding(.trailing, input.isEmpty ? 96 : 38)
+                .padding(.trailing, input.isEmpty ? 96 : 48)
                 .onChange(of: input) { _, new in
                     // 直しはじめたら、赤い枠をもとにもどす(入力は消さない)
                     if passphraseFeedback != .none, !isLocked { passphraseFeedback = .none }
@@ -408,7 +409,7 @@ struct PassphraseEntryView: View {
                 .fill(LinearGradient(colors: [.white.opacity(0.10), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom))
         )
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(border, lineWidth: 1.5))
-        .overlay(alignment: .bottomTrailing) { fieldAccessory.padding(12) }
+        .overlay(alignment: .trailing) { fieldAccessory.padding(.trailing, 6) }      // 押せる 所 44pt(枠の 高さ 56 の 中)
         .opacity(isLocked ? 0.4 : 1)
         .modifier(ShakeEffect(animatableData: shakes))
         .animation(.easeOut(duration: 0.2), value: passphraseFeedback)
@@ -435,19 +436,22 @@ struct PassphraseEntryView: View {
             .controlSize(.small)
             .tint(.white.opacity(0.12))
             .labelStyle(.titleAndIcon)
-            .frame(height: 32)
+            .frame(minHeight: 44)
+            .padding(.trailing, 6)
         } else {
             Button {
                 input = ""
                 passphraseFeedback = .none
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(LTFont.fixed(11, weight: .bold))
+                    .foregroundStyle(LTColor.ink)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(.white.opacity(0.18)))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.lt(.icon))
             .accessibilityLabel("消す")
         }
     }
@@ -462,15 +466,12 @@ struct PassphraseEntryView: View {
         }()
         return Button(action: search) {
             HStack(spacing: 8) {
-                if isChecking { ProgressView().tint(.black).controlSize(.small) }
+                if isChecking { ProgressView().controlSize(.small).tint(PrimaryButtonStyle.ink(.white)) }
                 Text(title).monospacedDigit()
             }
-            .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(enabled || isChecking ? Color.black : Color(hex: "5D5D63"))
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(Capsule().fill(enabled || isChecking ? Color.white : Color.white.opacity(0.08)))
         }
-        .buttonStyle(PressScaleStyle(scale: 0.97))
+        .buttonStyle(PrimaryButtonStyle(kind: enabled || isChecking ? .white : .gray, haptic: nil))    // 振動は search の 中(haptics)
+        .opacity(enabled || isChecking ? 1 : 0.5)
         .disabled(!enabled)
         .onChange(of: locked) { wasLocked, isNowLocked in
             // 1分たった:もう一度入れられる
@@ -622,7 +623,6 @@ struct InvitationView: View {
 
     private static let holdDuration: TimeInterval = 0.9
     private static let circleDiameter: CGFloat = 264
-    private static let orange = Color(hex: "FFB078")
     private static let maxWait: TimeInterval = 8
 
     @Environment(\.modelContext) private var modelContext
@@ -641,6 +641,8 @@ struct InvitationView: View {
 
     private var invitation: GroupInviteService.Invitation { prepared.invitation }
     private var colors: [Color] { GroupRingMath.auraPalettes[GroupPalette.isValid(invitation.colorIndex) ? invitation.colorIndex : 0] }
+    /// 光の 玉 ・ 長押しの たまり ・ 波紋 の 色 = この Trip の 色(段階60:決めうちの オレンジを やめた。色 0 は 前と 同じ)
+    private var accent: Color { colors[0] }
 
     var body: some View {
         PausableTimeline(minimumInterval: nil, paused: pressStart == nil && joinStart == nil, stopsForReduceMotion: false) { context in
@@ -679,7 +681,7 @@ struct InvitationView: View {
             return max(0, 1 - (t - arrival) / 0.8)
         }()
         return ZStack {
-            Color.black
+            LTColor.bg
             RadialGradient(colors: [colors[0].opacity(0.3 + 0.25 * boost), colors[1].opacity(0.12), .clear],
                            center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420)
         }
@@ -698,14 +700,7 @@ struct InvitationView: View {
 
         return VStack(spacing: 0) {
             HStack {
-                Button(action: onDecline) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(.white.opacity(0.1)))
-                }
-                .buttonStyle(.plain)
+                LTCloseButton(style: .solid, action: onDecline)
                 .accessibilityLabel("入らない")
                 .opacity(1 - fadeOut)
                 .disabled(joinStart != nil)
@@ -713,10 +708,9 @@ struct InvitationView: View {
             }
             .padding(.horizontal, 20)
 
-            Text("INVITATION")
-                .font(.system(size: 10, design: .monospaced))
-                .tracking(0.26 * 10)
-                .foregroundStyle(.white.opacity(0.55))
+            Text(LTCopy.s60JoinInvitation)
+                .font(LTFont.label(12))
+                .foregroundStyle(LTColor.ink2)
                 .padding(.top, 2)
 
             GroupCircle(
@@ -742,12 +736,12 @@ struct InvitationView: View {
                 // 1.3〜1.6:「〇〇 に、招待されました。」がうすれる
                 VStack(spacing: 6) {
                     Text(invitation.groupName)
-                        .font(.system(size: 34, weight: .bold))
+                        .font(LTFont.ui(34, weight: .bold))
                         .tracking(-0.03 * 34)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("に、招待されました。").font(.system(size: 15))
-                    Text(metaLine).font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
+                    Text("に、招待されました。").font(LTFont.ui(15, weight: .regular))
+                    Text(metaLine).font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
                 }
                 .opacity(t.map { 1 - min(1, max(0, ($0 - (arrival - 0.05)) / 0.3)) } ?? 1)
 
@@ -755,7 +749,7 @@ struct InvitationView: View {
                     joinedText(local: t - arrival)
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(LTColor.ink)
             .padding(.horizontal, 24)
             .padding(.top, 18)
 
@@ -767,11 +761,12 @@ struct InvitationView: View {
                 holdButton(now: now)
                 Button(action: onDecline) {
                     Text("入らない")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color(hex: "8E8E93"))
-                        .frame(minHeight: 36)
+                        .font(LTFont.ui(14, weight: .medium))
+                        .foregroundStyle(LTColor.ink2)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.lt(.button))
             }
             .padding(.horizontal, 24)
             .opacity(1 - fadeOut)
@@ -796,13 +791,13 @@ struct InvitationView: View {
                     PersonaIcon(seed: Self.seed(key))
                         .frame(width: 30, height: 30)
                         .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(.black, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 2))
                 }
             }
             .accessibilityHidden(true)
             Text("メンバー\(prepared.memberCount)人")
-                .font(.system(size: 12))
-                .foregroundStyle(Color(hex: "BCBBC0"))
+                .font(LTFont.ui(12, weight: .regular))
+                .foregroundStyle(LTColor.ink2)
         }
     }
 
@@ -815,8 +810,8 @@ struct InvitationView: View {
                 }
             }
         }
-        .font(.system(size: 11.5))
-        .foregroundStyle(Color(hex: "BCBBC0"))
+        .font(LTFont.ui(12, weight: .regular))
+        .foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.05)))
@@ -831,16 +826,16 @@ struct InvitationView: View {
         return GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 shape.fill(.white.opacity(0.1))
-                LinearGradient(colors: [Color(hex: "FFC56B"), Self.orange, Color(hex: "FF8FA0")], startPoint: .leading, endPoint: .trailing)
+                LinearGradient(colors: [accent, colors[1]], startPoint: .leading, endPoint: .trailing)
                     .frame(width: proxy.size.width * progress)
                     .clipShape(shape)
                 if pressStart == nil, !reduceMotion {
                     ButtonShimmerBand(start: shimmerStart).clipShape(shape)
                 }
-                shape.strokeBorder(Self.orange.opacity(0.6), lineWidth: 1)
+                shape.strokeBorder(accent.opacity(0.6), lineWidth: 1)
                 Text(pressStart == nil ? "長押しで、入る" : "そのまま、押し続けて")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
+                    .font(LTFont.ui(16, weight: .bold))
+                    .foregroundStyle(LTColor.ink)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -926,9 +921,9 @@ struct InvitationView: View {
                 let (point, scale, opacity) = orbState(t: t - lag, arrival: arrival, start: start, control: control, end: seat)
                 let shrink = 1 - Double(i) * 0.12
                 Circle()
-                    .fill(LinearGradient(colors: [Self.orange, Color(hex: "FF8FA0"), Color(hex: "3A1E4A")], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(LinearGradient(colors: [accent, colors[1], colors[2]], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 60, height: 60)
-                    .shadow(color: Self.orange.opacity(0.8), radius: 18)
+                    .shadow(color: accent.opacity(0.8), radius: 18)
                     .scaleEffect(scale * shrink)
                     .opacity(opacity * (i == 0 ? 1 : 0.5 * shrink))
                     .position(point)
@@ -963,7 +958,7 @@ struct InvitationView: View {
         let u = (t - arrival) / 1.1
         let offset = GroupCircle.seatOffset(index: prepared.seatIndex, memberLimit: invitation.memberLimit, diameter: Self.circleDiameter)
         return Circle()
-            .stroke(Self.orange, lineWidth: 1.5)
+            .stroke(accent, lineWidth: 1.5)
             .frame(width: 20, height: 20)
             .scaleEffect(1 + 6 * CGFloat(max(0, min(1, u))))
             .opacity(u >= 0 && u < 1 ? 0.8 * (1 - u) : 0)
@@ -979,14 +974,14 @@ struct InvitationView: View {
         let p2 = reduceMotion ? min(1, max(0, (local - 0.75) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 0.75) / 0.6)))
         return VStack(spacing: 8) {
             Text("入りました。")
-                .font(.system(size: 30, weight: .bold))
+                .font(LTFont.ui(30, weight: .bold))
                 .entrance(p1, blur: reduceMotion ? 0 : 12, dy: reduceMotion ? 0 : 12)
             Text(invitation.groupName)
-                .font(.system(size: 15, weight: .semibold))
+                .font(LTFont.ui(15, weight: .semibold))
                 .entrance(p1, blur: 0, dy: reduceMotion ? 0 : 12)
             (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人・撮ると、このグループの昨日も、一緒にひらきます"))
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color(hex: "BCBBC0"))
+                .font(LTFont.ui(12.5, weight: .regular))
+                .foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center)
                 .entrance(p2, blur: 0, dy: reduceMotion ? 0 : 8)
         }
@@ -996,16 +991,9 @@ struct InvitationView: View {
     private func homeButton(local: Double) -> some View {
         let p = reduceMotion ? min(1, max(0, (local - 1.35) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 1.35) / 0.7)))
         let enabled = local >= 1.95
-        return Button {
+        return PrimaryButton(title: "ホームで、見る", kind: .white) {
             if let joinedGroup { onHome(joinedGroup) }
-        } label: {
-            Text("ホームで、見る")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Capsule().fill(.white))
         }
-        .buttonStyle(PressScaleStyle(scale: 0.97))
         .disabled(!enabled)
         .entrance(p, dy: reduceMotion ? 0 : 16)
         .padding(.horizontal, 24)
@@ -1083,14 +1071,14 @@ struct JoinErrorView: View {
                 )
             }
             Text(texts.0)
-                .font(.system(size: 27, weight: .bold))
+                .font(LTFont.ui(27, weight: .bold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
+                .foregroundStyle(LTColor.ink)
                 .padding(.top, 26)
             Text(texts.1)
-                .font(.system(size: 13))
+                .font(LTFont.ui(13, weight: .regular))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color(hex: "BCBBC0"))
+                .foregroundStyle(LTColor.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
                 .padding(.horizontal, 12)
@@ -1116,20 +1104,13 @@ struct JoinErrorView: View {
         .padding(.bottom, 24)
     }
 
+    /// 主ボタン(白 ・ 入る 流れは 白黒)/ 2番目(灰)。形は 共通の PrimaryButton
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(.black)
-                .frame(maxWidth: .infinity, minHeight: 56).background(Capsule().fill(.white))
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.97))
+        PrimaryButton(title: title, kind: .white, action: action)
     }
 
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 50).background(Capsule().fill(.white.opacity(0.1)))
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.97))
+        PrimaryButton(title: title, kind: .gray, action: action)
     }
 }
 
@@ -1163,11 +1144,10 @@ struct InvitePasteSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Capsule().fill(.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 10)
-            Text(LTCopy.invitePasteTitle)
-                .font(.system(size: 22, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
+            Text(LTCopy.invitePasteTitle)      // つまみは システムの もの(.ltSheet)
+                .font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 28)
             Text("入り方をえらんでください。ひとつだけひらきます。")
-                .font(.system(size: 13)).foregroundStyle(Color(hex: "BCBBC0")).padding(.top, 8)
+                .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).padding(.top, 8)
             VStack(spacing: 10) {
                 route(0, "link", "招待リンクを貼りつける") {
                     PasteButton(payloadType: String.self) { texts in
@@ -1176,33 +1156,29 @@ struct InvitePasteSheet: View {
                         else if let link = tokens.lazy.compactMap({ AppLinks.parse($0) }).first { onWebLink(link) }
                         else { message = "Lattagの招待ではありません" }
                     }
-                    .buttonBorderShape(.capsule).controlSize(.large).tint(HV.lime)
+                    .buttonBorderShape(.capsule).controlSize(.large).tint(LTColor.lime)
                     .accessibilityIdentifier("invitePaste")
-                    if let message { Text(message).font(.system(size: 12.5)).foregroundStyle(Color(hex: "FFB078")) }
+                    if let message { Text(message).font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.danger) }
                 }
                 route(1, "airplane", "Tripのコード") {
-                    Text("Tripのパスワード(例peach408)を入れて入ります。").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0"))
-                    Button { Haptics.play(.click); onTripCode() } label: {
-                        Text("コードを入れる").font(.system(size: 15, weight: .heavy)).foregroundStyle(HV.ink)
-                            .frame(maxWidth: .infinity, minHeight: 48).background(HV.lime, in: Capsule())
-                    }.buttonStyle(.plain)
+                    Text("Tripのパスワード(例peach408)を入れて入ります。").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    PrimaryButton(title: "コードを入れる", kind: .lime, action: onTripCode)
                 }
                 route(2, "at", "友だちの@ID") {
                     HStack(spacing: 8) {
-                        Text("@").font(Typo.label(18, bold: true)).foregroundStyle(HV.lime)
+                        Text("@").font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink2)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
-                            .font(Typo.label(18, bold: true)).foregroundStyle(.white).tint(HV.lime)
+                            .font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .onChange(of: idText) { _, v in lookup(v) }
                     }
-                    .padding(.horizontal, 14).frame(height: 48).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.horizontal, 14).frame(height: 48).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 14))
                     if let hit {
                         HStack(spacing: 10) {
-                            Text(String(hit.profile.name.prefix(1))).font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
-                                .frame(width: 36, height: 36).background(Color(hex: "3A3A3F"), in: Circle())
+                            LTAvatar(name: hit.profile.name, id: hit.profile.username, size: 36)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(hit.profile.name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
-                                Text("@" + hit.profile.username).font(Typo.label(11)).foregroundStyle(Color(hex: "BCBBC0"))
+                                Text(hit.profile.name).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink)
+                                Text("@" + hit.profile.username).font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
                             }
                             Spacer()
                             // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
@@ -1214,39 +1190,38 @@ struct InvitePasteSheet: View {
                             }
                             .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }
-                    } else if searching { ProgressView().tint(.white) }
-                    else if idText.count >= 3 { Text("見つかりません").font(.system(size: 12.5)).foregroundStyle(Color(hex: "BCBBC0")) }
+                    } else if searching { LTSpinner() }
+                    else if idText.count >= 3 { Text("見つかりません").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2) }
                 }
             }
             .padding(.top, 20)
             Button(action: onDismiss) {
-                Text("ちがいます・このままはじめる").font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: "8E8E93")).frame(minHeight: 44)
-            }.buttonStyle(.plain).padding(.top, 6)
+                Text("ちがいます・このままはじめる").font(LTFont.ui(14, weight: .medium)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.lt(.button)).padding(.top, 6)
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
         .frame(maxWidth: .infinity)
         // F-G-08:知らせが 出て いる 間は その ぶん のばす(下の「ちがいます」を 押し出さない)
-        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))
-        .background(Color(hex: "16161A").ignoresSafeArea())
+        .ltSheet(allowsLarge: true, extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))   // 段階60:シートの 形は 共通(地 ・ 角丸 ・ つまみ)
         .friendActionNoticeHostV165(center: toastCenter)   // F-D-02:申請が 送れなかった 時の 1行(シートの 中)
-        .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.3), value: open)
+        .animation(LTMotion.card, value: open)
     }
 
     private func route<C: View>(_ i: Int, _ icon: String, _ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(spacing: 12) {
             Button { Haptics.play(.sel); open = (open == i) ? nil : i } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(HV.lime).frame(width: 24)
-                    Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    Image(systemName: icon).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.lime).frame(width: 24)
+                    Text(title).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink)
                     Spacer()
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.5)).rotationEffect(.degrees(open == i ? 180 : 0))
+                    Image(systemName: "chevron.down").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2).rotationEffect(.degrees(open == i ? 180 : 0))
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.plain)
             if open == i { content().transition(.opacity) }
         }
         .padding(.horizontal, 16).padding(.vertical, 6)
         .background(.white.opacity(open == i ? 0.1 : 0.06), in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(open == i ? HV.lime.opacity(0.5) : .clear, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(open == i ? LTColor.lime.opacity(0.5) : .clear, lineWidth: 1))
     }
 
     private func lookup(_ v: String) {

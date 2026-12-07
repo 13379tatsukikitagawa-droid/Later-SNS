@@ -9,8 +9,6 @@ struct HomeV64Host: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 段階7(F-B-06):画面に もどった 時に「今」を 読みなおす 合図
     @State private var wakeTick = 0
-    @State private var showYesterday = false
-    @State private var showProfileOverYesterday = false
     @State private var showInbox = false
     @State private var inboxFocusUID: String?          // F-F-09:申請の 通知を 押して ひらいた 時の 相手
     @State private var tripInviteCount = 0
@@ -30,7 +28,6 @@ struct HomeV64Host: View {
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
     @State private var showMine = false
     @State private var qrTripID: UUID?
-    @State private var qrTripOverYesterday: UUID?
     @State private var showContacts = false
     /// v147 S5:その 人の プロフィール(Home の 投稿・ストーリー・Friends シート・通知から)
     @State private var profileID: String?
@@ -189,23 +186,12 @@ struct HomeV64Host: View {
         .fullScreenCover(isPresented: $showDevelop) {
             DevelopingHostV145(shots: src.todayShots, onClose: { showDevelop = false }, onShoot: { showDevelop = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { makeActions().shoot() } })      // v145:気配だけの 現像中
         }
-        .fullScreenCover(isPresented: $showYesterday) {
-            YesterdayV64View(input: makeYesterdayInput(now: Date()), actions: makeYesterdayActions())
-                .fullScreenCover(isPresented: Binding(get: { qrTripOverYesterday != nil }, set: { if !$0 { qrTripOverYesterday = nil } })) {
-                    if let id = qrTripOverYesterday, let group = allGroups.first(where: { $0.id == id }) {
-                        TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripOverYesterday = nil }
-                    }
-                }
-                .fullScreenCover(isPresented: $showProfileOverYesterday) {
-                    ProfileV82Host(onBack: { showProfileOverYesterday = false }, onShoot: { showProfileOverYesterday = false; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } })
-                }
-        }
     }
 
     /// F-A-12:共有で 送れたら「来たら知らせる」を 1回(お願いの 順番待ちへ)
     /// F-B-13:Home の 上に Host(と TodayView)の シート・全画面が 出て いる
     private var homeCovered: Bool {
-        src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
+        src.isCovered || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
             || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
     }
 
@@ -258,7 +244,7 @@ struct HomeV64Host: View {
     private func openPushRoute(attempt: Int) {
         guard FriendPushInboxV170.pending != nil else { return }
         if attempt == 0 {                                       // Home が 出して いる 物は 先に 閉じる
-            showInbox = false; showFriendsSheet = false; showProfileOverYesterday = false; showYesterday = false; profileID = nil
+            showInbox = false; showFriendsSheet = false; profileID = nil
         }
         switch FriendPushTimingV170.next(presented: FriendPushTimingV170.somethingPresented, attempt: attempt) {
         case .wait: DispatchQueue.main.asyncAfter(deadline: .now() + FriendPushTimingV170.step) { openPushRoute(attempt: attempt + 1) }
@@ -454,24 +440,6 @@ struct HomeV64Host: View {
         return a
     }
 
-    private func makeYesterdayActions() -> YesterdayV64Actions {
-        var a = YesterdayV64Actions()
-        let groups = Dictionary(src.layerData.yesterday.map { ($0.id, $0.groupID) }, uniquingKeysWith: { f, _ in f })
-        a.close = { showYesterday = false }
-        a.openPhoto = { id in if let g = groups[id] { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.layerActions.openYesterdayPhoto(g, id) } } }
-        let friends = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.layerActions.openFriends() } }
-        a.addFriends = friends; a.openRequests = friends; a.openFriends = friends; a.scanQR = friends
-        a.shoot = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { CaptureRequestStore.shared.pendingRequestID = UUID() } }
-        a.openProfile = { showProfileOverYesterday = true }
-        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chatWith = (id, name) } }
-        a.openTrip = { id in showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onOpenChat(id) } }
-        a.newTrip = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { src.onCreateGroup() } }
-        a.joinKey = { showYesterday = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
-        a.approve = { id in await approveRequest(id) }
-        a.openTripQR = { id in if allGroups.contains(where: { $0.id == id }) { qrTripOverYesterday = id } }                                                   // 段階58 レビュー:きのうの Trip タブの 券の QR(きのうの 上に 出す)
-        return a
-    }
-
     private func image(_ data: Data?, _ key: String = "x", max: CGFloat = 640) -> UIImage? { V64Images.image(key: key, data: data, maxPixel: max) }
 
     private func makeInput(now: Date) -> HomeV64Input {
@@ -551,7 +519,6 @@ struct HomeV64Host: View {
             if FilmCounter.shared.remaining == 0 { NotYetV171.touch(); src.layerActions.toast("今日は、ここまで") }     // F-Z-15:撮りきった 日は 叱らない(knock)
             else { CaptureRequestStore.shared.pendingRequestID = UUID() }
         }
-        a.openYesterday = { showYesterday = true }
         a.openFriends = src.layerActions.openFriends
         a.addFriends = src.layerActions.openFriends
         a.openRequests = { showInbox = true }; a.openInbox = { showInbox = true }

@@ -19,7 +19,6 @@ enum DebugRouter {
         case "hide": hide()
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
         case "yesterday": show(YesterdayV64Preview())
-        case "yesterday64": showRaw(YesterdayV64View(input: YesterdayV64Preview.makeInput()))   // F-Z-03 ・ LOCKED(3):きのうの 画面(Friends タブ ・ 0人の「Friendを よぶ」は -debugFriendsMode nofriends)
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "profilebereal": showRaw(ProfileDebugV161.me())
@@ -36,7 +35,7 @@ enum DebugRouter {
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous)) })   // 段階57:長押しの 早見(まんなか)
         case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", injected: DirectMessagePreviewS61.messages, debugMe: "me"))   // 段階61:入口は 閉じた まま ・ 見た目だけ ChatKit
-        case "profile": showRaw(ProfileDebugV132.view())
+        case "profile": showRaw(ProfileDebugV161.me())   // 段階62:古い プロフィール(ProfileV82View)を 消した。今の プロフィールの 見本
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
         case "lattaglab": showRaw(LattagLabView())
@@ -46,7 +45,6 @@ enum DebugRouter {
             RecapTallyV152.Entry(at: Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1 + i % 28, hour: [9, 16, 16, 17, 22, 16][i % 6], minute: 12))!.timeIntervalSince1970, tags: [["エモい", "帰り道", "放課後"][i % 3]]) }),
                                             keptImages: ["d", "a", "b"].compactMap { SampleData.photo($0) }, onClose: {}))
         case "boarding": showRaw(BoardingGateV111(tripName: "修学旅行", colorIndex: 1, seatIndex: 1, memberLimit: 8, occupied: 1, myName: "たつき", myAvatar: SampleData.photo("f"), onDone: {}))
-        case "framecolor": showRaw(ScreenFrameColorSheet(onClose: {}).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifask": showRaw(NotifAskSheetV111(why: .friend, onOK: {}, onLater: {}).frame(maxHeight: 500).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifsettings": showRaw(NotifSettingsV111View(onClose: {}))
         case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.photo("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
@@ -62,7 +60,6 @@ enum DebugRouter {
         case "tripseats": showRaw(VStack { TripSeatMap(people: DebugTripV98.people, small: true).padding(16) }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: "111113")))
         case "intro": showRaw(IntroStoryView(kind: IntroKind(rawValue: UserDefaults.standard.string(forKey: "debugIntroKind") ?? "") ?? .friends, startAt: UserDefaults.standard.double(forKey: "debugIntroAt"), onClose: { _ in }))
         case "widgetguide": showRaw(WidgetGuideV96Sheet(firstTime: true, onClose: {}))
-        case "usage": showRaw(UsageGuideV105Sheet(onClose: {}))
         case "widgethowto": showRaw(WidgetHowToV104(choice: .lens, sample: WidgetGuideV96.sample(), onBack: {}))
         case "live": showRaw(DebugLiveView())
         case "widgets": showRaw(DebugWidgetsView())
@@ -117,6 +114,15 @@ enum DebugRouter {
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecardnophoto": showRaw(ShareCardScreenV134(image: nil, captured: Date().addingTimeInterval(-86400), tag: nil, onClose: {}))   // 段階59 レビュー:写真が ない 時
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
+        // 段階60:トークンに そろえた 3つの 画面の 見本(解禁の 選ぶ 画面 ・ 招待に 入る 画面)
+        case "unlockpost", "unlockdev":
+            showRaw(UnlockPostView(image: SampleData.photo("d"), capturedAt: Calendar.current.date(bySettingHour: 17, minute: 42, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(),
+                                   groups: [], totalCount: 3, tag: "夕焼け", playsUnlock: name == "unlockdev", haptics: ExposureHaptics(),
+                                   onDecide: { _ in }, onFinished: { _ in }, frozenProgress: name == "unlockdev" ? 0.55 : nil))
+        case "joinerror": showRaw(ZStack { LTColor.bg.ignoresSafeArea(); JoinErrorView(failure: .network, prepared: nil, onHome: {}, onPassphrase: {}, onOpenGroup: {}, onRetry: {}) })
+        case "passphrase": showRaw(ZStack { LTColor.bg.ignoresSafeArea(); PassphraseEntryView(haptics: ExposureHaptics(), onLink: { _ in }) })
+        case "invitepaste": showRaw(VStack { Spacer(); InvitePasteSheet(onLink: { _ in }, onDismiss: {}).background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet)) }
+            .background(LTColor.bg).ignoresSafeArea(edges: .bottom).modelContainer(for: [UserProfile.self], inMemory: true))
         case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))
         default: return false
         }
@@ -245,7 +251,7 @@ struct YesterdayV64Preview: View {
         return HomeV134View(input: y, startTab: d.integer(forKey: "debugTab"))
     }
 
-    /// きのうの 画面の 見本の 中身(`yesterday` と `yesterday64` で 同じ もの)
+    /// きのうの 画面の 見本の 中身(`yesterday` ・ `friendfeed` の 地)
     static func makeInput() -> YesterdayV64Input {
         let d = UserDefaults.standard
         var y = YesterdayV64Input()
@@ -539,40 +545,6 @@ extension TripHubItem {
         return t
     }
 }
-
-/// DEBUG:プロフィール(`-debugRoute profile -debugProfileDays 13|0 -debugProfileLock 1 -debugTab 1 -debugScrollY 400`)
-enum ProfileDebugV132 {
-    @MainActor static func view() -> some View {
-        let d = UserDefaults.standard
-        let days = d.object(forKey: "debugProfileDays") == nil ? 13 : d.integer(forKey: "debugProfileDays")
-        let lockYesterday = d.bool(forKey: "debugProfileLock")
-        let cal = Calendar.current, today = cal.startOfDay(for: Date())
-        var data = ProfileV82Data()
-        data.name = "たつき"; data.username = "later_6sd6dr7v"
-        data.avatar = d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f")
-        data.tags = ["朝型", "散歩"]; data.since = "2026年11月 から"
-        // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・アイコンの 日付(`-debugNoCover 1` で カバーなし・`-debugEmoji 🌷`)
-        data.coverImage = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_a")
-        data.nameEmoji = d.string(forKey: "debugEmoji") ?? "🌙"
-        data.avatarDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))
-        data.sinceDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Date(); data.kept = 6
-        data.streak = days > 0 ? 14 : 1; data.shots = days > 0 ? 38 : 2; data.opened = days
-        data.waitedHours = days > 0 ? 312 : 0; data.waitedMonth = 11; data.todayIndex = 25
-        data.waitedPerDay = (0..<30).map { n -> Double in days > 0 && n < 25 ? Double(8 + (n * 7) % 13) : 0 }
-        data.cells = [ProfileDayCell(day: today, kind: .today, count: days > 0 ? 2 : 0, coverIndex: nil)]
-        let keys = ["d", "a", "b", "c", "e", "f"]
-        for i in 0..<days {
-            let day = cal.date(byAdding: .day, value: -(i + 1), to: today) ?? today
-            if i == 0 && lockYesterday { data.cells.append(ProfileDayCell(day: day, kind: .locked, count: 3, coverIndex: nil)); continue }
-            data.cells.append(ProfileDayCell(day: day, kind: .opened, count: i % 3 == 1 ? 2 : 3, coverIndex: 0))
-            data.covers[day] = SampleData.photo(keys[i % keys.count])
-        }
-        data.opened = data.cells.filter { $0.kind == .opened }.count
-        data.trips = [ProfileTripRow(id: UUID(), name: "大阪", range: "11/22 〜 11/24", count: 14, cover: SampleData.photo("e")), ProfileTripRow(id: UUID(), name: "京都", range: "10/27 〜 10/29", count: 41, cover: SampleData.photo("a"))]
-        return ProfileV82View(data: data, debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")), debugTab: d.integer(forKey: "debugTab"))
-    }
-}
-
 
 /// v161:プロフィールの 頭(自分)の 確認用(`-debugRoute profilebereal -debugScrollY 380 -debugNoCover 1 -debugNoPhoto 1 -debugEmoji 🌷`)。写真は 顔の 写らない 見本の 景色
 enum ProfileDebugV161 {

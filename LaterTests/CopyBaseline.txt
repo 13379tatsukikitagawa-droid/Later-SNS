@@ -4,7 +4,6 @@ Camera/Views/CaptureRetroViews.swift	1	0
 CloudKit/HandleService.swift	0	7
 CloudKit/LattagAccount.swift	0	1
 CloudKit/LattagFriends.swift	0	1
-Group/Views/NewGroupFlowView.swift	1	0
 Today/FilmPips.swift	2	0
 Today/GroupEmptyYouth.swift	2	0
 Today/GroupInvite.swift	1	0

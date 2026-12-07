@@ -4,17 +4,9 @@ import SwiftUI
 /// `stamp`(オレンジ)は 写真の 日付の 印字だけに 使う。ほかは 緑 / 黒 / 白。
 enum LaterColor {
     // F-Z-07:色の 正は LTColor。同じ 役の 色は LTColor の 別名に した。
-    // 下の 緑(film ・ filmLight ・ filmPale ・ liveGreen)と 金は 禁止の 色。古い 画面と いっしょに 消す(新しい 所で 使わない。テストで 止める)
+    // 禁止の 緑(film ・ filmLight ・ filmPale ・ liveGreen)は 段階60 で 消した(v93:UI の 緑は 使わない → ライム)。金は 禁止の 色(新しい 所で 使わない)
     // MARK: - 写ルンですの 配色(昼夜 共通)
 
-    /// カメラ本体の 緑・QR ボタン・Add ボタン・進行バー
-    static let film = Color(hex: "24A03C")
-    /// 光る 緑(リング・ドット・数字の アクセント)
-    static let filmLight = Color(hex: "3BD35A")
-    /// 薄い 緑(「のこり 3こま」の 文字・波紋)
-    static let filmPale = Color(hex: "9ED6A5")
-    /// 暗い 所の 緑の 文字(LIVE・9:00 OPEN)
-    static let liveGreen = Color(hex: "7EE08F")
     /// 黄緑(テープ・week.・Oct 2026 など アクセント)
     static let lime = LTColor.lime
     /// カメラの 黒い 本体

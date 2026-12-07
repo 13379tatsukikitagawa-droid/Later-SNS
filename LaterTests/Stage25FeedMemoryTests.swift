@@ -121,12 +121,10 @@ struct Stage25FeedPhotoMemoryTests {
         guard let store = Stage25Source.text("CloudKit/FriendFeedStore.swift") else { return }
         #expect(store.contains("image: nil, time: t"))
         #expect(store.contains("FeedImageCache.prefetch(key: k, url: u)"))
-        for path in ["Today/V64/FriendsTabV110.swift", "Today/V64/YesterdayV64View.swift", "Today/V134/StoryV134.swift", "Today/V134/HomeV134Cards.swift"] {
+        for path in ["Today/V134/StoryV134.swift", "Today/V134/HomeV134Cards.swift"] {
             guard let src = Stage25Source.text(path) else { continue }
             #expect(src.contains("FeedPhotoReaderV25(photo:"), "\(path)")
         }
-        if let y = Stage25Source.text("Today/V64/YesterdayV64View.swift") { #expect(!y.contains("photo: big.image")) }
-        if let t = Stage25Source.text("Today/V64/FriendsTabV110.swift") { #expect(!t.contains("big?.image")) }
     }
 }
 

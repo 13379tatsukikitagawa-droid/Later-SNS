@@ -216,8 +216,6 @@ struct Stage40VideoTests {
             ("Today/V134/ProfileV143.swift", "ShotVideoView("),
             ("Today/V134/ProfileV143.swift", "VideoBadge("),
             ("Today/V134/HomeV134Cards.swift", "ShotVideoView("),
-            ("Today/V64/FriendsTabV110.swift", "ShotVideoView("),
-            ("Today/V64/YesterdayV64View.swift", "ShotVideoView("),
             ("Today/V134/StoryV134.swift", "ShotVideoView("),
             ("Today/V134/TripPhotoViewerV143.swift", "ShotVideoView("),
             ("Today/V134/TripRoomV143.swift", "VideoBadge("),

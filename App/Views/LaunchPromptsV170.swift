@@ -63,6 +63,12 @@ enum NotifAskRulesV170 {
     }
 }
 
+/// オープニングが 終わったか(.openingFinished で true)。段階60:前は 画面の フレーム(使って いないので 消した)の 印を 借りて いた
+@MainActor
+enum OpeningGateV170 {
+    static var finished = false
+}
+
 @MainActor @Observable
 final class LaunchPromptQueueV170 {
     static let shared = LaunchPromptQueueV170()
@@ -173,7 +179,7 @@ final class LaunchPromptQueueV170 {
     /// 出せない 間:初回設定の 前 ・ 直後の 待ち ・ うしろに いる ・ ほかの シートや 全画面が 出て いる
     private func isBlocked() -> Bool {
         if Date() < holdUntil || !busy.isEmpty { return true }
-        if !ScreenFrameStore.shared.visible { return true }        // オープニングが まだ 終わって いない(.openingFinished で true)
+        if !OpeningGateV170.finished { return true }        // オープニングが まだ 終わって いない(.openingFinished で true)
         if !UserDefaults.standard.bool(forKey: "isSetupCompleted") { return true }
         if UIApplication.shared.applicationState != .active { return true }
         return Self.somethingPresented()

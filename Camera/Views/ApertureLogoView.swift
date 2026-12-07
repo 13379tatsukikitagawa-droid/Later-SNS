@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// アパーチャーアイコン+「Later」ロゴの共通コンポーネント。AppleSignInView(ログイン画面)と
-/// MinimalSplashView(スプラッシュ画面)で見た目を統一するために切り出した。
-/// tint/wordmarkColorを変えるだけで、画面ごとの色味(ログインはオレンジ、スプラッシュは
-/// ブランドグリーン)に対応できる。
+/// アパーチャーアイコン+「Later」ロゴ。前の ログイン画面(AppleSignInView)で 使う。
+/// 段階62:スプラッシュ(MinimalSplashView)は 消した。
 struct ApertureLogoView: View {
     var tint: Color = Color(red: 1.0, green: 0.62, blue: 0.32)
     var wordmarkColor: Color? = nil

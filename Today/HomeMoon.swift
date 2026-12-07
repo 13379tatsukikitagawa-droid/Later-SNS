@@ -120,10 +120,10 @@ struct HomeMoon: View {
                 .repeatingAnimation(.easeInOut(duration: breathPeriod / 2), value: $isBreathing)   // 段階26:見えない ・ 裏 ・ 視差を へらす では もどして 止める
                 .allowsHitTesting(false)
 
-            // 長押し:地球の中心から、緑の光がひろがる
+            // 長押し:地球の中心から、ライムの光がひろがる(段階60:禁止の 緑を やめた)
             if mode == .hold, p > 0 {
                 Circle()
-                    .fill(RadialGradient(colors: [LaterColor.film.opacity(0.85), LaterColor.film.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: diameter * 1.4 * CGFloat(p)))
+                    .fill(RadialGradient(colors: [LTColor.lime.opacity(0.85), LTColor.lime.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: diameter * 1.4 * CGFloat(p)))
                     .frame(width: diameter * 2.8 * CGFloat(p), height: diameter * 2.8 * CGFloat(p))
                     .offset(y: diameter / 2 - diameter * 1.4 * CGFloat(p))
                     .blendMode(.screen)
@@ -137,8 +137,8 @@ struct HomeMoon: View {
                 // v54:見本の 3本線(白・赤・金)と 緑の 輪(上のほう、i.mat / i.r2)
                 rim
                 if mode == .hold, p > 0 {
-                    // 長押し中は 進んだ分だけ 緑が 強くなる
-                    shape.fill(LaterColor.film.opacity(0.18 * p))
+                    // 長押し中は 進んだ分だけ ライムが 強くなる
+                    shape.fill(LTColor.lime.opacity(0.18 * p))
                 }
                 if isPressed { shape.fill(.white.opacity(0.06)) }
                 label(color: .white)
@@ -202,11 +202,11 @@ struct HomeMoon: View {
         case .dim: return Color(hex: "5A6A9A").opacity(0.22)
         case .tap(_, _, let tone):
             switch tone {
-            case .warm: return LaterColor.filmPale.opacity(0.4)
-            case .decide: return LaterColor.filmLight.opacity(0.4)
+            case .warm: return LTColor.limeHi.opacity(0.4)
+            case .decide: return LTColor.lime.opacity(0.4)
             case .cool: return Color(hex: "BFD6FF").opacity(0.42)
             }
-        case .hold: return LaterColor.film.opacity(0.5)
+        case .hold: return LTColor.lime.opacity(0.5)
         }
     }
 
@@ -323,14 +323,14 @@ private struct DisabledWhenDim: ViewModifier {
     }
 }
 
-/// v54:月の下の字。先頭の「●」(のこり)は 緑(LaterColor.film)、「○」(使った)は そのまま
+/// v54:月の下の字。先頭の「●」(のこり)は ライム、「○」(使った)は うすい ライム(段階60:禁止の 緑を やめた)
 private struct MoonSubtitle: View {
     let text: String
 
     var body: some View {
         let dots = text.prefix { $0 == "●" }
         let rest = text.dropFirst(dots.count)
-        return (Text(String(dots)).foregroundColor(LaterColor.film) + Text(String(rest)).foregroundColor(LaterColor.filmPale))
+        return (Text(String(dots)).foregroundColor(LTColor.lime) + Text(String(rest)).foregroundColor(LTColor.limeHi))
     }
 }
 
