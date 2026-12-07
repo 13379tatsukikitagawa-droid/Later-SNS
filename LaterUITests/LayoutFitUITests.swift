@@ -299,4 +299,23 @@ final class LayoutFitUITests: XCTestCase {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "0", "-debugClock", "12:00:00"])
         assertTopBarClear(app, "Friends")
     }
+
+    /// 段階51:Friends の 一覧(`-debugRoute friends -debugFriends 3`)。もどる ・ QR ・ 検索欄は 時計の 下に 縦に 並び 重ならない ・ DM の 吹き出し(チャット)は 出ない
+    func testFriendsListTopStackAndNoChat() throws {
+        let app = launch(["-debugRoute", "friends", "-debugFriends", "3", "-debugClock", "12:00:00"])
+        let back = app.buttons["friends.back"].firstMatch
+        let qr = app.buttons["friends.qr"].firstMatch
+        let field = app.descendants(matching: .any)["friends.search"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 25), "もどるが ない")
+        XCTAssertTrue(qr.exists && field.exists, "QR か 検索欄が ない")
+        if let bottom = statusBarBottom(app) {
+            XCTAssertGreaterThanOrEqual(back.frame.minY, bottom - 0.5, "もどるが ステータスバーに 重なる")
+            XCTAssertGreaterThanOrEqual(qr.frame.minY, bottom - 0.5, "QR が ステータスバーに 重なる")
+        }
+        XCTAssertGreaterThanOrEqual(field.frame.minY, back.frame.maxY, "検索欄が もどるに 重なる")
+        assertApart(back, qr, "もどる と QR")
+        assertInsideWidth(field, app, "検索欄")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'チャット'")).count, 0, "DM が 閉じて いるのに チャットの ボタンが ある")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'SHOT TODAY'")).firstMatch.exists, "撮った 人数が 出て いる")
+    }
 }

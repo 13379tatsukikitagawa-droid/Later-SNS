@@ -49,8 +49,15 @@ struct NotifPrefs: Codable, Equatable {
 /// 申請・承認・メッセージは lattag-server が 送る 前に 見るので、API の 時だけ。Trip の 招待・チャットは サーバーが 送らない(CloudKit)ので 出さない
 enum NotifSwitchRulesV170 {
     enum Row: CaseIterable { case friendRequest, friendAccepted, dm, newFollower, tripInvite, tripChat, opened, lastcall }
-    static func visibleRows(isAPI: Bool) -> [Row] {
-        isAPI ? [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall] : [.opened, .lastcall]
+    /// 段階51:DM が 閉じて いる 間(DirectMessages.isEnabled == false)は「メッセージ」の スイッチを 出さない(とどかない 機能の 設定を 見せない)
+    static func visibleRows(isAPI: Bool, dmEnabled: Bool = DirectMessages.isEnabled) -> [Row] {
+        guard isAPI else { return [.opened, .lastcall] }
+        return dmEnabled ? [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall] : [.friendRequest, .friendAccepted, .newFollower, .opened, .lastcall]
+    }
+    /// 設定 › 通知 の 行の 説明。出す スイッチと そろえる(DM が 閉じて いる 間は「メッセージ」と 言わない)
+    static func settingsSubtitle(isAPI: Bool, dmEnabled: Bool = DirectMessages.isEnabled) -> String {
+        guard isAPI else { return "9:00と、ラストコール" }
+        return dmEnabled ? "9:00と、申請・メッセージ" : LTCopy.s51SettingsNotifSub
     }
     /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
     /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)

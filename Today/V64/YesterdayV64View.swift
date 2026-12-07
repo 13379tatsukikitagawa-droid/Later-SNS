@@ -92,8 +92,10 @@ struct YesterdayV64Input {
     var requestsFailed = false
     var friendList: [Friend] = []
 
-    var publishedCount: Int { posts.filter(\.published).count }
-    var pendingCount: Int { posts.filter { !$0.published }.count }
+    /// 段階51:Friends タブの 上の 題の 下。人数は 入れない
+    static func friendsSubtitle(hasMine: Bool, noFriends: Bool) -> String {
+        (!hasMine && noFriends) ? "DAY 1" : LTCopy.s51YesterdaySub
+    }
     var hasNew: Bool { notices.contains(where: \.isNew) }
 }
 
@@ -163,12 +165,9 @@ struct YesterdayV64View: View {
 
     private var hasMine: Bool { !input.mine.isEmpty }
     private var noFriends: Bool { input.friendCount == 0 && input.posts.isEmpty }
-    /// 上の 題の 下:はじめて(両方 ない)= DAY 1 ・ Friend 0人 = きのう
-    private var friendsSubtitle: String {
-        if !hasMine && noFriends { return "DAY 1" }
-        if noFriends { return "きのう" }
-        return "きのう・\(input.publishedCount)人が公開・\(input.pendingCount)人まだ"
-    }
+    /// 上の 題の 下:はじめて(両方 ない)= DAY 1 ・ それ以外 = きのう。
+    /// 段階51:公開 / まだ の 人数は 出さない(友だちの 数を どこにも 出さない ・ 監査 1-B)
+    private var friendsSubtitle: String { YesterdayV64Input.friendsSubtitle(hasMine: hasMine, noFriends: noFriends) }
 
     private func scrollNow(_ v: CGFloat, forTab t: Int) {
         guard t == tab else { return }

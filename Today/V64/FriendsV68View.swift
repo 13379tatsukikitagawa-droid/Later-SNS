@@ -7,6 +7,22 @@ import SwiftData
 
 extension Notification.Name { static let friendsSearchFocus = Notification.Name("friendsSearchFocus") }
 
+/// 段階51:Friends の 一覧の 決まり(友だちの 数を 出さない ・ DM の 入口を 閉じる)
+enum FriendsV68Rules {
+    /// 「あや、れなが撮った」。名前は 2人まで、3人目からは「ほか」(数は 出さない ・ LOCKED 3)。だれも いない 時は nil
+    static func tookLine(names: [String]) -> String? {
+        let n = names.map { $0.isEmpty ? LTCopy.wordFriend : $0 }
+        guard !n.isEmpty else { return nil }
+        return LTCopy.s51FriendsTook(names: n.prefix(2).joined(separator: "、") + (n.count > 2 ? "ほか" : ""))
+    }
+
+    /// 友だちを 押した 時に ひらく 所:DM が 閉じて いる 間は カード(チャットは ひらかない)
+    enum FriendTap: Equatable { case chat, card }
+    static func friendTap(dmEnabled: Bool = DirectMessages.isEnabled) -> FriendTap { dmEnabled ? .chat : .card }
+    /// 行の 右の 吹き出し(DM の 入口)を 出すか
+    static func showsChatButton(dmEnabled: Bool = DirectMessages.isEnabled) -> Bool { dmEnabled }
+}
+
 struct FriendsV68View: View {
     let myName: String
     var myAvatarData: Data?
@@ -57,7 +73,6 @@ struct FriendsV68View: View {
         return base.sorted { ($0.hasShot ? 0 : 1) < ($1.hasShot ? 0 : 1) }
     }
     private var requests: [FriendRequests.Request] { incoming.filter { !hidden.contains($0.id) } }
-    private var tookCount: Int { list.filter(\.hasShot).count }
     private var empty: Bool { list.isEmpty }
     private var on: Bool { appeared || reduceMotion }
 
@@ -66,7 +81,7 @@ struct FriendsV68View: View {
             backdrop
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: 62 + 44 + 10 + 54 + 14)
+                    Color.clear.frame(height: 14)
                     if isSearching { resultsBlock } else {
                         idCard.rise(on, 0)
                         pathsRow.rise(on, 1)
@@ -80,13 +95,12 @@ struct FriendsV68View: View {
             .scrollIndicators(.hidden)
             .scrollHaptics()
             .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in scrollY = v }
-            header
-            searchBar.padding(.horizontal, 16).offset(y: 62 + 44 + 10)
+            // 段階51:もどる ・ 題 ・ 検索欄は 安全な 領域の 下に VStack で 並べる(決めうちの offset を 使わない ・ SE で 上が 空かない)
+            .safeAreaInset(edge: .top, spacing: 0) { topBar }
         }
         .background(Color(hex: "0B0B0C"))
-        .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
-        .ltToastHost(.aboveBars(40), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側)
+        .ltToastHost(.aboveBars(12), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側 ・ 安全な 領域の 上から 12)
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
         .task { if let inj = injectedRequests { incoming = inj } else { incoming = await FriendRequests.incoming() } }
         .onAppear {
@@ -105,13 +119,13 @@ struct FriendsV68View: View {
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in shareItems = nil; if done { Haptics.play(.success); NotifAskCenter.inviteSent() } }.presentationDetents([.medium, .large])
         }
-        .sheet(item: $chat) { f in DirectMessageView(friendID: f.id, friendName: f.name, friendAvatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160)) }
+        .sheet(item: Binding(get: { DirectMessages.isEnabled ? chat : nil }, set: { chat = $0 })) { f in DirectMessageView(friendID: f.id, friendName: f.name, friendAvatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160)) }
         .overlay {
             FriendCardOverlay(isPresented: Binding(get: { cardFriend != nil }, set: { if !$0 { cardFriend = nil } })) {
                 if let f = cardFriend {
                     FriendCardV82Sheet(name: f.name, avatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 320), tag: f.tag, city: f.city,
                                        times: f.hasShot ? [""] : [], mosaics: [V64Images.image(key: "lw\(f.id)", data: f.mosaicTiny, maxPixel: 96)],
-                                       onChat: { cardFriend = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chat = f } },
+                                       onChat: { guard DirectMessages.isEnabled else { return }; cardFriend = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { chat = f } },
                                        onTrip: { cardFriend = nil; onOpenInviteToGroup() },
                                        onMore: { cardFriend = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actionFriend = f } },
                                        onClose: { cardFriend = nil })
@@ -146,37 +160,47 @@ struct FriendsV68View: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
     }
 
-    // MARK: ヘッダー
+    // MARK: ヘッダー(もどる ・ 題 ・ QR ・ 検索欄 を 縦に 並べる)
 
-    private var header: some View {
-        ZStack(alignment: .topLeading) {
-            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).frame(height: 150)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .opacity(scrollY > 16 ? 1 : 0).animation(.easeOut(duration: 0.3), value: scrollY > 16)
-            Button { Haptics.play(.tick); onClose() } label: {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44)
-                    .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-            }.buttonStyle(HVPress(scale: 0.92)).offset(x: 18, y: 62).accessibilityLabel("もどる")
-            Text("Friends").font(Typo.title(40)).foregroundStyle(.white).frame(height: 40, alignment: .leading).fixedSize().offset(x: 74, y: 66)
-            Button { Haptics.play(.sel); showsMyQR = true } label: {
-                Image(systemName: "qrcode").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
-                    .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-            }.buttonStyle(HVPress(scale: 0.92)).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 18).offset(y: 62).accessibilityLabel("QR")
+    private var topBar: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Button { Haptics.play(.tick); onClose() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44)
+                        .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("もどる").accessibilityIdentifier("friends.back")
+                Text("Friends").font(Typo.title(40)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(height: 44)
+                Spacer(minLength: 8)
+                Button { Haptics.play(.sel); showsMyQR = true } label: {
+                    Image(systemName: "qrcode").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
+                        .background(.white.opacity(0.14), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("QR").accessibilityIdentifier("friends.qr")
+            }
+            .padding(.horizontal, 18)
+            searchBar.padding(.horizontal, 16).accessibilityIdentifier("friends.search")
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(.top, 15)
+        .background(alignment: .top) {
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5))
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                .padding(.bottom, -16).ignoresSafeArea(edges: .top)
+                .opacity(scrollY > 16 ? 1 : 0).animation(.easeOut(duration: 0.3), value: scrollY > 16)
+                .allowsHitTesting(false)
+        }
     }
 
     // MARK: 今日の 一行
 
+    /// 段階51:人数は 出さない。顔の 重ね(3つまで)+「あや、れなが撮った」(2人まで + ほか)
     private var todayLine: some View {
         HStack(spacing: 0) {
-            let took = list.filter(\.hasShot).prefix(3)
+            let took = list.filter(\.hasShot)
             HStack(spacing: -8) {
-                ForEach(Array(took), id: \.id) { f in avatar(f, 26).overlay(Circle().strokeBorder(Color(hex: "0A0A0B"), lineWidth: 2)) }
+                ForEach(Array(took.prefix(3)), id: \.id) { f in avatar(f, 26).overlay(Circle().strokeBorder(Color(hex: "0A0A0B"), lineWidth: 2)) }
             }
             .padding(.leading, 20).padding(.trailing, took.isEmpty ? 0 : 10)
-            if tookCount > 0 {
-                (Text("きょう ") + Text("\(tookCount)人").foregroundColor(HV.lime).fontWeight(.heavy) + Text("が 撮った")).font(Typo.ui(600, 13.5)).foregroundStyle(.white)
+            if let line = FriendsV68Rules.tookLine(names: took.map(\.name)) {
+                Text(line).font(Typo.ui(600, 13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
             } else {
                 Text("きょうは まだ だれも 撮って いない").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.7))
             }
@@ -326,7 +350,7 @@ struct FriendsV68View: View {
                 highlighted("@" + p.username, "@" + HandleRules.normalize(query)).font(Typo.label(12.5)).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Button { if isFriend { chat = list.first { $0.id == p.cloudKitUserRecordName } } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
+            Button { if isFriend { openFriend(list.first { $0.id == p.cloudKitUserRecordName }) } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
                 Text(SearchRelationV165.label(rel)).font(Typo.ui(800, 14)).foregroundStyle(isFriend || sentAlready ? .white.opacity(sentAlready ? 0.5 : 1) : HV.ink)
                     .opacity(busy ? 0 : 1)
                     .padding(.horizontal, 14).frame(minWidth: 72, minHeight: 44).background(isFriend ? Color.white.opacity(0.12) : (sentAlready ? Color.white.opacity(0.08) : HV.lime), in: Capsule())
@@ -358,6 +382,15 @@ struct FriendsV68View: View {
             if search.finish(r, generation: gen), let text = FriendSearchV170.announcement(search.phase, hits: search.hits) {
                 AccessibilityNotification.Announcement(text).post()
             }
+        }
+    }
+
+    /// 段階51:検索の「友だち」を 押した 時。DM が 閉じて いる 間は カード(チャットは ひらかない)
+    private func openFriend(_ f: HomeFriend?) {
+        guard let f else { return }
+        switch FriendsV68Rules.friendTap() {
+        case .chat: chat = f
+        case .card: Haptics.play(.sel); searching = false; cardFriend = f
         }
     }
 
@@ -432,9 +465,7 @@ struct FriendsV68View: View {
             HStack {
                 Text("Friends").font(Typo.title(28)).foregroundStyle(.white)
                 Spacer()
-                if tookCount > 0 {
-                    HStack(spacing: 5) { Circle().fill(LattagPalette.lime).frame(width: 5, height: 5); Text("\(tookCount) SHOT TODAY").font(Typo.label(9.5)).tracking(1.1).foregroundStyle(LattagPalette.lime) }
-                }
+                // 段階51:「N SHOT TODAY」(撮った 人数)は 消した(友だちの 数を 出さない)
             }.frame(height: 28).padding(.horizontal, 20).padding(.top, requests.isEmpty ? 30 : 27)
             VStack(spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { i, f in
@@ -465,9 +496,11 @@ struct FriendsV68View: View {
                 }
             }.buttonStyle(.plain)
             if f.hasShot { lockedWindows(f) }
-            Button { Haptics.play(.sel); chat = f } label: {
-                Image(systemName: "bubble.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.10), in: Circle())
-            }.buttonStyle(HVPress(scale: 0.92)).padding(.leading, 8).accessibilityLabel("チャット")
+            if FriendsV68Rules.showsChatButton() {          // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
+                Button { Haptics.play(.sel); chat = f } label: {
+                    Image(systemName: "bubble.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.10), in: Circle())
+                }.buttonStyle(HVPress(scale: 0.92)).padding(.leading, 8).accessibilityLabel("チャット")
+            }
         }
         .padding(.trailing, 6).frame(height: 76)
     }

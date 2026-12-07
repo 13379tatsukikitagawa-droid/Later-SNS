@@ -251,7 +251,7 @@ struct InboxV108View: View {
             Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 36, height: 36).background(Color.white.opacity(0.08), in: Circle())
             Text(p.text).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(2)
             Spacer()
-            if p.kind == "friend", !p.otherID.isEmpty {
+            if p.kind == "friend", !p.otherID.isEmpty, DirectMessages.isEnabled {      // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
                 Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(LTColor.lime).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("チャット")
             }
         }.padding(.horizontal, 12).padding(.vertical, 4)

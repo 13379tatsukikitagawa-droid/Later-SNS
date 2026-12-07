@@ -107,7 +107,7 @@ struct PromiseRulesV170Tests {
 
     @Test("効く スイッチだけ 出す:Trip の 招待・チャットは 出さない")
     func onlyWorkingSwitchesAreShown() {
-        #expect(NotifSwitchRulesV170.visibleRows(isAPI: true) == [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall])
+        #expect(NotifSwitchRulesV170.visibleRows(isAPI: true, dmEnabled: true) == [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall])
         #expect(NotifSwitchRulesV170.visibleRows(isAPI: false) == [.opened, .lastcall])
         #expect(NotifSwitchRulesV170.merge(remoteUpdatedAt: nil) == .pushLocal)          // サーバーが まだ 知らない → 端末の 値を 上げる
         #expect(NotifSwitchRulesV170.merge(remoteUpdatedAt: "2026-12-01T00:00:00.000Z") == .adoptRemote)
