@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 // v134 Phase 5:ストーリー(Friendの 丸から 全画面)。見本 screens/25 ・ 26。
@@ -19,7 +20,16 @@ struct StoryV134View: View {
     @State private var nameInValue = false                 // F-B-02:別の 人へ めくった 直後(読み上げの 値の 頭に 名前を 入れる)
     @State private var task: Task<Void, Never>?
     @State private var dragY: CGFloat = 0
+    // 段階50(審査 1.2):右上の「…」= 通報(この 写真 / まだの 人は その 人)・ ブロック。出て いる 間は 止める
+    @State private var menuOpen = false
+    @State private var reporting: ReportSubjectS50?
+    @State private var blockConfirm = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.ltToast) private var toast                // 閉じた あとの 1行(Home)
+    @State private var storyToast = LTToastCenter()          // 開いて いる 間の 1行(失敗)
+    /// 段階50:メニュー ・ 通報 ・ ブロックの 確認が 出て いる 間は 進めない
+    private var safetyOpen: Bool { menuOpen || reporting != nil || blockConfirm }
 
     private var current: YesterdayV64Input.Post { people[max(0, min(person, people.count - 1))] }
     private var pending: Bool { !current.published || current.photos.isEmpty }
@@ -48,7 +58,7 @@ struct StoryV134View: View {
                         tapZones
                         // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。絵は 押せない ので めくる タップは 下へ 通る。右下の スピーカーだけ 押せる
                         if let p = shown, p.opened, let v = p.video {
-                            ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
+                            ShotVideoView(source: v, loops: false, paused: playback.paused || safetyOpen, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
                         }
                         VStack(spacing: 0) { top; Spacer(); bottomOverPhoto }.allowsHitTesting(true)
                     }
@@ -66,6 +76,28 @@ struct StoryV134View: View {
         .preferredColorScheme(.dark)
         .onAppear { person = min(startIndex, max(0, people.count - 1)); start() }
         .onDisappear { task?.cancel() }
+        .confirmationDialog(current.name, isPresented: $menuOpen, titleVisibility: .hidden) {
+            Button(pending ? LTCopy.s50MenuReportUser(name: current.name) : LTCopy.s50MenuReportPhoto) { let subject = ReportSubjectS50(post: current, index: photo); DispatchQueue.main.async { reporting = subject } }
+            Button(LTCopy.s50MenuBlock, role: .destructive) { DispatchQueue.main.async { blockConfirm = true } }
+            Button("やめる", role: .cancel) {}
+        }
+        .confirmationDialog(LTCopy.s50BlockConfirmTitle(name: current.name), isPresented: $blockConfirm, titleVisibility: .visible) {
+            Button(LTCopy.s50MenuBlock, role: .destructive) { block(current) }
+            Button("やめる", role: .cancel) {}
+        } message: { Text(LTCopy.s50BlockConfirmBody) }
+        .sheet(item: $reporting) { ReportSheet(subject: $0) }
+        .ltToastHost(.aboveBars(96), center: storyToast)
+    }
+
+    /// 段階50:ブロックしたら ストーリーを 閉じて Home に 1行(失敗も 1行)
+    private func block(_ p: YesterdayV64Input.Post) {
+        Task { @MainActor in
+            if await BlockActionS50.block(uid: p.friendID, name: p.name, modelContext: modelContext) {
+                LTHaptics.play(.success); close(); toast(LTCopy.s50BlockDone(name: p.name), kind: .success)
+            } else {
+                LTHaptics.play(.warning); storyToast.show(LTCopy.s50BlockFailed, kind: .error)
+            }
+        }
     }
 
     // MARK: 写真
@@ -116,6 +148,13 @@ struct StoryV134View: View {
                     }
                 }
                 Spacer()
+                if !current.friendID.isEmpty {                       // 段階50:自分の ストーリーには 出さない
+                    Button { LTHaptics.play(.sheet); menuOpen = true } label: {
+                        Image(systemName: "ellipsis").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44).background(LTColor.bg.opacity(0.35), in: Circle())
+                    }
+                    .accessibilityLabel(LTCopy.s50MenuA11y(name: current.name))
+                    .accessibilityIdentifier("story.menu")
+                }
                 Button { close() } label: {
                     Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.black.opacity(0.35), in: Circle())
                 }.accessibilityLabel("とじる")
@@ -170,7 +209,7 @@ struct StoryV134View: View {
                 // F-B-02:おさえて いる 間・下に 引いて いる 間・VoiceOver / スイッチコントロールの 間は 進めない
                 // 段階40:動画は 終わるまで(上限 10秒)。写真は 4.8秒
                 let secs = ShotVideoRules.storySeconds(durationMs: shown?.opened == true ? shown?.video?.durationMs : nil, photoSeconds: StoryPlaybackV134.seconds)
-                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, seconds: secs) { next(); last = Date() }
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, blocked: safetyOpen, seconds: secs) { next(); last = Date() }
             }
         }
     }

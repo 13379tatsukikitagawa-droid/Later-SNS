@@ -3,10 +3,7 @@ import SwiftData
 
 // 段階22:古い 設定(SettingsV87Sheet ・ DEBUG だけ)は 消した。今の 設定は SettingsV143。のこりは 今の 設定が 使う 部品だけ。
 
-enum SupportContact {
-    /// 問い合わせ先(メール)。空の 間は「問い合わせ」の 行を 出さない
-    static let mail = ""
-}
+// 段階50:問い合わせは メールでは なく アプリの 中の シート(ContactSheetS50 → POST /v1/support)。SupportContact は 消した
 
 /// 黄緑の 地 + 黒い つまみ
 struct V87Toggle: ToggleStyle {

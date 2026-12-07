@@ -78,6 +78,30 @@ enum DebugRouter {
         case "follows":          // 段階47:フォロワー / フォロー中 の 一覧(`-debugFollowMode following`)
             let mode: FollowListS47.Mode = UserDefaults.standard.string(forKey: "debugFollowMode") == "following" ? .following : .followers
             showRaw(FollowListS47(mode: mode, injected: [("c1", "ちか", "chika_02"), ("c2", "みお", "mio.photo"), ("c3", "はると", "haruto_11")].map { .init(uid: $0.0, handle: $0.2, name: $0.1, avatarUrl: nil, followedAt: nil) }))
+        // 段階50(審査の 穴):通報(`-debugReportFail YES` = 送れない)・ 問い合わせ(`-debugContactFail YES`)・ 生まれ年 ・ 退会の 確認(`-debugDeleteFail YES`)・ ブロックした人(`-debugBlocked empty|fail`)
+        case "report": showRaw(DebugSheetHostS50 { ReportSheet(subject: ReportSubjectS50(ownerID: "u1", ownerName: "れな", shots: ["d", "f", "d"].enumerated().map { .init(id: "s\($0.offset)", image: SampleData.photo($0.element)) }, startShotID: "s1"),
+                                                                send: { _, _, _ in try? await Task.sleep(for: .seconds(0.6)); return UserDefaults.standard.bool(forKey: "debugReportFail") ? .failed : .sent }) })
+        case "contact": showRaw(DebugSheetHostS50 { ContactSheetS50(onSent: {}, send: { _, _ in try? await Task.sleep(for: .seconds(0.6)); return UserDefaults.standard.bool(forKey: "debugContactFail") ? .failed : .sent }) })
+        case "agegate":
+            AgeGateS50.clear()
+            showRaw(ZStack(alignment: .bottom) {
+                Color.black.ignoresSafeArea()
+                VisibilitySheetS47(current: .private, send: { v in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, sendBirthYear: { _ in true }, startAskingYear: true)
+                    .background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet))
+            }.ignoresSafeArea(edges: .bottom))
+        case "deleteaccount": showRaw(DebugSheetHostS50 {
+            AccountDeletionView(groupCount: 1, onDeleted: {}, delete: { _ in
+                try? await Task.sleep(for: .seconds(0.8))
+                throw UserDefaults.standard.bool(forKey: "debugDeleteFail") ? AccountDeletionFlowS50.Failure.failed(.server) : AccountDeletionFlowS50.Failure.cancelled
+            }).modelContainer(for: [UserProfile.self], inMemory: true)
+        })
+        case "blocked":
+            let mode = UserDefaults.standard.string(forKey: "debugBlocked") ?? ""
+            showRaw(BlockedListS50(onClose: {}, load: {
+                try? await Task.sleep(for: .seconds(0.5))
+                if mode == "fail" { return nil }
+                return mode == "empty" ? [] : [("b1", "ちか", "chika_02"), ("b2", "みお", "mio.photo")].map { BlockedRowS50(id: $0.0, name: $0.1, handle: $0.2) }
+            }, unblock: { _ in try? await Task.sleep(for: .seconds(0.5)); return mode != "unblockfail" }, usesServer: true).modelContainer(for: [BlockedUser.self], inMemory: true))
         case "settings143": showRaw(SettingsV143Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0, groupCount: 1))   // F-Z-03:今の 設定(版の 表示の 字)
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
@@ -737,6 +761,17 @@ enum MyYesterdayDebugV143 {
             .init(id: "dbg-m3", image: SampleData.photo("e"), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
         ]
         return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: items)
+    }
+}
+
+/// 段階50:シートを 本物と 同じ 出し方(中身の 高さ)で 見せる 見本の 台
+struct DebugSheetHostS50<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @State private var shown = true
+    var body: some View {
+        Color.black.ignoresSafeArea()
+            .overlay { Button("もう一度") { shown = true }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink) }
+            .sheet(isPresented: $shown) { content() }
     }
 }
 #endif

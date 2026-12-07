@@ -17,13 +17,20 @@ enum AccountDeletionService {
         case serverFailed      // lattag-server の アカウントを 消せなかった(つながらない など)。端末の データは まだ 消さない
     }
 
+    /// 段階50:退会(Apple の 失効 → サーバー → Firebase の ユーザー → CloudKit と 端末)。順番は AccountDeletionFlowS50。
+    /// 失敗は AccountDeletionFlowS50.Failure(どの 段で 止まったか)。端末の データは さいごの 段で だけ 消す
     static func deleteAccount(modelContext: ModelContext) async throws {
         guard let cloudKitManager = CloudKitManager.current else { throw DeletionError.notSignedIn }
+        let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
+        guard UserProfile.current(from: profiles) != nil else { throw DeletionError.notSignedIn }
+        let uid = AgeGateS50.uid
+        try await AccountDeletionFlowS50.run(AccountDeletionFlowS50.live(cloud: { try await deleteCloudAndLocal(modelContext: modelContext, cloudKitManager: cloudKitManager) }))
+        AgeGateS50.clear(uid: uid)
+    }
+
+    /// CloudKit(グループ ・ 公開DB の 名簿と @ID)と 端末の データを 消す(サーバーの アカウントを 消した あと)
+    private static func deleteCloudAndLocal(modelContext: ModelContext, cloudKitManager: CloudKitManager) async throws {
         let container = cloudKitManager.container
-
-        // lattag-server(写真・Friend・招待)を 先に 消す。消せなければ ここで 止めて、もう一度 ためして もらう
-        if await !LattagAccount.deleteServerAccount() { throw DeletionError.serverFailed }
-
         let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
         guard let user = UserProfile.current(from: profiles) else { throw DeletionError.notSignedIn }
 
@@ -44,6 +51,8 @@ enum AccountDeletionService {
         // Public DBの公開ディレクトリ(検索・QRプロフィール共有用)から自分を消す。
         let directoryRecordID = CKRecord.ID(recordName: "userdir_\(user.id.uuidString)")
         try? await container.publicCloudDatabase.deleteRecord(withID: directoryRecordID)
+        // 段階50:公開DB の @ID(handle_<id>)も 消す(自分の もの だけ)
+        await HandleService.deleteOwned(user.username, ownerKey: user.id.uuidString)
 
         // ローカルのSwiftDataストアを全て消去する。
         try? modelContext.delete(model: LaterPhoto.self)

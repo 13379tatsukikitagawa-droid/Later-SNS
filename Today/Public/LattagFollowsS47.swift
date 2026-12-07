@@ -112,7 +112,8 @@ enum LattagFollowsS47 {
         return .from(me.visibility)
     }
 
-    enum SetResult: Equatable { case done(AccountVisibilityS47), limited, failed }
+    /// 段階50:underAge = サーバーが 18歳 以上と 確かめられない(403 "age")
+    enum SetResult: Equatable { case done(AccountVisibilityS47), limited, underAge, failed }
     /// `PUT /v1/me/visibility {visibility}`。鍵に したら サーバーが フォロワーを 全員 外す
     static func setVisibility(_ v: AccountVisibilityS47) async -> SetResult {
         struct R: Decodable { let visibility: String? }
@@ -120,8 +121,14 @@ enum LattagFollowsS47 {
         do {
             let r: R = try await LattagAPI.send("PUT", "/v1/me/visibility", json: ["visibility": v.rawValue])
             return .done(r.visibility.map(AccountVisibilityS47.from) ?? v)
-        } catch let f as LattagAPI.Failure { return f.status == 429 ? .limited : .failed }
+        } catch let f as LattagAPI.Failure { return setResult(failedStatus: f.status, code: f.code) }
         catch { return .failed }
+    }
+    /// ことわられた 時(429 = しばらく ・ 403 "age" = 18歳 以上と 確かめられない)
+    static func setResult(failedStatus status: Int, code: String) -> SetResult {
+        if status == 429 { return .limited }
+        if status == 403 && code == "age" { return .underAge }
+        return .failed
     }
 
     // MARK: フォロー

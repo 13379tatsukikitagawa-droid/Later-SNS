@@ -110,7 +110,7 @@ struct FriendProfileV147View: View {
             }
             .background(LTColor.bg.ignoresSafeArea())
             .preferredColorScheme(.dark)
-            .sheet(isPresented: $showReport) { ReportSheet(targetType: .user, targetID: personID) }
+            .sheet(isPresented: $showReport) { ReportSheet(targetType: .user, targetID: personID, name: p.name) }      // 段階50:人を 通報(理由は 7つ)
             .sheet(isPresented: $showMenu) {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
@@ -472,9 +472,10 @@ struct FriendProfileEnvV147: ViewModifier {
             }
             a.cancelRequest = { pid in await FriendRequests.cancel(to: pid) }                   // F-E-10
             a.unfriend = { pid in Task { _ = await FriendCloud.disconnect(from: pid) } }
-            a.block = { pid in Task {
-                if LattagFriends.on { _ = await LattagFriends.block(uid: pid); await FriendFeedStore.shared.refresh("ブロック"); return }
-                if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
+            a.block = { pid in Task {                                                             // 段階50:失敗は Home に 1行(プロフィールは もう 閉じて いる)
+                let name = PeopleStoreV147.shared.person(pid)?.name ?? ""
+                if await BlockActionS50.block(uid: pid, name: name, modelContext: modelContext) { LTHaptics.play(.success); LTToastAction.home(LTCopy.s50BlockDone(name: name), kind: .success) }
+                else { LTHaptics.play(.warning); LTToastAction.home(LTCopy.s50BlockFailed, kind: .error) } } }
             a.follow = { pid in                                                                  // 段階47:公開垢を フォロー(フィードに 出す ため 取りなおす)
                 let r = await LattagFollowsS47.follow(uid: pid)
                 if r == .following { Task { await FriendFeedStore.shared.refresh("フォロー") } }

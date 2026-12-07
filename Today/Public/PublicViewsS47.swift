@@ -81,10 +81,16 @@ struct VisibilitySheetS47: View {
     var send: (AccountVisibilityS47) async -> LattagFollowsS47.SetResult = { await LattagFollowsS47.setVisibility($0) }
     var onDone: (AccountVisibilityS47) -> Void = { _ in }
     var startTarget: AccountVisibilityS47? = nil
+    /// 段階50:生まれ年を サーバーに 送る(DEBUG の 見本で 入れかえる)
+    var sendBirthYear: (Int) async -> Bool = { await AgeGateS50.sendToServer($0) }
+    /// 段階50:DEBUG の 見本:はじめから 生まれ年の 段を 出す
+    var startAskingYear = false
     @Environment(\.dismiss) private var dismiss
     @State private var target: AccountVisibilityS47?
     @State private var busy = false
     @State private var note: String?
+    @State private var askingYear = false              // 段階50:公開に する 前に 生まれ年を 1回 聞く
+    @State private var pickedYear: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -94,7 +100,10 @@ struct VisibilitySheetS47: View {
                 option(.private, icon: "lock.fill", title: LTCopy.publicOptionPrivate, sub: LTCopy.publicOptionPrivateSub)
                 option(.public, icon: "globe", title: LTCopy.publicOptionPublic, sub: LTCopy.publicOptionPublicSub)
             }
-            if let t = target, t != current { confirm(t).transition(.opacity) }
+            if askingYear {
+                BirthYearStepS50(year: $pickedYear, busy: busy, onNext: { Task { await answerYear() } }, onCancel: { askingYear = false; target = nil; note = nil })
+                    .transition(.opacity)
+            } else if let t = target, t != current { confirm(t).transition(.opacity) }
             if let note {
                 Text(note).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
             }
@@ -102,7 +111,8 @@ struct VisibilitySheetS47: View {
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: target)
-        .onAppear { if target == nil { target = startTarget } }
+        .animation(.easeOut(duration: 0.2), value: askingYear)
+        .onAppear { if target == nil { target = startTarget }; if startAskingYear { target = .public; askingYear = true } }
         .preferredColorScheme(.dark)
     }
 
@@ -111,7 +121,7 @@ struct VisibilitySheetS47: View {
         return Button {
             guard !busy else { return }
             Haptics.play(.tick); note = nil
-            target = v
+            target = v; askingYear = false
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -161,12 +171,40 @@ struct VisibilitySheetS47: View {
         }
     }
 
+    /// 段階50:生まれ年を 決めた(端末に のこして から 公開へ)
+    private func answerYear() async {
+        guard let y = pickedYear, !busy else { return }
+        AgeGateS50.save(y)
+        await apply(.public)
+    }
+
     private func apply(_ t: AccountVisibilityS47) async {
         guard !busy else { return }
-        busy = true; note = nil
+        note = nil
+        // 段階50:公開に する 時 だけ 生まれ年(1回 だけ 聞く ・ 18歳 以上と 確かめられない 人は 公開に しない ・ サーバーにも 1回 送る)
+        if t == .public {
+            switch AgeGateS50.check(year: AgeGateS50.year(), sent: AgeGateS50.isSent()) {
+            case .ask:
+                Haptics.play(.tick); askingYear = true; return
+            case .under:
+                askingYear = false; showUnderAge(); return
+            case .ok(let y, let needsSend):
+                if needsSend {
+                    busy = true
+                    let ok = await sendBirthYear(y)
+                    busy = false
+                    guard ok else { Haptics.play(.warn); note = FriendActionV165.failedText; AccessibilityNotification.Announcement(FriendActionV165.failedText).post(); return }
+                    AgeGateS50.markSent()
+                }
+            }
+        }
+        busy = true
         let r = await send(t)
         busy = false
+        askingYear = false
         switch r {
+        case .underAge:
+            showUnderAge()
         case .done(let v):
             Haptics.play(.success)
             onDone(v)
@@ -178,6 +216,12 @@ struct VisibilitySheetS47: View {
             Haptics.play(.warn); note = FriendActionV165.failedText
             AccessibilityNotification.Announcement(FriendActionV165.failedText).post()
         }
+    }
+
+    /// 段階50:18歳 以上と 確かめられない(端末の 判定 か サーバーの 403 "age")
+    private func showUnderAge() {
+        Haptics.play(.warn); target = nil; note = LTCopy.s50AgeUnder
+        AccessibilityNotification.Announcement(LTCopy.s50AgeUnder).post()
     }
 }
 
@@ -507,7 +551,7 @@ struct PublicShotViewerS47: View {
                 Text(owner.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
                 Spacer()
                 Menu {
-                    Button { reporting = true } label: { Label("この投稿を報告", systemImage: "exclamationmark.bubble") }
+                    Button { reporting = true } label: { Label(LTCopy.s50MenuReportPhoto, systemImage: "exclamationmark.bubble") }   // 段階50:この 写真(shot)を 通報
                 } label: {
                     Image(systemName: "ellipsis").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
                         .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
@@ -530,7 +574,7 @@ struct PublicShotViewerS47: View {
         .padding(.top, 8)
         .background(LTColor.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $reporting) { ReportSheet(targetType: .user, targetID: owner.id) }
+        .sheet(isPresented: $reporting) { ReportSheet(subject: ReportSubjectS50(ownerID: owner.id, ownerName: owner.name, shots: [.init(id: shot.id, image: image, imageKey: PublicShotsRulesS47.photoKey(shot))])) }
         .task(id: shot.id) {
             guard let u = shot.url.flatMap(URL.init(string:)) else { return }
             image = await FeedImageCache.fetch(key: PublicShotsRulesS47.photoKey(shot), url: u)

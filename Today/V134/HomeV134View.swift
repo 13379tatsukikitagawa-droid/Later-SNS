@@ -110,7 +110,7 @@ struct HomeV134View: View {
             TodaysFilmSheetV134(status: status, onShoot: { shoot() })
                 .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
         }
-        .sheet(item: $reporting) { p in ReportSheet(targetType: .user, targetID: p.friendID) }
+        .sheet(item: $reporting) { p in ReportSheet(post: p) }          // 段階50:写真(shot)ごと(どの 写真かは シートで えらぶ ・ まだの 人は 人を)
         .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
             Button("ブロック", role: .destructive) { if let p = blocking { block(p) }; blocking = nil }
             Button("やめる", role: .cancel) { blocking = nil }

@@ -10,6 +10,8 @@ struct AccountDeletionView: View {
     let groupCount: Int
     /// 削除が終わった(設定をとじて、最初の画面へ)
     let onDeleted: () -> Void
+    /// 段階50:消す 手順(DEBUG の 見本で 入れかえる ・ 本物は Apple の 失効 → サーバー → Firebase → CloudKit)
+    var delete: (ModelContext) async throws -> Void = { try await AccountDeletionService.deleteAccount(modelContext: $0) }
 
     static let holdDuration: TimeInterval = 1.5
     private static let red = Color(hex: "FF6B5E")
@@ -49,6 +51,7 @@ struct AccountDeletionView: View {
                 bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
                 bullet("入っているグループ(\(groupCount)つ)から、抜けます")
                 bullet("同じ Apple ID でも、引きつげません")
+                bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
             }
             .padding(.top, 20)
 
@@ -170,7 +173,7 @@ struct AccountDeletionView: View {
         isDeleting = true
         errorMessage = nil
         do {
-            try await AccountDeletionService.deleteAccount(modelContext: modelContext)
+            try await delete(modelContext)
             // サインアウトして、最初の画面へ
             appleUserID = ""
             appleFullName = ""
@@ -185,10 +188,18 @@ struct AccountDeletionView: View {
             dismiss()
             onDeleted()
         } catch {
+            // 段階50:どこで 止まっても 端末の データは のこる。もう一度 長押しで Apple の 確認から やりなおす
             isDeleting = false
             pressStart = nil
-            errorMessage = "削除できませんでした。通信を確かめて、もう一度お試しください。"
+            errorMessage = AccountDeletionMessageS50.text(for: error)
             print("[AccountDeletion] failed: \(error)")
         }
+    }
+}
+
+/// 段階50:退会が 止まった 時の 1行(Apple の 画面を 閉じた / それ以外)
+enum AccountDeletionMessageS50 {
+    static func text(for error: Error) -> String {
+        (error as? AccountDeletionFlowS50.Failure) == .cancelled ? LTCopy.s50DeleteAppleCancelled : LTCopy.s50DeleteFailed
     }
 }

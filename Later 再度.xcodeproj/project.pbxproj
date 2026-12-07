@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		50A000000000000000005002 /* SafetyS50.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A000000000000000005001 /* SafetyS50.swift */; };
+		50A000000000000000005004 /* AccountDeletionS50.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A000000000000000005003 /* AccountDeletionS50.swift */; };
+		50A000000000000000005006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50A000000000000000005005 /* PrivacyInfo.xcprivacy */; };
+		50A000000000000000005008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50A000000000000000005007 /* PrivacyInfo.xcprivacy */; };
 		ADB6F550575AFC0CE47D5F3D /* PublicViewsS47.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */; };
 		04929EDC68A586C1A510810C /* LattagFollowsS47.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */; };
 		2123B74B286042BBA60C586C /* VideoShotDebugV40.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */; };
@@ -449,6 +453,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		50A000000000000000005001 /* SafetyS50.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetyS50.swift; sourceTree = "<group>"; };
+		50A000000000000000005003 /* AccountDeletionS50.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionS50.swift; sourceTree = "<group>"; };
+		50A000000000000000005005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		50A000000000000000005007 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Public/PublicViewsS47.swift; sourceTree = "<group>"; };
 		D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Public/LattagFollowsS47.swift; sourceTree = "<group>"; };
 		E4EFCB4B5B016EE130B283C9 /* VideoShotDebugV40.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoShotDebugV40.swift; sourceTree = "<group>"; };
@@ -1134,6 +1142,7 @@
 			children = (
 				9BFE0B765D1EC70BCA7620DE /* Services */,
 				FC1B9261C48772B01E4CF56D /* Views */,
+				50A000000000000000005005 /* PrivacyInfo.xcprivacy */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -1426,6 +1435,8 @@
 			children = (
 				A3D639BA2FC5A21F0020EF04 /* SettingsMenuView.swift */,
 				3DBC3939C57455DE3F1BBC4D /* AccountDeletionView.swift */,
+				50A000000000000000005001 /* SafetyS50.swift */,
+				50A000000000000000005003 /* AccountDeletionS50.swift */,
 				A33835212FEE9DE7009F718B /* PrivacyPolicyView.swift */,
 			);
 			path = Settings;
@@ -1513,6 +1524,7 @@
 				658706B1F9E04C38EA2862FD /* LattagWidgetParts.swift */,
 				E1D000000000000000000007 /* Info.plist */,
 				E1D000000000000000000008 /* LaterWidget.entitlements */,
+				50A000000000000000005007 /* PrivacyInfo.xcprivacy */,
 			);
 			path = LaterWidget;
 			sourceTree = "<group>";
@@ -1719,6 +1731,7 @@
 				E7B0695732129AF62522AA6A /* V145/DevelopReveal.ahap in Resources */,
 				A315CD9F302201D800432037 /* Media.xcassets in Resources */,
 				0CB5597A41C7748CA695DC8A /* GoogleService-Info.plist in Resources */,
+				50A000000000000000005006 /* PrivacyInfo.xcprivacy in Resources */,
 				2F59CFC5A2704E50F22C7F5B /* Fonts/Caveat-Bold.ttf in Resources */,
 				E4A000000000000000000048 /* InfoPlist.xcstrings in Resources */,
 				E4A000000000000000000046 /* Localizable.xcstrings in Resources */,
@@ -1749,6 +1762,7 @@
 				F964F496F0299184A9E9486F /* Fonts/SpaceMono-Regular.ttf in Resources */,
 				F961362EE48E1FE4EEA0FB5B /* Fonts/SpaceMono-Bold.ttf in Resources */,
 				E5A0000000000000000000F5 /* Fonts/BarlowCondensed-ExtraBold.ttf in Resources */,
+				50A000000000000000005008 /* PrivacyInfo.xcprivacy in Resources */,
 				F966912C96C5ED6399DC8ED1 /* Fonts/InstrumentSerif-Italic.ttf in Resources */,
 				F96A28988D8ECD1D24CD1B67 /* Fonts/InstrumentSerif-Regular.ttf in Resources */,
 				F961437D7997B742D8DB03BF /* Fonts/Inter-Black.ttf in Resources */,
@@ -2054,6 +2068,8 @@
 				A341E82A2FAA11D400E03515 /* LaterModels.swift in Sources */,
 				A3D639BB2FC5A21F0020EF04 /* SettingsMenuView.swift in Sources */,
 				0C070EC8EDB0F20FE25FE959 /* AccountDeletionView.swift in Sources */,
+				50A000000000000000005002 /* SafetyS50.swift in Sources */,
+				50A000000000000000005004 /* AccountDeletionS50.swift in Sources */,
 				A33835222FEE9DE7009F718B /* PrivacyPolicyView.swift in Sources */,
 				A3CEC63A2FBDDFD4001F650B /* PhotoUnlockUtilities.swift in Sources */,
 				A38EEAA42FC84B5300D23F0C /* LaterGroup_Updated.swift in Sources */,
@@ -2199,7 +2215,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = "Later 再度";
 				VALIDATE_PRODUCT = YES;
 			};
@@ -2371,7 +2387,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -2418,7 +2434,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -2433,7 +2449,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = "Later 再度";
 			};
 			name = Debug;
@@ -2455,7 +2471,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Later 再度.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Later 再度";
 			};
 			name = Debug;
@@ -2477,7 +2493,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Later 再度.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Later 再度";
 			};
 			name = Release;
@@ -2507,7 +2523,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -2536,7 +2552,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
