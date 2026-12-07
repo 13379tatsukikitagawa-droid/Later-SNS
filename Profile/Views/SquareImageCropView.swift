@@ -88,9 +88,7 @@ struct SquareImageCropView: View {
 
     @MainActor
     private func confirmCrop() {
-        let renderer = ImageRenderer(content: cropFrame(interactive: false))
-        renderer.scale = UIScreen.main.scale
-        if let uiImage = renderer.uiImage, let data = uiImage.jpegData(compressionQuality: 0.92) {
+        if let uiImage = LTExportImage.uiImage(scale: UIScreen.main.scale, { cropFrame(interactive: false) }), let data = uiImage.jpegData(compressionQuality: 0.92) {
             onConfirm(data)
         } else {
             // レンダリングに失敗した場合、無加工の元画像をそのまま使う

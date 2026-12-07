@@ -117,12 +117,12 @@ struct Stage12StageMotionTests {
     }
 
     @Test("焼いた 影は 紙より 上下左右 64pt 大きい・2枚(封なし / 封あり)を 使いまわす")
-    @MainActor func bakedShadowIsReused() throws {
-        let a = try #require(PileShadowV159.image(sealed: false, scale: 2))
-        let b = try #require(PileShadowV159.image(sealed: false, scale: 2))
+    @MainActor func bakedShadowIsReused() async throws {
+        let a = try #require(await PileShadowV159.image(sealed: false, scale: 2))
+        let b = try #require(await PileShadowV159.image(sealed: false, scale: 2))
         #expect(a === b)
         #expect(a.size.width == PileMathV159.cardWidth + PileShadowV159.pad * 2)
-        #expect(PileShadowV159.image(sealed: true, scale: 2) !== a)
+        #expect(await PileShadowV159.image(sealed: true, scale: 2) !== a)
     }
 
     @Test("舞台と 光は 止める 条件を 通す(Host の シート ・ 全画面 ・ scenePhase ・ スクロール)")

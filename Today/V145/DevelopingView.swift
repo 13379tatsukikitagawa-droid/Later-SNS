@@ -51,10 +51,10 @@ struct DevelopingView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("DEVELOPING").font(LTFont.display(54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)          // 大きな 字の 設定でも 写真の 列を つぶさない
                     Text(shots.first.map { _ in "あしたの9:00に見られる" } ?? "撮った写真は、ここに入ります")
-                        .font(LTFont.ui(13.5)).foregroundStyle(LTColor.ink2)
+                        .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
                 }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
 
                 GeometryReader { g in pager(now: now, rowHeight: g.size.height) }

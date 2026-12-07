@@ -46,6 +46,7 @@ struct LaterApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().preferredColorScheme(.dark)      // v152:アプリ全体を ダークに 固定(昼も 白に しない)
+                .modifier(LTTypeScaleSync())              // 段階26:上限の 内側で 環境の 文字サイズを 読み、LTFont.ui の もとに する
                 .dynamicTypeSize(...LTTypeScale.maxSize)   // 段階6(F-Z-02):本文 ・ ボタンは accessibility2 まで 大きく なる
         }
         .modelContainer(Self.sharedModelContainer)
@@ -440,6 +441,7 @@ struct RootView: View {
             HandleChangeHost(forced: true, conflict: true) { _ in showHandleConflict = false }
         }
         .task {
+            if !isSetupCompleted { OBFilmPanel.prewarm() }      // 段階26:はじめての 設定の 壁の 板 12枚と 膜を 裏で 先に 焼く
             #if DEBUG
             if let c = UserDefaults.standard.string(forKey: "debugInviteCode"), !c.isEmpty { handleInviteCode(c) }   // シミュレーター確認用:起動引数 -debugInviteCode <コード>
             #endif

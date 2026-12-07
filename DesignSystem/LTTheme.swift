@@ -142,6 +142,12 @@ enum LTFont {
     static func ui(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default) -> Font {
         .system(size: LTTypeScale.scaled(size), weight: weight, design: design)
     }
+    /// 段階26:決めた 環境の 文字サイズ(`@Environment(\.dynamicTypeSize)` を 読んだ 部品 ・ 上限 込み)で 大きく する。
+    /// 書き出す 絵の 中(`LTTypeScale.standard`)では 標準の まま
+    static func ui(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default, typeSize: DynamicTypeSize) -> Font {
+        let c = LTTypeScale.override ?? LTTypeScale.category(for: typeSize)
+        return .system(size: LTTypeScale.scaled(size, category: c), weight: weight, design: design)
+    }
     /// 小さな ラベル ・ 時刻(数字の 幅を そろえる)。文字サイズで 大きく なる
     static func label(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font { ui(size, weight: weight).monospacedDigit() }
     /// 大きく しない システム書体(写真の 上の 飾り ・ 決めうちの 丸や 枠の 中の アイコン)
@@ -216,22 +222,51 @@ enum LTFont {
 /// 大きさは 役割(`LTFont.textStyle(for:)`)ごとの 割合で、上限は accessibility2(ルートの `.dynamicTypeSize` と 同じ)。
 /// `.system(size:)` の まま 大きさだけ 変える ので、ふつうの 大きさでは 前と 画素まで 同じ
 /// (`.custom(relativeTo:)` で システム書体を 出すと 0.5pt きざみの 大きさで 字の 幅が かわる ため 使わない)。
-/// 文字サイズを アプリを 開いた まま 変えた 時は、その 画面が 描きなおされた 所から 新しい 大きさに なる
+/// 段階26:大きさの もとは SwiftUI の 環境(`dynamicTypeSize`)。ルート(`LTTypeScaleSync`)が 読んで `current` に 入れ、
+/// `LTFont.ui` を 読んだ 画面は Observation で 見張って いる ので、開いた まま 変えても 全部の 部品が いっしょに 描きなおされる。
+/// 一部だけ 上限を かける 所(`.dynamicTypeSize(...xxLarge)`)は `.ltFont(...)` か `LTFont.ui(_:typeSize:)` で その 環境を 読む。
+/// 書き出す 絵(ImageRenderer)は `LTExportImage` で 標準(.large)に 固定する
 enum LTTypeScale {
     static let maxSize: DynamicTypeSize = .accessibility2
     static let maxCategory: UIContentSizeCategory = .accessibilityLarge
-    /// テスト用(nil = iPhone の 設定)。ほかの テストに もれない ように タスクの 中だけ
+    /// テスト用 ・ 書き出す 絵(nil = 環境の 大きさ)。ほかに もれない ように その 中だけ
     @TaskLocal static var override: UIContentSizeCategory?
 
-    static var category: UIContentSizeCategory {
-        let c = override ?? UIApplication.shared.preferredContentSizeCategory
+    /// ルートの 環境の 大きさ(Observation で 見張る)
+    @Observable @MainActor final class Current {
+        var category: UIContentSizeCategory
+        init(category: UIContentSizeCategory) { self.category = category }
+    }
+    /// はじめは iPhone の 設定(ルートが 環境を 読むまでの 1コマ目も 同じ 値)
+    static let current = Current(category: UIApplication.shared.preferredContentSizeCategory)
+
+    static var category: UIContentSizeCategory { clamp(override ?? current.category) }
+
+    /// ルートの 環境が 変わった 時(LTTypeScaleSync から)。同じ 値なら 書かない(描きなおさない)
+    static func update(_ size: DynamicTypeSize) {
+        let c = UIContentSizeCategory(size)
+        if current.category != c { current.category = c }
+    }
+
+    nonisolated static func clamp(_ c: UIContentSizeCategory) -> UIContentSizeCategory {
         if c == .unspecified { return .large }
         return c > maxCategory ? maxCategory : c
     }
 
+    /// 環境の 大きさ(上限 つき)→ 計算に 使う 大きさ
+    nonisolated static func category(for size: DynamicTypeSize) -> UIContentSizeCategory { clamp(UIContentSizeCategory(size)) }
+
+    /// 書き出す 絵:中で 作る 字は 標準(.large)の 大きさ(使う 人の 文字サイズに かかわらず)
+    static func standard<R>(_ body: () throws -> R) rethrows -> R {
+        try $override.withValue(.large, operation: body)
+    }
+
     /// pt → 今の 文字サイズでの pt(.large では そのまま)
-    static func scaled(_ size: CGFloat) -> CGFloat {
-        let c = category
+    static func scaled(_ size: CGFloat) -> CGFloat { scaled(size, category: category) }
+
+    /// pt → 決めた 文字サイズでの pt(上限 つき)
+    static func scaled(_ size: CGFloat, category raw: UIContentSizeCategory) -> CGFloat {
+        let c = clamp(raw)
         if c == .large { return size }
         let key = "\(c.rawValue)|\(size)" as NSString
         if let hit = cache.object(forKey: key) { return CGFloat(hit.doubleValue) }
@@ -240,6 +275,53 @@ enum LTTypeScale {
         return v
     }
     nonisolated(unsafe) private static let cache = NSCache<NSString, NSNumber>()
+}
+
+/// 段階26:ルートで 環境の 文字サイズを 読み、`LTTypeScale.current` に 入れる(上限を かけた 後の 中に 置く)
+struct LTTypeScaleSync: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    func body(content: Content) -> some View {
+        content.onChange(of: size, initial: true) { _, s in LTTypeScale.update(s) }
+    }
+}
+
+/// 段階26:その 場所の 環境の 文字サイズ(`.dynamicTypeSize(...xxLarge)` などの 上限 込み)で `LTFont.ui` を かける
+private struct LTEnvFont: ViewModifier {
+    let size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+    let monospacedDigit: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    func body(content: Content) -> some View {
+        let f = LTFont.ui(size, weight: weight, design: design, typeSize: typeSize)
+        content.font(monospacedDigit ? f.monospacedDigit() : f)
+    }
+}
+
+/// 段階26:書き出す 絵(ImageRenderer)。字は 使う 人の 文字サイズに かかわらず 標準(.large)の 大きさで 描く
+/// (決めうちの 枠から はみ出さない)。View は `content` の 中で 作る(その 中の `LTFont.ui` も 標準に なる)
+@MainActor
+enum LTExportImage {
+    static func uiImage<V: View>(scale: CGFloat, opaque: Bool = false, proposedSize: ProposedViewSize? = nil, @ViewBuilder _ content: () -> V) -> UIImage? {
+        LTTypeScale.standard { renderer(scale: scale, opaque: opaque, proposedSize: proposedSize, content).uiImage }
+    }
+    static func cgImage<V: View>(scale: CGFloat, opaque: Bool = false, proposedSize: ProposedViewSize? = nil, @ViewBuilder _ content: () -> V) -> CGImage? {
+        LTTypeScale.standard { renderer(scale: scale, opaque: opaque, proposedSize: proposedSize, content).cgImage }
+    }
+    private static func renderer<V: View>(scale: CGFloat, opaque: Bool, proposedSize: ProposedViewSize?, _ content: () -> V) -> ImageRenderer<some View> {
+        let r = ImageRenderer(content: content().environment(\.dynamicTypeSize, .large))
+        r.scale = scale
+        r.isOpaque = opaque
+        if let proposedSize { r.proposedSize = proposedSize }
+        return r
+    }
+}
+
+extension View {
+    /// 段階26:`LTFont.ui` と 同じ 字。ただし その 場所の 環境(上限 込み)の 文字サイズで 大きく なる
+    func ltFont(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default, monospacedDigit: Bool = false) -> some View {
+        modifier(LTEnvFont(size: size, weight: weight, design: design, monospacedDigit: monospacedDigit))
+    }
 }
 
 enum LTRadius {

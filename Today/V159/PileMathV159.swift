@@ -147,6 +147,10 @@ enum PileSamplesV159 {
         let c = calendar.dateComponents([.year, .month, .day], from: d)
         return String(format: "'%02d %02d %02d", (c.year ?? 2026) % 100, c.month ?? 1, c.day ?? 1)
     }
+    /// 段階26:舞台の 16枚 ぶんの 日付(1回 作って 渡す。毎コマ 計算しない)
+    static func stamps(count: Int = PileMathV159.count, today: Date = Date(), calendar: Calendar = .current) -> [String] {
+        (0..<count).map { stamp($0, today: today, calendar: calendar) }
+    }
     private static func isSealedIndex(_ i: Int) -> Bool { PileMathV159.isSealed(i) }
 }
 

@@ -11,11 +11,20 @@ struct MarqueeFlow<Content: View>: View {
     var secondsPerLoop: Double = 44
     var reverse = false
     var rowHeight: CGFloat = 44
+    /// 段階26:呼ぶ 側の 止める 条件(上に シートが ある など)
+    var paused = false
     @ViewBuilder var chip: (String) -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var motion = MarqueeFlowMotion()
     @State private var rowWidth: CGFloat = 0
+    @State private var visible = false
+    @State private var touching = false
+    /// 段階26:指で 止めた ・ 見えない ・ 裏 ・ 呼ぶ 側が 止めた 間は 1コマの 時計も 止める(PausesWhenHidden と 同じ 決まり)
+    private var clockPaused: Bool {
+        PausableTimelineRules.paused(paused || touching, stopsForReduceMotion: true, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible)
+    }
 
     /// v148 S2:空の 言葉の チップは 作らない。幅は 字に 合わせる(HStack に 縮められて 字が 消え、黒い 箱に なっていた)
     private var shown: [String] { words.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
@@ -36,9 +45,10 @@ struct MarqueeFlow<Content: View>: View {
             }
             .frame(height: rowHeight).clipped()
             .onPreferenceChange(MarqueeFlowWidthKey.self) { rowWidth = $0 }
-            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in motion.paused = true }.onEnded { _ in motion.paused = false })
-            .onAppear { motion.start(seconds: secondsPerLoop, reverse: reverse) }
-            .onDisappear { motion.stop() }
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if !touching { touching = true } }.onEnded { _ in touching = false })
+            .onAppear { visible = true; motion.start(seconds: secondsPerLoop, reverse: reverse) }
+            .onDisappear { visible = false; motion.stop() }
+            .onChange(of: clockPaused, initial: true) { _, p in motion.paused = p }
         }
     }
 }
@@ -52,8 +62,9 @@ private struct MarqueeFlowWidthKey: PreferenceKey {
 final class MarqueeFlowMotion: ObservableObject {
     /// 0〜1(1周の どこに いるか)
     @Published private(set) var phase: CGFloat = 0
-    var paused = false
-    private let clock = FrameClock()
+    /// 段階26:止めて いる 間は 時計(CADisplayLink)も 休む
+    var paused = false { didSet { clock.isPaused = paused } }
+    let clock = FrameClock()
 
     func start(seconds: Double, reverse: Bool) {
         clock.onFrame = { [weak self] dt in

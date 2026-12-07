@@ -105,6 +105,38 @@ private struct RepeatingAnimation<V: Equatable>: ViewModifier {
     }
 }
 
+/// 段階26:`.animation(... repeatForever, value:)` は 値が 変わらないと 止まらない。止まる 条件に なったら
+/// 値(Bool の スイッチ)を 動き なしで false に もどし、動かせる 時に true に する(LoopWhileVisible と 同じ 形)
+private struct RepeatingAnimationSwitch: ViewModifier {
+    let animation: Animation
+    let running: Bool
+    @Binding var value: Bool
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var visible = true
+    private var live: Bool { PausableTimelineRules.loops(active: running, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible) }
+
+    func body(content: Content) -> some View {
+        content
+            .animation(live ? animation : nil, value: value)
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
+            .task(id: live) { RepeatingAnimationRules.apply(live: live, to: $value) }
+    }
+}
+
+enum RepeatingAnimationRules {
+    /// 動かせる → true(.animation の くり返しが 始まる)・ 止める → 動き なしで false(くり返しが 消える)
+    static func apply(live: Bool, to value: Binding<Bool>) {
+        if live {
+            if !value.wrappedValue { value.wrappedValue = true }
+        } else if value.wrappedValue {
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { value.wrappedValue = false }
+        }
+    }
+}
+
 extension View {
     /// 例:`.loopWhileVisible(.easeInOut(duration: 1.2), value: $blink)`(false → true を くり返す)
     /// active = false の 間は 止めて 元の 値(false)に もどす
@@ -115,7 +147,14 @@ extension View {
         modifier(LoopWhileVisible(animation: PausableTimelineRules.loop(base, autoreverses: autoreverses, delay: delay), value: value, from: from, to: to, active: active))
     }
     /// 例:`.repeatingAnimation(.easeInOut(duration: 1.7), running: running, value: on)`
+    /// 注意:値を 呼ぶ 側が 持つ 形。見えなく なっても 値が 変わらないと くり返しは 止まらない
+    /// (呼ぶ 側で 止める 時に 値を もどす。スイッチ だけ なら 下の Binding の 形を 使う)
     func repeatingAnimation<V: Equatable>(_ base: Animation, autoreverses: Bool = true, running: Bool = true, otherwise: Animation? = nil, value: V) -> some View {
         modifier(RepeatingAnimation(animation: PausableTimelineRules.loop(base, autoreverses: autoreverses), running: running, otherwise: otherwise, value: value))
+    }
+    /// 段階26:スイッチ(Bool)を ここで 動かす 形。見えない ・ 裏 ・ 視差を へらす では false に もどして くり返しを 止める
+    /// 例:`.repeatingAnimation(.easeInOut(duration: 1.8), value: $isBreathing)`
+    func repeatingAnimation(_ base: Animation, autoreverses: Bool = true, running: Bool = true, value: Binding<Bool>) -> some View {
+        modifier(RepeatingAnimationSwitch(animation: PausableTimelineRules.loop(base, autoreverses: autoreverses), running: running, value: value))
     }
 }

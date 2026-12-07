@@ -141,7 +141,7 @@ struct OBWall: View {
 enum OBFilmPanel {
     struct RGB: Equatable { var r: Double; var g: Double; var b: Double }
 
-    static let pointSize = CGSize(width: 76, height: 84)
+    nonisolated static let pointSize = CGSize(width: 76, height: 84)
     nonisolated static let pixelScale = 2
     /// 板の 色(上 → 下)。前の 壁と 同じ 6色
     nonisolated static let tints: [RGB] = [0x3D5A48, 0x5A4A3D, 0x3D4A5A, 0x5A3D4F, 0x4E5A3D, 0x3D5558].map(rgb)
@@ -219,8 +219,8 @@ enum OBFilmPanel {
         return UIImage(cgImage: cg, scale: CGFloat(pixelScale), orientation: .up)
     }
 
-    /// 6色 × (ふつう ・ 白っぽい)= 12枚。はじめて 使う 時に 1回だけ 焼く
-    private static let baked: [UIImage] = {
+    /// 6色 × (ふつう ・ 白っぽい)= 12枚。はじめて 使う 時に 1回だけ 焼く(段階26:起動の 時に 裏で 先に 焼く ・ `prewarm()`)
+    nonisolated private static let baked: [UIImage] = {
         let w = Int(pointSize.width) * pixelScale, h = Int(pointSize.height) * pixelScale
         var out: [UIImage] = []
         for milk in [false, true] {
@@ -234,11 +234,21 @@ enum OBFilmPanel {
     }()
 
     /// チェキの 窓の ミルク色の 膜(現像前)。うすい 粒子と ビネットを 焼いた 1枚(160×160)
-    static let milkWindow: UIImage = {
+    nonisolated static let milkWindow: UIImage = {
         let n = 160 * pixelScale
         let px = bake(top: rgb(0xEEF3EE), bottom: rgb(0xDDE6E6), width: n, height: n, saturation: 1, seed: 0x5EED, vignette: 0.16, grain: 0.045)
         return image(pixels: px, width: n, height: n)
     }()
+
+    /// 段階26:はじめての 設定に 入る 起動では 裏で 先に 焼いて おく(最初の 表示で メインを 止めない)。
+    /// 焼けて いない うちに 画面が 使うと、今の 形(その 場で 1回)で 焼き おわりを 待つ(2回は 焼かない)
+    @discardableResult
+    static func prewarm() -> Task<Void, Never> {
+        Task.detached(priority: .utility) {
+            _ = OBFilmPanel.baked
+            _ = OBFilmPanel.milkWindow
+        }
+    }
 
     static func panel(index: Int, milk: Bool) -> UIImage {
         let i = ((index % tints.count) + tints.count) % tints.count

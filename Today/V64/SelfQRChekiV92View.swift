@@ -347,10 +347,7 @@ struct SelfQRChekiV92View: View {
 
     /// チェキ ぜんぶを 画像に(3倍)
     private func exportImage() -> UIImage? {
-        let content = front.padding(30).environment(\.colorScheme, .dark)
-        let r = ImageRenderer(content: content)
-        r.scale = 3
-        return r.uiImage
+        LTExportImage.uiImage(scale: 3) { front.padding(30).environment(\.colorScheme, .dark) }   // 段階26:字は 標準の 大きさ
     }
 
     private func save() {

@@ -129,8 +129,7 @@ struct InviteCardSheetV136: View {
 
     /// カードを 1080×1920 の 画像にして 共有シートへ(Instagram の ストーリーも ここから)
     private func shareStory() {
-        let r = ImageRenderer(content: InviteCardStoryV148(name: name, handle: handle, tags: tags, photo: photo))
-        r.scale = 4
-        shareItems = InviteCardRulesV136.storyItems(image: r.uiImage, storyText: storyText)
+        let img = LTExportImage.uiImage(scale: 4) { InviteCardStoryV148(name: name, handle: handle, tags: tags, photo: photo) }   // 段階26:字は 標準の 大きさ
+        shareItems = InviteCardRulesV136.storyItems(image: img, storyText: storyText)
     }
 }

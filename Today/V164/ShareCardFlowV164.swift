@@ -6,11 +6,7 @@ import ImageIO
 /// SwiftUI の View を 1200×630 の JPEG に する(ImageRenderer・scale 1)
 @MainActor enum ShareCardRendererV164 {
     static func jpeg<V: View>(_ view: V, maxBytes: Int = ShareCardRulesV164.maxBytes) -> Data? {
-        let r = ImageRenderer(content: view)
-        r.scale = 1
-        r.isOpaque = true
-        r.proposedSize = ProposedViewSize(width: ShareCardRulesV164.width, height: ShareCardRulesV164.height)
-        guard let img = r.uiImage else { return nil }
+        guard let img = render(view) else { return nil }
         for q in stride(from: 0.85, through: 0.45, by: -0.1) {
             if let d = img.jpegData(compressionQuality: q), d.count <= maxBytes { return d }
         }
@@ -18,12 +14,12 @@ import ImageIO
     }
     /// F-F-10:描く 所(ImageRenderer)は メインの まま、JPEG に する 所だけ 外で(画面を 止めない)
     static func jpegOffMain<V: View>(_ view: V, maxBytes: Int = ShareCardRulesV164.maxBytes) async -> Data? {
-        let r = ImageRenderer(content: view)
-        r.scale = 1
-        r.isOpaque = true
-        r.proposedSize = ProposedViewSize(width: ShareCardRulesV164.width, height: ShareCardRulesV164.height)
-        guard let img = r.uiImage else { return nil }
+        guard let img = render(view) else { return nil }
         return await Task.detached(priority: .utility) { encode(img, maxBytes: maxBytes) }.value
+    }
+    /// 段階26:字は 標準の 大きさ(使う 人の 文字サイズに かかわらず 1200×630 に 入る)
+    private static func render<V: View>(_ view: V) -> UIImage? {
+        LTExportImage.uiImage(scale: 1, opaque: true, proposedSize: ProposedViewSize(width: ShareCardRulesV164.width, height: ShareCardRulesV164.height)) { view }
     }
     nonisolated static func encode(_ img: UIImage, maxBytes: Int) -> Data? {
         for q in stride(from: 0.85, through: 0.45, by: -0.1) {

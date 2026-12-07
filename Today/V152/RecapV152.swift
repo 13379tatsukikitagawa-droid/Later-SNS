@@ -331,9 +331,9 @@ struct RecapV152View: View {
 
     /// 9:16(1080×1920)。写真の メタデータ(位置など)は 入らない(画像を 描き直すだけ)
     @MainActor private func renderCard() -> UIImage? {
-        let r = ImageRenderer(content: RecapCardV152(stats: stats, year: year, kept: coverImages.isEmpty ? keptImages : coverImages).frame(width: 1080 / 3, height: 1920 / 3))
-        r.scale = 3
-        return r.uiImage
+        LTExportImage.uiImage(scale: 3) {     // 段階26:字は 標準の 大きさ(決めうちの 枠から はみ出さない)
+            RecapCardV152(stats: stats, year: year, kept: coverImages.isEmpty ? keptImages : coverImages).frame(width: 1080 / 3, height: 1920 / 3)
+        }
     }
 
     private func save() {

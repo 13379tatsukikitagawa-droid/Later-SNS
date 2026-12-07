@@ -99,7 +99,7 @@ struct Stage22CleanupTests {
         #expect(b?.count == 2 && (b?.last as? String) == "申請の リンク")
         if let sheet = Self.source("Today/V134/InviteCardSheetV136.swift") {
             #expect(!sheet.contains("shareItems = [img, text]"))
-            #expect(sheet.contains("InviteCardRulesV136.storyItems(image: r.uiImage, storyText: storyText)"))
+            #expect(sheet.contains("InviteCardRulesV136.storyItems(image: img, storyText: storyText)"))   // 段階26:絵は LTExportImage で 作る
         }
         if let host = Self.source("Today/V64/HomeV64Host.swift") {
             #expect(host.contains("a.openInviteCard = { openShare { showInviteCard = true } }"))

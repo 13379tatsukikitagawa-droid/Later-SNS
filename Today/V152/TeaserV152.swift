@@ -207,9 +207,8 @@ struct TeaserScreenV152: View {
     @MainActor private func post() {
         guard !posting else { return }
         LTHaptics.tap()
-        let r = ImageRenderer(content: card().frame(width: 1080 / 3, height: 1920 / 3))
-        r.scale = 3                                  // 1080×1920。描き直した 画像なので 位置などは 入らない
-        guard let img = r.uiImage else { return }
+        // 1080×1920。描き直した 画像なので 位置などは 入らない。段階26:字は 標準の 大きさ
+        guard let img = LTExportImage.uiImage(scale: 3, { card().frame(width: 1080 / 3, height: 1920 / 3) }) else { return }
         posting = true
         Task { @MainActor in
             defer { posting = false }

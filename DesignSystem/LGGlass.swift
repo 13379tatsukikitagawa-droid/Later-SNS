@@ -14,24 +14,46 @@ final class LGLightDirection: ObservableObject {
     private var lastTouch = Date.distantPast
     private var timer: Timer?
     private var users = 0
+    /// 段階26:視差効果を 減らす か(テストで 差しかえる)
+    private let reduceMotion: () -> Bool
+    private var observer: NSObjectProtocol?
+    /// Timer と Core Motion が 動いて いるか
+    var isRunning: Bool { timer != nil }
+
+    init(reduceMotion: @escaping () -> Bool = { UIAccessibility.isReduceMotionEnabled }) {
+        self.reduceMotion = reduceMotion
+        observer = NotificationCenter.default.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+    }
 
     func start() {
         users += 1
-        guard users == 1 else { return }
-        if motion.isDeviceMotionAvailable {
-            motion.deviceMotionUpdateInterval = 1.0 / 30
-            motion.startDeviceMotionUpdates()
-        }
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
-        }
+        refresh()
     }
 
     func stop() {
         users = max(0, users - 1)
-        guard users == 0 else { return }
-        timer?.invalidate(); timer = nil
-        motion.stopDeviceMotionUpdates()
+        refresh()
+    }
+
+    /// 段階26:使う 人が いて、視差効果を 減らす で ない 時 だけ Timer と Core Motion を 動かす(減らす では 210° で 止めて 何も 動かさない)
+    func refresh() {
+        let want = LGLightRules.runs(users: users, reduceMotion: reduceMotion())
+        if !want, reduceMotion(), angle != 210 { angle = 210 }
+        guard want != isRunning else { return }
+        if want {
+            if motion.isDeviceMotionAvailable {
+                motion.deviceMotionUpdateInterval = 1.0 / 30
+                motion.startDeviceMotionUpdates()
+            }
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.tick() }
+            }
+        } else {
+            timer?.invalidate(); timer = nil
+            motion.stopDeviceMotionUpdates()
+        }
     }
 
     /// 指で なぞって いる 間の 位置(-1〜1)
@@ -40,7 +62,7 @@ final class LGLightDirection: ObservableObject {
     private func tick() {
         // 画面が 前に 出て いない とき(バックグラウンド)は 計算しない
         guard UIApplication.shared.applicationState == .active else { return }
-        if UIAccessibility.isReduceMotionEnabled { if angle != 210 { angle = 210 }; return }
+        if reduceMotion() { if angle != 210 { angle = 210 }; return }
         var roll = smoothRoll, pitch = smoothPitch
         let idle = Date().timeIntervalSince(lastTouch) > 2.5
         if let m = motion.deviceMotion {
@@ -59,6 +81,10 @@ final class LGLightDirection: ObservableObject {
         let next = 210 + smoothRoll * 70
         if abs(next - angle) >= 0.4 { angle = next }
     }
+}
+
+enum LGLightRules {
+    static func runs(users: Int, reduceMotion: Bool) -> Bool { users > 0 && !reduceMotion }
 }
 
 /// ふちの 光(角度の グラデーション)。iOS 26 より 前の 端末で 使う。
