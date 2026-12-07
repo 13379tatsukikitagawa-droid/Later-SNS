@@ -584,8 +584,9 @@ enum TeaserDebugV152 {
 /// タグ画面の 確認用:タグが 本当に ふえる ように 状態を もつ(前は `.constant` で、追加しても チップが 出なかった)
 struct TagDebugHostV153: View {
     @State var tags: [String]
+    @StateObject private var place = CapturePlaceProvider()      // 段階42:描きなおす たびに 作りなおさない
     init(initial: [String]) { _tags = State(initialValue: initial) }
-    var body: some View { TagScreenV134(left: 3, tags: $tags, placeProvider: CapturePlaceProvider()) }
+    var body: some View { TagScreenV134(left: 3, tags: $tags, placeProvider: place) }
 }
 #endif
 

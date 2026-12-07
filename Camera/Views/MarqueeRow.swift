@@ -78,6 +78,7 @@ struct MarqueeRow: View {
             )
             // 同じ列を3回ならべる(1セットが画面より短いときも、つなぎ目が見えない)
             // F-C-06:読み上げは 1組目だけ(2組目 ・ 3組目は 見た目の つなぎ)
+            // 段階42:1コマごとに かわるのは 横の 位置 だけ。チップの 組は Equatable なので 毎コマ つくりなおさない
             HStack(spacing: 10) {
                 tapeSet
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { setWidth = $0 + 10 }
@@ -104,6 +105,47 @@ struct MarqueeRow: View {
     }
 
     private var tapeSet: some View {
+        MarqueeTapeSet(words: words, selected: selected, shakeCounts: shakeCounts, coordinateSpaceName: coordinateSpaceName,
+                       glass: glass, rowHeight: rowHeight, onTap: onTap).equatable()
+    }
+
+    private func pause() {
+        resumeToken = UUID()
+        guard pausedAt == nil else { return }
+        onHold()
+        pausedAt = Date()
+        paused = true
+    }
+
+    /// 離して0.7秒後に、また流れる(そのあいだにまた触れたら、取り消す)
+    private func scheduleResume() {
+        let token = UUID()
+        resumeToken = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            guard resumeToken == token, let pausedAt else { return }
+            pausedTotal += Date().timeIntervalSince(pausedAt)
+            self.pausedAt = nil
+            paused = false
+        }
+    }
+}
+
+/// 段階42:流れる 列の 1組(ことばの チップ)。中身が 同じ なら 描きなおさない(onTap は くらべない)
+struct MarqueeTapeSet: View, Equatable {
+    let words: [String]
+    let selected: [String]
+    let shakeCounts: [String: Int]
+    let coordinateSpaceName: String
+    let glass: Bool
+    let rowHeight: CGFloat
+    var onTap: (String, CGPoint) -> Void
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.words == b.words && a.selected == b.selected && a.shakeCounts == b.shakeCounts && a.glass == b.glass
+            && a.rowHeight == b.rowHeight && a.coordinateSpaceName == b.coordinateSpaceName
+    }
+
+    var body: some View {
         HStack(spacing: 10) {
             ForEach(words, id: \.self) { word in
                 if glass {
@@ -145,26 +187,6 @@ struct MarqueeRow: View {
 
     /// ガラスの まるの 高さ(列が 低いときは 小さく)
     private var chipHeight: CGFloat { min(44, rowHeight - 8) }
-
-    private func pause() {
-        resumeToken = UUID()
-        guard pausedAt == nil else { return }
-        onHold()
-        pausedAt = Date()
-        paused = true
-    }
-
-    /// 離して0.7秒後に、また流れる(そのあいだにまた触れたら、取り消す)
-    private func scheduleResume() {
-        let token = UUID()
-        resumeToken = token
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-            guard resumeToken == token, let pausedAt else { return }
-            pausedTotal += Date().timeIntervalSince(pausedAt)
-            self.pausedAt = nil
-            paused = false
-        }
-    }
 }
 
 /// F-C-06:#設定の 流れる 候補の きまり

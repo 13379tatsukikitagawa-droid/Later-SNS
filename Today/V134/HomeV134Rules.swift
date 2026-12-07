@@ -237,9 +237,13 @@ enum HomeV134Rules {
 
     /// 例 "11.25 WED"
     static func dayLabel(_ d: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "M.dd EEE"
-        return f.string(from: d).uppercased()
+        dayFormatter.string(from: d).uppercased()
     }
+    /// 段階42:1回だけ 作る(タグ画面では 字を 打つ たびに 呼ばれて いた)
+    nonisolated(unsafe) private static let dayFormatter: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "M.dd EEE"
+        return f
+    }()
 
     /// 例 "'26 11 25"(写真の 日付スタンプ)
     static func stamp(_ d: Date) -> String {

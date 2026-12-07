@@ -18,7 +18,6 @@ Camera/Views/PlaceSheetV143.swift	2
 Camera/Views/TagScreen.swift	14
 DesignSystem/LTComponents.swift	1
 DesignSystem/LTHold.swift	4
-DesignSystem/ShotButtonV158.swift	4
 Group/Views/NewGroupFlowView.swift	60
 LaterWidget/LaterLiveActivity.swift	1
 LaterWidget/LaterWidgetScene.swift	5

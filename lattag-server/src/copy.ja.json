@@ -52,6 +52,8 @@
   "film.lead.shot": "ひらくまで",
   "film.lead.night": "9:00まで",
   "film.empty.shoot": "撮る",
+  "tag.shoot": "Shoot",
+  "tag.shoot.a11y": "撮る",
   "film.empty.a11y": "{n}枚目。まだ撮っていない",
   "film.done.title": "今日のフィルム、ぜんぶ撮った",
   "film.done.after": "あした撮るたびに、1枚ずつひらく",
