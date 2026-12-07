@@ -5,9 +5,9 @@ import { copy } from "./copy.ts";
 import { userRow } from "./profile.ts";
 import type { Ctx } from "./util.ts";
 
-// 通知は 4つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た。
+// 通知は 5つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた。
 // 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
-export type PushKind = "request" | "accepted" | "invite_accepted" | "dm";
+export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow";
 
 // 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
@@ -15,6 +15,7 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
   accepted: (n) => ({ title: copy("push.title"), body: copy("friend.became", { name: n }) }),      // アプリの 中の 文と 同じ
   invite_accepted: (n) => ({ title: copy("push.title"), body: copy("push.inviteAccepted", { name: n }) }),
   dm: (n) => ({ title: copy("push.title"), body: copy("push.dm", { name: n }) }),
+  follow: (n) => ({ title: copy("push.title"), body: copy("push.follow", { name: n }) }),
 };
 
 /** テスト用:通知の 送り先を 差しかえる(本番では 使わない)。fromUid = 押した 時に 開く 相手(F-F-09) */

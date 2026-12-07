@@ -25,6 +25,7 @@ enum LTCopy {
         "push.request": "{name}から申請が来ました",
         "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
         "push.dm": "{name}からメッセージ",
+        "push.follow": "{name}にフォローされました",
         "nav.home": "ホームへ",
         "trip.room.opensAt": "9:00にひらく",
         "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",
@@ -246,6 +247,8 @@ enum LTCopy {
     static func pushInviteAccepted(name: String) -> String { text("push.inviteAccepted", ["name": name]) }
     /// {name}からメッセージ
     static func pushDm(name: String) -> String { text("push.dm", ["name": name]) }
+    /// {name}にフォローされました
+    static func pushFollow(name: String) -> String { text("push.follow", ["name": name]) }
     /// ホームへ
     static var navHome: String { text("nav.home") }
     /// 9:00にひらく

@@ -4,9 +4,9 @@ import { makeEnv, call, J, signup, befriend } from "./harness.ts";
 
 const getP = async (h: any, uid: string) => J(await call(h, "GET", "/v1/prefs", { uid }));
 
-test("通知の 設定:行が ない 人は 今までどおり(lastcall だけ オフ)・アプリの 6つ + dm を 返す", async () => {
+test("通知の 設定:行が ない 人は 今までどおり(lastcall だけ オフ)・アプリの 6つ + dm + new_follower(公開垢)を 返す", async () => {
   const h = makeEnv(); await signup(h, "A");
-  assert.deepEqual(await getP(h, "A"), { friend_request: true, friend_accepted: true, dm: true, trip_invite: true, trip_chat: true, opened: true, lastcall: false, updatedAt: null });   // 一度も 保存して いない = updatedAt null
+  assert.deepEqual(await getP(h, "A"), { friend_request: true, friend_accepted: true, dm: true, trip_invite: true, trip_chat: true, opened: true, lastcall: false, new_follower: true, updatedAt: null });   // 一度も 保存して いない = updatedAt null
   assert.equal((await call(h, "GET", "/v1/prefs")).status, 401);                                  // ログイン なしは だめ
 });
 

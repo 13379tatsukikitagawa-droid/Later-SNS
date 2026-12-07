@@ -20,6 +20,7 @@
   "push.request": "{name}から申請が来ました",
   "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
   "push.dm": "{name}からメッセージ",
+  "push.follow": "{name}にフォローされました",
   "nav.home": "ホームへ",
   "trip.room.opensAt": "9:00にひらく",
   "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",

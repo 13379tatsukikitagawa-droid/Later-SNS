@@ -34,6 +34,6 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   if (goneInv.length) await deleteCards(env, goneInv.map((r) => r.code));
   out.inviteCards = goneInv.length;
   await env.DB.prepare("DELETE FROM invites WHERE expires_at <= ?1").bind(t).run();
-  await env.DB.prepare("DELETE FROM rate_hits WHERE bucket < ?1 AND scope NOT IN ('request','report','invite','dmDay','migrate')").bind(Math.floor(now.getTime() / 60_000) - 120).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM rate_hits WHERE bucket < ?1 AND scope NOT IN ('request','report','invite','dmDay','migrate','visibility','follow','followNotify')").bind(Math.floor(now.getTime() / 60_000) - 120).run().catch(() => {});
   return out;
 }

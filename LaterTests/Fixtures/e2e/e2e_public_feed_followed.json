@@ -1,0 +1,30 @@
+{
+  "me": [],
+  "posted": [],
+  "pending": [],
+  "next": null,
+  "followed": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "owner": {
+        "uid": "sim_pub_a",
+        "handle": "sim_pub_a",
+        "name": "あおい",
+        "avatarUrl": null,
+        "tags": []
+      },
+      "url": "https://api.lattag.test/m/c2hvdHMvc2ltX3B1Yl9hLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMS9mdWxsLmpwZw?e=1796172900&s=signature",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "postedAt": "2026-12-02T00:40:00.000Z",
+      "tags": [
+        "夕焼け"
+      ],
+      "place": null,
+      "song": null,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
+    }
+  ],
+  "followedNext": null
+}
