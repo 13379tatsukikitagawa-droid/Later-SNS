@@ -29,6 +29,10 @@ enum LTCopy {
         "trip.room.opensAt": "9:00にひらく",
         "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",
         "trip.ended.title": "このTripは、\n終わりました。",
+        "trip.left.toast": "『{name}』からぬけました",
+        "trip.ended.toast": "『{name}』をおわりました",
+        "trip.leave.failed": "『{name}』からぬけられませんでした。もう一度ためしてください",
+        "trip.end.failed": "『{name}』をおわれませんでした。もう一度ためしてください",
         "trip.chat.notify.row": "このTripのチャットの通知",
         "trip.boarding.title": "友だちをのせよう",
         "trip.boarding.linkNote": "アプリがない人も、リンクでパスが見えてそのまま入れます",
@@ -242,6 +246,14 @@ enum LTCopy {
     static var tripNewNoFriends: String { text("trip.new.noFriends") }
     /// このTripは、⏎終わりました。
     static var tripEndedTitle: String { text("trip.ended.title") }
+    /// 『{name}』からぬけました
+    static func tripLeftToast(name: String) -> String { text("trip.left.toast", ["name": name]) }
+    /// 『{name}』をおわりました
+    static func tripEndedToast(name: String) -> String { text("trip.ended.toast", ["name": name]) }
+    /// 『{name}』からぬけられませんでした。もう一度ためしてください
+    static func tripLeaveFailed(name: String) -> String { text("trip.leave.failed", ["name": name]) }
+    /// 『{name}』をおわれませんでした。もう一度ためしてください
+    static func tripEndFailed(name: String) -> String { text("trip.end.failed", ["name": name]) }
     /// このTripのチャットの通知
     static var tripChatNotifyRow: String { text("trip.chat.notify.row") }
     /// 友だちをのせよう

@@ -320,6 +320,12 @@ enum GroupLeaveService {
             print("[GroupSync] endTrip 失敗: \(error)")
             throw LeaveError.failed
         }
+        // 段階44:おわった Trip は 作成者の 一覧からも 消える(v106「Home から 消える」)。
+        // ゾーンは 私有DBに のこる(写真は 7日の 決まりの まま)ので、同期で 届いても 取りこまない しるしを 先に 置く
+        if let zoneID = group.cachedZoneID { LeftGroupsStore.add(zoneID) }
+        await SocialClient.leaveTripMembership(group)
+        context.delete(group)
+        try? context.save()
     }
 
     /// 自分の投稿を、このグループの共有ゾーンから消す(7日で消すときと同じ範囲:写真本体・タグ・場所・参照)

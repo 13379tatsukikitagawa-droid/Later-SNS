@@ -186,7 +186,8 @@ struct TodayView: View {
     /// MEを除いた、参加中のグループ
     private var sharedGroups: [LaterGroup] {
         // 新しく作った・入ったグループが先頭(投稿数では並べない)
-        userGroups.filter { !$0.isPersonalSpace }.sorted { ($0.joinedAt ?? $0.creationDate) > ($1.joinedAt ?? $1.creationDate) }
+        // 段階44:ぬけて いる / おわらせて いる 途中の Trip は すぐ 消す(TripLeaveStore)
+        TripLeaveStore.shared.visible(userGroups.filter { !$0.isPersonalSpace }, id: \.id).sorted { ($0.joinedAt ?? $0.creationDate) > ($1.joinedAt ?? $1.creationDate) }
     }
 
     /// 今日(直近の窓)撮った1枚ずつ(時刻と街だけ。グループごとの複製は1つにまとめる)
@@ -711,26 +712,18 @@ struct TodayView: View {
                 }
 
             if let snapshot = leaveSnapshot {
-                GroupLeaveOverlay(snapshot: snapshot, haptics: haptics, perform: {
-                    guard let group = leavingGroup, let user = currentUser else { throw GroupLeaveService.LeaveError.notReady }
-                    if isEndingTrip {
-                        try await GroupLeaveService.endTrip(group, user: user, context: context)
-                    } else {
-                        try await GroupLeaveService.leave(group, user: user, context: context)
-                    }
-                }, onCancel: {
+                GroupLeaveOverlay(snapshot: snapshot, haptics: haptics, onCancel: {
                     withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = nil }
                     leavingGroup = nil
                     isEndingTrip = false
-                }, onHome: {
-                    // Home へ:そのグループは列から小さくなって消え、右のグループが左へ寄る
-                    settingsGroup = nil
-                    sheetGroup = nil
-                    leavingGroup = nil
-                    let wasEnding = isEndingTrip
-                    isEndingTrip = false
-                    withAnimation(.easeOut(duration: 0.3)) { leaveSnapshot = nil }
-                    presentToast(wasEnding ? "『\(snapshot.name)』をおわりました" : "『\(snapshot.name)』から抜けました", kind: .success)
+                }, onCommit: {
+                    // 段階44:やぶれた パスが 落ちきったら すぐ Home。CloudKit の 処理は 裏で 続ける
+                    guard let group = leavingGroup, let user = currentUser else {
+                        withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = nil }
+                        leavingGroup = nil; isEndingTrip = false
+                        return
+                    }
+                    commitTripExit(group, user: user, kind: isEndingTrip ? .end : .leave, name: snapshot.name)
                 }, isEndingTrip: isEndingTrip)
                 .transition(.opacity)
                 .zIndex(40)
@@ -1836,9 +1829,62 @@ struct TodayView: View {
     /// 終わったグループを、1つずつ「このグループは、終わりました。」で知らせる(見逃してもよい)
     private func showNextEndedGroup() {
         guard endedGroup == nil, leaveSnapshot == nil, let next = EndedGroupsStore.popFirst() else { return }
-        if sheetGroup?.id == next.groupID { sheetGroup = nil }
-        if settingsGroup?.id == next.groupID { settingsGroup = nil }
+        // 段階44:その Trip の 部屋 ・ チャット ・ シート ・ 設定 ・ QR を 閉じる(消えた データを 部屋に のこさない)
+        applyTripNav(tripNavState.ended(next.groupID))
         withAnimation(.easeOut(duration: 0.3)) { endedGroup = next }
+    }
+
+    // MARK: - 段階44:Trip を ぬけた / おわった 直後は すぐ Home
+
+    /// いま 出て いる Trip まわりの 画面
+    private var tripNavState: TripNavState {
+        TripNavState(room: tripHome?.id, chat: chatGroup?.id, sheet: sheetGroup?.id, settings: settingsGroup?.id, inviteQR: inviteQR?.group.id)
+    }
+
+    /// 決まり(TripNavState)の とおりに 画面を 閉じる。Home の タブを かえる 時は 知らせる
+    private func applyTripNav(_ next: TripNavState, switchHomeTab: Bool = false) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.9)) {
+            if next.room == nil { tripHome = nil }
+            if next.chat == nil { chatGroup = nil }
+            if next.sheet == nil { sheetGroup = nil }
+            if next.settings == nil { settingsGroup = nil }
+            if next.inviteQR == nil { inviteQR = nil }
+        }
+        if switchHomeTab { NotificationCenter.default.post(name: .homeFirstPageRequested, object: next.homeTab) }
+    }
+
+    /// 長押しで 決めた:一覧から すぐ 消して Home へ。ぬける / おわる 処理は 裏で 続け、結果を トーストで 知らせる。
+    /// 失敗したら 一覧に もどす(「もう一度」で 同じ 処理を くり返す)。
+    private func commitTripExit(_ group: LaterGroup, user: UserProfile, kind: TripExitKind, name: String) {
+        let id = group.id
+        TripLeaveStore.shared.hide(id)
+        applyTripNav(tripNavState.exited(), switchHomeTab: true)
+        withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = nil }
+        leavingGroup = nil
+        isEndingTrip = false
+        runTripExit(group, user: user, kind: kind, name: name)
+    }
+
+    private func runTripExit(_ group: LaterGroup, user: UserProfile, kind: TripExitKind, name: String) {
+        let id = group.id
+        TripLeaveStore.shared.hide(id)
+        Task { @MainActor in
+            do {
+                switch kind {
+                case .leave: try await GroupLeaveService.leave(group, user: user, context: context)
+                case .end: try await GroupLeaveService.endTrip(group, user: user, context: context)
+                }
+                let t = TripExitRules.toast(kind, name: name, succeeded: true)
+                presentToast(t.text, kind: t.kind)
+            } catch {
+                TripLeaveStore.shared.restore(id)
+                let t = TripExitRules.toast(kind, name: name, succeeded: false)
+                presentToast(t.text, kind: t.kind, actionLabel: LTCopy.actionRetry) {
+                    guard ConnectivityMonitor.shared.isOnline, !group.isDeleted else { return }
+                    runTripExit(group, user: user, kind: kind, name: name)
+                }
+            }
+        }
     }
 
     // MARK: - 昨日の1枚を、投稿するか選ぶ

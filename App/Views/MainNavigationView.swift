@@ -84,6 +84,9 @@ struct MainNavigationView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openGroupRequested)) { _ in
             show(.home)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .homeFirstPageRequested)) { _ in
+            show(.home)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .switchToProfileTabRequested)) { _ in
             show(.profile)
         }

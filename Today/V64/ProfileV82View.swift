@@ -495,7 +495,7 @@ struct ProfileV82Host: View {
         for c in d.cells where c.kind == .opened {
             if let i = c.coverIndex { d.covers[c.day] = V64Images.image(key: "pc\(photos[i].id)", data: photos[i].imageData, maxPixel: 360) }
         }
-        d.trips = me.groups.filter { !$0.isPersonalSpace }.sorted { ($0.tripStart ?? $0.creationDate) > ($1.tripStart ?? $1.creationDate) }.map { g in
+        d.trips = TripLeaveStore.shared.visible(me.groups.filter { !$0.isPersonalSpace }, id: \.id).sorted { ($0.tripStart ?? $0.creationDate) > ($1.tripStart ?? $1.creationDate) }.map { g in
             let f = DateFormatter(); f.dateFormat = "M/d"
             let range = g.tripStart.map { s in g.tripEnd.map { "\(f.string(from: s)) 〜 \(f.string(from: $0))" } ?? f.string(from: s) } ?? f.string(from: g.creationDate)
             return ProfileTripRow(id: g.id, name: g.name, range: range, count: g.photos.count, cover: V64Images.image(key: "tg\(g.id)", data: g.iconImageData, maxPixel: 160))

@@ -30,15 +30,15 @@ struct LeaveSnapshot: Identifiable {
 
 // MARK: - 確認 → 長押し → 抜ける動き(約3.3秒)
 
-/// 画面いっぱいに重ねる。確認(長押し1.0秒)のあと、同じ場所で抜ける動きを流す。
-/// 「抜けました。」は、抜ける処理が終わったのを確かめてから出す。触覚は、確認でやわらかく2回・抜けた瞬間にやわらかく1回。
+/// 画面いっぱいに重ねる。確認(長押し1.2秒)のあと、同じ場所で パスが やぶれて 落ちる。
+/// 段階44:落ちきったら すぐ `onCommit`(Home へ もどる)。CloudKit の 処理は 呼んだ 側が 裏で 続ける
+/// (処理の 終わりを ここで 待たない ・「ぬけました」と 先に 言わない。結果は Home の トーストで 知らせる)。
 struct GroupLeaveOverlay: View {
     let snapshot: LeaveSnapshot
     let haptics: ExposureHaptics
-    /// 抜ける処理(失敗したら throw)
-    let perform: () async throws -> Void
     let onCancel: () -> Void
-    let onHome: () -> Void
+    /// 長押しが 決まって やぶれる 動きが 終わった(= ぬける / おわる を 決めた)
+    let onCommit: () -> Void
     /// v58 §5:「Trip を おわる」(作成者)として 使う ときは true。
     /// snapshot.kind(人数)に よらず、「全員 ぶん おわる」ための 正しい 文言に 差しかえる。
     var isEndingTrip = false
@@ -51,15 +51,11 @@ struct GroupLeaveOverlay: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var pressStart: Date?
     @State private var leaveStart: Date?
-    @State private var successAt: Double?
     @State private var message: String?
-    @State private var softFired = false
     @State private var confirmingVoiceOver = false
     @State private var nextTickAt: Date?
     @State private var buzzed = false
-
-    /// 「抜けました。」の時刻:1.5秒。処理がそれより遅ければ、終わるまで待つ
-    private var textTime: Double { max(1.5, successAt ?? .infinity) }
+    @State private var committed = false
 
     var body: some View {
         PausableTimeline(minimumInterval: nil, paused: pressStart == nil && leaveStart == nil, stopsForReduceMotion: false) { context in
@@ -80,10 +76,8 @@ struct GroupLeaveOverlay: View {
             .onChange(of: context.date) { _, date in tick(date) }
         }
         .onChange(of: scenePhase) { _, phase in
-            // 動きの途中で背面に行った:戻ったら、終わった状態を出す
-            if phase == .active, successAt != nil, let leaveStart, Date().timeIntervalSince(leaveStart) < 3.3 {
-                self.leaveStart = Date().addingTimeInterval(-(textTime + 1.8))
-            }
+            // 動きの 途中で 背面に 行った:もどったら すぐ Home へ(待たせない)
+            if phase == .active, leaveStart != nil { commit() }
         }
         // VoiceOver の 確認も 画面と 同じ 言葉(Trip を グループと 呼ばない ・ F-F-17)
         .alert(v106Texts.title.replacingOccurrences(of: "\n", with: ""), isPresented: $confirmingVoiceOver) {
@@ -185,46 +179,24 @@ struct GroupLeaveOverlay: View {
         .accessibilityAddTraits(.isModal)
     }
 
-    // MARK: v106 §6-3 終わった 時(パスが 2つに やぶれて 落ちる → 終わりました)
+    // MARK: v106 §6-3 決めた 時(パスが 2つに やぶれて 落ちる → すぐ Home)
 
     private func tearAnimation(t: Double) -> some View {
-        let done = successAt != nil
-        let u = reduceMotion ? 0 : min(1, max(0, t / 0.62))
+        let u = reduceMotion ? 0 : min(1, max(0, t / TripExitRules.tearSeconds))
         let e = u * u   // 落ちる
-        let fade = reduceMotion ? min(1, t / 0.3) : 0
-        let local = t - max(0.8, successAt ?? .infinity)
-        let word = isEndingTrip ? "おわりました" : "ぬけました"
-        return VStack(spacing: 0) {
-            Spacer()
-            ZStack {
-                miniPass(open: 0, half: 0).frame(width: 90, height: 150, alignment: .leading)
-                    .rotationEffect(.degrees(-28 * e), anchor: .bottomLeading).offset(x: -90 + (-34 * e), y: 220 * e)
-                    .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
-                miniPass(open: 0, half: 1).frame(width: 90, height: 150, alignment: .trailing)
-                    .rotationEffect(.degrees(32 * e), anchor: .bottomTrailing).offset(x: 90 + (38 * e), y: 220 * e)
-                    .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
-            }.frame(height: 190).offset(x: 45)
-            Group {
-                if done, local >= 0 {
-                    let p = reduceMotion ? min(1, local / 0.3) : HomeMotion.ease(min(1, local / 0.5))
-                    VStack(spacing: 8) {
-                        Text("『\(snapshot.name)』を").font(.system(size: 17, weight: .semibold))
-                        Text(word).font(.system(size: 32, weight: .bold))
-                    }.foregroundStyle(.white).entrance(p, blur: reduceMotion ? 0 : 10, dy: reduceMotion ? 0 : 12)
-                } else {
-                    Text(isEndingTrip ? "おわらせています…" : "ぬけています…").font(.system(size: 15)).foregroundStyle(.white.opacity(0.8))
-                }
-            }.padding(.top, 20)
-            Spacer()
-            let bp = done ? (reduceMotion ? min(1, max(0, (local - 0.4) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 0.4) / 0.5)))) : 0
-            Button(action: onHome) {
-                Text(LTCopy.navHome).font(.system(size: 16, weight: .bold)).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 56).background(Capsule().fill(.white))
-            }
-            .buttonStyle(PressScaleStyle(scale: 0.97)).disabled(!(done && local >= 0.9)).entrance(bp, dy: reduceMotion ? 0 : 16)
-            .padding(.horizontal, 24).padding(.bottom, 30)
+        let fade = reduceMotion ? min(1, t / TripExitRules.reducedMotionSeconds) : 0
+        return ZStack {
+            miniPass(open: 0, half: 0).frame(width: 90, height: 150, alignment: .leading)
+                .rotationEffect(.degrees(-28 * e), anchor: .bottomLeading).offset(x: -90 + (-34 * e), y: 220 * e)
+                .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
+            miniPass(open: 0, half: 1).frame(width: 90, height: 150, alignment: .trailing)
+                .rotationEffect(.degrees(32 * e), anchor: .bottomTrailing).offset(x: 90 + (38 * e), y: 220 * e)
+                .opacity(reduceMotion ? 1 - fade : 1 - max(0, (u - 0.7) / 0.3))
         }
+        .frame(height: 190).offset(x: 45)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityHidden(true)
         .onChange(of: t >= 0.42) { _, on in if on, !reduceMotion { Haptics.play(.thud) } }
-        .onChange(of: done) { _, d in if d { Haptics.play(.success) } }
         .onAppear { if !reduceMotion { Haptics.play(.knock) } }
     }
 
@@ -243,12 +215,14 @@ struct GroupLeaveOverlay: View {
             }
         }
         guard let leaveStart else { return }
-        let t = date.timeIntervalSince(leaveStart)
-        // 0.95:席が点線にもどる → やわらかく1回(処理の成功を確かめてから)
-        if !softFired, successAt != nil, t >= max(0.95, (successAt ?? 0)) {
-            softFired = true
-            haptics.playTransient(intensity: 0.4, sharpness: 0.2)
-        }
+        if date.timeIntervalSince(leaveStart) >= TripExitRules.commitDelay(reduceMotion: reduceMotion) { commit() }
+    }
+
+    private func commit() {
+        guard !committed else { return }
+        committed = true
+        haptics.playTransient(intensity: 0.4, sharpness: 0.2)
+        onCommit()
     }
 
     private func startLeave() {
@@ -258,16 +232,6 @@ struct GroupLeaveOverlay: View {
             return
         }
         withAnimation(.easeOut(duration: 0.25)) { leaveStart = Date() }
-        Task {
-            do {
-                try await perform()
-                if let leaveStart { successAt = Date().timeIntervalSince(leaveStart) }
-            } catch {
-                // 動きを止めて、確認にもどる(中途半端な状態は、次の起動で続きから片づく)
-                withAnimation(.easeOut(duration: 0.3)) { leaveStart = nil }
-                message = "抜けられませんでした。もういちど"
-            }
-        }
     }
 }
 
@@ -306,5 +270,76 @@ struct GroupEndedView: View {
                 .padding(.bottom, 30)
             }
         }
+    }
+}
+
+// MARK: - 段階44:ぬけた / おわった 直後は すぐ Home(決まり)
+
+extension Notification.Name {
+    /// Home の 最初の ページ(Friends)へ もどす(Trip の タブに いても)
+    static let homeFirstPageRequested = Notification.Name("homeFirstPageRequested")
+}
+
+enum TripExitKind: Equatable { case leave, end }
+
+/// いま 出て いる Trip まわりの 画面(部屋 ・ チャット ・ シート ・ 設定 ・ 招待の QR)と Home の タブ
+struct TripNavState: Equatable {
+    var room: UUID?
+    var chat: UUID?
+    var sheet: UUID?
+    var settings: UUID?
+    var inviteQR: UUID?
+    /// Home の タブ(0 = Friends の Home ・ 1 = Trip)
+    var homeTab = 0
+
+    /// 自分で ぬけた / おわった:どこから 入った 部屋でも(一覧 ・ 招待リンク ・ 通知)ぜんぶ 閉じて Home の 最初の ページへ
+    func exited() -> TripNavState { TripNavState(homeTab: TripExitRules.homeTab) }
+
+    /// ほかの 人が おわらせた:その Trip の 画面 だけ 閉じる(タブは そのまま)
+    func ended(_ id: UUID) -> TripNavState {
+        var s = self
+        if s.room == id { s.room = nil }
+        if s.chat == id { s.chat = nil }
+        if s.sheet == id { s.sheet = nil }
+        if s.settings == id { s.settings = nil }
+        if s.inviteQR == id { s.inviteQR = nil }
+        return s
+    }
+
+    var showsTripScreen: Bool { room != nil || chat != nil || sheet != nil || settings != nil || inviteQR != nil }
+}
+
+enum TripExitRules {
+    /// もどる 先の Home の タブ(Friends = Home の 最初の ページ)
+    static let homeTab = 0
+    /// パスが 落ちきる 時間
+    static let tearSeconds = 0.62
+    /// 視差効果を減らす:うすく 消える 時間
+    static let reducedMotionSeconds = 0.3
+    /// 長押しが 決まってから Home へ もどるまで(処理の 終わりは 待たない)
+    static func commitDelay(reduceMotion: Bool) -> Double { reduceMotion ? 0.4 : 0.8 }
+
+    /// 裏の 処理の 結果の トースト
+    static func toast(_ kind: TripExitKind, name: String, succeeded: Bool) -> (text: String, kind: LTToastKind) {
+        switch (kind, succeeded) {
+        case (.leave, true): return (LTCopy.tripLeftToast(name: name), .success)
+        case (.end, true): return (LTCopy.tripEndedToast(name: name), .success)
+        case (.leave, false): return (LTCopy.tripLeaveFailed(name: name), .error)
+        case (.end, false): return (LTCopy.tripEndFailed(name: name), .error)
+        }
+    }
+}
+
+/// ぬけて いる / おわらせて いる 途中の Trip。一覧 ・ 部屋の 入口 から すぐ 消す(失敗したら もどす)。
+@MainActor @Observable
+final class TripLeaveStore {
+    static let shared = TripLeaveStore()
+    private(set) var hidden: Set<UUID> = []
+
+    func hide(_ id: UUID) { hidden.insert(id) }
+    func restore(_ id: UUID) { hidden.remove(id) }
+    func isHidden(_ id: UUID) -> Bool { hidden.contains(id) }
+    func visible<T>(_ items: [T], id: (T) -> UUID) -> [T] {
+        hidden.isEmpty ? items : items.filter { !hidden.contains(id($0)) }
     }
 }
