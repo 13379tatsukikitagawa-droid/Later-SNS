@@ -458,13 +458,15 @@ enum ProfileDebugV161 {
 
 /// DEBUG:撮影画面の 見た目(`-debugRoute capture`)。カメラ映像は シミュレータには ない。
 /// F-C-01:`-debugCameraStatus denied|failed` で 許可なし / 起動できない 時の 案内
+/// 段階43:`-debugCaptureMode video|recording` で 動画の 待ち / 録画中(3.4秒で 止めた 見た目)
 struct CaptureDebugV134: View {
     @StateObject private var camera = CaptureCameraModel()
-    @State private var mode: CaptureMode = .photo
+    @State private var mode: CaptureMode = UserDefaults.standard.string(forKey: "debugCaptureMode") == "video" ? .video : .photo
     var body: some View {
         GeometryReader { g in
             CaptureScreenV21(camera: camera, layout: CaptureLayout(size: g.size, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom),
-                             tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in })
+                             tags: ["エモい", "天気よすぎ"], place: "目黒区", left: 2, mode: $mode, onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in },
+                             debugRecordingElapsed: UserDefaults.standard.string(forKey: "debugCaptureMode") == "recording" ? 3.4 : nil)
         }.ignoresSafeArea().background(Color.black).preferredColorScheme(.dark)
         .onAppear {
             switch UserDefaults.standard.string(forKey: "debugCameraStatus") {

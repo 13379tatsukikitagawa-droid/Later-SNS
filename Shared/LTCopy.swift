@@ -143,6 +143,18 @@ enum LTCopy {
         "video.sound.off.a11y": "音を消す",
         "video.badge.a11y": "動画・{time}",
         "video.badge.plain.a11y": "動画",
+        "capture.mode.photo": "PHOTO",
+        "capture.mode.video": "VIDEO",
+        "capture.mode.photo.a11y": "写真",
+        "capture.mode.video.a11y": "動画",
+        "capture.mode.a11y.hint": "左右にスワイプしても切りかわります",
+        "capture.hint.photo": "長押しで撮る",
+        "capture.hint.video": "押しているあいだ録画・10秒まで",
+        "capture.hint.recording": "はなすと止まる",
+        "capture.hint.late": "もうすぐ10秒",
+        "capture.hint.done": "今日は、ここまで",
+        "capture.shutter.video.a11y": "押しているあいだ録画。10秒まで",
+        "capture.shutter.recording.a11y": "録画を止める",
         "zero.heading.lead": "Open it",
         "zero.heading.em": "together.",
         "zero.sub": "きょうの1枚は、あしたの9:00に同時にひらく。",
@@ -470,6 +482,30 @@ enum LTCopy {
     static func videoBadgeA11y(time: String) -> String { text("video.badge.a11y", ["time": time]) }
     /// 動画
     static var videoBadgePlainA11y: String { text("video.badge.plain.a11y") }
+    /// PHOTO
+    static var captureModePhoto: String { text("capture.mode.photo") }
+    /// VIDEO
+    static var captureModeVideo: String { text("capture.mode.video") }
+    /// 写真
+    static var captureModePhotoA11y: String { text("capture.mode.photo.a11y") }
+    /// 動画
+    static var captureModeVideoA11y: String { text("capture.mode.video.a11y") }
+    /// 左右にスワイプしても切りかわります
+    static var captureModeA11yHint: String { text("capture.mode.a11y.hint") }
+    /// 長押しで撮る
+    static var captureHintPhoto: String { text("capture.hint.photo") }
+    /// 押しているあいだ録画・10秒まで
+    static var captureHintVideo: String { text("capture.hint.video") }
+    /// はなすと止まる
+    static var captureHintRecording: String { text("capture.hint.recording") }
+    /// もうすぐ10秒
+    static var captureHintLate: String { text("capture.hint.late") }
+    /// 今日は、ここまで
+    static var captureHintDone: String { text("capture.hint.done") }
+    /// 押しているあいだ録画。10秒まで
+    static var captureShutterVideoA11y: String { text("capture.shutter.video.a11y") }
+    /// 録画を止める
+    static var captureShutterRecordingA11y: String { text("capture.shutter.recording.a11y") }
     /// Open it
     static var zeroHeadingLead: String { text("zero.heading.lead") }
     /// together.

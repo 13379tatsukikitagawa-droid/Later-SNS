@@ -4,7 +4,7 @@ import SwiftUI
 // v21 B:画面のシャッターと音量ボタン(サイドボタン・Camera Control)を、同じ「長押しの状態機械」につなぐ。
 // 入力元(画面 / 音量)だけがちがう。先に押した方が勝ち、はなすのも同じ入力元。2回押しは なし。
 // 写真:1.0秒おしつづけて撮る(HapticRamp + 約170msごとの click)。はやく はなす → 何も撮らない(soft・「もうすこし、長く」)
-// 動画:0.62秒ためる → 録画(thud → 90ms click)→ おしている間まわる → はなすと とまる。10秒で自動。1秒未満は使わない。
+// 動画(段階43):押した 瞬間に 録画(ためない ・ 写真の 長押しと 手ざわりを 分ける。始まりの「ピッ」は 押した 瞬間)→ おしている間まわる → はなすと とまる。10秒で自動。1秒未満は使わない。
 // タップ式(設定・VoiceOver・スイッチコントロール):動画は 1回目で はじまり、もう1回で とまる(音量ボタンも同じ)。
 
 enum ShutterSource: Equatable {
@@ -44,9 +44,19 @@ enum ShutterRules {
     }
 
     static func idleHint(mode: CaptureMode, left: Int) -> String {
-        if left <= 0 { return "今日は、ここまで" }
-        return mode == .video ? "長押しで まわす ・ はなすと とまる ・ 音量ボタンも" : "長押しで撮る ・ 音量ボタンも 長押し"
+        if left <= 0 { return LTCopy.captureHintDone }
+        return mode == .video ? LTCopy.captureHintVideo : LTCopy.captureHintPhoto
     }
+
+    /// 段階43:シャッターの 下の 1行(わかち書き なし)。長押し中(写真)は 出さない
+    static func hint(mode: CaptureMode, left: Int, recording: Bool, elapsed: Double, holdingPhoto: Bool) -> String {
+        if recording { return VideoShutterRules.isWarning(elapsed: elapsed) ? LTCopy.captureHintLate : LTCopy.captureHintRecording }
+        if holdingPhoto { return "" }
+        return idleHint(mode: mode, left: left)
+    }
+
+    /// 動画の 録画が 始まった 合図(押した 瞬間 ・ 録画中の 無音の 決まりより 前に 鳴らす)
+    static let recordStartPulse: (intensity: Float, sharpness: Float) = (1, 0.9)
 }
 
 /// F-C-09:シャッターの 進みだけを 持つ 小さな Observable
@@ -62,15 +72,13 @@ final class ShutterGesture {
         case idle
         /// 写真:おしつづけている
         case holding(start: Date)
-        /// 動画:ためている
-        case charging(start: Date)
         /// 動画:録画中
         case recording(start: Date)
     }
 
     private(set) var phase: Phase = .idle { didSet { Haptics.isMuted = isRecording } }   // v100:録画中は 鳴らさない
     private(set) var source: ShutterSource?
-    /// F-C-09:進み(写真 0〜1・動画のためる 0〜1)は 小さな Observable に 分ける。
+    /// F-C-09:進み(写真 0〜1)は 小さな Observable に 分ける。
     /// 進みが 16ms ごとに かわっても、読んで いる 部品(目もり ・ カギ ・ ふち)だけが 描きなおされる(撮影画面 全体は 描きなおさない)
     let meter = ShutterMeter()
     /// 進み。画面の 本体では 読まない(読むと 本体が 毎コマ 描きなおされる)。部品は meter を 受けとって 読む
@@ -120,7 +128,7 @@ final class ShutterGesture {
                 return
             }
             source = from
-            if mode == .photo { beginPhoto() } else { beginCharge() }
+            if mode == .photo { beginPhoto() } else { beginRecording() }
         case .recording where tapToRecord && from == source:
             stopRecording(auto: false)
         default:
@@ -133,8 +141,6 @@ final class ShutterGesture {
         switch phase {
         case .holding:
             cancelPhoto()
-        case .charging where !tapToRecord:
-            cancelCharge()
         case .recording where !tapToRecord:
             stopRecording(auto: false)
         default:
@@ -146,7 +152,6 @@ final class ShutterGesture {
     func interrupt() {
         switch phase {
         case .holding: cancelPhoto()
-        case .charging: cancelCharge()
         case .recording: stopRecording(auto: false)
         case .idle: break
         }
@@ -218,41 +223,13 @@ final class ShutterGesture {
 
     // MARK: 動画
 
-    private func beginCharge() {
-        let start = Date()
-        phase = .charging(start: start)
-        Haptics.play(.soft)   // 長押しを 始めた 瞬間:soft 1回(押している 手ごたえ)
-        ramp.start()
-        loop?.cancel()
-        loop = Task { @MainActor [weak self] in
-            var ticks = 0
-            while let self, !Task.isCancelled, case .charging = self.phase {
-                let k = min(1, Date().timeIntervalSince(start) / VideoRules.charge)
-                self.progress = k
-                self.ramp.update(0.12 + 0.5 * k)
-                while ticks < Int(k * 4) { ticks += 1; Haptics.play(.tick, gap: 0) }
-                if k >= 1 { self.beginRecording(); return }
-                try? await Task.sleep(for: .milliseconds(16))
-            }
-        }
-    }
-
-    private func cancelCharge() {
-        loop?.cancel()
-        ramp.stop()
-        phase = .idle
-        source = nil
-        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
-        Haptics.play(.soft)
-    }
-
     private func beginRecording() {
+        // 段階43:押した 瞬間の「ピッ」(録画中は 鳴らさない 決まりの 前 = phase を 変える 前に 1回)
+        Haptics.pulse(intensity: ShutterRules.recordStartPulse.intensity, sharpness: ShutterRules.recordStartPulse.sharpness)
         let start = Date()
         phase = .recording(start: start)
         progress = 0
         lit = 0
-        // ためる 間の 連続の ふるえは、ここで 止める(録画中は 強い 振動を 使わない)。
-        // 「ピッ」(rigid → soft)は、録画が 実際に はじまった 瞬間に 撮影画面が 鳴らす
         ramp.stop()
         onStartRecording()
         loop?.cancel()
@@ -288,4 +265,13 @@ final class ShutterGesture {
         // (動画の 音に 振動の 音が 入らないように)
         onStopRecording(took, auto)
     }
+
+    #if DEBUG
+    /// DEBUG:録画中の 見た目を 止めて 見る(`-debugRoute capture -debugCaptureMode recording`)。録画は しない ・ 鳴らさない
+    func debugShowRecording(elapsed: Double) {
+        phase = .recording(start: Date().addingTimeInterval(-elapsed))
+        self.elapsed = elapsed
+        Haptics.isMuted = false
+    }
+    #endif
 }

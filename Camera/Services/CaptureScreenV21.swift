@@ -3,9 +3,8 @@ import SwiftUI
 
 // v21 A:撮影画面(見本:Docs/Mocks/later_v21.html の 撮影。390×844 の座標。縦は画面の高さの比)。
 // 窓(左右16・上112・高さ500・角30)・まわりは黒(.8)・四隅の L字・(段階22:窓の 中の 作り物の「ISO 400」の 札は 消した)・
-// 上のまん中「写真 / 動画」(122pt)・上のバー(もどる・Later today・7セグの のこり + のこり EXP)・
-// 市区町村 + タグのカプセル・左にフラッシュ・まん中にシャッター(ガラスのリング 104・白い芯・24の目もり)・右に今日のチェキの山・
-// ヒント・左のふち「VOL 長押し」(押している間、下から光でたまる)。
+// 段階43(案 A):ファインダーの 下に「PHOTO   VIDEO」の 列 ・ 場所 + タグの カプセルは ファインダーの 中の 左下 ・
+// シャッター(写真 = 白い 丸 / 動画 = 中に ピンクの 丸 → 押すと 角丸の 四角)・ 動画の 間は ファインダーの 上に 秒数の 札 ・ ヒント。
 // 撮影中も ファインダーは ふつうの映像(動画でも加工しない。レトロは書き出しの1回だけ:C)。
 
 struct CaptureScreenV21: View {
@@ -24,6 +23,10 @@ struct CaptureScreenV21: View {
     let onPhoto: (ShutterSource) -> Void
     /// 動画を とめた(1秒以上のこった)
     let onRecorded: (RecordedVideo) -> Void
+    #if DEBUG
+    /// DEBUG:録画中の 見た目を 止めて 見る(`-debugCaptureMode recording`)
+    var debugRecordingElapsed: Double? = nil
+    #endif
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -92,7 +95,8 @@ struct CaptureScreenV21: View {
             }
             topBar
             finderTop
-            modeOrRecording
+            videoTimer
+            finderChips
             stamp
             volChip
             zoomRow
@@ -127,14 +131,6 @@ struct CaptureScreenV21: View {
             if front { fireScreenFlash() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { snapRing = false }
         }
-        // ファインダーを よこになぞって切りかえ(左へ = 動画)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24).onEnded { value in
-                guard win.contains(value.startLocation), !gesture.isBusy,
-                      let next = VideoShutterRules.swipe(dx: value.translation.width, dy: value.translation.height) else { return }
-                switchMode(next)
-            }
-        )
     }
 
     // MARK: 窓
@@ -223,35 +219,34 @@ struct CaptureScreenV21: View {
         if showVolChip && CameraNoticeRulesV21.showsVolumeChip(camera.status) {
             Label("音量ボタンの長押しでも撮れます", systemImage: "speaker.wave.2").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 .padding(.horizontal, 14).frame(height: 36).lgGlass(radius: 18)
-                .position(x: win.midX, y: win.minY + 96)
+                .position(x: win.midX, y: win.minY + (mode == .video ? 132 : 96))   // 動画の 時は 秒数の 札の 下
                 .transition(.opacity).allowsHitTesting(false)
         }
     }
 
+    /// 段階43:動画の 間は ファインダーの 上(のこりの 下)に 秒数の 札「● 0:00 / 0:10」。点は ピンク(録画中は 点滅 ・ Reduce Motion では 点きっぱなし)
     @ViewBuilder
-    private var modeOrRecording: some View {
-        let y = max(win.minY + 10, layout.y(122)) + 15
-        if gesture.isRecording {
+    private var videoTimer: some View {
+        if mode == .video || gesture.isRecording {
+            let recording = gesture.isRecording
             HStack(spacing: 7) {
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                    Circle().fill(Color(hex: "FF3B30")).frame(width: 8, height: 8)
-                        .shadow(color: Color(hex: "FF3B30"), radius: 5)
-                        .opacity(Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0 ? 1 : 0.25)
+                PausableTimeline(minimumInterval: 0.5, paused: !recording || reduceMotion, stopsForReduceMotion: true) { context in
+                    Circle().fill(LTColor.tagPink).frame(width: 8, height: 8)
+                        .opacity(recording && !reduceMotion && Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 != 0 ? 0.3 : 1)
                 }
-                Text(String(format: "%02d:%02d", Int(gesture.elapsed) / 60, Int(gesture.elapsed) % 60))
-                    .font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.white)
-                Text("/ 10").font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
+                Text(VideoShutterRules.timerText(recording ? gesture.elapsed : 0))
+                    .font(LTFont.ui(13, weight: .bold, design: .monospaced)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).fixedSize()
             }
-            .frame(width: 124, height: 30)
-            .background(Capsule().fill(Color(red: 18 / 255, green: 18 / 255, blue: 22 / 255).opacity(0.55)).overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)))
-            .position(x: layout.size.width / 2, y: y)
-            .transition(.opacity.combined(with: .scale(scale: 0.94)))
-        } else {
-            CaptureModeSwitch(mode: mode) { switchMode($0) }
-                .scaleEffect(0.85)
-                .position(x: win.minX + 14 + 52, y: win.maxY - 28)
-                .opacity(appearOpacity)
-                .transition(.opacity)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(Capsule().fill(Color.black.opacity(0.45)).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1)))
+            .position(x: win.midX, y: win.minY + 79)
+            .opacity(appearOpacity)
+            .transition(.opacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(VideoShutterRules.timerText(recording ? gesture.elapsed : 0))
+            .accessibilityIdentifier("capture.videoTimer")
         }
     }
 
@@ -271,75 +266,35 @@ struct CaptureScreenV21: View {
         return String(format: "'%02d %02d %02d  %02d:%02d", (c.year ?? 2026) % 100, c.month ?? 1, c.day ?? 1, c.hour ?? 0, c.minute ?? 0)
     }
 
-    // MARK: 左のふち(音量ボタン)
-
-    private var volumeEdge: some View {
-        let holdingVolume = gesture.source == .volume
-        let phase = gesture.phase
-        /// F-C-09:たまり具合は 進みを 読む 部品の 中で 決める(本体では 読まない)
-        func fill(_ p: Double) -> Double {
-            guard holdingVolume else { return 0 }
-            switch phase {
-            case .holding, .charging: return p
-            case .recording: return 1
-            case .idle: return 0
-            }
-        }
-        let top = layout.y(150), length = layout.y(250)
-        return ZStack(alignment: .topLeading) {
-            PausableTimeline(minimumInterval: 1.0 / 20, paused: reduceMotion || holdingVolume, stopsForReduceMotion: true) { context in
-                let breath = reduceMotion || holdingVolume ? 1 : 0.35 + 0.65 * (0.5 + 0.5 * cos(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.8))
-                ZStack(alignment: .bottom) {
-                    UnevenRoundedRectangle(bottomTrailingRadius: holdingVolume ? 5 : 3, topTrailingRadius: holdingVolume ? 5 : 3)
-                        .fill(LinearGradient(stops: [
-                            .init(color: .clear, location: 0), .init(color: Color(red: 1, green: 0.67, blue: 0.43).opacity(0.9), location: 0.3),
-                            .init(color: Color(red: 1, green: 0.47, blue: 0.63).opacity(0.9), location: 0.7), .init(color: .clear, location: 1),
-                        ], startPoint: .top, endPoint: .bottom))
-                    ShutterMeterReader(meter: gesture.meter) { p in
-                        UnevenRoundedRectangle(bottomTrailingRadius: 5, topTrailingRadius: 5)
-                            .fill(LinearGradient(colors: [Color(hex: "FFD08A"), Color(hex: "FF7A4A")], startPoint: .bottom, endPoint: .top))
-                            .scaleEffect(x: 1, y: fill(p), anchor: .bottom)          // 大きさは かえず、たての 倍率だけ
-                    }
-                }
-                .frame(width: holdingVolume ? 9 : 4, height: length)
-                .shadow(color: Color(red: 1, green: 0.55, blue: 0.35).opacity(holdingVolume ? 0.9 : 0.7), radius: holdingVolume ? 17 : 9)
-                .opacity(breath)
-            }
-            .padding(.top, top)
-            Text("VOL 長押し")
-                .font(.system(size: 8, design: .monospaced)).tracking(0.2 * 8)
-                .foregroundStyle(Color(red: 1, green: 0.75, blue: 0.59).opacity(0.55))
-                .fixedSize()
-                .rotationEffect(.degrees(-90))
-                .frame(width: 10, height: 70)
-                .padding(.leading, 9)
-                .padding(.top, layout.y(258))
-        }
-        .animation(.easeOut(duration: 0.12), value: holdingVolume)
-        .opacity(appearOpacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
     // MARK: 下
 
-    private var tagRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+    /// 段階43:場所 + タグ + 曲の カプセルは ファインダーの 中の 左下(日付の 左)。多い 時は 横に すべる。押せる 高さ 44
+    private var finderChips: some View {
+        let width = max(0, win.width - 14 - 18 - Self.stampWidth - 8)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
                 if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
                 ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // F-C-11:えらんだ(押せる)タグの # は ライム
                 if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
-            }.padding(.horizontal, 16).frame(minWidth: layout.size.width)
+            }
         }
-        .frame(width: layout.size.width, height: CaptureLayout.tagRowHeight)
+        .frame(width: width, height: 44)
+        // 右の はしは 少し うすく(すべる ことが わかる ・ 日付に ぶつからない)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+        .position(x: win.minX + 14 + width / 2, y: win.maxY - 28)
         .opacity(appearOpacity)
     }
+
+    /// 日付スタンプの 幅の めやす(「'26 12 07  19:45」・ 14pt)
+    static let stampWidth: CGFloat = 156
 
     /// F-C-02:ファインダーの 下は 1つの 縦の 列(タグ → シャッターの 行 → 説明)。決めうちの 位置で 置かない ので、どの 高さでも 重ならない
     private var bottomStack: some View {
         VStack(spacing: 0) {
-            tagRow.padding(.top, CaptureLayout.tagRowTop)
-            Spacer(minLength: CaptureLayout.tagToShutterMin)
+            CaptureModeRow(mode: mode, enabled: !gesture.isBusy) { switchMode($0) }
+                .padding(.top, CaptureLayout.modeRowTop)
+                .opacity(appearOpacity)
+            Spacer(minLength: CaptureLayout.modeToShutterMin)
             ZStack {
                 HStack(spacing: 0) { hashButton; Spacer(minLength: 0); flipButton }.padding(.horizontal, 40)
                 shutter
@@ -363,9 +318,11 @@ struct CaptureScreenV21: View {
                 (hash ? Text("#").foregroundColor(TagHashColor.interactive) + Text(text) : Text(text)).font(.system(size: 13, weight: .bold)).lineLimit(1)
             }
             .foregroundStyle(tint)
-            .padding(.horizontal, 13)
+            .padding(.horizontal, 12)
             .frame(height: 32)
-            .background(GlassCapsule())
+            .background(Capsule().fill(Color.black.opacity(0.42)).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1)))   // 写真の 上でも 読める
+            .frame(height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityHint("タグを なおす")
@@ -403,29 +360,25 @@ struct CaptureScreenV21: View {
     private var shutter: some View {
         let video = mode == .video
         let recording = gesture.isRecording
-        let late = recording && VideoShutterRules.isWarning(elapsed: gesture.elapsed)
         let holding = isHoldingPhoto
         let dead = left <= 0 && !recording
         return ZStack {
-            // 後ろの朝焼けの光(F-C-09:進みは この 部品だけが 読む)
+            // 写真の 長押しの 後ろの 朝焼けの 光(F-C-09:進みは この 部品だけが 読む)
             ShutterMeterReader(meter: gesture.meter) { p in
                 let e = holding ? Self.photoEase(p) : 0
                 Circle()
-                    .fill(RadialGradient(colors: video
-                        ? [Color(red: 1, green: 0.43, blue: 0.31).opacity(0.55), Color(red: 1, green: 0.27, blue: 0.43).opacity(0.25), .clear]
-                        : [Color(red: 1, green: 0.63, blue: 0.39).opacity(0.62), Color(red: 1, green: 0.43, blue: 0.63).opacity(0.28), .clear],
+                    .fill(RadialGradient(colors: [Color(red: 1, green: 0.63, blue: 0.39).opacity(0.62), Color(red: 1, green: 0.43, blue: 0.63).opacity(0.28), .clear],
                         center: .center, startRadius: 0, endRadius: 125))
                     .frame(width: 250, height: 250)
-                    .scaleEffect(0.5 + 0.8 * max(e, recording ? 0.6 : 0))
-                    .opacity(video || recording ? max(e * 0.95, recording ? 0.6 : 0) : 0)
+                    .scaleEffect(0.5 + 0.8 * e)
+                    .opacity(e * 0.95)
                     .allowsHitTesting(false)
             }
             ZStack {
                 if video || recording {
-                    ShutterMeterReader(meter: gesture.meter) { p in
-                        let ringProgress: Double = recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : (video ? 0.06 * p : p)
-                        ShutterIconV94(progress: video ? 0.06 * p : p, holding: gesture.phase != .idle && !recording, video: video, recording: recording, dead: dead, late: late, snapToken: gesture.snapToken, recordingProgress: ringProgress)
-                    }
+                    // 段階43:動画 = 白い 輪(90)の 中に ピンクの 丸(58)。押した 瞬間(録画が 始まる)に 角丸の 四角(34)へ。輪は 10秒で 1周
+                    VideoShutterFace(recording: recording, progress: recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : 0, reduceMotion: reduceMotion)
+                        .opacity(dead ? 0.35 : 1)
                 } else {
                     // v143:白い 輪(90)+ 白い 丸(70)。押している 間は 丸が 0.86倍(半押し)。リング・ゲージは 出さない
                     ZStack {
@@ -435,16 +388,9 @@ struct CaptureScreenV21: View {
                             .animation(gesture.phase == .idle ? LTMotion.spring : .timingCurve(0.16, 1, 0.3, 1, duration: 0.18), value: gesture.phase == .idle)
                     }.opacity(dead ? 0.35 : 1)
                 }
-                // 光の輪が1つ はじける
-                Circle().strokeBorder(LattagPalette.lime, lineWidth: 2)
-                    .frame(width: 112, height: 112)
-                    .scaleEffect(snapRing ? 2.4 : 0.6)
-                    .opacity(snapRing ? 0 : 0)
-                    .animation(snapRing ? .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.52) : nil, value: snapRing)
             }
             .frame(width: 104, height: 104)
             // F-C-02:はじめての 案内は 1つだけ = 上の「音量ボタンの長押しでも撮れます」(v152)。シャッターの 上の 吹き出しと オレンジの 見本の 輪は 出さない
-            .animation(.spring(response: 0.38, dampingFraction: 0.6), value: recording)
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -452,7 +398,7 @@ struct CaptureScreenV21: View {
                     .onEnded { _ in pressedScreen = false; gesture.release(.screen) }
             )
             .accessibilityElement()
-            .accessibilityLabel(video ? (recording ? "録画をとめる" : "録画をはじめる") : "長押しで撮る。ピントが合うと撮れます")
+            .accessibilityLabel(video || recording ? (recording ? LTCopy.captureShutterRecordingA11y : LTCopy.captureShutterVideoA11y) : "長押しで撮る。ピントが合うと撮れます")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { gesture.accessibilityActivate() }
         }
@@ -460,14 +406,7 @@ struct CaptureScreenV21: View {
     }
 
     private var hint: some View {
-        let text: String = {
-            if let hintOverride { return hintOverride }
-            if gesture.isRecording { return VideoShutterRules.isWarning(elapsed: gesture.elapsed) ? "もうすぐ 10びょう" : "はなすと とまる" }
-            if case .holding = gesture.phase { return "" }
-            if case .charging = gesture.phase { return "○ ○ ○  そのまま" }
-            if mode == .photo { return left <= 0 ? "今日は、ここまで" : "長押しで撮る" }
-            return ShutterRules.idleHint(mode: mode, left: left)
-        }()
+        let text = hintOverride ?? ShutterRules.hint(mode: mode, left: left, recording: gesture.isRecording, elapsed: gesture.elapsed, holdingPhoto: isHoldingPhoto)
         return Text(text)
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(hintOverride != nil ? .white : LTColor.ink2)
@@ -475,6 +414,7 @@ struct CaptureScreenV21: View {
             .frame(width: layout.size.width - 20)
             .opacity(appearOpacity)
             .animation(.easeOut(duration: 0.2), value: text)
+            .accessibilityIdentifier("capture.hint")
     }
 
     private var appearOpacity: Double { appeared || !playsEntrance ? 1 : 0 }
@@ -508,7 +448,7 @@ struct CaptureScreenV21: View {
     }
 
     /// ズーム .5 / 1× / 2(外カメで 写真・動画の どちらでも)。超広角が ない 機種と インカメラでは 列ごと 出さない。
-    /// 置き場所:ファインダーの 下の 行(左「写真|動画」・右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
+    /// 置き場所:ファインダーの 下の 行(左 場所 ・ タグ ・ 右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
     @ViewBuilder private var zoomRow: some View {
         if !front, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
             HStack(spacing: 0) {
@@ -554,11 +494,8 @@ struct CaptureScreenV21: View {
         gesture.onPhoto = { source in onPhoto(source) }
         gesture.onStartRecording = {
             camera.recorder.setActive(true)
-            // 準備は メインの外。最初の コマが 書けた(録画が 実際に はじまった)瞬間に「ピッ」:rigid → 0.08秒後に soft
-            camera.recorder.startRecordingAsync(audio: hasAudio) {
-                Haptics.pulse(intensity: 1, sharpness: 0.9)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { Haptics.play(.soft, gap: 0) }
-            }
+            // 準備は メインの外。段階43:「ピッ」は 押した 瞬間に ShutterGesture が 鳴らす(ここでは 鳴らさない ・ 動画の 音に 入れない)
+            camera.recorder.startRecordingAsync(audio: hasAudio) {}
         }
         gesture.onStopRecording = { took, _ in
             let tooShort = !VideoRules.keeps(duration: took)
@@ -578,6 +515,9 @@ struct CaptureScreenV21: View {
         }
         if mode == .video { prepareAudio() }
         camera.setVideoLook(mode == .video)
+        #if DEBUG
+        if let e = debugRecordingElapsed { mode = .video; gesture.mode = .video; gesture.debugShowRecording(elapsed: e) }
+        #endif
         if playsEntrance && !reduceMotion {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) { withAnimation(.easeOut(duration: 0.45)) { appeared = true } }
         } else {
@@ -589,10 +529,13 @@ struct CaptureScreenV21: View {
         guard next != mode, !gesture.isBusy else { return }
         Haptics.play(.detent)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { Haptics.play(.tick, gap: 0) }
-        // ごく軽く明るくなるだけ(0.24秒)
-        switchGlow = 0.12
-        withAnimation(.easeOut(duration: 0.24)) { switchGlow = 0 }
+        // ごく軽く明るくなるだけ(0.24秒)。Reduce Motion では 光らせない
+        if !reduceMotion {
+            switchGlow = 0.12
+            withAnimation(.easeOut(duration: 0.24)) { switchGlow = 0 }
+        }
         mode = next
+        UIAccessibility.post(notification: .announcement, argument: next == .photo ? LTCopy.captureModePhotoA11y : LTCopy.captureModeVideoA11y)
         if next == .video { prepareAudio() }
     }
 
@@ -612,6 +555,33 @@ struct CaptureScreenV21: View {
 
     /// F-G-08:知らせは 1つの 部品(ふつう 2.5秒 ・ エラー 6秒 ・ 読み上げ つき)
     private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
+}
+
+/// 段階43:動画の シャッターの 顔。待つ 間 = 白い 輪 + ピンクの 丸(58)・ 録画中 = 角丸の 四角(34)+ 輪が 10秒で 1周(白)
+struct VideoShutterFace: View {
+    var recording: Bool
+    /// 録画の 進み 0〜1(10秒で 1)
+    var progress: Double
+    var reduceMotion: Bool
+
+    /// 中の 形(テストで 見る)
+    static func core(recording: Bool) -> (size: CGFloat, radius: CGFloat) { recording ? (34, 9) : (58, 29) }
+
+    var body: some View {
+        let core = Self.core(recording: recording)
+        ZStack {
+            Circle().strokeBorder(.white.opacity(recording ? 0.3 : 1), lineWidth: 4).frame(width: 90, height: 90)
+            Circle().trim(from: 0, to: recording ? max(0.001, progress) : 0)
+                .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 86, height: 86)
+                .opacity(recording ? 1 : 0)
+            RoundedRectangle(cornerRadius: core.radius, style: .continuous).fill(LTColor.tagPink)
+                .frame(width: core.size, height: core.size)
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.78), value: recording)
+        .accessibilityHidden(true)
+    }
 }
 
 /// F-C-09:シャッターの 進みを 読む 小さな 部品。進みが 16ms ごとに かわっても、この 中だけが 描きなおされる
