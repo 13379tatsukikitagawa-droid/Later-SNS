@@ -4,8 +4,9 @@ import type { AppEnv, Env } from "../types.ts";
 import { iso, uuid } from "../types.ts";
 import { addDays, at, dayOf, isShootingWindow } from "../clock.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
-import { canSeeShotBlur, canSeeShotFull, canSeeShotPublic, areFriends, isPublicAccount, type ShotRow } from "../policy.ts";
+import { canSeeShotBlur, canSeeShotFull, canSeeShotPublic, areFriends, isPublicAccount, publicAccountSql, type ShotRow } from "../policy.ts";
 import { hit } from "../limits.ts";
+import { maxAdultBirthYear } from "../safety.ts";
 import { signedUrl } from "../signing.ts";
 import { hasExif, isJpeg } from "../exif.ts";
 import { hasMp4Location, isMp4 } from "../mp4.ts";
@@ -21,7 +22,7 @@ export const VIDEO_MAX_BYTES = 6_000_000;
 
 async function tzOf(env: Env, uid: string): Promise<string> { return (await env.DB.prepare("SELECT tz FROM users WHERE uid = ?1").bind(uid).first<{ tz: string }>())?.tz ?? TZ_DEFAULT; }
 const url = (env: Env, key: string, now: Date) => signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now);
-const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at, kind, video_key, duration_ms, audience";
+const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at, kind, video_key, duration_ms, audience, public_hidden_at";
 
 async function myShot(env: Env, uid: string, id: string) {
   return await env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1 AND owner_uid = ?2 AND state != 'deleted'`).bind(id, uid).first<any>();
@@ -35,8 +36,8 @@ const createShot = z.object({ client_shot_id: z.string().min(8).max(64), tags: t
   audience: z.enum(["friends", "public"]).optional() });
 const audienceSchema = z.enum(["friends", "public"]);
 /** 持ち主の 今の 公開 / 鍵 で 決まる 公開範囲(鍵垢は いつも friends) */
-async function audienceFor(env: Env, owner: string, asked: "friends" | "public" | undefined): Promise<"friends" | "public"> {
-  if (!(await isPublicAccount(env, owner))) return "friends";
+async function audienceFor(env: Env, owner: string, asked: "friends" | "public" | undefined, now: Date): Promise<"friends" | "public"> {
+  if (!(await isPublicAccount(env, owner, now))) return "friends";
   return asked ?? "public";
 }
 /** 公開の 時 だけ 付ける キー(友だちだけ は キーなし = 鍵垢の 返事を 変えない) */
@@ -58,7 +59,7 @@ shotRoutes.post("/shots", async (c) => {
   if (n >= DAILY_MAX) return err(c, 409, "daily_limit");
   const id = uuid();
   const unlock = at(addDays(day, 1), "09:00", tz), openUntil = at(addDays(day, 1), "24:00", tz);
-  const audience = await audienceFor(c.env, me, b.audience);
+  const audience = await audienceFor(c.env, me, b.audience, now);
   await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state, kind, duration_ms, audience) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed',?12,?13,?14)")
     .bind(id, me, b.client_shot_id, iso(now), day, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)),
       JSON.stringify(b.tags.map((t) => clean(t))), b.place_label ? clean(b.place_label) : null, b.song ? JSON.stringify(b.song) : null,
@@ -131,7 +132,8 @@ async function videoFields(env: Env, s: any, fullVisible: boolean, now: Date) {
 async function shotJson(env: Env, viewer: string, s: any, now: Date) {
   const full = await canSeeShotFull(env, viewer, s as ShotRow, now);
   return { id: s.id, state: s.state, takenAt: s.taken_at, unlockAt: s.unlock_at, tags: JSON.parse(s.tags_json), place: s.place_label,
-    url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at, ...(await videoFields(env, s, full, now)), ...audienceKey(s.audience) };
+    url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at, ...(await videoFields(env, s, full, now)), ...audienceKey(s.audience),
+    ...(viewer === s.owner_uid && s.public_hidden_at ? { publicHidden: true as const } : {}) };   // 段階52:通報で 公開から 外れた 1枚(本人 だけ ・ 友だちには 見える まま)
 }
 
 shotRoutes.get("/shots/mine", async (c) => {
@@ -157,7 +159,7 @@ stateRoute("/shots/:id/post", ["opened", "private"], "posted", async (c, s) => {
   const raw = await c.req.json().catch(() => null);
   const asked = audienceSchema.safeParse(raw?.audience);
   if (!asked.success) return;                                                                              // 省略 ・ {} ・ 本文なし は 今の 値の まま
-  await c.env.DB.prepare("UPDATE shots SET audience = ?2 WHERE id = ?1").bind(s.id, await audienceFor(c.env, s.owner_uid, asked.data)).run();
+  await c.env.DB.prepare("UPDATE shots SET audience = ?2 WHERE id = ?1").bind(s.id, await audienceFor(c.env, s.owner_uid, asked.data, c.get("now"))).run();
 });
 stateRoute("/shots/:id/unpost", ["posted"], "private");
 shotRoutes.post("/shots/:id/private", async (c) => {                                                       // 自分だけ:ぼかしも すぐ 消す
@@ -175,7 +177,7 @@ shotRoutes.post("/shots/:id/audience", async (c) => {
   if (!b) return err(c, 400, "bad_input");
   const s = await myShot(c.env, me, c.req.param("id"));
   if (!s || !["opened", "posted", "private"].includes(s.state) || new Date(s.expires_at) <= now) return err(c, 404, "not_found");
-  if (b.audience === "public" && !(await isPublicAccount(c.env, me))) return err(c, 409, "private_account");
+  if (b.audience === "public" && !(await isPublicAccount(c.env, me, now))) return err(c, 409, "private_account");
   await c.env.DB.prepare("UPDATE shots SET audience = ?2 WHERE id = ?1").bind(s.id, b.audience).run();
   return c.json({ ok: true, audience: b.audience });
 });
@@ -217,6 +219,7 @@ shotRoutes.post("/shots/:id/replies", async (c) => {
   if (!b) return err(c, 400, "bad_input");
   const s = await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1`).bind(c.req.param("id")).first<any>();
   if (!s || s.owner_uid === me || !(await areFriends(c.env, me, s.owner_uid)) || !(await canSeeShotFull(c.env, me, s, now))) return err(c, 404, "not_found");
+  if (!(await hit(c.env, "reply", me, now))) return err(c, 429, "rate_limited");          // 段階52:#返しの 送りつけを 止める(60回/時)
   await c.env.DB.prepare("INSERT INTO tag_replies (id, shot_id, from_uid, tag, created_at) VALUES (?1,?2,?3,?4,?5)").bind(uuid(), s.id, me, clean(b.tag), iso(now)).run();
   return c.json({ ok: true }, 201);
 });
@@ -271,9 +274,9 @@ shotRoutes.get("/feed", async (c) => {
   if (await c.env.DB.prepare("SELECT 1 x FROM follows WHERE follower = ?1 LIMIT 1").bind(me).first()) {
     const fOffset = Math.max(0, Number(c.req.query("followedCursor") ?? 0) || 0);
     const followed = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (SELECT followee FROM follows WHERE follower = ?1) AND s.owner_uid NOT IN (${friendSql})
-        AND s.owner_uid IN (SELECT uid FROM users WHERE visibility = 'public' AND banned_at IS NULL AND deleted_at IS NULL)
-        AND s.taken_day = ?2 AND s.state = 'posted' AND s.audience = 'public' AND s.full_key IS NOT NULL AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC, s.id ASC LIMIT 31 OFFSET ?4`)
-      .bind(me, yday, iso(at(today, "00:00", tz)), fOffset).all<any>()).results ?? [];
+        AND s.owner_uid IN (SELECT uid FROM users WHERE ${publicAccountSql("", "?5")})
+        AND s.taken_day = ?2 AND s.state = 'posted' AND s.audience = 'public' AND s.public_hidden_at IS NULL AND s.full_key IS NOT NULL AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC, s.id ASC LIMIT 31 OFFSET ?4`)
+      .bind(me, yday, iso(at(today, "00:00", tz)), fOffset, maxAdultBirthYear(now)).all<any>()).results ?? [];
     const pubOwners = new Map<string, any>();
     const pubCard = async (uid: string) => { if (!pubOwners.has(uid)) { const u = await userRow(c.env, uid); pubOwners.set(uid, u ? await userCardFor(c.env, u, now, "none") : null); } return pubOwners.get(uid); };   // 友だちで ない → タグは 空
     const followedOut = [];

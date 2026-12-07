@@ -96,3 +96,11 @@ npm run check:prod        # wrangler.toml の production に dev の値が混ざ
 - `/privacy` `/terms` `/faq` は `privacy.html` などを 返す(`/privacy.html` は `/privacy` に 307 で 転送される)。LP に ない パスは LP の `404.html`(404)。招待の ないコード(`/i/<コード>`)は 今までどおり 404 の 招待ページ
 - dev には 入れない(`check:prod` が 点検)。GitHub Pages の Custom domain は 使わない(使うと 招待と AASA が こわれる)
 - アプリの 利用規約・プライバシーの リンク(`LegalLink`)は まだ `…github.io/APP-Later2/terms.html`・`privacy.html`。`https://lattag.app/terms`・`/privacy` に かえる か どうかは 別に 決める
+
+## 2026-12-08:段階52(年齢 ・ 通報で 公開から 外す ・ 問い合わせ)を 出す 順番(dev も 本番も 同じ)
+**この 順番を 守る:① migration 0010 → ② Worker → ③ iOS(段階50 の 版)**
+1. `npx wrangler d1 migrations apply <DB> --env <dev|production> --remote`(`0010_safety_support.sql`)。**Worker より 先**:Worker は `shots.public_hidden_at` ・ `users.birth_year` ・ `reports.hide_vote` ・ `support_messages` ・ `push_queue` を 読む。先に deploy すると フィード ・ 自分の 写真 ・ プロフィールが `no such column` で 500 に なる
+2. `npm run check:prod` → `npx wrangler deploy --env <dev|production>`
+3. 段階50 の アプリを 出す。**②〜③ の 間**、今 配って いる アプリ(段階47 の `LattagFollowsS47.setVisibility`)は 生まれ年を 送らない ので、鍵 → 公開 は 403 `age` に なり 画面は「失敗」と だけ 出る(決定 6 で サーバーが 断る のが 正しい ・ 公開を 鍵に もどす ことは できる)。②と ③は できる だけ 同じ 日に する
+- ③ を ② より 先に しない:段階50 の アプリは 古い サーバーに `PATCH /v1/me {birth_year}` を 送り、古い サーバーは だまって すてる(200)。アプリは「送った」と 覚えるので、② の あと 公開に する 時 403 `needsBirthYear` に なる(段階50 側で 403 `needsBirthYear` を 受けたら もう一度 送る ように して おくと 安全)
+- 0010 より 前に 公開に した 人(生まれ年 なし)は、生まれ年を 入れる まで **鍵と 同じに 扱う**(`policy.ts` の `isPublicAccount`:公開の 写真は 友だち 以外に 出ない ・ 新しい フォロー ・ 公開の 写真は できない ・ `GET /v1/me` に `visibility` が 付かない)。フォロワーと 写真の `audience` は 消さない ので、18歳 以上の 年を 入れれば そのまま もどる。18歳未満の 年を 入れたら その場で 鍵に もどす(フォロワーも 外す)

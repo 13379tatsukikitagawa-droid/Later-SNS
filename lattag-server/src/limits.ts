@@ -22,6 +22,10 @@ export const LIMITS = {
   follow: { max: 100, windowMs: 86_400_000 },              // フォロー 100回/日
   publicProfile: { max: 120, windowMs: 3_600_000 },        // 友だちで ない 人が 公開垢の プロフィールを 見る 120回/時
   followNotify: { max: 1, windowMs: 86_400_000 },          // 同じ 2人の フォロー通知 1日 1回(id = follower|followee)
+  // 段階52
+  profileEdit: { max: 20, windowMs: 86_400_000 },          // 名前 ・ タグを 変える 20回/日(同じ 値の 送りなおしは 数えない)
+  reply: { max: 60, windowMs: 3_600_000 },                 // #返し 60回/時
+  support: { max: 5, windowMs: 86_400_000 },               // 問い合わせ 5通/日
 } as const;
 export type LimitName = keyof typeof LIMITS;
 
@@ -32,6 +36,16 @@ export async function hit(env: Env, name: LimitName, uid: string, now: Date): Pr
   const row = await env.DB.prepare("INSERT INTO rate_hits (scope, id, bucket, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(scope, id, bucket) DO UPDATE SET n = n + 1 RETURNING n")
     .bind(name, uid, bucket).first<{ n: number }>();
   return (row?.n ?? 1) <= max;
+}
+
+/**
+ * 古い 窓の 行を 消す(cron)。hit / used が 見るのは 今の 窓 だけ なので、窓ごとに「1つ 前 より 古い」行を 消す。
+ * (前は 分単位の 1本の 線で 消して いたので、時の 窓は 毎時 0 に もどり、一覧に 書いた 日の 窓は ずっと 残って いた)
+ */
+export async function pruneRateHits(env: Env, now: Date): Promise<void> {
+  for (const [name, { windowMs }] of Object.entries(LIMITS)) {
+    await env.DB.prepare("DELETE FROM rate_hits WHERE scope = ?1 AND bucket < ?2").bind(name, Math.floor(now.getTime() / windowMs) - 1).run();
+  }
 }
 
 /** 数えずに 今の 回数だけ 見る(まちがった 時だけ 数える 制限用) */

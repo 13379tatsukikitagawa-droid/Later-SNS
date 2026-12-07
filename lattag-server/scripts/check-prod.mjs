@@ -33,3 +33,4 @@ for (const r of ["i", "t", "v1", "v2", "m", "og", "admin", ".well-known", "healt
 
 if (bad.length) { console.error("✖ 本番の 点検に 失敗:"); for (const b of bad) console.error("  - " + b); process.exit(1); }
 console.log("✔ wrangler.toml の production の 点検 OK");
+console.log("  ↳ deploy の 前に `npx wrangler d1 migrations list DB --env production --remote` で 未適用の migration が 0 か 確かめる(列が 無いと 500。docs/production.md の 段階52)");

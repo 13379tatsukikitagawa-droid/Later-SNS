@@ -9,26 +9,32 @@ import { areFriends, canSeeProfile, isPublicAccount } from "../policy.ts";
 import { hit } from "../limits.ts";
 import { notifyLater } from "../push.ts";
 import { userCardFor } from "../profile.ts";
+import { isAdultBirthYear, makeAccountPrivate, saveBirthYear } from "../safety.ts";
 
 export const followRoutes = new Hono<AppEnv>();
 
 // ---- 鍵 / 公開 ----
+// 段階52(決定 6):公開に する 時は 生まれ年が 要る ・ 18歳未満は 公開に できない(403 { error: "age", code: "age" })。
+// 生まれ年は PATCH /v1/me の birth_year か、この 本文の birth_year(1回で すませる 時)で 入れる
 followRoutes.put("/me/visibility", async (c) => {
   const me = c.get("uid"), now = c.get("now");
-  const b = await body(c, z.object({ visibility: z.enum(["private", "public"]) }));
+  const b = await body(c, z.object({ visibility: z.enum(["private", "public"]), birth_year: z.number().int().optional() }));
   if (!b) return err(c, 400, "bad_input");
-  const cur = await c.env.DB.prepare("SELECT visibility, visibility_changed_at FROM users WHERE uid = ?1").bind(me).first<{ visibility: string; visibility_changed_at: string | null }>();
-  if (!cur) return err(c, 404, "not_found");
+  const read = () => c.env.DB.prepare("SELECT visibility, visibility_changed_at, birth_year FROM users WHERE uid = ?1").bind(me).first<{ visibility: string; visibility_changed_at: string | null; birth_year: number | null }>();
+  if (!(await read())) return err(c, 404, "not_found");
+  if (b.birth_year !== undefined) {
+    const bad = await saveBirthYear(c.env, me, b.birth_year, now);                       // 公開垢が 18歳未満の 年を 入れたら ここで 鍵に もどる
+    if (bad) return err(c, bad === "birth_year_locked" ? 409 : 400, bad);
+  }
+  const cur = (await read())!;
+  // 公開に する 時は 今 公開でも 年齢を 見る(回数は 数えない)。0010 より 前に 公開に した 人(生まれ年 なし)も ここで 聞かれる
+  // (policy.ts の isPublicAccount が 生まれ年 なしを 鍵と 同じに 扱うので、同じ 値で 200 を 返すと「公開の はず」と うそに なる)。生まれ年が まだ なら needsBirthYear
+  if (b.visibility === "public" && !isAdultBirthYear(cur.birth_year, now)) return c.json({ error: "age", code: "age", ...(cur.birth_year == null ? { needsBirthYear: true } : {}) }, 403);
   if (cur.visibility === b.visibility) return c.json({ visibility: cur.visibility, changedAt: cur.visibility_changed_at });   // 同じ 値は 何も しない(数えない)
   if (!(await hit(c.env, "visibility", me, now))) return err(c, 429, "rate_limited");
   const t = iso(now);
-  await c.env.DB.prepare("UPDATE users SET visibility = ?2, visibility_changed_at = ?3 WHERE uid = ?1").bind(me, b.visibility, t).run();
-  if (b.visibility === "private") {
-    // 鍵に もどす = 友だちだけ。フォロワーは 全員 外す(知らせない ・ また 公開に しても 戻らない)。
-    // 前の 写真も ぜんぶ 友だちだけ に もどす(また 公開に しても さかのぼって 公開しない)
-    await c.env.DB.prepare("DELETE FROM follows WHERE followee = ?1").bind(me).run();
-    await c.env.DB.prepare("UPDATE shots SET audience = 'friends' WHERE owner_uid = ?1 AND audience = 'public'").bind(me).run();
-  }
+  if (b.visibility === "private") await makeAccountPrivate(c.env, me, now);               // フォロワーを 外し、前の 写真も 友だちだけ に もどす(safety.ts)
+  else await c.env.DB.prepare("UPDATE users SET visibility = ?2, visibility_changed_at = ?3 WHERE uid = ?1").bind(me, b.visibility, t).run();
   console.log(JSON.stringify({ r: "visibility", uid: me.slice(0, 6), v: b.visibility }));
   return c.json({ visibility: b.visibility, changedAt: t });
 });
@@ -40,11 +46,11 @@ followRoutes.post("/follows", async (c) => {
   if (!b || b.uid === me) return err(c, 400, "bad_input");
   if (!(await hit(c.env, "follow", me, now))) return err(c, 429, "rate_limited");
   if (!(await canSeeProfile(c.env, me, b.uid))) return err(c, 404, "not_found");          // いない ・ 退会 ・ BAN ・ ブロック(どちら向きも)
-  if (!(await isPublicAccount(c.env, b.uid))) return err(c, 409, "private_account");     // 鍵垢 → アプリは 友だち申請へ
+  if (!(await isPublicAccount(c.env, b.uid, now))) return err(c, 409, "private_account");     // 鍵垢 → アプリは 友だち申請へ
   const r = await c.env.DB.prepare("INSERT OR IGNORE INTO follows (follower, followee, created_at) VALUES (?1,?2,?3)").bind(me, b.uid, iso(now)).run();
   if (!(r.meta?.changes ?? 0)) return c.json({ status: "following" });                    // もう フォロー中
   // 同時に 相手が 鍵に もどした 時、のこった 行が また 公開に した 時に だまって 戻らない ように 確かめなおす
-  if (!(await isPublicAccount(c.env, b.uid))) {
+  if (!(await isPublicAccount(c.env, b.uid, now))) {
     await c.env.DB.prepare("DELETE FROM follows WHERE follower = ?1 AND followee = ?2").bind(me, b.uid).run();
     return err(c, 409, "private_account");
   }

@@ -1,6 +1,8 @@
 import type { Env } from "./types.ts";
 import { iso } from "./types.ts";
 import { deleteCards } from "./invite_card.ts";
+import { pruneRateHits } from "./limits.ts";
+import { flushNightQueue } from "./push.ts";
 
 // 毎時 5分。ひらかなかった 写真は 24:00 に 消え、7日を すぎた 写真・DM は 本当に 消える。
 export async function runCron(env: Env, now: Date): Promise<Record<string, number>> {
@@ -34,6 +36,8 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   if (goneInv.length) await deleteCards(env, goneInv.map((r) => r.code));
   out.inviteCards = goneInv.length;
   await env.DB.prepare("DELETE FROM invites WHERE expires_at <= ?1").bind(t).run();
-  await env.DB.prepare("DELETE FROM rate_hits WHERE bucket < ?1 AND scope NOT IN ('request','report','invite','dmDay','migrate','visibility','follow','followNotify')").bind(Math.floor(now.getTime() / 60_000) - 120).run().catch(() => {});
+  await pruneRateHits(env, now).catch(() => {});                                  // 回数の 窓ごとに 古い 行を 消す(片づけの しっぱいで 本体を 止めない)
+  // 段階52:夜(0:00〜9:00)に ためた 申請 ・ 友だちに なった ・ フォローの 通知を、9:00 すぎの 回で 1人 1通に まとめて 送る
+  out.nightDigest = await flushNightQueue(env, now).catch((e) => { console.error(JSON.stringify({ r: "night_digest_err", msg: String(e?.message ?? e).slice(0, 120) })); return 0; });
   return out;
 }

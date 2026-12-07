@@ -10,7 +10,7 @@ import { PUSH_TEXT } from "../src/push.ts";
 const D = "2026-12-01", D1 = "2026-12-02", D2 = "2026-12-03";
 const NOON = jst(D1, "12:00");
 
-const goPublic = async (h: H, uid: string, now = jst(D, "08:00")) => assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid, now, json: { visibility: "public" } })).status, 200);
+const goPublic = async (h: H, uid: string, now = jst(D, "08:00")) => assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid, now, json: { visibility: "public", birth_year: 1990 } })).status, 200);
 const goPrivate = async (h: H, uid: string, now = jst(D1, "13:00")) => assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid, now, json: { visibility: "private" } })).status, 200);
 const follow = (h: H, uid: string, to: string, now = jst(D, "09:00")) => call(h, "POST", "/v1/follows", { uid, now, json: { uid: to } });
 const feed = async (h: H, uid: string, now = NOON) => J(await call(h, "GET", "/v1/feed", { uid, now }));
@@ -49,15 +49,15 @@ test("鍵 / 公開:初期は 鍵(キーなし)・ 切りかえ ・ 同じ 値は
   assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", json: {} })).status, 400);
   const same = await J(await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:00"), json: { visibility: "private" } }));
   assert.deepEqual(same, { visibility: "private", changedAt: null }, "同じ 値は 何も しない");
-  const r = await J(await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:00"), json: { visibility: "public" } }));
+  const r = await J(await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:00"), json: { visibility: "public", birth_year: 1990 } }));
   assert.deepEqual(r, { visibility: "public", changedAt: jst(D, "10:00").toISOString() });
   assert.equal((await J(await call(h, "GET", "/v1/me", { uid: "A" }))).visibility, "public");
   // 6回/日(今 1回)。同じ 値の 送りなおしは 数えない
-  for (let i = 0; i < 3; i++) assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:01"), json: { visibility: "public" } })).status, 200);
-  for (let i = 0; i < 5; i++) assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:02"), json: { visibility: i % 2 ? "public" : "private" } })).status, 200);
+  for (let i = 0; i < 3; i++) assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:01"), json: { visibility: "public", birth_year: 1990 } })).status, 200);
+  for (let i = 0; i < 5; i++) assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:02"), json: { visibility: i % 2 ? "public" : "private", birth_year: 1990 } })).status, 200);
   assert.equal(LIMITS.visibility.max, 6);
-  assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:03"), json: { visibility: "public" } })).status, 429);
-  assert.equal((await call(h, "PUT", "/v1/me/visibility", { json: { visibility: "public" } })).status, 401);
+  assert.equal((await call(h, "PUT", "/v1/me/visibility", { uid: "A", now: jst(D, "10:03"), json: { visibility: "public", birth_year: 1990 } })).status, 429);
+  assert.equal((await call(h, "PUT", "/v1/me/visibility", { json: { visibility: "public", birth_year: 1990 } })).status, 401);
 });
 
 test("フォロー:公開垢だけ 承認なし ・ 鍵垢は 409 private_account ・ 自分 400 ・ いない / ブロック 404 ・ 2回目は 200", async () => {
@@ -75,7 +75,7 @@ test("フォロー:公開垢だけ 承認なし ・ 鍵垢は 409 private_accoun
   assert.deepEqual(follows(h), ["B>A", "C>A"]);
   // A が P を ブロック(どちら向きでも)→ P は A を フォローできない
   await call(h, "POST", "/v1/blocks", { uid: "A", json: { uid: "P" } });
-  await call(h, "PUT", "/v1/me/visibility", { uid: "P", json: { visibility: "public" } });
+  await call(h, "PUT", "/v1/me/visibility", { uid: "P", json: { visibility: "public", birth_year: 1990 } });
   assert.equal((await follow(h, "P", "A")).status, 404);
   assert.equal((await follow(h, "A", "P")).status, 404);
 });
@@ -204,7 +204,7 @@ test("カバー:友だち前は 公開の 道で 見られる 1枚 だけ(友だ
 
 test("鍵に もどす:フォロワーは 全員 外れ(知らせない)・ 写真は 友だちだけ に もどる ・ また 公開でも 戻らない ・ 自分の フォローは のこる", async () => {
   const h = await world();
-  await call(h, "PUT", "/v1/me/visibility", { uid: "C", json: { visibility: "public" } });
+  await call(h, "PUT", "/v1/me/visibility", { uid: "C", json: { visibility: "public", birth_year: 1990 } });
   const pub = postedShot(h, "A", "public");
   await follow(h, "C", "A"); await follow(h, "A", "C");
   const pushes = h.pushes.length;
@@ -249,7 +249,7 @@ test("フォロワーを 外す ・ やめる(知らせない)・ 本人だけ�
 
 test("ブロック ・ 退会 ・ BAN で follows は 両方向 消える ・ ブロックを 外しても 戻らない", async () => {
   const h = await world();
-  await call(h, "PUT", "/v1/me/visibility", { uid: "C", json: { visibility: "public" } });
+  await call(h, "PUT", "/v1/me/visibility", { uid: "C", json: { visibility: "public", birth_year: 1990 } });
   await follow(h, "C", "A"); await follow(h, "A", "C"); await follow(h, "P", "A"); await follow(h, "B", "A");
   await call(h, "POST", "/v1/blocks", { uid: "A", json: { uid: "C" } });
   assert.deepEqual(follows(h), ["B>A", "P>A"]);

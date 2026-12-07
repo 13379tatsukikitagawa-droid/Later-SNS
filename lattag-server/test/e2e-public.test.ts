@@ -45,7 +45,7 @@ test("公開垢:承認なしの フォロー → 9:00 後に 公開の 1枚 だ�
     }
     const me0 = await json(A, "GET", "/v1/me", { now: T(D, "12:03") });
     assert.equal("visibility" in me0, false, "初期は 鍵(キーなし)");
-    const v = await json(A, "PUT", "/v1/me/visibility", { now: T(D, "12:04"), json: { visibility: "public" } });
+    const v = await json(A, "PUT", "/v1/me/visibility", { now: T(D, "12:04"), json: { visibility: "public", birth_year: 1990 } });
     assert.deepEqual(v, { visibility: "public", changedAt: T(D, "12:04").toISOString() });
     fixture("public_visibility_on", v);
     assert.equal((await json(A, "GET", "/v1/me", { now: T(D, "12:05") })).visibility, "public");
@@ -180,7 +180,7 @@ test("公開垢:承認なしの フォロー → 9:00 後に 公開の 1枚 だ�
   });
 
   await t.test("7. また 公開に しても C は 自動で 戻らない ・ 前の 写真も 公開に 戻らない → C が また フォロー → A が C を ブロック → 切れる", async () => {
-    await json(A, "PUT", "/v1/me/visibility", { now: T(D1, "12:00"), json: { visibility: "public" } });
+    await json(A, "PUT", "/v1/me/visibility", { now: T(D1, "12:00"), json: { visibility: "public", birth_year: 1990 } });
     const now = T(D1, "12:05");
     assert.deepEqual((await json(A, "GET", "/v1/followers", { now })).followers, []);
     const p = await json(C, "GET", `/v1/users/${A}`, { now });

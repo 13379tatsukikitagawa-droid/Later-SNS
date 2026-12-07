@@ -11,6 +11,7 @@ import { signedUrl } from "../signing.ts";
 import { sendPushDetailed } from "../apns.ts";
 import { PREF_KEYS, readPrefsWithTime, writePrefs } from "../prefs.ts";
 import type { Ctx } from "../util.ts";
+import { isAdultBirthYear, isBirthYear, isReservedName, saveBirthYear } from "../safety.ts";
 
 export const meRoutes = new Hono<AppEnv>();
 
@@ -36,6 +37,7 @@ meRoutes.post("/me", async (c) => {
   if (!handleOk(handle)) return err(c, 400, "bad_handle");
   const name = clean(b.display_name).trim();
   if (!name) return err(c, 400, "bad_input");
+  if (isReservedName(name)) return err(c, 400, "reserved_name");                         // 段階52:「Lattag」「運営」「公式」「admin」を ふくむ 名前は 運営に 見えるので 使えない
   const exists = await c.env.DB.prepare("SELECT 1 x FROM users WHERE uid = ?1").bind(uid).first();
   if (exists) return err(c, 409, "already_created");
   try {
@@ -52,12 +54,17 @@ meRoutes.get("/me", async (c) => {
   const rows = (await c.env.DB.prepare("SELECT id, full_key, taken_at, tags_json, place_label, pinned_at, kept_at FROM shots WHERE owner_uid = ?1 AND state != 'deleted' AND (pinned_at IS NOT NULL OR kept_at IS NOT NULL) AND full_key IS NOT NULL ORDER BY taken_at DESC").bind(uid).all<any>()).results ?? [];
   const mk = async (r: any) => ({ id: r.id, url: await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now), takenAt: r.taken_at, tags: JSON.parse(r.tags_json), place: r.place_label });
   const cover = await coverOf(c.env, u, now);                              // 出せない カバー(のせて いない・ない 写真)は ID も null(見えない カバーを 指さない)
-  const pub = (await c.env.DB.prepare("SELECT 1 x FROM users WHERE uid = ?1 AND visibility = 'public'").bind(uid).first()) ? { visibility: "public" as const } : {};   // 公開垢の 時 だけ 付く(鍵は キーなし)
-  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub });
+  const extra = await c.env.DB.prepare("SELECT visibility, birth_year FROM users WHERE uid = ?1").bind(uid).first<{ visibility: string; birth_year: number | null }>();
+  // 公開垢の 時 だけ 付く(鍵は キーなし)。生まれ年で 18歳 以上と 言えない 人は 公開に 見えないので 付けない(policy.ts の isPublicAccount と 同じ)。
+  // アプリは 鍵と 出し、公開に する 時に 生まれ年を 聞く(PUT /me/visibility が 403 age ・ needsBirthYear)
+  const pub = extra?.visibility === "public" && isAdultBirthYear(extra.birth_year, now) ? { visibility: "public" as const } : {};
+  const by = extra?.birth_year != null ? { birthYear: extra.birth_year } : {};            // 段階52:入れた 人 だけ(本人に だけ 返す ・ 公開の 切りかえで 聞くか 決める)
+  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub, ...by });
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
-  coverPhotoId: z.string().max(64).nullable().optional(), nameEmoji: z.string().max(8).optional(), setup: z.boolean().optional() });
+  coverPhotoId: z.string().max(64).nullable().optional(), nameEmoji: z.string().max(8).optional(), setup: z.boolean().optional(),
+  birth_year: z.number().int().optional() });                                                 // 段階52(決定 6):公開に する 前に 1回 だけ(書きかえは 409)
 const HANDLE_CHANGE_DAYS = 14;
 /** はじめての 設定の とちゅうと みなす 長さ(登録 = POST /me から) */
 export const SETUP_WINDOW_HOURS = 24;
@@ -72,6 +79,16 @@ meRoutes.patch("/me", async (c) => {
   const uid = c.get("uid");
   const b = await body(c, patchMe);
   if (!b) return err(c, 400, "bad_input");
+  // 段階52:先に ぜんぶ 確かめる(だめなら 何も 書かない)。名前 ・ タグは 変わる 時だけ 数える(同じ 値の 送りなおしは 数えない)
+  const newName = b.display_name !== undefined ? clean(b.display_name).trim() : undefined;
+  if (newName !== undefined && !newName) return err(c, 400, "bad_input");
+  const prof = await c.env.DB.prepare("SELECT display_name, tags_json, birth_year FROM users WHERE uid = ?1").bind(uid).first<{ display_name: string; tags_json: string; birth_year: number | null }>();
+  const nameChanges = newName !== undefined && newName !== prof?.display_name;
+  const tagsChange = b.tags !== undefined && JSON.stringify(b.tags) !== prof?.tags_json;
+  if (nameChanges && isReservedName(newName!)) return err(c, 400, "reserved_name");
+  if (b.birth_year !== undefined && !isBirthYear(b.birth_year, c.get("now"))) return err(c, 400, "bad_birth_year");          // 4桁 ・ 1900〜今年
+  if (b.birth_year !== undefined && prof?.birth_year != null && prof.birth_year !== b.birth_year) return err(c, 409, "birth_year_locked");   // 1回 だけ
+  if ((nameChanges || tagsChange) && !(await hit(c.env, "profileEdit", uid, c.get("now")))) return err(c, 429, "rate_limited");
   if (b.handle !== undefined) {                                           // @ID を かえる(14日に 1回・ほかの 人と かぶらない)
     const handle = b.handle.toLowerCase();
     if (!handleOk(handle)) return err(c, 400, "bad_handle");
@@ -101,8 +118,12 @@ meRoutes.patch("/me", async (c) => {
   }
   if (coverId !== undefined) await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2 WHERE uid = ?1").bind(uid, coverId).run();
   if (b.nameEmoji !== undefined) await c.env.DB.prepare("UPDATE users SET name_emoji = ?2 WHERE uid = ?1").bind(uid, b.nameEmoji).run();
-  if (b.display_name !== undefined) { const n = clean(b.display_name).trim(); if (!n) return err(c, 400, "bad_input"); await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, n).run(); }
-  if (b.tags) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
+  if (nameChanges) await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, newName).run();
+  if (tagsChange) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
+  if (b.birth_year !== undefined) {                                                              // 公開垢が 18歳未満の 年を 入れたら 鍵に もどる(safety.ts)
+    const bad = await saveBirthYear(c.env, uid, b.birth_year, c.get("now"));
+    if (bad) return err(c, bad === "birth_year_locked" ? 409 : 400, bad);
+  }
   return c.json(coverRejected ? { ok: true, coverRejected: true } : { ok: true });            // 古い アプリは coverRejected を 見ない(ok だけ 見る)
 });
 
@@ -178,6 +199,8 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM devices WHERE uid = ?1");
   await run("DELETE FROM notif_prefs WHERE uid = ?1").catch(() => {});                // 0007 の まえの DB でも 退会を 止めない
   await run("DELETE FROM reports WHERE reporter_uid = ?1");
+  await run("DELETE FROM support_messages WHERE uid = ?1");                            // 段階52:問い合わせ
+  await run("DELETE FROM push_queue WHERE to_uid = ?1 OR from_uid = ?1");               // 段階52:夜に ためた 通知
   await run("DELETE FROM ck_links WHERE uid = ?1");
   await run("DELETE FROM ck_friend_claims WHERE uid = ?1");
   await run("DELETE FROM users WHERE uid = ?1");

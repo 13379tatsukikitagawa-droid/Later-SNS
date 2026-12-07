@@ -8,6 +8,8 @@ import { sendPushDetailed } from "../apns.ts";
 import { addDays, at, dayOf } from "../clock.ts";
 import { uuid, pair } from "../types.ts";
 import { SAMPLE_BLUR, SAMPLE_FULL, b64 } from "../devbot_images.ts";
+import { signedUrl } from "../signing.ts";
+import { PUBLIC_HIDE_REPORTERS } from "../safety.ts";
 
 // 運営用(ADMIN_TOKEN が 合う 時だけ)。24時間以内に 対応する 前提(docs/moderation.md)
 export const adminRoutes = new Hono<AppEnv>();
@@ -32,6 +34,71 @@ adminRoutes.post("/shots/:id/takedown", async (c) => {
   if (keys.length) await c.env.MEDIA.delete(keys);
   await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, deleted_at = ?2 WHERE id = ?1").bind(c.req.param("id"), iso(c.get("now"))).run();
   await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'shot' AND target_id = ?1").bind(c.req.param("id"), iso(c.get("now"))).run();
+  return c.json({ ok: true });
+});
+
+// ---- 段階52(決定 7):通報の 集計 ----
+// 通報(open)が ある 写真を 1枚ごとに まとめる。公開から 外した 物(3人)が 先 ・ 人数の 多い 順。url は 確かめる ための 10分の 署名つき
+adminRoutes.get("/shots/flagged", async (c) => {
+  const now = c.get("now");
+  const rows = (await c.env.DB.prepare(
+    `SELECT s.id, s.owner_uid, s.state, s.audience, s.public_hidden_at, s.full_key, s.posted_at,
+            COUNT(DISTINCT r.reporter_uid) AS reporters, COUNT(DISTINCT CASE WHEN r.hide_vote = 1 THEN r.reporter_uid END) AS votes, GROUP_CONCAT(DISTINCT r.reason) AS reasons, MIN(r.created_at) AS first_reported_at
+       FROM reports r JOIN shots s ON s.id = r.target_id
+      WHERE r.target_type = 'shot' AND r.status = 'open'
+      GROUP BY s.id
+      ORDER BY (s.public_hidden_at IS NULL), reporters DESC, first_reported_at
+      LIMIT 200`).all<any>()).results ?? [];
+  const shots = await Promise.all(rows.map(async (r) => ({
+    id: r.id, ownerUid: r.owner_uid, state: r.state, audience: r.audience, postedAt: r.posted_at,
+    reporters: Number(r.reporters), votes: Number(r.votes), reasons: String(r.reasons ?? "").split(",").filter(Boolean), firstReportedAt: r.first_reported_at,
+    hiddenAt: r.public_hidden_at, url: r.full_key ? await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now) : null,
+  })));
+  return c.json({ shots, hideAt: PUBLIC_HIDE_REPORTERS });
+});
+
+// 見て 問題が なかった:公開に もどし、その 写真の 通報を dismissed に する(もどした あとは 新しい 3人で また 外れる)
+adminRoutes.post("/shots/:id/restore", async (c) => {
+  const id = c.req.param("id"), t = iso(c.get("now"));
+  const r = await c.env.DB.prepare("UPDATE shots SET public_hidden_at = NULL WHERE id = ?1").bind(id).run();
+  if (!Number(r.meta?.changes ?? 0)) return c.json({ error: "not_found" }, 404);
+  await c.env.DB.prepare("UPDATE reports SET status = 'dismissed', handled_at = ?2 WHERE target_type = 'shot' AND target_id = ?1 AND status = 'open'").bind(id, t).run();
+  return c.json({ ok: true });
+});
+
+// 名前 ・ アイコンだけ 初期に もどす(なりすまし ・ 不適切な アイコン。BAN まで しない 時)。名前は @ID に もどす
+adminRoutes.post("/users/:uid/reset-profile", async (c) => {
+  const uid = c.req.param("uid");
+  const b = await c.req.json().catch(() => ({})) as { name?: boolean; avatar?: boolean };
+  const u = await c.env.DB.prepare("SELECT handle, avatar_key FROM users WHERE uid = ?1").bind(uid).first<{ handle: string; avatar_key: string | null }>();
+  if (!u) return c.json({ error: "not_found" }, 404);
+  const doName = b.name !== false, doAvatar = b.avatar !== false;                    // 何も 書かなければ 両方
+  if (doName) await c.env.DB.prepare("UPDATE users SET display_name = handle WHERE uid = ?1").bind(uid).run();
+  if (doAvatar) {
+    if (u.avatar_key) await c.env.MEDIA.delete(u.avatar_key);
+    await c.env.DB.prepare("UPDATE users SET avatar_key = NULL, avatar_updated_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
+  }
+  await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'user' AND target_id = ?1 AND status = 'open'").bind(uid, iso(c.get("now"))).run();
+  return c.json({ ok: true, name: doName, avatar: doAvatar });
+});
+
+// ---- 段階52(決定 8):問い合わせ ----
+// status = open(まだ ・ 初期)| handled | all。古い 順(open は 待たせて いる 順)
+adminRoutes.get("/support", async (c) => {
+  const status = c.req.query("status") ?? "open";
+  const where = status === "handled" ? "WHERE m.handled_at IS NOT NULL" : status === "all" ? "" : "WHERE m.handled_at IS NULL";
+  const rows = (await c.env.DB.prepare(
+    `SELECT m.id, m.uid, u.handle, m.kind, m.body, m.app_version, m.created_at, m.handled_at
+       FROM support_messages m LEFT JOIN users u ON u.uid = m.uid ${where} ORDER BY m.created_at LIMIT 200`).all<any>()).results ?? [];
+  return c.json({ messages: rows.map((r) => ({ id: r.id, uid: r.uid, handle: r.handle ?? null, kind: r.kind, body: r.body, appVersion: r.app_version, createdAt: r.created_at, handledAt: r.handled_at })) });
+});
+
+adminRoutes.post("/support/:id/handled", async (c) => {
+  const r = await c.env.DB.prepare("UPDATE support_messages SET handled_at = ?2 WHERE id = ?1 AND handled_at IS NULL").bind(c.req.param("id"), iso(c.get("now"))).run();
+  if (!Number(r.meta?.changes ?? 0)) {
+    const ex = await c.env.DB.prepare("SELECT handled_at FROM support_messages WHERE id = ?1").bind(c.req.param("id")).first<{ handled_at: string | null }>();
+    if (!ex) return c.json({ error: "not_found" }, 404);
+  }
   return c.json({ ok: true });
 });
 

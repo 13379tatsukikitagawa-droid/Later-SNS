@@ -10,6 +10,7 @@ import { hit, LIMITS, used } from "../limits.ts";
 import { notifyLater } from "../push.ts";
 import { signedUrl } from "../signing.ts";
 import { CARD_H, CARD_MAX_BYTES, CARD_W, cardKey, deleteCards, jpegSize } from "../invite_card.ts";
+import { hideShotIfReported, isHideVote } from "../safety.ts";
 
 export const socialRoutes = new Hono<AppEnv>();
 
@@ -81,7 +82,7 @@ socialRoutes.get("/users/by-handle/:handle", async (c) => {            // 完全
   if (!u || !(await canSeeProfile(c.env, me, u.uid))) return err(c, 404, "not_found");
   const row = (await userRow(c.env, u.uid))!;
   const rel = await relation(c.env, me, u.uid);
-  return c.json({ ...(await userCardFor(c.env, row, now, rel)), relation: rel, ...(await publicKeys(c.env, me, u.uid)) });   // 公開垢の キーは 公開の 時 だけ 付く
+  return c.json({ ...(await userCardFor(c.env, row, now, rel)), relation: rel, ...(await publicKeys(c.env, me, u.uid, now)) });   // 公開垢の キーは 公開の 時 だけ 付く
 });
 
 socialRoutes.get("/users/:uid", async (c) => {
@@ -90,7 +91,7 @@ socialRoutes.get("/users/:uid", async (c) => {
   const row = await userRow(c.env, uid);
   if (!row) return err(c, 404, "not_found");
   const rel = await relation(c.env, me, uid);
-  const pub = await publicKeys(c.env, me, uid);
+  const pub = await publicKeys(c.env, me, uid, now);
   // 公開垢を 友だちで ない 人が 見る 時だけ 数える(名簿を 抜かれない ように)。鍵垢 ・ 友だちの プロフィールは 今と 同じ
   if (pub.visibility === "public" && rel !== "friend" && rel !== "me" && !(await hit(c.env, "publicProfile", me, now))) return err(c, 429, "rate_limited");
   let since: string | null = null;
@@ -345,15 +346,20 @@ socialRoutes.post("/reports", async (c) => {
   if (!(await hit(c.env, "report", me, now))) return err(c, 429, "rate_limited");
   const b = await body(c, reportBody);
   if (!b) return err(c, 400, "bad_input");
-  await c.env.DB.prepare("INSERT INTO reports (id, reporter_uid, target_type, target_id, reason, note, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)")
-    .bind(uuid(), me, b.target_type, b.target_id, b.reason, b.note ? clean(b.note) : null, iso(now)).run();
+  // 段階52(決定 7):写真の 通報は、その 写真を 見られる ・ 作った ばかりで ない 人の もの だけ 外す 数に 入れる(safety.ts の isHideVote)
+  const vote = b.target_type === "shot" && (await isHideVote(c.env, me, b.target_id, now));
+  await c.env.DB.prepare("INSERT INTO reports (id, reporter_uid, target_type, target_id, reason, note, created_at, hide_vote) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
+    .bind(uuid(), me, b.target_type, b.target_id, b.reason, b.note ? clean(b.note) : null, iso(now), vote ? 1 : 0).run();
   // 通報した 人からは すぐ 見えなくする(ミュートと 同じ)
   let muted: string | null = null;
   if (b.target_type === "user") muted = b.target_id;
   else if (b.target_type === "shot") muted = (await c.env.DB.prepare("SELECT owner_uid FROM shots WHERE id = ?1").bind(b.target_id).first<{ owner_uid: string }>())?.owner_uid ?? null;
   else if (b.target_type === "message") muted = (await c.env.DB.prepare("SELECT sender_uid FROM messages WHERE id = ?1").bind(b.target_id).first<{ sender_uid: string }>())?.sender_uid ?? null;
   if (muted && muted !== me) await c.env.DB.prepare("INSERT OR IGNORE INTO mutes (muter, muted, created_at) VALUES (?1,?2,?3)").bind(me, muted, iso(now)).run();
-  console.log(JSON.stringify({ r: "report", uid: me, type: b.target_type, reason: b.reason }));      // 運営への メールは Email Workers(TODO:docs/moderation.md)
+  // 段階52(決定 7):同じ 写真に ちがう 3人 → 公開(友だち 以外)から 外す。友だちには 見える まま。運営は GET /admin/shots/flagged で 見て もどす / 消す
+  const hidden = vote ? await hideShotIfReported(c.env, b.target_id, now) : false;
+  // 運営への メールは 送らない(決定 8:メールは 新しく 作らない)。運営は GET /admin/reports ・ /admin/shots/flagged で 見る(docs/moderation.md)
+  console.log(JSON.stringify({ r: "report", uid: me, type: b.target_type, reason: b.reason, ...(hidden ? { hidden: true } : {}) }));
   return c.json({ ok: true }, 201);
 });
 
