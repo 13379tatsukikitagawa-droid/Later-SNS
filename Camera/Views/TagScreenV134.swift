@@ -28,6 +28,9 @@ struct TagScreenV134: View {
     @State private var musicLoaded = false
     /// 段階42:日付 ・ お題 ・ 書く欄 の かたまりの 実際の 高さ(候補の 段数を 決める)
     @State private var headerHeight: CGFloat = 0
+    /// 段階47:公開垢 だけ「友だちだけ」(初期 = オフ = 公開。撮ったら 空に もどる)
+    @State private var friendsOnly = AudienceDraftS47.load()
+    @State private var myVisibility = MyVisibilityS47.shared
     @State private var showsMusic = false
     @State private var showsPlace = false
     @State private var closing = false
@@ -145,7 +148,14 @@ struct TagScreenV134: View {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
             }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("とじる")
-            Spacer()
+            Spacer(minLength: 8)
+            if PublicRulesS47.showsFriendsOnlyChip(visibility: myVisibility.value) {
+                // 段階47:× と 曲 | 場所 の 間(同じ 列 ・ 重ねない)。せまい 時は 鍵の 絵 だけ
+                ViewThatFits(in: .horizontal) {
+                    FriendsOnlyChipS47(isOn: $friendsOnly)
+                    FriendsOnlyChipS47(isOn: $friendsOnly, iconOnly: true)
+                }
+            }
             // 右上の ガラスの かたまり:♪ 曲 | 📍 場所(シートを 出す ボタンは トンを 鳴らさない)
             HStack(spacing: 0) {
                 Button { LTHaptics.play(.sheet); focused = false; showsMusic = true } label: {

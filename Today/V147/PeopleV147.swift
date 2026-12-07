@@ -45,8 +45,17 @@ struct PersonV147: Identifiable {
     var kept: Int?
     /// F-D-15:共通の 友だち(顔だけ ・ 数は 出さない)。サーバーの プロフィールから
     var mutual: [MutualFriendsV152.Face] = []
+    /// 段階47:相手の 公開範囲(nil = まだ 読んで いない → 鍵と 同じ)・ フォロー中か ・ 公開の 写真(公開垢 + 友だち前 だけ)
+    var visibility: AccountVisibilityS47? = nil
+    var following: Bool? = nil
+    var publicRecent: LattagFollowsS47.RecentBlock? = nil
 
     var initial: String { String(name.prefix(1)) }
+    var isPublic: Bool { visibility == .public }
+    var isFollowing: Bool { following == true }
+    /// 公開の 写真(9:00 まえ ・ 公開垢で ない 時は 空)
+    var publicShots: [LattagFollowsS47.Recent] { isPublic && !publicLocked ? (publicRecent?.shots ?? []) : [] }
+    var publicLocked: Bool { publicRecent?.locked == true }
     var hue: AvatarHueV147 { AvatarHueV147.of(id) }
     var isFriend: Bool { relation == .friend }
 }
@@ -97,6 +106,9 @@ final class PeopleStoreV147 {
             if n.pins.isEmpty { n.pins = old.pins }
             if n.since == nil { n.since = old.since }
             if n.mutual.isEmpty { n.mutual = old.mutual }
+            if n.visibility == nil { n.visibility = old.visibility }      // 段階47:読んで いない 所から の upsert で 消さない
+            if n.following == nil { n.following = old.following }
+            if n.publicRecent == nil { n.publicRecent = old.publicRecent }
         }
         people[p.id] = n
     }
@@ -112,6 +124,13 @@ final class PeopleStoreV147 {
         guard people[id] != nil else { return }
         if let avatar { people[id]?.avatar = avatar }
         if let cover { people[id]?.cover = cover } else if !hasCover { people[id]?.cover = nil }
+    }
+    /// 段階47:フォロー / フォローを やめた(返事の あと)
+    func setFollowing(_ id: String, _ on: Bool) { people[id]?.following = on }
+    /// 段階47:鍵に もどって いた(フォローが 409 private_account)時など
+    func setVisibility(_ id: String, _ v: AccountVisibilityS47) {
+        people[id]?.visibility = v
+        if v == .private { people[id]?.publicRecent = nil; people[id]?.following = false }
     }
     func setRelation(_ id: String, _ r: RelationV147) {
         people[id]?.relation = r

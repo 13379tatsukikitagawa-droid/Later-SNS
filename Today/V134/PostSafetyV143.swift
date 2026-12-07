@@ -45,15 +45,17 @@ extension HomeV134Rules {
 /// 投稿の「…」。使える 操作は 4つ(やめる は メニューの 外を タップ)
 struct PostMenuV143: View {
     var name: String
-    var onMute: () -> Void
+    /// nil = ミュートを 出さない(段階47:フォロー中の 投稿)
+    var onMute: (() -> Void)?
     var onReport: () -> Void
     var onBlock: () -> Void
+    /// 段階47:フォロー中の 投稿だけ「フォローをやめる」
+    var onUnfollow: (() -> Void)? = nil
 
     var body: some View {
         Menu {
-            Button { onMute() } label: { Label("ミュート", systemImage: "speaker.slash") }
-            Button { onReport() } label: { Label("この投稿を報告", systemImage: "exclamationmark.bubble") }
-            Button(role: .destructive) { onBlock() } label: { Label("ブロック", systemImage: "hand.raised") }
+            if let onMute { Button { onMute() } label: { Label("ミュート", systemImage: "speaker.slash") } }
+            PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)
             Button("やめる", role: .cancel) {}
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.ink2)

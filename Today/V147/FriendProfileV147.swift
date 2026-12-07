@@ -20,6 +20,9 @@ struct FriendProfileActionsV147 {
     /// F-D-08:申請を 断る(4秒 もどせる 間の あとに 呼ぶ。相手には 知らせない)。サーバーが 受けたら true
     var decline: (String) async -> Bool = { _ in false }
     var openStory: (String) -> Void = { _ in }
+    /// 段階47:公開垢を フォロー / やめる(返事の あと だけ 表示を 変える)
+    var follow: (String) async -> LattagFollowsS47.FollowResult = { _ in .failed }
+    var unfollow: (String) async -> Bool = { _ in false }
 }
 
 extension FriendProfileActionsV147 {
@@ -85,6 +88,7 @@ struct FriendProfileV147View: View {
                         relationLine(p).padding(.top, 18)
                         if !p.isFriend, !p.mutual.isEmpty { MutualFriendsV152(faces: p.mutual).padding(.top, 10) }    // F-D-15:友だち前も 共通の 友だちの 顔(数は 出さない)
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
+                        if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         SectionHeadV148(title: "Pinned", note: "友だちだけ")
                         pinsArea(p)
                     }
@@ -110,7 +114,8 @@ struct FriendProfileV147View: View {
             .sheet(isPresented: $showMenu) {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
-                                    onMute: { let was = MutedFriendsStore.ids.contains(p.id); if was { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; if LattagFriends.on { Task { _ = was ? await LattagFriends.unmute(uid: p.id) : await LattagFriends.mute(uid: p.id) } }; LTHaptics.play(.tap) })
+                                    onMute: { let was = MutedFriendsStore.ids.contains(p.id); if was { MutedFriendsStore.unmute(p.id) } else { MutedFriendsStore.mute(p.id) }; if LattagFriends.on { Task { _ = was ? await LattagFriends.unmute(uid: p.id) : await LattagFriends.mute(uid: p.id) } }; LTHaptics.play(.tap) },
+                                    onUnfollow: p.isFollowing ? { Task { if await actions.unfollow(p.id) { Haptics.play(.soft); store.setFollowing(p.id, false) } else { Haptics.play(.warn) } } } : nil)
                     .sheetFitsContent(allowsLarge: false, background: LTColor.sheet)   // F-Z-19
             }
             .onAppear {
@@ -189,7 +194,7 @@ struct FriendProfileV147View: View {
     /// カバーは「その 人が えらんだ カバー → なければ アイコンの 写真 → なければ 色」。記録は Friend の 時だけ
     private func head(_ p: PersonV147) -> some View {
         let h = p.handle ?? ""
-        let showsCover = CoverVisibilityRulesV170.showsCoverPhoto(isMe: false, isFriend: p.isFriend)
+        let showsCover = PublicRulesS47.showsCover(isMe: false, isFriend: p.isFriend, isPublic: p.isPublic, hasCover: p.cover != nil)   // 段階47:公開垢は 公開の カバー だけ
         let model = ProfileCoverModelV161(name: p.name, nameEmoji: p.nameEmoji, handle: h, isMe: false, since: p.since, avatarDate: p.avatarDate,
                                           avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil, coverVeiled: !showsCover,      // F-E-01(決まり6):友だち前は カバーの 写真を 出さない(中身なしの チェキ)。アイコンは 今の まま(決めてほしいこと 2)
                                           hue: p.hue, initial: p.initial, tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
@@ -207,15 +212,21 @@ struct FriendProfileV147View: View {
                 Label(LTCopy.wordFriend, systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
                     .background(LTColor.surface2, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
             case .incoming: Text(LTCopy.friendRequestReceived)
-            default: EmptyView()
+            default:
+                // 段階47:鍵垢の 友だち前は 鍵の 印 + 1行(公開垢は 下の「フォロー」と 公開の 写真)
+                if mode(p) == .privateStranger { Label(LTCopy.publicPrivateAccount, systemImage: "lock").labelStyle(.titleAndIcon).lineLimit(2) }
             }
         }
         .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)   // F-E-08:札は 名前と 同じ 左に そろえる
     }
 
+    private func mode(_ p: PersonV147) -> PublicRulesS47.ProfileMode { PublicRulesS47.profileMode(isFriend: p.isFriend, visibility: p.visibility ?? .private) }
+
     @ViewBuilder private func requestButton(_ p: PersonV147) -> some View {
         let incoming = p.relation == .incoming, sent = p.relation == .requested
+        // 段階47:公開垢 + 友だち前(申請が 来て いない)= ライムの「フォロー」+ 白の「友だち申請」を 横に(ライムは 1つ)
+        let followMode = PublicRulesS47.limeIsFollow(mode: mode(p), relation: p.relation)
         if incoming, declineUndo.isDeclining(p.id) {
             // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
             VStack(spacing: 10) {
@@ -228,10 +239,11 @@ struct FriendProfileV147View: View {
             }
         } else {
             HStack(spacing: 10) {
+                if followMode { FollowButtonS47(person: p, follow: actions.follow, unfollow: actions.unfollow) }
                 if sent {
                     // F-E-10:押しただけでは 取り消さない。「申請を取り消しますか」の 確認 → サーバーの 返事を 待って から「申請する」に もどす(soft を 1回)
                     LTToastReader { toast in
-                        Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: 210, busy: cancelFlow.busy) }
+                        Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: { requestLabel(LTCopy.actionRequested, sent: true, minWidth: followMode ? 0 : 210, busy: cancelFlow.busy, wide: followMode) }
                             .buttonStyle(PressScaleV147()).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
                             .confirmationDialog(LTCopy.friendRequestCancelTitle, isPresented: Binding(get: { cancelFlow.confirming == p.id }, set: { if !$0 { cancelFlow.dismiss() } }),
                                                 titleVisibility: .visible) {
@@ -268,23 +280,29 @@ struct FriendProfileV147View: View {
                                            successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
                         .buttonStyle(PressScaleV147())
                 } else {
-                    FriendActionButtonV165(title: LTCopy.actionRequest, perform: { let o = await actions.request(p.id); requestOutcome = o; return o != nil },
+                    FriendActionButtonV165(title: followMode ? LTCopy.publicRequestFriend : LTCopy.actionRequest, spinner: followMode ? LTColor.ink : LTColor.limeInk, perform: { let o = await actions.request(p.id); requestOutcome = o; return o != nil },
                                            onSuccess: {
                                                let o = requestOutcome ?? .requested
                                                store.setRelation(p.id, FriendProfileActionsV147.relation(after: o))
                                                if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
                                            },
-                                           successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
+                                           successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in
+                                               if followMode { requestLabel(LTCopy.publicRequestFriend, sent: true, minWidth: 0, busy: busy, wide: true) }      // 段階47:2番目の 形(ライムは フォロー)
+                                               else { requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) } }
                         .buttonStyle(PressScaleV147())
                 }
             }
+            .padding(.horizontal, followMode ? 20 : 0)
         }
     }
 
     /// v165b:いちばん 目立つ ボタン(申請する・承認する = ライム / 申請中 = 灰)。busy = 返事を 待つ 間(字だけ 消す)
-    private func requestLabel(_ text: String, sent: Bool, minWidth: CGFloat, busy: Bool = false) -> some View {
-        Text(text).font(LTFont.ui(17, weight: .heavy)).opacity(busy ? 0 : 1).frame(minWidth: minWidth).frame(height: 54)
+    /// 段階47:wide = 公開垢の 2つ ならび(半分ずつ ・ 長い 字は 縮める)
+    private func requestLabel(_ text: String, sent: Bool, minWidth: CGFloat, busy: Bool = false, wide: Bool = false) -> some View {
+        Text(text).font(LTFont.ui(17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8).opacity(busy ? 0 : 1)
+            .frame(minWidth: minWidth, maxWidth: wide ? .infinity : nil).frame(height: 54)
             .foregroundStyle(sent ? LTColor.ink : LTColor.limeInk).background(sent ? LTColor.surface2 : LTColor.lime, in: Capsule())
+            .overlay(Capsule().strokeBorder(wide ? LTColor.hairline2 : .clear, lineWidth: 1))
     }
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
@@ -375,6 +393,8 @@ struct FriendMenuSheetV147: View {
     var onReport: () -> Void
     var onBlock: () -> Void
     var onMute: (() -> Void)? = nil
+    /// 段階47:フォロー中の 公開垢だけ「フォローをやめる」(相手には 知らされない)
+    var onUnfollow: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var ask: Ask?
     enum Ask: Identifiable { case unfriend, block; var id: Self { self } }
@@ -391,6 +411,7 @@ struct FriendMenuSheetV147: View {
             }
             VStack(spacing: 0) {
                 if person.isFriend { row("person.badge.minus", "友だちをやめる", "相手には知らされません", red: false) { ask = .unfriend } }
+                if let onUnfollow { row("person.badge.minus", LTCopy.publicUnfollowButton, LTCopy.publicUnfollowNote, red: false) { dismiss(); onUnfollow() } }
                 if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? "ミュートをやめる" : "ミュート", "Homeに写真が出なくなります。相手には知らされません", red: false) { dismiss(); onMute() } }
                 row("flag", "報告する", "Lattagのチームが確認します", red: true) { dismiss(); onReport() }
                 row("nosign", "ブロック", "友だちから外れて、おたがいの写真が見えなくなります", red: true) { ask = .block }
@@ -454,6 +475,16 @@ struct FriendProfileEnvV147: ViewModifier {
             a.block = { pid in Task {
                 if LattagFriends.on { _ = await LattagFriends.block(uid: pid); await FriendFeedStore.shared.refresh("ブロック"); return }
                 if let p = PeopleStoreV147.shared.person(pid) { _ = try? await ModerationService.blockUser(cloudKitUserRecordName: pid, displayName: p.name, modelContext: modelContext) } } }
+            a.follow = { pid in                                                                  // 段階47:公開垢を フォロー(フィードに 出す ため 取りなおす)
+                let r = await LattagFollowsS47.follow(uid: pid)
+                if r == .following { Task { await FriendFeedStore.shared.refresh("フォロー") } }
+                return r
+            }
+            a.unfollow = { pid in
+                let ok = await LattagFollowsS47.unfollow(uid: pid)
+                if ok { Task { await FriendFeedStore.shared.refresh("フォローをやめた") } }
+                return ok
+            }
             a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
             return AnyView(FriendProfileV147View(personID: id, actions: a, onClose: close))
         })

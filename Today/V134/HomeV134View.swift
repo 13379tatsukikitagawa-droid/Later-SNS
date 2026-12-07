@@ -25,6 +25,7 @@ struct HomeV134View: View {
     @State private var muted: Set<String> = MutedFriendsStore.ids
     @State private var reporting: YesterdayV64Input.Post?
     @State private var blocking: YesterdayV64Input.Post?
+    @State private var unfollowed: Set<String> = []      // 段階47:フォローを やめた 人(取りなおすまで 出さない)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     /// F-B-15:アプリが 前面に もどった 回数(GOOD MORNING の 判定を もう一度 する)
@@ -342,6 +343,13 @@ struct HomeV134View: View {
                     }
                 }
                 if !pending.isEmpty { pendingSection.padding(.top, 34) }
+                // 段階47:友だちの 下に フォロー中の 公開垢の 写真(返信 ・ #で返す なし ・ 長押し / … で 報告 ・ ブロック ・ フォローをやめる)
+                if !followedVisible.isEmpty {
+                    FollowedSectionHeadS47().padding(.horizontal, 20).padding(.top, 34)
+                    ForEach(followedVisible) { p in
+                        PostV134(post: p, onReply: {}, onReport: { reporting = p }, onBlock: { blocking = p }, onUnfollow: { unfollow(p) }).padding(.top, 14)
+                    }
+                }
                 if !muted.isEmpty { mutedRow.padding(.top, 24) }
                 endMark.padding(.top, 40)
                 Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
@@ -361,6 +369,19 @@ struct HomeV134View: View {
         HomeV134Rules.orderedCircles(input.posts.filter { !muted.contains($0.friendID) }) { $0.published && !$0.photos.isEmpty }
     }
     private var published: [YesterdayV64Input.Post] { visiblePosts.filter { $0.published && !$0.photos.isEmpty } }
+    /// 段階47:フォロー中の 投稿(写真の ある 人 だけ ・ ミュートした 人 ・ フォローを やめた 直後の 人は 出さない)
+    private var followedVisible: [YesterdayV64Input.Post] { input.followed.filter { !$0.photos.isEmpty && !muted.contains($0.friendID) && !unfollowed.contains($0.friendID) } }
+
+    /// 段階47:フォローを やめる(相手に 知らせない)。返事の あとで 消し、フィードを 取りなおす
+    private func unfollow(_ p: YesterdayV64Input.Post) {
+        Task {
+            if await LattagFollowsS47.unfollow(uid: p.friendID) {
+                Haptics.play(.soft); unfollowed.insert(p.friendID)
+                PeopleStoreV147.shared.setFollowing(p.friendID, false)
+                await FriendFeedStore.shared.refresh("フォローをやめた")
+            } else { Haptics.play(.warn); actions.toast(FriendActionV165.failedText) }
+        }
+    }
     private var pending: [YesterdayV64Input.Post] { visiblePosts.filter { !$0.published || $0.photos.isEmpty } }
 
     private var circles: some View {
@@ -431,6 +452,12 @@ struct HomeV134View: View {
     private func block(_ p: YesterdayV64Input.Post) {
         guard !p.friendID.isEmpty else { return }
         Task {
+            // 段階47:lattag-server の 人(友だち ・ フォロー中)は サーバーで ブロック(フォローも 両方向 消える)
+            if LattagFriends.on {
+                guard await LattagFriends.block(uid: p.friendID) else { LTHaptics.play(.warning); actions.toast(FriendActionV165.failedText); return }
+                await FriendFeedStore.shared.refresh("ブロック")
+                LTHaptics.play(.success); actions.toast("\(p.name)をブロックしました"); return
+            }
             _ = try? await ModerationService.blockUser(cloudKitUserRecordName: p.friendID, displayName: p.name, modelContext: modelContext)
             LTHaptics.play(.success)
             actions.toast("\(p.name)をブロックしました")

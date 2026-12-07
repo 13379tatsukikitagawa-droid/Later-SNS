@@ -8,6 +8,8 @@ enum LattagFriends {
     struct User: Decodable, Identifiable {
         let uid: String; let handle: String; let name: String; let avatarUrl: String?; let tags: [Tag]?
         var relation: String?; var since: String?
+        /// 段階47:相手が 公開垢なら "public"(無い = 鍵)・ フォロー中なら true(無い = false)。古い サーバーは 送らない
+        var visibility: String? = nil; var following: Bool? = nil
         var id: String { uid }
         var tagNames: [String] { (tags ?? []).compactMap(\.t) }
     }
@@ -17,7 +19,9 @@ enum LattagFriends {
     struct Stats: Decodable { let shots: Int; let kept: Int }
     /// v161:coverUrl・nameEmoji・avatarDate・stats(Friend だけ)は 古い サーバーでは 来ない(なくても 動く)
     struct Profile: Decodable { let uid: String; let handle: String; let name: String; let avatarUrl: String?; let tags: [Tag]?; let relation: String; let since: String?; let mutual: [Mutual]?; let pins: [Pin]?
-        var nameEmoji: String? = nil; var coverUrl: String? = nil; var avatarDate: String? = nil; var stats: Stats? = nil }
+        var nameEmoji: String? = nil; var coverUrl: String? = nil; var avatarDate: String? = nil; var stats: Stats? = nil
+        /// 段階47:公開垢 だけ visibility / recent(公開の 写真)・ フォロー中 だけ following。古い サーバー ・ 鍵垢は 来ない
+        var visibility: String? = nil; var following: Bool? = nil; var recent: LattagFollowsS47.RecentBlock? = nil }
 
     static var on: Bool { SocialBackend.isAPI }
 

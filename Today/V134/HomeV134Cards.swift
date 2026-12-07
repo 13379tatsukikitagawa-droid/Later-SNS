@@ -90,6 +90,8 @@ struct PostV134: View {
     var onMute: () -> Void = {}
     var onReport: () -> Void = {}
     var onBlock: () -> Void = {}
+    /// 段階47:フォロー中の 公開垢の 投稿で「フォローをやめる」(nil = 友だちの 投稿)
+    var onUnfollow: (() -> Void)? = nil
     @State private var index = 0
     @State private var pressed = false
     /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ。F-B-10:指が はなれたら(とちゅうで 消えても)かならず もどる
@@ -106,15 +108,20 @@ struct PostV134: View {
                     .frame(width: 36, height: 36).clipShape(Circle())
                     .frame(width: 44, height: 44).opensProfile(post.friendID)           // v147 S5:アイコンを 押すと その 人の プロフィール
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(post.name).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
+                    HStack(spacing: 6) {
+                        Text(post.name).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                        if post.followed { FollowingTagS47() }                           // 段階47:友だちでは ない(フォロー中)
+                    }
                     if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2) }
                 }.opensProfile(post.friendID)
                 Spacer()
-                PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
+                PostMenuV143(name: post.name, onMute: post.followed ? nil : onMute, onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)
             }.padding(.leading, 14).padding(.trailing, 2)
+            // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 写真だけを 見る)
+            .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
             photoView.padding(.horizontal, 10).padding(.top, 10)
             chips.padding(.horizontal, 14).padding(.top, 12)
-            if !post.friendID.isEmpty {
+            if !post.friendID.isEmpty, !post.followed {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)
                 Button { LTHaptics.play(.tap); onReply() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))

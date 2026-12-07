@@ -267,6 +267,10 @@ nonisolated struct FeedDTO: Codable, Sendable {
     var lights_off: Bool?
     var posted: [Posted]?
     var pending: [Pending]?
+    /// 段階47:フォロー中で 友だちで ない 公開垢の 公開の 写真(1人 以上 フォロー して いる 時 だけ 来る ・ place は いつも null)。
+    /// posted には まぜない(古い アプリは この キーを 知らない ので 友だちの 写真と して 出さない)
+    var followed: [Posted]? = nil
+    var followedNext: String? = nil
 }
 
 nonisolated enum FeedBuilder {
@@ -311,6 +315,33 @@ nonisolated enum FeedBuilder {
         }
         return out
     }
+
+    /// 段階47:フォロー中の 公開の 写真 → 1人 = 1つの 投稿(新しい 順に 3枚まで)。友だち(posted ・ pending に いる 人)は のぞく(重ねない)。
+    /// 場所は 出さない(サーバーも null)。写真は キー だけ(友だちの 写真と 同じ キャッシュ)
+    static func followedPosts(from f: FeedDTO, image: (String) -> UIImage?, stored: (String) -> Bool = { _ in false }) -> [YesterdayV64Input.Post] {
+        let friends = Set((f.posted ?? []).compactMap(\.owner?.uid) + (f.pending ?? []).compactMap(\.owner?.uid))
+        var order: [String] = []
+        var byOwner: [String: [FeedDTO.Posted]] = [:]
+        for p in f.followed ?? [] {
+            guard let o = p.owner, !friends.contains(o.uid) else { continue }
+            if byOwner[o.uid] == nil { order.append(o.uid) }
+            byOwner[o.uid, default: []].append(p)
+        }
+        return order.compactMap { uid in
+            let list = (byOwner[uid] ?? []).sorted { (jst($0.takenAt).0 ?? .distantPast) > (jst($1.takenAt).0 ?? .distantPast) }
+            guard let o = list.first?.owner else { return nil }
+            let photos = list.prefix(3).map { s -> YesterdayV64Input.Photo in
+                let (d, t) = jst(s.takenAt)
+                let key = photoKey(s.id)
+                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key),
+                             video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))
+            }
+            var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: "きのう",
+                                              photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid)
+            post.followed = true
+            return post
+        }
+    }
 }
 
 @MainActor
@@ -318,6 +349,8 @@ final class FriendFeedStore: ObservableObject {
     static let shared = FriendFeedStore()
 
     @Published private(set) var posts: [YesterdayV64Input.Post] = []
+    /// 段階47:フォロー中の 公開垢の 投稿(友だちの 投稿とは 別)
+    @Published private(set) var followedPosts: [YesterdayV64Input.Post] = []
     @Published private(set) var lightsOff = false
     @Published private(set) var lastUpdated: Date?
     @Published private(set) var failed = false          // F-G-04:さいごの 読みこみが 失敗(電波なし・5xx・401・時間切れ)。前の 分は のこす
@@ -357,9 +390,10 @@ final class FriendFeedStore: ObservableObject {
         cacheDay = day
     }
     private func rebuild() {
-        guard let dto else { posts = []; return }
+        guard let dto else { posts = []; followedPosts = []; return }
         // F-Z-09:組み立ては メモリ だけ(ディスクは 裏で 読む)。段階25:写真は キー だけ(絵は 表示する 部品が にぎる)
         posts = FeedBuilder.posts(from: dto, image: { FeedImageCache.memory($0) }, stored: FeedImageCache.isStored)
+        followedPosts = FeedBuilder.followedPosts(from: dto, image: { FeedImageCache.memory($0) }, stored: FeedImageCache.isStored)
     }
 
     /// F-Z-09:前に とった 画像を ディスクから 裏で 読む(縮めて ひらく)。読めたら 画面を 組みなおす
@@ -367,7 +401,7 @@ final class FriendFeedStore: ObservableObject {
         var keys: [String] = []
         var photoKeys: [String] = []
         if let f = dto {
-            for p in f.posted ?? [] { photoKeys.append(FeedBuilder.photoKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
+            for p in (f.posted ?? []) + (f.followed ?? []) { photoKeys.append(FeedBuilder.photoKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
             for p in f.pending ?? [] { keys.append(FeedBuilder.blurKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
         }
         if let r = roster {
@@ -380,13 +414,14 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false }
+    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
         guard SocialBackend.isAPI else { return base }
         var m = base
         m.posts = posts
+        m.followed = followedPosts          // 段階47:人数 ・ 撮った 人数には 数えない
         m.friendCount = max(base.friendCount, posts.count)
         m.shotFriends = posts.filter(\.published).count
         if let r = roster {                 // Friend の 一覧・来た 申請(アバター・共通の Friend)
@@ -413,7 +448,7 @@ final class FriendFeedStore: ObservableObject {
         do {
             let f: FeedDTO = try await LattagAPI.get("/v1/feed")
             failed = false; lastUpdated = Date()
-            if f.lights_off == true { lightsOff = true; dto = nil; posts = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
+            if f.lights_off == true { lightsOff = true; dto = nil; posts = []; followedPosts = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
             lightsOff = false
             dto = f; saveDisk(f); rebuild()
             await loadImages(f)
@@ -471,7 +506,7 @@ final class FriendFeedStore: ObservableObject {
     /// 足りない 画像を 取る。取れた ぶんから 順に 反映
     private func loadImages(_ f: FeedDTO) async {
         var jobs: [(String, URL)] = []
-        for p in f.posted ?? [] {
+        for p in (f.posted ?? []) + (f.followed ?? []) {          // 段階47:フォロー中の 写真も 同じ 置き場(7日で 消える)
             if let u = p.url.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.photoKey(p.id), u)) }      // 写真は ディスクに 置く だけ(prefetch)
             if let o = p.owner, let k = FeedBuilder.avatarKey(o), let u = o.avatarUrl.flatMap(URL.init(string:)) { jobs.append((k, u)) }
         }

@@ -198,6 +198,51 @@ enum LTCopy {
         "invite.sheet.approve": "承認してから",
         "invite.sheet.copied": "コピーしました",
         "invite.sheet.later": "あとで",
+        "public.settings.title": "アカウントの公開",
+        "public.settings.subPrivate": "鍵・写真は友だちだけ",
+        "public.settings.subPublic": "公開・だれでも写真を見られる",
+        "public.followers": "フォロワー",
+        "public.followers.sub": "あなたをフォローしている人",
+        "public.following": "フォロー中",
+        "public.following.sub": "あなたがフォローしている人",
+        "public.option.private": "鍵",
+        "public.option.privateSub": "写真は友だちだけ",
+        "public.option.public": "公開",
+        "public.option.publicSub": "だれでも写真を見られる",
+        "public.confirm.toPublic.title": "公開にしますか",
+        "public.confirm.toPublic.anyone": "@IDを知っている人なら、だれでも写真を見られます",
+        "public.confirm.toPublic.follow": "承認なしでフォローされます",
+        "public.confirm.toPublic.place": "場所は出ません",
+        "public.confirm.toPublic.back": "鍵にもどすと、フォロワーは全員外れます",
+        "public.confirm.toPublic.button": "公開にする",
+        "public.confirm.toPrivate.title": "鍵にもどしますか",
+        "public.confirm.toPrivate.followers": "フォロワーは全員外れます。相手には知らされません",
+        "public.confirm.toPrivate.friends": "友だちはそのままです",
+        "public.confirm.toPrivate.photos": "公開だった写真も、友だちだけに見えます",
+        "public.confirm.toPrivate.button": "鍵にする",
+        "public.limited": "今日はもう切りかえられません",
+        "public.follow": "フォロー",
+        "public.requestFriend": "友だち申請",
+        "public.unfollow.title": "フォローをやめますか",
+        "public.unfollow.button": "フォローをやめる",
+        "public.unfollow.note": "相手には知らされません",
+        "public.privateAccount": "友だちだけに写真を見せています",
+        "public.privateAccount.toast": "鍵アカウントです。友だち申請をしてください",
+        "public.recent.note": "公開の写真・7日で消えます",
+        "public.recent.locked": "9:00にひらきます",
+        "public.recent.empty": "公開の写真はまだありません",
+        "public.feed.sub": "フォロー中の人の公開の写真",
+        "public.chip.friendsOnly": "友だちだけ",
+        "public.chip.hint": "オンにすると、この1枚は友だちだけに見えます",
+        "public.list.remove": "外す",
+        "public.list.removeTitle": "{name}をフォロワーから外しますか",
+        "public.list.removeNote": "相手には知らされません。またフォローされることがあります。止めたい時はブロックしてください",
+        "public.list.unfollow": "やめる",
+        "public.list.emptyFollowers": "まだフォロワーはいません",
+        "public.list.emptyFollowing": "まだだれもフォローしていません",
+        "public.pref.newFollower": "新しいフォロワー",
+        "public.pref.newFollowerSub": "だれかにフォローされた時",
+        "public.rateLimited": "しばらくしてから、もう一度",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -603,4 +648,94 @@ enum LTCopy {
     static var inviteSheetCopied: String { text("invite.sheet.copied") }
     /// あとで
     static var inviteSheetLater: String { text("invite.sheet.later") }
+    /// アカウントの公開
+    static var publicSettingsTitle: String { text("public.settings.title") }
+    /// 鍵・写真は友だちだけ
+    static var publicSettingsSubPrivate: String { text("public.settings.subPrivate") }
+    /// 公開・だれでも写真を見られる
+    static var publicSettingsSubPublic: String { text("public.settings.subPublic") }
+    /// フォロワー
+    static var publicFollowers: String { text("public.followers") }
+    /// あなたをフォローしている人
+    static var publicFollowersSub: String { text("public.followers.sub") }
+    /// フォロー中
+    static var publicFollowing: String { text("public.following") }
+    /// あなたがフォローしている人
+    static var publicFollowingSub: String { text("public.following.sub") }
+    /// 鍵
+    static var publicOptionPrivate: String { text("public.option.private") }
+    /// 写真は友だちだけ
+    static var publicOptionPrivateSub: String { text("public.option.privateSub") }
+    /// 公開
+    static var publicOptionPublic: String { text("public.option.public") }
+    /// だれでも写真を見られる
+    static var publicOptionPublicSub: String { text("public.option.publicSub") }
+    /// 公開にしますか
+    static var publicConfirmToPublicTitle: String { text("public.confirm.toPublic.title") }
+    /// @IDを知っている人なら、だれでも写真を見られます
+    static var publicConfirmToPublicAnyone: String { text("public.confirm.toPublic.anyone") }
+    /// 承認なしでフォローされます
+    static var publicConfirmToPublicFollow: String { text("public.confirm.toPublic.follow") }
+    /// 場所は出ません
+    static var publicConfirmToPublicPlace: String { text("public.confirm.toPublic.place") }
+    /// 鍵にもどすと、フォロワーは全員外れます
+    static var publicConfirmToPublicBack: String { text("public.confirm.toPublic.back") }
+    /// 公開にする
+    static var publicConfirmToPublicButton: String { text("public.confirm.toPublic.button") }
+    /// 鍵にもどしますか
+    static var publicConfirmToPrivateTitle: String { text("public.confirm.toPrivate.title") }
+    /// フォロワーは全員外れます。相手には知らされません
+    static var publicConfirmToPrivateFollowers: String { text("public.confirm.toPrivate.followers") }
+    /// 友だちはそのままです
+    static var publicConfirmToPrivateFriends: String { text("public.confirm.toPrivate.friends") }
+    /// 公開だった写真も、友だちだけに見えます
+    static var publicConfirmToPrivatePhotos: String { text("public.confirm.toPrivate.photos") }
+    /// 鍵にする
+    static var publicConfirmToPrivateButton: String { text("public.confirm.toPrivate.button") }
+    /// 今日はもう切りかえられません
+    static var publicLimited: String { text("public.limited") }
+    /// フォロー
+    static var publicFollow: String { text("public.follow") }
+    /// 友だち申請
+    static var publicRequestFriend: String { text("public.requestFriend") }
+    /// フォローをやめますか
+    static var publicUnfollowTitle: String { text("public.unfollow.title") }
+    /// フォローをやめる
+    static var publicUnfollowButton: String { text("public.unfollow.button") }
+    /// 相手には知らされません
+    static var publicUnfollowNote: String { text("public.unfollow.note") }
+    /// 友だちだけに写真を見せています
+    static var publicPrivateAccount: String { text("public.privateAccount") }
+    /// 鍵アカウントです。友だち申請をしてください
+    static var publicPrivateAccountToast: String { text("public.privateAccount.toast") }
+    /// 公開の写真・7日で消えます
+    static var publicRecentNote: String { text("public.recent.note") }
+    /// 9:00にひらきます
+    static var publicRecentLocked: String { text("public.recent.locked") }
+    /// 公開の写真はまだありません
+    static var publicRecentEmpty: String { text("public.recent.empty") }
+    /// フォロー中の人の公開の写真
+    static var publicFeedSub: String { text("public.feed.sub") }
+    /// 友だちだけ
+    static var publicChipFriendsOnly: String { text("public.chip.friendsOnly") }
+    /// オンにすると、この1枚は友だちだけに見えます
+    static var publicChipHint: String { text("public.chip.hint") }
+    /// 外す
+    static var publicListRemove: String { text("public.list.remove") }
+    /// {name}をフォロワーから外しますか
+    static func publicListRemoveTitle(name: String) -> String { text("public.list.removeTitle", ["name": name]) }
+    /// 相手には知らされません。またフォローされることがあります。止めたい時はブロックしてください
+    static var publicListRemoveNote: String { text("public.list.removeNote") }
+    /// やめる
+    static var publicListUnfollow: String { text("public.list.unfollow") }
+    /// まだフォロワーはいません
+    static var publicListEmptyFollowers: String { text("public.list.emptyFollowers") }
+    /// まだだれもフォローしていません
+    static var publicListEmptyFollowing: String { text("public.list.emptyFollowing") }
+    /// 新しいフォロワー
+    static var publicPrefNewFollower: String { text("public.pref.newFollower") }
+    /// だれかにフォローされた時
+    static var publicPrefNewFollowerSub: String { text("public.pref.newFollowerSub") }
+    /// しばらくしてから、もう一度
+    static var publicRateLimited: String { text("public.rateLimited") }
 }

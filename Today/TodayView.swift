@@ -1333,7 +1333,7 @@ struct TodayView: View {
     private func saveCapturedShot(photo: UIImage, tags: [String], place: String?, shotIndex: Int) {
         let captureDate = Date()
         let music = MusicDraft.load()   // v22 L-4:撮ったときの 1曲
-        LastShotCaption.record(tags: tags, music: music)   // v98:次の 1枚は 空から
+        LastShotCaption.record(tags: tags, music: music, captureDate: captureDate)   // v98:次の 1枚は 空から(段階47:「友だちだけ」は この 1枚に 結びつける)
         markRevealBaseline()
         let background = BackgroundTaskBox.begin(name: "later.saveShot")
         Task { @MainActor in
@@ -1375,7 +1375,7 @@ struct TodayView: View {
     private func saveCapturedVideo(_ video: RecordedVideo, tags: [String], place: String?) {
         let captureDate = Date()
         let music = MusicDraft.load()   // v22 L-4
-        LastShotCaption.record(tags: tags, music: music)
+        LastShotCaption.record(tags: tags, music: music, captureDate: captureDate)
         markRevealBaseline()
         Task { @MainActor in
             // もとの ふつう映像を置く(RETRO-8 は裏で書き出す。終わったら入れかわって、もとは消える)

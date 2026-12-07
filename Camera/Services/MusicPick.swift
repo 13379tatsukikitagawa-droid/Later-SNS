@@ -62,6 +62,8 @@ enum LastShotCaption {
         var day: String
         var tags: [String]
         var music: MusicPick?
+        /// 段階47:公開垢の「友だちだけ」(前の 版の 控えは nil = オフ)
+        var friendsOnly: Bool? = nil
     }
 
     /// 1枚 保存した 合図(タグ画面が ひらいたまま でも 空に もどる)
@@ -78,13 +80,17 @@ enum LastShotCaption {
     }
 
     /// 撮れた(保存の 流れに 入った):今の 状態を 覚えて、下書き(タグ ・ 音楽)を 消す
-    static func record(tags: [String], music: MusicPick?) {
-        if !tags.isEmpty || music != nil {
-            let entry = Entry(day: today, tags: tags, music: music)
+    /// 段階47:captureDate を わたすと、その 1枚に「友だちだけ」を 結びつけてから 空に する
+    static func record(tags: [String], music: MusicPick?, captureDate: Date? = nil) {
+        let friendsOnly = AudienceDraftS47.load()
+        if let captureDate { AudienceDraftS47.stamp(clientID: QueuedShot.clientID(for: captureDate), friendsOnly: friendsOnly) }
+        if !tags.isEmpty || music != nil || friendsOnly {
+            let entry = Entry(day: today, tags: tags, music: music, friendsOnly: friendsOnly ? true : nil)
             if let data = try? JSONEncoder().encode(entry) { UserDefaults.standard.set(data, forKey: entryKey) }
         }
         TagDraft.clear()
         MusicDraft.save(nil)
+        AudienceDraftS47.clear()                // 段階47:次の 1枚は 公開から(さっきと 同じ で もどせる)
         UserDefaults.standard.set(true, forKey: freshKey)
         NotificationCenter.default.post(name: didShoot, object: nil)
     }
@@ -93,7 +99,7 @@ enum LastShotCaption {
     static func load() -> Entry? {
         guard let data = UserDefaults.standard.data(forKey: entryKey),
               let e = try? JSONDecoder().decode(Entry.self, from: data), e.day == today,
-              !e.tags.isEmpty || e.music != nil else { return nil }
+              !e.tags.isEmpty || e.music != nil || e.friendsOnly == true else { return nil }
         return e
     }
 

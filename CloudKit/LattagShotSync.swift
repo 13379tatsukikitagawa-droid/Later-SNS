@@ -194,6 +194,8 @@ nonisolated struct QueuedShot: Codable, Sendable {
     var durationMs: Int? = nil
     /// 動画を 送り終えた(または 送らないと 決めた:古い サーバー ・ 6MB こえ ・ 書き出せなかった)
     var videoDone: Bool? = nil
+    /// 段階47:撮った 時の 公開範囲("friends" | "public")。前の 版の 列(nil)は 送らない(サーバーが 持ち主の 公開範囲から 決める)
+    var audience: String? = nil
     struct Song: Codable, Sendable { var id: String; var title: String; var artist: String }
 
     var isVideo: Bool { kind == "video" }
@@ -209,6 +211,7 @@ nonisolated struct QueuedShot: Codable, Sendable {
             b["kind"] = "video"
             if let d = durationMs { b["durationMs"] = max(0, min(d, 120_000)) }
         }
+        if let a = audience, ShotAudienceS47(rawValue: a) != nil { b["audience"] = a }     // 段階47(古い サーバーは 無視 ・ 友だちだけの まま)
         return b
     }
 
@@ -565,6 +568,8 @@ enum LattagShotSync {
         let song = music.map { QueuedShot.Song(id: $0.songID ?? $0.link ?? $0.title, title: $0.title, artist: $0.artist) }
         var item = QueuedShot(clientID: id, captureMs: captureDate.timeIntervalSince1970 * 1000, tags: tags, place: place, song: song)
         if posterLater { item.kind = "video"; item.durationMs = videoDurationMs }
+        // 段階47:撮った 時の 公開範囲(鍵垢 = friends ・ 公開垢 = チップ「友だちだけ」で 決める)
+        item.audience = AudienceDraftS47.audienceForQueue(visibilityRaw: MyVisibilityS47.storedRaw(), friendsOnly: AudienceDraftS47.friendsOnly(clientID: id))
         let dir = queueDir.appendingPathComponent(id, isDirectory: true)
         // 別の 場所で 3つ そろえてから 列に 移す(書いて いる 途中の 1枚を「こわれた」と 見て 消さない ため)
         let staging = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
