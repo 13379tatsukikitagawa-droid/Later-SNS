@@ -63,6 +63,9 @@ struct V152TeaserTests {
         TeaserStoreV152.mark(shotDay: d)
         #expect(TeaserStoreV152.wasTeased(shotDay: d.addingTimeInterval(3600)))       // 同じ日
         #expect(!TeaserStoreV152.wasTeased(shotDay: other))
+        for i in 1...70 { TeaserStoreV152.mark(shotDay: d.addingTimeInterval(-86_400 * Double(i))) }   // 60日を こえても
+        TeaserStoreV152.mark(shotDay: d)
+        #expect(TeaserStoreV152.wasTeased(shotDay: d))                                  // いちばん 新しく 予告した 日は のこる
     }
 }
 

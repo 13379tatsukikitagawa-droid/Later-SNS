@@ -5,11 +5,12 @@ import UIKit
 /// 解禁前の写真に使う、とても小さな画像(22 × 48 px・PNG 数KB)と、その段階表示。
 /// 高解像度の写真は、解禁前には使わない。色は元の写真から取るので、夕焼けは橙、夜は青と分かる。
 enum MosaicRenderer {
-    static let tinyColumns = 22
-    static let tinyRows = 48
+    nonisolated static let tinyColumns = 22
+    nonisolated static let tinyRows = 48
 
     /// フィルム加工後の画像から、mosaicTiny(PNG)を作る。画面いっぱいに合わせて中央を切りとる。
-    static func makeTiny(from imageData: Data) -> Data? {
+    /// 段階38:メインの 外(ShotEncoder)で 作る ため nonisolated
+    nonisolated static func makeTiny(from imageData: Data) -> Data? {
         guard let source = CGImageSourceCreateWithData(imageData as CFData, nil) else { return nil }
         // 全体を読まず、小さく縮めてから使う(向きも直す)
         let options: [CFString: Any] = [
@@ -31,7 +32,7 @@ enum MosaicRenderer {
     }
 
     /// 縦横比を保ったまま、枠をいっぱいに満たす描画の範囲
-    static func aspectFillRect(imageSize: CGSize, in target: CGSize) -> CGRect {
+    nonisolated static func aspectFillRect(imageSize: CGSize, in target: CGSize) -> CGRect {
         guard imageSize.width > 0, imageSize.height > 0 else { return CGRect(origin: .zero, size: target) }
         let scale = max(target.width / imageSize.width, target.height / imageSize.height)
         let size = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)

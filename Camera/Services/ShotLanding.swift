@@ -19,6 +19,60 @@ enum ShotTiming {
     static let chekiTilt: Double = -5
 }
 
+/// 段階38:撮った あとの 動き(ブリンク → ミルク色の チェキ → ホームへ とぶ → とまる)の 間は、
+/// 写真を 焼く(CI の LUT ・ JPEG)・ SwiftData に 入れる などの 重い 処理を 始めない。
+/// シャッターで begin、物干しに とまったら(少し 待って)end。とまらなかった 時も maxHold で かならず ひらく(保存は 止まらない)
+@MainActor
+final class ShotMotionGate {
+    static let shared = ShotMotionGate()
+
+    /// 動きの いちばん 長い 時間(とまる 1.68秒)+ ゆとり。これを すぎたら 動きの 途中でも ひらく
+    nonisolated static let maxHold: Double = ShotTiming.flyStart + ShotTiming.flyDuration + 0.6
+    /// とまった あと すこし 待つ(とまった コマ ・ 振動と 保存を かさねない)
+    nonisolated static let settle: Double = 0.12
+
+    private(set) var isMoving = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var token = 0
+
+    nonisolated init() {}
+
+    /// シャッターが 切れた(録画が 止まった)瞬間に 呼ぶ
+    func begin(maxHold: Double = ShotMotionGate.maxHold) {
+        isMoving = true
+        token &+= 1
+        let mine = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + maxHold) { [weak self] in
+            guard let self, self.token == mine else { return }
+            self.end()
+        }
+    }
+
+    /// 動きが おわった(とまった ・ 現像の 画面へ ・ 撮れなかった)
+    func end(after delay: Double = 0) {
+        guard delay > 0 else { open(); return }
+        let mine = token
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.token == mine else { return }
+            self.open()
+        }
+    }
+
+    /// 動いて いなければ すぐ 返る
+    func waitUntilStill() async {
+        guard isMoving else { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    private func open() {
+        if isMoving { CaptureSignpost.mark("motionGateOpen") }   // Instruments / DEBUG ログ:ここから 焼く ・ 保存
+        isMoving = false
+        let list = waiters
+        waiters = []
+        for w in list { w.resume() }
+    }
+}
+
 /// 撮ったチェキの引きつぎ(撮影画面 → ホーム)
 struct ShotHandOff: Equatable {
     let id = UUID()
@@ -79,7 +133,10 @@ struct MilkCheki: View {
             let w = proxy.size.width
             let pad = w * 0.06
             ZStack(alignment: .top) {
+                // 段階38:影は 紙(角丸の 板)だけに かける。中身は ぜんぶ 紙の 内側なので 見た目は 同じ。
+                // まとめて かけると 毎コマ 大きさが 変わる たびに 全体を 画面の 外で 描きなおす(とぶ 間 重い)
                 RoundedRectangle(cornerRadius: w * 0.02, style: .continuous).fill(Color(hex: "F7F4EE"))
+                    .shadow(color: .black.opacity(0.35), radius: 14, y: 12)
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
                         if isVideo { sprockets(width: w * 0.045) }
@@ -104,7 +161,6 @@ struct MilkCheki: View {
                 .padding(pad)
             }
         }
-        .shadow(color: .black.opacity(0.35), radius: 14, y: 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isVideo ? "動画。あしたの朝 9:00 に ひらきます" : "写真。あしたの朝 9:00 に ひらきます")
     }

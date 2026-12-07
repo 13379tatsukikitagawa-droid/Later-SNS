@@ -13,7 +13,9 @@ enum TeaserStoreV152 {
     }
     /// shotDay = 予告した 写真を 撮った 日
     static func mark(shotDay: Date) {
-        var all = Set(UserDefaults.standard.stringArray(forKey: key) ?? []); all.insert(dayKey(shotDay))
+        // 新しく 予告した 日を うしろに 足し、新しい 方から 60日 だけ のこす(Set の suffix は 順番が 決まらず、足した 日を 捨てる ことが あった)
+        let k = dayKey(shotDay)
+        var all = (UserDefaults.standard.stringArray(forKey: key) ?? []).filter { $0 != k }; all.append(k)
         UserDefaults.standard.set(Array(all.suffix(60)), forKey: key)
     }
     static func wasTeased(shotDay: Date) -> Bool { (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(dayKey(shotDay)) }

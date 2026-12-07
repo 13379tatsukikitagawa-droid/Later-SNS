@@ -107,8 +107,6 @@ struct TodayView: View {
     /// 昨日を見る画面の範囲
     @State private var yesterdayScope: YesterdayScope = .everyone
     @State private var syncStatus: SyncStatus = .loading
-    /// 撮った1枚の保存(端末)。ホームへもどるときに、終わっているかを見る
-    @State private var shotSaveTask: Task<Bool, Never>?
     @State private var developTexture: UIImage?
     /// 起動アニメーションの1本の時計(nilなら出していない・終わった)
     @State private var launchClock: LaunchClock?
@@ -137,9 +135,9 @@ struct TodayView: View {
     @State private var serverRevealForce = false        // DEBUG:端末の 枚数の めやすを 無視
     /// 現像の画面の あとで、チェキを カードへ とばす
     @State private var pendingHandOff: ShotHandOff?
-    /// 撮った 1枚の 保存の 前の「前日の ひらいた数 / 前日の 枚数」と、保存の 結果
-    @State private var revealBaseline: (opened: Int, total: Int)?
-    @State private var lastSaveOK: Bool?
+    /// 撮った 1枚の 保存の 前の「前日の ひらいた数 / 前日の 枚数」と、保存の 結果。
+    /// 段階38:画面に 出さない 値なので @State に しない(撮った あとの 動きの 間に 書いても 画面ぜんぶを 描きなおさない)
+    @State private var saveBook = ShotSaveBook()
 
     private let v5Signals = HomeV5Signals.shared
 
@@ -540,6 +538,7 @@ struct TodayView: View {
                     },
                     onShot: { handOff in MusicPlayback.shared.fadeOut(); landShot(handOff) },
                     onCaptureFailed: {
+                        ShotMotionGate.shared.end()   // 焼く 物が ない
                         FilmCounter.shared.refundLast(reason: "noPhoto")   // 撮れなかった:数えない
                         FilmLanding.shared.pending = nil
                         presentToast("撮れませんでした。もう一度", kind: .error)
@@ -1343,23 +1342,26 @@ struct TodayView: View {
         LastShotCaption.record(tags: tags, music: music)   // v98:次の 1枚は 空から
         markRevealBaseline()
         let background = BackgroundTaskBox.begin(name: "later.saveShot")
-        shotSaveTask = Task { @MainActor in
+        Task { @MainActor in
             defer { background.end() }
+            // 段階38:焼く(ShotEncoder の 中)・ SwiftData への 保存は、撮った あとの 動き(物干しに とまる まで)が おわってから
             guard let encoded = await ShotEncoder.encoded(for: photo) else {
                 print("[PhotoSave Error] 撮った1枚を、保存の形にできませんでした")
                 FilmCounter.shared.refundLast(reason: "encodeFailed")   // 保存できなかった:数えない
-                lastSaveOK = false
+                saveBook.lastSaveOK = false
                 return false
             }
             CaptureSignpost.mark("encoded")
+            await ShotMotionGate.shared.waitUntilStill()
             if let thumb = encoded.thumbnailData { revealWaitThumb = ("revealWait-\(captureDate.timeIntervalSince1970)", thumb) }   // F-C-04:待つ 幕の ぼかし用
             let meta = PendingShotStore.Meta(id: UUID(), captureDate: captureDate, tags: tags, place: place, music: music, filmVersion: encoded.filmVersion)
             let data = encoded.imageData
             let wrote = await Task.detached(priority: .userInitiated) { PendingShotStore.write(imageData: data, meta: meta) }.value
-            let extras = ExposureDayStore.Extras(colorHex: encoded.colorHex, thumbnailData: encoded.thumbnailData, toneHexes: encoded.toneHexes, filmVersion: encoded.filmVersion)
+            let extras = ExposureDayStore.Extras(colorHex: encoded.colorHex, thumbnailData: encoded.thumbnailData, toneHexes: encoded.toneHexes, filmVersion: encoded.filmVersion,
+                                                 mosaicTiny: encoded.mosaicTiny)
             let ok = saveExposure(imageData: data, exposureStart: captureDate, tags: tags, locationName: place, extras: extras, music: music)
             CaptureSignpost.mark("saved", ok ? "ok" : "failed")   // ③ 写真が返る → 保存
-            lastSaveOK = ok
+            saveBook.lastSaveOK = ok
             if ok, wrote {
                 let id = meta.id
                 Task.detached(priority: .utility) { PendingShotStore.remove(id) }
@@ -1385,15 +1387,17 @@ struct TodayView: View {
             // もとの ふつう映像を置く(RETRO-8 は裏で書き出す。終わったら入れかわって、もとは消える)
             guard let name = try? LaterVideoStore.adopt(video.url, prefix: LaterVideoStore.rawPrefix) else {
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
-                lastSaveOK = false
+                saveBook.lastSaveOK = false
                 presentToast("動画を、保存できませんでした", kind: .error)
                 FilmLanding.shared.pending = nil
                 return
             }
             let poster = video.poster
-            let made = await Task.detached(priority: .userInitiated) { ShotEncoder.dayExtras(from: poster) }.value
-            let extras = ExposureDayStore.Extras(colorHex: made.colorHex, thumbnailData: made.thumbnailData, toneHexes: made.toneHexes)
-            if let thumb = made.thumbnailData { revealWaitThumb = ("revealWait-\(captureDate.timeIntervalSince1970)", thumb) }   // F-C-04
+            await ShotMotionGate.shared.waitUntilStill()   // 段階38:色 ・ 保存は とぶ 動きの あと
+            let made = await Task.detached(priority: .userInitiated) { (extras: ShotEncoder.dayExtras(from: poster), tiny: MosaicRenderer.makeTiny(from: poster)) }.value
+            let (madeExtras, tiny) = (made.extras, made.tiny)
+            let extras = ExposureDayStore.Extras(colorHex: madeExtras.colorHex, thumbnailData: madeExtras.thumbnailData, toneHexes: madeExtras.toneHexes, mosaicTiny: tiny)
+            if let thumb = madeExtras.thumbnailData { revealWaitThumb = ("revealWait-\(captureDate.timeIntervalSince1970)", thumb) }   // F-C-04
             guard let user = currentUser else { return }
             do {
                 try DailyExposureStore.save(
@@ -1408,14 +1412,14 @@ struct TodayView: View {
                     video: (name, video.duration),
                     music: music
                 )
-                lastSaveOK = true
+                saveBook.lastSaveOK = true
                 RetroExportQueue.context = context
                 RetroExportQueue.enqueue(.init(rawName: name, captureDate: captureDate, velocities: video.velocities))
             } catch {
                 LaterVideoStore.deleteLocal(name)
                 FilmLanding.shared.pending = nil
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
-                lastSaveOK = false
+                saveBook.lastSaveOK = false
                 presentToast("動画を、保存できませんでした", kind: .error)
             }
         }
@@ -1425,9 +1429,10 @@ struct TodayView: View {
     /// 今日の film まで自動でスクロールし、物干しの空きこまへ とばす(ShotFlightOverlay)
     private func landShot(_ handOff: ShotHandOff) {
         // 【D】この 1枚の 保存で、前日の 次の 1枚が ひらく はずなら、保存の 成功を 待って 現像の画面へ
-        let baseline = revealBaseline ?? currentRevealBaseline()
-        revealBaseline = nil   // 1枚ごとに 使いきる(前の 1枚の 値を 使いまわさない)
+        let baseline = saveBook.revealBaseline ?? currentRevealBaseline()
+        saveBook.revealBaseline = nil   // 1枚ごとに 使いきる(前の 1枚の 値を 使いまわさない)
         if revealRequest == nil, pendingHandOff == nil, baseline.opened < baseline.total {
+            ShotMotionGate.shared.end()   // 段階38:とばずに 現像の 画面を 待つ(保存の 成功を 待つので すぐ 焼く)
             pendingHandOff = handOff
             var instant = Transaction()
             instant.disablesAnimations = true
@@ -1452,7 +1457,7 @@ struct TodayView: View {
         if SocialBackend.isAPI { await waitForServerReveal(); return }      // ひらく 写真は サーバーが 選んだ 1枚だけ
         let deadline = Date().addingTimeInterval(3)
         while Date() < deadline {
-            if lastSaveOK == false { break }
+            if saveBook.lastSaveOK == false { break }
             let opened = OwnReveal.openedYesterdayCount(now: clock())
             if opened > baseline.opened, let request = revealTarget(ordinal: opened, playsReveal: true) {
                 withAnimation(.easeOut(duration: 0.25)) { revealRequest = request }
@@ -1483,7 +1488,7 @@ struct TodayView: View {
         loop: while true {
             online = LattagShotSync.isOnline
             let onServer = LattagShotSync.latestClientID.map { LattagShotSync.isOnServer($0) } ?? false
-            switch RevealPrepRules.waitStep(online: online, saveOK: lastSaveOK, onServer: onServer, elapsed: Date().timeIntervalSince(start)) {
+            switch RevealPrepRules.waitStep(online: online, saveOK: saveBook.lastSaveOK, onServer: onServer, elapsed: Date().timeIntervalSince(start)) {
             case .saveFailed: result = .nothing; break loop
             case .saveUnknown: result = .nothing; saveUnknown = true; break loop       // 保存の 結果が まだ:「準備中」に しない(あとで 見る だけ)
             case .offlineNow, .timedOut: result = .offline; break loop
@@ -1716,8 +1721,8 @@ struct TodayView: View {
 
     /// 保存を 始める 前の「前日の ひらいた数 / 前日の 枚数」を 覚える(この 1枚で 次の 1枚が ひらくか)
     private func markRevealBaseline() {
-        revealBaseline = currentRevealBaseline()
-        lastSaveOK = nil
+        saveBook.revealBaseline = currentRevealBaseline()
+        saveBook.lastSaveOK = nil
     }
 
     private func currentRevealBaseline() -> (opened: Int, total: Int) {
@@ -1729,6 +1734,7 @@ struct TodayView: View {
     /// テープでとまった(トン)。3こめなら、3枚が順にゆれて success
     private func shotLanded(_ handOff: ShotHandOff) {
         Haptics.play(.land)
+        ShotMotionGate.shared.end(after: ShotMotionGate.settle)   // 段階38:とまった。少し あとから 焼く ・ 保存
         let landing = FilmLanding.shared
         landing.landedIndex = handOff.index
         landing.landedToken &+= 1
