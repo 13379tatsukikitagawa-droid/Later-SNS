@@ -378,9 +378,16 @@ struct FriendsV68View: View {
         Haptics.play(.click)
         busyIDs.insert(p.id)
         Task {
-            let ok = await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: me?.username ?? "")
-            // F-G-08:成功は ボタンが「申請中」に 変わる ことで 見せる(トーストは 出さない)。失敗は エラーの 知らせ(6秒)
-            await MainActor.run { busyIDs.remove(p.id); if ok { sentTo.insert(p.id); Haptics.play(.success) } else { Haptics.play(.warn); show(FriendActionV165.failedText, .error) } }
+            let o = await FriendRequests.sendOutcome(to: rn, toName: p.name, myName: myName, myUsername: me?.username ?? "")
+            // F-G-08:成功は ボタンが「申請中」(おたがいに 申請 → すぐ「友だち」)に 変わる ことで 見せる(トーストは 出さない)。失敗は エラーの 知らせ(6秒)
+            await MainActor.run {
+                busyIDs.remove(p.id)
+                switch o {
+                case .friends?: acceptedTo.insert(p.id); LTHaptics.play(.friend)
+                case .requested?: sentTo.insert(p.id); Haptics.play(.success)
+                case nil: Haptics.play(.warn); show(FriendActionV165.failedText, .error)
+                }
+            }
         }
     }
 
@@ -486,7 +493,9 @@ struct FriendsV68View: View {
                 Text("さいしょの\(LTCopy.wordFriend)を招待しよう。\nつながると、あしたの朝9:00にきのうを見せあえます。").font(Typo.ui(600, 13.5)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 30)
             }
-            Text("名前で見つかるのは「名前で見つかる」がオンの人だけ")      // F-D-08:「友だちの数は、どこにも出ません。」は 消した.font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            // F-D-08:「友だちの数は、どこにも出ません。」は 消した
+            Text("名前で見つかるのは「名前で見つかる」がオンの人だけ")
+                .font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 28)
         }
     }

@@ -427,7 +427,8 @@ struct OBNoticeCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack { Text(Brand.name).font(LTFont.fixed(13.5, weight: .bold)); Spacer(); Text("9:00").font(LTFont.fixed(12, weight: .semibold)).foregroundStyle(.white.opacity(0.55)) }
                     .frame(height: 16)
-                Text("きのうが、ひらきました").font(LTFont.fixed(14.5, weight: .semibold))   // 通知の 見本(決めうちの 枠の 飾り).frame(height: 21, alignment: .leading)
+                // 通知の 見本(決めうちの 枠の 飾り)
+                Text("きのうが、ひらきました").font(LTFont.fixed(14.5, weight: .semibold)).frame(height: 21, alignment: .leading)
             }
             .foregroundStyle(.white)
             .padding(.top, 8.3)

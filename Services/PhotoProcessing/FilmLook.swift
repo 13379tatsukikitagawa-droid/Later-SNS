@@ -130,7 +130,8 @@ nonisolated final class FilmLook: @unchecked Sendable {
         let ext = input.extent
         var img = lut(input, retro8LUT)
         img = img.applyingFilter("CISharpenLuminance", parameters: [kCIInputSharpnessKey: Retro8.sharpness, kCIInputRadiusKey: Retro8.sharpRadius]).cropped(to: ext)
-        return grain(over: img, alpha: Retro8.grainAlpha, seed: UInt64(max(0, frame) / 2))   // 粒子の 位置は 2こまに 1回(15回/秒).cropped(to: ext).settingAlphaOne(in: ext)
+        // 粒子の 位置は 2こまに 1回(15回/秒)
+        return grain(over: img, alpha: Retro8.grainAlpha, seed: UInt64(max(0, frame) / 2)).cropped(to: ext).settingAlphaOne(in: ext)
     }
 
     // MARK: 部品

@@ -290,8 +290,8 @@ struct HomeV64Host: View {
         var a = FriendProfileActionsV147()
         a.openStory = { pid in close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .openStoryV147, object: pid) } }
         a.request = { pid in   // F-D-02:返事を 返す(結果を すてない)
-            guard let p = PeopleStoreV147.shared.person(pid) else { return false }
-            return await FriendRequests.send(to: pid, toName: p.name, myName: src.avatarName)
+            guard let p = PeopleStoreV147.shared.person(pid) else { return nil }
+            return await FriendRequests.sendOutcome(to: pid, toName: p.name, myName: src.avatarName)
         }
         a.accept = { pid in await approveRequest(pid) }
         a.decline = { pid in await declineRequest(pid) }
