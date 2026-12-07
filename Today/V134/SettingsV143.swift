@@ -91,7 +91,7 @@ struct SettingsV143Sheet: View {
                     .accessibilityAddTraits(.isToggle)
                     .accessibilityIdentifier("settings.haptics")
                     divider
-                    row("通知", SocialBackend.isAPI ? "9:00と、申請・メッセージ" : "9:00と、ラストコール") { LTHaptics.play(.sheet); showsNotif = true }   // F-G-02:効く スイッチだけ
+                    row("通知", NotifSwitchRulesV170.settingsSubtitle(isAPI: SocialBackend.isAPI)) { LTHaptics.play(.sheet); showsNotif = true }   // F-G-02:効く スイッチだけ
                     divider
                     row("場所", "写真につける場所の、いつもの設定") { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
                 }.padding(.top, 14)

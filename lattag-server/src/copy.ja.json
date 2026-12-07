@@ -249,5 +249,7 @@
   "s51_dm_send_failed": "送れませんでした。書いた文はのこっています",
   "s51_dm_menu_a11y": "そのほか",
   "s51_dm_send_a11y": "送る",
-  "s51_dm_cancel": "やめる"
+  "s51_dm_cancel": "やめる",
+  "s51_settings_notif_sub": "9:00と、申請",
+  "s51_yesterday_sub": "きのう"
 }

@@ -255,6 +255,8 @@ enum LTCopy {
         "s51_dm_menu_a11y": "そのほか",
         "s51_dm_send_a11y": "送る",
         "s51_dm_cancel": "やめる",
+        "s51_settings_notif_sub": "9:00と、申請",
+        "s51_yesterday_sub": "きのう",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -774,4 +776,8 @@ enum LTCopy {
     static var s51DmSendA11y: String { text("s51_dm_send_a11y") }
     /// やめる
     static var s51DmCancel: String { text("s51_dm_cancel") }
+    /// 9:00と、申請
+    static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
+    /// きのう
+    static var s51YesterdaySub: String { text("s51_yesterday_sub") }
 }
