@@ -25,7 +25,6 @@ struct HomeV64Host: View {
     @State private var shareBusy = false             // v164:カードを 上げている 間
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
     @State private var preparedShare: LattagShareItem?   // F-D-03:行き先で direct / story を 分ける 共有の 中身(openShare で 作る)
-    @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
     @State private var showSelfQR = false
     @State private var showScan = false
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
@@ -133,6 +132,7 @@ struct HomeV64Host: View {
             openWidgetRoute(); if TripLinkInbox.pending != nil { showInbox = true }
             openPushRoute()                                                                  // F-F-09:通知を 押して 起動した 時
             #if DEBUG
+            if UserDefaults.standard.string(forKey: "debugSheet") == "invitecard" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showInviteCard = true } }   // 見本どり 用(リンクの 用意を とばす)
             if let id = UserDefaults.standard.string(forKey: "debugProfileID"), !id.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { profileID = id } }   // シミュレーター確認用:起動引数 -debugProfileID <uid>
             #endif
         }
@@ -149,10 +149,9 @@ struct HomeV64Host: View {
             InviteCardSheetV136(name: me?.name ?? src.avatarName, handle: HandleRules.normalize(me?.username ?? ""), link: myLink, text: myShareText,
                                 storyText: SocialBackend.isAPI ? preparedShare?.storyText : myShareText, shareItem: SocialBackend.isAPI ? preparedShare : nil,
                                 tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
-                                onChangePhoto: { showIconPicker = true })
-                .sheet(isPresented: $showIconPicker) { iconPicker }
+                                onShowQR: { showInviteCard = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSelfQR = true } })   // v172:QR は 自分の QR の 全画面
                 .ltToastHost()                                                                                  // F-D-18:送った あとの 知らせは シートの 上に
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+                .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // v172:中身の 高さの リスト
         }
         .sheet(isPresented: $showFriendsSheet) {
             FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
@@ -225,18 +224,6 @@ struct HomeV64Host: View {
         NotifAskCenter.inviteSent()
     }
 
-    /// プロフィールの 写真を 変える(ProfileV82Host と 同じ 保存)
-    @ViewBuilder private var iconPicker: some View {
-        let me = UserProfile.current(from: profiles)
-        let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
-        let recent = IconPickerV81Sheet.recent(from: me?.photos ?? [])          // F-E-02:ひらいた 写真だけ(まだの 分は 鍵)
-        IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: recent, onSave: { data in
-            guard let user = me else { return }
-            user.profileImageData = data; user.profileUpdatedAt = Date(); try? modelContext.save()
-            if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
-            Task { await UserDirectoryService.publish(user) }
-        }, onClose: { showIconPicker = false }).presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
-    }
 
     // MARK: v147 プロフィール
 
@@ -406,6 +393,16 @@ struct HomeV64Host: View {
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
         y.requestsFailed = requestsFailed
         y.friendList = others.map { f in .init(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96)) }
+        #if DEBUG
+        // 見本どり 用(-debugZeroState shot1 / shot3 / yesterday / inbox):0人 Home の ②〜⑥ を 出す
+        switch UserDefaults.standard.string(forKey: "debugZeroState") {
+        case "shot1": y.shotsUsed = 1
+        case "shot3": y.shotsUsed = 3
+        case "yesterday": y.myYesterdayTimes = [now.addingTimeInterval(-20 * 3600)]
+        case "inbox": y.inboxCount = max(1, y.inboxCount)
+        default: break
+        }
+        #endif
         return y
     }
 

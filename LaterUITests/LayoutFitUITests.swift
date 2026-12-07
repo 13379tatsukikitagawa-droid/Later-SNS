@@ -23,18 +23,57 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertFalse(fa.insetBy(dx: 0.5, dy: 0.5).intersects(fb.insetBy(dx: 0.5, dy: 0.5)), "\(what) が 重なって いる:\(fa) / \(fb)", file: file, line: line)
     }
 
-    /// F-B-03:Friend 0人の Home。3つの 招待の タイルは「今日の フィルム」の バーより 上(かくれない)
-    func testZeroFriendsInviteTilesAboveFilmBar() throws {
+    /// F-B-03 ・ v172 C2:Friend 0人の Home(封筒)。見出し → チェキ ・ 封筒 が 重ならず、封筒は「今日の フィルム」の バーより 上
+    func testZeroFriendsHomeFitsAboveFilmBar() throws {
         let app = launch(Self.signedIn)
-        let tile = app.buttons["ストーリーに貼る"].firstMatch
-        try XCTSkipUnless(tile.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
+        let env = app.buttons["友だちをよぶ"].firstMatch
+        try XCTSkipUnless(env.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(2)
         let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '今日のフィルム'")).firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "今日の フィルムの バーが ない")
-        XCTAssertLessThanOrEqual(tile.frame.maxY, bar.frame.minY, "招待の タイルが バーに かくれる")
-        let cta = app.buttons["撮って招待"].firstMatch
-        XCTAssertTrue(cta.exists)
-        XCTAssertLessThanOrEqual(cta.frame.maxY, tile.frame.minY)
+        XCTAssertLessThanOrEqual(env.frame.maxY, bar.frame.minY, "封筒が バーに かくれる")
+        XCTAssertGreaterThanOrEqual(env.frame.height, 44)
+        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch
+        XCTAssertTrue(head.exists, "見出しが ない")
+        let cheki = app.buttons["zero.cheki"].firstMatch
+        let top = cheki.exists ? cheki.frame.minY : env.frame.minY
+        XCTAssertLessThanOrEqual(head.frame.maxY, top + 0.5, "見出しと 封筒(チェキ)が 重なる")
+        let bell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '通知'")).firstMatch
+        if bell.exists { XCTAssertLessThanOrEqual(bell.frame.maxY, head.frame.minY, "上の バーと 見出しが 重なる") }
+    }
+
+    /// v172:［友だちをよぶ］→ 4行の よぶ シート(LINE ・ QR ・ リンク ・ ストーリー)
+    func testZeroFriendsInviteOpensSheet() throws {
+        let app = launch(Self.signedIn)
+        let cta = app.buttons["友だちをよぶ"].firstMatch
+        try XCTSkipUnless(cta.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
+        sleep(1)
+        cta.tap()
+        // シミュレーターで サーバーに つながらない 時は「リンクを作れませんでした」の 知らせ(direct / story が そろわないと ひらかない ・ 決まり5)
+        let line = app.descendants(matching: .any)["invite.line"].firstMatch
+        let failed = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'リンクを作れませんでした'")).firstMatch
+        let end = Date().addingTimeInterval(15)
+        while Date() < end && !line.exists && !failed.exists { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+        try XCTSkipIf(failed.exists && !line.exists, "招待リンクを 作れない(サーバーに つながらない)。見た目は -debugSheet invitecard の スクショで 確かめる")
+        XCTAssertTrue(line.exists, "よぶ シートが ひらかない")
+        for id in ["invite.qr", "invite.link", "invite.story"] { XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.exists, "\(id) が ない") }
+        XCTAssertTrue(app.buttons["あとで"].firstMatch.exists)
+    }
+
+    /// v172:左の チェキ(撮る前)→ 撮影の 画面
+    func testZeroFriendsChekiOpensCamera() throws {
+        let app = launch(Self.signedIn)
+        let cheki = app.buttons["zero.cheki"].firstMatch
+        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        sleep(2)
+        cheki.tap()
+        let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。' OR label == '今日を撮る'")).firstMatch
+        let alert = app.alerts.firstMatch
+        let sys = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let end = Date().addingTimeInterval(15)
+        while Date() < end && !shutter.exists && !alert.exists && !sys.exists { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
+        if !(shutter.exists || alert.exists || sys.exists) { print("ZERO-CHEKI-DUMP\n" + app.debugDescription) }
+        XCTAssertTrue(shutter.exists || alert.exists || sys.exists, "チェキを 押しても 撮影の 画面が ひらかない")
     }
 
     /// F-A-01:サインイン。見出しと Apple の 丸、規約の 行は 重ならず、画面の 中

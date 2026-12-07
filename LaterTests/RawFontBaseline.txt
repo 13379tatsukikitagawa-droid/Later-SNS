@@ -79,7 +79,6 @@ Today/V149/ProfileHeadV149.swift	6
 Today/V149/RecapEntryV152.swift	1
 Today/V152/RecapV152.swift	5
 Today/V152/TeaserV152.swift	3
-Today/V152/ZeroFriendsHomeV156.swift	7
 Today/V164/ShareCardDebugV164.swift	6
 Today/V164/ShareCardViewsV164.swift	1
 Today/V165/FriendNoticeV165.swift	3

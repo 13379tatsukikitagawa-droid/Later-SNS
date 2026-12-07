@@ -143,6 +143,38 @@ enum LTCopy {
         "video.sound.off.a11y": "音を消す",
         "video.badge.a11y": "動画・{time}",
         "video.badge.plain.a11y": "動画",
+        "zero.heading.lead": "Open it",
+        "zero.heading.em": "together.",
+        "zero.sub": "きょうの1枚は、あしたの9:00に同時にひらく。",
+        "zero.sub.shot": "この1枚は、あしたの9:00にひらく。",
+        "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
+        "zero.cheki.tap": "タップで撮る",
+        "zero.cheki.sealed": "9:00までひみつ",
+        "zero.cheki.yesterday": "撮るとひらく",
+        "zero.cheki.a11y.ready": "きょうの1枚を撮る",
+        "zero.cheki.a11y.sealed": "じぶんのきょうの1枚。あしたの9:00にひらく",
+        "zero.cheki.a11y.yesterday": "じぶんのきのうの1枚。1枚撮るとひらく",
+        "zero.cta": "友だちをよぶ",
+        "zero.cta.inbox": "お知らせを見る",
+        "zero.hint": "LINEかQRなら、すぐつながる",
+        "zero.hint.inbox": "承認すると、友だちに",
+        "invite.sheet.heading": "Bring someone.",
+        "zero.envelope.from": "FROM",
+        "zero.envelope.to": "TO",
+        "zero.envelope.to.empty": "だれに送る？",
+        "zero.envelope.to.inbox": "だれか来ています",
+        "zero.envelope.tap": "タップして送る",
+        "zero.envelope.tap.inbox": "タップして、お知らせを見る",
+        "invite.sheet.title": "友だちをよぶ",
+        "invite.sheet.sub": "LINE・QR・リンクは、来たらすぐ友だち。\nストーリーから来た人は、あなたが承認してから。",
+        "invite.sheet.line": "LINEで送る",
+        "invite.sheet.qr": "QRを見せる",
+        "invite.sheet.link": "リンクをコピー",
+        "invite.sheet.story": "ストーリーに貼る",
+        "invite.sheet.direct": "すぐ友だち",
+        "invite.sheet.approve": "承認してから",
+        "invite.sheet.copied": "コピーしました",
+        "invite.sheet.later": "あとで",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -438,4 +470,68 @@ enum LTCopy {
     static func videoBadgeA11y(time: String) -> String { text("video.badge.a11y", ["time": time]) }
     /// 動画
     static var videoBadgePlainA11y: String { text("video.badge.plain.a11y") }
+    /// Open it
+    static var zeroHeadingLead: String { text("zero.heading.lead") }
+    /// together.
+    static var zeroHeadingEm: String { text("zero.heading.em") }
+    /// きょうの1枚は、あしたの9:00に同時にひらく。
+    static var zeroSub: String { text("zero.sub") }
+    /// この1枚は、あしたの9:00にひらく。
+    static var zeroSubShot: String { text("zero.sub.shot") }
+    /// 1枚撮ると、きのうの1枚がひらく。
+    static var zeroSubYesterday: String { text("zero.sub.yesterday") }
+    /// タップで撮る
+    static var zeroChekiTap: String { text("zero.cheki.tap") }
+    /// 9:00までひみつ
+    static var zeroChekiSealed: String { text("zero.cheki.sealed") }
+    /// 撮るとひらく
+    static var zeroChekiYesterday: String { text("zero.cheki.yesterday") }
+    /// きょうの1枚を撮る
+    static var zeroChekiA11yReady: String { text("zero.cheki.a11y.ready") }
+    /// じぶんのきょうの1枚。あしたの9:00にひらく
+    static var zeroChekiA11ySealed: String { text("zero.cheki.a11y.sealed") }
+    /// じぶんのきのうの1枚。1枚撮るとひらく
+    static var zeroChekiA11yYesterday: String { text("zero.cheki.a11y.yesterday") }
+    /// 友だちをよぶ
+    static var zeroCta: String { text("zero.cta") }
+    /// お知らせを見る
+    static var zeroCtaInbox: String { text("zero.cta.inbox") }
+    /// LINEかQRなら、すぐつながる
+    static var zeroHint: String { text("zero.hint") }
+    /// 承認すると、友だちに
+    static var zeroHintInbox: String { text("zero.hint.inbox") }
+    /// Bring someone.
+    static var inviteSheetHeading: String { text("invite.sheet.heading") }
+    /// FROM
+    static var zeroEnvelopeFrom: String { text("zero.envelope.from") }
+    /// TO
+    static var zeroEnvelopeTo: String { text("zero.envelope.to") }
+    /// だれに送る？
+    static var zeroEnvelopeToEmpty: String { text("zero.envelope.to.empty") }
+    /// だれか来ています
+    static var zeroEnvelopeToInbox: String { text("zero.envelope.to.inbox") }
+    /// タップして送る
+    static var zeroEnvelopeTap: String { text("zero.envelope.tap") }
+    /// タップして、お知らせを見る
+    static var zeroEnvelopeTapInbox: String { text("zero.envelope.tap.inbox") }
+    /// 友だちをよぶ
+    static var inviteSheetTitle: String { text("invite.sheet.title") }
+    /// LINE・QR・リンクは、来たらすぐ友だち。⏎ストーリーから来た人は、あなたが承認してから。
+    static var inviteSheetSub: String { text("invite.sheet.sub") }
+    /// LINEで送る
+    static var inviteSheetLine: String { text("invite.sheet.line") }
+    /// QRを見せる
+    static var inviteSheetQr: String { text("invite.sheet.qr") }
+    /// リンクをコピー
+    static var inviteSheetLink: String { text("invite.sheet.link") }
+    /// ストーリーに貼る
+    static var inviteSheetStory: String { text("invite.sheet.story") }
+    /// すぐ友だち
+    static var inviteSheetDirect: String { text("invite.sheet.direct") }
+    /// 承認してから
+    static var inviteSheetApprove: String { text("invite.sheet.approve") }
+    /// コピーしました
+    static var inviteSheetCopied: String { text("invite.sheet.copied") }
+    /// あとで
+    static var inviteSheetLater: String { text("invite.sheet.later") }
 }

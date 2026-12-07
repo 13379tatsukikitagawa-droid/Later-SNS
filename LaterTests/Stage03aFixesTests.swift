@@ -358,7 +358,7 @@ struct Stage03aInkTests {
         "Today/V134/EmptyFriendsV134.swift": 1, "Today/V134/HomeV134View.swift": 4, "Today/V134/ProfileV143.swift": 3,
         "Today/V134/TripStubV144.swift": 2, "Today/V145/DevelopingView.swift": 1, "Today/V147/PinStageV147.swift": 1,
         "Today/V147/TripInsideV147.swift": 2, "Today/V149/ProfileHeadV149.swift": 1, "Today/V152/TeaserV152.swift": 2,
-        "Today/V152/ZeroFriendsHomeV156.swift": 6, "Today/V159/PileStageV159.swift": 1, "Today/V161/ProfileCoverV161.swift": 1,
+        "Today/V161/ProfileCoverV161.swift": 1,
         "Today/V64/HomeV64Lower.swift": 1, "Today/V64/MEV86View.swift": 5, "Today/V64/ProfileEditV88View.swift": 1,
         "Today/V64/SettingsV87Sheet.swift": 1, "Today/V64/TripHubView.swift": 3, "Today/V64/YesterdayV64View.swift": 1,
         "Today/YesterdayViewer.swift": 1,

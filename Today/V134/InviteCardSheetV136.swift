@@ -1,7 +1,6 @@
 import SwiftUI
 
-// v136:#レンズを 長押し → 下から 出る 招待カード。自分の きのう(ぼかし)・ # ・ 名前 ・ @ID ・ リンク。
-// ボタン:LINEで送る(ライム)/ ストーリー(カードを 縦長の 画像にして 共有シートへ)/ コピー。小さく「写真を変える」→ 今の INVITE 画面。
+// v136 → v172:［友だちをよぶ］の シート(4行の リスト)。ストーリーに 貼る 画像は 自分の カード(InviteCardArtV136)を 縦長に した 物。
 
 enum InviteCardRulesV136 {
     /// LINE の 送る 画面を ひらく URL。LINE が 入って いない 端末では nil(→ 共有シートへ)。
@@ -61,6 +60,9 @@ struct InviteCardStoryV148: View {
     }
 }
 
+/// v172 C2:封筒を 押した 時の シート = 4行の リスト(LINEで送る / QRを見せる / リンクをコピー / ストーリーに貼る + あとで)。
+/// 中の 動き(direct と story の リンクの 分け方 ・ ストーリーの 画像 ・ LINE が 無い 時の 共有シート ・ 送れた 時の トースト)は v136 の まま。
+/// 決まり5:LINE ・ QR ・ リンク = すぐ友だち(direct)、ストーリー = 申請 → 承認(story)
 struct InviteCardSheetV136: View {
     var name: String
     var handle: String
@@ -72,40 +74,37 @@ struct InviteCardSheetV136: View {
     var shareItem: LattagShareItem? = nil
     var tags: [String] = []
     var photo: UIImage?
-    var onChangePhoto: () -> Void
+    /// QR を 見せる(シートを 閉じて 自分の QR の 全画面へ)
+    var onShowQR: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(\.ltToast) private var toast
     @State private var shareItems: [Any]?
     @State private var copied = false
-    @State private var appear = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            InviteCardArtV136(name: name, handle: handle, tags: tags, photo: photo, develop: true)
-                .scaleEffect(appear ? 1 : 0.94).offset(y: appear ? 0 : 30).opacity(appear ? 1 : 0)
-                .padding(.top, 36)
-                .accessibilityElement(children: .ignore).accessibilityLabel("\(InviteCardRulesV136.shownName(name))さんの招待カード")
-            Spacer(minLength: 16)
-            VStack(spacing: 8) {
-                Button { LTHaptics.play(.tap); sendLine() } label: {
-                    Label("LINEで送る", systemImage: "paperplane.fill").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .frame(maxWidth: .infinity).frame(height: 50).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-                }.buttonStyle(HVPress(scale: 0.97))
-                HStack(spacing: 8) {
-                    secondary("square.and.arrow.up", "ストーリー") { LTHaptics.play(.tap); shareStory() }
-                    secondary(copied ? "checkmark" : "link", copied ? "コピーしました" : "コピー") {
-                        LTHaptics.play(.posted); UIPasteboard.general.string = text; copied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-                    }
-                }
-                Button { LTHaptics.play(.tap); onChangePhoto() } label: {
-                    Text("写真を変える").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(height: 44).frame(maxWidth: .infinity)
-                }.buttonStyle(.plain)
-            }.padding(.horizontal, 18).padding(.bottom, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule().fill(Color.white.opacity(0.25)).frame(width: 38, height: 5).frame(maxWidth: .infinity).padding(.top, 10).accessibilityHidden(true)
+            // v172 C2:見出しは 英語の セリフ(読み上げは「友だちをよぶ」)
+            Text(LTCopy.inviteSheetHeading).font(Typo.title(34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 16)
+                .accessibilityLabel(LTCopy.inviteSheetTitle).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.inviteSheetSub).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.bottom, 4)
+            group(LTCopy.inviteSheetDirect)
+            row(title: LTCopy.inviteSheetLine, note: LTCopy.inviteSheetDirect, id: "invite.line") { lineMark } action: { LTHaptics.play(.tap); sendLine() }
+            row(title: LTCopy.inviteSheetQr, note: LTCopy.inviteSheetDirect, id: "invite.qr") { icon("qrcode") } action: { LTHaptics.play(.tap); onShowQR() }
+            row(title: copied ? LTCopy.inviteSheetCopied : LTCopy.inviteSheetLink, note: LTCopy.inviteSheetDirect, id: "invite.link", last: true) { icon(copied ? "checkmark" : "link") } action: {
+                LTHaptics.play(.posted); UIPasteboard.general.string = text; copied = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            }
+            group(LTCopy.inviteSheetApprove)
+            row(title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove, id: "invite.story", last: true) { icon("plus.rectangle.portrait") } action: { LTHaptics.play(.tap); shareStory() }
+            Button { LTHaptics.play(.tap); dismiss() } label: {
+                Text(LTCopy.inviteSheetLater).font(LTFont.ui(14, weight: .black)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).frame(minHeight: 44)
+            }.buttonStyle(.plain).frame(maxWidth: .infinity).padding(.top, 6)
         }
-        .frame(maxWidth: .infinity).background(LTColor.sheet.ignoresSafeArea())
+        .padding(.horizontal, 22).padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .preferredColorScheme(.dark)
-        .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { appear = true } }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             ShareSheet(activityItems: shareItems ?? []) { done in
                 shareItems = nil
@@ -115,11 +114,44 @@ struct InviteCardSheetV136: View {
         }
     }
 
-    private func secondary(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View {
+    /// 行の まとまりの 見出し(「すぐ友だち」「承認してから」+ 点線)
+    private func group(_ t: String) -> some View {
+        HStack(spacing: 8) {
+            Text(t).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).fixedSize()
+            Line().stroke(LTColor.hairline, style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1)
+        }
+        .padding(.top, 14).padding(.bottom, 2)
+        .accessibilityHidden(true)                                    // 各 行の 値で 読む
+    }
+
+    private struct Line: Shape { func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p } }
+
+    private func row<I: View>(title: String, note: String, id: String, last: Bool = false, @ViewBuilder icon: () -> I, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity).frame(height: 50).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-        }.buttonStyle(HVPress(scale: 0.97))
+            HStack(spacing: 14) {
+                icon().frame(width: 28, height: 28)
+                Text(title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                    .contentTransition(.opacity)
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.right").font(LTFont.fixed(15, weight: .regular)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .overlay(alignment: .bottom) { if !last { Rectangle().fill(LTColor.hairline).frame(height: 1) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleV147(scale: 0.98))
+        .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(note).accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(id)
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name).font(LTFont.fixed(19, weight: .regular)).foregroundStyle(.white).frame(width: 28, height: 28)
+    }
+
+    private var lineMark: some View {
+        Image(systemName: "message.fill").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 28, height: 28).background(LTColor.lineV172, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .accessibilityHidden(true)
     }
 
     private func sendLine() {

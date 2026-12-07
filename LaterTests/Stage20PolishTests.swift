@@ -172,7 +172,7 @@ struct Stage20PolishTests {
     func invitePressHaptic() {
         #expect(Haptics.Kind.invitePress.keepsOldStrength)
         #expect(!Haptics.Kind.invitePress.isTouchTier)
-        guard let src = source("Today/V169/HeroAndCTAV169.swift") else { return }
+        guard let src = source("Today/V172/ZeroFriendsHomeV172.swift") else { return }   // v172 の ライムの ボタン(LimeCTAPressV172)
         #expect(src.contains("if pressed { Haptics.play(.invitePress) }"))
         #expect(!src.contains("UIImpactFeedbackGenerator"))
     }

@@ -18,7 +18,7 @@ struct Stage21PolishTests {
     }
 
     @Test func 招待の共有シートはトーストの決まりを通る() {
-        for f in ["Today/V64/HomeV64Host.swift", "Today/V134/InviteCardSheetV136.swift", "Today/V159/ZeroFriendsHomeV159.swift", "Today/V64/SelfQRChekiV92View.swift"] {
+        for f in ["Today/V64/HomeV64Host.swift", "Today/V134/InviteCardSheetV136.swift", "Today/V64/SelfQRChekiV92View.swift"] {
             #expect(Self.source(f).contains("InviteSentRulesV21.toast(completed: done)"), "\(f)")
         }
     }

@@ -142,7 +142,7 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
     @Test("主な 画面(0人 Home ・ 初回設定 ・ プロフィール ・ Trip の 一覧)は 字を ぜんぶ 入口から 出す")
     func mainScreensUseEntries() {
         guard Stage03aSource.available else { return }
-        let main = ["Today/V159/ZeroFriendsHomeV159.swift", "Today/V159/PileStageV159.swift", "Today/V169/HeroAndCTAV169.swift", "Today/V134/HomeV134View.swift",
+        let main = ["Today/V172/ZeroFriendsHomeV172.swift", "Today/V134/InviteCardSheetV136.swift", "Today/V134/HomeV134View.swift",
                     "Onboarding/V64/OnboardingV64View.swift", "Onboarding/V64/OnboardingV64Parts.swift", "Today/V134/ProfileV143.swift", "Today/V161/ProfileCoverV161.swift",
                     "Today/V147/FriendProfileV147.swift", "Today/V64/TripHubView.swift", "Today/V64/TripSettingsV106.swift"]
         let files = Stage03aSource.swiftFiles().filter { main.contains($0.path) }

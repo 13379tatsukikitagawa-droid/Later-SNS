@@ -100,7 +100,6 @@ struct HomeV134View: View {
             // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
             GoodMorningV134(times: yesterdayTimes, videoMs: input.myYesterdayVideoMs, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
         }
-        .background { StoryInviteSheetHostV170() }                                          // F-B-09:ストーリーに 貼る シート(夜の 層が 9:00 で 消えても 閉じない)
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(status: status, onShoot: { shoot() })
                 .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
@@ -117,7 +116,7 @@ struct HomeV134View: View {
     }
 
     /// 段階7(F-B-06):夜は ぼかした 絵 + 消灯。朝に なると 下に ふつうの 絵を 入れ、上の ぼかしを 不透明度 だけで 消す
-    /// F-B-09:ぼかした 中身は 読まない。消灯の 層は 友だち 0人の Friends では 招待の タイルと［IDでさがす］も 押せる
+    /// F-B-09:ぼかした 中身は 読まない。消灯の 層は 友だち 0人の Friends では［友だちをよぶ］も 押せる
     @ViewBuilder private func nightVeiled<C: View>(invite: Bool = false, bottom: CGFloat = 12, @ViewBuilder _ content: () -> C) -> some View {
         ZStack {
             if !showNight { content().transition(.identity) }
@@ -159,18 +158,15 @@ struct HomeV134View: View {
         }
     }
 
-    /// v159:Friend 0人の Home =「C 奥から来る」(前の v156 の ZeroFriendsHomeV156 は 消さずに のこす)。v156:Friend 0人。「撮る前」だけ アプリに 出る。「送った あと」(ZeroFriendsSentV156)は「写ってるよ」招待の サーバー側が できる まで 出さない
-    /// (相手に 届いて いないのに「ふたりで ひらく」と 出して しまう ため)。DEBUG だけ `-debugZeroState sent` / `sentMany` で 見た目を 確認できる。Release には 入らない
-    @ViewBuilder private func zeroFriendsContent(safeTop: CGFloat) -> some View {
-        #if DEBUG
-        if let st = UserDefaults.standard.string(forKey: "debugZeroState"), st == "sent" || st == "sentMany" {
-            ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, sentPartners: st == "sentMany" ? 2 : 1, safeTop: safeTop)
-        } else {
-            ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, safeTop: safeTop)
-        }
-        #else
-        ZeroFriendsHomeV159(actions: actions, myName: input.avatarName, isActive: tab == 0 && !night && !sheetOpen, safeTop: safeTop)
-        #endif
+    /// v172 C2:Friend 0人の Home = 封筒 + 封蝋(ユーザーの 決定 2026-12-07 で v169 / v159 を 置きかえ)。
+    /// 撮った 枚数 ・ きのうの 封 ・ お知らせで 封筒と TO の 欄が かわる(人数 ・ 名前は 出さない)
+    private var zeroState: ZeroFriendsStateV172.State {
+        ZeroFriendsStateV172.resolve(shots: input.shotsUsed, yesterdayWaiting: yesterdayWaiting, inboxCount: input.inboxCount)
+    }
+
+    private func zeroFriendsContent(safeTop: CGFloat) -> some View {
+        ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, todayPhoto: input.todayPhoto, now: input.now, safeTop: safeTop,
+                            onShoot: { shoot() }, onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() })
     }
 
     @ViewBuilder private var rootContent: some View {
@@ -240,8 +236,8 @@ struct HomeV134View: View {
         nightVeiled(invite: invite, bottom: 12, content)
     }
 
-    /// 消灯中(0:00〜9:00)の 上の 層:カウントダウン。友だち 0人の Friends では その 下に 招待の タイルと［IDでさがす］を
-    /// ぼかしの 外に 出して 押せる ように する(F-B-09)。縦に ならべて 重ならない
+    /// 消灯中(0:00〜9:00)の 上の 層:カウントダウン。友だち 0人の Friends では その 下に［友だちをよぶ］を
+    /// ぼかしの 外に 出して 押せる ように する(F-B-09 ・ v172)。縦に ならべて 重ならない
     /// 招待が ある 時は 上の バー(ベル ・ ロゴ ・ プロフィール 約 56pt)の 下から ならべ、入らない 高さでは フィルムの 列を はぶく(ViewThatFits)
     private func nightLayer(invite: Bool, bottom: CGFloat) -> some View {
         let showsInvite = invite && noFriends
@@ -251,13 +247,14 @@ struct HomeV134View: View {
                 LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now, compact: true)
             }
             if showsInvite {
-                VStack(spacing: 10) {
+                // v172 C2:夜も 招待は 閉じた 封筒 1つ(ぼかしの 外で 押せる ・ 押すと よぶ シート)
+                VStack(spacing: 12) {
                     Text(LTCopy.nightInviteLine).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                    ZeroFriendsInviteTilesV170(actions: actions).padding(.horizontal, 16)
-                    ZeroFriendsInviteTilesV170.idSearchButton(actions)
+                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, todayPhoto: nil, now: input.now, k: 0.7,
+                                     onShoot: {}, onInvite: { actions.openInviteCard() }, onInbox: {})
                 }
-                .padding(.bottom, bottom)
+                .padding(.bottom, bottom + 8)
             }
         }
         .padding(.top, showsInvite ? 56 : 0)
@@ -320,7 +317,7 @@ struct HomeV134View: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 if noFriends {
-                    // v156:Friend 0人は「撮って誘う」。「あなたのきのう」カードも 出さない。(前の「#の奥へ」= EmptyFriendsV134 は 消さずに のこす)
+                    // v172:Friend 0人は「ふたりの枠」。「あなたのきのう」カードも 出さない
                     zeroFriendsContent(safeTop: safeTop)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
                 } else {
