@@ -112,22 +112,30 @@ enum LattagFollowsS47 {
         return .from(me.visibility)
     }
 
-    /// 段階50:underAge = サーバーが 18歳 以上と 確かめられない(403 "age")
-    enum SetResult: Equatable { case done(AccountVisibilityS47), limited, underAge, failed }
-    /// `PUT /v1/me/visibility {visibility}`。鍵に したら サーバーが フォロワーを 全員 外す
-    static func setVisibility(_ v: AccountVisibilityS47) async -> SetResult {
+    /// 段階50:underAge = サーバーが 18歳 以上と 確かめられない(403 "age")・ birthYearLocked = サーバーに 前に 入れた ちがう 年が ある(409)
+    enum SetResult: Equatable { case done(AccountVisibilityS47), limited, underAge, birthYearLocked, failed }
+    /// `PUT /v1/me/visibility {visibility, birth_year?}`。鍵に したら サーバーが フォロワーを 全員 外す。
+    /// 段階50:公開に する 時は 生まれ年も いっしょに 送る(サーバーは 1回 だけ のこす ・ 古い サーバーは 知らない 項目を すてる)
+    static func setVisibility(_ v: AccountVisibilityS47, birthYear: Int? = nil) async -> SetResult {
         struct R: Decodable { let visibility: String? }
         guard on else { return .failed }
         do {
-            let r: R = try await LattagAPI.send("PUT", "/v1/me/visibility", json: ["visibility": v.rawValue])
+            let r: R = try await LattagAPI.send("PUT", "/v1/me/visibility", json: visibilityBody(v, birthYear: birthYear))
             return .done(r.visibility.map(AccountVisibilityS47.from) ?? v)
         } catch let f as LattagAPI.Failure { return setResult(failedStatus: f.status, code: f.code) }
         catch { return .failed }
     }
-    /// ことわられた 時(429 = しばらく ・ 403 "age" = 18歳 以上と 確かめられない)
+    /// 送る 本文(生まれ年は 公開に する 時 だけ)
+    static func visibilityBody(_ v: AccountVisibilityS47, birthYear: Int?) -> [String: Any] {
+        var b: [String: Any] = ["visibility": v.rawValue]
+        if v == .public, let birthYear { b["birth_year"] = birthYear }
+        return b
+    }
+    /// ことわられた 時(429 = しばらく ・ 403 "age" = 18歳 以上と 確かめられない ・ 409 "birth_year_locked" = 前の 年と ちがう)
     static func setResult(failedStatus status: Int, code: String) -> SetResult {
         if status == 429 { return .limited }
         if status == 403 && code == "age" { return .underAge }
+        if status == 409 && code == "birth_year_locked" { return .birthYearLocked }
         return .failed
     }
 

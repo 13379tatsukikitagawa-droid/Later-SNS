@@ -72,7 +72,7 @@ enum DebugRouter {
             let target = UserDefaults.standard.string(forKey: "debugVisTarget").flatMap(AccountVisibilityS47.init(rawValue:))
             showRaw(ZStack(alignment: .bottom) {
                 Color.black.ignoresSafeArea()
-                VisibilitySheetS47(current: MyVisibilityS47.shared.value, send: { v in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, startTarget: target)
+                VisibilitySheetS47(current: MyVisibilityS47.shared.value, send: { v, _ in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, startTarget: target)
                     .background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet))
             }.ignoresSafeArea(edges: .bottom))
         case "follows":          // 段階47:フォロワー / フォロー中 の 一覧(`-debugFollowMode following`)
@@ -86,12 +86,13 @@ enum DebugRouter {
             AgeGateS50.clear()
             showRaw(ZStack(alignment: .bottom) {
                 Color.black.ignoresSafeArea()
-                VisibilitySheetS47(current: .private, send: { v in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, sendBirthYear: { _ in true }, startAskingYear: true)
+                VisibilitySheetS47(current: .private, send: { v, _ in try? await Task.sleep(for: .seconds(0.6)); return .done(v) }, serverBirthYear: { nil }, startAskingYear: true)
                     .background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet))
             }.ignoresSafeArea(edges: .bottom))
         case "deleteaccount": showRaw(DebugSheetHostS50 {
-            AccountDeletionView(groupCount: 1, onDeleted: {}, delete: { _ in
+            AccountDeletionView(groupCount: 1, onDeleted: {}, delete: { _, _ in      // `-debugDeleteRevoke YES` = Apple の 失効で 止まった 時の 文
                 try? await Task.sleep(for: .seconds(0.8))
+                if UserDefaults.standard.bool(forKey: "debugDeleteRevoke") { throw AccountDeletionFlowS50.Failure.failed(.revoke) }
                 throw UserDefaults.standard.bool(forKey: "debugDeleteFail") ? AccountDeletionFlowS50.Failure.failed(.server) : AccountDeletionFlowS50.Failure.cancelled
             }).modelContainer(for: [UserProfile.self], inMemory: true)
         })

@@ -19,12 +19,14 @@ enum AccountDeletionService {
 
     /// 段階50:退会(Apple の 失効 → サーバー → Firebase の ユーザー → CloudKit と 端末)。順番は AccountDeletionFlowS50。
     /// 失敗は AccountDeletionFlowS50.Failure(どの 段で 止まったか)。端末の データは さいごの 段で だけ 消す
-    static func deleteAccount(modelContext: ModelContext) async throws {
+    /// tolerateRevokeFailure = 前の 回が Apple の 失効で 止まった(今回は 失効が だめでも 消す ・ AccountDeletionFlowS50.run)
+    static func deleteAccount(modelContext: ModelContext, tolerateRevokeFailure: Bool = false) async throws {
         guard let cloudKitManager = CloudKitManager.current else { throw DeletionError.notSignedIn }
         let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
         guard UserProfile.current(from: profiles) != nil else { throw DeletionError.notSignedIn }
         let uid = AgeGateS50.uid
-        try await AccountDeletionFlowS50.run(AccountDeletionFlowS50.live(cloud: { try await deleteCloudAndLocal(modelContext: modelContext, cloudKitManager: cloudKitManager) }))
+        try await AccountDeletionFlowS50.run(AccountDeletionFlowS50.live(cloud: { try await deleteCloudAndLocal(modelContext: modelContext, cloudKitManager: cloudKitManager) }),
+                                             tolerateRevokeFailure: tolerateRevokeFailure)
         AgeGateS50.clear(uid: uid)
     }
 

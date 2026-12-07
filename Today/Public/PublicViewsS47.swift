@@ -78,11 +78,12 @@ struct FriendsOnlyChipS47: View {
 struct VisibilitySheetS47: View {
     var current: AccountVisibilityS47
     /// サーバーに 送る(DEBUG の 見本では 入れかえる)
-    var send: (AccountVisibilityS47) async -> LattagFollowsS47.SetResult = { await LattagFollowsS47.setVisibility($0) }
+    /// 2つめ = 生まれ年(公開に する 時 だけ ・ 段階50)
+    var send: (AccountVisibilityS47, Int?) async -> LattagFollowsS47.SetResult = { await LattagFollowsS47.setVisibility($0, birthYear: $1) }
     var onDone: (AccountVisibilityS47) -> Void = { _ in }
     var startTarget: AccountVisibilityS47? = nil
-    /// 段階50:生まれ年を サーバーに 送る(DEBUG の 見本で 入れかえる)
-    var sendBirthYear: (Int) async -> Bool = { await AgeGateS50.sendToServer($0) }
+    /// 段階50:サーバーに ある 生まれ年(GET /v1/me ・ DEBUG の 見本で 入れかえる)
+    var serverBirthYear: () async -> Int? = { await AgeGateS50.fromServer() }
     /// 段階50:DEBUG の 見本:はじめから 生まれ年の 段を 出す
     var startAskingYear = false
     @Environment(\.dismiss) private var dismiss
@@ -178,33 +179,45 @@ struct VisibilitySheetS47: View {
         await apply(.public)
     }
 
-    private func apply(_ t: AccountVisibilityS47) async {
+    /// retried = サーバーの 年に そろえて もう1回 送った あと(2回目は くり返さない)
+    private func apply(_ t: AccountVisibilityS47, retried: Bool = false) async {
         guard !busy else { return }
         note = nil
-        // 段階50:公開に する 時 だけ 生まれ年(1回 だけ 聞く ・ 18歳 以上と 確かめられない 人は 公開に しない ・ サーバーにも 1回 送る)
+        // 段階50:公開に する 時 だけ 生まれ年(1回 だけ 聞く ・ 18歳 以上と 確かめられない 人は 公開に しない)。
+        // 端末に 無い ・ 18歳 未満の 時は 先に サーバーの 年を 見る(入れなおし ・ 問い合わせで 直した 年)。年は 公開の 本文に 毎回 のせる
+        var year: Int?
         if t == .public {
-            switch AgeGateS50.check(year: AgeGateS50.year(), sent: AgeGateS50.isSent()) {
+            var local = AgeGateS50.year()
+            if AgeGateS50.needsServerLookup(local: local) {
+                busy = true
+                let server = await serverBirthYear()
+                busy = false
+                if let y = AgeGateS50.resolved(local: local, server: server), y != local { AgeGateS50.save(y); local = y }
+            }
+            switch AgeGateS50.check(year: local) {
             case .ask:
                 Haptics.play(.tick); askingYear = true; return
             case .under:
                 askingYear = false; showUnderAge(); return
-            case .ok(let y, let needsSend):
-                if needsSend {
-                    busy = true
-                    let ok = await sendBirthYear(y)
-                    busy = false
-                    guard ok else { Haptics.play(.warn); note = FriendActionV165.failedText; AccessibilityNotification.Announcement(FriendActionV165.failedText).post(); return }
-                    AgeGateS50.markSent()
-                }
+            case .ok(let y):
+                year = y
             }
         }
         busy = true
-        let r = await send(t)
+        let r = await send(t, year)
         busy = false
         askingYear = false
         switch r {
         case .underAge:
             showUnderAge()
+        case .birthYearLocked:
+            // サーバーに 前に 入れた ちがう 年が ある:サーバーの 年に そろえて 1回 だけ 決めなおす
+            busy = true
+            let server = await serverBirthYear()
+            busy = false
+            if !retried, let s = server, AgeGateS50.isValid(s) { AgeGateS50.save(s); await apply(t, retried: true) }
+            else if server != nil { showUnderAge() }
+            else { Haptics.play(.warn); note = FriendActionV165.failedText; AccessibilityNotification.Announcement(FriendActionV165.failedText).post() }
         case .done(let v):
             Haptics.play(.success)
             onDone(v)

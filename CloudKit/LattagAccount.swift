@@ -169,15 +169,27 @@ enum LattagAccount {
         FriendFeedStore.shared.reset()
     }
 
-    /// 退会:サーバーの アカウントを 消す(写真・Friend・DM・招待。R2 の 写真も)。消せなかった 時は false(端末の データは まだ 消さない)
+    /// 退会:サーバーの アカウントを 消す(写真・Friend・DM・招待。R2 の 写真も)。消せなかった 時は false(端末の データは まだ 消さない)。
+    /// 段階50:このあと Firebase の ユーザーを 消す(もう もどせない)ので、端末の「登録ずみ」の 印は 信じず、Firebase の uid が あれば かならず DELETE を 送る。
+    /// 「もう ない」と 見るのは サーバーが 403 / 404 を 返した 時 だけ(401 = 本人確認の 失敗 ・ 電波 は false で 止める)
     static func deleteServerAccount() async -> Bool {
-        guard SocialBackend.isAPI, isRegistered || LattagAPI.devUIDActive else { return true }       // 登録して いなければ 消す ものが ない
-        do { _ = try await LattagAPI.call("DELETE", "/v1/me"); } catch let f as LattagAPI.Failure {
-            if f.status == 401 || f.status == 403 || f.status == 404 { /* もう ない */ } else { return false }
-        } catch { return false }
+        guard SocialBackend.isAPI else { return true }
+        guard let who = tag ?? (LattagAPI.devUIDActive ? "dev|\(UserDefaults.standard.string(forKey: "devUID") ?? "")" : nil) else { return true }   // Firebase に 入った ことが ない = サーバーに アカウントが ない
+        if UserDefaults.standard.string(forKey: deletedKey) == who { return true }            // この uid は もう 消した(Firebase の ユーザーを 消した あとの やりなおし)
+        do { _ = try await LattagAPI.call("DELETE", "/v1/me") } catch {
+            guard serverAccountGone(error) else { return false }
+        }
+        UserDefaults.standard.set(who, forKey: deletedKey)
         UserDefaults.standard.removeObject(forKey: regKey)
         wipeLocalCaches()
         return true
+    }
+    private static let deletedKey = "lattagServerDeleted.v1"
+
+    /// DELETE /v1/me が ことわった わけが「アカウントが もう ない」か(サーバーの 入口は 無い ・ 退会ずみ ・ BAN を 403 で 返す)
+    static func serverAccountGone(_ error: Error) -> Bool {
+        guard let f = error as? LattagAPI.Failure else { return false }
+        return f.status == 403 || f.status == 404
     }
 }
 

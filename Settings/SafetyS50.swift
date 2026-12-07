@@ -184,14 +184,14 @@ private struct BlockedAvatarS50: View {
 
 // MARK: - 問い合わせ
 
-/// 問い合わせの 種類(サーバーの `kind` ・ s52 の POST /v1/support と 同じ 名前)
+/// 問い合わせの 種類(サーバーの `kind` ・ s52 の support.ts の SUPPORT_KINDS と 同じ 名前 ・ 同じ 順。ちがう 名前は 400 で 送れない)
 enum ContactKindS50: String, CaseIterable, Identifiable {
-    case bug, question, safety, other
+    case bug, account, safety, other
     var id: String { rawValue }
     var label: String {
         switch self {
         case .bug: LTCopy.s50ContactKindBug
-        case .question: LTCopy.s50ContactKindQuestion
+        case .account: LTCopy.s50ContactKindAccount
         case .safety: LTCopy.s50ContactKindSafety
         case .other: LTCopy.s50ContactKindOther
         }
@@ -199,14 +199,15 @@ enum ContactKindS50: String, CaseIterable, Identifiable {
 }
 
 enum ContactRulesS50 {
+    /// 本文の 上限(UTF-16 で 数える。s52 の サーバーは 2000字(コードポイント)・ zod は UTF-16 で 4000 まで なので、1000 なら どちらにも 入る)
     static let bodyMax = 1000
 
     static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     static func canSend(_ text: String) -> Bool { !trimmed(text).isEmpty }
 
-    /// `POST /v1/support` の 本文(本文は 前後の 空白を とり 1000字 まで)
+    /// `POST /v1/support` の 本文(本文は 前後の 空白を とり UTF-16 で 1000 まで ・ 版は サーバーの 名前 `app_version`)
     static func body(kind: ContactKindS50, text: String, appVersion: String) -> [String: Any] {
-        ["kind": kind.rawValue, "body": String(trimmed(text).prefix(bodyMax)), "appVersion": appVersion]
+        ["kind": kind.rawValue, "body": TextLimitS50.clip(trimmed(text), utf16Max: bodyMax), "app_version": appVersion]
     }
 
     /// 「1.0 (12)」(設定の いちばん 下と 同じ 形)
@@ -257,10 +258,10 @@ struct ContactSheetS50: View {
                 .lineLimit(5...9).focused($focused)
                 .padding(.horizontal, 16).padding(.vertical, 14)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .onChange(of: text) { _, v in if v.count > ContactRulesS50.bodyMax { text = String(v.prefix(ContactRulesS50.bodyMax)) } }
+                .onChange(of: text) { _, v in if TextLimitS50.count(v) > ContactRulesS50.bodyMax { text = TextLimitS50.clip(v, utf16Max: ContactRulesS50.bodyMax) } }
                 .padding(.top, 14)
                 .accessibilityIdentifier("contact.body")
-            Text("\(text.count)/\(ContactRulesS50.bodyMax)").font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
+            Text("\(TextLimitS50.count(text))/\(ContactRulesS50.bodyMax)").font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 6).accessibilityHidden(true)
             Button { submit() } label: {
                 Text(LTCopy.s50ContactSend).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
@@ -319,7 +320,10 @@ struct ContactSheetS50: View {
 
 // MARK: - 生まれ年(公開に する 時 だけ)
 
-/// 公開に する 前に 生まれ年を 1回 だけ 聞く。端末に 人ごと(firebaseUID)に のこし、サーバーにも 1回 送る(`PATCH /v1/me {birth_year}`)。
+/// 公開に する 前に 生まれ年を 1回 だけ 聞く。端末に 人ごと(firebaseUID)に のこす(聞きなおさない ため の 控え)。
+/// サーバーへは 公開に する たびに `PUT /v1/me/visibility {visibility, birth_year}` で いっしょに 送る(「送った」印を 持たない
+/// ので、サーバーが 受けとらなかった 時も 次の 回に また 送られる)。サーバーに ある 年が 正しい:端末に 無い ・ 18歳 未満の 時は
+/// `GET /v1/me` の birthYear を 先に 見る(入れなおし ・ 運営が 問い合わせで 直した 年も ここで 入る)。
 /// 生まれ年 だけ では 誕生日が まだか 分からない ので、低い ほう(その 年の 誕生日が まだ)で 18歳 以上と 確かめられる 人 だけ 公開に できる
 enum AgeGateS50 {
     static let adultAge = 18
@@ -336,11 +340,8 @@ enum AgeGateS50 {
     }
     static func save(_ year: Int, uid: String = uid, defaults: UserDefaults = .standard) {
         defaults.set(year, forKey: yearKey(uid: uid))
-        defaults.set(false, forKey: sentKey(uid: uid))
     }
-    static func isSent(uid: String = uid, defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: sentKey(uid: uid)) }
-    static func markSent(uid: String = uid, defaults: UserDefaults = .standard) { defaults.set(true, forKey: sentKey(uid: uid)) }
-    /// 退会の 時に 消す
+    /// 退会の 時に 消す(前の 版の「送った」印も)
     static func clear(uid: String = uid, defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: yearKey(uid: uid)); defaults.removeObject(forKey: sentKey(uid: uid))
     }
@@ -357,18 +358,33 @@ enum AgeGateS50 {
         return Array(stride(from: y, through: y - 100, by: -1))
     }
 
+    /// 生まれ年として 受けて よいか(サーバーの isBirthYear と 同じ:1900〜今年)
+    static func isValid(_ year: Int, now: Date = Date()) -> Bool { year >= 1900 && year <= calendar.component(.year, from: now) }
+
     /// 公開に 切りかえる 前の 判定
-    enum Check: Equatable { case ask, under, ok(year: Int, needsSend: Bool) }
-    static func check(year: Int?, sent: Bool, now: Date = Date()) -> Check {
+    enum Check: Equatable { case ask, under, ok(year: Int) }
+    static func check(year: Int?, now: Date = Date()) -> Check {
         guard let year else { return .ask }
         guard isAdult(birthYear: year, now: now) else { return .under }
-        return .ok(year: year, needsSend: !sent)
+        return .ok(year: year)
     }
 
-    /// サーバーに 送る(s52:`PATCH /v1/me` が `birth_year` を 受ける。古い サーバーは 知らない 項目を すてる)
-    static func sendToServer(_ year: Int) async -> Bool {
-        guard SocialBackend.isAPI else { return true }
-        return (try? await LattagAPI.call("PATCH", "/v1/me", json: ["birth_year": year])) != nil
+    /// 端末の 年で 決められない(無い ・ 18歳 未満)時は サーバーの 年を 見る。サーバーの 年が あれば 端末の 控えも それに そろえる
+    static func needsServerLookup(local: Int?, now: Date = Date()) -> Bool {
+        guard let local else { return true }
+        return !isAdult(birthYear: local, now: now)
+    }
+    /// サーバーの 年と 端末の 年から 使う 年を えらぶ(サーバーの 年が 正しい)
+    static func resolved(local: Int?, server: Int?, now: Date = Date()) -> Int? {
+        if let server, isValid(server, now: now) { return server }
+        return local
+    }
+
+    /// `GET /v1/me` の birthYear(s52 から。古い サーバー ・ 読めない 時は nil)
+    static func fromServer() async -> Int? {
+        struct Me: Decodable { let birthYear: Int? }
+        guard SocialBackend.isAPI, let me: Me = try? await LattagAPI.get("/v1/me") else { return nil }
+        return me.birthYear
     }
 }
 

@@ -187,7 +187,7 @@ enum LTCopy {
         "s50_contact.lead": "運営が読みます。ひとりずつの返事はできないことがあります",
         "s50_contact.kindHead": "種類",
         "s50_contact.kind.bug": "不具合",
-        "s50_contact.kind.question": "使い方",
+        "s50_contact.kind.account": "アカウント",
         "s50_contact.kind.safety": "安全・通報",
         "s50_contact.kind.other": "その他",
         "s50_contact.placeholder": "できるだけくわしく書いてください",
@@ -196,14 +196,16 @@ enum LTCopy {
         "s50_contact.failed": "送れませんでした",
         "s50_contact.helpButton": "問い合わせを送る",
         "s50_age.title": "生まれた年",
-        "s50_age.lead": "公開にできるのは18歳からです。最初の1回だけ聞きます",
+        "s50_age.lead": "公開にできるのは18歳からです。入れた年は、あとから変えられません",
         "s50_age.yearLabel": "{year}年",
         "s50_age.pick": "選んでください",
         "s50_age.next": "これで公開にする",
-        "s50_age.under": "18歳以上と確かめられるまで、公開にできません",
+        "s50_age.under": "18歳以上と確かめられるまで、公開にできません。生まれた年をまちがえた時は、設定の問い合わせから知らせてください",
         "s50_delete.appleNote": "最後に、Appleでもう一度たしかめます",
         "s50_delete.failed": "削除できませんでした。通信を確かめて、もう一度お試しください",
         "s50_delete.appleCancelled": "Appleでたしかめられませんでした。もう一度お試しください",
+        "s50_delete.revokeFailed": "Appleとの連携を外せませんでした。もう一度長押しすると、連携だけ残して削除します。連携は、iPhoneの設定の「Appleでサインイン」から外せます",
+        "s50_delete.failedRetry": "削除がとちゅうで止まりました。もう一度長押しすると、残りを消します",
         "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
@@ -691,8 +693,8 @@ enum LTCopy {
     static var s50ContactKindHead: String { text("s50_contact.kindHead") }
     /// 不具合
     static var s50ContactKindBug: String { text("s50_contact.kind.bug") }
-    /// 使い方
-    static var s50ContactKindQuestion: String { text("s50_contact.kind.question") }
+    /// アカウント
+    static var s50ContactKindAccount: String { text("s50_contact.kind.account") }
     /// 安全・通報
     static var s50ContactKindSafety: String { text("s50_contact.kind.safety") }
     /// その他
@@ -709,7 +711,7 @@ enum LTCopy {
     static var s50ContactHelpButton: String { text("s50_contact.helpButton") }
     /// 生まれた年
     static var s50AgeTitle: String { text("s50_age.title") }
-    /// 公開にできるのは18歳からです。最初の1回だけ聞きます
+    /// 公開にできるのは18歳からです。入れた年は、あとから変えられません
     static var s50AgeLead: String { text("s50_age.lead") }
     /// {year}年
     static func s50AgeYearLabel(year: String) -> String { text("s50_age.yearLabel", ["year": year]) }
@@ -717,7 +719,7 @@ enum LTCopy {
     static var s50AgePick: String { text("s50_age.pick") }
     /// これで公開にする
     static var s50AgeNext: String { text("s50_age.next") }
-    /// 18歳以上と確かめられるまで、公開にできません
+    /// 18歳以上と確かめられるまで、公開にできません。生まれた年をまちがえた時は、設定の問い合わせから知らせてください
     static var s50AgeUnder: String { text("s50_age.under") }
     /// 最後に、Appleでもう一度たしかめます
     static var s50DeleteAppleNote: String { text("s50_delete.appleNote") }
@@ -725,6 +727,10 @@ enum LTCopy {
     static var s50DeleteFailed: String { text("s50_delete.failed") }
     /// Appleでたしかめられませんでした。もう一度お試しください
     static var s50DeleteAppleCancelled: String { text("s50_delete.appleCancelled") }
+    /// Appleとの連携を外せませんでした。もう一度長押しすると、連携だけ残して削除します。連携は、iPhoneの設定の「Appleでサインイン」から外せます
+    static var s50DeleteRevokeFailed: String { text("s50_delete.revokeFailed") }
+    /// 削除がとちゅうで止まりました。もう一度長押しすると、残りを消します
+    static var s50DeleteFailedRetry: String { text("s50_delete.failedRetry") }
     /// 見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません
     static var inviteStorySheetNote: String { text("invite.story.sheetNote") }
     /// {name}からの招待

@@ -32,7 +32,7 @@ struct ReportTargetS50: Equatable {
     func body(reason: ReportReasonS50, note: String) -> [String: Any] {
         var b: [String: Any] = ["target_type": kind.rawValue, "target_id": id, "reason": reason.rawValue]
         let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !n.isEmpty { b["note"] = String(n.prefix(ReportRulesS50.noteMax)) }
+        if !n.isEmpty { b["note"] = TextLimitS50.clip(n, utf16Max: ReportRulesS50.noteMax) }
         return b
     }
     /// CloudKit(古い 道)の 種類
@@ -70,8 +70,24 @@ struct ReportSubjectS50: Identifiable {
     }
 }
 
+/// サーバー(zod の `z.string().max(n)`)は 字数を UTF-16 で 数える。Swift の `count`(書記素)で 切ると 絵文字 ・ 外字が 入った 時に
+/// サーバーの 上限を こえて 400 に なり、「もう一度」でも ずっと 送れない。UTF-16 で 数えて、字の とちゅうでは 切らない
+enum TextLimitS50 {
+    static func count(_ s: String) -> Int { s.utf16.count }
+    static func clip(_ s: String, utf16Max: Int) -> String {
+        guard s.utf16.count > utf16Max else { return s }
+        var n = 0, out = ""
+        for ch in s {
+            let c = ch.utf16.count
+            if n + c > utf16Max { break }
+            n += c; out.append(ch)
+        }
+        return out
+    }
+}
+
 enum ReportRulesS50 {
-    /// サーバーの note の 上限
+    /// サーバーの note の 上限(UTF-16 で 数える ・ social.ts の `z.string().max(200)`)
     static let noteMax = 200
 
     /// えらんだ 写真が あれば その 写真、なければ 人
@@ -102,7 +118,7 @@ enum ReportRulesS50 {
         }
         do {
             try await ModerationService.submitReport(targetType: target.cloudKitType, targetID: target.id, reasonText: reason.rawValue,
-                                                     detail: String(note.prefix(noteMax)), reporterCloudKitUserRecordName: CloudKitManager.current?.currentUserRecordName)
+                                                     detail: TextLimitS50.clip(note, utf16Max: noteMax), reporterCloudKitUserRecordName: CloudKitManager.current?.currentUserRecordName)
             return .sent
         } catch { return .failed }
     }
@@ -174,7 +190,7 @@ struct ReportSheet: View {
                 .lineLimit(1...4).focused($noteFocused)
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .onChange(of: note) { _, v in if v.count > ReportRulesS50.noteMax { note = String(v.prefix(ReportRulesS50.noteMax)) } }
+                .onChange(of: note) { _, v in if TextLimitS50.count(v) > ReportRulesS50.noteMax { note = TextLimitS50.clip(v, utf16Max: ReportRulesS50.noteMax) } }
                 .padding(.top, 12)
                 .accessibilityIdentifier("report.note")
             if SocialBackend.isAPI {

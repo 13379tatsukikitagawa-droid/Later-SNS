@@ -10,8 +10,9 @@ struct AccountDeletionView: View {
     let groupCount: Int
     /// 削除が終わった(設定をとじて、最初の画面へ)
     let onDeleted: () -> Void
-    /// 段階50:消す 手順(DEBUG の 見本で 入れかえる ・ 本物は Apple の 失効 → サーバー → Firebase → CloudKit)
-    var delete: (ModelContext) async throws -> Void = { try await AccountDeletionService.deleteAccount(modelContext: $0) }
+    /// 段階50:消す 手順(DEBUG の 見本で 入れかえる ・ 本物は Apple の 失効 → サーバー → Firebase → CloudKit)。
+    /// 2つめ = 前の 回が Apple の 失効で 止まった(今回は 失効が だめでも 消す)
+    var delete: (ModelContext, Bool) async throws -> Void = { try await AccountDeletionService.deleteAccount(modelContext: $0, tolerateRevokeFailure: $1) }
 
     static let holdDuration: TimeInterval = 1.5
     private static let red = Color(hex: "FF6B5E")
@@ -35,6 +36,7 @@ struct AccountDeletionView: View {
     @State private var isDeleting = false
     @State private var errorMessage: String?
     @State private var confirmStep = 0
+    @State private var revokeFailedOnce = false          // 段階50:Apple の 失効で 1回 止まった → 次は 連携を 残して 消す
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -173,7 +175,7 @@ struct AccountDeletionView: View {
         isDeleting = true
         errorMessage = nil
         do {
-            try await delete(modelContext)
+            try await delete(modelContext, revokeFailedOnce)
             // サインアウトして、最初の画面へ
             appleUserID = ""
             appleFullName = ""
@@ -191,15 +193,22 @@ struct AccountDeletionView: View {
             // 段階50:どこで 止まっても 端末の データは のこる。もう一度 長押しで Apple の 確認から やりなおす
             isDeleting = false
             pressStart = nil
+            if (error as? AccountDeletionFlowS50.Failure) == .failed(.revoke) { revokeFailedOnce = true }
             errorMessage = AccountDeletionMessageS50.text(for: error)
             print("[AccountDeletion] failed: \(error)")
         }
     }
 }
 
-/// 段階50:退会が 止まった 時の 1行(Apple の 画面を 閉じた / それ以外)
+/// 段階50:退会が 止まった 時の 1行(止まった 段ごとに 本当の わけ ・ 通信の せいに するのは サーバーの 段 だけ)
 enum AccountDeletionMessageS50 {
     static func text(for error: Error) -> String {
-        (error as? AccountDeletionFlowS50.Failure) == .cancelled ? LTCopy.s50DeleteAppleCancelled : LTCopy.s50DeleteFailed
+        guard let f = error as? AccountDeletionFlowS50.Failure else { return LTCopy.s50DeleteFailedRetry }
+        switch f {
+        case .cancelled, .failed(.apple), .failed(.firebaseReauth): return LTCopy.s50DeleteAppleCancelled
+        case .failed(.revoke): return LTCopy.s50DeleteRevokeFailed
+        case .failed(.server): return LTCopy.s50DeleteFailed
+        case .failed(.firebaseUser), .failed(.cloud): return LTCopy.s50DeleteFailedRetry
+        }
     }
 }
