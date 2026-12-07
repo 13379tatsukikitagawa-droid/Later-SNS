@@ -317,6 +317,9 @@ struct CaptureFlow: View {
             Haptics.play(.warn)
             return
         }
+        // 段階38:ここから 物干しに とまるまで、焼く ・ 保存は 待つ(ShotMotionGate。保存は かならず あとで 1回)
+        CaptureSignpost.shutter()       // 計測の 起点(DEBUG の [AfterShot] ログ ・ Instruments の signpost)
+        ShotMotionGate.shared.begin()
         transitionToken = UUID()
         expandCopy = false
         let number = max(1, min(FilmRoll.shotsPerDay, film.used))   // 何こめか(この1枚の番号は変えない)
@@ -327,7 +330,7 @@ struct CaptureFlow: View {
         let camera = camera
         camera.takePhoto { shot in
             if let shot {
-                ShotEncoder.prepare(shot.full, sourceData: shot.sourceData)   // 保存の重い処理を、もう始める
+                ShotEncoder.prepare(shot.full, sourceData: shot.sourceData)   // 保存の重い処理を 予約(焼くのは 動きが おわってから)
                 finish(shot.full, tags, places.placeName, number)
             } else {
                 failed()
@@ -371,6 +374,7 @@ struct CaptureFlow: View {
             return
         }
         let number = max(1, min(FilmRoll.shotsPerDay, film.used))
+        ShotMotionGate.shared.begin()   // 段階38:SwiftData への 保存は 動きの あと
         onFinishVideo(video, shotTags, placeProvider.placeName, number)
         shotIsVideo = (true, video.duration)
         shotStart = Date()

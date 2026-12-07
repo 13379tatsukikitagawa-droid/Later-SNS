@@ -301,7 +301,8 @@ enum DailyExposureStore {
         guard !groups.isEmpty else { throw SaveError.noDestination }
 
         // 解禁前の表示に使う、とても小さな画像(22 × 48 px)。1枚につき1度だけ作る。
-        let mosaicTiny = MosaicRenderer.makeTiny(from: imageData)
+        // 段階38:撮った 写真は メインの 外で 先に 作って ある(ShotEncoder)。無い 時(動画 ・ 再試行)だけ ここで
+        let mosaicTiny = dayExtras?.mosaicTiny ?? MosaicRenderer.makeTiny(from: imageData)
         var inserted: [(photo: LaterPhoto, group: LaterGroup)] = []
         for group in groups {
             // unlockDateは解禁の瞬間にCloudKitManager.evaluateGroupUnlockConditionsが上書きする。

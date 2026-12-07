@@ -1,7 +1,7 @@
 // ShotSaving.swift
 // 撮った1枚を「画面を待たせずに」保存するための部品(v11 7章)。
-// - CapturedShot:カメラから返った写真(保存用の元画像と、画面用の小さく・先にデコードした画像)
-// - ShotEncoder:重い処理(JPEG・縮小・色・サムネイル)を、メインの外で、写真が返った時点から始めておく
+// - CapturedShot:カメラから返った写真(保存用の元画像と、ファイルのデータ)
+// - ShotEncoder:重い処理(焼く・JPEG・色・サムネイル・モザイク)を、メインの外で。段階38:撮った あとの 動きが おわってから(ShotMotionGate)
 // - PendingShotStore:保存が終わるまで、端末のファイルに写真をおいておく。失敗・アプリ終了のときは、次の起動で再試行
 //
 // 画面は、送信(CloudKit)を待たない。端末への保存(SwiftData)だけを先に行う。
@@ -13,10 +13,8 @@ import UIKit
 // MARK: - カメラから返った1枚
 
 nonisolated struct CapturedShot: @unchecked Sendable {
-    /// 保存に使う元の画像
+    /// 保存に使う元の画像(デコードは しない。保存の 鍵と、データが ない 時の 予備)
     let full: UIImage
-    /// 画面用(縦3:4に切りとり・長辺 1200px・デコード済み)。凍結した絵と、切りとり・向き・比率を同じにする
-    let display: UIImage
     /// カメラが返したファイルのデータ(あれば、保存のときに再エンコードしない)
     let sourceData: Data?
 
@@ -24,25 +22,11 @@ nonisolated struct CapturedShot: @unchecked Sendable {
     static let displayAspect: CGFloat = 3.0 / 4.0
     static let displayMaxPixel: CGFloat = 1200
 
-    /// カメラのデータから作る(メインの外で呼ぶ)
+    /// カメラのデータから作る(メインの外で呼ぶ)。
+    /// 段階38:撮った 写真は 画面に 出さない(v18.2)ので、画面用の 縮小 ・ デコードは しない(撮った 直後の 動きの 間に CPU を 使わない)
     static func make(from data: Data) -> CapturedShot? {
         guard let full = UIImage(data: data) else { return nil }
-        let display = displayImage(fromData: data) ?? full
-        return CapturedShot(full: full, display: display, sourceData: data)
-    }
-
-    /// 画面用:縮めて(向きも直して)から、中央を 3:4 に切りそろえ、先にデコードする
-    static func displayImage(fromData data: Data) -> UIImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: Int(displayMaxPixel * 1.34),
-        ]
-        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        let cropped = cropToAspect(thumb, aspect: displayAspect) ?? thumb
-        let image = UIImage(cgImage: cropped)
-        return image.preparingForDisplay() ?? image
+        return CapturedShot(full: full, sourceData: data)
     }
 
     /// 中央を aspect(幅/高さ)に切りとる
@@ -75,6 +59,8 @@ nonisolated struct EncodedShot: Sendable {
     let toneHexes: [String]
     /// v107:撮った 時に 焼いた しるし(2)。焼けなかった 時は nil
     var filmVersion: Int? = nil
+    /// 段階38:解禁前の とても 小さな 画像(MosaicRenderer.makeTiny と 同じ 物)。メインで 作らない ため 先に 作る
+    var mosaicTiny: Data? = nil
 }
 
 nonisolated enum ShotEncoder {
@@ -83,7 +69,8 @@ nonisolated enum ShotEncoder {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var tasks: [ObjectIdentifier: Task<EncodedShot?, Never>] = [:]
 
-    /// 写真が返った時点で呼ぶ(待たない)。あとで encoded(for:) が同じ結果を受けとる
+    /// 写真が返った時点で呼ぶ(待たない)。あとで encoded(for:) が同じ結果を受けとる。
+    /// 段階38:焼くのは 撮った あとの 動き(ShotMotionGate)が おわってから。動きの 間は CPU ・ GPU を 画面に あける
     @discardableResult
     static func prepare(_ image: UIImage, sourceData: Data? = nil) -> Task<EncodedShot?, Never> {
         let key = ObjectIdentifier(image)
@@ -93,7 +80,8 @@ nonisolated enum ShotEncoder {
         if tasks.count >= 3 { tasks.removeAll() }
         let box = UncheckedImage(image: image)
         let task = Task.detached(priority: .userInitiated) { () -> EncodedShot? in
-            encode(box.image, sourceData: sourceData)
+            await ShotMotionGate.shared.waitUntilStill()
+            return encode(box.image, sourceData: sourceData)
         }
         tasks[key] = task
         return task
@@ -135,7 +123,8 @@ nonisolated enum ShotEncoder {
         }
         guard let imageData = data else { return nil }
         let extras = dayExtras(from: imageData)
-        return EncodedShot(imageData: imageData, colorHex: extras.colorHex, thumbnailData: extras.thumbnailData, toneHexes: extras.toneHexes, filmVersion: film)
+        return EncodedShot(imageData: imageData, colorHex: extras.colorHex, thumbnailData: extras.thumbnailData, toneHexes: extras.toneHexes, filmVersion: film,
+                           mosaicTiny: MosaicRenderer.makeTiny(from: imageData))
     }
 
     /// 端末に残っていた写真(再試行)からも、同じ値を作る
@@ -258,4 +247,17 @@ final class BackgroundTaskBox {
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
     }
+}
+
+// MARK: - 保存の 帳面(段階38)
+
+/// 撮った 1枚の 保存の 前後で 覚える 値(画面には 出さない)。
+/// @State の 値に すると、撮った あとの 動きの 間に 書く たびに TodayView ぜんぶを 描きなおす ので、参照の 箱に 入れる
+@MainActor
+final class ShotSaveBook {
+    /// 保存を 始める 前の「前日の ひらいた数 / 前日の 枚数」
+    var revealBaseline: (opened: Int, total: Int)?
+    /// 保存の 結果(nil = まだ)
+    var lastSaveOK: Bool?
+    nonisolated init() {}
 }

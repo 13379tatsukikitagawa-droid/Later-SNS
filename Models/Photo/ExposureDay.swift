@@ -47,6 +47,8 @@ enum ExposureDayStore {
         var toneHexes: [String]
         /// v107:撮った 時に 焼いた しるし(2)。焼けなかった 時は nil
         var filmVersion: Int? = nil
+        /// 段階38:先に(メインの 外で)作った mosaicTiny。nil なら 保存の 時に 作る
+        var mosaicTiny: Data? = nil
     }
 
     /// 撮った1枚から、その日の記録を作る(すでにあれば何もしない)。
