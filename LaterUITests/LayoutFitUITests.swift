@@ -147,4 +147,20 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(gear.frame.minX - cover.frame.maxX, 12 - 0.5, "「カバー」と 歯車が 近すぎる")
         XCTAssertEqual(cover.frame.midY, gear.frame.midY, accuracy: 2, "「カバー」が 歯車と 同じ 列に ない")
     }
+
+    /// 段階44:Trip 0件(紙の 搭乗券 → 地名 →［Tripをつくる］［QRかリンクで参加］)が 重ならず、下の バーより 上
+    func testTripEmptyFitsAboveFilmBar() throws {
+        let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
+        let card = app.descendants(matching: .any)["trip.empty.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の カードが ない")
+        sleep(1)
+        let create = app.buttons["Tripをつくる"].firstMatch, join = app.buttons["QRかリンクで参加"].firstMatch
+        XCTAssertTrue(create.exists && join.exists)
+        assertApart(card, create, "カードと［Tripをつくる］")
+        assertApart(create, join, "［Tripをつくる］と［QRかリンクで参加］")
+        XCTAssertGreaterThanOrEqual(create.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
+        let bar = app.buttons["home.filmBar"].firstMatch
+        if bar.exists { XCTAssertLessThanOrEqual(join.frame.maxY, bar.frame.minY + 0.5, "［QRかリンクで参加］が バーに かくれる") }
+        XCTAssertTrue(card.label.contains("9:00にひらく"), "カードに 1行の 説明が ない")
+    }
 }

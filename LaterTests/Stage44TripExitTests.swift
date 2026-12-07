@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import CloudKit
 @testable import Later_再度
 
 // 段階44:Trip を ぬけた / おわった 直後は すぐ Home(部屋 ・ シートを ぜんぶ 閉じる ・ 一覧から すぐ 消す ・ 失敗したら もどす)
@@ -109,5 +110,96 @@ struct Stage44TripExitSourceTests {
         #expect(end.contains("LeftGroupsStore.add(zoneID)"))
         #expect(end.contains("context.delete(group)"))
         #expect(Stage44Source.text("Today/V64/ProfileV82View.swift").contains("TripLeaveStore.shared.visible(me.groups"))
+    }
+}
+
+// 段階44:作成者が おわった Trip は ゾーン(作成者の 私有DB)ごと 裏で 消す(自分の Trip の ゾーン だけ ・ 失敗は 次の 起動で もう一度)
+@Suite(.serialized)
+struct Stage44EndedTripZoneTests {
+    private let me = "_abc123"
+
+    @Test("消して よいのは 自分が 持ち主の `group-<UUID>` の ゾーン だけ(ME ・ 既定 ・ 他人の ゾーンは 消さない)")
+    func onlyOwnTripZone() {
+        let id = UUID()
+        let own = CKRecordZone.ID(zoneName: CloudKitZoneNaming.groupZoneName(groupID: id), ownerName: me)
+        #expect(EndedTripZoneStore.isOwnTripZone(own, me: me, groupID: id))
+        #expect(EndedTripZoneStore.isOwnTripZone(own, me: me))
+        #expect(!EndedTripZoneStore.isOwnTripZone(own, me: me, groupID: UUID()))          // ほかの Trip の 名前
+        #expect(!EndedTripZoneStore.isOwnTripZone(own, me: nil))                           // 自分が わからない
+        #expect(!EndedTripZoneStore.isOwnTripZone(CKRecordZone.ID(zoneName: own.zoneName, ownerName: "_someoneElse"), me: me))
+        #expect(!EndedTripZoneStore.isOwnTripZone(CKRecordZone.ID(zoneName: "me", ownerName: me), me: me))          // ME / Recap
+        #expect(!EndedTripZoneStore.isOwnTripZone(CKRecordZone.ID(zoneName: CKRecordZone.ID.defaultZoneName, ownerName: me), me: me))
+        #expect(!EndedTripZoneStore.isOwnTripZone(CKRecordZone.ID(zoneName: "group-notauuid", ownerName: me), me: me))
+    }
+
+    @Test("待ちの 列:足す → 2重に しない → 外す")
+    func pendingList() {
+        let z = CKRecordZone.ID(zoneName: CloudKitZoneNaming.groupZoneName(groupID: UUID()), ownerName: me)
+        let before = EndedTripZoneStore.all.count
+        EndedTripZoneStore.add(z); EndedTripZoneStore.add(z)
+        #expect(EndedTripZoneStore.all.filter { $0 == z }.count == 1)
+        EndedTripZoneStore.remove(z)
+        #expect(!EndedTripZoneStore.all.contains(z))
+        #expect(EndedTripZoneStore.all.count == before)
+    }
+
+    @Test("成功 ・ もう 無い = 待ちから 外す / 電波 などの 失敗 = のこして 次の 起動で もう一度")
+    func retryRule() {
+        #expect(EndedTripZoneStore.isDone(nil))
+        #expect(EndedTripZoneStore.isDone(CKError(.zoneNotFound)))
+        #expect(EndedTripZoneStore.isDone(CKError(.unknownItem)))
+        #expect(!EndedTripZoneStore.isDone(CKError(.networkUnavailable)))
+        #expect(!EndedTripZoneStore.isDone(CKError(.serviceUnavailable)))
+    }
+
+    @Test("endTrip は ゾーンを 待ちに 入れて 裏で 消す ・ 起動の 時にも 消しのこしを 消す ・ 確認の 文は うそを 言わない")
+    func wiring() {
+        let g = Stage44Source.text("Today/GroupSettings.swift")
+        let end = g.components(separatedBy: "static func endTrip(").last ?? ""
+        #expect(end.contains("EndedTripZoneStore.isOwnTripZone(zoneID, me: cloudKitManager.currentUserRecordName, groupID: group.id)"))
+        #expect(end.contains("EndedTripZoneStore.add(zoneID)"))
+        #expect(end.contains("Task { await deleteEndedTripZones() }"))
+        #expect(end.contains("privateCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID])"))
+        #expect(Stage44Source.text("App/Views/LaterApp.swift").contains("await GroupLeaveService.deleteEndedTripZones()"))
+        #expect(!Stage44Source.text("Today/GroupLeave.swift").contains("写真はすぐには消えない"))
+    }
+}
+
+// 段階44:Trip 0件の 画面を 今の 形の まま みがいた(説明 1行 ・ 紙 ・ 段の ある ボタン ・ 縦の そろえ)
+struct Stage44TripEmptyTests {
+    @Test("見える 高さ から 上の バーを 引く(iOS 26 より 前は 下の バーも)・ 測れない 間は 0")
+    func available() {
+        #expect(TripEmptyLayoutV44.available(visibleHeight: 0, topInset: 120, legacyBar: false) == 0)
+        #expect(TripEmptyLayoutV44.available(visibleHeight: 700, topInset: 120, legacyBar: false) == 580)
+        let legacy = TripEmptyLayoutV44.available(visibleHeight: 700, topInset: 120, legacyBar: true)
+        #expect(legacy == 580 - (HomeV134Rules.bottomBarInset(safeBottom: 0) - 10))
+        #expect(TripEmptyLayoutV44.available(visibleHeight: 100, topInset: 120, legacyBar: false) == 0)
+    }
+
+    @Test("背の 低い 画面(SE)だけ つめる:測れない 間 ・ 16 ・ Pro Max は ふつう")
+    func compact() {
+        #expect(!TripEmptyLayoutV44.isCompact(available: 0))
+        #expect(TripEmptyLayoutV44.isCompact(available: 440))
+        #expect(!TripEmptyLayoutV44.isCompact(available: 600))
+        #expect(TripEmptyLayoutV44.gapAbove(compact: true) < TripEmptyLayoutV44.gapAboveCard)
+        #expect(TripEmptyLayoutV44.titleCompact < 64)
+    }
+
+    @Test("説明は 1行(1日23枚 ・ 9:00)・ わかち書き なし ・ 紙は -1° ・ 下の 良さ(地名 ・ 2つの ボタン)は のこす")
+    func copyAndShape() {
+        let line = LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")
+        #expect(line.contains("23") && line.contains("9:00") && !line.contains(" "))
+        #expect(line.count <= 24)
+        #expect(TripEmptyLayoutV44.lineLimit == 1)
+        #expect(TripEmptyLayoutV44.tilt == -1)
+        #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")
+        #expect(TripEmptyV143.ideas.contains("京都") && TripEmptyV143.ideas.count == 6)
+        let src = Stage44Source.text("Today/V64/TripHubView.swift")
+        #expect(src.contains("TripLedgeButtonStyleV44(fill: LTColor.lime, ledge: LTColor.limeLo)"))
+        #expect(!src.contains("次の朝9:00にまとめて見られます"))
+        // ライムは［Tripをつくる］だけ
+        let empty = src.components(separatedBy: "struct TripEmptyV143").last ?? ""
+        let n = { (k: String) in empty.components(separatedBy: k).count - 1 }
+        #expect(n("LTColor.lime") - n("LTColor.limeInk") - n("LTColor.limeLo") == 1)
     }
 }
