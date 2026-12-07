@@ -154,4 +154,18 @@ enum HandleService {
         UserDefaults.standard.set(true, forKey: claimedKey)
         if changed { UserDefaults.standard.set(Date(), forKey: lastChangeKey) }
     }
+
+    /// 段階50:消して よい @ID の 記録か(持ち主が 自分の もの だけ。ほかの 人が 取りなおした 後の 記録は 消さない)
+    static func canDelete(recordOwner: String?, ownerKey: String) -> Bool { !ownerKey.isEmpty && recordOwner == ownerKey }
+
+    /// 段階50(退会):公開DB の 自分の @ID(handle_<id>)を 消し、端末の 控えも もどす。無い ・ 他人の 記録は 何も しない
+    static func deleteOwned(_ raw: String, ownerKey: String) async {
+        let h = HandleRules.normalize(raw)
+        if HandleRules.validate(h) == nil, let rec = try? await db.record(for: recordID(h)), canDelete(recordOwner: rec["ownerKey"] as? String, ownerKey: ownerKey) {
+            _ = try? await db.deleteRecord(withID: rec.recordID)
+        }
+        cache[h] = nil
+        UserDefaults.standard.removeObject(forKey: claimedKey)
+        UserDefaults.standard.removeObject(forKey: lastChangeKey)
+    }
 }

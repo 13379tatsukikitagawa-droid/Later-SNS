@@ -40,6 +40,8 @@ struct SettingsV143Sheet: View {
     @State private var showsPlace = false
     @State private var showsBlocked = false
     @State private var showsHelp = false
+    @State private var showsContact = false            // 段階50:問い合わせ(1枚の シート)
+    @State private var toast = LTToastCenter()
     @State private var legal: LegalLink?
     @State private var confirmLogout = false
     @State private var showsDelete = false
@@ -108,13 +110,17 @@ struct SettingsV143Sheet: View {
                     }.padding(.top, 14)
                 }
                 group {
-                    row("ブロックした人", "ここから解除できます") { LTHaptics.play(.sheet); showsBlocked = true }
+                    row(LTCopy.s50BlockedTitle, LTCopy.s50BlockedRowSub) { LTHaptics.play(.sheet); showsBlocked = true }
+                        .accessibilityIdentifier("settings.blocked")
                     divider
                     if SocialBackend.isAPI {                                   // F-G-03:すぐ友だちの リンクを 止めて 作りなおす(確かめて から)
                         row(InviteRegenRulesV170.rowTitle, regenBusy ? InviteRegenRulesV170.busyNote : "前のリンクは使えなくなります") { guard !regenBusy else { return }; LTHaptics.play(.warning); confirmRegen = true }
                         divider
                     }
-                    row("困ったときは", "報告・お問い合わせ") { LTHaptics.play(.sheet); showsHelp = true }
+                    row("困ったときは", "よくある質問") { LTHaptics.play(.sheet); showsHelp = true }
+                    divider
+                    row(LTCopy.s50ContactRow, LTCopy.s50ContactRowSub) { LTHaptics.play(.sheet); showsContact = true }   // 段階50(審査 1.2):アプリの 中の 問い合わせ先
+                        .accessibilityIdentifier("settings.contact")
                 }.padding(.top, 14)
                 group {
                     row("利用規約", nil) { LTHaptics.play(.sheet); legal = .terms }
@@ -139,12 +145,19 @@ struct SettingsV143Sheet: View {
             }.padding(.horizontal, 16)
         }
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
+        .ltToastHost(.underBar, center: toast)
         .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }) }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
         }
-        .sheet(isPresented: $showsBlocked) { SettingsBlockedList() }
+        .sheet(isPresented: $showsBlocked) {                       // 段階50:API モードは サーバーの 一覧(GET /v1/blocks)・ 解除は DELETE
+            BlockedListS50 { showsBlocked = false }
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+        }
+        .sheet(isPresented: $showsContact) {
+            ContactSheetS50 { toast.show(LTCopy.s50ContactSent, kind: .success) }
+        }
         .sheet(isPresented: $showsVisibility) {
             VisibilitySheetS47(current: myVisibility.value, onDone: { myVisibility.set($0) })
                 .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)
@@ -156,7 +169,7 @@ struct SettingsV143Sheet: View {
         .task { if SocialBackend.isAPI { await myVisibility.refresh() } }
         .sheet(isPresented: $showsReconnect) { AppleReconnectSheet() }
         .sheet(isPresented: $showsHelp) {
-            HelpSheetV143 { showsHelp = false }
+            HelpSheetV143(onClose: { showsHelp = false }, onContact: { showsHelp = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showsContact = true } })
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
         .legalSheet($legal)
@@ -243,6 +256,8 @@ struct SettingsV143Sheet: View {
 
 struct HelpSheetV143: View {
     var onClose: () -> Void
+    /// 段階50:問い合わせの シートへ(設定が ひらく)
+    var onContact: () -> Void = {}
     @State private var open: Int? = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -270,13 +285,12 @@ struct HelpSheetV143: View {
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
-                // 問い合わせ先の メールが きまるまでは 出さない(`SupportContact.mail` が 空の 間)
-                if !SupportContact.mail.isEmpty {
-                    Button { LTHaptics.play(.tap); if let u = URL(string: "mailto:\(SupportContact.mail)") { UIApplication.shared.open(u) } } label: {
-                        HStack(spacing: 8) { Image(systemName: "paperplane"); Text("お問い合わせを送る") }.font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).frame(height: 60).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    }.buttonStyle(PressShrinkStyle()).padding(.top, 6)
-                }
+                // 段階50:アプリの 中の 問い合わせ(メールは 使わない ・ Worker に 送る)
+                Button { LTHaptics.play(.tap); onContact() } label: {
+                    HStack(spacing: 8) { Image(systemName: "paperplane"); Text(LTCopy.s50ContactHelpButton) }.font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+                        .frame(maxWidth: .infinity).frame(height: 60).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }.buttonStyle(PressShrinkStyle()).padding(.top, 6)
+                .accessibilityIdentifier("help.contact")
             }.padding(.horizontal, 16).padding(.bottom, 30)
         }
         .preferredColorScheme(.dark)

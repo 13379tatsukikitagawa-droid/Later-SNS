@@ -105,12 +105,15 @@ enum LattagFriends {
     static func block(uid: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/blocks", json: ["uid": uid])) != nil }
     static func mute(uid: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/mutes", json: ["uid": uid])) != nil }
     static func unmute(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/mutes/\(uid)")) != nil }
-    /// reason:nudity / violence / bullying / spam / self_harm / minor_safety / other
-    static func report(uid: String, reason: String, note: String? = nil) async -> Bool {
-        var b: [String: Any] = ["target_type": "user", "target_id": uid, "reason": reason]
-        if let note, !note.isEmpty { b["note"] = String(note.prefix(200)) }
-        return (try? await LattagAPI.call("POST", "/v1/reports", json: b)) != nil
+    /// 段階50:ブロックした 人(`GET /v1/blocks` ・ 新しい 順 ・ 200人まで)。読めなければ nil
+    static func blocked() async -> [User]? {
+        struct R: Decodable { let blocked: [User] }
+        guard on else { return nil }
+        return try? await LattagAPI.get("/v1/blocks", as: R.self).blocked
     }
+    /// 段階50:ブロックを 解除(`DELETE /v1/blocks/:uid` ・ 204)。友だちには もどらない(サーバーが ブロックの 時に 切って いる)
+    static func unblock(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/blocks/\(uid)")) != nil }
+    // 通報は ReportRulesS50.send(写真 ・ 人 ・ メッセージ ごと ・ 理由は サーバーと 同じ 7つ)
 
     // MARK: 自分(名前・タグ・アバターを サーバーに そろえる。ふつうの 起動で 1回)
 

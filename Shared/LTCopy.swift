@@ -143,6 +143,70 @@ enum LTCopy {
         "invite.page.about": "Lattagは、撮った次の日の9:00にひらく写真のSNSです",
         "invite.page.unusable.sub": "もう一度送ってもらうか、アプリで相手の@IDをさがしてください",
         "invite.page.searchInApp": "アプリで@IDをさがす",
+        "s50_report.title": "報告する",
+        "s50_report.leadShot": "{name}の写真を報告します",
+        "s50_report.leadUser": "{name}を報告します",
+        "s50_report.leadPlain": "運営に知らせます",
+        "s50_report.pickPhoto": "どの写真ですか",
+        "s50_report.photoA11y": "{n}枚目の写真",
+        "s50_report.reasonHead": "理由",
+        "s50_report.reason.nudity": "性的な内容",
+        "s50_report.reason.violence": "暴力的な内容",
+        "s50_report.reason.bullying": "いじめ・嫌がらせ",
+        "s50_report.reason.spam": "スパム・なりすまし",
+        "s50_report.reason.selfHarm": "自傷・自殺",
+        "s50_report.reason.minorSafety": "子どもの安全",
+        "s50_report.reason.other": "その他",
+        "s50_report.notePlaceholder": "くわしく(書かなくてもよい)",
+        "s50_report.send": "報告を送る",
+        "s50_report.muteNote": "送ると、この人の投稿はあなたに見えなくなります",
+        "s50_report.doneTitle": "送りました",
+        "s50_report.doneBody": "ありがとうございます。運営が確認します",
+        "s50_report.failed": "報告を送れませんでした",
+        "s50_menu.reportPhoto": "この写真を報告",
+        "s50_menu.reportUser": "{name}を報告",
+        "s50_menu.block": "ブロック",
+        "s50_menu.a11y": "{name}のメニュー",
+        "s50_block.confirmTitle": "{name}をブロックしますか",
+        "s50_block.confirmBody": "おたがいに、投稿が見えなくなります。設定からもとにもどせます",
+        "s50_block.done": "{name}をブロックしました",
+        "s50_block.failed": "ブロックできませんでした",
+        "s50_blocked.title": "ブロックした人",
+        "s50_blocked.rowSub": "ここから解除できます",
+        "s50_blocked.empty": "ブロックした人はいません",
+        "s50_blocked.loadFailed": "読みこめませんでした",
+        "s50_blocked.unblock": "解除",
+        "s50_blocked.unblockA11y": "{name}のブロックを解除",
+        "s50_blocked.confirmTitle": "{name}のブロックを解除しますか",
+        "s50_blocked.confirmBody": "友だちには自動でもどりません。もどる時は、もう一度申請します",
+        "s50_blocked.unblocked": "{name}のブロックを解除しました",
+        "s50_blocked.failed": "解除できませんでした",
+        "s50_blocked.someone": "だれか",
+        "s50_contact.row": "問い合わせ",
+        "s50_contact.rowSub": "不具合や気づいたことを送る",
+        "s50_contact.title": "問い合わせ",
+        "s50_contact.lead": "運営が読みます。ひとりずつの返事はできないことがあります",
+        "s50_contact.kindHead": "種類",
+        "s50_contact.kind.bug": "不具合",
+        "s50_contact.kind.account": "アカウント",
+        "s50_contact.kind.safety": "安全・通報",
+        "s50_contact.kind.other": "その他",
+        "s50_contact.placeholder": "できるだけくわしく書いてください",
+        "s50_contact.send": "送る",
+        "s50_contact.sent": "送りました。ありがとうございます",
+        "s50_contact.failed": "送れませんでした",
+        "s50_contact.helpButton": "問い合わせを送る",
+        "s50_age.title": "生まれた年",
+        "s50_age.lead": "公開にできるのは18歳からです。入れた年は、あとから変えられません",
+        "s50_age.yearLabel": "{year}年",
+        "s50_age.pick": "選んでください",
+        "s50_age.next": "これで公開にする",
+        "s50_age.under": "18歳以上と確かめられるまで、公開にできません。生まれた年をまちがえた時は、設定の問い合わせから知らせてください",
+        "s50_delete.appleNote": "最後に、Appleでもう一度たしかめます",
+        "s50_delete.failed": "削除できませんでした。通信を確かめて、もう一度お試しください",
+        "s50_delete.appleCancelled": "Appleでたしかめられませんでした。もう一度お試しください",
+        "s50_delete.revokeFailed": "Appleとの連携を外せませんでした。もう一度長押しすると、連携だけ残して削除します。連携は、iPhoneの設定の「Appleでサインイン」から外せます",
+        "s50_delete.failedRetry": "削除がとちゅうで止まりました。もう一度長押しすると、残りを消します",
         "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
@@ -542,6 +606,134 @@ enum LTCopy {
     static var invitePageUnusableSub: String { text("invite.page.unusable.sub") }
     /// アプリで@IDをさがす
     static var invitePageSearchInApp: String { text("invite.page.searchInApp") }
+    /// 報告する
+    static var s50ReportTitle: String { text("s50_report.title") }
+    /// {name}の写真を報告します
+    static func s50ReportLeadShot(name: String) -> String { text("s50_report.leadShot", ["name": name]) }
+    /// {name}を報告します
+    static func s50ReportLeadUser(name: String) -> String { text("s50_report.leadUser", ["name": name]) }
+    /// 運営に知らせます
+    static var s50ReportLeadPlain: String { text("s50_report.leadPlain") }
+    /// どの写真ですか
+    static var s50ReportPickPhoto: String { text("s50_report.pickPhoto") }
+    /// {n}枚目の写真
+    static func s50ReportPhotoA11y(n: String) -> String { text("s50_report.photoA11y", ["n": n]) }
+    /// 理由
+    static var s50ReportReasonHead: String { text("s50_report.reasonHead") }
+    /// 性的な内容
+    static var s50ReportReasonNudity: String { text("s50_report.reason.nudity") }
+    /// 暴力的な内容
+    static var s50ReportReasonViolence: String { text("s50_report.reason.violence") }
+    /// いじめ・嫌がらせ
+    static var s50ReportReasonBullying: String { text("s50_report.reason.bullying") }
+    /// スパム・なりすまし
+    static var s50ReportReasonSpam: String { text("s50_report.reason.spam") }
+    /// 自傷・自殺
+    static var s50ReportReasonSelfHarm: String { text("s50_report.reason.selfHarm") }
+    /// 子どもの安全
+    static var s50ReportReasonMinorSafety: String { text("s50_report.reason.minorSafety") }
+    /// その他
+    static var s50ReportReasonOther: String { text("s50_report.reason.other") }
+    /// くわしく(書かなくてもよい)
+    static var s50ReportNotePlaceholder: String { text("s50_report.notePlaceholder") }
+    /// 報告を送る
+    static var s50ReportSend: String { text("s50_report.send") }
+    /// 送ると、この人の投稿はあなたに見えなくなります
+    static var s50ReportMuteNote: String { text("s50_report.muteNote") }
+    /// 送りました
+    static var s50ReportDoneTitle: String { text("s50_report.doneTitle") }
+    /// ありがとうございます。運営が確認します
+    static var s50ReportDoneBody: String { text("s50_report.doneBody") }
+    /// 報告を送れませんでした
+    static var s50ReportFailed: String { text("s50_report.failed") }
+    /// この写真を報告
+    static var s50MenuReportPhoto: String { text("s50_menu.reportPhoto") }
+    /// {name}を報告
+    static func s50MenuReportUser(name: String) -> String { text("s50_menu.reportUser", ["name": name]) }
+    /// ブロック
+    static var s50MenuBlock: String { text("s50_menu.block") }
+    /// {name}のメニュー
+    static func s50MenuA11y(name: String) -> String { text("s50_menu.a11y", ["name": name]) }
+    /// {name}をブロックしますか
+    static func s50BlockConfirmTitle(name: String) -> String { text("s50_block.confirmTitle", ["name": name]) }
+    /// おたがいに、投稿が見えなくなります。設定からもとにもどせます
+    static var s50BlockConfirmBody: String { text("s50_block.confirmBody") }
+    /// {name}をブロックしました
+    static func s50BlockDone(name: String) -> String { text("s50_block.done", ["name": name]) }
+    /// ブロックできませんでした
+    static var s50BlockFailed: String { text("s50_block.failed") }
+    /// ブロックした人
+    static var s50BlockedTitle: String { text("s50_blocked.title") }
+    /// ここから解除できます
+    static var s50BlockedRowSub: String { text("s50_blocked.rowSub") }
+    /// ブロックした人はいません
+    static var s50BlockedEmpty: String { text("s50_blocked.empty") }
+    /// 読みこめませんでした
+    static var s50BlockedLoadFailed: String { text("s50_blocked.loadFailed") }
+    /// 解除
+    static var s50BlockedUnblock: String { text("s50_blocked.unblock") }
+    /// {name}のブロックを解除
+    static func s50BlockedUnblockA11y(name: String) -> String { text("s50_blocked.unblockA11y", ["name": name]) }
+    /// {name}のブロックを解除しますか
+    static func s50BlockedConfirmTitle(name: String) -> String { text("s50_blocked.confirmTitle", ["name": name]) }
+    /// 友だちには自動でもどりません。もどる時は、もう一度申請します
+    static var s50BlockedConfirmBody: String { text("s50_blocked.confirmBody") }
+    /// {name}のブロックを解除しました
+    static func s50BlockedUnblocked(name: String) -> String { text("s50_blocked.unblocked", ["name": name]) }
+    /// 解除できませんでした
+    static var s50BlockedFailed: String { text("s50_blocked.failed") }
+    /// だれか
+    static var s50BlockedSomeone: String { text("s50_blocked.someone") }
+    /// 問い合わせ
+    static var s50ContactRow: String { text("s50_contact.row") }
+    /// 不具合や気づいたことを送る
+    static var s50ContactRowSub: String { text("s50_contact.rowSub") }
+    /// 問い合わせ
+    static var s50ContactTitle: String { text("s50_contact.title") }
+    /// 運営が読みます。ひとりずつの返事はできないことがあります
+    static var s50ContactLead: String { text("s50_contact.lead") }
+    /// 種類
+    static var s50ContactKindHead: String { text("s50_contact.kindHead") }
+    /// 不具合
+    static var s50ContactKindBug: String { text("s50_contact.kind.bug") }
+    /// アカウント
+    static var s50ContactKindAccount: String { text("s50_contact.kind.account") }
+    /// 安全・通報
+    static var s50ContactKindSafety: String { text("s50_contact.kind.safety") }
+    /// その他
+    static var s50ContactKindOther: String { text("s50_contact.kind.other") }
+    /// できるだけくわしく書いてください
+    static var s50ContactPlaceholder: String { text("s50_contact.placeholder") }
+    /// 送る
+    static var s50ContactSend: String { text("s50_contact.send") }
+    /// 送りました。ありがとうございます
+    static var s50ContactSent: String { text("s50_contact.sent") }
+    /// 送れませんでした
+    static var s50ContactFailed: String { text("s50_contact.failed") }
+    /// 問い合わせを送る
+    static var s50ContactHelpButton: String { text("s50_contact.helpButton") }
+    /// 生まれた年
+    static var s50AgeTitle: String { text("s50_age.title") }
+    /// 公開にできるのは18歳からです。入れた年は、あとから変えられません
+    static var s50AgeLead: String { text("s50_age.lead") }
+    /// {year}年
+    static func s50AgeYearLabel(year: String) -> String { text("s50_age.yearLabel", ["year": year]) }
+    /// 選んでください
+    static var s50AgePick: String { text("s50_age.pick") }
+    /// これで公開にする
+    static var s50AgeNext: String { text("s50_age.next") }
+    /// 18歳以上と確かめられるまで、公開にできません。生まれた年をまちがえた時は、設定の問い合わせから知らせてください
+    static var s50AgeUnder: String { text("s50_age.under") }
+    /// 最後に、Appleでもう一度たしかめます
+    static var s50DeleteAppleNote: String { text("s50_delete.appleNote") }
+    /// 削除できませんでした。通信を確かめて、もう一度お試しください
+    static var s50DeleteFailed: String { text("s50_delete.failed") }
+    /// Appleでたしかめられませんでした。もう一度お試しください
+    static var s50DeleteAppleCancelled: String { text("s50_delete.appleCancelled") }
+    /// Appleとの連携を外せませんでした。もう一度長押しすると、連携だけ残して削除します。連携は、iPhoneの設定の「Appleでサインイン」から外せます
+    static var s50DeleteRevokeFailed: String { text("s50_delete.revokeFailed") }
+    /// 削除がとちゅうで止まりました。もう一度長押しすると、残りを消します
+    static var s50DeleteFailedRetry: String { text("s50_delete.failedRetry") }
     /// 見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません
     static var inviteStorySheetNote: String { text("invite.story.sheetNote") }
     /// {name}からの招待

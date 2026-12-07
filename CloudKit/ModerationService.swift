@@ -25,29 +25,7 @@ enum ModerationService {
         case chatMessage
     }
 
-    enum ReportReason: String, CaseIterable, Identifiable {
-        case inappropriate = "不適切な内容"
-        case spam = "スパム・宣伝"
-        case harassment = "嫌がらせ・誹謗中傷"
-        case other = "その他"
-
-        var id: String { rawValue }
-    }
-
-    /// 通報を1件送信する。reporterCloudKitUserRecordNameは悪用対策(同一人物からの
-    /// 大量通報の検知)のためだけに保存し、アプリのUI上で他者に開示することはない。
-    static func submitReport(
-        targetType: ReportTargetType,
-        targetID: String,
-        reason: ReportReason,
-        detail: String,
-        reporterCloudKitUserRecordName: String?
-    ) async throws {
-        try await submitReport(targetType: targetType, targetID: targetID, reasonText: reason.rawValue, detail: detail,
-                               reporterCloudKitUserRecordName: reporterCloudKitUserRecordName)
-    }
-
-    /// 理由を 文字で 渡す 版(チャットの 理由:いやがらせ / 性的な 内容 / 個人情報 / そのほか)
+    /// 理由を 文字で 渡す(段階50:写真 ・ 人の 通報は ReportReasonS50 の サーバーの 名前。チャットは 部屋の 理由)
     static func submitReport(
         targetType: ReportTargetType,
         targetID: String,
