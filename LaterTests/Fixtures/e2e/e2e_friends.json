@@ -1,0 +1,16 @@
+{
+  "friends": [
+    {
+      "uid": "sim_e2e_a",
+      "handle": "sim_e2e_a",
+      "name": "あおい",
+      "avatarUrl": null,
+      "tags": [
+        {
+          "t": "散歩"
+        }
+      ]
+    }
+  ],
+  "next": null
+}

@@ -43,6 +43,17 @@ nonisolated enum LattagOpenState {
     }
 }
 
+/// 段階34:POST /v1/shots/open の 返事(ひらく 1枚が ない 時は opened = null)
+nonisolated struct RevealOpenDTO: Decodable, Sendable {
+    struct Shot: Decodable, Sendable { let id: String; let takenAt: String?; let tags: [String]?; let place: String?; let url: String? }
+    let opened: Shot?
+}
+/// 段階34:GET /v1/shots/mine?day= の 返事(必要な 所だけ。sealed の 間は url = null)
+nonisolated struct ShotsMineDTO: Decodable, Sendable {
+    struct Shot: Decodable, Sendable { let id: String; let url: String? }
+    let shots: [Shot]
+}
+
 /// サーバーへ 送る 操作の 待ち(電波が ない 時)。撮った 時刻から 作る clientID で 持ち、送る 時に サーバーの ID を 引く
 nonisolated struct PendingAction: Codable, Sendable, Equatable {
     enum Kind: String, Codable, Sendable { case post, privateShot = "private", unpost, delete }
@@ -81,20 +92,23 @@ enum LattagReveal {
     static func open() async -> OpenResult {
         guard SocialBackend.isAPI else { return .nothing }
         await LattagAPI.ensureMe()
-        struct S: Decodable { let id: String; let takenAt: String?; let tags: [String]?; let place: String?; let url: String? }
-        struct R: Decodable { let opened: S? }
         do {
-            let r: R = try await LattagAPI.send("POST", "/v1/shots/open", json: [:])
+            let r: RevealOpenDTO = try await LattagAPI.send("POST", "/v1/shots/open", json: [:])
             guard let s = r.opened else { return .nothing }
             let ms = LattagShotMap.clientID(forServer: s.id).flatMap { Double($0.dropFirst(3)) }
             LattagOpenState.record(serverID: s.id, captureMs: ms, at: Date())
-            let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            return .opened(Opened(serverID: s.id, takenAt: s.takenAt.flatMap { f.date(from: $0) }, captureMs: ms, tags: s.tags ?? [], place: s.place, imageURL: s.url.flatMap(URL.init(string:))))
+            return .opened(opened(from: s, captureMs: ms))
         } catch let f as LattagAPI.Failure {
             if f.code == "too_early" { return .tooEarly }
             if f.isTransient { return .offline }
             return .failed("\(f.status) \(f.code)")
         } catch { return .failed(error.localizedDescription) }
+    }
+
+    /// 段階34:サーバーの 1枚 → ひらいた 1枚(日付の 読み方が サーバーと ずれたら StageE2EFeedContractTests が 落ちる)
+    static func opened(from s: RevealOpenDTO.Shot, captureMs: Double?) -> Opened {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return Opened(serverID: s.id, takenAt: s.takenAt.flatMap { f.date(from: $0) }, captureMs: captureMs, tags: s.tags ?? [], place: s.place, imageURL: s.url.flatMap(URL.init(string:)))
     }
 
     /// 端末の 撮影枚数から 見積もった「まだ ひらける はずの 枚数」(サーバーに 聞くかの めやす。決めるのは サーバー)
@@ -121,13 +135,11 @@ enum LattagReveal {
     /// F-C-04:ひらいた 1枚の 画像の URL を とりなおす(GET /v1/shots/mine?day= の その日の 自分の 1枚)
     static func freshImageURL(serverID: String, takenAt: Date?) async -> URL? {
         guard SocialBackend.isAPI else { return nil }
-        struct S: Decodable { let id: String; let url: String? }
-        struct R: Decodable { let shots: [S] }
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "Asia/Tokyo"); f.dateFormat = "yyyy-MM-dd"
         let day = f.string(from: takenAt ?? Date().addingTimeInterval(-86_400))     // ひらくのは きのう 撮った 1枚
-        guard let r: R = try? await LattagAPI.get("/v1/shots/mine", query: ["day": day]) else { return nil }
+        guard let r: ShotsMineDTO = try? await LattagAPI.get("/v1/shots/mine", query: ["day": day]) else { return nil }
         return r.shots.first { $0.id == serverID }?.url.flatMap(URL.init(string:))
     }
 

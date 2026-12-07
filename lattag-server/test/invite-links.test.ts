@@ -116,7 +116,9 @@ test("Trip の 招待ページ /t/<KEY>:ログインなしで 見える・アプ
 
 test("招待ページの 回数 制限(IP ごと 1分 60回)", async () => {
   const h = makeEnv();
-  let last = 0; for (let i = 0; i < 62; i++) last = (await call(h, "GET", "/i/aaaaaaaaaaaa")).status;
+  // 時刻を 止める(本物の 時計だと 62回の 間に 1分の 区切りを またいで まれに 落ちる。ほかの テストと 並んで 遅い 時)
+  const now = new Date("2026-12-01T03:00:10.000Z");
+  let last = 0; for (let i = 0; i < 62; i++) last = (await call(h, "GET", "/i/aaaaaaaaaaaa", { now })).status;
   assert.equal(last, 429);
 });
 

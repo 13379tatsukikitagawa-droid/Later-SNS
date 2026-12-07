@@ -132,8 +132,7 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
         if (200..<300).contains(status) {
             switch step {
             case .create:
-                struct R: Decodable { let shot_id: String }
-                guard let r = try? JSONDecoder().decode(R.self, from: body) else { await retry(step, meta: meta); return }
+                guard let r = try? JSONDecoder().decode(ShotCreateReplyDTO.self, from: body) else { await retry(step, meta: meta); return }
                 meta.serverID = r.shot_id
                 NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた
             case .full: meta.fullDone = true
