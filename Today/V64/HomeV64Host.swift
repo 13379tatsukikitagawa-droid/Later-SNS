@@ -141,9 +141,9 @@ struct HomeV64Host: View {
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }
         .fullScreenCover(isPresented: $showInbox, onDismiss: { inboxFocusUID = nil }) {
             InboxV108View(myName: src.avatarName, focusUserID: inboxFocusUID, onChanged: { Task { await refreshRequests() } }, onOpenFriends: openFriendsFromInbox,
-                          onOpenChat: { id, name in chatWith = (id, name) })
+                          onOpenChat: { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) })     // 段階51:DM が 閉じて いる 間は ひらかない
         }
-        .sheet(isPresented: Binding(get: { chatWith != nil }, set: { if !$0 { chatWith = nil } })) { if let c = chatWith { DirectMessageView(friendID: c.id, friendName: c.name) } }
+        .sheet(isPresented: Binding(get: { chatWith != nil && DirectMessages.isEnabled }, set: { if !$0 { chatWith = nil } })) { if let c = chatWith { DirectMessageView(friendID: c.id, friendName: c.name) } }
         .sheet(isPresented: $showInviteCard) {
             let me = UserProfile.current(from: profiles)
             InviteCardSheetV136(name: me?.name ?? src.avatarName, handle: HandleRules.normalize(me?.username ?? ""), link: myLink, text: myShareText,

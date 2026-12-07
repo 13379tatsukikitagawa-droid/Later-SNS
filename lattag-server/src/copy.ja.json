@@ -240,5 +240,14 @@
   "public.list.emptyFollowing": "まだだれもフォローしていません",
   "public.pref.newFollower": "新しいフォロワー",
   "public.pref.newFollowerSub": "だれかにフォローされた時",
-  "public.rateLimited": "しばらくしてから、もう一度"
+  "public.rateLimited": "しばらくしてから、もう一度",
+  "s51_friends_took": "{names}が撮った",
+  "s51_dm_report": "通報する",
+  "s51_dm_block": "ブロックする",
+  "s51_dm_block_title": "{name}をブロックしますか",
+  "s51_dm_block_failed": "ブロックできませんでした",
+  "s51_dm_send_failed": "送れませんでした。書いた文はのこっています",
+  "s51_dm_menu_a11y": "そのほか",
+  "s51_dm_send_a11y": "送る",
+  "s51_dm_cancel": "やめる"
 }

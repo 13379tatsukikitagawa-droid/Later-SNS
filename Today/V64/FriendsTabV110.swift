@@ -253,7 +253,7 @@ struct FriendsTabV110: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Text("まだ の 人").font(Typo.ui(900, 18)).foregroundStyle(.white)
-                Text("\(pending.count)人").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.6)).padding(.horizontal, 8).frame(height: 20).background(.white.opacity(0.08), in: Capsule())
+                // 段階51:人数(「N人」)は 出さない(友だちの 数を 出さない)
             }
             ForEach(pending) { p in
                 if p.blur != nil {

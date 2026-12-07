@@ -34,6 +34,13 @@ enum DirectMessages {
         return t.isEmpty || t.count > 500 ? nil : t
     }
 
+    /// 段階51:送った あとの 下書き。**送れて から 消す**(失敗は そのまま のこす = だまって 消さない)。
+    /// 送って いる 間に 書き足した 時は、書き足した 分を 消さない(送った 文と 同じ 時 だけ 空に する)
+    static func draftAfterSend(current: String, sent: String, delivered: Bool) -> String {
+        guard delivered else { return current }
+        return clean(current) == sent ? "" : current
+    }
+
     @MainActor private static var database: CKDatabase? { CloudKitManager.current?.container.publicCloudDatabase }
     @MainActor static var me: String? { CloudKitManager.current?.currentUserRecordName }
 

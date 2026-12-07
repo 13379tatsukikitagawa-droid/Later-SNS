@@ -14,8 +14,8 @@ struct FriendCardV82Sheet: View {
     var username: String?
     /// `since Oct 16`(なければ 出さない)
     var since: String?
-    /// 共通の Friend(いなければ 出さない)
-    var mutualCount: Int = 0
+    /// 共通の 友だち(顔 + 名前「りこ・れなも友だち」・ 人数は 出さない ・ いなければ 出さない)。段階51:「共通の Friend N人」を やめた
+    var mutual: [MutualFriendsV152.Face] = []
     var times: [String]
     var mosaics: [UIImage?]
     var onChat: () -> Void = {}
@@ -40,7 +40,7 @@ struct FriendCardV82Sheet: View {
                     if let since { Text("since \(since)").font(Typo.label(12, bold: false)).foregroundStyle(LTColor.ink2).padding(.top, 2) }
                     if let tag { sticker("#\(tag)", Color(hex: "EE5E9C"), -7, delay: 0.42).padding(.top, 10) }
                     if let city { sticker(city, Color(hex: "3A6EA5"), 4, delay: 0.53).padding(.top, 6) }
-                    if mutualCount > 0 { mutual.padding(.top, 10) }
+                    if !mutual.isEmpty { MutualFriendsV152(faces: mutual).padding(.top, 10) }
                 }
                 .stagger(appeared, 1, reduceMotion)
                 Spacer(minLength: 0)
@@ -112,13 +112,6 @@ struct FriendCardV82Sheet: View {
 
     private func sticker(_ t: String, _ c: Color, _ angle: Double, delay: Double) -> some View {
         StickerPop(text: t, color: c, angle: angle, delay: delay, appeared: appeared, reduceMotion: reduceMotion)
-    }
-
-    private var mutual: some View {
-        HStack(spacing: 6) {
-            ZStack { Circle().fill(Color(hex: "3A3A3F")); Circle().fill(Color(hex: "EE5E9C")).padding(3) }.frame(width: 20, height: 20)
-            Text("共通の Friend \(mutualCount)人").font(Typo.ui(600, 11.5)).foregroundStyle(.white.opacity(0.6))
-        }
     }
 
     // MARK: TODAY

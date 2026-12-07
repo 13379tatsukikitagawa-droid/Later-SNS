@@ -246,6 +246,15 @@ enum LTCopy {
         "public.pref.newFollower": "新しいフォロワー",
         "public.pref.newFollowerSub": "だれかにフォローされた時",
         "public.rateLimited": "しばらくしてから、もう一度",
+        "s51_friends_took": "{names}が撮った",
+        "s51_dm_report": "通報する",
+        "s51_dm_block": "ブロックする",
+        "s51_dm_block_title": "{name}をブロックしますか",
+        "s51_dm_block_failed": "ブロックできませんでした",
+        "s51_dm_send_failed": "送れませんでした。書いた文はのこっています",
+        "s51_dm_menu_a11y": "そのほか",
+        "s51_dm_send_a11y": "送る",
+        "s51_dm_cancel": "やめる",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -747,4 +756,22 @@ enum LTCopy {
     static var publicPrefNewFollowerSub: String { text("public.pref.newFollowerSub") }
     /// しばらくしてから、もう一度
     static var publicRateLimited: String { text("public.rateLimited") }
+    /// {names}が撮った
+    static func s51FriendsTook(names: String) -> String { text("s51_friends_took", ["names": names]) }
+    /// 通報する
+    static var s51DmReport: String { text("s51_dm_report") }
+    /// ブロックする
+    static var s51DmBlock: String { text("s51_dm_block") }
+    /// {name}をブロックしますか
+    static func s51DmBlockTitle(name: String) -> String { text("s51_dm_block_title", ["name": name]) }
+    /// ブロックできませんでした
+    static var s51DmBlockFailed: String { text("s51_dm_block_failed") }
+    /// 送れませんでした。書いた文はのこっています
+    static var s51DmSendFailed: String { text("s51_dm_send_failed") }
+    /// そのほか
+    static var s51DmMenuA11y: String { text("s51_dm_menu_a11y") }
+    /// 送る
+    static var s51DmSendA11y: String { text("s51_dm_send_a11y") }
+    /// やめる
+    static var s51DmCancel: String { text("s51_dm_cancel") }
 }

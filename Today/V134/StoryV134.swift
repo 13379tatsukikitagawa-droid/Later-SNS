@@ -148,7 +148,7 @@ struct StoryV134View: View {
 
     private var replyRow: some View {
         Group {
-            if !current.friendID.isEmpty {
+            if !current.friendID.isEmpty, DirectMessages.isEnabled {        // 段階51:返信は DM。DM が 閉じて いる 間は 出さない(同じ 高さを あける)
                 Button { LTHaptics.play(.tap); task?.cancel(); let p = current; onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onReply(p.friendID, p.name) } } label: {
                     HStack { Text("\(current.name)に返信").font(LTFont.ui(16)).foregroundStyle(LTColor.ink2); Spacer() }
                         .padding(.horizontal, 20).frame(height: 52).overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2))

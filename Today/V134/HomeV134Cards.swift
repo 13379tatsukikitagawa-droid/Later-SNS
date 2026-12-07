@@ -121,7 +121,7 @@ struct PostV134: View {
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
             photoView.padding(.horizontal, 10).padding(.top, 10)
             chips.padding(.horizontal, 14).padding(.top, 12)
-            if !post.friendID.isEmpty, !post.followed {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)
+            if !post.friendID.isEmpty, !post.followed, DirectMessages.isEnabled {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)・段階51:返信は DM なので、DM が 閉じて いる 間は 出さない
                 Button { LTHaptics.play(.tap); onReply() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))
