@@ -13,6 +13,11 @@ enum InviteCardRulesV136 {
     static func displayLink(_ url: URL) -> String {
         url.absoluteString.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
     }
+    /// 段階22(F-Z-20 ・ 決まり5):ストーリーには 画像と 申請の リンクの 文だけ(すぐ友だちの 文は 入れない)
+    static func storyItems(image: UIImage?, storyText: String?) -> [Any]? {
+        let items: [Any] = [image as Any?, storyText as Any?].compactMap { $0 }
+        return items.isEmpty ? nil : items
+    }
     /// 名前が ない 人にも カードは 作れる
     static func shownName(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "Friend" : name }
 }
@@ -61,6 +66,10 @@ struct InviteCardSheetV136: View {
     var handle: String
     var link: URL
     var text: String
+    /// 段階22(F-Z-20 ・ 決まり5):ストーリーに 貼る 時の 文(申請 → 承認の リンク)。nil = 画像だけ(すぐ友だちの リンクは 渡さない)
+    var storyText: String? = nil
+    /// LINE が ない 時の 共有シート:行き先で direct / story を 分ける 中身(nil = text)
+    var shareItem: LattagShareItem? = nil
     var tags: [String] = []
     var photo: UIImage?
     var onChangePhoto: () -> Void
@@ -115,13 +124,13 @@ struct InviteCardSheetV136: View {
 
     private func sendLine() {
         if let u = InviteCardRulesV136.lineURL(text: text), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u, options: [:]) { ok in if ok { NotifAskCenter.shared.noteInviteHandOff() } } }   // F-A-12:LINE が ひらけた 時 だけ。もどった 時に 1回
-        else { shareItems = [text] }
+        else { shareItems = [shareItem.map { $0 as Any } ?? text] }
     }
 
     /// カードを 1080×1920 の 画像にして 共有シートへ(Instagram の ストーリーも ここから)
     private func shareStory() {
         let r = ImageRenderer(content: InviteCardStoryV148(name: name, handle: handle, tags: tags, photo: photo))
         r.scale = 4
-        if let img = r.uiImage { shareItems = [img, text] } else { shareItems = [text] }
+        shareItems = InviteCardRulesV136.storyItems(image: r.uiImage, storyText: storyText)
     }
 }

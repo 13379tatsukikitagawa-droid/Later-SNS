@@ -196,7 +196,7 @@ struct OnboardingOrb: View {
     @ViewBuilder
     private var dots: some View {
         if isCycling {
-            TimelineView(.animation) { context in
+            PausableTimeline(minimumInterval: nil, stopsForReduceMotion: true) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 ZStack {
                     ForEach(0..<dotCount, id: \.self) { index in
@@ -390,7 +390,7 @@ struct TypewriterText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: showsEverything)) { context in
+        PausableTimeline(minimumInterval: nil, paused: showsEverything, stopsForReduceMotion: false) { context in
             let elapsed = showsEverything ? Double.infinity : context.date.timeIntervalSince(start)
             let typing = elapsed < schedule.finishTime - TypewriterSchedule.caretLinger + 0.001
             let lingering = elapsed < schedule.finishTime
@@ -506,7 +506,7 @@ struct OnboardingHoldButton: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TimelineView(.animation(paused: !model.isMoving && reduceMotion)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !model.isMoving && reduceMotion, stopsForReduceMotion: false) { context in
                 let progress = model.progress(at: context.date)
                 button(progress: progress, date: context.date)
             }
@@ -543,10 +543,7 @@ struct OnboardingHoldButton: View {
                 .padding(.top, 10)
                 .accessibilityHidden(true)
         }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { isBreathing = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.6), value: $isBreathing)
         .onDisappear { holdTask?.cancel() }
     }
 
@@ -643,7 +640,7 @@ struct OnboardingOpeningView: View {
     private static let wordmark = Array("Lattag")
 
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSince(start)
             // 切り替えの経過秒(0 = 「Later」が出そろった時点)。仕様の時間割はこの値で書いてある
             let u = t - Self.absorbStart
@@ -939,7 +936,7 @@ struct RetakeCountUp: View {
     private static let duration = 1.2
 
     var body: some View {
-        TimelineView(.animation(paused: start == nil || reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: start == nil || reduceMotion, stopsForReduceMotion: true) { context in
             let value = currentValue(at: context.date)
             VStack(alignment: .leading, spacing: 2) {
                 Text("約\(value.formatted())回、")
@@ -979,7 +976,7 @@ struct VerifyingRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let angle = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2 * 360
             ZStack {
                 Circle().stroke(.white.opacity(0.12), lineWidth: 2)

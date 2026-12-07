@@ -36,7 +36,7 @@ struct PendingBlurRowV153<Trailing: View>: View {
         .padding(.horizontal, 16).padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name)、まだひらいていない")
-        .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 3.6).repeatForever(autoreverses: true)) { breathe = true } }
+        .loopWhileVisible(.easeInOut(duration: 3.6), value: $breathe)
     }
 }
 

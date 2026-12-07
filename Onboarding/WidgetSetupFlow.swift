@@ -614,7 +614,7 @@ struct WidgetIntroSample: View {
     let reduceMotion: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             LaterSceneView(state: WidgetSamples.shoot, family: .systemSmall)
                 .frame(width: 158, height: 158)
@@ -824,7 +824,7 @@ struct WidgetGuideFinger: View {
     let reduceMotion: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let period = step.longPress ? 2.4 : 1.6
             let u = reduceMotion ? 0.5 : (context.date.timeIntervalSinceReferenceDate / period).truncatingRemainder(dividingBy: 1)
             let press = sin(.pi * min(1, u / 0.5))

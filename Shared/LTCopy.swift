@@ -49,7 +49,7 @@ enum LTCopy {
         "onboarding.finish.firstShot": "きょう1枚撮ると、あしたの9:00にひらく",
         "invite.page.storeHint": "入れたら、このリンクをもう一度押してね。貼りつけでもひらきます",
         "invite.paste.title": "招待されて、来ましたか?",
-        "onboarding.notify.sub": "朝の1回と、友だちのことだけ",
+        "onboarding.notify.sub": "朝の9:00と夜のラストコール、友だちとTripのこと",
         "film.sub.night": "9:00から撮れる",
         "film.sub.zero": "24:00まで、あと3枚撮れる",
         "film.sub.waiting": "撮るとひらく・24:00まで",
@@ -243,7 +243,7 @@ enum LTCopy {
     static var invitePageStoreHint: String { text("invite.page.storeHint") }
     /// 招待されて、来ましたか?
     static var invitePasteTitle: String { text("invite.paste.title") }
-    /// 朝の1回と、友だちのことだけ
+    /// 朝の9:00と夜のラストコール、友だちとTripのこと
     static var onboardingNotifySub: String { text("onboarding.notify.sub") }
     /// 9:00から撮れる
     static var filmSubNight: String { text("film.sub.night") }

@@ -501,7 +501,7 @@ struct ProfileDaySheetV143: View {
             }
             if selected != nil || !canPick && !items.isEmpty {
                 Button { LTHaptics.play(.warning); confirmDelete = true } label: {
-                    HStack(spacing: 8) { Image(systemName: "trash"); Text("この写真を消す") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(Color(hex6: 0xFF5A5A)).frame(maxWidth: .infinity).frame(height: 52)
+                    HStack(spacing: 8) { Image(systemName: "trash"); Text("この写真を消す") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity).frame(height: 52)
                 }.buttonStyle(.plain).padding(.top, 4)
             }
             Spacer(minLength: 0)

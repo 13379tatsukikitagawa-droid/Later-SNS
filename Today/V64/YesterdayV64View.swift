@@ -252,7 +252,7 @@ struct YesterdayV64View: View {
                         .zIndex(mid ? 1 : 0)
                 }
             }.frame(height: 230).padding(.top, 8)
-            .loopWhileVisible(.easeInOut(duration: 3.6).repeatForever(autoreverses: true), value: $floatUp)   // v111
+            .loopWhileVisible(.easeInOut(duration: 3.6), autoreverses: true, value: $floatUp)   // v111
             Text("最初の 1枚を 撮ろう").font(Typo.ui(900, 24)).foregroundStyle(.white).padding(.top, 18)
             Text("あした 9:00 に、ここで ひらきます").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 6)
             Button { Haptics.play(.click); actions.shoot() } label: {
@@ -634,7 +634,7 @@ struct Shimmer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || scenePhase != .active)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: reduceMotion || scenePhase != .active, stopsForReduceMotion: true) { ctx in
             GeometryReader { g in
                 let u = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4) / 2.4
                 LinearGradient(colors: [.clear, .white.opacity(0.07), .clear], startPoint: .leading, endPoint: .trailing).frame(width: g.size.width * 0.5).offset(x: CGFloat(u) * g.size.width * 1.6 - g.size.width * 0.5)

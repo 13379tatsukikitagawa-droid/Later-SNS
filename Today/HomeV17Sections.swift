@@ -134,7 +134,7 @@ struct V17Rattle: ViewModifier {
 
     func body(content: Content) -> some View {
         let amplitude = reduceMotion ? 0 : HomeV17Rules.rattleAmplitude(feel.rattle)
-        TimelineView(.animation(minimumInterval: 1.0 / 25.0, paused: amplitude == 0)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 25.0, paused: amplitude == 0, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             // 80ms で1往復(見本の v7rat)
             let s = sin(t * 2 * .pi / 0.08)
@@ -1466,7 +1466,7 @@ struct V17EndSection: View {
     }
 
     private var ring: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isActive || reduceMotion)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 30.0, paused: !isActive || reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let angle = (isActive && !reduceMotion) ? (t.truncatingRemainder(dividingBy: 9) / 9) * 360 : 0
             ZStack {
@@ -1610,7 +1610,7 @@ private struct V17ScrollCue: View {
                 .fixedSize()
                 .rotationEffect(.degrees(90))
                 .frame(width: 12, height: 50)
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animated)) { context in
+            PausableTimeline(minimumInterval: 1.0 / 30.0, paused: !animated, stopsForReduceMotion: false) { context in
                 // 1.8秒:0 → のびる(50%)→ そのまま消える
                 let p = animated ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8 : 0.5
                 let grow = min(1, p * 2)

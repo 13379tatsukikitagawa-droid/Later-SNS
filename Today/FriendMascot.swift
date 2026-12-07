@@ -54,10 +54,7 @@ struct FriendMascot: View {
         }
         .frame(width: w, height: h)
         .offset(y: reduceMotion ? 0 : (sway ? -3 : 3))
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { sway = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.4), value: $sway)
         .accessibilityHidden(true)
     }
 }
@@ -72,13 +69,12 @@ struct FriendGatheringGroup: View {
     var body: some View {
         let list = colors.isEmpty ? [Color.white.opacity(0.5)] : colors
         let mid = (list.count - 1) / 2
-        let shakeAnimation: Animation? = shaking ? .easeInOut(duration: 0.12).repeatForever(autoreverses: true) : .easeOut(duration: 0.2)
         HStack(spacing: -seatSize * 0.22) {
             ForEach(Array(list.enumerated()), id: \.offset) { index, color in
                 FriendMascot(color: color, armsUp: index == mid, waving: index == 0 || index == list.count - 1, size: seatSize)
                     .zIndex(index == mid ? 1 : 0)
                     .scaleEffect(shaking ? 1.03 : 1)
-                    .animation(shakeAnimation, value: shaking)
+                    .repeatingAnimation(.easeInOut(duration: 0.12), running: shaking, otherwise: .easeOut(duration: 0.2), value: shaking)
             }
         }
     }

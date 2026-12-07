@@ -74,7 +74,8 @@ final class LaunchPromptsUITests: XCTestCase {
         let app = XCUIApplication()
         // サインイン ずみ ・ 初回設定は まだ(はじめるの 段から)。終わった 時に 1回 だけ 貼りつけの シートが 出る
         app.launchArguments += ["-debugSeedProfile", "YES", "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user",
-                                "-debugNoHandle", "-debugClock", "12:00:00", "-debugOnbStep", "go", "-invitePastePromptShown", "NO"]
+                                "-debugNoHandle", "-debugClock", "12:00:00", "-debugOnbStep", "go",
+                                "-debugFreshOnboarding"]     // 段階22:前の テスト(この テスト 自身も)が のこした「終えた」しるしを 消して はじめる
         app.launch()
         var taps = 0
         // 最後の 段「長押しで、あしたへ」(長押し 1回)

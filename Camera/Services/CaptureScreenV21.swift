@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 
 // v21 A:撮影画面(見本:Docs/Mocks/later_v21.html の 撮影。390×844 の座標。縦は画面の高さの比)。
-// 窓(左右16・上112・高さ500・角30)・まわりは黒(.8)・四隅の L字・窓の中の左上「LIVE ・ ISO 400」(158pt)・
+// 窓(左右16・上112・高さ500・角30)・まわりは黒(.8)・四隅の L字・(段階22:窓の 中の 作り物の「ISO 400」の 札は 消した)・
 // 上のまん中「写真 / 動画」(122pt)・上のバー(もどる・Later today・7セグの のこり + のこり EXP)・
 // 市区町村 + タグのカプセル・左にフラッシュ・まん中にシャッター(ガラスのリング 104・白い芯・24の目もり)・右に今日のチェキの山・
 // ヒント・左のふち「VOL 長押し」(押している間、下から光でたまる)。
@@ -177,19 +177,6 @@ struct CaptureScreenV21: View {
             .animation(.easeOut(duration: 0.3), value: gesture.isBusy)
     }
 
-    private var windowLabels: some View {
-        HStack(spacing: 6) {
-            Circle().fill(mode == .video ? Color(hex: "FFB27A") : Color(hex: "FF4F3A")).frame(width: 6, height: 6)
-            Text(mode == .video ? "LIVE ・ 30fps" : "LIVE ・ ISO 400")
-                .font(.system(size: 9.5, design: .monospaced)).tracking(0.2 * 9.5)
-                .foregroundStyle(.white.opacity(0.7))
-        }
-        .fixedSize()
-        .position(x: 38 + 50, y: max(win.minY + 40, layout.y(158)) + 6)
-        .opacity(appearOpacity)
-        .allowsHitTesting(false)
-    }
-
     // MARK: 上
 
     private var topBar: some View {
@@ -300,7 +287,7 @@ struct CaptureScreenV21: View {
         }
         let top = layout.y(150), length = layout.y(250)
         return ZStack(alignment: .topLeading) {
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion || holdingVolume)) { context in
+            PausableTimeline(minimumInterval: 1.0 / 20, paused: reduceMotion || holdingVolume, stopsForReduceMotion: true) { context in
                 let breath = reduceMotion || holdingVolume ? 1 : 0.35 + 0.65 * (0.5 + 0.5 * cos(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.8))
                 ZStack(alignment: .bottom) {
                     UnevenRoundedRectangle(bottomTrailingRadius: holdingVolume ? 5 : 3, topTrailingRadius: holdingVolume ? 5 : 3)

@@ -95,8 +95,8 @@ private struct HomeTourInner: View {
             i = min(max(start, 0), HomeTour.steps.count - 1)
             rect = HomeTour.hole(i, f)
             runFill()
-            if !reduceMotion { withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true } }
         }
+        .loopWhileVisible(.easeOut(duration: 1.6), autoreverses: false, value: $pulse)
         .accessibilityAddTraits(.isModal)
     }
 

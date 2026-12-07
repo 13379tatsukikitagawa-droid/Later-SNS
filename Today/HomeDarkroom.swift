@@ -334,10 +334,7 @@ private struct FloatingDoodles: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { up = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 3), value: $up)
     }
 }
 
@@ -404,10 +401,7 @@ struct TodayDevelopCard: View {
             KeyframeTrack { CubicKeyframe(1.03, duration: 0.12); SpringKeyframe(1, duration: 0.3) }
         }
         .onChange(of: landing.landedToken) { _, _ in bounce += 1 }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
-        }
+        .loopWhileVisible(.easeOut(duration: 1.6), autoreverses: false, value: $pulse)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(format: String(localized: "darkroom.today.a11y"), used))
         .accessibilityAddTraits(.isButton)

@@ -281,7 +281,7 @@ struct NotifAskSheetV111: View {
         }
         .frame(maxWidth: .infinity)
         .background(Color(hex: "151517").ignoresSafeArea())
-        .loopWhileVisible(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: $swing)
+        .loopWhileVisible(.easeInOut(duration: 0.5), autoreverses: true, value: $swing)
         .onAppear { Haptics.play(.pop) }
     }
 }

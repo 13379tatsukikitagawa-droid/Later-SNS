@@ -30,10 +30,7 @@ struct FilmPips: View {
             }
         }
         .accessibilityHidden(true)
-        .onAppear {
-            guard breathes, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathOn = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.2), value: $breathOn, active: breathes)
     }
 
     @ViewBuilder

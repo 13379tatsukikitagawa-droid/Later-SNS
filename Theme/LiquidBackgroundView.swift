@@ -4,7 +4,7 @@ import SwiftUI
 struct LiquidBackgroundView: View {
     
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0/60.0)) { context in
+        PausableTimeline(minimumInterval: 1.0/60.0, stopsForReduceMotion: true) { context in
             Canvas(opaque: false) { ctx, size in
                 let time = context.date.timeIntervalSinceReferenceDate
                 

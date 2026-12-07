@@ -495,7 +495,7 @@ struct OnboardingV64View: View {
                         .accessibilityLabel("メールはかくす").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
                         Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスをうけとりません" : "Appleの画面でメールのあつかいをえらべます"))
-                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? Color(hex: "FF453A") : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
+                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
                         // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
                         ViewThatFits(in: .horizontal) {
@@ -1118,7 +1118,7 @@ struct OBFinishView: View {
 
     var body: some View {
         GeometryReader { g in
-            TimelineView(.animation) { ctx in
+            PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { ctx in
                 #if DEBUG
                 let t = OnboardingDebug.finishT ?? ctx.date.timeIntervalSince(start)
                 #else
@@ -1187,7 +1187,7 @@ struct OBAppleCircle: View {
         Button(action: action) {
             ZStack {
                 // 丸の 外:点線の 輪 ・ 波紋(`transform` と `opacity` だけ)
-                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { ctx in
+                PausableTimeline(minimumInterval: 1.0 / 60.0, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
                     ZStack {
                         if !reduceMotion {

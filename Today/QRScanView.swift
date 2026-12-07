@@ -211,7 +211,7 @@ struct QRScanView: View {
             let safeBottom = proxy.safeAreaInsets.bottom
             let size = CGSize(width: proxy.size.width, height: proxy.size.height + safeTop + safeBottom)
             let layout = Layout(size: size, safeTop: safeTop, safeBottom: safeBottom)
-            TimelineView(.animation(paused: camera.access != .authorized)) { context in
+            PausableTimeline(minimumInterval: nil, paused: camera.access != .authorized, stopsForReduceMotion: true) { context in
                 let tau = lockStart.map { context.date.timeIntervalSince($0) }
                 ZStack {
                     if camera.access == .denied || camera.access == .unavailable {

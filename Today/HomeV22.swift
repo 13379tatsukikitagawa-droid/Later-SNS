@@ -309,7 +309,7 @@ struct HomeGlassOrb: View {
 
     private func cameraPage(width w: CGFloat) -> some View {
         let plan = plan
-        return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running && !intro)) { context in
+        return PausableTimeline(minimumInterval: 1.0 / 60, paused: !running && !intro, stopsForReduceMotion: false) { context in
             let t = running ? context.date.timeIntervalSinceReferenceDate : 0
             let reveal = Self.reveal(now: context.date, start: reduceMotion ? nil : introStart)
             ZStack {
@@ -1261,7 +1261,7 @@ struct HomeTodayCard: View {
                 Text(HomeV17Rules.dotDate(now)).font(.system(size: 7.5, weight: .bold, design: .monospaced)).foregroundStyle(Color(hex: "FF7A1A")).padding(.bottom, 3)
             }
         } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { context in
+            PausableTimeline(minimumInterval: 1.0 / 20, paused: reduceMotion, stopsForReduceMotion: true) { context in
                 let s = reduceMotion ? 0 : (sin(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 2.2) + 1) / 2
                 ZStack {
                     LinearGradient(colors: [Color(hex: "E9EEEA"), Color(hex: "D3DAE5")], startPoint: .topLeading, endPoint: .bottomTrailing)

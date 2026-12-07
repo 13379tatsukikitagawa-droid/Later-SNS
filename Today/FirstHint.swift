@@ -261,9 +261,9 @@ struct HintBubble: View {
             guard !reduceMotion else { shown = true; return }
             // 下から ぽよんと(バネ)→ ゆっくり 上下に 4px ゆれる
             withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { shown = true }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true).delay(0.5)) { bob = true }
-            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
         }
+        .loopWhileVisible(.easeInOut(duration: 1.6), delay: 0.5, value: $bob)
+        .loopWhileVisible(.easeOut(duration: 1.4), autoreverses: false, value: $pulse)
     }
 
     private var tail: some View {
@@ -301,10 +301,7 @@ private struct HintRing: View {
             }
         }
         .padding(-4)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { wave = true }
-        }
+        .loopWhileVisible(.easeOut(duration: 1.8), autoreverses: false, value: $wave)
     }
 
     @ViewBuilder

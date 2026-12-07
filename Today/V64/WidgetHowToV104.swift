@@ -42,7 +42,7 @@ struct WidgetHowToV104: View {
     private let lime = HV.lime
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 60.0, paused: reduce, stopsForReduceMotion: true) { ctx in
             let t = reduce ? (Double(manual) + 1) * WidgetHowTo.sceneLen - 0.0001 : ctx.date.timeIntervalSince(start)
             let sc = WidgetHowTo.scene(at: t)
             VStack(spacing: 0) {

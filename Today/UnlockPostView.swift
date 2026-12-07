@@ -192,7 +192,7 @@ struct UnlockPostView: View {
     @ViewBuilder
     private var cheki: some View {
         if phase == .intro, !reduceMotion {
-            TimelineView(.animation) { context in
+            PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { context in
                 let elapsed = context.date.timeIntervalSince(start)
                 chekiBody(travel: Self.ejectTravel(elapsed), slotProgress: Self.smooth(min(1, max(0, (elapsed - Timing.slotAt) / 0.25))))
             }
@@ -656,7 +656,7 @@ struct YesterdayRevealView: View {
                 Color.black.ignoresSafeArea()
                 VStack(spacing: 18) {
                     Spacer(minLength: 0)
-                    TimelineView(.animation(paused: revealed || finished)) { context in
+                    PausableTimeline(minimumInterval: nil, paused: revealed || finished, stopsForReduceMotion: false) { context in
                         photo(elapsed: revealed ? Self.total : context.date.timeIntervalSince(start))
                             .frame(width: width, height: height)
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))

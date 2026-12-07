@@ -40,7 +40,7 @@ struct ShotButton: View {
     @State private var firedAt: Date?
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion && firedAt == nil)) { ctx in
+        PausableTimeline(minimumInterval: 1 / 30, paused: reduceMotion && firedAt == nil, stopsForReduceMotion: false) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             let since = firedAt.map { ctx.date.timeIntervalSince($0) } ?? 99
             Button { fire() } label: { label(time: t, sinceFire: since) }

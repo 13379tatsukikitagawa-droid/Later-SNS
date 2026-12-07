@@ -25,7 +25,7 @@ struct TripEmptyV111: View {
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
-        .loopWhileVisible(.easeInOut(duration: 3.2).repeatForever(autoreverses: true), value: $float)
+        .loopWhileVisible(.easeInOut(duration: 3.2), autoreverses: true, value: $float)
         .onAppear {
             guard !flapSeen, !reduceMotion else { return }
             flap = true
@@ -138,6 +138,6 @@ private struct FlapCell: View {
 private struct BlinkWhileVisible: ViewModifier {
     @State private var on = false
     func body(content: Content) -> some View {
-        content.opacity(on ? 0.35 : 1).loopWhileVisible(.easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: $on)
+        content.opacity(on ? 0.35 : 1).loopWhileVisible(.easeInOut(duration: 0.7), autoreverses: true, value: $on)
     }
 }

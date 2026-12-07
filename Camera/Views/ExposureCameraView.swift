@@ -95,7 +95,7 @@ struct ExposureCameraView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                TimelineView(.animation(paused: isStill)) { context in
+                PausableTimeline(minimumInterval: nil, paused: isStill, stopsForReduceMotion: false) { context in
                     captureLayout(at: context.date, safeTop: outer.safeAreaInsets.top)
                         .opacity(phase == .failed ? 0 : 1)
                 }
@@ -776,11 +776,8 @@ struct ExposedNoticeView: View {
                 withAnimation(.timingCurve(0.5, 0, 0.3, 1, duration: 1.8).delay(0.3)) { hasRisen = true }
                 return
             }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
-                isDotBright = true
-            }
         }
-    }
+        .loopWhileVisible(.easeInOut(duration: 2.4), value: $isDotBright, active: !risesIntoOrb)    }
 }
 
 // MARK: - フィルムのグレイン

@@ -109,7 +109,7 @@ struct AccountDeletionView: View {
 
     /// 押している間、左から赤が満ちる(一定の速さ)。離すと 0 に戻る
     private var holdButton: some View {
-        TimelineView(.animation(paused: pressStart == nil)) { context in
+        PausableTimeline(minimumInterval: nil, paused: pressStart == nil, stopsForReduceMotion: false) { context in
             let progress = pressStart.map { min(1, context.date.timeIntervalSince($0) / Self.holdDuration) } ?? 0
             ZStack(alignment: .leading) {
                 Capsule().fill(Self.red.opacity(0.12))

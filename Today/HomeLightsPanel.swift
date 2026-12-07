@@ -323,10 +323,6 @@ struct LightsPanel: View {
                 ZStack {
                     if isShot {
                         LinearGradient(colors: [Color(hex: "3A2A20"), Color(hex: "1C1410")], startPoint: .top, endPoint: .bottom)
-                        Text("DEV")
-                            .font(V5.mono(9))
-                            .tracking(1.2)
-                            .foregroundStyle(.white.opacity(0.85))
                     } else {
                         Color.white.opacity(0.05)
                         Text("+")

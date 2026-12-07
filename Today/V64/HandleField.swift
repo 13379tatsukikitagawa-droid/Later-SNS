@@ -21,7 +21,7 @@ struct HandleField: View {
     /// F-A-08:たしかめに 行って 答えが 来なかった(電波なし)。はじめの .unknown(まだ 何も して いない)と 分ける
     @State private var offline = false
     @FocusState private var focus: Bool
-    private let lime = HV.lime, red = Color(hex: "FF453A")
+    private let lime = HV.lime, red = LTColor.danger
 
     private var showsAltChips: Bool { if case .taken = state { return !altChips.isEmpty }; return false }
     private var bad: Bool { if case .taken = state { return true }; if case .invalid = state { return !text.isEmpty }; return false }

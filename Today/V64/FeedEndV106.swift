@@ -47,7 +47,7 @@ struct FeedEndV106: View {
 private struct FilmCanArt: View {
     var animated: Bool
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animated)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30.0, paused: !animated, stopsForReduceMotion: false) { ctx in
             let t = animated ? ctx.date.timeIntervalSinceReferenceDate : 0
             let slide = animated ? (sin(t * 2 * .pi / 6) * 0.5 + 0.5) : 0.5
             Canvas { g, size in

@@ -63,7 +63,7 @@ struct OBGlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 24, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             // gbd:15 秒・19 秒で ゆっくり ただよう(alternate)
             let a = (sin(t / 15 * .pi) + 1) / 2, b = (sin(t / 19 * .pi + 1) + 1) / 2
@@ -90,7 +90,7 @@ struct OBWall: View {
     var body: some View {
         // F-A-01:大きさは 置かれた 大きさ(中の 壁は 450×924 で 画面より 大きいので、Color.clear の 上に かさねて 外へ はみ出させない)
         Color.clear.overlay {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || opacity == 0)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion || opacity == 0, stopsForReduceMotion: true) { ctx in
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             HStack(alignment: .top, spacing: 12) {
                 ForEach(0..<4, id: \.self) { c in
@@ -260,7 +260,7 @@ struct OBCheki: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
             // obfl:5 秒の ふわふわ(-4 → 5)
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             let float = CGFloat(0.5 + 0.5 * sin(t / 5 * .pi)) * 9 - 4
@@ -332,7 +332,7 @@ struct OBCheki: View {
 
 private struct OBShine: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 30, stopsForReduceMotion: true) { ctx in
             let p = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
             GeometryReader { g in
                 // 110deg の 帯が 左から 右へ(3.2秒の うち 前半だけ はしる)

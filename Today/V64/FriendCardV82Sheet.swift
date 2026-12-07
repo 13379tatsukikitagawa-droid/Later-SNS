@@ -70,7 +70,7 @@ struct FriendCardV82Sheet: View {
             Text("FRIEND").font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2)
             HStack(spacing: 6) {
                 if shot {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { ctx in
+                    PausableTimeline(minimumInterval: 1.0 / 30.0, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
                         let q = reduceMotion ? 1 : 0.35 + 0.65 * (0.5 + 0.5 * sin(ctx.date.timeIntervalSinceReferenceDate / 1.6 * 2 * .pi))
                         Circle().fill(HV.lime).frame(width: 6, height: 6).opacity(q)
                     }

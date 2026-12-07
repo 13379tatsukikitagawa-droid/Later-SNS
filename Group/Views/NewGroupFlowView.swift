@@ -1561,7 +1561,7 @@ private struct GroupCreateBackdrop: View {
     let animates: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !animates)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !animates, stopsForReduceMotion: false) { context in
             let t = animates ? context.date.timeIntervalSinceReferenceDate : 0
             GeometryReader { proxy in
                 let w = proxy.size.width, h = proxy.size.height
@@ -1621,7 +1621,7 @@ struct GroupCreateStage: View {
     @State private var start = Date()
 
     var body: some View {
-        TimelineView(.animation(paused: !animates)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !animates, stopsForReduceMotion: false) { context in
             let t = animates ? context.date.timeIntervalSince(start) : 0
             ZStack {
                 ring(t)
@@ -1759,7 +1759,7 @@ private struct GroupConfetti: View {
     static let count = 22
 
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSince(start)
             GeometryReader { proxy in
                 let origin = CGPoint(x: proxy.size.width / 2, y: proxy.safeAreaInsets.top + 62 + GroupCreateStage.box / 2)

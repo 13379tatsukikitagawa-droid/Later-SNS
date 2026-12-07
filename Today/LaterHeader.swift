@@ -130,11 +130,9 @@ struct LaterHeader: View {
         .frame(height: Self.height, alignment: .top)
         .onAppear {
             onScreen = true
-            if !reduceMotion {
-                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { breathe = true }
-            }
         }
         .onDisappear { onScreen = false }
+        .loopWhileVisible(.easeInOut(duration: 1.1), value: $breathe)
     }
 
     // MARK: 1行目
@@ -290,7 +288,7 @@ struct LaterHeader: View {
 
     /// v47:ふちを光が1周(7秒)・表面を光が横切る(6秒に1回)。視差を減らすなら止める
     private func pillSheen(shape: Capsule) -> some View {
-        TimelineView(.animation(paused: reduceMotion || !tickActive)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion || !tickActive, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let rotation = Angle(degrees: (t.truncatingRemainder(dividingBy: 7) / 7) * 360)
             let sweep = (t.truncatingRemainder(dividingBy: 6) / 6)

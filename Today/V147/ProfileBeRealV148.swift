@@ -107,7 +107,7 @@ struct MemoriesStripV148: View {
                 }.buttonStyle(PressScaleV147())
             }.padding(.horizontal, 20)
         }
-        .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) { blink = true } }
+        .loopWhileVisible(.easeInOut(duration: 2.6), value: $blink)
     }
 
     @ViewBuilder private func cell(_ d: Date) -> some View {

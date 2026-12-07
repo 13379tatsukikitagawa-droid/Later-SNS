@@ -596,7 +596,7 @@ private struct TodayBreathCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20.0, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let b = reduceMotion ? 0 : (1 - cos(t * 2 * .pi / 2.4)) / 2
             RoundedRectangle(cornerRadius: 12, style: .continuous)

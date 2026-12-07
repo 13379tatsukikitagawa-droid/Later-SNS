@@ -255,8 +255,8 @@ struct TripSettingsV106Sheet: View {
     }
     private func redLabel(_ t: String, _ sub: String) -> some View {
         HStack { Text(t).font(Typo.ui(800, 15)); Spacer(); Text(sub).font(Typo.ui(600, 12)).opacity(0.7) }
-            .foregroundStyle(Color(hex: "FF453A")).padding(.horizontal, 16).frame(height: 54)
-            .background(Color(hex: "FF453A").opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .foregroundStyle(LTColor.danger).padding(.horizontal, 16).frame(height: 54)
+            .background(LTColor.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func save() {

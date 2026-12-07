@@ -229,7 +229,7 @@ struct V5Backdrop: View {
             V5.bg
             RadialGradient(colors: [V5.orange.opacity(0.34), V5.orange.opacity(0.08), .clear], center: .bottom, startRadius: 0, endRadius: 460)
             RadialGradient(colors: [V5.amber.opacity(0.16), .clear], center: .topLeading, startRadius: 0, endRadius: 280)
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !animate)) { context in
+            PausableTimeline(minimumInterval: 1.0 / 20, paused: !animate, stopsForReduceMotion: false) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 Canvas { ctx, size in
                     for p in Self.dust {

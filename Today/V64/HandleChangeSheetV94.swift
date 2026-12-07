@@ -28,14 +28,14 @@ struct HandleChangeHost: View {
                 if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain) }
             }.padding(.top, 22)
             Text("いま @\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
-            if conflict { Text("@ID を かえて ください。この ID は ほかの 人が すでに つかって います").font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "FF453A")).padding(.top, 8) }
+            if conflict { Text("@ID を かえて ください。この ID は ほかの 人が すでに つかって います").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }
             HandleField(text: $text, ownerKey: me?.id.uuidString ?? "", suggestions: HandleRules.suggestions(fromName: me?.name ?? ""), autofocus: daysLeft == 0) { state = $0 }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 8) {
                 rule("英小文字 ・ 数字 ・ _ ・ . が つかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)")
                 rule("かえられるのは \(HandleRules.changeIntervalDays)日に 1回")
                 rule("前の ID は \(HandleRules.changeIntervalDays)日間 だれも とれません")
             }.padding(.top, 16)
-            if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "FF453A")).padding(.top, 10) }
+            if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 10) }
             Button { save() } label: {
                 Text(daysLeft > 0 ? "あと \(daysLeft)日で かえられます" : (saving ? "保存して います…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
                     .frame(maxWidth: .infinity).frame(height: 56).background(canSave ? lime : Color.white.opacity(0.08), in: Capsule())

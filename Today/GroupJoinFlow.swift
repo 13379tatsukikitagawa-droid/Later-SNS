@@ -643,7 +643,7 @@ struct InvitationView: View {
     private var colors: [Color] { GroupRingMath.auraPalettes[GroupPalette.isValid(invitation.colorIndex) ? invitation.colorIndex : 0] }
 
     var body: some View {
-        TimelineView(.animation(paused: pressStart == nil && joinStart == nil)) { context in
+        PausableTimeline(minimumInterval: nil, paused: pressStart == nil && joinStart == nil, stopsForReduceMotion: false) { context in
             let t = joinStart.map { context.date.timeIntervalSince($0) }
             let arrival = arrivalTime
             ZStack {
@@ -1023,7 +1023,7 @@ struct InvitationView: View {
 private struct ButtonShimmerBand: View {
     let start: Date
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: true) { context in
             GeometryReader { proxy in
                 let elapsed = context.date.timeIntervalSince(start) - 1.6
                 let phase = elapsed < 0 ? -1 : elapsed.truncatingRemainder(dividingBy: 5)

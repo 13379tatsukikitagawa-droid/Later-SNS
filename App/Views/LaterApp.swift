@@ -10,6 +10,13 @@ struct LaterApp: App {
         // 起動時刻をアプリコード内で可能な限り早く記録する(AppLaunchTiming.processStartは
         // static letなので、ここで最初にアクセスした瞬間の時刻が記録される)。
         _ = AppLaunchTiming.processStart
+        #if DEBUG
+        // 段階22:UI テスト用。前の テストが のこした「初回設定を 終えた」しるしを 消して はじめる(-debugFreshOnboarding)。
+        // 起動引数で NO を 渡すと アプリが 書いても 引数の 値の ままに なり、終わった 時の 動き(onChange)が 見られない ため
+        if ProcessInfo.processInfo.arguments.contains("-debugFreshOnboarding") {
+            for k in ["onboardingCompleted", "isSetupCompleted", "invitePastePromptShown"] { UserDefaults.standard.removeObject(forKey: k) }
+        }
+        #endif
     }
 
     // SwiftData自身のCloudKit自動同期は使わない(CloudKitManagerでCKRecord/CKShareを

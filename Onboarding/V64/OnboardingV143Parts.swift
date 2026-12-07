@@ -164,7 +164,7 @@ struct OBMorningV143: View {
     static let hello = 2.0, flash = 0.3, wordmark = 2.4
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 60, stopsForReduceMotion: false) { ctx in
             let t = ctx.date.timeIntervalSince(start)
             let hello = t < Self.hello
             let flashK: Double = reduceMotion ? 0 : (t >= Self.hello && t < Self.hello + Self.flash ? 1 - (t - Self.hello) / Self.flash : (t >= Self.hello ? 0 : 0))

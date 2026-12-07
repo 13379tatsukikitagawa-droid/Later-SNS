@@ -90,7 +90,7 @@ struct FriendsClockCard: View {
     // MARK: 背景:ゆっくり回るレーダーの光(7秒で1周)
 
     private var radar: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let angle = Angle(degrees: (t.truncatingRemainder(dividingBy: 7) / 7) * 360)
             Circle()
@@ -171,9 +171,6 @@ struct PulsingDashedSeat: View {
             Text(verbatim: "+").font(.system(size: size * 0.4, weight: .light)).foregroundStyle(Darkroom.orange)
         }
         .frame(width: size, height: size)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { pulse = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.1), value: $pulse)
     }
 }

@@ -26,7 +26,6 @@ struct HomeV64Host: View {
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
     @State private var preparedShare: LattagShareItem?   // F-D-03:行き先で direct / story を 分ける 共有の 中身(openShare で 作る)
     @State private var showIconPicker = false          // v148 S6:招待カードの「写真を変える」(= プロフィールの 写真を 変える)
-    @State private var showInvite = false
     @State private var showSelfQR = false
     @State private var showScan = false
     // v143:自分の きのうの ビューア ・ ストーリー(シェアカード)
@@ -61,7 +60,7 @@ struct HomeV64Host: View {
     /// v162:招待リンク(`/i/<コード>`)。いま おぼえて いる もの(なければ 先に 読んだ もの)
     private var inviteURL: URL? { LattagInvite.cachedLink ?? serverInviteURL }
     /// 共有・コピー・QR・連絡先・ストーリーを ひらく 前に 招待リンクを 用意する。できなければ「リンクを 作れませんでした」を 出して ひらかない(古い リンクには 落とさない)
-    private func openInviteFromReveal(_ note: Notification) { withInviteLink { showInviteCard = true } }
+    private func openInviteFromReveal(_ note: Notification) { openShare { showInviteCard = true } }   // 段階22(F-Z-20):ストーリー用の リンクも そろえて から
 
     private func withInviteLink(_ then: @escaping () -> Void) {
         guard SocialBackend.isAPI else { then(); return }
@@ -145,17 +144,10 @@ struct HomeV64Host: View {
                           onOpenChat: { id, name in chatWith = (id, name) })
         }
         .sheet(isPresented: Binding(get: { chatWith != nil }, set: { if !$0 { chatWith = nil } })) { if let c = chatWith { DirectMessageView(friendID: c.id, friendName: c.name) } }
-        .fullScreenCover(isPresented: $showInvite) {
-            InviteV134View(name: UserProfile.current(from: profiles)?.name ?? src.avatarName,
-                           photos: src.layerData.yesterday.prefix(4).map { c in V64Images.image(key: "inv\(c.id)", data: c.imageData ?? c.mosaicTiny, maxPixel: 200) },
-                           onSend: { openShare { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showShare = true } } },
-                           onCopy: { withInviteLink { UIPasteboard.general.string = myShareText } },
-                           onQR: { showInvite = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showSelfQR = true } },
-                           onClose: { showInvite = false }, busy: shareBusy)
-        }
         .sheet(isPresented: $showInviteCard) {
             let me = UserProfile.current(from: profiles)
             InviteCardSheetV136(name: me?.name ?? src.avatarName, handle: HandleRules.normalize(me?.username ?? ""), link: myLink, text: myShareText,
+                                storyText: SocialBackend.isAPI ? preparedShare?.storyText : myShareText, shareItem: SocialBackend.isAPI ? preparedShare : nil,
                                 tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
                                 onChangePhoto: { showIconPicker = true })
                 .sheet(isPresented: $showIconPicker) { iconPicker }
@@ -184,7 +176,7 @@ struct HomeV64Host: View {
         }
         .sheet(isPresented: $showShare) { ShareSheet(activityItems: myShare, onCompletion: shareFinished).presentationDetents([.medium, .large]) }   // F-A-12:送れたら「来たら知らせる」を 1回
         .overlay(alignment: .bottom) {
-            if shareBusy && !showInvite {          // v164:招待の シートの 外から 押した 時の 小さな 読みこみ中
+            if shareBusy {          // v164:招待の シートの 外から 押した 時の 小さな 読みこみ中
                 ProgressView().controlSize(.small).tint(.white).padding(12).background(.black.opacity(0.6), in: Circle()).padding(.bottom, 96).transition(.opacity)
             }
         }
@@ -206,7 +198,7 @@ struct HomeV64Host: View {
     /// F-A-12:共有で 送れたら「来たら知らせる」を 1回(お願いの 順番待ちへ)
     /// F-B-13:Home の 上に Host(と TodayView)の シート・全画面が 出て いる
     private var homeCovered: Bool {
-        src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInvite || showInviteCard || showFriendsSheet
+        src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
             || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
     }
 
@@ -412,7 +404,7 @@ struct HomeV64Host: View {
         let groups = Dictionary(src.layerData.yesterday.map { ($0.id, $0.groupID) }, uniquingKeysWith: { f, _ in f })
         a.openPhoto = { id in if let g = groups[id] { src.layerActions.openYesterdayPhoto(g, id) } }
         a.addFriends = src.layerActions.openFriends; a.openFriends = src.layerActions.openFriends; a.openRequests = { showInbox = true }
-        a.openInviteCard = { withInviteLink { showInviteCard = true } }
+        a.openInviteCard = { openShare { showInviteCard = true } }      // 段階22(F-Z-20):direct と story の 2つの リンクが そろった 時だけ(決まり5)
         a.shoot = { makeActions().shoot() }
         a.openProfile = src.onOpenProfile
         a.scanQR = { showScan = true }

@@ -157,7 +157,7 @@ struct ProfileEditScreen: View {
         let scale: CGFloat = isTyping ? 0.58 : 1
         return ZStack {
             if !isTyping {
-                TimelineView(.animation(paused: reduceMotion)) { context in
+                PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
                     let angle = reduceMotion ? 0 : context.date.timeIntervalSince(ringStart) / 24 * 360
                     Circle()
                         .strokeBorder(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [3, 6]))
@@ -175,7 +175,7 @@ struct ProfileEditScreen: View {
 
             // 入れかわり待ち:球に橙の点(ゆっくり脈打つ。3秒周期)
             if hasPendingPhoto {
-                TimelineView(.animation(paused: reduceMotion)) { context in
+                PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
                     let pulse = reduceMotion ? 1 : 0.6 + 0.4 * (0.5 + 0.5 * sin(context.date.timeIntervalSinceReferenceDate * 2 * .pi / 3))
                     Circle()
                         .fill(Self.orange)

@@ -55,7 +55,7 @@ struct ShutterIconV94: View {
         ZStack {
             // 合図:ライムの 輪が ゆっくり 息を する(押す まえ だけ)
             if !holding && !dead && !recording {
-                TimelineView(.animation(paused: reduceMotion)) { ctx in
+                PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
                     let u = reduceMotion ? 0.5 : (sin(ctx.date.timeIntervalSinceReferenceDate / 2.6 * 2 * .pi) + 1) / 2
                     RoundedRectangle(cornerRadius: (s + 16) * 0.245, style: .continuous).strokeBorder(lime.opacity(reduceMotion ? 0.6 : u), lineWidth: 1.8)
                         .frame(width: s + 16, height: s + 16).scaleEffect(0.96 + 0.06 * u)
@@ -66,7 +66,7 @@ struct ShutterIconV94: View {
                 HashOutlineShape().stroke(lime.opacity(0.6 - 0.4 * k), lineWidth: 1.5).padding(0)
                 // 本物の アイコン(下から たまる)
                 OPIcon(size: s, lensScale: 1)
-                    .mask(TimelineView(.animation(paused: !holding || reduceMotion)) { ctx in
+                    .mask(PausableTimeline(minimumInterval: nil, paused: !holding || reduceMotion, stopsForReduceMotion: true) { ctx in
                         WaveFillShape(level: k, phase: reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate * 6).frame(width: s, height: s)
                     })
                 if video { Circle().fill(Color(hex: "FF453A")).frame(width: s * 0.075, height: s * 0.075).opacity(0.95) }

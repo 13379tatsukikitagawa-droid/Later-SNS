@@ -308,9 +308,9 @@ struct AvatarRingV161: View {
                 .frame(width: d, height: d).clipShape(Circle())
                 .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
                 // 輪の 字(26秒で 1周)。F-E-12:裏 ・ 画面の 外 ・ 視差を へらす では 止める(PausableTimeline)
-                PausableTimeline(minimumInterval: 1 / 30) { date in
+                PausableTimeline(minimumInterval: 1 / 30) { frame in
                     RingTextV161(text: CoverRulesV161.ringText(isMe: model.isMe, handle: model.handle, sinceYear: CoverRulesV161.year(model.since)))
-                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
+                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: frame.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
                 }
                 .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)
                 // 自分:右下に ライムの えんぴつ

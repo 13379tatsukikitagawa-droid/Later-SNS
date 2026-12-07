@@ -77,7 +77,7 @@ struct HomeMoon: View {
     private var diameter: CGFloat { MoonLayout.diameter(screenWidth: screenSize.width) }
 
     var body: some View {
-        TimelineView(.animation(paused: !holdModel.isMoving)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !holdModel.isMoving, stopsForReduceMotion: false) { context in
             let p = mode == .hold ? holdModel.progress(at: context.date) : 0
             moon(progress: p)
         }
@@ -121,7 +121,7 @@ struct HomeMoon: View {
                 .scaleEffect(launchGlowScale)
                 .offset(y: -40)
                 .opacity(launchGlowOpacity ?? (reduceMotion ? 0.7 : (isBreathing ? 1 : 0.45)))
-                .animation(reduceMotion ? nil : .easeInOut(duration: breathPeriod / 2).repeatForever(autoreverses: true), value: isBreathing)
+                .repeatingAnimation(.easeInOut(duration: breathPeriod / 2), value: isBreathing)
                 .allowsHitTesting(false)
 
             // 長押し:地球の中心から、緑の光がひろがる
@@ -232,7 +232,7 @@ struct HomeMoon: View {
 
     /// 地球の中の 文字(見本 #hmt:Inter 900 25px / #hms:Space Mono 700 10.5px 緑)
     private func label(color: Color) -> some View {
-        TimelineView(.animation(paused: !holdModel.isMoving)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !holdModel.isMoving, stopsForReduceMotion: false) { context in
             let p = mode == .hold ? holdModel.progress(at: context.date) : 0
             let title = titleText
             VStack(spacing: 6) {

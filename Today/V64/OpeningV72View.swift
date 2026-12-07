@@ -150,7 +150,7 @@ struct OpeningV72View: View {
         GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
-            TimelineView(.animation(paused: scenePhase != .active)) { ctx in
+            PausableTimeline(minimumInterval: nil, paused: scenePhase != .active, stopsForReduceMotion: false) { ctx in
                 #if DEBUG
                 let raw = OpeningDebug.frozenT ?? ctx.date.timeIntervalSince(start)
                 #else

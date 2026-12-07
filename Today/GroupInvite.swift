@@ -505,7 +505,7 @@ private struct ButtonShimmer: View {
     let start: Date
 
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: true) { context in
             GeometryReader { proxy in
                 let elapsed = context.date.timeIntervalSince(start) - 1.6
                 let phase = elapsed < 0 ? -1 : elapsed.truncatingRemainder(dividingBy: 5)

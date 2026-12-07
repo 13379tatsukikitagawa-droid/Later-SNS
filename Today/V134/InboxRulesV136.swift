@@ -41,5 +41,6 @@ enum InboxRulesV136 {
     // MARK: Friendが 0人 ・ 通知が ない 時に 「ここに 来るもの」
 
     static let emptyTitle = "まだ通知はありません"
-    static let comingLines = ["Friend申請", "Tripの招待", "9:00に写真がひらいたとき"]
+    /// 段階22(F-G-12):この 画面に 来るのは 申請と Trip の 招待だけ(9:00 の 知らせは 通知で 来て ここには 出ない)
+    static let comingLines = ["Friend申請", "Tripの招待"]
 }
