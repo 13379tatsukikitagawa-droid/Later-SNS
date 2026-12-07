@@ -98,7 +98,19 @@ enum HandleService {
 
     /// 予約して ID を かえる。同じ ID は だれかが 先に とって いたら taken
     @discardableResult
-    static func claim(_ raw: String, ownerKey: String, previous: String?) async -> Availability {
+    /// はじめての 設定で @ID を 決めなおした 時に 外す 前の @ID(今の @ID が 空 ・ 同じ なら nil)
+    static func setupPrevious(current: String, new: String) -> String? {
+        let c = HandleRules.normalize(current)
+        return c.isEmpty || c == HandleRules.normalize(new) ? nil : c
+    }
+
+    /// 前の @ID を いつまで とれなく するか。はじめての 設定(初回の 確保)は すぐ 外す ・ 変更は 14日
+    static func previousReleaseDate(initialSetup: Bool, now: Date = Date()) -> Date {
+        initialSetup ? now : (Calendar.current.date(byAdding: .day, value: HandleRules.changeIntervalDays, to: now) ?? now)
+    }
+
+    /// initialSetup = はじめての 設定の 中(前の @ID は すぐ 外し、14日ルールの lastChange は 書かない)
+    static func claim(_ raw: String, ownerKey: String, previous: String?, initialSetup: Bool = false) async -> Availability {
         let h = HandleRules.normalize(raw)
         if let p = HandleRules.validate(h) { return .invalid(p) }
         let id = recordID(h)
@@ -107,7 +119,11 @@ enum HandleService {
             if let existing = try? await db.record(for: id) {
                 let owner = existing["ownerKey"] as? String
                 let released = existing["releasedAt"] as? Date
-                if owner == ownerKey && released == nil { markClaimed(); return .mine }
+                if owner == ownerKey && released == nil {
+                    if initialSetup { markClaimed(changed: false); await release(previous, except: h, ownerKey: ownerKey, initialSetup: true) }
+                    else { markClaimed() }
+                    return .mine
+                }
                 guard let released, released < Date() else { return .taken }
                 rec = existing
             } else { rec = CKRecord(recordType: "UserHandle", recordID: id) }
@@ -117,17 +133,21 @@ enum HandleService {
             let (saved, _) = try await db.modifyRecords(saving: [rec], deleting: [], savePolicy: .ifServerRecordUnchanged)
             if case .failure = saved[id] { cache[h] = .taken; return .taken }
             cache[h] = .mine
-            // 前の ID は 14日間 だれも とれない
-            if let previous, previous != h, let old = try? await db.record(for: recordID(previous)), (old["ownerKey"] as? String) == ownerKey {
-                old["releasedAt"] = Calendar.current.date(byAdding: .day, value: HandleRules.changeIntervalDays, to: Date())
-                _ = try? await db.modifyRecords(saving: [old], deleting: [], savePolicy: .changedKeys)
-                cache[previous] = nil
-            }
-            markClaimed(changed: previous != nil && previous != h)
+            // 前の ID は 14日間 だれも とれない(はじめての 設定の 中は すぐ 外す)
+            await release(previous, except: h, ownerKey: ownerKey, initialSetup: initialSetup)
+            markClaimed(changed: !initialSetup && previous != nil && previous != h)
             return .mine
         } catch {
             return .unknown
         }
+    }
+
+    private static func release(_ previous: String?, except h: String, ownerKey: String, initialSetup: Bool) async {
+        guard let previous, previous != h, let old = try? await db.record(for: recordID(previous)), (old["ownerKey"] as? String) == ownerKey,
+              old["releasedAt"] as? Date == nil else { return }
+        old["releasedAt"] = previousReleaseDate(initialSetup: initialSetup)
+        _ = try? await db.modifyRecords(saving: [old], deleting: [], savePolicy: .changedKeys)
+        cache[previous] = nil
     }
 
     private static func markClaimed(changed: Bool = true) {

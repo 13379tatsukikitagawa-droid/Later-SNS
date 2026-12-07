@@ -7,8 +7,9 @@ import UIKit
 // 見本:design/v147/reference/FriendProfileView.swift 。今の データに ない 物(@ID・タグ・いっしょの Trip・Friend に なった 日)は 出さない。
 
 struct FriendProfileActionsV147 {
-    /// F-D-02:サーバーが 受けたら true(表示を 変えるのは true の あと だけ)
-    var request: (String) async -> Bool = { _ in false }
+    /// F-D-02:サーバーが 受けたら 結果(nil = 送れなかった。表示を 変えるのは 返事の あと だけ)。
+    /// おたがいに 申請 して いた 時は .friends(「申請中」に しない)
+    var request: (String) async -> FriendRequests.SendOutcome? = { _ in nil }
     /// F-E-10:出した 申請を 取り消す(確認の あと)。サーバーが 受けたら true
     var cancelRequest: (String) async -> Bool = { _ in false }
     /// F-D-02:サーバーが 受けたら true
@@ -19,6 +20,11 @@ struct FriendProfileActionsV147 {
     /// F-D-08:申請を 断る(4秒 もどせる 間の あとに 呼ぶ。相手には 知らせない)。サーバーが 受けたら true
     var decline: (String) async -> Bool = { _ in false }
     var openStory: (String) -> Void = { _ in }
+}
+
+extension FriendProfileActionsV147 {
+    /// 申請を 送った あとの 関係(おたがいに 申請 → すぐ 友だち)
+    static func relation(after o: FriendRequests.SendOutcome) -> RelationV147 { o == .friends ? .friend : .requested }
 }
 
 struct FriendProfileV147View: View {
@@ -47,6 +53,7 @@ struct FriendProfileV147View: View {
     @State private var showReport = false
     @State private var loadFailed = false               // F-E-03:読めなかった / 5秒 こえた
     @State private var attempt = 0                       // 「もう一度」で +1
+    @State private var requestOutcome: FriendRequests.SendOutcome?   // 申請の 返事(友だちに なった か 申請中 か)
     @State private var accepting = false                 // F-D-02:承認の 返事を 待つ 間(「断る」を 止める)
     @State private var declineUndo = DeclineUndoV170()   // F-D-08:断るは 4秒 もどせる(そのあとで 送る)
     @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
@@ -261,9 +268,13 @@ struct FriendProfileV147View: View {
                                            successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in requestLabel(LTCopy.actionApprove, sent: false, minWidth: 150, busy: busy) }
                         .buttonStyle(PressScaleV147())
                 } else {
-                    FriendActionButtonV165(title: LTCopy.actionRequest, perform: { await actions.request(p.id) },
-                                           onSuccess: { store.setRelation(p.id, .requested) },
-                                           successHaptic: { LTHaptics.play(.success) }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
+                    FriendActionButtonV165(title: LTCopy.actionRequest, perform: { let o = await actions.request(p.id); requestOutcome = o; return o != nil },
+                                           onSuccess: {
+                                               let o = requestOutcome ?? .requested
+                                               store.setRelation(p.id, FriendProfileActionsV147.relation(after: o))
+                                               if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
+                                           },
+                                           successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in requestLabel(LTCopy.actionRequest, sent: false, minWidth: 210, busy: busy) }
                         .buttonStyle(PressScaleV147())
                 }
             }
@@ -427,8 +438,8 @@ struct FriendProfileEnvV147: ViewModifier {
             let myName = UserProfile.current(from: profiles)?.name ?? ""
             var a = FriendProfileActionsV147()
             a.request = { pid in   // F-D-02:返事を 返す(結果を すてない)
-                guard let p = PeopleStoreV147.shared.person(pid) else { return false }
-                return await FriendRequests.send(to: pid, toName: p.name, myName: myName)
+                guard let p = PeopleStoreV147.shared.person(pid) else { return nil }
+                return await FriendRequests.sendOutcome(to: pid, toName: p.name, myName: myName)
             }
             a.accept = { pid in
                 guard let r = await FriendRequests.incoming().first(where: { $0.fromUserID == pid || $0.id == pid }) else { return false }

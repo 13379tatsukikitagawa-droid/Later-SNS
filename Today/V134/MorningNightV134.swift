@@ -91,7 +91,8 @@ struct GoodMorningV134: View {
                 }.frame(maxWidth: .infinity).padding(.top, 24).accessibilityElement(children: .combine)
                 VStack(spacing: 14) {
                     // F-B-11:名前は 見えて いる 字(音声コントロールで 押せる)。下の 字は 2回 読まない ・ F-Z-06:「あとで」の 上に 1行
-                    Button { onShoot() } label: { LTAppMark(size: 84) }.buttonStyle(LTAppMarkSinkStyle(size: 84))      // F-Z-16:アプリの 印(平ら)・押すと 段の 分 しずむ.accessibilityLabel(LTCopy.filmSubWaiting)
+                    // F-Z-16:アプリの 印(平ら)・押すと 段の 分 しずむ
+                    Button { onShoot() } label: { LTAppMark(size: 84) }.buttonStyle(LTAppMarkSinkStyle(size: 84)).accessibilityLabel(LTCopy.filmSubWaiting)
                     Text(LTCopy.filmSubWaiting).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
                     Button { LTHaptics.play(.tap); onLater() } label: {
                         Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)

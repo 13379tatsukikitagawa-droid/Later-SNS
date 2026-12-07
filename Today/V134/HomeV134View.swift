@@ -298,7 +298,8 @@ struct HomeV134View: View {
     }
 
     private func countBadge(_ n: Int) -> some View {
-        Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(11, weight: .heavy))   // 小さな 丸の 数(大きく しない).foregroundStyle(.white)
+        // 小さな 丸の 数(大きく しない)
+        Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(.white)
             .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(LTColor.badge, in: Capsule())
             .overlay(Capsule().strokeBorder(.black, lineWidth: 2))
     }

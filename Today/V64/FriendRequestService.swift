@@ -51,20 +51,44 @@ enum FriendRequests {
     @MainActor private static var database: CKDatabase? { CloudKitManager.current?.container.publicCloudDatabase }
     @MainActor private static var me: String? { CloudKitManager.current?.currentUserRecordName }
 
-    /// 申請を 送る(同じ 相手への 2回目は 上書き)
+    /// 申請を 送った 結果。おたがいに 申請 して いた(相手が 先に 申請 して いた)時は その場で 友だち
+    enum SendOutcome: Equatable { case requested, friends }
+
+    /// サーバーの 返事 → 結果(nil = 送れなかった)。friends を requested に まとめない(「申請中」と うそを 出さない)
+    static func outcome(_ r: LattagFriends.SendResult) -> SendOutcome? {
+        switch r {
+        case .requested: .requested
+        case .friends: .friends
+        case .limited, .notFound, .failed: nil
+        }
+    }
+
+    /// 古い Worker の status → 結果("mutual" / "already" = もう 友だち)
+    static func outcome(workerStatus: String) -> SendOutcome {
+        workerStatus == "mutual" || workerStatus == "already" ? .friends : .requested
+    }
+
+    /// 申請を 送る(同じ 相手への 2回目は 上書き)。送れた かどうか だけ 見る 所 用(結果を 見る 所は sendOutcome)
     @MainActor static func send(to other: String, toName: String, myName: String, myUsername: String = "") async -> Bool {
+        await sendOutcome(to: other, toName: toName, myName: myName, myUsername: myUsername) != nil
+    }
+
+    /// 申請を 送る。nil = 送れなかった ・ .requested = 申請中 ・ .friends = おたがいに 申請 して いて すぐ 友だち
+    @MainActor static func sendOutcome(to other: String, toName: String, myName: String, myUsername: String = "") async -> SendOutcome? {
         if LattagFriends.on {   // lattag-server(DEBUG の API モード・ID は サーバーの uid)
-            let r = await LattagFriends.send(toUID: other)
-            if r == .requested || r == .friends { NotifAskCenter.post(.friend); await FriendFeedStore.shared.refresh("申請"); return true }
-            return false
+            guard let o = outcome(await LattagFriends.send(toUID: other)) else { return nil }
+            NotifAskCenter.post(.friend)
+            await FriendFeedStore.shared.refresh(o == .friends ? "友だち" : "申請")
+            return o
         }
         if SocialFlag.useWorker {   // v108 (2):Worker(切りかえの スイッチ オン の とき だけ)
-            guard let r = await SocialClient.send(toRecordName: other) else { return false }
-            if r.status == "mutual" || r.status == "already" { _ = await FriendCloud.connect(to: other, myName: myName, myCount: 0, theirCount: 0) }
+            guard let r = await SocialClient.send(toRecordName: other) else { return nil }
+            let o = outcome(workerStatus: r.status)
+            if o == .friends { _ = await FriendCloud.connect(to: other, myName: myName, myCount: 0, theirCount: 0) }
             NotifAskCenter.post(.friend)   // v111 §8-1
-            return true
+            return o
         }
-        guard let database, let me, me != other else { return false }
+        guard let database, let me, me != other else { return nil }
         let record = CKRecord(recordType: requestType, recordID: CKRecord.ID(recordName: "req_\(me)_\(other)"))
         record["fromUserID"] = me
         record["toUserID"] = other
@@ -75,11 +99,11 @@ enum FriendRequests {
         record["status"] = "pending"
         record["createdAt"] = Date()
         do { _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys) }
-        catch { print("[FriendRequests] send failed: \(error)"); return false }
+        catch { print("[FriendRequests] send failed: \(error)"); return nil }
         // v108 つなぎ:相手が すでに こちらに 申請 して いたら、承認 なしで すぐ 相互
-        await acceptCrossed(myName: myName)
+        let crossed = await acceptCrossed(myName: myName)
         NotifAskCenter.post(.friend)   // v111 §8-1
-        return true
+        return crossed.contains(other) ? .friends : .requested
     }
 
     /// F-E-10:自分が 出した 申請を 取り消す(確認の あとに 呼ぶ)。サーバーが 受けたら true(表示を 変えるのは true の あと だけ)
@@ -167,12 +191,16 @@ enum FriendRequests {
 
 
     /// v108 つなぎ:おたがいに 申請 して いる 相手は 承認 なしで 相互に する(返事 + 自分 → 相手)
-    @MainActor static func acceptCrossed(myName: String) async {
-        if LattagFriends.on { return }
-        guard let database, let me else { return }
+    /// 返り値:承認できて 相互に なった 相手(送った 直後に「申請中」か「友だち」かを 決める ため)
+    @discardableResult
+    @MainActor static func acceptCrossed(myName: String) async -> Set<String> {
+        if LattagFriends.on { return [] }
+        guard let database, let me else { return [] }
         let mine = await requests(database, field: "fromUserID", equals: me)
         let crossed = FriendRequestBridgeV108.crossedTargets(myRequests: mine, incoming: await incoming(), me: me)
-        for r in crossed { _ = await respond(to: r, accept: true, myName: myName) }
+        var done = Set<String>()
+        for r in crossed { if await respond(to: r, accept: true, myName: myName) { done.insert(r.fromUserID) } }
+        return done
     }
 
     // MARK: 読みとり

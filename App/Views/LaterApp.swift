@@ -432,9 +432,9 @@ struct RootView: View {
             guard SocialBackend.isAPI, !firebaseUID.isEmpty, isSetupCompleted else { return }
             await LattagAccount.ensureRegistered()
             await LattagAccount.registerDevice()
-            if LattagAccount.handleConflict { showHandleConflict = true }
+            if LattagAccount.handleConflict { presentHandleConflict() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .lattagHandleConflict)) { _ in showHandleConflict = true }
+        .onReceive(NotificationCenter.default.publisher(for: .lattagHandleConflict)) { _ in presentHandleConflict() }
         .onReceive(NotificationCenter.default.publisher(for: .lattagInviteScanned)) { n in if let c = n.object as? String { handleInviteCode(c) } }     // v162:アプリ内の QR 読み取りで 招待リンクを 読んだ
         .sheet(isPresented: $showHandleConflict) {
             HandleChangeHost(forced: true, conflict: true) { _ in showHandleConflict = false }
@@ -539,7 +539,14 @@ struct RootView: View {
         guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, let code = LattagInvitePending.code else { return }
         LattagInvitePending.clear()
         LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)       // 段階8(F-A-05):招待の シートを お願いより 先に
-        inviteCode = code
+        LaunchPromptQueueV170.shared.presentAfterPrompt { inviteCode = code }                // お願いの シートが 出て いる 間は 閉じた あとで
+    }
+
+    /// 「@ID を かえて ください」。お願いの シートが 出て いる 間は 閉じた あとで(その 間に 直って いれば 出さない)
+    private func presentHandleConflict() {
+        let q = LaunchPromptQueueV170.shared
+        if q.current == nil { showHandleConflict = true; return }
+        q.presentAfterPrompt { if LattagAccount.handleConflict { showHandleConflict = true } }
     }
 
     /// v109 §3-2:おぼえて おいて、お知らせの Trip タブを ひらく(ログイン前 ・ 設定の とちゅうは あとで)

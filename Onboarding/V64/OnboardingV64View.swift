@@ -72,8 +72,9 @@ struct OnboardingV64View: View {
     @State private var lineBusy = false
     /// 段階8(F-A-02):連絡先の SMS に 入れる direct の リンク(ストアの URL には 落とさない)
     @State private var contactsLink = ""
-    /// 段階8(F-A-02):この 設定で サーバーに 名前・@ID・タグを 登録 / そろえた(リンクを 作る 前提)
-    @State private var accountReady = false
+    /// 段階8(F-A-02):この 設定で サーバーに 登録 / そろえた 名前・@ID・タグ(リンクを 作る 前提)。
+    /// 友だちの 段から もどって 変えたら ちがう ので もう一度 送る
+    @State private var accountSent: OnboardingSetupAccountRules.Sent?
     /// 段階8(F-A-05):/i/<コード> で 来た 人の 招待(サインインの 直後に 名前で 出し、友だちの 段で 1タップ)
     @State private var codeInvite: OnboardingInviteRulesV170.CodeInvite?
     @State private var codeInviteLoading: String?
@@ -754,7 +755,8 @@ struct OnboardingV64View: View {
         busy = true
         let h = HandleRules.normalize(handle)
         Task { @MainActor in
-            let r = await HandleService.claim(h, ownerKey: profile.id.uuidString, previous: nil)
+            // もどって @ID を 決めなおした 時は 前の 予約を すぐ 外す(初回の 確保なので 14日ルールの lastChange は 書かない)
+            let r = await HandleService.claim(h, ownerKey: profile.id.uuidString, previous: HandleService.setupPrevious(current: profile.username, new: h), initialSetup: true)
             busy = false
             if r == .mine || r == .ok {
                 profile.username = h; profile.profileUpdatedAt = Date(); try? modelContext.save(); userID = h
@@ -807,11 +809,12 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// F-A-02:設定の とちゅうでも サーバーに 登録する(1回 とおれば この 画面では もう 呼ばない)
+    /// F-A-02:設定の とちゅうでも サーバーに 登録する(送った 名前・@ID・タグと 同じ なら もう 送らない ・ ちがえば そろえる)
     private func ensureSetupAccount() async {
-        guard SocialBackend.isAPI, !accountReady else { return }
-        let h = HandleRules.normalize(UserProfile.current(from: profiles)?.username ?? userID)
-        if await LattagAccount.registerDuringSetup(handle: h, name: name, tags: tags) == .ok { accountReady = true }
+        guard SocialBackend.isAPI else { return }
+        let now = OnboardingSetupAccountRules.Sent(handle: HandleRules.normalize(UserProfile.current(from: profiles)?.username ?? userID), name: name, tags: tags)
+        guard OnboardingSetupAccountRules.needsSend(last: accountSent, now: now) else { return }
+        if await LattagAccount.registerDuringSetup(handle: now.handle, name: now.name, tags: now.tags) == .ok { accountSent = now }
     }
 
     /// リンクが 作れない 時の 1行(「もう一度」で やりなおす)。ストアの URL には 落とさない
@@ -1254,4 +1257,10 @@ enum OnboardingFeedbackRulesV170 {
     static func arrivalSuccess(step: OBStep, notification: DailyOpenNotification.AuthorizationResult?) -> Bool {
         step == .go && notification == .granted
     }
+}
+
+/// 段階8(F-A-02):はじめての 設定で サーバーに 送った 名前・@ID・タグ。ちがえば もう一度 送る
+enum OnboardingSetupAccountRules {
+    struct Sent: Equatable { let handle: String; let name: String; let tags: [String] }
+    static func needsSend(last: Sent?, now: Sent) -> Bool { last != now }
 }

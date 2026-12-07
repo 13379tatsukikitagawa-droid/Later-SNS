@@ -97,10 +97,30 @@ final class LaunchPromptQueueV170 {
         if on { clearSince = nil } else { pump() }
     }
 
-    /// シートが 閉じた(ボタンでも 下に 引いても)
-    func closed() {
+    /// お願いの シートが 出て いる 間に 来た ほかの シート(招待 ・ @ID かぶり)。閉じた あとで 出す
+    @ObservationIgnored private var afterClose: [@MainActor () -> Void] = []
+    /// 閉じてから 控えた シートを 出す まで(閉じる 動きの すきまで 出すと 出ない ことが ある)
+    static let afterCloseDelay: Double = 0.5
+
+    /// アプリの 根もとの シート(/i/ 招待 ・ @ID かぶり)を 出す 入口。お願いの シートが 出て いる 間は
+    /// 上に 重ねて 出せない(出ない ことが ある)ので 控えて おき、閉じた あとで 出す。出て いなければ すぐ
+    func presentAfterPrompt(_ show: @escaping @MainActor () -> Void) {
+        if current == nil { show() } else { afterClose.append(show) }
+    }
+
+    /// シートが 閉じた(ボタンでも 下に 引いても)。返り値 = 控えた シートを 出す 待ち(テストで 待つ)
+    @discardableResult
+    func closed() -> Task<Void, Never>? {
         current = nil
         retry?.cancel(); retry = nil
+        let waiting = afterClose
+        afterClose = []
+        guard !waiting.isEmpty else { return nil }
+        hold(seconds: LaunchPromptRulesV170.handOffHold)
+        return Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.afterCloseDelay))
+            for show in waiting { show() }
+        }
     }
 
     #if DEBUG
@@ -137,10 +157,10 @@ final class LaunchPromptQueueV170 {
     }
 
     /// 出す 直前に まだ 要るかを 見る(待って いる 間に 済んだ 物は 出さない)
-    private static func stillNeeded(_ p: LaunchPromptV170) -> Bool {
+    static func stillNeeded(_ p: LaunchPromptV170) -> Bool {
         switch p {
         case .handle: return !HandleService.hasClaimed
-        case .apple: return AppleFirebaseAuth.needsReconnect && !AppleFirebaseAuth.snoozed
+        case .apple: return AppleFirebaseAuth.needsReconnect && !AppleFirebaseAuth.snoozed && !AppleReconnectGateV19.askedThisLaunch   // 友だちの 画面で もう 出した(1回の 起動で 2回 出さない)
         case .notif(let w): return NotifAskCenter.shared.mayAsk(w)
         }
     }
