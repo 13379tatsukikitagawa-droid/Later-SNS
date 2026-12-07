@@ -69,7 +69,6 @@ Today/GroupLeave.swift	6
 Today/GroupSettings.swift	16
 Today/GroupSheet.swift	7
 Today/GroupSummary.swift	24
-Today/HomeDevelopCard.swift	4
 Today/HomeKeptRules.swift	12
 Today/HomeKeptStyles.swift	14
 Today/HomeMoon.swift	6

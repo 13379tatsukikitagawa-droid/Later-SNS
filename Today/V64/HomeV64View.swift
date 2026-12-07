@@ -23,7 +23,6 @@ struct HomeV64Input {
     var requestCount = 0
     var avatar: UIImage?
     var avatarName = ""
-    var avatarBadge = false
     /// v131:写真の カードの Friends に 敷く Friendの アイコン写真(なければ 色の 地)
     var friendsCardPhoto: UIImage?
     /// v108:お知らせの 数(未対応の Friend申請 + Trip の 招待)

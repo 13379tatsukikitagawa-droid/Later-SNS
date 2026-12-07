@@ -47,7 +47,6 @@ Today/GroupJoinFlow.swift	35
 Today/GroupLeave.swift	12
 Today/GroupSettings.swift	23
 Today/GroupSheet.swift	6
-Today/HomeDevelopCard.swift	13
 Today/HomeKeptRules.swift	1
 Today/HomeKeptStyles.swift	9
 Today/QRScanView.swift	18

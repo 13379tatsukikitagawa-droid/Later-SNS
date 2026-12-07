@@ -464,7 +464,6 @@ struct HomeV64Host: View {
         input.now = now
         input.avatar = src.avatarImage
         input.avatarName = src.avatarName
-        input.avatarBadge = src.showsAvatarBadge
         input.inboxCount = incoming.count + tripInviteCount
         let L = src.layerData
         let others = L.friends.filter { !$0.isMe }

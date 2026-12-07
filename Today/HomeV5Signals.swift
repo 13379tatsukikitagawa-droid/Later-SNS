@@ -17,14 +17,3 @@ final class HomeV5Signals {
 
     private init() {}
 }
-
-// MARK: - はじめての使い方カード
-
-/// Homeのアバターの白い点(あなたのページに、見ていない変化がある)。
-/// いまは「現像が100%になった」時だけ点ける。
-enum AvatarBadge {
-    /// 点いている時、その1枚を表すキー
-    static let pendingKey = "avatarBadgePending"
-    /// 最後に見た(消した)1枚のキー
-    static let acknowledgedKey = "avatarBadgeAcknowledged"
-}

@@ -90,7 +90,6 @@
 		62643459F4274E63CC552240 /* V64/TripPassV98.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE95C08DFFEA818FD2427D58 /* V64/TripPassV98.swift */; };
 		638609F7314D58AE477B89F1 /* PausesWhenHidden.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */; };
 		63CBEAE3C375CA7A6E846D09 /* HomeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10933EEA9258ABBF7CF2220 /* HomeState.swift */; };
-		653E9BADB868EA687286C9FB /* HomeDevelopCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27785471225E40B8CE288BC9 /* HomeDevelopCard.swift */; };
 		6582452222300C01D5D493FE /* V64/IconPickerV81Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AF1E3C3B62FA13AA46E1ECE /* V64/IconPickerV81Sheet.swift */; };
 		65A42C309A06FC848FFB72DC /* ../Debug/DebugSeedV153.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47F6506C20A3C1AE016E320 /* ../Debug/DebugSeedV153.swift */; };
 		697E0EF3BB22DEDCF9251572 /* ../Pop/PopParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3636F8CD3ED8AA8707BC4A11 /* ../Pop/PopParts.swift */; };
@@ -473,7 +472,6 @@
 		22FBEAF337854AA894688A73 /* Fonts/KleeOne-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/KleeOne-SemiBold.ttf"; sourceTree = "<group>"; };
 		23ED8CCEABD3F05DF4352B89 /* LattagBackgroundUpload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagBackgroundUpload.swift; sourceTree = "<group>"; };
 		254DE2A1B6D302556485CB02 /* V64/FriendCardV82Sheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/FriendCardV82Sheet.swift; sourceTree = "<group>"; };
-		27785471225E40B8CE288BC9 /* HomeDevelopCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDevelopCard.swift; sourceTree = "<group>"; };
 		279DA74E4D37ACFB5ADCA029 /* ShareInviteInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareInviteInbox.swift; sourceTree = "<group>"; };
 		27B30D00E22A4904938D7ED6 /* Fonts/Inter-Black.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Inter-Black.ttf"; sourceTree = "<group>"; };
 		288E412DBA3D560B94FDA1C6 /* V64/HomeV64Lower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/HomeV64Lower.swift; sourceTree = "<group>"; };
@@ -1337,7 +1335,6 @@
 				C0B4A711DA772BC198ED1577 /* MondoModel.swift */,
 				C0551539C5D9656BD91ABAB4 /* MondoService.swift */,
 				C097B853CFE8E966184565D5 /* EmptyYesterdayView.swift */,
-				27785471225E40B8CE288BC9 /* HomeDevelopCard.swift */,
 				B2C3D4E5F60718293A4B5C03 /* FilmPips.swift */,
 				B2C3D4E5F60718293A4B5C91 /* GroupEmptyYouth.swift */,
 				D5A00000000000000001F100 /* HomeV5Logic.swift */,
@@ -1999,7 +1996,6 @@
 				1A05CAC929474D36A381B437 /* V64/ScreenFrameV112.swift in Sources */,
 				237B53C2E68814EFA2CA9CD7 /* V64/BoardingGateV111.swift in Sources */,
 				B9215E512ED464628620F989 /* V64/HomeV64Parts.swift in Sources */,
-				653E9BADB868EA687286C9FB /* HomeDevelopCard.swift in Sources */,
 				B2C3D4E5F60718293A4B5E03 /* FilmPips.swift in Sources */,
 				B2C3D4E5F60718293A4B5E91 /* GroupEmptyYouth.swift in Sources */,
 				D5A00000000000000001B100 /* HomeV5Logic.swift in Sources */,
