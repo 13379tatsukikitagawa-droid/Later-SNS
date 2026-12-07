@@ -356,7 +356,7 @@ struct HomeV64Host: View {
         if let first = L.yesterday.first { y.dateLabel = Self.dateLabel(first.captureDate, now: now) }
         // v76:Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。自分の 3枚は「あなたの きのう」
         func photo(_ c: HomeYesterdayCard) -> YesterdayV64Input.Photo {
-            var p: YesterdayV64Input.Photo = .init(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 640) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: c.imageData == nil ? "" : df.string(from: c.captureDate), tag: c.tag, music: c.musicTitle.map { MusicPick(title: $0, artist: c.musicArtist ?? "", artworkURL: c.musicArtworkURL, link: c.musicLink, service: .apple) }, captured: c.captureDate, opened: c.imageData != nil)
+            var p: YesterdayV64Input.Photo = .init(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 640) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: c.imageData == nil ? "" : df.string(from: c.captureDate), tag: c.tag, music: c.musicTitle.map { MusicPick(title: $0, artist: c.musicArtist ?? "", artworkURL: c.musicArtworkURL, link: c.musicLink, service: .apple) }, captured: c.captureDate, opened: c.imageData != nil, video: c.imageData != nil ? c.video : nil)
             // F-B-10:まだの 写真の ぼかしは 受けとった 時に 1回(小さい 絵 ・ 写真ごとに キャッシュ)。カードは 読む だけ
             if !p.opened, let src = p.image { p.lockedPlate = PostV134.lockedImage(id: c.id, src) }
             return p
@@ -371,7 +371,8 @@ struct HomeV64Host: View {
             let p = myByKey[s.key]
             // ひらく 前は 小さな 絵 だけ(カードが ぼかす)。ひらいた 後は 写真
             let img = s.opened ? image(p?.imageData, "my\(s.key)", max: 640) : (image(p?.mosaicTiny, "mym\(s.key)", max: 160) ?? image(p?.imageData, "myl\(s.key)", max: 120))
-            return YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened)
+            return YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened,
+                                           video: s.opened ? p.flatMap { ShotVideoSource.laterPhoto($0) } : nil)      // 段階40
         }
         // 投稿は 作者の ID で まとめる(同じ 名前の 友だち 2人を 1つに しない)。L.yesterday は 自分の 写真を ふくまない
         var order: [String] = []
@@ -398,6 +399,8 @@ struct HomeV64Host: View {
         y.requestCount = incoming.count
         // v134
         y.shotTimes = src.todayShots.map(\.takenAt)
+        y.shotVideoMs = src.todayShots.map(\.durationMs)
+        y.myYesterdayVideoMs = myShots.map { ShotVideoRules.ms(seconds: myByKey[$0.key]?.durationSeconds) }
         y.myYesterdayTimes = myShots.map(\.captured)
         y.tripBadge = tripInviteCount
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }

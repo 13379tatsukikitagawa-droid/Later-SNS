@@ -288,6 +288,8 @@ struct TodayShot: Identifiable, Equatable {
     let id: String
     let takenAt: Date
     let city: String?
+    /// 段階40:動画の 長さ(写真は nil)。ひもの チェキに ▶ の 印
+    var durationMs: Int? = nil
 }
 
 enum TodayFilmRules {

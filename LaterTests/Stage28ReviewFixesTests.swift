@@ -59,7 +59,7 @@ struct Stage28ReviewFixesTests {
     @Test("夜の せまい 形 も 大きい 形と 同じ input.shotTimes")
     func compactNightUsesShotTimes() {
         guard let v = Stage28Source.text("Today/V134/HomeV134View.swift") else { return }
-        #expect(v.contains("LightsOutV134(times: input.shotTimes, target: status.target, now: input.now, compact: true)"))
+        #expect(v.contains("LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now, compact: true)"))
         #expect(!v.contains("LightsOutV134(times: yesterdayTimes"))
     }
 

@@ -16,6 +16,9 @@ struct ProfileDayInfoV143 {
     /// locked の 時の 1行(OwnReveal の 状態から。夜は「9:00のあと、1枚撮るとひらく」・現像中は「9:00にひらく」)
     var note: String? = nil
     var lockedLine: String { note ?? ProfileRevealRulesV170.lockedNote }
+    /// 段階40:表紙が 動画(マスに ▶ の 印)。videoMs = 長さ(のこした 写しは わからない ので nil)
+    var isVideo = false
+    var videoMs: Int? = nil
 }
 
 /// F-E-05:まだ ひらいて いない 日の マス(ミルクの 膜 + 鍵)。今日の 7 Days の カードと 同じ 色
@@ -284,6 +287,7 @@ struct ProfileV143View: View {
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
                 Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
                 if info.kept { Circle().fill(LTColor.lime).frame(width: 6, height: 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5) }
+                if info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
         }.buttonStyle(.plain)
@@ -327,6 +331,7 @@ struct ProfileV143View: View {
                 if veiled { Image(systemName: "lock.fill").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 LinearGradient(colors: [.clear, .black.opacity(veiled ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
                 Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(veiled ? LTColor.paperInk : .white).padding(12)
+                if !veiled, info.isVideo { VideoBadge(durationMs: info.videoMs).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(12) }   // 段階40
             }
             .overlay(alignment: .topTrailing) {
                 Text(isToday ? "今日" : (left.map { "あと\($0)日" } ?? "")).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white)
@@ -470,7 +475,9 @@ struct ProfileDaySheetV143: View {
     @State private var reloadToken = 0
     @State private var working = false          // サーバーの 返事を 待つ 間(2回 押せない)
 
-    struct Item: Identifiable, Equatable { let id: String; var image: UIImage?; var captured: Date; var kept: Bool }
+    struct Item: Identifiable, Equatable { let id: String; var image: UIImage?; var captured: Date; var kept: Bool
+        /// 段階40:動画(7日の 間は 端末の ファイル か CloudKit ・ のこした 1枚は MEPickStore の 写し)
+        var video: ShotVideoSource? = nil }
 
     private var cal: Calendar { .current }
     private var key: String { ExposureDayStore.dayKey(for: day, calendar: cal) }
@@ -520,7 +527,9 @@ struct ProfileDaySheetV143: View {
         return VStack(spacing: 0) {
             ZStack(alignment: .topTrailing) {
                 Group { if let i = it.image { Image(uiImage: i).resizable().scaledToFill() } else { Color(hex6: 0x2A2A2E) } }
-                    .frame(width: 252, height: 336).clipped().clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    .frame(width: 252, height: 336).clipped()
+                    .overlay { if let v = it.video { ShotVideoView(source: v) } }      // 段階40:いちばん 大きく 見えて いる 1本 だけ 流れる
+                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                 if canPick {
                     Circle().fill(on ? LTColor.lime : Color.black.opacity(0.4)).frame(width: 34, height: 34)
                         .overlay(Circle().strokeBorder(.white, lineWidth: 2))
@@ -549,10 +558,12 @@ struct ProfileDaySheetV143: View {
             let ps = user.photos.filter { cal.isDate($0.captureDate, inSameDayAs: day) && OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }   // F-E-05
             var seen = Set<Int>()
             for p in ps where seen.insert(Int(p.captureDate.timeIntervalSince1970)).inserted {
-                out.append(Item(id: p.id.uuidString, image: V64Images.image(key: "pd\(p.id)", data: p.imageData, maxPixel: 900), captured: p.captureDate, kept: p.id.uuidString == keptID))
+                out.append(Item(id: p.id.uuidString, image: V64Images.image(key: "pd\(p.id)", data: p.imageData, maxPixel: 900), captured: p.captureDate, kept: p.id.uuidString == keptID,
+                                video: ShotVideoSource.laterPhoto(p)))
             }
         } else if let img = MEPickStore.image(day: key) {
-            out = [Item(id: keptID ?? "kept", image: img, captured: day, kept: true)]
+            out = [Item(id: keptID ?? "kept", image: img, captured: day, kept: true,
+                        video: MEPickStore.video(day: key).map { ShotVideoSource.local($0, id: "kept-\(key)", durationMs: nil) })]     // 段階40:★の 写し
         }
         items = Array(out.prefix(3))
         selected = items.first { $0.kept }?.id

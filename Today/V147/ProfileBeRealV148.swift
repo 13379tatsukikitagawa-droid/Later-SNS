@@ -129,6 +129,7 @@ struct MemoriesStripV148: View {
                     else { Color(hex6: 0x0E0E10) }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
                 Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2)).padding(6)
+                if !isToday, info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
                 if isToday {
                     Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 6, height: 6).opacity(blink ? 0.35 : 1)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(6)

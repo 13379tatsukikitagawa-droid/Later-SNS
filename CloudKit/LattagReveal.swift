@@ -45,12 +45,16 @@ nonisolated enum LattagOpenState {
 
 /// 段階34:POST /v1/shots/open の 返事(ひらく 1枚が ない 時は opened = null)
 nonisolated struct RevealOpenDTO: Decodable, Sendable {
-    struct Shot: Decodable, Sendable { let id: String; let takenAt: String?; let tags: [String]?; let place: String?; let url: String? }
+    struct Shot: Decodable, Sendable { let id: String; let takenAt: String?; let tags: [String]?; let place: String?; let url: String?
+        /// 段階40:動画(古い サーバーは 送らない → 写真)
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
     let opened: Shot?
 }
 /// 段階34:GET /v1/shots/mine?day= の 返事(必要な 所だけ。sealed の 間は url = null)
 nonisolated struct ShotsMineDTO: Decodable, Sendable {
-    struct Shot: Decodable, Sendable { let id: String; let url: String? }
+    struct Shot: Decodable, Sendable { let id: String; let url: String?
+        /// 段階40:動画(video_contract ・ 古い サーバーは 送らない)
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
     let shots: [Shot]
 }
 
@@ -79,6 +83,8 @@ enum LattagReveal {
         var tags: [String]
         var place: String?
         var imageURL: URL?
+        /// 段階40:動画なら サーバーの 署名つき URL(無ければ 写真)
+        var video: ShotVideoSource? = nil
     }
     enum OpenResult {
         case opened(Opened)
@@ -108,7 +114,8 @@ enum LattagReveal {
     /// 段階34:サーバーの 1枚 → ひらいた 1枚(日付の 読み方が サーバーと ずれたら StageE2EFeedContractTests が 落ちる)
     static func opened(from s: RevealOpenDTO.Shot, captureMs: Double?) -> Opened {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return Opened(serverID: s.id, takenAt: s.takenAt.flatMap { f.date(from: $0) }, captureMs: captureMs, tags: s.tags ?? [], place: s.place, imageURL: s.url.flatMap(URL.init(string:)))
+        return Opened(serverID: s.id, takenAt: s.takenAt.flatMap { f.date(from: $0) }, captureMs: captureMs, tags: s.tags ?? [], place: s.place, imageURL: s.url.flatMap(URL.init(string:)),
+                      video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))
     }
 
     /// 端末の 撮影枚数から 見積もった「まだ ひらける はずの 枚数」(サーバーに 聞くかの めやす。決めるのは サーバー)

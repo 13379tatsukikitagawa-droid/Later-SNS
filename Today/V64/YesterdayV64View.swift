@@ -14,7 +14,9 @@ struct YesterdayV64Input {
         /// 段階25:友だちの 写真は 絵を 持たず キー だけ(FeedImageCache)。表示は FeedPhotoReaderV25 が 出て いる 間 だけ にぎる
         var imageKey: String? = nil
         /// 段階25:キーの 絵が ディスク か メモリに ある(読みに 行く 合図)
-        var imageReady = false }
+        var imageReady = false
+        /// 段階40:動画(サーバーの videoUrl ・ 端末の ファイル ・ CloudKit)。nil = 写真。絵(image / imageKey)は ポスター
+        var video: ShotVideoSource? = nil }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
@@ -74,6 +76,10 @@ struct YesterdayV64Input {
     struct Request: Identifiable { let id: String; var name: String; var sub: String; var avatar: UIImage? = nil; var mutual: [MutualFriendsV152.Face] = [] }
     struct Friend: Identifiable { let id: String; var name: String; var avatar: UIImage? }
     var shotTimes: [Date] = []
+    /// 段階40:shotTimes と 同じ 順の 動画の 長さ(写真は nil)。ひもの チェキの ▶ の 印
+    var shotVideoMs: [Int?] = []
+    /// 段階40:myYesterdayTimes(= mine)と 同じ 順の 動画の 長さ
+    var myYesterdayVideoMs: [Int?] = []
     /// 段階7(F-B-06):自分が きのう(前の 窓)撮った 時刻。`mine` が 空の 時の GOOD MORNING ・ 0枚の 日の「撮るとひらく・24:00まで」に 使う
     var myYesterdayTimes: [Date] = []
     var tripBadge = 0
@@ -444,6 +450,8 @@ struct YesterdayV64View: View {
                         // 読みこみ中(光が 流れる)
                         Shimmer()
                     }
+                    // 段階40:動画は ポスターの 上で 流す。右下の 顔の ボタン(44pt)と 重ねない
+                    if !hidden, let v = big?.video { ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 62)) }
                 }
                 .frame(width: w - 16, height: (w - 16) * 4 / 3).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(Rectangle())
@@ -459,6 +467,7 @@ struct YesterdayV64View: View {
                                         if hidden { Image(uiImage: V64Images.blurred(key: "yb\(post.id)\(s.offset)", source: img, maxPixel: 48, radius: 8, saturation: 1.0, brightness: 0.6)).resizable().scaledToFill() }
                                         else { Image(uiImage: img).resizable().scaledToFill() }
                                     } else { Color(hex: "222222") }
+                                    if !hidden, let v = s.element.video { VideoBadge(durationMs: v.durationMs).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(6) }   // 段階40
                                 }
                                 }.frame(width: 86, height: 112).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.black, lineWidth: 2))

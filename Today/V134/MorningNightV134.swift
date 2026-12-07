@@ -7,6 +7,8 @@ struct MilkFilmV134: View {
     var time: String
     var width: CGFloat = 96
     var sheen = false
+    /// 段階40:動画なら 長さ(▶ の 印。中身は 見せない)
+    var videoMs: Int? = nil
     @State private var sweep = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -22,6 +24,7 @@ struct MilkFilmV134: View {
                             .frame(width: photoW * 0.5).rotationEffect(.degrees(18)).offset(x: sweep ? photoW : -photoW).blendMode(.plusLighter)
                     }
                 }.clipped()
+                .overlay(alignment: .bottomTrailing) { if videoMs != nil { VideoBadge(durationMs: videoMs, compact: width < 90).padding(4) } }
             Text(time).font(LTFont.stamp(11)).foregroundStyle(Color(hex6: 0x7A766D)).frame(height: 22)
         }
         .padding(.top, 6).padding(.horizontal, 6)
@@ -34,6 +37,8 @@ struct MilkFilmV134: View {
 /// 9:00 に はじめて ひらいた とき(1日1回)
 struct GoodMorningV134: View {
     var times: [Date]
+    /// 段階40:times と 同じ 順の 動画の 長さ(写真は nil)
+    var videoMs: [Int?] = []
     /// まだ ひらいて いない きのうの 枚数(段階7:うその 数を 言わない。0 なら 見出しを 出さない)
     var waiting: Int = 0
     var now: Date = Date()
@@ -75,7 +80,7 @@ struct GoodMorningV134: View {
                     ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in
                         // F-Z-12:ひらく 瞬間に 待った 時間(「16時間20分待った」)
                         VStack(spacing: 8) {
-                            MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0)
+                            MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil)
                             Text(HomeV134Rules.waitedLabel(captured: t)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
                                 .lineLimit(1).minimumScaleFactor(0.85).accessibilityHidden(true)
                         }
@@ -151,6 +156,8 @@ extension GoodMorningV134 {
 /// 段階7(F-B-05):文は 枚数から 作る(times = 9:00 から ひらく 自分の 写真 = 直近の 窓の 写真)。読み上げも 同じ 文 + のこり時間(1分ごと)
 struct LightsOutV134: View {
     var times: [Date]
+    /// 段階40:times と 同じ 順の 動画の 長さ(写真は nil)
+    var videoMs: [Int?] = []
     var target: Date
     var now: Date
     /// 入らない 高さ(夜の 招待と ならべる 時)では フィルムの 列を はぶく(F-B-09)
@@ -166,7 +173,7 @@ struct LightsOutV134: View {
                     .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
                 if !compact {
                     HStack(spacing: 12) {
-                        ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { _, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62) }
+                        ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil) }
                     }.padding(.top, 34)
                 }
             }

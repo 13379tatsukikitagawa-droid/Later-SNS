@@ -46,6 +46,10 @@ struct StoryV134View: View {
                     ZStack {
                         Color(hex6: 0x151517).overlay { photoLayer }.clipped()
                         tapZones
+                        // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。絵は 押せない ので めくる タップは 下へ 通る。右下の スピーカーだけ 押せる
+                        if let p = shown, p.opened, let v = p.video {
+                            ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
+                        }
                         VStack(spacing: 0) { top; Spacer(); bottomOverPhoto }.allowsHitTesting(true)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -125,7 +129,7 @@ struct StoryV134View: View {
         HStack(spacing: 8) {
             if let t = shown?.tag { TagChip(text: t) }
             Spacer()
-            if let p = shown, p.opened, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)) }
+            if let p = shown, p.opened, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 0 : 44) }   // 段階40:スピーカーの 左
         }
         .padding(.horizontal, 14).padding(.bottom, 14)
     }
@@ -164,7 +168,9 @@ struct StoryV134View: View {
                 try? await Task.sleep(for: .milliseconds(16))
                 let now = Date(); let dt = now.timeIntervalSince(last); last = now
                 // F-B-02:おさえて いる 間・下に 引いて いる 間・VoiceOver / スイッチコントロールの 間は 進めない
-                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow) { next(); last = Date() }
+                // 段階40:動画は 終わるまで(上限 10秒)。写真は 4.8秒
+                let secs = ShotVideoRules.storySeconds(durationMs: shown?.opened == true ? shown?.video?.durationMs : nil, photoSeconds: StoryPlaybackV134.seconds)
+                if playback.tick(dt, autoAdvance: StoryPlaybackV134.autoAdvancesNow, seconds: secs) { next(); last = Date() }
             }
         }
     }

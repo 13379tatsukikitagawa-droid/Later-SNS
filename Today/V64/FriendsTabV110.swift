@@ -180,7 +180,7 @@ struct FriendsTabV110: View {
 
     // MARK: 4-3 きのうの 1枚
 
-    private func cheki(_ img: UIImage?, hidden: Bool, key: String, caption: String, index: Int, wiggleID: String) -> some View {
+    private func cheki(_ img: UIImage?, hidden: Bool, key: String, caption: String, index: Int, wiggleID: String, video: ShotVideoSource? = nil) -> some View {
         let tilt = (index % 2 == 0 ? -1.5 : 1.5)
         let s = Self.stickers[index % Self.stickers.count]
         return ChekiFrame(caption: caption, captionSize: 26, tilt: tilt) {
@@ -194,6 +194,7 @@ struct FriendsTabV110: View {
                 } else if hidden {
                     Image(systemName: "lock.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
                 } else { Shimmer() }
+                if !hidden, let video { ShotVideoView(source: video) }     // 段階40:動画は ポスターの 上で 流す
             }
         }
         .overlay(alignment: .topTrailing) { PopSticker(shape: s.0, color: s.1, size: 40, tilt: 10).offset(x: 10, y: -14) }
@@ -217,7 +218,7 @@ struct FriendsTabV110: View {
                 Text("···").font(Typo.ui(900, 18)).foregroundStyle(.white).frame(width: 44, height: 44)
             }.padding(.horizontal, 18)
             FeedPhotoReaderV25(photo: big) { img in        // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
-                cheki(img, hidden: hidden, key: "y110\(post.id)", caption: hidden ? "" : (post.caption ?? ""), index: index, wiggleID: post.id)
+                cheki(img, hidden: hidden, key: "y110\(post.id)", caption: hidden ? "" : (post.caption ?? ""), index: index, wiggleID: post.id, video: big?.video)
                     .onTapGesture {
                         guard !hidden, let big else { return }
                         Haptics.play(.tick)
@@ -241,7 +242,7 @@ struct FriendsTabV110: View {
                 }
                 Spacer(minLength: 0)
             }.padding(.horizontal, 18)
-            cheki(main?.image, hidden: false, key: "m110", caption: input.mineCaption ?? "", index: 0, wiggleID: "mine")
+            cheki(main?.image, hidden: false, key: "m110", caption: input.mineCaption ?? "", index: 0, wiggleID: "mine", video: main?.video)
                 .onTapGesture { Haptics.play(.pop); onOpenMine(max(0, input.mine.count - 1)) }
         }
     }

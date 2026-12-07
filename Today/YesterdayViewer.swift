@@ -11,6 +11,8 @@ struct YesterdayItem: Identifiable, Equatable {
     let tags: [String]
     let captureDate: Date
     let isMine: Bool
+    /// 段階40:動画なら 出どころ(端末の ファイル か CloudKit の CKAsset)。imageData は ポスター
+    var video: ShotVideoSource? = nil
 }
 
 /// 範囲:みんな(参加しているすべてのグループ)か、ひとつのグループ
@@ -61,7 +63,8 @@ extension YesterdayItem {
             locationName: photo.locationName,
             tags: photo.tags,
             captureDate: photo.captureDate,
-            isMine: isMine
+            isMine: isMine,
+            video: photo.imageData.isEmpty ? nil : ShotVideoSource.laterPhoto(photo)
         )
     }
 }
@@ -214,6 +217,10 @@ struct YesterdayViewer: View {
             localPhoto(item, r: r, width: width, height: height)
             .frame(width: width, height: height)
             .accessibilityLabel("\(item.authorName)の昨日の1枚")
+            // 段階40:現像が 終わったら 動画を 流す(いちばん 大きく 見えて いる 1ページ だけ)。スピーカーは 下の 名前の 行の 右
+            if r >= 1, let v = item.video {
+                ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 78, trailing: 16)).frame(width: width, height: height)
+            }
 
             pageOverlay(item)
         }

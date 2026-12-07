@@ -52,6 +52,8 @@ struct HomeYesterdayCard: Identifiable, Equatable {
     var musicLink: String? = nil
     /// 作者の ID(CloudKit の recordName ・ なければ プロフィールの id)。投稿は 名前で なく これで まとめる
     var authorKey: String = ""
+    /// 段階40:動画なら 出どころ(ひらいた あと だけ ・ 端末の ファイル か CloudKit の CKAsset)
+    var video: ShotVideoSource? = nil
 }
 
 /// 7日のフィルムの1こま
@@ -348,7 +350,8 @@ enum HomeLayerBuilder {
                         imageData: mode == .open && !photo.imageData.isEmpty ? photo.imageData : nil,
                         musicTitle: photo.musicTitle, musicArtist: photo.musicArtist, musicArtworkURL: photo.musicArtworkURL, musicLink: photo.musicLink,
                         authorKey: HomeV134Rules.authorKey(recordName: photo.authorCloudKitUserRecordName, ownerRecordName: photo.owner?.cloudKitUserRecordName,
-                                                           ownerID: photo.owner?.id.uuidString, name: photo.authorNameCache ?? photo.owner?.name ?? "だれか")
+                                                           ownerID: photo.owner?.id.uuidString, name: photo.authorNameCache ?? photo.owner?.name ?? "だれか"),
+                        video: mode == .open && !photo.imageData.isEmpty ? ShotVideoSource.laterPhoto(photo) : nil
                     ))
                 }
             }
