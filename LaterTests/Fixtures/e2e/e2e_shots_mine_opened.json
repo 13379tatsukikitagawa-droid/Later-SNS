@@ -12,6 +12,9 @@
       "url": "https://api.lattag.test/m/c2hvdHMvc2ltX2UyZV9iLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMi9mdWxsLmpwZw?e=1796173920&s=signature",
       "pinned": false,
       "kept": false,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null,
       "hasFull": true,
       "hasBlur": true
     }

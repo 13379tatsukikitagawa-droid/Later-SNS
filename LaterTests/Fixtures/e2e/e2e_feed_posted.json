@@ -11,7 +11,10 @@
       "place": "目黒区",
       "url": "https://api.lattag.test/m/c2hvdHMvc2ltX2UyZV9iLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMi9mdWxsLmpwZw?e=1796176500&s=signature",
       "pinned": false,
-      "kept": false
+      "kept": false,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
     }
   ],
   "posted": [
@@ -35,7 +38,10 @@
         "夕焼け"
       ],
       "place": "目黒区",
-      "song": null
+      "song": null,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
     }
   ],
   "pending": [],

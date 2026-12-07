@@ -11,7 +11,10 @@
       "place": "目黒区",
       "url": null,
       "pinned": false,
-      "kept": false
+      "kept": false,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
     }
   ],
   "posted": [],
@@ -30,7 +33,10 @@
         ]
       },
       "blurUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX2UyZV9hLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMS9ibHVyLmpwZw?e=1796171100&s=signature",
-      "place": "目黒区"
+      "place": "目黒区",
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
     }
   ],
   "next": null

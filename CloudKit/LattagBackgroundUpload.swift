@@ -1,7 +1,8 @@
 import UIKit
 
 // F-G-01:アプリが 裏に 行った あとも、列(`LattagShotSync`)の 写真を 送り続ける(バックグラウンドの URLSession)。
-// ・前に いる 間は `LattagShotSync.kick` が 送る。裏に 行く 時に、のこりの 1枚ずつ「次の 歩み」(作る → 本体 → ぼかし)を わたす
+// ・前に いる 間は `LattagShotSync.kick` が 送る。裏に 行く 時に、のこりの 1枚ずつ「次の 歩み」(作る → 本体 → ぼかし → 動画)を わたす
+// ・段階41:動画の 歩みが 送れない(古い サーバーの 404 など)時は 動画 だけ あきらめて 1枚を 終える(ポスターの 写真 として 動く)
 // ・1つ 終わる たびに システムが アプリを 裏で 起こすので、次の 歩みを わたす。前に もどったら 取り消して、前の 送り方で 続ける
 // ・サーバーは 同じ client_shot_id の 作成 ・ 画像の 上書きを 同じ 1枚と して 扱う ので、前と 裏で 2回 送っても 1枚
 // ・429 ・ 401 ・ 5xx は 間を あけて もう一度(上限 `ShotUploadRules.maxBackgroundAttempts`。こえたら 列に のこして 次に 前に 出た 時)
@@ -58,7 +59,7 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
             for id in LattagShotSync.queuedClientIDs() where !busy.contains(id) {
                 LattagShotSync.relaxProtection(id)
                 guard var meta = LattagShotSync.readMeta(id) else { continue }          // ロック中で 読めない → 次に 前に 出た 時
-                guard let step = ShotUploadRules.nextStep(serverID: meta.serverID, fullDone: meta.fullDone, blurDone: meta.blurDone) else { LattagShotSync.finish(meta); continue }
+                guard let step = ShotUploadRules.nextStep(meta) else { LattagShotSync.finish(meta); continue }
                 if meta.attempts != 0 { meta.attempts = 0; LattagShotSync.writeMeta(meta) }
                 await schedule(step, meta: meta, after: 0)
             }
@@ -107,10 +108,16 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
             guard let sid = meta.serverID else { return }
             file = dir.appendingPathComponent("\(step.rawValue).jpg")
             method = "PUT"; path = "/v1/shots/\(sid)/\(step.rawValue)"; type = "image/jpeg"
+        case .video:
+            guard let sid = meta.serverID else { return }
+            file = dir.appendingPathComponent(ShotVideoPrep.fileName)
+            // 動画が 置かれて いない(6MB こえ ・ 書き出せなかった)= ポスターの 写真 だけで 終える
+            guard FileManager.default.fileExists(atPath: file.path) else { skipVideo(meta, why: "動画がない"); return }
+            method = "PUT"; path = "/v1/shots/\(sid)/video"; type = "video/mp4"
         }
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         let req: URLRequest
-        do { req = try await LattagAPI.request(method, path, contentType: type, timeout: 60) }
+        do { req = try await LattagAPI.request(method, path, contentType: type, timeout: step == .video ? 120 : 60) }
         catch { LattagShotSync.log("裏に わたせない(\(error))次に 前に 出た 時に 送る \(meta.clientID)"); return }
         let task = session.uploadTask(with: req, fromFile: file)
         task.taskDescription = Self.describe(meta.clientID, step)
@@ -137,10 +144,11 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
                 NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた
             case .full: meta.fullDone = true
             case .blur: meta.blurDone = true
+            case .video: meta.videoDone = true
             }
             meta.attempts = 0
             LattagShotSync.writeMeta(meta)
-            guard let next = ShotUploadRules.nextStep(serverID: meta.serverID, fullDone: meta.fullDone, blurDone: meta.blurDone) else { LattagShotSync.finish(meta); return }
+            guard let next = ShotUploadRules.nextStep(meta) else { LattagShotSync.finish(meta); return }
             if UIApplication.shared.applicationState == .background { await schedule(next, meta: meta, after: 0) }
             else { LattagShotSync.kick("裏の 続き") }
             return
@@ -149,8 +157,20 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
         let f = LattagAPI.Failure.http(status, (try? JSONDecoder().decode(E.self, from: body))?.error ?? "")
         switch ShotUploadRules.outcome(for: f) {
         case .retryLater: await retry(step, meta: meta)
-        case .drop(let r): LattagShotSync.drop(clientID, ShotUploadRules.reason(r, stale: QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now)))
+        case .drop(let r):
+            // 段階41:動画だけ 送れない(古い サーバー ・ 大きすぎ など)→ 1枚は ポスターの 写真 として 送れて いる ので 終える
+            if step == .video { skipVideo(meta, why: "\(status) \(f.code)"); return }
+            LattagShotSync.drop(clientID, ShotUploadRules.reason(r, stale: QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now)))
         }
+    }
+
+    /// 動画 だけ あきらめて 1枚を 終える(full ・ blur は 送れて いる)
+    private func skipVideo(_ meta: QueuedShot, why: String) {
+        var meta = meta
+        meta.videoDone = true
+        LattagShotSync.writeMeta(meta)
+        LattagShotSync.log("動画は送らない(\(why))ポスターだけ \(meta.clientID)")
+        LattagShotSync.finish(meta)
     }
 
     /// 間を あけて もう一度(回数に 上限。こえたら 列に のこして、次に 前に 出た 時に 送る)。前に いる 時は 前の 送り方に まかせる

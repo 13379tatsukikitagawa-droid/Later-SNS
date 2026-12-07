@@ -12,6 +12,9 @@
       "url": null,
       "pinned": false,
       "kept": false,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null,
       "hasFull": true,
       "hasBlur": true
     }

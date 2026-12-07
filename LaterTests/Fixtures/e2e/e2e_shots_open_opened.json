@@ -10,6 +10,9 @@
     "place": "目黒区",
     "url": "https://api.lattag.test/m/c2hvdHMvc2ltX2UyZV9iLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMi9mdWxsLmpwZw?e=1796173860&s=signature",
     "pinned": false,
-    "kept": false
+    "kept": false,
+    "kind": "photo",
+    "durationMs": null,
+    "videoUrl": null
   }
 }

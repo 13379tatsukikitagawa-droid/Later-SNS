@@ -7,7 +7,7 @@ import type { Env } from "../src/types.ts";
 
 export function makeEnv(envName: "test" | "production" | "unset" = "test") {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
+  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql", "0008_shot_video.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
   const prep = (sql: string) => {
     let args: any[] = [];
     const o: any = {
@@ -19,10 +19,15 @@ export function makeEnv(envName: "test" | "production" | "unset" = "test") {
     return o;
   };
   const store = new Map<string, Uint8Array>();
+  const types = new Map<string, string>();          // R2 の httpMetadata.contentType
   const MEDIA: any = {
-    put: async (k: string, v: Uint8Array) => { store.set(k, new Uint8Array(v)); },
-    get: async (k: string) => (store.has(k) ? { body: store.get(k) } : null),
-    head: async (k: string) => (store.has(k) ? { key: k } : null),
+    put: async (k: string, v: Uint8Array, o?: { httpMetadata?: { contentType?: string } }) => { store.set(k, new Uint8Array(v)); if (o?.httpMetadata?.contentType) types.set(k, o.httpMetadata.contentType); else types.delete(k); },
+    get: async (k: string, o?: { range?: { offset: number; length: number } }) => {
+      if (!store.has(k)) return null;
+      const all = store.get(k)!;
+      return { body: o?.range ? all.slice(o.range.offset, o.range.offset + o.range.length) : all, size: all.length };
+    },
+    head: async (k: string) => (store.has(k) ? { key: k, size: store.get(k)!.length, httpMetadata: types.has(k) ? { contentType: types.get(k) } : {} } : null),
     delete: async (k: string | string[]) => { for (const x of Array.isArray(k) ? k : [k]) store.delete(x); },
     list: async ({ prefix }: { prefix: string }) => ({ objects: [...store.keys()].filter((x) => x.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
   };

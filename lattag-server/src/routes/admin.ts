@@ -26,11 +26,11 @@ adminRoutes.get("/reports", async (c) => {
 });
 
 adminRoutes.post("/shots/:id/takedown", async (c) => {
-  const s = await c.env.DB.prepare("SELECT full_key, blur_key FROM shots WHERE id = ?1").bind(c.req.param("id")).first<{ full_key: string | null; blur_key: string | null }>();
+  const s = await c.env.DB.prepare("SELECT full_key, blur_key, video_key FROM shots WHERE id = ?1").bind(c.req.param("id")).first<{ full_key: string | null; blur_key: string | null; video_key: string | null }>();
   if (!s) return c.json({ error: "not_found" }, 404);
-  const keys = [s.full_key, s.blur_key].filter((k): k is string => !!k);
+  const keys = [s.full_key, s.blur_key, s.video_key].filter((k): k is string => !!k);
   if (keys.length) await c.env.MEDIA.delete(keys);
-  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, deleted_at = ?2 WHERE id = ?1").bind(c.req.param("id"), iso(c.get("now"))).run();
+  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, deleted_at = ?2 WHERE id = ?1").bind(c.req.param("id"), iso(c.get("now"))).run();
   await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'shot' AND target_id = ?1").bind(c.req.param("id"), iso(c.get("now"))).run();
   return c.json({ ok: true });
 });
@@ -48,7 +48,7 @@ adminRoutes.post("/users/:uid/ban", async (c) => {
   await c.env.DB.prepare("UPDATE users SET banned_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
   await deletePrefix(c.env, `shots/${uid}/`);
   await deleteCards(c.env, ((await c.env.DB.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));
-  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, deleted_at = ?2 WHERE owner_uid = ?1 AND state != 'deleted'").bind(uid, iso(c.get("now"))).run();
+  await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, deleted_at = ?2 WHERE owner_uid = ?1 AND state != 'deleted'").bind(uid, iso(c.get("now"))).run();
   await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'user' AND target_id = ?1").bind(uid, iso(c.get("now"))).run();
   return c.json({ ok: true });
 });
