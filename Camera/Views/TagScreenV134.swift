@@ -88,7 +88,7 @@ struct TagScreenV134: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            if rows.isEmpty { rows = TagWords.threeRows(world: WorldWordsStore.words(now: Date())) }
+            if rows.isEmpty { rows = TagWords.threeRows() }
             MusicPlayback.shared.setVolume(0.9)
             placeProvider.request()
             #if DEBUG

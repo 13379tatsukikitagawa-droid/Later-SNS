@@ -5,12 +5,12 @@ import CoreGraphics
 
 struct Phase3V143Tests {
     @Test func threeRowsAreUniqueAndClean() {
-        let rows = TagWords.threeRows(world: ["エモい", "空"], shuffle: { $0 })
+        let rows = TagWords.threeRows(shuffle: { $0 })
         #expect(rows.count == 3)
         let flat = rows.flatMap { $0 }
         #expect(Set(flat).count == flat.count)                      // 段を またいで 重ならない
         #expect(flat.allSatisfy { TagRules.clean($0) == $0 && $0.count <= TagRules.maxLength })
-        #expect(rows[0].first == "エモい")                           // 昨日の 世界の ことばは 1段目の 前
+        #expect(rows[0].first == TagWords.feelings.first)            // 1段目は 感情の ことば だけ
     }
 
     @Test func placeChoiceRoundTrips() {

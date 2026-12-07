@@ -7,9 +7,8 @@ import UIKit
 @MainActor
 struct TagScreenL22Tests {
     @Test func いま人気は2列で_同じことばを重ねない() {
-        let rows = TagWords.rows(world: ["空", "新しいことば", "#エモい"], shuffle: { $0 })
-        #expect(rows.first.first == "空")
-        #expect(rows.first.contains("新しいことば"))
+        let rows = TagWords.rows(shuffle: { $0 })
+        #expect(rows.first.first == TagWords.row1.first)
         #expect(Set(rows.first).count == rows.first.count)
         #expect(Set(rows.first).isDisjoint(with: rows.second))
         #expect(Set(rows.second) == Set(TagWords.row2))

@@ -57,9 +57,9 @@ enum TagWords {
         "朝", "昼休み", "夕方", "夜", "深夜", "週末", "休みの日", "海", "公園", "駅", "家", "カフェ", "学校", "屋上", "雨の日", "夕焼け",
     ]
 
-    /// 3段を つくる。毎回 少し ならびを かえる。昨日の 世界で 多かった ことば(world)は 1段目の 前の ほうに まぜる。
+    /// 3段を つくる(v143:感情の ことば / 場面 / 時間や 場所)。毎回 少し ならびを かえる。
     /// 同じ ことばは 段を またいで 重ねない
-    static func threeRows(world: [String] = [], shuffle: ([String]) -> [String] = { $0.shuffled() }) -> [[String]] {
+    static func threeRows(shuffle: ([String]) -> [String] = { $0.shuffled() }) -> [[String]] {
         var seen = Set<String>()
         func unique(_ words: [String]) -> [String] {
             words.compactMap { word in
@@ -69,14 +69,13 @@ enum TagWords {
                 return clean
             }
         }
-        let worldWords = unique(Array(world.prefix(4)))
-        let first = shuffle(worldWords + unique(feelings))
+        let first = shuffle(unique(feelings))
         return [first, shuffle(unique(scenes)), shuffle(unique(whenWhere))]
     }
 
     /// 2列を つくる。毎回 少し ならびを かえる(いつも 同じ ことばが 先頭に ならない)。
-    /// 昨日の世界で 多かったことば(world)は、1列目の 前のほうに まぜる(同じものは 1回だけ・両方の列で 重ねない)
-    static func rows(world: [String] = [], shuffle: ([String]) -> [String] = { $0.shuffled() }) -> (first: [String], second: [String]) {
+    /// 同じものは 1回だけ・両方の列で 重ねない
+    static func rows(shuffle: ([String]) -> [String] = { $0.shuffled() }) -> (first: [String], second: [String]) {
         var seen = Set<String>()
         func unique(_ words: [String]) -> [String] {
             words.compactMap { word in
@@ -86,8 +85,7 @@ enum TagWords {
                 return clean
             }
         }
-        let worldWords = unique(Array(world.prefix(5)))
-        let first = shuffle(worldWords + unique(row1))
+        let first = shuffle(unique(row1))
         let second = shuffle(unique(row2))
         return (first, second)
     }
@@ -695,8 +693,8 @@ struct TagScreen: View {
 
     private func appear() {
         if popular.isEmpty {
-            // L-3:いま人気の ことば(2列)。昨日の世界で 多かったことばは 1列目に まぜる。数は 出さない
-            let rows = TagWords.rows(world: WorldWordsStore.words(now: Date()))
+            // L-3:いま人気の ことば(2列)。数は 出さない
+            let rows = TagWords.rows()
             popular = rows.first
             popular2 = rows.second
         }

@@ -2,7 +2,7 @@ import Foundation
 
 // Mondo(v110 で なくした)の のこり。画面 ・ 公開 ・ 取得は もう ない。
 // のこすのは、前に 公開した 自分の 1枚を 退会 ・ 削除の とき 取り下げる ための 記録(MondoIdentity ・ MondoLocalStore)と、
-// 9:00 区切りの 窓(MondoWindow ・ WorldWordsStore が 読む)と、種つきの 乱数 だけ。
+// 種つきの 乱数 だけ(9:00 区切りの 窓と 昨日の 世界の ことばは 段階33で 消した ・ 書く 所が もう 無いため)。
 
 // MARK: - Mondo 用の ID
 
@@ -67,43 +67,5 @@ extension SeededGenerator {
     static func shuffle<T>(_ items: [T], seed: String) -> [T] {
         var generator = SeededGenerator(seed: seed)
         return items.shuffled(using: &generator)
-    }
-}
-
-// MARK: - 窓(9:00 区切り・日本時間に固定)
-
-/// 9:00 区切りの 窓。全員で同じ窓にするため、日本時間に固定する(サーバの「今日」= UTC の日付 = 日本時間の 9:00 区切り、と同じ)。
-/// 「昨日」の計算はここだけ(画面ごとに別々に計算しない)。
-enum MondoWindow {
-    static let timeZone = TimeZone(identifier: "Asia/Tokyo")!
-    /// デバッグ:今日の窓を、昨日として読む(あしたを待たずに確かめる)
-    static let debugTodayAsYesterdayKey = "mondoDebugTodayAsYesterday"
-
-    private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        return calendar
-    }
-
-    /// その時刻が属する窓の日付(9:00 開始。0:00〜8:59 は前の日の窓)
-    static func dayKey(for date: Date) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date.addingTimeInterval(-9 * 3600))
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
-
-    /// 「昨日」の窓
-    static func yesterdayKey(now: Date) -> String {
-        #if DEBUG
-        if isReadingTodayAsYesterday { return dayKey(for: now) }
-        #endif
-        return dayKey(for: now.addingTimeInterval(-24 * 3600))
-    }
-
-    static var isReadingTodayAsYesterday: Bool {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: debugTodayAsYesterdayKey)
-        #else
-        return false
-        #endif
     }
 }

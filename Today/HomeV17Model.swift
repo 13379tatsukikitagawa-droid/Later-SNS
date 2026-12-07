@@ -12,8 +12,6 @@ enum HomeV17Section: String, CaseIterable, Identifiable {
     case develop
     /// B Later の1日(つまみ)
     case day
-    /// D 昨日の世界で、多かったことば
-    case words
     /// E Friend
     case friends
     /// F Later の、3つの やくそく(初日だけ)
@@ -28,10 +26,10 @@ enum HomeV17Rules {
     /// 状態ごとの区画の並び(この後に「おわり」が付く)
     static func order(_ state: HomeState) -> [HomeV17Section] {
         switch state {
-        case .first: return [.film, .develop, .day, .words, .friends, .promises]
-        case .dawn: return [.film, .words, .friends, .day, .develop]
-        case .night, .rest: return [.film, .day, .develop, .friends, .words]
-        case .deciding, .ready, .opened, .more: return [.film, .words, .friends, .day]
+        case .first: return [.film, .develop, .day, .friends, .promises]
+        case .dawn: return [.film, .friends, .day, .develop]
+        case .night, .rest: return [.film, .day, .develop, .friends]
+        case .deciding, .ready, .opened, .more: return [.film, .friends, .day]
         }
     }
 
@@ -170,24 +168,6 @@ enum HomeV17Rules {
 
     static let filmCenters: [CGFloat] = [62, 180, 298].map { $0 / 346 }
     static let filmTilts: [Double] = [-6, 2.5, 6]
-
-    // MARK: D ことば
-
-    enum WordsMode: Equatable {
-        /// 初日:点線の空の行
-        case empty
-        /// 今日まだ撮っていない:鍵
-        case locked
-        /// 撮った日:ひらける
-        case open
-    }
-
-    static func wordsMode(state: HomeState, shotsToday: Int) -> WordsMode {
-        if state == .first { return .empty }
-        return shotsToday == 0 ? .locked : .open
-    }
-
-    static let wordRows = 5
 
     // MARK: 日付の文字
 

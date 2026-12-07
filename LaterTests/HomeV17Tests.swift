@@ -12,13 +12,13 @@ struct HomeV17Tests {
     }
 
     @Test func 区画の並びは状態ごとに表のとおり() {
-        #expect(HomeV17Rules.order(.first) == [.film, .develop, .day, .words, .friends, .promises])
-        #expect(HomeV17Rules.order(.dawn) == [.film, .words, .friends, .day, .develop])
-        #expect(HomeV17Rules.order(.night) == [.film, .day, .develop, .friends, .words])
-        #expect(HomeV17Rules.order(.rest) == [.film, .day, .develop, .friends, .words])
+        #expect(HomeV17Rules.order(.first) == [.film, .develop, .day, .friends, .promises])
+        #expect(HomeV17Rules.order(.dawn) == [.film, .friends, .day, .develop])
+        #expect(HomeV17Rules.order(.night) == [.film, .day, .develop, .friends])
+        #expect(HomeV17Rules.order(.rest) == [.film, .day, .develop, .friends])
         let shot = at(hour: 10)
         for state in [HomeState.deciding(shotAt: shot), .ready(shotAt: shot), .opened(shotAt: shot), .more(shotAt: shot, remaining: 2)] {
-            #expect(HomeV17Rules.order(state) == [.film, .words, .friends, .day])
+            #expect(HomeV17Rules.order(state) == [.film, .friends, .day])
         }
         // やくそくは初日だけ
         #expect(!HomeV17Rules.order(.dawn).contains(.promises))
@@ -73,13 +73,6 @@ struct HomeV17Tests {
         #expect(HomeV17Rules.filmFrames(shots: [a, b], state: .night) == [.shot(index: 0, takenAt: a), .shot(index: 1, takenAt: b), .rest(index: 2)])
         // 撮ったあと(つぎが撮れない状態)は「あとで」
         #expect(HomeV17Rules.filmFrames(shots: [a], state: .ready(shotAt: a)) == [.shot(index: 0, takenAt: a), .later(index: 1), .later(index: 2)])
-    }
-
-    @Test func ことばの鍵() {
-        #expect(HomeV17Rules.wordsMode(state: .first, shotsToday: 0) == .empty)
-        #expect(HomeV17Rules.wordsMode(state: .dawn, shotsToday: 0) == .locked)
-        #expect(HomeV17Rules.wordsMode(state: .ready(shotAt: Date()), shotsToday: 1) == .open)
-        #expect(HomeV17Rules.wordsMode(state: .rest, shotsToday: 0) == .locked)
     }
 
     @Test func Friendはグループとふった人をまとめて12人まで() {
@@ -156,10 +149,6 @@ struct HomeV17SnapshotTests {
             let home = HomeFriend(id: "f\(i)", name: names[i % 4], avatarData: nil, seed: HomeV17Rules.seed(for: "f\(i)"), hasShot: true, city: nil, mosaicTiny: nil, mosaicKey: "f\(i)", tag: nil, knockOff: false, isMe: false, groupIDs: [UUID()])
             return V17Friend(id: "f\(i)", name: names[i % 4], avatarData: nil, seed: home.seed, shotsToday: [2, 1, 3, 0][i % 4], home: home)
         }
-    }
-
-    private let words = ["散歩", "空", "コーヒー", "電車", "夕方"].enumerated().map { i, t in
-        WorldWordsStore.Word(tag: t, count: 40 - i * 5, tones: [])
     }
 
     private func shoot<V: View>(_ view: V, name: String, size: CGSize, offsets: [CGFloat], dir: URL) async throws {
