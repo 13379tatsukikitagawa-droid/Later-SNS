@@ -24,6 +24,8 @@ struct ProfileCoverModelV161 {
     var stats: [CoverRulesV161.Stat] = []
     var ring: Ring = .none
     var avatarEnabled = true
+    /// 段階57:頭文字の 色を 決める もと(相手 = uid ・ 自分 = 空 → 名前)。色の 決め方は LTAvatarRules 1つ
+    var avatarKey = ""
 }
 
 struct ProfileCoverHeadV161: View {
@@ -72,8 +74,8 @@ struct ProfileCoverHeadV161: View {
 
     @ViewBuilder private var stampView: some View {
         if let d = model.avatarDate, model.avatar != nil {
-            Text(CoverRulesV161.stamp(d)).font(LTFont.stamp(12.5)).foregroundStyle(Color(hex6: 0xFF9A3C))
-                .shadow(color: Color(hex6: 0xFF9A3C).opacity(0.75), radius: 3).accessibilityHidden(true)
+            Text(CoverRulesV161.stamp(d)).font(LTFont.stamp(12.5)).foregroundStyle(LTColor.stamp)
+                .shadow(color: LTColor.stamp.opacity(0.75), radius: 3).accessibilityHidden(true)
         }
     }
 
@@ -137,7 +139,7 @@ struct ProfileCoverHeadV161: View {
                         Text(s.value).font(LTFont.display(34)).foregroundStyle(.white)
                         if let u = s.unit { Text(u).font(LTFont.display(34 * 0.55)).foregroundStyle(LTColor.ink2) }
                     }
-                    Text(s.label).font(LTFont.ui(12, weight: .heavy)).tracking(12 * 0.14).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)   // F-Z-03:12pt 以上(言葉は 質問12 待ち)
+                    Text(s.label).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)   // F-Z-03:12pt 以上 ・ 段階57:日本語
                 }
             }
         }
@@ -270,12 +272,25 @@ struct CoverPhotoV161: View {
     }
 }
 
-/// F-E-01:友だち前の カバーに 置く、中身なしの チェキ(紙の 枠 + 空の 窓)。かたむけない・飾りは これ 1つ
+/// F-E-01 → 段階57:友だち前の カバーに 置く「封を した チェキ」(Home の 封筒と 同じ 封蝋 ・ 窓は 暗い 紙 + 鍵 +「友だちになると見られる」)。
+/// 写真は 出さない(決まり6)。かたむけない ・ かざりは 封蝋 1つ
 struct VeiledChekiV170: View {
     var body: some View {
-        ChekiFrame(captionSize: 14) { LTColor.surface3 }
-            .frame(width: 132)
-            .accessibilityHidden(true)
+        ChekiFrame(captionSize: 14) {
+            ZStack {
+                RadialGradient(stops: [.init(color: LTColor.windowHiV172, location: 0), .init(color: LTColor.windowLoV172, location: 0.8)],
+                               center: UnitPoint(x: 0.5, y: 0.44), startRadius: 0, endRadius: 120)
+                VStack(spacing: LTSpacing.s) {
+                    Image(systemName: "lock.fill").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s57ProfileSealed).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink)
+                        .lineLimit(1).minimumScaleFactor(0.96).padding(.horizontal, 4)          // 1行(語の 途中で 折らない ・ 12pt より 小さく しない)
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { ZeroSealV172(k: 0.8).padding(.bottom, 4) }      // 封蝋は 紙の 下の 帯に のせる(offset を 使わない)
+        .frame(width: 168)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LTCopy.s57ProfileSealed)
     }
 }
 
@@ -303,13 +318,13 @@ struct AvatarRingV161: View {
                 // 写真
                 Group {
                     if let a = model.avatar { Image(uiImage: ChekiTexture.apply(a)).resizable().scaledToFill() }
-                    else { ZStack { model.hue.gradient; Text(model.initial).font(LTFont.fixed(40, weight: .heavy)).foregroundStyle(.white) } }
+                    else { LTAvatar(name: model.name, id: model.avatarKey, size: d) }      // 段階57:頭文字の 色は LTAvatar と 同じ
                 }
                 .frame(width: d, height: d).clipShape(Circle())
                 .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
                 // 輪の 字(26秒で 1周)。F-E-12:裏 ・ 画面の 外 ・ 視差を へらす では 止める(PausableTimeline)
                 PausableTimeline(minimumInterval: 1 / 30) { frame in
-                    RingTextV161(text: CoverRulesV161.ringText(isMe: model.isMe, handle: model.handle, sinceYear: CoverRulesV161.year(model.since)))
+                    RingTextV161(text: CoverRulesV161.ringText())
                         .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: frame.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
                 }
                 .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)

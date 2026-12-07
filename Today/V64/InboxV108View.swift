@@ -77,30 +77,25 @@ struct InboxV108View: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            // F-D-08:頭は Friends シートと 同じ 形(左に 大きな 題 ・ 右に 丸い ボタン)。字と 色は LTFont ・ LTColor
-            HStack(spacing: 8) {
-                DisplayTitle(text: "Notifications", size: 44).lineLimit(1).minimumScaleFactor(0.6)
+            // F-D-08:頭は Friends と 同じ 形(左に 大きな 題 ・ 右に 丸い ボタン)。段階57:丸は 共通の 部品(LTCircleButton ・ LTCloseButton)
+            HStack(spacing: 4) {
+                DisplayTitle(text: "Notifications", size: 40).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
-                Button { LTHaptics.play(.tap); onOpenFriends() } label: {
-                    Image(systemName: "person.badge.plus").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("友だちをさがす")
-                Button { LTHaptics.play(.tap); dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("閉じる")
-            }.padding(.horizontal, 18).padding(.top, 14)
+                LTCircleButton(systemImage: "person.badge.plus", label: "友だちをさがす") { onOpenFriends() }
+                LTCloseButton { dismiss() }
+            }.padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 14)
             ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if let card = InboxRulesV136.permissionCard(perm) { permissionCardView(card) }
+                VStack(alignment: .leading, spacing: 4) {
                     if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
                     if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load() } }).padding(.top, 8) }     // 段階20(F-G-11):形の 見本 ・ 5秒で［もう一度］
                     else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast && newFollowers.isEmpty, failed: loadFailed) { empty }
                     if !friendRows.isEmpty {
                         sectionTitle(LTCopy.friendRequests)
-                        ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity.combined(with: .offset(x: -40))) }
+                        ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity) }
                     }
+                    // 段階57:通知の 許可は 申請の 下に 細い 帯 1本(申請より 上に 大きく 出さない)
+                    if let card = InboxRulesV136.permissionCard(perm) { permissionBand(card).padding(.top, 10) }
                     if !newFollowers.isEmpty {                                   // 段階47:フォローされました(押すと プロフィール)
                         sectionTitle(LTCopy.publicFollowers)
                         ForEach(newFollowers) { f in
@@ -111,8 +106,8 @@ struct InboxV108View: View {
                         }
                     }
                     if !tripRows.isEmpty {
-                        sectionTitle("Tripの招待")
-                        ForEach(tripRows) { r in row(r).transition(.opacity.combined(with: .offset(x: -40))) }
+                        sectionTitle(LTCopy.s57InboxTrips)
+                        ForEach(tripRows) { r in row(r).transition(.opacity) }
                     }
                     ForEach(InboxRulesV136.Bucket.allCases, id: \.self) { b in
                         let items = pastShown.filter { InboxRulesV136.bucket(of: $0.date, now: Date()) == b }
@@ -152,17 +147,29 @@ struct InboxV108View: View {
         Text(t).font(LTFont.ui(12, weight: .heavy)).tracking(0.8).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14)
     }
 
-    private func permissionCardView(_ c: InboxRulesV136.PermissionCard) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(c.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-            Text(c.body).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
-            PopButton(title: c.button, kind: .lime, small: true) { permissionTapped(c.action) }.padding(.top, 8)
+    /// 段階57:許可の 細い 帯(ベル + 1行 + 字の ボタン)。断った 直後は 直す 道の 1行
+    private func permissionBand(_ c: InboxRulesV136.PermissionCard) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: LTSpacing.m) {
+                Image(systemName: c.action == .turnOn ? "bell" : "bell.slash").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    .accessibilityHidden(true)
+                Text(LTCopy.s57InboxBand).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button { permissionTapped(c.action) } label: {
+                    Text(c.button).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.lt(.button, haptic: nil))
+            }
             if permDenied, c.action == .openSettings {
-                Text(LTCopy.notifDeniedHint).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 2)
+                Text(LTCopy.notifDeniedHint).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 2)
+        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(c.title)
     }
 
     private func permissionTapped(_ a: InboxRulesV136.PermissionAction) {
@@ -179,14 +186,12 @@ struct InboxV108View: View {
         }
     }
 
+    /// 段階57:空は 共通の 部品(点線の 枠 + 1行)。ここに 来る 物を 1行で
     private var empty: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "bell").font(.system(size: 36, weight: .regular)).foregroundStyle(LTColor.ink2)
-            Text(InboxRulesV136.emptyTitle).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-            VStack(spacing: 4) {
-                ForEach(InboxRulesV136.comingLines, id: \.self) { Text($0).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
-            }.padding(.top, 6)
-        }.frame(maxWidth: .infinity).padding(.top, 50)
+        LTEmpty(text: InboxRulesV136.emptyTitle, systemImage: "bell") {
+            Text(InboxRulesV136.comingLines.joined(separator: LTCopy.s54Sep)).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+        }
+        .padding(.top, 24)
     }
 
     private func openProfile(of r: Row) {
@@ -201,7 +206,7 @@ struct InboxV108View: View {
             if r.kind == .friend, let req = r.request {
                 // F-D-08:申請の 行は 1つの 部品(Friends シートと 同じ 並び ・［断る］は 4秒 もどせる)。F-D-15:共通の 友だちの 顔
                 FriendRequestRowV170(id: req.fromUserID, name: r.title, handle: r.handle, sub: r.sub,
-                                     mutual: req.mutual.map(MutualFriendsV152.Face.from), avatarSize: 48, done: done,
+                                     mutual: req.mutual.map(MutualFriendsV152.Face.from), done: done,
                                      approve: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
                                      onApproved: { approved(r) },
                                      decline: { await FriendRequests.respond(to: req, accept: false, myName: myName) },
@@ -212,47 +217,54 @@ struct InboxV108View: View {
                 tripRow(r, done: done)
             }
         }
-        .padding(12).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(LTColor.lime, lineWidth: (done || r.pinned || r.id == highlightID) ? 1.5 : 0))
-        .overlay(alignment: .trailing) { if burst == r.id { Dots().offset(x: -30) } }
-        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: done)
+        // 段階57:行は 地を ぬらない(Friends と 同じ 人の 行)。通知から 来た ・ リンクの 行 ・ 済んだ 行 だけ うすい 面(ライムの ふちは やめた)
+        .padding(.horizontal, (done || r.pinned || r.id == highlightID) ? 10 : 0).padding(.vertical, 2)
+        .background { if done || r.pinned || r.id == highlightID { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LTColor.surface2).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1)) } }
+        .overlay(alignment: .trailing) { if burst == r.id { Dots().padding(.trailing, 30) } }
+        .animation(LTMotion.card, value: done)
     }
 
-    /// Trip の 招待の 行(字と 色は LTFont ・ LTColor)
+    /// Trip の 招待の 行(字と 色は LTFont ・ LTColor)。段階57:絵は Trip の 名前から 決まる 色(人の 丸と 同じ 決め方)+ 鞄 ・ ライムは［参加］1つ
     private func tripRow(_ r: Row, done: Bool) -> some View {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 10).fill(LTColor.surface4).frame(width: 48, height: 60)
-                .overlay(alignment: .bottomTrailing) { Image(systemName: "suitcase.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 20, height: 20).background(LTColor.lime, in: Circle()).offset(x: 5, y: 5) }
+        HStack(spacing: LTSpacing.m) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(LTAvatarRules.color(for: r.card?.groupName ?? r.title))
+                .frame(width: PersonRowRules.avatarSize, height: PersonRowRules.avatarSize)
+                .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink) }
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(r.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                if done { Text("参加しました").font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.lime).fixedSize(horizontal: false, vertical: true) }
-                else { Text(r.sub).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+                Text(r.title).font(LTFont.ui(PersonRowRules.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                Text(done ? LTCopy.s57InboxJoined : r.sub).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 4)
             if done {
-                Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(LTColor.limeInk).frame(width: 40, height: 40).background(LTColor.lime, in: Circle())
+                Image(systemName: "checkmark").font(LTFont.fixed(15, weight: .black)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             } else {
-                Button { dismissRow(r) } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 44, height: 44) }.buttonStyle(.plain)
+                Button { dismissRow(r) } label: { Image(systemName: "xmark").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.lt(.icon, haptic: nil))
                     .accessibilityLabel("消す")
                 if r.expired {
-                    PopButton(title: "KEYで入る", kind: .lime, small: true) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } }
+                    Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } } label: {
+                        PersonRowActionLabel(title: "KEYで入る")
+                    }.buttonStyle(.lt(.button))
                 } else {
                     // Trip:入る 画面へ わたす だけ。「参加しました」は 入れた あと(InboxTripJoinV108)
-                    LTToastReader { toast in PopButton(title: "参加", kind: .lime, small: true) { join(r, notice: { toast($0, kind: .error) }) } }
+                    LTToastReader { toast in
+                        Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: "参加") }.buttonStyle(.lt(.button))
+                    }
                 }
             }
         }
+        .frame(minHeight: PersonRowRules.minHeight)
     }
 
     private func pastRow(_ p: Past) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 36, height: 36).background(Color.white.opacity(0.08), in: Circle())
+            Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 36, height: 36).background(LTColor.surface3, in: Circle())
             Text(p.text).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(2)
             Spacer()
             if p.kind == "friend", !p.otherID.isEmpty, DirectMessages.isEnabled {      // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
-                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(LTColor.lime).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("チャット")
+                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("チャット")
             }
         }.padding(.horizontal, 12).padding(.vertical, 4)
     }
@@ -302,18 +314,11 @@ struct InboxV108View: View {
     }
 
     static func row(request r: FriendRequests.Request) -> Row {
-        Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, sub: LTCopy.friendRequestSub(ago: Self.ago(r.createdAt)), handle: r.fromUsername, request: r)
+        Row(id: "f-" + r.id, kind: .friend, title: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, sub: PersonRowRules.ago(r.createdAt), handle: r.fromUsername, request: r)   // 段階57:「2時間前」(見出しが「申請」なので「申請・」は つけない)
     }
 
     static func row(card c: FriendInviteCard) -> Row {
         Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に招待", sub: "\(c.fromName)から・\(c.memberCount)人", card: c)
-    }
-
-    private static func ago(_ d: Date) -> String {
-        let s = Int(Date().timeIntervalSince(d))
-        if s < 3600 { return "\(max(1, s / 60))分" }
-        if s < 86400 { return "\(s / 3600)h" }
-        return "\(s / 86400)日"
     }
 
     /// F-D-02:承認の 返事を 待つ 間(FriendActionButtonV165 の onBusyChange)
@@ -340,7 +345,7 @@ struct InboxV108View: View {
             InboxTripJoinV108.expect(url, cardID: nil); target = url
         } else if let card = r.card {
             guard let url = card.shareURL else {
-                // 振動だけに しない(1行も 出す)。warn は PopButton の pop の あと(40ms の 間引きで 消えない ように)
+                // 振動だけに しない(1行も 出す)。warn は 押した 時の tap の あと(40ms の 間引きで 消えない ように)
                 DispatchQueue.main.asyncAfter(deadline: .now() + FriendActionRunnerV165.resultGap) { Haptics.play(.warn) }
                 notice(InboxTripJoinV108.unusableText); return
             }

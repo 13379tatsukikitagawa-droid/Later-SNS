@@ -40,7 +40,6 @@ Today/V152/RecapV152.swift	2
 Today/V64/BoardingGateV111.swift	4
 Today/V64/FriendsTabV110.swift	2
 Today/V64/IconPickerV81Sheet.swift	1
-Today/V64/InboxV108View.swift	1
 Today/V64/MEV86View.swift	2
 Today/V64/NotificationsV111.swift	1
 Today/V64/ReleaseRevealV89View.swift	1

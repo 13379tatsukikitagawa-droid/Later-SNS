@@ -20,50 +20,53 @@ struct FriendLinkSheetV108: View {
     @State private var sendOutcome: FriendRequests.SendOutcome?   // 申請の 返事(おたがいに 申請 → すぐ 友だち)
     enum Phase { case loading, ready, sent, connected, missing, mine }
 
+    /// 段階57:中身は /i/<コード> の シート(InviteLinkSheetV153)と 同じ LinkPersonCardV153(顔 ・ 名前 ・ @ID ・ 1行 ・ ライム 1つ ・ とじる)
     var body: some View {
-        VStack(spacing: 14) {
-            Capsule().fill(.white.opacity(0.2)).frame(width: 36, height: 4).padding(.top, 8)
+        VStack(spacing: 10) {
             switch state {
-            case .loading: ProgressView().tint(.white).padding(.vertical, 40)
+            case .loading: LTSpinner().frame(height: 120)
             case .missing:
-                Text("見つかりませんでした").font(Typo.ui(800, 17)).foregroundStyle(.white).padding(.top, 20)
-                Text("リンクをもう一度送ってもらってください").font(Typo.ui(500, 13)).foregroundStyle(HV.gray)
+                Image(systemName: "person.crop.circle.badge.questionmark").font(LTFont.fixed(40, weight: .regular)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+                LinkSheetTextV153.title(LTCopy.s57LinkMissing).padding(.top, 6)
+                LinkSheetTextV153.line(LTCopy.s57LinkMissingSub)
             default:
-                let name = profile?.name ?? handle
-                Text(String(name.prefix(1))).font(Typo.ui(800, 30)).foregroundStyle(HV.ink).frame(width: 84, height: 84).background(Color(hex: "61DD7A"), in: Circle()).padding(.top, 10)
-                Text(name).font(Typo.ui(800, 20)).foregroundStyle(.white)
-                Text("@\(handle)").font(Typo.ui(600, 14)).foregroundStyle(HV.gray)
-                action
+                LinkPersonCardV153(name: profile?.name ?? handle, id: profile?.cloudKitUserRecordName ?? "", handle: handle,
+                                   image: profile?.avatarData.flatMap(UIImage.init(data:)), line: howLine) { action }
             }
-            Button("とじる") { dismiss() }.font(Typo.ui(700, 14)).foregroundStyle(HV.gray).frame(height: 44)
+            LinkSheetTextV153.close { dismiss() }
         }
-        .padding(.horizontal, 24).padding(.bottom, 16).frame(maxWidth: .infinity)
+        .padding(.top, 22).padding(.horizontal, 24).padding(.bottom, 12).frame(maxWidth: .infinity)
         .preferredColorScheme(.dark)
         .friendActionNoticeHostV165(center: toastCenter)   // F-D-02:送れなかった 時の 1行(シートの 中)
-        // F-G-08:知らせが 出て いる 間は その ぶん のばす(「とじる」を 押し出さない)
-        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight), allowsLarge: false, background: Color(hex: "111113"))   // F-Z-19:中身から
+        // F-G-08:知らせが 出て いる 間は その ぶん のばす(「とじる」を 押し出さない)・ 段階57:シートの 形は 共通の 1つ
+        .ltSheet(extra: SheetFitsContent.bottomInset + (toastCenter.item == nil ? 0 : LTToastRules.slotHeight))
         .task { await load() }
+    }
+
+    /// 押すと どう なるか(/i/ と 同じ 1行)。自分 ・ 申請中 ・ 友だち は 出さない
+    private var howLine: String? {
+        switch state {
+        case .ready: return incoming != nil ? LTCopy.friendRequestReceived : InviteLinkRulesV170.how(story: true, name: profile?.name ?? handle)
+        default: return nil
+        }
     }
 
     @ViewBuilder private var action: some View {
         switch state {
         case .mine:
-            PopButton(title: "自分のQRを見る", kind: .lime) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }.padding(.top, 8)
-        case .sent: pill(LTCopy.actionRequested, dim: true)                    // 申請中(F-Z-05 ・ 7.3)
-        case .connected: pill(LTCopy.wordFriend, dim: true)
+            PrimaryButton(title: LTCopy.s57LinkShowMine, systemImage: "qrcode") { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }
+        case .sent: PrimaryButton(title: LTCopy.actionRequested, kind: .gray, haptic: nil) {}.disabled(true)            // 申請中(F-Z-05 ・ 7.3)
+        case .connected: PrimaryButton(title: LTCopy.wordFriend, kind: .gray, haptic: nil) {}.disabled(true)
         default:
             // 振動は 前の まま(押した 時 .pop ・ 成功は Haptics .success)。前に 2つめに 鳴って いた .click は なくした(2重に 鳴らさない)
             let title = incoming != nil ? LTCopy.actionApprove : LTCopy.actionRequest
             FriendActionButtonV165(title: title, pressHaptic: .pop, perform: { await send() },
                                    onSuccess: { state = FriendLinkSheetV108.phase(approved: incoming != nil, outcome: sendOutcome) },
-                                   successHaptic: { if incoming == nil, sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in PopButtonLabel(title: title, busy: busy) }
-                .buttonStyle(PopPressStyle()).frame(minHeight: 44).padding(.top, 8)
+                                   successHaptic: { if incoming == nil, sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in
+                Text(title).opacity(busy ? 0 : 1)
+            }
+            .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil))
         }
-    }
-
-    private func pill(_ t: String, dim: Bool = false) -> some View {
-        Text(t).font(Typo.ui(800, 16)).foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity).frame(height: 50)
-            .background(PopColor.raised, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1)).padding(.top, 8)
     }
 
     private func load() async {

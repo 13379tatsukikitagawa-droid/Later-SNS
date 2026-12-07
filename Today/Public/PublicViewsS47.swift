@@ -324,36 +324,18 @@ struct FollowListS47: View {
         return mode == .followers ? LTCopy.publicListRemoveTitle(name: p.displayName) : LTCopy.publicUnfollowTitle
     }
 
+    /// 段階57:人の 行は PersonRow 1つ(地は ぬらない ・ 押すと プロフィール ・ 右に 動き 1つ)
     private func row(_ p: LattagFollowsS47.Person) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                LTHaptics.play(.tap)
-                PeopleStoreV147.shared.upsert(PersonV147(id: p.uid, name: p.displayName, handle: p.handle, avatar: avatars[p.uid], relation: .none))
-                profileID = p.uid
-            } label: {
-                HStack(spacing: 12) {
-                    AvatarViewV147(name: p.displayName, id: p.uid, image: avatars[p.uid], size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.displayName).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                        if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-                    }
-                    Spacer(minLength: 4)
-                }.contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine).accessibilityHint("プロフィールを見る")
+        PersonRow(name: p.displayName, id: p.uid, image: avatars[p.uid], sub: p.handle.flatMap { $0.isEmpty ? nil : "@\($0)" }, onTap: {
+            PeopleStoreV147.shared.upsert(PersonV147(id: p.uid, name: p.displayName, handle: p.handle, avatar: avatars[p.uid], relation: .none))
+            profileID = p.uid
+        }) {
             Button { Haptics.play(.tick); asking = p } label: {
-                Text(mode == .followers ? LTCopy.publicListRemove : LTCopy.publicListUnfollow)
-                    .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()
-                    .opacity(busyIDs.contains(p.uid) ? 0 : 1)
-                    .padding(.horizontal, 16).frame(minHeight: 44)
-                    .background(LTColor.surface3, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
-                    .overlay { if busyIDs.contains(p.uid) { ProgressView().controlSize(.small) } }
+                PersonRowActionLabel(title: mode == .followers ? LTCopy.publicListRemove : LTCopy.publicListUnfollow, kind: .gray, busy: busyIDs.contains(p.uid))
             }
-            .buttonStyle(PressScaleV147()).disabled(busyIDs.contains(p.uid))
+            .buttonStyle(.lt(.button, haptic: nil)).disabled(busyIDs.contains(p.uid))
             .accessibilityLabel(mode == .followers ? "\(p.displayName)を\(LTCopy.publicListRemove)" : LTCopy.publicUnfollowButton)
         }
-        .padding(12).background(LTColor.surface3.opacity(0.6), in: RoundedRectangle(cornerRadius: 22))
         .task(id: p.avatarUrl ?? "") { await loadAvatar(p) }
     }
 
@@ -400,11 +382,13 @@ struct FollowListS47: View {
 
 // MARK: - 相手の プロフィール(公開垢)
 
-/// 公開垢の 相手の「フォロー」/「フォロー中」。フォロー = ライム(この かたまりで ライムは これ 1つ)・ フォロー中 = 2番目の 形(押すと やめる 確認)
+/// 公開垢の 相手の「フォロー」/「フォロー中」。フォロー = ライム ・ フォロー中 = 2番目の 形(押すと やめる 確認)。
+/// 段階57:outlined = 線 だけの 2番目(プロフィールでは 主ボタンが 友だち申請)
 struct FollowButtonS47: View {
     let person: PersonV147
     var follow: (String) async -> LattagFollowsS47.FollowResult
     var unfollow: (String) async -> Bool
+    var outlined = false
     @State private var busy = false
     @State private var asking = false
 
@@ -417,11 +401,12 @@ struct FollowButtonS47: View {
                 Text(person.isFollowing ? LTCopy.publicFollowing : LTCopy.publicFollow)
                     .font(LTFont.ui(17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                     .opacity(busy ? 0 : 1)
-                    .foregroundStyle(person.isFollowing ? LTColor.ink : LTColor.limeInk)
-                    .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(person.isFollowing ? LTColor.surface3 : LTColor.lime, in: Capsule())
-                    .overlay(Capsule().strokeBorder(person.isFollowing ? LTColor.hairline2 : .clear, lineWidth: 1))
-                    .overlay { if busy { ProgressView().controlSize(.small).tint(person.isFollowing ? LTColor.ink : LTColor.limeInk) } }
+                    .foregroundStyle(person.isFollowing || outlined ? LTColor.ink : LTColor.limeInk)
+                    .frame(maxWidth: .infinity).frame(height: outlined ? 48 : 54)
+                    .background(person.isFollowing ? LTColor.surface3 : (outlined ? Color.clear : LTColor.lime), in: Capsule())
+                    .overlay(Capsule().strokeBorder(person.isFollowing || outlined ? LTColor.hairline2 : .clear, lineWidth: 1))
+                    .overlay { if busy { ProgressView().controlSize(.small).tint(person.isFollowing || outlined ? LTColor.ink : LTColor.limeInk) } }
+                    .contentShape(Capsule())
             }
             .buttonStyle(PressScaleV147()).disabled(busy)
             .accessibilityIdentifier("profile.follow")
@@ -602,23 +587,11 @@ struct NewFollowerRowS47: View {
     var onOpen: () -> Void
     @State private var avatar: UIImage?
     var body: some View {
-        Button { LTHaptics.play(.tap); onOpen() } label: {
-            HStack(spacing: 12) {
-                AvatarViewV147(name: person.displayName, id: person.uid, image: avatar, size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(LTCopy.pushFollow(name: person.displayName)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    if let h = person.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
-            }
-            .padding(12).frame(minHeight: 72)
-            .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22))
-            .contentShape(RoundedRectangle(cornerRadius: 22))
+        // 段階57:人の 行は PersonRow 1つ(押すと プロフィール ・ 地は ぬらない)
+        PersonRow(name: person.displayName, id: person.uid, image: avatar, nameText: Text(LTCopy.pushFollow(name: person.displayName)),
+                  sub: person.handle.flatMap { $0.isEmpty ? nil : "@\($0)" }, onTap: onOpen) {
+            Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
         }
-        .buttonStyle(PressScaleV147(scale: 0.98))
-        .accessibilityHint("プロフィールを見る")
         .task(id: person.avatarUrl ?? "") {
             guard avatar == nil, let s = person.avatarUrl, let u = URL(string: s) else { return }
             avatar = await FeedImageCache.fetch(key: "a-\(person.uid)-\(String(u.path.utf8.reduce(5381 as UInt64) { ($0 << 5) &+ $0 &+ UInt64($1) }, radix: 36))", url: u)

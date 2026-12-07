@@ -64,14 +64,12 @@ struct InviteLinkSheetV153: View {
     var body: some View {
         Group {
             if case .joined(let name) = phase {
-                joined(name).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).presentationDetents([.large])
+                joined(name).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).ltSheet(fit: false)
             } else {
-                card.sheetFitsContent(allowsLarge: false)              // F-Z-19:高さは 中身から(共通の 部品)
+                card.ltSheet()              // F-Z-19 ・ 段階57:シートの 形は 共通の 1つ(中身の 高さ ・ 地 ・ 角丸 ・ つまみ)
             }
         }
         .background(LTColor.sheet.ignoresSafeArea())
-        .presentationCornerRadius(LTRadius.sheet)
-        .presentationDragIndicator(.hidden)
         .preferredColorScheme(.dark)
         .task { await load() }
         .onDisappear {
@@ -87,72 +85,43 @@ struct InviteLinkSheetV153: View {
 
     // MARK: 中身の 高さの カード
 
+    /// 段階57:中身は /u/<ID> の シート(FriendLinkSheetV108)と 同じ LinkPersonCardV153(顔 ・ 名前 ・ @ID ・ 1行 ・ ライム 1つ ・ とじる)
     private var card: some View {
-        VStack(spacing: 0) {
-            Capsule().fill(.white.opacity(0.2)).frame(width: 36, height: 4).padding(.top, 8)
-            VStack(spacing: 10) {
-                switch phase {
-                case .loading:
-                    ProgressView().tint(LTColor.ink).frame(height: 120)
-                case .ready(let name, let handle, let story):
-                    person(name, handle: handle)
-                    line(InviteLinkRulesV170.how(story: story, name: name)).padding(.top, 6)
-                    Button { Task { await accept(name: name) } } label: { PopButtonLabel(title: InviteLinkRulesV170.button(story: story), busy: busy) }
-                        .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(busy)
-                        .overlay { if busy { ProgressView().tint(LTColor.limeInk).accessibilityHidden(true) } }
-                        .accessibilityLabel(InviteLinkRulesV170.button(story: story))
-                        .padding(.top, 14)
-                case .own(let name, let handle):
-                    person(name, handle: handle)
-                    line(LTCopy.inviteLinkOwn).padding(.top, 6)
-                case .friends(let name):                                          // もう joined を 見た リンク
-                    AvatarViewV147(name: name, id: name, image: nil, size: 84).accessibilityHidden(true)
-                    title(LTCopy.friendBecame(name: name)).padding(.top, 6)
-                case .requested(let name):
-                    AvatarViewV147(name: name, id: name, image: nil, size: 84).accessibilityHidden(true)
-                    title(LTCopy.inviteLinkRequested(name: name)).padding(.top, 6)
-                    line(LTCopy.inviteLinkRequestedSub)
-                case .unusable:
-                    Image("AppIconShare").resizable().scaledToFit().frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: 64 * 0.224, style: .continuous)).accessibilityHidden(true)
-                    title(LTCopy.inviteLinkUnusable).padding(.top, 6)
-                    Button { LTHaptics.play(.tap); after = .search; dismiss() } label: { PopButtonLabel(title: LTCopy.actionSearchByID) }
-                        .buttonStyle(PopPressStyle()).frame(minHeight: 44).padding(.top, 14)
-                case .limited:
-                    title(LTCopy.inviteLinkLimited).padding(.top, 12)
-                case .failed:
-                    title(LTCopy.inviteLinkFailed).padding(.top, 12)
-                    Button { LTHaptics.play(.tap); Task { await load() } } label: {
-                        Text(LTCopy.actionRetry).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                            .padding(.horizontal, 26).frame(minHeight: 44).background(LTColor.surface3, in: Capsule())
-                            .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
-                    }.buttonStyle(PressShrinkStyle())
-                case .joined:
-                    EmptyView()
+        VStack(spacing: 10) {
+            switch phase {
+            case .loading:
+                LTSpinner().frame(height: 120)
+            case .ready(let name, let handle, let story):
+                LinkPersonCardV153(name: name, handle: handle, line: InviteLinkRulesV170.how(story: story, name: name)) {
+                    Button { Task { await accept(name: name) } } label: {
+                        Text(InviteLinkRulesV170.button(story: story)).opacity(busy ? 0 : 1)
+                            .overlay { if busy { ProgressView().tint(LTColor.limeInk).accessibilityHidden(true) } }
+                    }
+                    .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil)).disabled(busy)
+                    .accessibilityLabel(InviteLinkRulesV170.button(story: story))
                 }
-                Button { LTHaptics.play(.tap); dismiss() } label: {
-                    Text(LTCopy.actionClose).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+            case .own(let name, let handle):
+                LinkPersonCardV153(name: name, handle: handle, line: LTCopy.inviteLinkOwn) { EmptyView() }
+            case .friends(let name):                                          // もう joined を 見た リンク
+                LinkPersonCardV153(name: name, title: LTCopy.friendBecame(name: name)) { EmptyView() }
+            case .requested(let name):
+                LinkPersonCardV153(name: name, title: LTCopy.inviteLinkRequested(name: name), line: LTCopy.inviteLinkRequestedSub) { EmptyView() }
+            case .unusable:
+                Image("AppIconShare").resizable().scaledToFit().frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 64 * 0.224, style: .continuous)).accessibilityHidden(true)
+                LinkSheetTextV153.title(LTCopy.inviteLinkUnusable).padding(.top, 6)
+                PrimaryButton(title: LTCopy.actionSearchByID) { after = .search; dismiss() }.padding(.top, 14)
+            case .limited:
+                LinkSheetTextV153.title(LTCopy.inviteLinkLimited).padding(.top, 12)
+            case .failed:
+                LinkSheetTextV153.title(LTCopy.inviteLinkFailed).padding(.top, 12)
+                PrimaryButton(title: LTCopy.actionRetry, kind: .gray) { Task { await load() } }.padding(.top, 8)
+            case .joined:
+                EmptyView()
             }
-            .padding(.top, 22)
+            LinkSheetTextV153.close { dismiss() }
         }
-        .padding(.horizontal, 24).padding(.bottom, 12)
-    }
-
-    /// 受ける 前の 人:頭文字の 丸(決めてほしいこと 2 の 答えまで アイコンは 出さない)・ 名前 ・ @ID
-    private func person(_ name: String, handle: String) -> some View {
-        VStack(spacing: 6) {
-            AvatarViewV147(name: name, id: handle, image: nil, size: 84).accessibilityHidden(true)
-            Text(name).font(LTFont.ui(22, weight: .black)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 6)
-            if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-        }
-        .accessibilityElement(children: .combine)
-    }
-    private func title(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-    }
-    private func line(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 22).padding(.horizontal, 24).padding(.bottom, 12)
     }
 
     // MARK: v170 の joined(リンクで 入った 側 ・ 1回 だけ)
@@ -162,8 +131,8 @@ struct InviteLinkSheetV153: View {
         return VStack(spacing: 0) {
             Spacer(minLength: 24)
             HStack(spacing: -18) {                                            // 2人の 顔(寄る 動きは 決めてほしいこと 18 の ④ の あと)
-                ringed(AvatarViewV147(name: me?.name ?? "", id: "me", image: me?.profileImageData.flatMap { UIImage(data: $0) }, size: 96))
-                ringed(AvatarViewV147(name: name, id: name, image: nil, size: 96))
+                ringed(LTAvatar(name: me?.name ?? "", id: "me", image: me?.profileImageData.flatMap { UIImage(data: $0) }, size: 96))
+                ringed(LTAvatar(name: name, id: name, size: 96))
             }
             .accessibilityHidden(true)
             Text(LTCopy.friendBecame(name: name)).font(LTFont.ui(24, weight: .black)).foregroundStyle(LTColor.ink)
@@ -174,17 +143,15 @@ struct InviteLinkSheetV153: View {
                 Text(LTCopy.filmSubNight).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 6)
             }
             Spacer(minLength: 24)
-            Button {
-                LTHaptics.play(.tap)
+            PrimaryButton(title: LTCopy.actionStart) {
                 after = night ? .none : .camera                                // 夜は 閉じる だけ(「9:00から撮れる」は 上に 出して いる)
                 dismiss()
-            } label: { PopButtonLabel(title: LTCopy.actionStart) }
-                .buttonStyle(PopPressStyle()).frame(minHeight: 44)
-                .accessibilityHint(night ? LTCopy.filmSubNight : "")
+            }
+            .accessibilityHint(night ? LTCopy.filmSubNight : "")
         }
         .padding(.horizontal, 28).padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RadialGradient(stops: [.init(color: Color(hex6: 0x26310F), location: 0), .init(color: LTColor.bg, location: 0.75)],
+        .background(RadialGradient(stops: [.init(color: LTColor.lime.opacity(0.14), location: 0), .init(color: LTColor.bg, location: 0.75)],
                                    center: UnitPoint(x: 0.5, y: 0.38), startRadius: 0, endRadius: 420).ignoresSafeArea())
         .accessibilityElement(children: .contain)
     }
@@ -227,5 +194,54 @@ struct InviteLinkSheetV153: View {
         case .rateLimited: phase = .limited
         case .failed: phase = .failed
         }
+    }
+}
+
+// MARK: - 段階57:リンクを ひらいた 時の シートの 中身(/u/<ID> の FriendLinkSheetV108 と /i/<コード> の InviteLinkSheetV153 で 1つ)
+
+/// 人の カード:顔(写真 か 頭文字 ・ LTAvatar 84)・ 名前 ・ @ID ・ 共通の 友だちの 顔 ・ 1行(押すと どう なるか)・ 主ボタン 1つ(ライム)。
+/// title が あれば 名前の かわりに 1文(「〇〇と友だちになりました」など)
+struct LinkPersonCardV153<Action: View>: View {
+    let name: String
+    var id: String = ""
+    var handle: String = ""
+    var image: UIImage? = nil
+    var mutual: [MutualFriendsV152.Face] = []
+    var title: String? = nil
+    var line: String? = nil
+    @ViewBuilder var action: () -> Action
+
+    var body: some View {
+        VStack(spacing: 6) {
+            VStack(spacing: 6) {
+                LTAvatar(name: name, id: id.isEmpty ? (handle.isEmpty ? name : handle) : id, image: image, size: 84)
+                if let title {
+                    LinkSheetTextV153.title(title).padding(.top, 6)
+                } else {
+                    Text(name).font(LTFont.ui(22, weight: .black)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 6)
+                    if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+                }
+                if !mutual.isEmpty { MutualFriendsV152(faces: mutual).padding(.top, 4) }
+            }
+            .accessibilityElement(children: .combine)
+            if let line { LinkSheetTextV153.line(line).padding(.top, 6) }
+            action().padding(.top, 14)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// シートの 字の 形(題 ・ 1行 ・ 下の［とじる］)。2つの リンクの シートで 同じ
+enum LinkSheetTextV153 {
+    static func title(_ t: String) -> some View {
+        Text(t).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    }
+    static func line(_ t: String) -> some View {
+        Text(t).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    }
+    static func close(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(LTCopy.actionClose).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
+        }.buttonStyle(.lt(.button))
     }
 }

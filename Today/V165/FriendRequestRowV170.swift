@@ -56,7 +56,7 @@ struct FriendRequestRowV170: View {
     var sub: String = ""
     var avatar: UIImage? = nil
     var mutual: [MutualFriendsV152.Face] = []
-    var avatarSize: CGFloat = 44
+    var avatarSize: CGFloat = PersonRowRules.avatarSize
     /// 友だちに なった あと(お知らせは 1秒ほど のこして 履歴へ)
     var done = false
     /// 承認を 送る(サーバーが 受けたら true)
@@ -76,53 +76,35 @@ struct FriendRequestRowV170: View {
 
     private var declining: Bool { undo.isDeclining(id) }
 
+    /// 段階57:下の 1行(@ID ・ 経った 時間 / 断った 後の 注意 / 友だちに なった)
+    private var subLine: String {
+        if declining { return LTCopy.friendRequestDeclineNote }
+        if done { return LTCopy.friendBecameShort }
+        return [sub, handle.isEmpty ? "" : "@\(handle)"].filter { !$0.isEmpty }.joined(separator: LTCopy.s54Sep)      // 時間が 先(せまい 時は @ID の 方が 切れる)
+    }
+    private var canOpen: Bool { onOpenProfile != nil && !declining && !approving && !done }
+
+    /// 段階57:人の 行は PersonRow 1つ(顔は LTAvatar ・ ライムの 輪を やめた ・ ライムは［承認する］1つ)
     var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 12) {
-                RequestAvatarV152(name: name, id: id, image: avatar, size: avatarSize)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    if declining {
-                        Text(LTCopy.friendRequestDeclineNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    } else if done {
-                        Text(LTCopy.friendBecameShort).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.lime).lineLimit(1)
-                    } else {
-                        if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-                        if !sub.isEmpty { Text(sub).font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-                        MutualFriendsV152(faces: mutual).padding(.top, 2)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .opacity(declining ? 0.6 : 1)
-            .contentShape(Rectangle())
-            .onTapGesture { if let onOpenProfile, !declining, !approving, !done { LTHaptics.play(.tap); onOpenProfile() } }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(onOpenProfile == nil || declining || done ? [] : .isButton)
+        PersonRow(name: name, id: id, image: avatar, sub: subLine, mutual: declining || done ? [] : mutual, avatarSize: avatarSize,
+                  onTap: canOpen ? { onOpenProfile?() } : nil) {
             trailing
         }
+        .opacity(declining ? 0.6 : 1)
         .animation(.easeOut(duration: 0.2), value: declining)
     }
 
     @ViewBuilder private var trailing: some View {
         if done {
-            Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(LTColor.limeInk)
-                .frame(width: 40, height: 40).background(LTColor.lime, in: Circle())
+            Image(systemName: "checkmark").font(LTFont.fixed(15, weight: .black)).foregroundStyle(LTColor.ink)
+                .frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
                 .transition(.scale(scale: 0.3).combined(with: .opacity))
                 .accessibilityHidden(true)
         } else if declining {
             Button {
                 if undo.undo(id) { LTHaptics.play(.tap) }
-            } label: {
-                Text(LTCopy.actionUndo).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .lineLimit(1).fixedSize()
-                    .padding(.horizontal, 16).frame(minHeight: 44)
-                    .background(LTColor.surface2, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(HVPress(scale: 0.95))
+            } label: { PersonRowActionLabel(title: LTCopy.actionUndo, kind: .gray) }
+            .buttonStyle(.lt(.button, haptic: nil))
             .disabled(!undo.canUndo(id))
             .accessibilityHint(LTCopy.friendRequestDeclineNote)
         } else {
@@ -150,12 +132,9 @@ struct FriendRequestRowV170: View {
                 FriendActionButtonV165(title: LTCopy.actionApprove, perform: approve, onSuccess: onApproved,
                                        successHaptic: { LTHaptics.play(.friend) },
                                        onBusyChange: { approving = $0; onBusyChange($0) }) { busy in
-                    Text(LTCopy.actionApprove).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .lineLimit(1).fixedSize().opacity(busy ? 0 : 1)
-                        .padding(.horizontal, 16).frame(minWidth: 64, minHeight: 44)
-                        .background(LTColor.lime, in: Capsule())
+                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: .lime, busy: busy, spinner: false)
                 }
-                .buttonStyle(HVPress(scale: 0.95))
+                .buttonStyle(.lt(.button, haptic: nil))
             }
         }
     }

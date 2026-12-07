@@ -54,13 +54,10 @@ enum CoverRulesV161 {
 
     // MARK: 輪の 字
 
-    /// 自分も 相手も `@tatsuki • LATTAG • 9:00 • `(56字を こえない 回数)。段階54:SINCE は 消した(名前の 下に「2026年9月から」が ある)
-    static func ringText(isMe: Bool, handle: String, sinceYear: Int) -> String {
-        let id = "@" + handle.lowercased()                     // F-E-08:ID は 英小文字(さがす 時に 打つ 形の まま)
-        let unit = "\(id) • LATTAG • 9:00 • "
-        let n = unit.count
-        let times = max(1, 56 / n)
-        return String(repeating: unit, count: times)
+    /// 段階57:輪の 字は `LATTAG • 9:00 • ` だけ(56字を こえない 回数)。@ID は 名前の 下に 1回 だけ(くりかえさない)。SINCE は 段階54 で 消した
+    static func ringText() -> String {
+        let unit = "LATTAG • 9:00 • "
+        return String(repeating: unit, count: max(1, 56 / unit.count))
     }
 
     /// 1文字ずつの 角度(度)。左はし(9時)から 時計まわりに、1周に 均等。上(12時)が 0°
@@ -87,16 +84,17 @@ enum CoverRulesV161 {
 
     /// 記録の 1つ分(数字・ラベル・単位)
     struct Stat: Equatable { var value: String; var label: String; var unit: String? = nil }
-    /// 自分:SHOTS・KEPT・WAITED(h)/ 相手:Friend の 時だけ SHOTS・KEPT(わかる 数だけ。TRIPS は サーバーに 数が ないので 出さない)
+    /// 自分:撮った ・ のこした ・ 待った(時間)/ 相手:Friend の 時だけ 撮った ・ のこした(わかる 数だけ。Trip は サーバーに 数が ないので 出さない)。
+    /// 段階57:小さな 字は 日本語(きまり⑤)
     static func myStats(shots: Int, kept: Int, waitedHours: Int) -> [Stat] {
-        [Stat(value: "\(shots)", label: "SHOTS"), Stat(value: "\(kept)", label: "KEPT"), Stat(value: "\(waitedHours)", label: "WAITED", unit: "h")]
+        [Stat(value: "\(shots)", label: LTCopy.s57StatShots), Stat(value: "\(kept)", label: LTCopy.s57StatKept), Stat(value: "\(waitedHours)", label: LTCopy.s57StatWaited, unit: LTCopy.s54UnitH)]
     }
     static func friendStats(isFriend: Bool, shots: Int?, kept: Int?, trips: Int?) -> [Stat] {
         guard isFriend else { return [] }
         var out: [Stat] = []
-        if let shots { out.append(Stat(value: "\(shots)", label: "SHOTS")) }
-        if let kept { out.append(Stat(value: "\(kept)", label: "KEPT")) }
-        if let trips { out.append(Stat(value: "\(trips)", label: "TRIPS")) }
+        if let shots { out.append(Stat(value: "\(shots)", label: LTCopy.s57StatShots)) }
+        if let kept { out.append(Stat(value: "\(kept)", label: LTCopy.s57StatKept)) }
+        if let trips { out.append(Stat(value: "\(trips)", label: "Trip")) }
         return out
     }
 }

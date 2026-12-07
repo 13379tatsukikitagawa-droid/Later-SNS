@@ -156,9 +156,10 @@ struct Stage27CommentModifierTests {
         #expect(hits.isEmpty, "\(hits)")
     }
 
-    @Test("Friends の 下の 1行は 12pt ・ ink2 ・ 中央")
+    @Test("Friends の 下の 説明の 1行は 段階57 で なくした(検索の 注意は 結果の 上に 1行 だけ)")
     func friendsFooter() {
         guard let src = Stage27Source.text("Today/V64/FriendsV68View.swift") else { return }
-        #expect(src.contains("Text(\"名前で見つかるのは「名前で見つかる」がオンの人だけ\")\n                .font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)"))
+        #expect(!src.contains("名前で見つかるのは「名前で見つかる」がオンの人だけ"))
+        #expect(src.contains("Text(FriendSearchV170.exactNote)"))
     }
 }

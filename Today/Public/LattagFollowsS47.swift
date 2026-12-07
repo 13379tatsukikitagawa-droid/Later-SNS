@@ -39,9 +39,9 @@ enum PublicRulesS47 {
         if isFriend { return .friend }
         return visibility == .public ? .publicStranger : .privateStranger
     }
-    /// プロフィールの いちばん 目立つ ボタン(ライムは 1つ だけ):公開垢 + 友だち前 + 申請の 流れが 無い 時 = フォロー
-    /// 申請が 来て いる(incoming)時は 承認が ライム(フォローは 白)
-    static func limeIsFollow(mode: ProfileMode, relation: RelationV147) -> Bool {
+    /// 段階57:［フォロー］(線の 2番目)を 出すか:公開垢 + 友だち前 + 申請が 来て いない 時。
+    /// ライムは いつも 友だちの 申請 / 承認(友だちに なる 方が 主 ・ フォローは 公開の 写真だけ)
+    static func showsFollow(mode: ProfileMode, relation: RelationV147) -> Bool {
         mode == .publicStranger && relation != .incoming
     }
     /// カバーの URL を 読むか:友だち(今の まま)か 公開垢(サーバーが 公開の 1枚の 時 だけ 返す)。鍵垢の 友だち前は 読まない(決まり 6)

@@ -146,15 +146,16 @@ struct Stage47RulesTests {
         #expect(!AudienceDraftS47.friendsOnly(clientID: "ls-2", defaults: d), "結びつけて いない 1枚は 今の 下書き(空 = 公開)")
     }
 
-    @Test("相手の プロフィールの 形 ・ ライムは 1つ(申請が 来て いる 時は 承認が ライム)")
+    @Test("相手の プロフィールの 形 ・ ライムは 1つ(段階57:ライムは いつも 友だち申請 / 承認 ・ フォローは 線の 2番目)")
     func profileMode() {
         #expect(PublicRulesS47.profileMode(isFriend: true, visibility: .public) == .friend)
         #expect(PublicRulesS47.profileMode(isFriend: false, visibility: .private) == .privateStranger)
         #expect(PublicRulesS47.profileMode(isFriend: false, visibility: .public) == .publicStranger)
-        #expect(PublicRulesS47.limeIsFollow(mode: .publicStranger, relation: .none))
-        #expect(PublicRulesS47.limeIsFollow(mode: .publicStranger, relation: .requested))
-        #expect(!PublicRulesS47.limeIsFollow(mode: .publicStranger, relation: .incoming))
-        #expect(!PublicRulesS47.limeIsFollow(mode: .privateStranger, relation: .none))
+        #expect(PublicRulesS47.showsFollow(mode: .publicStranger, relation: .none))
+        #expect(PublicRulesS47.showsFollow(mode: .publicStranger, relation: .requested))
+        #expect(!PublicRulesS47.showsFollow(mode: .publicStranger, relation: .incoming))
+        #expect(!PublicRulesS47.showsFollow(mode: .privateStranger, relation: .none))
+        #expect(!PublicRulesS47.showsFollow(mode: .friend, relation: .friend))
     }
 
     @Test("カバー:鍵垢の 友だち前は 読まない(決まり 6)・ 公開垢は サーバーが 返した 時 だけ")
