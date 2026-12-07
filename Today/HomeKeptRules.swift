@@ -177,29 +177,12 @@ enum MEImageLoader {
 
 // MARK: - HomeDarkroom.swift から のこした 物
 enum Darkroom {
-    static let bg = Color(hex: "0A0A0B")
-    static let card = Color(hex: "161618")
-    static let card2 = Color(hex: "232326")
-    static let line = Color(hex: "1E1E21")
-    static let weak = Color(hex: "8C8C93")
-    static let faint = Color(hex: "55555B")
-    /// v42:フジの緑(主役の色。もとは オレンジ #FF6A1A だった場所ぜんぶ)
-    static let orange = Color(hex: "24A03C")
-    static let paleGreen = Color(hex: "9ED6A5")
-    /// 例外:チェキの 日付スタンプ と 7セグの 時刻 だけ(v42で オレンジの まま のこす)
-    static let stamp = Color(hex: "E0481A")
-    static let star = Color(hex: "FFD60A")
+    // 段階60:色(bg ・ card ・ weak ・ stamp …)と 禁止の 緑(orange ・ paleGreen)は 使う 所が なくなったので 消した。色は LTColor
 
     /// 見出し:英字は Instrument Serif、日本語が 入れば ヒラギノ明朝 W6
     static func title(_ text: String, size: CGFloat) -> Font {
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
         return japanese ? Typo.mincho(size * 0.82) : LTFont.face(.serif, size)
-    }
-
-    /// 数字・名前:Instrument Serif イタリック(日本語は 明朝)
-    static func italic(_ text: String, size: CGFloat) -> Font {
-        let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
-        return japanese ? Typo.mincho(size * 0.8) : LTFont.face(.serifItalic, size)
     }
 
     /// ラベル(大文字・字間 広め)
@@ -211,21 +194,6 @@ enum Darkroom {
         let hash = tag.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFF_FFFF }
         let pair = table[hash % table.count]
         return (Color(hex: pair.0), Color(hex: pair.1))
-    }
-
-    /// 「Nov 10」(英語の 月。どちらの 言語でも 同じ 形)
-    static func dayLabel(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "MMM d"
-        return f.string(from: date)
-    }
-
-    static func weekday(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "EEE"
-        return f.string(from: date).uppercased()
     }
 
     /// 「09:12」

@@ -353,8 +353,7 @@ struct Stage03aInkTests {
     /// (Home の フィルム ・ Trip の 一覧 ・ プロフィールの 曜日 など。F-Z-03 の つづき)。
     /// ウィジェットと ライブ アクティビティ(LaterWidget/)は 段階17(F-F-07)で 11pt 以上(仕様 2.6)に した ので、のこり 0
     static let smallTextBaseline: [String: Int] = [
-        "Camera/Views/ExposureCameraView.swift": 1, "Group/Views/NewGroupFlowView.swift": 2, "Onboarding/V64/OnboardingV134Steps.swift": 1,
-        "Profile/Views/ProfileEditScreen.swift": 1,
+        "Camera/Views/ExposureCameraView.swift": 1, "Onboarding/V64/OnboardingV134Steps.swift": 1,
         "Today/V134/EmptyFriendsV134.swift": 1, "Today/V134/HomeV134View.swift": 4, "Today/V134/ProfileV143.swift": 3,
         "Today/V134/TripStubV144.swift": 2, "Today/V145/DevelopingView.swift": 1, "Today/V147/PinStageV147.swift": 1,
         "Today/V147/TripInsideV147.swift": 2, "Today/V149/ProfileHeadV149.swift": 1, "Today/V152/TeaserV152.swift": 2,
@@ -464,12 +463,8 @@ struct Stage03aColorTests {
     }
 
     /// 禁止の 緑(#24A03C など)と その 名前が まだ のこる ファイル。ここ 以外で 使ったら 落ちる(へらす だけ)。
-    /// 見える 所は ライムに した。のこりは 見えない 古い 画面(段階22 で 片づけ)・
-    /// 色の 置き場の 定義(LaterColor ・ Darkroom)
-    static let greenLegacyFiles: Set<String> = [
-        "Group/Views/NewGroupFlowView.swift", "Theme/LaterColor.swift", "Today/HomeKeptRules.swift", "Today/HomeMoon.swift", "Today/UnlockPostView.swift",
-        "Today/V64/FriendsV68View.swift", "Today/V64/MEV86View.swift", "Today/V64/TripNewV83View.swift",
-    ]
+    /// 段階60:古い 画面と 色の 名前(LaterColor.film … ・ Darkroom.orange)を 消した。段階62:のこりの ME の 棒も ライムに して 0
+    static let greenLegacyFiles: Set<String> = []
 
     static let bannedGreens = ["24A03C", "3BD35A", "239E3C", "7EE08F", "24A73E", "28A842", "9ED6A5"]
 
@@ -539,7 +534,6 @@ struct Stage03aColorTests {
         #expect(Self.hex(OB.sub) == Self.hex(LTColor.ink2))
         #expect(Self.hex(LaterColor.stamp) == Self.hex(LTColor.stamp))
         #expect(Self.hex(LaterColor.Night.sub) == Self.hex(LTColor.ink2))
-        #expect(Self.hex(LGColor.lime) == Self.hex(LTColor.lime))
     }
 
     @Test("v169 と v164 の 値は 変えない(名前だけ LTColor)")

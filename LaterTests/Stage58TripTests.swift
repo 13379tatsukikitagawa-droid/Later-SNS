@@ -225,21 +225,20 @@ struct Stage58TripTests {
         #expect(GateTearMask(y: nil, keepsTop: false).path(in: r).isEmpty)
     }
 
-    @Test("きのうの Trip タブの 券の QR も ひらく(onQR を わたす ・ ホストが きのうの 上に QR を 出す)")
+    @Test("Trip の 一覧の 券の QR も ひらく(onQR を わたす ・ ホストが QR を 出す)。段階62:前の きのうの 全画面は 道が 無いので 消した")
     func yesterdayTripQR() throws {
         guard available() else { return }
-        let y = try code("Today/V64/YesterdayV64View.swift")
-        #expect(y.contains("onQR: { actions.openTripQR($0) }"))
+        let y = (try? code("Today/V64/YesterdayV64View.swift")) ?? ""
+        #expect(!y.contains("TripHubView(") && !y.contains("struct YesterdayV64View"))
         let host = try code("Today/V64/HomeV64Host.swift")
-        #expect(host.contains("qrTripOverYesterday = id"))
-        #expect(host.contains("TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripOverYesterday = nil }"))
+        #expect(host.contains("a.openTripQR = { qrTripID = $0 }"))
+        #expect(host.contains("TripQRChekiHostV147(group: group, me: UserProfile.current(from: profiles)) { qrTripID = nil }"))
+        #expect(!host.contains("qrTripOverYesterday"))
         // TripHubView を 使う 所は どれも onQR を わたす
-        for path in ["Today/V64/YesterdayV64View.swift", "Today/V134/HomeV134View.swift"] {
-            let src = try code(path)
-            let uses = src.components(separatedBy: "TripHubView(").count - 1
-            let withQR = src.components(separatedBy: "onQR: { actions.openTripQR($0) }").count - 1
-            #expect(uses > 0 && uses == withQR, "\(path)")
-        }
+        let src = try code("Today/V134/HomeV134View.swift")
+        let uses = src.components(separatedBy: "TripHubView(").count - 1
+        let withQR = src.components(separatedBy: "onQR: { actions.openTripQR($0) }").count - 1
+        #expect(uses > 0 && uses == withQR)
     }
 
     @Test("おわる / ぬける の 確認:券は TripPass ・ 字は LTFont ・ 生の 色なし")

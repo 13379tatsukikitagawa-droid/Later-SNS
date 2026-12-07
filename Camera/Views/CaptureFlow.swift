@@ -60,8 +60,6 @@ struct CaptureFlow: View {
     /// 動きの途中のタップを無視する
     @State private var navBusy = false
     @State private var transitionToken = UUID()
-    /// v22 A:タグ画面の 出かた(はじめは 時間差・撮影画面から もどるときは すぐ 全部)
-    @State private var tagEntrance: TagScreen.Entrance = .stagger
     /// 戻る・閉じるは 1回だけ(連打を 無視)
     @State private var cancelled = false
 
@@ -350,7 +348,6 @@ struct CaptureFlow: View {
         guard shotStart == nil, step == .capture else { return }
         BackTiming.begin(.chipToTags)
         resetTransition()
-        tagEntrance = .instant
         withAnimation(.easeOut(duration: Self.backFade)) { step = .tags }
         BackTiming.mark("③切りかえの開始", on: .chipToTags)
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.backFade) { BackTiming.mark("⑦動きがおわる(全部見える)", on: .chipToTags) }

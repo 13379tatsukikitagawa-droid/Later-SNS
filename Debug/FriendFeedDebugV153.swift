@@ -15,7 +15,7 @@ struct FriendFeedDebugV153: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            YesterdayV64View(input: base)
+            HomeV134View(input: feed.merged(into: base))   // 段階60:前の きのうの 全画面(YesterdayV64View)は 消した。今の Home に サーバーの 投稿を 入れて 見る
             if panel { statusPanel }
             VStack { HStack { Spacer(); Button(panel ? "パネルを しまう" : "パネル") { panel.toggle() }.font(.caption2).padding(6).background(.black.opacity(0.6), in: Capsule()).foregroundStyle(.white) }.padding(.top, 60).padding(.trailing, 12); Spacer() }
         }

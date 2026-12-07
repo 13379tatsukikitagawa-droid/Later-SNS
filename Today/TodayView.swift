@@ -690,31 +690,6 @@ struct TodayView: View {
                             },
                             onClose: { settingsGroup = nil }
                         )
-                    } else if let group = settingsGroup {
-                        NewGroupFlowView(
-                            friends: layerData(sharedGroups: sharedGroups).friends.filter { !$0.isMe }.map {
-                                GroupCreateFriend(id: $0.id, name: $0.name, avatarData: $0.avatarData, seed: $0.seed)
-                            },
-                            onCreated: { _ in },
-                            onClose: { settingsGroup = nil },
-                            existingGroup: group,
-                            onLeaveRequested: {
-                                guard let user = currentUser else { return }
-                                settingsGroup = nil
-                                leavingGroup = group
-                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
-                            },
-                            onEndTripRequested: {
-                                // v58 §5:「Trip をおわる」。GroupLeaveOverlay の 演出を 再利用し、
-                                // 実際の 処理は GroupLeaveService.endTrip(CKShare + 合言葉レコードの 削除。
-                                // 段階44:ゾーン(写真)も そのあと 裏で 消す)。
-                                guard let user = currentUser else { return }
-                                settingsGroup = nil
-                                leavingGroup = group
-                                isEndingTrip = true
-                                withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
-                            }
-                        )
                     }
                 }
 
@@ -1964,7 +1939,7 @@ struct TodayView: View {
                     let summary = ProfileShot.shareSummary(groups: snapshot.groups)
                     let text = outcome == .posted
                         ? (summary.isEmpty ? "投稿しました" : "投稿しました\n" + summary)
-                        : "消しました\n昨日の1枚"
+                        : LTCopy.s60UnlockKeptToast   // 段階60:「自分だけ」は 消さない(端末に のこし、共有の 写しだけ 外す = YesterdayPostStore.skip)
                     closeDecision(toast: text)
                 }
             )

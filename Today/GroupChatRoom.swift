@@ -668,7 +668,7 @@ struct GroupChatRoomView: View {
     private func shareLink() {
         Haptics.play(.click)
         Task {
-            guard let link = await NewGroupFlowView.makeLink(for: group, context: modelContext) else {
+            guard let link = await TripCreator.makeLink(for: group, context: modelContext) else {
                 show("リンクをつくれませんでした")
                 return
             }

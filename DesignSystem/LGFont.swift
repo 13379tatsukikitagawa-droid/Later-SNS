@@ -1,17 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Design System の 書体。実体は `Typo`(v118)。ここは 名前で 呼ぶ 入口。
+/// 入れて いる 書体の 名前と、明朝の 入口。字は LTFont / Typo を 使う。
+/// 段階60:ほかの 入口(inter ・ serif ・ mono ・ hand ・ klee)は だれも 使って いなかったので 消した
 @MainActor
 enum LGFont {
-    static func inter(_ weight: Int, _ size: CGFloat) -> Font { Typo.ui(weight, size) }
-    static func serif(_ size: CGFloat, italic: Bool = false) -> Font { Typo.title(size, italic: italic) }
-    static func mono(_ size: CGFloat, bold: Bool = true) -> Font { Typo.label(size, bold: bold) }
-    static func hand(_ size: CGFloat) -> Font { LF.hand(size) }
     /// Later Mincho(Noto Serif JP Black を 切った 物。日本語の 大きな 名前)
     static func mincho(_ size: CGFloat) -> Font { Typo.mincho(size) }
-    /// Klee One SemiBold(日本語の 手書き)
-    static func klee(_ size: CGFloat) -> Font { LTFont.face(.klee, size) }
 
     /// 入れて いる 書体の PostScript 名(Info.plist の UIAppFonts で 登録した もの)
     static let postScriptNames: [String] = [LTFont.Face.serif, .serifItalic, .caveat, .caveatBold, .mincho, .klee].map(\.rawValue)

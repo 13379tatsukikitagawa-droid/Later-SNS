@@ -6,6 +6,7 @@ import UIKit
 /// 色が出るほど部屋の光も赤→あたたかい色へ。解禁の決まり・投稿する/しないの処理は今のまま
 /// (Outcome・onDecide・onFinished の呼び方は変えない)。変えるのは画面・アニメーション・バイブだけ。
 /// 閉じる・戻る操作は置かない(選ばないと進めない。アプリを閉じるのは自由)。
+/// 段階60:色 ・ 字 ・ ボタン ・ 動きを トークンと 共通の 部品(PrimaryButton ・ LTMotion)に。小さな 英語の ラベルは 日本語(LTCopy)、ボタンは ひらいた 画面と 同じ「のせる」「自分だけ」
 struct UnlockPostView: View {
     enum Outcome { case posted, skipped }
 
@@ -80,7 +81,6 @@ struct UnlockPostView: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AccessibilityFocusState private var isButtonFocused: Bool
 
     @State private var phase: Phase
@@ -117,24 +117,20 @@ struct UnlockPostView: View {
         return isRareFilm ? "Rare film" : "Opened"
     }
 
+    /// 段階60:地(部屋)だけ 画面の 端まで。中身は セーフエリアの 中(前は 外から 0 が 来て 見出しが 時計の 下に もぐった)
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                room
-                VStack(spacing: 0) {
-                    header
-                    Spacer(minLength: 8)
-                    cheki
-                    Spacer(minLength: 8)
-                    bottomArea
-                        .padding(.horizontal, 26)
-                        .padding(.bottom, max(22, proxy.safeAreaInsets.bottom + 14))
-                }
-                .padding(.top, proxy.safeAreaInsets.top + 14)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
+        VStack(spacing: 0) {
+            header
+            Spacer(minLength: 8)
+            cheki
+            Spacer(minLength: 8)
+            bottomArea
+                .padding(.horizontal, 26)
+                .padding(.bottom, 14)
         }
-        .ignoresSafeArea()
+        .padding(.top, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { room.ignoresSafeArea() }
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
         .onDisappear {
@@ -147,13 +143,13 @@ struct UnlockPostView: View {
 
     private var room: some View {
         ZStack {
-            Color.black
-            RadialGradient(
-                colors: [Color(hex: "4A0E0A").opacity(0.5 * (1 - developProgress) + 0.07), .clear],
+            LTColor.bg
+            RadialGradient(      // 赤い セーフライト(黒の 上の うすい 赤)
+                colors: [LTColor.danger.opacity(0.3 * (0.5 * (1 - developProgress) + 0.07)), .clear],
                 center: UnitPoint(x: 0.5, y: 0.4), startRadius: 10, endRadius: 420
             )
-            RadialGradient(
-                colors: [Color(hex: "7A3A12").opacity(0.4 * developProgress), .clear],
+            RadialGradient(      // 色が 出るほど あたたかい 光
+                colors: [LTColor.stamp.opacity(0.48 * 0.4 * developProgress), .clear],
                 center: UnitPoint(x: 0.5, y: 0.44), startRadius: 10, endRadius: 440
             )
             GrainView(seed: 11).opacity(0.045).blendMode(.overlay)
@@ -161,21 +157,20 @@ struct UnlockPostView: View {
         .allowsHitTesting(false)
     }
 
-    // MARK: - 上(YESTERDAY · 1/3・見出し・区切り線)
+    // MARK: - 上(きのう・1/3・見出し・区切り線)
 
     private var header: some View {
         VStack(spacing: 8) {
-            Text(verbatim: "YESTERDAY · 1 / \(max(1, totalCount))")
-                .font(.system(size: 10.5, design: .monospaced))
-                .tracking(0.22 * 10.5)
-                .foregroundStyle(isOpen ? Darkroom.orange : Color(hex: "8E8E93"))
+            Text(verbatim: LTCopy.s60UnlockCount(n: "\(max(1, totalCount))"))
+                .font(LTFont.label(12))
+                .foregroundStyle(isOpen ? LTColor.ink : LTColor.ink2)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             Text(verbatim: headline)
                 .font(Darkroom.title(headline, size: 32))
-                .foregroundStyle(.white)
+                .foregroundStyle(LTColor.ink)
                 .id(headline)
                 .transition(.opacity)
-            Rectangle().fill(.white.opacity(0.12)).frame(height: 1)
+            Rectangle().fill(LTColor.hairline2).frame(height: 1)
                 .padding(.horizontal, 26)
                 .padding(.top, 8)
         }
@@ -200,7 +195,7 @@ struct UnlockPostView: View {
     private func chekiBody(travel: Double, slotProgress: Double) -> some View {
         ZStack(alignment: .top) {
             Capsule()
-                .fill(Color.black)
+                .fill(LTColor.bg)
                 .frame(width: Layout.slotWidth * (0.14 + 0.86 * slotProgress), height: 9)
                 .overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
                 .shadow(color: .black.opacity(0.8), radius: 6, y: 3)
@@ -220,7 +215,7 @@ struct UnlockPostView: View {
         let paper = RoundedRectangle(cornerRadius: 6, style: .continuous)
         let tiltX = min(70, max(-70, dragX))
         return ZStack(alignment: .topLeading) {
-            paper.fill(LinearGradient(colors: [Color(hex: "F7F4EE"), Color(hex: "ECE8DF")], startPoint: .top, endPoint: .bottom))
+            paper.fill(LinearGradient(colors: [LTColor.chekiFrame, LTColor.paper], startPoint: .top, endPoint: .bottom))
 
             photoWindow
                 .frame(width: Layout.window.width, height: Layout.window.height)
@@ -230,7 +225,7 @@ struct UnlockPostView: View {
             if stickerShown, let tag {
                 let c = Darkroom.stickerColors(tag)
                 Text(verbatim: "#\(tag)")
-                    .font(.system(size: 15, weight: .black))
+                    .font(LTFont.ui(15, weight: .black))
                     .foregroundStyle(c.1)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(RoundedRectangle(cornerRadius: 12).fill(c.0))
@@ -255,7 +250,7 @@ struct UnlockPostView: View {
         .frame(width: Layout.print.width, height: Layout.print.height)
         .clipShape(paper)
         .shadow(color: .black.opacity(0.65), radius: 22, y: 22)
-        .shadow(color: Darkroom.orange.opacity(0.12 * developProgress), radius: 28)
+        .shadow(color: LTColor.stamp.opacity(0.12 * developProgress), radius: 28)
         .rotation3DEffect(.degrees(reduceMotion ? 0 : Double(tiltX) * 0.1), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         .rotationEffect(.degrees(-2.2 + (reduceMotion ? 0 : Double(tiltX) * 0.02)))
         .keyframeAnimator(initialValue: 0.0, trigger: wobbleTrigger) { content, angle in
@@ -279,7 +274,7 @@ struct UnlockPostView: View {
     private var photoWindow: some View {
         let look = DevelopLook.values(progress: developProgress)
         return ZStack {
-            Color(hex: "E9EEEA")
+            LTColor.milkTop
             Color.clear.overlay {
                 Group {
                     if let image {
@@ -290,7 +285,7 @@ struct UnlockPostView: View {
                         }
                         .compositingGroup()
                     } else {
-                        Color(hex: "B9B3A8")
+                        LTColor.milkBottom
                     }
                 }
                 .saturation(look.saturation)
@@ -300,10 +295,10 @@ struct UnlockPostView: View {
             }
             .clipped()
             DevelopLook.teal.blendMode(.multiply).opacity(look.tealTint)
-            LinearGradient(stops: [
-                .init(color: Color(hex: "EEF3EE"), location: 0),
-                .init(color: Color(hex: "DCE6E3"), location: 0.6),
-                .init(color: Color(hex: "E4E9E6"), location: 1),
+            LinearGradient(stops: [      // ミルク色の 膜(現像中の 膜の 色)
+                .init(color: LTColor.milkTop, location: 0),
+                .init(color: LTColor.veil, location: 0.6),
+                .init(color: LTColor.milkTop, location: 1),
             ], startPoint: UnitPoint(x: 0.37, y: 0), endPoint: UnitPoint(x: 0.63, y: 1))
             .opacity(look.film)
             if isRareFilm { lightLeak }
@@ -316,9 +311,9 @@ struct UnlockPostView: View {
     private var lightLeak: some View {
         let leak = max(0, min(1, (developProgress - 0.45) / 0.55))
         return ZStack {
-            LinearGradient(colors: [Color(hex: "FF8A3D").opacity(0.55 * leak), .clear], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [LTColor.stamp.opacity(0.55 * leak), .clear], startPoint: .leading, endPoint: .trailing)
                 .blendMode(.screen)
-            RadialGradient(colors: [Color(hex: "FF5FA8").opacity(0.5 * leak), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 220)
+            RadialGradient(colors: [LTColor.tagPink.opacity(0.5 * leak), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 220)
                 .blendMode(.screen)
         }
         .allowsHitTesting(false)
@@ -341,11 +336,11 @@ struct UnlockPostView: View {
 
     private var rareStamp: some View {
         Text(verbatim: "RARE")
-            .font(.system(size: 13, weight: .black, design: .monospaced))
+            .font(LTFont.fixed(13, weight: .black, design: .monospaced))
             .tracking(2)
-            .foregroundStyle(Color(hex: "FF3B30"))
+            .foregroundStyle(LTColor.danger)
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(hex: "FF3B30"), lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(LTColor.danger, lineWidth: 2))
             .rotationEffect(.degrees(-14))
             .opacity(0.92)
     }
@@ -354,16 +349,16 @@ struct UnlockPostView: View {
     private var caption: some View {
         HStack(alignment: .lastTextBaseline) {
             Text(verbatim: Self.filmDate(capturedAt))
-                .font(.system(size: 9, design: .monospaced))
-                .tracking(0.14 * 9)
-                .foregroundStyle(Color(hex: "A09C91"))
+                .font(LTFont.stamp(12))
+                .foregroundStyle(LTColor.paperLabel)
+                .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
             Text(verbatim: clockLit ? Darkroom.time(capturedAt) : "88:88")
-                .font(.system(size: 22, weight: .bold, design: .monospaced))
+                .font(LTFont.fixed(22, weight: .bold, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(clockLit ? Darkroom.stamp : Color(hex: "C7C2B6"))
+                .foregroundStyle(clockLit ? LTColor.stamp : LTColor.paperLabel)
                 .opacity(clockLit ? 1 : 0.5)
-                .shadow(color: clockLit ? Darkroom.stamp.opacity(0.55) : .clear, radius: 4)
+                .shadow(color: clockLit ? LTColor.stampGlow : .clear, radius: 4)
                 .scaleEffect(clockLit ? 1 : 0.94)
         }
     }
@@ -384,19 +379,20 @@ struct UnlockPostView: View {
     private var progressRow: some View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: hasShaken ? "KEEP SHAKING" : "SHAKE TO DEVELOP")
-                    .font(Darkroom.mono(10.5)).tracking(0.18 * 10.5)
-                    .foregroundStyle(Darkroom.weak)
+                Text(verbatim: hasShaken ? LTCopy.s60UnlockKeepShaking : LTCopy.s60UnlockShake)
+                    .font(LTFont.ui(12, weight: .bold))
+                    .foregroundStyle(LTColor.ink2)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
                 (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.face(.serifItalic, 21))
-                 + Text(verbatim: "%").font(LTFont.face(.serifItalic, 15)).foregroundColor(Darkroom.weak))
-                    .foregroundStyle(.white)
+                 + Text(verbatim: "%").font(LTFont.face(.serifItalic, 15)).foregroundColor(LTColor.ink2))
+                    .foregroundStyle(LTColor.ink)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.1)).frame(height: 2)
+                    Capsule().fill(LTColor.hairline2).frame(height: 2)
                     Capsule()
-                        .fill(LinearGradient(colors: [Color(hex: "FF3B30"), Darkroom.orange, Color(hex: "FFE3BE")], startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(colors: [LTColor.danger, LTColor.stamp, LTColor.paper], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(2, proxy.size.width * developProgress), height: 2)
                 }
             }
@@ -405,31 +401,14 @@ struct UnlockPostView: View {
         .accessibilityHidden(true)
     }
 
+    /// ライムは「のせる」1つ ・ 2番目は 灰(ひらいた 画面 ReleaseRevealV89View と 同じ 言葉)。振動は action の 中(haptics)で 1回
     private var buttons: some View {
         VStack(spacing: 10) {
-            Button(action: post) {
-                Text(verbatim: "Post to group")
-                    .font(.system(size: 16.5, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Capsule().fill(.white))
-                    .shadow(color: .white.opacity(0.3), radius: 14)
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-            .accessibilityFocused($isButtonFocused)
-            .accessibilityLabel(Text("darkroom.post.a11y"))
-
-            Button(action: keepPrivate) {
-                Text(verbatim: "Keep it to me")
-                    .font(.system(size: 15.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(GlassFill(shape: Capsule(), opaque: reduceTransparency, tint: 0.08))
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-            .accessibilityLabel(Text("darkroom.keep.a11y"))
+            PrimaryButton(title: LTCopy.s60UnlockPost, kind: .lime, haptic: nil, action: post)
+                .accessibilityFocused($isButtonFocused)
+                .accessibilityLabel(Text("darkroom.post.a11y"))
+            PrimaryButton(title: LTCopy.s60UnlockKeep, kind: .gray, haptic: nil, action: keepPrivate)
+                .accessibilityLabel(Text("darkroom.keep.a11y"))
         }
     }
 
@@ -452,7 +431,7 @@ struct UnlockPostView: View {
             .onEnded { _ in
                 dragDirection = 0
                 lastDragX = 0
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { dragX = 0 }
+                withAnimation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion)) { dragX = 0 }
             }
     }
 
@@ -524,19 +503,19 @@ struct UnlockPostView: View {
         after(0.14) { Haptics.play(.success) }
         UIAccessibility.post(notification: .announcement, argument: isRareFilm ? "レアフィルムです。ひらきました" : "昨日の1枚が、ひらきました")
         after(0.35) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { clockLit = true }
+            withAnimation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion)) { clockLit = true }
             Haptics.play(.click)
         }
         after(0.5) {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.55)) { stickerShown = true }
+            withAnimation(LTMotion.motion(LTMotion.springSpec, reduceMotion: reduceMotion)) { stickerShown = true }
             Haptics.play(.pop)
             if isRareFilm {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { rareStampShown = true }
+                withAnimation(LTMotion.motion(LTMotion.springSpec, reduceMotion: reduceMotion)) { rareStampShown = true }
                 Haptics.play(.thud)
             }
         }
         after(1.0) {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.72)) { buttonsShown = true }
+            withAnimation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion)) { buttonsShown = true }
             isButtonFocused = true
         }
     }
@@ -594,211 +573,10 @@ struct UnlockPostView: View {
     }
 }
 
-/// ガラスのボタン。「透明度を下げる」では不透明な #1c1c20。
-private struct GlassFill<S: InsettableShape>: View {
-    let shape: S
-    let opaque: Bool
-    var tint: Double = 0.1
+// MARK: - きのうの 1枚を ひらいた あとの 結果
 
-    var body: some View {
-        if opaque {
-            shape.fill(Color(hex: "1C1C20"))
-                .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 1))
-        } else {
-            shape.fill(.ultraThinMaterial.opacity(0.6))
-                .overlay(shape.fill(.white.opacity(tint)))
-                .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 1))
-        }
-    }
-}
-
-// MARK: - 【D】撮ったあとの 現像の画面(前日の 自分の N枚目)と、1枚ずつの 投稿の 選択
-
-/// 全画面・黒(昼も夜も)。前日の N枚目が モザイクから 本物の写真になり(約2.5秒)、下に「投稿する / 投稿しない」。
-/// - 現像中は 画面の どこを タップしても、すぐ ひらききる(tick)
-/// - 選ぶまで 閉じない。下へ スワイプで 閉じると「まだ 決めていない」のまま(月に「昨日の1枚を選ぶ」)
-/// - 動きを減らす:モザイクを やめて、約1秒の フェード
-struct YesterdayRevealView: View {
+/// 結果の 名前(ReleaseRevealV89View ・ TodayView ・ LattagLab が 使う)。
+/// 段階60:前の 現像画面(モザイク → 本物 ・ YesterdayRevealView の 画面)は 呼ぶ 所が 無かったので 消して、結果の 名前だけ のこした
+enum YesterdayRevealView {
     enum Outcome { case posted, skipped, later, deleted }
-
-    let image: UIImage?
-    /// 22×48 の 小さな画像(モザイクの 元)
-    let tiny: Data?
-    let key: String
-    /// きのうの 何こま目か(1〜3)
-    let ordinal: Int
-    /// false なら 現像の 動きを せず、選ぶ ところから(月の「昨日の1枚を選ぶ」から 来たとき)
-    let playsReveal: Bool
-    /// 1回だけ 呼ぶ
-    let onFinish: (Outcome) -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var start = Date()
-    @State private var revealed = false
-    @State private var finished = false
-    @State private var dragY: CGFloat = 0
-    @State private var scheduled: [DispatchWorkItem] = []
-
-    /// 現像の 時間割(秒)。L0 → L1 → L2 → 本物
-    static let total: TimeInterval = 2.5
-    static let stages: [TimeInterval] = [0.6, 1.2, 1.9]
-    static let reducedTotal: TimeInterval = 1.0
-
-    var body: some View {
-        GeometryReader { proxy in
-            let width = min(proxy.size.width - 72, 320)
-            let height = width * 4 / 3
-            ZStack {
-                Color.black.ignoresSafeArea()
-                VStack(spacing: 18) {
-                    Spacer(minLength: 0)
-                    PausableTimeline(minimumInterval: nil, paused: revealed || finished, stopsForReduceMotion: false) { context in
-                        photo(elapsed: revealed ? Self.total : context.date.timeIntervalSince(start))
-                            .frame(width: width, height: height)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .shadow(color: .black.opacity(0.6), radius: 24, y: 18)
-                    }
-                    Text("きのうの\(ordinal)こま目、ひらきました")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color(hex: "C7C7CC"))
-                        .opacity(revealed ? 1 : 0.0)
-                    Spacer(minLength: 0)
-                    buttons
-                        .opacity(revealed ? 1 : 0)
-                        .offset(y: revealed ? 0 : 12)
-                        .allowsHitTesting(revealed && !finished)
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, max(24, proxy.safeAreaInsets.bottom + 8))
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .offset(y: max(0, dragY))
-            .contentShape(Rectangle())
-            .onTapGesture {
-                // 現像中:どこを タップしても すぐ ひらききる
-                guard !revealed, !finished else { return }
-                Haptics.play(.tick)
-                finishReveal(skipped: true)
-            }
-            .gesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { value in if value.translation.height > 0 { dragY = value.translation.height } }
-                    .onEnded { value in
-                        if value.translation.height > 140 { finish(.later) } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 } }
-                    }
-            )
-        }
-        .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
-        .animation(.easeOut(duration: 0.35), value: revealed)
-        .onAppear(perform: begin)
-        .onDisappear { scheduled.forEach { $0.cancel() } }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(.escape) { finish(.later) }
-    }
-
-    // MARK: 写真(モザイク → 本物)
-
-    /// 枠の 大きさは 外で 決める(縦長の モザイクを 広げても、画面の 組み立てが ずれないように)
-    private func photo(elapsed: TimeInterval) -> some View {
-        Color.clear
-            .overlay { photoContent(elapsed: elapsed) }
-            .clipped()
-    }
-
-    @ViewBuilder
-    private func photoContent(elapsed: TimeInterval) -> some View {
-        if reduceMotion || tiny == nil {
-            // フェードで 約1秒
-            let k = revealed ? 1 : min(1, max(0, elapsed / Self.reducedTotal))
-            ZStack {
-                Color(hex: "1C1C1F")
-                if let image { fill(Image(uiImage: image).resizable()).opacity(k) }
-            }
-        } else {
-            let level: MosaicLevel = elapsed < Self.stages[0] ? .l0 : (elapsed < Self.stages[1] ? .l1 : (elapsed < Self.stages[2] ? .l2 : .l3))
-            let real = revealed ? 1 : max(0, min(1, (elapsed - Self.stages[2]) / (Self.total - Self.stages[2])))
-            ZStack {
-                if real < 1, let tiny, let mosaic = MosaicRenderer.image(fromTiny: tiny, key: key, level: level == .l3 ? .l2 : level) {
-                    fill(Image(uiImage: mosaic).resizable().interpolation(.none))
-                }
-                if let image { fill(Image(uiImage: image).resizable()).opacity(real) }
-            }
-        }
-    }
-
-    /// 枠いっぱいに 広げる(枠の 大きさは かえない)
-    private func fill(_ image: Image) -> some View {
-        Color.clear
-            .overlay { image.scaledToFill() }
-            .clipped()
-    }
-
-    // MARK: ボタン
-
-    private var buttons: some View {
-        VStack(spacing: 10) {
-            Button {
-                // 投稿する:rigid → 0.08秒後に soft
-                Haptics.pulse(intensity: 1, sharpness: 0.9)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { Haptics.play(.soft, gap: 0) }
-                finish(.posted)
-            } label: {
-                Text("投稿する").font(.system(size: 16, weight: .heavy)).foregroundStyle(Color(hex: "111111"))
-                    .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(Capsule().fill(.white))
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-            Button {
-                Haptics.play(.soft)
-                finish(.skipped)
-            } label: {
-                Text("投稿しない").font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.85))
-                    .frame(maxWidth: .infinity).frame(height: 50)
-                    .background(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 1.2))
-            }
-            .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-            Text("投稿しないと、あなたの端末にだけ残ります")
-                .font(.system(size: 11, weight: .medium)).foregroundStyle(Color(hex: "A1A1A8"))
-        }
-    }
-
-    // MARK: 動き
-
-    private func begin() {
-        start = Date()
-        guard playsReveal else {
-            revealed = true
-            return
-        }
-        Haptics.play(.soft)   // 現像の 画面が 出た
-        if reduceMotion || tiny == nil {
-            schedule(Self.reducedTotal) { finishReveal(skipped: false) }
-            return
-        }
-        // 段ごとに ごく軽い tick(3回)
-        for stage in Self.stages { schedule(stage) { if !revealed { Haptics.play(.tick, gap: 0) } } }
-        schedule(Self.total) { finishReveal(skipped: false) }
-    }
-
-    private func finishReveal(skipped: Bool) {
-        guard !revealed else { return }
-        scheduled.forEach { $0.cancel() }
-        revealed = true
-        if !skipped { Haptics.play(.success) }   // ひらききった
-    }
-
-    /// 閉じるのは 1回だけ
-    private func finish(_ outcome: Outcome) {
-        guard !finished else { return }
-        finished = true
-        scheduled.forEach { $0.cancel() }
-        onFinish(outcome)
-    }
-
-    private func schedule(_ delay: TimeInterval, _ work: @escaping () -> Void) {
-        let item = DispatchWorkItem(block: work)
-        scheduled.append(item)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-    }
 }

@@ -57,9 +57,7 @@ struct LaterApp: App {
 struct RootView: View {
     /// 既存のスプラッシュは、サインイン済みの起動でだけ出す。未サインイン(=新規)の起動では、
     /// 初回設定(OnboardingFlowView)の開幕がスプラッシュの代わりになる。
-    /// 以前の1秒スプラッシュ(MinimalSplashView)。起動アニメーション(LaunchAnimation)をHomeの上で
-    /// 再生するようになったため、もう出さない。
-    @State private var isSplashActive = false
+    /// 段階62:前の 1秒の スプラッシュ(MinimalSplashView)は 出す 道が 無かったので 消した。起動の 絵は OpeningV72View
     /// v72 B:アプリを 起動した とき だけ(戻った ときは 出さない)。起動画面と 同じ 絵から はじまる
     @State private var opening: (variant: OpeningVariant, start: Date)? = RootView.initialOpening()
     @State private var openingRevealed = false
@@ -204,33 +202,21 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if isSplashActive {
-                // シャッター&ネオン露光の1秒スプラッシュ。内部で0.0-1.0秒のシーケンスを
-                // 自走式に進行し、完了した瞬間にonFinishedを1回だけ呼ぶ。
-                MinimalSplashView {
-                    withAnimation(.easeInOut(duration: 0.35)) {
-                        isSplashActive = false
-                    }
+            // メインコンテンツ
+            ZStack {
+                // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
+                // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
+                if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
+                    MainNavigationView().launchPromptHostV170()   // F-A-10:起動の 時の お願いは 1つの 順番待ち
                 }
-                .transition(.opacity)
-            } else {
-                // メインコンテンツ
-                ZStack {
-                    // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
-                    // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
-                    if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
-                        MainNavigationView().launchPromptHostV170()   // F-A-10:起動の 時の お願いは 1つの 順番待ち
-                    }
-                    if !isSetupCompleted && (opening == nil || openingRevealed) {
-                        // 新規ユーザーの初回設定 v2(開幕・はじめる・ニックネーム・Laterの一日・
-                        // 仕組みの問題・最初の1枚・預けました)。既存ユーザー(isSetupCompleted済み)は通らない。
-                        OnboardingV64View()
-                    }
+                if !isSetupCompleted && (opening == nil || openingRevealed) {
+                    // 新規ユーザーの初回設定 v2(開幕・はじめる・ニックネーム・Laterの一日・
+                    // 仕組みの問題・最初の1枚・預けました)。既存ユーザー(isSetupCompleted済み)は通らない。
+                    OnboardingV64View()
                 }
-                .scaleEffect(opening == nil || homeZoomed ? 1 : OP72.homeFrom)
-                .opacity(opening == nil || homeZoomed ? 1 : 0)   // v105:Home が 0 → 1 で 出る(1.25 → 1 と 同じ 動き)
-                .transition(.opacity)
             }
+            .scaleEffect(opening == nil || homeZoomed ? 1 : OP72.homeFrom)
+            .opacity(opening == nil || homeZoomed ? 1 : 0)   // v105:Home が 0 → 1 で 出る(1.25 → 1 と 同じ 動き)
 
             if let opening {
                 OpeningV72View(variant: opening.variant, start: opening.start, fadeOut: !isSetupCompleted,
@@ -254,7 +240,7 @@ struct RootView: View {
                 groupJoinProgressOverlay
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openingFinished)) { _ in ScreenFrameStore.shared.visible = true }
+        .onReceive(NotificationCenter.default.publisher(for: .openingFinished)) { _ in OpeningGateV170.finished = true }
         .onAppear {
             if opening == nil {
                 // オープニングを 出さない(設定オフ)とき:Home の 登場だけ 流す
@@ -276,7 +262,7 @@ struct RootView: View {
             backfillExposureDays()
         }
         .onChange(of: scenePhase) { oldPhase, newPhase in
-            print("[PermPerf] App scenePhase \(oldPhase) → \(newPhase) setup=\(isSetupCompleted) onboarded=\(onboardingCompleted) splash=\(isSplashActive)")
+            print("[PermPerf] App scenePhase \(oldPhase) → \(newPhase) setup=\(isSetupCompleted) onboarded=\(onboardingCompleted)")
             if newPhase == .active {
                 resetIfNeeded()
                 developProfilePhotoIfDue()

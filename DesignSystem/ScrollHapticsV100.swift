@@ -99,15 +99,5 @@ extension View {
     func scrollHaptics() -> some View { modifier(ScrollHapticsModifier()) }
     /// 区切り(セクション ・ Friend ・ 行)。`locked` = かぎ付き(knock)
     func hapticSection(_ id: some Hashable, locked: Bool = false) -> some View { modifier(HapticSectionModifier(id: AnyHashable(id), locked: locked)) }
-    /// v100 §8:バイブが 書かれて いない ボタンの 手ごたえ(押した 時に tick)。自分で 鳴らす ボタンには つけない
-    func lgTap() -> some View { buttonStyle(LGButtonStyle()) }
 }
 
-/// 押した 時に tick を 鳴らす ボタンの 型(自分で 鳴らす ボタンには 使わない)
-struct LGButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .onChange(of: configuration.isPressed) { _, pressed in if pressed { Haptics.play(.tick) } }
-    }
-}

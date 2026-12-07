@@ -244,7 +244,7 @@ struct MEV86View: View {
                     HStack(spacing: 0) {
                         ForEach(0..<60, id: \.self) { i in
                             let n = data.shots(on: days[i]).count
-                            Rectangle().fill(n == 0 ? Color.white.opacity(0.1) : (i % 2 == 0 ? Color(hex: "3BD35A") : HV.lime)).frame(width: max(1.2, bw - 1.6), height: n == 0 ? 22 : CGFloat(34 + n * 16)).frame(width: bw, height: 100, alignment: .bottom)
+                            Rectangle().fill(n == 0 ? Color.white.opacity(0.1) : (i % 2 == 0 ? HV.lime.opacity(0.72) : HV.lime)).frame(width: max(1.2, bw - 1.6), height: n == 0 ? 22 : CGFloat(34 + n * 16)).frame(width: bw, height: 100, alignment: .bottom)
                         }
                     }
                     Rectangle().fill(.white).frame(width: 2, height: 100).offset(x: CGFloat(sel) * bw + bw / 2 - 1)

@@ -74,6 +74,6 @@ struct TagScreenL22Tests {
 private struct TagSnapshotHost: View {
     @State var tags: [String]
     var body: some View {
-        TagScreen(left: 3, haptics: ExposureHaptics(), tags: $tags, place: nil)
+        TagScreenV134(left: 3, tags: $tags, placeProvider: CapturePlaceProvider())   // 段階60:前の TagScreen は 消した。今の タグ画面
     }
 }
