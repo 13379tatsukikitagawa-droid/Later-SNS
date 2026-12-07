@@ -182,6 +182,7 @@
 		5390A4906D8549C636678DF8 /* LTPress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 537E95E16B0A34215178D72F /* LTPress.swift */; };
 		53CE2FCF4E534DBC01B5FC89 /* LTButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5310A1DE66F291C50B8A3494 /* LTButtons.swift */; };
 		53CC8E28F326FF7B2A271F29 /* LTStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534AB74F5D8DF857C58F2870 /* LTStates.swift */; };
+		61CA7C0000000000000000A1 /* ChatKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61CA7C0000000000000000A2 /* ChatKit.swift */; };
 		A99E9F20DF14A6308F73DC5B /* OnboardingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF193B5747AE398EAD547C74 /* OnboardingModel.swift */; };
 		AF28ECC8E62CE129DE0FEF60 /* ExposureHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F2CF92F275B089847890306 /* ExposureHaptics.swift */; };
 		B1307E84F5C33C19142EAD65 /* V64/StyledQR.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B147E4D0B3D978B16F0E16 /* V64/StyledQR.swift */; };
@@ -383,6 +384,7 @@
 		E802D66D1CB218A8C6626952 /* V64/TripHubRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */; };
 		E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */; };
 		6E691C6F0DF950C936839AF0 /* LayoutFitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */; };
+		61CA7C0000000000000000B1 /* ChatKitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61CA7C0000000000000000B2 /* ChatKitUITests.swift */; };
 		5A6E000000000000000006B1 /* LargeTextFitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A6E000000000000000006F1 /* LargeTextFitUITests.swift */; };
 		EAC08A8B76AA4A101B83C188 /* UserDirectoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B4C22287B8F839F97B59D7 /* UserDirectoryService.swift */; };
 		EC34F9C8E6C645EB9B1DBBF4 /* FilmEmulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B75EAA5B134A1F806BC712 /* FilmEmulation.swift */; };
@@ -702,6 +704,7 @@
 		D913D5C6B689C4EA4AC49236 /* V64/ProfileV82View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ProfileV82View.swift; sourceTree = "<group>"; };
 		D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagInputUITests.swift; sourceTree = "<group>"; };
 		CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LayoutFitUITests.swift; sourceTree = "<group>"; };
+		61CA7C0000000000000000B2 /* ChatKitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatKitUITests.swift; sourceTree = "<group>"; };
 		5A6E000000000000000006F1 /* LargeTextFitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LargeTextFitUITests.swift; sourceTree = "<group>"; };
 		DCBDC7FAD56546EBF6A12F48 /* HandleService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleService.swift; sourceTree = "<group>"; };
 		DF437A3BCC3AC311F165505A /* V64/FriendRequestService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/FriendRequestService.swift; sourceTree = "<group>"; };
@@ -845,6 +848,7 @@
 		537E95E16B0A34215178D72F /* LTPress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTPress.swift; sourceTree = "<group>"; };
 		5310A1DE66F291C50B8A3494 /* LTButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTButtons.swift; sourceTree = "<group>"; };
 		534AB74F5D8DF857C58F2870 /* LTStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LTStates.swift; sourceTree = "<group>"; };
+		61CA7C0000000000000000A2 /* ChatKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatKit.swift; sourceTree = "<group>"; };
 		FBAFB5A35389E3CFDF883284 /* CKRecordConvertible.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CKRecordConvertible.swift; sourceTree = "<group>"; };
 		FCD537320C68487D59243FA3 /* V64/MEV86Host.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/MEV86Host.swift; sourceTree = "<group>"; };
 		FDDA929744097E460EF15420 /* Services/FirebaseConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Services/FirebaseConfigurator.swift; sourceTree = "<group>"; };
@@ -1028,6 +1032,7 @@
 				2A2BFAC1A6DE1DAB14447490 /* HomeScrollUITests.swift */,
 				D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */,
 				CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */,
+				61CA7C0000000000000000B2 /* ChatKitUITests.swift */,
 				5A6E000000000000000006F1 /* LargeTextFitUITests.swift */,
 				9A2CEFFA95D0109FDD2B9E1E /* SelfQRShareUITests.swift */,
 				7D87BCF86C88CE4018A22676 /* LaunchPromptsUITests.swift */,
@@ -1546,6 +1551,7 @@
 				537E95E16B0A34215178D72F /* LTPress.swift */,
 				5310A1DE66F291C50B8A3494 /* LTButtons.swift */,
 				534AB74F5D8DF857C58F2870 /* LTStates.swift */,
+				61CA7C0000000000000000A2 /* ChatKit.swift */,
 				FFD74CCF7E14CE82DBAEE60E /* PausesWhenHidden.swift */,
 				56BC0A75F9C93F1194AC4092 /* ShotVideo/VideoBadge.swift */,
 				98D63C2EA34AD80A3CC882AC /* ShotVideo/ShotVideoView.swift */,
@@ -1798,6 +1804,7 @@
 				2D40236380776574F656BF9D /* HomeScrollUITests.swift in Sources */,
 				E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */,
 				6E691C6F0DF950C936839AF0 /* LayoutFitUITests.swift in Sources */,
+				61CA7C0000000000000000B1 /* ChatKitUITests.swift in Sources */,
 				5A6E000000000000000006B1 /* LargeTextFitUITests.swift in Sources */,
 				8F8350FA6429C5752BC163B5 /* SelfQRShareUITests.swift in Sources */,
 				780C7FA85498BC6D3A67D506 /* LaunchPromptsUITests.swift in Sources */,
@@ -1842,6 +1849,7 @@
 				5390A4906D8549C636678DF8 /* LTPress.swift in Sources */,
 				53CE2FCF4E534DBC01B5FC89 /* LTButtons.swift in Sources */,
 				53CC8E28F326FF7B2A271F29 /* LTStates.swift in Sources */,
+				61CA7C0000000000000000A1 /* ChatKit.swift in Sources */,
 				638609F7314D58AE477B89F1 /* PausesWhenHidden.swift in Sources */,
 				ADB6F550575AFC0CE47D5F3D /* PublicViewsS47.swift in Sources */,
 				04929EDC68A586C1A510810C /* LattagFollowsS47.swift in Sources */,

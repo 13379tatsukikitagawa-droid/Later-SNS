@@ -15,6 +15,11 @@ enum TripReadRules {
         reads.filter { $0.key != senderId && $0.value >= sentAt }.count
     }
 
+    /// 段階61:読んだ 人(既読の 1行の 小さな 丸)。先に 読んだ 順
+    static func readers(sentAt: Date, senderId: String, reads: [String: Date]) -> [String] {
+        reads.filter { $0.key != senderId && $0.value >= sentAt }.sorted { ($0.value, $0.key) < ($1.value, $1.key) }.map(\.key)
+    }
+
     /// 未読の 数 = 自分の lastReadAt より 後に 来た 相手の メッセージ(システムは 数えない)
     static func unread(_ messages: [ChatMessage], me: String?, lastRead: Date?) -> Int {
         let seen = lastRead ?? .distantPast
@@ -57,6 +62,10 @@ final class TripReadStore {
 
     func readCount(of message: ChatMessage) -> Int {
         TripReadRules.readCount(sentAt: message.sentAt, senderId: message.senderId, reads: reads[message.groupID] ?? [:])
+    }
+
+    func readers(of message: ChatMessage) -> [String] {
+        TripReadRules.readers(sentAt: message.sentAt, senderId: message.senderId, reads: reads[message.groupID] ?? [:])
     }
 
     /// 部屋の 下の バー ・ Home の Trip に 出す 未読の 数

@@ -79,7 +79,9 @@ struct Stage51DMGateTests {
         #expect(v.contains("ReportSheet(targetType: .user, targetID: friendID)"))
         #expect(v.contains("ModerationService.blockUser(cloudKitUserRecordName: friendID"))
         #expect(!v.contains("circleButton(\"ellipsis\") { Haptics.play(.tick) }"))
-        #expect(v.contains(".frame(width: 44, height: 44).contentShape(Circle())"))
+        // 段階61:送る ボタンは ChatKit の 入力(見た目 34 ・ 押せる 所 44)
+        #expect(v.contains("ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, onSend: send)"))
+        #expect(ChatKit.sendHit >= 44)
     }
 
     // MARK: 数を 出さない

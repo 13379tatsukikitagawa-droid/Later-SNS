@@ -10,7 +10,8 @@ import UserNotifications
 //   書くときは ゾーンへ 直接、受けとるのは いつもの 同期(CKSyncEngine)で apply(record:) から。
 // - 端末では SwiftData に 入れず、グループごとの JSON に 持つ(7日で 消えるので スキーマを ふやさない)
 // - 7日を すぎた ものは 出さない + 掃除で 消す(自分が 送った ものは サーバーからも 消す)
-// - はった スタンプ:GroupChatSticker(1人 1メッセージに 1つ)。数は 出さない
+// - はった スタンプ:GroupChatSticker(1人 1メッセージに 1つ)。段階61:ChatKit の ステッカーの リアクション(id = ChatKit.stickers の id)。
+//   吹き出しの 角に 小さく + つけた 人の 数(2つ 以上)。スキーマは 変えない(今 ある レコードの まま)
 //
 // CloudKit(Development で 作る → 実機で 確かめる → Production に Deploy):
 //   GroupChatMessage:groupRef(REFERENCE)/ senderId(STRING)/ kind(STRING)/ text(STRING)/ stickerId(STRING)/
@@ -27,12 +28,7 @@ enum ChatRules {
     static let maxLength = 200
     static let lifetime: TimeInterval = 7 * 86_400
 
-    /// スタンプ = ハッシュタグ(Later の 言葉)
-    static let stickers = ["それな", "エモい", "草", "天才", "かわいい", "うける", "わかる", "えぐい", "優勝", "おつかれ", "ねむい", "すき"]
-    /// 長押しの 上に 出す 5つ
-    static let quickStickers = ["それな", "エモい", "草", "天才", "かわいい"]
-    /// ダブルタップで はる
-    static let doubleTapSticker = "それな"
+    // 段階61:前の ハッシュタグの スタンプ(「それな」など)は やめた。ステッカー ・ リアクションは ChatKit.stickers(前の id は # の 形で 出す)
 
     /// 絵文字だけ(3つまで)なら 大きく
     static func isEmojiOnly(_ text: String) -> Bool {

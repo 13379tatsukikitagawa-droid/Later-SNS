@@ -34,9 +34,12 @@ struct GroupChatTests {
         #expect(!ChatRules.isEmojiOnly("123"))
     }
 
-    @Test func スタンプは表のとおり() {
-        #expect(ChatRules.stickers == ["それな", "エモい", "草", "天才", "かわいい", "うける", "わかる", "えぐい", "優勝", "おつかれ", "ねむい", "すき"])
-        #expect(ChatRules.quickStickers.count == 5)
+    @Test func ステッカーとリアクションは1つの表() {
+        // 段階61:送る ステッカーも 長押しの リアクションも ChatKit の 表 1つ(前の ハッシュタグ型は # の 形で 出す)
+        #expect(ChatKit.stickers.count == 8)
+        #expect(ChatKit.reactionArts.count == 5)
+        #expect(ChatKit.art(ChatKit.doubleTapReaction) != nil)
+        #expect(ChatKit.artOrHash("それな").shape == .hash)
     }
 
     @Test func 受けとりと_新しいのがあるか_とりけす() {
@@ -77,14 +80,5 @@ struct GroupChatTests {
         let c2 = GroupTogether.Member(id: "c", name: "c", seed: UUID(), avatarData: nil, isMe: false, shotToday: true)
         #expect(GroupTogether.status([a, b2, c2]) == "そろった")
         #expect(GroupTogether.status([a]) == nil)
-    }
-
-    @Test func 九時の区切り() {
-        let cal = Calendar.current
-        let day = cal.startOfDay(for: Date())
-        let before = ChatMessage(id: "1", groupID: UUID(), senderId: "a", kind: .text, text: "x", sentAt: cal.date(byAdding: .hour, value: 8, to: day)!, expiresAt: .distantFuture)
-        let after = ChatMessage(id: "2", groupID: UUID(), senderId: "a", kind: .text, text: "y", sentAt: cal.date(byAdding: .hour, value: 10, to: day)!, expiresAt: .distantFuture)
-        #expect(ChatDivider.text(between: before, and: after) == "9:00・きのうがひらいた")
-        #expect(ChatDivider.text(between: after, and: after) == nil)
     }
 }

@@ -365,6 +365,30 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s51_dm_cancel": "やめる",
         "s51_settings_notif_sub": "9:00と、申請",
         "s51_yesterday_sub": "きのう",
+        "s61_chat.placeholder": "メッセージ",
+        "s61_chat.empty": "最初のひとことを送ろう",
+        "s61_chat.offline": "オフラインです。つながってから送ってください",
+        "s61_chat.sending": "送信中",
+        "s61_chat.failed": "送れませんでした。タップでもう一度",
+        "s61_chat.read": "既読",
+        "s61_chat.read.a11y": "{names}が読みました",
+        "s61_chat.plus.a11y": "写真をえらぶ",
+        "s61_chat.sticker.a11y": "ステッカー",
+        "s61_chat.reactions.a11y": "リアクション{n}",
+        "s61_chat.unsend": "送信を取り消す",
+        "s61_chat.photo": "写真",
+        "s61_chat.photo.loading.a11y": "写真を読みこんでいます",
+        "s61_chat.day.a11y": "{n}日目",
+        "s61_chat.reply": "この写真に返信",
+        "s61_chat.reply.cancel": "返信をやめる",
+        "s61_chat.reply.button": "これに返信",
+        "s61_chat.menu.a11y": "メニュー",
+        "s61_sticker.heart": "ハート",
+        "s61_sticker.star": "星",
+        "s61_sticker.spark": "キラキラ",
+        "s61_sticker.flower": "花",
+        "s61_sticker.hash": "#",
+        "s61_dm.sub": "ふたり・7日で消えます",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1122,4 +1146,52 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
     /// きのう
     static var s51YesterdaySub: String { text("s51_yesterday_sub") }
+    /// メッセージ
+    static var s61ChatPlaceholder: String { text("s61_chat.placeholder") }
+    /// 最初のひとことを送ろう
+    static var s61ChatEmpty: String { text("s61_chat.empty") }
+    /// オフラインです。つながってから送ってください
+    static var s61ChatOffline: String { text("s61_chat.offline") }
+    /// 送信中
+    static var s61ChatSending: String { text("s61_chat.sending") }
+    /// 送れませんでした。タップでもう一度
+    static var s61ChatFailed: String { text("s61_chat.failed") }
+    /// 既読
+    static var s61ChatRead: String { text("s61_chat.read") }
+    /// {names}が読みました
+    static func s61ChatReadA11y(names: String) -> String { text("s61_chat.read.a11y", ["names": names]) }
+    /// 写真をえらぶ
+    static var s61ChatPlusA11y: String { text("s61_chat.plus.a11y") }
+    /// ステッカー
+    static var s61ChatStickerA11y: String { text("s61_chat.sticker.a11y") }
+    /// リアクション{n}
+    static func s61ChatReactionsA11y(n: String) -> String { text("s61_chat.reactions.a11y", ["n": n]) }
+    /// 送信を取り消す
+    static var s61ChatUnsend: String { text("s61_chat.unsend") }
+    /// 写真
+    static var s61ChatPhoto: String { text("s61_chat.photo") }
+    /// 写真を読みこんでいます
+    static var s61ChatPhotoLoadingA11y: String { text("s61_chat.photo.loading.a11y") }
+    /// {n}日目
+    static func s61ChatDayA11y(n: String) -> String { text("s61_chat.day.a11y", ["n": n]) }
+    /// この写真に返信
+    static var s61ChatReply: String { text("s61_chat.reply") }
+    /// 返信をやめる
+    static var s61ChatReplyCancel: String { text("s61_chat.reply.cancel") }
+    /// これに返信
+    static var s61ChatReplyButton: String { text("s61_chat.reply.button") }
+    /// メニュー
+    static var s61ChatMenuA11y: String { text("s61_chat.menu.a11y") }
+    /// ハート
+    static var s61StickerHeart: String { text("s61_sticker.heart") }
+    /// 星
+    static var s61StickerStar: String { text("s61_sticker.star") }
+    /// キラキラ
+    static var s61StickerSpark: String { text("s61_sticker.spark") }
+    /// 花
+    static var s61StickerFlower: String { text("s61_sticker.flower") }
+    /// #
+    static var s61StickerHash: String { text("s61_sticker.hash") }
+    /// ふたり・7日で消えます
+    static var s61DmSub: String { text("s61_dm.sub") }
 }
