@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AppEnv, Env } from "../types.ts";
 import { iso, pair, uuid, convId, HANDLE_RE } from "../types.ts";
 import { body, clean, err } from "../util.ts";
-import { coverForViewer, userCard, userRow } from "../profile.ts";
+import { coverForViewer, userCard, userCardFor, userRow } from "../profile.ts";
 import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
 import { hit, LIMITS, used } from "../limits.ts";
 import { notifyLater } from "../push.ts";
@@ -32,6 +32,12 @@ async function mutuals(env: Env, a: string, b: string, now: Date) {
   return Promise.all(rows.map(async (r) => { const c = await userCard(env, r, now); return { uid: c.uid, name: c.name, avatarUrl: c.avatarUrl }; }));
 }
 
+/** 待って いる 申請だけを 承認に する。変わらなければ false(取り消し・断る・2重の 承認と ぶつかった)→ Friend にも 通知にも 進まない */
+async function acceptPending(env: Env, id: string, now: Date): Promise<boolean> {
+  const r = await env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1 AND status = 'pending'").bind(id, iso(now)).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
 async function makeFriends(env: Env, a: string, b: string, now: Date) {
   const [x, y] = pair(a, b);
   await env.DB.prepare("INSERT OR IGNORE INTO friendships (uid_a, uid_b, created_at) VALUES (?1,?2,?3)").bind(x, y, iso(now)).run();
@@ -51,7 +57,8 @@ socialRoutes.get("/users/by-handle/:handle", async (c) => {            // 完全
   const u = await c.env.DB.prepare("SELECT uid FROM users WHERE handle = ?1").bind(h).first<{ uid: string }>();
   if (!u || !(await canSeeProfile(c.env, me, u.uid))) return err(c, 404, "not_found");
   const row = (await userRow(c.env, u.uid))!;
-  return c.json({ ...(await userCard(c.env, row, now)), relation: await relation(c.env, me, u.uid) });
+  const rel = await relation(c.env, me, u.uid);
+  return c.json({ ...(await userCardFor(c.env, row, now, rel)), relation: rel });
 });
 
 socialRoutes.get("/users/:uid", async (c) => {
@@ -62,7 +69,7 @@ socialRoutes.get("/users/:uid", async (c) => {
   const rel = await relation(c.env, me, uid);
   let since: string | null = null;
   if (rel === "friend") { const [x, y] = pair(me, uid); since = (await c.env.DB.prepare("SELECT created_at FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).first<{ created_at: string }>())?.created_at ?? null; }
-  const out: any = { ...(await userCard(c.env, row, now)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverForViewer(c.env, row, rel, now)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
+  const out: any = { ...(await userCardFor(c.env, row, now, rel)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverForViewer(c.env, row, rel, now)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
   if (await canSeePins(c.env, me, uid)) out.pins = await pinsOf(c.env, uid, now); else out.pins = null;
   if (rel === "friend") {                                                   // v161:Friend の 時だけ SHOTS・KEPT(のせた 枚数・1年のこした 枚数)。フォロワー数のような くらべる 数は 出さない
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS shots, COALESCE(SUM(CASE WHEN kept_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS kept FROM shots WHERE owner_uid = ?1 AND state IN ('opened','posted','private')").bind(uid).first<{ shots: number; kept: number }>();
@@ -94,7 +101,7 @@ socialRoutes.post("/friend-requests", async (c) => {
   if (await areFriends(c.env, me, to)) return err(c, 409, "already_friends");
   const reverse = await c.env.DB.prepare("SELECT id FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(to, me).first<{ id: string }>();
   if (reverse) {                                                            // おたがいに 申請 → すぐ Friend
-    await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(reverse.id, iso(now)).run();
+    if (!(await acceptPending(c.env, reverse.id, now))) return err(c, 404, "not_found");   // その 間に 取り消された・断られた
     await makeFriends(c.env, me, to, now);
     await notifyLater(c, to, "accepted", me);
     return c.json({ status: "friends" });
@@ -112,10 +119,10 @@ socialRoutes.get("/friend-requests", async (c) => {
     ? "SELECT id, from_uid AS other, created_at FROM friend_requests WHERE to_uid = ?1 AND status = 'pending' ORDER BY created_at DESC LIMIT 100"
     : "SELECT id, to_uid AS other, created_at FROM friend_requests WHERE from_uid = ?1 AND status = 'pending' ORDER BY created_at DESC LIMIT 100").bind(me).all<any>()).results ?? [];
   const out = [];
-  for (const r of rows) {
+  for (const r of rows) {                                                   // 待って いる 申請の 相手は Friend では ない → タグは 空(友だち前に 見せない)
     if (!(await canSeeProfile(c.env, me, r.other))) continue;
     const u = await userRow(c.env, r.other); if (!u) continue;
-    out.push({ id: r.id, createdAt: r.created_at, user: await userCard(c.env, u, now), mutual: await mutuals(c.env, me, r.other, now) });
+    out.push({ id: r.id, createdAt: r.created_at, user: await userCardFor(c.env, u, now, "none"), mutual: await mutuals(c.env, me, r.other, now) });
   }
   return c.json({ requests: out });
 });
@@ -124,7 +131,7 @@ socialRoutes.post("/friend-requests/:id/accept", async (c) => {
   const me = c.get("uid"), now = c.get("now");
   const r = await c.env.DB.prepare("SELECT id, from_uid FROM friend_requests WHERE id = ?1 AND to_uid = ?2 AND status = 'pending'").bind(c.req.param("id"), me).first<{ id: string; from_uid: string }>();
   if (!r || !(await canSeeProfile(c.env, me, r.from_uid))) return err(c, 404, "not_found");
-  await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(r.id, iso(now)).run();
+  if (!(await acceptPending(c.env, r.id, now))) return err(c, 404, "not_found");   // その 間に 取り消された・断った・2重の 承認
   await makeFriends(c.env, me, r.from_uid, now);
   await notifyLater(c, r.from_uid, "accepted", me);
   return c.json({ status: "friends" });
@@ -137,6 +144,12 @@ socialRoutes.post("/friend-requests/:id/decline", async (c) => {         // 相�
 
 socialRoutes.delete("/friend-requests/:id", async (c) => {
   const r = await c.env.DB.prepare("UPDATE friend_requests SET status = 'cancelled', decided_at = ?3 WHERE id = ?1 AND from_uid = ?2 AND status = 'pending'").bind(c.req.param("id"), c.get("uid"), iso(c.get("now"))).run();
+  return (r.meta?.changes ?? 0) ? c.json({ ok: true }) : err(c, 404, "not_found");
+});
+
+// 相手の uid で 取り消す(自分が 出した 待って いる 申請だけ。一覧の 100件の 上限に かからない)。待って いる 申請が なければ 404
+socialRoutes.delete("/friend-requests/to/:uid", async (c) => {
+  const r = await c.env.DB.prepare("UPDATE friend_requests SET status = 'cancelled', decided_at = ?3 WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(c.get("uid"), c.req.param("uid"), iso(c.get("now"))).run();
   return (r.meta?.changes ?? 0) ? c.json({ ok: true }) : err(c, 404, "not_found");
 });
 
@@ -231,19 +244,9 @@ socialRoutes.post("/invites/:code/accept", async (c) => {
   if (!CODE_RE.test(code)) return await miss();
   const inv = await c.env.DB.prepare("SELECT owner_uid, revoked_at, expires_at, max_uses, used_count, kind FROM invites WHERE code = ?1").bind(code).first<any>();
   if (!inv || inv.revoked_at || new Date(inv.expires_at) <= now || inv.owner_uid === me || !(await canSeeProfile(c.env, me, inv.owner_uid))) return await miss();
-  if (await c.env.DB.prepare("SELECT 1 x FROM invite_uses WHERE code = ?1 AND uid = ?2").bind(code, me).first()) {
-    if (await areFriends(c.env, me, inv.owner_uid)) return c.json({ status: "friends" });
-    if (inv.kind === "story" && await c.env.DB.prepare("SELECT 1 x FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(me, inv.owner_uid).first()) return c.json({ status: "requested" });   // 申請ずみ
-    return await miss();                                                                                     // 外された あとは 同じ リンクで もどれない
-  }
-  if (await areFriends(c.env, me, inv.owner_uid)) return c.json({ status: "friends" });                    // もう Friend(回数は 使わない)
-  const r = await c.env.DB.prepare("UPDATE invites SET used_count = used_count + 1 WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses").bind(code, iso(now)).run();
-  if (!(r.meta?.changes ?? 0)) return await miss();                                                           // 回数が いっぱい
-  await c.env.DB.prepare("INSERT OR IGNORE INTO invite_uses (code, uid, used_at) VALUES (?1,?2,?3)").bind(code, me, iso(now)).run();
-  if (inv.kind === "story") {                                                                                // ストーリーの リンク:申請制(開いた 人が 申請 → 招待した 人が 承認で Friend)
+  const storyRequest = async () => {
     const reverse = await c.env.DB.prepare("SELECT id FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(inv.owner_uid, me).first<{ id: string }>();
-    if (reverse) {                                                                                           // 相手も すでに 申請して いた → すぐ Friend
-      await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?2 WHERE id = ?1").bind(reverse.id, iso(now)).run();
+    if (reverse && await acceptPending(c.env, reverse.id, now)) {                                            // 相手も すでに 申請して いた → すぐ Friend(その 間に 取り消されたら ふつうの 申請へ)
       await makeFriends(c.env, me, inv.owner_uid, now);
       await notifyLater(c, inv.owner_uid, "accepted", me);
       return c.json({ status: "friends" });
@@ -252,7 +255,24 @@ socialRoutes.post("/invites/:code/accept", async (c) => {
     catch { return c.json({ status: "requested" }); }                                                        // もう 申請ずみ
     await notifyLater(c, inv.owner_uid, "request", me);
     return c.json({ status: "requested" });
+  };
+  if (await c.env.DB.prepare("SELECT 1 x FROM invite_uses WHERE code = ?1 AND uid = ?2").bind(code, me).first()) {
+    if (await areFriends(c.env, me, inv.owner_uid)) return c.json({ status: "friends" });
+    if (inv.kind === "story") {
+      const last = await c.env.DB.prepare("SELECT status FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(me, inv.owner_uid).first<{ status: string }>();
+      if (last?.status === "pending") return c.json({ status: "requested" });                                // 申請ずみ
+      if (last?.status === "cancelled") {                                                                    // 自分で 取り消した あとは 同じ リンクで もう一度 申請できる(回数も まちがいも 数えない)
+        if (!(await hit(c.env, "request", me, now))) return err(c, 429, "rate_limited");                     // 申請 → 取り消しの くり返しで 通知を 送りつけない
+        return await storyRequest();
+      }
+    }
+    return await miss();                                                                                     // 外された・ことわられた あとは 同じ リンクで もどれない
   }
+  if (await areFriends(c.env, me, inv.owner_uid)) return c.json({ status: "friends" });                    // もう Friend(回数は 使わない)
+  const r = await c.env.DB.prepare("UPDATE invites SET used_count = used_count + 1 WHERE code = ?1 AND revoked_at IS NULL AND expires_at > ?2 AND used_count < max_uses").bind(code, iso(now)).run();
+  if (!(r.meta?.changes ?? 0)) return await miss();                                                           // 回数が いっぱい
+  await c.env.DB.prepare("INSERT OR IGNORE INTO invite_uses (code, uid, used_at) VALUES (?1,?2,?3)").bind(code, me, iso(now)).run();
+  if (inv.kind === "story") return await storyRequest();                                                   // ストーリーの リンク:申請制(開いた 人が 申請 → 招待した 人が 承認で Friend)
   await makeFriends(c.env, me, inv.owner_uid, now);
   await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?3 WHERE status = 'pending' AND ((from_uid = ?1 AND to_uid = ?2) OR (from_uid = ?2 AND to_uid = ?1))").bind(me, inv.owner_uid, iso(now)).run();
   await notifyLater(c, inv.owner_uid, "invite_accepted", me);                            // 招待した 本人に 通知
@@ -275,7 +295,7 @@ socialRoutes.delete("/blocks/:uid", async (c) => { await c.env.DB.prepare("DELET
 socialRoutes.get("/blocks", async (c) => {
   const now = c.get("now");
   const rows = (await c.env.DB.prepare("SELECT u.uid, u.handle, u.display_name, u.avatar_key, u.avatar_updated_at, u.tags_json, u.tz, u.created_at FROM blocks b JOIN users u ON u.uid = b.blocked WHERE b.blocker = ?1 ORDER BY b.created_at DESC LIMIT 200").bind(c.get("uid")).all<any>()).results ?? [];
-  return c.json({ blocked: await Promise.all(rows.map((r) => userCard(c.env, r, now))) });
+  return c.json({ blocked: await Promise.all(rows.map((r) => userCardFor(c.env, r, now, "none"))) });   // ブロックした 人は Friend では ない(タグは 出さない)
 });
 socialRoutes.post("/mutes", async (c) => {
   const b = await body(c, z.object({ uid: z.string().min(1).max(128) }));

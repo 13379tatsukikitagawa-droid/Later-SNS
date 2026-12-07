@@ -51,15 +51,23 @@ enum LattagFriends {
         guard on else { return nil }
         return try? await LattagAPI.get("/v1/friend-requests", query: ["box": "out"], as: R.self).requests
     }
-    /// F-E-10:自分が 出した 申請を 取り消す。もう 待って いる 申請が ない(相手が 断った など)時は、友だちに なって いなければ 取り消せた 事に する
+    /// F-E-10:自分が 出した 申請を 取り消す。相手の uid で 消す(`DELETE /v1/friend-requests/to/:uid` ・ 一覧の 100件の 上限に かからない)。
+    /// 404(待って いる 申請が ない ・ この 道を 知らない 古い サーバー)の 時は、一覧から さがして 消し、それでも 無ければ
+    /// 今の 関係が「なにも ない」(none)の 時だけ 取り消せた 事に する(相手から 申請が 来て いる ・ 友だち などは false)
     static func cancelRequest(toUID: String) async -> Bool {
-        guard let list = await outgoing() else { return false }
-        if let r = list.first(where: { $0.user.uid == toUID }) {
+        do { _ = try await LattagAPI.call("DELETE", cancelPath(toUID: toUID)); return true }
+        catch let f as LattagAPI.Failure where f.status == 404 {}
+        catch { return false }
+        if let list = await outgoing(), let r = list.first(where: { $0.user.uid == toUID }) {
             return (try? await LattagAPI.call("DELETE", "/v1/friend-requests/\(r.id)")) != nil
         }
         guard let p = await profile(uid: toUID) else { return false }
-        return p.relation != "friend"
+        return cancelSettled(relation: p.relation)
     }
+    /// 相手の uid で 取り消す 道(エスケープは LattagAPI.request の appendingPathComponent が する ・ ほかの /v1/friends/<uid> と 同じ)
+    static func cancelPath(toUID: String) -> String { "/v1/friend-requests/to/\(toUID)" }
+    /// 待って いる 申請が 見つからない 時:関係が none の 時だけ「取り消せた」(requested ・ incoming ・ friend ・ me は ちがう)
+    static func cancelSettled(relation: String) -> Bool { relation == "none" }
     static func accept(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/accept", json: [:])) != nil }
     static func decline(requestID: String) async -> Bool { (try? await LattagAPI.call("POST", "/v1/friend-requests/\(requestID)/decline", json: [:])) != nil }
     static func unfriend(uid: String) async -> Bool { (try? await LattagAPI.call("DELETE", "/v1/friends/\(uid)")) != nil }

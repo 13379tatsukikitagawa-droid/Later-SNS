@@ -8,7 +8,7 @@ import { cardKey } from "../invite_card.ts";
 import { validCode as validTripKey } from "./trips.ts";
 import { copy } from "../copy.ts";
 
-// ログインなしで 見られる 招待:名前・@ID・写真の URL・タグ だけ(検索エンジンには 出さない)
+// ログインなしで 見られる 招待:名前・@ID・アイコンの URL・種類 だけ(タグは 友だち前に 見せない ・ 検索エンジンには 出さない)
 export const inviteWeb = new Hono<AppEnv>();
 
 const CODE_RE = /^[A-Za-z0-9]{12}$/;
@@ -22,10 +22,12 @@ async function invitePayload(c: any) {
   const u = await userRow(c.env, inv.owner_uid);
   if (!u) return null;
   const card = await userCard(c.env, u, c.get("now"));
-  return { name: card.name, handle: card.handle, avatarUrl: card.avatarUrl, tags: card.tags, kind: inv.kind === "story" ? "story" : "direct" };
+  return { name: card.name, handle: card.handle, avatarUrl: card.avatarUrl, kind: inv.kind === "story" ? "story" : "direct" };
 }
 
 inviteWeb.get("/v1/invites/:code", async (c) => {
+  const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+  if (!(await hit(c.env, "invitePage", ip, c.get("now")))) return c.json({ error: "rate_limited" }, 429, { "cache-control": "no-store" });
   const p = await invitePayload(c);
   return p ? c.json(p, 200, { "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" }) : c.json({ error: "not_found" }, 404);
 });

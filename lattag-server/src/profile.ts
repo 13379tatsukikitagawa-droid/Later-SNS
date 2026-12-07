@@ -16,6 +16,12 @@ export async function userCard(env: Env, u: UserRow, now: Date) {
   };
 }
 
+/** 見る 人に あわせた カード:タグは 本人と Friend だけ(友だち前は 空 ・ 形は 同じ) */
+export async function userCardFor(env: Env, u: UserRow, now: Date, relation: string) {
+  const card = await userCard(env, u, now);
+  return relation === "friend" || relation === "me" ? card : { ...card, tags: [] };
+}
+
 /** v161:名前の となりに 出せる 絵文字(この 6つと 空だけ) */
 export const NAME_EMOJIS = ["🌙", "🫧", "🍋", "📷", "🎧", "🌷"] as const;
 export const isNameEmoji = (s: string) => s === "" || (NAME_EMOJIS as readonly string[]).includes(s);
