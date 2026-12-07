@@ -126,11 +126,11 @@ struct Stage39ZeroSourceTests {
         #expect([LTCopy.inviteSheetLine, LTCopy.inviteSheetQr, LTCopy.inviteSheetLink, LTCopy.inviteSheetStory] == ["LINEで送る", "QRを見せる", "リンクをコピー", "ストーリーに貼る"])
         #expect(LTCopy.inviteSheetDirect == "すぐ友だち" && LTCopy.inviteSheetApprove == "承認してから")
         guard let sheet = Stage39Source.text("Today/V134/InviteCardSheetV136.swift"), let host = Stage39Source.text("Today/V64/HomeV64Host.swift") else { return }
-        #expect(sheet.contains("row(title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove"))
+        #expect(sheet.contains("ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove"))   // 段階59:共有先の 部品
         #expect(sheet.contains("UIPasteboard.general.string = text"))                                         // リンク = direct の 文
         #expect(sheet.contains("InviteCardRulesV136.storyItems(image: img, storyText: storyText)"))          // ストーリー = story の リンク
         #expect(!sheet.contains("写真を変える"))
         #expect(host.contains("onShowQR: { showInviteCard = false"))
-        #expect(host.contains(".sheetFitsContent(allowsLarge: false, background: LTColor.sheet)"))
+        #expect(host.contains("InviteCardSheetV136(") && host.contains(".ltSheet()"))                           // 段階59:シートの 形は 1つ
     }
 }

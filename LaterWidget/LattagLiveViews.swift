@@ -8,14 +8,15 @@ import AppIntents
 
 typealias LiveState = LattagLiveAttributes.ContentState
 
+/// 段階59:札は 白 20% の 地に 白い 字(日本語)。ライムは「撮る」1つ だけ(ラストコールの 地は 別)
 struct LiveBadge: View {
     var text: String
     var dark = true
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(dark ? WColor.lime : WColor.lime).frame(width: 6, height: 6)
-            Text(text).font(WFont.mono(11)).tracking(1.5).foregroundStyle(WColor.lime)
-        }.padding(.horizontal, 9).frame(height: 22).background(dark ? WColor.lime.opacity(0.14) : Color.black, in: Capsule())
+            Circle().fill(Color.white).frame(width: 6, height: 6)
+            Text(text).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white)
+        }.padding(.horizontal, 9).frame(height: 22).background(dark ? Color.white.opacity(0.2) : Color.black, in: Capsule())
     }
 }
 
@@ -29,12 +30,12 @@ struct LiveFilmView: View {
             HStack(spacing: 8) {
                 WIcon(size: 22)
                 Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.white)
-                LiveBadge(text: "LIVE")
+                LiveBadge(text: LTCopy.s59LiveBadgeFilm)
                 Spacer()
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    (Text("のこり").foregroundColor(.white) + Text("\(max(0, 3 - s.shotsTaken))枚").foregroundColor(WColor.lime)).font(WFont.inter(800, 15))
+                    Text("のこり\(max(0, 3 - s.shotsTaken))枚").foregroundStyle(.white).font(WFont.inter(800, 15))
                     Text("今日のフィルム").font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.85))
                 }
                 Spacer()
@@ -77,8 +78,8 @@ struct LiveFilmView: View {
                 if let img = WImage.load(s.frameThumbs[safeW: i]) { Image(uiImage: img).resizable().scaledToFill().frame(width: 52, height: 40).clipped().opacity(0.9) }
                 Color.white.opacity(0.35)
             } else {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(WColor.lime.opacity(0.85), lineWidth: 1.2)
-                VStack(spacing: -1) { Text("+").font(WFont.inter(800, 13)); Text("撮る").font(WFont.inter(800, 11)) }.foregroundStyle(WColor.lime).frame(maxWidth: .infinity, maxHeight: .infinity)
+                RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+                VStack(spacing: -1) { Text("+").font(WFont.inter(800, 13)); Text("撮る").font(WFont.inter(800, 11)) }.foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(width: 52, height: 40).clipShape(RoundedRectangle(cornerRadius: 5))
@@ -98,7 +99,7 @@ struct LiveLastCallView: View {
                 HStack(spacing: 8) {
                     ZStack { RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black); Image(systemName: "number").font(WFont.system(size: 12, weight: .black)).foregroundStyle(WColor.lime) }.frame(width: 22, height: 22)
                     Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.black)
-                    HStack(spacing: 5) { Circle().fill(WColor.lime).frame(width: 6, height: 6); Text("LAST CALL").font(WFont.mono(11)).tracking(1.5).foregroundStyle(WColor.lime) }.padding(.horizontal, 9).frame(height: 22).background(Color.black, in: Capsule())
+                    LiveBadge(text: LTCopy.s59LiveBadgeLastCall, dark: false)
                     Spacer()
                 }
                 Text(timerInterval: now...max(s.endsAt, now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: false)
@@ -127,21 +128,20 @@ struct LiveOpeningView: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(hex6: 0x0B0B0C), Color(hex6: 0x14180A)], startPoint: .top, endPoint: .bottom)
-            Ellipse().fill(RadialGradient(colors: [WColor.lime.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 120)).frame(width: 260, height: 120).blur(radius: 14).offset(y: 70)
-            Rectangle().fill(LinearGradient(colors: [.clear, WColor.lime.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 1).offset(y: 22)
+            Ellipse().fill(RadialGradient(colors: [Color.white.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 120)).frame(width: 260, height: 120).blur(radius: 14).frame(maxHeight: .infinity, alignment: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     WIcon(size: 22)
                     Text("Lattag").font(WFont.inter(800, 12)).foregroundStyle(.white)
-                    LiveBadge(text: s.phase == .opened ? "OPEN" : "OPENING")
+                    LiveBadge(text: s.phase == .opened ? LTCopy.s59LiveBadgeOpen : LTCopy.s59LiveBadgeOpening)
                     Spacer()
                 }
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         if s.phase == .opened {
-                            Text("ひらいた・見る").font(WFont.inter(900, 26)).foregroundStyle(WColor.lime).padding(.top, 14)
+                            Text(LTCopy.s59LiveOpened).font(WFont.inter(900, 26)).foregroundStyle(.white).padding(.top, 14)
                         } else {
-                            Text("9:00まで").font(WFont.mono(11)).foregroundStyle(WColor.lime).padding(.top, 6)
+                            Text("9:00まで").font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)).padding(.top, 6)
                             Text(timerInterval: now...max(s.endsAt, now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true)
                                 .font(WFont.inter(900, 42)).foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                         }
@@ -151,7 +151,7 @@ struct LiveOpeningView: View {
                     if s.friendCount > 0 {
                         HStack(spacing: -10) {
                             ForEach(Array(0..<3), id: \.self) { i in
-                                Circle().fill([WColor.lime, WColor.sky, WColor.pink][i].opacity(0.85)).frame(width: 32, height: 32).blur(radius: 5).overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1.5))
+                                Circle().fill([WColor.sky, WColor.pink, WColor.paper][i].opacity(0.85)).frame(width: 32, height: 32).blur(radius: 5).overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1.5))
                             }
                         }.padding(.top, 14)
                     }
@@ -176,7 +176,6 @@ struct WLiveLens: View {
             Image(systemName: "number").font(WFont.system(size: size * 0.5, weight: .black)).foregroundStyle(Color(hex6: 0x0B0D06))
         }
         .frame(width: size, height: size)
-        .shadow(color: WColor.lime.opacity(0.5), radius: size * 0.16, y: size * 0.08)
         .accessibilityHidden(true)
     }
 }
@@ -212,7 +211,7 @@ struct LiveWaitingView: View {
             }
             if let shotAt = s.shotAt, !stale {
                 ProgressView(timerInterval: shotAt...max(s.endsAt, shotAt.addingTimeInterval(1)), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                    .tint(WColor.lime)
+                    .tint(.white)                                   // 段階59:進みは 白(ライムは 撮る だけ)
                 HStack {
                     Text(LTCopy.s54ShotAt(time: LTCopy.clock(shotAt))).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     Spacer()
@@ -283,7 +282,7 @@ struct LattagLiveWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if opened { EmptyView() }
                     else if s.phase == .waiting { Text(LTCopy.notYetDevelop).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
-                    else { Text("● LIVE").font(WFont.mono(11)).foregroundStyle(WColor.lime) }
+                    else { Text(lime ? LTCopy.s59LiveBadgeLastCall : LTCopy.s59LiveBadgeFilm).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(.white.opacity(0.85)) }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     if opened { LiveIslandOpenedCenter() }
@@ -312,12 +311,12 @@ struct LattagLiveWidget: Widget {
                 } else {
                     Text(timerInterval: Date.now...max(s.endsAt, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: s.phase != .lastCall)
                         .font(s.phase == .film ? WFont.mono(14) : WFont.inter(900, 14)).monospacedDigit()
-                        .foregroundStyle(s.phase == .film ? .white : WColor.lime).frame(maxWidth: 62)     // 島は いつも 黒。ラストコールは ライム(F-F-08 ・ v97)
+                        .foregroundStyle(lime ? WColor.lime : .white).frame(maxWidth: 62)     // 島は いつも 黒。ライムは ラストコール だけ(F-F-08 ・ v97 ・ 段階59)
                 }
             } minimal: {
                 if s.phase == .waiting { WLiveLens(size: 18) }
-                else if s.phase == .opening || s.phase == .opened { Text("9:00").font(WFont.inter(900, 11)).foregroundStyle(WColor.lime) }
-                else { Text("\(max(0, 3 - s.shotsTaken))").font(WFont.inter(900, 14)).foregroundStyle(WColor.lime) }
+                else if s.phase == .opening || s.phase == .opened { Text("9:00").font(WFont.inter(900, 11)).foregroundStyle(.white) }
+                else { Text("\(max(0, 3 - s.shotsTaken))").font(WFont.inter(900, 14)).foregroundStyle(lime ? WColor.lime : .white) }
             }
             .widgetURL(LattagLiveCopy.link(phase: s.phase, isStale: stale))
             .keylineTint(WColor.lime)

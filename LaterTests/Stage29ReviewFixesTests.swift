@@ -68,8 +68,8 @@ struct Stage29ReviewFixesTests {
         #expect(LTCopy.notifPermissionBody == "オンにすると、友だちの申請やTripの招待をすぐ受けとれます")
         #expect(InboxRulesV136.permissionCard(.unset)?.body == LTCopy.notifPermissionBody)
         #expect(InboxRulesV136.permissionCard(.off)?.body == LTCopy.notifPermissionBody)
-        guard let settings = Stage29Source.text("Today/V64/NotificationsV111.swift") else { return }
-        #expect(settings.contains("(LTCopy.notifUndecided, LTCopy.notifPermissionBody, \"オンにする\")"))
+        // 段階59:設定の 通知の カードは「通知がオフです」+ 9:00 と 申請(設定には 9:00 の スイッチが ある ので 言って よい)
+        #expect(NotifSettingsRulesS59.card(.unset).title == LTCopy.s59NotifOffTitle)
         guard Stage03aSource.available else { return }
         let stale = Stage03aSource.swiftFiles().filter { $0.lines.contains { $0.contains("9:00に写真がひらいたときと") } }.map(\.path)
         #expect(stale.isEmpty, "\(stale)")

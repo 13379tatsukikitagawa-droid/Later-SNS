@@ -365,6 +365,84 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s51_dm_cancel": "やめる",
         "s51_settings_notif_sub": "9:00と、申請",
         "s51_yesterday_sub": "きのう",
+        "s59_settings.title": "設定",
+        "s59_settings.hapticsSub": "オフで全部止まる",
+        "s59_settings.widget": "ウィジェット",
+        "s59_settings.widgetSub": "ホーム画面に置く",
+        "s59_settings.meHint": "プロフィールを編集",
+        "s59_settings.noHandle": "IDはまだありません",
+        "s59_settings.logoutTitle": "ログアウトしますか?",
+        "s59_settings.logoutBody": "またサインインすれば、同じアカウントにもどれます",
+        "s59_notif.title": "通知",
+        "s59_notif.offTitle": "通知がオフです",
+        "s59_notif.offBody": "9:00と、友だちの申請を知らせます",
+        "s59_notif.onTitle": "通知はオンです",
+        "s59_notif.onBody": "このiPhoneに届きます",
+        "s59_notif.blockedBody": "iPhoneの設定で止まっています",
+        "s59_notif.turnOn": "オンにする",
+        "s59_notif.test": "テスト通知を送る",
+        "s59_notif.openSettings": "設定アプリをひらく",
+        "s59_notif.footnote": "届かない時は、iPhoneの設定›通知›Lattagと、集中モードを確かめてください",
+        "s59_notif.needPermission": "先に通知をオンにしてください",
+        "s59_notif.saveFailed": "保存できませんでした。つながったら送ります",
+        "s59_widget.lens": "レンズ",
+        "s59_widget.lensDesc": "押すとすぐ撮れる",
+        "s59_widget.until9": "9:00まで",
+        "s59_widget.until9Desc": "9:00までの時間が見られる",
+        "s59_widget.friend": "友だちの1枚",
+        "s59_widget.friendDesc": "きのうの友だちの写真が1枚ずつ見られる",
+        "s59_widget.friends": "友だち",
+        "s59_widget.friendsDesc": "今日撮った友だちが見られる",
+        "s59_widget.tripDesc": "Tripでみんなが撮った枚数が見られる",
+        "s59_widget.board": "ボード",
+        "s59_widget.boardDesc": "きのうの友だちと今日が見られる",
+        "s59_widget.count": "のこりの枚数",
+        "s59_widget.countDesc": "今日あと何枚撮れるかが見られる",
+        "s59_widget.rect": "24:00まで",
+        "s59_widget.rectDesc": "24:00までの時間と、きのうの写真が見られる",
+        "s59_widget.inline": "時計の上の1行",
+        "s59_widget.inlineDesc": "のこりの枚数と24:00までの時間が見られる",
+        "s59_widget.guideTitle": "ウィジェット、置きますか?",
+        "s59_widget.guideSub": "1つえらぶと、アプリを開かずに見られます",
+        "s59_widget.place": "ホームで置く",
+        "s59_widget.later": "あとで・設定からできます",
+        "s59_widget.placed": "ウィジェットを置けました",
+        "s59_widget.notYet": "あとで、設定›ウィジェットからできます",
+        "s59_widget.tripEmpty": "旅行・合宿・イベント。1日23枚を、みんなで。",
+        "s59_widget.tripCount": "/ {total}枚・みんなで",
+        "s59_live.badgeFilm": "撮影中",
+        "s59_live.badgeLastCall": "のこり10分",
+        "s59_live.badgeOpening": "もうすぐ9:00",
+        "s59_live.badgeOpen": "ひらいた",
+        "s59_live.opened": "ひらいた・見る",
+        "s59_share.title": "ストーリーにのせる",
+        "s59_share.waited": "見ないで待った",
+        "s59_share.waitedOne": "見ないで待った1枚",
+        "s59_share.saved": "写真に保存しました",
+        "s59_share.saveFailed": "保存できませんでした",
+        "s59_share.saveDenied": "写真への保存がオフです",
+        "s59_share.openSettings": "設定をひらく",
+        "s59_share.preparing": "写真を用意しています",
+        "s59_share.answer": "答え合わせ",
+        "s59_qr.saved": "チェキを写真に保存しました",
+        "s59_qr.message": "メッセージ",
+        "s59_qr.more": "その他",
+        "s59_icon.title": "アイコン",
+        "s59_icon.camera": "写真を撮る",
+        "s59_icon.library": "ライブラリ",
+        "s59_icon.remove": "写真を消す",
+        "s59_icon.recent": "最近の写真",
+        "s59_icon.pinch": "ピンチで大きさを変えられます",
+        "s59_icon.save": "これにする",
+        "s59_onb.progress": "{total}段のうち{n}段目",
+        "s59_onb.tagPick": "3つえらぶ",
+        "s59_onb.tagCount": "{need}つのうち{n}つえらんだ",
+        "s59_onb.tagHeading": "じぶんを、タグで。",
+        "s59_onb.frHeading": "友だちをよぶ",
+        "s59_onb.contacts": "連絡先から招待",
+        "s59_onb.link": "リンクを送る",
+        "s59_onb.ntHeading": "9:00に、しらせる。",
+        "s59_onb.lockSample": "9:00のロック画面の見本。{body}",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1122,4 +1200,160 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
     /// きのう
     static var s51YesterdaySub: String { text("s51_yesterday_sub") }
+    /// 設定
+    static var s59SettingsTitle: String { text("s59_settings.title") }
+    /// オフで全部止まる
+    static var s59SettingsHapticsSub: String { text("s59_settings.hapticsSub") }
+    /// ウィジェット
+    static var s59SettingsWidget: String { text("s59_settings.widget") }
+    /// ホーム画面に置く
+    static var s59SettingsWidgetSub: String { text("s59_settings.widgetSub") }
+    /// プロフィールを編集
+    static var s59SettingsMeHint: String { text("s59_settings.meHint") }
+    /// IDはまだありません
+    static var s59SettingsNoHandle: String { text("s59_settings.noHandle") }
+    /// ログアウトしますか?
+    static var s59SettingsLogoutTitle: String { text("s59_settings.logoutTitle") }
+    /// またサインインすれば、同じアカウントにもどれます
+    static var s59SettingsLogoutBody: String { text("s59_settings.logoutBody") }
+    /// 通知
+    static var s59NotifTitle: String { text("s59_notif.title") }
+    /// 通知がオフです
+    static var s59NotifOffTitle: String { text("s59_notif.offTitle") }
+    /// 9:00と、友だちの申請を知らせます
+    static var s59NotifOffBody: String { text("s59_notif.offBody") }
+    /// 通知はオンです
+    static var s59NotifOnTitle: String { text("s59_notif.onTitle") }
+    /// このiPhoneに届きます
+    static var s59NotifOnBody: String { text("s59_notif.onBody") }
+    /// iPhoneの設定で止まっています
+    static var s59NotifBlockedBody: String { text("s59_notif.blockedBody") }
+    /// オンにする
+    static var s59NotifTurnOn: String { text("s59_notif.turnOn") }
+    /// テスト通知を送る
+    static var s59NotifTest: String { text("s59_notif.test") }
+    /// 設定アプリをひらく
+    static var s59NotifOpenSettings: String { text("s59_notif.openSettings") }
+    /// 届かない時は、iPhoneの設定›通知›Lattagと、集中モードを確かめてください
+    static var s59NotifFootnote: String { text("s59_notif.footnote") }
+    /// 先に通知をオンにしてください
+    static var s59NotifNeedPermission: String { text("s59_notif.needPermission") }
+    /// 保存できませんでした。つながったら送ります
+    static var s59NotifSaveFailed: String { text("s59_notif.saveFailed") }
+    /// レンズ
+    static var s59WidgetLens: String { text("s59_widget.lens") }
+    /// 押すとすぐ撮れる
+    static var s59WidgetLensDesc: String { text("s59_widget.lensDesc") }
+    /// 9:00まで
+    static var s59WidgetUntil9: String { text("s59_widget.until9") }
+    /// 9:00までの時間が見られる
+    static var s59WidgetUntil9Desc: String { text("s59_widget.until9Desc") }
+    /// 友だちの1枚
+    static var s59WidgetFriend: String { text("s59_widget.friend") }
+    /// きのうの友だちの写真が1枚ずつ見られる
+    static var s59WidgetFriendDesc: String { text("s59_widget.friendDesc") }
+    /// 友だち
+    static var s59WidgetFriends: String { text("s59_widget.friends") }
+    /// 今日撮った友だちが見られる
+    static var s59WidgetFriendsDesc: String { text("s59_widget.friendsDesc") }
+    /// Tripでみんなが撮った枚数が見られる
+    static var s59WidgetTripDesc: String { text("s59_widget.tripDesc") }
+    /// ボード
+    static var s59WidgetBoard: String { text("s59_widget.board") }
+    /// きのうの友だちと今日が見られる
+    static var s59WidgetBoardDesc: String { text("s59_widget.boardDesc") }
+    /// のこりの枚数
+    static var s59WidgetCount: String { text("s59_widget.count") }
+    /// 今日あと何枚撮れるかが見られる
+    static var s59WidgetCountDesc: String { text("s59_widget.countDesc") }
+    /// 24:00まで
+    static var s59WidgetRect: String { text("s59_widget.rect") }
+    /// 24:00までの時間と、きのうの写真が見られる
+    static var s59WidgetRectDesc: String { text("s59_widget.rectDesc") }
+    /// 時計の上の1行
+    static var s59WidgetInline: String { text("s59_widget.inline") }
+    /// のこりの枚数と24:00までの時間が見られる
+    static var s59WidgetInlineDesc: String { text("s59_widget.inlineDesc") }
+    /// ウィジェット、置きますか?
+    static var s59WidgetGuideTitle: String { text("s59_widget.guideTitle") }
+    /// 1つえらぶと、アプリを開かずに見られます
+    static var s59WidgetGuideSub: String { text("s59_widget.guideSub") }
+    /// ホームで置く
+    static var s59WidgetPlace: String { text("s59_widget.place") }
+    /// あとで・設定からできます
+    static var s59WidgetLater: String { text("s59_widget.later") }
+    /// ウィジェットを置けました
+    static var s59WidgetPlaced: String { text("s59_widget.placed") }
+    /// あとで、設定›ウィジェットからできます
+    static var s59WidgetNotYet: String { text("s59_widget.notYet") }
+    /// 旅行・合宿・イベント。1日23枚を、みんなで。
+    static var s59WidgetTripEmpty: String { text("s59_widget.tripEmpty") }
+    /// / {total}枚・みんなで
+    static func s59WidgetTripCount(total: String) -> String { text("s59_widget.tripCount", ["total": total]) }
+    /// 撮影中
+    static var s59LiveBadgeFilm: String { text("s59_live.badgeFilm") }
+    /// のこり10分
+    static var s59LiveBadgeLastCall: String { text("s59_live.badgeLastCall") }
+    /// もうすぐ9:00
+    static var s59LiveBadgeOpening: String { text("s59_live.badgeOpening") }
+    /// ひらいた
+    static var s59LiveBadgeOpen: String { text("s59_live.badgeOpen") }
+    /// ひらいた・見る
+    static var s59LiveOpened: String { text("s59_live.opened") }
+    /// ストーリーにのせる
+    static var s59ShareTitle: String { text("s59_share.title") }
+    /// 見ないで待った
+    static var s59ShareWaited: String { text("s59_share.waited") }
+    /// 見ないで待った1枚
+    static var s59ShareWaitedOne: String { text("s59_share.waitedOne") }
+    /// 写真に保存しました
+    static var s59ShareSaved: String { text("s59_share.saved") }
+    /// 保存できませんでした
+    static var s59ShareSaveFailed: String { text("s59_share.saveFailed") }
+    /// 写真への保存がオフです
+    static var s59ShareSaveDenied: String { text("s59_share.saveDenied") }
+    /// 設定をひらく
+    static var s59ShareOpenSettings: String { text("s59_share.openSettings") }
+    /// 写真を用意しています
+    static var s59SharePreparing: String { text("s59_share.preparing") }
+    /// 答え合わせ
+    static var s59ShareAnswer: String { text("s59_share.answer") }
+    /// チェキを写真に保存しました
+    static var s59QrSaved: String { text("s59_qr.saved") }
+    /// メッセージ
+    static var s59QrMessage: String { text("s59_qr.message") }
+    /// その他
+    static var s59QrMore: String { text("s59_qr.more") }
+    /// アイコン
+    static var s59IconTitle: String { text("s59_icon.title") }
+    /// 写真を撮る
+    static var s59IconCamera: String { text("s59_icon.camera") }
+    /// ライブラリ
+    static var s59IconLibrary: String { text("s59_icon.library") }
+    /// 写真を消す
+    static var s59IconRemove: String { text("s59_icon.remove") }
+    /// 最近の写真
+    static var s59IconRecent: String { text("s59_icon.recent") }
+    /// ピンチで大きさを変えられます
+    static var s59IconPinch: String { text("s59_icon.pinch") }
+    /// これにする
+    static var s59IconSave: String { text("s59_icon.save") }
+    /// {total}段のうち{n}段目
+    static func s59OnbProgress(total: String, n: String) -> String { text("s59_onb.progress", ["total": total, "n": n]) }
+    /// 3つえらぶ
+    static var s59OnbTagPick: String { text("s59_onb.tagPick") }
+    /// {need}つのうち{n}つえらんだ
+    static func s59OnbTagCount(need: String, n: String) -> String { text("s59_onb.tagCount", ["need": need, "n": n]) }
+    /// じぶんを、タグで。
+    static var s59OnbTagHeading: String { text("s59_onb.tagHeading") }
+    /// 友だちをよぶ
+    static var s59OnbFrHeading: String { text("s59_onb.frHeading") }
+    /// 連絡先から招待
+    static var s59OnbContacts: String { text("s59_onb.contacts") }
+    /// リンクを送る
+    static var s59OnbLink: String { text("s59_onb.link") }
+    /// 9:00に、しらせる。
+    static var s59OnbNtHeading: String { text("s59_onb.ntHeading") }
+    /// 9:00のロック画面の見本。{body}
+    static func s59OnbLockSample(body: String) -> String { text("s59_onb.lockSample", ["body": body]) }
 }

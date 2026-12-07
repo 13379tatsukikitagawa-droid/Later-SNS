@@ -26,52 +26,65 @@ struct IconPickerV81Sheet: View {
         _preview = State(initialValue: current)
     }
 
+    @State private var pinchBase: Double = 1
+    /// 段階59:絵が 読めた 写真と 鍵の 写真 だけ(空の 四角を 並べない)
+    private var shownRecent: [(id: String, image: UIImage?, label: String?, locked: Bool)] { Array(IconPickerRulesS59.shown(recent).prefix(8)) }
+
     var body: some View {
         VStack(spacing: 0) {
-            Capsule().fill(.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 10)
-            HStack {
-                Text("アイコン").font(Typo.ui(900, 22)).foregroundStyle(.white)
-                Spacer()
-                Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .black)).foregroundStyle(.white).frame(width: 40, height: 40).background(.white.opacity(0.12), in: Circle()) }.buttonStyle(.plain)
-            }.padding(.horizontal, 18).padding(.top, 16)
-            previewCircle.padding(.top, 18)
-            HStack(spacing: 12) {
-                Text("小").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
-                Slider(value: $zoom, in: 1...2).tint(HV.lime)
-                Text("大").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
-            }.padding(.horizontal, 28).padding(.top, 12)
-            HStack(spacing: 8) {
-                actionButton("camera", "写真を撮る", red: false) { showsCamera = true }
-                PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { actionLabel("photo", "ライブラリ", red: false) }
-                actionButton("trash", "写真を消す", red: true) { Haptics.play(.warn); preview = nil; removed = true; selected = nil }
-            }.padding(.horizontal, 16).padding(.top, 16)
-            Text("最近の写真").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                ForEach(recent.prefix(8), id: \.id) { r in
-                    if r.locked { lockedTile(r.label ?? ProfileRevealRulesV170.lockedNote) } else {
-                    Button { Haptics.play(.sel); withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { preview = r.image; selected = r.id; removed = false; zoom = 1 } } label: {
-                        ZStack(alignment: .bottomLeading) {
-                            Color(hex: "2A2326")
-                            if let im = r.image { Image(uiImage: im).resizable().scaledToFill() }
-                            if let l = r.label { Text(l).font(Typo.ui(800, 10)).foregroundStyle(.white).padding(6) }
-                        }.aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(HV.lime, lineWidth: selected == r.id ? 3 : 0))
-                    }.buttonStyle(.plain)
-                    }
+            // 段階59:頭は 部品(題 + 右上の とじる)・ つまみは システム(.ltSheet)
+            LTSheetHeader(title: LTCopy.s59IconTitle, onClose: onClose)
+            previewCircle.padding(.top, 14)
+                .gesture(MagnifyGesture().onChanged { v in zoom = IconPickerRulesS59.zoom(base: pinchBase, scale: v.magnification) }
+                    .onEnded { _ in pinchBase = zoom })
+                .onTapGesture(count: 2) { withAnimation(LTMotion.tap) { zoom = 1; pinchBase = 1 } }
+                .accessibilityAdjustableAction { d in
+                    zoom = IconPickerRulesS59.zoom(base: zoom, scale: d == .increment ? 1.1 : 1 / 1.1); pinchBase = zoom
                 }
-            }.padding(.horizontal, 16).padding(.top, 8)
+            if preview != nil {
+                Text(LTCopy.s59IconPinch).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 10)
+            }
+            // 段階59:撮る ・ ライブラリ だけ 同じ 段。消すは 下の 赤い 字の ボタンに 分ける(まちがえて 押さない)
+            HStack(spacing: 8) {
+                actionButton("camera", LTCopy.s59IconCamera) { showsCamera = true }
+                PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { actionLabel("photo", LTCopy.s59IconLibrary) }
+                    .buttonStyle(LTPressStyle(.button))
+            }.padding(.horizontal, 16).padding(.top, 16)
+            // 段階59:最近の 写真が ない 時は 見出しも マスも 出さない(空の 四角を 並べない)
+            if !shownRecent.isEmpty {
+                Text(LTCopy.s59IconRecent).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                    ForEach(shownRecent, id: \.id) { r in
+                        if r.locked { lockedTile(r.label ?? ProfileRevealRulesV170.lockedNote) } else {
+                        Button { withAnimation(LTMotion.card) { preview = r.image; selected = r.id; removed = false; zoom = 1; pinchBase = 1 } } label: {
+                            ZStack(alignment: .bottomLeading) {
+                                LTColor.surface3
+                                if let im = r.image { Image(uiImage: im).resizable().scaledToFill() }
+                                if let l = r.label { Text(l).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink).padding(6) }
+                            }.aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(LTColor.ink, lineWidth: selected == r.id ? 3 : 0))
+                        }.buttonStyle(LTPressStyle(.card, haptic: .select))
+                        }
+                    }
+                }.padding(.horizontal, 16).padding(.top, 8)
+            }
             Spacer(minLength: 8)
-            Button { Haptics.play(.success); onSave(removed ? nil : Self.circleData(preview, zoom: zoom)); onClose() } label: {
-                Text("これにする").font(Typo.ui(800, 18)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 54).background(HV.lime, in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.bottom, 24)
+            if preview != nil || current != nil, !removed {
+                Button { LTHaptics.play(.warning); preview = nil; removed = true; selected = nil; zoom = 1; pinchBase = 1 } label: {
+                    Text(LTCopy.s59IconRemove).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity, minHeight: 44)
+                }.buttonStyle(.plain).accessibilityIdentifier("icon.remove")
+            }
+            PrimaryButton(title: LTCopy.s59IconSave, size: .hero, haptic: nil) {
+                LTHaptics.play(.success); onSave(removed ? nil : Self.circleData(preview, zoom: zoom)); onClose()
+            }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 24)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: "141516"))
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(LTColor.sheet)
         .environment(\.colorScheme, .dark)
         .onChange(of: picked) { _, item in
             guard let item else { return }
-            Task { if let d = try? await item.loadTransferable(type: Data.self), let im = UIImage(data: d) { await MainActor.run { preview = im; selected = nil; removed = false; zoom = 1; Haptics.play(.sel) } } }
+            Task { if let d = try? await item.loadTransferable(type: Data.self), let im = UIImage(data: d) { await MainActor.run { preview = im; selected = nil; removed = false; zoom = 1; pinchBase = 1; LTHaptics.play(.select) } } }
         }
-        .fullScreenCover(isPresented: $showsCamera) { IconCamera { im in showsCamera = false; if let im { preview = im; selected = nil; removed = false; zoom = 1 } }.ignoresSafeArea() }
+        .fullScreenCover(isPresented: $showsCamera) { IconCamera { im in showsCamera = false; if let im { preview = im; selected = nil; removed = false; zoom = 1; pinchBase = 1 } }.ignoresSafeArea() }
     }
 
     /// F-E-02:まだ ひらいて いない 写真の 場所(鍵の 四角・押せない)。プロフィールの 鍵の 日と 同じ ミルクの 膜 + 鍵 + その 写真の 1行
@@ -79,8 +92,8 @@ struct IconPickerV81Sheet: View {
         ZStack {
             LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
             VStack(spacing: 4) {
-                Image(systemName: "lock.fill").font(.system(size: 14, weight: .semibold))
-                Text(note).font(LTFont.ui(10, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.95)
+                Image(systemName: "lock.fill").font(LTFont.fixed(14, weight: .semibold))
+                Text(note).font(LTFont.ui(12, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.95)
             }
             .foregroundStyle(LTColor.paperInk2).padding(.horizontal, 6)
         }
@@ -102,18 +115,19 @@ struct IconPickerV81Sheet: View {
             Circle().fill(Color.black).frame(width: 188, height: 188)
             Group {
                 if let preview { Image(uiImage: preview).resizable().scaledToFill().scaleEffect(zoom) }
-                else { Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, 72)).foregroundStyle(.white)) }
+                else { LTAvatar(name: name, size: 182) }          // 段階59:写真が ない 時は 人の 丸の 部品(1文字 + 色)
             }.frame(width: 182, height: 182).clipShape(Circle())
-            Circle().strokeBorder(HV.lime, lineWidth: 2).frame(width: 196, height: 196)
+            Circle().strokeBorder(LTColor.hairline2, lineWidth: 2).frame(width: 196, height: 196)
         }.frame(width: 200, height: 200)
     }
 
-    private func actionButton(_ icon: String, _ t: String, red: Bool, _ a: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.click); a() } label: { actionLabel(icon, t, red: red) }.buttonStyle(HVPress(scale: 0.96))
+    private func actionButton(_ icon: String, _ t: String, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { actionLabel(icon, t) }.buttonStyle(LTPressStyle(.button))
     }
-    private func actionLabel(_ icon: String, _ t: String, red: Bool) -> some View {
-        VStack(spacing: 8) { Image(systemName: icon).font(.system(size: 20, weight: .semibold)); Text(t).font(Typo.ui(800, 14)) }
-            .foregroundStyle(red ? Color(hex: "FF6B6B") : .white).frame(maxWidth: .infinity).frame(height: 64).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    private func actionLabel(_ icon: String, _ t: String) -> some View {
+        VStack(spacing: 8) { Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold)); Text(t).font(LTFont.ui(14, weight: .heavy)) }
+            .foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(minHeight: 64).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
     }
 
     /// 丸く 切って 512 × 512(JPEG 0.8)
@@ -147,5 +161,15 @@ private struct IconCamera: UIViewControllerRepresentable {
         init(done: @escaping (UIImage?) -> Void) { self.done = done }
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) { done(info[.originalImage] as? UIImage) }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { done(nil) }
+    }
+}
+
+/// 段階59:アイコンの 大きさ(ピンチ)。1〜3 倍の 間
+enum IconPickerRulesS59 {
+    static let range: ClosedRange<Double> = 1...3
+    static func zoom(base: Double, scale: Double) -> Double { min(range.upperBound, max(range.lowerBound, base * scale)) }
+    /// 最近の 写真の うち 並べる 物(鍵 か 絵が ある 物)
+    static func shown<T>(_ items: [(id: String, image: T?, label: String?, locked: Bool)]) -> [(id: String, image: T?, label: String?, locked: Bool)] {
+        items.filter { $0.locked || $0.image != nil }
     }
 }

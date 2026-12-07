@@ -8,7 +8,7 @@ struct LattagLockRingWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockRing, provider: LattagProvider()) { e in
             LattagLockRingView(model: e.model).widgetURL(LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("のこりの枚数").description("今日あと何枚撮れるか")
+        .configurationDisplayName(LTCopy.s59WidgetCount).description(LTCopy.s59WidgetCountDesc)
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -35,7 +35,7 @@ struct LattagLockOpenWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockOpen, provider: LattagProvider()) { e in
             LattagLockOpenView(model: e.model).widgetURL(LattagShared.Link.develop).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("9:00まで").description("9:00までの時間")
+        .configurationDisplayName(LTCopy.s59WidgetUntil9).description(LTCopy.s59WidgetUntil9Desc)
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -59,7 +59,7 @@ struct LattagLockRectWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockRect, provider: LattagProvider()) { e in
             LattagLockRectView(model: e.model).widgetURL(e.model.part == .day ? LattagShared.Link.yesterday() : LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("Lattag").description("24:00まで・きのう")
+        .configurationDisplayName(LTCopy.s59WidgetRect).description(LTCopy.s59WidgetRectDesc)
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -90,7 +90,7 @@ struct LattagLockInlineWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockInline, provider: LattagProvider()) { e in
             LattagLockInlineView(model: e.model).widgetURL(LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("1行").description("時計の上")
+        .configurationDisplayName(LTCopy.s59WidgetInline).description(LTCopy.s59WidgetInlineDesc)
         .supportedFamilies([.accessoryInline])
     }
 }

@@ -83,21 +83,21 @@ struct InviteCardSheetV136: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Capsule().fill(Color.white.opacity(0.25)).frame(width: 38, height: 5).frame(maxWidth: .infinity).padding(.top, 10).accessibilityHidden(true)
-            // v172 C2:見出しは 英語の セリフ(読み上げは「友だちをよぶ」)
-            Text(LTCopy.inviteSheetHeading).font(Typo.title(34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 16)
+            // v172 C2:見出しは 英語の セリフ(読み上げは「友だちをよぶ」)。段階59:つまみは システム(.ltSheet)
+            Text(LTCopy.inviteSheetHeading).font(Typo.title(34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 26)
                 .accessibilityLabel(LTCopy.inviteSheetTitle).accessibilityAddTraits(.isHeader)
             Text(LTCopy.inviteSheetSub).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.bottom, 4)
             group(LTCopy.inviteSheetDirect)
-            row(title: LTCopy.inviteSheetLine, note: LTCopy.inviteSheetDirect, id: "invite.line") { lineMark } action: { LTHaptics.play(.tap); sendLine() }
-            row(title: LTCopy.inviteSheetQr, note: LTCopy.inviteSheetDirect, id: "invite.qr") { icon("qrcode") } action: { LTHaptics.play(.tap); onShowQR() }
-            row(title: copied ? LTCopy.inviteSheetCopied : LTCopy.inviteSheetLink, note: LTCopy.inviteSheetDirect, id: "invite.link", last: true) { icon(copied ? "checkmark" : "link") } action: {
+            // 段階59:共有先は ShareTarget の 行(緑は LINE だけ)
+            ShareTargetRow(target: .line, title: LTCopy.inviteSheetLine, note: LTCopy.inviteSheetDirect) { sendLine() }.accessibilityIdentifier("invite.line")
+            ShareTargetRow(target: .qr, title: LTCopy.inviteSheetQr, note: LTCopy.inviteSheetDirect) { onShowQR() }.accessibilityIdentifier("invite.qr")
+            ShareTargetRow(target: .link, title: copied ? LTCopy.inviteSheetCopied : LTCopy.inviteSheetLink, note: LTCopy.inviteSheetDirect, showsDivider: false, haptic: nil) {
                 LTHaptics.play(.posted); UIPasteboard.general.string = text; copied = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-            }
+            }.accessibilityIdentifier("invite.link")
             group(LTCopy.inviteSheetApprove)
-            row(title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove, id: "invite.story", last: true) { icon("plus.rectangle.portrait") } action: { LTHaptics.play(.tap); shareStory() }
+            ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove, showsDivider: false) { shareStory() }.accessibilityIdentifier("invite.story")
             Button { LTHaptics.play(.tap); dismiss() } label: {
                 Text(LTCopy.inviteSheetLater).font(LTFont.ui(14, weight: .black)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).frame(minHeight: 44)
             }.buttonStyle(.plain).frame(maxWidth: .infinity).padding(.top, 6)
@@ -125,34 +125,6 @@ struct InviteCardSheetV136: View {
     }
 
     private struct Line: Shape { func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p } }
-
-    private func row<I: View>(title: String, note: String, id: String, last: Bool = false, @ViewBuilder icon: () -> I, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                icon().frame(width: 28, height: 28)
-                Text(title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
-                    .contentTransition(.opacity)
-                Spacer(minLength: 8)
-                Image(systemName: "arrow.right").font(LTFont.fixed(15, weight: .regular)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-            .overlay(alignment: .bottom) { if !last { Rectangle().fill(LTColor.hairline).frame(height: 1) } }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleV147(scale: 0.98))
-        .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(note).accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier(id)
-    }
-
-    private func icon(_ name: String) -> some View {
-        Image(systemName: name).font(LTFont.fixed(19, weight: .regular)).foregroundStyle(.white).frame(width: 28, height: 28)
-    }
-
-    private var lineMark: some View {
-        Image(systemName: "message.fill").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(.white)
-            .frame(width: 28, height: 28).background(LTColor.lineV172, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .accessibilityHidden(true)
-    }
 
     private func sendLine() {
         if let u = InviteCardRulesV136.lineURL(text: text), UIApplication.shared.canOpenURL(u) { UIApplication.shared.open(u, options: [:]) { ok in if ok { NotifAskCenter.shared.noteInviteHandOff() } } }   // F-A-12:LINE が ひらけた 時 だけ。もどった 時に 1回
