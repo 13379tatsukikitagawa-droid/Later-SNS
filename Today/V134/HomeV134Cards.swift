@@ -134,10 +134,12 @@ struct PostV134: View {
         let p = photo
         return ZStack {
             Color(hex6: 0x1A1A1D)
-            if let img = p.image {
-                // F-B-10:まだの 写真は 1回 だけ 作った 小さい ぼかしの 絵(表示の たびに blur を かけない)
-                if p.opened { Image(uiImage: img).resizable().scaledToFill() }
-                else { Image(uiImage: p.lockedPlate ?? Self.lockedImage(id: p.id, img)).resizable().scaledToFill() }   // ふつうは 受けとった 時に 作った 絵(lockedPlate)
+            FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
+                if let img = shownImage {
+                    // F-B-10:まだの 写真は 1回 だけ 作った 小さい ぼかしの 絵(表示の たびに blur を かけない)
+                    if p.opened { Image(uiImage: img).resizable().scaledToFill() }
+                    else { Image(uiImage: p.lockedPlate ?? Self.lockedImage(id: p.id, img)).resizable().scaledToFill() }   // ふつうは 受けとった 時に 作った 絵(lockedPlate)
+                }
             }
             if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
         }

@@ -1,5 +1,7 @@
 import UIKit
+import SwiftUI
 import SwiftData
+import os
 import ImageIO
 import CryptoKit
 internal import Combine
@@ -41,9 +43,13 @@ actor AsyncLimiterV12 {
 /// ・表示の 大きさに 縮めて(ImageIO のサムネイル)裏で ひらく(メインスレッドで 読みこみ・展開を しない)
 /// ・メモリは 枚数と 大きさ(バイト)の 両方に 上限 ・ ダウンロードは 4本まで
 /// ・置き場所は Caches(iCloud の バックアップに 入れない。7日で 消える 写真を のこさない)
+/// 段階25:写真(p-)は 投稿(posts)に 持たせない(キー だけ)。表示する 部品(FeedPhotoReaderV25)が 出て いる 間 だけ にぎる。
+/// 写真と 小さな 絵(アイコン ・ ぼかし)は べつの 入れ物(大きな 写真が アイコンを 追い出さない)
 nonisolated enum FeedImageCache {
-    /// メモリの 上限:展開した 大きさ(幅 × 高さ × 4)の 合計
+    /// メモリの 上限:展開した 大きさ(幅 × 高さ × 4)の 合計(写真 + 小さな 絵)
     static let memoryCostLimit = 48 * 1024 * 1024
+    /// そのうち 写真(p-)の 分。のこりは アイコン ・ ぼかし
+    static let photoCostLimit = 40 * 1024 * 1024
     static let memoryCountLimit = 80
     static let downloadLimit = 4
     /// 表示の 大きさ(長い 辺の 画素)。写真 = 画面の 幅の チェキ(1440px の 焼いた 写真より 大きく しない)・アイコン = 128pt × 3・ぼかし = 小さく
@@ -56,18 +62,38 @@ nonisolated enum FeedImageCache {
     private static let mem: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
         c.countLimit = memoryCountLimit
-        c.totalCostLimit = memoryCostLimit
+        c.totalCostLimit = memoryCostLimit - photoCostLimit
         return c
     }()
-    static var memoryTotalCostLimit: Int { mem.totalCostLimit }
+    private static let photoMem: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = memoryCountLimit
+        c.totalCostLimit = photoCostLimit
+        return c
+    }()
+    private static func cache(for key: String) -> NSCache<NSString, UIImage> { isPhoto(key) ? photoMem : mem }
+    static func isPhoto(_ key: String) -> Bool { key.hasPrefix("p-") }
+    static var memoryTotalCostLimit: Int { mem.totalCostLimit + photoMem.totalCostLimit }
     static let downloads = AsyncLimiterV12(limit: downloadLimit)
 
-    /// 写真の 置き場所(Caches/FriendFeed/img・バックアップから 外す 印も つける)
-    static var dir: URL {
+    /// 段階25:ディスクに ある と 分かって いる キー(メインスレッドで ファイルを 見に 行かない ため)
+    private static let onDisk = OSAllocatedUnfairLock(initialState: Set<String>())
+    /// メモリ か ディスクに ある(= 表示する 側が 裏で 読める)
+    static func isStored(_ key: String) -> Bool { memory(key) != nil || onDisk.withLock { $0.contains(key) } }
+
+    /// 写真の 置き場所(Caches/FriendFeed/img・バックアップから 外す 印も つける)。作るのは 1回 だけ
+    static let dir: URL = makeDir()
+    @discardableResult private static func makeDir() -> URL {
         var d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("FriendFeed/img", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         excludeFromBackup(&d)
         return d
+    }
+    /// 書く(フォルダが 消されて いたら 1回 だけ 作りなおす)
+    private static func write(_ d: Data, _ key: String) -> Bool {
+        if (try? d.write(to: file(key), options: .atomic)) != nil { return true }
+        makeDir()
+        return (try? d.write(to: file(key), options: .atomic)) != nil
     }
     /// 前の 置き場所(Application Support。バックアップに 入って いた)。1回 だけ 消す
     static var legacyDir: URL {
@@ -88,10 +114,13 @@ nonisolated enum FeedImageCache {
         guard let cg = image.cgImage else { return Int(image.size.width * image.scale * image.size.height * image.scale * 4) }
         return cg.bytesPerRow * cg.height
     }
-    private static func remember(_ img: UIImage, _ key: String) { mem.setObject(img, forKey: key as NSString, cost: cost(of: img)) }
+    private static func remember(_ img: UIImage, _ key: String) {
+        cache(for: key).setObject(img, forKey: key as NSString, cost: cost(of: img))
+        onDisk.withLock { _ = $0.insert(key) }
+    }
 
     /// メモリに ある 時 だけ(画面を 組み立てる 時に 使う。ディスクは 読まない)
-    static func memory(_ key: String) -> UIImage? { mem.object(forKey: key as NSString) }
+    static func memory(_ key: String) -> UIImage? { cache(for: key).object(forKey: key as NSString) }
 
     /// 表示の 大きさに 縮めて ひらく(ImageIO。展開も ここで 済ませる)
     static func decode(_ data: Data, maxPixel: Int) -> UIImage? {
@@ -120,19 +149,87 @@ nonisolated enum FeedImageCache {
             return d
         }
         guard let d = got, let img = decode(d, maxPixel: maxPixel(forKey: key)) else { return nil }
-        try? d.write(to: file(key), options: .atomic)
+        _ = write(d, key)
         remember(img, key)
         return img
     }
-    /// 7日を すぎた 画像を 消す(撮影から 7日で 消える 約束)
-    static func prune(olderThanDays days: Double = 7) {
+    /// 段階25:写真は ディスクに 置く だけ(ひらかない ・ メモリに 入れない)。ひらくのは 表示する 部品が 出た 時。置けたら true
+    @concurrent static func prefetch(key: String, url: URL) async -> Bool {
+        if isStored(key) { return true }
+        if FileManager.default.fileExists(atPath: file(key).path) { onDisk.withLock { _ = $0.insert(key) }; return true }
+        let got: Data? = await downloads.run {
+            guard let (d, r) = try? await URLSession.shared.data(from: url), (r as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            return d
+        }
+        guard let d = got, let src = CGImageSourceCreateWithData(d as CFData, nil), CGImageSourceGetCount(src) > 0, write(d, key) else { return false }
+        onDisk.withLock { _ = $0.insert(key) }
+        return true
+    }
+    /// 段階25:元の データを ディスクに 置く(テスト ・ 前に とった 分)。メモリには 入れない
+    @concurrent static func store(_ d: Data, key: String) async -> Bool {
+        guard write(d, key) else { return false }
+        onDisk.withLock { _ = $0.insert(key) }
+        return true
+    }
+    /// ディスクに ある キーを 裏で 調べて 覚える(ひらかない)。見つかった 数
+    @concurrent static func markStoredOnDisk(_ keys: [String]) async -> Int {
+        let fm = FileManager.default
+        let found = keys.filter { fm.fileExists(atPath: file($0).path) }
+        onDisk.withLock { $0.formUnion(found) }
+        return found.count
+    }
+    /// 7日を すぎた 画像を 消す(撮影から 7日で 消える 約束)。ファイルを 見て 回るので メインスレッドでは 呼ばない(pruneInBackground)
+    static func prune(olderThanDays days: Double = 7, in folder: URL = dir) {
         removeLegacy()
         let limit = Date().addingTimeInterval(-days * 86_400)
-        for u in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
-            if let m = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m < limit { try? FileManager.default.removeItem(at: u) }
+        var gone: [String] = []
+        for u in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
+            if let m = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m < limit, (try? FileManager.default.removeItem(at: u)) != nil {
+                gone.append(u.deletingPathExtension().lastPathComponent)
+            }
         }
+        if !gone.isEmpty { onDisk.withLock { $0.subtract(gone) } }
     }
-    static func clear() { mem.removeAllObjects(); try? FileManager.default.removeItem(at: dir); removeLegacy() }
+    /// 段階25:prune を MainActor の 外で(待たない)
+    static func pruneInBackground() { Task.detached(priority: .utility) { prune() } }
+    static func clear() {
+        mem.removeAllObjects(); photoMem.removeAllObjects(); onDisk.withLock { $0.removeAll() }
+        try? FileManager.default.removeItem(at: dir); makeDir(); removeLegacy()
+    }
+    /// テスト 用:メモリ だけ 空に する(ディスクの 写真は のこす)
+    static func clearMemory() { mem.removeAllObjects(); photoMem.removeAllObjects() }
+}
+
+/// 段階25:友だちの 写真を 出す 部品。投稿は キー だけ 持つ ので、出て いる 間 だけ ここで 絵を にぎる。
+/// 絵が メモリに あれば すぐ、無ければ 裏で ディスクから 読む(メインスレッドで 読まない)。写真が 自分の(image が ある)時は そのまま
+struct FeedPhotoReaderV25<Content: View>: View {
+    let photo: YesterdayV64Input.Photo?
+    @ViewBuilder var content: (UIImage?) -> Content
+    @State private var held: Held?
+
+    struct Held { let key: String; let image: UIImage }
+
+    var body: some View {
+        content(Self.resolve(photo, held: held))
+            .task(id: Self.taskID(photo)) { await load() }
+    }
+
+    /// 出す 絵:自分の 絵 → にぎって いる 絵(同じ キー の 時 だけ)→ メモリ。無ければ nil(枠だけ 出る)
+    static func resolve(_ photo: YesterdayV64Input.Photo?, held: Held?) -> UIImage? {
+        guard let photo else { return nil }
+        if let i = photo.image { return i }
+        guard let k = photo.imageKey else { return nil }
+        if let held, held.key == k { return held.image }
+        return FeedImageCache.memory(k)
+    }
+    /// キー か「ディスクに 来た」が かわったら 読みなおす
+    static func taskID(_ photo: YesterdayV64Input.Photo?) -> String { "\(photo?.imageKey ?? "")|\(photo?.imageReady == true)" }
+
+    private func load() async {
+        guard let photo, photo.image == nil, let k = photo.imageKey else { held = nil; return }
+        if let held, held.key == k { return }
+        if let img = await FeedImageCache.cached(k) { held = .init(key: k, image: img) }
+    }
 }
 
 /// F-Z-09:自分の アイコンを サーバーへ 送った 印(アカウント + 元の 写真の SHA-256)。同じ なら 縮めも 送りも しない。
@@ -175,7 +272,8 @@ nonisolated enum FeedBuilder {
     static func blurKey(_ id: String) -> String { "b-\(id)" }
 
     /// のせた 人は 1人 = 1つの 投稿(新しい 順に 3枚まで)。のせた 人は「まだ」から 外す。「まだ」は ぼかしだけ(撮った 時刻は 持たない)
-    static func posts(from f: FeedDTO, image: (String) -> UIImage?) -> [YesterdayV64Input.Post] {
+    /// 段階25:写真は 絵を 入れず キー だけ(`imageKey`)。`stored` = ディスク か メモリに ある(表示する 側が 読みに 行く 合図)。アイコン ・ ぼかしは 小さいので 絵で
+    static func posts(from f: FeedDTO, image: (String) -> UIImage?, stored: (String) -> Bool = { _ in false }) -> [YesterdayV64Input.Post] {
         var out: [YesterdayV64Input.Post] = []
         var order: [String] = []
         var byOwner: [String: [FeedDTO.Posted]] = [:]
@@ -185,7 +283,8 @@ nonisolated enum FeedBuilder {
             guard let o = list.first?.owner else { continue }
             let photos = list.prefix(3).map { s -> YesterdayV64Input.Photo in
                 let (d, t) = jst(s.takenAt)
-                return .init(id: s.id, image: image(photoKey(s.id)), time: t, tag: s.tags?.first, music: nil, captured: d, opened: true)
+                let key = photoKey(s.id)
+                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key))
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: "きのう", photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
@@ -245,20 +344,22 @@ final class FriendFeedStore: ObservableObject {
     }
     private func rebuild() {
         guard let dto else { posts = []; return }
-        posts = FeedBuilder.posts(from: dto) { FeedImageCache.memory($0) }      // F-Z-09:組み立ては メモリ だけ(ディスクは 裏で 読む)
+        // F-Z-09:組み立ては メモリ だけ(ディスクは 裏で 読む)。段階25:写真は キー だけ(絵は 表示する 部品が にぎる)
+        posts = FeedBuilder.posts(from: dto, image: { FeedImageCache.memory($0) }, stored: FeedImageCache.isStored)
     }
 
     /// F-Z-09:前に とった 画像を ディスクから 裏で 読む(縮めて ひらく)。読めたら 画面を 組みなおす
     private func warmFromDisk() async {
         var keys: [String] = []
+        var photoKeys: [String] = []
         if let f = dto {
-            for p in f.posted ?? [] { keys.append(FeedBuilder.photoKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
+            for p in f.posted ?? [] { photoKeys.append(FeedBuilder.photoKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
             for p in f.pending ?? [] { keys.append(FeedBuilder.blurKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
         }
         if let r = roster {
             for p in r.friends + r.requests.map(\.person) + r.requests.flatMap(\.mutual) where p.avatarUrl != nil { keys.append(Self.avatarKey(p)) }
         }
-        var found = 0
+        var found = await FeedImageCache.markStoredOnDisk(photoKeys)      // 段階25:写真は ある か だけ 見る(ひらかない)
         for k in Set(keys) where FeedImageCache.memory(k) == nil { if await FeedImageCache.cached(k) != nil { found += 1 } }
         guard found > 0 else { return }
         rebuild(); objectWillChange.send()
@@ -291,7 +392,7 @@ final class FriendFeedStore: ObservableObject {
     func refresh(_ why: String) async {
         guard SocialBackend.isAPI, !loading else { return }
         loading = true; defer { loading = false }
-        FeedImageCache.prune()
+        FeedImageCache.pruneInBackground()          // 段階25:ファイルの 走査は MainActor の 外で
         await LattagAPI.ensureMe()
         await syncMeFromProfile()
         await refreshRoster()
@@ -359,17 +460,21 @@ final class FriendFeedStore: ObservableObject {
     private func loadImages(_ f: FeedDTO) async {
         var jobs: [(String, URL)] = []
         for p in f.posted ?? [] {
-            if let u = p.url.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.photoKey(p.id), u)) }
+            if let u = p.url.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.photoKey(p.id), u)) }      // 写真は ディスクに 置く だけ(prefetch)
             if let o = p.owner, let k = FeedBuilder.avatarKey(o), let u = o.avatarUrl.flatMap(URL.init(string:)) { jobs.append((k, u)) }
         }
         for p in f.pending ?? [] {
             if let u = p.blurUrl.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.blurKey(p.id), u)) }
             if let o = p.owner, let k = FeedBuilder.avatarKey(o), let u = o.avatarUrl.flatMap(URL.init(string:)) { jobs.append((k, u)) }
         }
-        let todo = jobs.filter { FeedImageCache.memory($0.0) == nil }       // ディスクに ある 分は fetch が 裏で 読む
+        // 写真:ディスクに ある 分は 表示する 側が 裏で 読む ・ アイコン ・ ぼかし:メモリに 無ければ fetch(ディスクに ある 分は 裏で 読む)
+        let todo = jobs.filter { FeedImageCache.isPhoto($0.0) ? !FeedImageCache.isStored($0.0) : FeedImageCache.memory($0.0) == nil }
         guard !todo.isEmpty else { return }
         await withTaskGroup(of: Void.self) { g in
-            for (k, u) in todo { g.addTask { _ = await FeedImageCache.fetch(key: k, url: u) } }
+            for (k, u) in todo {
+                if FeedImageCache.isPhoto(k) { g.addTask { _ = await FeedImageCache.prefetch(key: k, url: u) } }
+                else { g.addTask { _ = await FeedImageCache.fetch(key: k, url: u) } }
+            }
             var n = 0
             for await _ in g { n += 1; if n % 3 == 0 || n == todo.count { await MainActor.run { self.rebuild() } } }
         }

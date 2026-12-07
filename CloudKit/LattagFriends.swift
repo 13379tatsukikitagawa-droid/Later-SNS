@@ -110,18 +110,17 @@ enum LattagFriends {
 
     private static var syncedFor: String?
     /// F-Z-09:アイコンは 変えた 時だけ わたす(avatarJPEG = nil は 送らない)。戻り値 = アイコンを 送れた
+    /// 段階25:名前 ・ タグの 印(syncedFor)は PATCH が 通った 時 だけ。アイコンの 印は 入れない(AvatarSyncMarkV12 が PUT の 成功の あとで 入れる)。
+    /// PUT が 失敗したら 次も わたされて 送りなおす
     @discardableResult
     static func syncMe(name: String, tags: [String], avatarJPEG: Data?) async -> Bool {
         guard on else { return false }
         await LattagAPI.ensureMe()
-        let key = "\(name)|\(tags.joined(separator: ","))|\(avatarJPEG?.count ?? 0)"
-        guard syncedFor != key else { return false }
-        var body: [String: Any] = [:]
-        let n = String(name.prefix(20)); if !n.isEmpty { body["display_name"] = n }
-        body["tags"] = Array(tags.prefix(3)).map { ["t": String($0.prefix(10))] }
-        if (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil { syncedFor = key }
-        guard let avatarJPEG, avatarJPEG.count < 200_000 else { return false }
-        return (try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: avatarJPEG, contentType: "image/jpeg")) != nil
+        let r = await MeSyncV25.run(name: name, tags: tags, avatarJPEG: avatarJPEG, syncedFor: syncedFor,
+                                    patch: { body in (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil },
+                                    put: { jpeg in (try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: jpeg, contentType: "image/jpeg")) != nil })
+        syncedFor = r.syncedFor
+        return r.avatarSent
     }
 
     /// v161:カバーと 名前の 絵文字を サーバーに そろえる。coverClientID = 端末の 写真の ID(`ls-<ms>`・サーバーの client_shot_id)。
@@ -169,4 +168,28 @@ nonisolated enum RosterCache {
 extension Notification.Name {
     /// Friend・申請が かわった(サーバーの 一覧を 取りなおした / 通知が 来た)。Home・Today が 自分の 一覧を 取りなおす
     static let lattagFriendsChanged = Notification.Name("lattagFriendsChanged")
+}
+
+/// 段階25:自分の 名前 ・ タグ ・ アイコンを サーバーに そろえる 手順(送る 所は 外から わたす ・ テストで 失敗を まねる)
+/// ・名前 ・ タグ:前に 通った 物と 同じ なら PATCH しない。印は PATCH が 通った あと だけ
+/// ・アイコン:わたされた 時 だけ PUT(わたすか どうかは AvatarSyncMarkV12。印は PUT が 通った あとで 呼ぶ 側が 入れる)
+enum MeSyncV25 {
+    struct Result: Equatable { var syncedFor: String?; var avatarSent: Bool }
+    static let avatarMaxBytes = 200_000
+
+    static func profileKey(name: String, tags: [String]) -> String { "\(name)|\(tags.joined(separator: ","))" }
+
+    static func run(name: String, tags: [String], avatarJPEG: Data?, syncedFor: String?,
+                    patch: ([String: Any]) async -> Bool, put: (Data) async -> Bool) async -> Result {
+        let key = profileKey(name: name, tags: tags)
+        var mark = syncedFor
+        if mark != key {
+            var body: [String: Any] = [:]
+            let n = String(name.prefix(20)); if !n.isEmpty { body["display_name"] = n }
+            body["tags"] = Array(tags.prefix(3)).map { ["t": String($0.prefix(10))] }
+            if await patch(body) { mark = key }
+        }
+        guard let avatarJPEG, avatarJPEG.count < avatarMaxBytes else { return .init(syncedFor: mark, avatarSent: false) }
+        return .init(syncedFor: mark, avatarSent: await put(avatarJPEG))
+    }
 }

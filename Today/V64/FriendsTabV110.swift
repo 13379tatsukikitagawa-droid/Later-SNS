@@ -216,12 +216,14 @@ struct FriendsTabV110: View {
                 Spacer(minLength: 0)
                 Text("···").font(Typo.ui(900, 18)).foregroundStyle(.white).frame(width: 44, height: 44)
             }.padding(.horizontal, 18)
-            cheki(big?.image, hidden: hidden, key: "y110\(post.id)", caption: hidden ? "" : (post.caption ?? ""), index: index, wiggleID: post.id)
-                .onTapGesture {
-                    guard !hidden, let big else { return }
-                    Haptics.play(.tick)
-                    onViewPhoto(.init(id: big.id, photo: big.image, name: post.name, time: big.time, tag: big.tag, music: big.music))
-                }
+            FeedPhotoReaderV25(photo: big) { img in        // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
+                cheki(img, hidden: hidden, key: "y110\(post.id)", caption: hidden ? "" : (post.caption ?? ""), index: index, wiggleID: post.id)
+                    .onTapGesture {
+                        guard !hidden, let big else { return }
+                        Haptics.play(.tick)
+                        onViewPhoto(.init(id: big.id, photo: img, name: post.name, time: big.time, tag: big.tag, music: big.music))
+                    }
+            }
             if !post.friendID.isEmpty, DirectMessages.isEnabled {
                 HStack { Spacer(); PopButton(title: "チャット", kind: .ghost, small: true) { actions.openChat(post.friendID, post.name) } }.padding(.horizontal, 22)
             }
