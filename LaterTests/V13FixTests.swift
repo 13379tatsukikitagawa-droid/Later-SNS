@@ -43,24 +43,6 @@ struct V13FixTests {
         #expect(PhotoDevelop.isDeveloped(takenAt: taken, now: date(1, 9, 0)))
     }
 
-    @Test func プロフィールの判定も同じ関数() {
-        for taken in [date(0, 9, 0), date(0, 14), date(-1, 23, 59)] {
-            for now in [date(0, 8, 59), date(0, 9, 0), date(1, 8, 59), date(1, 9, 0)] {
-                // 【B】プロフィールも OwnReveal(前日の 写真は 今日 撮った枚数だけ ひらく)
-                #expect(ProfileShot.isOpened(capturedAt: taken, now: now, ownCaptureDates: [taken]) == OwnReveal.isOpen(takenAt: taken, now: now, ownCaptureDates: [taken]))
-            }
-        }
-    }
-
-    @Test func 撮った直後のプロフィールに_写真を出さない() {
-        let taken = date(0, 14)
-        let source = ProfileShot.Source(dayKey: ExposureDayStore.dayKey(for: taken), captureDate: taken, colorHex: "FF8800", locationName: nil, tags: [], groups: [ProfileShareGroup(name: "ゼミ", otherMemberCount: 3)], isOnMondo: false)
-        let point = ProfileShot.visibleShots(from: [source], now: date(0, 14, 1)).first
-        #expect(point?.opened == false)
-        #expect(point?.showsPhoto == false)
-        #expect(point?.color == nil)
-    }
-
     @Test func 七日のフィルム_今日と_9時前の昨日は現像中() {
         let film = HomeLayerRules.filmToday(state: .night, shotsToday: 1)
         #expect(film == .developing)

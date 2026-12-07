@@ -71,7 +71,7 @@ enum HomeHapticPattern {
     }
 }
 
-// MARK: - MONDO のハッシュタグ・ランキング
+// MARK: - 位置の共有
 
 /// 位置の共有のモード。初期値はオフ。
 enum GroupLocationMode: String, CaseIterable, Codable {

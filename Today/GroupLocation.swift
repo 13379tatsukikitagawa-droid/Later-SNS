@@ -5,7 +5,7 @@ import SwiftData
 /// 位置の共有(グループごと・一人ひとり)の、端末の中の記録と保存の処理。
 /// 緯度経度は、取った時点で約500mの格子に丸める。正確な GPS は、どこにも持たない。
 
-/// 撮影画面で取れた位置を、丸めた値でだけ、メモリに持つ(MondoPlaceCache と同じ考え方)。
+/// 撮影画面で取れた位置を、丸めた値でだけ、メモリに持つ。
 @MainActor
 enum ApproxLocationCache {
     static var latest: (latitude: Double, longitude: Double, at: Date)?

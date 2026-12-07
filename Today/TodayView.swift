@@ -384,8 +384,7 @@ struct TodayView: View {
             onRetry: retryYesterday,
             onClose: closeYesterday,
             everyoneHasPhotos: !groupItems(.everyone).isEmpty,
-            showsTodayCard: filmUsed > 0,
-            offersMondo: false   // v110:Mondo は なくした(範囲に 出さない)
+            showsTodayCard: filmUsed > 0
         )
     }
 
@@ -1918,14 +1917,13 @@ struct TodayView: View {
                 image: snapshot.image,
                 capturedAt: snapshot.capturedAt,
                 groups: snapshot.groups,
-                showsMondo: false,   // v110:Mondo は なくした
                 totalCount: snapshot.totalCount,
                 tag: snapshot.tag,
                 playsUnlock: decidePlaysUnlock,
                 haptics: haptics,
                 onDecide: decide,
                 onFinished: { outcome in
-                    let summary = ProfileShot.shareSummary(groups: snapshot.groups, isOnMondo: false)
+                    let summary = ProfileShot.shareSummary(groups: snapshot.groups)
                     let text = outcome == .posted
                         ? (summary.isEmpty ? "投稿しました" : "投稿しました\n" + summary)
                         : "消しました\n昨日の1枚"

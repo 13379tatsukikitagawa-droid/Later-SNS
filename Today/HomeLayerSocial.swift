@@ -90,7 +90,7 @@ enum LampGroupSync {
     }
 }
 
-// MARK: - 昨日の世界のことば(Mondo の集計から、ことばだけ)
+// MARK: - 昨日の世界のことば(前の 集計の のこり。新しく 書く 所は もう ない)
 
 enum WorldWordsStore {
     private static let key = "worldWords.v1"
@@ -111,20 +111,6 @@ enum WorldWordsStore {
         let count: Int
         let tones: [String]
         var id: String { tag }
-    }
-
-    static func record(_ summary: MondoDaySummary) {
-        let ranked = summary.topTags.sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag < $1.tag }
-        let tones: [[String]] = ranked.map { item in
-            Array(summary.entries.filter { $0.tags.contains(item.tag) }.compactMap(\.toneHex).prefix(3))
-        }
-        let cached = Cached(dayKey: summary.dayKey, words: ranked.map(\.tag), counts: ranked.map(\.count), tones: tones, countryCount: summary.countryCount)
-        UserDefaults.standard.set(try? JSONEncoder().encode(cached), forKey: key)
-    }
-
-    /// その日の集計(ことば)を持っているか(ことばが0こでも true)
-    static func hasDay(_ dayKey: String) -> Bool {
-        load()?.dayKey == dayKey
     }
 
     /// 昨日のことば(上位から)。昨日の集計でなければ空

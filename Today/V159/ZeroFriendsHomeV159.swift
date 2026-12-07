@@ -177,7 +177,7 @@ struct ZeroFriendsInviteTilesV170: View {
 
 // MARK: 知りあいかも(連絡先の 許可は ここで はじめて)
 
-/// F-D-07:古い later-social への 問いあわせと 照合は 止めた(ContactDiscoveryRulesV143.serverMatching)。
+/// F-D-07:古い later-social への 問いあわせと 照合は 止めた(照合の 画面 ContactFinderV143 は 段階31 で 消した)。
 /// 行は 起きる ことの とおり「連絡先から招待」。押した 時に はじめて 連絡先の 許可を 聞き、招待の 一覧を ひらく(v169)。
 /// 見出し「知りあいかも」を のこすか かくすかは 未決定(決めてほしいこと 20)なので 今の まま
 struct ZeroFriendsSuggestionsV159: View {

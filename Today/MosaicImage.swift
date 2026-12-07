@@ -75,7 +75,18 @@ enum MosaicRenderer {
 
     /// 平均の色(mosaicTiny が無いときの、色だけの代わり)
     static func averageColor(fromTiny tiny: Data) -> Color? {
-        guard let hex = MondoImageSanitizer.averageColorHex(tiny) else { return nil }
+        guard let hex = averageColorHex(tiny) else { return nil }
         return Color(hex: hex)
+    }
+
+    /// 写真の 平均の 色(6桁の hex)。8px に 縮めてから 1px に まとめる
+    static func averageColorHex(_ data: Data) -> String? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 8] as CFDictionary) else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return String(format: "%02X%02X%02X", pixel[0], pixel[1], pixel[2])
     }
 }

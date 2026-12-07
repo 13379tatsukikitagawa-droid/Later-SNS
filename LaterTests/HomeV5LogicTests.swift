@@ -46,12 +46,6 @@ struct HomeV5LogicTests {
         #expect(HomeHapticPattern.pulses([]).isEmpty)
     }
 
-    // MARK: - ハッシュタグのランキング
-
-    private func entry(_ id: String, tags: [String], day: String = "2026-10-25") -> MondoEntry {
-        MondoEntry(id: id, mondoID: "m-\(id)", name: id, place: nil, tags: tags, dayKey: day, toneHex: nil, isMine: false)
-    }
-
     // MARK: - 位置の共有
 
     @Test func locationModeCyclesOffShotPlaceNowOff() {

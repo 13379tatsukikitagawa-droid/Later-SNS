@@ -31,9 +31,9 @@ struct Stage29ReviewFixesTests {
         #expect(FriendLinkSheetV108.phase(approved: false, outcome: .requested) == .sent)
     }
 
-    @Test("QR ・ 連絡先 ・ リンク ・ 招待の 申請は sendOutcome を 見て 友だちなら .friend")
+    @Test("QR ・ リンク ・ 招待の 申請は sendOutcome を 見て 友だちなら .friend")
     func callersUseOutcome() {
-        let files = ["Today/FriendQRScanView.swift", "Today/V134/ContactFinderV143.swift", "Today/V64/FriendLinkSheetV108.swift", "Today/GroupJoinFlow.swift"]
+        let files = ["Today/FriendQRScanView.swift", "Today/V64/FriendLinkSheetV108.swift", "Today/GroupJoinFlow.swift"]
         for path in files {
             guard let s = Stage29Source.text(path) else { return }
             #expect(s.contains("FriendRequests.sendOutcome("), "\(path)")

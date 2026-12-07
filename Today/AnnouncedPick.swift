@@ -3,7 +3,7 @@ import UIKit
 
 // 発表された一枚(世界の一枚・グループの一枚)の見た目。
 // 集計の方法(DailyPick の作成・9:00 の集計)はまだ決まっていないので、ここは「ローカルの仮の状態」。
-// 何も入っていない間は、MONDO のカードも GROUP のタイルも出さない(初日・灯ゼロの日と同じ)。
+// 何も入っていない間は、カードも GROUP のタイルも出さない(初日・灯ゼロの日と同じ)。
 
 /// 発表された一枚(画面に出すぶんだけ)
 struct AnnouncedPick: Equatable, Identifiable {
@@ -13,7 +13,6 @@ struct AnnouncedPick: Equatable, Identifiable {
     let scope: String
     let photoRecordName: String
     let tags: [String]
-    let source: ViewerPage.Source
     /// グループの一枚:撮った人の丸
     var authorSeed: UUID?
     var authorImage: Data?

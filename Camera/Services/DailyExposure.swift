@@ -346,8 +346,6 @@ enum DailyExposureStore {
         if video == nil { LattagShotSync.enqueue(imageData: imageData, captureDate: captureDate, tags: tags, place: locationName, music: music) }
         RecapTallyV152.fold([(QueuedShot.clientID(for: captureDate), captureDate, tags)])     // F-E-07:撮った 時に 数える
 
-        // Mondo への公開は、翌日「投稿する」を選んだとき(YesterdayPostStore.post)。
-
         guard let cloudKitManager = CloudKitManager.current else { return }
         Task {
             for (photo, group) in inserted {
@@ -424,7 +422,7 @@ enum YesterdayPostStore {
         Task { await manager?.sendPendingChangesNow() }
     }
 
-    /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ Mondo の 公開を 消す
+    /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ 前に Mondo に 出した 1枚(v110 で Mondo は なくした ・ 取り下げ だけ のこす)を 消す
     static func deleteOwn(_ photos: [LaterPhoto], context: ModelContext) {
         LattagReveal.sync(.delete, captureDates: photos.map(\.captureDate))             // サーバー:消す(API モードだけ。端末の 写真は 今までどおり 消す)
         RecapTallyV152.forget(captureDates: photos.map(\.captureDate))                   // F-E-07:自分で 消した 1枚は Recap からも 消す
