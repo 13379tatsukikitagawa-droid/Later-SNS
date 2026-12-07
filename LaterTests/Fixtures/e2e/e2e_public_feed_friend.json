@@ -1,0 +1,57 @@
+{
+  "me": [],
+  "posted": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "owner": {
+        "uid": "sim_pub_a",
+        "handle": "sim_pub_a",
+        "name": "あおい",
+        "avatarUrl": null,
+        "tags": [
+          {
+            "t": "散歩"
+          }
+        ]
+      },
+      "url": "https://api.lattag.test/m/c2hvdHMvc2ltX3B1Yl9hLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMS9mdWxsLmpwZw?e=1796172900&s=signature",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "postedAt": "2026-12-02T00:40:00.000Z",
+      "tags": [
+        "夕焼け"
+      ],
+      "place": "目黒区",
+      "song": null,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "owner": {
+        "uid": "sim_pub_a",
+        "handle": "sim_pub_a",
+        "name": "あおい",
+        "avatarUrl": null,
+        "tags": [
+          {
+            "t": "散歩"
+          }
+        ]
+      },
+      "url": "https://api.lattag.test/m/c2hvdHMvc2ltX3B1Yl9hLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMi9mdWxsLmpwZw?e=1796172900&s=signature",
+      "takenAt": "2026-12-01T11:30:00.000Z",
+      "postedAt": "2026-12-02T00:40:00.000Z",
+      "tags": [
+        "家"
+      ],
+      "place": "目黒区",
+      "song": null,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null
+    }
+  ],
+  "pending": [],
+  "next": null
+}

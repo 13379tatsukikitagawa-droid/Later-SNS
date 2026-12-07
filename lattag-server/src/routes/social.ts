@@ -4,7 +4,8 @@ import type { AppEnv, Env } from "../types.ts";
 import { iso, pair, uuid, convId, HANDLE_RE } from "../types.ts";
 import { body, clean, err, type Ctx } from "../util.ts";
 import { coverForViewer, userCard, userCardFor, userRow } from "../profile.ts";
-import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
+import { areFriends, canSeePins, canSeeProfile, dropFollowsBetween, isBlockedEither } from "../policy.ts";
+import { publicKeys, recentOf } from "../public.ts";
 import { hit, LIMITS, used } from "../limits.ts";
 import { notifyLater } from "../push.ts";
 import { signedUrl } from "../signing.ts";
@@ -80,7 +81,7 @@ socialRoutes.get("/users/by-handle/:handle", async (c) => {            // 完全
   if (!u || !(await canSeeProfile(c.env, me, u.uid))) return err(c, 404, "not_found");
   const row = (await userRow(c.env, u.uid))!;
   const rel = await relation(c.env, me, u.uid);
-  return c.json({ ...(await userCardFor(c.env, row, now, rel)), relation: rel });
+  return c.json({ ...(await userCardFor(c.env, row, now, rel)), relation: rel, ...(await publicKeys(c.env, me, u.uid)) });   // 公開垢の キーは 公開の 時 だけ 付く
 });
 
 socialRoutes.get("/users/:uid", async (c) => {
@@ -89,14 +90,20 @@ socialRoutes.get("/users/:uid", async (c) => {
   const row = await userRow(c.env, uid);
   if (!row) return err(c, 404, "not_found");
   const rel = await relation(c.env, me, uid);
+  const pub = await publicKeys(c.env, me, uid);
+  // 公開垢を 友だちで ない 人が 見る 時だけ 数える(名簿を 抜かれない ように)。鍵垢 ・ 友だちの プロフィールは 今と 同じ
+  if (pub.visibility === "public" && rel !== "friend" && rel !== "me" && !(await hit(c.env, "publicProfile", me, now))) return err(c, 429, "rate_limited");
   let since: string | null = null;
   if (rel === "friend") { const [x, y] = pair(me, uid); since = (await c.env.DB.prepare("SELECT created_at FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).first<{ created_at: string }>())?.created_at ?? null; }
-  const out: any = { ...(await userCardFor(c.env, row, now, rel)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverForViewer(c.env, row, rel, now)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
+  const out: any = { ...(await userCardFor(c.env, row, now, rel)), nameEmoji: row.name_emoji, avatarDate: row.avatar_key ? row.avatar_updated_at : null, ...(await coverForViewer(c.env, row, rel, now, me)), relation: rel, since: since ? since.slice(0, 7) : null, mutual: rel === "me" ? [] : await mutuals(c.env, me, uid, now) };
   if (await canSeePins(c.env, me, uid)) out.pins = await pinsOf(c.env, uid, now); else out.pins = null;
   if (rel === "friend") {                                                   // v161:Friend の 時だけ SHOTS・KEPT(のせた 枚数・1年のこした 枚数)。フォロワー数のような くらべる 数は 出さない
     const n = await c.env.DB.prepare("SELECT COUNT(*) AS shots, COALESCE(SUM(CASE WHEN kept_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS kept FROM shots WHERE owner_uid = ?1 AND state IN ('opened','posted','private')").bind(uid).first<{ shots: number; kept: number }>();
     out.stats = { shots: n?.shots ?? 0, kept: n?.kept ?? 0 };
   }
+  // 公開垢(0009):visibility ・ following(初期値の 時は 付けない)・ 公開の 写真(7日 以内 ・ 9:00 前は locked)
+  Object.assign(out, pub);
+  if (pub.visibility === "public") out.recent = await recentOf(c.env, me, uid, now);
   return c.json(out);
 });
 
@@ -314,6 +321,7 @@ socialRoutes.post("/blocks", async (c) => {
   await breakFriendship(c.env, me, b.uid);
   await c.env.DB.prepare("DELETE FROM friend_requests WHERE (from_uid = ?1 AND to_uid = ?2) OR (from_uid = ?2 AND to_uid = ?1)").bind(me, b.uid).run();
   await c.env.DB.prepare("DELETE FROM mutes WHERE muter = ?1 AND muted = ?2").bind(me, b.uid).run();
+  await dropFollowsBetween(c.env, me, b.uid);                                 // フォローも 両方向 切る(ブロックを 外しても 戻らない)
   return c.json({ ok: true });                                                // 知らせない
 });
 socialRoutes.delete("/blocks/:uid", async (c) => { await c.env.DB.prepare("DELETE FROM blocks WHERE blocker = ?1 AND blocked = ?2").bind(c.get("uid"), c.req.param("uid")).run(); return new Response(null, { status: 204 }); });

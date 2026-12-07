@@ -17,6 +17,11 @@ export const LIMITS = {
   inviteCard: { max: 30, windowMs: 3_600_000 },            // カードの アップロード 30回/時(ユーザー)
   invitePage: { max: 60, windowMs: 60_000 },               // 招待ページを 見る 回数(IP ごと 1分 60回)
   migrate: { max: 10, windowMs: 86_400_000 },
+  // 公開垢(0009)
+  visibility: { max: 6, windowMs: 86_400_000 },            // 鍵 / 公開の 切りかえ 6回/日
+  follow: { max: 100, windowMs: 86_400_000 },              // フォロー 100回/日
+  publicProfile: { max: 120, windowMs: 3_600_000 },        // 友だちで ない 人が 公開垢の プロフィールを 見る 120回/時
+  followNotify: { max: 1, windowMs: 86_400_000 },          // 同じ 2人の フォロー通知 1日 1回(id = follower|followee)
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

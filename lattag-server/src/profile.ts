@@ -1,5 +1,6 @@
 import type { Env } from "./types.ts";
 import { signedUrl } from "./signing.ts";
+import { canSeeShotPublic } from "./policy.ts";
 
 export interface UserRow { uid: string; handle: string; display_name: string; avatar_key: string | null; avatar_updated_at: string | null; tags_json: string; tz: string; created_at: string; cover_shot_id: string | null; name_emoji: string }
 
@@ -38,9 +39,15 @@ export async function coverOf(env: Env, u: UserRow, now: Date): Promise<{ coverU
   return { coverUrl: await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, r.full_key, now), coverTakenAt: r.taken_at };
 }
 
-/** F-E-01:友だち前(申請中・知らない 人)には カバーを 出さない(約束 6:友だち前は 写真を 見せない)。形は 同じで 値は null */
-export async function coverForViewer(env: Env, u: UserRow, relation: string, now: Date): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
-  return relation === "friend" || relation === "me" ? coverOf(env, u, now) : { coverUrl: null, coverTakenAt: null };
+/** F-E-01:友だち前(申請中・知らない 人)には カバーを 出さない(約束 6:友だち前は 写真を 見せない)。形は 同じで 値は null。
+ *  公開垢(0009):カバーの 1枚が 公開の 道で 見られる 時(公開 ・ posted ・ 7日 以内 ・ 9:00〜24:00)だけ 友だち前にも 出す */
+export async function coverForViewer(env: Env, u: UserRow, relation: string, now: Date, viewer?: string): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
+  if (relation === "friend" || relation === "me") return coverOf(env, u, now);
+  const none = { coverUrl: null, coverTakenAt: null };
+  if (!viewer || !u.cover_shot_id) return none;
+  const s = await env.DB.prepare(`SELECT id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, audience, taken_at FROM shots WHERE id = ?1 AND owner_uid = ?2 AND ${COVER_STATE_SQL}`).bind(u.cover_shot_id, u.uid).first<any>();
+  if (!s || !(await canSeeShotPublic(env, viewer, s, now))) return none;
+  return { coverUrl: await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, s.full_key, now), coverTakenAt: s.taken_at };
 }
 
 /** R2 の 前方一致で ぜんぶ 消す */

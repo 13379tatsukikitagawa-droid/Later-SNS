@@ -52,7 +52,8 @@ meRoutes.get("/me", async (c) => {
   const rows = (await c.env.DB.prepare("SELECT id, full_key, taken_at, tags_json, place_label, pinned_at, kept_at FROM shots WHERE owner_uid = ?1 AND state != 'deleted' AND (pinned_at IS NOT NULL OR kept_at IS NOT NULL) AND full_key IS NOT NULL ORDER BY taken_at DESC").bind(uid).all<any>()).results ?? [];
   const mk = async (r: any) => ({ id: r.id, url: await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, r.full_key, now), takenAt: r.taken_at, tags: JSON.parse(r.tags_json), place: r.place_label });
   const cover = await coverOf(c.env, u, now);                              // 出せない カバー(のせて いない・ない 写真)は ID も null(見えない カバーを 指さない)
-  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)) });
+  const pub = (await c.env.DB.prepare("SELECT 1 x FROM users WHERE uid = ?1 AND visibility = 'public'").bind(uid).first()) ? { visibility: "public" as const } : {};   // 公開垢の 時 だけ 付く(鍵は キーなし)
+  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub });
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
@@ -168,6 +169,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM friend_requests WHERE from_uid = ?1 OR to_uid = ?1");
   await run("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1");
   await run("DELETE FROM mutes WHERE muter = ?1 OR muted = ?1");
+  await run("DELETE FROM follows WHERE follower = ?1 OR followee = ?1");             // 公開垢の フォロー(両方向)
   await run("DELETE FROM messages WHERE sender_uid = ?1 OR receiver_uid = ?1");
   await deleteCards(c.env, ((await db.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));   // 招待の カード(R2)
   await run("DELETE FROM invites WHERE owner_uid = ?1");

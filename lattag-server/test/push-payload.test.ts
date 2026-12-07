@@ -5,7 +5,7 @@ import { apnsPayload, APNS_TIMEOUT_MS } from "../src/apns.ts";
 import { setPushSink, notifyLater, pushErrorLine } from "../src/push.ts";
 
 test("F-F-09:申請・承認・招待・DM の 通知は 相手の uid と thread-id を 持ち、content-available が ない", () => {
-  for (const kind of ["request", "accepted", "invite_accepted", "dm"]) {
+  for (const kind of ["request", "accepted", "invite_accepted", "dm", "follow"]) {
     const p: any = apnsPayload({ title: "Lattag", body: "x", kind, fromUid: "U1" });
     assert.equal(p.fromUid, "U1");
     assert.equal(p.kind, kind);

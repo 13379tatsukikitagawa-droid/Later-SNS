@@ -46,6 +46,7 @@ adminRoutes.delete("/invites/:code/card", async (c) => {
 adminRoutes.post("/users/:uid/ban", async (c) => {
   const uid = c.req.param("uid");
   await c.env.DB.prepare("UPDATE users SET banned_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
+  await c.env.DB.prepare("DELETE FROM follows WHERE follower = ?1 OR followee = ?1").bind(uid).run();   // フォロー(両方向)も 切る
   await deletePrefix(c.env, `shots/${uid}/`);
   await deleteCards(c.env, ((await c.env.DB.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));
   await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, deleted_at = ?2 WHERE owner_uid = ?1 AND state != 'deleted'").bind(uid, iso(c.get("now"))).run();

@@ -30,8 +30,8 @@ export interface PushOutcome { result: PushResult; usedEnv: "development" | "pro
 
 export interface PushNote { title: string; body: string; kind: string; collapseId?: string; fromUid?: string }
 
-/** 人に 届く 4つの 通知。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
-const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm"]);
+/** 人に 届く 5つの 通知(+ 公開垢の フォロー)。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
+const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow"]);
 /** APNs への 時間切れ(F-D-17)。おそい APNs で Worker を 止めない */
 export const APNS_TIMEOUT_MS = 5000;
 
