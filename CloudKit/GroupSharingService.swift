@@ -812,7 +812,7 @@ final class GroupSharingService {
 
     /// v58 §5:「Trip を おわる」(作成者だけ)。
     ///
-    /// leaveGroup の「最後の1人」の枝とはちがい、ゾーンそのもの(= 写真)は 消さない。
+    /// ここでは 共有と 合言葉だけ 消す。段階44:ゾーン(= 写真)は 呼んだ 側(GroupLeaveService.endTrip)が 端末から 消した あと 裏で 消す。
     /// 写真は 撮ってから7日で 自然に 消える 既存の しくみ(DailyExposure.pruneExpired)に まかせる。
     /// ここで するのは 最小限:
     ///   1. CKShare レコードだけ 削除 → ほかの メンバーは 次の 同期で 共有ゾーンが 消えたと 検知し、

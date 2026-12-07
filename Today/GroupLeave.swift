@@ -93,7 +93,7 @@ struct GroupLeaveOverlay: View {
             return ("『\(snapshot.name)』を\nおわりますか?", [
                 "みんなが入れなくなる",
                 "招待のリンク・QR・KEYが使えなくなる",
-                "写真はすぐには消えない(撮ってから7日で消える)",
+                "このTripの写真もみんなから消える",
             ], "おわる")
         }
         return ("『\(snapshot.name)』を\nぬけますか?", [

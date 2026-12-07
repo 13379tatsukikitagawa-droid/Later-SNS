@@ -700,7 +700,7 @@ struct TodayView: View {
                             onEndTripRequested: {
                                 // v58 §5:「Trip をおわる」。GroupLeaveOverlay の 演出を 再利用し、
                                 // 実際の 処理は GroupLeaveService.endTrip(CKShare + 合言葉レコードの 削除。
-                                // 写真/ゾーン自体は 消さない。7日の 自然消滅に まかせる)。
+                                // 段階44:ゾーン(写真)も そのあと 裏で 消す)。
                                 guard let user = currentUser else { return }
                                 settingsGroup = nil
                                 leavingGroup = group
