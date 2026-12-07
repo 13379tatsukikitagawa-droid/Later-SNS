@@ -49,8 +49,8 @@ struct V14Tests {
 
     @Test func 月のことばと_あと何時間() {
         #expect(TodayFilmRules.moonTitle(shots: 0) == "今日を撮る")
-        #expect(TodayFilmRules.moonTitle(shots: 1) == "もう1枚 撮る")
-        #expect(TodayFilmRules.moonSubtitle(shots: 1) == "●●○  のこり 2こま")
+        #expect(TodayFilmRules.moonTitle(shots: 1) == "もう1枚撮る")
+        #expect(TodayFilmRules.moonSubtitle(shots: 1) == "●●○  のこり2こま")
         #expect(TodayFilmRules.moonTitle(shots: 3) == "9:00に、ひらきます")
         #expect(TodayFilmRules.moonSubtitle(shots: 3) == "今日は、ここまで")
         let r = TodayFilmRules.remaining(now: date(0, 16, 30))
@@ -101,7 +101,7 @@ struct V14Tests {
         #expect(FriendRules.canConnect(myCount: 11, theirCount: 3))
         #expect(!FriendRules.canConnect(myCount: 12, theirCount: 3))
         #expect(!FriendRules.canConnect(myCount: 3, theirCount: 12))
-        #expect(FriendRules.fullMessage == "Friendは 12人まで")
+        #expect(FriendRules.fullMessage == "友だちは12人まで")
         #expect(FriendRules.isMutual(mine: ["b"], theirs: ["b"], other: "b"))
         #expect(!FriendRules.isMutual(mine: ["b"], theirs: [], other: "b"))
         let url = FriendRules.link(recordName: "_abc")

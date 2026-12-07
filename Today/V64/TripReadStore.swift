@@ -129,7 +129,7 @@ final class TripReadStore {
                 let result = try await target.database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
                 if case .failure(let error) = result.saveResults[record.recordID] { throw error }
             } catch {
-                CloudDiagnostics.record("既読を 送る", CloudDiagnostics.report(error))
+                CloudDiagnostics.record("既読を送る", CloudDiagnostics.report(error))
             }
         }
     }

@@ -35,7 +35,7 @@ struct LattagLockOpenWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockOpen, provider: LattagProvider()) { e in
             LattagLockOpenView(model: e.model).widgetURL(LattagShared.Link.develop).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("9:00 まで").description("ひらくまでの 時間")
+        .configurationDisplayName("9:00まで").description("9:00までの時間")
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -59,7 +59,7 @@ struct LattagLockRectWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockRect, provider: LattagProvider()) { e in
             LattagLockRectView(model: e.model).widgetURL(e.model.part == .day ? LattagShared.Link.yesterday() : LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("Lattag").description("24:00まで ・ きのう")
+        .configurationDisplayName("Lattag").description("24:00まで・きのう")
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -72,7 +72,7 @@ struct LattagLockRectView: View {
             if model.part == .day, let y = model.yesterday, y.count > 0 {
                 // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
                 Text(model.unlocked ? "きのうがひらいた" : WidgetCopy.text(.shootToOpen)).font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
-                Text("9:00 に ひらいた" + (y.tag.map { " ・ #" + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
+                Text(LTCopy.s54WidgetYesterdayLine + (y.tag.map { "・#" + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
             } else {
                 HStack(spacing: 4) {
                     Text("24:00まで").font(WFont.inter(900, 14))
@@ -90,7 +90,7 @@ struct LattagLockInlineWidget: Widget {
         StaticConfiguration(kind: LattagShared.Kind.lockInline, provider: LattagProvider()) { e in
             LattagLockInlineView(model: e.model).widgetURL(LattagShared.Link.shoot).containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("1行").description("時計の 上")
+        .configurationDisplayName("1行").description("時計の上")
         .supportedFamilies([.accessoryInline])
     }
 }

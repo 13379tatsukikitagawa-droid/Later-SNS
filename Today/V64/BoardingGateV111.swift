@@ -85,7 +85,7 @@ struct BoardingGateV111: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("TRIP PASS").font(Typo.label(10.5)).tracking(2.3).foregroundStyle(Color(hex: "7A776C"))
                 Text(tripName).font(LGFont.mincho(32)).foregroundStyle(PopColor.ground).lineLimit(1).minimumScaleFactor(0.6)
-                Text("\(dateText) ・ KEY").font(Typo.label(11.5)).foregroundStyle(Color(hex: "5A574E")).lineLimit(1)
+                Text("\(dateText)・KEY").font(Typo.label(11.5)).foregroundStyle(Color(hex: "5A574E")).lineLimit(1)
                 HStack(spacing: 14) {
                     avatar(44).opacity(flightStage == 0 ? 1 : 0)
                         .overlay { Circle().strokeBorder(c, lineWidth: 3).frame(width: 50, height: 50).opacity(flightStage == 0 ? 1 : 0) }
@@ -163,7 +163,7 @@ struct BoardingGateV111: View {
 
     private var stampView: some View {
         VStack(spacing: 4) {
-            Text("\(dateText) ・ \(seatName)").font(Typo.label(11)).tracking(2.2)
+            Text("\(dateText)・\(seatName)").font(Typo.label(11)).tracking(2.2)
             Text("WELCOME\nABOARD").font(.system(size: 34, weight: .black)).tracking(1.4).multilineTextAlignment(.center).lineSpacing(0)
         }
         .foregroundStyle(PopColor.lime).padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 12)

@@ -68,7 +68,7 @@ enum APNsLog {
     static func registerAgain(_ why: String) {
         DispatchQueue.main.async {
             UIApplication.shared.registerForRemoteNotifications()
-            say("もう1回 registerForRemoteNotifications()(\(why))isRegistered=\(UIApplication.shared.isRegisteredForRemoteNotifications)")
+            say("もう1回registerForRemoteNotifications()(\(why))isRegistered=\(UIApplication.shared.isRegisteredForRemoteNotifications)")
         }
     }
     static func watchdog() {
@@ -88,11 +88,11 @@ enum APNsLog {
         UNUserNotificationCenter.current().getNotificationSettings { st in
             let why: String
             switch st.authorizationStatus {
-            case .notDetermined: why = "まだ 聞いていない(起動時には 聞かない。Friend申請を はじめて 送る / 受ける、Trip を はじめて 作る / 入る 時に シートを 出してから 聞く)"
-            case .denied: why = "拒否されている(設定 → Lattag → 通知 で オンに できる)"
+            case .notDetermined: why = "まだ聞いていない(起動時には聞かない。友だち申請をはじめて送る / 受ける、Tripをはじめて作る / 入る時にシートを出してから聞く)"
+            case .denied: why = "拒否されている(設定 → Lattag → 通知でオンにできる)"
             case .authorized: why = "許可ずみ"
-            case .provisional: why = "仮の 許可"
-            case .ephemeral: why = "一時的な 許可"
+            case .provisional: why = "仮の許可"
+            case .ephemeral: why = "一時的な許可"
             @unknown default: why = "不明"
             }
             print("[APNs] 通知の 許可:\(why)(トークンの 登録は 許可が なくても 行われる)")
@@ -111,7 +111,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
         // CKSubscription(グループの共有DB)からのサイレントプッシュを受け取るために必要。
         application.registerForRemoteNotifications()
-        APNsLog.say("registerForRemoteNotifications() を 呼んだ(起動直後)。結果は 数秒 以内に 下に 出る")
+        APNsLog.say("registerForRemoteNotifications()を呼んだ(起動直後)。結果は数秒以内に下に出る")
         APNsLog.reportAuthorization()
         APNsLog.watchdog()
         APNsLog.reportEmbeddedEntitlement()
@@ -224,7 +224,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         APNsLog.gotResult = true
-        APNsLog.say("登録に失敗:\(error.localizedDescription)(実機か? Push Notifications の Capability・署名・ネットワークを 確認)")
+        APNsLog.say("登録に失敗:\(error.localizedDescription)(実機か? Push NotificationsのCapability・署名・ネットワークを確認)")
     }
 
     /// CKSubscriptionによるプッシュを受けて、CloudKitManagerに即座にfetchさせる。

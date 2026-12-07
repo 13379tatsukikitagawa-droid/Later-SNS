@@ -459,7 +459,7 @@ struct TagScreen: View {
         }
         .onDisappear { placeholderTask?.cancel(); MusicPlayback.shared.setVolume(0.45) }   // v89:撮影画面へ 行っても 小さく 流れる
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-            BackTiming.mark("⑥キーボードが 出た", on: .chipToTags)
+            BackTiming.mark("⑥キーボードが出た", on: .chipToTags)
         }
         .onChange(of: inputFocused) { _, focused in
             if focused {
@@ -472,7 +472,7 @@ struct TagScreen: View {
             }
         }
         .onChange(of: tags.count) { _, _ in
-            if isFull { placeholderTask?.cancel(); placeholder = "\(TagRules.maxCount)つ えらびました" }
+            if isFull { placeholderTask?.cancel(); placeholder = "\(TagRules.maxCount)つえらびました" }
             else if !inputFocused && input.isEmpty && placeholderTask == nil { startPlaceholder() }
         }
     }
@@ -528,7 +528,7 @@ struct TagScreen: View {
                         // 空白か改行で、タグになる
                         if let last = value.last, last == " " || last == "　" || last == "\n" { commitInput() }
                     }
-                    .accessibilityLabel("じぶんの言葉で タグ")
+                    .accessibilityLabel("じぶんの言葉でタグ")
             }
             .frame(height: 48)
             .padding(.leading, 22)
@@ -578,7 +578,7 @@ struct TagScreen: View {
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.95))
         .animation(.spring(response: 0.32, dampingFraction: 0.55), value: has)
-        .accessibilityLabel(!canShoot ? "今日は ここまで" : (has ? "撮る" : "タグを つけずに 撮る"))
+        .accessibilityLabel(!canShoot ? "今日はここまで" : (has ? "撮る" : "タグをつけずに撮る"))
     }
 
     // MARK: よく選ばれている(1列・左右が ふわっと消える)
@@ -666,7 +666,7 @@ struct TagScreen: View {
     /// 「いま人気」の 右:ライムの 小さな カプセル。押すと 1枚目の タグ ・ 音楽が 入って、カプセルは 消える
     private func sameAsBeforeCapsule(_ e: LastShotCaption.Entry) -> some View {
         let tagText = e.tags.map { "#" + TagDictionary.display($0) }.joined(separator: " ")
-        let text = "↺ さっきと 同じ " + [tagText, e.music.map { "♪ " + $0.shortTitle }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ・ ")
+        let text = "↺ さっきと同じ " + [tagText, e.music.map { "♪ " + $0.shortTitle }].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ・ ")
         return Button {
             Haptics.play(.pop)
             withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) {
@@ -686,7 +686,7 @@ struct TagScreen: View {
         .buttonStyle(SquishButtonStyle(pressedScale: 0.94))
         .frame(maxWidth: 250)
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
-        .accessibilityLabel("さっきと 同じ タグと 音楽を 入れる")
+        .accessibilityLabel("さっきと同じタグと音楽を入れる")
     }
 
     // MARK: 動きとルール
@@ -699,8 +699,8 @@ struct TagScreen: View {
             popular2 = rows.second
         }
         startPlaceholder()
-        BackTiming.mark("④タグ画面の onAppear", on: .chipToTags)
-        NextFrame.after { BackTiming.mark("⑤タグ画面の 最初の コマ", on: .chipToTags) }
+        BackTiming.mark("④タグ画面のonAppear", on: .chipToTags)
+        NextFrame.after { BackTiming.mark("⑤タグ画面の最初のコマ", on: .chipToTags) }
         let focusDelay: Double
         switch entrance {
         case .instant:
@@ -714,7 +714,7 @@ struct TagScreen: View {
             DispatchQueue.main.async { phase = .shown }
             // いちばん おそい 部品(ことばの 2列):0.48秒 待って 0.6秒
             DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.31 : 1.08)) {
-                BackTiming.mark("⑦動きが おわる(全部 見える)", on: .chipToTags)
+                BackTiming.mark("⑦動きがおわる(全部見える)", on: .chipToTags)
             }
             // L-1:ひらく動き(フェードイン)が おわってから、入力欄に フォーカス(キーボードを 出す)。動きの途中だと カクつく
             focusDelay = reduceMotion ? 0.3 : 0.62
@@ -729,7 +729,7 @@ struct TagScreen: View {
     /// プレースホルダー:「雨の日」→ 例が 打たれては 消える
     private func startPlaceholder() {
         placeholderTask?.cancel()
-        guard !isFull else { placeholder = "\(TagRules.maxCount)つ えらびました"; return }
+        guard !isFull else { placeholder = "\(TagRules.maxCount)つえらびました"; return }
         placeholder = Self.examples[0]
         guard !reduceMotion else { placeholderTask = nil; return }
         placeholderTask = Task { @MainActor in
@@ -812,7 +812,7 @@ struct TagScreen: View {
     /// 4つ目:warn + カードが ゆれる +「タグは 3つまで」
     private func refuse(word: String?) {
         Haptics.play(.warn)
-        showMessage("タグは \(TagRules.maxCount)つまで")
+        showMessage("タグは\(TagRules.maxCount)つまで")
         if let word { shakeCounts[word, default: 0] += 1 }
         cardShake += 1
     }
@@ -981,14 +981,14 @@ struct TagChipRow: View {
         HStack(spacing: 5) {
             if let place {
                 TagGlassChip(text: place, style: .place)
-                    .accessibilityLabel("場所 \(place)")
+                    .accessibilityLabel("場所\(place)")
             }
             ForEach(Array(tags.enumerated()), id: \.element) { index, tag in
                 TagGlassChip(text: TagDictionary.display(tag), style: index % 2 == 0 ? .white : .black)
                     .opacity(hidden.contains(tag) ? 0 : 1)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .onTapGesture { onTapTag?(tag) }
-                    .accessibilityLabel("\(tag)。タップで はずす")
+                    .accessibilityLabel("\(tag)。タップではずす")
                     .accessibilityAddTraits(.isButton)
             }
         }

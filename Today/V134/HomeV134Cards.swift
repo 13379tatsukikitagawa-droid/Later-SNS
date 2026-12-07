@@ -268,7 +268,7 @@ struct TodaysFilmSheetV134: View {
                 statusRow("exclamationmark.circle", drop)
             }
             Spacer(minLength: 0)
-            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(84), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom))
+            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(84), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(24, weight: .heavy))
             Text(status.sub).font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
             Spacer(minLength: 0)
         }.padding(.horizontal, 18).padding(.bottom, 24)

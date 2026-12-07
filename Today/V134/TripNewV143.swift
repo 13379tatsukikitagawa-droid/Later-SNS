@@ -407,7 +407,7 @@ struct TripNewV143View: View {
         }
     }
 
-    private static var nowClock: String { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: Date()) }
+    private static var nowClock: String { LTCopy.clock(Date()) }
 
     private func openTrip() {
         guard let m = made else { onClose(); return }

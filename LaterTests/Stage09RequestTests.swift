@@ -82,7 +82,7 @@ struct Stage09CopyTests {
         #expect(InviteLinkRulesV170.button(story: true) == "申請する")
         #expect(InviteLinkRulesV170.button(story: false) == "友だちになる")
         #expect(LTCopy.inviteLinkRequested(name: "たつき") == "たつきに申請を送りました")
-        #expect(LTCopy.joinedLine(name: "たつき") == "あしたの9:00、たつきの写真もひらきます")
+        #expect(LTCopy.joinedLine(name: "たつき") == "たつきの写真は、のせた時から見られる")
         #expect(LTCopy.friendBecame(name: "たつき") == "たつきと友だちになりました")
         #expect(LTCopy.inviteLinkUnusable == "このリンクは使えません")
         #expect(LTCopy.inviteLinkOwn == "これはあなたのリンクです")

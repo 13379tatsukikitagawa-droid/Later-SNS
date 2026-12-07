@@ -27,7 +27,7 @@ struct FriendLinkSheetV108: View {
             case .loading: ProgressView().tint(.white).padding(.vertical, 40)
             case .missing:
                 Text("見つかりませんでした").font(Typo.ui(800, 17)).foregroundStyle(.white).padding(.top, 20)
-                Text("リンクを もう一度 送って もらって ください").font(Typo.ui(500, 13)).foregroundStyle(HV.gray)
+                Text("リンクをもう一度送ってもらってください").font(Typo.ui(500, 13)).foregroundStyle(HV.gray)
             default:
                 let name = profile?.name ?? handle
                 Text(String(name.prefix(1))).font(Typo.ui(800, 30)).foregroundStyle(HV.ink).frame(width: 84, height: 84).background(Color(hex: "61DD7A"), in: Circle()).padding(.top, 10)
@@ -48,7 +48,7 @@ struct FriendLinkSheetV108: View {
     @ViewBuilder private var action: some View {
         switch state {
         case .mine:
-            PopButton(title: "自分の QR を 見る", kind: .lime) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }.padding(.top, 8)
+            PopButton(title: "自分のQRを見る", kind: .lime) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowMine() } }.padding(.top, 8)
         case .sent: pill(LTCopy.actionRequested, dim: true)                    // 申請中(F-Z-05 ・ 7.3)
         case .connected: pill(LTCopy.wordFriend, dim: true)
         default:

@@ -121,7 +121,7 @@ struct TripHubView: View {
                     Image(systemName: "qrcode").font(LTFont.fixed(44, weight: .regular)).foregroundStyle(LTColor.paperInk)
                         .frame(width: 84, height: 84).background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     Text("9:00に\nひらく").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel).multilineTextAlignment(.center)
-                    Text(timerInterval: now...max(next, now.addingTimeInterval(1)), countsDown: true).font(LTFont.display(24)).monospacedDigit().foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
+                    FilmCountdownV170(target: next.addingTimeInterval(HomeClockV170.offset), font: LTFont.display(24), style: LTColor.paperInk, minimumScale: 0.6, unitFont: LTFont.ui(11, weight: .heavy))   // 段階54:のこり時間は「20時間57分」(秒は 1時間を 切ってから)
                 }.frame(width: 116).padding(.vertical, 12).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel("\(t.name)のQRをひらく")
         }
@@ -167,7 +167,7 @@ struct TripHubView: View {
                 Text(TripV143Rules.destinationCode(t.name)).font(LTFont.display(30)).foregroundStyle(LTColor.paperInk).frame(width: 64, height: 48).background(LTColor.paper, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                    Text([t.start.map { f.string(from: $0) }, t.end.map { f.string(from: $0) }].compactMap { $0 }.joined(separator: " – ") + " · \(t.members)人").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text([t.start.map { f.string(from: $0) }, t.end.map { f.string(from: $0) }].compactMap { $0 }.joined(separator: " – ") + "・\(t.members)人").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 }
                 Spacer()
                 if let until { Text(until == 0 ? "きょうから" : "あと\(until)日").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2) }
@@ -196,7 +196,7 @@ struct TripHubView: View {
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.name).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                    Text("\(range) · \(t.members)人 · \(t.photoCount)枚").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("\(range)・\(t.members)人・\(t.photoCount)枚").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(.white.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.7)
                 }.padding(12)
             }
             .overlay(alignment: .topLeading) {

@@ -201,7 +201,7 @@ struct CaptureScreenV21: View {
                         .frame(width: 11, height: 16)
                 }
             }
-            .accessibilityElement(children: .ignore).accessibilityLabel("のこり \(max(0, left))枚")
+            .accessibilityElement(children: .ignore).accessibilityLabel("のこり\(max(0, left))枚")
             Spacer()
             Button { flashAuto.toggle(); Haptics.play(.click) } label: {
                 Image(systemName: flashAuto ? "bolt.fill" : "bolt.slash").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
@@ -326,7 +326,7 @@ struct CaptureScreenV21: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("タグを なおす")
+        .accessibilityHint("タグをなおす")
     }
 
     /// 左:# → タグへ(シャッターの 行の 左はしから 40pt)
@@ -335,7 +335,7 @@ struct CaptureScreenV21: View {
             Text("#").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
-        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグを なおす")
+        .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグをなおす")
         .opacity(appearOpacity)
     }
 
@@ -346,7 +346,7 @@ struct CaptureScreenV21: View {
                 .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).disabled(gesture.isRecording)
-        .accessibilityLabel("カメラを きりかえる。いま \(front ? "インカメ" : "外カメ")")
+        .accessibilityLabel("カメラをきりかえる。いま\(front ? "インカメ" : "外カメ")")
         .opacity(appearOpacity)
     }
 
@@ -459,7 +459,7 @@ struct CaptureScreenV21: View {
                             .frame(width: 42, height: 36)
                             .background(camera.zoom == z ? Color.white.opacity(0.22) : .clear, in: Capsule())
                             .frame(width: 43, height: 40).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("ズーム \(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
+                    }.buttonStyle(.plain).accessibilityLabel("ズーム\(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
                 }
             }
             .frame(width: CGFloat(camera.zoomStops.count) * 43 + (camera.zoomStops.count == 3 ? 1 : 0), height: 40)

@@ -177,7 +177,7 @@ struct DevelopingV143View: View {
             HStack {
                 Text(HomeV134Rules.clock(shot)).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 Spacer()
-                Text("あした 9:00").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text("あした9:00").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
         }.accessibilityHidden(true)
     }

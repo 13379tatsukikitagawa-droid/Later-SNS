@@ -93,7 +93,7 @@ struct RecapPlayer: View {
             line("LATTAG RECAP", 0, color: .white.opacity(0.6), mono: true)
             line("Your", 0.2).padding(.top, 12)
             line("week.", 0.4, italic: true, color: HV.lime).padding(.top, -12)
-            line("\(RecapPlayerFmt.range(recap)) ・ \(recap.shots) SHOTS", 0.9, color: .white.opacity(0.6), mono: true).padding(.top, 14)
+            line("\(RecapPlayerFmt.range(recap))・\(recap.shots) SHOTS", 0.9, color: .white.opacity(0.6), mono: true).padding(.top, 14)
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 28)
     }
 
@@ -103,14 +103,13 @@ struct RecapPlayer: View {
         let u = ((t - titleLen) - Double(i) * Self.photoDur) / Self.photoDur
         let s = shots[i]
         let df = DateFormatter(); df.locale = Locale(identifier: "en_US"); df.dateFormat = "EEE d"
-        let tf = DateFormatter(); tf.dateFormat = "HH:mm"
         return ZStack(alignment: .bottomLeading) {
             Color(hex: "1A1614")
             if let im = s.image { Image(uiImage: im).resizable().scaledToFill().scaleEffect(reduceMotion ? 1 : 1.14 - 0.12 * u).offset(x: reduceMotion ? 0 : CGFloat((i % 2 == 0 ? -1 : 1)) * 12 * CGFloat(u)) }
             LinearGradient(colors: [.black.opacity(0.4), .clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
                 Text(df.string(from: s.date).uppercased()).font(Typo.title(64)).foregroundStyle(.white)
-                HStack(spacing: 10) { Text(tf.string(from: s.date)).font(Typo.label(13)).foregroundStyle(HV.lime); if let tag = s.tag { Text("#\(tag)").font(Typo.ui(800, 14)).foregroundStyle(.white) } }
+                HStack(spacing: 10) { Text(LTCopy.clock(s.date)).font(Typo.label(13)).foregroundStyle(HV.lime); if let tag = s.tag { Text("#\(tag)").font(Typo.ui(800, 14)).foregroundStyle(.white) } }
             }.padding(.horizontal, 24).padding(.bottom, 60)
         }.clipped().id(i).transition(.opacity)
     }
@@ -136,12 +135,12 @@ struct RecapPlayer: View {
             Text("Your").font(Typo.title(64)).foregroundStyle(.white).frame(height: 56, alignment: .leading)
             Text("week.").font(Typo.title(64, italic: true)).foregroundStyle(HV.lime).frame(height: 60, alignment: .leading)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                cell("\(recap.shots)", "SHOTS"); cell("\(recap.days)", "DAYS"); cell("\(recap.kept)", "KEPT ★"); cell(recap.peakHour.map { "\($0):00" } ?? "—", "よく 撮る 時間")
+                cell("\(recap.shots)", "SHOTS"); cell("\(recap.days)", "DAYS"); cell("\(recap.kept)", "KEPT ★"); cell(recap.peakHour.map { "\($0):00" } ?? "—", "よく撮る時間")
             }.padding(.top, 22)
-            if let tag = recap.topTag { HStack { Text("いちばん 多い タグ").font(Typo.ui(700, 13)).foregroundStyle(HV.ink.opacity(0.7)); Spacer(); Text("#\(tag)").font(Typo.ui(900, 18)).foregroundStyle(HV.ink) }.padding(.horizontal, 18).frame(height: 56).background(HV.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 8) }
+            if let tag = recap.topTag { HStack { Text("いちばん多いタグ").font(Typo.ui(700, 13)).foregroundStyle(HV.ink.opacity(0.7)); Spacer(); Text("#\(tag)").font(Typo.ui(900, 18)).foregroundStyle(HV.ink) }.padding(.horizontal, 18).frame(height: 56).background(HV.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 8) }
             Spacer()
             HStack(spacing: 8) {
-                endButton(exporting ? "作って います…" : "保存", white: false) { save() }
+                endButton(exporting ? "作っています…" : "保存", white: false) { save() }
                 endButton("シェア", white: true) { share() }
                 Button { Haptics.play(.sel); elapsed = 0; ended = false } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(.white.opacity(0.12), in: Circle()) }.buttonStyle(HVPress(scale: 0.92))
             }.padding(.bottom, 48)
@@ -163,14 +162,14 @@ struct RecapPlayer: View {
         Task {
             let url = try? await RecapVideoExporter.export(recap: r, shots: imgs)
             exporting = false
-            if let url { exportURL = url; then(url) } else { flash("動画を つくれませんでした") }
+            if let url { exportURL = url; then(url) } else { flash("動画をつくれませんでした") }
         }
     }
     private func save() {
         render { url in
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
-                guard st == .authorized || st == .limited else { DispatchQueue.main.async { flash("写真への 追加を 許可して ください") }; return }
-                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url) }) { ok, _ in DispatchQueue.main.async { if ok { Haptics.play(.success) }; flash(ok ? "写真に 保存しました" : "保存できませんでした") } }
+                guard st == .authorized || st == .limited else { DispatchQueue.main.async { flash("写真への追加を許可してください") }; return }
+                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url) }) { ok, _ in DispatchQueue.main.async { if ok { Haptics.play(.success) }; flash(ok ? "写真に保存しました" : "保存できませんでした") } }
             }
         }
     }
@@ -232,7 +231,7 @@ enum RecapVideoExporter {
         text("LATTAG RECAP", 34, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 700))
         text("Your", 220, UIColor.white.withAlphaComponent(a), at: CGPoint(x: 70, y: 760), bold: true)
         text("week.", 220, UIColor(red: 0.78, green: 0.95, blue: 0.35, alpha: a), at: CGPoint(x: 70, y: 980), bold: true)
-        text("\(MEV86View.range(r)) ・ \(r.shots) SHOTS", 36, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 1260))
+        text("\(MEV86View.range(r))・\(r.shots) SHOTS", 36, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 1260))
     }
     private static func drawPhoto(_ c: CGContext, _ img: UIImage?, _ date: String, _ tag: String?, _ u: Double, _ w: Int, _ h: Int) {
         if let img {

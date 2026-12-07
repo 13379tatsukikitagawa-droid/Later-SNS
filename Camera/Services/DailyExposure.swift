@@ -449,7 +449,7 @@ enum YesterdayPostStore {
         guard !mine.isEmpty else { return 0 }
         // ひらかないまま(または 決めないまま)9:00 を すぎた 写真を 消す。枚数を のこす
         let count = OwnReveal.distinct(mine.map(\.captureDate)).count
-        CloudDiagnostics.record("決めないまま 9:00 を すぎた 写真を 消した", "\(count)枚(グループごとの 写しを ふくめて \(mine.count)件)")
+        CloudDiagnostics.record("決めないまま9:00をすぎた写真を消した", "\(count)枚(グループごとの写しをふくめて\(mine.count)件)")
         delete(mine, context: context, cloudKitManager: cloudKitManager)
         return mine.count
     }

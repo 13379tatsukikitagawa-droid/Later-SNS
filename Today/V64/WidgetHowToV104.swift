@@ -6,11 +6,11 @@ import SwiftUI
 enum WidgetHowTo {
     static let sceneLen = 2.2
     static let scenes: [(String, String)] = [
-        ("下から 上へ スワイプ", "ホーム画面に もどります"),
-        ("空いている 所を 長押し", "アイコンが ゆれたら できている"),
-        ("左上の「+」を 押す", "iOS 18 では「編集」→「ウィジェットを 追加」"),
-        ("「Lattag」を さがす", "検索欄に Lattag。えらんだ ウィジェットが 出ます"),
-        ("「ウィジェットを 追加」", "ホームの 左上に のります"),
+        ("下から上へスワイプ", "ホーム画面にもどります"),
+        ("空いている所を長押し", "アイコンがゆれたらできている"),
+        ("左上の「+」を押す", "iOS 18では「編集」→「ウィジェットを追加」"),
+        ("「Lattag」をさがす", "検索欄にLattag。えらんだウィジェットが出ます"),
+        ("「ウィジェットを追加」", "ホームの左上にのります"),
     ]
     static func scene(at t: Double) -> Int { min(scenes.count - 1, max(0, Int(t / sceneLen))) }
     static func progress(at t: Double) -> Double { scene(at: t) == scenes.count - 1 ? min(1, (t - Double(scenes.count - 1) * sceneLen) / sceneLen) : (t / sceneLen).truncatingRemainder(dividingBy: 1) }
@@ -76,7 +76,7 @@ struct WidgetHowToV104: View {
             if reduce && sc < WidgetHowTo.scenes.count - 1 {
                 Button { Haptics.play(.tick); manual += 1 } label: { Text("つぎへ").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             } else {
-                Button { Haptics.play(.click); onBack() } label: { Text("Lattag に もどる").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
+                Button { Haptics.play(.click); onBack() } label: { Text("Lattagにもどる").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             }
             Button { Haptics.play(.tick); restart() } label: { Text("もういちど").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.plain)
         }
@@ -181,14 +181,14 @@ struct WidgetHowToV104: View {
             Capsule().fill(.white.opacity(0.25)).frame(width: 36, height: 4).padding(.top, 8)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
-                Text(typed.isEmpty ? "ウィジェットを 検索" : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
+                Text(typed.isEmpty ? "ウィジェットを検索" : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {
                 choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg)
                     .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)).padding(.top, 14)
-                Text("Lattag ・ \(choice.title)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
-                Text("ウィジェットを 追加").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(lime, in: Capsule())
+                Text("Lattag・\(choice.title)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
+                Text("ウィジェットを追加").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(lime, in: Capsule())
                     .scaleEffect(pressing ? 0.92 : 1).padding(.top, 10)
             } else { Spacer() }
             Spacer(minLength: 0)

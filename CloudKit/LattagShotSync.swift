@@ -509,7 +509,7 @@ enum LattagShotSync {
         guard let sid = meta.serverID else { return }
         LattagShotMap.record(client: meta.clientID, server: sid)
         try? FileManager.default.removeItem(at: dir(for: meta.clientID))
-        log("送れた \(meta.clientID) → \(sid.prefix(8))")
+        log("送れた\(meta.clientID) → \(sid.prefix(8))")
         LattagUploadStatus.shared.lower(to: pendingCount)
     }
 
@@ -518,7 +518,7 @@ enum LattagShotSync {
     static func drop(_ clientID: String, _ reason: ShotUploadRules.DropReason) {
         let d = dir(for: clientID)
         guard FileManager.default.fileExists(atPath: d.path), LattagShotMap.serverID(forClient: clientID) == nil else {
-            log("もう 列に ない ので 知らせない(\(reason.rawValue))\(clientID)")
+            log("もう列にないので知らせない(\(reason.rawValue))\(clientID)")
             return
         }
         try? FileManager.default.removeItem(at: d)
@@ -540,7 +540,7 @@ enum LattagShotSync {
         guard SocialBackend.isAPI, !started else { return }
         started = true
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in kick("前に 出た") }
+            Task { @MainActor in kick("前に出た") }
         }
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in await LattagBackgroundUpload.shared.handOffInBackground() }
@@ -549,7 +549,7 @@ enum LattagShotSync {
         NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
             let online = n.userInfo?["online"] as? Bool ?? true
             Task { @MainActor in
-                if online, !wasOnline { kick("電波が もどった") }
+                if online, !wasOnline { kick("電波がもどった") }
                 wasOnline = online
             }
         }
@@ -594,7 +594,7 @@ enum LattagShotSync {
         Task.detached(priority: .utility) {
             // F-G-01:列に 入れられない 時も 黙らない(バーと シートに「送れませんでした」。端末の 写真は のこって いる)
             guard let full = ShotImagePrep.fullJPEG(from: imageData), let blur = ShotImagePrep.blurJPEG(from: imageData) else {
-                await MainActor.run { log("画像を 送る 形に できなかった \(id)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
+                await MainActor.run { log("画像を送る形にできなかった\(id)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
             }
             let fm = FileManager.default
             do {
@@ -608,9 +608,9 @@ enum LattagShotSync {
                 try fm.moveItem(at: staging, to: dir)
             } catch {
                 try? fm.removeItem(at: staging)                   // 書きかけ(写真の データ)を のこさない
-                await MainActor.run { log("列に 書けなかった \(id): \(error.localizedDescription)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
+                await MainActor.run { log("列に書けなかった\(id): \(error.localizedDescription)"); LattagUploadStatus.shared.noteDrop(.rejected) }; return
             }
-            await MainActor.run { log("列に 入れた \(id) full=\(full.count)B blur=\(blur.count)B"); kick("撮った 直後") }
+            await MainActor.run { log("列に入れた\(id) full=\(full.count)B blur=\(blur.count)B"); kick("撮った直後") }
         }
     }
 
@@ -629,8 +629,8 @@ enum LattagShotSync {
             let staged = video.map { ShotVideoPrep.stage(video: $0, to: d, options: opt) } ?? false
             let ok = ShotImagePrep.writeImages(from: poster, to: d, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             await MainActor.run {
-                if video != nil, !staged { log("動画は送らない(大きさ・形・位置)ポスターだけ \(id)") }
-                if ok { log("ポスターを置いた \(id)"); kick("ポスター") } else { log("ポスターを送る形にできなかった \(id)") }
+                if video != nil, !staged { log("動画は送らない(大きさ・形・位置)ポスターだけ\(id)") }
+                if ok { log("ポスターを置いた\(id)"); kick("ポスター") } else { log("ポスターを送る形にできなかった\(id)") }
             }
         }
     }
@@ -662,7 +662,7 @@ enum LattagShotSync {
         let dirs = ((try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil)) ?? []).filter { $0.hasDirectoryPath }.sorted { $0.lastPathComponent < $1.lastPathComponent }
         defer { LattagReveal.drain() }            // 送れた 写真に ついての「のせる」などを 続けて 送る
         guard !dirs.isEmpty else { return nil }
-        log("列を 送る(\(why))\(dirs.count)件")
+        log("列を送る(\(why))\(dirs.count)件")
         LattagUploadStatus.shared.holdAnnouncements()            // 送れなかった 分は 終わってから まとめて 1回 読む
         defer { LattagUploadStatus.shared.releaseAnnouncements() }
         await LattagAPI.ensureMe()
@@ -695,8 +695,8 @@ enum LattagShotSync {
                 if ShotUploadRules.awaitingPoster(hasMeta: true, hasFull: fm.fileExists(atPath: dir.appendingPathComponent("full.jpg").path)) {
                     if ShotUploadRules.posterGaveUp(captureMs: meta.captureMs, now: LattagAPI.now) {
                         LattagShotMap.record(client: meta.clientID, server: sid)
-                        try? fm.removeItem(at: dir); log("ポスターが来ないまま2日すぎたので列から外した \(meta.clientID)")
-                    } else { log("ポスター待ち \(meta.clientID)") }
+                        try? fm.removeItem(at: dir); log("ポスターが来ないまま2日すぎたので列から外した\(meta.clientID)")
+                    } else { log("ポスター待ち\(meta.clientID)") }
                     continue
                 }
                 if !meta.fullDone, let d = try? Data(contentsOf: dir.appendingPathComponent("full.jpg")) {
@@ -706,17 +706,17 @@ enum LattagShotSync {
                 if !meta.blurDone, let d = try? Data(contentsOf: dir.appendingPathComponent("blur.jpg")) {
                     try await LattagAPI.call("PUT", "/v1/shots/\(sid)/blur", raw: d, contentType: "image/jpeg"); meta.blurDone = true
                 }
-                guard meta.fullDone, meta.blurDone else { log("画像が まだ 読めない(ロック中?)\(meta.clientID)"); continue }
+                guard meta.fullDone, meta.blurDone else { log("画像がまだ読めない(ロック中?)\(meta.clientID)"); continue }
                 // 段階41:動画(焼いた mp4)。無い ・ 送れない 時は 動画 だけ あきらめて ポスターの 写真 として 終える
                 if meta.videoPending {
                     let vf = dir.appendingPathComponent(ShotVideoPrep.fileName)
                     if let d = try? Data(contentsOf: vf, options: .alwaysMapped) {
                         do { try await LattagAPI.call("PUT", "/v1/shots/\(sid)/video", raw: d, contentType: "video/mp4") }
                         catch let f as LattagAPI.Failure where ShotUploadRules.videoOutcome(for: f) == .skipVideo {
-                            log("動画は送れない(\(f.status) \(f.code))ポスターだけ \(meta.clientID)")
+                            log("動画は送れない(\(f.status) \(f.code))ポスターだけ\(meta.clientID)")
                         }
                     } else if fm.fileExists(atPath: vf.path) { log("動画がまだ読めない(ロック中?)\(meta.clientID)"); continue }
-                    else { log("動画がないのでポスターだけ \(meta.clientID)") }
+                    else { log("動画がないのでポスターだけ\(meta.clientID)") }
                     meta.videoDone = true
                     writeMeta(meta)
                 }
@@ -724,14 +724,14 @@ enum LattagShotSync {
             } catch let f as LattagAPI.Failure {
                 switch ShotUploadRules.outcome(for: f) {
                 case .retryLater:
-                    log("今は 送れない(\(f.status) \(f.code))あとで もう一度 \(meta.clientID)")
-                    if f.status == 429 { DispatchQueue.main.asyncAfter(deadline: .now() + 60) { kick("429 の あと") } }
+                    log("今は送れない(\(f.status) \(f.code))あとでもう一度\(meta.clientID)")
+                    if f.status == 429 { DispatchQueue.main.asyncAfter(deadline: .now() + 60) { kick("429のあと") } }
                     return ShotUploadRules.waitCause(online: ConnectivityMonitor.shared.isOnline)
                 case .drop(let r):
                     // 0:00 を またいで 返事が 来た 時も 正しい 理由に(送る 前の 時刻で 決めない)
                     drop(meta.clientID, ShotUploadRules.reason(r, stale: QueuedShot.isStale(captureMs: meta.captureMs, now: LattagAPI.now)))
                 }
-            } catch { log("予期しない 失敗 \(error.localizedDescription)"); return .later }
+            } catch { log("予期しない失敗\(error.localizedDescription)"); return .later }
         }
         return nil
     }

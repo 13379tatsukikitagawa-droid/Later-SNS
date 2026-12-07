@@ -11,7 +11,7 @@ struct HomeV134RulesTests {
         #expect(a.title == "今日のフィルム" && a.sub == "24:00まで、あと3枚撮れる" && !a.lensLocked)
         #expect(a.target == date(0, 0, day: 27))
         let b = HomeV134Rules.filmStatus(shots: 1, now: date(12, 30), calendar: cal)
-        #expect(b.title == "今日のフィルム 1/3" && b.sub == "あしたの9:00から、撮るとひらく" && b.subShort == "あした撮るとひらく" && !b.lensLocked)
+        #expect(b.title == "今日のフィルム・1/3" && b.sub == "あしたの9:00から、撮るとひらく" && b.subShort == "あした撮るとひらく" && !b.lensLocked)
         #expect(b.target == date(9, 0, day: 27))
         #expect(HomeV134Rules.filmStatus(shots: 3, now: date(12, 30), calendar: cal).lensLocked)
         let n = HomeV134Rules.filmStatus(shots: 0, now: date(8, 46), calendar: cal)

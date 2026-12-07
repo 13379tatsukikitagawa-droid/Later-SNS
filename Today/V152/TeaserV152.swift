@@ -20,10 +20,9 @@ enum TeaserStoreV152 {
     }
     static func wasTeased(shotDay: Date) -> Bool { (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(dayKey(shotDay)) }
 
-    /// のこり時間 例「20H 29M」(9:00 まで)
+    /// のこり時間 例「20時間29分」(9:00 まで ・ 段階54:アプリ全体で 同じ 形 LTCopy.remaining)
     static func remaining(until opensAt: Date, now: Date = Date()) -> String {
-        let m = max(0, Int(opensAt.timeIntervalSince(now) / 60))
-        return String(format: "%dH %02dM", m / 60, m % 60)
+        LTCopy.remaining(opensAt.timeIntervalSince(now))
     }
 }
 
@@ -77,10 +76,10 @@ struct TeaserCardV152: View {
 
     private func sealed(_ k: CGFloat) -> some View {
         VStack(spacing: 0) {
-            Text("SEALED · \(day)").font(LTFont.stamp(11 * k)).tracking(1.5 * k).foregroundStyle(LTColor.ink2).padding(.top, 44 * k)
+            Text(LTCopy.s54TeaserShotDay(day: day)).font(LTFont.ui(12 * k, weight: .heavy)).tracking(0.5 * k).foregroundStyle(LTColor.ink2).padding(.top, 44 * k)
             print(k, big: false).padding(.top, 18 * k)
             VStack(spacing: 0) {
-                Text("OPENS").font(LTFont.ui(11 * k, weight: .heavy)).tracking(2 * k).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s54TeaserOpens).font(LTFont.ui(12 * k, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 Text("9:00").font(LTFont.display(84 * k)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
             }.padding(.top, 20 * k)
             Text(tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(15 * k, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6 * k)
@@ -97,7 +96,7 @@ struct TeaserCardV152: View {
                 Text("なに撮ったと思う？").font(.system(size: 26 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
                 Text(TeaserRulesV152.guessHint).font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7))
             }.padding(.top, 26 * k)
-            Text("あしたの9:00に、答え合わせ").font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
+            Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
             Spacer()
             footer(k, dark: false).padding(.bottom, 34 * k)
         }.padding(.horizontal, 24 * k)
@@ -116,7 +115,7 @@ struct TeaserCardV152: View {
                 }
             }
             Spacer()
-            if kind == .sealed { Text(remaining).font(LTFont.display(18 * k)).foregroundStyle(.white) }
+            if kind == .sealed { Text(remaining).font(LTFont.ui(15 * k, weight: .heavy)).monospacedDigit().foregroundStyle(.white) }
         }
     }
 }
@@ -179,8 +178,8 @@ struct TeaserScreenV152: View {
                     .notYetLift(trigger: nudge).id(kind)
                     .accessibilityLabel("まだ見られない1枚").accessibilityHint("押しても、ひらきません")
 
-                Picker("かたち", selection: Binding(get: { kind }, set: { v in LTHaptics.tick(); withAnimation(.easeOut(duration: 0.2)) { kind = v } })) {
-                    Text("Sealed").tag(TeaserKindV152.sealed); Text("Guess").tag(TeaserKindV152.guess)
+                Picker(LTCopy.s54TeaserKind, selection: Binding(get: { kind }, set: { v in LTHaptics.tick(); withAnimation(.easeOut(duration: 0.2)) { kind = v } })) {
+                    Text(LTCopy.s54TeaserSealed).tag(TeaserKindV152.sealed); Text(LTCopy.s54TeaserGuess).tag(TeaserKindV152.guess)
                 }.pickerStyle(.segmented).frame(width: 220).padding(.top, 18)
 
                 Text("写真は、あなたにもまだ見えません").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12)

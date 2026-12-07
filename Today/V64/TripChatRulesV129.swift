@@ -5,12 +5,12 @@ import SwiftUI
 enum TripChatRules {
     /// よく使う ことば(入力の 上の 横スクロール ・ 押すと すぐ 送る)
     /// F-F-14:急かす 言葉(「はよ撮って」)は 入れない → 責めない さそい「いっしょに撮ろ」
-    static let quickPhrases = ["いっしょに撮ろ", "いま どこ?", "撮った!", "9:00 たのしみ", "おつかれ"]
+    static let quickPhrases = ["いっしょに撮ろ", "いまどこ?", "撮った!", "9:00たのしみ", "おつかれ"]
     /// F-F-14:自分の 吹き出しは surface3 + 白い 字(ライムは 送る ボタン だけ)
     static let mineBubble = LTColor.surface3
     static let mineBubbleIsLime = false
 
-    static let photoNote = "ひらいた 写真 だけ 送れる(きょうの 分は あした 9:00 から)"
+    static let photoNote = "ひらいた写真だけ送れる(きょうの分はあした9:00から)"
 
     /// ステッカー 8つ(形と 色 だけ ・ 顔は 作らない)。`ChatMessage.stickerId` に `id` を 入れる
     struct Art: Identifiable {
@@ -75,7 +75,7 @@ enum TripChatRules {
             if day != lastDay {
                 lastDay = day
                 let n = max(1, (calendar.dateComponents([.day], from: start, to: day).day ?? 0) + 1)
-                out.append(.day(id: "day-\(Int(day.timeIntervalSinceReferenceDate))", label: "DAY \(n) ・ \(df.string(from: day))"))
+                out.append(.day(id: "day-\(Int(day.timeIntervalSinceReferenceDate))", label: "DAY \(n)・\(df.string(from: day))"))
             }
             if m.kind == .system { out.append(.system(m)); continue }
             let prev = i > 0 ? messages[i - 1] : nil

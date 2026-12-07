@@ -5,8 +5,8 @@ import Testing
 @MainActor
 struct EmptyYesterdayTests {
     @Test func copyMatchesDemo() {
-        #expect(EmptyYesterdayView.copy(.everyone) == .init(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。"))
-        #expect(EmptyYesterdayView.copy(.mine) == .init(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。"))
+        #expect(EmptyYesterdayView.copy(.everyone) == .init(kicker: "YESTERDAY・0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。"))
+        #expect(EmptyYesterdayView.copy(.mine) == .init(kicker: "YOU・0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。"))
     }
 
     /// ほめる・なぐさめる・責める言い回しを入れない

@@ -167,7 +167,7 @@ struct LightsOutV134: View {
         TimelineView(ClockMinutesScheduleV170()) { _ in
             VStack(spacing: 0) {
                 Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
-                FilmCountdownV170(target: target, font: LTFont.display(86), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), minimumScale: 0.6)
+                FilmCountdownV170(target: target, font: LTFont.display(86), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))
                     .padding(.top, 6)
                 Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)

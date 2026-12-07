@@ -43,16 +43,16 @@ enum LattagAPI {
         }
         /// 画面に 出す 言葉(出さない ものは nil)
         var message: String? {
-            if self == .noToken { return "サインインが 必要です(Apple で 入って いない / Firebase の トークンが ない)" }
+            if self == .noToken { return "サインインが必要です(Appleで入っていない / Firebaseのトークンがない)" }
             switch code {
-            case "lights_off": return "いまは 撮れません。9:00 に ひらきます"
-            case "daily_limit": return "今日は もう 3枚 撮りました"
-            case "too_early": return "9:00 に なると ひらきます"
-            case "rate_limited": return "しばらく してから、もう一度"
-            case "exif_not_allowed", "bad_type", "too_large": return "写真を 送れませんでした"
+            case "lights_off": return LTCopy.s54ApiLightsOff
+            case "daily_limit": return "今日はもう3枚撮りました"
+            case "too_early": return LTCopy.s54ApiTooEarly
+            case "rate_limited": return "しばらくしてから、もう一度"
+            case "exif_not_allowed", "bad_type", "too_large": return "写真を送れませんでした"
             case "not_found": return "見つかりませんでした"
-            case "forbidden": return "この アカウントは 使えません"
-            default: return isTransient ? "電波が もどったら、つづけます" : nil
+            case "forbidden": return "このアカウントは使えません"
+            default: return isTransient ? "電波がもどったら、つづけます" : nil
             }
         }
     }

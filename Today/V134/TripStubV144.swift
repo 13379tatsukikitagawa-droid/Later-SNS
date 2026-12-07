@@ -185,7 +185,7 @@ struct TripStubView: View {
         .background(LTColor.paper, in: TripStubShape())
         .overlay(alignment: .trailing) { FakeBarcodeV144().frame(width: 12, height: 150).padding(.trailing, 11).opacity(0.85).accessibilityHidden(true) }
         .shadow(color: .black.opacity(0.6), radius: 30, y: 20)
-        .accessibilityElement(children: .contain).accessibilityLabel("「\(destination)」のTripの半券。コード \(shortCode)")
+        .accessibilityElement(children: .contain).accessibilityLabel("「\(destination)」のTripの半券。コード\(shortCode)")
     }
 }
 

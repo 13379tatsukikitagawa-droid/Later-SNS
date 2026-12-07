@@ -35,7 +35,7 @@ struct LattagLiveAttributes: ActivityAttributes {
 /// 「撮る」ボタン(島 ・ ラストコール)。アプリを ひらいて 撮影へ
 struct OpenCameraIntent: AppIntent {
     static var title: LocalizedStringResource = "撮る"
-    static var description = IntentDescription("Lattag を ひらいて 撮影へ")
+    static var description = IntentDescription("Lattagをひらいて撮影へ")
     static var openAppWhenRun: Bool = true
 
     static let flagKey = "live.openCamera"
@@ -66,10 +66,9 @@ enum LattagLiveCopy {
         case .waiting, .opening, .opened:
             if showsOpened(phase: s.phase, isStale: stale) { return "Lattag。\(openedTitle)。\(openedSub)" }
             if s.phase == .opened { return "Lattag。きのうの写真がひらいた" }
-            if s.phase == .opening { return "Lattag。きのうの写真は9:00にひらく" + (s.friendCount > 0 ? "。友だちのきのうも" : "") }
+            if s.phase == .opening { return "Lattag。" + LTCopy.s54LiveYesterdayA11y + (s.friendCount > 0 ? "。友だちのきのうも" : "") }
             guard let at = s.shotAt else { return "Lattag。9:00まで" }
-            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "H:mm"
-            return "Lattag。9:00まで。\(f.string(from: at))に撮った"
+            return "Lattag。9:00まで。" + LTCopy.s54ShotAt(time: LTCopy.clock(at))
         default: return "Lattag。今日のフィルム。24:00まで。のこり\(left)枚"
         }
     }

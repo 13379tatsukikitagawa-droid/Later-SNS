@@ -30,10 +30,10 @@ struct GroupCreateV12Tests {
 
     @Test func つくるボタンの文字はFriendの数でかわる() {
         #expect(GroupCreateName.createTitle(friends: 0, creating: false) == "つくる")
-        #expect(GroupCreateName.createTitle(friends: 3, creating: false) == "つくって 3人に おくる")
+        #expect(GroupCreateName.createTitle(friends: 3, creating: false) == "つくって3人におくる")
         #expect(GroupCreateName.createTitle(friends: 3, creating: true) == "つくっています…")
-        #expect(GroupCreateName.pickedNote(0) == "あとでも OK")
-        #expect(GroupCreateName.pickedNote(3) == "3人 えらびました")
+        #expect(GroupCreateName.pickedNote(0) == "あとでもOK")
+        #expect(GroupCreateName.pickedNote(3) == "3人えらびました")
     }
 
     @Test func リンクは短く省略する() {

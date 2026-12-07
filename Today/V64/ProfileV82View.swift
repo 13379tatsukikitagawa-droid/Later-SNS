@@ -160,7 +160,7 @@ struct ProfileV82View: View {
             Button { Haptics.play(.click); onPhoto() } label: {
                 Image(systemName: "camera.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(Color.black, in: Circle())
                     .frame(width: 44, height: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain).offset(x: 7, y: 7).accessibilityLabel("写真を かえる")
+            }.buttonStyle(.plain).offset(x: 7, y: 7).accessibilityLabel("写真をかえる")
         }
         .rotationEffect(.degrees(-4))
         .padding(.top, 10)
@@ -199,8 +199,8 @@ struct ProfileV82View: View {
             .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(data.waitedMonth)月、見ないで待った \(data.waitedHours)時間。自分だけに見える数字")
-            Text("\(data.shots)枚 撮った ・ \(data.opened)日 ひらいた").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            .accessibilityLabel("\(data.waitedMonth)月、見ないで待った\(data.waitedHours)時間。自分だけに見える数字")
+            Text("\(data.shots)枚撮った・\(data.opened)日ひらいた").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
         }
     }
 
@@ -229,8 +229,8 @@ struct ProfileV82View: View {
                 HStack(spacing: 6) { Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .bold)); Text("送る").font(Typo.ui(900, 14)) }
                     .foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 48)
             }.containerRelativeFrame(.horizontal) { w, _ in (w - 40 - 96 - 24) / 2.35 * 1.35 }.buttonStyle(HVLedgePress(face: HV.lime, ledge: Color(hex: "97C235"), radius: 16, depth: 3))
-            square("qrcode", "自分の QR", onQR)
-            square("viewfinder", "QR を 読む", onScan)
+            square("qrcode", "自分のQR", onQR)
+            square("viewfinder", "QRを読む", onScan)
         }.padding(.bottom, 3)
     }
 
@@ -281,8 +281,8 @@ struct ProfileV82View: View {
             }.padding(.horizontal, 12).padding(.top, 3)
             if !hasOpened {
                 VStack(spacing: 8) {
-                    Text("ここに ひらいた 日が 並びます").font(Typo.ui(900, 15)).foregroundStyle(.white)
-                    Text("きょう 撮った 写真は、あしたの 9:00 に\nFriendと いっしょに ひらきます").font(Typo.ui(700, 12.5)).foregroundStyle(Color(hex: "8E8E96")).multilineTextAlignment(.center)
+                    Text("ここにひらいた日が並びます").font(Typo.ui(900, 15)).foregroundStyle(.white)
+                    Text("きょう撮った写真は、あしたの9:00に\n友だちといっしょにひらきます").font(Typo.ui(700, 12.5)).foregroundStyle(Color(hex: "8E8E96")).multilineTextAlignment(.center)
                 }.padding(.top, 36).padding(.horizontal, 24)
             }
             Color.clear.frame(height: 120)
@@ -296,8 +296,8 @@ struct ProfileV82View: View {
         case .today:
             VStack(spacing: 2) {
                 HStack(spacing: 3) { ForEach(0..<3, id: \.self) { i in Circle().fill(i < c.count ? HV.lime : .white.opacity(0.2)).frame(width: 6, height: 6) } }.padding(.bottom, 2)
-                Text("きょう \(min(c.count, 3))/3").font(Typo.ui(900, 13)).foregroundStyle(.white)
-                Text("あした 9:00\nに ひらく").font(Typo.ui(700, 10)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
+                Text("きょう\(min(c.count, 3))/3").font(Typo.ui(900, 13)).foregroundStyle(.white)
+                Text("あした9:00\nにひらく").font(Typo.ui(700, 10)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
             }
             .frame(width: side, height: side).background(Color(hex: "111113"), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(HV.lime.opacity(0.55), lineWidth: 1.5))
@@ -307,7 +307,7 @@ struct ProfileV82View: View {
                 Color(hex: "2A2A2E")
                 VStack(spacing: 6) {
                     Image(systemName: "lock.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(.black.opacity(0.5), in: Circle())
-                    Text("9:00 に ひらく").font(Typo.ui(700, 10.5)).foregroundStyle(.white.opacity(0.75))
+                    Text("9:00にひらく").font(Typo.ui(700, 10.5)).foregroundStyle(.white.opacity(0.75))
                 }
             }
             .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -324,7 +324,7 @@ struct ProfileV82View: View {
                     .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             }.buttonStyle(HVPress(scale: 0.97))
-            .accessibilityLabel("\(Calendar.current.component(.month, from: c.day))月\(Calendar.current.component(.day, from: c.day))日 \(c.count)枚")
+            .accessibilityLabel("\(Calendar.current.component(.month, from: c.day))月\(Calendar.current.component(.day, from: c.day))日\(c.count)枚")
         }
     }
 
@@ -340,7 +340,7 @@ struct ProfileV82View: View {
     private var tripList: some View {
         VStack(spacing: 10) {
             if data.trips.isEmpty {
-                Text("入った Trip が ここに 並びます").font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "8E8E96")).padding(.top, 36)
+                Text("入ったTripがここに並びます").font(Typo.ui(700, 13)).foregroundStyle(Color(hex: "8E8E96")).padding(.top, 36)
             }
             ForEach(data.trips) { t in
                 Button { Haptics.play(.pop); onTrip(t.id) } label: {
@@ -349,7 +349,7 @@ struct ProfileV82View: View {
                             .frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(t.name).font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1)
-                            Text("\(t.range) ・ \(t.count)枚").font(Typo.ui(600, 12)).foregroundStyle(Color(hex: "8E8E96")).lineLimit(1)
+                            Text("\(t.range)・\(t.count)枚").font(Typo.ui(600, 12)).foregroundStyle(Color(hex: "8E8E96")).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.white.opacity(0.4))
@@ -372,7 +372,7 @@ struct ProfileDayPhotosView: View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             if photos.isEmpty {
-                Text("この 日の 写真は まだ ひらいて いません").font(Typo.ui(700, 14)).foregroundStyle(.white.opacity(0.7)).frame(maxHeight: .infinity)
+                Text("この日の写真はまだひらいていません").font(Typo.ui(700, 14)).foregroundStyle(.white.opacity(0.7)).frame(maxHeight: .infinity)
             } else {
                 TabView(selection: $page) {
                     ForEach(Array(photos.enumerated()), id: \.offset) { i, img in
@@ -418,7 +418,7 @@ struct ProfileV82Host: View {
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "ID を コピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, developing: developing, coverDevelopToken: coverDevelop)
+        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toast = "IDをコピーしました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil } }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, developing: developing, coverDevelopToken: coverDevelop)
             .overlay(alignment: .bottom) { if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).padding(.bottom, 60) } }
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -584,7 +584,7 @@ struct ProfileV82Host: View {
         if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
         Task { await UserDirectoryService.publish(p) }
         withAnimation(.easeOut(duration: 0.25)) { editing = false }
-        showToast("プロフィールを 保存しました", for: 1.8)
+        showToast("プロフィールを保存しました", for: 1.8)
     }
 
     /// 1行を 出す。消す 時は まだ 同じ 文の 時だけ(あとから 出た 1行を 消さない)

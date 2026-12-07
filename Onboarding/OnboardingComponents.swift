@@ -1046,7 +1046,7 @@ struct SelfTagPicker: View {
             Text("\(selectedTags.count) / \(OnboardingRules.maxSelfTags)")
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(OnboardingPalette.subText)
-                .accessibilityLabel("タグ \(selectedTags.count)個、最大\(OnboardingRules.maxSelfTags)個")
+                .accessibilityLabel("タグ\(selectedTags.count)個、最大\(OnboardingRules.maxSelfTags)個")
         }
         .alert("タグを追加", isPresented: $isAddingCustomTag) {
             TextField("例:写真", text: $customTagDraft)

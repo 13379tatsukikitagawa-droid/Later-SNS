@@ -2,7 +2,7 @@
 // アプリと サーバー(push.ts)は 同じ 表を 使う(F-Z-05)。LaterTests/Stage03bCopyTests が 表と 同じかを 見る。
 import Foundation
 
-enum LTCopy {
+nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は 変わらない 値)
     /// 表(キー → 文)。{name} などは 差しこむ 所
     static let table: [String: String] = [
         "word.friend": "友だち",
@@ -55,7 +55,7 @@ enum LTCopy {
         "notif.ask.invite.sub": "来た時と、友だちの申請・承認",
         "invite.sent.toast": "送りました。来たら知らせます",
         "notif.denied.hint": "設定からいつでもオンにできます",
-        "onboarding.finish.firstShot": "きょう1枚撮ると、あしたの9:00にひらく",
+        "onboarding.finish.firstShot": "今日の1枚は、あしたの9:00から、撮るとひらく",
         "invite.page.storeHint": "入れたら、このリンクをもう一度押してね。貼りつけでもひらきます",
         "invite.paste.title": "招待されて、来ましたか?",
         "onboarding.notify.sub": "朝の9:00と夜のラストコール、友だちとTripのこと",
@@ -63,7 +63,7 @@ enum LTCopy {
         "film.sub.zero": "24:00まで、あと3枚撮れる",
         "film.sub.waiting": "撮るとひらく・24:00まで",
         "film.lead.zero": "今日撮れるのは、あと",
-        "film.lead.shot": "ひらくまで",
+        "film.lead.shot": "9:00まで",
         "film.lead.night": "9:00まで",
         "film.empty.shoot": "撮る",
         "tag.shoot": "Shoot",
@@ -73,25 +73,68 @@ enum LTCopy {
         "tag.popular": "いま人気",
         "film.empty.a11y": "{n}枚目。まだ撮っていない",
         "film.done.title": "今日のフィルム、ぜんぶ撮った",
-        "film.done.after": "あした撮るたびに、1枚ずつひらく",
+        "film.done.after": "あしたの9:00から、1枚撮るたびに1枚ひらく",
         "empty.pinned.line": "のせた写真から、3枚まで",
         "empty.pinned.friend": "まだ、ピンした写真はありません",
         "empty.slot.a11y": "{n}枚目。空いています",
         "time.left": "あと{time}",
         "film.sub.shot": "あしたの9:00から、撮るとひらく",
         "film.sub.shot.short": "あした撮るとひらく",
+        "s54_rule.open": "あしたの9:00から、1枚撮るたびに1枚ひらく",
+        "s54_rule.short": "撮るとひらく",
+        "s54_rule.friend": "友だちの写真は、のせた時から見られる",
+        "s54_time.hm": "{h}時間{m}分",
+        "s54_time.h": "{h}時間",
+        "s54_unit.h": "時間",
+        "s54_unit.m": "分",
+        "s54_shotAt": "{time}に撮った",
+        "s54_noPlace": "場所なし",
+        "s54_sep": "・",
         "film.pending.later.short": "あとで送ります",
         "night.lead.shot": "9:00から、\n1枚撮るたびに1枚ひらく",
         "film.sub.waitingCount": "きのうの{count}枚が待ってる・撮るとひらく",
         "notYet.shoot": "1枚撮るとひらく",
-        "notYet.develop": "9:00にひらく",
+        "notYet.develop": "9:00から、撮るとひらく",
         "reveal.noFriends.line": "今日のうちに友だちになると、この1枚が見られる",
         "reveal.noFriends.invite": "見せたい人を招待する",
         "reveal.random.first": "どの1枚がひらくかは、ひらくまでわからない",
+        "s54_reveal.rest": "あと{n}枚は、今日撮るたびにひらく",
+        "s54_reveal.allDone": "きのうの写真は、これでぜんぶ",
+        "s54_landing.photo.a11y": "写真。あしたの9:00から、撮るとひらく",
+        "s54_landing.video.a11y": "動画。あしたの9:00から、撮るとひらく",
+        "s54_developing.empty": "撮った写真は、ここに入ります",
+        "s54_developing.a11y": "{time}に撮った写真。あしたの9:00から、撮るとひらく",
+        "s54_developing.end": "あしたの9:00",
+        "s54_widget.today": "今日の写真は、あしたの9:00から撮るとひらく",
+        "s54_live.yesterday": "きのうは9:00から、撮るとひらく",
+        "s54_widget.yesterdayLine": "きのうの写真",
+        "s54_widget.yesterdayDesc": "友だちがのせた、きのうの写真",
+        "s54_share.friend": "{name}の「きのう」が届いています。友だちになると、{name}がのせた写真が見られます。",
+        "s54_share.story": "撮った1枚を、つぎの日に見せあおう",
+        "s54_live.yesterday.a11y": "きのうの写真は、9:00から撮るとひらく",
+        "s54_teaser.shotDay": "{day}に撮った",
+        "s54_teaser.opens": "ひらくのは",
+        "s54_teaser.kind": "かたち",
+        "s54_teaser.sealed": "かくす",
+        "s54_teaser.guess": "あてっこ",
+        "s54_teaser.guess.answer": "あしたの9:00から、答え合わせ",
+        "s54_api.lightsOff": "いまは撮れません。9:00から撮れます",
+        "s54_api.tooEarly": "9:00をすぎてから、撮るとひらきます",
+        "s54_profile.since": "{year}年{month}月から",
+        "s54_profile.edit": "編集",
+        "s54_profile.share": "送る",
+        "s54_profile.scan": "読む",
+        "s54_action.share": "送る",
+        "s54_action.save": "保存",
+        "s54_action.copy": "コピー",
+        "s54_action.copied": "コピーしました",
+        "s54_action.copyKey": "KEYをコピー",
+        "s54_yesterday.posted": "{friend}のHomeに出ています",
+        "s54_yesterday.private": "自分だけ。{friend}には見えません",
         "night.lead.zero": "9:00から、\n今日の3枚が撮れる",
         "night.a11y": "9:00まで、{left}。{lead}",
         "morning.lead": "きのうの{count}枚が待ってる",
-        "morning.sub": "今日1枚撮るたびに、1枚ずつひらきます。",
+        "morning.sub": "今日1枚撮るたびに、きのうの1枚がひらく",
         "reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます",
         "faq.wait.a": "撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、のせなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。",
         "camera.denied.used.title": "今日は、ここまで",
@@ -108,7 +151,7 @@ enum LTCopy {
         "a11y.page": "{total}ページのうち{n}ページ目",
         "a11y.loading": "読みこみ中",
         "a11y.remaining": "あと{time}",
-        "a11y.film.hint.develop": "現像中をひらく",
+        "a11y.film.hint.develop": "今日撮った写真を見る",
         "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
         "a11y.film.hint.night": "残り時間をひらく",
         "a11y.photo.locked": "まだひらいていません",
@@ -133,19 +176,19 @@ enum LTCopy {
         "invite.link.own": "これはあなたのリンクです",
         "invite.link.limited": "しばらくしてから、もう一度",
         "invite.link.failed": "つながりませんでした",
-        "joined.line": "あしたの9:00、{name}の写真もひらきます",
+        "joined.line": "{name}の写真は、のせた時から見られる",
         "friend.became.short": "友だちになりました",
         "invite.page.direct": "{name}からの招待です。アプリで開くと、すぐ友だちになります",
         "invite.page.get": "App Storeで入手",
         "invite.page.getSoon": "App Storeで入手(準備中)",
         "invite.page.open": "アプリで開く",
-        "invite.page.about": "Lattagは、撮った次の日の9:00にひらく写真のSNSです",
+        "invite.page.about": "Lattagは、撮った1枚が次の日の9:00からひらく写真のSNSです",
         "invite.page.unusable.sub": "もう一度送ってもらうか、アプリで相手の@IDをさがしてください",
         "invite.page.searchInApp": "アプリで@IDをさがす",
         "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
-        "onboarding.signin.kicker": "きょうの1枚が、あしたの9:00に友だちとひらく",
+        "onboarding.signin.kicker": "今日の1枚は、あしたの9:00から撮るとひらき、友だちと見せあえる",
         "reconnect.title": "Appleでつなぎなおす",
         "reconnect.lead": "つなぐまで、友だちと通知が使えません",
         "reconnect.keep": "これまでの写真と友だちは、そのままです",
@@ -157,8 +200,8 @@ enum LTCopy {
         "video.sound.off.a11y": "音を消す",
         "video.badge.a11y": "動画・{time}",
         "video.badge.plain.a11y": "動画",
-        "capture.mode.photo": "PHOTO",
-        "capture.mode.video": "VIDEO",
+        "capture.mode.photo": "写真",
+        "capture.mode.video": "動画",
         "capture.mode.photo.a11y": "写真",
         "capture.mode.video.a11y": "動画",
         "capture.mode.a11y.hint": "左右にスワイプしても切りかわります",
@@ -171,15 +214,15 @@ enum LTCopy {
         "capture.shutter.recording.a11y": "録画を止める",
         "zero.heading.lead": "Open it",
         "zero.heading.em": "together.",
-        "zero.sub": "きょうの1枚は、あしたの9:00に同時にひらく。",
-        "zero.sub.shot": "この1枚は、あしたの9:00にひらく。",
+        "zero.sub": "今日の1枚は、あしたの9:00から、撮るとひらく。",
+        "zero.sub.shot": "この1枚は、あしたの9:00から、撮るとひらく。",
         "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
         "zero.cheki.tap": "タップで撮る",
         "zero.cheki.sealed": "9:00までひみつ",
         "zero.cheki.yesterday": "撮るとひらく",
-        "zero.cheki.a11y.ready": "きょうの1枚を撮る",
-        "zero.cheki.a11y.sealed": "じぶんのきょうの1枚。あしたの9:00にひらく",
-        "zero.cheki.a11y.yesterday": "じぶんのきのうの1枚。1枚撮るとひらく",
+        "zero.cheki.a11y.ready": "今日の1枚を撮る",
+        "zero.cheki.a11y.sealed": "自分の今日の1枚。あしたの9:00から、撮るとひらく",
+        "zero.cheki.a11y.yesterday": "自分のきのうの1枚。1枚撮るとひらく",
         "zero.cta": "友だちをよぶ",
         "zero.cta.inbox": "お知らせを見る",
         "zero.hint": "LINEかQRなら、すぐつながる",
@@ -232,7 +275,7 @@ enum LTCopy {
         "public.privateAccount": "友だちだけに写真を見せています",
         "public.privateAccount.toast": "鍵アカウントです。友だち申請をしてください",
         "public.recent.note": "公開の写真・7日で消えます",
-        "public.recent.locked": "9:00にひらきます",
+        "public.recent.locked": "9:00から見られる",
         "public.recent.empty": "公開の写真はまだありません",
         "public.feed.sub": "フォロー中の人の公開の写真",
         "public.chip.friendsOnly": "友だちだけ",
@@ -263,6 +306,24 @@ enum LTCopy {
             }
         }
         return out
+    }
+
+    // MARK: 時間の 書き方(段階54 ・ アプリ全体で これ 1つ。ウィジェットも 同じ)
+
+    /// のこり時間。1時間 以上 =「19時間59分」(分は 切りすて ・ ちょうどは「19時間」)、1時間 未満 =「59:12」(分:秒)
+    static func remaining(_ seconds: TimeInterval) -> String {
+        let s = max(0, Int(seconds))
+        guard s >= 3600 else { return String(format: "%d:%02d", s / 60, s % 60) }
+        let h = s / 3600, m = (s % 3600) / 60
+        return m == 0 ? s54TimeH(h: "\(h)") : s54TimeHm(h: "\(h)", m: "\(m)")
+    }
+
+    /// 時刻は H:mm(先頭の 0 なし ・ 12時間制の 端末でも 24時間 ・「午前」を 出さない)。例「9:12」「16:42」
+    static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.hour, .minute], from: date)
+        return "\(c.hour ?? 0):" + String(format: "%02d", c.minute ?? 0)
     }
 
     /// 友だち
@@ -365,7 +426,7 @@ enum LTCopy {
     static var inviteSentToast: String { text("invite.sent.toast") }
     /// 設定からいつでもオンにできます
     static var notifDeniedHint: String { text("notif.denied.hint") }
-    /// きょう1枚撮ると、あしたの9:00にひらく
+    /// 今日の1枚は、あしたの9:00から、撮るとひらく
     static var onboardingFinishFirstShot: String { text("onboarding.finish.firstShot") }
     /// 入れたら、このリンクをもう一度押してね。貼りつけでもひらきます
     static var invitePageStoreHint: String { text("invite.page.storeHint") }
@@ -381,7 +442,7 @@ enum LTCopy {
     static var filmSubWaiting: String { text("film.sub.waiting") }
     /// 今日撮れるのは、あと
     static var filmLeadZero: String { text("film.lead.zero") }
-    /// ひらくまで
+    /// 9:00まで
     static var filmLeadShot: String { text("film.lead.shot") }
     /// 9:00まで
     static var filmLeadNight: String { text("film.lead.night") }
@@ -401,7 +462,7 @@ enum LTCopy {
     static func filmEmptyA11y(n: String) -> String { text("film.empty.a11y", ["n": n]) }
     /// 今日のフィルム、ぜんぶ撮った
     static var filmDoneTitle: String { text("film.done.title") }
-    /// あした撮るたびに、1枚ずつひらく
+    /// あしたの9:00から、1枚撮るたびに1枚ひらく
     static var filmDoneAfter: String { text("film.done.after") }
     /// のせた写真から、3枚まで
     static var emptyPinnedLine: String { text("empty.pinned.line") }
@@ -415,6 +476,26 @@ enum LTCopy {
     static var filmSubShot: String { text("film.sub.shot") }
     /// あした撮るとひらく
     static var filmSubShotShort: String { text("film.sub.shot.short") }
+    /// あしたの9:00から、1枚撮るたびに1枚ひらく
+    static var s54RuleOpen: String { text("s54_rule.open") }
+    /// 撮るとひらく
+    static var s54RuleShort: String { text("s54_rule.short") }
+    /// 友だちの写真は、のせた時から見られる
+    static var s54RuleFriend: String { text("s54_rule.friend") }
+    /// {h}時間{m}分
+    static func s54TimeHm(h: String, m: String) -> String { text("s54_time.hm", ["h": h, "m": m]) }
+    /// {h}時間
+    static func s54TimeH(h: String) -> String { text("s54_time.h", ["h": h]) }
+    /// 時間
+    static var s54UnitH: String { text("s54_unit.h") }
+    /// 分
+    static var s54UnitM: String { text("s54_unit.m") }
+    /// {time}に撮った
+    static func s54ShotAt(time: String) -> String { text("s54_shotAt", ["time": time]) }
+    /// 場所なし
+    static var s54NoPlace: String { text("s54_noPlace") }
+    /// ・
+    static var s54Sep: String { text("s54_sep") }
     /// あとで送ります
     static var filmPendingLaterShort: String { text("film.pending.later.short") }
     /// 9:00から、⏎1枚撮るたびに1枚ひらく
@@ -423,7 +504,7 @@ enum LTCopy {
     static func filmSubWaitingCount(count: String) -> String { text("film.sub.waitingCount", ["count": count]) }
     /// 1枚撮るとひらく
     static var notYetShoot: String { text("notYet.shoot") }
-    /// 9:00にひらく
+    /// 9:00から、撮るとひらく
     static var notYetDevelop: String { text("notYet.develop") }
     /// 今日のうちに友だちになると、この1枚が見られる
     static var revealNoFriendsLine: String { text("reveal.noFriends.line") }
@@ -431,13 +512,79 @@ enum LTCopy {
     static var revealNoFriendsInvite: String { text("reveal.noFriends.invite") }
     /// どの1枚がひらくかは、ひらくまでわからない
     static var revealRandomFirst: String { text("reveal.random.first") }
+    /// あと{n}枚は、今日撮るたびにひらく
+    static func s54RevealRest(n: String) -> String { text("s54_reveal.rest", ["n": n]) }
+    /// きのうの写真は、これでぜんぶ
+    static var s54RevealAllDone: String { text("s54_reveal.allDone") }
+    /// 写真。あしたの9:00から、撮るとひらく
+    static var s54LandingPhotoA11y: String { text("s54_landing.photo.a11y") }
+    /// 動画。あしたの9:00から、撮るとひらく
+    static var s54LandingVideoA11y: String { text("s54_landing.video.a11y") }
+    /// 撮った写真は、ここに入ります
+    static var s54DevelopingEmpty: String { text("s54_developing.empty") }
+    /// {time}に撮った写真。あしたの9:00から、撮るとひらく
+    static func s54DevelopingA11y(time: String) -> String { text("s54_developing.a11y", ["time": time]) }
+    /// あしたの9:00
+    static var s54DevelopingEnd: String { text("s54_developing.end") }
+    /// 今日の写真は、あしたの9:00から撮るとひらく
+    static var s54WidgetToday: String { text("s54_widget.today") }
+    /// きのうは9:00から、撮るとひらく
+    static var s54LiveYesterday: String { text("s54_live.yesterday") }
+    /// きのうの写真
+    static var s54WidgetYesterdayLine: String { text("s54_widget.yesterdayLine") }
+    /// 友だちがのせた、きのうの写真
+    static var s54WidgetYesterdayDesc: String { text("s54_widget.yesterdayDesc") }
+    /// {name}の「きのう」が届いています。友だちになると、{name}がのせた写真が見られます。
+    static func s54ShareFriend(name: String) -> String { text("s54_share.friend", ["name": name]) }
+    /// 撮った1枚を、つぎの日に見せあおう
+    static var s54ShareStory: String { text("s54_share.story") }
+    /// きのうの写真は、9:00から撮るとひらく
+    static var s54LiveYesterdayA11y: String { text("s54_live.yesterday.a11y") }
+    /// {day}に撮った
+    static func s54TeaserShotDay(day: String) -> String { text("s54_teaser.shotDay", ["day": day]) }
+    /// ひらくのは
+    static var s54TeaserOpens: String { text("s54_teaser.opens") }
+    /// かたち
+    static var s54TeaserKind: String { text("s54_teaser.kind") }
+    /// かくす
+    static var s54TeaserSealed: String { text("s54_teaser.sealed") }
+    /// あてっこ
+    static var s54TeaserGuess: String { text("s54_teaser.guess") }
+    /// あしたの9:00から、答え合わせ
+    static var s54TeaserGuessAnswer: String { text("s54_teaser.guess.answer") }
+    /// いまは撮れません。9:00から撮れます
+    static var s54ApiLightsOff: String { text("s54_api.lightsOff") }
+    /// 9:00をすぎてから、撮るとひらきます
+    static var s54ApiTooEarly: String { text("s54_api.tooEarly") }
+    /// {year}年{month}月から
+    static func s54ProfileSince(year: String, month: String) -> String { text("s54_profile.since", ["year": year, "month": month]) }
+    /// 編集
+    static var s54ProfileEdit: String { text("s54_profile.edit") }
+    /// 送る
+    static var s54ProfileShare: String { text("s54_profile.share") }
+    /// 読む
+    static var s54ProfileScan: String { text("s54_profile.scan") }
+    /// 送る
+    static var s54ActionShare: String { text("s54_action.share") }
+    /// 保存
+    static var s54ActionSave: String { text("s54_action.save") }
+    /// コピー
+    static var s54ActionCopy: String { text("s54_action.copy") }
+    /// コピーしました
+    static var s54ActionCopied: String { text("s54_action.copied") }
+    /// KEYをコピー
+    static var s54ActionCopyKey: String { text("s54_action.copyKey") }
+    /// {friend}のHomeに出ています
+    static func s54YesterdayPosted(friend: String) -> String { text("s54_yesterday.posted", ["friend": friend]) }
+    /// 自分だけ。{friend}には見えません
+    static func s54YesterdayPrivate(friend: String) -> String { text("s54_yesterday.private", ["friend": friend]) }
     /// 9:00から、⏎今日の3枚が撮れる
     static var nightLeadZero: String { text("night.lead.zero") }
     /// 9:00まで、{left}。{lead}
     static func nightA11y(left: String, lead: String) -> String { text("night.a11y", ["left": left, "lead": lead]) }
     /// きのうの{count}枚が待ってる
     static func morningLead(count: String) -> String { text("morning.lead", ["count": count]) }
-    /// 今日1枚撮るたびに、1枚ずつひらきます。
+    /// 今日1枚撮るたびに、きのうの1枚がひらく
     static var morningSub: String { text("morning.sub") }
     /// 24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます
     static var revealPostRule: String { text("reveal.postRule") }
@@ -471,7 +618,7 @@ enum LTCopy {
     static var a11yLoading: String { text("a11y.loading") }
     /// あと{time}
     static func a11yRemaining(time: String) -> String { text("a11y.remaining", ["time": time]) }
-    /// 現像中をひらく
+    /// 今日撮った写真を見る
     static var a11yFilmHintDevelop: String { text("a11y.film.hint.develop") }
     /// 残り時間と、撮るボタンをひらく
     static var a11yFilmHintSheet: String { text("a11y.film.hint.sheet") }
@@ -521,7 +668,7 @@ enum LTCopy {
     static var inviteLinkLimited: String { text("invite.link.limited") }
     /// つながりませんでした
     static var inviteLinkFailed: String { text("invite.link.failed") }
-    /// あしたの9:00、{name}の写真もひらきます
+    /// {name}の写真は、のせた時から見られる
     static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
     /// 友だちになりました
     static var friendBecameShort: String { text("friend.became.short") }
@@ -533,7 +680,7 @@ enum LTCopy {
     static var invitePageGetSoon: String { text("invite.page.getSoon") }
     /// アプリで開く
     static var invitePageOpen: String { text("invite.page.open") }
-    /// Lattagは、撮った次の日の9:00にひらく写真のSNSです
+    /// Lattagは、撮った1枚が次の日の9:00からひらく写真のSNSです
     static var invitePageAbout: String { text("invite.page.about") }
     /// もう一度送ってもらうか、アプリで相手の@IDをさがしてください
     static var invitePageUnusableSub: String { text("invite.page.unusable.sub") }
@@ -545,7 +692,7 @@ enum LTCopy {
     static func onboardingInviteFrom(name: String) -> String { text("onboarding.invite.from", ["name": name]) }
     /// LINEで送る
     static var onboardingInviteLine: String { text("onboarding.invite.line") }
-    /// きょうの1枚が、あしたの9:00に友だちとひらく
+    /// 今日の1枚は、あしたの9:00から撮るとひらき、友だちと見せあえる
     static var onboardingSigninKicker: String { text("onboarding.signin.kicker") }
     /// Appleでつなぎなおす
     static var reconnectTitle: String { text("reconnect.title") }
@@ -569,9 +716,9 @@ enum LTCopy {
     static func videoBadgeA11y(time: String) -> String { text("video.badge.a11y", ["time": time]) }
     /// 動画
     static var videoBadgePlainA11y: String { text("video.badge.plain.a11y") }
-    /// PHOTO
+    /// 写真
     static var captureModePhoto: String { text("capture.mode.photo") }
-    /// VIDEO
+    /// 動画
     static var captureModeVideo: String { text("capture.mode.video") }
     /// 写真
     static var captureModePhotoA11y: String { text("capture.mode.photo.a11y") }
@@ -597,9 +744,9 @@ enum LTCopy {
     static var zeroHeadingLead: String { text("zero.heading.lead") }
     /// together.
     static var zeroHeadingEm: String { text("zero.heading.em") }
-    /// きょうの1枚は、あしたの9:00に同時にひらく。
+    /// 今日の1枚は、あしたの9:00から、撮るとひらく。
     static var zeroSub: String { text("zero.sub") }
-    /// この1枚は、あしたの9:00にひらく。
+    /// この1枚は、あしたの9:00から、撮るとひらく。
     static var zeroSubShot: String { text("zero.sub.shot") }
     /// 1枚撮ると、きのうの1枚がひらく。
     static var zeroSubYesterday: String { text("zero.sub.yesterday") }
@@ -609,11 +756,11 @@ enum LTCopy {
     static var zeroChekiSealed: String { text("zero.cheki.sealed") }
     /// 撮るとひらく
     static var zeroChekiYesterday: String { text("zero.cheki.yesterday") }
-    /// きょうの1枚を撮る
+    /// 今日の1枚を撮る
     static var zeroChekiA11yReady: String { text("zero.cheki.a11y.ready") }
-    /// じぶんのきょうの1枚。あしたの9:00にひらく
+    /// 自分の今日の1枚。あしたの9:00から、撮るとひらく
     static var zeroChekiA11ySealed: String { text("zero.cheki.a11y.sealed") }
-    /// じぶんのきのうの1枚。1枚撮るとひらく
+    /// 自分のきのうの1枚。1枚撮るとひらく
     static var zeroChekiA11yYesterday: String { text("zero.cheki.a11y.yesterday") }
     /// 友だちをよぶ
     static var zeroCta: String { text("zero.cta") }
@@ -719,7 +866,7 @@ enum LTCopy {
     static var publicPrivateAccountToast: String { text("public.privateAccount.toast") }
     /// 公開の写真・7日で消えます
     static var publicRecentNote: String { text("public.recent.note") }
-    /// 9:00にひらきます
+    /// 9:00から見られる
     static var publicRecentLocked: String { text("public.recent.locked") }
     /// 公開の写真はまだありません
     static var publicRecentEmpty: String { text("public.recent.empty") }

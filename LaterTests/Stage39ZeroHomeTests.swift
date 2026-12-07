@@ -33,8 +33,8 @@ struct Stage39ZeroStateTests {
     @Test("言葉:B2 の モックの とおり ・ ⑥ は 人数も 名前も 出さない")
     func copy() {
         #expect(LTCopy.zeroHeadingLead == "Open it" && LTCopy.zeroHeadingEm == "together.")
-        #expect(S.sub(.ready) == "きょうの1枚は、あしたの9:00に同時にひらく。")
-        #expect(S.sub(.sealed) == "この1枚は、あしたの9:00にひらく。" && S.sub(.full) == S.sub(.sealed))
+        #expect(S.sub(.ready) == "今日の1枚は、あしたの9:00から、撮るとひらく。")
+        #expect(S.sub(.sealed) == "この1枚は、あしたの9:00から、撮るとひらく。" && S.sub(.full) == S.sub(.sealed))
         #expect(S.sub(.yesterday) == "1枚撮ると、きのうの1枚がひらく。")
         #expect(S.windowText(.ready) == "タップで撮る" && S.windowText(.sealed) == "9:00までひみつ")
         #expect(S.cta(inbox: false) == "友だちをよぶ" && S.cta(inbox: true) == "お知らせを見る")      // 封筒の 読み上げ

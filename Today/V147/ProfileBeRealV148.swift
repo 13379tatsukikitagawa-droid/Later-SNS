@@ -137,6 +137,6 @@ struct MemoriesStripV148: View {
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 1.5))
         }.buttonStyle(.plain)
-        .accessibilityLabel(isToday ? "今日。現像中" : "\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : info.kind == .locked ? "。\(info.lockedLine)" : ""))
+        .accessibilityLabel(isToday ? "今日。" + LTCopy.filmSubShot : "\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 }

@@ -76,7 +76,7 @@ struct ProfileEditScreen: View {
                         .padding(.top, 12)
                     tagsSection.padding(.top, 34)
                     if !isTyping {
-                        Text("名前とタグは、グループのみんなにも、すぐ新しく見えます。写真は、翌朝 9:00 に入れかわります。")
+                        Text("名前とタグは、グループのみんなにも、すぐ新しく見えます。写真は、翌朝9:00に入れかわります。")
                             .font(.system(size: 11.5))
                             .foregroundStyle(Color(hex: "8E8E93"))
                             .multilineTextAlignment(.center)
@@ -231,8 +231,8 @@ struct ProfileEditScreen: View {
     }
 
     private var pendingText: String {
-        guard let revealAt = profile?.pendingProfileImageRevealAt else { return "あしたの朝 9:00 に、入れかわります" }
-        return Calendar.current.isDateInToday(revealAt) ? "けさ 9:00 に、入れかわります" : "あしたの朝 9:00 に、入れかわります"
+        guard let revealAt = profile?.pendingProfileImageRevealAt else { return "あしたの朝9:00に、入れかわります" }
+        return Calendar.current.isDateInToday(revealAt) ? "けさ9:00に、入れかわります" : "あしたの朝9:00に、入れかわります"
     }
 
     // MARK: 名前
@@ -281,7 +281,7 @@ struct ProfileEditScreen: View {
         switch validation.problem {
         case .looksLikeContact: return "URL・メールアドレスは使えません"
         case .tooLong: return "12文字までです"
-        case .empty, nil: return "名前 ・ 本名でなくて大丈夫です"
+        case .empty, nil: return "名前・本名でなくて大丈夫です"
         }
     }
 
@@ -434,7 +434,7 @@ struct ProfileEditScreen: View {
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 10) {
                 sheetBullet("プレビューは出ません。撮りなおしもできません")
-                sheetBullet("いまの写真は、あしたの朝 9:00 まで、そのまま")
+                sheetBullet("いまの写真は、あしたの朝9:00まで、そのまま")
                 sheetBullet("顔である必要はありません。景色でも、手元でも。")
             }
             .padding(.top, 18)

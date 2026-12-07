@@ -32,7 +32,7 @@ struct HomeLayerTests {
         }
         for state in [HomeState.opened(shotAt: shot), .more(shotAt: shot, remaining: 1), .night, .rest] {
             #expect(HomeLayerRules.endLines(state).title == "ここまで。")
-            #expect(HomeLayerRules.endLines(state).body == "つづきは、あした 9:00。")
+            #expect(HomeLayerRules.endLines(state).body == "つづきは、あした9:00。")
         }
     }
 
@@ -44,7 +44,7 @@ struct HomeLayerTests {
     }
 
     @Test func ロック中のことば_夜はあした9時_昼はタグ1つ() {
-        #expect(HomeLayerRules.lockCaption(.night, tag: "夕焼け") == "あした 9:00")
+        #expect(HomeLayerRules.lockCaption(.night, tag: "夕焼け") == "あした9:00")
         #expect(HomeLayerRules.lockCaption(.dawn, tag: "夕焼け") == "#夕焼け")
         #expect(HomeLayerRules.lockToast(.dawn) == "今日を撮ると、ひらく")
         for state in allStates where HomeLayerRules.yesterdayMode(state) == .locked {

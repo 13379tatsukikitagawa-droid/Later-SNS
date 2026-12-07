@@ -1536,10 +1536,9 @@ struct TodayView: View {
         let date = local?.captureDate ?? o.takenAt ?? Date()
         let ordinal = max(1, LattagOpenState.today(clock()).count)
         let total = OwnReveal.distinct(yesterdayOwnPhotos(at: clock()).map(\.captureDate)).count
-        let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Tokyo")
         return RevealRequest(captureDate: date, image: image, tiny: local?.mosaicTiny ?? local.map { MosaicRenderer.makeTiny(from: $0.imageData) } ?? nil,
                              key: "reveal-\(o.serverID)", ordinal: ordinal, playsReveal: true, count: max(ordinal, total),
-                             tag: local?.tags.first ?? o.tags.first, time: f.string(from: date), place: local?.locationName ?? o.place, serverID: o.serverID,
+                             tag: local?.tags.first ?? o.tags.first, time: LTCopy.clock(date, timeZone: TimeZone(identifier: "Asia/Tokyo") ?? .current), place: local?.locationName ?? o.place, serverID: o.serverID,
                              video: local.flatMap { ShotVideoSource.laterPhoto($0) } ?? o.video)
     }
 
@@ -1635,7 +1634,7 @@ struct TodayView: View {
         guard let photo = photos.first(where: { abs($0.captureDate.timeIntervalSince(target)) < 1 }) else { return nil }
         return RevealRequest(captureDate: photo.captureDate, image: UIImage(data: photo.imageData), tiny: photo.mosaicTiny ?? MosaicRenderer.makeTiny(from: photo.imageData),
                              key: "reveal-\(Int(target.timeIntervalSinceReferenceDate))", ordinal: ordinal, playsReveal: playsReveal,
-                             count: dates.count, tag: photo.tags.first, time: { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f.string(from: photo.captureDate) }(), place: photo.locationName,
+                             count: dates.count, tag: photo.tags.first, time: LTCopy.clock(photo.captureDate), place: photo.locationName,
                              video: ShotVideoSource.laterPhoto(photo))
     }
 
@@ -2206,7 +2205,7 @@ struct TodayView: View {
         let sd = DateFormatter(); sd.dateFormat = "MM/dd"
         let members = group.members.map { m in TripRoomData.Member(id: m.id.uuidString, name: m.name, avatar: m.profileImageData.flatMap { UIImage(data: $0) }) }
         let todays = group.photos.filter { cal.isDate($0.captureDate, inSameDayAs: Date()) }
-        var data = TripRoomData(name: group.name, sub: "\(sd.string(from: group.creationDate)) から ・ \(members.count)人", dayNumber: dayNo, dayTotal: nil, colorIndex: group.tripColor,
+        var data = TripRoomData(name: group.name, sub: "\(sd.string(from: group.creationDate))から・\(members.count)人", dayNumber: dayNo, dayTotal: nil, colorIndex: group.tripColor,
                                 cover: group.iconImageData.flatMap { UIImage(data: $0) }, members: members, shotsToday: min(23, todays.count),
                                 shooters: Array(Set(todays.compactMap { $0.owner?.id.uuidString })).compactMap { id in members.first { $0.id == id } })
         for i in 0..<min(dayNo, 7) {
@@ -2357,9 +2356,9 @@ enum HomeReturnMotion {
 
     @MainActor
     static func markStarted() {
-        BackTiming.mark("③ホームへの 切りかえの開始", on: .backToHome)
-        NextFrame.after { BackTiming.mark("⑤ホームの 最初の コマ", on: .backToHome) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きが おわる", on: .backToHome) }
+        BackTiming.mark("③ホームへの切りかえの開始", on: .backToHome)
+        NextFrame.after { BackTiming.mark("⑤ホームの最初のコマ", on: .backToHome) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きがおわる", on: .backToHome) }
     }
 }
 

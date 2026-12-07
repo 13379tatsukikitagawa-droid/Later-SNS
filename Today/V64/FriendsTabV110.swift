@@ -34,7 +34,7 @@ struct FriendsTabV110: View {
                 if input.locked && hasMine { lockBand().padding(.horizontal, 16).padding(.top, 14) }
                 if !noFriends || hasMine {
                     HStack(spacing: 10) {
-                        Text("きのうの 1枚").font(Typo.ui(900, 22)).foregroundStyle(.white)
+                        Text("きのうの1枚").font(Typo.ui(900, 22)).foregroundStyle(.white)
                         PopTag(text: "9:00 OPEN", color: PopColor.sun, tilt: -3)
                         Spacer(minLength: 0)
                     }.padding(.horizontal, 18).padding(.top, 22)
@@ -76,7 +76,7 @@ struct FriendsTabV110: View {
             todayCheki.frame(width: 118).padding(.leading, 6)
             VStack(alignment: .leading, spacing: 8) {
                 Text("TODAY'S ROLL").font(Typo.label(10)).tracking(2).foregroundStyle(PopColor.lime)
-                Text(input.shotsUsed == 0 ? "今日の 1枚を 撮ろう" : (left > 0 ? "あと \(left)枚 撮れる" : "今日の 3枚、撮りおわり")).font(Typo.ui(900, 21)).foregroundStyle(.white)
+                Text(input.shotsUsed == 0 ? "今日の1枚を撮ろう" : (left > 0 ? "あと\(left)枚撮れる" : "今日の3枚、撮りおわり")).font(Typo.ui(900, 21)).foregroundStyle(.white)
                     .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     ForEach(0..<limit, id: \.self) { i in
@@ -87,7 +87,7 @@ struct FriendsTabV110: View {
                 TimelineView(.periodic(from: .now, by: 60)) { ctx in
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold))
-                        Text("9:00 に ひらく ・ あと \(Self.untilNine(ctx.date))").font(Typo.ui(600, 12)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                        Text("9:00にひらく・あと\(Self.untilNine(ctx.date))").font(Typo.ui(600, 12)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                     }.foregroundStyle(.white.opacity(0.62))
                 }
                 if left > 0 {
@@ -109,7 +109,7 @@ struct FriendsTabV110: View {
 
     private var todayCheki: some View {
         Button { Haptics.play(input.shotsUsed == 0 ? .click : .tick); if left > 0 { actions.shoot() } } label: {
-            ChekiFrame(caption: input.shotsUsed == 0 ? "まだ 0枚" : "今日の 1枚", captionSize: 15, tilt: -6) {
+            ChekiFrame(caption: input.shotsUsed == 0 ? "まだ0枚" : "今日の1枚", captionSize: 15, tilt: -6) {
                 if input.shotsUsed == 0 {
                     ZStack { Color(hex: "ECE9E0"); Image(systemName: "camera").font(.system(size: 26, weight: .regular)).foregroundStyle(Color(hex: "9A968C")) }
                 } else if let img = input.todayPhoto {
@@ -124,7 +124,7 @@ struct FriendsTabV110: View {
         .buttonStyle(PopPressStyle())
         .scaleEffect(popToday ? 0.7 : 1)
         .animation(popToday ? nil : .spring(response: 0.5, dampingFraction: 0.5), value: popToday)
-        .accessibilityLabel(input.shotsUsed == 0 ? "今日の 1枚を 撮る" : "今日の 1枚")
+        .accessibilityLabel(input.shotsUsed == 0 ? "今日の1枚を撮る" : "今日の1枚")
     }
 
     private static func untilNine(_ now: Date) -> String {
@@ -144,12 +144,12 @@ struct FriendsTabV110: View {
                             .frame(width: 60, height: 60).background(PopColor.raised, in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.08), lineWidth: 1))
                         Text("さがす").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7))
                     }.frame(minWidth: 52)
-                }.buttonStyle(PopPressStyle()).accessibilityLabel("Friendを さがす")
+                }.buttonStyle(PopPressStyle()).accessibilityLabel("友だちをさがす")
                 ForEach(Array(input.posts.enumerated()), id: \.element.id) { i, p in
                     let color = PopColor.trip(i)
                     Button {
                         if p.published { Haptics.play(.pop); withAnimation(.easeInOut(duration: 0.4)) { position.scrollTo(id: p.id, anchor: .top) }; shake(p.id) }
-                        else { Haptics.play(.warn); flash("まだ 撮って いません") }
+                        else { Haptics.play(.warn); flash("まだ撮っていません") }
                     } label: {
                         VStack(spacing: 6) {
                             ZStack(alignment: .bottomTrailing) {
@@ -252,7 +252,7 @@ struct FriendsTabV110: View {
     private var pendingCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text("まだ の 人").font(Typo.ui(900, 18)).foregroundStyle(.white)
+                Text("まだの人").font(Typo.ui(900, 18)).foregroundStyle(.white)
                 Text("\(pending.count)人").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.6)).padding(.horizontal, 8).frame(height: 20).background(.white.opacity(0.08), in: Capsule())
             }
             ForEach(pending) { p in
@@ -266,7 +266,7 @@ struct FriendsTabV110: View {
                     PopAvatar(image: p.avatar, name: p.name, size: 40)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.name).font(Typo.ui(800, 15)).foregroundStyle(.white).lineLimit(1)
-                        Text("まだ 公開して いません").font(Typo.ui(500, 11.5)).foregroundStyle(.white.opacity(0.5))
+                        Text("まだ公開していません").font(Typo.ui(500, 11.5)).foregroundStyle(.white.opacity(0.5))
                     }
                     Spacer(minLength: 4)
                     if !p.friendID.isEmpty, DirectMessages.isEnabled { PopButton(title: "チャット", kind: .sky, small: true) { actions.openChat(p.friendID, p.name) } }
@@ -312,8 +312,8 @@ struct FeedEndV110: View {
                 .overlay(alignment: .trailing) { PopSticker(shape: .flower, color: PopColor.pink, size: 24, tilt: 10).offset(x: 12, y: -6) }
             }
             Text("END OF ROLL").font(Typo.label(10)).tracking(2).foregroundStyle(PopColor.lime).padding(.top, 22)
-            Text("きのうの フィルムは ここまで").font(Typo.ui(900, 20)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.top, 8)
-            Text("あした 9:00 に、また みんなの 1枚が ひらきます").font(Typo.ui(600, 12.5)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center).padding(.top, 6)
+            Text("きのうのフィルムはここまで").font(Typo.ui(900, 20)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.top, 8)
+            Text("あした9:00に、またみんなの1枚がひらきます").font(Typo.ui(600, 12.5)).foregroundStyle(.white.opacity(0.5)).multilineTextAlignment(.center).padding(.top, 6)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 38)
     }

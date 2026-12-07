@@ -1796,7 +1796,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自分だけに のこす"
+            "value" : "自分だけにのこす"
           }
         }
       }
@@ -1918,7 +1918,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "グループに 投稿する"
+            "value" : "グループに投稿する"
           }
         }
       }
@@ -2585,7 +2585,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しいメッセージが あります"
+            "value" : "新しいメッセージがあります"
           }
         }
       }
@@ -2754,7 +2754,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@さんが 1枚 撮りました。"
+            "value" : "%@さんが1枚撮りました。"
           }
         }
       }
@@ -2945,7 +2945,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "言語の 項目が ないときは、設定 › 一般 › 言語と地域 で English か 日本語を 足してください。"
+            "value" : "言語の項目がないときは、設定 › 一般 › 言語と地域でEnglishか日本語を足してください。"
           }
         }
       }
@@ -2962,7 +2962,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "えらぶと、iPhone の 設定が ひらきます。Lattag › 言語 で えらんでください。"
+            "value" : "えらぶと、iPhoneの設定がひらきます。Lattag › 言語でえらんでください。"
           }
         }
       }

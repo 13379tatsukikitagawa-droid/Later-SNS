@@ -28,7 +28,7 @@ struct GroupSummary: Identifiable, Equatable {
     /// ピルの 文字(「招待中」「招待中 3人」)
     var invitingText: String? {
         guard let inviting else { return nil }
-        return inviting > 0 ? "招待中 \(inviting)人" : "招待中"
+        return inviting > 0 ? "招待中\(inviting)人" : "招待中"
     }
 
     var isFull: Bool { memberCount >= memberLimit }
@@ -133,7 +133,7 @@ enum GroupRingMath {
         let body: String
         switch last.kind {
         case .sticker: body = "#" + (last.stickerId ?? "")
-        case .photoReply: body = last.text.isEmpty ? "写真に 返信" : last.text
+        case .photoReply: body = last.text.isEmpty ? "写真に返信" : last.text
         default: body = last.text
         }
         return "\(who): \(body)"

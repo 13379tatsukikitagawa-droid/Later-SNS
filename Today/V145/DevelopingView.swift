@@ -51,7 +51,7 @@ struct DevelopingView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("DEVELOPING").font(LTFont.display(54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(shots.first.map { _ in "あしたの9:00に見られる" } ?? "撮った写真は、ここに入ります")
+                    Text(shots.first.map { _ in LTCopy.filmSubShot } ?? LTCopy.s54DevelopingEmpty)      // 段階54:9:00 に なっても 撮らないと ひらかない
                         .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
@@ -70,14 +70,14 @@ struct DevelopingView: View {
                 if let s = layoutShot {
                     let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
                     VStack(spacing: 0) {
-                        Text("\(s.shotAt.formatted(.dateTime.hour().minute()))に撮った · \(s.place ?? "場所なし")")
+                        Text(LTCopy.s54ShotAt(time: LTCopy.clock(s.shotAt)) + LTCopy.s54Sep + (s.place ?? LTCopy.s54NoPlace))      // 段階54:H:mm ・ 区切りは「・」
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 10)
                         StepWedge(step: step, latent: s.latent, progress: replay)
                             .padding(.horizontal, 34).padding(.top, 14)
                         HStack {
-                            Text(s.shotAt.formatted(.dateTime.hour().minute()))
+                            Text(LTCopy.clock(s.shotAt))
                             Spacer()
-                            Text("あした 9:00")
+                            Text(LTCopy.s54DevelopingEnd)
                         }
                         .font(LTFont.stamp(11)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)
                     }
@@ -184,10 +184,10 @@ struct DevelopingView: View {
         .scrollIndicators(.hidden)
     }
 
-    // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは 時:分、最後の 10分だけ 秒。数字の 上に 何までか)
+    // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは「7時間5分」、1時間を 切ったら「59:12」。数字の 上に 何までか)
     private func countdown(to opens: Date, now: Date) -> some View {
         FilmCountdownBlockV170(lead: LTCopy.filmLeadShot, target: opens, font: LTFont.display(54),
-                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom))
+                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(17, weight: .heavy))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
         .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
         .accessibilityElement(children: .combine)
@@ -244,7 +244,7 @@ struct DevelopingPrint: View {
             if let cg = shot.latent?.smoothImage() { latent = Image(decorative: cg, scale: 1) }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(shot.shotAt.formatted(.dateTime.hour().minute()))に撮った写真。現像中。あしたの9:00に見られる")
+        .accessibilityLabel(LTCopy.s54DevelopingA11y(time: LTCopy.clock(shot.shotAt)))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -296,7 +296,7 @@ struct StepWedge: View, Animatable {
         }
         .frame(height: 20)
         .accessibilityElement()
-        .accessibilityLabel("現像 \(step.total)段のうち \(step.done)段")
+        .accessibilityLabel(LTCopy.a11yStep(total: "\(step.total)", n: "\(step.done)"))      // 段階54:「現像」を 言わない
     }
 }
 

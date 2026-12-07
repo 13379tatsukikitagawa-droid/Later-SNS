@@ -469,7 +469,7 @@ struct UnlockPostView: View {
         switch phase {
         case .intro:
             Haptics.play(.soft)
-            UIAccessibility.post(notification: .announcement, argument: "きのうの1枚を、現像しています")
+            UIAccessibility.post(notification: .announcement, argument: "きのうの1枚を、ひらいています")
             if reduceMotion {
                 phase = .developing
                 developTask = Task { await runDevelopLoop() }
@@ -586,7 +586,7 @@ struct UnlockPostView: View {
 
     private var accessibilityText: String {
         if isOpen { return isRareFilm ? "レアフィルム。ひらきました" : "昨日の1枚、ひらきました" }
-        return "現像中、\(Int((developProgress * 100).rounded()))パーセント。指でふると早まります"
+        return "ひらいています、\(Int((developProgress * 100).rounded()))パーセント。指でふると早まります"
     }
 
     private static func filmDate(_ date: Date) -> String {
@@ -658,7 +658,7 @@ struct YesterdayRevealView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .shadow(color: .black.opacity(0.6), radius: 24, y: 18)
                     }
-                    Text("きのうの \(ordinal)こま目、ひらきました")
+                    Text("きのうの\(ordinal)こま目、ひらきました")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(hex: "C7C7CC"))
                         .opacity(revealed ? 1 : 0.0)
@@ -758,7 +758,7 @@ struct YesterdayRevealView: View {
                     .background(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 1.2))
             }
             .buttonStyle(SquishButtonStyle(pressedScale: 0.97))
-            Text("投稿しないと、あなたの 端末にだけ 残ります")
+            Text("投稿しないと、あなたの端末にだけ残ります")
                 .font(.system(size: 11, weight: .medium)).foregroundStyle(Color(hex: "A1A1A8"))
         }
     }

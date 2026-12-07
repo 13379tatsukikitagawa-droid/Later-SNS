@@ -55,9 +55,9 @@ enum LaterWidgetCopy {
     static func sub(_ state: LaterWidgetState) -> String {
         switch state.phase {
         case .U: return "24:00まで"
-        case .R: return "今日の1枚 現像 \(state.developPercent)%"
-        case .D: return "あしたの朝 9:00"
-        case .M: return "あしたの朝 09:00"
+        case .R: return "今日の1枚現像\(state.developPercent)%"
+        case .D: return "あしたの朝9:00"
+        case .M: return "あしたの朝09:00"
         }
     }
 }

@@ -48,8 +48,8 @@ struct TripChatRulesTests {
         let items = TripChatRules.items(ms, me: "y", tripStart: at(20, 0), calendar: cal)
         // day, a, b, c, day, d, e
         #expect(items.count == 7)
-        if case .day(_, let label) = items[0] { #expect(label.hasPrefix("DAY 1 ・ 11/20")) } else { Issue.record("day 1") }
-        if case .day(_, let label) = items[4] { #expect(label.hasPrefix("DAY 2 ・ 11/21")) } else { Issue.record("day 2") }
+        if case .day(_, let label) = items[0] { #expect(label.hasPrefix("DAY 1・11/20")) } else { Issue.record("day 1") }
+        if case .day(_, let label) = items[4] { #expect(label.hasPrefix("DAY 2・11/21")) } else { Issue.record("day 2") }
         if case .bubble(_, let first, let last, let mine) = items[1] { #expect(first && !last && !mine) } else { Issue.record("a") }
         if case .bubble(_, let first, let last, _) = items[2] { #expect(!first && last) } else { Issue.record("b") }
         if case .bubble(_, let first, let last, let mine) = items[3] { #expect(first && last && mine) } else { Issue.record("c") }

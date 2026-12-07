@@ -39,7 +39,7 @@ struct Stage10VoiceOverTests {
     @Test("バーの Hint は ひらく 先に あわせる(0枚 = シート ・ 1枚 以上 = 現像中)")
     func filmBarHint() {
         #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 0)) == "残り時間と、撮るボタンをひらく")
-        #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 2)) == "現像中をひらく")
+        #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 2)) == "今日撮った写真を見る")
     }
 
     @Test("友だちの カードの 値「16時間20分待った。3枚中2枚」・まだの 写真・1枚 だけ")

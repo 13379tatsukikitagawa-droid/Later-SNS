@@ -129,12 +129,12 @@ struct Stage11OnboardingTests {
         #expect(body.contains("notifDeniedHint"))
     }
 
-    @Test("終わりの 1行:昼は「きょう1枚撮ると、あしたの9:00にひらく」・0:00〜9:00 は「9:00から撮れる」")
+    @Test("終わりの 1行:昼は「今日の1枚は、あしたの9:00から、撮るとひらく」・0:00〜9:00 は「9:00から撮れる」")
     func finishLine() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let noon = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 13))!
         let night = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 2))!
-        #expect(OnboardingFinishRulesV170.line(now: noon, calendar: cal) == "きょう1枚撮ると、あしたの9:00にひらく")
+        #expect(OnboardingFinishRulesV170.line(now: noon, calendar: cal) == "今日の1枚は、あしたの9:00から、撮るとひらく")
         #expect(OnboardingFinishRulesV170.line(now: night, calendar: cal) == LTCopy.filmSubNight)
     }
 }

@@ -109,7 +109,7 @@ struct ProfileCoverHeadV161: View {
             HStack(spacing: 8) {
                 Circle().fill(LTColor.ink2).frame(width: 3, height: 3)                // F-E-08:頭の ライムは 押せる えんぴつ だけ
                 // F-Z-03:12pt 未満に 縮めない
-                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(12, weight: .bold)).tracking(12 * 0.12).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
                     .accessibilityIdentifier("profileSince")
             }
         }

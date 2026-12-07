@@ -130,7 +130,7 @@ struct HandleField: View {
                 switch state {
                 case .ok, .mine: Text("@\(text)はつかえます").foregroundStyle(lime)
                 case .taken: Text("もうつかわれています").foregroundStyle(red)
-                case .invalid(let p): if text.isEmpty { Text("英小文字 ・ 数字 ・ _ ・ . ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
+                case .invalid(let p): if text.isEmpty { Text("英小文字・数字・ _・. ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
                 case .unknown: if offline { Text(LTCopy.handleOffline).foregroundStyle(LTColor.ink2) } else { EmptyView() }
                 }
             }

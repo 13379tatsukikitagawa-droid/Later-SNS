@@ -78,8 +78,8 @@ enum CloudDiagnostics {
         guard let ckError = error as? CKError else { return String(describing: error) }
         let text = serverText(ckError)
         var line = "CKError \(ckError.code.rawValue) \(text)"
-        if let type = recordType(in: text) { line += " ・ type=\(type)" }
-        if let field = fieldName(in: text) { line += " ・ field=\(field)" }
+        if let type = recordType(in: text) { line += " ・type=\(type)" }
+        if let field = fieldName(in: text) { line += " ・field=\(field)" }
         return line
     }
 
@@ -131,7 +131,7 @@ private struct CloudDiagnosticsOnLongPress: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onLongPressGesture(minimumDuration: 0.8) {
-                text = CloudDiagnostics.last ?? "記録は ありません"
+                text = CloudDiagnostics.last ?? "記録はありません"
                 Haptics.play(.tick)
                 shows = true
             }

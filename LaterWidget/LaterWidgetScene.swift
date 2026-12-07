@@ -34,7 +34,7 @@ struct LaterSceneView: View {
                                 .foregroundStyle(.white.opacity(0.8))
                                 .widgetAccentable()
                             Spacer(minLength: 0)
-                            Text("写真は 7 日で消えます")
+                            Text("写真は7日で消えます")
                                 .font(WFont.system(size: 9.5, weight: .medium, design: .monospaced))
                                 .foregroundStyle(.white.opacity(0.72))
                         }

@@ -102,7 +102,7 @@ enum HomeV134Rules {
             return .init(title: "今日のフィルム", sub: LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
         }
         let n = min(3, shots)
-        return .init(title: "今日のフィルム \(n)/3", sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: "あしたの9:00")
+        return .init(title: "今日のフィルム・\(n)/3", sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: "あしたの9:00")
     }
 
     /// シートの 進みの 線(0〜1)。撮って いない 日は 0(ライムの 点を 出さない)
@@ -119,14 +119,23 @@ enum HomeV134Rules {
 
     // MARK: 残り時間(バー ・ シート ・ 現像中で 1つの 部品 `FilmCountdownV170`)
 
-    /// 最後の 何秒だけ 秒まで 出すか(ふだんは 時:分)
-    static let secondsWindow: TimeInterval = 600
+    /// 最後の 何秒だけ 秒まで 出すか(段階54:1時間を 切ったら「59:12」)
+    static let secondsWindow: TimeInterval = 3600
 
-    /// 見た目の 字。ふだんは「7:05」(時:分 ・ 切りすて)。最後の 10分は nil(秒まで 動く timerInterval に まかせる)
+    /// 見た目の 字。ふだんは「7時間5分」(LTCopy.remaining ・ 分は 切りすて)。1時間を 切ったら nil(「59:12」と 秒まで 動く timerInterval に まかせる)。
+    /// 段階54:前の「7:05」は 時刻に 見えた(19:59 = 夜の 7時59分?)ので 字で 書く
     static func countdownText(remaining: TimeInterval) -> String? {
         let s = max(0, Int(remaining))
-        guard Double(s) > secondsWindow else { return nil }
-        return "\(s / 3600):" + String(format: "%02d", (s % 3600) / 60)
+        guard Double(s) >= secondsWindow else { return nil }
+        return LTCopy.remaining(TimeInterval(s))
+    }
+
+    /// 見た目の 字を 数字と 単位に わけた 形(大きな 数字 + 小さな「時間」「分」)。countdownText と 同じ 時に nil
+    struct CountdownParts: Equatable { var hours: Int; var minutes: Int }
+    static func countdownParts(remaining: TimeInterval) -> CountdownParts? {
+        let s = max(0, Int(remaining))
+        guard Double(s) >= secondsWindow else { return nil }
+        return .init(hours: s / 3600, minutes: (s % 3600) / 60)
     }
 
     /// 読み上げ。例「あと7時間5分」「あと45分」「あと1分」(1分ごとに 新しく する。F-B-05 ・ F-B-11)
@@ -251,11 +260,8 @@ enum HomeV134Rules {
         return f.string(from: d)
     }
 
-    /// 例 "16:42"
-    static func clock(_ d: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "HH:mm"
-        return f.string(from: d)
-    }
+    /// 例 "16:42" ・ "9:05"(段階54:時刻は H:mm 1つ。LTCopy.clock)
+    static func clock(_ d: Date) -> String { LTCopy.clock(d) }
 
     // MARK: 見ないで待った(自分だけに 見える 数字 ・ シェアカード)
 

@@ -106,7 +106,7 @@ struct SettingsMenuView: View {
             }
             Button("とじる", role: .cancel) {}
         } message: {
-            Text("iPhone の設定で、Lattag の通知を許可してください。")
+            Text("iPhoneの設定で、Lattagの通知を許可してください。")
         }
         .alert("ログアウトしますか?", isPresented: $showingSignOutConfirm) {
             Button("ログアウト", role: .destructive) { signOut() }
@@ -202,10 +202,10 @@ struct SettingsMenuView: View {
                 SettingsValue(AppLanguage.currentName, chevron: true)
             }
             SettingsDivider()
-            SettingsRow(icon: "bell", title: "9:00 のお知らせ", note: "毎朝、撮影のスタートを知らせます") {
-                Toggle("9:00 のお知らせ", isOn: Binding(get: { notificationOn }, set: setNotification))
+            SettingsRow(icon: "bell", title: "9:00のお知らせ", note: "毎朝、撮影のスタートを知らせます") {
+                Toggle("9:00のお知らせ", isOn: Binding(get: { notificationOn }, set: setNotification))
                     .toggleStyle(MonoToggleStyle())
-                    .accessibilityLabel("9:00 のお知らせ")
+                    .accessibilityLabel("9:00のお知らせ")
             }
             SettingsDivider()
             SettingsRow(icon: "hand.tap", title: "バイブ", note: "さわったところが、ふるえる(スクロールでは鳴らない)") {
@@ -221,11 +221,11 @@ struct SettingsMenuView: View {
                 .accessibilityLabel("バイブ、\(hapticsLevel.title)")
             }
             SettingsDivider()
-            SettingsRow(icon: "video", title: "録画", note: "体がきついときは、タップで はじめる・とめる") {
+            SettingsRow(icon: "video", title: "録画", note: "体がきついときは、タップではじめる・とめる") {
                 Menu {
                     Picker("録画", selection: Binding(get: { tapToRecord }, set: { tapToRecord = $0; RetroSettings.tapToRecord = $0; Haptics.play(.tick) })) {
                         Text("長押し").tag(false)
-                        Text("タップで はじめる・とめる").tag(true)
+                        Text("タップではじめる・とめる").tag(true)
                     }
                 } label: {
                     SettingsValue(tapToRecord ? "タップ" : "長押し", chevron: true)
@@ -238,7 +238,7 @@ struct SettingsMenuView: View {
                     .toggleStyle(MonoToggleStyle())
             }
             SettingsDivider()
-            SettingsRow(icon: "sparkles", title: "オープニング", note: "アプリを ひらいたときの パシャ → チェキ") {
+            SettingsRow(icon: "sparkles", title: "オープニング", note: "アプリをひらいたときのパシャ → チェキ") {
                 Menu {
                     Picker("オープニング", selection: Binding(get: { openingMode }, set: { openingMode = $0; OpeningSettings.mode = $0; Haptics.play(.tick) })) {
                         ForEach(OpeningMode.allCases) { Text($0.title).tag($0) }
@@ -262,8 +262,8 @@ struct SettingsMenuView: View {
                 SettingsValue("\(blocked.count)", chevron: true)
             }
         }
-        SettingsSection(title: "Lattag について") {
-            SettingsRow(icon: "heart.slash", title: "Lattag の約束", note: "いいねも、フォロワー数も、ありません", action: { showingPromise = true }) {
+        SettingsSection(title: "Lattagについて") {
+            SettingsRow(icon: "heart.slash", title: "Lattagの約束", note: "いいねも、フォロワー数も、ありません", action: { showingPromise = true }) {
                 SettingsValue("", chevron: true)
             }
             SettingsDivider()
@@ -275,7 +275,7 @@ struct SettingsMenuView: View {
                 SettingsValue("", chevron: true)
             }
             SettingsDivider()
-            SettingsRow(icon: "sparkle", title: "はじめての 合図を もう一度", note: hintsReset ? "もどしました。その場で また 出ます" : nil, action: {
+            SettingsRow(icon: "sparkle", title: "はじめての合図をもう一度", note: hintsReset ? "もどしました。その場でまた出ます" : nil, action: {
                 FirstHintStore.resetAll()
                 Haptics.play(.success)
                 withAnimation(.easeOut(duration: 0.2)) { hintsReset = true }
@@ -389,7 +389,7 @@ enum LaterSince {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ja_JP")
         formatter.dateFormat = "MM.dd"
-        return "LATER ・ \(formatter.string(from: date)) から"
+        return "LATER・\(formatter.string(from: date))から"
     }
 }
 
@@ -637,7 +637,7 @@ struct LaterPromiseView: View {
     ]
 
     var body: some View {
-        SettingsSubpage(title: "Lattag の約束", dismiss: dismiss) {
+        SettingsSubpage(title: "Lattagの約束", dismiss: dismiss) {
             VStack(alignment: .leading, spacing: 22) {
                 ForEach(Array(Self.promises.enumerated()), id: \.offset) { index, promise in
                     HStack(alignment: .top, spacing: 14) {

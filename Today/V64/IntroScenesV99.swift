@@ -264,7 +264,7 @@ private struct MiniPass: View {
                         IntroPhoto.fill(0)
                         LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("京都 2泊3日").font(Typo.ui(900, 22)).foregroundStyle(.white)
+                            Text("京都2泊3日").font(Typo.ui(900, 22)).foregroundStyle(.white)
                             Text("NOV 18 → NOV 20").font(Typo.label(9)).foregroundStyle(.white.opacity(0.8))
                         }.padding(12)
                     }.frame(height: 150)

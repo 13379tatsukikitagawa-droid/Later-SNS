@@ -151,14 +151,14 @@ enum HomeLayerRules {
         case .dawn, .first: return "今日を撮ると、ひらく"
         case .deciding: return "昨日の1枚を決めると、ひらく"
         case .ready: return "月を長押しすると、ひらく"
-        case .night, .rest: return "あした 9:00 に、ひらく"
+        case .night, .rest: return "あした9:00に、ひらく"
         case .opened, .more: return ""
         }
     }
 
     /// ロック中のポラロイドの下に出す言葉。夜は「あした 9:00」、昼はタグ1つ
     static func lockCaption(_ state: HomeState, tag: String?) -> String {
-        if state.isNight { return "あした 9:00" }
+        if state.isNight { return "あした9:00" }
         guard let tag, !tag.isEmpty else { return "" }
         return "#\(tag)"
     }
@@ -194,7 +194,7 @@ enum HomeLayerRules {
         switch state {
         case .first: return ("ここから、はじまる。", "まず、1枚。それだけで、いい。")
         case .dawn, .deciding, .ready: return ("ここまで。", "つづきは、撮ったあとに。")
-        case .opened, .more, .night, .rest: return ("ここまで。", "つづきは、あした 9:00。")
+        case .opened, .more, .night, .rest: return ("ここまで。", "つづきは、あした9:00。")
         }
     }
 

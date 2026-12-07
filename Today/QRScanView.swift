@@ -489,7 +489,7 @@ struct QRScanView: View {
                     hasClipboardURL = false
                     lock(shareURL, haptic: true)
                 } else {
-                    showNotice("Lattag の招待ではありません")
+                    showNotice("Lattagの招待ではありません")
                 }
             }
             .buttonBorderShape(.capsule)
@@ -724,12 +724,12 @@ struct QRScanView: View {
                 // F-F-19:/t/<KEY> の KEY → 参加。前の 版の later-social の トークンは 読むだけで KEY に する
                 let resolved = await TripLinkV143.key(forToken: key).key
                 if let shareURL = try? await GroupInviteService.resolve(passphrase: resolved, timeout: 10) { lock(shareURL, haptic: true) }
-                else { showNotice("リンクの期限が切れたか、Trip が見つかりません") }
+                else { showNotice("リンクの期限が切れたか、Tripが見つかりません") }
             }
         } else if ignoredCode != code {
             // 触覚なし・音なし・揺れなし・リンクも開かない。同じQRで何度も出さない
             ignoredCode = code
-            showNotice("Lattag の招待ではありません")
+            showNotice("Lattagの招待ではありません")
         }
     }
 
@@ -788,7 +788,7 @@ struct QRScanView: View {
         if let url = URL(string: string), let shareURL = InviteConfig.shareURL(from: url) { found = shareURL }
         else { found = await TripLinkV143.shareURL(fromScanned: string) }      // v143:Trip の 短い リンクの QR
         guard let shareURL = found else {
-            showNotice("Lattag の招待ではありません")
+            showNotice("Lattagの招待ではありません")
             return
         }
         // 窓の中に、選んだ写真を出して、同じ流れへ

@@ -108,7 +108,7 @@ struct TopBar: View {
         .buttonStyle(HVPress(scale: 0.92))
         .scaleEffect(compact ? 0.77 : 1, anchor: .leading)
         .offset(x: TopBarMetrics.bellX - 2, y: TopBarMetrics.bellY - 2)
-        .accessibilityLabel(inboxCount > 0 ? "お知らせ \(inboxCount)件" : "お知らせ")
+        .accessibilityLabel(inboxCount > 0 ? "お知らせ\(inboxCount)件" : "お知らせ")
     }
 
     // MARK: プロフィール(右)
@@ -152,7 +152,7 @@ struct TopBar: View {
         }
         .overlay(alignment: .bottom) {
             if tip {
-                Text("2回 タップで \(switchLabel)").font(Typo.ui(700, 12)).foregroundStyle(.white).fixedSize().padding(.horizontal, 12).padding(.vertical, 7)
+                Text("2回タップで\(switchLabel)").font(Typo.ui(700, 12)).foregroundStyle(.white).fixedSize().padding(.horizontal, 12).padding(.vertical, 7)
                     .background(Color.black.opacity(0.85), in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
                     .offset(y: 40).transition(.opacity).allowsHitTesting(false)
             }
@@ -167,7 +167,7 @@ struct TopBar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("プロフィール。2回 タップで \(switchLabel)")
+        .accessibilityLabel("プロフィール。2回タップで\(switchLabel)")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: switchLabel) { onSwitch() }
     }

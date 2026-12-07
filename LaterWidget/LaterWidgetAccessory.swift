@@ -130,7 +130,7 @@ struct LaterRectangularView: View {
                         .minimumScaleFactor(0.8)
                     Group {
                         if state.phase == .U {
-                            Text("24:00まで \(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
+                            Text("24:00まで\(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
                         } else {
                             Text(LaterWidgetCopy.sub(state))
                         }
@@ -170,14 +170,14 @@ struct LaterInlineView: View {
         switch state.phase {
         case .U:
             Label {
-                Text("24:00まで \(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
+                Text("24:00まで\(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
             } icon: {
                 Image(systemName: "moon.fill")
             }
         case .R:
             Label("昨日が、ひらけます", systemImage: "circle.dashed")
         case .D:
-            Label("現像中 \(state.developPercent)%", systemImage: "circle.circle")
+            Label("現像中\(state.developPercent)%", systemImage: "circle.circle")
         case .M:
             Label("24:00をすぎました", systemImage: "moon.zzz")
         }

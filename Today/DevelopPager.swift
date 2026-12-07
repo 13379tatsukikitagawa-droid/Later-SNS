@@ -43,7 +43,7 @@ enum DevelopPagerRules {
         return min(1, max(0, now.timeIntervalSince(takenAt) / total))
     }
 
-    static let notes = ["9:00 に 色が ひらくよ", "となりも まだ ねむってる", "さいごの 1まい"]
+    static let notes = ["9:00に色がひらくよ", "となりもまだねむってる", "さいごの1まい"]
 }
 
 struct DevelopPager: View {
@@ -79,7 +79,7 @@ struct DevelopPager: View {
             .contentShape(Rectangle())
             .gesture(swipe)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(page + 1)枚目、\(shots.count)枚のうち。9:00 まで ひみつ")
+            .accessibilityLabel("\(page + 1)枚目、\(shots.count)枚のうち。9:00までひみつ")
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: go(page + 1)
@@ -100,7 +100,7 @@ struct DevelopPager: View {
             .padding(.top, 6)
 
             VStack(spacing: 6) {
-                Text("\(page + 1) / \(shots.count) まいめ")
+                Text("\(page + 1) / \(shots.count)まいめ")
                     .font(.system(size: 22, weight: .heavy))
                 Text(page == shots.count - 1 && shots.count > 1 ? DevelopPagerRules.notes[2] : DevelopPagerRules.notes[min(page, 1)])
                     .font(.system(size: 13, weight: .medium))
@@ -219,7 +219,7 @@ struct DevelopPager: View {
             }
             .frame(height: 14)
             HStack {
-                Text("いま \(TodayFilmRules.timeText(now))")
+                Text("いま\(TodayFilmRules.timeText(now))")
                 Spacer()
                 Text("9:00")
             }
@@ -227,13 +227,13 @@ struct DevelopPager: View {
             .foregroundStyle(Color(hex: "A9A9B1"))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("いま \(TodayFilmRules.timeText(now))。9:00 に ひらく")
+        .accessibilityLabel("いま\(TodayFilmRules.timeText(now))。9:00にひらく")
     }
 
     // MARK: おしながら 現像を のぞく
 
     private var peekButton: some View {
-        Text(peek >= 1 ? "ここまで。9:00 を まってね" : "おしながら 現像を のぞく")
+        Text(peek >= 1 ? "ここまで。9:00をまってね" : "おしながら現像をのぞく")
             .font(.system(size: 14, weight: .heavy))
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
@@ -254,8 +254,8 @@ struct DevelopPager: View {
                     .onEnded { _ in stopPeek() }
             )
             .accessibilityElement()
-            .accessibilityLabel("おしながら 現像を のぞく")
-            .accessibilityHint("少しだけ色づきます。9:00 まで、ぜんぶは 見えません")
+            .accessibilityLabel("おしながら現像をのぞく")
+            .accessibilityHint("少しだけ色づきます。9:00まで、ぜんぶは見えません")
             .accessibilityAddTraits(.isButton)
     }
 

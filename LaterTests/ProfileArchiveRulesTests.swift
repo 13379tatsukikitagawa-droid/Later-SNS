@@ -38,6 +38,6 @@ struct ProfileArchiveRulesTests {
     }
 
     @Test func sinceLabelIsJapanese() {
-        #expect(ProfileArchiveRules.sinceLabel(at(1, 10), now: at(22, 0), cal: cal) == "2026年11月 から")
+        #expect(ProfileArchiveRules.sinceLabel(at(1, 10), now: at(22, 0), cal: cal) == "2026年11月から")
     }
 }

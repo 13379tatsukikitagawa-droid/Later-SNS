@@ -167,7 +167,7 @@ struct YesterdayV64View: View {
     private var friendsSubtitle: String {
         if !hasMine && noFriends { return "DAY 1" }
         if noFriends { return "きのう" }
-        return "きのう ・ \(input.publishedCount)人が 公開 ・ \(input.pendingCount)人 まだ"
+        return "きのう・\(input.publishedCount)人が公開・\(input.pendingCount)人まだ"
     }
 
     private func scrollNow(_ v: CGFloat, forTab t: Int) {
@@ -204,8 +204,8 @@ struct YesterdayV64View: View {
         }
         .ignoresSafeArea()
         .overlay { if let v = viewing { photoViewer(v).transition(.opacity) } }
-        .task { await feed.refresh("Home を ひらいた") }
-        .onChange(of: scenePhase) { _, p in if p == .active { Task { await feed.refresh("前に 出た") } } }
+        .task { await feed.refresh("Homeをひらいた") }
+        .onChange(of: scenePhase) { _, p in if p == .active { Task { await feed.refresh("前に出た") } } }
         .onAppear {
             guard !seeded else { return }
             seeded = true; tab = input.startTab; notices = input.openNotices; mine = input.openMine; mineIndex = input.mineIndex
@@ -244,7 +244,7 @@ struct YesterdayV64View: View {
                        onScroll: { v in scrollNow(v, forTab: 0) })
             .onAppear { if let y = input.debugScrollY, tab == 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { pos.scrollTo(y: y) } } }
         // 引っぱって 更新は API モードの 時だけ(Release の 動きは 変えない)
-        if SocialBackend.isAPI { tabView.refreshable { await feed.refresh("引っぱって 更新") } } else { tabView }
+        if SocialBackend.isAPI { tabView.refreshable { await feed.refresh("引っぱって更新") } } else { tabView }
     }
 
     // ① はじめの 1枚(自分の きのう が ない 時)
@@ -267,8 +267,8 @@ struct YesterdayV64View: View {
                 }
             }.frame(height: 230).padding(.top, 8)
             .loopWhileVisible(.easeInOut(duration: 3.6), autoreverses: true, value: $floatUp)   // v111
-            Text("最初の 1枚を 撮ろう").font(Typo.ui(900, 24)).foregroundStyle(.white).padding(.top, 18)
-            Text("あした 9:00 に、ここで ひらきます").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 6)
+            Text("最初の1枚を撮ろう").font(Typo.ui(900, 24)).foregroundStyle(.white).padding(.top, 18)
+            Text("あした9:00に、ここでひらきます").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 6)
             Button { Haptics.play(.click); actions.shoot() } label: {
                 HStack(spacing: 10) { Image(systemName: "camera").font(.system(size: 19, weight: .semibold)); Text("撮る").font(Typo.ui(900, 17)) }.foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.top, 20)
@@ -280,20 +280,20 @@ struct YesterdayV64View: View {
         VStack(alignment: .leading, spacing: 0) {
             storyRowV95.padding(.bottom, 18)
             HStack(alignment: .firstTextBaseline) {
-                Text("Friendを よぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)   // 友だちの 数は 出さない(v94)
+                Text("友だちをよぶ").font(Typo.ui(900, 19)).foregroundStyle(.white)   // 友だちの 数は 出さない(v94)
             }.padding(.horizontal, 16)
             HStack(spacing: 8) {
-                inviteTile("qrcode", "QR を 見せる", green: true) { actions.addFriends() }
-                inviteTile("viewfinder", "QR を 読む", green: false) { actions.scanQR() }
+                inviteTile("qrcode", "QRを見せる", green: true) { actions.addFriends() }
+                inviteTile("viewfinder", "QRを読む", green: false) { actions.scanQR() }
                 inviteTile("link", "リンク", green: false) { actions.openFriends() }
             }.padding(.horizontal, 16).padding(.top, 12)
             // Friendを よぶ:名前 か @ID で さがす(押すと Friends の さがす 画面)
             Button { Haptics.play(.click); actions.openFriends() } label: {
-                HStack(spacing: 10) { Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime); Text("名前 か @ID で さがす").font(Typo.ui(600, 15)).foregroundStyle(.white.opacity(0.5)); Spacer() }
+                HStack(spacing: 10) { Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(HV.lime); Text("名前か@IDでさがす").font(Typo.ui(600, 15)).foregroundStyle(.white.opacity(0.5)); Spacer() }
                     .padding(.horizontal, 18).frame(height: 52).background(Color(hex: "1C1C1F"), in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
             }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.top, 10)
             VStack(alignment: .leading, spacing: 4) {
-                Text("FRIENDS 見本").font(Typo.label(10.5)).tracking(2).foregroundStyle(HV.lime)
+                Text("FRIENDS見本").font(Typo.label(10.5)).tracking(2).foregroundStyle(HV.lime)
                 Text("\(LTCopy.wordFriend)ができると、毎朝9:00にここにならぶ").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.55))
             }.padding(.horizontal, 16).padding(.top, 26)
             SamplePostV94().padding(.top, 12)
@@ -317,7 +317,7 @@ struct YesterdayV64View: View {
                         }
                         Text("あなた").font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.85))
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("あなた ・ 撮る")
+                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("あなた・撮る")
                 ForEach(0..<3, id: \.self) { _ in
                     Button { Haptics.play(.sel); actions.openFriends() } label: {
                         VStack(spacing: 6) {
@@ -327,7 +327,7 @@ struct YesterdayV64View: View {
                             }
                             Text("おすすめ").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2)
                         }
-                    }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("おすすめの 人 ・ さがす")
+                    }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("おすすめの人・さがす")
                 }
                 Button { Haptics.play(.sel); actions.openFriends() } label: {
                     VStack(spacing: 6) {
@@ -386,7 +386,7 @@ struct YesterdayV64View: View {
                     }.buttonStyle(HVPress(scale: 0.97)).offset(x: (w - 120) / 2 + 120 + 14, y: 12)
                 }
             }.frame(width: w, height: 160, alignment: .topLeading)
-            Text(input.mineCaption ?? "キャプションを 追加…").font(Typo.ui(600, 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 24).padding(.top, 16)
+            Text(input.mineCaption ?? "キャプションを追加…").font(Typo.ui(600, 16)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 24).padding(.top, 16)
             HStack(spacing: 14) {
                 circleButton { Image(systemName: "paperplane").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white) } action: { Haptics.play(.tick); actions.addFriends() }
                 circleButton { Text("#").font(Typo.ui(900, 22)).foregroundStyle(HV.lime) } action: { Haptics.play(.pop) }
@@ -402,7 +402,7 @@ struct YesterdayV64View: View {
     private var lockBand: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("今日 1枚 撮ると、きのうが ひらく").font(Typo.ui(800, 14)).foregroundStyle(.white)
+                Text("今日1枚撮ると、きのうがひらく").font(Typo.ui(800, 14)).foregroundStyle(.white)
                 Text("\(LTCopy.wordFriend)の写真は、ぼかしとひとことだけ").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.55))
             }
             Spacer(minLength: 0)
@@ -416,7 +416,7 @@ struct YesterdayV64View: View {
     private var lockedLabel: some View {
         VStack(spacing: 10) {
             Image(systemName: "lock.fill").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
-            Text("あした 9:00 に ひらく").font(Typo.ui(800, 15)).foregroundStyle(.white)
+            Text("あした9:00にひらく").font(Typo.ui(800, 15)).foregroundStyle(.white)
         }.shadow(color: .black.opacity(0.4), radius: 6)
     }
 
@@ -430,7 +430,7 @@ struct YesterdayV64View: View {
                 avatarCircle(post.avatar, name: post.name, size: 36)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(post.name).font(Typo.ui(700, 15)).foregroundStyle(.white)
-                    Text(post.published ? [post.place, post.when].filter { !$0.isEmpty }.joined(separator: " ・ ") : "まだ 公開して いません").font(Typo.ui(500, 12.5)).foregroundStyle(.white.opacity(0.5))
+                    Text(post.published ? [post.place, post.when].filter { !$0.isEmpty }.joined(separator: " ・ ") : "まだ公開していません").font(Typo.ui(500, 12.5)).foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer(minLength: 0)
                 Text("···").font(Typo.ui(900, 18)).foregroundStyle(.white).frame(width: 36, height: 36)
@@ -506,7 +506,7 @@ struct YesterdayV64View: View {
                 }.padding(.top, 14)
             }
             if let cap = post.caption, !cap.isEmpty { Text(cap).font(Typo.ui(500, 14.5)).foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 12) }
-            if post.published && !input.locked { Text("コメントを 追加…").font(Typo.ui(500, 14.5)).foregroundStyle(LTColor.ink2).padding(.horizontal, 16).padding(.top, 8) }
+            if post.published && !input.locked { Text("コメントを追加…").font(Typo.ui(500, 14.5)).foregroundStyle(LTColor.ink2).padding(.horizontal, 16).padding(.top, 8) }
             Color.clear.frame(height: 22)
         }
     }
@@ -594,8 +594,8 @@ struct YesterdayV64View: View {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.12), in: Circle())
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 12).padding(.top, 56)
             VStack(spacing: 4) {
-                Text("あなたの きのう").font(Typo.ui(900, 22)).foregroundStyle(.white)
-                Text("\(min(photos.count, mineIndex + 1)) / \(photos.count) ・ \(p?.time ?? "")").font(Typo.label(11)).foregroundStyle(.white.opacity(0.5))
+                Text("あなたのきのう").font(Typo.ui(900, 22)).foregroundStyle(.white)
+                Text("\(min(photos.count, mineIndex + 1)) / \(photos.count)・\(p?.time ?? "")").font(Typo.label(11)).foregroundStyle(.white.opacity(0.5))
             }.padding(.top, 58)
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .top) {
@@ -611,7 +611,7 @@ struct YesterdayV64View: View {
                 HStack(spacing: 8) {
                     ForEach(Array(photos.enumerated()), id: \.element.id) { i, ph in if let tag = ph.tag { tagPill(tag, on: i == mineIndex) { Haptics.play(.pop); mineIndex = i } } }
                 }.padding(.horizontal, 16).padding(.top, 12)
-                Text(input.mineCaption ?? "キャプションを 追加…").font(Typo.ui(600, 16)).foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 16)
+                Text(input.mineCaption ?? "キャプションを追加…").font(Typo.ui(600, 16)).foregroundStyle(.white).padding(.horizontal, 16).padding(.top, 16)
                 HStack(spacing: 8) {
                     Text("リアクション").font(Typo.ui(700, 14)).foregroundStyle(.white.opacity(0.5))
                     HStack(spacing: -12) { ForEach(Array((input.posts.first?.reactors ?? []).prefix(3).enumerated()), id: \.offset) { _, r in avatarCircle(r, name: "", size: 32).overlay(Circle().strokeBorder(.black, lineWidth: 2)) } }
@@ -711,7 +711,7 @@ struct SamplePostV94: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
                     Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 40, height: 40).overlay(Text("あ").font(Typo.ui(900, 17)).foregroundStyle(.white))
-                    VStack(alignment: .leading, spacing: 2) { Text("あや").font(Typo.ui(800, 16)).foregroundStyle(.white); Text("@aya_0612 ・ きのう 3こま").font(Typo.label(10)).foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.7) }
+                    VStack(alignment: .leading, spacing: 2) { Text("あや").font(Typo.ui(800, 16)).foregroundStyle(.white); Text("@aya_0612・きのう3こま").font(Typo.label(10)).foregroundStyle(.white.opacity(0.5)).lineLimit(1).minimumScaleFactor(0.7) }
                     Spacer()
                     Text("9:00 OPEN").font(Typo.label(9.5)).tracking(1).foregroundStyle(HV.lime).lineLimit(1).fixedSize().padding(.trailing, 70).padding(.top, 2)
                 }.padding(.horizontal, 16).padding(.top, 16)
@@ -728,13 +728,13 @@ struct SamplePostV94: View {
                 }.frame(maxWidth: .infinity).frame(height: 210).padding(.top, 10)
                 HStack(spacing: 8) {
                     Label("鎌倉市", systemImage: "mappin").font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.7))
-                    Label("夕焼けの 歌", systemImage: "music.note").font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.7))
+                    Label("夕焼けの歌", systemImage: "music.note").font(Typo.ui(700, 11.5)).foregroundStyle(.white.opacity(0.7))
                     Spacer()
                 }.padding(.horizontal, 16).padding(.top, 4)
                 HStack(spacing: 14) {
                     Image(systemName: "heart").font(.system(size: 19, weight: .semibold)); Image(systemName: "bubble.left").font(.system(size: 19, weight: .semibold))
                     Spacer()
-                    Text("あや ・ ほか 2人が 見た").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.5))
+                    Text("あや・ほか2人が見た").font(Typo.ui(600, 12)).foregroundStyle(.white.opacity(0.5))
                 }.foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, 14)
             }
             Text("SAMPLE").font(Typo.label(10)).fontWeight(.bold).tracking(1.6).foregroundStyle(HV.ink).padding(.horizontal, 12).frame(height: 24).background(HV.lime, in: Capsule()).padding(14)
@@ -744,6 +744,6 @@ struct SamplePostV94: View {
         .offset(y: shown || reduceMotion ? 0 : 30).opacity(shown || reduceMotion ? 1 : 0)
         .animation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.62), value: shown)
         .onAppear { shown = true }
-        .accessibilityElement(children: .ignore).accessibilityLabel("見本の 投稿")
+        .accessibilityElement(children: .ignore).accessibilityLabel("見本の投稿")
     }
 }

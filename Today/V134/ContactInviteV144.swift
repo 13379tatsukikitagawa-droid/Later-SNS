@@ -260,7 +260,7 @@ struct ContactInviteV144View: View {
         VStack(spacing: 14) {
             Image(systemName: "person.crop.circle.badge.xmark").font(.system(size: 48)).foregroundStyle(LTColor.ink2).padding(.top, 50)
             Text("連絡先が、ひらけません").font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
-            Text("ID・QR・リンクでも、Friendを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text("ID・QR・リンクでも、友だちを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
             VStack(spacing: 10) {
                 if let onSearchID { deniedButton("magnifyingglass", "IDでさがす") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
                 if let onShowQR { deniedButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }

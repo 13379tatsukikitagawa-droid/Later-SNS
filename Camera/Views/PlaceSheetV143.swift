@@ -25,7 +25,7 @@ struct PlaceSheetV143: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "lock").font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("くわしい場所は保存しません。Friendに見えるのは、区・市・町・村まで。")
+                        Text("くわしい場所は保存しません。友だちに見えるのは、区・市・町・村まで。")
                             .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
                         // 位置の 共有を グループごとに オンに した 時だけ、約500mに 丸めた 位置も 届く(今の 仕組み)
                         Text("位置の共有をオンにしたグループには、約500mの範囲も届きます。")

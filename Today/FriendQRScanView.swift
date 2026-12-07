@@ -79,7 +79,7 @@ struct FriendQRScanView: View {
         HStack {
             glass("xmark") { Haptics.play(.tick); dismiss() }.accessibilityLabel("とじる")
             Spacer()
-            Text("QR を 読む").font(Typo.ui(800, 17)).foregroundStyle(.white)
+            Text("QRを読む").font(Typo.ui(800, 17)).foregroundStyle(.white)
             Spacer()
             if camera.hasTorch { glass(camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", tint: camera.isTorchOn) { Haptics.play(.click); camera.setTorch(!camera.isTorchOn) }.accessibilityLabel("ライト") }
             else { Color.clear.frame(width: 46, height: 46) }
@@ -126,11 +126,11 @@ struct FriendQRScanView: View {
 
     private var bottomButtons: some View {
         VStack(spacing: 18) {
-            Text("画面 でも 紙 でも 読めます ・ 暗い 時は ライト").font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.55))
+            Text("画面でも紙でも読めます・暗い時はライト").font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.55))
             HStack(alignment: .center) {
                 PhotosPicker(selection: $photoItem, matching: .images) { roundLabel("photo", "写真から") }
                 Spacer()
-                Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分の QR")
+                Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分のQR")
                 Spacer()
                 Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show("Friendsのさがすで@IDを入れてください") } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
             }
@@ -155,7 +155,7 @@ struct FriendQRScanView: View {
         let m = text.flatMap { QRMatrix.make($0) }
         return VStack(spacing: 4) {
             Group { if let m { StyledQRView(matrix: m, side: 64) } else { Color.clear } }.frame(width: 64, height: 64)
-            Text("自分の QR").font(Typo.ui(800, 9.5)).foregroundStyle(Color(hex: "1A1A1C"))
+            Text("自分のQR").font(Typo.ui(800, 9.5)).foregroundStyle(Color(hex: "1A1A1C"))
         }
         .padding(10).frame(width: 84, height: 96)
         .background(Color(hex: "F4F1EA"), in: RoundedRectangle(cornerRadius: 4))
@@ -172,9 +172,9 @@ struct FriendQRScanView: View {
             HStack { glass("xmark") { dismiss() }; Spacer() }.padding(.horizontal, 16).padding(.top, 54)
             Spacer()
             Image(systemName: "video.slash").font(.system(size: 30)).foregroundStyle(.white.opacity(0.85))
-            Text("カメラが つかえません").font(Typo.ui(800, 18)).foregroundStyle(.white)
+            Text("カメラがつかえません").font(Typo.ui(800, 18)).foregroundStyle(.white)
             Text("友だちのQRを読むには、カメラの許可がいります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 30)
-            Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Text("設定を ひらく").font(Typo.ui(800, 15)).foregroundStyle(HV.ink).padding(.horizontal, 24).frame(height: 48).background(lime, in: Capsule()) }.buttonStyle(.plain)
+            Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Text("設定をひらく").font(Typo.ui(800, 15)).foregroundStyle(HV.ink).padding(.horizontal, 24).frame(height: 48).background(lime, in: Capsule()) }.buttonStyle(.plain)
             Spacer()
         }
     }
@@ -192,9 +192,9 @@ struct FriendQRScanView: View {
             }.frame(width: 84, height: 84).clipShape(Circle()).overlay(Circle().strokeBorder(lime, lineWidth: 2).padding(-4)).overlay(Circle().strokeBorder(Color(hex: "F4F1EA"), lineWidth: 5).padding(-9)).padding(.top, 38)
             Text(p?.name ?? "").font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 20)
             Text("@\(p?.username ?? "")").font(Typo.label(13)).foregroundStyle(ink.opacity(0.55)).padding(.top, 2)
-            Text("QR から").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
+            Text("QRから").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
             Button { request() } label: {
-                Text(isFriend ? "もう Friend" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ 申請しました" : (sending ? "送って います…" : "申請する")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
+                Text(isFriend ? "もう友だち" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ 申請しました" : (sending ? "送っています…" : "申請する")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
                     .background(sent ? lime : ink, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(isFriend || sent || sending || found?.cloudKitUserRecordName == nil).padding(.horizontal, 24).padding(.top, 20)
             Button { Haptics.play(.tick); showsCard = false } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(ink.opacity(0.55)).frame(height: 44) }.buttonStyle(.plain).padding(.top, 4)

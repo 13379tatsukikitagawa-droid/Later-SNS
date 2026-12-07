@@ -124,7 +124,7 @@ struct V13FixTests {
         #expect(image.map { $0.size.width * $0.scale } == 1024)
         let source = LattagShareItem.trip(text: "『ゼミ』に 招待されました\nhttps://example.com/t/x", groupName: "ゼミ")
         let metadata = source.activityViewControllerLinkMetadata(UIActivityViewController(activityItems: [], applicationActivities: nil))
-        #expect(metadata?.title == "『ゼミ』の Trip に 招待")
+        #expect(metadata?.title == "『ゼミ』のTripに招待")
         #expect(metadata?.iconProvider != nil)
         #expect(metadata?.originalURL?.absoluteString == "https://example.com/t/x")
     }

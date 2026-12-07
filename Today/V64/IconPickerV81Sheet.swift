@@ -41,11 +41,11 @@ struct IconPickerV81Sheet: View {
                 Text("大").font(Typo.ui(700, 12)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 28).padding(.top, 12)
             HStack(spacing: 8) {
-                actionButton("camera", "写真を 撮る", red: false) { showsCamera = true }
+                actionButton("camera", "写真を撮る", red: false) { showsCamera = true }
                 PhotosPicker(selection: $picked, matching: .images, photoLibrary: .shared()) { actionLabel("photo", "ライブラリ", red: false) }
-                actionButton("trash", "写真を 消す", red: true) { Haptics.play(.warn); preview = nil; removed = true; selected = nil }
+                actionButton("trash", "写真を消す", red: true) { Haptics.play(.warn); preview = nil; removed = true; selected = nil }
             }.padding(.horizontal, 16).padding(.top, 16)
-            Text("最近の 写真").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
+            Text("最近の写真").font(Typo.ui(700, 13)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.top, 18)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(recent.prefix(8), id: \.id) { r in
                     if r.locked { lockedTile(r.label ?? ProfileRevealRulesV170.lockedNote) } else {
@@ -62,7 +62,7 @@ struct IconPickerV81Sheet: View {
             }.padding(.horizontal, 16).padding(.top, 8)
             Spacer(minLength: 8)
             Button { Haptics.play(.success); onSave(removed ? nil : Self.circleData(preview, zoom: zoom)); onClose() } label: {
-                Text("これに する").font(Typo.ui(800, 18)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 54).background(HV.lime, in: Capsule())
+                Text("これにする").font(Typo.ui(800, 18)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 54).background(HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 16).padding(.bottom, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: "141516"))

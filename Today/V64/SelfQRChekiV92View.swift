@@ -128,9 +128,9 @@ struct SelfQRChekiV92View: View {
                         } label: {
                             Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48)
                                 .background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
-                        }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードの メニュー")
+                        }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードのメニュー")
                     }
-                    glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QR を 読む" : "QR で 参加(読みとる)")
+                    glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QRを読む" : "QRで参加(読みとる)")
                 }.padding(.horizontal, 16).padding(.top, 8)      // 段階36:上は セーフエリアの 下 8pt(前の 54 は セーフエリアに 足されて カードを 押し出して いた)
                 // 段階36:まんなかの 高さから QR の 板(正方形)を 決める。SE では 板だけ 小さく
                 GeometryReader { g in
@@ -152,14 +152,14 @@ struct SelfQRChekiV92View: View {
                                 tilt = CGSize(width: max(-1, min(1, (v.location.x - hw) / hw)), height: max(-1, min(1, (v.location.y - hh) / hh)))
                             }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
                             .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
-                            .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで うらがえす")
+                            .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップでうらがえす")
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
                         // ヒントの 行(トーストは ヒントの 場所に 出す ・ 重ねない)
                         ZStack {
                             if let toast {
                                 Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity)
                             } else {
-                                Text(flipped ? "もう1回 タップで QR" : "タップで うらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                                Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
                             }
                         }.frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
                         Spacer(minLength: 0)
@@ -260,7 +260,7 @@ struct SelfQRChekiV92View: View {
                 }.frame(width: QRChekiLayoutRules.maxBoard(trip: false), height: board + 26).clipped().padding(.top, 20)   // 段階36:表の 板と 同じだけ 小さく なる(大きい 時は 274 × 300)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5).rotationEffect(.degrees(-2))
-                    Text("LATTAG ・ SINCE \(since)").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
+                    Text(verbatim: "LATTAG").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).frame(maxHeight: .infinity)
             }
         }
@@ -280,9 +280,9 @@ struct SelfQRChekiV92View: View {
                         .contentShape(Rectangle())
                         .onLongPressGesture(minimumDuration: 0.45) {
                             guard !t.code.isEmpty else { return }
-                            UIPasteboard.general.string = t.code; Haptics.play(.success); say("コードを コピーしました")
+                            UIPasteboard.general.string = t.code; Haptics.play(.success); say("コードをコピーしました")
                         }
-                        .accessibilityLabel("Trip の コード \(t.code)").accessibilityHint("長押しで コピー")
+                        .accessibilityLabel("Tripのコード\(t.code)").accessibilityHint("長押しでコピー")
                 }.frame(height: 44).padding(.horizontal, 20).padding(.top, 44)
                 Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20)
                     .frame(height: 50, alignment: .leading)
@@ -420,14 +420,14 @@ struct SelfQRChekiV92View: View {
         guard let img = exportImage() else { return }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             DispatchQueue.main.async {
-                guard status == .authorized || status == .limited else { Haptics.play(.warn); say("写真への 保存が 許可されていません"); return }
+                guard status == .authorized || status == .limited else { Haptics.play(.warn); say("写真への保存が許可されていません"); return }
                 PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: img) }) { ok, _ in
                     DispatchQueue.main.async {
                         guard ok else { Haptics.play(.warn); say("保存できませんでした"); return }
                         Haptics.play(.shutter)
                         withAnimation(.easeOut(duration: 0.15)) { sinking = true; flash = true }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withAnimation(.easeOut(duration: 0.3)) { flash = false; sinking = false } }
-                        say("チェキを 写真に 保存しました")
+                        say("チェキを写真に保存しました")
                     }
                 }
             }
@@ -501,7 +501,7 @@ struct SelfQRChekiHost: View {
                             if apiFailed {
                                 Text(FriendRules.linkFailedMessage).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
                                 Button("とじる", action: onClose).font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
-                            } else { ProgressView().tint(.white); Text("リンクを 作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
+                            } else { ProgressView().tint(.white); Text("リンクを作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
                         }.padding(24)
                     }
                     .task { if let u = await LattagInvite.myLink(timeout: 6) { apiLink = u } else { apiFailed = true } }
@@ -565,7 +565,7 @@ struct TripQRChekiHostV147: View {
         let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: Date(), cal: cal)
         return .init(dest: group.name, code: code, code3: TripV143Rules.destinationCode(group.name), range: range,
                      members: group.members.map { .init(name: $0.id == me?.id ? "あなた" : $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) },
-                     days: dates.enumerated().map { "\($0.offset + 1)日目 \(f.string(from: $0.element))" })
+                     days: dates.enumerated().map { "\($0.offset + 1)日目\(f.string(from: $0.element))" })
     }
 
     var body: some View {
@@ -590,13 +590,13 @@ struct TripQRChekiHostV147: View {
     private var codeActions: [SelfQRChekiV92View.CodeAction] {
         guard maker else { return [] }
         var items: [SelfQRChekiV92View.CodeAction] = [
-            .init(title: "コードを 作り直す", icon: "arrow.triangle.2.circlepath") {
-                if case .code(let c) = await TripCodeV148.manage("regenerate", group: group, context: context) { code = c; return "新しい コードに しました" }
+            .init(title: "コードを作り直す", icon: "arrow.triangle.2.circlepath") {
+                if case .code(let c) = await TripCodeV148.manage("regenerate", group: group, context: context) { code = c; return "新しいコードにしました" }
                 return "作れませんでした"
             }]
         if !code.isEmpty {
-            items.append(.init(title: "コードを 止める", icon: "nosign", destructive: true) {
-                if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return "コードを 止めました" }
+            items.append(.init(title: "コードを止める", icon: "nosign", destructive: true) {
+                if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return "コードを止めました" }
                 return "止められませんでした"
             })
         }

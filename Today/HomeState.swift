@@ -340,7 +340,7 @@ enum TodayFilmRules {
 
     static func remainingText(now: Date, calendar: Calendar = .current) -> String {
         let r = remaining(now: now, calendar: calendar)
-        return r.hours > 0 ? "あと \(r.hours)時間 \(r.minutes)分" : "あと \(r.minutes)分"
+        return r.hours > 0 ? "あと\(r.hours)時間\(r.minutes)分" : "あと\(r.minutes)分"
     }
 
     /// 朝焼けアーチの太陽:最初に撮った時刻 → つぎの 9:00 までの進み(0〜1)。撮っていなければ nil
@@ -358,7 +358,7 @@ enum TodayFilmRules {
         switch shots {
         case ..<1: return "今日を撮る"
         case frameCount...: return "9:00に、ひらきます"
-        default: return "もう1枚 撮る"
+        default: return "もう1枚撮る"
         }
     }
 
@@ -367,7 +367,7 @@ enum TodayFilmRules {
         let used = min(frameCount, max(0, shots))
         let left = frameCount - used
         guard left > 0 else { return "今日は、ここまで" }
-        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + "  のこり \(left)こま"
+        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + "  のこり\(left)こま"
     }
 
     /// 撮った時刻「23:41」

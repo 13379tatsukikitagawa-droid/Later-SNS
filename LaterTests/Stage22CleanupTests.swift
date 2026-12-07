@@ -172,7 +172,7 @@ struct Stage22CleanupTests {
 
     @Test("お知らせの 空の 画面は 来る 物だけ(9:00 の 知らせは ここに 来ない)")
     func inboxEmptyLinesAreTrue() {
-        #expect(InboxRulesV136.comingLines == ["Friend申請", "Tripの招待"])
+        #expect(InboxRulesV136.comingLines == ["友だち申請", "Tripの招待"])
         #expect(!InboxRulesV136.comingLines.contains { $0.contains("9:00") })
         #expect(InboxRulesV136.emptyTitle == "まだ通知はありません")
     }

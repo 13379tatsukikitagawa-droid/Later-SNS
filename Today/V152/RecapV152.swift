@@ -241,7 +241,7 @@ struct RecapV152View: View {
     private var pageTags: some View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer()
-            Text("よく使った #").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text("よく使った#").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
             if stats.topTags.isEmpty {
                 Text("まだ、#を使っていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
             }

@@ -70,7 +70,7 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
     func cancelAll() async {
         let tasks = await session.allTasks
         for t in tasks { t.cancel() }
-        if !tasks.isEmpty { LattagShotSync.log("裏の 仕事を 取り消した \(tasks.count)件") }
+        if !tasks.isEmpty { LattagShotSync.log("裏の仕事を取り消した\(tasks.count)件") }
     }
 
     // MARK: わたす
@@ -118,12 +118,12 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         let req: URLRequest
         do { req = try await LattagAPI.request(method, path, contentType: type, timeout: step == .video ? 120 : 60) }
-        catch { LattagShotSync.log("裏に わたせない(\(error))次に 前に 出た 時に 送る \(meta.clientID)"); return }
+        catch { LattagShotSync.log("裏にわたせない(\(error))次に前に出た時に送る\(meta.clientID)"); return }
         let task = session.uploadTask(with: req, fromFile: file)
         task.taskDescription = Self.describe(meta.clientID, step)
         if delay > 0 { task.earliestBeginDate = Date().addingTimeInterval(delay) }
         task.resume()
-        LattagShotSync.log("裏に わたした \(meta.clientID) \(step.rawValue)\(delay > 0 ? "(\(Int(delay))秒 あと)" : "")")
+        LattagShotSync.log("裏にわたした\(meta.clientID) \(step.rawValue)\(delay > 0 ? "(\(Int(delay))秒 あと)" : "")")
     }
 
     // MARK: 終わった 知らせ
@@ -150,7 +150,7 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
             LattagShotSync.writeMeta(meta)
             guard let next = ShotUploadRules.nextStep(meta) else { LattagShotSync.finish(meta); return }
             if UIApplication.shared.applicationState == .background { await schedule(next, meta: meta, after: 0) }
-            else { LattagShotSync.kick("裏の 続き") }
+            else { LattagShotSync.kick("裏の続き") }
             return
         }
         struct E: Decodable { let error: String? }
@@ -169,7 +169,7 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
         var meta = meta
         meta.videoDone = true
         LattagShotSync.writeMeta(meta)
-        LattagShotSync.log("動画は送らない(\(why))ポスターだけ \(meta.clientID)")
+        LattagShotSync.log("動画は送らない(\(why))ポスターだけ\(meta.clientID)")
         LattagShotSync.finish(meta)
     }
 
@@ -178,8 +178,8 @@ final class LattagBackgroundUpload: NSObject, URLSessionDataDelegate {
         var meta = meta
         meta.attempts += 1
         LattagShotSync.writeMeta(meta)
-        guard UIApplication.shared.applicationState == .background else { LattagShotSync.kick("裏の 失敗の あと"); return }
-        guard meta.attempts < ShotUploadRules.maxBackgroundAttempts else { LattagShotSync.log("裏では ここまで。次に 前に 出た 時に 送る \(meta.clientID)"); return }
+        guard UIApplication.shared.applicationState == .background else { LattagShotSync.kick("裏の失敗のあと"); return }
+        guard meta.attempts < ShotUploadRules.maxBackgroundAttempts else { LattagShotSync.log("裏ではここまで。次に前に出た時に送る\(meta.clientID)"); return }
         await schedule(step, meta: meta, after: ShotUploadRules.backgroundRetryDelay(attempt: meta.attempts))
     }
 

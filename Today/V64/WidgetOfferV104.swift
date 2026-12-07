@@ -20,8 +20,8 @@ enum WidgetPlacement {
 enum WidgetChoice: String, CaseIterable, Identifiable {
     case lens, until9, friend
     var id: String { rawValue }
-    var title: String { switch self { case .lens: "レンズ"; case .until9: "9:00 まで"; case .friend: "Friendの 1枚" } }
-    var desc: String { switch self { case .lens: "押すと すぐ 撮れる"; case .until9: "現像が ひらくまで"; case .friend: "きのうの Friendを 1枚ずつ" } }
+    var title: String { switch self { case .lens: "レンズ"; case .until9: "9:00まで"; case .friend: "友だちの1枚" } }
+    var desc: String { switch self { case .lens: "押すとすぐ撮れる"; case .until9: "9:00までの時間"; case .friend: "きのうの友だちを1枚ずつ" } }
     @ViewBuilder func widget(_ m: WidgetModel) -> some View {
         switch self {
         case .lens: LattagLensView(model: m)
@@ -57,10 +57,10 @@ struct WidgetGuideV96Sheet: View {
                 ForEach(WidgetChoice.allCases) { c in row(c, m) }
             }.padding(.top, 16)
             Button { start() } label: {
-                Text("ホームで 置く").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(HV.lime, in: Capsule())
+                Text("ホームで置く").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).padding(.top, 16)
             Button { Haptics.play(.soft); onClose() } label: {
-                Text(firstTime ? "あとで ・ 設定から できます" : "とじる").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity, minHeight: 44)
+                Text(firstTime ? "あとで・設定からできます" : "とじる").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.plain).padding(.top, 2).padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
@@ -113,12 +113,12 @@ struct WidgetGuideV96Sheet: View {
             awaiting = false
             showsGuide = false
             Haptics.play(.success)
-            say("ウィジェットを 置けました")
+            say("ウィジェットを置けました")
             try? await Task.sleep(for: .seconds(1.4))
             WidgetGuideV96.markSeen(); onClose()
         } else if manual {
             awaiting = false
-            say("あとで 設定 › ウィジェット から できます")
+            say("あとで設定 › ウィジェットからできます")
         }
     }
 

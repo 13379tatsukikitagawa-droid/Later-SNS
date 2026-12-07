@@ -138,7 +138,7 @@ nonisolated enum MusicLink {
         if let id = appleSongID(from: url), let song = await AppleMusicCatalog.song(id: id) {
             return song
         }
-        return MusicPick(title: "曲を きいてみる", artist: "Apple Music", artworkURL: nil, link: url.absoluteString, service: service)
+        return MusicPick(title: "曲をきいてみる", artist: "Apple Music", artworkURL: nil, link: url.absoluteString, service: service)
     }
 }
 
@@ -195,9 +195,9 @@ enum AppleMusicCatalog {
         var line = "auth=\(auth)"
         do {
             let subscription = try await MusicSubscription.current
-            line += " ・ sub: canPlay=\(subscription.canPlayCatalogContent) canBecome=\(subscription.canBecomeSubscriber) cloudLibrary=\(subscription.hasCloudLibraryEnabled)"
+            line += " ・sub: canPlay=\(subscription.canPlayCatalogContent) canBecome=\(subscription.canBecomeSubscriber) cloudLibrary=\(subscription.hasCloudLibraryEnabled)"
         } catch {
-            line += " ・ sub: error \(describe(error))"
+            line += " ・sub: error \(describe(error))"
         }
         logger.info("\(line, privacy: .public)")
         return line
@@ -208,10 +208,10 @@ enum AppleMusicCatalog {
         var parts = ["\(type(of: error))"]
         if let token = error as? MusicTokenRequestError {
             switch token {
-            case .developerTokenRequestFailed: parts.append("developerTokenRequestFailed(App ID の MusicKit が 有効でない・反映待ちの 可能性)")
+            case .developerTokenRequestFailed: parts.append("developerTokenRequestFailed(App IDのMusicKitが有効でない・反映待ちの可能性)")
             case .permissionDenied: parts.append("permissionDenied")
-            case .privacyAcknowledgementRequired: parts.append("privacyAcknowledgementRequired(ミュージックアプリで 同意が 必要)")
-            case .userNotSignedIn: parts.append("userNotSignedIn(Apple ID に サインインしていない)")
+            case .privacyAcknowledgementRequired: parts.append("privacyAcknowledgementRequired(ミュージックアプリで同意が必要)")
+            case .userNotSignedIn: parts.append("userNotSignedIn(Apple IDにサインインしていない)")
             case .userTokenRequestFailed: parts.append("userTokenRequestFailed")
             case .userTokenRevoked: parts.append("userTokenRevoked")
             case .unknown: parts.append("unknown")

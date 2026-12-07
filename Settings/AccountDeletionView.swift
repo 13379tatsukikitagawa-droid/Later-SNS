@@ -48,7 +48,7 @@ struct AccountDeletionView: View {
             VStack(alignment: .leading, spacing: 10) {
                 bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
                 bullet("入っているグループ(\(groupCount)つ)から、抜けます")
-                bullet("同じ Apple ID でも、引きつげません")
+                bullet("同じApple IDでも、引きつげません")
             }
             .padding(.top, 20)
 

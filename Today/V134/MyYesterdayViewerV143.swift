@@ -70,7 +70,7 @@ struct MyYesterdayViewerV143: View {
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { deleteCurrent() }
             Button("やめる", role: .cancel) {}
-        } message: { Text("FriendのHomeからも消えます。もとにもどせません。") }
+        } message: { Text("友だちのHomeからも消えます。もとにもどせません。") }
     }
 
     // MARK: データ
@@ -129,7 +129,7 @@ struct MyYesterdayViewerV143: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     if let c = current {
-                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った · \(HomeV134Rules.waitedLabel(captured: c.captured))" : "自分だけ · Friendには出ていない")
+                        Text(c.posted ? "\(HomeV134Rules.clock(c.captured))に撮った・\(HomeV134Rules.waitedLabel(captured: c.captured))" : "自分だけ・友だちには出ていない")
                             .font(LTFont.ui(13)).foregroundStyle(.white.opacity(0.75))
                     }
                 }
@@ -168,7 +168,7 @@ struct MyYesterdayViewerV143: View {
     }
 
     private var caption: some View {
-        Text(current?.posted == true ? "FriendのHomeに出ています" : "自分だけ。Friendには見えません")
+        Text(current?.posted == true ? LTCopy.s54YesterdayPosted(friend: LTCopy.wordFriend) : LTCopy.s54YesterdayPrivate(friend: LTCopy.wordFriend))      // 段階54:「Friend」→「友だち」
             .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
             .frame(maxWidth: .infinity)
     }

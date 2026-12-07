@@ -28,7 +28,7 @@ struct OnboardingV2Tests {
     @Test func 数字は出典から切り離さない_通知の本文は1つ() {
         #expect(OnboardingCopy.quietStat == "約3人に1人")
         #expect(OnboardingCopy.quietSource.contains("出典"))
-        #expect(OnboardingCopy.dailyNotificationBody == "9:00 になりました。今日を撮れます。")
+        #expect(OnboardingCopy.dailyNotificationBody == "9:00になりました。今日を撮れます。")
     }
 
     @Test func 見た目() throws {
