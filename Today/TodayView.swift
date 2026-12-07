@@ -16,7 +16,7 @@ struct TodayView: View {
     var clock: () -> Date = Date.init
 
     private enum Screen {
-        case home, shoot, yesterday, mondo
+        case home, shoot, yesterday
         /// 昨日の自分の1枚がひらく → 投稿するか選ぶ
         case decide
     }
@@ -84,7 +84,7 @@ struct TodayView: View {
     @State private var showingDevelopSheet = false
     /// v14 ⑤:Friend(呼ぶ / グループに えらぶ / とどいた)
     @State private var showingFriendsHub = false
-    /// v99:はじめての 説明(Friends ・ Trip ・ Mondo)
+    /// v99:はじめての 説明(Friends ・ Trip)
     @State private var introRequest: IntroRequest?
     /// v48:Friend画面の中から「とどいた」を見るときだけの、今の画面
     /// v18.2:撮ったチェキが、物干しへ とんでいる間
@@ -115,14 +115,8 @@ struct TodayView: View {
     /// Reduce Motion の起動:黒 → Home の250msフェード
     @State private var launchFadeOpacity = 0.0
     @State private var wasInBackground = false
-    /// Mondo へのダイブ中(光の球に吸い込まれる)
-    @State private var isDivingToMondo = false
-    /// 層の「昨日の世界のことば」からひらく、Mondo のことばページ
-    @State private var mondoInitialTag: String?
     /// 層の「昨日のみんな」からひらいた1枚(ビューアの先頭に置く)
     @State private var yesterdayLeadID: String?
-    /// ビューアの「Mondo」の範囲の取得
-    @State private var mondoLoad: MondoLoad = .idle
     /// 【D】撮ったあとの 現像の画面(前日の 自分の N枚目)と、1枚ずつの 投稿の 選択
     @State private var revealRequest: RevealRequest?
     /// v134:のせた あと「ストーリーにのせる」(シェアカード)
@@ -154,10 +148,6 @@ struct TodayView: View {
     @State private var cameraDenied: (title: String, detail: String)?
     @State private var cameraDeniedGeneration = 0
 
-    private enum MondoLoad: Equatable {
-        case idle, loading, failed
-        case loaded([MondoEntry])
-    }
     /// 最後に長押しで昨日をひらいた窓(DailyWindow.key)。窓が変わる9:00で自然にリセットされる。
     @AppStorage("yesterdayOpenedWindow") private var openedWindowKey: String = ""
     /// 解禁のアニメーションを見せた窓(DailyWindow.key)。一度見た解禁は、くり返さない
@@ -173,7 +163,6 @@ struct TodayView: View {
         let image: UIImage?
         let capturedAt: Date
         let groups: [ProfileShareGroup]
-        let showsMondo: Bool
         /// 昨日ぜんぶで何こま(v34:「YESTERDAY · 1 / 3」の表示だけに使う)
         let totalCount: Int
         let tag: String?
@@ -372,9 +361,6 @@ struct TodayView: View {
     }
 
     private var yesterdayItems: [YesterdayItem]? {
-        if yesterdayScope == .mondo {
-            return nil
-        }
         var items = groupItems(yesterdayScope)
         if items.isEmpty, syncStatus == .failed, yesterdayScope != .mine { return nil }
         // 層の「昨日のみんな」から押した1枚から、ひらく
@@ -384,15 +370,8 @@ struct TodayView: View {
         return items
     }
 
-    private var mondoImageLoader: ((YesterdayItem) async -> UIImage?)? {
-        guard yesterdayScope == .mondo else { return nil }
-        return { item in await mondoImage(item) }
-    }
-
     private func retryYesterday() {
-        Task {
-            if yesterdayScope == .mondo { await loadMondoForViewer() } else { await refreshAllGroups() }
-        }
+        Task { await refreshAllGroups() }
     }
 
     private var yesterdayViewer: some View {
@@ -404,11 +383,9 @@ struct TodayView: View {
             onScopeChange: changeYesterdayScope,
             onRetry: retryYesterday,
             onClose: closeYesterday,
-            totalCount: yesterdayScope == .mondo ? WorldCountStore.shared.count : nil,
-            remoteImage: mondoImageLoader,
             everyoneHasPhotos: !groupItems(.everyone).isEmpty,
-            isReloading: yesterdayScope == .mondo && mondoLoad == .loading,
-            showsTodayCard: filmUsed > 0
+            showsTodayCard: filmUsed > 0,
+            offersMondo: false   // v110:Mondo は なくした(範囲に 出さない)
         )
     }
 
@@ -418,29 +395,9 @@ struct TodayView: View {
         return .everyone
     }
 
-    /// 範囲をかえる。Mondo は、そのとき取りに行く
+    /// 範囲をかえる
     private func changeYesterdayScope(_ scope: YesterdayScope) {
         withAnimation(.easeInOut(duration: 0.4)) { yesterdayScope = scope }
-        if scope == .mondo, mondoLoad != .loading { Task { await loadMondoForViewer() } }
-    }
-
-    private func loadMondoForViewer() async {
-        mondoLoad = .loading
-        let dayKey = ExposureDayStore.dayKey(for: DailyWindow.yesterday(for: now).open)
-        do {
-            let summary = try await MondoService.shared.fetchDay(dayKey: dayKey, blocked: MondoService.blockedMondoIDs(blockedUsers))
-            WorldCountStore.shared.record(summary)
-            mondoLoad = .loaded(Array(summary.entries.prefix(MondoConfig.maxCards)))
-        } catch {
-            // 取得の失敗・集計がまだ:空の画面(エラーコードや英語は出さない)
-            mondoLoad = .failed
-        }
-    }
-
-    private func mondoImage(_ item: YesterdayItem) async -> UIImage? {
-        guard case .loaded(let entries) = mondoLoad, let entry = entries.first(where: { $0.id == item.id }) else { return nil }
-        if let full = await MondoService.shared.fullImage(for: entry) { return full }
-        return await MondoService.shared.thumbnail(for: entry)
     }
 
     /// 画面の中身(型チェックを軽くするため、修飾子の列 body とは分けている)
@@ -481,9 +438,6 @@ struct TodayView: View {
             case .yesterday:
                 yesterdayViewer
                 .transition(.opacity)
-            case .mondo:
-                Color.black.ignoresSafeArea()
-                    .transition(.opacity)
             case .decide:
                 decideView
                     .transition(.opacity)
@@ -505,7 +459,6 @@ struct TodayView: View {
                         .offset(y: frame.moonOffset)
                         .opacity(0)   // 月は 見せない(撮影画面へ ひろがる 動きの 起点 だけ)
                         .allowsHitTesting(false)
-                        .animation(.easeOut(duration: 0.32), value: isDivingToMondo)
                 }
                 .onAppear { screenSize = proxy.size }
                 .onChange(of: proxy.size) { _, size in screenSize = size }
@@ -863,10 +816,6 @@ struct TodayView: View {
             // 前回、保存しきれなかった1枚(撮影後に時間切れ・アプリ終了)を、もう一度保存する
             await retryPendingShots()
         }
-        .task(id: now) {
-            // 世界の光:昨日の数を1回だけ取りに行く(その日の窓の間はキャッシュ)。ネットワークは待たない
-            await WorldCountStore.shared.refreshIfNeeded(now: now, blocked: MondoService.blockedMondoIDs(blockedUsers))
-        }
         .task(id: developDay?.dayKey) {
             guard let day = developDay else {
                 developTexture = nil
@@ -902,8 +851,6 @@ struct TodayView: View {
                 updateNow()
                 showNextEndedGroup()
                 syncWidget()
-                // Mondo:送れなかった公開を、もう一度送る
-                Task { await MondoService.shared.retryPending(context: context) }
                 wasInBackground = false
             }
         }
@@ -912,10 +859,6 @@ struct TodayView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
             updateNow()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: MondoNotice.name)) { note in
-            // 静かに知らせる(触覚なし・理由は細かく言わない)
-            if let text = note.userInfo?["text"] as? String { presentToast(text, kind: LTToastAction.kind(of: note)) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .groupEnded)) { _ in
             showNextEndedGroup()
@@ -1219,7 +1162,7 @@ struct TodayView: View {
 
     /// 今日 まだ 0枚で、月が「今日を撮る」のとき(Home が 前面・起動の 動きが おわった)
     private var moonHintEligible: Bool {
-        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating, !isDivingToMondo else { return false }
+        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating else { return false }
         guard filmUsed == 0, FilmCounter.shared.remaining > 0 else { return false }
         if case .shoot = state.moonPlan(yesterday: yesterdayLight) { return true }
         return false
@@ -1955,7 +1898,6 @@ struct TodayView: View {
             image: UIImage(data: first.imageData),
             capturedAt: first.captureDate,
             groups: shareGroups(of: photos),
-            showsMondo: MondoService.isPublic,
             totalCount: photos.count,
             tag: first.tags.first
         )
@@ -1976,14 +1918,14 @@ struct TodayView: View {
                 image: snapshot.image,
                 capturedAt: snapshot.capturedAt,
                 groups: snapshot.groups,
-                showsMondo: snapshot.showsMondo,
+                showsMondo: false,   // v110:Mondo は なくした
                 totalCount: snapshot.totalCount,
                 tag: snapshot.tag,
                 playsUnlock: decidePlaysUnlock,
                 haptics: haptics,
                 onDecide: decide,
                 onFinished: { outcome in
-                    let summary = ProfileShot.shareSummary(groups: snapshot.groups, isOnMondo: snapshot.showsMondo)
+                    let summary = ProfileShot.shareSummary(groups: snapshot.groups, isOnMondo: false)
                     let text = outcome == .posted
                         ? (summary.isEmpty ? "投稿しました" : "投稿しました\n" + summary)
                         : "消しました\n昨日の1枚"
@@ -2036,8 +1978,6 @@ struct TodayView: View {
             presentToast(toast)
         }
     }
-
-    // MARK: - Mondo(光の球から入る)
 
     // MARK: - 撮影画面をひらく(VoiceOver)
 
@@ -2129,56 +2069,6 @@ struct TodayView: View {
         openedWindowKey = DailyWindow.key(for: clock())
     }
 
-    private func tapOrb() {
-        guard screen == .home, !isMoonAnimating, launchClock == nil else { return }
-        switch homeState(at: clock()).mondoGate {
-        case .enter:
-            diveIntoMondo()
-        case .locked(let title, let message):
-            Haptics.play(.double)  // v17:まだできないこと
-            presentToast(title + "\n" + message, actionLabel: "撮る") {
-                CaptureRequestStore.shared.pendingRequestID = UUID()
-            }
-        }
-    }
-
-    /// 光の球に吸い込まれる(合計 約0.9秒)。球は720msで5.5倍にふくらんで消え、ほかは320msで消える。
-    /// 560msの時点で、次の画面(ようこそ or Mondo トップ)が下から静かに出る。途中のタップは無視する。
-    private func diveIntoMondo() {
-        isMoonAnimating = true
-        Haptics.play(.click)  // v17:Mondo へ
-        if reduceMotion {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                screen = .mondo
-                homeOpacity = 0
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { isMoonAnimating = false }
-            return
-        }
-        isDivingToMondo = true
-        withAnimation(.easeOut(duration: 0.3)) { bottomFadeOpacity = 0 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) {
-            screen = .mondo
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            homeOpacity = 0
-            isMoonAnimating = false
-        }
-    }
-
-    /// 戻る(‹):Mondo をフェードアウト → Home が 500ms で 0 → 1。ダイブで消した要素は元にもどす。
-    private func closeMondo() {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { isDivingToMondo = false }
-        mondoInitialTag = nil
-        withAnimation(.easeOut(duration: 0.3)) { screen = .home }
-        withAnimation(.easeOut(duration: 0.5)) {
-            homeOpacity = 1
-            bottomFadeOpacity = 1
-        }
-    }
-
     // MARK: - 下へつづく層(HomeLayerModel / HomeLayerViews)
 
     /// 層の中身。今日のホームを描くときだけ、1回だけ組み立てる
@@ -2209,7 +2099,6 @@ struct TodayView: View {
             toast: { presentToast($0) },
             toastError: { presentToast($0, kind: .error) },
             openYesterdayPhoto: { groupID, itemID in openYesterdayFromLayer(groupID: groupID, itemID: itemID) },
-            openWord: { openMondoWord($0) },
             shoot: {
                 // フィルムの「+ きょう撮る」:撮影の流れをひらく
                 CaptureRequestStore.shared.pendingRequestID = UUID()
@@ -2234,19 +2123,6 @@ struct TodayView: View {
         yesterdayScope = .group(groupID)
         sheetGroup = nil
         expandMoon(to: .yesterday)
-    }
-
-    /// 層の「昨日の世界のことば」:Mondo のことばページをひらく(玉へのダイブではなく、静かにフェード)
-    private func openMondoWord(_ tag: String) {
-        guard screen == .home, !isMoonAnimating, launchClock == nil else { return }
-        mondoInitialTag = tag
-        isMoonAnimating = true
-        withAnimation(.easeInOut(duration: 0.3)) {
-            screen = .mondo
-            homeOpacity = 0
-            bottomFadeOpacity = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { isMoonAnimating = false }
     }
 
     // MARK: - ロック中の月のお知らせ

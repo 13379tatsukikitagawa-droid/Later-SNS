@@ -43,12 +43,8 @@ struct GroupLeaveOverlay: View {
     /// snapshot.kind(人数)に よらず、「全員 ぶん おわる」ための 正しい 文言に 差しかえる。
     var isEndingTrip = false
 
-    private static let holdDuration: TimeInterval = 1.0
     /// v106 §6:Trip(V64)では 1.2秒
     private var hold: TimeInterval { 1.2 }
-    private var v106: Bool { true }
-    private static let circleDiameter: CGFloat = 220
-    private static let red = Color(hex: "FF7A85")
     private static let orange = Color(hex: "FFB26E")
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,7 +58,6 @@ struct GroupLeaveOverlay: View {
     @State private var nextTickAt: Date?
     @State private var buzzed = false
 
-    private var isEnding: Bool { isEndingTrip || snapshot.kind == .lastOne }
     /// 「抜けました。」の時刻:1.5秒。処理がそれより遅ければ、終わるまで待つ
     private var textTime: Double { max(1.5, successAt ?? .infinity) }
 
@@ -76,15 +71,14 @@ struct GroupLeaveOverlay: View {
                     .onTapGesture { if leaveStart == nil { onCancel() } }
 
                 if let t {
-                    if v106 { tearAnimation(t: t) } else { animation(t: t) }
+                    tearAnimation(t: t)
                 } else {
-                    (v106 ? AnyView(dialogV106(now: context.date)) : AnyView(dialog(now: context.date)))
+                    dialogV106(now: context.date)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
             .onChange(of: context.date) { _, date in tick(date) }
         }
-        .onAppear { if !v106 { haptics.playSoftDouble() } }
         .onChange(of: scenePhase) { _, phase in
             // 動きの途中で背面に行った:戻ったら、終わった状態を出す
             if phase == .active, successAt != nil, let leaveStart, Date().timeIntervalSince(leaveStart) < 3.3 {
@@ -92,135 +86,10 @@ struct GroupLeaveOverlay: View {
             }
         }
         // VoiceOver の 確認も 画面と 同じ 言葉(Trip を グループと 呼ばない ・ F-F-17)
-        .alert(v106 ? v106Texts.title.replacingOccurrences(of: "\n", with: "") : (isEnding ? "グループを消しますか?" : "グループから抜けますか?"), isPresented: $confirmingVoiceOver) {
-            Button(v106 ? v106Texts.word : (isEnding ? "消す" : "抜ける"), role: .destructive) { startLeave() }
+        .alert(v106Texts.title.replacingOccurrences(of: "\n", with: ""), isPresented: $confirmingVoiceOver) {
+            Button(v106Texts.word, role: .destructive) { startLeave() }
             Button("やめる", role: .cancel) {}
         }
-    }
-
-    // MARK: 確認ダイアログ
-
-    private var texts: (title: String, bullets: [String]) {
-        if isEndingTrip {
-            return ("『\(snapshot.name)』を\nおわりますか?", [
-                "みんなが、このTripに もう 入れなくなります。",
-                "招待リンク・パスワードも、使えなくなります。",
-                "写真は すぐには 消えません(撮ってから7日で、自然に消えます)。",
-            ])
-        }
-        switch snapshot.kind {
-        case .member:
-            return ("『\(snapshot.name)』から、\n抜けますか?", [
-                "あなたの写真は、このグループから消えます。",
-                "メンバーには「抜けました」と、静かに伝わります。(通知は鳴りません)",
-                "もう一度入るには、新しい招待が必要です。",
-            ])
-        case .lastOne:
-            return ("最後の1人です。", [
-                "抜けると、グループは消えます。",
-                "招待リンクも、使えなくなります。",
-                "消えたグループは、もどせません。",
-            ])
-        }
-    }
-
-    private func dialog(now: Date) -> some View {
-        let progress = pressStart.map { min(1, now.timeIntervalSince($0) / hold) } ?? 0
-        return VStack(spacing: 0) {
-            ZStack {
-                Circle().fill(Self.red.opacity(0.18))
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Self.red)
-            }
-            .frame(width: 48, height: 48)
-            .accessibilityHidden(true)
-
-            Text(texts.title)
-                .font(.system(size: 19, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(texts.bullets, id: \.self) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Circle().fill(Self.red).frame(width: 5, height: 5).offset(y: -2)
-                        Text(line).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .font(.system(size: 12.5))
-            .foregroundStyle(Color(hex: "BCBBC0"))
-            .padding(.top, 16)
-
-            if let message {
-                Text(message)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Self.orange)
-                    .padding(.top, 14)
-            }
-
-            holdButton(progress: progress)
-                .padding(.top, 20)
-
-            Button(action: onCancel) {
-                Text("やめる")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color(hex: "8E8E93"))
-                    .frame(minHeight: 40)
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
-        }
-        .padding(22)
-        .frame(width: 336)
-        .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Color(hex: "1A1A1E")))
-        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-        .accessibilityAddTraits(.isModal)
-    }
-
-    private func holdButton(progress: Double) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 29, style: .continuous)
-        return GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                shape.fill(Self.red.opacity(0.1))
-                LinearGradient(colors: [Self.red, Color(hex: "D94A5A")], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: proxy.size.width * progress)
-                    .clipShape(shape)
-                shape.strokeBorder(Self.red.opacity(0.4), lineWidth: 1)
-                Text(pressStart == nil ? (isEnding ? "長押しで、消す" : "長押しで、抜ける") : "そのまま、押し続けて")
-                    .font(.system(size: 15.5, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(height: 58)
-        .contentShape(shape)
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard pressStart == nil, leaveStart == nil else { return }
-                    guard ConnectivityMonitor.shared.isOnline else {
-                        message = "つながったら、抜けられます"
-                        return
-                    }
-                    message = nil
-                    pressStart = Date()
-                    if v106 { nextTickAt = Date(); buzzed = false } else { haptics.beginHold(duration: hold) }
-                }
-                .onEnded { _ in
-                    guard leaveStart == nil else { return }
-                    if v106, pressStart != nil { Haptics.play(.soft) }
-                    pressStart = nil
-                    if !v106 { haptics.cancelHold() }
-                }
-        )
-        .accessibilityElement()
-        .accessibilityLabel(v106 ? "『\(snapshot.name)』を\(v106Texts.word)。長押しします" : (isEnding ? "グループを消す。長押しします" : "グループから抜ける。長押しします"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { confirmingVoiceOver = true }
     }
 
     // MARK: v106 §6 確認(パスの 見本 + 点線 + 長押し 1.2秒)
@@ -366,7 +235,7 @@ struct GroupLeaveOverlay: View {
             startLeave()
         }
         // v106 §6-2:tick が だんだん 速く(220ms → 60ms)・ 70% から buzz
-        if v106, let pressStart, leaveStart == nil {
+        if let pressStart, leaveStart == nil {
             let p = min(1, date.timeIntervalSince(pressStart) / hold)
             if let n = nextTickAt, date >= n {
                 if p >= 0.7 { if !buzzed { buzzed = true; Haptics.play(.buzz) } } else { Haptics.play(.tick, gap: 0) }
@@ -384,7 +253,6 @@ struct GroupLeaveOverlay: View {
 
     private func startLeave() {
         pressStart = nil
-        if !v106 { haptics.cancelHold() }
         guard ConnectivityMonitor.shared.isOnline else {
             message = "つながったら、抜けられます"
             return
@@ -399,112 +267,6 @@ struct GroupLeaveOverlay: View {
                 withAnimation(.easeOut(duration: 0.3)) { leaveStart = nil }
                 message = "抜けられませんでした。もういちど"
             }
-        }
-    }
-
-    private func animation(t: Double) -> some View {
-        let seatOffset = GroupCircle.seatOffset(index: snapshot.myIndex, memberLimit: snapshot.memberLimit, diameter: Self.circleDiameter)
-        let done = successAt != nil
-        // 0.9〜1.9:円が少ししぼんで暗くなる
-        let shrink = HomeMotion.ease(min(1, max(0, (t - 0.9) / 1.0)))
-        let left = t >= 0.95 && done
-        let litCount: Int = {
-            if isEnding {
-                // 時計まわりに、順番に暗くなる(0.09秒ずつ)
-                let dark = reduceMotion ? (left ? snapshot.memberCount : 0) : Int(max(0, (t - 0.3) / 0.09))
-                return max(0, snapshot.memberCount - dark)
-            }
-            return left ? snapshot.memberCount - 1 : snapshot.memberCount
-        }()
-        let local = t - textTime
-
-        return VStack(spacing: 0) {
-            Spacer()
-            ZStack {
-                GroupCircle(
-                    image: snapshot.image,
-                    initial: GroupNameRules.initial(of: snapshot.name),
-                    colorIndex: snapshot.colorIndex,
-                    memberLimit: snapshot.memberLimit,
-                    litCount: isEnding ? litCount : (left ? litCount : snapshot.memberCount - 1),
-                    diameter: Self.circleDiameter,
-                    rotates: false,
-                    seatIndex: !isEnding && left ? snapshot.myIndex : nil
-                )
-                .scaleEffect(1 - 0.03 * shrink)
-                .brightness(-0.1 * shrink - (isEnding ? 0.15 * shrink : 0))
-
-                if !isEnding && !reduceMotion {
-                    // あなたの点(オレンジで強調 → 外へ)+ 4つの尾
-                    ForEach(0..<5, id: \.self) { i in
-                        let lagU = min(1, max(0, (t - 0.3 - Double(i) * 0.06) / 1.15))
-                        let e = 1 - pow(1 - lagU, 3)
-                        let scale = (1 + 0.9 * e) * (1 - Double(i) * 0.15)
-                        let distance = 160 * e
-                        let dir = CGSize(width: seatOffset.width / (Self.circleDiameter / 2 - 6), height: seatOffset.height / (Self.circleDiameter / 2 - 6))
-                        Circle()
-                            .fill(Self.orange)
-                            .frame(width: 8, height: 8)
-                            .shadow(color: Self.orange.opacity(0.8), radius: 6)
-                            .scaleEffect(scale)
-                            .opacity((1 - e) * (i == 0 ? 1 : 0.5 - Double(i) * 0.08))
-                            .offset(x: seatOffset.width + dir.width * distance, y: seatOffset.height + dir.height * distance)
-                    }
-                } else if !isEnding && !left {
-                    Circle().fill(Self.orange).frame(width: 8, height: 8).offset(seatOffset)
-                }
-            }
-            .frame(height: Self.circleDiameter + 40)
-
-            ZStack {
-                // 1.2〜1.5:「〇〇 から、抜けます。」がうすれる
-                Text(isEnding ? "\(snapshot.name) を、終わらせます。" : "\(snapshot.name) から、抜けます。")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.white)
-                    .opacity(1 - min(1, max(0, (t - 1.2) / 0.3)))
-
-                if done, local >= 0 {
-                    let p = reduceMotion ? min(1, local / 0.3) : HomeMotion.ease(min(1, local / 0.7))
-                    VStack(spacing: 8) {
-                        Text(isEnding ? "終わりました。" : "抜けました。")
-                            .font(.system(size: 32, weight: .bold))
-                        Text(snapshot.name).font(.system(size: 15, weight: .semibold))
-                        Text(isEnding ? "グループは、消えました。" : "あなたの一覧から消えました。メンバーには静かに伝わっています。")
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Color(hex: "BCBBC0"))
-                            .multilineTextAlignment(.center)
-                    }
-                    .foregroundStyle(.white)
-                    .entrance(p, blur: reduceMotion ? 0 : 12, dy: reduceMotion ? 0 : 12)
-                }
-            }
-            .padding(.horizontal, 28)
-            .padding(.top, 16)
-
-            if !isEnding {
-                Text("\(litCount) / \(snapshot.memberLimit)人")
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundStyle(Color(hex: "BCBBC0"))
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.easeOut(duration: 1.2), value: litCount)
-                    .padding(.top, 10)
-            }
-            Spacer()
-
-            // 2.6〜3.2:「ホームへ」が下から浮かぶ。押せるのは 3.2秒から
-            let bp = done ? (reduceMotion ? min(1, max(0, (local - 1.1) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 1.1) / 0.6)))) : 0
-            Button(action: onHome) {
-                Text("ホームへ")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Capsule().fill(.white))
-            }
-            .buttonStyle(PressScaleStyle(scale: 0.97))
-            .disabled(!(done && local >= 1.7))
-            .entrance(bp, dy: reduceMotion ? 0 : 16)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 30)
         }
     }
 }
