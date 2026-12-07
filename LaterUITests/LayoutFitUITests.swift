@@ -68,7 +68,8 @@ final class LayoutFitUITests: XCTestCase {
 
     /// v172:左の チェキ(撮る前)→ 撮影の 画面
     func testZeroFriendsChekiOpensCamera() throws {
-        let app = launch(Self.signedIn)
+        // 時計を 昼に 決める(0:00〜9:00 は 撮れない 時間なので、本当の 時計だと 夜中に 落ちる)
+        let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
         let cheki = app.buttons["zero.cheki"].firstMatch
         try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
         sleep(2)

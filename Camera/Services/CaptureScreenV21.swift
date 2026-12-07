@@ -4,7 +4,8 @@ import SwiftUI
 // v21 A:撮影画面(見本:Docs/Mocks/later_v21.html の 撮影。390×844 の座標。縦は画面の高さの比)。
 // 窓(左右16・上112・高さ500・角30)・まわりは黒(.8)・四隅の L字・(段階22:窓の 中の 作り物の「ISO 400」の 札は 消した)・
 // 段階43(案 A):ファインダーの 下に「PHOTO   VIDEO」の 列 ・ 場所 + タグの カプセルは ファインダーの 中の 左下 ・
-// シャッター(写真 = 白い 丸 / 動画 = 中に ピンクの 丸 → 押すと 角丸の 四角)・ 動画の 間は ファインダーの 上に 秒数の 札 ・ ヒント。
+// シャッター(写真 = 白い 丸 / 動画 = 白い 丸に 黒い 点 → 押すと 白い 角丸の 四角)・ 動画の 間は ファインダーの 上に 秒数の 札 ・ ヒント。
+// 段階49:色を 足さない(白 ・ 黒 ・ 灰 だけ)。日付スタンプ(写真に 焼く 橙)は そのまま。
 // 撮影中も ファインダーは ふつうの映像(動画でも加工しない。レトロは書き出しの1回だけ:C)。
 
 struct CaptureScreenV21: View {
@@ -162,7 +163,7 @@ struct CaptureScreenV21: View {
     private var windowMask: some View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return Rectangle()
-            .fill(Color(red: 5 / 255, green: 5 / 255, blue: 7 / 255).opacity(gesture.isBusy && mode == .photo ? 0.9 : 0.8))
+            .fill(LTColor.bg.opacity(gesture.isBusy && mode == .photo ? 0.9 : 0.8))
             .reverseMask { shape.frame(width: win.width, height: win.height).position(x: win.midX, y: win.midY) }
             .overlay {
                 shape.strokeBorder(.white.opacity(0.16), lineWidth: 1)
@@ -224,14 +225,14 @@ struct CaptureScreenV21: View {
         }
     }
 
-    /// 段階43:動画の 間は ファインダーの 上(のこりの 下)に 秒数の 札「● 0:00 / 0:10」。点は ピンク(録画中は 点滅 ・ Reduce Motion では 点きっぱなし)
+    /// 段階43:動画の 間は ファインダーの 上(のこりの 下)に 秒数の 札「● 0:00 / 0:10」。段階49:点は 白(録画中は 点滅 ・ Reduce Motion では 点きっぱなし)
     @ViewBuilder
     private var videoTimer: some View {
         if mode == .video || gesture.isRecording {
             let recording = gesture.isRecording
             HStack(spacing: 7) {
                 PausableTimeline(minimumInterval: 0.5, paused: !recording || reduceMotion, stopsForReduceMotion: true) { context in
-                    Circle().fill(LTColor.tagPink).frame(width: 8, height: 8)
+                    Circle().fill(LTColor.ink).frame(width: 8, height: 8)
                         .opacity(recording && !reduceMotion && Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 != 0 ? 0.3 : 1)
                 }
                 Text(VideoShutterRules.timerText(recording ? gesture.elapsed : 0))
@@ -274,7 +275,7 @@ struct CaptureScreenV21: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
-                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // F-C-11:えらんだ(押せる)タグの # は ライム
+                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // 段階49:白黒(# は 灰)
                 if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
             }
         }
@@ -315,7 +316,7 @@ struct CaptureScreenV21: View {
         } label: {
             HStack(spacing: 6) {
                 if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
-                (hash ? Text("#").foregroundColor(TagHashColor.interactive) + Text(text) : Text(text)).font(.system(size: 13, weight: .bold)).lineLimit(1)
+                (hash ? Text("#").foregroundColor(LTColor.ink2) + Text(text) : Text(text)).font(.system(size: 13, weight: .bold)).lineLimit(1)
             }
             .foregroundStyle(tint)
             .padding(.horizontal, 12)
@@ -332,7 +333,7 @@ struct CaptureScreenV21: View {
     private var hashButton: some View {
         Button { Haptics.play(.tick); onEditTags() } label: {
             Text("#").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
-                .frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
+                .frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).accessibilityLabel("タグを なおす")
         .opacity(appearOpacity)
@@ -342,7 +343,7 @@ struct CaptureScreenV21: View {
     private var flipButton: some View {
         Button { flipCamera() } label: {
             Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(Color(hex6: 0x151517), in: Circle())
+                .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
         .buttonStyle(SquishButtonStyle(pressedScale: 0.9)).disabled(gesture.isRecording)
         .accessibilityLabel("カメラを きりかえる。いま \(front ? "インカメ" : "外カメ")")
@@ -363,11 +364,11 @@ struct CaptureScreenV21: View {
         let holding = isHoldingPhoto
         let dead = left <= 0 && !recording
         return ZStack {
-            // 写真の 長押しの 後ろの 朝焼けの 光(F-C-09:進みは この 部品だけが 読む)
+            // 写真の 長押しの 後ろの 白い 光(段階49:色を 足さない ・ F-C-09:進みは この 部品だけが 読む)
             ShutterMeterReader(meter: gesture.meter) { p in
                 let e = holding ? Self.photoEase(p) : 0
                 Circle()
-                    .fill(RadialGradient(colors: [Color(red: 1, green: 0.63, blue: 0.39).opacity(0.62), Color(red: 1, green: 0.43, blue: 0.63).opacity(0.28), .clear],
+                    .fill(RadialGradient(colors: [LTColor.ink.opacity(0.34), LTColor.ink.opacity(0.12), .clear],
                         center: .center, startRadius: 0, endRadius: 125))
                     .frame(width: 250, height: 250)
                     .scaleEffect(0.5 + 0.8 * e)
@@ -376,7 +377,7 @@ struct CaptureScreenV21: View {
             }
             ZStack {
                 if video || recording {
-                    // 段階43:動画 = 白い 輪(90)の 中に ピンクの 丸(58)。押した 瞬間(録画が 始まる)に 角丸の 四角(34)へ。輪は 10秒で 1周
+                    // 段階43:動画 = 白い 輪(90)の 中に 白い 丸(58 ・ まんなかに 黒い 点)。押した 瞬間(録画が 始まる)に 白い 角丸の 四角(34)へ。輪は 10秒で 1周
                     VideoShutterFace(recording: recording, progress: recording ? min(1, gesture.elapsed / VideoRules.maxDuration) : 0, reduceMotion: reduceMotion)
                         .opacity(dead ? 0.35 : 1)
                 } else {
@@ -557,7 +558,8 @@ struct CaptureScreenV21: View {
     private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
 }
 
-/// 段階43:動画の シャッターの 顔。待つ 間 = 白い 輪 + ピンクの 丸(58)・ 録画中 = 角丸の 四角(34)+ 輪が 10秒で 1周(白)
+/// 段階43:動画の シャッターの 顔。段階49(白黒):待つ 間 = 白い 輪 + 白い 丸(58)に 黒い 点(写真の 白い 丸 70 と 見分ける)・
+/// 録画中 = 白い 角丸の 四角(34)+ 輪が 10秒で 1周(白)
 struct VideoShutterFace: View {
     var recording: Bool
     /// 録画の 進み 0〜1(10秒で 1)
@@ -566,6 +568,8 @@ struct VideoShutterFace: View {
 
     /// 中の 形(テストで 見る)
     static func core(recording: Bool) -> (size: CGFloat, radius: CGFloat) { recording ? (34, 9) : (58, 29) }
+    /// 待つ 間の まんなかの 黒い 点(動画の しるし)
+    static let dot: CGFloat = 16
 
     var body: some View {
         let core = Self.core(recording: recording)
@@ -576,8 +580,10 @@ struct VideoShutterFace: View {
                 .rotationEffect(.degrees(-90))
                 .frame(width: 86, height: 86)
                 .opacity(recording ? 1 : 0)
-            RoundedRectangle(cornerRadius: core.radius, style: .continuous).fill(LTColor.tagPink)
+            RoundedRectangle(cornerRadius: core.radius, style: .continuous).fill(LTColor.ink)
                 .frame(width: core.size, height: core.size)
+            Circle().fill(LTColor.bg).frame(width: Self.dot, height: Self.dot)
+                .scaleEffect(recording ? 0.2 : 1).opacity(recording ? 0 : 1)
         }
         .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.78), value: recording)
         .accessibilityHidden(true)
@@ -674,11 +680,13 @@ struct CameraNoticeV21: View {
             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(CameraNoticeRulesV21.spoken(kind))
-            // 主ボタン(仕様 8.1 = LimeButtonStyle:高さ 56 ・ 角丸 18 ・ ライムの 影 ・ 押すと 0.97)
+            // 主ボタン(段階49:白い 面 + 黒い 字 ・ 高さ 56 ・ 角丸 18 ・ 下の 段に しずむ。撮影画面は 白黒)
             Button { Haptics.play(.tick); action() } label: {
-                Text(CameraNoticeRulesV21.button(kind)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(CameraNoticeRulesV21.button(kind)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.bg)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
             }
-            .buttonStyle(LimeButtonStyle())
+            .buttonStyle(HVLedgePress(face: LTColor.ink, ledge: LTColor.ink3, radius: LTRadius.button, depth: 4))
             .frame(maxWidth: 280)
             // 字の ボタン(仕様 8.1:14 heavy ・ ink2 ・ 高さ 44 以上)
             if let label = CameraNoticeRulesV21.secondaryButton(kind), let secondaryAction {

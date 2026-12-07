@@ -399,7 +399,8 @@ struct FilmTriplet: View {
 enum CaptureClock {
     /// 0:00〜8:59 は、おやすみの時間(撮れない)。撮影の窓(9:00〜24:00)で決める。
     /// 画面の黒(ThemeClock・21:00〜)とは別。21:00〜23:59 は黒い画面のまま撮れる。
-    static func isRestTime(_ date: Date = Date()) -> Bool { DailyWindow.isNight(date) }
+    /// 時計は Home と 同じ(DEBUG の `-debugClock` を Home と カメラで そろえる ・ Release は 本物の 時計)
+    static func isRestTime(_ date: Date = HomeClockV170.now()) -> Bool { DailyWindow.isNight(date) }
 
     /// 「'26 10 31  06:28」(写真には焼きつけない。画面の飾りだけ)
     static func stamp(_ date: Date, withTime: Bool = true) -> String {

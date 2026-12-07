@@ -13,7 +13,8 @@ struct TodayView: View {
     /// v54:ME 画面(Recap)の 別の 入口(ME カード・ALBUMS 見出し)。右上の 丸(onOpenProfile)とは ちがう
     var onOpenMe: () -> Void = {}
     /// 現在時刻(テスト・プレビューでは任意の時刻を返す)
-    var clock: () -> Date = Date.init
+    /// 既定は Home と 同じ 時計(DEBUG の `-debugClock` で ずらせる ・ Release は 本物の 時計)
+    var clock: () -> Date = HomeClockV170.now
 
     private enum Screen {
         case home, shoot, yesterday

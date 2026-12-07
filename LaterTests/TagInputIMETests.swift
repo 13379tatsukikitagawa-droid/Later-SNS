@@ -102,8 +102,10 @@ struct TagInputIMETests {
     @Test func 流れる候補の段数は_高さで_へる_欄の画面は_かえない() {
         #expect(TagLayoutRules.rows(forHeight: 700, hasTags: false) == 3)
         #expect(TagLayoutRules.rows(forHeight: 700, hasTags: true) == 3)
-        #expect(TagLayoutRules.rows(forHeight: 470, hasTags: false) == 3)
-        #expect(TagLayoutRules.rows(forHeight: 470, hasTags: true) == 2)       // タグを えらぶと 欄が のびる → 1段 へる
+        // 段階49:書く 箱が 大きく なった(撮る ボタンは 箱の 中 ・ 下の ボタンは なし)
+        #expect(TagLayoutRules.rows(forHeight: 550, hasTags: false) == 3)
+        #expect(TagLayoutRules.rows(forHeight: 550, hasTags: true) == 2)       // タグを えらぶと 箱が のびる → 1段 へる
+        #expect(TagLayoutRules.rows(forHeight: 500, hasTags: false) == 2)
         #expect(TagLayoutRules.rows(forHeight: 380, hasTags: false) == 1)
         #expect(TagLayoutRules.rows(forHeight: 250, hasTags: false) == 1)      // F-C-06:0段には しない(お題 1行 ・ 日付を かくして 1段)
         var last = 4
