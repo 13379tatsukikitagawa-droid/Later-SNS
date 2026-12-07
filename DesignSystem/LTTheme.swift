@@ -388,18 +388,15 @@ enum LTMotion {
     ]
 }
 
-/// 英語の 大見出し:大文字 ・ 白 → 灰の グラデ。1画面に 1つまで
+/// 英語の 大見出し:大文字 ・ 白 1色。1画面に 1つまで。
+/// 段階55:白 → 灰の 金属風の グラデは 古く 見える(監査 2-5)ので やめた。強さは 字の 大きさで 出す
 struct DisplayTitle: View {
     let text: String
     var size: CGFloat = 52
     var body: some View {
         Text(text.uppercased())
             .font(LTFont.display(size))
-            .foregroundStyle(LinearGradient(stops: [
-                .init(color: .white, location: 0),
-                .init(color: .white, location: 0.36),
-                .init(color: LTColor.tagGray, location: 1),
-            ], startPoint: .top, endPoint: .bottom))
+            .foregroundStyle(LTColor.ink)
             .accessibilityAddTraits(.isHeader)
     }
 }

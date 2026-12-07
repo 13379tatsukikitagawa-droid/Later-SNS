@@ -65,9 +65,9 @@ struct GoodMorningV134: View {
                 // F-B-15:見出しは 時間で 変える(11:00 より 後は YESTERDAY)
                 let headline = HomeV134Rules.goodMorningHeadline(now: now)
                 VStack(alignment: .leading, spacing: -28) {
-                    ForEach(Array(headline.enumerated()), id: \.offset) { i, word in
-                        Text(word).lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundStyle(i == 0 ? AnyShapeStyle(Color.white) : AnyShapeStyle(LinearGradient(colors: [Color(hex6: 0xDADADF), LTColor.tagGray], startPoint: .top, endPoint: .bottom)))
+                    // 段階55(監査 2-5):銀の グラデを やめて 白 1色(並びは s59 の GOOD MORNING で 直す)
+                    ForEach(Array(headline.enumerated()), id: \.offset) { _, word in
+                        Text(word).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(LTColor.ink)
                     }
                 }
                 .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
@@ -167,7 +167,7 @@ struct LightsOutV134: View {
         TimelineView(ClockMinutesScheduleV170()) { _ in
             VStack(spacing: 0) {
                 Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
-                FilmCountdownV170(target: target, font: LTFont.display(86), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))
+                FilmCountdownV170(target: target, font: LTFont.display(86), style: LTColor.ink, minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階55:銀の グラデを やめて 白
                     .padding(.top, 6)
                 Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)

@@ -440,5 +440,10 @@
   "s61_chat.unsend.failed": "取り消せませんでした。電波のよい所でもう一度",
   "s61_chat.reaction.failed": "リアクションを送れませんでした。電波のよい所でもう一度",
   "s61_chat.reaction.unavailable": "いまはリアクションできません。少しあとでもう一度",
-  "s61_chat.photo.gone": "この写真は見られません"
+  "s61_chat.photo.gone": "この写真は見られません",
+  "s55_film.bar.zero": "あと3枚撮れる",
+  "s55_pending.title": "まだひらいていない",
+  "s55_pending.a11y": "{name}。まだひらいていない",
+  "s55_feedCaption.more": "など",
+  "s55_card.shootShort": "撮ると1枚ひらく"
 }

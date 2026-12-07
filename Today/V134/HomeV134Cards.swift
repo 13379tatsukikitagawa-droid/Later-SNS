@@ -20,13 +20,18 @@ struct YesterdayCardV134: View {
             thumbs.notYetLift(trigger: nudge)                       // F-Z-15:ベールが 4pt 浮いて 戻る
             VStack(alignment: .leading, spacing: 4) {
                 Text("あなたのきのう").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
-                Text(card.line1).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.85)
-                if let l2 = card.line2 { Text(l2).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(2) }
+                // 段階55:句で 折る(「1枚」と「ひらく」の 間で 切れない ように、入らない 時は 字を 少し 小さく)
+                ViewThatFits(in: .horizontal) {
+                    Text(card.line1).lineLimit(1)
+                    Text(HomeV134Rules.yesterdayLineShort(card.line1)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+                if let l2 = card.line2 { Text(l2).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(2) }
             }
             Spacer(minLength: 4)
             button
         }
-        .padding(12).frame(minHeight: 100)
+        .padding(LTSpacing.m).frame(minHeight: 100)
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
@@ -67,17 +72,17 @@ struct YesterdayCardV134: View {
     @ViewBuilder private var button: some View {
         switch card.button {
         case .shoot:
-            Button(action: onShoot) {
-                Text("撮る").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(width: 78, height: 48)
-                    .background(LTColor.lime, in: Capsule()).shadow(color: LTColor.lime.opacity(0.4), radius: 10, y: 5)
-            }.buttonStyle(HVPress(scale: 0.95))
+            // 段階55:主ボタンの 形(PrimaryButtonStyle ・ ライムは この カードで 1つ)。振動は onShoot の 中で 1回
+            Button(action: onShoot) { Text("撮る") }
+                .buttonStyle(PrimaryButtonStyle(kind: .lime, size: .regular, haptic: nil))
+                .frame(width: 84)
         case .tomorrow: grayButton("また明日")
         case .from9: grayButton("9:00から")
         }
     }
 
     private func grayButton(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(height: 44)
+        Text(t).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(minHeight: 44)
             .background(Color.white.opacity(0.08), in: Capsule()).accessibilityAddTraits(.isStaticText)
     }
 }
@@ -104,32 +109,31 @@ struct PostV134: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Group { if let a = post.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(post.name)).overlay(Text(String(post.name.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)) } }
-                    .frame(width: 36, height: 36).clipShape(Circle())
+                LTAvatar(name: post.name, id: post.friendID, image: post.avatar, size: 36)    // 段階55:人の 丸は 1つの 部品
                     .frame(width: 44, height: 44).opensProfile(post.friendID)           // v147 S5:アイコンを 押すと その 人の プロフィール
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 6) {
-                        Text(post.name).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                        Text(post.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
                         if post.followed { FollowingTagS47() }                           // 段階47:友だちでは ない(フォロー中)
                     }
-                    if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2) }
+                    if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2) }
                 }.opensProfile(post.friendID)
                 Spacer()
                 PostMenuV143(name: post.name, onMute: post.followed ? nil : onMute, onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)
-            }.padding(.leading, 14).padding(.trailing, 2)
+            }.padding(.leading, LTSpacing.gutter - 4).padding(.trailing, 2)      // 段階55:丸の 見た目の 端が 16(44 の 枠の 中に 36)
             // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 写真だけを 見る)
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
-            photoView.padding(.horizontal, 10).padding(.top, 10)
-            chips.padding(.horizontal, 14).padding(.top, 12)
+            photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
+            chips.padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
             if !post.friendID.isEmpty, !post.followed, DirectMessages.isEnabled {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)・段階51:返信は DM なので、DM が 閉じて いる 間は 出さない
-                Button { LTHaptics.play(.tap); onReply() } label: {
+                Button { onReply() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))
                         Text("\(post.name)に返信").font(LTFont.ui(15))
                         Spacer()
                     }.foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(height: 48)
                     .background(LTColor.surface2, in: Capsule())
-                }.buttonStyle(HVPress(scale: 0.98)).padding(.horizontal, 14).padding(.top, 10)
+                }.buttonStyle(.lt(.button)).padding(.horizontal, LTSpacing.gutter).padding(.top, 10)
                     .accessibilityLabel("\(post.name)に返信")
             }
         }
@@ -139,18 +143,33 @@ struct PostV134: View {
 
     private var photoView: some View {
         let p = photo
-        return ZStack {
-            Color(hex6: 0x1A1A1D)
-            FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
+        return FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
+            ZStack {
+                LTColor.surface2
                 if let img = shownImage {
                     // F-B-10:まだの 写真は 1回 だけ 作った 小さい ぼかしの 絵(表示の たびに blur を かけない)
                     if p.opened { Image(uiImage: img).resizable().scaledToFill() }
                     else { Image(uiImage: p.lockedPlate ?? Self.lockedImage(id: p.id, img)).resizable().scaledToFill() }   // ふつうは 受けとった 時に 作った 絵(lockedPlate)
+                } else {
+                    // 段階55:写真が まだ 来て いない 間は 読みこみの 形(5秒で「読みこめませんでした」［もう一度］)。待った 時間 ・ 日付は 写真が 出てから
+                    // 動画は ポスターが なくても 下の ShotVideoView が 流す(読みこみの 形は その 下に かくれる)
+                    FeedPhotoPendingV55(locked: !p.opened, key: p.id, imageKey: p.imageKey)
+                        .id(p.id)       // めくった 写真は 新しく 待つ(前の 写真の 失敗を 引きつがない)
+                }
+                if !p.opened, shownImage != nil { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
+                // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
+                if p.opened, let v = p.video { ShotVideoView(source: v) }
+            }
+            .overlay(alignment: .topLeading) {
+                if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured {
+                    WaitedBadgeV171(captured: c)
+                        .padding(.leading, LTSpacing.m).padding(.top, post.photos.count > 1 ? 26 : 14)
                 }
             }
-            if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
-            // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
-            if p.opened, let v = p.video { ShotVideoView(source: v) }
+            .overlay(alignment: .bottomTrailing) {
+                // 段階40:動画は 右下に スピーカー(44pt)が 来る ので 日付は その 左へ(重ねない)
+                if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 16 : 56).padding(.bottom, 14) }
+            }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
         .overlay(alignment: .top) {
@@ -159,16 +178,6 @@ struct PostV134: View {
                     ForEach(0..<post.photos.count, id: \.self) { i in Capsule().fill(i <= index ? Color.white : Color.white.opacity(0.35)).frame(height: 3) }
                 }.padding(.horizontal, 12).padding(.top, 10)
             }
-        }
-        .overlay(alignment: .topLeading) {
-            if p.opened, !peeking, let c = p.captured {
-                WaitedBadgeV171(captured: c)
-                    .padding(.leading, 12).padding(.top, post.photos.count > 1 ? 26 : 14)
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            // 段階40:動画は 右下に スピーカー(44pt)が 来る ので 日付は その 左へ(重ねない)
-            if p.opened, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 16 : 56).padding(.bottom, 14) }
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
@@ -228,7 +237,7 @@ struct PostV134: View {
                     HStack(spacing: 7) {
                         RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.tagPink, Color(hex6: 0x7F5BFF)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 22, height: 22)
                         Text(m.artist.isEmpty ? m.title : "\(m.title) — \(m.artist)").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                    }.padding(.horizontal, 8).frame(height: 32).background(Color.white.opacity(0.07), in: Capsule())
+                    }.padding(.horizontal, 8).frame(minHeight: 32).background(Color.white.opacity(0.07), in: Capsule())
                 }
             }
         }
@@ -248,17 +257,16 @@ struct TodaysFilmSheetV134: View {
     private var shootSlot: Int? { HomeV134Rules.shootSlot(shots: 0, status: status) }
 
     var body: some View {
+        // 段階55:Spacer で のばさない(中身の 高さ ・ .ltSheet)。間は 決まった 余白:コマ → 24 → 札 + 数字 → 6 → 1行
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(alignment: .center) {
                 DisplayTitle(text: "Today's Film", size: 46)
-                Spacer()
-                Button { LTHaptics.play(.tap); dismiss() } label: {
-                    Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.accessibilityLabel("閉じる")
-            }.padding(.top, 20)
+                Spacer(minLength: LTSpacing.m)
+                LTCloseButton { dismiss() }
+            }.padding(.top, LTSpacing.l)
             HStack(spacing: 14) {
                 ForEach(Array(EmptySlotRulesV171.slots(total: 3, filled: 0, canAct: shootSlot != nil).enumerated()), id: \.offset) { _, slot in emptyFrame(slot) }
-            }.padding(.top, 22).padding(.horizontal, 6)
+            }.padding(.top, 22)
             // F-G-01:送れずに 列に のこって いる 写真(いつ 送るか)と、送れなかった 写真(見るまで のこる 1行)
             if let pending = ShotUploadRules.pendingLine(LattagUploadStatus.shared.waiting, cause: LattagUploadStatus.shared.cause) {
                 statusRow("arrow.up.circle", pending)
@@ -267,11 +275,11 @@ struct TodaysFilmSheetV134: View {
             if let drop = ShotUploadRules.dropLine(seenDrops + LattagUploadStatus.shared.unseenDrops) {
                 statusRow("exclamationmark.circle", drop)
             }
-            Spacer(minLength: 0)
-            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(84), style: LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(24, weight: .heavy))
+            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(72), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .heavy))
+                .padding(.top, 24)
             Text(status.sub).font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
-            Spacer(minLength: 0)
-        }.padding(.horizontal, 18).padding(.bottom, 24)
+        }
+        .padding(.horizontal, LTSpacing.l).padding(.bottom, LTSpacing.l)
         // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに
         .onAppear { seeDrops() }
         .onChange(of: LattagUploadStatus.shared.unseenDrops.count) { _, _ in seeDrops() }
@@ -282,11 +290,11 @@ struct TodaysFilmSheetV134: View {
         switch slot {
         case .action:
             EmptySlotFrameV171(number: nil) {
-                Button { LTHaptics.play(.tap); dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onShoot() } } label: {
-                    Text(LTCopy.filmEmptyShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .frame(minWidth: 64, minHeight: 44).padding(.horizontal, 4).background(LTColor.lime, in: Capsule())
-                }
-                .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(LTCopy.filmEmptyShoot)
+                // 段階55:主ボタンの 形(ライムは この シートで 1つ)。押した 時に 1回 鳴る(撮影を はじめる 時の 振動は onShoot の 側)
+                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onShoot() } } label: { Text(LTCopy.filmEmptyShoot) }
+                    .buttonStyle(PrimaryButtonStyle(kind: .lime, size: .regular))
+                    .padding(.horizontal, LTSpacing.s)
+                    .accessibilityLabel(LTCopy.filmEmptyShoot)
             }
         case .number(let n):
             EmptySlotFrameV171(number: n, numberLabel: LTCopy.filmEmptyA11y(n: "\(n)"))
@@ -305,6 +313,79 @@ struct TodaysFilmSheetV134: View {
         .foregroundStyle(LTColor.ink2)
         .padding(.top, 14)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 段階55:友だちの 写真が まだ 来て いない 間。形は 本当の 読みこみの 状態(FriendFeedStore)から 決める(FeedPhotoLoadRulesV55)。
+/// 読みこみ中は 小さな ぐるぐる(まだの 写真は 鍵)・ この 写真の 取得が 失敗 = 「読みこめませんでした」［もう一度］(LTErrorRow)。
+/// 電波なし ・ フィードごと 読めない 時は 上の 帯 / 行が 知らせる ので、写真ごとに エラーを 並べない(静かな 絵 だけ)。
+/// 何も 読みこんで いない のに 5秒 来ない 時(ディスクの 絵が 読めない など)だけ 時間で 失敗に する。
+/// 呼ぶ 側で `.id(写真の id)` を つける(めくった 時に 前の 写真の 失敗を 引きつがない)
+struct FeedPhotoPendingV55: View {
+    var locked: Bool
+    /// 写真の id(かわったら 待ちなおす)
+    var key: String
+    /// 写真の 置き場の キー(nil = 取りに 行けない 写真。ぐるぐるも ［もう一度］も 出さない)
+    var imageKey: String?
+    @ObservedObject private var store = FriendFeedStore.shared
+    @ObservedObject private var net = OfflineStateV170.shared
+    /// 何も 読みこんで いない まま 5秒 たった 写真(key|attempt)。key が かわれば 自然に 外れる
+    @State private var idleTimedOut: String?
+    @State private var attempt = 0
+
+    private var token: String { "\(key)|\(attempt)" }
+    private var loadingNow: Bool { store.loading || imageKey.map { store.photoLoading.contains($0) } == true }
+    private var state: FeedPhotoLoadRulesV55.State {
+        FeedPhotoLoadRulesV55.state(hasKey: imageKey != nil, offline: net.offline, feedFailed: store.failed, loading: loadingNow,
+                                    photoFailed: imageKey.map { store.photoFailed.contains($0) } == true, idleTimedOut: idleTimedOut == token)
+    }
+
+    var body: some View {
+        ZStack {
+            switch state {
+            case .failed:
+                LTErrorRow {
+                    attempt += 1
+                    if let imageKey { Task { await store.retryPhoto(imageKey) } }
+                }
+                .padding(.horizontal, LTSpacing.m)
+            case .loading:
+                if locked { lockIcon } else { LTSpinner() }
+            case .quiet:
+                if locked { lockIcon }
+                else {
+                    Image(systemName: net.offline ? "wifi.slash" : "photo").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                        .accessibilityHidden(true)      // 電波なし ・ 読めないは 上の 帯 / 行が 言う
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 読みこみ中は 時間を 数えない(遅い 回線で うその「読みこめませんでした」を 出さない)
+        .task(id: "\(token)|\(loadingNow)") {
+            guard !loadingNow, imageKey != nil else { return }
+            let t = token
+            try? await Task.sleep(for: .seconds(LoadingRulesV171.timeout))
+            guard !Task.isCancelled else { return }
+            idleTimedOut = t
+        }
+    }
+
+    private var lockIcon: some View {
+        Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink2)
+    }
+}
+
+/// 段階55:友だちの 写真が まだ 無い 時の 形(テストは ここ)
+enum FeedPhotoLoadRulesV55 {
+    enum State: Equatable { case loading, failed, quiet }
+    /// - hasKey:取りに 行ける 写真か ・ loading:フィードか この 写真を いま 取って いる ・ photoFailed:この 写真の 取得が 失敗した ・
+    ///   idleTimedOut:何も 取って いない まま 5秒 来ない
+    static func state(hasKey: Bool, offline: Bool, feedFailed: Bool, loading: Bool, photoFailed: Bool, idleTimedOut: Bool) -> State {
+        if !hasKey || offline { return .quiet }           // 取りに 行けない ・ 電波なし(上の 帯が 知らせる ・ もどれば 自動で 取りなおす)
+        if loading { return .loading }                    // 取って いる 間は 失敗と 言わない
+        if feedFailed { return .quiet }                   // フィードごと 読めない(上の［もう一度］1つ。写真ごとに 並べない)
+        if photoFailed || idleTimedOut { return .failed }
+        return .loading
     }
 }
 

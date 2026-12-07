@@ -66,9 +66,9 @@ struct HomeV134View: View {
 
     var body: some View {
         rootContent
-        // F-G-04:電波が ない 間は いちばん 上に「オフライン・〇:〇〇時点」。上の バーと 中身は その 下に ずれる(重ねない)
-        .safeAreaInset(edge: .top, spacing: 0) { if net.offline { OfflineBandV170(asOf: feedStore.lastUpdated).transition(.opacity) } }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: net.offline)
+        // F-G-04 ・ 段階55:電波が ない 間は 上の バーの すぐ 下に「オフライン・〇:〇〇時点」(header の 中)。
+        // バーと 中身は 動かさない(v133「移っても バーは 動かさない」)
+        .animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: net.offline)
         .preferredColorScheme(.dark)
         .onAppear {
             tab = startTab
@@ -108,7 +108,7 @@ struct HomeV134View: View {
         }
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(status: status, onShoot: { shoot() })
-                .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
+                .ltSheet()      // F-Z-19 ・ 段階55:シートの 形は 1つ(中身の 高さ ・ 地 ・ 角丸 34 ・ つまみ)
         }
         .sheet(item: $reporting) { p in ReportSheet(post: p) }          // 段階50:写真(shot)ごと(どの 写真かは シートで えらぶ ・ まだの 人は 人を)
         .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
@@ -207,7 +207,8 @@ struct HomeV134View: View {
     /// 「今日の フィルム」は tabViewBottomAccessory。下に スクロールすると タブが 小さくなり、アクセサリーが 横に 入る。
     @available(iOS 26.0, *)
     private var modernRoot: some View {
-        GeometryReader { g in
+        HomeTabLookV55.applyOnce()          // 段階55:タブの 数の 丸の 色(タブが 作られる 前に 1回)
+        return GeometryReader { g in
             ZStack(alignment: .top) {
                 LTColor.bg.ignoresSafeArea()
                 MorningGlowV147(level: showNight ? 0 : 0.8)
@@ -222,13 +223,16 @@ struct HomeV134View: View {
                                 .ignoresSafeArea(edges: .top)
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }
-                    .badge(input.tripBadge)
-                    // v144 F1-3:# の 画像が タブバーで 空に なる(SVG アセットは 出ない)ので SF シンボルに する。色は ライム(tint)
-                    Tab(status.lensLocked ? "9:00から" : "撮る", systemImage: "number", value: 2, role: .search) {
+                    .badge(input.tripBadge)          // 数の 丸の 色は HomeTabLookV55(ベルと 同じ LTColor.badge)
+                    // v144 F1-3:# の 画像が タブバーで 空に なる(SVG アセットは 出ない)ので SF シンボルに する。
+                    // 段階55:選んだ タブは 白(tint)・ # だけ ライム(押せる 主役 1つ)。撮れない 間は 灰
+                    Tab(value: 2, role: .search) {
                         Color.clear
+                    } label: {
+                        Label { Text(status.lensLocked ? "9:00から" : "撮る") } icon: { Image(uiImage: HomeTabLookV55.hash(locked: status.lensLocked)) }
                     }
                 }
-                .tint(LTColor.lime)
+                .tint(HomeTabLookV55.selectedTint)
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .tabViewBottomAccessory { FilmAccessoryV143(status: status, input: input) { openFilm() } }
                 header(safeTop: g.safeAreaInsets.top, width: g.size.width)
@@ -279,42 +283,46 @@ struct HomeV134View: View {
     // MARK: 上
 
     private func header(safeTop: CGFloat, width: CGFloat) -> some View {
-        ZStack {
-            LinearGradient(colors: [.black.opacity(0.92), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: safeTop + 84).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
-            HStack {
-                Button { LTHaptics.play(.tap); actions.openRequests() } label: {
-                    Image(systemName: "bell").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 40, height: 40).background(Color.white.opacity(0.08), in: Circle())
-                        .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.8))
-                        .overlay(alignment: .topTrailing) {
-                            if input.inboxCount > 0 { countBadge(input.inboxCount).offset(x: 6, y: -6) }
-                        }
-                        .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel(input.inboxCount > 0 ? "通知。\(input.inboxCount)件" : "通知").accessibilityIdentifier("topBar.bell")
-                Spacer()
-                Button { LTHaptics.play(.tap); actions.openProfile() } label: {
-                    avatar.frame(width: 40, height: 40).clipShape(Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1.5))
-                        .frame(width: 48, height: 48).contentShape(Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("プロフィール").accessibilityIdentifier("topBar.profile")
+        ZStack(alignment: .top) {
+            // 段階55:黒の グラデ(明るい 写真でも ロゴ ・ ベルが 沈まない)。iOS 26 の Friends は システムの 上の ふちを 消して この グラデ 1つに(TopBarEdgeV55)
+            // ベル ・ ロゴ ・ アイコンの 列の 下まで ほぼ 黒(スクロールした 見出しが バーの 字と 重なって 読めない ように)、その 下で ふっと 消える
+            LinearGradient(stops: HomeV134Rules.headerScrim(safeTop: safeTop).map { .init(color: .black.opacity($0.opacity), location: $0.location) }, startPoint: .top, endPoint: .bottom)
+                .frame(height: safeTop + HomeV134Rules.headerScrimHeight).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
+            VStack(spacing: LTSpacing.s) {
+                HStack {
+                    // 段階55:上の バーの 丸は ガラスの 丸(LTCircleButton ・ 見た目 40 ・ 押せる 所 48)。数の 丸は 1色(LTColor.badge)
+                    LTCircleButton(systemImage: "bell", label: input.inboxCount > 0 ? "通知。\(input.inboxCount)件" : "通知", style: .glass) { actions.openRequests() }
+                        .accessibilityIdentifier("topBar.bell")
+                        .overlay(alignment: .topTrailing) { if input.inboxCount > 0 { countBadge(input.inboxCount).allowsHitTesting(false).accessibilityHidden(true) } }
+                    Spacer()
+                    Button { actions.openProfile() } label: {
+                        LTAvatar(name: input.avatarName, image: input.avatar, size: 40)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1.5))
+                            .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
+                    }.buttonStyle(.lt(.icon)).accessibilityLabel("プロフィール").accessibilityIdentifier("topBar.profile")
+                }
+                .padding(.horizontal, LTSpacing.gutter - 4)       // 丸の 見た目の 端が 画面の 端から 16
+                .overlay {
+                    // 段階55:電波が ない 間は ロゴの 場所に「オフライン・〇:〇〇時点」(入れかえ)。バーも 中身も 動かさず、何も かくさない
+                    if net.offline {
+                        OfflineBandV170(asOf: feedStore.lastUpdated).allowsHitTesting(false)
+                            .padding(.horizontal, LTCircleButton.hitSize + LTSpacing.s)
+                            .transition(.opacity)
+                    } else {
+                        Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 25).foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.35), radius: 6)       // 明るい 写真の 上でも 沈まない(影は 1回 描く だけ)
+                            .allowsHitTesting(false)
+                            .accessibilityLabel(Brand.name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("topBar.title")   // 段階48:題が 見えるかを UI テストが 見る
+                            .transition(.opacity)
+                    }
+                }
             }
-            .padding(.horizontal, 12)
-            .overlay {
-                Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 25).foregroundStyle(.white).allowsHitTesting(false)
-                    .accessibilityLabel(Brand.name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("topBar.title")   // 段階48:題が 見えるかを UI テストが 見る
-            }
-            .frame(maxHeight: .infinity, alignment: .top).padding(.top, 4)
+            .padding(.top, 4)
         }
     }
 
-    @ViewBuilder private var avatar: some View {
-        if let a = input.avatar { Image(uiImage: a).resizable().scaledToFill() }
-        else { Circle().fill(HomeV134Parts.color(input.avatarName)).overlay(Text(String(input.avatarName.prefix(1))).font(LTFont.fixed(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)) }
-    }
-
     private func countBadge(_ n: Int) -> some View {
-        // 小さな 丸の 数(大きく しない)
+        // 小さな 丸の 数(大きく しない)。ベル ・ タブで 同じ 色(LTColor.badge)
         Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(.white)
             .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(LTColor.badge, in: Capsule())
             .overlay(Capsule().strokeBorder(.black, lineWidth: 2))
@@ -323,7 +331,10 @@ struct HomeV134View: View {
     // MARK: Friends
 
     private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
-        ScrollView {
+        // 段階55:iOS 26 の Friends は 上の バーを safeAreaBar で 登録して、システムの やわらかい ふち(下と 同じ 考え)。
+        // 中身の 上の 余白は その ぶん 引く(0人 Home は さわらない:バーを 置かない)
+        let top = HomeV134Rules.feedTopPadding(safeTop: safeTop)
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 if noFriends {
                     // v172:Friend 0人は「ふたりの枠」。「あなたのきのう」カードも 出さない
@@ -332,23 +343,24 @@ struct HomeV134View: View {
                 } else {
                 // F-G-04:電波は あるのに 読めなかった(5xx ・ 401 ・ 時間切れ)時は、前の 分の 上に「読みこめませんでした」［もう一度］
                 if feedFailed {
-                    LoadFailedBarV170 { Task { await FriendFeedStore.shared.refresh("もう一度") } }
-                        .padding(.horizontal, 14).padding(.top, safeTop + 62)
+                    LTErrorRow { Task { await FriendFeedStore.shared.refresh("もう一度") } }
+                        .padding(.horizontal, LTSpacing.gutter).padding(.top, top)
                 }
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
-                    .padding(.horizontal, 14).padding(.top, feedFailed ? 12 : safeTop + 66)
-                circles.padding(.top, 20)
+                    .padding(.horizontal, LTSpacing.gutter).padding(.top, feedFailed ? LTSpacing.m : top)
+                circles.padding(.top, LTSpacing.l)
                 if !published.isEmpty {
-                    feedHeader.padding(.horizontal, 20).padding(.top, 26)
+                    feedHeader.padding(.horizontal, LTSpacing.gutter).padding(.top, 28)
                     ForEach(published) { p in
                         PostV134(post: p, onReply: { actions.openChat(p.friendID, p.name) },
                                  onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p }).padding(.top, 14)
                     }
                 }
-                if !pending.isEmpty { pendingSection.padding(.top, 34) }
+                // 段階55:まだの 人は 大きな ぼかしの 板を 並べず、顔の 1列に たたむ
+                if !pending.isEmpty { pendingRow.padding(.top, 28) }
                 // 段階47:友だちの 下に フォロー中の 公開垢の 写真(返信 ・ #で返す なし ・ 長押し / … で 報告 ・ ブロック ・ フォローをやめる)
                 if !followedVisible.isEmpty {
-                    FollowedSectionHeadS47().padding(.horizontal, 20).padding(.top, 34)
+                    FollowedSectionHeadS47().padding(.horizontal, LTSpacing.gutter).padding(.top, 34)
                     ForEach(followedVisible) { p in
                         PostV134(post: p, onReply: {}, onReport: { reporting = p }, onBlock: { blocking = p }, onUnfollow: { unfollow(p) }).padding(.top, 14)
                     }
@@ -362,6 +374,7 @@ struct HomeV134View: View {
         .scrollPosition($feedPos)
         .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
+        .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { scrollY = v } }
         .ignoresSafeArea(edges: .top)
@@ -392,37 +405,35 @@ struct HomeV134View: View {
             HStack(spacing: 14) {
                 ForEach(visiblePosts) { p in
                     Button {
-                        LTHaptics.play(.select)
                         if let i = input.posts.firstIndex(where: { $0.id == p.id }) { story = i }
-                    } label: { circle(p) }.buttonStyle(HVPress(scale: 0.94))
+                    } label: { circle(p) }.buttonStyle(.lt(.icon, haptic: .select))
                 }
-                Button { LTHaptics.play(.tap); showFriends = true } label: {
+                Button { showFriends = true } label: {
                     VStack(spacing: 7) {
                         Image(systemName: "plus").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
+                            .overlay(Circle().strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle))
                         Text("さがす").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
                     }
-                }.buttonStyle(HVPress(scale: 0.94)).accessibilityLabel("\(LTCopy.wordFriend)をさがす")   // 7.2:友だちに「追加」は 使わない
-            }.padding(.horizontal, 18)
+                }.buttonStyle(.lt(.icon)).accessibilityLabel("\(LTCopy.wordFriend)をさがす")   // 7.2:友だちに「追加」は 使わない
+            }.padding(.horizontal, LTSpacing.gutter)
         }
     }
 
+    /// 段階55:人の 丸は LTAvatar(色の 決め方は 1つ)。のせた 人は 白い 輪(見て いない 印 ・ ライムは「撮る」1つ)、まだの 人は 点線
     private func circle(_ p: YesterdayV64Input.Post) -> some View {
         let on = p.published && !p.photos.isEmpty
         return VStack(spacing: 7) {
-            ZStack {
-                Group {
-                    if let a = p.avatar { Image(uiImage: a).resizable().scaledToFill() }
-                    else { Circle().fill(HomeV134Parts.color(p.name)).overlay(Text(String(p.name.prefix(1))).font(LTFont.fixed(24, weight: .heavy)).foregroundStyle(.white)) }
+            LTAvatar(name: p.name, id: p.friendID, image: p.avatar, size: 56)
+                .opacity(on ? 1 : 0.5)
+                .frame(width: 64, height: 64)
+                .overlay {
+                    if on { Circle().strokeBorder(LTColor.ink, lineWidth: 2) }
+                    else { Circle().strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle) }
                 }
-                .frame(width: 56, height: 56).clipShape(Circle()).opacity(on ? 1 : 0.5)
-                Circle().strokeBorder(LTColor.lime, lineWidth: on ? 2.2 : 0).frame(width: 64, height: 64)
-                if !on { Circle().strokeBorder(Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])).frame(width: 64, height: 64) }
-            }.frame(width: 64, height: 64)
             Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel(on ? "\(p.name)の投稿" : "\(p.name)。まだひらいていない")
+        .accessibilityElement(children: .ignore).accessibilityLabel(on ? "\(p.name)の投稿" : LTCopy.s55PendingA11y(name: p.name))
     }
 
     private var feedHeader: some View {
@@ -435,7 +446,7 @@ struct HomeV134View: View {
     }
 
     private func mute(_ p: YesterdayV64Input.Post) {
-        LTHaptics.play(.tap)
+        LTHaptics.play(.tap)                  // メニューの 中の 行(Menu の Button)は 押した 形を 持たない ので ここで 1回
         MutedFriendsStore.mute(p.friendID); muted = MutedFriendsStore.ids
         actions.toast("\(p.name)をミュートしました")
     }
@@ -445,11 +456,11 @@ struct HomeV134View: View {
         HStack {
             Text("ミュート中の人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             Spacer()
-            Button { LTHaptics.play(.tap); MutedFriendsStore.unmuteAll(); muted = [] } label: {
-                Text("もどす").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 44)
+            Button { MutedFriendsStore.unmuteAll(); muted = [] } label: {
+                Text("もどす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 44)
                     .background(Color.white.opacity(0.1), in: Capsule())
-            }.buttonStyle(PressShrinkStyle())
-        }.padding(.horizontal, 20)
+            }.buttonStyle(.lt(.button))
+        }.padding(.horizontal, LTSpacing.gutter)
     }
 
     private func block(_ p: YesterdayV64Input.Post) {
@@ -469,13 +480,44 @@ struct HomeV134View: View {
 
     private var firstDate: Date? { published.first?.photos.first?.captured ?? input.mine.first?.captured }
 
-    private var pendingSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack { Text("まだひらいていない").font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white); Spacer() }.padding(.horizontal, 20)
-            ForEach(pending) { p in
-                PendingPostV143(post: p, onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p }).padding(.top, 10)
+    /// 段階55:まだ ひらいて いない 人は 顔の 1列(鍵の 印)。押すと その 人の プロフィール。
+    /// ミュート ・ 報告 ・ ブロックは 長押し(と 読み上げの 操作)で 前と 同じ ように 使える
+    private var pendingRow: some View {
+        VStack(alignment: .leading, spacing: LTSpacing.m) {
+            Text(LTCopy.s55PendingTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, LTSpacing.gutter)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(pending) { p in pendingFace(p) }
+                }.padding(.horizontal, LTSpacing.gutter)
             }
         }
+    }
+
+    private func pendingFace(_ p: YesterdayV64Input.Post) -> some View {
+        Button { openProfile(p.friendID) } label: {
+            VStack(spacing: 6) {
+                LTAvatar(name: p.name, id: p.friendID, image: p.avatar, size: 48, ring: .pending)
+                    .saturation(0.6)
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "lock.fill").font(LTFont.fixed(9, weight: .bold)).foregroundStyle(LTColor.ink)
+                            .frame(width: 20, height: 20).background(LTColor.bg, in: Circle())
+                            .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                    }
+                Text(p.name).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(1).frame(width: 60)
+            }
+        }
+        .buttonStyle(.lt(.icon))
+        .disabled(p.friendID.isEmpty)
+        .contextMenu {
+            Button { mute(p) } label: { Label("ミュート", systemImage: "speaker.slash") }
+            PostMenuItemsS47(onReport: { reporting = p }, onBlock: { blocking = p }, onUnfollow: nil)
+        }
+        .accessibilityLabel(LTCopy.s55PendingA11y(name: p.name))
+        .accessibilityAction(named: "ミュート") { mute(p) }
+        .accessibilityAction(named: "この投稿を報告") { reporting = p }
+        .accessibilityAction(named: "ブロック") { blocking = p }
     }
 
     private var endMark: some View {
@@ -494,15 +536,16 @@ struct HomeV134View: View {
     }
 
     private func bottomBar(safeBottom: CGFloat) -> some View {
-        let anim: Animation? = reduceMotion ? nil : LTMotion.spring
+        let anim: Animation? = reduceMotion ? nil : LTMotion.card
         return VStack(spacing: 10) {
             Spacer(minLength: 0)
             if !compact { accessory(compact: false) }
             HStack(spacing: 10) {
                 if compact {
-                    Button { LTHaptics.play(.select); withAnimation(anim) { tab = tab == 0 ? 1 : 0 } } label: {
-                        Image(systemName: tab == 0 ? "person.2" : "ticket").font(LTFont.fixed(21, weight: .semibold)).foregroundStyle(.white).frame(width: 56, height: 56)
-                    }.lgGlass(radius: 28, interactive: true).accessibilityLabel(tab == 0 ? "Friends" : "Trip")
+                    Button { withAnimation(anim) { tab = tab == 0 ? 1 : 0 } } label: {
+                        Image(systemName: tab == 0 ? "person.2" : "ticket").font(LTFont.fixed(21, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 56, height: 56)
+                            .ltGlass(in: Circle(), interactive: true)
+                    }.buttonStyle(.lt(.icon, haptic: .select)).accessibilityLabel(tab == 0 ? "Friends" : "Trip")
                     accessory(compact: true)
                 } else {
                     tabs
@@ -510,16 +553,17 @@ struct HomeV134View: View {
                 }
                 // v144 F1-3:iOS 26 より 前は 自前の ガラスの 丸ボタン(62pt・# ライム 27pt)。読み上げ名は「撮る」
                 Button { shoot() } label: {
-                    ZStack {
-                        Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 27).foregroundStyle(status.lensLocked ? LTColor.ink3 : LTColor.lime)
-                        if status.lensLocked { Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(.white).offset(x: 16, y: 16) }
-                    }.frame(width: 62, height: 62)
+                    Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 27).foregroundStyle(status.lensLocked ? LTColor.ink3 : LTColor.lime)
+                        .frame(width: 62, height: 62)
+                        .overlay(alignment: .bottomTrailing) {
+                            if status.lensLocked { Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink).padding(14) }
+                        }
+                        .ltGlass(in: Circle(), interactive: true)
                 }
-                .lgGlass(radius: 31, interactive: true)
-                .buttonStyle(HVPress(scale: 0.94)).accessibilityLabel(status.lensLocked ? "9:00から撮れます" : "撮る")
+                .buttonStyle(.lt(.icon, haptic: nil)).accessibilityLabel(status.lensLocked ? "9:00から撮れます" : "撮る")     // 振動は shoot() の 中で 1回
             }
         }
-        .padding(.horizontal, 16).padding(.bottom, max(safeBottom, 10) + 2)
+        .padding(.horizontal, LTSpacing.gutter).padding(.bottom, max(safeBottom, 10) + 2)
         .background(alignment: .bottom) { LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.97), location: 0.66), .init(color: .black.opacity(0), location: 1)], startPoint: .bottom, endPoint: .top).frame(height: 236).ignoresSafeArea().allowsHitTesting(false) }
         .animation(anim, value: compact)
     }
@@ -529,68 +573,41 @@ struct HomeV134View: View {
             tabButton("Friends", icon: "person.2", index: 0, badge: 0)
             tabButton("Trip", icon: "ticket", index: 1, badge: input.tripBadge)
         }
-        .padding(4).lgGlass(radius: 32)
+        .padding(4).ltGlass(in: Capsule())
     }
 
     private func tabButton(_ title: String, icon: String, index: Int, badge: Int) -> some View {
-        Button { if tab != index { LTHaptics.play(.select); tab = index } else { withAnimation(.easeOut(duration: 0.3)) { if index == 0 { feedPos.scrollTo(edge: .top) } else { tripPos.scrollTo(edge: .top) } } } } label: {
+        Button { if tab != index { tab = index } else { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { if index == 0 { feedPos.scrollTo(edge: .top) } else { tripPos.scrollTo(edge: .top) } } } } label: {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold))
-                Text(title).font(LTFont.ui(11.5, weight: .heavy))
+                Text(title).font(LTFont.ui(12, weight: .heavy))
             }
-            .foregroundStyle(tab == index ? .white : Color.white.opacity(0.62)).frame(width: 92, height: 56)
+            .foregroundStyle(tab == index ? LTColor.ink : LTColor.ink2).frame(width: 92, height: 56)
             .background(tab == index ? Color.white.opacity(0.1) : .clear, in: Capsule())
-            .overlay(alignment: .topTrailing) { if badge > 0 { countBadge(badge).offset(x: -16, y: 2) } }
-        }.buttonStyle(HVPress(scale: 0.96)).accessibilityLabel(title).accessibilityAddTraits(tab == index ? [.isSelected] : [])
+            .overlay(alignment: .topTrailing) { if badge > 0 { countBadge(badge).padding(.top, 2).padding(.trailing, 16).accessibilityHidden(true) } }
+        }.buttonStyle(.lt(.button, haptic: .select)).accessibilityLabel(badge > 0 ? "\(title)。\(badge)件" : title).accessibilityAddTraits(tab == index ? [.isSelected] : [])
     }
 
     private func accessory(compact: Bool) -> some View {
         let s = status
         let up = LattagUploadStatus.shared                                                  // F-G-01(FilmAccessoryV143 と 同じ)
         let rv = LattagRevealStatus.shared                                                  // F-C-04 ・ F-G-08:撮った あと ひらけなかった 1枚は トーストに せず バーに のこす
-        let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
         return Button { openFilm() } label: {
-            HStack(spacing: compact ? 8 : 12) {
-                filmFrames(small: compact)
-                if compact {
-                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? s.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    FilmCountdownV170(target: s.target, font: LTFont.display(24), style: .white, unitFont: LTFont.ui(11, weight: .heavy))
-                } else {
-                    VStack(spacing: 2) {
-                        Text(HomeV134Rules.filmBarTitle(fallback: pending ?? s.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15.5, weight: .heavy)).foregroundStyle(.white)
-                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(s, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
-                    }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    FilmCountdownV170(target: s.target, font: LTFont.display(28), style: .white, minimumScale: 1, unitFont: LTFont.ui(12.5, weight: .heavy))
-                }
-            }
-            .padding(.horizontal, compact ? 12 : 14).frame(minHeight: compact ? 56 : 64).frame(maxWidth: .infinity)
+            FilmBarBodyV55(status: s, shots: input.shotsUsed, compact: compact)
+                .padding(.horizontal, compact ? 12 : 14).frame(minHeight: compact ? 56 : 64).frame(maxWidth: .infinity)
+                .ltGlass(in: Capsule(), interactive: true)
         }
-        .buttonStyle(.plain).lgGlass(radius: compact ? 28 : 32, interactive: true)
+        .buttonStyle(.lt(.button, haptic: nil))          // 振動は openFilm() の 中で 1回
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(s, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
         .modifier(FilmBarA11yV170(status: s, shots: input.shotsUsed, now: input.now, route: HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed)))
-    }
-
-    private func filmFrames(small: Bool) -> some View {
-        HStack(spacing: small ? 4 : 5) {
-            ForEach(0..<3, id: \.self) { i in
-                let used = i < min(3, input.shotsUsed)
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(used ? AnyShapeStyle(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
-                    .frame(width: small ? 15 : 20, height: small ? 21 : 28)
-                    // 撮ったチェキが とんで 入る 先(`ShotFlightOverlay`)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FilmLanding.shared.slotFrames[i] = $0 }
-            }
-        }.accessibilityHidden(true)
     }
 }
 
 enum HomeV134Parts {
-    private static let palette = ["F27AA8", "6E9BFF", "9B7CFF", "C8A56A", "7FC8A9", "FFB26B", "5AC8FF"]
-    static func color(_ name: String) -> Color {
-        let n = name.unicodeScalars.reduce(0) { ($0 &+ Int($1.value)) & 0xFFFF }
-        return Color(hex: palette[n % palette.count])
+    /// 段階55:頭文字の 丸の 色は LTAvatar と 同じ 決まり(LTAvatarRules)。Home の 丸と 押して ひらく 画面で 同じ 人が 同じ 色に なる。
+    /// id(uid)が わかる 所は id を わたす(LTAvatar と 同じ キー)。名前 だけの 所は 名前
+    static func color(_ name: String, id: String = "") -> Color {
+        LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: id))
     }
 }
 
@@ -656,33 +673,59 @@ struct FilmAccessoryV143: View {
         // 送れなかった 写真が あれば(見るまで)下の 行を「N枚、送れませんでした・〇〇ため」に
         let up = LattagUploadStatus.shared
         let rv = LattagRevealStatus.shared                                                  // F-C-04 ・ F-G-08:撮った あと ひらけなかった 1枚は トーストに せず バーに のこす
-        let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
         Button(action: onTap) {
-            HStack(spacing: compact ? 8 : 12) {
-                frames
-                if compact {
-                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
-                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: .white, unitFont: LTFont.ui(11, weight: .heavy))
-                } else {
-                    VStack(spacing: 2) {
-                        Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: input.shotsUsed)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
-                        if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                        else { FilmSubLineV134(line: HomeV134Rules.filmSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
-                    }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
-                    FilmCountdownV170(target: status.target, font: LTFont.display(26), style: .white, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
-                }
-            }
-            .padding(.horizontal, 14).frame(maxWidth: .infinity)
+            FilmBarBodyV55(status: status, shots: input.shotsUsed, compact: compact)
+                .padding(.horizontal, 14).frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
         .modifier(FilmBarA11yV170(status: status, shots: input.shotsUsed, now: input.now, route: HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed)))
     }
+}
+
+/// 段階55:今日の フィルムの 帯の 中身(iOS 26 の アクセサリー ・ それ より 前の 自前の バーで 同じ 1つ)。
+/// 左 = コマ 3つ ・ まんなか = 題 + 1行 ・ 右 = 「何までか」の 小さな 札 + 残り時間。
+/// 夜(0:00〜9:00)は まんなかに 大きな 残り時間が ある ので 数字を 出さず、コマも 空(前の 日の 窓の 写真を「今日」と 見せない)
+struct FilmBarBodyV55: View {
+    var status: HomeV134Rules.FilmStatus
+    var shots: Int
+    var compact: Bool
+
+    var body: some View {
+        let up = LattagUploadStatus.shared
+        let rv = LattagRevealStatus.shared
+        let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
+        HStack(spacing: compact ? 8 : 12) {
+            // 夜は コマを 出さない(まんなかの 消灯の 画面に 現像中の チェキが ある。0枚と 2枚を 同時に 見せない)
+            if HomeV134Rules.filmBarShowsFrames(status) { frames }
+            if compact {
+                Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
+                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                if HomeV134Rules.filmBarShowsNumber(status) {
+                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: LTColor.ink, unitFont: LTFont.ui(12, weight: .heavy))
+                }
+            } else {
+                VStack(spacing: 2) {
+                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
+                    else { FilmSubLineV134(line: HomeV134Rules.filmBarSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
+                }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+                if HomeV134Rules.filmBarShowsNumber(status) {
+                    // 数字の すぐ 上に「何までの 時間か」(0枚 = 24:00まで ・ 撮った あと = 9:00まで)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(status.shortLabel).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                        FilmCountdownV170(target: status.target, font: LTFont.display(26), style: LTColor.ink, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
+                    }
+                    .fixedSize()
+                }
+            }
+        }
+    }
 
     private var frames: some View {
         HStack(spacing: compact ? 4 : 5) {
             ForEach(0..<3, id: \.self) { i in
-                let used = i < min(3, input.shotsUsed)
+                let used = HomeV134Rules.filmBarFrameUsed(i, shots: shots, status: status)
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
                     .fill(used ? AnyShapeStyle(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.clear))
                     .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
@@ -725,9 +768,103 @@ struct FilmDropLineV134: View {
 
     private func label(_ text: String) -> some View {
         HStack(spacing: 3) {
-            Image(systemName: "exclamationmark.circle").font(LTFont.fixed(11, weight: .semibold))
-            Text(text).font(LTFont.ui(11.5))
+            Image(systemName: "exclamationmark.circle").font(LTFont.fixed(12, weight: .semibold))
+            Text(text).font(LTFont.ui(12))
         }
         .foregroundStyle(LTColor.ink2).lineLimit(1)
+    }
+}
+
+
+// MARK: - 段階55:Home の 見た目の 決まり(テストは ここ)
+
+extension HomeV134Rules {
+    /// 上の バーの 高さ(ベル ・ ロゴ ・ アイコンの 列 48 + 上下の 余白)
+    static let topBarRow: CGFloat = 56
+
+    /// フィードの いちばん 上の 余白(バーの 下から 10)
+    static func feedTopPadding(safeTop: CGFloat) -> CGFloat {
+        max(0, safeTop + topBarRow + 10)
+    }
+
+    /// 上の バーの うしろの 黒の グラデ。高さは safeTop + headerScrimHeight。
+    /// 段階55 の レビュー:iOS 26 の やわらかい ふち + 0.7 の 黒 では、スクロールした 見出し(Following など)が バーの 字の 真下に 読める ほど 透けた。
+    /// (ほぼ 透明の 板を safeAreaBar に 登録した 時の システムの ふちは、上の グラデの さらに 上に 中身を 描いて いた ので やめた:TopBarEdgeV55)。
+    /// バーの 列の 下(safeTop + topBarRow)まで 黒に して、その 下の headerScrimFade で 0 へ
+    static func headerScrim(safeTop: CGFloat) -> [(opacity: Double, location: CGFloat)] {
+        let h = max(1, safeTop + headerScrimHeight)
+        let barEnd = min(0.95, max(0.05, (safeTop + topBarRow) / h))
+        return [(1, 0), (1, barEnd), (0, 1)]
+    }
+    static let headerScrimFade: CGFloat = 36
+    static var headerScrimHeight: CGFloat { topBarRow + headerScrimFade }
+
+    /// 帯に 残り時間を 出すか(夜は まんなかに 大きく 出る ので 帯では 出さない ・ 同じ 数を 2回 出さない)
+    static func filmBarShowsNumber(_ s: FilmStatus) -> Bool { !s.night }
+
+    /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
+    /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
+    static func filmBarShowsFrames(_ s: FilmStatus) -> Bool { !s.night }
+
+    /// 帯の コマ i が 埋まって いるか(夜は コマ ごと 出さない)
+    static func filmBarFrameUsed(_ i: Int, shots: Int, status: FilmStatus) -> Bool {
+        !status.night && i < min(3, max(0, shots))
+    }
+
+    /// 帯の 下の 行。0枚の 日は 数字の 上に「24:00まで」が ある ので「あと3枚撮れる」だけ(同じ 字を 2回 出さない)
+    /// きのうの 写真が 待って いる 日の 短い 形も「撮るとひらく」だけ(「24:00まで」は 数字の 上に ある)
+    static func filmBarSubLine(_ s: FilmStatus, pending: Bool, cause: ShotUploadRules.WaitCause, revealSub: String?) -> (full: String, short: String) {
+        if !pending, revealSub == nil, s.sub == LTCopy.filmSubZero { return (LTCopy.s55FilmBarZero, LTCopy.s55FilmBarZero) }
+        if !pending, revealSub == nil, s.subShort == LTCopy.filmSubWaiting { return (s.sub, LTCopy.s54RuleShort) }
+        return filmSubLine(s, pending: pending, cause: cause, revealSub: revealSub)
+    }
+
+    /// あなたのきのうの カードの 1行が 1行に 入らない 時の 短い 形(「1枚 / ひらく」で 折れない)
+    static func yesterdayLineShort(_ line: String) -> String {
+        line == "今日1枚撮ると、1枚ひらく" ? LTCopy.s55CardShootShort : line
+    }
+}
+
+/// 段階55:iOS 26 の フィードの 上の ふち。システムの ふち(safeAreaBar + scrollEdgeEffect)は スクロールした 見出しを
+/// 上の グラデの 上に 透かして 描いた(ベル ・ ロゴの 真下で 読めた)ので、上は システムの ふちを 消し、Home の 黒の グラデ 1つで 消す。
+/// enabled が false の 時(0人 Home ・ iOS 26 より 前)は なにも しない
+struct TopBarEdgeV55: ViewModifier {
+    var enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled, #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            content
+        }
+    }
+}
+
+/// 段階55:iOS 26 の 標準の タブの 見た目。選んだ タブ = 白(tint)・ # = ライム(押せる 主役 1つ)・ 数の 丸 = ベルと 同じ LTColor.badge
+@MainActor
+enum HomeTabLookV55 {
+    static let selectedTint = LTColor.ink
+    private static var applied = false
+
+    /// タブの 数の 丸の 色(タブが 作られる 前に 1回)。iOS 26 の タブは 項目の 見た目(UITabBarAppearance)で 色を 決める
+    static func applyOnce() {
+        guard !applied else { return }
+        applied = true
+        let badge = UIColor(LTColor.badge)
+        let look = UITabBarAppearance()
+        look.configureWithDefaultBackground()
+        for item in [look.stackedLayoutAppearance, look.inlineLayoutAppearance, look.compactInlineLayoutAppearance] {
+            item.normal.badgeBackgroundColor = badge
+            item.selected.badgeBackgroundColor = badge
+        }
+        UITabBar.appearance().standardAppearance = look
+        UITabBar.appearance().scrollEdgeAppearance = look
+        UITabBarItem.appearance().badgeColor = badge
+    }
+
+    /// # の 絵(tint に 染まらない ように 色つきの 絵 ・ 撮れない 間は 灰)
+    static func hash(locked: Bool) -> UIImage {
+        let config = UIImage.SymbolConfiguration(weight: .semibold)
+        let base = UIImage(systemName: "number", withConfiguration: config) ?? UIImage()
+        return base.withTintColor(UIColor(locked ? LTColor.ink3 : LTColor.lime), renderingMode: .alwaysOriginal)
     }
 }

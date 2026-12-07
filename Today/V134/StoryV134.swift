@@ -138,7 +138,7 @@ struct StoryV134View: View {
                 }
             }.padding(.horizontal, 10).padding(.top, 8)
             HStack(spacing: 10) {
-                Group { if let a = current.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(current.name)).overlay(Text(String(current.name.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)) } }
+                Group { if let a = current.avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(current.name, id: current.friendID)).overlay(Text(String(current.name.prefix(1))).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)) } }
                     .frame(width: 38, height: 38).clipShape(Circle())
                     .onTapGesture { openProfile() }
                 VStack(alignment: .leading, spacing: 1) {

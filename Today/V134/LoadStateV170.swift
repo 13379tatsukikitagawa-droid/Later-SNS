@@ -54,21 +54,22 @@ final class OfflineStateV170: ObservableObject {
 
 }
 
-/// Home の いちばん 上の 小さな 帯「オフライン・〇時〇分の分」
+/// Home の 上の バーの すぐ 下に 重ねる 小さな 札「オフライン・〇時〇分の分」。
+/// 段階55:レイアウトに 入れない(バーと 中身を 動かさない)ので、横いっぱいの 黒い 地は 持たない
 struct OfflineBandV170: View {
     /// 画面の 中身を 最後に 読めた 時刻
     let asOf: Date?
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "wifi.slash").font(.system(size: 12, weight: .bold))
+            Image(systemName: "wifi.slash").font(LTFont.fixed(12, weight: .bold))
             Text(LoadStateRulesV170.offlineLine(asOf: asOf)).font(LTFont.ui(13, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .foregroundStyle(LTColor.ink2)
-        .padding(.horizontal, 14).frame(height: 30)
-        .background(LTColor.surface2, in: Capsule())
+        .foregroundStyle(LTColor.ink)
+        .padding(.horizontal, 14).frame(minHeight: 30)
+        .background(LTColor.surface3, in: Capsule())
         .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 0.8))
-        .frame(maxWidth: .infinity).padding(.vertical, 6)
-        .background(LTColor.bg)
+        .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("home.offlineBand")
     }

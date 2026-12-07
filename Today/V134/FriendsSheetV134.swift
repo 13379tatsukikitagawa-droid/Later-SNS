@@ -90,7 +90,7 @@ struct FriendsSheetV134: View {
             HStack(spacing: 12) {
             if let request { RequestAvatarV152(name: request.name, id: request.id, image: request.avatar, size: 44) }
             else {
-                Group { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)).overlay(Text(String(name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)) } }
+                Group { if let a = avatar { Image(uiImage: a).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name, id: profile ?? "")).overlay(Text(String(name.prefix(1))).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white)) } }
                     .frame(width: 44, height: 44).clipShape(Circle())
             }
             VStack(alignment: .leading, spacing: 2) {
