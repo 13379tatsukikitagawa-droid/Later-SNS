@@ -31,6 +31,7 @@ struct FriendQRScanView: View {
     @State private var lastRejected: String?
     @State private var photoItem: PhotosPickerItem?
     @State private var sent = false
+    @State private var becameFriend = false   // おたがいに 申請 → すぐ 友だち(「申請しました」と 言わない)
     @State private var sending = false
 
     private let lime = HV.lime
@@ -193,7 +194,7 @@ struct FriendQRScanView: View {
             Text("@\(p?.username ?? "")").font(Typo.label(13)).foregroundStyle(ink.opacity(0.55)).padding(.top, 2)
             Text("QR から").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
             Button { request() } label: {
-                Text(isFriend ? "もう Friend" : (sent ? "✓ 申請しました" : (sending ? "送って います…" : "申請する"))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
+                Text(isFriend ? "もう Friend" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ 申請しました" : (sending ? "送って います…" : "申請する")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
                     .background(sent ? lime : ink, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(isFriend || sent || sending || found?.cloudKitUserRecordName == nil).padding(.horizontal, 24).padding(.top, 20)
             Button { Haptics.play(.tick); showsCard = false } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(ink.opacity(0.55)).frame(height: 44) }.buttonStyle(.plain).padding(.top, 4)
@@ -209,10 +210,14 @@ struct FriendQRScanView: View {
         guard let rn = found?.cloudKitUserRecordName, let name = found?.name else { return }
         sending = true; Haptics.play(.click)
         Task {
-            let ok = await FriendRequests.send(to: rn, toName: name, myName: myName, myUsername: myUsername)
+            let o = await FriendRequests.sendOutcome(to: rn, toName: name, myName: myName, myUsername: myUsername)
             await MainActor.run {
                 sending = false
-                if ok { sent = true; Haptics.play(.success); DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { showsCard = false; dismiss() } }   // 成功は 「申請中」に 変わって とじる こと(8.4:成功の 知らせは 出さない)
+                if let o {
+                    sent = true
+                    if o == .friends { becameFriend = true; LTHaptics.play(.friend) } else { Haptics.play(.success) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { showsCard = false; dismiss() }
+                }   // 成功は 「申請中」(おたがいに 申請 なら「友だち」)に 変わって とじる こと(8.4:成功の 知らせは 出さない)
                 else { Haptics.play(.warn); cardToast.show(FriendActionV165.failedText, kind: .error) }
             }
         }

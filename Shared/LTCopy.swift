@@ -102,6 +102,7 @@ enum LTCopy {
         "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
         "handle.offline": "電波をたしかめて、もう一度",
         "notif.undecided": "通知はまだ決めていません",
+        "notif.permission.body": "オンにすると、友だちの申請やTripの招待をすぐ受けとれます",
         "action.undo": "元にもどす",
         "action.start": "はじめる",
         "action.close": "とじる",
@@ -350,6 +351,8 @@ enum LTCopy {
     static var handleOffline: String { text("handle.offline") }
     /// 通知はまだ決めていません
     static var notifUndecided: String { text("notif.undecided") }
+    /// オンにすると、友だちの申請やTripの招待をすぐ受けとれます
+    static var notifPermissionBody: String { text("notif.permission.body") }
     /// 元にもどす
     static var actionUndo: String { text("action.undo") }
     /// はじめる

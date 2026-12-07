@@ -46,6 +46,15 @@ enum LattagAccount {
         } catch { return .failed }
     }
 
+    /// 初回設定の とちゅうの PATCH /v1/me。`setup: true` = HandleService.claim(initialSetup:)と 同じく、@ID を 決めなおしても
+    /// サーバーの 14日の 数に 入れない(登録から 24時間 以内 ・ まだ 変えて いない 人 だけ サーバーが 認める。古い サーバーは この 項目を 見ずに 捨てる)
+    static func setupPatchBody(handle: String, name: String, tags: [String]) -> [String: Any] {
+        var b = body(handle: handle, name: name, tags: tags)
+        b.removeValue(forKey: "terms_version")
+        b["setup"] = true
+        return b
+    }
+
     /// 段階8(F-A-02):初回設定の とちゅう(ID と タグを 決めて 友だちの 段に 来た 時)に 名前・@ID・タグを 登録する。
     /// 友だちの 段で 招待リンク(direct / story)を 作る・招待を 受ける 前提。登録ずみなら 名前と タグだけ そろえる(@ID が かわって いれば かえる)。
     /// @ID が かぶっても ここでは「@ID を かえて ください」を 出さない(設定の あとの ensureRegistered が 出す)
@@ -53,9 +62,7 @@ enum LattagAccount {
     static func registerDuringSetup(handle: String, name: String, tags: [String]) async -> RegisterResult {
         guard LattagAPI.enabled, tag != nil, HandleRules.validate(handle) == nil else { return .failed }
         if isRegistered {
-            var b = body(handle: handle, name: name, tags: tags)
-            b.removeValue(forKey: "terms_version")
-            do { _ = try await LattagAPI.call("PATCH", "/v1/me", json: b); return .ok }
+            do { _ = try await LattagAPI.call("PATCH", "/v1/me", json: setupPatchBody(handle: handle, name: name, tags: tags)); return .ok }
             catch let f as LattagAPI.Failure { return f.code == "handle_taken" ? .handleTaken : .failed }
             catch { return .failed }
         }

@@ -17,6 +17,7 @@ struct FriendLinkSheetV108: View {
     @State private var incoming: FriendRequests.Request?
     @State private var toastCenter = LTToastCenter()
     @State private var state: Phase = .loading
+    @State private var sendOutcome: FriendRequests.SendOutcome?   // 申請の 返事(おたがいに 申請 → すぐ 友だち)
     enum Phase { case loading, ready, sent, connected, missing, mine }
 
     var body: some View {
@@ -54,7 +55,8 @@ struct FriendLinkSheetV108: View {
             // 振動は 前の まま(押した 時 .pop ・ 成功は Haptics .success)。前に 2つめに 鳴って いた .click は なくした(2重に 鳴らさない)
             let title = incoming != nil ? LTCopy.actionApprove : LTCopy.actionRequest
             FriendActionButtonV165(title: title, pressHaptic: .pop, perform: { await send() },
-                                   onSuccess: { state = incoming != nil ? .connected : .sent }) { busy in PopButtonLabel(title: title, busy: busy) }
+                                   onSuccess: { state = FriendLinkSheetV108.phase(approved: incoming != nil, outcome: sendOutcome) },
+                                   successHaptic: { if incoming == nil, sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in PopButtonLabel(title: title, busy: busy) }
                 .buttonStyle(PopPressStyle()).frame(minHeight: 44).padding(.top, 8)
         }
     }
@@ -92,6 +94,12 @@ struct FriendLinkSheetV108: View {
         #endif
         guard let p = profile, let rn = p.cloudKitUserRecordName else { return false }
         if let r = incoming { return await FriendRequests.respond(to: r, accept: true, myName: myName) }
-        return await FriendRequests.send(to: rn, toName: p.name, myName: myName, myUsername: myUsername)
+        sendOutcome = await FriendRequests.sendOutcome(to: rn, toName: p.name, myName: myName, myUsername: myUsername)
+        return sendOutcome != nil
+    }
+
+    /// 送れた あとの 表示:承認 ・ おたがいに 申請(friends)= 友だち ・ それ以外 = 申請中
+    static func phase(approved: Bool, outcome: FriendRequests.SendOutcome?) -> Phase {
+        approved || outcome == .friends ? .connected : .sent
     }
 }

@@ -68,11 +68,6 @@ enum FriendRequests {
         workerStatus == "mutual" || workerStatus == "already" ? .friends : .requested
     }
 
-    /// 申請を 送る(同じ 相手への 2回目は 上書き)。送れた かどうか だけ 見る 所 用(結果を 見る 所は sendOutcome)
-    @MainActor static func send(to other: String, toName: String, myName: String, myUsername: String = "") async -> Bool {
-        await sendOutcome(to: other, toName: toName, myName: myName, myUsername: myUsername) != nil
-    }
-
     /// 申請を 送る。nil = 送れなかった ・ .requested = 申請中 ・ .friends = おたがいに 申請 して いて すぐ 友だち
     @MainActor static func sendOutcome(to other: String, toName: String, myName: String, myUsername: String = "") async -> SendOutcome? {
         if LattagFriends.on {   // lattag-server(DEBUG の API モード・ID は サーバーの uid)
