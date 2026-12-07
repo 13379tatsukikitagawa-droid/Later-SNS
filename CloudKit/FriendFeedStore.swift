@@ -242,7 +242,12 @@ nonisolated enum AvatarSyncMarkV12 {
     static func needsUpload(_ mark: String, defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: defaultsKey) != mark }
     static func remember(_ mark: String, defaults: UserDefaults = .standard) { defaults.set(mark, forKey: defaultsKey) }
     /// いま の アカウント(DEBUG の dev ユーザー か Firebase の uid)
-    static var account: String { LattagAPI.devUID ?? UserDefaults.standard.string(forKey: "firebaseUID") ?? "" }
+    static var account: String {
+        #if DEBUG
+        if let dev = LattagAPI.devUID { return dev }      // devUID は DEBUG だけ(Release で ビルドが 落ちて いた)
+        #endif
+        return UserDefaults.standard.string(forKey: "firebaseUID") ?? ""
+    }
 }
 
 /// サーバーの feed の 形(必要な 所だけ)
