@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv, Env } from "../types.ts";
 import { iso, pair, uuid, convId, HANDLE_RE } from "../types.ts";
-import { body, clean, err } from "../util.ts";
+import { body, clean, err, type Ctx } from "../util.ts";
 import { coverForViewer, userCard, userCardFor, userRow } from "../profile.ts";
 import { areFriends, canSeePins, canSeeProfile, isBlockedEither } from "../policy.ts";
 import { hit, LIMITS, used } from "../limits.ts";
@@ -42,6 +42,28 @@ async function makeFriends(env: Env, a: string, b: string, now: Date) {
   const [x, y] = pair(a, b);
   await env.DB.prepare("INSERT OR IGNORE INTO friendships (uid_a, uid_b, created_at) VALUES (?1,?2,?3)").bind(x, y, iso(now)).run();
 }
+/**
+ * 同時に おたがいが 申請した 時(どちらも 相手の 申請を まだ 見て いなかった)の あと始末。自分の 申請(myId)を 入れた あとに 呼ぶ。
+ * 相手の 待って いる 申請が あれば 両方 承認して Friend(通知は「友だちに なった」)。相手が 先に まとめて いれば(自分の 申請が もう 承認ずみ)それも Friend。
+ * どちらも 申請中の まま のこって、2人とも「申請中」で 止まる のを ふせぐ。true = Friend に なった
+ */
+async function settleCrossed(c: Ctx, me: string, to: string, myId: string, now: Date): Promise<boolean> {
+  const rev = await c.env.DB.prepare("SELECT id FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(to, me).first<{ id: string }>();
+  if (rev) {                                                                // 2つを 1つの 書きこみで 承認(先に 書いた 方 だけが 数を 得る → 通知は 1回)
+    const r = await c.env.DB.prepare("UPDATE friend_requests SET status = 'accepted', decided_at = ?4 WHERE status = 'pending' AND ((id = ?1 AND from_uid = ?2 AND to_uid = ?3) OR (id = ?5 AND from_uid = ?3 AND to_uid = ?2))")
+      .bind(rev.id, to, me, iso(now), myId).run();
+    if ((r.meta?.changes ?? 0) > 0) {
+      await makeFriends(c.env, me, to, now);
+      await notifyLater(c, to, "accepted", me);
+      return true;
+    }
+  }
+  const mine = await c.env.DB.prepare("SELECT status FROM friend_requests WHERE id = ?1").bind(myId).first<{ status: string }>();
+  if (mine?.status !== "accepted") return false;
+  await makeFriends(c.env, me, to, now);                                    // 相手の 側の 書きこみを 待たない(同じ 組は 1つ だけ)
+  return true;
+}
+
 async function breakFriendship(env: Env, a: string, b: string) {
   const [x, y] = pair(a, b);
   await env.DB.prepare("DELETE FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).run();
@@ -109,6 +131,7 @@ socialRoutes.post("/friend-requests", async (c) => {
   const id = uuid();
   try { await c.env.DB.prepare("INSERT INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(id, me, to, iso(now)).run(); }
   catch { return c.json({ status: "requested" }); }                       // もう 申請ずみ
+  if (await settleCrossed(c, me, to, id, now)) return c.json({ status: "friends" });   // その 間に 相手も 申請して いた
   await notifyLater(c, to, "request", me);
   return c.json({ status: "requested", id }, 201);
 });
@@ -251,8 +274,10 @@ socialRoutes.post("/invites/:code/accept", async (c) => {
       await notifyLater(c, inv.owner_uid, "accepted", me);
       return c.json({ status: "friends" });
     }
-    try { await c.env.DB.prepare("INSERT INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(uuid(), me, inv.owner_uid, iso(now)).run(); }
+    const id = uuid();
+    try { await c.env.DB.prepare("INSERT INTO friend_requests (id, from_uid, to_uid, status, created_at) VALUES (?1,?2,?3,'pending',?4)").bind(id, me, inv.owner_uid, iso(now)).run(); }
     catch { return c.json({ status: "requested" }); }                                                        // もう 申請ずみ
+    if (await settleCrossed(c, me, inv.owner_uid, id, now)) return c.json({ status: "friends" });           // その 間に 相手も 申請して いた
     await notifyLater(c, inv.owner_uid, "request", me);
     return c.json({ status: "requested" });
   };

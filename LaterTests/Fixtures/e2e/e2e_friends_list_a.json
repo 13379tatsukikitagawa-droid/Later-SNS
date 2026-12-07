@@ -1,0 +1,16 @@
+{
+  "friends": [
+    {
+      "uid": "sim_fr_c",
+      "handle": "fr_chika",
+      "name": "ちか",
+      "avatarUrl": null,
+      "tags": [
+        {
+          "t": "散歩"
+        }
+      ]
+    }
+  ],
+  "next": null
+}

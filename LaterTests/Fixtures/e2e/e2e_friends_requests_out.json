@@ -1,0 +1,16 @@
+{
+  "requests": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "createdAt": "2026-12-02T01:05:00.000Z",
+      "user": {
+        "uid": "sim_fr_a",
+        "handle": "fr_aoi",
+        "name": "あおい",
+        "avatarUrl": null,
+        "tags": []
+      },
+      "mutual": []
+    }
+  ]
+}
