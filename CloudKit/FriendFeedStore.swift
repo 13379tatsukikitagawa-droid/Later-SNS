@@ -354,6 +354,9 @@ final class FriendFeedStore: ObservableObject {
     @Published private(set) var lastUpdated: Date?
     @Published private(set) var failed = false          // F-G-04:さいごの 読みこみが 失敗(電波なし・5xx・401・時間切れ)。前の 分は のこす
     @Published private(set) var loading = false
+    /// 段階55:写真ごとの 取得の 状態(キー = FeedBuilder.photoKey)。失敗 = 取りに 行って とれなかった ・ 取得中 = 1枚 だけ 取りなおして いる
+    @Published private(set) var photoFailed: Set<String> = []
+    @Published private(set) var photoLoading: Set<String> = []
     private var dto: FeedDTO?
     private var cacheDay: String?
     // Friend の 一覧と 来た 申請(サーバー)。アバター・共通の Friend の 顔を 持つ
@@ -413,7 +416,7 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false }
+    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = [] }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
@@ -515,15 +518,37 @@ final class FriendFeedStore: ObservableObject {
         }
         // 写真:ディスクに ある 分は 表示する 側が 裏で 読む ・ アイコン ・ ぼかし:メモリに 無ければ fetch(ディスクに ある 分は 裏で 読む)
         let todo = jobs.filter { FeedImageCache.isPhoto($0.0) ? !FeedImageCache.isStored($0.0) : FeedImageCache.memory($0.0) == nil }
+        // 段階55:URL の ない 写真は 取りに 行けない(失敗と して 見せる ・［もう一度］で フィードごと 取りなおす)
+        let noURL = Set(((f.posted ?? []) + (f.followed ?? [])).filter { $0.url.flatMap(URL.init(string:)) == nil }.map { FeedBuilder.photoKey($0.id) })
+        photoFailed = photoFailed.subtracting(todo.map(\.0)).union(noURL.filter { !FeedImageCache.isStored($0) })
         guard !todo.isEmpty else { return }
-        await withTaskGroup(of: Void.self) { g in
+        await withTaskGroup(of: (String, Bool).self) { g in
             for (k, u) in todo {
-                if FeedImageCache.isPhoto(k) { g.addTask { _ = await FeedImageCache.prefetch(key: k, url: u) } }
-                else { g.addTask { _ = await FeedImageCache.fetch(key: k, url: u) } }
+                if FeedImageCache.isPhoto(k) { g.addTask { (k, await FeedImageCache.prefetch(key: k, url: u)) } }
+                else { g.addTask { (k, await FeedImageCache.fetch(key: k, url: u) != nil) } }
             }
             var n = 0
-            for await _ in g { n += 1; if n % 3 == 0 || n == todo.count { await MainActor.run { self.rebuild() } } }
+            for await (k, ok) in g {
+                n += 1
+                let failedPhoto = FeedImageCache.isPhoto(k) && !ok, redraw = n % 3 == 0 || n == todo.count
+                await MainActor.run {
+                    if failedPhoto { self.photoFailed.insert(k) }        // とれなかった 写真(読みこみが 終わったら［もう一度］)
+                    if redraw { self.rebuild() }
+                }
+            }
         }
         rebuild()
+    }
+
+    /// 段階55:写真 1枚の［もう一度］。フィードを 取って いる 間は その 取得が 答えを 出す(ぐるぐるの まま)。
+    /// フィードが 読めて いない ・ URL を 知らない 写真は フィードごと 取りなおす。それ 以外は その 1枚 だけ 取りなおす
+    func retryPhoto(_ key: String) async {
+        guard SocialBackend.isAPI, !loading, !photoLoading.contains(key) else { return }
+        let url = ((dto?.posted ?? []) + (dto?.followed ?? [])).first { FeedBuilder.photoKey($0.id) == key }?.url.flatMap(URL.init(string:))
+        guard let url, !failed else { photoFailed.remove(key); await refresh("写真をもう一度"); return }
+        photoFailed.remove(key); photoLoading.insert(key)
+        let ok = await FeedImageCache.prefetch(key: key, url: url)
+        photoLoading.remove(key)
+        if ok { rebuild() } else { photoFailed.insert(key) }
     }
 }

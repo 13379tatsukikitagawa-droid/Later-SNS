@@ -153,7 +153,8 @@ struct PostV134: View {
                 } else {
                     // 段階55:写真が まだ 来て いない 間は 読みこみの 形(5秒で「読みこめませんでした」［もう一度］)。待った 時間 ・ 日付は 写真が 出てから
                     // 動画は ポスターが なくても 下の ShotVideoView が 流す(読みこみの 形は その 下に かくれる)
-                    FeedPhotoPendingV55(locked: !p.opened, key: p.id) { Task { await FriendFeedStore.shared.refresh("写真をもう一度") } }
+                    FeedPhotoPendingV55(locked: !p.opened, key: p.id, imageKey: p.imageKey)
+                        .id(p.id)       // めくった 写真は 新しく 待つ(前の 写真の 失敗を 引きつがない)
                 }
                 if !p.opened, shownImage != nil { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
                 // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
@@ -315,33 +316,76 @@ struct TodaysFilmSheetV134: View {
     }
 }
 
-/// 段階55:友だちの 写真が まだ 来て いない 間。読みこみ中は 小さな ぐるぐる(まだの 写真は 鍵)、
-/// 5秒(LoadingRulesV171.timeout)で「読みこめませんでした」［もう一度］(LTErrorRow)。部品は LTSpinner ・ LTErrorRow の まま
+/// 段階55:友だちの 写真が まだ 来て いない 間。形は 本当の 読みこみの 状態(FriendFeedStore)から 決める(FeedPhotoLoadRulesV55)。
+/// 読みこみ中は 小さな ぐるぐる(まだの 写真は 鍵)・ この 写真の 取得が 失敗 = 「読みこめませんでした」［もう一度］(LTErrorRow)。
+/// 電波なし ・ フィードごと 読めない 時は 上の 帯 / 行が 知らせる ので、写真ごとに エラーを 並べない(静かな 絵 だけ)。
+/// 何も 読みこんで いない のに 5秒 来ない 時(ディスクの 絵が 読めない など)だけ 時間で 失敗に する。
+/// 呼ぶ 側で `.id(写真の id)` を つける(めくった 時に 前の 写真の 失敗を 引きつがない)
 struct FeedPhotoPendingV55: View {
     var locked: Bool
     /// 写真の id(かわったら 待ちなおす)
     var key: String
-    var onRetry: () -> Void
-    @State private var phase: LoadingRulesV171.Phase = .loading
+    /// 写真の 置き場の キー(nil = 取りに 行けない 写真。ぐるぐるも ［もう一度］も 出さない)
+    var imageKey: String?
+    @ObservedObject private var store = FriendFeedStore.shared
+    @ObservedObject private var net = OfflineStateV170.shared
+    /// 何も 読みこんで いない まま 5秒 たった 写真(key|attempt)。key が かわれば 自然に 外れる
+    @State private var idleTimedOut: String?
     @State private var attempt = 0
+
+    private var token: String { "\(key)|\(attempt)" }
+    private var loadingNow: Bool { store.loading || imageKey.map { store.photoLoading.contains($0) } == true }
+    private var state: FeedPhotoLoadRulesV55.State {
+        FeedPhotoLoadRulesV55.state(hasKey: imageKey != nil, offline: net.offline, feedFailed: store.failed, loading: loadingNow,
+                                    photoFailed: imageKey.map { store.photoFailed.contains($0) } == true, idleTimedOut: idleTimedOut == token)
+    }
 
     var body: some View {
         ZStack {
-            if phase == .failed {
-                LTErrorRow { attempt += 1; phase = .loading; onRetry() }
-                    .padding(.horizontal, LTSpacing.m)
-            } else if locked {
-                Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink2)
-            } else {
-                LTSpinner()
+            switch state {
+            case .failed:
+                LTErrorRow {
+                    attempt += 1
+                    if let imageKey { Task { await store.retryPhoto(imageKey) } }
+                }
+                .padding(.horizontal, LTSpacing.m)
+            case .loading:
+                if locked { lockIcon } else { LTSpinner() }
+            case .quiet:
+                if locked { lockIcon }
+                else {
+                    Image(systemName: net.offline ? "wifi.slash" : "photo").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                        .accessibilityHidden(true)      // 電波なし ・ 読めないは 上の 帯 / 行が 言う
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: "\(key)|\(attempt)") {
+        // 読みこみ中は 時間を 数えない(遅い 回線で うその「読みこめませんでした」を 出さない)
+        .task(id: "\(token)|\(loadingNow)") {
+            guard !loadingNow, imageKey != nil else { return }
+            let t = token
             try? await Task.sleep(for: .seconds(LoadingRulesV171.timeout))
             guard !Task.isCancelled else { return }
-            phase = LoadingRulesV171.phase(elapsed: LoadingRulesV171.timeout)
+            idleTimedOut = t
         }
+    }
+
+    private var lockIcon: some View {
+        Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink2)
+    }
+}
+
+/// 段階55:友だちの 写真が まだ 無い 時の 形(テストは ここ)
+enum FeedPhotoLoadRulesV55 {
+    enum State: Equatable { case loading, failed, quiet }
+    /// - hasKey:取りに 行ける 写真か ・ loading:フィードか この 写真を いま 取って いる ・ photoFailed:この 写真の 取得が 失敗した ・
+    ///   idleTimedOut:何も 取って いない まま 5秒 来ない
+    static func state(hasKey: Bool, offline: Bool, feedFailed: Bool, loading: Bool, photoFailed: Bool, idleTimedOut: Bool) -> State {
+        if !hasKey || offline { return .quiet }           // 取りに 行けない ・ 電波なし(上の 帯が 知らせる ・ もどれば 自動で 取りなおす)
+        if loading { return .loading }                    // 取って いる 間は 失敗と 言わない
+        if feedFailed { return .quiet }                   // フィードごと 読めない(上の［もう一度］1つ。写真ごとに 並べない)
+        if photoFailed || idleTimedOut { return .failed }
+        return .loading
     }
 }
 

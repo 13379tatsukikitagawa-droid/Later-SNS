@@ -57,47 +57,53 @@ struct GoodMorningV134: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { g in
-            // 段階55:SE などの 低い 画面では 見出しと 束を 少し 小さく(はみ出さない)
-            let short = GoodMorningLayoutV55.isShort(height: g.size.height)
-            ZStack {
-                LTColor.bg.ignoresSafeArea()
-                RadialGradient(colors: [Color(hex6: 0xC8D4A0).opacity(0.5), Color(hex6: 0x2A3318).opacity(0.25), .clear], center: UnitPoint(x: 0.5, y: 0.05), startRadius: 0, endRadius: 420)
-                    .ignoresSafeArea().opacity(lit ? 1 : 0).allowsHitTesting(false)
-                VStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        // F-B-15:見出しは 時間で 変える(11:00 より 後は YESTERDAY)。段階55:銀の グラデを やめて 白 1色
-                        let headline = HomeV134Rules.goodMorningHeadline(now: now)
-                        VStack(alignment: .leading, spacing: short ? -24 : -28) {
-                            ForEach(Array(headline.enumerated()), id: \.offset) { _, word in
-                                Text(word).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(LTColor.ink)
-                            }
+        ZStack {
+            LTColor.bg.ignoresSafeArea()
+            RadialGradient(colors: [Color(hex6: 0xC8D4A0).opacity(0.5), Color(hex6: 0x2A3318).opacity(0.25), .clear], center: UnitPoint(x: 0.5, y: 0.05), startRadius: 0, endRadius: 420)
+                .ignoresSafeArea().opacity(lit ? 1 : 0).allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 0) {
+                // F-B-15:見出しは 時間で 変える(11:00 より 後は YESTERDAY)
+                let headline = HomeV134Rules.goodMorningHeadline(now: now)
+                VStack(alignment: .leading, spacing: -28) {
+                    // 段階55(監査 2-5):銀の グラデを やめて 白 1色(並びは s59 の GOOD MORNING で 直す)
+                    ForEach(Array(headline.enumerated()), id: \.offset) { _, word in
+                        Text(word).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(LTColor.ink)
+                    }
+                }
+                .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 8) {
+                    Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink2)
+                }.padding(.top, 4)
+                whoOpened.padding(.top, 18)
+                Spacer(minLength: 16)
+                HStack(spacing: 14) {
+                    ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in
+                        // F-Z-12:ひらく 瞬間に 待った 時間(「16時間20分待った」)
+                        VStack(spacing: 8) {
+                            MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil)
+                            Text(HomeV134Rules.waitedLabel(captured: t)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                                .lineLimit(1).minimumScaleFactor(0.85).accessibilityHidden(true)
                         }
-                        .font(LTFont.display(short ? 72 : 84)).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
-                        Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink2).padding(.top, 4)
-                        whoOpened.padding(.top, 18)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(HomeV134Rules.clock(t))に撮った1枚。\(HomeV134Rules.waitedLabel(captured: t))")
+                        .offset(y: rise[i] ? 0 : 60).opacity(rise[i] ? 1 : 0)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, short ? 24 : 56)
-                    Spacer(minLength: LTSpacing.l)
-                    // 段階55:まんなかに 鍵つきの チェキの 束(まだ ひらいて いない きのうの 写真 ・ 中身は 見せない)
-                    bundle(width: short ? 100 : 128)
-                    if waiting > 0 {
-                        Text(LTCopy.morningLead(count: "\(waiting)")).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
-                            .lineLimit(1).minimumScaleFactor(0.8).padding(.top, 28)
-                    }
-                    Spacer(minLength: LTSpacing.l)
-                    VStack(spacing: LTSpacing.m) {
-                        // F-B-11:名前は 見えて いる 字(音声コントロールで 押せる)。下の 字は 2回 読まない ・ F-Z-06:「あとで」の 上に 1行
-                        // F-Z-16:アプリの 印(平ら)・押すと 段の 分 しずむ。段階55:説明は この 1行 だけ(同じ ことを 2回 言わない)
-                        Button { onShoot() } label: { LTAppMark(size: 84) }.buttonStyle(LTAppMarkSinkStyle(size: 84)).accessibilityLabel(LTCopy.filmSubWaiting)
-                        Text(LTCopy.filmSubWaiting).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
-                        Button { onLater() } label: {
-                            Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(minWidth: 120, minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(.lt(.button))
-                    }.frame(maxWidth: .infinity).padding(.bottom, short ? LTSpacing.s : 24)
-                }.padding(.horizontal, 22)
-            }
+                }
+                VStack(spacing: 6) {
+                    if waiting > 0 { Text(LTCopy.morningLead(count: "\(waiting)")).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white) }
+                    Text(LTCopy.morningSub).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
+                }.frame(maxWidth: .infinity).padding(.top, 24).accessibilityElement(children: .combine)
+                VStack(spacing: 14) {
+                    // F-B-11:名前は 見えて いる 字(音声コントロールで 押せる)。下の 字は 2回 読まない ・ F-Z-06:「あとで」の 上に 1行
+                    // F-Z-16:アプリの 印(平ら)・押すと 段の 分 しずむ
+                    Button { onShoot() } label: { LTAppMark(size: 84) }.buttonStyle(LTAppMarkSinkStyle(size: 84)).accessibilityLabel(LTCopy.filmSubWaiting)
+                    Text(LTCopy.filmSubWaiting).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
+                    Button { LTHaptics.play(.tap); onLater() } label: {
+                        Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
+                    }.buttonStyle(.plain)
+                }.frame(maxWidth: .infinity).padding(.top, 34).padding(.bottom, 24)
+            }.padding(.horizontal, 22)
         }
         .preferredColorScheme(.dark)
         .onAppear {
@@ -123,27 +129,6 @@ struct GoodMorningV134: View {
 }
 
 extension GoodMorningV134 {
-    /// 段階55:鍵つきの チェキの 束。いちばん 前に 鍵 ・ うしろの 2枚は 下を 軸に 少し ひらく(かたむけるのは 写真 だけ)。
-    /// 待った 時間は 読み上げで 1枚ずつ 言う(F-Z-12)
-    @ViewBuilder func bundle(width: CGFloat) -> some View {
-        // 鍵を つけるのは まだ ひらいて いない 枚数 だけ(うその 数を 見せない)
-        let list = Array(times.prefix(GoodMorningLayoutV55.bundleCount(times: times.count, waiting: waiting)).enumerated())
-        if !list.isEmpty {
-            ZStack {
-                ForEach(list.reversed(), id: \.offset) { i, t in
-                    MilkFilmV134(time: HomeV134Rules.clock(t), width: width, sheen: i == 0, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil)
-                        .overlay { if i == 0 { GoodMorningLayoutV55.lockBadge } }
-                        .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
-                        .rotationEffect(.degrees(GoodMorningLayoutV55.tilt(i, of: list.count)), anchor: .bottom)
-                        .offset(y: rise[i] ? 0 : 60).opacity(rise[i] ? 1 : 0)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(HomeV134Rules.clock(t))に撮った1枚。\(HomeV134Rules.waitedLabel(captured: t))")
-                }
-            }
-            .padding(.horizontal, width * 0.3)
-        }
-    }
-
     /// Friend の 顔が 1人ずつ あかるく(ライムの 輪)+「ようこ・れなが ひらいた」。数は 出さない
     @ViewBuilder var whoOpened: some View {
         let list = Array(friends.prefix(3))
@@ -198,25 +183,5 @@ struct LightsOutV134: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(HomeV134Rules.nightSpoken(shots: times.count, now: HomeClockV170.now(), target: target))
         }
-    }
-}
-
-/// 段階55:GOOD MORNING の 並びの 決まり(テストは ここ)
-enum GoodMorningLayoutV55 {
-    /// 束の 枚数:まだ ひらいて いない 枚数(0 = わからない 時は 撮った 枚数)。3枚まで
-    static func bundleCount(times: Int, waiting: Int) -> Int { min(3, waiting > 0 ? min(waiting, times) : times) }
-    /// 低い 画面(SE など)。見出しと 束を 少し 小さく
-    static func isShort(height: CGFloat) -> Bool { height < 700 }
-    /// 束の かたむき(いちばん 前 = まっすぐ に 近く、うしろほど ひらく)
-    static func tilt(_ i: Int, of count: Int) -> Double {
-        guard count > 1 else { return -2 }
-        return [-3, 7, -11][min(i, 2)]
-    }
-    /// いちばん 前の チェキの 鍵
-    static var lockBadge: some View {
-        Image(systemName: "lock.fill").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink)
-            .frame(width: 36, height: 36).background(LTColor.bg.opacity(0.75), in: Circle())
-            .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
-            .accessibilityHidden(true)
     }
 }

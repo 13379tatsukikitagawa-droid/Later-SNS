@@ -284,8 +284,9 @@ struct HomeV134View: View {
 
     private func header(safeTop: CGFloat, width: CGFloat) -> some View {
         ZStack(alignment: .top) {
-            // 段階55:黒の グラデを 長く 濃く(明るい 写真でも ロゴ ・ ベルが 沈まない)。iOS 26 の Friends は その 下で システムの やわらかい ふちも(TopBarEdgeV55)
-            LinearGradient(stops: HomeV134Rules.headerScrim.map { .init(color: .black.opacity($0.opacity), location: $0.location) }, startPoint: .top, endPoint: .bottom)
+            // 段階55:黒の グラデ(明るい 写真でも ロゴ ・ ベルが 沈まない)。iOS 26 の Friends は システムの 上の ふちを 消して この グラデ 1つに(TopBarEdgeV55)
+            // ベル ・ ロゴ ・ アイコンの 列の 下まで ほぼ 黒(スクロールした 見出しが バーの 字と 重なって 読めない ように)、その 下で ふっと 消える
+            LinearGradient(stops: HomeV134Rules.headerScrim(safeTop: safeTop).map { .init(color: .black.opacity($0.opacity), location: $0.location) }, startPoint: .top, endPoint: .bottom)
                 .frame(height: safeTop + HomeV134Rules.headerScrimHeight).frame(maxHeight: .infinity, alignment: .top).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: LTSpacing.s) {
                 HStack {
@@ -332,8 +333,7 @@ struct HomeV134View: View {
     private func feed(width: CGFloat, safeTop: CGFloat, safeBottom: CGFloat, screenHeight: CGFloat, modern: Bool = false) -> some View {
         // 段階55:iOS 26 の Friends は 上の バーを safeAreaBar で 登録して、システムの やわらかい ふち(下と 同じ 考え)。
         // 中身の 上の 余白は その ぶん 引く(0人 Home は さわらない:バーを 置かない)
-        let topBar = HomeV134Rules.feedTopBarHeight(modern: modern, safeTop: safeTop, noFriends: noFriends)
-        let top = HomeV134Rules.feedTopPadding(safeTop: safeTop, topBar: topBar)
+        let top = HomeV134Rules.feedTopPadding(safeTop: safeTop)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 if noFriends {
@@ -374,7 +374,7 @@ struct HomeV134View: View {
         .scrollPosition($feedPos)
         .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
-        .modifier(TopBarEdgeV55(height: topBar))
+        .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { scrollY = v } }
         .ignoresSafeArea(edges: .top)
@@ -604,10 +604,10 @@ struct HomeV134View: View {
 }
 
 enum HomeV134Parts {
-    private static let palette = ["F27AA8", "6E9BFF", "9B7CFF", "C8A56A", "7FC8A9", "FFB26B", "5AC8FF"]
-    static func color(_ name: String) -> Color {
-        let n = name.unicodeScalars.reduce(0) { ($0 &+ Int($1.value)) & 0xFFFF }
-        return Color(hex: palette[n % palette.count])
+    /// 段階55:頭文字の 丸の 色は LTAvatar と 同じ 決まり(LTAvatarRules)。Home の 丸と 押して ひらく 画面で 同じ 人が 同じ 色に なる。
+    /// id(uid)が わかる 所は id を わたす(LTAvatar と 同じ キー)。名前 だけの 所は 名前
+    static func color(_ name: String, id: String = "") -> Color {
+        LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: id))
     }
 }
 
@@ -696,7 +696,8 @@ struct FilmBarBodyV55: View {
         let rv = LattagRevealStatus.shared
         let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
         HStack(spacing: compact ? 8 : 12) {
-            frames
+            // 夜は コマを 出さない(まんなかの 消灯の 画面に 現像中の チェキが ある。0枚と 2枚を 同時に 見せない)
+            if HomeV134Rules.filmBarShowsFrames(status) { frames }
             if compact {
                 Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
                     .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
@@ -781,24 +782,31 @@ extension HomeV134Rules {
     /// 上の バーの 高さ(ベル ・ ロゴ ・ アイコンの 列 48 + 上下の 余白)
     static let topBarRow: CGFloat = 56
 
-    /// iOS 26 の Friends(友だち あり)は 上の バーを safeAreaBar で 登録する(システムの やわらかい ふち)。0 = 登録しない
-    static func feedTopBarHeight(modern: Bool, safeTop: CGFloat, noFriends: Bool) -> CGFloat {
-        modern && !noFriends ? safeTop + topBarRow : 0
+    /// フィードの いちばん 上の 余白(バーの 下から 10)
+    static func feedTopPadding(safeTop: CGFloat) -> CGFloat {
+        max(0, safeTop + topBarRow + 10)
     }
 
-    /// フィードの いちばん 上の 余白(バーの 下から 10)。バーを 登録した 時は その ぶん 引く(中身の 位置は 変えない)
-    static func feedTopPadding(safeTop: CGFloat, topBar: CGFloat) -> CGFloat {
-        max(0, safeTop + topBarRow + 10 - topBar)
+    /// 上の バーの うしろの 黒の グラデ。高さは safeTop + headerScrimHeight。
+    /// 段階55 の レビュー:iOS 26 の やわらかい ふち + 0.7 の 黒 では、スクロールした 見出し(Following など)が バーの 字の 真下に 読める ほど 透けた。
+    /// (ほぼ 透明の 板を safeAreaBar に 登録した 時の システムの ふちは、上の グラデの さらに 上に 中身を 描いて いた ので やめた:TopBarEdgeV55)。
+    /// バーの 列の 下(safeTop + topBarRow)まで 黒に して、その 下の headerScrimFade で 0 へ
+    static func headerScrim(safeTop: CGFloat) -> [(opacity: Double, location: CGFloat)] {
+        let h = max(1, safeTop + headerScrimHeight)
+        let barEnd = min(0.95, max(0.05, (safeTop + topBarRow) / h))
+        return [(1, 0), (1, barEnd), (0, 1)]
     }
-
-    /// 上の バーの うしろの 黒の グラデ(上から 0.94 → 0.7 → 0)。高さは safeTop + これ
-    static let headerScrim: [(opacity: Double, location: CGFloat)] = [(0.94, 0), (0.7, 0.55), (0, 1)]
-    static let headerScrimHeight: CGFloat = 104
+    static let headerScrimFade: CGFloat = 36
+    static var headerScrimHeight: CGFloat { topBarRow + headerScrimFade }
 
     /// 帯に 残り時間を 出すか(夜は まんなかに 大きく 出る ので 帯では 出さない ・ 同じ 数を 2回 出さない)
     static func filmBarShowsNumber(_ s: FilmStatus) -> Bool { !s.night }
 
-    /// 帯の コマ i が 埋まって いるか(夜は 前の 日の 窓 なので「今日」の コマに しない)
+    /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
+    /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
+    static func filmBarShowsFrames(_ s: FilmStatus) -> Bool { !s.night }
+
+    /// 帯の コマ i が 埋まって いるか(夜は コマ ごと 出さない)
     static func filmBarFrameUsed(_ i: Int, shots: Int, status: FilmStatus) -> Bool {
         !status.night && i < min(3, max(0, shots))
     }
@@ -817,16 +825,14 @@ extension HomeV134Rules {
     }
 }
 
-/// 段階55:iOS 26 の フィードの 上の バーを 登録して、上の ふちも システムの やわらかい ふちに する(下は BarEdgeFadeV136)。
-/// height が 0 の 時(0人 Home ・ iOS 26 より 前)は なにも しない
+/// 段階55:iOS 26 の フィードの 上の ふち。システムの ふち(safeAreaBar + scrollEdgeEffect)は スクロールした 見出しを
+/// 上の グラデの 上に 透かして 描いた(ベル ・ ロゴの 真下で 読めた)ので、上は システムの ふちを 消し、Home の 黒の グラデ 1つで 消す。
+/// enabled が false の 時(0人 Home ・ iOS 26 より 前)は なにも しない
 struct TopBarEdgeV55: ViewModifier {
-    var height: CGFloat
+    var enabled: Bool
     func body(content: Content) -> some View {
-        if height > 0, #available(iOS 26.0, *) {
-            content
-                // 完全に 透明だと 効果が 出ない。ほぼ 透明の 板を バーとして 登録する
-                .safeAreaBar(edge: .top, spacing: 0) { Rectangle().fill(Color.black.opacity(0.01)).frame(height: height).allowsHitTesting(false).accessibilityHidden(true) }
-                .scrollEdgeEffectStyle(.soft, for: .top)
+        if enabled, #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
         } else {
             content
         }

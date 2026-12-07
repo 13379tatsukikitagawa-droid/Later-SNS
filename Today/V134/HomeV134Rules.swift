@@ -48,10 +48,11 @@ enum HomeV134Rules {
         filmDone && shots >= 3 ? LTCopy.filmDoneTitle : fallback
     }
 
-    /// F-B-11:今日の フィルムの バーの 読み上げの 値「あと7時間5分。3枚中1枚」(0枚の 日は 残り時間 だけ)。1分ごとに 作りなおす
+    /// F-B-11:今日の フィルムの バーの 読み上げの 値「あと7時間5分。3枚中1枚」(0枚の 日は 残り時間 だけ)。1分ごとに 作りなおす。
+    /// 段階55:夜は 帯に コマを 出さない ので 枚数も 言わない(見た目と 合わせる)
     static func filmAccessibilityValue(_ s: FilmStatus, shots: Int, now: Date) -> String {
         var parts = [LTCopy.a11yRemaining(time: spokenDuration(s.target.timeIntervalSince(now)))]
-        if shots > 0 { parts.append(spokenProgress(min(3, shots) - 1, of: 3)) }
+        if shots > 0, !s.night { parts.append(spokenProgress(min(3, shots) - 1, of: 3)) }
         return parts.joined(separator: "。")
     }
 

@@ -4,7 +4,7 @@ import SwiftUI
 @testable import Later_再度
 
 // 段階55(監査 3-A ・ 2-5 の Home):オフラインの 帯で バーを 動かさない ・ 数の 丸を 1色に ・ タブの 色 ・ 左右の 余白 16 ・
-// 写真の 読みこみ / 失敗 ・ 上の ふち ・ フィルムの 帯の 札 ・ シートを 中身の 高さに ・ 銀の グラデを 白に ・ まだの 人を 1列に ・ GOOD MORNING の 束。
+// 写真の 読みこみ / 失敗 ・ 上の ふち ・ フィルムの 帯の 札 ・ シートを 中身の 高さに ・ 銀の グラデを 白に ・ まだの 人を 1列に。
 // ソースを 読む テストは、ソースが 手元に ある 時だけ 見る(Stage53Source と 同じ)。
 
 struct Stage55HomeTests {
@@ -13,13 +13,18 @@ struct Stage55HomeTests {
 
     // MARK: フィルムの 帯
 
-    @Test("帯:夜は 数字を 出さない(まんなかに 大きく 出る)・ コマも 空(前の 日の 窓を「今日」に しない)")
+    @Test("帯:夜は 数字も コマも 出さない(まんなかの 消灯の チェキと 食いちがわない)・ 読み上げも 枚数を 言わない")
     func filmBarNight() {
         let night = HomeV134Rules.filmStatus(shots: 2, now: at(8, 30), calendar: tokyo)
         #expect(!HomeV134Rules.filmBarShowsNumber(night))
+        #expect(!HomeV134Rules.filmBarShowsFrames(night))
         for i in 0..<3 { #expect(!HomeV134Rules.filmBarFrameUsed(i, shots: 2, status: night)) }
+        let spokenNight = HomeV134Rules.filmAccessibilityValue(night, shots: 2, now: at(8, 30))
+        #expect(!spokenNight.contains("枚") && spokenNight.contains("30分"))
         let day = HomeV134Rules.filmStatus(shots: 2, now: at(13, 0), calendar: tokyo)
         #expect(HomeV134Rules.filmBarShowsNumber(day))
+        #expect(HomeV134Rules.filmBarShowsFrames(day))
+        #expect(HomeV134Rules.filmAccessibilityValue(day, shots: 2, now: at(13, 0)).hasSuffix(HomeV134Rules.spokenProgress(1, of: 3)))
         #expect(HomeV134Rules.filmBarFrameUsed(0, shots: 2, status: day) && HomeV134Rules.filmBarFrameUsed(1, shots: 2, status: day))
         #expect(!HomeV134Rules.filmBarFrameUsed(2, shots: 2, status: day))
         #expect(!HomeV134Rules.filmBarFrameUsed(0, shots: -1, status: day))
@@ -43,23 +48,27 @@ struct Stage55HomeTests {
 
     // MARK: 上の バー
 
-    @Test("フィードの 上の 余白:バーを 登録しても しなくても 中身の 位置は 同じ ・ 0人 Home には 登録しない")
+    @Test("フィードの 上の 余白:バーの 下から 10(iOS 26 でも 同じ ・ システムの 上の ふちは 消して グラデ 1つ)")
     func feedTopBar() {
         let safeTop: CGFloat = 59
-        let modern = HomeV134Rules.feedTopBarHeight(modern: true, safeTop: safeTop, noFriends: false)
-        #expect(modern == safeTop + HomeV134Rules.topBarRow)
-        #expect(HomeV134Rules.feedTopBarHeight(modern: true, safeTop: safeTop, noFriends: true) == 0)
-        #expect(HomeV134Rules.feedTopBarHeight(modern: false, safeTop: safeTop, noFriends: false) == 0)
-        #expect(modern + HomeV134Rules.feedTopPadding(safeTop: safeTop, topBar: modern) == HomeV134Rules.feedTopPadding(safeTop: safeTop, topBar: 0))
-        #expect(HomeV134Rules.feedTopPadding(safeTop: safeTop, topBar: 0) == safeTop + 66)
+        #expect(HomeV134Rules.feedTopPadding(safeTop: safeTop) == safeTop + HomeV134Rules.topBarRow + 10)
+        guard let home = Stage53Source.text("Today/V134/HomeV134View.swift") else { return }
+        #expect(home.contains(".scrollEdgeEffectHidden(true, for: .top)"))
+        #expect(!home.contains("safeAreaBar(edge: .top"))
     }
 
-    @Test("上の グラデは 上ほど 濃い(明るい 写真でも ロゴ ・ ベルが 沈まない)")
+    @Test("上の グラデ:バーの 列の 下まで ほぼ 黒(スクロールした 見出しが バーの 下で 読めない)・ その 下で 0 へ")
     func headerScrim() {
-        let s = HomeV134Rules.headerScrim
-        #expect(s.first?.opacity ?? 0 >= 0.9 && s.last?.opacity == 0)
-        #expect(zip(s, s.dropFirst()).allSatisfy { $0.opacity >= $1.opacity && $0.location < $1.location })
-        #expect(HomeV134Rules.headerScrimHeight > 84)
+        for safeTop: CGFloat in [0, 20, 59, 62] {          // ホームボタンの 機種 ・ SE ・ iPhone 16
+            let s = HomeV134Rules.headerScrim(safeTop: safeTop)
+            let h = safeTop + HomeV134Rules.headerScrimHeight
+            #expect(s.first?.opacity ?? 0 >= 0.95 && s.last?.opacity == 0)
+            #expect(zip(s, s.dropFirst()).allSatisfy { $0.opacity >= $1.opacity && $0.location < $1.location })
+            // バーの 列の 下(safeTop + topBarRow)までは 0.95 より 濃い
+            let solidUntil = s.filter { $0.opacity >= 0.95 }.map(\.location).max() ?? 0
+            #expect(solidUntil * h >= safeTop + HomeV134Rules.topBarRow - 0.5)
+        }
+        #expect(HomeV134Rules.headerScrimHeight > HomeV134Rules.topBarRow)
     }
 
     @Test("タブ:選んだ タブは 白 ・ # は ライム(撮れない 間は 灰)")
@@ -92,19 +101,32 @@ struct Stage55HomeTests {
         #expect(LTCopy.s55PendingTitle == "まだひらいていない")
     }
 
-    // MARK: GOOD MORNING
+    // MARK: 友だちの 写真の 読みこみ
 
-    @Test("GOOD MORNING:低い 画面では 小さく ・ 束は 前ほど まっすぐ")
-    func goodMorningLayout() {
-        #expect(GoodMorningLayoutV55.isShort(height: 647))      // SE(セーフエリアの 中)
-        #expect(!GoodMorningLayoutV55.isShort(height: 793))     // iPhone 16
-        #expect(abs(GoodMorningLayoutV55.tilt(0, of: 3)) < abs(GoodMorningLayoutV55.tilt(1, of: 3)))
-        #expect(abs(GoodMorningLayoutV55.tilt(1, of: 3)) < abs(GoodMorningLayoutV55.tilt(2, of: 3)))
-        #expect(abs(GoodMorningLayoutV55.tilt(0, of: 1)) <= 3)
-        #expect(GoodMorningLayoutV55.bundleCount(times: 3, waiting: 2) == 2)
-        #expect(GoodMorningLayoutV55.bundleCount(times: 3, waiting: 0) == 3)
-        #expect(GoodMorningLayoutV55.bundleCount(times: 5, waiting: 5) == 3)
-        #expect(GoodMorningLayoutV55.bundleCount(times: 1, waiting: 3) == 1)
+    @Test("写真が まだ 無い 時:取って いる 間は 失敗と 言わない ・ 失敗は 本当に とれなかった 時 だけ ・ 電波なし ・ フィードごとの 失敗は 写真ごとに 並べない")
+    func photoLoadRules() {
+        typealias R = FeedPhotoLoadRulesV55
+        // 起動 直後の 長い 取得(ensureMe → … → loadImages)の 間は 何秒 たっても ぐるぐる
+        #expect(R.state(hasKey: true, offline: false, feedFailed: false, loading: true, photoFailed: false, idleTimedOut: false) == .loading)
+        #expect(R.state(hasKey: true, offline: false, feedFailed: false, loading: true, photoFailed: true, idleTimedOut: true) == .loading)
+        // 取得が 終わって この 写真が とれなかった → ［もう一度］
+        #expect(R.state(hasKey: true, offline: false, feedFailed: false, loading: false, photoFailed: true, idleTimedOut: false) == .failed)
+        // 何も 取って いない まま 来ない(ディスクの 絵が 読めない など)→ 時間で ［もう一度］
+        #expect(R.state(hasKey: true, offline: false, feedFailed: false, loading: false, photoFailed: false, idleTimedOut: true) == .failed)
+        #expect(R.state(hasKey: true, offline: false, feedFailed: false, loading: false, photoFailed: false, idleTimedOut: false) == .loading)
+        // 電波なし ・ フィードごと 読めない ・ 取りに 行けない 写真は 静かな 絵(上の 帯 / 行が 知らせる)
+        #expect(R.state(hasKey: true, offline: true, feedFailed: false, loading: false, photoFailed: true, idleTimedOut: true) == .quiet)
+        #expect(R.state(hasKey: true, offline: false, feedFailed: true, loading: false, photoFailed: false, idleTimedOut: true) == .quiet)
+        #expect(R.state(hasKey: false, offline: false, feedFailed: false, loading: false, photoFailed: false, idleTimedOut: true) == .quiet)
+    }
+
+    @Test("人の 丸の 色:Home の 丸(LTAvatar)と 押して ひらく 画面(HomeV134Parts.color)で 同じ 人は 同じ 色")
+    func avatarColorMatches() {
+        for (name, id) in [("れな", "rena"), ("あや", "aya"), ("そら", ""), ("you", "")] {
+            #expect(HomeV134Parts.color(name, id: id) == LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: id)))
+        }
+        #expect(HomeV134Parts.color("ひなた") == LTAvatarRules.color(for: "ひなた"))
+        #expect(LTAvatarRules.palette.contains(HomeV134Parts.color("ゆい")))
     }
 
     // MARK: ソース(部品へ 置きかえ ・ 決まり)
@@ -165,19 +187,22 @@ struct Stage55HomeTests {
         #expect(!cards.contains("LinearGradient(colors: [.white, LTColor.tagGray]"))
     }
 
-    @Test("友だちの 写真:来る までは 読みこみの 形(待った 時間 ・ 日付は 写真が 出てから)・ 5秒で LTErrorRow")
+    @Test("友だちの 写真:来る までは 読みこみの 形(待った 時間 ・ 日付は 写真が 出てから)・ 状態は FriendFeedStore から ・ めくると 待ちなおす")
     func photoLoadingState() {
-        guard let cards = Stage53Source.text("Today/V134/HomeV134Cards.swift") else { return }
-        #expect(cards.contains("FeedPhotoPendingV55(locked: !p.opened"))
+        guard let cards = Stage53Source.text("Today/V134/HomeV134Cards.swift"), let store = Stage53Source.text("CloudKit/FriendFeedStore.swift") else { return }
+        #expect(cards.contains("FeedPhotoPendingV55(locked: !p.opened, key: p.id, imageKey: p.imageKey)\n                        .id(p.id)"))
         #expect(cards.contains("if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured {\n                    WaitedBadgeV171"))
-        #expect(cards.contains("LoadingRulesV171.timeout") && cards.contains("LTErrorRow {") && cards.contains("LTSpinner()"))
+        #expect(cards.contains("FeedPhotoLoadRulesV55.state(") && cards.contains("LTErrorRow {") && cards.contains("LTSpinner()"))
+        #expect(cards.contains("store.retryPhoto(imageKey)"))
+        #expect(!cards.contains("refresh(\"写真をもう一度\")"))          // ［もう一度］は 取得中に 捨てられる refresh を 直に 呼ばない
+        #expect(store.contains("photoFailed.insert(k)") && store.contains("func retryPhoto("))
     }
 
-    @Test("GOOD MORNING:まんなかに 鍵つきの 束 ・ 説明は 1行(同じ ことを 2回 言わない)")
+    @Test("GOOD MORNING:並びは s59 に まかせる(説明の 2行を のこす ・「1枚撮るたびに1枚」を 言う)・ 字は 白 1色")
     func goodMorningSource() {
         guard let gm = Stage53Source.text("Today/V134/MorningNightV134.swift") else { return }
-        #expect(gm.contains("bundle(width:"))
-        #expect(gm.contains("GoodMorningLayoutV55.lockBadge"))
-        #expect(!gm.contains("Text(LTCopy.morningSub)"))
+        #expect(gm.contains("Text(LTCopy.morningSub)"))
+        #expect(!gm.contains("GoodMorningLayoutV55"))
+        #expect(LTCopy.morningSub.contains("1枚撮るたびに"))
     }
 }
