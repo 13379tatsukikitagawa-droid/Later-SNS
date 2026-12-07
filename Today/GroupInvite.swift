@@ -709,9 +709,7 @@ struct InviteQROverlay: View {
 
     @MainActor
     private func savePassImage() {
-        let renderer = ImageRenderer(content: passCard.frame(width: 320))
-        renderer.scale = UIScreen.main.scale
-        guard let image = renderer.uiImage else { return }
+        guard let image = LTExportImage.uiImage(scale: UIScreen.main.scale, { passCard.frame(width: 320) }) else { return }   // 段階26:字は 標準の 大きさ
         Task {
             if PHPhotoLibrary.authorizationStatus(for: .addOnly) == .notDetermined {
                 _ = await PHPhotoLibrary.requestAuthorization(for: .addOnly)

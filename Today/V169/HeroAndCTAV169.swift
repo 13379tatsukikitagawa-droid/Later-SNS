@@ -290,6 +290,16 @@ struct InviteShotPressV169: ButtonStyle {
             }
     }
 }
+/// 段階26:［撮って招待］の 外の 光(v169 の 値の まま)。ぼかしの 半径は 変えず、2枚の opacity で 切りかえる
+enum InviteShotGlowV169 {
+    struct Layer: Equatable { let inset: CGFloat; let blur: CGFloat; let y: CGFloat }
+    enum Kind { case rest, pressed }
+    static let rest = Layer(inset: 14, blur: 15, y: 16)
+    static let pressed = Layer(inset: 12, blur: 9, y: 8)
+    static func opacity(of kind: Kind, pressed isPressed: Bool) -> Double {
+        switch kind { case .rest: isPressed ? 0 : 1; case .pressed: isPressed ? 1 : 0 }
+    }
+}
 private struct InviteShotPressedKeyV169: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var inviteShotPressedV169: Bool { get { self[InviteShotPressedKeyV169.self] } set { self[InviteShotPressedKeyV169.self] = newValue } } }
 
@@ -313,10 +323,18 @@ private struct InviteShotLabelV169: View {
         .frame(maxWidth: .infinity).frame(height: ShotButtonSpecV158.height)
         .background { face }
         .background {                                                                       // 外の 光(弱め):ライム 65%・y16・ぼかし30・広がり -14(押すと y8・広がり -12)
-            Capsule().fill(LTColor.lime.opacity(0.65)).padding(pressed ? 12 : 14).blur(radius: pressed ? 9 : 15).offset(y: pressed ? 8 : 16)
-                .allowsHitTesting(false)
+            // 段階26:ぼかしの 半径を アニメ しない。2枚(ふだん / 押した)を 用意して opacity で 切りかえる(止まった 形は 前と 同じ)
+            ZStack {
+                glow(InviteShotGlowV169.rest).opacity(InviteShotGlowV169.opacity(of: .rest, pressed: pressed))
+                glow(InviteShotGlowV169.pressed).opacity(InviteShotGlowV169.opacity(of: .pressed, pressed: pressed))
+            }
+            .allowsHitTesting(false)
         }
         .contentShape(Capsule())
+    }
+
+    private func glow(_ g: InviteShotGlowV169.Layer) -> some View {
+        Capsule().fill(LTColor.lime.opacity(0.65)).padding(g.inset).blur(radius: g.blur).offset(y: g.y)
     }
 
     private var face: some View {

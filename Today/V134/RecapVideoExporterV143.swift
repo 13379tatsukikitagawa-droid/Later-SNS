@@ -95,10 +95,10 @@ enum RecapVideoExporterV143 {
         writer.startSession(atSourceTime: .zero)
         var frame = 0
         for (i, scene) in scenes.enumerated() where counts[i] > 0 {
-            let view = RecapStillV143(scene: scene, destCode: destCode, name: name, range: range, people: people, allPhotos: all)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = size.width / 360
-            guard let image = renderer.uiImage, let buffer = pixelBuffer(from: image, size: size) else { writer.cancelWriting(); return nil }
+            let image = LTExportImage.uiImage(scale: size.width / 360) {     // 段階26:字は 標準の 大きさ(360pt の 枠から はみ出さない)
+                RecapStillV143(scene: scene, destCode: destCode, name: name, range: range, people: people, allPhotos: all)
+            }
+            guard let image, let buffer = pixelBuffer(from: image, size: size) else { writer.cancelWriting(); return nil }
             for _ in 0..<counts[i] {
                 while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 5_000_000) }
                 guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(RecapVideoRulesV143.fps))) else { writer.cancelWriting(); return nil }

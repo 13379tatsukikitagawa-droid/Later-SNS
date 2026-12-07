@@ -84,10 +84,6 @@ struct HomeMoon: View {
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())
         .gesture(gesture)
-        .onAppear {
-            guard !reduceMotion else { return }
-            isBreathing = true
-        }
         .accessibilityElement()
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(accessibilityHint)
@@ -121,7 +117,7 @@ struct HomeMoon: View {
                 .scaleEffect(launchGlowScale)
                 .offset(y: -40)
                 .opacity(launchGlowOpacity ?? (reduceMotion ? 0.7 : (isBreathing ? 1 : 0.45)))
-                .repeatingAnimation(.easeInOut(duration: breathPeriod / 2), value: isBreathing)
+                .repeatingAnimation(.easeInOut(duration: breathPeriod / 2), value: $isBreathing)   // 段階26:見えない ・ 裏 ・ 視差を へらす では もどして 止める
                 .allowsHitTesting(false)
 
             // 長押し:地球の中心から、緑の光がひろがる
@@ -237,7 +233,7 @@ struct HomeMoon: View {
             let title = titleText
             VStack(spacing: 6) {
                 Text(title)
-                    .font(Typo.ui(900, 25))
+                    .font(LTFont.fixed(25, weight: .black))      // 段階26:下の `.dynamicTypeSize(.large)` の 中(大きく しない)= Typo.ui(900, 25) の .large
                     .tracking(-0.5)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -246,7 +242,7 @@ struct HomeMoon: View {
                     .padding(.top, 28 - 11)
                 if let subtitle = subtitleText(progress: p), !dynamicTypeSize.isAccessibilitySize {
                     MoonSubtitle(text: subtitle)
-                        .font(Typo.label(10.5, bold: true))
+                        .font(LTFont.fixed(10.5, weight: .heavy).monospacedDigit())   // 段階26:= Typo.label(10.5) の .large
                         .tracking(1.47)
                         .lineLimit(1)
                         .padding(.top, 2)

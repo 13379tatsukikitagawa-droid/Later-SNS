@@ -43,20 +43,22 @@ enum PileShadowV159 {
     static let pad: CGFloat = 64
     private static var cache: [String: UIImage] = [:]
 
-    static func image(sealed: Bool, scale: CGFloat) -> UIImage? {
+    /// 段階26:描く 所(ImageRenderer 2回)だけ メイン。影を 取りだす 画素の ループ(約68万画素)は 裏で
+    static func image(sealed: Bool, scale: CGFloat) async -> UIImage? {
         let key = "\(sealed)-\(scale)"
         if let c = cache[key] { return c }
         let card = ChekiCardV159(index: sealed ? 1 : 0)
-        guard let full = render(card.shadowed, scale: scale), let face = render(card.face, scale: scale),
-              let out = shadowOnly(full: full, face: face, scale: scale) else { return nil }
+        guard let full = render(card.shadowed, scale: scale) else { return nil }
+        await Task.yield()                                        // 2枚の 間で 1度 ゆずる(1コマに まとめて 描かない)
+        guard let face = render(card.face, scale: scale) else { return nil }
+        let pair = PileShadowPairV159(full: full, face: face)
+        guard let out = await Task.detached(priority: .userInitiated, operation: { shadowOnly(full: pair.full, face: pair.face, scale: scale) }).value else { return nil }
         cache[key] = out
         return out
     }
 
     static func render(_ view: some View, scale: CGFloat) -> CGImage? {
-        let r = ImageRenderer(content: view.padding(pad))
-        r.scale = scale
-        return r.cgImage
+        LTExportImage.cgImage(scale: scale) { view.padding(pad) }
     }
 
     /// 影だけの 黒い 絵:a = (A紙+影 − A紙) / (1 − A紙)。紙が 不透明な 所は 0(紙の 下で 見えない)
@@ -90,12 +92,20 @@ enum PileShadowV159 {
     }
 }
 
+/// 裏へ 渡す 2枚(CGImage は 書きかえ できない 絵)
+struct PileShadowPairV159: @unchecked Sendable {
+    let full: CGImage
+    let face: CGImage
+}
+
 // MARK: チェキ 1枚
 
 struct ChekiCardV159: View {
     let index: Int
     /// F-B-13:影(2つ)を 焼いた 絵(PileShadowV159)。nil = 前の とおり 毎回 影を 描く(焼けなかった 時・見本どり)
     var bakedShadow: UIImage? = nil
+    /// 段階26:右下の 日付(舞台が 1回 作って 渡す。nil = ここで 作る)
+    var stampText: String? = nil
     private var sealed: Bool { PileMathV159.isSealed(index) }
     private var photoName: String { PileSamplesV159.photoName(index) }
     private let shade = Color(hex6: 0xF3F1EA)
@@ -142,7 +152,7 @@ struct ChekiCardV159: View {
     }
 
     private var stamp: some View {
-        Text(PileSamplesV159.stamp(index)).font(LTFont.stamp(8.5)).tracking(8.5 * 0.04).foregroundStyle(LTColor.stamp)
+        Text(stampText ?? PileSamplesV159.stamp(index)).font(LTFont.stamp(8.5)).tracking(8.5 * 0.04).foregroundStyle(LTColor.stamp)
             .shadow(color: Color(red: 1, green: 0.47, blue: 0.12).opacity(0.7), radius: 2).padding(.trailing, 6).padding(.bottom, 5)
     }
     private var tape: some View {
@@ -241,6 +251,8 @@ struct PileStageV159: View {
     @State private var flash = 0.0
     /// F-B-13:焼いた 影(封なし / 封あり)。焼ける まで は 前の とおり 毎回 描く
     @State private var shadows: [Bool: UIImage] = [:]
+    /// 段階26:16枚の 日付の 字(毎コマ 作らない。出た 時に 1回)
+    @State private var stamps: [String] = PileSamplesV159.stamps()
 
     var body: some View {
         GeometryReader { g in
@@ -259,7 +271,7 @@ struct PileStageV159: View {
                         ForEach(0..<PileMathV159.count, id: \.self) { i in
                             let f = reduceMotion ? PileMathV159.still(i) : PileMathV159.flight(i, time: time)
                             let p = PileMathV159.position(i, flight: f, center: center)
-                            ChekiCardV159(index: i, bakedShadow: shadows[PileMathV159.isSealed(i)])
+                            ChekiCardV159(index: i, bakedShadow: shadows[PileMathV159.isSealed(i)], stampText: stamps.indices.contains(i) ? stamps[i] : nil)
                                 .scaleEffect(f.scale).rotationEffect(.degrees(f.rotation)).opacity(f.opacity)
                                 .position(x: p.x, y: p.y - 2)
                                 .zIndex(f.z)
@@ -301,10 +313,12 @@ struct PileStageV159: View {
         }
         .frame(height: stageHeight)
         .task(id: displayScale) {                                                  // F-B-13:影は 1回だけ 焼いて 使いまわす
+            await Task.yield()                                                     // 段階26:最初の コマを 先に 出す(焼ける まで は 前の とおり 毎回 描く)
             var out: [Bool: UIImage] = [:]
-            for sealed in [false, true] { out[sealed] = PileShadowV159.image(sealed: sealed, scale: displayScale) }
+            for sealed in [false, true] { out[sealed] = await PileShadowV159.image(sealed: sealed, scale: displayScale) }
             shadows = out
         }
+        .onAppear { let s = PileSamplesV159.stamps(); if s != stamps { stamps = s } }                             // 段階26:日を またいで もどった 時だけ 作りなおす
         .accessibilityElement(children: .contain)
     }
 

@@ -58,9 +58,11 @@ enum RecapSceneV143: Hashable {
 final class RecapModelV143: ObservableObject {
     @Published private(set) var index = 0
     @Published private(set) var sceneProgress: Double = 0
-    @Published private(set) var paused = false
+    @Published private(set) var paused = false { didSet { syncClock() } }
+    /// 段階26:上に シートが ある ・ 裏 の 間(画面から)。時計を 休ませる
+    var covered = false { didSet { syncClock() } }
     let scenes: [RecapSceneV143]
-    private let clock = FrameClock()
+    let clock = FrameClock()
 
     init(scenes: [RecapSceneV143]) {
         self.scenes = scenes
@@ -71,7 +73,7 @@ final class RecapModelV143: ObservableObject {
 
     func play() { paused = false; clock.start() }
     func stop() { clock.stop() }
-    func restart() { index = 0; sceneProgress = 0; play() }
+    func restart() { index = 0; sceneProgress = 0; syncClock(); play() }
 
     func togglePause() {
         guard !isEnded else { return }
@@ -85,8 +87,12 @@ final class RecapModelV143: ObservableObject {
         if sceneProgress >= 1 {
             sceneProgress = 0
             index = min(index + 1, scenes.count - 1)
+            if isEnded { syncClock() }
         }
     }
+
+    /// 段階26:一時停止 ・ おわり ・ 上に シート ・ 裏 では 1コマの 時計(120Hz)を 休ませる
+    private func syncClock() { clock.isPaused = paused || covered || isEnded }
 
     /// 上の 細い バー(おわりの 分は 出さない)。0〜1
     func barFill(_ k: Int) -> Double { k < index ? 1 : (k == index ? sceneProgress : 0) }
@@ -103,6 +109,7 @@ struct TripRecapV143View: View {
 
     @StateObject private var model: RecapModelV143
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var shareImage: UIImage?
     @State private var showShare = false
     @State private var toast: String?
@@ -133,6 +140,7 @@ struct TripRecapV143View: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.25) : .easeOut(duration: 0.2), value: model.index)
         .onAppear { model.play() }
         .onDisappear { model.stop() }
+        .onChange(of: showShare || scenePhase != .active, initial: true) { _, c in model.covered = c }   // 段階26:シートの 下 ・ 裏 では 時計を 休ませる
         .onKeyPress(.space) { model.togglePause(); return .handled }
         .sheet(isPresented: $showShare) { if let videoURL { ShareSheet(activityItems: [videoURL]) { _ in showShare = false } } else if let shareImage { ShareSheet(activityItems: [shareImage]) { _ in showShare = false } } }
     }
@@ -264,7 +272,8 @@ struct TripRecapV143View: View {
     /// 「みんなの1日」を 1枚絵(9:16)に して 保存 / 共有(動画の 書き出しが できない 時の 予備)
     @MainActor private func exportGrid(save: Bool) {
         guard let grid = model.scenes.compactMap({ s -> [RecapPhotoV143]? in if case .grid(let ps, _) = s { return ps } else { return nil } }).first else { return }
-        let card = ZStack {
+        // 段階26:字は 標準の 大きさ(360×640 の 枠から はみ出さない)。View は 書き出しの 中で 作る
+        let img = LTExportImage.uiImage(scale: 3) { ZStack {
             Color.black
             VStack(spacing: 18) {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(16, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
@@ -272,9 +281,8 @@ struct TripRecapV143View: View {
                 RecapGridV143(photos: grid).padding(.horizontal, 28)
                 Text("\(name) · \(range)").font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
             }
-        }.frame(width: 360, height: 640)
-        let r = ImageRenderer(content: card); r.scale = 3
-        guard let img = r.uiImage else { return }
+        }.frame(width: 360, height: 640) }
+        guard let img else { return }
         if save {
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
             LTHaptics.play(.success)

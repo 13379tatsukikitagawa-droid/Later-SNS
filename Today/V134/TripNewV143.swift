@@ -179,7 +179,7 @@ struct TripNewV143View: View {
             ForEach(Array(TripNewV143Rules.Rows.all.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(row.title).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
-                    MarqueeFlow(words: row.words, secondsPerLoop: row.seconds, reverse: row.reverse) { w in
+                    MarqueeFlow(words: row.words, secondsPerLoop: row.seconds, reverse: row.reverse, paused: showShare) { w in
                         Button { LTHaptics.play(.select); name = w; focused = false } label: {
                             Text(w).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(cleanName == w ? LTColor.limeInk : .white).padding(.horizontal, 16).frame(height: 44)
                                 .background(cleanName == w ? Color.white : LTColor.surface1, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
@@ -421,8 +421,7 @@ struct TripNewV143View: View {
         guard let m = made else { return }
         let stub = TripStubView(code3: TripV143Rules.destinationCode(cleanName), destination: cleanName, dates: stubDates, shortCode: TripV143Rules.code(name: cleanName, id: m.groupID ?? UUID()),
                                 joinLink: link?.text ?? m.link, correction: link?.correction ?? .m, style: .issued(stamp: "ISSUED " + Self.nowClock), width: 314).padding(24).background(Color(hex6: 0x0B0B0D))
-        let r = ImageRenderer(content: stub); r.scale = 3
-        guard let img = r.uiImage else { return }
+        guard let img = LTExportImage.uiImage(scale: 3, { stub }) else { return }   // 段階26:字は 標準の 大きさ
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
         LTHaptics.play(.tap)
         toastCenter.show("保存しました", kind: .success)

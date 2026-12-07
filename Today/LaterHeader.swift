@@ -54,8 +54,9 @@ struct LaterHeaderSchedule: TimelineSchedule {
 // MARK: - フォント(入っていなければ、システムの字にもどす。フォントのファイルは足さない)
 
 private enum HeaderFont {
+    /// 段階26:ロゴは `.dynamicTypeSize(.large)` の 中(大きく しない)。Typo.ui(900, 31) の .large と 同じ 字
     static func logo() -> Font {
-        Typo.ui(900, 31)
+        LTFont.fixed(31, weight: .black)
     }
 
     static func label() -> Font {

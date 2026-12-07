@@ -164,10 +164,7 @@ struct ShareCardScreenV134: View {
 
     /// 9:16(1080×1920)の 1枚に 書き出す。写真は チェキの 質感の まま
     @MainActor private func render() -> UIImage? {
-        let r = ImageRenderer(content: ShareCardArt(kind: kind, image: image, captured: captured, tag: tag))
-        r.scale = 4
-        r.isOpaque = false
-        return r.uiImage
+        LTExportImage.uiImage(scale: 4) { ShareCardArt(kind: kind, image: image, captured: captured, tag: tag) }   // 段階26:字は 標準の 大きさ
     }
 
     private func post() { guard let img = render() else { return }; exported = img; LTHaptics.play(.posted); showShare = true }

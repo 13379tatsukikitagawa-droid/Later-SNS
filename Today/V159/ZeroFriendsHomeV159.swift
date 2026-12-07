@@ -283,9 +283,7 @@ struct StoryShareSheetV157: View {
         LTHaptics.tap()
         UIPasteboard.general.string = link
         var items: [Any] = []
-        let r = ImageRenderer(content: StoryStickerV157(handle: handle).padding(8))
-        r.scale = 3
-        if let png = r.uiImage { items.append(png) }
+        if let png = LTExportImage.uiImage(scale: 3, { StoryStickerV157(handle: handle).padding(8) }) { items.append(png) }   // 段階26:字は 標準の 大きさ
         items.append(link)
         shareItems = items
     }

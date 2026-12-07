@@ -117,7 +117,7 @@ enum DebugRouter {
         // 暗い キーボードは 下の `overrideUserInterfaceStyle = .dark` で 出す
         hide()
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
-        let vc = UIHostingController(rootView: view.dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))   // 段階22:窓に じかに 置くと scenePhase が 来ない(くり返しの 部品が 止まった ままに ならない ように)
+        let vc = UIHostingController(rootView: view.modifier(LTTypeScaleSync()).dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))   // 段階22:窓に じかに 置くと scenePhase が 来ない(くり返しの 部品が 止まった ままに ならない ように)
         vc.view.frame = window.bounds
         vc.view.backgroundColor = .clear
         vc.overrideUserInterfaceStyle = .dark
