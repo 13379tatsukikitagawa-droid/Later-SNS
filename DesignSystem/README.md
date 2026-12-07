@@ -32,7 +32,7 @@
 | 動き | `LTMotion.tap`・`.sheet`・`.card`・`.reveal`・`.list`(視差効果を減らす:`LTMotion.motion(_, reduceMotion:)`) | 生の `.spring(…)`(66通り)・`easeOut(duration:)`(40通り)・`LGMotion` | `LTTheme.swift` |
 | トースト | `@Environment(\.ltToast)`・`.ltToastHost` | 自前のトースト(`Stage03bToastTests.legacyToastFiles`) | `LTToast.swift` |
 | 振動 | `LTHaptics.play(.名前)`(押した時の tick は `LTPressStyle` が鳴らす) | `Haptics.play` を画面で直に呼ぶ所 | `LTHaptics.swift` |
-| チャット(段階61) | `ChatKit`(決まり)・`ChatBubble`・`ChatTextBubble`・`ChatStickerView`・`ChatMessageRow`・`ChatDayDivider`・`ChatTimeLine`・`ChatSystemLine`・`ChatReadLine`・`ChatStatusLine`・`ChatReactionBadge`・`ChatReactionBar`・`ChatFocusOverlay`・`ChatPhotoCheki`・`ChatPhotoPlaceholder`・`ChatInputBar`・`ChatOfflineBar`・`.chatBottomBar { }` | Trip・個人の部屋・1対1 で別々の吹き出し・入力・区切り(`ChatColors`・`ChatDivider`・クリーム地の DM) | `ChatKit.swift` |
+| チャット(段階61) | `ChatKit`(決まり)・`ChatBubble`・`ChatTextBubble`・`ChatStickerView`・`ChatMessageRow`・`ChatDayDivider`・`ChatTimeLine`・`ChatSystemLine`・`ChatReadLine`・`ChatStatusLine`・`ChatReactionBadge`・`ChatReactionBar`・`ChatFocusOverlay`(`ChatFocusLayout`・`.chatFocusSource(_:)`)・`.chatBubbleGestures(onDoubleTap:onLongPress:)`・`ChatPhotoCheki`・`ChatPhotoPlaceholder`・`ChatInputBar`・`ChatOfflineBar`・`.chatBottomBar { }` | Trip・個人の部屋・1対1 で別々の吹き出し・入力・区切り(`ChatColors`・`ChatDivider`・クリーム地の DM) | `ChatKit.swift` |
 
 ## 2. 決まり
 
@@ -81,7 +81,11 @@
 - 区切りは「Day N」(チャットでセリフはここだけ)+ 日付 + 細い線。時刻は15分あいた所だけ。既読は自分の最後の下に1行(読んだ人の小さな丸3つまで)。
 - 入力はガラスのカプセル1本(+ は横のガラスの丸)。字がある時だけライムの ↑(ライムはこれ1つ)。送る触感は `LTHaptics.play(.sent)` を1回。送った物は下からばねで(`ChatKit.insertion`・視差効果を減らすでは不透明度だけ)。
 - リアクションは長押し(`ChatFocusOverlay`:暗く・1.04倍・上に5つ・下に操作)かダブルタップ(ハート)。保存は今ある `GroupChatSticker`(1人1つ・スキーマは変えない)。角に小さく + 2つ以上で数の丸。
-- 0件は `LTEmpty`、オフラインは `ChatOfflineBar`、写真がまだ来ない時は `ChatPhotoPlaceholder`(「写真」の字の吹き出しにしない)。入力中・自動の返事は作らない。
+- 長押しの重ねは元の位置に浮く(`.chatFocusSource` で元の枠を渡し、重ねている間は元をかくす。上下に入りきらない時だけ `ChatFocusLayout` で画面の中へ)。長押し・ダブルタップは `.chatBubbleGestures`(UIKit の認識。SwiftUI の `onLongPressGesture` を ScrollView の中で使わない)。
+- 角のリアクションは Button(押せる所44pt・見た目26)。リアクションの保存・消しに失敗したら画面を前にもどしてトーストで知らせる(だまって捨てない)。
+- 写真が端末に無い時は `ChatPhotoPlaceholder`(小さな吹き出し):はじめは写真の絵だけ(字を出さない)→5秒で来なければ / つながっていなければ「この写真は見られません」。大きな灰色のチェキで画面をうめない。
+- 取り消しは個人の部屋だけ(送信中は出さない・失敗したらもどして知らせる)。Trip のチャットには置かない。
+- 0件は `LTEmpty`、オフラインは `ChatOfflineBar`、写真が端末に無い時は `ChatPhotoPlaceholder`(下の決まり)。入力中・自動の返事は作らない。
 
 ## 3. テストが見張ること(`LaterTests/Stage53DesignSystemTests.swift`)
 - 部品の数と形(押した時の大きさ・主ボタンの高さ・丸の大きさ・人の丸の色・チップの高さ・シートの地と角丸・5つの動き)。

@@ -31,6 +31,8 @@ enum ChatKit {
     static let inputHeight: CGFloat = 48
     /// 時刻を 出す あき(15分)
     static let timeGap: TimeInterval = 15 * 60
+    /// 吹き出しの 長押しで 重ねを ひらく 時間
+    static let longPressDuration: TimeInterval = 0.35
 
     // MARK: 色(トークン だけ)
     static let background = LTColor.bg
@@ -212,6 +214,8 @@ struct ChatMessageRow<Bubble: View>: View {
     var showsFace = true
     var reactions: [ChatKit.Reaction] = []
     var onReactions: (() -> Void)? = nil
+    /// 長押しで 重ねに 浮いて いる 間(角の リアクションも かくす ・ 場所は のこす)
+    var lifted = false
     @ViewBuilder var bubble: () -> Bubble
 
     var body: some View {
@@ -229,7 +233,10 @@ struct ChatMessageRow<Bubble: View>: View {
                 bubble()
                     .padding(.top, reactions.isEmpty ? 0 : ChatKit.reactionSize * ChatKit.reactionLift)
                     .overlay(alignment: mine ? .topLeading : .topTrailing) {
-                        if !reactions.isEmpty { ChatReactionBadge(reactions: reactions, onTap: onReactions) }
+                        if !reactions.isEmpty {
+                            ChatReactionBadge(reactions: reactions, onTap: onReactions, corner: mine ? .topLeading : .topTrailing)
+                                .opacity(lifted ? 0 : 1).allowsHitTesting(!lifted)
+                        }
                     }
             }
             if !mine { Spacer(minLength: ChatKit.sideRoom) }
@@ -342,7 +349,26 @@ struct ChatReactionBadge: View {
 
     private var total: Int { reactions.reduce(0) { $0 + $1.count } }
 
+    /// 角(自分 = 左上 ・ 相手 = 右上)。押せる 所を 44pt に ひろげる 時、見た目の 丸は この 角に よせる
+    var corner: Alignment = .topTrailing
+
     var body: some View {
+        if let onTap {
+            // 段階61 レビュー:押せる 物は Button(ボタンの 読み上げ)+ 押せる 所 44 × 44。見た目の 丸(高さ 26)は 角に よせた まま
+            Button(action: onTap) {
+                face.frame(minWidth: LTSpacing.minTap, minHeight: LTSpacing.minTap, alignment: corner).contentShape(Rectangle())
+            }
+            .buttonStyle(.lt(.icon, haptic: nil))     // 触感は ひらいた 時に 1回(.peek)
+            .accessibilityLabel(LTCopy.s61ChatReactionsA11y(n: "\(total)"))
+            .accessibilityIdentifier("chat.reactions")
+        } else {
+            face
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(LTCopy.s61ChatReactionsA11y(n: "\(total)"))
+        }
+    }
+
+    private var face: some View {
         HStack(spacing: -6) {
             ForEach(reactions.prefix(3)) { r in
                 let art = ChatKit.artOrHash(r.id)
@@ -359,10 +385,6 @@ struct ChatReactionBadge: View {
         .frame(minHeight: ChatKit.reactionSize)
         .background(LTColor.surface4, in: Capsule())
         .overlay(Capsule().strokeBorder(ChatKit.background, lineWidth: 2))
-        .contentShape(Capsule())
-        .onTapGesture { onTap?() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(LTCopy.s61ChatReactionsA11y(n: "\(total)"))
     }
 }
 
@@ -399,53 +421,159 @@ struct ChatAction: Identifiable {
     let run: () -> Void
 }
 
-/// 長押し:まわりを 暗く ・ 吹き出しが 1.04倍に 浮く ・ 上に リアクション ・ 下に 操作。外を 押すと とじる
+/// 長押しの 重ねの 置き方(段階61 レビュー)。吹き出しは 元の 位置に そのまま 浮く(上に リアクション ・ 下に 操作)。
+/// 上下に 入りきらない 時だけ 画面の 中へ ずらす。位置は 元の 吹き出しの 枠(anchor)と はかった 高さ から 出す(決めうちの offset は 使わない)
+enum ChatFocusLayout {
+    /// リアクション ・ 吹き出し ・ 操作 の 間
+    static let spacing: CGFloat = 12
+    /// まわりの 暗さ(元の 吹き出しは かくすので 二重に 見えない)
+    static let dim: Double = 0.72
+    /// 操作の 板の 幅
+    static let menuWidth: CGFloat = 236
+    /// 画面の 端との あき
+    static let margin: CGFloat = 8
+
+    /// かたまり(リアクション + 吹き出し + 操作)の 上の 位置。
+    /// - sourceMinY: 元の 吹き出しの 上(nil = わからない → まんなか)
+    /// - lead: 吹き出しより 上に ある 物の 高さ(リアクションの 列 + あき)
+    static func top(sourceMinY: CGFloat?, lead: CGFloat, stackHeight: CGFloat, containerHeight: CGFloat) -> CGFloat {
+        let lowest = max(margin, containerHeight - stackHeight - margin)
+        guard let y = sourceMinY else { return max(margin, (containerHeight - stackHeight) / 2) }
+        return min(max(y - lead, margin), lowest)
+    }
+
+    /// 横の あき(自分 = 右から ・ 相手 = 左から)。元の 吹き出しの 端に そろえ、操作の 板が 画面から 出ない ように
+    static func side(sourceEdge: CGFloat?, containerWidth: CGFloat) -> CGFloat {
+        let widest = max(margin, containerWidth - menuWidth - margin)
+        guard let edge = sourceEdge else { return LTSpacing.gutter }
+        return min(max(edge, margin), widest)
+    }
+}
+
+/// 長押しの 元の 位置を 重ねへ わたす
+struct ChatFocusAnchorKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+extension View {
+    /// 長押しの 元の 吹き出し:位置を 重ねに 知らせ、重ねて いる 間は 元を かくす(下に 透けて 二重に 見せない)
+    func chatFocusSource(_ isFocused: Bool) -> some View {
+        anchorPreference(key: ChatFocusAnchorKey.self, value: .bounds) { isFocused ? $0 : nil }
+            .opacity(isFocused ? 0 : 1)
+    }
+}
+
+/// 長押し:まわりを 暗く ・ 吹き出しが 元の 位置で 1.04倍に 浮く ・ 上に リアクション ・ 下に 操作。外を 押すと とじる。
+/// `source` は `.chatFocusSource` の 位置(`overlayPreferenceValue(ChatFocusAnchorKey.self)` で 受けとる)
 struct ChatFocusOverlay<Bubble: View>: View {
     let mine: Bool
     var showsReactions = true
     var selected: String? = nil
     let actions: [ChatAction]
+    var source: Anchor<CGRect>? = nil
     let onPick: (String) -> Void
     let onDismiss: () -> Void
     @ViewBuilder var bubble: () -> Bubble
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var barHeight: CGFloat = 0
+    @State private var stackHeight: CGFloat = 0
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
-                .onTapGesture(perform: onDismiss)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(LTCopy.actionClose)
-            VStack(alignment: mine ? .trailing : .leading, spacing: 12) {
-                if showsReactions { ChatReactionBar(selected: selected, onPick: onPick) }
-                bubble()
-                    .scaleEffect(reduceMotion ? 1 : 1.04, anchor: mine ? .trailing : .leading)
-                    .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
-                    .allowsHitTesting(false)
-                if !actions.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(Array(actions.enumerated()), id: \.element.id) { i, a in
-                            if i > 0 { Rectangle().fill(LTColor.hairline).frame(height: 1) }
-                            Button { a.run() } label: {
-                                HStack {
-                                    Text(a.title).font(LTFont.ui(15, weight: .bold))
-                                    Spacer(minLength: 12)
-                                    Image(systemName: a.systemImage).font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
-                                }
-                                .foregroundStyle(a.destructive ? LTColor.danger : LTColor.ink)
-                                .padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
-                            }
-                            .buttonStyle(.lt(.button))
-                        }
-                    }
-                    .frame(width: 236)
-                    .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
+        GeometryReader { proxy in
+            let src = source.map { proxy[$0] }
+            let lead = showsReactions ? barHeight + ChatFocusLayout.spacing : 0
+            ZStack(alignment: .top) {
+                Color.black.opacity(ChatFocusLayout.dim).ignoresSafeArea()
+                    .onTapGesture(perform: onDismiss)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(LTCopy.actionClose)
+                stack(width: src?.width)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
+                    .padding(.top, ChatFocusLayout.top(sourceMinY: src?.minY, lead: lead, stackHeight: stackHeight, containerHeight: proxy.size.height))
+                    .padding(mine ? .trailing : .leading,
+                             ChatFocusLayout.side(sourceEdge: src.map { mine ? proxy.size.width - $0.maxX : $0.minX }, containerWidth: proxy.size.width))
+                    .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
+                    .opacity(stackHeight > 0 ? 1 : 0)     // はかる 前の 1コマは 出さない
             }
-            .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-            .padding(.horizontal, LTSpacing.gutter)
         }
         .transition(.opacity)
+    }
+
+    private func stack(width: CGFloat?) -> some View {
+        VStack(alignment: mine ? .trailing : .leading, spacing: ChatFocusLayout.spacing) {
+            if showsReactions {
+                ChatReactionBar(selected: selected, onPick: onPick)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
+            }
+            bubble()
+                .frame(width: width)     // 元と 同じ 幅で 折り返す(形が 変わらない)
+                .scaleEffect(reduceMotion ? 1 : 1.04, anchor: mine ? .trailing : .leading)
+                .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+                .allowsHitTesting(false)
+            if !actions.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(actions.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { Rectangle().fill(LTColor.hairline).frame(height: 1) }
+                        Button { a.run() } label: {
+                            HStack {
+                                Text(a.title).font(LTFont.ui(15, weight: .bold))
+                                Spacer(minLength: 12)
+                                Image(systemName: a.systemImage).font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
+                            }
+                            .foregroundStyle(a.destructive ? LTColor.danger : LTColor.ink)
+                            .padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.lt(.button))
+                    }
+                }
+                .frame(width: ChatFocusLayout.menuWidth)
+                .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.focus")
+    }
+}
+
+// MARK: - 吹き出しの 長押し ・ ダブルタップ
+
+/// 段階61 レビュー:吹き出しの 長押し(重ねを ひらく)と ダブルタップ(リアクション)は UIKit の 認識に まかせる。
+/// SwiftUI の `onLongPressGesture` は ScrollView の 中で スクロールの 始まりを 遅らせる ことが ある。
+/// UIKit の 長押しは 指が 少し(10pt)動くと やめるので、スクロールが そのまま 始まる。ダブルタップは 1回の タップを 待たせる 物が ない。
+struct ChatLongPress: UIGestureRecognizerRepresentable {
+    var minimumDuration: TimeInterval = ChatKit.longPressDuration
+    var action: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let r = UILongPressGestureRecognizer()
+        r.minimumPressDuration = minimumDuration
+        return r
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        if recognizer.state == .began { action() }
+    }
+}
+
+struct ChatDoubleTap: UIGestureRecognizerRepresentable {
+    var action: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let r = UITapGestureRecognizer()
+        r.numberOfTapsRequired = 2
+        return r
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        if recognizer.state == .ended { action() }
+    }
+}
+
+extension View {
+    /// 吹き出しに 長押し(重ね)と ダブルタップ(リアクション)を つける
+    func chatBubbleGestures(onDoubleTap: @escaping () -> Void, onLongPress: @escaping () -> Void) -> some View {
+        gesture(ChatDoubleTap(action: onDoubleTap)).gesture(ChatLongPress(action: onLongPress))
     }
 }
 
@@ -467,17 +595,43 @@ struct ChatPhotoCheki<Photo: View>: View {
     }
 }
 
-/// 写真が まだ 来て いない 時の 形(灰色の チェキ ・「写真」の 字の 吹き出しに しない)
+/// 写真が 端末に 無い 時の 小さな 吹き出し(段階61 レビュー)。
+/// 写真は 7日で 消え、起動時は 今の Trip の 分だけ 読むので、来ない ことも ある。大きな 灰色の チェキで 画面を うめない。
+/// はじめは 写真の 絵 だけ(読みこみ中)→ 5秒(`LoadingRulesV171.timeout`)で 来なければ、または つながって いなければ すぐ「この写真は見られません」。
+/// あとから 写真が 来れば 呼ぶ 側が チェキに 切りかえる
 struct ChatPhotoPlaceholder: View {
-    var tape: Color? = nil
+    let mine: Bool
+    var first = true
+    var last = true
+    /// メッセージの id(「見られません」に なった 物を おぼえ、長押しの 重ねでも 同じ 形に する)
+    var messageID: String? = nil
+    /// 写真が 来る 見こみが ある か(つながって いる)。false なら はじめから「見られません」
+    var mayArrive: Bool = ConnectivityMonitor.shared.isOnline
+    @State private var phase: LoadingRulesV171.Phase = .loading
+
+    /// 5秒 待っても 来なかった メッセージ(アプリを 開いて いる 間 だけ)
+    @MainActor static var goneIDs: Set<String> = []
+
     var body: some View {
-        ChatPhotoCheki(tape: tape) {
-            LTColor.surface3.overlay {
-                Image(systemName: "photo").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink3)
+        let gone = phase == .failed || !mayArrive || messageID.map { Self.goneIDs.contains($0) } == true
+        ChatBubble(mine: mine, first: first, last: last) {
+            HStack(spacing: 8) {
+                Image(systemName: gone ? "photo.badge.exclamationmark" : "photo").font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
+                // 読みこみ中は 字を 出さない(形 だけ ・「写真」と 書いた 字の 吹き出しに しない)
+                if gone { Text(LTCopy.s61ChatPhotoGone).lineLimit(1).minimumScaleFactor(0.85) }
             }
+            .opacity(gone ? 1 : 0.6)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(LTCopy.s61ChatPhotoLoadingA11y)
+        .accessibilityLabel(gone ? LTCopy.s61ChatPhotoGone : LTCopy.s61ChatPhotoLoadingA11y)
+        .accessibilityIdentifier(gone ? "chat.photoGone" : "chat.photoLoading")
+        .task {
+            guard mayArrive, phase == .loading, messageID.map({ Self.goneIDs.contains($0) }) != true else { return }
+            try? await Task.sleep(for: .seconds(LoadingRulesV171.timeout))
+            guard !Task.isCancelled else { return }
+            phase = .failed
+            if let messageID { Self.goneIDs.insert(messageID) }
+        }
     }
 }
 

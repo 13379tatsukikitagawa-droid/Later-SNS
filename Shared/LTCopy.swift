@@ -389,6 +389,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s61_sticker.flower": "花",
         "s61_sticker.hash": "#",
         "s61_dm.sub": "ふたり・7日で消えます",
+        "s61_chat.unsend.failed": "取り消せませんでした。電波のよい所でもう一度",
+        "s61_chat.reaction.failed": "リアクションを送れませんでした。電波のよい所でもう一度",
+        "s61_chat.reaction.unavailable": "いまはリアクションできません。少しあとでもう一度",
+        "s61_chat.photo.gone": "この写真は見られません",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1194,4 +1198,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s61StickerHash: String { text("s61_sticker.hash") }
     /// ふたり・7日で消えます
     static var s61DmSub: String { text("s61_dm.sub") }
+    /// 取り消せませんでした。電波のよい所でもう一度
+    static var s61ChatUnsendFailed: String { text("s61_chat.unsend.failed") }
+    /// リアクションを送れませんでした。電波のよい所でもう一度
+    static var s61ChatReactionFailed: String { text("s61_chat.reaction.failed") }
+    /// いまはリアクションできません。少しあとでもう一度
+    static var s61ChatReactionUnavailable: String { text("s61_chat.reaction.unavailable") }
+    /// この写真は見られません
+    static var s61ChatPhotoGone: String { text("s61_chat.photo.gone") }
 }

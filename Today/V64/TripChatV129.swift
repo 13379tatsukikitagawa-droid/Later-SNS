@@ -59,9 +59,9 @@ struct TripChatV129View: View {
             // 長押しの 間は 入力を かくす(iOS 26 の バーは 重ねた 暗い 面の 上に 出る ため)
             inputArea.opacity(focus == nil ? 1 : 0).allowsHitTesting(focus == nil)
         }
-        .overlay {
+        .overlayPreferenceValue(ChatFocusAnchorKey.self) { source in
             if let focus {
-                focusOverlay(focus)
+                focusOverlay(focus, source: source)
             }
         }
         .animation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion), value: focus?.id)
@@ -186,14 +186,16 @@ struct TripChatV129View: View {
             VStack(spacing: 0) {
                 ChatMessageRow(mine: mine, first: first, last: last, name: name(of: m.senderId),
                                avatar: avatar(for: m.senderId, size: ChatKit.avatarSize),
-                               reactions: reactions(on: m), onReactions: { openFocus(m) }) {
+                               reactions: reactions(on: m), onReactions: { openFocus(m) }, lifted: focus?.id == m.id) {
                     content(m, mine: mine, first: first, last: last)
+                        .chatFocusSource(focus?.id == m.id)
                         .opacity(m.status == .sending ? 0.6 : 1)
-                        .onTapGesture(count: 2) { if m.status == .sent { toggleReaction(ChatKit.doubleTapReaction, on: m) } }
-                        .onLongPressGesture(minimumDuration: 0.35) { openFocus(m) }
+                        .chatBubbleGestures(onDoubleTap: { if m.status == .sent { toggleReaction(ChatKit.doubleTapReaction, on: m) } },
+                                            onLongPress: { openFocus(m) })
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("\(name(of: m.senderId))。\(preview(m))")
                         .accessibilityAction(named: LTCopy.s61ChatMenuA11y) { openFocus(m) }
+                        .accessibilityIdentifier("chat.bubble.\(m.id)")
                 }
                 if mine, m.status != .sent {
                     ChatStatusLine(failed: m.status == .failed) { store.retry(m, group: group) }
@@ -215,7 +217,7 @@ struct TripChatV129View: View {
                     ChatPhotoThumb(photo: p, maxPixel: 420)
                 }
             } else {
-                ChatPhotoPlaceholder(tape: tint)
+                ChatPhotoPlaceholder(mine: mine, first: first, last: last, messageID: m.id)
             }
         case .photoReply:
             ChatBubble(mine: mine, first: first, last: last) {
@@ -233,8 +235,9 @@ struct TripChatV129View: View {
 
     // MARK: 長押し(浮く + 上に リアクション + 下に 操作)
 
-    private func focusOverlay(_ m: ChatMessage) -> some View {
-        let mine = m.senderId == me
+    /// 長押しの 操作。段階61 レビュー:Trip の チャットに「送信を取り消す」は 置かない(決定2 に 無い ・ 送信中に 取り消すと 相手に のこる)。
+    /// 自分の 物は コピー だけ、相手の 物は コピー ・ 通報 ・ ブロック
+    private func actions(for m: ChatMessage) -> [ChatAction] {
         var actions: [ChatAction] = []
         if m.kind == .text || m.kind == .photoReply, !m.text.isEmpty {
             actions.append(ChatAction(title: LTCopy.s54ActionCopy, systemImage: "doc.on.doc") {
@@ -243,19 +246,23 @@ struct TripChatV129View: View {
                 show(LTCopy.s54ActionCopied)
             })
         }
-        if mine {
-            actions.append(ChatAction(title: LTCopy.s61ChatUnsend, systemImage: "arrow.uturn.backward", destructive: true) {
-                closeFocus()
-                guard debugMessages == nil else { return }
-                LTHaptics.play(.tap)
-                store.unsend(m, group: group)
-            })
-        } else if m.status != .failed {
+        if m.senderId != me, m.status != .failed {
             actions.append(ChatAction(title: LTCopy.s51DmReport, systemImage: "exclamationmark.bubble", destructive: true) { closeFocus(); reporting = m })
             actions.append(ChatAction(title: LTCopy.s51DmBlock, systemImage: "hand.raised", destructive: true) { closeFocus(); blocking = m })
         }
-        let first = true, last = true
-        return ChatFocusOverlay(mine: mine, showsReactions: m.status == .sent, selected: myReaction(on: m), actions: actions,
+        return actions
+    }
+
+    /// 一覧の 中の かたまりの 位置(重ねでも 同じ 角の 形に する)
+    private func joins(of m: ChatMessage) -> (first: Bool, last: Bool) {
+        for item in items { if case .bubble(let x, let first, let last, _) = item, x.id == m.id { return (first, last) } }
+        return (true, true)
+    }
+
+    private func focusOverlay(_ m: ChatMessage, source: Anchor<CGRect>?) -> some View {
+        let mine = m.senderId == me
+        let (first, last) = joins(of: m)
+        return ChatFocusOverlay(mine: mine, showsReactions: m.status == .sent, selected: myReaction(on: m), actions: actions(for: m), source: source,
                                 onPick: { id in toggleReaction(id, on: m); closeFocus() }, onDismiss: closeFocus) {
             content(m, mine: mine, first: first, last: last)
         }
@@ -263,6 +270,8 @@ struct TripChatV129View: View {
     }
 
     private func openFocus(_ m: ChatMessage) {
+        // リアクションも 操作も 無い(自分の 送信中の ステッカー など)なら ひらかない
+        guard m.status == .sent || !actions(for: m).isEmpty else { return }
         focused = false
         LTHaptics.play(.peek)
         focus = m
@@ -290,7 +299,17 @@ struct TripChatV129View: View {
             else { LTHaptics.play(.select) }
             return
         }
-        LTHaptics.play(store.toggleSticker(id, on: m, group: group) ? .react : .select)
+        // 段階61 レビュー:はれない(nil)・ 保存に 失敗 は 知らせる(だまって 捨てない ・ 画面は 前に もどる)
+        guard let change = store.toggleSticker(id, on: m, group: group, onFailure: { reactionFailed(LTCopy.s61ChatReactionFailed) }) else {
+            reactionFailed(LTCopy.s61ChatReactionUnavailable)
+            return
+        }
+        LTHaptics.play(change == .added ? .react : .select)
+    }
+
+    private func reactionFailed(_ text: String) {
+        LTHaptics.play(.warning)
+        show(text, kind: .error)
     }
 
     // MARK: 下(返信 ・ よく使う ことば ・ トレイ ・ 入力)
@@ -306,7 +325,7 @@ struct TripChatV129View: View {
                 }
                 .padding(.horizontal, LTSpacing.gutter)
             }
-            if draft.isEmpty && tray == nil && focus == nil { quickRow.transition(.opacity) }
+            if draft.isEmpty && tray == nil { quickRow.transition(.opacity) }     // 長押しの 間も のこす(入力ごと うすく かくす ・ 一覧の 高さを 変えない = 元の 吹き出しが 動かない)
             switch tray {
             case .photos: photoTray.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             case .stickers: stickerTray.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

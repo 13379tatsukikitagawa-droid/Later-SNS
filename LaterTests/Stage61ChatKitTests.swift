@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import SwiftUI
 import Testing
@@ -128,9 +129,9 @@ struct Stage61ChatKitTests {
         let schema = try String(contentsOf: Stage03aSource.root.appendingPathComponent("CloudKitSchema/Later.ckdb"), encoding: .utf8)
         #expect(schema.contains("RECORD TYPE GroupChatSticker"))
         let trip = try code("Today/V64/TripChatV129.swift")
-        #expect(trip.contains("store.toggleSticker(id, on: m, group: group)"))
+        #expect(trip.contains("store.toggleSticker(id, on: m, group: group"))
         let room = try code("Today/GroupChatRoom.swift")
-        #expect(room.contains("store.toggleSticker(id, on: m, group: group)"))
+        #expect(room.contains("store.toggleSticker(id, on: m, group: group"))
     }
 
     // MARK: 1対1
@@ -204,5 +205,181 @@ struct Stage61ChatKitTests {
                      "ChatReactionBadge", "ChatReactionBar", "ChatFocusOverlay", "ChatPhotoCheki", "ChatPhotoPlaceholder", "ChatInputBar", "ChatOfflineBar", ".chatBottomBar"] {
             #expect(readme.contains(name), "README に ない: \(name)")
         }
+    }
+}
+
+/// 段階61 の レビュー:取り消し ・ リアクションの 失敗 ・ 写真が 無い 時 ・ 長押しの 重ね ・ リアクションの 丸 ・ スクロールと 長押し
+@MainActor
+struct Stage61ChatReviewTests {
+    private func code(_ path: String) throws -> String {
+        let lines = try #require(Stage03aSource.swiftFiles().first { $0.path == path }, "\(path) が ない").lines
+        return lines.filter { !Stage03aSource.isCommentLine($0) }.map { Stage03aSource.codePart($0) }.joined(separator: "\n")
+    }
+
+    private func record(_ name: String, sender: String, text: String, at date: Date) -> CKRecord {
+        let r = CKRecord(recordType: ChatRecordType.message, recordID: CKRecord.ID(recordName: name))
+        r["senderId"] = sender
+        r["kind"] = ChatMessage.Kind.text.rawValue
+        r["text"] = text
+        r["sentAt"] = date
+        return r
+    }
+
+    /// `from` から `to` までの 文(関数 1つを 切りだす)
+    private func slice(_ text: String, from: String, to: String) throws -> String {
+        let start = try #require(text.range(of: from), "\(from) が ない")
+        let end = try #require(text.range(of: to, range: start.upperBound..<text.endIndex), "\(to) が ない")
+        return String(text[start.lowerBound..<end.lowerBound])
+    }
+
+    // MARK: 取り消し
+
+    @Test("送信中は 取り消せない(保存と 消しが 入れちがって 相手に のこる)・ 送れた / 送れなかった は 取り消せる")
+    func unsendOnlyWhenSettled() {
+        #expect(!ChatRules.canUnsend(.sending))
+        #expect(ChatRules.canUnsend(.sent))
+        #expect(ChatRules.canUnsend(.failed))
+        let store = GroupChatStore(load: false)
+        let sending = ChatMessage(id: "x", groupID: UUID(), senderId: "me", kind: .text, text: "a", sentAt: Date(), expiresAt: Date().addingTimeInterval(60), status: .sending)
+        #expect(!store.canUnsend(sending))
+    }
+
+    @Test("サーバーで 消せない 時は 画面に もどして false(だまって 本人の 画面から だけ 消さない)")
+    func unsendFailureRestores() async throws {
+        let store = GroupChatStore(load: false)
+        let group = LaterGroup(name: "test")     // 共有ゾーンが 無い = サーバーへ 行けない
+        store.receive(record: record("u1", sender: "me", text: "まちがえた", at: Date()), groupID: group.id, myRecordName: "me")
+        let m = try #require(store.visible(group.id, blocked: []).first)
+        #expect(m.status == .sent)
+        let ok = await store.unsend(m, group: group)
+        #expect(!ok)
+        #expect(store.visible(group.id, blocked: []).map(\.id) == ["u1"])
+    }
+
+    @Test("Trip の チャットに「送信を取り消す」は 置かない(決定2 に 無い)・ 個人の 部屋は 送信中に 出さず、失敗を 知らせる")
+    func unsendPlacement() throws {
+        guard Stage03aSource.available else { return }
+        let trip = try code("Today/V64/TripChatV129.swift")
+        #expect(!trip.contains("s61ChatUnsend") && !trip.contains("store.unsend("))
+        let room = try code("Today/GroupChatRoom.swift")
+        #expect(room.contains("store.canUnsend(m)"))
+        #expect(room.contains("LTCopy.s61ChatUnsendFailed"))
+        let store = try code("Today/GroupChat.swift")
+        let unsend = try slice(store, from: "func unsend(", to: "private func restore(")
+        #expect(!unsend.contains("try?"), "取り消しの 失敗を 捨てて いる")
+        #expect(unsend.contains("ChatRules.canUnsend("))
+        #expect(store.contains("!unsending.contains(message.id)"), "取り消し中に 同期で もどって くる")
+    }
+
+    // MARK: リアクション
+
+    @Test("リアクション:同じ 物で はがす ・ ちがう 物で 入れかえ ・ ほかの 人の 物は さわらない")
+    func reactionRules() {
+        #expect(ChatRules.reactionChange(previous: nil, picked: "heart-pink") == .added)
+        #expect(ChatRules.reactionChange(previous: "star-sun", picked: "heart-pink") == .added)
+        #expect(ChatRules.reactionChange(previous: "heart-pink", picked: "heart-pink") == .removed)
+        let g = UUID()
+        let other = ChatSticker(id: "o", groupID: g, messageID: "m", senderId: "rena", stickerId: "star-sun")
+        let mine = ChatSticker(id: "me1", groupID: g, messageID: "m", senderId: "me", stickerId: "heart-pink")
+        #expect(ChatRules.applying(mine, named: "me1", to: [other]) == [other, mine])
+        #expect(ChatRules.applying(nil, named: "me1", to: [other, mine]) == [other])
+        // 失敗の もどし = 前の 物を もう一度 当てる
+        let swapped = ChatSticker(id: "me1", groupID: g, messageID: "m", senderId: "me", stickerId: "spark-sky")
+        #expect(ChatRules.applying(mine, named: "me1", to: [other, swapped]) == [other, mine])
+    }
+
+    @Test("はれない 時は nil で 画面を 変えない(『はがした』触感を 鳴らさない)")
+    func reactionUnavailable() {
+        let store = GroupChatStore(load: false)
+        let group = LaterGroup(name: "test")
+        let m = ChatMessage(id: "r1", groupID: group.id, senderId: "rena", kind: .text, text: "a", sentAt: Date(), expiresAt: Date().addingTimeInterval(60))
+        #expect(store.toggleSticker("heart-pink", on: m, group: group) == nil)
+        #expect((store.stickers[group.id] ?? []).isEmpty)
+    }
+
+    @Test("リアクションの 保存 / 消しの 失敗は もどして 知らせる(try? で 捨てない)・ 画面は nil と 失敗を 知らせる")
+    func reactionFailureIsReported() throws {
+        guard Stage03aSource.available else { return }
+        let store = try code("Today/GroupChat.swift")
+        let toggle = try slice(store, from: "func toggleSticker(", to: "func prune(")
+        #expect(!toggle.contains("try?"), "リアクションの 失敗を 捨てて いる")
+        #expect(toggle.contains("onFailure()"))
+        #expect(toggle.contains("ChatRules.applying(previous"))
+        for path in ["Today/V64/TripChatV129.swift", "Today/GroupChatRoom.swift"] {
+            let c = try code(path)
+            #expect(c.contains("guard let change = store.toggleSticker("), "\(path)")
+            #expect(c.contains("LTCopy.s61ChatReactionFailed") && c.contains("LTCopy.s61ChatReactionUnavailable"), "\(path)")
+            #expect(!c.contains("group: group) ? .react : .select"), "\(path):はれない 時に『はがした』を 鳴らす")
+            #expect(c.contains("change == .added ? .react : .select"), "\(path)")
+        }
+    }
+
+    // MARK: 写真が 無い 時
+
+    @Test("写真が 無い 時は 小さな 吹き出し:読みこみ中 → 5秒で『この写真は見られません』(大きな 灰色の チェキに しない)")
+    func photoPlaceholder() throws {
+        #expect(LoadingRulesV171.timeout == 5)
+        #expect(!LTCopy.s61ChatPhotoGone.isEmpty && !LTCopy.s61ChatPhotoGone.contains(" "))
+        guard Stage03aSource.available else { return }
+        let kit = try code("DesignSystem/ChatKit.swift")
+        let ph = try slice(kit, from: "struct ChatPhotoPlaceholder", to: "struct ChatInputButton")
+        #expect(ph.contains("LoadingRulesV171.timeout"))
+        #expect(ph.contains("LTCopy.s61ChatPhotoGone"))
+        #expect(ph.contains("ChatBubble(") && !ph.contains("ChatPhotoCheki("))
+    }
+
+    // MARK: 長押しの 重ね
+
+    @Test("重ねは 元の 位置に 浮く(上に リアクションの 分 ずらす)・ 入りきらない 時だけ 画面の 中へ")
+    func focusLayout() {
+        // 元の 吹き出しの 上が 300 ・ リアクションの 列 + あき = 60 → かたまりの 上は 240
+        #expect(ChatFocusLayout.top(sourceMinY: 300, lead: 60, stackHeight: 300, containerHeight: 800) == 240)
+        // 上に はみ出す → 端の あき
+        #expect(ChatFocusLayout.top(sourceMinY: 20, lead: 60, stackHeight: 300, containerHeight: 800) == ChatFocusLayout.margin)
+        // 下に はみ出す → 下に そろえる
+        #expect(ChatFocusLayout.top(sourceMinY: 700, lead: 60, stackHeight: 300, containerHeight: 800) == 800 - 300 - ChatFocusLayout.margin)
+        // わからない 時は まんなか
+        #expect(ChatFocusLayout.top(sourceMinY: nil, lead: 60, stackHeight: 300, containerHeight: 800) == 250)
+        // 横:元の 端に そろえる ・ 操作の 板が 出ない ように
+        #expect(ChatFocusLayout.side(sourceEdge: 48, containerWidth: 390) == 48)
+        #expect(ChatFocusLayout.side(sourceEdge: 300, containerWidth: 390) == 390 - ChatFocusLayout.menuWidth - ChatFocusLayout.margin)
+        #expect(ChatFocusLayout.side(sourceEdge: 0, containerWidth: 390) == ChatFocusLayout.margin)
+    }
+
+    @Test("重ねて いる 間は 元の 吹き出しを かくす(二重に 見せない)・ 2つの 画面が 位置を わたす")
+    func focusHidesSource() throws {
+        guard Stage03aSource.available else { return }
+        for path in ["Today/V64/TripChatV129.swift", "Today/GroupChatRoom.swift"] {
+            let c = try code(path)
+            #expect(c.contains(".chatFocusSource(focus?.id == m.id)"), "\(path)")
+            #expect(c.contains("overlayPreferenceValue(ChatFocusAnchorKey.self)"), "\(path)")
+            #expect(c.contains("source: source"), "\(path)")
+        }
+    }
+
+    // MARK: リアクションの 丸 ・ 長押し
+
+    @Test("リアクションの 丸は Button で 押せる 所 44pt(見た目は 26)")
+    func reactionBadgeIsButton() throws {
+        #expect(ChatKit.reactionSize < LTSpacing.minTap)
+        guard Stage03aSource.available else { return }
+        let kit = try code("DesignSystem/ChatKit.swift")
+        let badge = try slice(kit, from: "struct ChatReactionBadge", to: "struct ChatReactionBar")
+        #expect(badge.contains("Button(action: onTap)"))
+        #expect(badge.contains("minWidth: LTSpacing.minTap, minHeight: LTSpacing.minTap"))
+        #expect(!badge.contains(".onTapGesture"))
+    }
+
+    @Test("吹き出しの 長押し ・ ダブルタップは UIKit の 認識(SwiftUI の onLongPressGesture を ScrollView の 中で 使わない)")
+    func bubbleGesturesUseUIKit() throws {
+        #expect(ChatKit.longPressDuration == 0.35)
+        guard Stage03aSource.available else { return }
+        for path in ["Today/V64/TripChatV129.swift", "Today/GroupChatRoom.swift"] {
+            let c = try code(path)
+            #expect(c.contains(".chatBubbleGestures("), "\(path)")
+            #expect(!c.contains(".onLongPressGesture(") && !c.contains("onTapGesture(count: 2)"), "\(path)")
+        }
+        let kit = try code("DesignSystem/ChatKit.swift")
+        #expect(kit.contains("UILongPressGestureRecognizer") && kit.contains("numberOfTapsRequired = 2"))
     }
 }

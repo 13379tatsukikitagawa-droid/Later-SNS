@@ -27,7 +27,7 @@ enum DebugRouter {
         case "tripqr": showRaw(SelfQRChekiV92View(name: "大阪", username: "", link: "https://later-social.later-social.workers.dev/t/abcdEFGH1234", photo: nil, tags: [], trip: .init(dest: "大阪", code: "OSA-LDNE", code3: "OSA", range: "11.25 → 11.27", members: ["あなた", "ようこ", "れな", "かい"].map { .init(name: $0, avatar: nil) }, days: ["1日目 11.25", "2日目 11.26", "3日目 11.27"]), onClose: {}))
         case "friends": showRaw(FriendsV68Preview())
         case "pop": showRaw(PopPreview())
-        case "tripchat": showRaw(TripChatV129Preview())      // `-debugTray photos|stickers` ・ `-debugChatEmpty YES` ・ `-debugOffline YES` ・ `-debugChatFocus YES`
+        case "tripchat": showRaw(TripChatV129Preview())      // `-debugTray photos|stickers` ・ `-debugChatEmpty YES` ・ `-debugOffline YES` ・ `-debugChatFocus YES` ・ `-debugChatMany YES`
         case "roomchat": showRaw(GroupChatRoomPreviewS61())  // 段階61:個人の 部屋(Trip で ない 部屋)の チャット
         case "tripsettings": showRaw(TripSettingsPreviewV106())
         case "invitepass":   // F-Z-03:今の Tripの 券(InviteQROverlay)。KEY は 手元の 合言葉 だけ(人の Trip に して 通信しない)
@@ -351,7 +351,10 @@ struct TripChatV129Preview: View {
         let reactions = [ChatSticker(id: "r1", groupID: gid, messageID: "4", senderId: "rena", stickerId: "heart-pink"), ChatSticker(id: "r2", groupID: gid, messageID: "4", senderId: "sora", stickerId: "heart-pink"),
                          ChatSticker(id: "r3", groupID: gid, messageID: "7b", senderId: "aya", stickerId: "star-sun")]
         container.mainContext.insert(g)     // 写真(group.photos)を 引ける ように
-        let shown = d.bool(forKey: "debugChatEmpty") ? [] : (d.bool(forKey: "debugChatShort") ? Array(msgs.dropFirst(4)) : msgs)   // `-debugChatShort YES` = 2日目 だけ(「Day 2」の 区切りが 見える)
+        // `-debugChatMany YES` = 1日目に 16件 たして 一覧を スクロール できる 長さに(吹き出しの 上から スクロールが 始まるかの UI テスト)
+        let filler = (0..<16).map { i in m("f\(i)", i % 2 == 0 ? "rena" : "me", t(0, 9, i), text: "メッセージ\(i + 1)") }
+        let all = d.bool(forKey: "debugChatMany") ? Array(msgs.prefix(4)) + filler + Array(msgs.dropFirst(4)) : msgs
+        let shown = d.bool(forKey: "debugChatEmpty") ? [] : (d.bool(forKey: "debugChatShort") ? Array(msgs.dropFirst(4)) : all)   // `-debugChatShort YES` = 2日目 だけ(「Day 2」の 区切りが 見える)
         return TripChatV129View(group: g, onClose: {}, readers: { $0.senderId == "me" ? ["rena", "aya", "sora"] : [] }, debugMessages: shown, debugMe: "me",
                                 debugTray: d.string(forKey: "debugTray"), debugReactions: reactions, debugOffline: d.bool(forKey: "debugOffline"), debugFocus: d.bool(forKey: "debugChatFocus") ? "4" : nil)
             .modelContainer(container)

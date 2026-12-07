@@ -109,4 +109,68 @@ final class ChatKitUITests: XCTestCase {
         checkLayout(app, plus: false, sticker: false)
         checkSendAppears(app)
     }
+
+    // MARK: 段階61 の レビュー
+
+    /// リアクションの 丸は 押せる 所 44pt の ボタン ・ 押すと 長押しの 重ねが ひらく
+    func testReactionBadgeTapTarget() throws {
+        let app = launch("tripchat")
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 20))
+        let badge = app.buttons.matching(identifier: "chat.reactions").firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 5), "リアクションの 丸が ボタンで ない")
+        assertTap(badge, "リアクションの 丸")
+        badge.tap()
+        XCTAssertTrue(element(app, "chat.focus").waitForExistence(timeout: 3), "丸を 押しても 重ねが ひらかない")
+    }
+
+    /// 長押しの 重ねは 元の 吹き出しの 位置に 出る(リアクションの 列の 分 上)・ 外を 押すと とじる
+    func testLongPressOpensFocusInPlace() throws {
+        let app = launch("tripchat")
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 20))
+        sleep(1)
+        let bubble = element(app, "chat.bubble.7")
+        XCTAssertTrue(bubble.exists, "吹き出しが ない")
+        let original = bubble.frame
+        bubble.press(forDuration: 0.8)
+        let focus = element(app, "chat.focus")
+        XCTAssertTrue(focus.waitForExistence(timeout: 3), "長押しで 重ねが ひらかない")
+        sleep(1)
+        // リアクションの 列(高さ 48)+ あき 12 の 分 上から はじまる(元の 位置に 浮く)
+        XCTAssertEqual(focus.frame.minY, original.minY - 60, accuracy: 8, "重ねが 元の 位置に ない:\(focus.frame) / \(original)")
+        XCTAssertEqual(focus.frame.maxX, original.maxX, accuracy: 4, "自分の 吹き出しの 右の 端が ずれる")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.15)).tap()
+        XCTAssertTrue(focus.waitForNonExistence(timeout: 3), "外を 押しても とじない")
+    }
+
+    /// ダブルタップで リアクションが つく(1回の タップでは つかない)
+    func testDoubleTapReacts() throws {
+        let app = launch("tripchat")
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 20))
+        sleep(1)
+        let before = app.buttons.matching(identifier: "chat.reactions").count
+        let bubble = element(app, "chat.bubble.8")
+        XCTAssertTrue(bubble.exists)
+        bubble.tap()
+        sleep(1)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat.reactions").count, before, "1回の タップで リアクションが ついた")
+        bubble.doubleTap()
+        let after = NSPredicate(format: "count == %d", before + 1)
+        expectation(for: after, evaluatedWith: app.buttons.matching(identifier: "chat.reactions"))
+        waitForExpectations(timeout: 3)
+        XCTAssertFalse(element(app, "chat.focus").exists, "ダブルタップで 重ねが ひらいた")
+    }
+
+    /// 吹き出しの 上から 指を 動かすと、すぐ スクロールに なる(長押しが スクロールを うばわない)
+    func testScrollStartsOnBubble() throws {
+        let app = launch("tripchat", ["-debugChatMany", "YES"])
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 20))
+        sleep(1)
+        let bubble = element(app, "chat.bubble.7")
+        XCTAssertTrue(bubble.exists, "吹き出しが ない")
+        let before = bubble.frame.minY
+        bubble.swipeDown(velocity: .slow)
+        sleep(1)
+        XCTAssertFalse(element(app, "chat.focus").exists, "スクロールの つもりが 重ねが ひらいた")
+        XCTAssertTrue(!bubble.exists || bubble.frame.minY > before + 40, "吹き出しの 上から スクロール できない:\(before) → \(bubble.frame.minY)")
+    }
 }
