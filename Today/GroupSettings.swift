@@ -35,6 +35,48 @@ enum PendingLeaveStore {
     }
 }
 
+/// 段階44:作成者が「おわる」した Trip の ゾーン(作成者の 私有DB)。端末から 消した あと 裏で ゾーンごと 消す。
+/// 失敗したら ここに のこり、次の 起動で もう一度。消すのは 自分の Trip の ゾーン(`group-<UUID>`)だけ(ME / Recap の ゾーンには さわらない)。
+enum EndedTripZoneStore {
+    private static let key = "endedTripZonesToDelete"
+
+    /// 自分が 持ち主の Trip の ゾーンか(名前が `group-<UUID>` ・ 持ち主が 自分)。groupID を 渡すと その Trip の ゾーン 名と 一致する ことも 見る
+    static func isOwnTripZone(_ zoneID: CKRecordZone.ID, me: String?, groupID: UUID? = nil) -> Bool {
+        guard let me, !me.isEmpty, zoneID.ownerName == me || zoneID.ownerName == CKCurrentUserDefaultName else { return false }
+        guard zoneID.zoneName != CKRecordZone.ID.defaultZoneName else { return false }
+        if let groupID { return zoneID.zoneName == CloudKitZoneNaming.groupZoneName(groupID: groupID) }
+        let prefix = "group-"
+        guard zoneID.zoneName.hasPrefix(prefix) else { return false }
+        return UUID(uuidString: String(zoneID.zoneName.dropFirst(prefix.count))) != nil
+    }
+
+    static var all: [CKRecordZone.ID] {
+        (UserDefaults.standard.stringArray(forKey: key) ?? []).compactMap { v in
+            let parts = v.split(separator: "|", maxSplits: 1).map(String.init)
+            return parts.count == 2 ? CKRecordZone.ID(zoneName: parts[1], ownerName: parts[0]) : nil
+        }
+    }
+
+    static func add(_ zoneID: CKRecordZone.ID) {
+        var list = UserDefaults.standard.stringArray(forKey: key) ?? []
+        let v = LeftGroupsStore.key(for: zoneID)
+        if !list.contains(v) { list.append(v) }
+        UserDefaults.standard.set(list, forKey: key)
+    }
+
+    static func remove(_ zoneID: CKRecordZone.ID) {
+        let v = LeftGroupsStore.key(for: zoneID)
+        UserDefaults.standard.set((UserDefaults.standard.stringArray(forKey: key) ?? []).filter { $0 != v }, forKey: key)
+    }
+
+    /// 消した 結果で 待ちから 外すか(成功 ・ もう 無い = 外す。ほかの エラー = のこして 次の 起動で もう一度)
+    static func isDone(_ error: Error?) -> Bool {
+        guard let error else { return true }
+        if let ck = error as? CKError, ck.code == .zoneNotFound || ck.code == .unknownItem { return true }
+        return false
+    }
+}
+
 /// 抜けたグループのゾーン。オーナー(作った人)は共有から外れられないので、同期で届いても取りこまない。
 enum LeftGroupsStore {
     private static let key = "leftGroupZones"
@@ -309,7 +351,7 @@ enum GroupLeaveService {
         catch { leaveLog("✗ \(name) \(describe(error))"); throw error }
     }
 
-    /// v58 §5:「Trip を おわる」(作成者だけ)。GroupSharingService.endTrip を 呼ぶだけ(写真は 消さない)。
+    /// v58 §5:「Trip を おわる」(作成者だけ)。共有と 合言葉を 消し、端末から 消して、ゾーン(写真)を 裏で 消す(段階44)。
     static func endTrip(_ group: LaterGroup, user: UserProfile, context: ModelContext) async throws {
         guard ConnectivityMonitor.shared.isOnline else { throw LeaveError.offline }
         guard let cloudKitManager = CloudKitManager.current else { throw LeaveError.notReady }
@@ -319,6 +361,34 @@ enum GroupLeaveService {
         } catch {
             print("[GroupSync] endTrip 失敗: \(error)")
             throw LeaveError.failed
+        }
+        // 段階44:おわった Trip は 作成者の 一覧からも 消える(v106「Home から 消える」)。
+        // ゾーンは 私有DBに のこる(写真は 7日の 決まりの まま)ので、同期で 届いても 取りこまない しるしを 先に 置く
+        let zoneID = group.cachedZoneID
+        if let zoneID { LeftGroupsStore.add(zoneID) }
+        // おわった Trip は もう 使わない:作成者の 私有DB の ゾーン(写真 ・ 共有)ごと 裏で 消す。自分の Trip の ゾーン だけ
+        if let zoneID, EndedTripZoneStore.isOwnTripZone(zoneID, me: cloudKitManager.currentUserRecordName, groupID: group.id) {
+            EndedTripZoneStore.add(zoneID)
+        }
+        await SocialClient.leaveTripMembership(group)
+        context.delete(group)
+        try? context.save()
+        Task { await deleteEndedTripZones() }
+    }
+
+    /// 段階44:おわった Trip の ゾーンを 消す(起動の 時にも 呼ぶ ・ 失敗は のこして 次の 起動で もう一度)
+    static func deleteEndedTripZones() async {
+        guard let cloudKitManager = CloudKitManager.current, ConnectivityMonitor.shared.isOnline else { return }
+        let me = cloudKitManager.currentUserRecordName
+        for zoneID in EndedTripZoneStore.all {
+            guard EndedTripZoneStore.isOwnTripZone(zoneID, me: me) else {
+                EndedTripZoneStore.remove(zoneID)   // 自分の Trip の ゾーン では ない:消さずに 待ちから 外す
+                continue
+            }
+            var failure: Error?
+            do { _ = try await cloudKitManager.container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
+            catch { failure = error; leaveLog("おわった Trip の ゾーン削除 失敗(次の 起動で もう一度) \(describe(error))") }
+            if EndedTripZoneStore.isDone(failure) { EndedTripZoneStore.remove(zoneID) }
         }
     }
 

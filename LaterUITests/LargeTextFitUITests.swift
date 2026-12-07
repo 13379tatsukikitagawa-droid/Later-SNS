@@ -121,4 +121,18 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(cover, app, "「カバー」")
         assertInsideWidth(since, app, "SINCE")
     }
+
+    /// 段階44:Trip 0件を AX2 で:カード ・ ボタン 2つが 重ならず、画面の 中
+    func testTripEmptyAtAX2() throws {
+        let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
+        let card = app.descendants(matching: .any)["trip.empty.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の カードが ない")
+        sleep(1)
+        let create = app.buttons["Tripをつくる"].firstMatch, join = app.buttons["QRかリンクで参加"].firstMatch
+        XCTAssertTrue(create.exists && join.exists)
+        assertInsideWidth(card, app, "カード")
+        assertApart(card, create, "カードと［Tripをつくる］")
+        assertApart(create, join, "［Tripをつくる］と［QRかリンクで参加］")
+        assertInsideWidth(create, app, "［Tripをつくる］")
+    }
 }

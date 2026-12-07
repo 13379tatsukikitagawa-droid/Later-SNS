@@ -83,6 +83,11 @@ struct HomeV134View: View {
         .onChange(of: scenePhase) { _, p in if p == .active { morningBlocked = false; activeCount &+= 1 } }
         .onChange(of: covered) { _, _ in morningBlocked = false }
         .onChange(of: tab) { _, _ in scrollY = 0 }
+        // 段階44:Trip を ぬけた / おわった 直後は Home の 最初の ページ(Friends)へ
+        .onReceive(NotificationCenter.default.publisher(for: .homeFirstPageRequested)) { note in
+            let target = (note.object as? Int) ?? TripExitRules.homeTab
+            if tab != target { withAnimation(.easeOut(duration: 0.18)) { tab = target } }
+        }
         // 段階7(F-B-06):開いた まま 9:00 を むかえた ・ 裏から もどった 時も 1回だけ
         .onChange(of: night) { was, isNight in
             guard was && !isNight else { veilNight = isNight; return }

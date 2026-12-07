@@ -329,6 +329,8 @@ struct RootView: View {
             await cloudKitManager?.start()
             // 抜けている最中に止まったグループを、続きから(二重には実行しない)
             await GroupLeaveService.resumePending(context: modelContext)
+            // 段階44:おわった Trip の ゾーンで 消しのこした 物を もう一度
+            await GroupLeaveService.deleteEndedTripZones()
             await cloudKitManager?.resendOwnUnlockedPhotosIfNeeded()
             await ModerationService.refreshBlockedUsersIfNeeded(modelContext: modelContext)
             pruneExpiredPhotos()

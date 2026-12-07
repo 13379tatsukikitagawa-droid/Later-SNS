@@ -380,7 +380,7 @@ struct TripLeavePreviewV106: View {
         let g = LaterGroup(name: "大阪"); g.iconImageData = SampleData.photo("d")?.jpegData(compressionQuality: 0.8)
         return LeaveSnapshot(group: g, user: UserProfile(name: "me", username: "me"))
     }()
-    var body: some View { GroupLeaveOverlay(snapshot: snap, haptics: ExposureHaptics(), perform: { try await Task.sleep(for: .seconds(0.3)) }, onCancel: {}, onHome: {}, isEndingTrip: true) }
+    var body: some View { GroupLeaveOverlay(snapshot: snap, haptics: ExposureHaptics(), onCancel: {}, onCommit: {}, isEndingTrip: true) }
 }
 #endif
 
