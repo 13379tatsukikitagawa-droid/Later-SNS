@@ -141,6 +141,9 @@ nonisolated enum LattagShotMap {
     }
 }
 
+/// 段階34:POST /v1/shots の 返事(前の 送り方 ・ 裏の 送り方で 同じ 型。StageE2EFeedContractTests が サーバーの 本物の 返事で 読む)
+nonisolated struct ShotCreateReplyDTO: Decodable, Sendable { let shot_id: String }
+
 /// F-G-01:列の 1枚を 送る 時の きまり(テストできる 部分)
 enum ShotUploadRules {
     /// 1枚を 送る 3つの 歩み(作る → 本体 → ぼかし)
@@ -521,8 +524,7 @@ enum LattagShotSync {
             if meta.serverID == nil, ShotUploadRules.tooLateToCreate(.create, captureMs: meta.captureMs, now: LattagAPI.now) { drop(meta.clientID, .stale); continue }
             do {
                 if meta.serverID == nil {
-                    struct R: Decodable { let shot_id: String }
-                    let r: R = try await LattagAPI.send("POST", "/v1/shots", json: meta.createBody)
+                    let r: ShotCreateReplyDTO = try await LattagAPI.send("POST", "/v1/shots", json: meta.createBody)
                     meta.serverID = r.shot_id
                     writeMeta(meta)
                     NotificationCenter.default.post(name: .lattagShotOnServer, object: nil)     // サーバーの 今日の 枚数に 数えられた → ひらけるように なったかも
