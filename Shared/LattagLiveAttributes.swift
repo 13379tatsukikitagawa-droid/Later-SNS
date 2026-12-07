@@ -73,6 +73,18 @@ enum LattagLiveCopy {
         }
     }
 
+    /// 段階59 レビュー:札の 字は 形ごとに 1つ(ロック画面 ・ 島で 同じ)。撮り終わり(.done)と 待つ形は 札を 出さない
+    /// (前は 島の 右上が .opening / .done でも「撮影中」に なって いた)
+    static func badge(_ phase: LattagLiveAttributes.Phase) -> String? {
+        switch phase {
+        case .film: return LTCopy.s59LiveBadgeFilm
+        case .lastCall: return LTCopy.s59LiveBadgeLastCall
+        case .opening: return LTCopy.s59LiveBadgeOpening
+        case .opened: return LTCopy.s59LiveBadgeOpen
+        case .done, .waiting: return nil
+        }
+    }
+
     /// 9:00 を すぎた 形を 出すか。`isStale` は ctx.isStale(または 描いた 時刻が endsAt を すぎた)
     static func showsOpened(phase: LattagLiveAttributes.Phase, isStale: Bool) -> Bool {
         isStale && (phase == .waiting || phase == .opening)

@@ -20,8 +20,9 @@ enum WidgetPlacement {
 enum WidgetChoice: String, CaseIterable, Identifiable {
     case lens, until9, friend
     var id: String { rawValue }
-    var title: String { switch self { case .lens: "レンズ"; case .until9: "9:00まで"; case .friend: "友だちの1枚" } }
-    var desc: String { switch self { case .lens: "押すとすぐ撮れる"; case .until9: "9:00までの時間"; case .friend: "きのうの友だちを1枚ずつ" } }
+    /// 段階59:名前と 説明は ウィジェットの 一覧(LaterWidget)と 同じ 文
+    var title: String { switch self { case .lens: LTCopy.s59WidgetLens; case .until9: LTCopy.s59WidgetUntil9; case .friend: LTCopy.s59WidgetFriend } }
+    var desc: String { switch self { case .lens: LTCopy.s59WidgetLensDesc; case .until9: LTCopy.s59WidgetUntil9Desc; case .friend: LTCopy.s59WidgetFriendDesc } }
     @ViewBuilder func widget(_ m: WidgetModel) -> some View {
         switch self {
         case .lens: LattagLensView(model: m)
@@ -29,10 +30,33 @@ enum WidgetChoice: String, CaseIterable, Identifiable {
         case .friend: LattagFriendView(entry: LattagEntry(date: Date(), model: m, hourIndex: 0))
         }
     }
-    var bg: Color { self == .until9 ? WColor.lime : WColor.ground }
+    /// 地の 色。9:00まで は 本体と 同じ 決まり(`LattagUntil9View.ground`)
+    func bg(_ m: WidgetModel) -> Color { self == .until9 ? LattagUntil9View.ground(m.part) : WColor.ground }
+}
+
+/// 段階59:はじめての 案内は 最初の 1枚を 撮って Home に もどった 時に 1回 だけ(設定 › ウィジェット からは 何度でも)
+enum WidgetOfferRulesS59 {
+    /// 撮った 合図の あと「Home に もどったら 出す」の 印
+    static let pendingKey = "widgetOfferPendingS59"
+    /// 1枚 保存した:まだ 見せて いなければ 印を つける
+    static func noteShot(defaults: UserDefaults = .standard) {
+        guard !seen(defaults), !defaults.bool(forKey: pendingKey) else { return }
+        defaults.set(true, forKey: pendingKey)
+    }
+    /// Home に もどった(上に 何も ない)時に 出すか
+    static func shouldOffer(covered: Bool, defaults: UserDefaults = .standard) -> Bool {
+        !covered && defaults.bool(forKey: pendingKey) && !seen(defaults)
+    }
+    /// 出した:もう 出さない
+    static func markOffered(defaults: UserDefaults = .standard) {
+        defaults.set(false, forKey: pendingKey)
+        defaults.set(true, forKey: WidgetGuideV96.seenKey)
+    }
+    private static func seen(_ d: UserDefaults) -> Bool { d.bool(forKey: WidgetGuideV96.seenKey) || d.bool(forKey: "widgetGuideV96.seen") }
 }
 
 /// シート「ウィジェット、置きますか?」(高さ = 中身)
+/// 段階59:頭 ・ とじる ・ 主ボタン ・ トーストは 部品。ライムは「ホームで置く」1つ(えらんだ 行は 白い ふち + 白い ✓)
 struct WidgetGuideV96Sheet: View {
     /// はじめての 時は「あとで」、設定から 来た 時は「とじる」
     var firstTime = false
@@ -42,32 +66,28 @@ struct WidgetGuideV96Sheet: View {
     @State private var showsGuide = false
     @State private var awaiting = false
     @State private var baseline = 0
-    @State private var toast: String?
+    @State private var toast = LTToastCenter()
 
     var body: some View {
         let m = WidgetGuideV96.sample()
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("ウィジェット、置きますか?").font(Typo.ui(900, 22)).foregroundStyle(.white)
-                Spacer(minLength: 8)
-                Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain).accessibilityLabel("とじる")
-            }.padding(.top, 14)
-            Text("アプリを開かなくても見られます。\n1つえらんでください。").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+            LTSheetHeader(title: LTCopy.s59WidgetGuideTitle, subtitle: LTCopy.s59WidgetGuideSub, onClose: onClose)
+            VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 8) {
                 ForEach(WidgetChoice.allCases) { c in row(c, m) }
             }.padding(.top, 16)
-            Button { start() } label: {
-                Text("ホームで置く").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(HV.lime, in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.97)).padding(.top, 16)
-            Button { Haptics.play(.soft); onClose() } label: {
-                Text(firstTime ? "あとで・設定からできます" : "とじる").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity, minHeight: 44)
+            PrimaryButton(title: LTCopy.s59WidgetPlace, size: .hero, haptic: .tap) { start() }
+                .padding(.top, 16).accessibilityIdentifier("widgetGuide.place")
+            Button { LTHaptics.play(.tap); onClose() } label: {
+                Text(firstTime ? LTCopy.s59WidgetLater : LTCopy.actionClose).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.plain).padding(.top, 2).padding(.bottom, 12)
+            }
+            .padding(.horizontal, LTSpacing.l)
         }
-        .padding(.horizontal, 20)
-        .sheetFitsContent()
-        .background(Color(hex: "141516").ignoresSafeArea())
+        .ltToastHost(.underBar, center: toast)
+        .background(LTColor.sheet.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
-        .overlay(alignment: .top) { if let toast { Text(toast).font(Typo.ui(800, 14)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 40).background(HV.lime, in: Capsule()).padding(.top, 14).transition(.move(edge: .top).combined(with: .opacity)) } }
+        .ltSheet()
         .fullScreenCover(isPresented: $showsGuide) {
             WidgetHowToV104(choice: choice, sample: m, onBack: { returned() })
         }
@@ -76,24 +96,26 @@ struct WidgetGuideV96Sheet: View {
 
     private func row(_ c: WidgetChoice, _ m: WidgetModel) -> some View {
         let on = c == choice
-        return Button { if !on { Haptics.play(.sel) }; choice = c } label: {
+        return Button { choice = c } label: {
             HStack(spacing: 12) {
-                c.widget(m).frame(width: 158, height: 158).scaleEffect(52.0 / 158.0).frame(width: 52, height: 52).background(c.bg).clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous)).allowsHitTesting(false)
+                c.widget(m).frame(width: 158, height: 158).scaleEffect(52.0 / 158.0).frame(width: 52, height: 52).background(c.bg(m)).clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous)).allowsHitTesting(false)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title).font(Typo.ui(800, 16)).foregroundStyle(.white)
-                    Text(c.desc).font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.6))
+                    Text(c.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(c.desc).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 22)).foregroundStyle(on ? HV.lime : .white.opacity(0.3))
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(LTFont.fixed(22, weight: .regular)).foregroundStyle(on ? LTColor.ink : LTColor.ink3)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12).frame(height: 68)
-            .background(on ? HV.lime.opacity(0.1) : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? HV.lime : .clear, lineWidth: 2))
-        }.buttonStyle(.plain).accessibilityLabel("\(c.title)、\(c.desc)").accessibilityAddTraits(on ? [.isSelected] : [])
+            .padding(.horizontal, 12).frame(minHeight: 68)
+            .background(on ? Color.white.opacity(0.1) : LTColor.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? LTColor.ink : LTColor.hairline, lineWidth: on ? 2 : 1))
+        }
+        .buttonStyle(LTPressStyle(.button, haptic: on ? nil : .select))
+        .accessibilityLabel("\(c.title)、\(c.desc)").accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
     private func start() {
-        Haptics.play(.click)
         Task { @MainActor in
             baseline = await WidgetPlacement.count()
             awaiting = true
@@ -112,18 +134,13 @@ struct WidgetGuideV96Sheet: View {
         if await WidgetPlacement.increased(since: baseline) {
             awaiting = false
             showsGuide = false
-            Haptics.play(.success)
-            say("ウィジェットを置けました")
+            LTHaptics.play(.success)
+            toast.show(LTCopy.s59WidgetPlaced, kind: .success)
             try? await Task.sleep(for: .seconds(1.4))
             WidgetGuideV96.markSeen(); onClose()
         } else if manual {
             awaiting = false
-            say("あとで設定 › ウィジェットからできます")
+            toast.show(LTCopy.s59WidgetNotYet)
         }
-    }
-
-    @MainActor private func say(_ t: String) {
-        withAnimation(.smooth) { toast = t }
-        Task { try? await Task.sleep(for: .seconds(2.4)); withAnimation(.smooth) { toast = nil } }
     }
 }

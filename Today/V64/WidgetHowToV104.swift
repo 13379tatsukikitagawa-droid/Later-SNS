@@ -130,7 +130,7 @@ struct WidgetHowToV104: View {
                 }
                 // 置いた ウィジェット(左上 2×2)
                 let side = cell * 2 - (cell - icon)
-                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg)
+                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg(sample))
                     .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous))
                     .scaleEffect(landed ? 1 : 1.25).opacity(landed ? 1 : 0)
                     .position(x: cell * 1.0, y: top + side / 2)
@@ -185,7 +185,7 @@ struct WidgetHowToV104: View {
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {
-                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg)
+                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg(sample))
                     .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)).padding(.top, 14)
                 Text("Lattag・\(choice.title)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
                 Text("ウィジェットを追加").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(lime, in: Capsule())

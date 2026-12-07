@@ -199,17 +199,20 @@ struct OBMorningV143: View {
 /// 時計と 通知は VStack で 分けて 置く(重ねない)
 struct OBLockNoticeV143: View {
     var body: some View {
-        VStack(spacing: 12) {
-            Text("9:00").font(LTFont.display(64)).foregroundStyle(.white).lineLimit(1)
+        // 段階59:チェキの 場所に 置く 通知の 見本 1枚(大きな 9:00 の 時計は 消した ・ 9:00 は 見出しの 1回 だけ)
+        HStack(alignment: .top, spacing: 12) {
+            LTAppMark(size: 38)
             VStack(alignment: .leading, spacing: 2) {
-                HStack { Text("Lattag").font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(.white.opacity(0.6)) }
-                Text(NotifScheduleV170.morningBody).font(LTFont.ui(15)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                HStack { Text(Brand.name).font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2) }
+                Text(NotifScheduleV170.morningBody).font(LTFont.ui(15)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(.white).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .ignore).accessibilityLabel("9:00のロック画面の見本。\(NotifScheduleV170.morningBody)")
+        .foregroundStyle(LTColor.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.s59OnbLockSample(body: NotifScheduleV170.morningBody))
     }
 }
 

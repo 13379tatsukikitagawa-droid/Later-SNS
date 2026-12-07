@@ -11,12 +11,15 @@ enum LaunchPromptV170: Identifiable, Hashable {
     case handle
     case apple
     case notif(NotifAskWhy)
+    /// 段階59:最初の 1枚を 撮った あとの ウィジェットの 案内(いちばん あと ・ 1回 だけ)
+    case widget
 
     var id: String {
         switch self {
         case .handle: return "handle"
         case .apple: return "apple"
         case .notif(let w): return "notif.\(w.rawValue)"
+        case .widget: return "widget"
         }
     }
 
@@ -28,6 +31,7 @@ enum LaunchPromptV170: Identifiable, Hashable {
         case .notif(.invite): return 2
         case .notif(.friend): return 3
         case .notif(.trip): return 4
+        case .widget: return 5
         }
     }
 }
@@ -162,6 +166,7 @@ final class LaunchPromptQueueV170 {
         case .handle: return !HandleService.hasClaimed
         case .apple: return AppleFirebaseAuth.needsReconnect && !AppleFirebaseAuth.snoozed && !AppleReconnectGateV19.askedThisLaunch   // 友だちの 画面で もう 出した(1回の 起動で 2回 出さない)
         case .notif(let w): return NotifAskCenter.shared.mayAsk(w)
+        case .widget: return WidgetOfferRulesS59.shouldOffer(covered: false)
         }
     }
 
@@ -213,6 +218,8 @@ struct LaunchPromptHostV170: ViewModifier {
                 if !HandleService.hasClaimed && !Self.debugSkipsHandle && UserDefaults.standard.bool(forKey: OnboardingStorage.completedKey) {
                     queue.request(.handle)
                 }
+                // 段階59:前の 起動で 撮ったが まだ 案内を 出せて いない(ほかの お願いが 先だった)
+                if WidgetOfferRulesS59.shouldOffer(covered: false) { queue.request(.widget) }
                 #if DEBUG
                 await Self.debugSeed(queue: queue, notif: notif)
                 #endif
@@ -244,6 +251,10 @@ struct LaunchPromptHostV170: ViewModifier {
             .sheetFitsContent().presentationDragIndicator(.hidden).presentationCornerRadius(34)
             .presentationBackground(LTColor.surface2)        // F-A-11:中身の 高さ(決めうちの 500 を やめた)
             .onAppear { shown = p; notif.presented(why) }
+        case .widget:
+            // 段階59 レビュー:見た 印は 本当に 出た 時に だけ 書く(出せなかった 時に 印だけ 残って 二度と 出ない のを ふせぐ)
+            WidgetGuideV96Sheet(firstTime: true) { queue.current = nil }
+                .onAppear { shown = p; WidgetOfferRulesS59.markOffered() }
         }
     }
 

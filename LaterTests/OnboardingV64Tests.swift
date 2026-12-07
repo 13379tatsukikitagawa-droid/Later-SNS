@@ -13,7 +13,7 @@ struct OnboardingV64Tests {
         #expect(OBStep.id.back == .name && OBStep.id.page == 2 && OBStep.tag.back == .id && OBStep.fr.back == .tag && OBStep.nt.back == .fr)
         #expect(OBStep.name.page == 1 && OBStep.tag.page == 3 && OBStep.fr.page == 4 && OBStep.nt.page == 5)   // v144:全5段(ID が 2)
         #expect(OBStep.signin.page == nil && OBStep.go.page == nil)
-        #expect(OBStep.tag.pageLabel == "TAG" && OBStep.fr.pageLabel == "FRIENDS")
+        #expect(OBProgressRulesS59.filled(.tag) == 3 && OBProgressRulesS59.filled(.go) == OBProgressRulesS59.total)   // 段階59:進みバー 1つ
         // 保存用の 文字は モックの 名前どおり(「in」は Swift の 予約語なので signin)
         #expect(OBStep(rawValue: "in") == .signin && OBStep.allCases.count == 11)
     }

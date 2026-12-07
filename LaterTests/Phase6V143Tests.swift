@@ -25,7 +25,7 @@ struct Phase6V143Tests {
         #expect(OnboardingRouter.resume(saved: "q", signedIn: true) == .name)
         #expect(OnboardingRouter.resume(saved: "why", signedIn: true) == .name)
         #expect(OnboardingRouter.resume(saved: "why", signedIn: false) == .signin)
-        #expect(OBStep.name.pageLabel == "NAME")
+        #expect(OBProgressRulesS59.filled(.name) == 1)       // 段階59:英語の 札は 消した(進みバー だけ)
     }
 }
 
@@ -48,7 +48,7 @@ struct F1V144Tests {
 struct F5V144Tests {
     @Test func fiveStepsWithIdSeparate() {
         #expect(OBStep.name.page == 1 && OBStep.id.page == 2 && OBStep.tag.page == 3 && OBStep.fr.page == 4 && OBStep.nt.page == 5)
-        #expect(OBStep.id.pageLabel == "ID" && OBStep.fr.pageLabel == "FRIENDS")
+        #expect(OBProgressRulesS59.filled(.id) == 2 && OBProgressRulesS59.filled(.fr) == 4)
         #expect(OBStep.id.back == .name && OBStep.tag.back == .id)
     }
 

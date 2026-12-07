@@ -11,7 +11,7 @@ struct LattagLensWidget: Widget {
             LattagLensView(model: e.model).widgetURL(LattagShared.Link.shoot)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("レンズ").description("押すとすぐ撮れる")
+        .configurationDisplayName(LTCopy.s59WidgetLens).description(LTCopy.s59WidgetLensDesc)
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }
@@ -47,16 +47,28 @@ struct LattagUntil9Widget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: LattagShared.Kind.until9, provider: LattagProvider(hourly: true)) { e in     // 読み上げの「あと N時間」を 1時間ごとに
             LattagUntil9View(model: e.model).widgetURL(LattagShared.Link.develop)
-                .containerBackground(for: .widget) { Color(hex6: 0x0E0E10) }
+                .containerBackground(for: .widget) { LattagUntil9View.ground(e.model.part) }     // 段階59 レビュー:地は View と 同じ 決まり(昼 = ライム ・ 夜 = 黒)
         }
-        .configurationDisplayName("9:00まで").description("9:00までの時間")
+        .configurationDisplayName(LTCopy.s59WidgetUntil9).description(LTCopy.s59WidgetUntil9Desc)
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }
 
-/// v134:ひらくまで(小)。#レンズ + フィルム 3枠 + 大きい 残り時間(Barlow)+ ライムの 進み(見本 70)
+/// v134:ひらくまで(小)。#レンズ + フィルム 3枠 + 大きい 残り時間(Barlow)+ 進み(見本 70)
+/// 段階59:ライムの 地の 上の 字 ・ 数字 ・ 枠 ・ 進みは すべて 黒(limeInk)。白 → 灰の グラデは やめた(1.3:1 で 読めない)
+/// 段階59 レビュー:地と 字の 色は 1か所(`ground` / `ink(for:)`)で 決める。ウィジェット本体 ・ 案内の 見本 ・ DEBUG の 一覧が 同じ 物を 使う
+/// (前は 本体の 地が いつも 黒で、黒い 字が 見えなかった)。夜(21:00〜消灯)は 黒い 地に 白い 字。
 struct LattagUntil9View: View {
     let model: WidgetModel
+    /// ライムの 上の 黒(LTColor.limeInk と 同じ)
+    static let ink = Color(hex6: 0x0B0D06)
+    /// 夜の 地(黒)の 上の 字
+    static let nightInk = Color.white
+    /// 夜の 地
+    static let nightGround = Color(hex6: 0x0E0E10)
+    static func ground(_ part: WidgetDayClock.Part) -> Color { part == .evening ? nightGround : WColor.lime }
+    static func ink(for part: WidgetDayClock.Part) -> Color { part == .evening ? nightInk : ink }
+    private var ink: Color { Self.ink(for: model.part) }
     private var night: Bool { model.part == .evening }
     private var target: Date { night ? model.lightsOutAt : model.opensAt }
     private var progress: Double {
@@ -70,20 +82,20 @@ struct LattagUntil9View: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 3) {
                     ForEach(0..<3, id: \.self) { i in
-                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(i < model.shots ? Color(hex6: 0xECEAE3) : .clear)
-                            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.white.opacity(i < model.shots ? 0 : 0.3), lineWidth: 1))
+                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(i < model.shots ? ink : .clear)
+                            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(ink.opacity(i < model.shots ? 0 : 0.45), lineWidth: 1))
                             .frame(width: 9, height: 14)
                     }
                 }
             }
             Spacer(minLength: 4)
-            Text(night ? "24:00まで" : LTCopy.filmLeadShot).font(WFont.system(size: 11, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+            Text(night ? "24:00まで" : LTCopy.filmLeadShot).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.8))
             WTimer(from: model.now, to: target)
-                .font(WFont.display(40)).foregroundStyle(LinearGradient(colors: [.white, Color(hex6: 0x8C8C94)], startPoint: .top, endPoint: .bottom)).widgetAccentable()
+                .font(WFont.display(40)).foregroundStyle(ink).widgetAccentable()
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.12))
-                    Capsule().fill(WColor.lime).frame(width: g.size.width * progress).widgetAccentable()
+                    Capsule().fill(ink.opacity(0.15))
+                    Capsule().fill(ink).frame(width: g.size.width * progress).widgetAccentable()
                 }
             }.frame(height: 4).padding(.top, 4)
         }
@@ -101,7 +113,7 @@ struct LattagFriendWidget: Widget {
             LattagFriendView(entry: e)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("友だちの1枚").description("きのうの友だちを1枚ずつ")
+        .configurationDisplayName(LTCopy.s59WidgetFriend).description(LTCopy.s59WidgetFriendDesc)
         .supportedFamilies([.systemSmall]).contentMarginsDisabled()
     }
 }

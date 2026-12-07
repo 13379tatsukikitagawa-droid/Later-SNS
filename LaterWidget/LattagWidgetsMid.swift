@@ -55,7 +55,7 @@ struct LattagFriendsWidget: Widget {
             LattagFriendsView(model: e.model).widgetURL(LattagShared.Link.friends)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Friends").description("今日だれが撮った?")
+        .configurationDisplayName(LTCopy.s59WidgetFriends).description(LTCopy.s59WidgetFriendsDesc)
         .supportedFamilies([.systemMedium])
     }
 }
@@ -171,7 +171,7 @@ struct LattagTripWidget: Widget {
                 else { LattagTripEmpty().widgetURL(LattagShared.Link.friends) }
             }.containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Trip").description("みんなの枚数")
+        .configurationDisplayName("Trip").description(LTCopy.s59WidgetTripDesc)
         .supportedFamilies([.systemMedium]).contentMarginsDisabled()
     }
 }
@@ -180,7 +180,7 @@ struct LattagTripEmpty: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("Trip").font(WFont.serif(30)).foregroundStyle(.white)
-            Text("旅行・合宿・イベント。1日23枚を、みんなで。").font(WFont.inter(700, 11)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 20)
+            Text(LTCopy.s59WidgetTripEmpty).font(WFont.inter(700, 12)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center).padding(.horizontal, 20)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -195,16 +195,17 @@ struct LattagTripView: View {
                 Text("LATTAG").font(WFont.inter(900, 13)).foregroundStyle(.white).padding(10)
             }.frame(width: 112)
             VStack(alignment: .leading, spacing: 0) {
-                HStack { Text("TRIP PASS").font(WFont.mono(8)).foregroundStyle(Color(hex6: 0x6C6C73)); Spacer(); Text(verbatim: "No." + String(trip.passNo)).font(WFont.mono(8)).foregroundStyle(Color(hex6: 0x6C6C73)) }
-                Text(trip.title).font(WFont.inter(900, 22)).foregroundStyle(Color(hex6: 0x0B0B0C)).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 2)
+                // 段階59 レビュー:中身の 字は 12pt 以上(縮めて 12 を 下まわらない)。高さは 上の すきまを つめて 前と 同じ
+                HStack { Text("TRIP PASS").font(WFont.mono(12)).foregroundStyle(Color(hex6: 0x6C6C73)).lineLimit(1); Spacer(minLength: 4); Text(verbatim: "No." + String(trip.passNo)).font(WFont.mono(12)).foregroundStyle(Color(hex6: 0x6C6C73)).lineLimit(1) }
+                Text(trip.title).font(WFont.inter(900, 22)).foregroundStyle(Color(hex6: 0x0B0B0C)).lineLimit(1).minimumScaleFactor(0.5)
                 HStack(spacing: 6) {
                     Text("DAY \(trip.day)").font(WFont.inter(900, 12)).foregroundStyle(WColor.lime).padding(.horizontal, 8).padding(.vertical, 3).background(Color(hex6: 0x0B0B0C), in: RoundedRectangle(cornerRadius: 8))
-                    Text(trip.sub).font(WFont.mono(9)).foregroundStyle(Color(hex6: 0x1A1A1C)).lineLimit(1).minimumScaleFactor(0.6)
-                }.padding(.top, 4)
+                    Text(trip.sub).font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(Color(hex6: 0x1A1A1C)).lineLimit(1)
+                }.padding(.top, 2)
                 Spacer(minLength: 2)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(trip.count)").font(WFont.inter(900, 36)).foregroundStyle(Color(hex6: 0x0B0B0C))
-                    Text("/ \(trip.total)枚・みんなで").font(WFont.inter(700, 10)).foregroundStyle(Color(hex6: 0x555555))
+                    Text(LTCopy.s59WidgetTripCount(total: "\(trip.total)")).font(WFont.inter(700, 12)).foregroundStyle(Color(hex6: 0x3A3A3C)).lineLimit(1)
                 }
                 cells.padding(.top, 4)
             }
@@ -234,7 +235,7 @@ struct LattagBoardWidget: Widget {
             LattagBoardView(model: e.model).widgetURL(LattagShared.Link.shoot)
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("Lattagボード").description("きのうの友だちと今日")
+        .configurationDisplayName(LTCopy.s59WidgetBoard).description(LTCopy.s59WidgetBoardDesc)
         .supportedFamilies([.systemLarge])
     }
 }

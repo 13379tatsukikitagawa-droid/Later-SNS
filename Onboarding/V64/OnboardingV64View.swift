@@ -129,7 +129,7 @@ struct OnboardingV64View: View {
         .legalSheet($legalLink)
         .sheet(isPresented: $showsIcon) {
             IconPickerV81Sheet(name: name, current: iconData.flatMap { UIImage(data: $0) }, recent: [], onSave: { iconData = $0 }, onClose: { showsIcon = false })
-                .presentationDetents([.large]).presentationBackground(Color(hex: "141516"))
+                .ltSheet(fit: false)
         }
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
         .sheet(isPresented: $showsContacts) {
@@ -145,7 +145,7 @@ struct OnboardingV64View: View {
             Group {
                 OBDialGoV143(name: name, onFinish: beginFinish)
             }.id(step).transition(.opacity).padding(.top, 56)
-            OBProgressV134(filled: 5, onBack: step.back.map { b in { go(b, back: true) } })
+            OBProgressV134(filled: OBProgressRulesS59.filled(step) ?? OBProgressRulesS59.total, onBack: step.back.map { b in { go(b, back: true) } }).padding(.top, 4)
         }
         .opacity(slideOpacity)
         .offset(y: slideY)
@@ -181,38 +181,34 @@ struct OnboardingV64View: View {
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
                 .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: chekiMode)
-                // 9:00 の 見本(通知の 段):チェキに 重なって 出る 見本(上から の 位置は モックの まま)
-                .overlay(alignment: .top) {
-                    if step == .nt { OBLockNoticeV143().padding(.top, OBLayout.lockNoticeTop).transition(.opacity.combined(with: .offset(y: -20))).allowsHitTesting(false) }
-                }
             }
             .ignoresSafeArea(.container)
         }
     }
 
-    /// 上の 列:もどる ・「Lattag」/ ページの 札(F-Z-16:ロゴの 横に today を 置かない)(かさねず、高さ 46 の 中に)
+    /// 上の 列:「Lattag」(サインイン)/ もどる + 進みバー(段階59:進みの 部品は OBProgressV134 の 1つ ・ 英語の 札は 消した)
     private var header: some View {
         ZStack(alignment: .top) {
             brandHeader.padding(.top, 12)
                 .opacity(step.showsBrand && entered ? 1 : 0).animation(.easeOut(duration: 0.4), value: step)
-            if let n = step.page { pageMark(n).padding(.top, 14).transition(.opacity) }
-            HStack {
-                if let b = step.back {
-                    Button { Haptics.play(.tick); go(b, back: true) } label: {
-                        Image(systemName: "chevron.left").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 44, height: 44).background(OB.line, in: Circle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("もどる")
-                }
-                Spacer(minLength: 0)
+            if let n = OBProgressRulesS59.filled(step) {
+                OBProgressV134(filled: n, onBack: step.back.map { b in { go(b, back: true) } }).transition(.opacity)
             }
-            .padding(.leading, 16)
         }
         .frame(height: OBLayout.headerHeight, alignment: .top)
     }
 
     /// チェキ(見た目と 動きは 前の まま。場所は 列の 中)
-    private func cheki(scale: CGFloat) -> some View {
+    /// 段階59:通知の 段は チェキの 場所に 通知の 見本を 置く(重ねない ・ 9:00 は 見出しの 1回 だけ)
+    @ViewBuilder private func cheki(scale: CGFloat) -> some View {
+        if step == .nt {
+            OBLockNoticeV143().frame(maxHeight: .infinity).transition(.opacity).allowsHitTesting(false)
+        } else {
+            chekiCard(scale: scale)
+        }
+    }
+
+    private func chekiCard(scale: CGFloat) -> some View {
         OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags, handle: step == .name || step == .signin ? "" : handle,
                 friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [])
             .scaleEffect(scale)
@@ -230,18 +226,6 @@ struct OnboardingV64View: View {
             Text(Brand.name).font(LTFont.fixed(34, weight: .black)).tracking(-0.065 * 34).foregroundStyle(.white).frame(height: 34)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private func pageMark(_ n: Int) -> some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 0) {
-                Text(String(format: "%02d", n)).font(Typo.label(13)).tracking(0.78).foregroundStyle(.white)
-                Text(" / 05").font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.sub)   // 飾りの字(01 / 05 の 札)
-            }
-            Rectangle().fill(.white.opacity(0.15)).frame(width: 1, height: 18)
-            Text(step.pageLabel).font(Typo.label(11)).tracking(1.54).foregroundStyle(OB.kicker)
-        }
-        .frame(maxWidth: .infinity).frame(height: 20)
     }
 
     // MARK: - 中身(場面ごと・F-A-01:縦に 並べる。間の あきは OBLayout)
@@ -270,6 +254,7 @@ struct OnboardingV64View: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     Text("Name").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
+                        .accessibilityAddTraits(.isHeader)
                     if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
                 }
                 .frame(maxWidth: .infinity)
@@ -280,7 +265,8 @@ struct OnboardingV64View: View {
             .padding(.horizontal, 24)
         case .id:
             VStack(spacing: 0) {
-                Text("ID").font(LTFont.display(editing ? 40 : 54)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).frame(height: editing ? 44 : 60)
+                // 段階59:大きな 英語の 語は Name と 同じ 形(Instrument Serif の 斜体 ・ 白)
+                Text("ID").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
                     .accessibilityAddTraits(.isHeader)
                 HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
                             hint: LTCopy.handleHint) { handleState = $0 }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
@@ -295,33 +281,32 @@ struct OnboardingV64View: View {
             }
         case .tag:
             VStack(spacing: 0) {
-                heading([("じぶんを、", false), ("タグ", true), ("で。", false)])
-                swatches.padding(.top, 20)
+                heading([(LTCopy.s59OnbTagHeading, false)])
+                tagCounter.padding(.top, 8)
+                swatches.padding(.top, 14)
                 OBFlow(spacing: 8, rowSpacing: 8) { chips }.padding(.horizontal, 24).padding(.top, 12)
             }
         case .fr:
             VStack(spacing: 0) {
-                heading([("\(LTCopy.wordFriend)をさがす", false)])
-                VStack(spacing: 8) {
-                    if let codeInvite { codeInviteRow(codeInvite) }                     // F-A-05:/i/ の コードで 来た(古い /u/ の 行より 先)
-                    else if let invitedBy { inviteRow(invitedBy) }
+                // 段階59:見出しは よぶシートと 同じ「友だちをよぶ」。下は よぶシートと 同じ 共有先の 行(LINE は 下の 主ボタン)
+                heading([(LTCopy.s59OnbFrHeading, false)])
+                VStack(spacing: 0) {
+                    if let codeInvite { codeInviteRow(codeInvite).padding(.bottom, 8) }  // F-A-05:/i/ の コードで 来た(古い /u/ の 行より 先)
+                    else if let invitedBy { inviteRow(invitedBy).padding(.bottom, 8) }
                     // v144 F6 A:連絡先から 招待する(説明の シート → 許可 → 招待)。許可は ボタンを 押した 時に はじめて 聞く
-                    Button { Haptics.play(.click); openContacts() } label: {
-                        HStack(spacing: 8) { Image(systemName: "person.badge.plus").font(LTFont.fixed(16, weight: .bold)); Text("連絡先から招待") }    // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
-                            .font(Typo.ui(800, 15)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56)
-                            .background(OB.line, in: RoundedRectangle(cornerRadius: 20))
-                    }.buttonStyle(.plain)
-                    Button { Haptics.play(.pop); openShare() } label: { Text("リンクを送る").frame(height: 44).padding(.horizontal, 12) }
-                        .font(Typo.ui(700, 13)).foregroundStyle(OB.sub).buttonStyle(.plain).padding(.top, 2)
+                    ShareTargetRow(target: .contacts, title: LTCopy.s59OnbContacts) { openContacts() }      // F-D-07:起きる ことに 合わせる(照合は しない・招待の 一覧)
+                        .accessibilityIdentifier("ob.contacts")
+                    ShareTargetRow(target: .link, title: LTCopy.s59OnbLink, showsDivider: false) { openShare() }
                         .modifier(ShareBusyV164(busy: shareBusy))
+                        .accessibilityIdentifier("ob.link")
                 }
-                .padding(.horizontal, 24).padding(.top, 24)
+                .padding(.horizontal, 24).padding(.top, 20)
             }
         case .nt:
+            // 段階59:見出しは ほかの 段と 同じ 形(明朝 29 ・ 中央 ・ 1行)。9:00 は ここの 1回 だけ
             VStack(spacing: 9) {
-                (Text("9:00").font(Typo.title(36, italic: true)).foregroundColor(OB.accent) + Text("に、しらせる。").font(LGFont.mincho(29)).foregroundColor(.white))
-                    .lineSpacing(0).lineLimit(1).minimumScaleFactor(0.8)
-                Text(LTCopy.onboardingNotifySub).font(Typo.ui(500, 13)).foregroundStyle(OB.sub)
+                heading([(LTCopy.s59OnbNtHeading, false)]).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.onboardingNotifySub).font(LTFont.ui(13, weight: .medium)).foregroundStyle(OB.sub).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 24)
         case .go:
@@ -343,7 +328,7 @@ struct OnboardingV64View: View {
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(minHeight: editing ? 50 : 58)
-            Rectangle().fill(focus == .name ? OB.accent : .white).frame(height: 2.5)
+            Rectangle().fill(focus == .name ? Color.white : LTColor.hairline2).frame(height: 2.5)      // 段階59:下線は 白(ライムは 主ボタンと ＋ だけ)
             // v106 §2:字数は 線の 下 ・ 右(上から 4pt)。線の 中には 置かない
             Text("\(name.count) / \(OnboardingRules.nameMaxLength)").font(Typo.label(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4).allowsHitTesting(false)
         }
@@ -358,7 +343,7 @@ struct OnboardingV64View: View {
                         Circle().fill(LinearGradient(colors: [OB.palette[0].0, OB.palette[0].1], startPoint: .topLeading, endPoint: .bottomTrailing))
                         if let d = iconData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
                         else { Text(String(name.prefix(1))).font(LTFont.fixed(28, weight: .black)).foregroundStyle(.white) }
-                    }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(OB.accent, lineWidth: 3).padding(-3))
+                    }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 3).padding(-3))
                     Image(systemName: "plus").font(LTFont.fixed(13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).padding(-4)
                 }
                 VStack(alignment: .leading, spacing: 3) {
@@ -374,7 +359,21 @@ struct OnboardingV64View: View {
     }
 
     private func heading(_ parts: [(String, Bool)], size: CGFloat = 29) -> some View {
-        OBHeading(parts: parts, size: size).frame(maxWidth: .infinity)
+        OBHeading(parts: parts, size: size).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+    }
+
+    /// 段階59:タグは 3つ 要る ことを 先に 言う(「3つえらぶ 0/3」・ 数は numericText で 動く)
+    private var tagCounter: some View {
+        HStack(spacing: 6) {
+            Text(LTCopy.s59OnbTagPick)
+            Text(verbatim: "\(min(tags.count, OnboardingTagRulesS59.needed))/\(OnboardingTagRulesS59.needed)")
+                .monospacedDigit().contentTransition(.numericText(value: Double(tags.count)))
+                .foregroundStyle(tags.count == OnboardingTagRulesS59.needed ? LTColor.ink : LTColor.ink2)
+        }
+        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+        .animation(reduceMotion ? nil : LTMotion.tap, value: tags.count)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LTCopy.s59OnbTagCount(need: "\(OnboardingTagRulesS59.needed)", n: "\(tags.count)"))
     }
 
     private var swatches: some View {
@@ -1263,4 +1262,10 @@ enum OnboardingFeedbackRulesV170 {
 enum OnboardingSetupAccountRules {
     struct Sent: Equatable { let handle: String; let name: String; let tags: [String] }
     static func needsSend(last: Sent?, now: Sent) -> Bool { last != now }
+}
+
+/// 段階59:はじめての タグの 数(3つ ちょうど)
+enum OnboardingTagRulesS59 {
+    static let needed = 3
+    static func ready(_ count: Int) -> Bool { count == needed }
 }

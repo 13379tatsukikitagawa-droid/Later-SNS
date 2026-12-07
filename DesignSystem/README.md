@@ -31,6 +31,7 @@
 | 空の1行 | `LTEmptyLine(text:)` | `EmptyStateLineV171`(別名) | `LTStates.swift` |
 | ガラス | `.ltGlass(in: Capsule(), interactive: true)` | `.lgGlass(radius:)`(前の名前。ふちの光が傾きで動く)・生の `.ultraThinMaterial`・`GlassCapsule`・`GlassRect`・`SettingsGlass` | `LGGlass.swift` |
 | 動き | `LTMotion.tap`・`.sheet`・`.card`・`.reveal`・`.list`(視差効果を減らす:`LTMotion.motion(_, reduceMotion:)`) | 生の `.spring(…)`(66通り)・`easeOut(duration:)`(40通り)・`LGMotion` | `LTTheme.swift` |
+| 共有先(LINE・メッセージ・コピー・保存・その他・QR・リンク・ストーリー・連絡先) | `ShareTarget`・`ShareTargetMark(target:size:)`・`ShareTargetButton(target:action:)`(QR の下の列)・`ShareTargetRow(target:title:note:action:)`(よぶシート・はじめての友だちの段)。緑は LINE だけ | 画面ごとの丸(生の `#06C755`・`#34C759`・角丸の LINE の四角) | `LTShareTarget.swift` |
 | トースト | `@Environment(\.ltToast)`・`.ltToastHost` | 自前のトースト(`Stage03bToastTests.legacyToastFiles`) | `LTToast.swift` |
 | 振動 | `LTHaptics.play(.名前)`(押した時の tick は `LTPressStyle` が鳴らす) | `Haptics.play` を画面で直に呼ぶ所 | `LTHaptics.swift` |
 | チャット(段階61) | `ChatKit`(決まり)・`ChatBubble`・`ChatTextBubble`・`ChatStickerView`・`ChatMessageRow`・`ChatDayDivider`・`ChatTimeLine`・`ChatSystemLine`・`ChatReadLine`・`ChatStatusLine`・`ChatReactionBadge`・`ChatReactionBar`・`ChatFocusOverlay`(`ChatFocusLayout`・`.chatFocusSource(_:)`)・`.chatBubbleGestures(onDoubleTap:onLongPress:)`・`ChatPhotoCheki`・`ChatPhotoPlaceholder`・`ChatInputBar`・`ChatOfflineBar`・`.chatBottomBar { }` | Trip・個人の部屋・1対1 で別々の吹き出し・入力・区切り(`ChatColors`・`ChatDivider`・クリーム地の DM) | `ChatKit.swift` |

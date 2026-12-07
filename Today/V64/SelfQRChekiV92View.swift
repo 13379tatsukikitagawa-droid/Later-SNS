@@ -26,7 +26,7 @@ enum QRChekiLayoutRules {
     static let profileInset: CGFloat = 18
     /// カードの 上に はみ出す マーク(Trip 46 ・ 自分 52)
     static func overhang(trip: Bool) -> CGFloat { trip ? 46 : 52 }
-    /// カードの 下の「タップで うらがえす」の 行(トーストも ここに 出す)
+    /// カードの 下の「タップで うらがえす」の 行。段階59 レビュー:トーストは ここに 出さない(画面の 上 ・ .underBar)
     static let belowCard: CGFloat = 44
     /// 板は これより 小さく しない(読めなく なる ため)
     static let minBoard: CGFloat = 140
@@ -78,7 +78,7 @@ struct SelfQRChekiV92View: View {
     @State private var iconPop = false
     @State private var flipped = false
     @State private var tilt = CGSize.zero
-    @State private var toast: String?
+    @State private var toast = LTToastCenter()          // 段階59:知らせは 共通の 部品(場所は ヒントの 行 ・ 重ねない)
     @State private var flash = false
     @State private var sinking = false
     @State private var shareItems: [Any]?
@@ -115,7 +115,7 @@ struct SelfQRChekiV92View: View {
                 } message: { a in Text(a.confirm?.message ?? "") }
             VStack(spacing: 0) {
                 HStack {
-                    glassButton("xmark") { Haptics.play(.tick); onClose() }.accessibilityLabel("とじる")
+                    LTCloseButton(style: .glass) { onClose() }
                     Spacer()
                     if !codeActions.isEmpty {
                         Menu {
@@ -126,11 +126,12 @@ struct SelfQRChekiV92View: View {
                                 } label: { Label(a.title, systemImage: a.icon) }
                             }
                         } label: {
-                            Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48)
-                                .background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+                            Image(systemName: "ellipsis").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
+                                .ltGlass(in: Circle(), interactive: true)
+                                .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
                         }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードのメニュー")
                     }
-                    glassButton("qrcode.viewfinder") { Haptics.play(.tick); onScan() }.accessibilityLabel(trip == nil ? "QRを読む" : "QRで参加(読みとる)")
+                    LTCircleButton(systemImage: "qrcode.viewfinder", label: trip == nil ? "QRを読む" : "QRで参加(読みとる)", style: .glass) { onScan() }
                 }.padding(.horizontal, 16).padding(.top, 8)      // 段階36:上は セーフエリアの 下 8pt(前の 54 は セーフエリアに 足されて カードを 押し出して いた)
                 // 段階36:まんなかの 高さから QR の 板(正方形)を 決める。SE では 板だけ 小さく
                 GeometryReader { g in
@@ -154,19 +155,16 @@ struct SelfQRChekiV92View: View {
                             .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
                             .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップでうらがえす")
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
-                        // ヒントの 行(トーストは ヒントの 場所に 出す ・ 重ねない)
-                        ZStack {
-                            if let toast {
-                                Label(toast, systemImage: "checkmark").font(Typo.ui(700, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16).frame(height: 34).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)).transition(.opacity)
-                            } else {
-                                Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
-                            }
-                        }.frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
+                        // ヒントの 行。段階59 レビュー:トーストは ここに 出さない(2行の 知らせが 36pt の 行から はみ出して カード ・ 共有の 列に 重なった)
+                        Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                            .frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
                         Spacer(minLength: 0)
                     }.frame(width: g.size.width, height: g.size.height)
                 }
                 actions.padding(.horizontal, 10).padding(.bottom, 16)
             }
+            // 段階59 レビュー:知らせは 部品の 決まり どおり 上(.underBar)。出て いる 間は 中身を 下へ ずらし、板は のこりの 高さで 決まる(重ならない)
+            .ltToastHost(.underBar, center: toast)
             if flash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
         }
         .environment(\.colorScheme, .dark)
@@ -187,10 +185,6 @@ struct SelfQRChekiV92View: View {
                 Circle().fill(RadialGradient(colors: [LTColor.lime.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: g.size.width * 0.6)).frame(width: g.size.width * 1.2, height: g.size.width * 1.2).scaleEffect(x: 1, y: 0.55).position(x: g.size.width / 2, y: g.size.height)
             }.frame(width: g.size.width, height: g.size.height).clipped()
         }.ignoresSafeArea()
-    }
-
-    private func glassButton(_ icon: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { Image(systemName: icon).font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 48, height: 48).background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1)) }.buttonStyle(HVPress(scale: 0.92))
     }
 
     // MARK: チェキ
@@ -345,30 +339,25 @@ struct SelfQRChekiV92View: View {
 
     // MARK: 下の 5つ
 
+    /// 段階59:共有先は ShareTarget(緑は LINE だけ)。コピーは 結果の success だけ 鳴らす(tick の 直後で 40ms に 消されない)
     private var actions: some View {
         HStack(spacing: 0) {
-            action("コピー", "doc.on.doc", nil) { UIPasteboard.general.string = link; Haptics.play(.success); say("コピーしました") }
-            action("LINE", "bubble.left.fill", Color(hex: "06C755")) { openLine() }
-            action("メッセージ", "message.fill", Color(hex: "34C759")) { openMessage() }
-            action("保存", "arrow.down.to.line", nil) { save() }
-            action("その他", "ellipsis", nil) { openMore() }
+            action(.copy, haptic: nil) { UIPasteboard.general.string = link; LTHaptics.play(.success); say(LTCopy.s54ActionCopied) }
+            action(.line) { openLine() }
+            action(.message) { openMessage() }
+            action(.save, haptic: nil) { save() }
+            action(.more) { openMore() }
         }
     }
 
-    private func action(_ t: String, _ icon: String, _ tint: Color?, _ a: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.tick); a() } label: {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white).frame(width: 58, height: 58).background(tint ?? Color.white.opacity(0.1), in: Circle())
-                Text(t).font(Typo.ui(700, 12)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
-            }.frame(maxWidth: .infinity)
-        }.buttonStyle(HVPress(scale: 0.94))
-            .offset(y: rowsShown || reduceMotion ? 0 : 30).opacity(rowsShown || reduceMotion ? 1 : 0)
+    private func action(_ t: ShareTarget, haptic: LTHaptics.Moment? = .tap, _ a: @escaping () -> Void) -> some View {
+        ShareTargetButton(target: t, haptic: haptic, action: a)
+            .accessibilityIdentifier("qr.share.\(t.rawValue)")
+            .opacity(rowsShown || reduceMotion ? 1 : 0)
+            .scaleEffect(rowsShown || reduceMotion ? 1 : 0.9)
     }
 
-    private func say(_ m: String) {
-        withAnimation { toast = m }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { toast = nil } }
-    }
+    private func say(_ m: String) { toast.show(m) }
 
     /// LINE が あれば LINE の 送る 画面へ。ない 時 ・ ひらけなかった 時は 同じ 文で 共有シート(押して 何も 起きない を 作らない)
     private func openLine() {
@@ -390,7 +379,7 @@ struct SelfQRChekiV92View: View {
         Task { @MainActor in
             let item = await FriendRules.inviteShareItem(myName: name)
             shareBusy = false
-            guard let item else { Haptics.play(.warn); say(FriendRules.linkFailedMessage); return }
+            guard let item else { LTHaptics.play(.warning); toast.show(FriendRules.linkFailedMessage, kind: .error); return }
             shareItems = extra + [item]
         }
     }
@@ -416,20 +405,26 @@ struct SelfQRChekiV92View: View {
         LTExportImage.uiImage(scale: 3) { front(board: QRChekiLayoutRules.maxBoard(trip: trip != nil)).padding(30).environment(\.colorScheme, .dark) }   // 段階26:字は 標準の 大きさ
     }
 
+    /// 段階59:保存は 1か所(PhotoSaveS59)。断られた 時は 設定へ の ボタン
     private func save() {
         guard let img = exportImage() else { return }
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            DispatchQueue.main.async {
-                guard status == .authorized || status == .limited else { Haptics.play(.warn); say("写真への保存が許可されていません"); return }
-                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: img) }) { ok, _ in
-                    DispatchQueue.main.async {
-                        guard ok else { Haptics.play(.warn); say("保存できませんでした"); return }
-                        Haptics.play(.shutter)
-                        withAnimation(.easeOut(duration: 0.15)) { sinking = true; flash = true }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withAnimation(.easeOut(duration: 0.3)) { flash = false; sinking = false } }
-                        say("チェキを写真に保存しました")
-                    }
+        Task { @MainActor in
+            switch await PhotoSaveS59.save(img) {
+            case .saved:
+                Haptics.play(.shutter)
+                if !reduceMotion {
+                    withAnimation(.easeOut(duration: 0.15)) { sinking = true; flash = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { withAnimation(.easeOut(duration: 0.3)) { flash = false; sinking = false } }
                 }
+                toast.show(LTCopy.s59QrSaved, kind: .success)
+            case .denied:
+                LTHaptics.play(.warning)
+                toast.show(LTCopy.s59ShareSaveDenied, kind: .error, button: LTToastButton(label: LTCopy.s59ShareOpenSettings) {
+                    if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                })
+            case .failed:
+                LTHaptics.play(.warning)
+                toast.show(LTCopy.s59ShareSaveFailed, kind: .error)
             }
         }
     }

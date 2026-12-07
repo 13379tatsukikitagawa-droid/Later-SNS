@@ -303,7 +303,7 @@ struct NotifSettingsV111View: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var perm: NotifPermission = .unset
     @State private var prefs = NotifPrefsStore.load()
-    @State private var note: String?
+    @State private var toast = LTToastCenter()          // 段階59:知らせは 共通の トースト
     @State private var busy = false
     @State private var localEdits = 0
     /// F-G-07:iOS の ダイアログで 断った 直後(カードの 下に 1行)
@@ -327,13 +327,8 @@ struct NotifSettingsV111View: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "chevron.left").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain)
-                Spacer()
-                Text("お知らせ").font(.system(size: 18, weight: .black)).foregroundStyle(.white)
-                Spacer()
-                Color.clear.frame(width: 44, height: 44)
-            }.padding(.horizontal, 16).padding(.top, 14)
+            // 段階59:シートの 頭は 部品(題は 設定の 行と 同じ「通知」・ とじるは 右上)
+            LTSheetHeader(title: LTCopy.s59NotifTitle, onClose: onClose)
             ScrollView {
                 VStack(spacing: 16) {
                     permCard
@@ -342,23 +337,18 @@ struct NotifSettingsV111View: View {
                         VStack(spacing: 0) {
                             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                                 toggle(r.0, r.1, r.2)
-                                if i < rows.count - 1 { Rectangle().fill(.white.opacity(0.07)).frame(height: 1).padding(.leading, 16) }
+                                if i < rows.count - 1 { Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 16) }
                             }
                         }
-                        .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
                     }
-                    Text("お知らせが届かない時:iPhoneの設定›通知›Lattagをオン・集中モードを確かめる")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    Text(LTCopy.s59NotifFootnote)
+                        .font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
                 }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
             }
         }
-        .background(Color(hex: "0A0A0B").ignoresSafeArea())
-        .overlay(alignment: .top) {
-            if let note {
-                Text(note).font(.system(size: 13, weight: .heavy)).foregroundStyle(Color(hex: "111113")).padding(.horizontal, 14).frame(height: 36)
-                    .background(PopColor.sun, in: Capsule()).overlay(Capsule().strokeBorder(.white, lineWidth: 2)).padding(.top, 70).transition(.scale.combined(with: .opacity))
-            }
-        }
+        .background(LTColor.sheet.ignoresSafeArea())
+        .ltToastHost(.underBar, center: toast)
         .environment(\.colorScheme, .dark)
         .task {                                                                              // F-G-02:lattag-server と そろえる
             await refresh()
@@ -369,42 +359,36 @@ struct NotifSettingsV111View: View {
     }
 
     private var permCard: some View {
-        let (title, line, button): (String, String, String) = {
-            switch perm {
-            case .unset: return (LTCopy.notifUndecided, LTCopy.notifPermissionBody, "オンにする")
-            case .on: return ("オン", "このiPhoneに届きます", "テスト通知を送る")
-            case .off: return ("オフ", "iPhoneの設定で止まっています", "設定アプリをひらく")
-            }
-        }()
+        let c = NotifSettingsRulesS59.card(perm)
         return VStack(spacing: 12) {
             HStack(spacing: 14) {
-                Image(systemName: perm == .off ? "bell.slash.fill" : "bell.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Color(hex: "111113"))
-                    .frame(width: 56, height: 56).background(perm == .on ? PopColor.lime : (perm == .unset ? PopColor.pink : PopColor.sky), in: Circle())
+                // 段階59:ベルの 丸は surface3 + 白(ピンクは お知らせの 数の 丸 だけ)
+                Image(systemName: perm == .off ? "bell.slash.fill" : "bell.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 52, height: 52).background(LTColor.surface3, in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("お知らせ").font(Typo.label(12)).tracking(2).foregroundStyle(LTColor.ink2)
-                    Text(title).font(.system(size: 19, weight: .black)).foregroundStyle(.white)
-                    Text(line).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+                    Text(c.title).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(c.body).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            Button { Task { await permAction() } } label: {
-                Text(button).font(.system(size: 14, weight: .heavy)).foregroundStyle(perm == .on ? .white : Color(hex: "111113")).frame(maxWidth: .infinity).frame(height: 44)
-                    .background(perm == .on ? Color.white.opacity(0.12) : (perm == .unset ? PopColor.lime : PopColor.sky), in: Capsule())
-            }.buttonStyle(.plain).disabled(busy)
+            // 段階59:主ボタンは 部品(オンに する ・ 設定を ひらく = ライム 1つ / テスト通知 = 灰)
+            PrimaryButton(title: c.button, kind: c.primary ? .lime : .gray, haptic: .tap) { Task { await permAction() } }
+                .disabled(busy).accessibilityIdentifier("notif.permission")
             if denied, perm == .off {
-                Text(LTCopy.notifDeniedHint).font(.system(size: 13, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
+                Text(LTCopy.notifDeniedHint).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(PopColor.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
     }
 
     private func toggle(_ kp: WritableKeyPath<NotifPrefs, Bool>, _ title: String, _ sub: String) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 3) { Text(title).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white); Text(sub).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+            VStack(alignment: .leading, spacing: 3) { Text(title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink); Text(sub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Toggle(title, isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
-                guard perm == .on else { flash("先にお知らせをオンにしてね"); return }
+                guard perm == .on else { LTHaptics.play(.warning); toast.show(LTCopy.s59NotifNeedPermission, kind: .error); return }
                 Haptics.play(.click); prefs[keyPath: kp] = v; commit()
             })).labelsHidden().toggleStyle(V87Toggle())
         }.padding(.horizontal, 16).frame(minHeight: 64)
@@ -419,7 +403,7 @@ struct NotifSettingsV111View: View {
             await NotifPrefsStore.applyLocal(p)
             guard SocialBackend.isAPI else { return }
             if await SocialClient.savePrefs(p) { NotifPrefsStore.markUploaded(generation: g) }
-            else { flash("保存できませんでした。つながったら送ります") }
+            else { toast.show(LTCopy.s59NotifSaveFailed, kind: .error) }
         }
     }
 
@@ -427,7 +411,6 @@ struct NotifSettingsV111View: View {
 
     private func permAction() async {
         busy = true; defer { busy = false }
-        Haptics.play(.pop)
         switch perm {
         case .unset:
             let r = await DailyOpenNotification.requestAuthorization(timeout: 20)
@@ -442,14 +425,22 @@ struct NotifSettingsV111View: View {
                 if let hex = UserDefaults.standard.string(forKey: "apnsTokenHex"), SocialFlag.useWorker { await SocialClient.registerDevice(tokenHex: hex) }
             }
         case .on:
-            flash(await SocialClient.sendTestPush())
+            toast.show(await SocialClient.sendTestPush())
         case .off:
             if let u = URL(string: UIApplication.openNotificationSettingsURLString) { await UIApplication.shared.open(u) }
         }
     }
 
-    private func flash(_ t: String) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { note = t }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { if note == t { withAnimation { note = nil } } }
+}
+
+/// 段階59:通知の 設定の カード(題 ・ 1行 ・ ボタン)。題は 設定の 行と 同じ「通知」で 言う
+enum NotifSettingsRulesS59 {
+    struct Card: Equatable { let title: String; let body: String; let button: String; let primary: Bool }
+    static func card(_ perm: NotifPermission) -> Card {
+        switch perm {
+        case .unset: return Card(title: LTCopy.s59NotifOffTitle, body: LTCopy.s59NotifOffBody, button: LTCopy.s59NotifTurnOn, primary: true)
+        case .on: return Card(title: LTCopy.s59NotifOnTitle, body: LTCopy.s59NotifOnBody, button: LTCopy.s59NotifTest, primary: false)
+        case .off: return Card(title: LTCopy.s59NotifOffTitle, body: LTCopy.s59NotifBlockedBody, button: LTCopy.s59NotifOpenSettings, primary: true)
+        }
     }
 }

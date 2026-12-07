@@ -152,8 +152,10 @@ struct HomeV64Host: View {
                                 tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
                                 onShowQR: { showInviteCard = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSelfQR = true } })   // v172:QR は 自分の QR の 全画面
                 .ltToastHost()                                                                                  // F-D-18:送った あとの 知らせは シートの 上に
-                .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // v172:中身の 高さの リスト
+                .ltSheet()                                                                                   // v172:中身の 高さの リスト(段階59:形は 1つ ・ つまみは システム)
         }
+        .onReceive(NotificationCenter.default.publisher(for: LastShotCaption.didShoot)) { _ in WidgetOfferRulesS59.noteShot() }
+        .onChange(of: homeCovered) { _, covered in offerWidgetIfNeeded(covered: covered) }
         .sheet(isPresented: $showFriendsSheet) {
             FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
@@ -205,6 +207,14 @@ struct HomeV64Host: View {
     private var homeCovered: Bool {
         src.isCovered || showYesterday || showProfileOverYesterday || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
             || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
+    }
+
+    /// 段階59:撮って Home に もどった(上に 何も ない)時に 1回 だけ。
+    /// 段階59 レビュー:出すのは 起動の お願いと 同じ 順番待ち 1つ(LaunchPromptHostV170)。ほかの シートが ある 間は 待ち、
+    /// 見た 印は 本当に 出た 時に だけ 書く。1回の 起動で お願いは 1つ まで なので、ほかの お願いが 先なら 次の 起動で 出す
+    private func offerWidgetIfNeeded(covered: Bool) {
+        guard WidgetOfferRulesS59.shouldOffer(covered: covered) else { return }
+        LaunchPromptQueueV170.shared.request(.widget)
     }
 
     private func shareFinished(_ done: Bool) {

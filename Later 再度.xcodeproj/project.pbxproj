@@ -250,6 +250,7 @@
 		D5A00000000000000005B100 /* VerticalPhotoViewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A00000000000000005F100 /* VerticalPhotoViewer.swift */; };
 		D5A00000000000000010B100 /* FirstGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A00000000000000010F100 /* FirstGuideView.swift */; };
 		D5D0D66D39DEC556BC5E9E30 /* ../DesignSystem/LTToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA356D07CF33D7E06290627 /* ../DesignSystem/LTToast.swift */; };
+		5959A1B2C3D4E5F601020301 /* ../DesignSystem/LTShareTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5959A1B2C3D4E5F601020302 /* ../DesignSystem/LTShareTarget.swift */; };
 		D600BDC2FC91AE4F245D98CE /* LattagFriends.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CB45781E58C171C5CF5E9D4 /* LattagFriends.swift */; };
 		D64957E75D653DB410948C03 /* AppleSignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BD678D0F33848FED35DBA5D /* AppleSignInView.swift */; };
 		D6A000000000000000001B00 /* LampLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A000000000000000001F00 /* LampLogic.swift */; };
@@ -502,6 +503,7 @@
 		298E15DE0AE09E7B7052A891 /* V165/PromiseRulesV170.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/PromiseRulesV170.swift; sourceTree = "<group>"; };
 		2A2BFAC1A6DE1DAB14447490 /* HomeScrollUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeScrollUITests.swift; sourceTree = "<group>"; };
 		2AA356D07CF33D7E06290627 /* ../DesignSystem/LTToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTToast.swift; sourceTree = "<group>"; };
+		5959A1B2C3D4E5F601020302 /* ../DesignSystem/LTShareTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTShareTarget.swift; sourceTree = "<group>"; };
 		2CF326736D97D14B1A1DC9F0 /* V64/UsageGuideV105.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/UsageGuideV105.swift; sourceTree = "<group>"; };
 		32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V165/FriendNoticeV165.swift; sourceTree = "<group>"; };
 		32A6A79F2BF7D213FE9A5156 /* V164/ShareCardViewsV164.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V164/ShareCardViewsV164.swift; sourceTree = "<group>"; };
@@ -1292,6 +1294,7 @@
 				E5A00000000000000000002A /* ../DesignSystem/LTHaptics.swift */,
 				E5A000000000000000000028 /* ../DesignSystem/LTTheme.swift */,
 				2AA356D07CF33D7E06290627 /* ../DesignSystem/LTToast.swift */,
+				5959A1B2C3D4E5F601020302 /* ../DesignSystem/LTShareTarget.swift */,
 				E5A000000000000000000018 /* V64/ProfileArchiveRules.swift */,
 				E5A000000000000000000014 /* V64/TopBar.swift */,
 				E5A000000000000000000006 /* V64/TripReadStore.swift */,
@@ -1996,6 +1999,7 @@
 				E5A00000000000000000002B /* ../DesignSystem/LTHaptics.swift in Sources */,
 				E5A000000000000000000029 /* ../DesignSystem/LTTheme.swift in Sources */,
 				D5D0D66D39DEC556BC5E9E30 /* ../DesignSystem/LTToast.swift in Sources */,
+				5959A1B2C3D4E5F601020301 /* ../DesignSystem/LTShareTarget.swift in Sources */,
 				E5A000000000000000000019 /* V64/ProfileArchiveRules.swift in Sources */,
 				E5A000000000000000000015 /* V64/TopBar.swift in Sources */,
 				E5A000000000000000000007 /* V64/TripReadStore.swift in Sources */,

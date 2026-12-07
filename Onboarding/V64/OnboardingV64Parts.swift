@@ -44,11 +44,10 @@ enum OBStep: String, CaseIterable {
     var back: OBStep? {
         switch self { case .id: return .name; case .tag: return .id; case .fr: return .tag; case .nt: return .fr; case .go: return .nt; case .why: return .q; case .mail: return .signin; case .sent: return .mail; default: return nil }
     }
-    /// 「01 / 04」の 番号(なければ nil)
+    /// 段の 番号(なければ nil)。段階59:見せるのは 上の 進みバー だけ(OBProgressRulesS59)・ 英語の 札は 消した
     var page: Int? {
         switch self { case .name: return 1; case .id: return 2; case .tag: return 3; case .fr: return 4; case .nt: return 5; default: return nil }
     }
-    var pageLabel: String { ["", "NAME", "ID", "TAG", "FRIENDS", "NOTICE"][page ?? 0] }
     /// チェキの かたむき・大きさ(`.obc`)。上からの 位置は OBLayout(F-A-01)
     var chekiRotation: Double { self == .nt ? 2 : (self == .go ? -2 : -3) }
     var chekiScale: CGFloat { self == .nt ? 0.92 : (self == .go ? 1.22 : 1) }
@@ -404,7 +403,7 @@ struct OBHeading: View {
 
     var body: some View {
         parts.reduce(Text("")) { acc, p in
-            acc + Text(p.0).foregroundColor(p.1 ? OB.accent : .white)
+            acc + Text(p.0).foregroundColor(.white)          // 段階59:字の ライムは やめた(ライムは 押せる 物 だけ)
         }
         .font(LGFont.mincho(size))
         .lineSpacing(size * 1.42 - (LTFont.lineHeight(.mincho, size) ?? size * 1.45))
