@@ -91,7 +91,7 @@ struct Stage14TagCandidateTests {
         #expect(TagCandidateRules.label("朝") == "朝")
         #expect(TagCandidateRules.label("#朝") == "朝")
         #expect(TagCandidateRules.label("＃エモい") == "エモい")
-        for row in TagWords.threeRows(world: ["#世界"], shuffle: { $0 }) {
+        for row in TagWords.threeRows(shuffle: { $0 }) {
             for w in row { #expect(!TagCandidateRules.label(w).hasPrefix("#")) }
         }
     }

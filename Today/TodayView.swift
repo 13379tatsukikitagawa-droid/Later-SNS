@@ -2056,7 +2056,6 @@ struct TodayView: View {
             groups: sharedGroups,
             exposureDays: exposureDays,
             blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)),
-            words: WorldWordsStore.words(now: now),
             picks: AnnouncedPickStore.shared.picks
         )
     }

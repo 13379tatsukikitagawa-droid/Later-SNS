@@ -93,7 +93,6 @@ struct HomeLayerData: Equatable {
     var me: HomeFriend?
     var friends: [HomeFriend] = []
     var yesterday: [HomeYesterdayCard] = []
-    var words: [String] = []
     var film: [HomeFilmDay] = []
     var picks: [HomeCalendarPick] = []
     var inviteGroups: [HomeInviteGroup] = []
@@ -188,13 +187,6 @@ enum HomeLayerRules {
         return .notYet
     }
 
-    /// ことばをひらけるか(今の玉と同じ考え方:1枚撮ったあと)
-    static func wordsUnlocked(state: HomeState, shotsToday: Int) -> Bool {
-        shotsToday >= 1 && state != .rest
-    }
-
-    static let wordsLockedToast = "1枚撮ると、ことばがひらく"
-
     /// おわりの文
     static func endLines(_ state: HomeState) -> (title: String, body: String) {
         switch state {
@@ -255,7 +247,6 @@ enum HomeLayerBuilder {
         groups: [LaterGroup],
         exposureDays: [ExposureDay],
         blocked: Set<String>,
-        words: [String],
         picks: [AnnouncedPick],
         calendar: Calendar = .current
     ) -> HomeLayerData {
@@ -364,8 +355,6 @@ enum HomeLayerBuilder {
             let seed = ExposureDayStore.dayKey(for: window.open, calendar: calendar)
             data.yesterday = Array(SeededGenerator.shuffle(cards.sorted { $0.id < $1.id }, seed: "home-layer-\(seed)").prefix(HomeLayerRules.yesterdayCount))
         }
-
-        data.words = words
 
         // 7日のフィルム
         let todayStart = calendar.startOfDay(for: latest.open)

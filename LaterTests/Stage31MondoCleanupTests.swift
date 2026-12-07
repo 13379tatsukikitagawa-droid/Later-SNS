@@ -78,16 +78,6 @@ struct Stage31MondoCleanupTests {
         }
     }
 
-    @Test("ことばは 1枚 撮って から(夜の 撮らなかった 日は ひらかない)・ 前の mondoGate と 同じ")
-    func wordsUnlockKeepsTheOldGate() {
-        let shot = Date()
-        #expect(!HomeLayerRules.wordsUnlocked(state: .rest, shotsToday: 1))
-        #expect(HomeLayerRules.wordsUnlocked(state: .night, shotsToday: 1))
-        #expect(HomeLayerRules.wordsUnlocked(state: .deciding(shotAt: shot), shotsToday: 1))
-        #expect(HomeLayerRules.wordsUnlocked(state: .dawn, shotsToday: 1))
-        #expect(!HomeLayerRules.wordsUnlocked(state: .dawn, shotsToday: 0))
-    }
-
     @Test("種つきの 並べかえは 同じ 種で 同じ 並び")
     func seededShuffleIsStable() {
         let items = Array(0..<20)

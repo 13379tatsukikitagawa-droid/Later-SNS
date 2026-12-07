@@ -70,14 +70,6 @@ struct HomeLayerTests {
         #expect(HomeLayerRules.filmDaysLeft(ago: 6) == 1)
     }
 
-    @Test func ことばは撮ったあとだけひらく() {
-        #expect(!HomeLayerRules.wordsUnlocked(state: .dawn, shotsToday: 0))
-        #expect(!HomeLayerRules.wordsUnlocked(state: .first, shotsToday: 0))
-        #expect(HomeLayerRules.wordsUnlocked(state: .ready(shotAt: shot), shotsToday: 1))
-        #expect(HomeLayerRules.wordsUnlocked(state: .night, shotsToday: 1))
-        #expect(!HomeLayerRules.wordsUnlocked(state: .rest, shotsToday: 0))
-    }
-
     // MARK: ノック
 
     private func friend(hasShot: Bool, knockOff: Bool = false, isMe: Bool = false) -> HomeFriend {
@@ -125,7 +117,7 @@ struct HomeLayerTests {
 
         let now = at(dayOffset: 0, hour: 14)
         func build(_ state: HomeState, shots: Int) -> HomeLayerData {
-            HomeLayerBuilder.make(state: state, now: now, shotsToday: shots, me: me, myRecordName: "ck-me", groups: [group], exposureDays: [], blocked: [], words: ["a", "b"], picks: [])
+            HomeLayerBuilder.make(state: state, now: now, shotsToday: shots, me: me, myRecordName: "ck-me", groups: [group], exposureDays: [], blocked: [], picks: [])
         }
 
         let dawn = build(.dawn, shots: 0)
@@ -148,7 +140,7 @@ struct HomeLayerTests {
         #expect(first.film.dropFirst().allSatisfy { $0.kind == .rest })
 
         // ブロックした人は出さない
-        let blocked = HomeLayerBuilder.make(state: .opened(shotAt: now), now: now, shotsToday: 1, me: me, myRecordName: "ck-me", groups: [group], exposureDays: [], blocked: ["ck-ao"], words: [], picks: [])
+        let blocked = HomeLayerBuilder.make(state: .opened(shotAt: now), now: now, shotsToday: 1, me: me, myRecordName: "ck-me", groups: [group], exposureDays: [], blocked: ["ck-ao"], picks: [])
         #expect(blocked.yesterday.isEmpty)
         #expect(blocked.friends.isEmpty)
     }
