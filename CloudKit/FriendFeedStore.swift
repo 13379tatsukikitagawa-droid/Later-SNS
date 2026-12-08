@@ -424,16 +424,23 @@ final class FriendFeedStore: ObservableObject {
         var m = base
         m.posts = posts
         m.followed = followedPosts          // 段階47:人数 ・ 撮った 人数には 数えない
-        m.friendCount = max(base.friendCount, posts.count)
+        m.friendCount = Self.friendCount(base: base.friendCount, posts: posts.count, rosterFriends: roster?.friends.count)
         m.shotFriends = posts.filter(\.published).count
         if let r = roster {                 // Friend の 一覧・来た 申請(アバター・共通の Friend)
             func img(_ p: RosterCache.Person) -> UIImage? { p.avatarUrl.flatMap { _ in FeedImageCache.memory(Self.avatarKey(p)) } }
             m.friendList = r.friends.map { .init(id: $0.uid, name: $0.name, avatar: img($0)) }
-            m.friendCount = max(m.friendCount, r.friends.count)
             m.requestItems = r.requests.map { q in .init(id: q.id, name: q.person.name, sub: "@\(q.person.handle)", avatar: img(q.person), mutual: q.mutual.map { .init(id: $0.uid, name: $0.name, avatar: img($0)) }) }
         }
         return m
     }
+    /// 段階68:API モードの Friend の 数 = サーバーの 友だち(相互)と 投稿 だけ。Trip ・ グループの メンバーは 友だちに 数えない
+    /// (前は CloudKit の グループの 人数と 大きい 方を とって いて、Trip に だれか いる 0人の 人に 0人の Home が 出なかった)。
+    /// 一覧を まだ 読めて いない(入れなおした 直後など)間だけ 前の 数え方
+    nonisolated static func friendCount(base: Int, posts: Int, rosterFriends: Int?) -> Int {
+        guard let rosterFriends else { return max(base, posts) }
+        return max(posts, rosterFriends)
+    }
+
     static func avatarKey(_ p: RosterCache.Person) -> String {
         let path = p.avatarUrl.flatMap { URL(string: $0)?.path } ?? ""
         return "a-\(p.uid)-\(String(path.utf8.reduce(5381 as UInt64) { ($0 << 5) &+ $0 &+ UInt64($1) }, radix: 36))"

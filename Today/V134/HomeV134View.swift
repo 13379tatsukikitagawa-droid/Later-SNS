@@ -661,9 +661,9 @@ struct FilmBarA11yV170: ViewModifier {
     /// now を 受けとった 時刻(そこから 進んだ 分だけ 時計を 進める)
     private let anchor = Date()
     func body(content: Content) -> some View {
-        TimelineView(.everyMinute) { ctx in
+        LTEveryMinute { minute in                                // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             content
-                .accessibilityValue(HomeV134Rules.filmAccessibilityValue(status, shots: shots, now: now.addingTimeInterval(max(0, ctx.date.timeIntervalSince(anchor)))))
+                .accessibilityValue(HomeV134Rules.filmAccessibilityValue(status, shots: shots, now: now.addingTimeInterval(max(0, minute.timeIntervalSince(anchor)))))
                 .accessibilityHint(HomeV134Rules.filmBarHint(route, night: status.night))
                 .accessibilityIdentifier("home.filmBar")
         }

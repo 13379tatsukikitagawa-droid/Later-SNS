@@ -239,8 +239,8 @@ struct CaptureScreenV21: View {
     }
 
     private var stamp: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            DateStamp(text: Self.stampText(context.date), size: 14)
+        LTEveryMinute { _ in                                     // 段階68:TimelineView を 使わない(iOS 27.3 で 撮影画面が 重く なる)
+            DateStamp(text: Self.stampText(Date()), size: 14)
         }
         .fixedSize()
         .position(x: win.maxX - 18 - 70, y: win.maxY - 28)

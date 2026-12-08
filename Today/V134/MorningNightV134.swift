@@ -164,7 +164,7 @@ struct LightsOutV134: View {
     var compact = false
 
     var body: some View {
-        TimelineView(ClockMinutesScheduleV170()) { _ in
+        LTEveryMinute { _ in                                     // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             VStack(spacing: 0) {
                 Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
                 FilmCountdownV170(target: target, font: LTFont.display(86), style: LTColor.ink, minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階55:銀の グラデを やめて 白

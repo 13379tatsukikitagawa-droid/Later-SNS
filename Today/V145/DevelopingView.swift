@@ -40,8 +40,8 @@ struct DevelopingView: View {
     @State private var screenH: CGFloat = 844          // F-C-03:画面の 高さ(下の 字の あき に 使う)
 
     var body: some View {
-        TimelineView(.everyMinute) { ctx in
-            let now = nowOverride ?? ctx.date
+        LTEveryMinute { minute in                                // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
+            let now = nowOverride ?? minute
             let current = shots.indices.contains(page ?? 0) ? shots[page ?? 0] : nil
             // F-C-03:空いた ページでも 下の 行と カウントダウンを 同じ 場所に 置く(見せない)。写真の 列の 高さを ページで かえない
             let layoutShot = current ?? shots.last

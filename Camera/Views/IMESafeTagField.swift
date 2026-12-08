@@ -12,6 +12,8 @@ struct IMESafeTagField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
     var placeholder: String = "じぶんで書く"
+    /// 段階68:空の 欄に うすい 字で 書いて 見せる 見本(1字ずつ 出て 消える)。placeholder が 空の 時 だけ
+    var ghostWords: [String] = []
     /// 段階49:字の 大きさ(タグ画面の 大きな 箱では 大きく)
     var fontSize: CGFloat = 20
     /// 段階49:変換中の 字も ふくめて 欄が 空か(撮る ボタンの 字を かえる だけ。text には さわらない)
@@ -41,6 +43,7 @@ struct IMESafeTagField: UIViewRepresentable {
         f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         f.accessibilityLabel = "ハッシュタグを書く"
         f.wantsFocus = focused
+        f.ghostWords = placeholder.isEmpty ? ghostWords : []
         handle?.field = f
         return f
     }
@@ -51,20 +54,62 @@ struct IMESafeTagField: UIViewRepresentable {
         f.wantsFocus = focused
         // 変換中は、外から text を入れない（入れると、変換中の字が消える）
         if f.markedTextRange == nil, f.text != text { f.text = text }
-        if f.placeholder != placeholder { f.attributedPlaceholder = Self.placeholderText(placeholder) }
+        let ghosts = placeholder.isEmpty ? ghostWords : []
+        if f.ghostWords != ghosts { f.ghostWords = ghosts }
+        if ghosts.isEmpty, f.placeholder != placeholder { f.attributedPlaceholder = Self.placeholderText(placeholder) }
         if focused, !f.isFirstResponder, f.window != nil { DispatchQueue.main.async { f.becomeFirstResponder() } }
         if !focused, f.isFirstResponder { DispatchQueue.main.async { f.resignFirstResponder() } }
     }
 
-    private static func placeholderText(_ s: String) -> NSAttributedString {
-        NSAttributedString(string: s, attributes: [.foregroundColor: UIColor(white: 1, alpha: 0.4)])
+    fileprivate static func placeholderText(_ s: String, alpha: CGFloat = 0.4) -> NSAttributedString {
+        NSAttributedString(string: s, attributes: [.foregroundColor: UIColor(white: 1, alpha: alpha)])
     }
 
     /// 段階64:画面に 入った 時に フォーカスを とる(開いて すぐ キーボード。前は 0.25秒 待って いた)
+    /// 段階68:空の 間は 見本の ことばを うすい 字で 1字ずつ 書いて 消す(placeholder を 直接 かえる ・ SwiftUI の 画面は 描きなおさない)。
+    /// 画面の 外 ・ 字が ある 間は 止める。視差効果を減らす ・ VoiceOver では 1語を 止めて 出す
     final class FocusingField: UITextField {
         var wantsFocus = false
+        var ghostWords: [String] = [] { didSet { if ghostWords != oldValue { ghostStep = 0; ghostWord = 0; runGhost() } } }
+        private var ghostTimer: Timer?
+        private var ghostWord = 0
+        private var ghostStep = 0
+
+        private func runGhost() {
+            ghostTimer?.invalidate(); ghostTimer = nil
+            guard !ghostWords.isEmpty else { return }
+            if UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning {
+                attributedPlaceholder = IMESafeTagField.placeholderText(ghostWords[0], alpha: TagGhostRules.alpha)
+                return
+            }
+            let word = Array(ghostWords[ghostWord % ghostWords.count])
+            let f = TagGhostRules.frame(word: word, step: ghostStep)
+            attributedPlaceholder = IMESafeTagField.placeholderText(f.text, alpha: TagGhostRules.alpha)
+            guard window != nil, (text ?? "").isEmpty else { return }        // 見えない 間は 動かさない
+            ghostTimer = Timer.scheduledTimer(withTimeInterval: f.wait, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.ghostStep += 1
+                    if self.ghostStep >= TagGhostRules.steps(count: word.count) { self.ghostStep = 0; self.ghostWord += 1 }
+                    self.ghostTimer = nil
+                    self.runGhost()
+                }
+            }
+        }
+
+        /// 字が 入ったら 止め、空に もどったら 見本を はじめから
+        func textDidChangeForGhost() {
+            guard !ghostWords.isEmpty else { return }
+            let empty = (text ?? "").isEmpty && markedTextRange == nil
+            if empty, ghostTimer == nil { ghostStep = 0; runGhost() }
+            if !empty { ghostTimer?.invalidate(); ghostTimer = nil }
+        }
+
+        override var text: String? { didSet { textDidChangeForGhost() } }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            if window == nil { ghostTimer?.invalidate(); ghostTimer = nil } else if ghostTimer == nil { runGhost() }
             guard wantsFocus, window != nil else { return }
             // 画面を 作って いる 最中に フォーカスを とらない(キーボードの 通知で 画面の 状態が かわる)→ すぐ 次の 回で
             DispatchQueue.main.async { [weak self] in
@@ -80,6 +125,7 @@ struct IMESafeTagField: UIViewRepresentable {
 
         @objc func changed(_ f: UITextField) {
             parent.onRawEmpty?((f.text ?? "").isEmpty)
+            (f as? FocusingField)?.textDidChangeForGhost()               // 段階68:打った 時(打鍵では text の didSet が 呼ばれない)
             guard f.markedTextRange == nil else { return }       // 変換中は、なにもしない
             let clean = TagRules.clean(f.text ?? "")
             if clean != f.text { f.text = clean }                // 変換が終わってから、# や空白をけす
@@ -106,5 +152,29 @@ final class IMESafeTagFieldHandle {
         let clean = TagRules.clean(f.text ?? "")
         if f.text != clean { f.text = clean }
         return clean
+    }
+}
+
+/// 段階68:タグの 欄の うすい 見本(ユーザーの 決定 2026-12-08「元々 薄い 文字で 何か 書かれて いて、記入する アニメーションが わかる 形」)。
+/// 1字ずつ 書く(0.13秒)→ 1.6秒 止まる → はやく 消す(0.05秒)→ 0.5秒 空 → 次の ことば。ことばは タグの 候補から
+enum TagGhostRules {
+    static let words = ["帰り道", "エモい", "放課後", "雨上がり", "推し活", "ねむい"]
+    static let alpha: CGFloat = 0.3
+    static let typeStep: TimeInterval = 0.13
+    static let hold: TimeInterval = 1.6
+    static let eraseStep: TimeInterval = 0.05
+    static let gap: TimeInterval = 0.5
+
+    /// 1語の コマ数(書く n + 消す n)
+    static func steps(count n: Int) -> Int { max(1, 2 * n) }
+
+    /// step 番目の コマ:見せる 字 と 次までの 秒
+    static func frame(word: [Character], step: Int) -> (text: String, wait: TimeInterval) {
+        let n = word.count
+        guard n > 0 else { return ("", gap) }
+        let s = min(max(0, step), 2 * n - 1)
+        if s < n { return (String(word.prefix(s + 1)), s == n - 1 ? hold : typeStep) }
+        let left = 2 * n - 1 - s
+        return (String(word.prefix(left)), left == 0 ? gap : eraseStep)
     }
 }

@@ -83,10 +83,34 @@ enum MEPickStore {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? jpeg.write(to: fileURL(day: day), options: .atomic)
         }
+        forgetImage(day: day)
     }
 
     static func image(day: String) -> UIImage? {
         UIImage(contentsOfFile: fileURL(day: day).path)
+    }
+
+    /// 段階68:プロフィールの マスに 出す 小さな 1枚(300px)。前は 画面を 組みなおす たびに 全部の マスが
+    /// ディスクから 読みなおして いた(同期の たびに 何十回)。1回 読んだ 物と「無い」日は おぼえ、書く ・ 消す 時に わすれる
+    /// (この 写しを 書く ・ 消すのは この enum の 中 だけ)
+    static func thumbnail(day: String) -> UIImage? {
+        if let hit = thumbCache.object(forKey: day as NSString) { return hit }
+        if missingDays.contains(day) { return nil }
+        guard let data = try? Data(contentsOf: fileURL(day: day)) else { missingDays.insert(day); return nil }
+        guard let cg = MEImageLoader.downscale(data, maxPixel: 300) else { return nil }
+        let img = UIImage(cgImage: cg)
+        thumbCache.setObject(img, forKey: day as NSString, cost: cg.width * cg.height * 4)
+        return img
+    }
+    private static let thumbCache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.totalCostLimit = 32 * 1024 * 1024
+        return c
+    }()
+    private static var missingDays: Set<String> = []
+    private static func forgetImage(day: String) {
+        thumbCache.removeObject(forKey: day as NSString)
+        missingDays.remove(day)
     }
 
     /// 写しが あるか(画像を 読まない ・ 軽い)
@@ -108,6 +132,7 @@ enum MEPickStore {
         UserDefaults.standard.set(allTags, forKey: tagsKey)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? jpeg.write(to: fileURL(day: day), options: .atomic)
+        forgetImage(day: day)
     }
 
     /// v143:のこした 1枚を はずす(その 日の 選びと 端末の 写しを 消す)
@@ -117,6 +142,7 @@ enum MEPickStore {
         picks = all
         try? FileManager.default.removeItem(at: fileURL(day: day))
         try? FileManager.default.removeItem(at: videoFileURL(day: day))
+        forgetImage(day: day)
     }
 
     /// 1年より前のものを消す
@@ -130,6 +156,7 @@ enum MEPickStore {
             allTags[day] = nil
             try? FileManager.default.removeItem(at: fileURL(day: day))
             try? FileManager.default.removeItem(at: videoFileURL(day: day))
+            forgetImage(day: day)
         }
         picks = all
         UserDefaults.standard.set(allTags, forKey: tagsKey)

@@ -361,8 +361,8 @@ struct PassphraseEntryView: View {
             .scrollDismissesKeyboard(.never)
 
             // キーボードの上(キーボードに追従して、8〜10pt上)
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                searchButton(now: context.date)
+            LTEverySecond { now in                               // 段階68:TimelineView を 使わない
+                searchButton(now: now)
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 10)

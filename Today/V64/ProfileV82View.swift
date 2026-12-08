@@ -110,7 +110,7 @@ struct ProfileV82Host: View {
             return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil,
                          isVideo: cover.isVideo, videoMs: ShotVideoRules.ms(seconds: cover.durationSeconds))      // 段階40
         }
-        if let img = MEPickStore.image(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true, isVideo: MEPickStore.video(day: key) != nil) }
+        if let img = MEPickStore.thumbnail(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true, isVideo: MEPickStore.video(day: key) != nil) }     // 段階68:おぼえた 小さな 1枚
         if !all.isEmpty { return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal)) }                       // 撮った けれど まだ ひらいて いない(鍵・押すと「1枚撮るとひらく」)
         return .init(kind: .empty)
     }
@@ -165,7 +165,7 @@ struct ProfileV82Host: View {
     /// のこした 1枚(新しい 順に 3枚)
     /// その 年に のこした 1枚(新しい 順に 3枚まで)
     private func recapKept(year: Int) -> [UIImage] {
-        MEPickStore.picks.keys.filter { $0.hasPrefix("\(year)-") }.sorted(by: >).compactMap { MEPickStore.image(day: $0) }.prefix(3).map { $0 }
+        Array(MEPickStore.picks.keys.filter { $0.hasPrefix("\(year)-") }.sorted(by: >).lazy.compactMap { MEPickStore.image(day: $0) }.prefix(3))     // 段階68:読むのは 3枚 だけ
     }
     /// F-E-07:カードの 3コマ。のこした 1枚が 足りなければ、その 年に ひらいた 写真(端末に ある 分)で うめる
     private func recapCover(year: Int) -> [UIImage] {

@@ -259,7 +259,7 @@ struct TagScreenV134: View {
             HStack(spacing: 8) {
                 Text("#").font(LTFont.ui(compact ? 30 : 40, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
                 // 改行:変換中は 確定 だけ(タグに しない)・ 確定した あとの 改行で タグに なる(IMESafeTagField)
-                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", fontSize: 24,
+                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", ghostWords: TagGhostRules.words, fontSize: 24,      // 段階68:空の 間は うすい 見本を 書いて 見せる
                                 onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle) { commitInput() }
                     .frame(height: 48)
                 if compact { shootButton }

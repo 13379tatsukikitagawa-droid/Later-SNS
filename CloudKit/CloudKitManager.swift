@@ -1221,7 +1221,7 @@ extension CloudKitManager: CKSyncEngineDelegate {
         print("[GroupSync] サーバー側の既存レコードを使って再送を試みます: recordID=\(recordID)")
         conflictServerRecords[recordID] = serverRecord
         syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の即時リトライ")
+        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の送りなおし")
     }
 
     /// .serverRecordChanged以外の送信失敗(ネットワーク不調・レート制限・ゾーン混雑等の
@@ -1337,9 +1337,15 @@ extension CloudKitManager: CKSyncEngineDelegate {
     /// Task{}だけでは同じMainActor上で現在のhandleEvent呼び出しが完全に巻き戻る前に
     /// 実行され得るため、DispatchQueue.main.asyncでイベントループの次のサイクルまで
     /// 確実に逃がしてからTaskを起動する。
+    ///
+    /// 段階68:積み直した 変更は エンジンが 自分で すぐ 送る。前は それと 同時に ここでも sendChanges() を 呼び、
+    /// 同じ レコードが 2本 送られて いた。片方が 退避した サーバーの レコードを 使って 通り、もう片方は 古い 版で
+    /// 必ず「Server Record Changed」→ また 積み直して 2本 … と 止まらなかった(実機で Trip 1件が 45秒に 25回 送信 ・ 31回 衝突。
+    /// そのたびに 保存 → Home ・ プロフィールの 組みなおし)。少し 待って、まだ 送られて いない 時 だけ 送る
+    static let conflictRetryFallbackDelay: TimeInterval = 2
     private func retrySendAfterCurrentDelegateCallback(recordID: CKRecord.ID, isPhoto: Bool, syncEngine: CKSyncEngine, logSuffix: String) {
-        DispatchQueue.main.async { [weak syncEngine] in
-            guard let syncEngine else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.conflictRetryFallbackDelay) { [weak syncEngine] in
+            guard let syncEngine, Self.stillPending(recordID, in: syncEngine.state.pendingRecordZoneChanges) else { return }
             Task { @MainActor in
                 do {
                     try await syncEngine.sendChanges()
@@ -1355,21 +1361,21 @@ extension CloudKitManager: CKSyncEngineDelegate {
         }
     }
 
+    /// 段階68:その レコードの 保存が まだ 送る 待ちに あるか(衝突の あとの 送りなおしを 2本に しない)
+    nonisolated static func stillPending(_ recordID: CKRecord.ID, in pending: [CKSyncEngine.PendingRecordZoneChange]) -> Bool {
+        pending.contains(.saveRecord(recordID))
+    }
+
     func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let scope = context.options.scope
         let changes = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
         guard !changes.isEmpty else { return nil }
 
-        var recordsByID: [CKRecord.ID: CKRecord] = [:]
-        for change in changes {
-            guard case .saveRecord(let recordID) = change else { continue }
-            if let record = buildRecord(for: recordID) {
-                recordsByID[recordID] = record
-            }
-        }
-
+        // 段階68:前は 送る 待ちの 全部を 呼ばれる たびに 先に 組み立てて いた(1回で 送るのは その 一部 なのに、
+        // 1件ごとに 全件 フェッチ)。待ちが 多いと main を 長く ふさぎ、入らなかった 分の 衝突レコードも 先に 使って しまって いた。
+        // Apple の 見本と 同じく、バッチに 入れる 時に 1件ずつ 組み立てる
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: changes) { recordID in
-            recordsByID[recordID]
+            await self.buildRecord(for: recordID)
         }
     }
 }

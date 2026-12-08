@@ -195,7 +195,7 @@ struct TripRoomV143View: View {
                 topBar.padding(.horizontal, 12).padding(.top, 4)
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
-                        TimelineView(.everyMinute) { ctx in ticket(now: ctx.date).padding(.horizontal, 14).padding(.top, 12) }
+                        LTEveryMinute { minute in ticket(now: minute).padding(.horizontal, 14).padding(.top, 12) }      // 段階68:TimelineView を 使わない
                         dayChips.padding(.horizontal, 14).padding(.top, 18)
                         content.padding(.horizontal, 14).padding(.top, 12)
                         TripMemberRowV147(members: memberItems, shotsToday: canShoot ? shotCounts : nil, onAdd: onInvite, onOpenMe: onOpenMyProfile, onOpenPerson: openPerson)

@@ -9,6 +9,8 @@ struct HomeV64Host: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 段階7(F-B-06):画面に もどった 時に「今」を 読みなおす 合図
     @State private var wakeTick = 0
+    /// 段階68:次の 9:00 ・ 0:00 を こえた 合図(TimelineView(.explicit) の かわり)
+    @State private var flipTick = 0
     @State private var showInbox = false
     @State private var inboxFocusUID: String?          // F-F-09:申請の 通知を 押して ひらいた 時の 相手
     @State private var tripInviteCount = 0
@@ -98,10 +100,18 @@ struct HomeV64Host: View {
 
     var body: some View {
         // 段階7(F-B-06):30秒ごとに 読まない。読みなおすのは 次の 9:00 と 0:00 ・ 画面に もどった 時だけ(残り時間は 部品が 自分で 動く)
+        // 段階68:Home 全体を TimelineView で つつまない(iOS 27.3 の 実機で 最初の 1コマが 出ずに 落ちた)。9:00 ・ 0:00 は 下の task が flipTick を 進める
         let _ = wakeTick
-        TimelineView(.explicit(HomeClockV170.homeSchedule())) { ctx in
-            HomeV134View(input: makeYesterdayInput(now: max(HomeClockV170.now(), ctx.date.addingTimeInterval(HomeClockV170.offset))), actions: makeHomeActions(), startTab: widgetStartTab)
-                .environment(\.homeCoveredV169, homeCovered)                // F-B-13:シート・全画面の 下では 0人 Home の 舞台と 光を 止める
+        let _ = flipTick
+        HomeV134View(input: makeYesterdayInput(now: HomeClockV170.now()), actions: makeHomeActions(), startTab: widgetStartTab)
+            .environment(\.homeCoveredV169, homeCovered)                    // F-B-13:シート・全画面の 下では 0人 Home の 舞台と 光を 止める
+        .task(id: wakeTick) {
+            // 次の 9:00 か 0:00 まで ねて、こえたら 読みなおす(アプリに もどった 時は wakeTick で 数えなおす)
+            while !Task.isCancelled, let next = HomeClockV170.nextFlip() {
+                try? await Task.sleep(for: .seconds(max(1, next.timeIntervalSinceNow + 0.2)))
+                if Task.isCancelled { return }
+                flipTick &+= 1
+            }
         }
         .onChange(of: scenePhase) { _, p in if p == .active { wakeTick += 1 } }
         // F-B-07:ひらいた 画面(友だち 0人)の「見せたい人を招待する」→ 招待の シート(写真は 出さない)
