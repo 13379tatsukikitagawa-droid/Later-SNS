@@ -155,26 +155,25 @@ struct ReportSheet: View {
         Group {
             if done { doneView } else { form }
         }
-        .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 16)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ltToastHost(.underBar, center: toast)
-        .sheetFitsContent(allowsLarge: true, background: LTColor.sheet)
-        .presentationCornerRadius(LTRadius.sheet)
+        .ltSheet(allowsLarge: true)                     // 段階66:シートの 形は 部品 1つ(地 ・ 角丸 ・ つまみ)
         .interactiveDismissDisabled(busy)
         .preferredColorScheme(.dark)
     }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(LTCopy.s50ReportTitle).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
-                    Text(ReportRulesS50.lead(subject: subject)).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                closeButton
-            }
+            // 段階66:頭は ほかの シートと 同じ 部品(題 + 1行 + 右上の とじる)
+            LTSheetHeader(title: LTCopy.s50ReportTitle, subtitle: ReportRulesS50.lead(subject: subject)) { dismiss() }
+                .disabled(busy)
+            formBody.padding(.horizontal, LTSpacing.l)
+        }
+    }
+
+    private var formBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
             if subject.shots.count > 1 { photoPicker.padding(.top, 16) }
             Text(LTCopy.s50ReportReasonHead).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
@@ -197,24 +196,15 @@ struct ReportSheet: View {
                 Text(LTCopy.s50ReportMuteNote).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             }
+            // 段階66:主ボタンは 部品。理由を えらぶ までは 灰(うすい ライムに しない)・ 送る 間は 小さな ぐるぐる
             Button { submit() } label: {
-                Text(LTCopy.s50ReportSend).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .opacity(busy ? 0 : 1)
-                    .frame(maxWidth: .infinity).frame(height: 56)
-                    .background(LTColor.lime.opacity(reason == nil ? 0.35 : 1), in: Capsule())
+                Text(LTCopy.s50ReportSend).opacity(busy ? 0 : 1)
                     .overlay { if busy { ProgressView().controlSize(.small).tint(LTColor.limeInk) } }
             }
-            .buttonStyle(PressScaleV147()).disabled(reason == nil || busy).padding(.top, 14)
+            .buttonStyle(PrimaryButtonStyle(kind: .lime(if: reason != nil), haptic: nil))
+            .disabled(reason == nil || busy).padding(.top, 14)
             .accessibilityIdentifier("report.send")
         }
-    }
-
-    private var closeButton: some View {
-        Button { LTHaptics.play(.sheet); dismiss() } label: {
-            Image(systemName: "xmark").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink)
-                .frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-        }
-        .buttonStyle(.plain).disabled(busy).accessibilityLabel("閉じる")
     }
 
     private func reasonRow(_ r: ReportReasonS50) -> some View {
@@ -249,7 +239,7 @@ struct ReportSheet: View {
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? LTColor.ink : LTColor.hairline, lineWidth: on ? 2.5 : 1))
                             .opacity(on ? 1 : 0.6)
                     }
-                    .buttonStyle(PressScaleV147(scale: 0.96))
+                    .buttonStyle(.lt(.card, haptic: nil))
                     .accessibilityLabel(LTCopy.s50ReportPhotoA11y(n: "\(i + 1)"))
                     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                 }
@@ -263,12 +253,10 @@ struct ReportSheet: View {
             Text(LTCopy.s50ReportDoneTitle).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
             Text(LTCopy.s50ReportDoneBody).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Button { LTHaptics.play(.sheet); dismiss() } label: {
-                Text("閉じる").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .frame(maxWidth: .infinity).frame(height: 52).background(LTColor.surface3, in: Capsule())
-            }.buttonStyle(PressScaleV147()).padding(.top, 10)
+            PrimaryButton(title: LTCopy.actionClose, kind: .gray) { dismiss() }
+                .padding(.top, 10)
         }
-        .frame(maxWidth: .infinity).padding(.top, 8)
+        .frame(maxWidth: .infinity).padding(.horizontal, LTSpacing.l).padding(.top, 30)
     }
 
     private func submit() {

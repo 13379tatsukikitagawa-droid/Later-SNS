@@ -10,6 +10,9 @@ import SwiftUI
 /// 主ボタンの 色。ライム = 1かたまりに 1つ ・ 白 = 白黒の 画面(撮る 流れ)・ 灰 = 2番目(主ボタンの となり)
 enum PrimaryButtonKind: CaseIterable {
     case lime, white, gray
+
+    /// 段階66:まだ 押せない 主ボタンは 灰(うすい ライムに しない)。押せる 時 だけ ライム(`.disabled` は 呼ぶ 側)
+    static func lime(if enabled: Bool) -> PrimaryButtonKind { enabled ? .lime : .gray }
 }
 
 /// 主ボタンの 大きさ。regular = 高さ 56 ・ 角丸 18(のせる ・ つぎへ)/ hero = 高さ 62 ・ カプセル(画面に 1つの 大きな ボタン)

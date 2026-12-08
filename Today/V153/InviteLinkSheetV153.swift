@@ -10,6 +10,15 @@ import SwiftData
 //  使えない リンク(期限切れ ・ 回数 いっぱい ・ 止めた)= アプリの 印 ・「このリンクは使えません」・ ライムの［@IDでさがす］・ 字の［とじる］。
 //  自分の リンクは プレビューの @ID で 見分けて「これはあなたのリンクです」(押させない)。シートは 中身の 高さ。
 
+/// 段階66:友だちに なった 画面の 自分の 丸(LaterTests/Stage66BrushUpTests)
+enum InviteLinkRulesS66 {
+    /// プロフィールの 名前(前後の 空白を のぞく)。空なら はじめの 設定で 入れた 名前
+    static func myName(profile: String?, stored: String) -> String {
+        let p = (profile ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return p.isEmpty ? stored.trimmingCharacters(in: .whitespacesAndNewlines) : p
+    }
+}
+
 /// 画面から 切りはなした 決まり(LaterTests/Stage09RequestTests)
 enum InviteLinkRulesV170 {
     /// プレビューの @ID が 自分の @ID(自分の リンク)
@@ -60,6 +69,9 @@ struct InviteLinkSheetV153: View {
     enum After { case none, camera, search }
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
+    /// 段階66:自分の 丸の 名前(プロフィールが まだ 無い ・ 名前が 空の 時は はじめの 設定で 入れた 名前。空の 丸に しない)
+    @AppStorage("userName") private var storedName: String = ""
+    private var myName: String { InviteLinkRulesS66.myName(profile: me?.name, stored: storedName) }
 
     var body: some View {
         Group {
@@ -131,7 +143,7 @@ struct InviteLinkSheetV153: View {
         return VStack(spacing: 0) {
             Spacer(minLength: 24)
             HStack(spacing: -18) {                                            // 2人の 顔(寄る 動きは 決めてほしいこと 18 の ④ の あと)
-                ringed(LTAvatar(name: me?.name ?? "", id: "me", image: me?.profileImageData.flatMap { UIImage(data: $0) }, size: 96))
+                ringed(LTAvatar(name: myName, id: "me", image: me?.profileImageData.flatMap { UIImage(data: $0) }, size: 96))
                 ringed(LTAvatar(name: name, id: name, size: 96))
             }
             .accessibilityHidden(true)

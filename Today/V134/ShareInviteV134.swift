@@ -157,8 +157,9 @@ struct ShareCardScreenV134: View {
                     .accessibilityIdentifier("shareCard.noPhoto")
             }
             HStack(spacing: 10) {
-                PrimaryButton(title: LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up", size: .regular, haptic: nil) { post() }
-                    .disabled(!ready).opacity(ready ? 1 : 0.45)
+                // 段階66:押せない 間は 灰(うすい ライムに しない)
+                PrimaryButton(title: LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up", kind: .lime(if: ready), size: .regular, haptic: nil) { post() }
+                    .disabled(!ready)
                 LTCircleButton(systemImage: "arrow.down.to.line", label: LTCopy.s54ActionSave, size: 56, haptic: nil) { save() }
                     .disabled(!ready || saving).opacity(ready ? 1 : 0.45)
             }.padding(.horizontal, 14).padding(.bottom, 14)

@@ -8,9 +8,8 @@ Camera/Views/MusicSheet.swift	1
 Camera/Views/TagScreen.swift	1
 Onboarding/V64/OnboardingV143Parts.swift	1
 Onboarding/V64/OnboardingV64Parts.swift	1
-Settings/AccountDeletionView.swift	1
 Today/CameraOpenRule.swift	1
-Today/FriendQRScanView.swift	3
+Today/FriendQRScanView.swift	2
 Today/GroupInvite.swift	1
 Today/GroupLeave.swift	1
 Today/HomeKeptStyles.swift	1

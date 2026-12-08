@@ -282,10 +282,7 @@ struct FollowListS47: View {
             HStack(spacing: 8) {
                 DisplayTitle(text: mode == .followers ? "Followers" : "Following", size: 44).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
-                Button { LTHaptics.play(.tap); onClose() } label: {
-                    Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("閉じる")
+                LTCloseButton { onClose() }                     // 段階66:とじるは 部品(設定 ・ ブロックした人 と 同じ 丸)
             }.padding(.horizontal, 18).padding(.top, 14)
             Text(mode == .followers ? LTCopy.publicFollowersSub : LTCopy.publicFollowingSub)
                 .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
@@ -541,20 +538,19 @@ struct PublicShotViewerS47: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Button { LTHaptics.play(.tap); onClose() } label: {
-                    Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.accessibilityLabel("閉じる")
+                LTCloseButton { onClose() }                     // 段階66:とじるは 部品(右の「…」と 同じ 丸 40 ・ 押せる 所 48)
                 Spacer()
                 Text(owner.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
                 Spacer()
                 Menu {
                     Button { reporting = true } label: { Label(LTCopy.s50MenuReportPhoto, systemImage: "exclamationmark.bubble") }   // 段階50:この 写真(shot)を 通報
                 } label: {
-                    Image(systemName: "ellipsis").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
-                        .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
+                    Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
+                        .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
+                        .background(Color.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+                        .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
                 }.accessibilityLabel("\(owner.name)の投稿のメニュー")
-            }.padding(.horizontal, 16)
+            }.padding(.horizontal, 12)
             ZStack {
                 LTColor.surface2
                 if let image { Image(uiImage: image).resizable().scaledToFill() }

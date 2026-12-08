@@ -126,7 +126,7 @@ struct FriendQRScanView: View {
 
     private var bottomButtons: some View {
         VStack(spacing: 18) {
-            Text("画面でも紙でも読めます・暗い時はライト").font(Typo.ui(500, 12)).foregroundStyle(.white.opacity(0.55))
+            Text("画面でも紙でも読めます・暗い時はライト").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
             HStack(alignment: .center) {
                 PhotosPicker(selection: $photoItem, matching: .images) { roundLabel("photo", "写真から") }
                 Spacer()
@@ -140,9 +140,9 @@ struct FriendQRScanView: View {
 
     private func roundLabel(_ icon: String, _ t: String) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56)
+            Image(systemName: icon).font(LTFont.fixed(20, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56)
                 .background(.ultraThinMaterial, in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
-            Text(t).font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7))
+            Text(t).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2OnPhoto)                         // 段階66:11pt → 12pt
         }
     }
 
@@ -163,18 +163,16 @@ struct FriendQRScanView: View {
         .rotationEffect(.degrees(-4))
     }
 
-    private func bigButton(_ icon: String, _ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { HStack(spacing: 8) { Image(systemName: icon).font(.system(size: 16, weight: .bold)); Text(t).font(Typo.ui(800, 15)) }.foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 56).background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 1)) }.buttonStyle(HVPress(scale: 0.97))
-    }
-
     private var deniedView: some View {
         VStack(spacing: 16) {
-            HStack { glass("xmark") { dismiss() }; Spacer() }.padding(.horizontal, 16).padding(.top, 54)
+            // 段階66:とじるは 部品(読み上げの 名前つき)・ 字は 入口と トークン ・ 主ボタンは PrimaryButton
+            HStack { LTCloseButton(style: .glass) { dismiss() }; Spacer() }.padding(.horizontal, 12).padding(.top, 54)
             Spacer()
-            Image(systemName: "video.slash").font(.system(size: 30)).foregroundStyle(.white.opacity(0.85))
-            Text("カメラがつかえません").font(Typo.ui(800, 18)).foregroundStyle(.white)
-            Text("友だちのQRを読むには、カメラの許可がいります").font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center).padding(.horizontal, 30)
-            Button { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } label: { Text("設定をひらく").font(Typo.ui(800, 15)).foregroundStyle(HV.ink).padding(.horizontal, 24).frame(height: 48).background(lime, in: Capsule()) }.buttonStyle(.plain)
+            Image(systemName: "video.slash").font(LTFont.fixed(30, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+            Text("カメラがつかえません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
+            Text("友だちのQRを読むには、カメラの許可がいります").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 30)
+            PrimaryButton(title: "設定をひらく") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                .padding(.horizontal, 40).padding(.top, 8)
             Spacer()
         }
     }

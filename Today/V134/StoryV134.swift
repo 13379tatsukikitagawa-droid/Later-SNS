@@ -22,6 +22,12 @@ struct StoryV134View: View {
     @State private var nameInValue = false                 // F-B-02:別の 人へ めくった 直後(読み上げの 値の 頭に 名前を 入れる)
     @State private var task: Task<Void, Never>?
     @State private var dragY: CGFloat = 0
+    /// 段階66:左右の スワイプで 前 / 次の 人へ(Instagram と 同じ)。指に ついて いく 横の ずれ ・ 最初に 動いた 向き ・ めくる 向き
+    @State private var pageX: CGFloat = 0
+    @State private var dragAxis: StorySwipeRulesS66.Axis?
+    /// 向きを 決めた 指の 置き場所(とちゅうで 止まった 指の 向きを 次の 指に のこさない)
+    @State private var dragStart: CGPoint?
+    @State private var turnForward = true
     // 段階50(審査 1.2):右上の「…」= 通報(この 写真 / まだの 人は その 人)・ ブロック。出て いる 間は 止める
     @State private var menuOpen = false
     @State private var reporting: ReportSubjectS50?
@@ -63,30 +69,21 @@ struct StoryV134View: View {
             ZStack {
                 LTColor.bg.ignoresSafeArea()
                 VStack(spacing: 10) {
+                    // 段階66:人ごとの 1枚(id = 人)。めくると となりへ すべる(視差効果を減らす では うすく 切りかえる)
                     ZStack {
-                        LTColor.surface2.overlay { photoLayer }.clipped()
-                        tapZones
-                        // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。絵は 押せない ので めくる タップは 下へ 通る。右下の スピーカーだけ 押せる
-                        if let p = shown, p.opened, let v = p.video {
-                            ShotVideoView(source: v, loops: false, paused: playback.paused || safetyOpen, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
-                        }
-                        VStack(spacing: 0) {
-                            top
-                            Spacer(minLength: 0)
-                            if load.showsError(loadable: loadable, key: photoKey) { failedRow; Spacer(minLength: 0) }     // 段階56:めくる 面より 上(押せる)
-                            bottomOverPhoto
-                        }.allowsHitTesting(true)
+                        storyCard
+                            .id(person)
+                            .transition(personTransition)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                    .offset(x: pageX)
                     .padding(.top, max(g.safeAreaInsets.top, 8))
                     replyRow.padding(.horizontal, 14).padding(.bottom, max(g.safeAreaInsets.bottom, 10))
                 }
                 .ignoresSafeArea(edges: .top)
             }
             .offset(y: max(0, dragY))
-            .gesture(DragGesture(minimumDistance: 16).onChanged { if $0.translation.height > 0 { dragY = $0.translation.height; playback.dragging = true } }
-                .onEnded { v in if v.translation.height > 140 { close() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragY = 0 }; playback.dragging = false } })
+            .gesture(swipe(width: g.size.width))
         }
         .preferredColorScheme(.dark)
         .onAppear { person = min(startIndex, max(0, people.count - 1)); start() }
@@ -102,6 +99,70 @@ struct StoryV134View: View {
         } message: { Text(LTCopy.s50BlockConfirmBody) }
         .sheet(item: $reporting) { ReportSheet(subject: $0) }
         .ltToastHost(.aboveBars(96), center: storyToast)
+    }
+
+    /// 1人ぶんの 写真の 板(写真 ・ めくる 面 ・ 上の バー ・ 下の 札)
+    private var storyCard: some View {
+        ZStack {
+            LTColor.surface2.overlay { photoLayer }.clipped()
+            tapZones
+            // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。絵は 押せない ので めくる タップは 下へ 通る。右下の スピーカーだけ 押せる
+            if let p = shown, p.opened, let v = p.video {
+                ShotVideoView(source: v, loops: false, paused: playback.paused || safetyOpen, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
+            }
+            VStack(spacing: 0) {
+                top
+                Spacer(minLength: 0)
+                if load.showsError(loadable: loadable, key: photoKey) { failedRow; Spacer(minLength: 0) }     // 段階56:めくる 面より 上(押せる)
+                bottomOverPhoto
+            }.allowsHitTesting(true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+    }
+
+    /// 段階66:次の 人 = 右から 入って 左へ 出る ・ 前の 人 = その 逆。視差効果を減らす では うすく 切りかえる。
+    /// 出て いく 板は すぐ 読み上げ ・ タップから はずす(めくる 間に 同じ 板が 2つ 見えない)
+    private var personTransition: AnyTransition {
+        let leaving = AnyTransition.modifier(active: StoryPageLeavingS66(leaving: true), identity: StoryPageLeavingS66(leaving: false))
+        if reduceMotion { return .asymmetric(insertion: .opacity, removal: AnyTransition.opacity.combined(with: leaving)) }
+        return turnForward ? .asymmetric(insertion: .move(edge: .trailing), removal: AnyTransition.move(edge: .leading).combined(with: leaving))
+                           : .asymmetric(insertion: .move(edge: .leading), removal: AnyTransition.move(edge: .trailing).combined(with: leaving))
+    }
+
+    /// 段階66:最初に 動いた 向きで 分ける。縦(下)= 引いて とじる ・ 横 = 前 / 次の 人(指に ついて いく。行き先が ない 向きは 重く)
+    private func swipe(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 16)
+            .onChanged { v in
+                if dragAxis == nil || dragStart != v.startLocation { dragStart = v.startLocation; dragAxis = StorySwipeRulesS66.axis(v.translation) }
+                switch dragAxis {
+                case .horizontal:
+                    playback.dragging = true
+                    let forward = v.translation.width < 0
+                    if turnForward != forward { turnForward = forward }      // はなす 前に 出て いく 向きを 決めて おく
+                    pageX = reduceMotion ? 0 : StorySwipeRulesS66.follow(v.translation.width, hasPrev: person > 0, hasNext: person + 1 < people.count)
+                case .vertical:
+                    if v.translation.height > 0 { dragY = v.translation.height; playback.dragging = true }
+                case nil: break
+                }
+            }
+            .onEnded { v in
+                let axis = dragAxis
+                dragAxis = nil; dragStart = nil
+                if axis == .horizontal {
+                    switch StorySwipeRulesS66.outcome(dx: v.translation.width, predicted: v.predictedEndTranslation.width, width: width,
+                                                      hasPrev: person > 0, hasNext: person + 1 < people.count) {
+                    case .next: turnPerson(by: 1)
+                    case .back: turnPerson(by: -1)
+                    case .close: close()
+                    case .stay:
+                        withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { pageX = 0 }
+                        playback.dragging = false
+                    }
+                    return
+                }
+                if v.translation.height > 140 { close() } else { withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { dragY = 0 }; playback.dragging = false }
+            }
     }
 
     /// 段階50:ブロックしたら ストーリーを 閉じて Home に 1行(失敗も 1行)
@@ -265,19 +326,74 @@ struct StoryV134View: View {
     /// F-B-02:めくったら 止まりを のこさない(playback.turned)
     private func next() {
         if photo + 1 < count { go(photo: photo + 1) }
-        else if person + 1 < people.count { Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { person += 1; photo = 0; playback.turned() }; nameInValue = true }
+        else if person + 1 < people.count { turnPerson(by: 1) }
         else { close() }
     }
 
     private func back() {
         if playback.progress > 0.15 || (photo == 0 && person == 0) { withAnimation(.easeOut(duration: 0.15)) { playback.turned() }; if photo > 0 { go(photo: photo - 1) }; return }
         if photo > 0 { go(photo: photo - 1) }
-        else if person > 0 { withAnimation(.easeOut(duration: 0.2)) { person -= 1; photo = 0; playback.turned() }; nameInValue = true }
+        else if person > 0 { turnPerson(by: -1) }
+    }
+
+    /// 段階66:前 / 次の 人へ(タップ ・ 自動 ・ スワイプ で 同じ)。出て いく 向きが 前回と ちがう 時は 1コマ あとで めくる
+    /// (消える 板は 前の 描画の transition を 使う ため)
+    private func turnPerson(by d: Int) {
+        let target = person + d
+        guard people.indices.contains(target) else { return }
+        let forward = d > 0
+        let apply = {
+            Haptics.play(.sel)
+            withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { person = target; photo = 0; playback.turned(); pageX = 0 }
+            nameInValue = true
+        }
+        if turnForward == forward { apply() } else { turnForward = forward; DispatchQueue.main.async { apply() } }
     }
 
     private func go(photo p: Int) { Haptics.play(.sel); withAnimation(.easeOut(duration: 0.2)) { photo = p; playback.turned() }; nameInValue = false }
 
     private func close() { task?.cancel(); onClose() }
+}
+
+/// 段階66:めくって 出て いく 人の 板(読み上げ ・ タップから はずす)
+private struct StoryPageLeavingS66: ViewModifier {
+    let leaving: Bool
+    func body(content: Content) -> some View {
+        content.accessibilityHidden(leaving).allowsHitTesting(!leaving)
+    }
+}
+
+/// 段階66:ストーリーの 横スワイプの 決まり(テストで 見る)。Instagram と 同じ:左へ = 次の 人 ・ 右へ = 前の 人 ・ 最後の 人で 左へ = とじる
+enum StorySwipeRulesS66 {
+    enum Axis: Equatable { case horizontal, vertical }
+    enum Outcome: Equatable { case next, back, close, stay }
+
+    /// 幅の この 割合より 動かしたら めくる
+    static let commitFraction: CGFloat = 0.22
+    /// はじいた 勢い(はなした あと 進む 先)が 幅の この 割合を こえたら めくる
+    static let flickFraction: CGFloat = 0.5
+    /// 行き先が ない 向きは 指の 0.3 倍だけ ついて いく(ゴムの ように もどる)
+    static let edgeResistance: CGFloat = 0.3
+
+    /// 最初に 動いた 向き(横が 縦より 大きい = 横)。とちゅうで 変えない
+    static func axis(_ t: CGSize) -> Axis { abs(t.width) > abs(t.height) ? .horizontal : .vertical }
+
+    /// 指に ついて いく 横の ずれ
+    static func follow(_ dx: CGFloat, hasPrev: Bool, hasNext: Bool) -> CGFloat {
+        if dx > 0, !hasPrev { return dx * edgeResistance }
+        if dx < 0, !hasNext { return dx * edgeResistance }
+        return dx
+    }
+
+    /// はなした 時。遠く まで 動かした か 同じ 向きに はじいた 時 だけ めくる(最後に 反対へ もどした 時は とどまる)
+    static func outcome(dx: CGFloat, predicted: CGFloat, width: CGFloat, hasPrev: Bool, hasNext: Bool) -> Outcome {
+        guard width > 0, dx != 0 else { return .stay }
+        let sign: CGFloat = dx < 0 ? -1 : 1
+        if predicted * sign < 0 { return .stay }
+        guard abs(dx) > width * commitFraction || predicted * sign > width * flickFraction else { return .stay }
+        if sign < 0 { return hasNext ? .next : .close }
+        return hasPrev ? .back : .stay
+    }
 }
 
 /// 段階56:ストーリーの 写真を 待つ 決まり(テストで 見る)
