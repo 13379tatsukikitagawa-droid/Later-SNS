@@ -47,7 +47,7 @@
 ### 主ボタン(`PrimaryButton`)
 - `.regular` 高さ56以上・角丸18・字16 heavy/`.hero` 高さ62以上・カプセル・字17.5 heavy・字間0.06em。字が大きくなったらのびる。
 - `.lime` はライム+limeInk+ライムの影(1かたまりに1つ)/`.white` は白い面+黒い字/`.gray` は surface3+hairline2 のふち+ink。
-- 使えないときの見た目(`.disabled` と うすさ)は呼ぶ側で決める。
+- 使えないときの見た目(`.disabled` と うすさ)は呼ぶ側で決める。まだ押せないライムの主ボタンは `kind: .lime(if: 押せる)`(押せない間は灰。うすいライムにしない)。
 
 ### 丸いボタン・シート
 - 丸は見た目40・押せる所48。アイコンは `size × 0.39`・bold・ink。読み上げの名前は必ず(`LTCloseButton` は「とじる」、`LTBackButton` は「もどる」)。

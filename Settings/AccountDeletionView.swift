@@ -15,7 +15,8 @@ struct AccountDeletionView: View {
     var delete: (ModelContext, Bool) async throws -> Void = { try await AccountDeletionService.deleteAccount(modelContext: $0, tolerateRevokeFailure: $1) }
 
     static let holdDuration: TimeInterval = 1.5
-    private static let red = Color(hex: "FF6B5E")
+    /// 段階66:赤は LTColor.danger(生の 色を 持たない)
+    private static let red = LTColor.danger
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -40,49 +41,38 @@ struct AccountDeletionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("アカウントを、削除します")
-                .font(.system(size: 21, weight: .bold))
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
-            Text("削除すると、もとにもどせません。")
-                .font(.system(size: 13))
-                .foregroundStyle(Color(hex: "BCBBC0"))
-                .padding(.top, 8)
+            // 段階66:頭は ほかの シートと 同じ 部品(題 20 heavy + 1行 ink2)。とじるは 下の［やめる］1つ
+            LTSheetHeader(title: "アカウントを、削除します", subtitle: "削除すると、もとにもどせません。")
 
-            VStack(alignment: .leading, spacing: 10) {
-                bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
-                bullet("入っているグループ(\(groupCount)つ)から、抜けます")
-                bullet("同じApple IDでも、引きつげません")
-                bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 10) {
+                    bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
+                    bullet("入っているグループ(\(groupCount)つ)から、抜けます")
+                    bullet("同じApple IDでも、引きつげません")
+                    bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
+                }
+                .padding(.top, 18)
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(LTFont.ui(13, weight: .bold))
+                        .foregroundStyle(Self.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 14)
+                }
+
+                holdButton
+                    .padding(.top, 24)
+
+                PrimaryButton(title: "やめる", kind: .gray) { dismiss() }
+                    .disabled(isDeleting)
+                    .padding(.top, 10)
             }
-            .padding(.top, 20)
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Self.red)
-                    .padding(.top, 14)
-            }
-
-            holdButton
-                .padding(.top, 24)
-
-            Button("やめる") { dismiss() }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().fill(.white.opacity(0.08)).overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1)))
-                .buttonStyle(.plain)
-                .padding(.top, 10)
-                .disabled(isDeleting)
+            .padding(.horizontal, LTSpacing.l)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 30)
-        .padding(.bottom, 20)
-        .sheetFitsContent(allowsLarge: false)                 // F-Z-19:高さは 中身から
-        .presentationCornerRadius(34)
-        .presentationBackground(.ultraThinMaterial)
-        .presentationDragIndicator(.hidden)
+        .padding(.top, 10)
+        .padding(.bottom, 16)
+        .ltSheet()                                            // F-Z-19:高さは 中身から ・ 段階66:地は シートの 1色(material に しない)
         .interactiveDismissDisabled(isDeleting)
         .onAppear { haptics.prepare() }
         .onDisappear { haptics.cancelHold() }
@@ -101,36 +91,39 @@ struct AccountDeletionView: View {
         }
     }
 
+    /// 1行の 印(字の ベースラインに そろう「•」・ 決めうちの offset なし)+ 文(14 semibold ink)
     private func bullet(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Circle().fill(.white.opacity(0.5)).frame(width: 4, height: 4).offset(y: -3)
+            Text("•").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.85))
+                .font(LTFont.ui(14, weight: .semibold))
+                .foregroundStyle(LTColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
 
     /// 押している間、左から赤が満ちる(一定の速さ)。離すと 0 に戻る
+    /// 段階66:形は 主ボタンと 同じ(角丸 18 ・ 高さ 56)
     private var holdButton: some View {
-        PausableTimeline(minimumInterval: nil, paused: pressStart == nil, stopsForReduceMotion: false) { context in
+        let shape = RoundedRectangle(cornerRadius: PrimaryButtonSize.regular.cornerRadius, style: .continuous)
+        return PausableTimeline(minimumInterval: nil, paused: pressStart == nil, stopsForReduceMotion: false) { context in
             let progress = pressStart.map { min(1, context.date.timeIntervalSince($0) / Self.holdDuration) } ?? 0
             ZStack(alignment: .leading) {
-                Capsule().fill(Self.red.opacity(0.12))
+                shape.fill(Self.red.opacity(0.12))
                 GeometryReader { proxy in
                     Rectangle()
                         .fill(Self.red.opacity(0.45))
                         .frame(width: proxy.size.width * progress)
                 }
-                .clipShape(Capsule())
-                Capsule().strokeBorder(Self.red, lineWidth: 1.5)
+                .clipShape(shape)
+                shape.strokeBorder(Self.red, lineWidth: 1.5)
                 Group {
                     if isDeleting {
                         ProgressView().tint(Self.red)
                     } else {
                         Text("押し続けて、削除する")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(LTFont.ui(16, weight: .heavy))
                             .foregroundStyle(Self.red)
                     }
                 }
@@ -141,7 +134,7 @@ struct AccountDeletionView: View {
                 if done { complete() }
             }
         }
-        .contentShape(Capsule())
+        .contentShape(shape)
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in

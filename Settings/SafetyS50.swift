@@ -38,6 +38,9 @@ struct BlockedRowS50: Identifiable, Equatable {
 
 enum BlockedListRulesS50 {
     enum Phase: Equatable { case loading, failed, list([BlockedRowS50]) }
+    /// 段階66:行の 左右の あき(カードの 中)と 区切り線の 左はし(丸の 右から = あき + 丸 44 + すきま 12)
+    static let rowPadding: CGFloat = 16
+    static var separatorInset: CGFloat { rowPadding + PersonRowRules.avatarSize + LTSpacing.m }
     /// 読めた 一覧から 解除した 人を のぞく
     static func removing(_ id: String, from phase: Phase) -> Phase {
         guard case .list(let rows) = phase else { return phase }
@@ -70,12 +73,11 @@ struct BlockedListS50: View {
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
+                // 段階66:設定 ・ Help と 同じ 頭(題 + とじるは 部品)
+                HStack(alignment: .center) {
                     DisplayTitle(text: "Blocked", size: 52)
                     Spacer()
-                    Button { LTHaptics.play(.sheet); onClose() } label: {
-                        Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel("閉じる")
+                    LTCloseButton { onClose() }
                 }.padding(.top, 20)
                 Text(LTCopy.s50BlockedTitle).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
                 content.padding(.top, 6)
@@ -92,55 +94,38 @@ struct BlockedListS50: View {
         } message: { Text(LTCopy.s50BlockedConfirmBody) }
     }
 
+    /// 段階66:空 ・ 読みこみ ・ 失敗は 部品(LTEmpty ・ LTLoading ・ LTErrorRow)。行は 人の 行(PersonRow)と 同じ 形
     @ViewBuilder private var content: some View {
         if let rows {
             if rows.isEmpty {
-                Text(LTCopy.s50BlockedEmpty).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                    .frame(maxWidth: .infinity).padding(.vertical, 28)
-                    .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                LTEmpty(text: LTCopy.s50BlockedEmpty, systemImage: "hand.raised")
                     .accessibilityIdentifier("blocked.empty")
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
-                        if i > 0 { Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 76) }
+                        if i > 0 { Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, BlockedListRulesS50.separatorInset) }
                         row(r)
                     }
                 }
-                .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+                .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
             }
         } else if phase == .failed {
-            VStack(spacing: 12) {
-                Text(LTCopy.s50BlockedLoadFailed).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                Button { LTHaptics.play(.tap); phase = .loading; attempt += 1 } label: {
-                    Text(LTCopy.actionRetry).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 22).frame(height: 44).background(LTColor.surface3, in: Capsule())
-                }.buttonStyle(PressScaleV147())
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 24)
+            LTErrorRow(title: LTCopy.s50BlockedLoadFailed) { phase = .loading; attempt += 1 }
         } else {
-            ProgressView().tint(LTColor.ink2).frame(maxWidth: .infinity).padding(.vertical, 32)
+            LTLoading(rows: 2, onBack: nil) { attempt += 1 }
         }
     }
 
     private func row(_ r: BlockedRowS50) -> some View {
-        HStack(spacing: 12) {
-            BlockedAvatarS50(row: r)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(r.shownName).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                if let h = r.handle { Text("@\(h)").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
-            }
-            Spacer(minLength: 8)
+        BlockedPersonRowS50(row: r) {
             Button { LTHaptics.play(.warning); confirming = r } label: {
-                Text(LTCopy.s50BlockedUnblock).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .opacity(busy.contains(r.id) ? 0 : 1)
-                    .padding(.horizontal, 16).frame(height: 36).background(LTColor.surface3, in: Capsule())
-                    .overlay { if busy.contains(r.id) { ProgressView().controlSize(.small).tint(LTColor.ink) } }
-                    .frame(minHeight: 44).contentShape(Rectangle())
+                PersonRowActionLabel(title: LTCopy.s50BlockedUnblock, kind: .gray, busy: busy.contains(r.id))
             }
-            .buttonStyle(PressScaleV147()).disabled(busy.contains(r.id))
+            .buttonStyle(.lt(.button, haptic: nil)).disabled(busy.contains(r.id))
             .accessibilityLabel(LTCopy.s50BlockedUnblockA11y(name: r.shownName))
         }
-        .padding(.horizontal, 14).frame(minHeight: 72)
+        .padding(.horizontal, BlockedListRulesS50.rowPadding)
     }
 
     private func reload() async {
@@ -170,11 +155,13 @@ struct BlockedListS50: View {
     }
 }
 
-private struct BlockedAvatarS50: View {
+/// 段階66:ブロックした 人の 1行 = 人の 行(PersonRow:丸 44 ・ 名前 16 ・ @ID)+ 右に［解除］。写真は あとから 読む
+private struct BlockedPersonRowS50<Trailing: View>: View {
     let row: BlockedRowS50
+    @ViewBuilder var trailing: () -> Trailing
     @State private var image: UIImage?
     var body: some View {
-        AvatarViewV147(name: row.shownName, id: row.id, image: image, size: 48)
+        PersonRow(name: row.shownName, id: row.id, image: image, sub: row.handle.map { "@\($0)" }, trailing: trailing)
             .task(id: row.avatarUrl ?? "") {
                 guard image == nil, let s = row.avatarUrl, let u = URL(string: s) else { return }
                 image = await FeedImageCache.fetch(key: "a-\(row.id)-\(String(u.path.utf8.reduce(5381 as UInt64) { ($0 << 5) &+ $0 &+ UInt64($1) }, radix: 36))", url: u)
@@ -241,16 +228,21 @@ struct ContactSheetS50: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(LTCopy.s50ContactTitle).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
-                    Text(LTCopy.s50ContactLead).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Button { LTHaptics.play(.sheet); dismiss() } label: {
-                    Image(systemName: "xmark").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-                }.buttonStyle(.plain).disabled(busy).accessibilityLabel("閉じる")
-            }
+            // 段階66:頭は ほかの シートと 同じ 部品(題 + 1行 + 右上の とじる)
+            LTSheetHeader(title: LTCopy.s50ContactTitle, subtitle: LTCopy.s50ContactLead) { dismiss() }
+                .disabled(busy)
+            form.padding(.horizontal, LTSpacing.l)
+        }
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ltToastHost(.underBar, center: toast)
+        .ltSheet(allowsLarge: true)
+        .interactiveDismissDisabled(busy || ContactRulesS50.canSend(text))      // 書いた 文を うっかり 消さない(× で 閉じる)
+        .preferredColorScheme(.dark)
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(LTCopy.s50ContactKindHead).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: cols, spacing: 8) { ForEach(ContactKindS50.allCases) { kindChip($0) } }
             TextField(LTCopy.s50ContactPlaceholder, text: $text, axis: .vertical)
@@ -263,23 +255,15 @@ struct ContactSheetS50: View {
                 .accessibilityIdentifier("contact.body")
             Text("\(TextLimitS50.count(text))/\(ContactRulesS50.bodyMax)").font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 6).accessibilityHidden(true)
+            // 段階66:主ボタンは 部品。書く までは 灰(うすい ライムに しない)
             Button { submit() } label: {
-                Text(LTCopy.s50ContactSend).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .opacity(busy ? 0 : 1)
-                    .frame(maxWidth: .infinity).frame(height: 56)
-                    .background(LTColor.lime.opacity(ContactRulesS50.canSend(text) ? 1 : 0.35), in: Capsule())
+                Text(LTCopy.s50ContactSend).opacity(busy ? 0 : 1)
                     .overlay { if busy { ProgressView().controlSize(.small).tint(LTColor.limeInk) } }
             }
-            .buttonStyle(PressScaleV147()).disabled(!ContactRulesS50.canSend(text) || busy).padding(.top, 12)
+            .buttonStyle(PrimaryButtonStyle(kind: .lime(if: ContactRulesS50.canSend(text)), haptic: nil))
+            .disabled(!ContactRulesS50.canSend(text) || busy).padding(.top, 12)
             .accessibilityIdentifier("contact.send")
         }
-        .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .ltToastHost(.underBar, center: toast)
-        .sheetFitsContent(allowsLarge: true, background: LTColor.sheet)
-        .presentationCornerRadius(LTRadius.sheet)
-        .interactiveDismissDisabled(busy || ContactRulesS50.canSend(text))      // 書いた 文を うっかり 消さない(× で 閉じる)
-        .preferredColorScheme(.dark)
     }
 
     private func kindChip(_ k: ContactKindS50) -> some View {
@@ -291,7 +275,7 @@ struct ContactSheetS50: View {
                 .background(on ? LTColor.ink : LTColor.surface2, in: Capsule())
                 .overlay(Capsule().strokeBorder(on ? Color.clear : LTColor.hairline2, lineWidth: 1))
         }
-        .buttonStyle(PressScaleV147(scale: 0.97))
+        .buttonStyle(.lt(.button, haptic: nil))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("contact.kind.\(k.rawValue)")
     }
@@ -406,18 +390,16 @@ struct BirthYearStepS50: View {
             .pickerStyle(.wheel)
             .frame(height: 150).clipped()
             .accessibilityIdentifier("age.year")
+            // 段階66:主ボタンは 部品。年を えらぶ までは 灰(うすい ライムに しない)
             Button { onNext() } label: {
-                Text(LTCopy.s50AgeNext).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .opacity(busy ? 0 : 1)
-                    .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(LTColor.lime.opacity(year == nil ? 0.35 : 1), in: Capsule())
+                Text(LTCopy.s50AgeNext).opacity(busy ? 0 : 1)
                     .overlay { if busy { ProgressView().controlSize(.small).tint(LTColor.limeInk) } }
             }
-            .buttonStyle(PressScaleV147()).disabled(year == nil || busy)
+            .buttonStyle(PrimaryButtonStyle(kind: .lime(if: year != nil), haptic: nil)).disabled(year == nil || busy)
             .accessibilityIdentifier("age.next")
             Button { Haptics.play(.tick); onCancel() } label: {
-                Text("やめる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44)
-            }.buttonStyle(.plain).disabled(busy)
+                Text("やめる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
+            }.buttonStyle(.lt(.button, haptic: nil)).disabled(busy)
         }
     }
 }
