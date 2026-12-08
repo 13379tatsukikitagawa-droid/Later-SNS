@@ -282,6 +282,20 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("9:00にひらく"), "カードに 1行の 説明が ない")
     }
 
+    /// 段階67(C10):友だち前の 相手の プロフィール。頭の 下の 1行(鍵の 説明)は ガラスの 輪の すぐ 下
+    /// (輪に 重ならない ・ 前の 204 決めうちの 時の 大きな 空き(約 100pt)を のこさない)
+    func testPreFriendHeadHasNoGapUnderRing() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "friendprofile", "-debugRel", "none"])
+        let ring = app.descendants(matching: .any)["profileRing"].firstMatch
+        XCTAssertTrue(ring.waitForExistence(timeout: 20), "輪が ない")
+        sleep(1)
+        let line = app.staticTexts["友だちだけに写真を見せています"].firstMatch
+        XCTAssertTrue(line.exists, "鍵の 説明の 行が ない")
+        let gap = line.frame.minY - ring.frame.maxY
+        XCTAssertGreaterThanOrEqual(gap, 8, "鍵の 説明が 輪に 近すぎる(\(ring.frame) / \(line.frame))")
+        XCTAssertLessThanOrEqual(gap, 64, "輪の 下に 大きな 空きが のこる(\(gap)pt)")
+    }
+
     /// 段階57 の レビュー:鍵垢の 友だち前(申請 なし ・ 申請が 来た)。封を した チェキが ガラスの 輪に 重ならない
     func testSealedChekiClearsProfileRing() throws {
         for rel in ["none", "incoming"] {
