@@ -57,6 +57,10 @@ struct DevelopingView: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
 
+                if shots.isEmpty {
+                    // 0枚の 日:大きな 空き枠 1つ + 下の 空白 ではなく、3つの 枠を ひもに つるし、のこりの 高さの まんなかに 置く
+                    emptyFilm(now: now)
+                } else {
                 GeometryReader { g in pager(now: now, rowHeight: g.size.height) }
                     .frame(minHeight: DevelopingLayoutV145.minRowHeight, maxHeight: DevelopingLayoutV145.rowHeight)     // いちばん 小さい プリントは かならず 入る
                     .layoutPriority(1)
@@ -84,11 +88,16 @@ struct DevelopingView: View {
                     .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
                 }
                 Spacer(minLength: 0)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .safeAreaInset(edge: .top, spacing: 0) { topBar }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let s = layoutShot {
+                if shots.isEmpty {
+                    // 0枚:1〜3枚の 時と 同じ 場所に 同じ 部品で「何まで あと どれだけ」(昼 = 24:00 まで ・ 夜 = 9:00 まで)
+                    let status = HomeV134Rules.filmStatus(shots: 0, now: now)
+                    countdown(lead: status.lead, to: status.target, now: now).padding(.top, 8)
+                } else if let s = layoutShot {
                     countdown(to: s.opensAt, now: now).padding(.top, 8)
                         .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
                 }
@@ -192,12 +201,27 @@ struct DevelopingView: View {
     }
 
     // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは「7時間5分」、1時間を 切ったら「59:12」。数字の 上に 何までか)
-    private func countdown(to opens: Date, now: Date) -> some View {
-        FilmCountdownBlockV170(lead: LTCopy.filmLeadShot, target: opens, font: LTFont.display(54),
+    private func countdown(lead: String = LTCopy.filmLeadShot, to opens: Date, now: Date) -> some View {
+        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.display(54),
                                style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(17, weight: .heavy))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
         .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: 0枚の 日(ひもに 3つの 枠 + 1行。のこりの 高さの まんなかに 置き、下は カウントダウン)
+    private func emptyFilm(now: Date) -> some View {
+        let night = DailyWindow.isNight(now)
+        return VStack(spacing: 0) {
+            Spacer(minLength: 20)
+            DevelopingEmptyFilmV145(canShoot: remaining > 0, onShoot: onShoot)
+            // いつ ひらくか(昼)/ いつ 撮れるか(夜)。下の カウントダウンと 同じ 言葉を くり返さない
+            LTEmptyLine(text: night ? LTCopy.filmSubNight : LTCopy.s54RuleOpen)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(.horizontal, 34).padding(.top, 28)
+            Spacer(minLength: 20)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func startReplay() {
@@ -352,6 +376,79 @@ private struct EmptySlotV145: View {
     }
 }
 
+// MARK: - 0枚の 日の フィルム(暗室の ひも ・ v133 の 枠と 同じ 形)
+
+/// ひもに 3つの 枠(96 × 124)を つるす。撮れる 時は 1つ目が 白い チェキ + ライムの 丸(ライムは この 丸 だけ)、
+/// のこりは 点線の 枠 + 番号の 丸。撮れない 時(夜)は 3つとも 番号。動きは なし(押すと 縮む だけ)
+struct DevelopingEmptyFilmV145: View {
+    var canShoot: Bool
+    var onShoot: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DevelopingLayoutV145.emptyFrameGap) {
+            ForEach(Array(EmptySlotRulesV171.slots(total: 3, filled: 0, canAct: canShoot).enumerated()), id: \.offset) { _, slot in
+                VStack(spacing: 0) {
+                    clip
+                    frame(slot)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .background(alignment: .top) {
+            // ひも(クリップの 上の 端を 通る 1本)
+            Rectangle().fill(.white.opacity(0.42)).frame(height: 2.2).padding(.top, 3).accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// クリップ(12 × 18)
+    private var clip: some View {
+        RoundedRectangle(cornerRadius: 2, style: .continuous).fill(LTColor.surface4)
+            .overlay(RoundedRectangle(cornerRadius: 2, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+            .frame(width: 12, height: 18)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func frame(_ slot: EmptySlotRulesV171.Slot) -> some View {
+        let size = DevelopingLayoutV145.emptyFrameSize
+        switch slot {
+        case .action:
+            Button(action: onShoot) { shootCheki.frame(width: size.width, height: size.height) }
+                .buttonStyle(.lt(.card))
+                .accessibilityLabel(LTCopy.filmEmptyShoot)
+        case .number(let n):
+            LTEmptySlot(number: n, cornerRadius: 5, numberLabel: LTCopy.filmEmptyA11y(n: "\(n)"))
+                .frame(width: size.width, height: size.height)
+        case .filled:
+            EmptyView()          // この 形は 0枚の 日 だけ
+        }
+    }
+
+    /// 白い チェキ:紙 ・ 中 6 / 6 / 0 ・ 正方形の 窓に ライムの 丸 48pt(段 3pt)+ ＋ ・ 下に「撮る」・ -2°
+    private var shootCheki: some View {
+        VStack(spacing: 0) {
+            LTColor.milkTop
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    Circle().fill(LTColor.lime)
+                        .frame(width: 48, height: 48)
+                        .shadow(color: LTColor.limeLo, radius: 0, y: 3)
+                        .overlay { Image(systemName: "plus").font(LTFont.fixed(24, weight: .bold)).foregroundStyle(LTColor.limeInk) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            Text(LTCopy.filmEmptyShoot)
+                .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding([.horizontal, .top], 6)
+        .background(LTColor.paper, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .shadow(color: .black.opacity(0.7), radius: 11, y: 12)
+        .rotationEffect(.degrees(-2))
+        .contentShape(Rectangle())
+    }
+}
+
 // MARK: - F-C-03 小さい 画面の ならべ方(テストできる 計算だけ)
 
 enum DevelopingLayoutV145 {
@@ -379,6 +476,9 @@ enum DevelopingLayoutV145 {
     static var minRowHeight: CGFloat { printHeight(width: minPrintWidth) + (rowHeight - fullEmptyHeight) }
     /// 下の「見られるまで」の 下の あき(ホームバーの ない 低い 画面は 小さく)
     static func bottomPadding(screenHeight h: CGFloat) -> CGFloat { h < 700 ? 16 : 40 }
+    /// 0枚の 日の 枠(v133 Today の ひもと 同じ 96 × 124)と 枠の 間。3つ + 間 + 左右 8 で 幅 346 (= 390 − 22 × 2) に おさまる
+    static let emptyFrameSize = CGSize(width: 96, height: 124)
+    static let emptyFrameGap: CGFloat = 20
 
     /// 下に 引いて いるか(縦が 横の 1.3倍 より 大きい ・ 下向き)
     static func isPullDown(dx: CGFloat, dy: CGFloat) -> Bool { dy > 0 && abs(dy) > abs(dx) * 1.3 }

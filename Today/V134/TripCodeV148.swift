@@ -56,6 +56,37 @@ enum TripCodeV148 {
         return zone.ownerName == me || zone.ownerName == "__defaultOwner__"
     }
 
+    /// KEY を 作りなおした のに 前の 版の コード(OSA-7Q2K)を 作りなおせなかった Trip。次に QR を ひらいた 時は "create" で なく "regenerate"
+    /// ("create" は 前の コードを 新しい KEY に つなぎなおして しまい、前の コードが 生きかえる)
+    private static func pendingKey(_ id: UUID) -> String { "tripCode.v148.pendingRegen.\(id.uuidString)" }
+    static func needsRegenerate(_ id: UUID) -> Bool { UserDefaults.standard.bool(forKey: pendingKey(id)) }
+    private static func setNeedsRegenerate(_ id: UUID, _ on: Bool) {
+        if on { UserDefaults.standard.set(true, forKey: pendingKey(id)) } else { UserDefaults.standard.removeObject(forKey: pendingKey(id)) }
+    }
+    /// QR を ひらいた 時に コードへ 送る action
+    static func openAction(_ id: UUID) -> String { needsRegenerate(id) ? "regenerate" : "create" }
+
+    /// Trip の 招待を まるごと 作りなおす(作った 人だけ)。
+    /// 1. KEY(lattag-server の /v1/trip-invites/:id/rotate):前の KEY と /t/<前の KEY> の リンク・QR は すぐ 止まる
+    /// 2. 前の 版の コード(OSA-7Q2K)も 新しい KEY で 作りなおす(とどかない 時は カードから 消して、次に ひらいた 時に 作りなおす)
+    /// 3. `.tripKeyRegenerated`(object = Trip の id)を 流す。ひらいて いる QR は 読みなおす
+    @MainActor
+    static func regenerateKey(group: LaterGroup, context: ModelContext) async -> TripKeyRegenRules.Outcome {
+        guard TripKeyRegenRules.canRegenerate(apiEnabled: TripInviteAPI.enabled, isMaker: isMaker(group)) else { return .notOwner }
+        let key: String
+        do { key = try await GroupInviteService.regeneratePassphrase(for: group, context: context) }
+        catch GroupInviteService.InviteError.notOwner { return .notOwner }
+        catch GroupInviteService.InviteError.rateLimited { return .limited }
+        catch { return .failed }
+        if case .code = await manage("regenerate", group: group, context: context) {
+            setNeedsRegenerate(group.id, false)
+        } else {
+            remember(group.id, nil); setNeedsRegenerate(group.id, true)     // 前の コードは もう 前の KEY を さす ので 出さない
+        }
+        NotificationCenter.default.post(name: .tripKeyRegenerated, object: group.id)
+        return .done(key)
+    }
+
     @MainActor
     static func manage(_ action: String, group: LaterGroup, context: ModelContext) async -> Reply {
         guard isMaker(group), let key = try? await GroupInviteService.passphrase(for: group, context: context) else { return .notOwner }
@@ -66,11 +97,66 @@ enum TripCodeV148 {
         if let end = group.tripEnd { body["endsAt"] = end.timeIntervalSince1970 * 1000 }
         let reply = await SocialClient.tripCodeCall(body)
         switch reply {
-        case .code(let c): remember(group.id, c)
+        case .code(let c): remember(group.id, c); if action == "regenerate" { setNeedsRegenerate(group.id, false) }
         case .stopped: remember(group.id, nil)
         default: break
         }
         return reply
+    }
+}
+
+extension Notification.Name {
+    /// Trip の KEY を 作りなおした(object = LaterGroup.id)。前の KEY の リンク・QR を 出して いる 画面は 読みなおす
+    static let tripKeyRegenerated = Notification.Name("tripKeyRegenerated")
+}
+
+/// Trip の 招待コード(KEY)を 作りなおす 決まり と ことば。
+/// 作りなおすと 前の KEY ・ /t/<前の KEY> の リンク ・ QR は すぐ 使えなく なる。いまの メンバーは そのまま。
+/// 作れるのは Trip を 作った 人 だけ(サーバーも 持ち主 だけを 通す)・ サーバー(lattag-server)に つながる 版 だけ
+enum TripKeyRegenRules {
+    enum Outcome: Equatable { case done(String), notOwner, limited, failed }
+
+    static let menuTitle = "コードを作り直す"
+    static let rowTitle = "招待コードを作り直す"
+    static let rowSub = "前のコード・リンク・QRは使えなくなります"
+    static let confirmTitle = "招待コードを作り直しますか?"
+    static let confirmMessage = "前のコード・リンク・QRは使えなくなります。いまのメンバーはそのまま"
+    static let confirmButton = "作り直す"
+    static let doneNote = "新しいコードにしました"
+    static let failedNote = "作り直せませんでした。電波のよい所でもう一度"
+    static let notOwnerNote = "作り直せるのは、Tripを作った人だけです"
+    static let limitedNote = "しばらくしてから、もう一度"
+    static let busyNote = "作り直しています"
+
+    static func canRegenerate(apiEnabled: Bool, isMaker: Bool) -> Bool { apiEnabled && isMaker }
+
+    /// 結果の 1行
+    static func note(_ o: Outcome) -> String {
+        switch o {
+        case .done: return doneNote
+        case .notOwner: return notOwnerNote
+        case .limited: return limitedNote
+        case .failed: return failedNote
+        }
+    }
+
+    /// 次の KEY:今の KEY と ちがう もの(サーバーも 同じ KEY は 409 same_code で ことわる)。`make` は 新しい 長い 形を 1つ 作る
+    @MainActor
+    static func nextKey(current: String, make: () -> String) -> String {
+        let now = GroupInviteService.normalizePassphrase(current)
+        for _ in 0..<8 { let k = make(); if k != now { return k } }
+        return make()
+    }
+
+    /// PUT / rotate の 返事(HTTP の 状態)→ アプリの 結果。409 は code_taken / same_code の どちらも「ほかの KEY で もう一度」
+    static func putResult(status: Int) -> TripInviteAPI.PutResult {
+        switch status {
+        case 200..<300: return .ok
+        case 409: return .codeTaken
+        case 403: return .notOwner
+        case 429: return .limited
+        default: return .failed
+        }
     }
 }
 

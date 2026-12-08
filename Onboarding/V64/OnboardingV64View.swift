@@ -170,13 +170,15 @@ struct OnboardingV64View: View {
                 let m = OBLayout.metrics(step: step, height: g.size.height, mode: chekiMode, largeText: typeSize.isAccessibilitySize)
                 VStack(spacing: 0) {
                     header.padding(.top, m.headerTop)
-                    Color.clear.frame(minHeight: m.minTop, maxHeight: m.top)
+                    // 段階68(ユーザーの 指摘 2026-12-08):キーボードが 出て いる 間(Name ・ ID)は、あまった 高さを 上に 回し、
+                    // 中身を ボタンの すぐ 上へ 寄せる(説明と［つぎへ］の 間が 大きく 空いて いた)
+                    Color.clear.frame(minHeight: m.minTop, maxHeight: editing ? .infinity : m.top)
                     cheki(scale: m.chekiScale).frame(height: m.chekiSlot)
                     Color.clear.frame(minHeight: m.minMid, maxHeight: m.mid)
                     content(step, headingScale: m.headingScale)
                         .frame(maxWidth: .infinity)
                         .offset(y: slideY).opacity(slideOpacity)       // 場面の 入れかわり(動きだけ)
-                    Spacer(minLength: 12)
+                    if editing { Color.clear.frame(height: OBLayout.editingButtonGap) } else { Spacer(minLength: 12) }
                     bottomButtons
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)

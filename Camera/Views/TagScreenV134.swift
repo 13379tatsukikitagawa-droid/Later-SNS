@@ -228,9 +228,11 @@ struct TagScreenV134: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 大きな 灰色の # ・ 左下 0 / 3 ・ 右下に 撮る。段階64:上の 白い 光は 消した)
+    // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 大きな 灰色の # ・ 右下に 撮る。段階64:上の 白い 光は 消した)
+    // 箱と 字は 大きく(字 30 ・ # 48 ・ 箱 TagLayoutRules.field)。「0 / 3」の 数は ここに 出さない(えらんだ 札で わかる ・
+    // 数は 撮影画面の タグの 列の 右はし CaptureScreenV21.tagCount)。読み上げは 欄の 補足で 言う
 
-    /// compact(SE + キーボード)は 1行:# ・ 欄 ・ 撮る(0 / 3 は 出さない ・ えらんだ 札で わかる)
+    /// compact(SE + キーボード)は 1行:# ・ 欄 ・ 撮る
     private func field(compact: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
@@ -257,18 +259,18 @@ struct TagScreenV134: View {
             // 見本:# は 箱の なかほど。タグの 札が ある 時と せまい 時は つめる
             if !compact && tags.isEmpty { Spacer(minLength: 0) }
             HStack(spacing: 8) {
-                Text("#").font(LTFont.ui(compact ? 30 : 40, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
+                Text("#").font(LTFont.ui(compact ? TagLayoutRules.hashCompact : TagLayoutRules.hash, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
                 // 改行:変換中は 確定 だけ(タグに しない)・ 確定した あとの 改行で タグに なる(IMESafeTagField)
-                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", ghostWords: TagGhostRules.words, fontSize: 24,      // 段階68:空の 間は うすい 見本を 書いて 見せる
-                                onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle) { commitInput() }
-                    .frame(height: 48)
+                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", ghostWords: TagGhostRules.words, fontSize: TagLayoutRules.inputFont,      // 段階68:空の 間は うすい 見本を 書いて 見せる
+                                onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle,
+                                a11yHint: countSpoken) { commitInput() }
+                    .frame(height: compact ? TagLayoutRules.inputHeightCompact : TagLayoutRules.inputHeight)
                 if compact { shootButton }
             }
             if !compact {
                 Spacer(minLength: 6)
-                HStack(alignment: .bottom, spacing: 8) {
-                    counter.padding(.bottom, 12)
-                    Spacer(minLength: 8)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
                     shootButton
                 }
             }
@@ -286,11 +288,8 @@ struct TagScreenV134: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var counter: some View {
-        Text("\(tags.count) / \(TagRules.maxCount)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
-            .contentTransition(.numericText())
-            .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")
-    }
+    /// 読み上げ だけの 数(画面には 出さない)
+    private var countSpoken: String { "タグ\(tags.count)個。\(TagRules.maxCount)個まで" }
 
     /// いま人気 + 追加(見本:左に 灰色の 小見出し ・ 右に 灰色の まる。書いた ことばが ある 時だけ 白く)。
     /// 段階64:変換中の 字でも 白く なり、押すと 確定して タグに する。v98 さっきと 同じ は「追加」の 左(2枚目 から ・ 何も 入れて いない 時 だけ)
@@ -434,8 +433,16 @@ enum TagLayoutRules {
     static let dateRow: CGFloat = 0
     static let question: CGFloat = 6 + 80 // お題(2行ぶん)
     static let fieldGap: CGFloat = 14
-    /// 段階49:大きな 書く 箱(見本 userfb/12。右下に 撮る)。せまい 時は 低く
-    static let field: CGFloat = 148
+    /// 段階49:大きな 書く 箱(見本 userfb/12。右下に 撮る)。せまい 時は 低く。
+    /// 148 → 156(字も 24 → 30)。iPhone 16 + キーボード(443)で お題 2行の 見積もりでも 1行の 箱に ならない ぶん(438)まで
+    static let field: CGFloat = 156
+    /// 書く 字の 大きさ(箱が 1行の 時も 同じ。欄は つくりなおさない ので 字の 大きさは かえない)
+    static let inputFont: CGFloat = 30
+    static let inputHeight: CGFloat = 52
+    static let inputHeightCompact: CGFloat = 48
+    /// 灰色の 飾りの #
+    static let hash: CGFloat = 48
+    static let hashCompact: CGFloat = 34
     static let fieldCompact: CGFloat = 76      // 1行(# ・ 欄 ・ 撮る)
     static let chipsRow: CGFloat = 44 + 4     // えらんだ タグの 行が 出た とき 箱が のびる ぶん
     /// いま人気 + 追加 の 行(上の あき + 44)

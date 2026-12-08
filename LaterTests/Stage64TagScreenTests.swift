@@ -211,6 +211,28 @@ struct Stage64TagScreenTests {
         #expect(tag.components(separatedBy: "ShotButton(").count - 1 == 1)
     }
 
+    @Test("書く 箱と 字は 大きく ・ 0 / 3 は タグ画面に 出さず 撮影画面の タグの 列に 出す")
+    func biggerFieldAndCountOnCapture() throws {
+        #expect(TagLayoutRules.field >= 156)
+        #expect(TagLayoutRules.inputFont >= 30)
+        #expect(TagLayoutRules.hash > TagLayoutRules.inputFont)
+        #expect(TagLayoutRules.inputHeight >= 44 && TagLayoutRules.inputHeightCompact >= 44)
+        // iPhone 16 + キーボード(443):お題 2行の 見積もりでも 箱は 1行に ならない ・ SE は 今の まま 1段 入る
+        #expect(!TagLayoutRules.plan(forHeight: 443, hasTags: false).compactQuestion)
+        #expect(TagLayoutRules.needed(rows: 1, hasTags: true, compactQuestion: true) <= 381)
+        #expect(TagLayoutRules.fieldCompact >= TagLayoutRules.inputHeightCompact + 12 + 8)
+        #expect(CaptureScreenV21.tagCountText(2) == "2 / 3")
+        #expect(CaptureScreenV21.tagCountText(0) == "0 / 3")
+        guard Stage03aSource.available else { return }
+        let tag = try code("Camera/Views/TagScreenV134.swift")
+        #expect(!tag.contains("counter"), "タグ画面に 0 / 3 が のこって いる")
+        #expect(tag.contains("a11yHint: countSpoken"), "数の 読み上げが ない")
+        let cam = try code("Camera/Services/CaptureScreenV21.swift")
+        #expect(cam.contains("if !tags.isEmpty { tagCount"), "撮影画面に タグの 数が ない")
+        #expect(cam.contains(".contentTransition(.numericText(value:"))
+        #expect(cam.contains("\"capture.tagCount\""))
+    }
+
     // MARK: 道具
 
     private func code(_ path: String) throws -> String {

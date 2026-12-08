@@ -31,7 +31,13 @@ export function makeEnv(envName: "test" | "production" | "unset" = "test") {
     delete: async (k: string | string[]) => { for (const x of Array.isArray(k) ? k : [k]) store.delete(x); },
     list: async ({ prefix }: { prefix: string }) => ({ objects: [...store.keys()].filter((x) => x.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
   };
-  const env = { DB: { prepare: prep } as any, MEDIA, ENV: envName === "unset" ? undefined : envName, FIREBASE_PROJECT_ID: "p", APNS_BUNDLE_ID: "x", MEDIA_SIGNING_SECRET: "secret", ADMIN_TOKEN: "adm",
+  // D1 の batch:1つの トランザクション(1つでも 失敗したら 全部 もどす)
+  const batch = async (stmts: { run: () => Promise<any> }[]) => {
+    db.exec("BEGIN");
+    try { const out = []; for (const s of stmts) out.push(await s.run()); db.exec("COMMIT"); return out; }
+    catch (e) { db.exec("ROLLBACK"); throw e; }
+  };
+  const env = { DB: { prepare: prep, batch } as any, MEDIA, ENV: envName === "unset" ? undefined : envName, FIREBASE_PROJECT_ID: "p", APNS_BUNDLE_ID: "x", MEDIA_SIGNING_SECRET: "secret", ADMIN_TOKEN: "adm",
     API_ORIGIN: "https://api.test", INVITE_ORIGIN: "https://lattag.test" } as unknown as Env;
   const pushes: { to: string; kind: string; name: string }[] = [];
   setPushSink((to, kind, name) => pushes.push({ to, kind, name }));

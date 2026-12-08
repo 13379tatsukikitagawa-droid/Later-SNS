@@ -552,6 +552,7 @@ struct TripQRChekiHostV147: View {
     /// v148:Worker の コード(OSA-7Q2K)。作った 人だけ。まだ 無い / 止めた 時は 空(カードには 出さない)
     @State private var code = ""
     @State private var maker = false
+    @State private var regenBusy = false
 
     private var content: TripQRContentV147 {
         let f = DateFormatter(); f.dateFormat = "MM.dd"
@@ -577,18 +578,37 @@ struct TripQRChekiHostV147: View {
             maker = TripCodeV148.isMaker(group)
             if let cached = TripCodeV148.cached(group.id) { code = cached }
             if let r = await TripLinkV143.resolve(group: group, me: me, context: context) { resolved = r } else { failed = true }
-            if maker, case .code(let c) = await TripCodeV148.manage("create", group: group, context: context) { code = c }
+            if maker, case .code(let c) = await TripCodeV148.manage(TripCodeV148.openAction(group.id), group: group, context: context) { code = c }
+        }
+        // 設定の シートなど ほかで 作り直した 時も、前の KEY の QR を 出しつづけない
+        .onReceive(NotificationCenter.default.publisher(for: .tripKeyRegenerated)) { n in
+            guard (n.object as? UUID) == group.id else { return }
+            Task { await reload() }
         }
     }
 
-    /// 作った 人だけ(止めた あとは「作り直す」だけ)
+    /// 作り直した あと:新しい KEY の リンクで QR を 読みなおす。コードは 作り直せて いれば 新しい 物、だめなら 出さない
+    private func reload() async {
+        code = TripCodeV148.cached(group.id) ?? ""
+        if let r = await TripLinkV143.resolve(group: group, me: me, context: context) { resolved = r }
+    }
+
+    /// 作った 人だけ(止めた あとは「作り直す」だけ)。
+    /// 作り直す = KEY(lattag-server)を 新しく → 前の KEY ・ /t/<前の KEY> の リンク ・ QR は 止まる(前は 前の 版の コードだけ 変えて いて、QR と KEY は 変わらなかった)
     private var codeActions: [SelfQRChekiV92View.CodeAction] {
         guard maker else { return [] }
-        var items: [SelfQRChekiV92View.CodeAction] = [
-            .init(title: "コードを作り直す", icon: "arrow.triangle.2.circlepath") {
-                if case .code(let c) = await TripCodeV148.manage("regenerate", group: group, context: context) { code = c; return "新しいコードにしました" }
-                return "作れませんでした"
-            }]
+        var items: [SelfQRChekiV92View.CodeAction] = []
+        if TripKeyRegenRules.canRegenerate(apiEnabled: TripInviteAPI.enabled, isMaker: maker) {
+            items.append(.init(title: TripKeyRegenRules.menuTitle, icon: "arrow.triangle.2.circlepath", destructive: true,
+                               confirm: (TripKeyRegenRules.confirmTitle, TripKeyRegenRules.confirmMessage, TripKeyRegenRules.confirmButton)) {
+                guard !regenBusy else { return TripKeyRegenRules.busyNote }        // 2回 押しても 1回だけ
+                regenBusy = true
+                defer { regenBusy = false }
+                let o = await TripCodeV148.regenerateKey(group: group, context: context)
+                if case .done = o { await reload(); LTHaptics.play(.success) } else { LTHaptics.play(.warning) }
+                return TripKeyRegenRules.note(o)
+            })
+        }
         if !code.isEmpty {
             items.append(.init(title: "コードを止める", icon: "nosign", destructive: true) {
                 if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return "コードを止めました" }

@@ -59,6 +59,47 @@ struct TripHubRulesTests {
         let c = TripHubRules.counts([t, item(24, 26), item(1, 2)], now: d(11, 20), cal: cal)
         #expect(c.live == 1 && c.upcoming == 1 && c.ended == 1)
     }
+
+    @Test func 週の帯は_いまとこれからが2つ以上_日にちありが1つ以上() {
+        let undated = TripHubItem(id: UUID(), name: "u", members: 1, cover: nil, start: nil, end: nil, created: d(11, 1), color: 0)
+        #expect(!TripHubRules.showsWeekBand([]))
+        #expect(!TripHubRules.showsWeekBand([item(19, 21)]))
+        #expect(!TripHubRules.showsWeekBand([undated, undated]))
+        #expect(TripHubRules.showsWeekBand([item(19, 21), undated]))
+        #expect(TripHubRules.showsWeekBand([item(19, 21), item(24, 26)]))
+    }
+
+    @Test func 週をずらすと月曜から月曜() {
+        #expect(TripHubRules.shiftWeek(d(11, 16), by: 1, cal: cal) == d(11, 23))
+        #expect(TripHubRules.shiftWeek(d(11, 16), by: -1, cal: cal) == d(11, 9))
+        #expect(TripHubRules.shiftWeek(d(11, 30), by: 1, cal: cal) == d(12, 7))      // 月を またぐ
+    }
+
+    @Test func 段の中身は7列で_名前は右の空いた列へのびるが_となりの線には入らない() {
+        let w = d(11, 16)
+        // 1段目:月(1日)と 火〜水(2日)・ 2段目:火〜水 と かさなる 水〜木(始まりの 日が ちがう ので 並びは 決まる)
+        let a = item(16, 16), c = item(17, 18), b = item(18, 19)
+        let segs = TripHubRules.segments([a, b, c], weekStart: w, cal: cal).segments
+        func cols(_ cells: [TripHubRules.WeekCell]) -> Int {
+            cells.reduce(0) { n, cell in
+                if case let .trip(_, _, _, label) = cell { return n + label }
+                return n + 1
+            }
+        }
+        for lane in 0..<2 { #expect(cols(TripHubRules.laneCells(segs, lane: lane)) == 7) }
+        let lane0 = TripHubRules.laneCells(segs, lane: 0)
+        #expect(lane0.first == TripHubRules.WeekCell.trip(id: a.id, first: 0, bar: 1, label: 1))   // 次の 線(火)に 入らない
+        #expect(lane0.contains(TripHubRules.WeekCell.trip(id: c.id, first: 1, bar: 2, label: 3)))  // 短い 線は 3列 まで のばす
+        #expect(lane0.last == TripHubRules.WeekCell.gap(column: 6))
+        let lane1 = TripHubRules.laneCells(segs, lane: 1)
+        #expect(lane1.first == TripHubRules.WeekCell.gap(column: 0))
+        #expect(lane1.contains(TripHubRules.WeekCell.trip(id: b.id, first: 2, bar: 2, label: 3)))
+        // 長い 線は 線の 長さ ・ 週を はみ出す 線は 週の 中で 切る
+        let long = TripHubRules.segments([item(14, 30)], weekStart: w, cal: cal).segments
+        #expect(TripHubRules.laneCells(long, lane: 0) == [TripHubRules.WeekCell.trip(id: long[0].id, first: 0, bar: 7, label: 7)])
+        // 線の ない 段は 空き だけ
+        #expect(TripHubRules.laneCells([], lane: 0) == (0..<7).map { TripHubRules.WeekCell.gap(column: $0) })
+    }
 }
 
 @MainActor

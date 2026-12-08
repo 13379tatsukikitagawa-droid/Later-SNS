@@ -83,6 +83,7 @@ enum GroupInviteService {
         case notReady
         case notFound
         case rateLimited      // サーバーが まちがいの 回数で 止めた(429)
+        case notOwner         // Trip を 作った 人 では ない(KEY を 作りなおせない)
     }
 
     /// グループの招待リンク(CKShare の URL を later://join で包んだもの)
@@ -188,21 +189,25 @@ enum GroupInviteService {
         throw InviteError.notFound
     }
 
-    /// 持ち主が 合言葉を 作りなおす(前の 合言葉は 使えなく なる)。サーバーを 使う 時だけ
+    /// 持ち主が 合言葉(KEY)を 作りなおす(前の KEY と /t/<前の KEY> は すぐ 使えなく なる)。サーバーを 使う 時だけ。
+    /// 呼ぶのは TripCodeV148.regenerateKey(設定の「招待コードを作り直す」・QR の「…」)
     static func regeneratePassphrase(for group: LaterGroup, context: ModelContext) async throws -> String {
-        guard TripInviteAPI.enabled, TripCodeV148.isMaker(group) else { throw InviteError.notReady }
+        guard TripInviteAPI.enabled else { throw InviteError.notReady }
+        guard TripCodeV148.isMaker(group) else { throw InviteError.notOwner }
         guard let cloudKitManager = CloudKitManager.current else { throw InviteError.notReady }
         let sharing = GroupSharingService(container: cloudKitManager.container, modelContext: context, cloudKitManager: cloudKitManager)
         let shareURL = try await sharing.fetchOrCreateShareURL(for: group)
         for _ in 0..<6 {
-            let code = makeLongPassphrase(words: words)
-            switch await TripInviteAPI.put(tripID: SocialClient.tripID(group), code: code, shareURL: shareURL, groupName: group.name, memberCount: group.members.count, endsAt: group.tripEnd) {
+            let code = TripKeyRegenRules.nextKey(current: group.inviteCode) { makeLongPassphrase(words: words) }
+            switch await TripInviteAPI.rotate(tripID: SocialClient.tripID(group), code: code, shareURL: shareURL, groupName: group.name, memberCount: group.members.count, endsAt: group.tripEnd) {
             case .ok:
                 registeredThisRun.insert(group.id)
                 group.inviteCode = code; try? context.save(); cloudKitManager.markForUpload(group: group)
                 return code
             case .codeTaken: continue
-            default: throw InviteError.notReady
+            case .notOwner: throw InviteError.notOwner
+            case .limited: throw InviteError.rateLimited
+            case .failed: throw InviteError.notReady
             }
         }
         throw InviteError.notFound

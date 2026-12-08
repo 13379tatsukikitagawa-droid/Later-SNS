@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../types.ts";
 import { iso } from "../types.ts";
@@ -26,10 +26,12 @@ const okShareUrl = (u: string) => { try { const x = new URL(u); return x.protoco
 
 const putBody = z.object({ code: z.string(), shareURL: z.string(), groupName: z.string().max(40).default(""), memberCount: z.number().int().min(0).max(99).default(0), endsAt: z.number().optional() }).strict();
 
-// 登録 / 作りなおし:同じ Trip の 前の 合言葉は ぜんぶ 使えなく なる。同じ 合言葉の くりかえしは 期限と リンクの 更新だけ
-tripRoutes.put("/trip-invites/:tripId", async (c) => {
+// 登録 / 作りなおし の 中身(PUT と rotate で 同じ)。
+// 前の 合言葉を 消す ・ 新しい 合言葉を 入れる は 1つの batch(D1 では 1つの トランザクション):
+// とちゅうで 失敗しても「前の 合言葉が 消えて 新しいのも ない」には ならない
+async function register(c: Context<AppEnv>, rotate: boolean) {
   const me = c.get("uid"), now = c.get("now");
-  const tripId = c.req.param("tripId").toLowerCase();
+  const tripId = (c.req.param("tripId") ?? "").toLowerCase();
   if (!TRIP_ID.test(tripId)) return err(c, 400, "bad_trip");
   if (!(await hit(c.env, "tripManage", me, now))) return err(c, 429, "rate_limited");
   const b = await body(c, putBody);
@@ -41,16 +43,26 @@ tripRoutes.put("/trip-invites/:tripId", async (c) => {
   if (owner && owner.owner_uid !== me) return err(c, 403, "not_owner");
   const taken = await c.env.DB.prepare("SELECT trip_id FROM trip_invites WHERE code = ?1").bind(code).first<{ trip_id: string }>();
   if (taken && taken.trip_id !== tripId) return err(c, 409, "code_taken");
+  // 作りなおしは かならず 新しい 合言葉に(同じ 合言葉を 送ると 期限の 更新に なって しまい、前の KEY が 生きのこる)
+  if (rotate && taken) return err(c, 409, "same_code");
   const exp = iso(expiry(now, b.endsAt));
-  await c.env.DB.prepare("DELETE FROM trip_invites WHERE expires_at <= ?1").bind(iso(now)).run();
-  await c.env.DB.prepare("DELETE FROM trip_invites WHERE trip_id = ?1 AND code != ?2").bind(tripId, code).run();
-  await c.env.DB.prepare(
-    `INSERT INTO trip_invites (code, trip_id, owner_uid, share_url, group_name, member_count, created_at, expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
-     ON CONFLICT(code) DO UPDATE SET share_url = ?4, group_name = ?5, member_count = ?6, expires_at = ?8`)
-    .bind(code, tripId, me, b.shareURL, clean(b.groupName), b.memberCount, iso(now), exp).run();
-  console.log(JSON.stringify({ r: "trip_invite_put", uid: me }));
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM trip_invites WHERE expires_at <= ?1").bind(iso(now)),
+    c.env.DB.prepare("DELETE FROM trip_invites WHERE trip_id = ?1 AND code != ?2").bind(tripId, code),
+    c.env.DB.prepare(
+      `INSERT INTO trip_invites (code, trip_id, owner_uid, share_url, group_name, member_count, created_at, expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
+       ON CONFLICT(code) DO UPDATE SET share_url = ?4, group_name = ?5, member_count = ?6, expires_at = ?8`)
+      .bind(code, tripId, me, b.shareURL, clean(b.groupName), b.memberCount, iso(now), exp),
+  ]);
+  console.log(JSON.stringify({ r: rotate ? "trip_invite_rotate" : "trip_invite_put", uid: me }));    // 合言葉そのものは ログに 出さない
   return c.json({ code, expiresAt: exp });
-});
+}
+
+// 登録 / 期限の 更新:同じ Trip の 前の 合言葉は ぜんぶ 使えなく なる。同じ 合言葉の くりかえしは 期限と リンクの 更新だけ
+tripRoutes.put("/trip-invites/:tripId", (c) => register(c, false));
+
+// KEY を 作りなおす(持ち主だけ)。前の KEY と /t/<前の KEY> の リンクは すぐ 使えなく なる。同じ KEY は 409 same_code
+tripRoutes.post("/trip-invites/:tripId/rotate", (c) => register(c, true));
 
 // 止める(持ち主だけ)
 tripRoutes.delete("/trip-invites/:tripId", async (c) => {

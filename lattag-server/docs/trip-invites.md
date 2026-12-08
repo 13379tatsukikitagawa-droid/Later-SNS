@@ -2,6 +2,7 @@
 
 ## いま できて いる こと
 - `PUT /v1/trip-invites/:tripId` 持ち主が 合言葉 + 共有リンクを 登録 / 作りなおし(前の 合言葉は 使えなく なる)
+- `POST /v1/trip-invites/:tripId/rotate` 持ち主が KEY を 作りなおす(前の KEY と /t/<前の KEY> は すぐ 404・同じ KEY は 409 same_code・消す と 入れる は 1つの batch)。アプリの 設定「招待コードを作り直す」と QR の「…」
 - `DELETE /v1/trip-invites/:tripId` 止める
 - `POST /v1/trip-invites/resolve` 合言葉 → リンク。ログイン ずみ・まちがい 10回/時(ユーザー)・30回/時(IP)で 429。ない / 期限切れ / 止めた は 同じ 404
 - 期限:Trip の 終わり + 1日(なければ 60日・いちばん 長くて 120日)。持ち主が 招待画面を ひらく たびに 更新

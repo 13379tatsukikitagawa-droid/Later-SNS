@@ -29,8 +29,20 @@ enum TripInviteAPI {
         var body: [String: Any] = ["code": code, "shareURL": shareURL.absoluteString, "groupName": String(groupName.prefix(40)), "memberCount": min(99, max(0, memberCount))]
         if let endsAt { body["endsAt"] = endsAt.timeIntervalSince1970 * 1000 }
         do { _ = try await call("PUT", "/v1/trip-invites/\(tripID)", body: body); return .ok }
+        catch let f as Failure { return TripKeyRegenRules.putResult(status: f.status) }
+        catch { return .failed }
+    }
+
+    /// KEY を 作りなおす(POST /rotate)。前の KEY と /t/<前の KEY> は すぐ 止まる。同じ KEY は サーバーが 409 で ことわる。
+    /// rotate を まだ 持たない Worker(404 not_found)では PUT に もどす(PUT も 同じ Trip の 前の KEY を 消す)
+    static func rotate(tripID: String, code: String, shareURL: URL, groupName: String, memberCount: Int, endsAt: Date?) async -> PutResult {
+        await ensureMe()
+        var body: [String: Any] = ["code": code, "shareURL": shareURL.absoluteString, "groupName": String(groupName.prefix(40)), "memberCount": min(99, max(0, memberCount))]
+        if let endsAt { body["endsAt"] = endsAt.timeIntervalSince1970 * 1000 }
+        do { _ = try await call("POST", "/v1/trip-invites/\(tripID)/rotate", body: body); return .ok }
         catch let f as Failure {
-            switch f.status { case 409: return .codeTaken; case 403: return .notOwner; case 429: return .limited; default: return .failed }
+            if f.status == 404 { return await put(tripID: tripID, code: code, shareURL: shareURL, groupName: groupName, memberCount: memberCount, endsAt: endsAt) }
+            return TripKeyRegenRules.putResult(status: f.status)
         } catch { return .failed }
     }
 

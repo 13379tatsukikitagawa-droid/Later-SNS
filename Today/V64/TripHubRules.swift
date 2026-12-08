@@ -130,6 +130,42 @@ enum TripHubRules {
         return (segs, overflow)
     }
 
+    /// 週の 帯を 出すか:いま / これから の Trip が 2つ 以上 ・ そのうち 日にちの ある 物が 1つ 以上(線が 引ける)
+    static let weekBandMinTrips = 2
+    static func showsWeekBand(_ liveAndUpcoming: [TripHubItem]) -> Bool {
+        liveAndUpcoming.count >= weekBandMinTrips && liveAndUpcoming.contains { $0.start != nil && $0.end != nil }
+    }
+
+    /// 週を n 週 ずらす(月曜 → 月曜)
+    static func shiftWeek(_ weekStart: Date, by n: Int, cal: Calendar = .current) -> Date {
+        cal.date(byAdding: .day, value: 7 * n, to: weekStart) ?? weekStart
+    }
+
+    /// 週の 帯の 1段の 中身(左 → 右 ・ 7列ぶん)。名前は 線の 始まりの 下に 置き、線より 短い 時は 右の 空いた 列へ のばす
+    /// (となりの 線の 列には 入らない = 重ねない)
+    enum WeekCell: Equatable {
+        case gap(column: Int)
+        case trip(id: UUID, first: Int, bar: Int, label: Int)   // bar = 線の 列数 ・ label = 名前と 押せる 所の 列数(bar 以上)
+    }
+    /// 名前が 使える 列の 数(線が 短い 時の 最小)
+    static let weekLabelColumns = 3
+
+    static func laneCells(_ segments: [Segment], lane: Int) -> [WeekCell] {
+        let row = segments.filter { $0.lane == lane }.sorted { $0.first < $1.first }
+        var out: [WeekCell] = []
+        var col = 0
+        for (i, s) in row.enumerated() {
+            while col < s.first { out.append(.gap(column: col)); col += 1 }
+            let next = i + 1 < row.count ? row[i + 1].first : 7
+            let bar = s.last - s.first + 1
+            let label = min(next - s.first, max(bar, weekLabelColumns))
+            out.append(.trip(id: s.id, first: s.first, bar: bar, label: label))
+            col = s.first + label
+        }
+        while col < 7 { out.append(.gap(column: col)); col += 1 }
+        return out
+    }
+
     /// ある 日に かかる Trip(日にち ありだけ)
     static func trips(on day: Date, in items: [TripHubItem], cal: Calendar = .current) -> [TripHubItem] {
         let d = cal.startOfDay(for: day)

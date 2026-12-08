@@ -20,6 +20,8 @@ struct IMESafeTagField: UIViewRepresentable {
     var onRawEmpty: ((Bool) -> Void)? = nil
     /// 段階64:変換中の 字を 確定する 入口(画面の ボタンから)
     var handle: IMESafeTagFieldHandle? = nil
+    /// 読み上げの 補足(タグ画面:いま 何個 ・ 3個まで。数の 字は 画面に 出さない)
+    var a11yHint: String? = nil
     var onCommit: () -> Void                         // 改行(変換が 確定した あと)/「追加」
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -42,6 +44,7 @@ struct IMESafeTagField: UIViewRepresentable {
         f.setContentHuggingPriority(.defaultLow, for: .horizontal)
         f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         f.accessibilityLabel = "ハッシュタグを書く"
+        f.accessibilityHint = a11yHint
         f.wantsFocus = focused
         f.ghostWords = placeholder.isEmpty ? ghostWords : []
         handle?.field = f
@@ -51,6 +54,7 @@ struct IMESafeTagField: UIViewRepresentable {
     func updateUIView(_ f: FocusingField, context: Context) {
         context.coordinator.parent = self
         handle?.field = f
+        if f.accessibilityHint != a11yHint { f.accessibilityHint = a11yHint }
         f.wantsFocus = focused
         // 変換中は、外から text を入れない（入れると、変換中の字が消える）
         if f.markedTextRange == nil, f.text != text { f.text = text }

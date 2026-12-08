@@ -447,6 +447,9 @@ struct OBNoticeCard: View {
 enum OBLayout {
     enum ChekiMode: Equatable { case full, small, hidden }
 
+    /// 段階68:キーボードが 出て いる 間の、中身の 下はし 〜［つぎへ］の あき(あまりは 上に 回す)
+    static let editingButtonGap: CGFloat = 28
+
     /// もどる ・ ロゴ ・ ページの 札の 列(画面の 上から 52pt・高さ 46)
     static let headerTop: CGFloat = 52
     static let compactHeaderTop: CGFloat = 24

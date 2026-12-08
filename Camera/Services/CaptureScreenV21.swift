@@ -263,21 +263,44 @@ struct CaptureScreenV21: View {
     // MARK: 下
 
     /// 段階43:場所 + タグ + 曲の カプセルは ファインダーの 中の 左下(日付の 左)。多い 時は 横に すべる。押せる 高さ 44
+    /// タグの 数(「2 / 3」)は カプセルの 列の 右はし(すべらない ・ 日付の 左)。タグが ある 時 だけ。
+    /// タグ画面の 書く 箱からは 数を 消した(大きな 箱に した ため)ので、ここで 見せる
     private var finderChips: some View {
         let width = max(0, win.width - 14 - 18 - Self.stampWidth - 8)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
-                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // 段階49:白黒(# は 灰)
-                if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
+        return HStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
+                    ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // 段階49:白黒(# は 灰)
+                    if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
+                }
             }
+            // 右の はしは 少し うすく(すべる ことが わかる ・ 数に ぶつからない)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+            if !tags.isEmpty { tagCount.transition(.opacity) }
         }
         .frame(width: width, height: 44)
-        // 右の はしは 少し うすく(すべる ことが わかる ・ 日付に ぶつからない)
-        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
         .position(x: win.minX + 14 + width / 2, y: win.maxY - 28)
         .opacity(appearOpacity)
     }
+
+    /// タグの 数(しずかな 灰色 ・ 写真の 上でも 読める ように カプセルと 同じ 暗い 地)。押す 物では ない
+    private var tagCount: some View {
+        let n = min(tags.count, TagRules.maxCount)
+        return Text(Self.tagCountText(n))
+            .font(LTFont.ui(12, weight: .heavy)).monospacedDigit().foregroundStyle(LTColor.ink2)
+            .contentTransition(.numericText(value: Double(n)))
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 8).frame(height: 24)
+            .background(Capsule().fill(Color.black.opacity(0.42)))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: n)
+            .allowsHitTesting(false)
+            .accessibilityLabel("タグ\(n)個。\(TagRules.maxCount)個まで")
+            .accessibilityIdentifier("capture.tagCount")
+    }
+
+    /// 「2 / 3」
+    static func tagCountText(_ count: Int) -> String { "\(count) / \(TagRules.maxCount)" }
 
     /// 日付スタンプの 幅の めやす(「'26 12 07  19:45」・ 14pt)
     static let stampWidth: CGFloat = 156

@@ -30,6 +30,8 @@ struct TripSettingsV106Sheet: View {
     @State private var showQR = false
     @State private var toastCenter = LTToastCenter()
     @State private var pickedID: UUID?
+    @State private var regenBusy = false
+    @State private var confirmRegen = false
     @FocusState private var focused: Bool
 
     private var datesChanged: Bool {
@@ -237,6 +239,44 @@ struct TripSettingsV106Sheet: View {
                     }.buttonStyle(.lt(.icon, haptic: .sheet)).accessibilityLabel(LTCopy.s58RoomMenuInvite)
                 }
             }
+            if canRegenKey { regenKeyRow }
+        }
+    }
+
+    /// 招待コード(KEY)を 作り直す。Trip を 作った 人 だけ(サーバーも 持ち主 だけ 通す)。確かめて から。
+    /// 前の コード ・ /t/<前の KEY> の リンク ・ QR は すぐ 止まる。いまの メンバーは そのまま
+    private var canRegenKey: Bool { TripKeyRegenRules.canRegenerate(apiEnabled: TripInviteAPI.enabled, isMaker: TripCodeV148.isMaker(group)) }
+    private var regenKeyRow: some View {
+        Button { guard !regenBusy else { return }; confirmRegen = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.triangle.2.circlepath").font(LTFont.fixed(16, weight: .semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TripKeyRegenRules.rowTitle).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(regenBusy ? TripKeyRegenRules.busyNote : TripKeyRegenRules.rowSub).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+                if regenBusy { ProgressView().tint(LTColor.ink) }
+            }
+            .foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 54).contentShape(Rectangle())
+            .background(LTColor.surface3, in: field)
+        }
+        .buttonStyle(.lt(.button, haptic: .warning))
+        .disabled(regenBusy)
+        .accessibilityIdentifier("tripSettings.regenKey")
+        .confirmationDialog(TripKeyRegenRules.confirmTitle, isPresented: $confirmRegen, titleVisibility: .visible) {
+            Button(TripKeyRegenRules.confirmButton, role: .destructive) { regenerateKey() }
+            Button("やめる", role: .cancel) {}
+        } message: { Text(TripKeyRegenRules.confirmMessage) }
+    }
+
+    private func regenerateKey() {
+        guard !regenBusy else { return }
+        regenBusy = true
+        Task { @MainActor in
+            let o = await TripCodeV148.regenerateKey(group: group, context: modelContext)
+            regenBusy = false
+            if case .done = o { LTHaptics.play(.success); toastCenter.show(TripKeyRegenRules.note(o), kind: .success) }
+            else { LTHaptics.play(.warning); toastCenter.show(TripKeyRegenRules.note(o), kind: .error) }
         }
     }
 

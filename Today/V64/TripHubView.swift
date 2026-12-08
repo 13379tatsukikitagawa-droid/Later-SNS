@@ -25,6 +25,11 @@ struct TripHubView: View {
     var visible = true
 
     @State private var visibleHeight: CGFloat = 0
+    /// 週の 帯で 見て いる 週の 月曜(nil = いまの 週)
+    @State private var shownWeek: Date?
+    /// 週の 帯の 幅(1列 = 幅 / 7)
+    @State private var bandWidth: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 0件の 中身に つかう 高さ(上の バーの 下 〜 下の バーの 上)
     private var emptyHeight: CGFloat {
@@ -63,6 +68,9 @@ struct TripHubView: View {
                 } else {
                     let parts = self.parts
                     if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
+                    // 予定の Trip が 2つ 以上:週の 帯(箱 なし)で いつ どれが あるかを 見せる
+                    let soon = parts.live + parts.upcoming
+                    if TripHubRules.showsWeekBand(soon) { weekBand(soon).padding(.horizontal, 14).padding(.bottom, 20) }
                     let front = parts.live.first ?? parts.upcoming.first
                     if let front {
                         ticket(front).padding(.horizontal, 14)
@@ -86,6 +94,116 @@ struct TripHubView: View {
         }
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in onScroll(v) }
+    }
+
+    // MARK: 週の 帯(v132:箱 なし ・ きょう = 白い 丸 ・ Trip の 日 = その Trip の 色の 線)。予定の Trip が 2つ 以上の 時 だけ
+
+    private func weekBand(_ trips: [TripHubItem]) -> some View {
+        let week = shownWeek ?? TripHubRules.weekStart(of: now, cal: cal)
+        let days = (0..<7).map { cal.date(byAdding: .day, value: $0, to: week) ?? week }
+        let band = TripHubRules.segments(trips, weekStart: week, cal: cal)
+        let lanes = (band.segments.map(\.lane).max() ?? -1) + 1
+        let byID = Dictionary(trips.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let col = bandWidth / 7
+        let f = TripWeekBandFormat.monthDay
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: TripWeekBandFormat.month.string(from: days[3]).uppercased())
+                        .font(LTFont.display(30)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: "\(f.string(from: days[0])) 〜 \(f.string(from: days[6]))")
+                        .font(LTFont.ui(13, weight: .heavy)).monospacedDigit().foregroundStyle(LTColor.ink2).lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 4)
+                weekButton("chevron.left", "前の週") { shownWeek = TripHubRules.shiftWeek(week, by: -1, cal: cal) }
+                weekButton("chevron.right", "次の週") { shownWeek = TripHubRules.shiftWeek(week, by: 1, cal: cal) }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 0) {
+                    ForEach(Array(days.enumerated()), id: \.offset) { i, d in dayCell(d, weekday: i) }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { bandWidth = $0 }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<lanes, id: \.self) { lane in
+                        HStack(alignment: .top, spacing: 0) {
+                            ForEach(Array(TripHubRules.laneCells(band.segments, lane: lane).enumerated()), id: \.offset) { _, cell in
+                                switch cell {
+                                case .gap:
+                                    Color.clear.frame(width: col, height: 1)
+                                case let .trip(id, _, bar, label):
+                                    if let t = byID[id], let seg = band.segments.first(where: { $0.id == id }) {
+                                        weekLine(t, seg, bar: bar, label: label, col: col)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if !band.overflow.isEmpty {
+                        HStack(spacing: 0) {
+                            ForEach(0..<7, id: \.self) { i in
+                                Text(verbatim: (band.overflow[i] ?? 0) > 0 ? "+\(band.overflow[i] ?? 0)" : " ")
+                                    .font(LTFont.ui(11, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                    }
+                }
+                .id(week)
+                .transition(.opacity)
+            }
+            .animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: week)
+        }
+        .accessibilityIdentifier("trip.hub.week")
+    }
+
+    private func dayCell(_ d: Date, weekday i: Int) -> some View {
+        let today = cal.isDate(d, inSameDayAs: now)
+        let n = cal.component(.day, from: d)
+        return VStack(spacing: 6) {
+            Text(verbatim: TripWeekBandFormat.weekdays[i]).font(LTFont.ui(11, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(verbatim: "\(n)").font(LTFont.ui(15, weight: .heavy)).monospacedDigit()
+                .foregroundStyle(today ? LTColor.bg : LTColor.ink)
+                .frame(width: 32, height: 32)
+                .background { if today { Circle().fill(LTColor.ink) } }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日 \(TripWeekBandFormat.weekdays[i])曜\(today ? "、きょう" : "")")
+    }
+
+    /// Trip の 線(その Trip の 色 ・ 週を はみ出す 端は 角を 切る)+ 始まりの 下に 名前。押すと その Trip(券を 押すのと 同じ)
+    private func weekLine(_ t: TripHubItem, _ s: TripHubRules.Segment, bar: Int, label: Int, col: CGFloat) -> some View {
+        let tint = PopColor.trip(t.color)
+        let f = TripRoomFormatS63.monthDay
+        let range = [t.start, t.end].compactMap { $0 }.map { f.string(from: $0) }.joined(separator: "〜")
+        return Button { onOpen(t.id) } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                UnevenRoundedRectangle(topLeadingRadius: s.startsHere ? 3 : 0, bottomLeadingRadius: s.startsHere ? 3 : 0,
+                                       bottomTrailingRadius: s.endsHere ? 3 : 0, topTrailingRadius: s.endsHere ? 3 : 0, style: .continuous)
+                    .fill(tint)
+                    .frame(width: max(0, col * CGFloat(bar) - 6), height: 6)
+                Text(t.name).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 3).padding(.top, 6)
+            .frame(width: max(0, col * CGFloat(label)), alignment: .leading)
+            .frame(minHeight: LTSpacing.minTap, alignment: .top)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.card))
+        .accessibilityLabel("\(t.name)。\(range)")
+    }
+
+    private func weekButton(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(LTFont.fixed(14, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .frame(width: 36, height: 36)
+                .background(LTColor.surface2, in: Circle())
+                .overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+                .frame(width: LTSpacing.minTap, height: LTSpacing.minTap).contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.icon))
+        .accessibilityLabel(label)
     }
 
     // MARK: 搭乗券(段階58:共通の TripPass)。押すと Trip の 部屋 ・ 半券の # = この Trip の QR
@@ -197,13 +315,27 @@ struct TripHubView: View {
             .frame(width: 54, height: 72).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
+    /// 鍵の 1枚 = 小さな チェキ(Trip の カメラの チェキと 同じ 紙 ・ 窓は 自分の 写真の 気配 か 現像中の 膜)。
+    /// まんなかに 暗い 丸の 鍵 ・ 下の 余白に ひらく 時刻。写真 なので 少し かたむける(動かさない)
     private func lockedThumb(_ img: UIImage?) -> some View {
-        ZStack {
-            if let img { Image(uiImage: img).resizable().scaledToFill() } else { LTColor.surface3 }
-            Image(systemName: "lock.fill").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink)
+        VStack(spacing: 0) {
+            ZStack {
+                if let img { Image(uiImage: img).resizable().scaledToFill() } else { LTColor.veil }
+                Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 26, height: 26)
+                    .background(LTColor.bg.opacity(0.55), in: Circle())
+                    .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.5))
+            }
+            .frame(width: 46, height: 56).clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            Text("\(DailyExposureRules.openingHour):00").font(LTFont.fixed(10.5, weight: .heavy)).monospacedDigit()
+                .foregroundStyle(LTColor.paperLabel).lineLimit(1)
+                .frame(height: 16)
         }
-        .frame(width: 54, height: 72).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        .padding(.horizontal, 4).padding(.top, 4)
+        .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .shadow(color: LTColor.bg.opacity(0.45), radius: 6, y: 3)
+        .rotationEffect(.degrees(-3))
+        .accessibilityHidden(true)     // 読みあげは 行の ボタン(ひらいた 枚数 / まだ)
     }
 
     /// 0件と 同じ 2つ(文 ・ 段 ・ 角丸)。一覧では ライムに しない(主役は 券)
@@ -289,6 +421,14 @@ enum TripEndedBadgeV21 {
     static let height: CGFloat = 28
     static let textSize: CGFloat = 13
     static let fill = Color.black.opacity(0.55)
+}
+
+/// 週の 帯の 字(月の 名前は 英語の 大文字 ・ 日にちと 曜日は 日本語)
+enum TripWeekBandFormat {
+    static let month: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MMMM"; return f }()
+    static let monthDay: DateFormatter = { let f = DateFormatter(); f.dateFormat = "M/d"; return f }()
+    /// 月曜 はじまり
+    static let weekdays = ["月", "火", "水", "木", "金", "土", "日"]
 }
 
 /// 段階44:0件の 縦の そろえ方(v172 の 0人 Home と 同じ はかり方)
