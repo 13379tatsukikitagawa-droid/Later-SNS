@@ -6,6 +6,9 @@ import SwiftUI
 // 段階49:白黒(見本 userfb/12)。撮る ボタンは 書く 箱の 右下(つけずに撮る → タグで［Shoot］)。ルール(TagRules / TagWords / TagDraft / MusicDraft)は 今までの まま。
 // 段階42:日付 ・ お題 ・ 書く欄 ・ 候補を 下に よせて［Shoot］の すぐ 上に(間の 大きな 空きを なくす)。候補の 段数は 見積もりで なく
 // 実際の 高さで 決める。［Shoot］は 光らない(段 + しずむ)。キーボードの すぐ 上(6pt)。
+// 段階64(ユーザーの スクショ 13:32):形は この まま。右上は × と 同じ 丸を 2つ(♪ 曲 ・ 📍 場所。決まって いれば 白く ぬった 丸)・
+// 書く 箱の 上の 白い 光を 消す(黒い 面 + うすい ふち だけ)・ 開いたら すぐ キーボード ・ 改行(変換を 確定した あと)で タグが 入る ・
+// 変換中の 字も「追加」/［Shoot］で 入る ・ 流れる 候補は 段の すきまも 押せる(さわると 止まるのは MarqueeRow の まま)・ v98 さっきと 同じ
 
 struct TagScreenV134: View {
     let left: Int
@@ -18,7 +21,14 @@ struct TagScreenV134: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var input = ""
-    @State private var focused = false          // v147 S1:書く欄は UITextField(IMESafeTagField)。外から 開く/閉じる を 切りかえる
+    /// v147 S1:書く欄は UITextField(IMESafeTagField)。外から 開く/閉じる を 切りかえる。
+    /// 段階64:はじめから true(欄が 画面に 入った 時に キーボード。前は 0.25秒 待って いた)
+    @State private var focused = !TagScreenV134.debugNoFocus
+    /// 段階64:変換中(下線)の 字を 確定して 読む 入口(「追加」・［Shoot］)
+    @State private var fieldHandle = IMESafeTagFieldHandle()
+    /// v98:さっきと 同じ(今日の 前の 1枚の タグ ・ 曲)。何も 入れて いない 時 だけ 出す
+    @State private var last: LastShotCaption.Entry?
+    @State private var lastLoaded = false
     @State private var rows: [[String]] = []
     @State private var phases: [Double] = [Double.random(in: 0..<1), Double.random(in: 0..<1), Double.random(in: 0..<1)]
     @State private var shakeCounts: [String: Int] = [:]
@@ -45,8 +55,28 @@ struct TagScreenV134: View {
         false
         #endif
     }
+    /// DEBUG:`-debugNoFocus YES` で キーボードを 出さない(見本どり 用)
+    private static var debugNoFocus: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "debugNoFocus")
+        #else
+        false
+        #endif
+    }
+    /// DEBUG:`-debugSameAsBefore YES` で「さっきと 同じ」を 出す(見本どり 用)
+    private static var debugLast: LastShotCaption.Entry? {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "debugSameAsBefore") else { return nil }
+        return LastShotCaption.Entry(day: "", tags: ["エモい", "帰り道"],
+                                     music: MusicPick(title: "ねむれない夜に", artist: "Lattag", artworkURL: nil, link: nil, service: .apple))
+        #else
+        return nil
+        #endif
+    }
 
     private var trimmed: String { TagRules.clean(input) }
+    /// 段階64:欄に 字が ある(変換中の 字も ふくむ)→「追加」を 押せる
+    private var hasText: Bool { !trimmed.isEmpty || !rawEmpty }
     private var isFull: Bool { tags.count >= TagRules.maxCount }
     private var canShoot: Bool { left > 0 }
     private var place: String? { placeProvider.placeName }
@@ -99,12 +129,10 @@ struct TagScreenV134: View {
         .onAppear {
             if rows.isEmpty { rows = TagWords.threeRows() }
             if !musicLoaded { musicLoaded = true; music = MusicDraft.load() }
+            if !lastLoaded { lastLoaded = true; last = Self.debugLast ?? LastShotCaption.load() }
             MusicPlayback.shared.setVolume(0.9)
             placeProvider.request()
-            #if DEBUG
-            if UserDefaults.standard.bool(forKey: "debugNoFocus") { return }
-            #endif
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { focused = true }
+            // 段階64:キーボードは focused の 初期値(欄が 画面に 入った 時に 出る ・ ここで 待たない)
         }
     }
 
@@ -163,30 +191,23 @@ struct TagScreenV134: View {
                     FriendsOnlyChipS47(isOn: $friendsOnly, iconOnly: true)
                 }
             }
-            // 右上:♪ 曲 | 📍 場所(段階49:白黒の まる。えらぶ 前は 絵 だけ ・ えらんだら 名前も)。シートを 出す ボタンは トンを 鳴らさない
+            // 段階64:右上に ♪ 曲 ・ 📍 場所(左の × と 同じ 丸を 2つ。決まって いる 時は 白く ぬった 丸に 黒い 絵)。
+            // 場所は 位置が とれない 時(許可 なし ・ 圏外)も 押せる(シートで 許可を たのむ ・ ことばで 書く ・ つけない)。シートを 出す ボタンは トンを 鳴らさない
             HStack(spacing: 0) {
-                Button { LTHaptics.play(.sheet); focused = false; showsMusic = true } label: {
-                    topItem(icon: "music.note", text: music.map { $0.shortTitle })
-                }.accessibilityLabel(music.map { "曲。\($0.shortTitle)" } ?? "曲をつける")
-                Rectangle().fill(LTColor.hairline2).frame(width: 1, height: 20)
-                Button { LTHaptics.play(.sheet); focused = false; showsPlace = true } label: {
-                    topItem(icon: "mappin", text: place)
-                }.accessibilityLabel(place.map { "場所。\($0)" } ?? "場所をつける")
+                TagAttachButtonS64(systemImage: "music.note", isSet: music != nil,
+                                   label: music.map { LTCopy.s64TagMusicOn(title: $0.shortTitle) } ?? LTCopy.s64TagMusicA11y) { openMusic() }
+                    .accessibilityIdentifier("tag.music")
+                TagAttachButtonS64(systemImage: "mappin", isSet: place != nil,
+                                   label: place.map { LTCopy.s64TagPlaceOn(place: $0) } ?? LTCopy.s64TagPlaceA11y) { openPlace() }
+                    .accessibilityIdentifier("tag.place")
             }
-            .buttonStyle(.plain)
-            .background(LTColor.surface2, in: Capsule())
-            .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
         }
     }
 
-    private func topItem(icon: String, text: String?) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(text == nil ? LTColor.ink2 : LTColor.ink)
-            if let text { Text(text).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).frame(maxWidth: 88) }
-        }
-        .padding(.horizontal, text == nil ? 0 : 14).frame(minWidth: 44).frame(height: 44)
-        .contentShape(Rectangle())
-    }
+    private func openMusic() { LTHaptics.play(.sheet); focused = false; showsMusic = true }
+
+    /// 位置が とれて いなくても ひらく(シートで 許可を たのむ / 設定へ ・ ことばで 書く ・ つけない)
+    private func openPlace() { LTHaptics.play(.sheet); focused = false; showsPlace = true }
 
     /// 日付 ・ のこり(段階49:小さく ・ 灰色 ・ 上の 行の まんなか)
     private func dateInfo(full: Bool) -> some View {
@@ -207,7 +228,7 @@ struct TagScreenV134: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 上に 白い 光 ・ 大きな 灰色の # ・ 左下 0 / 3 ・ 右下に 撮る)
+    // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 大きな 灰色の # ・ 左下 0 / 3 ・ 右下に 撮る。段階64:上の 白い 光は 消した)
 
     /// compact(SE + キーボード)は 1行:# ・ 欄 ・ 撮る(0 / 3 は 出さない ・ えらんだ 札で わかる)
     private func field(compact: Bool) -> some View {
@@ -233,12 +254,13 @@ struct TagScreenV134: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 4)
             }
-            // 見本:# は 箱の なかほど(光の 下)。タグの 札が ある 時と せまい 時は つめる
+            // 見本:# は 箱の なかほど。タグの 札が ある 時と せまい 時は つめる
             if !compact && tags.isEmpty { Spacer(minLength: 0) }
             HStack(spacing: 8) {
                 Text("#").font(LTFont.ui(compact ? 30 : 40, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
+                // 改行:変換中は 確定 だけ(タグに しない)・ 確定した あとの 改行で タグに なる(IMESafeTagField)
                 IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", fontSize: 24,
-                                onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }) { commitInput() }
+                                onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle) { commitInput() }
                     .frame(height: 48)
                 if compact { shootButton }
             }
@@ -253,15 +275,8 @@ struct TagScreenV134: View {
         }
         .padding(.leading, 20).padding(.trailing, 12).padding(.top, tags.isEmpty ? 12 : 10).padding(.bottom, compact ? 8 : 12)
         .frame(maxWidth: .infinity, minHeight: (compact ? 0 : TagLayoutRules.field) + (tags.isEmpty ? 0 : TagLayoutRules.chipsRow), alignment: .topLeading)
-        .background {
-            // 上の 白い 光(色は 足さない ・ 動かさない ・ 1回 描く だけ)。タグの 白い 札が 出たら 消す(札が 読める ように)
-            shape.fill(LTColor.surface1)
-                .overlay(
-                    EllipticalGradient(colors: [LTColor.ink.opacity(0.8), LTColor.ink.opacity(0.18), .clear], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.55)
-                        .opacity(tags.isEmpty ? 1 : 0)
-                )
-                .clipShape(shape)
-        }
+        // 段階64:落ちついた 黒の 面 + うすい ふち だけ(上の 白い 光は 何の ことか わからない ので 消した)
+        .background(shape.fill(LTColor.surface1))
         .overlay(shape.strokeBorder(focused ? LTColor.hairline2 : LTColor.hairline, lineWidth: 1))
         .contentShape(shape)
         .onTapGesture { if !isFull { focused = true } }
@@ -277,19 +292,37 @@ struct TagScreenV134: View {
             .accessibilityLabel("\(tags.count)個。\(TagRules.maxCount)個まで")
     }
 
-    /// いま人気 + 追加(見本:左に 灰色の 小見出し ・ 右に 灰色の まる。書いた ことばが ある 時だけ 白く)
+    /// いま人気 + 追加(見本:左に 灰色の 小見出し ・ 右に 灰色の まる。書いた ことばが ある 時だけ 白く)。
+    /// 段階64:変換中の 字でも 白く なり、押すと 確定して タグに する。v98 さっきと 同じ は「追加」の 左(2枚目 から ・ 何も 入れて いない 時 だけ)
     private var popularHead: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(LTCopy.tagPopular).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
+            if let same = SameAsBeforeS64.item(last, tags: tags, music: music, typing: hasText) {
+                Button { applyLast() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.uturn.backward").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
+                        Text(LTCopy.s64TagSame).font(LTFont.ui(14, weight: .heavy)).lineLimit(1)
+                    }
+                    .foregroundStyle(LTColor.ink)
+                    .padding(.horizontal, 14).frame(height: 34)
+                    .background(LTColor.surface2, in: Capsule())
+                    .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.lt(.button, haptic: nil))                 // 振動は もどした 時に 1回
+                .accessibilityLabel(same.spoken)
+                .accessibilityIdentifier("tag.same")
+                .transition(.opacity)
+            }
             Button { commitInput() } label: {
                 Text("追加").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.bg)
                     .padding(.horizontal, 18).frame(height: 34)
-                    .background(trimmed.isEmpty ? LTColor.ink2 : LTColor.ink, in: Capsule())
+                    .background(hasText ? LTColor.ink : LTColor.ink2, in: Capsule())
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.lt(.button, haptic: nil))
-            .disabled(trimmed.isEmpty)
+            .disabled(!hasText)
             .accessibilityHint("書いたことばをタグにする")
         }
         .frame(height: TagLayoutRules.popularHead)
@@ -332,9 +365,15 @@ struct TagScreenV134: View {
         fieldShake += 1                                                            // 欄が 横に ゆれる
     }
 
+    /// 段階64:欄に 見えて いる 字を 読む(変換中は 確定してから。「追加」・［Shoot］・ 改行)。改行は 確定した あと だけ ここへ 来る
+    private func typedText() -> String {
+        if let s = fieldHandle.commitComposing(), s != input { input = s }
+        return input
+    }
+
     private func commitInput() {
-        let raw = input
-        guard !TagRules.clean(raw).isEmpty else { if !raw.isEmpty { input = ""; rawEmpty = true }; return }
+        let raw = typedText()
+        guard !TagRules.clean(raw).isEmpty else { if !raw.isEmpty || !rawEmpty { input = ""; rawEmpty = true }; return }
         var next = tags
         switch TagRules.add(raw, to: &next) {
         case .added:
@@ -355,12 +394,27 @@ struct TagScreenV134: View {
 
     private func start() {
         guard canShoot else { NotYetV171.touch(); fieldShake += 1; flash("今日は、ここまで"); return }     // F-Z-15:撮りきった 日は 叱らない(knock)
+        // 書きかけの まま「撮る」を 押したら、そのタグも つけて 撮る(段階64:変換中の 字も 確定して つける)
+        let typed = typedText()
         focused = false
-        // 書きかけの まま「撮る」を 押したら、そのタグも つけて 撮る
         var next = tags
-        if TagRules.add(input, to: &next) == .added { tags = next }
+        if TagRules.add(typed, to: &next) == .added { tags = next }
         input = ""; rawEmpty = true
         onStart(!tags.isEmpty)                                       // 振動は ShotButton(撮影と 同じ)
+    }
+
+    /// v98:さっきと 同じ(タグ ・ 曲 ・ 友だちだけ)に もどす
+    private func applyLast() {
+        guard let e = last else { return }
+        LTHaptics.play(.select)
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            tags = SameAsBeforeS64.tags(e)
+            if let m = e.music { MusicDraft.save(m); music = m }
+            last = nil
+        }
+        if e.friendsOnly == true, PublicRulesS47.showsFriendsOnlyChip(visibility: myVisibility.value) {
+            friendsOnly = true; AudienceDraftS47.save(true)
+        }
     }
 
     private func close() {
@@ -388,8 +442,9 @@ enum TagLayoutRules {
     static let popularTop: CGFloat = 10
     static let popularHead: CGFloat = 44
     static let marqueeGap: CGFloat = 0
-    static let marqueeRow: CGFloat = 52
-    static let rowSpacing: CGFloat = 8
+    /// 段階64:段と 段の すきまも 押せる ように、段の 高さに すきまを 入れる(見た目は 前と 同じ:まるは 44 ・ まると まるの 上下は 16)
+    static let marqueeRow: CGFloat = 60
+    static let rowSpacing: CGFloat = 0
     static let margin: CGFloat = 8
 
     static let questionLine: CGFloat = 40 // お題を 1行に した 時に へる ぶん
@@ -440,7 +495,8 @@ private struct FieldShake: ViewModifier {
     var count: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: 0.0, trigger: count) { view, x in view.offset(x: reduceMotion ? 0 : x) } keyframes: { _ in
+        let still = reduceMotion                       // 動きの 中で 環境を 読まない(Sendable)
+        return content.keyframeAnimator(initialValue: 0.0, trigger: count) { view, x in view.offset(x: still ? 0 : x) } keyframes: { _ in
             KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-8, duration: 0.05); LinearKeyframe(8, duration: 0.07); LinearKeyframe(-5, duration: 0.07); LinearKeyframe(0, duration: 0.06) }
         }
     }
@@ -451,7 +507,8 @@ private struct SealShake: ViewModifier {
     var count: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: 0.0, trigger: count) { view, r in view.rotationEffect(.degrees(reduceMotion ? 0 : r)) } keyframes: { _ in
+        let still = reduceMotion
+        return content.keyframeAnimator(initialValue: 0.0, trigger: count) { view, r in view.rotationEffect(.degrees(still ? 0 : r)) } keyframes: { _ in
             KeyframeTrack { LinearKeyframe(0, duration: 0.01); LinearKeyframe(-5, duration: 0.06); LinearKeyframe(5, duration: 0.08); LinearKeyframe(-3, duration: 0.07); LinearKeyframe(0, duration: 0.06) }
         }
     }
@@ -478,9 +535,11 @@ private struct TagMarqueeStack: View, Equatable {
         if flows {
             VStack(spacing: TagLayoutRules.rowSpacing) {
                 ForEach(Array(rows.prefix(count).enumerated()), id: \.offset) { i, words in
+                    // さわると その 段が 止まり、はなして 0.7秒で また 流れる(MarqueeRow)。段階64:止まった 時は 鳴らさない
+                    // (タップで 入った 時の 1回 だけ ・ 2重に しない)
                     MarqueeRow(words: words, secondsPerLoop: MarqueeMath.rowSeconds[min(i, 2)],
                                reversed: MarqueeMath.rowReversed[min(i, 2)], phase: phases[min(i, 2)], selected: selected, shakeCounts: shakeCounts,
-                               coordinateSpaceName: space, glass: true, onTap: { w, _ in onTap(w) }, onHold: { LTHaptics.play(.select) },
+                               coordinateSpaceName: space, glass: true, onTap: { w, _ in onTap(w) }, onHold: {},
                                rowHeight: TagLayoutRules.marqueeRow)
                 }
             }
@@ -489,5 +548,56 @@ private struct TagMarqueeStack: View, Equatable {
             TagCandidateWrap(words: rows.flatMap { $0 }, selected: selected, shakeCounts: shakeCounts,
                              height: TagLayoutRules.marqueeHeight(rows: count)) { onTap($0) }
         }
+    }
+}
+
+/// 段階64:右上の 丸(♪ 曲 ・ 📍 場所)。左の ×(LTCloseButton)と 同じ 大きさ ・ 形(見た目 40 ・ 押せる 所 48)。
+/// 決まって いる 時は 白く ぬった 丸に 黒い 絵(白黒の 画面の まま。色は 足さない)
+struct TagAttachButtonS64: View {
+    let systemImage: String
+    let isSet: Bool
+    let label: String
+    var action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let size = LTCircleButton.defaultSize
+    static let hitSize = LTCircleButton.hitSize
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(LTFont.fixed(LTCircleButton.iconSize(Self.size), weight: .bold))
+                .foregroundStyle(isSet ? LTColor.bg : LTColor.ink)
+                .frame(width: Self.size, height: Self.size)
+                .background(isSet ? LTColor.ink : Color.white.opacity(0.1), in: Circle())        // × と 同じ 白 10%
+                .overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1).opacity(isSet ? 0 : 1))
+                .frame(minWidth: Self.hitSize, minHeight: Self.hitSize)
+                .contentShape(Circle())
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSet)
+        }
+        .buttonStyle(.lt(.icon, haptic: nil))                   // 振動は シートを 出す 時の 1回(.sheet)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isSet ? .isSelected : [])
+    }
+}
+
+/// 段階64:v98「さっきと 同じ」(今日の 前の 1枚の タグ ・ 曲 ・ 友だちだけ を 1回で もどす)
+enum SameAsBeforeS64 {
+    struct Item: Equatable {
+        var spoken: String
+    }
+
+    /// 出すか:今日の 前の 1枚が あり、まだ 何も 入れて いない 時(前の 版と 同じ)
+    static func item(_ e: LastShotCaption.Entry?, tags: [String], music: MusicPick?, typing: Bool) -> Item? {
+        guard let e, tags.isEmpty, music == nil, !typing else { return nil }
+        let spoken = ([LTCopy.s64TagSame] + e.tags + [e.music?.shortTitle].compactMap { $0 }).joined(separator: "、")
+        return Item(spoken: spoken)
+    }
+
+    /// もどす タグ(3つまで)
+    static func tags(_ e: LastShotCaption.Entry) -> [String] {
+        var out: [String] = []
+        for t in e.tags { _ = TagRules.add(t, to: &out) }
+        return out
     }
 }

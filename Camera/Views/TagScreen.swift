@@ -159,6 +159,8 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
     /// いまいる 市区町村(例:目黒区)と、もっと 大まかな 地域(例:東京都)。緯度経度は 持たない
     @Published private(set) var cityName: String?
     @Published private(set) var areaName: String?
+    /// 段階64:位置の 許可(場所の シートで「位置情報をつかう」/ 設定へ /「もう一度さがす」を 出し分ける)
+    @Published private(set) var access: PlaceAccessS64 = .notAsked
     /// v143:写真に つける 場所の えらびかた(いつもの 設定。端末の 中だけ)
     @Published var choice: PlaceChoiceV143 = PlaceChoiceStore.load() { didSet { PlaceChoiceStore.save(choice) } }
     /// 写真に つける 場所の 名前(えらびかたに 合わせる)。つけない 時は nil
@@ -179,6 +181,17 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
+        access = PlaceAccessS64(manager.authorizationStatus)
+    }
+
+    /// 段階64:場所の シートから(タグ画面の 📍 は 位置が とれなくても ひらく)。まだ 聞いて いない → 許可の ダイアログ ・
+    /// 許可 あり(圏外 ・ まだ とれて いない)→ もう一度 さがす。ことわった 人は シートの ボタンで 設定へ(ここでは 何も しない)
+    func askAgain() {
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
+        default: break
+        }
     }
 
     func request() {
@@ -196,6 +209,8 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
+        let access = PlaceAccessS64(status)
+        Task { @MainActor [weak self] in if self?.access != access { self?.access = access } }
         guard status == .authorizedWhenInUse || status == .authorizedAlways else { return }
         manager.requestLocation()
     }
@@ -216,6 +231,24 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+}
+
+/// 段階64:位置の 許可(場所の シートの ボタンを 出し分ける)
+nonisolated enum PlaceAccessS64: Equatable, Sendable {
+    /// まだ 聞いて いない → 許可の ダイアログ
+    case notAsked
+    /// ことわった ・ 使えない → 設定で オンに する
+    case denied
+    /// 許可 あり(とれない 時は 圏外 など → もう一度 さがす)
+    case allowed
+
+    init(_ status: CLAuthorizationStatus) {
+        switch status {
+        case .notDetermined: self = .notAsked
+        case .authorizedWhenInUse, .authorizedAlways: self = .allowed
+        default: self = .denied
+        }
+    }
 }
 
 // MARK: - 白と黒の部品(タグ画面と、撮影画面へ ひろがる カードのコピーで使う)

@@ -125,6 +125,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "tag.shoot.bare": "つけずに撮る",
         "tag.shoot.bare.a11y": "タグをつけずに撮る",
         "tag.popular": "いま人気",
+        "s64_tag.same": "さっきと同じ",
+        "s64_tag.music.a11y": "曲をつける",
+        "s64_tag.music.on": "曲。{title}",
+        "s64_tag.place.a11y": "場所をつける",
+        "s64_tag.place.on": "場所。{place}",
+        "s64_place.allow": "位置情報をつかう",
+        "s64_place.settings": "設定で位置情報をオンにする",
+        "s64_place.retry": "もう一度さがす",
         "film.empty.a11y": "{n}枚目。まだ撮っていない",
         "film.done.title": "今日のフィルム、ぜんぶ撮った",
         "film.done.after": "あしたの9:00から、1枚撮るたびに1枚ひらく",
@@ -872,6 +880,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var tagShootBareA11y: String { text("tag.shoot.bare.a11y") }
     /// いま人気
     static var tagPopular: String { text("tag.popular") }
+    /// さっきと同じ
+    static var s64TagSame: String { text("s64_tag.same") }
+    /// 曲をつける
+    static var s64TagMusicA11y: String { text("s64_tag.music.a11y") }
+    /// 曲。{title}
+    static func s64TagMusicOn(title: String) -> String { text("s64_tag.music.on", ["title": title]) }
+    /// 場所をつける
+    static var s64TagPlaceA11y: String { text("s64_tag.place.a11y") }
+    /// 場所。{place}
+    static func s64TagPlaceOn(place: String) -> String { text("s64_tag.place.on", ["place": place]) }
+    /// 位置情報をつかう
+    static var s64PlaceAllow: String { text("s64_place.allow") }
+    /// 設定で位置情報をオンにする
+    static var s64PlaceSettings: String { text("s64_place.settings") }
+    /// もう一度さがす
+    static var s64PlaceRetry: String { text("s64_place.retry") }
     /// {n}枚目。まだ撮っていない
     static func filmEmptyA11y(n: String) -> String { text("film.empty.a11y", ["n": n]) }
     /// 今日のフィルム、ぜんぶ撮った
