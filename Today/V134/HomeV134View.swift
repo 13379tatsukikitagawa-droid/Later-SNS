@@ -12,7 +12,9 @@ struct HomeV134View: View {
 
     @Environment(\.openProfileV147) private var openProfile      // v147 S5:その 人の プロフィールへ
     @State private var tab = 0
-    @State private var scrollY: CGFloat = 0
+    /// 段階65:下に スクロールして バーが 小さい 形か。前は スクロールの 1コマごとに 位置(scrollY)を 書いて 画面 全体を 組みなおして いた。
+    /// 80pt を こえた / もどった 時 だけ かわる
+    @State private var compact = false
     @State private var tripPos = ScrollPosition()
     @State private var feedPos = ScrollPosition()
     @State private var showFilm = false
@@ -42,7 +44,6 @@ struct HomeV134View: View {
     @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
     @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
 
-    private var compact: Bool { scrollY > 80 }
     /// 読めなかった(電波なしは 上の 帯で 知らせるので ここでは 出さない)
     private var feedFailed: Bool {
         #if DEBUG
@@ -83,7 +84,7 @@ struct HomeV134View: View {
         .task(id: "\(activeCount)|\(HomeV134Rules.dayKey(input.now))|\(night)|\(yesterdayWaiting > 0)|\(sheetOpen)|\(covered)|\(morningBlocked)") { await checkGoodMorning() }
         .onChange(of: scenePhase) { _, p in if p == .active { morningBlocked = false; activeCount &+= 1 } }
         .onChange(of: covered) { _, _ in morningBlocked = false }
-        .onChange(of: tab) { _, _ in scrollY = 0 }
+        .onChange(of: tab) { _, _ in if compact { compact = false } }
         // 段階44:Trip を ぬけた / おわった 直後は Home の 最初の ページ(Friends)へ
         .onReceive(NotificationCenter.default.publisher(for: .homeFirstPageRequested)) { note in
             let target = (note.object as? Int) ?? TripExitRules.homeTab
@@ -190,7 +191,7 @@ struct HomeV134View: View {
                         feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
                             .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
                         TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
+                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } })
                             .ignoresSafeArea(edges: .top)
                             .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
                             .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
@@ -219,7 +220,7 @@ struct HomeV134View: View {
                     Tab(value: 1) {
                         tabLayer {
                             TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { scrollY = v } })
+                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } })
                                 .ignoresSafeArea(edges: .top)
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }
@@ -376,8 +377,14 @@ struct HomeV134View: View {
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
         .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
         .scrollDisabled(night)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { scrollY = v } }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { setCompact(scrollY: v) } }
         .ignoresSafeArea(edges: .top)
+    }
+
+    /// 段階65:位置が 80pt を こえた / もどった 時 だけ 書く(同じ 値は 書かない)
+    private func setCompact(scrollY: CGFloat) {
+        let c = HomeScrollCompactRulesS65.compact(scrollY: scrollY)
+        if c != compact { compact = c }
     }
 
     /// ミュートした 人を 除いた 投稿(のせた 人 → まだの 人の 順)
@@ -867,4 +874,10 @@ enum HomeTabLookV55 {
         let base = UIImage(systemName: "number", withConfiguration: config) ?? UIImage()
         return base.withTintColor(UIColor(locked ? LTColor.ink3 : LTColor.lime), renderingMode: .alwaysOriginal)
     }
+}
+
+/// 段階65:Home の 下の バーが 小さく なる 位置(80pt より 下へ スクロール した 時)
+enum HomeScrollCompactRulesS65 {
+    static let threshold: CGFloat = 80
+    static func compact(scrollY: CGFloat) -> Bool { scrollY > threshold }
 }

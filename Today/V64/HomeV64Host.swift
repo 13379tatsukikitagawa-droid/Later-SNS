@@ -329,7 +329,7 @@ struct HomeV64Host: View {
     private func makeYesterdayInput(now: Date) -> YesterdayV64Input {
         var y = YesterdayV64Input()
         let L = src.layerData
-        let df = DateFormatter(); df.dateFormat = "HH:mm"
+        let df = Self.hhmm                                  // 段階65:組み立ての たびに DateFormatter を 作らない
         y.shotsUsed = min(FilmRoll.shotsPerDay, src.shotsToday)
         y.now = now
         y.avatar = src.avatarImage
@@ -441,6 +441,9 @@ struct HomeV64Host: View {
     }
 
     private func image(_ data: Data?, _ key: String = "x", max: CGFloat = 640) -> UIImage? { V64Images.image(key: key, data: data, maxPixel: max) }
+
+    /// 段階65:「16:42」の 形(1つ だけ 作る)
+    private static let hhmm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
 
     private func makeInput(now: Date) -> HomeV64Input {
         var input = HomeV64Input()
