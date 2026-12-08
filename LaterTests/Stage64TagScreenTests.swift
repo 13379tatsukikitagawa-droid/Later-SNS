@@ -256,3 +256,22 @@ struct Stage64TagScreenTests {
     }
     private func settle(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 }
+
+/// 段階69:夜の 封筒の 宛名が 封蝋に かからない ・ 時間の 単位は 英語
+struct Stage69NightEnvelopeTests {
+    @Test("宛名(2行 + 下の あき)は 封蝋の 下に 入る(k 0.72 〜 1.12 と 夜の k)")
+    func addressBelowSeal() {
+        for k in [ZeroFriendsLayoutV172.floorK, HomeV134Rules.nightEnvelopeK, 1, ZeroFriendsLayoutV172.maxK] {
+            let h = ZeroFriendsLayoutV172.envH * k
+            // 1行 = 字 × 1.25 + 罫線の 下の あき 5k。2行の 間 8k、下の あき 18k
+            let address = ZeroEnvelopeLayerV172.nameSize(k) * 1.25 + 5 * k + 8 * k + ZeroEnvelopeLayerV172.toSize(k) * 1.25 + 5 * k + 18 * k
+            #expect(h - address >= ZeroEnvelopeLayerV172.sealBottom(h: h, k: k), "k=\(k)")
+        }
+        #expect(HomeV134Rules.nightEnvelopeK >= 0.85)
+    }
+
+    @Test("カウントダウンの 単位は h ・ m")
+    func englishUnits() {
+        #expect(LTCopy.s54UnitH == "h" && LTCopy.s54UnitM == "m")
+    }
+}

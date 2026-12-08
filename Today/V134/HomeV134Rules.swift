@@ -4,6 +4,8 @@ import Foundation
 // 夜 = 0:00〜9:00(消灯)。「ひらく」の 時刻は 撮った 日の 翌朝 9:00(`PhotoDevelop` と 同じ)。
 
 enum HomeV134Rules {
+    /// 夜の 招待の 封筒の 大きさ(段階69:0.7 → 0.86 ・ 小さすぎて 宛名が 封蝋に かかり、カウントダウンと の つり合いも 悪かった)
+    static let nightEnvelopeK: CGFloat = 0.86
     // MARK: 今日の フィルム(下の アクセサリ)
 
     struct FilmStatus: Equatable {

@@ -152,8 +152,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s54_rule.friend": "友だちの写真は、のせた時から見られる",
         "s54_time.hm": "{h}時間{m}分",
         "s54_time.h": "{h}時間",
-        "s54_unit.h": "時間",
-        "s54_unit.m": "分",
+        "s54_unit.h": "h",
+        "s54_unit.m": "m",
         "s54_shotAt": "{time}に撮った",
         "s54_noPlace": "場所なし",
         "s54_sep": "・",
@@ -933,9 +933,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s54TimeHm(h: String, m: String) -> String { text("s54_time.hm", ["h": h, "m": m]) }
     /// {h}時間
     static func s54TimeH(h: String) -> String { text("s54_time.h", ["h": h]) }
-    /// 時間
+    /// h
     static var s54UnitH: String { text("s54_unit.h") }
-    /// 分
+    /// m
     static var s54UnitM: String { text("s54_unit.m") }
     /// {time}に撮った
     static func s54ShotAt(time: String) -> String { text("s54_shotAt", ["time": time]) }

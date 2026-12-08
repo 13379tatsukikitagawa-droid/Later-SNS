@@ -264,13 +264,13 @@ struct HomeV134View: View {
             }
             if showsInvite {
                 // v172 C2:夜も 招待は 閉じた 封筒 1つ(ぼかしの 外で 押せる ・ 押すと よぶ シート)
-                VStack(spacing: 12) {
+                VStack(spacing: 18) {
                     Text(LTCopy.nightInviteLine).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: 0.7,
+                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: HomeV134Rules.nightEnvelopeK,
                                      onInvite: { actions.openInviteCard() }, onInbox: {})
                 }
-                .padding(.bottom, bottom + 8)
+                .padding(.bottom, bottom + 22)
             }
         }
         .padding(.top, showsInvite ? 56 : 0)

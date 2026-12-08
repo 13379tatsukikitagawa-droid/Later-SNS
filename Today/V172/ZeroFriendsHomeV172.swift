@@ -246,7 +246,8 @@ struct ZeroEnvelopeLayerV172: View {
     @Environment(\.envelopePressedV172) private var pressed
 
     /// ふたの 深さ(封蝋は この 先に のる)
-    static let flapDepth: CGFloat = 0.52
+    /// 段階69:0.52 → 0.48(小さな 封筒でも 封蝋が 宛名に かからない)
+    static let flapDepth: CGFloat = 0.48
     /// 紙の 角丸
     static let corner: CGFloat = 3
     private var paperShape: RoundedRectangle { RoundedRectangle(cornerRadius: Self.corner, style: .continuous) }
@@ -325,15 +326,21 @@ struct ZeroEnvelopeLayerV172: View {
         }
     }
 
+    /// 宛名の 字は 封筒と 同じ 割合で 縮む(段階69:下限で 字だけ 大きく のこり、封蝋に かかって いた)
+    static func nameSize(_ k: CGFloat) -> CGFloat { 17.5 * k }
+    static func toSize(_ k: CGFloat) -> CGFloat { 14 * k }
+    /// 封蝋の 下の はし(封筒の 高さ h に 対して)。宛名は この 下に のる
+    static func sealBottom(h: CGFloat, k: CGFloat) -> CGFloat { h * flapDepth - 2 * k + 24 * k }
+
     /// 宛名書き:FROM / TO は 小さな 大文字(字間 広め)・ 名前は ふつうの ゴシック 太字(SF Pro + ヒラギノ)・ 細い 罫線
     private func address(w: CGFloat, h: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 10 * k) {
+        VStack(alignment: .leading, spacing: 8 * k) {
             line(LTCopy.zeroEnvelopeFrom) {
-                Text(name.isEmpty ? "じぶん" : name).font(LTFont.fixed(max(15, 17.5 * k), weight: .bold)).tracking(-0.2)
+                Text(name.isEmpty ? "じぶん" : name).font(LTFont.fixed(Self.nameSize(k), weight: .bold)).tracking(-0.2)
                     .foregroundStyle(LTColor.chekiInkV169)
             }
             line(LTCopy.zeroEnvelopeTo) {
-                Text(ZeroFriendsStateV172.toLine(inbox: inbox)).font(LTFont.fixed(max(13, 14 * k), weight: inbox ? .bold : .medium))
+                Text(ZeroFriendsStateV172.toLine(inbox: inbox)).font(LTFont.fixed(Self.toSize(k), weight: inbox ? .bold : .medium))
                     .foregroundStyle(inbox ? LTColor.chekiInkV169 : LTColor.paperInk2)
                     .contentTransition(.opacity)
             }

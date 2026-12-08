@@ -143,11 +143,11 @@ struct FilmCountdownV170<S: ShapeStyle>: View {
 }
 
 extension FilmCountdownV170 {
-    /// 「19時間59分」を 数字 と 単位 に わけて 組む(単位だけ unitFont)。字の 並びは LTCopy.remaining と 同じ
+    /// 「19h 59m」を 数字 と 単位 に わけて 組む(単位だけ unitFont)。段階69:単位は 英語(h ・ m)。読み上げは 日本語の まま(remainingSpoken)
     static func styled(_ parts: HomeV134Rules.CountdownParts, unitFont: Font?) -> Text {
-        func unit(_ s: String) -> Text { unitFont.map { Text(s).font($0) } ?? Text(s) }
+        func unit(_ s: String) -> Text { unitFont.map { Text(verbatim: s).font($0) } ?? Text(verbatim: s) }
         var t = Text(verbatim: "\(parts.hours)") + unit(LTCopy.s54UnitH)
-        if parts.minutes > 0 { t = t + Text(verbatim: "\(parts.minutes)") + unit(LTCopy.s54UnitM) }
+        if parts.minutes > 0 { t = t + Text(verbatim: " \(parts.minutes)") + unit(LTCopy.s54UnitM) }
         return t
     }
 }
