@@ -36,6 +36,9 @@ struct CaptureScreenV21: View {
     @AppStorage("capture.flashAuto") private var flashAuto = true
     @AppStorage("video.micAsked") private var micAsked = false
     @State private var gesture = ShutterGesture()
+    /// 段階68:内カメを 広く 見せて いるか(外カメでは 使わない)
+    @State private var frontWide = false
+    private var wideOn: Bool { front && frontWide }
     @State private var appeared = false
     @State private var switchGlow = 0.0
     @State private var hintOverride: String?
@@ -76,6 +79,9 @@ struct CaptureScreenV21: View {
                 onVolumeRelease: { gesture.release(.volume) },
                 onFocusTap: { layerPoint, devicePoint in focusTapped(layerPoint: layerPoint, devicePoint: devicePoint) }
             )
+            // 段階68(ユーザーの 決定 2026-12-08):内カメの「広く」= 窓の 幅で 3:4 の 全体を 見せる(左右を 切らない ・ 写る 範囲 そのまま)
+            .frame(width: wideOn ? win.width : nil, height: wideOn ? win.width * 4 / 3 : nil)
+            .offset(x: wideOn ? win.minX : 0, y: wideOn ? win.minY : 0)
             .opacity(camera.status == .ready ? 1 : 0)
             .modifier(HoldZoomV21(meter: gesture.meter, holding: isHoldingPhoto && !reduceMotion))
             .brightness(switchGlow)
@@ -440,6 +446,21 @@ struct CaptureScreenV21: View {
     /// ズーム .5 / 1× / 2(外カメで 写真・動画の どちらでも)。超広角が ない 機種と インカメラでは 列ごと 出さない。
     /// 置き場所:ファインダーの 下の 行(左 場所 ・ タグ ・ 右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
     @ViewBuilder private var zoomRow: some View {
+        if front, !cameraOff, !gesture.isRecording, !gesture.isBusy {
+            // 段階68:内カメの 広く / もどす(iPhone の カメラと 同じ 矢印)
+            Button { LTHaptics.play(.select); frontWide.toggle() } label: {
+                Image(systemName: frontWide ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .ltGlass(in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(frontWide ? "元の広さにもどす" : "広く写す")
+            .accessibilityAddTraits(frontWide ? .isSelected : [])
+            .position(x: win.midX, y: win.maxY - 76)
+            .opacity(appearOpacity)
+        }
         if !front, !cameraOff, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
             HStack(spacing: 0) {
                 ForEach(camera.zoomStops, id: \.self) { z in

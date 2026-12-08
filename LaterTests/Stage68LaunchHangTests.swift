@@ -173,6 +173,17 @@ struct Stage68LaunchHangTests {
         #expect(screen.contains("ghostWords: TagGhostRules.words"))
     }
 
+    @Test("今日の フィルムの 帯は 1行 + 残り時間(昼)・ 内カメに 広くの ボタン")
+    func simpleFilmBarAndFrontWide() {
+        #expect(HomeV134Rules.filmBarSimpleLine(shots: 0) == "24:00まで撮れる")
+        #expect(HomeV134Rules.filmBarSimpleLine(shots: 1) == "9:00にひらく")
+        #expect(HomeV134Rules.filmBarSimpleLine(shots: 3) == "9:00にひらく")
+        guard Stage03aSource.available else { return }
+        let cam = (try? String(contentsOf: Stage03aSource.root.appendingPathComponent("Camera/Services/CaptureScreenV21.swift"), encoding: .utf8)) ?? ""
+        #expect(cam.contains("private var wideOn: Bool { front && frontWide }"))     // 外カメでは 広くに ならない
+        #expect(cam.contains("height: wideOn ? win.width * 4 / 3 : nil"))            // 3:4 全体
+    }
+
     @Test("Home の 次の 読みなおしは 次の 9:00 か 0:00")
     func nextFlip() {
         var cal = Calendar(identifier: .gregorian)

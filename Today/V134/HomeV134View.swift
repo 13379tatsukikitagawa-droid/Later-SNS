@@ -716,6 +716,13 @@ struct FilmBarBodyV55: View {
                 if HomeV134Rules.filmBarShowsNumber(status) {
                     FilmCountdownV170(target: status.target, font: LTFont.display(22), style: LTColor.ink, unitFont: LTFont.ui(12, weight: .heavy))
                 }
+            } else if pending == nil, up.dropLine == nil, !status.night {
+                // 段階68(ユーザーの 決定 2026-12-08「文字を 減らして シンプルに」):コマ + 1行 + 残り時間 だけ。枚数は コマで 見せる
+                Text(HomeV134Rules.filmBarTitle(fallback: HomeV134Rules.filmBarSimpleLine(shots: shots), filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
+                    .font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
+                FilmCountdownV170(target: status.target, font: LTFont.display(26), style: LTColor.ink, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
+                    .fixedSize()
             } else {
                 VStack(spacing: 2) {
                     Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
@@ -813,6 +820,9 @@ extension HomeV134Rules {
 
     /// 帯に 残り時間を 出すか(夜は まんなかに 大きく 出る ので 帯では 出さない ・ 同じ 数を 2回 出さない)
     static func filmBarShowsNumber(_ s: FilmStatus) -> Bool { !s.night }
+
+    /// 段階68:帯の 1行(昼)。撮った あと = いつ ひらくか ・ 0枚 = いつまで 撮れるか。右の 数字は その 時刻までの 残り
+    static func filmBarSimpleLine(shots: Int) -> String { shots > 0 ? "9:00にひらく" : "24:00まで撮れる" }
 
     /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
     /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
