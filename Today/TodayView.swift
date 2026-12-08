@@ -35,6 +35,8 @@ struct TodayView: View {
 
     @State private var now = Date()
     @State private var screen: Screen = .home
+    /// 段階65:いま Home(MainNavigation の 最初の 画面)か。3秒ごとの 同期の ループが いまの 値を 読む ため
+    @State private var groupSyncHome = true
     @State private var screenSize: CGSize = .zero
     /// 画面全体の大きさ(撮影画面を払って閉じる判定・円のひろがりに使う)
     @State private var rootSize: CGSize = .zero
@@ -213,7 +215,8 @@ struct TodayView: View {
     }
 
     private var hasDeposited: Bool {
-        !exposureDays.isEmpty || !myCaptureDates.isEmpty
+        // 段階65:写真が 1枚でも あるか だけ(全部の 撮影時刻を 並べない)
+        !exposureDays.isEmpty || !(currentUser?.photos.isEmpty ?? true)
     }
 
     // MARK: - 状態(1か所で計算する)
@@ -397,7 +400,7 @@ struct TodayView: View {
             HomeViewSwitch(
                 shotsToday: filmUsed,
                 isCovered: isHomeCovered,
-                avatarImage: currentUser?.profileImageData.flatMap(UIImage.init(data:)),
+                avatarImage: AvatarImageCacheS65.image(currentUser?.profileImageData),      // 段階65:データが かわった 時 だけ ひらく
                 onOpenProfile: onOpenProfile,
                 avatarName: currentUser?.name ?? "",
                 onCreateGroup: { gateIntro(.trip) { newGroupPrefill = nil; showingNewGroup = true } },
@@ -440,6 +443,7 @@ struct TodayView: View {
                 PausableTimeline(minimumInterval: nil, paused: launchClock == nil, stopsForReduceMotion: false) { context in
                     let frame = launchFrame(at: context.date)
                     moonLayer(size: proxy.size, launch: frame)
+                        .environment(\.ltOnScreen, false)   // 段階65:見えない 地球の 呼吸(くり返しの 動き)を 回さない(毎コマ 画面を 描きなおして いた)
                         .offset(y: frame.moonOffset)
                         .opacity(0)   // 月は 見せない(撮影画面へ ひろがる 動きの 起点 だけ)
                         .allowsHitTesting(false)
@@ -757,7 +761,7 @@ struct TodayView: View {
     private var lifecycleLayer: some View {
         rootStack
         // 【B】保存できた 自分の写真の 時刻(ひらく判定 OwnReveal に 使う)。保存に 成功した 写真だけが ここに 入る
-        .task(id: myCaptureDates.count) { OwnShotLedger.shared.update(myCaptureDates) }
+        .task(id: currentUser?.photos.count ?? 0) { OwnShotLedger.shared.update(myCaptureDates) }      // 段階65:数を 見る だけ(組み立ての たびに 全部の 時刻を 並べない)
         .onAppear {
             AppLaunchTiming.reportHomeDisplayedIfNeeded()
             haptics.prepare()
@@ -796,8 +800,10 @@ struct TodayView: View {
         }
         .task {
             // Homeが見えている間だけ同期する。
+            // 段階65:task の 中の selectedMainTabIndex は 始めた 時の 値の まま だった(Profile の 間も 回って いた)。
+            // いまの 値(@State)と アプリが 前に あるか を 見る。撮影画面の 間は 回さない(取りなおしで うしろの Home が 組みなおされる ことが ある)
             while !Task.isCancelled {
-                if selectedMainTabIndex == Self.homeTabIndex {
+                if GroupSyncPollRulesS65.polls(homeTab: groupSyncHome, appActive: UIApplication.shared.applicationState == .active, shooting: screen == .shoot) {
                     await refreshAllGroups()
                 }
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
@@ -2072,6 +2078,8 @@ struct TodayView: View {
         lifecycleLayer
             .background(Color.black.ignoresSafeArea())
             .overlay { cameraDeniedOverlay }
+            // 段階65:3秒ごとの 同期の ループが いまの 画面(Home か)を 読める ように @State へ うつす
+            .onChange(of: selectedMainTabIndex, initial: true) { _, v in groupSyncHome = v == Self.homeTabIndex }
     }
 
     /// 撮影後の Home(v5)に入ったら、昨日をひらいたことにする(月の長押しは、もうない)
@@ -2378,4 +2386,27 @@ struct RevealWaitCurtainV14: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LTCopy.s56WaitA11y)
     }
+}
+
+/// 段階65:自分の アイコンの 絵。Home ・ Profile を 組み立てる たびに JPEG を ひらいて いたので、同じ データの 間は 前の 絵を 使う
+@MainActor
+enum AvatarImageCacheS65 {
+    private static var last: (data: Data, image: UIImage)?
+    /// テスト 用:ひらいた 回数
+    private(set) static var decodeCount = 0
+
+    static func image(_ data: Data?) -> UIImage? {
+        guard let data, !data.isEmpty else { return nil }
+        if let last, last.data == data { return last.image }
+        decodeCount += 1
+        guard let img = UIImage(data: data) else { return nil }
+        last = (data, img)
+        return img
+    }
+}
+
+/// 段階65:3秒ごとの iCloud の 取りなおし(グループ ・ Trip)を する か。
+/// Home が 前に ある ・ アプリが 前に ある ・ 撮影画面では ない 時 だけ
+enum GroupSyncPollRulesS65 {
+    static func polls(homeTab: Bool, appActive: Bool, shooting: Bool) -> Bool { homeTab && appActive && !shooting }
 }

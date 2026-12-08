@@ -54,7 +54,9 @@ struct ProfileV82Host: View {
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
 
     var body: some View {
-        ProfileV143View(data: data, dayInfo: dayInfo, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show("IDをコピーしました", kind: .success) }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
+        // 段階65:日の マスごとに 全部の 写真を 見て いたので、日ごとの 写真を 先に 1回 まとめる
+        let days = ProfileDayIndexS65(photos: me?.photos ?? [])
+        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show("IDをコピーしました", kind: .success) }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
             .ltToastHost(.aboveBars(LTToastRules.homeBottom), center: toasts)
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -91,7 +93,7 @@ struct ProfileV82Host: View {
     }
 
     /// 月の カレンダーの 1マス(7日以内の ひらいた 写真 か、のこした 1枚)
-    private func dayInfo(_ day: Date) -> ProfileDayInfoV143 {
+    private func dayInfo(_ day: Date, days: ProfileDayIndexS65) -> ProfileDayInfoV143 {
         let cal = Calendar.current, now = Date()
         let d0 = cal.startOfDay(for: day), t0 = cal.startOfDay(for: now)
         if d0 > t0 { return .init(kind: .future) }
@@ -99,7 +101,8 @@ struct ProfileV82Host: View {
         let key = ExposureDayStore.dayKey(for: day, calendar: cal)
         let keptID = MEPickStore.pick(day: key)
         // F-E-05:「ひらいた」は Home と 同じ OwnReveal(1枚 撮ると 1枚 ひらく)。時計だけで 決めない
-        let all = (me?.photos ?? []).filter { cal.isDate($0.captureDate, inSameDayAs: day) }
+        // 段階65:その 日の 写真は まとめた 表から(同じ 日 = 同じ startOfDay)。前は マスごとに 全部の 写真を 見て いた
+        let all = days.photos(on: d0)
         let ps = all.filter { OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
         if let first = ps.first {
             let distinct = Set(ps.map { Int($0.captureDate.timeIntervalSince1970) }).count
@@ -115,7 +118,7 @@ struct ProfileV82Host: View {
     private var data: ProfileV82Data {
         var d = ProfileV82Data()
         guard let me else { d.name = "ゲスト"; d.cells = ProfileArchiveRules.cells([], now: Date()); return d }
-        d.name = me.name; d.username = me.username; d.avatar = me.profileImageData.flatMap { UIImage(data: $0) }; d.tags = me.selfTags
+        d.name = me.name; d.username = me.username; d.avatar = AvatarImageCacheS65.image(me.profileImageData); d.tags = me.selfTags      // 段階65:同じ データの 間は 前の 絵
         let now = Date()
         let photos = me.photos
         let dates = photos.map(\.captureDate)
@@ -226,4 +229,18 @@ struct ProfileV82Host: View {
         if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
         Task { await UserDirectoryService.publish(user) }
     }
+}
+
+/// 段階65:自分の 写真を 日(startOfDay)ごとに 1回 まとめた 表。カレンダーの マスが それぞれ 全部の 写真を 見ない ように
+struct ProfileDayIndexS65 {
+    private let byDay: [Date: [LaterPhoto]]
+
+    init(photos: [LaterPhoto], calendar: Calendar = .current) {
+        var m: [Date: [LaterPhoto]] = [:]
+        for p in photos { m[calendar.startOfDay(for: p.captureDate), default: []].append(p) }
+        byDay = m
+    }
+
+    /// その 日の 写真(dayStart は calendar.startOfDay の 値)
+    func photos(on dayStart: Date) -> [LaterPhoto] { byDay[dayStart] ?? [] }
 }

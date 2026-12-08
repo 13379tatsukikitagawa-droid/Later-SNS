@@ -12,9 +12,14 @@ enum LattagAPI {
         #if DEBUG
         if let s = UserDefaults.standard.string(forKey: "tripInviteServer"), let u = URL(string: s) { return u }      // 手で つなぐ(DEBUG だけ)
         #endif
+        return bundledBaseURL
+    }
+    /// 段階65:Info.plist の 値は 動いて いる 間 かわらない ので 1回 だけ 読む
+    /// (SocialBackend.isAPI は 写真 1枚ごとの OwnReveal から 呼ばれ、Home を 組み立てる たびに 何回も 読んで いた)
+    private static let bundledBaseURL: URL? = {
         if let s = Bundle.main.object(forInfoDictionaryKey: "LattagAPIBaseURL") as? String, !s.isEmpty, let u = URL(string: s) { return u }
         return nil
-    }
+    }()
     static var enabled: Bool { baseURL != nil }
     /// DEBUG:テスト用ユーザー(sim_user など)で 入って いる(登録は 管理側で 済む)
     static var devUIDActive: Bool {
@@ -174,7 +179,7 @@ enum SocialBackend {
         guard LattagAPI.enabled else { return .cloudkit }
         #if DEBUG
         // 単体テストの 中は、明示的に スイッチを 入れた 時だけ api(今までの テストを 変えない ため)
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return UserDefaults.standard.bool(forKey: overrideKey) ? .api : .cloudkit }
+        if underUnitTest { return UserDefaults.standard.bool(forKey: overrideKey) ? .api : .cloudkit }
         if UserDefaults.standard.object(forKey: overrideKey) != nil, !UserDefaults.standard.bool(forKey: overrideKey) { return .cloudkit }
         return .api
         #else
@@ -182,4 +187,8 @@ enum SocialBackend {
         #endif
     }
     static var isAPI: Bool { current == .api }
+    #if DEBUG
+    /// 段階65:単体テストの 中か(環境変数は 動いて いる 間 かわらない)。前は 呼ぶ たびに 環境変数 ぜんぶを 辞書に 作りなおして いた
+    static let underUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    #endif
 }

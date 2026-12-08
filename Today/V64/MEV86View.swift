@@ -386,7 +386,8 @@ struct KenBurns: View {
     var active = true
     @State private var started = Date()
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1.0 / 20)) { ctx in
+        // 段階65:止まって いる 間(裏 ・ 視差を へらす ・ うしろに のこした ME)は 20コマ/秒の 時計も 止める(PausableTimeline)
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: !active, stopsForReduceMotion: false) { ctx in
             let t = active ? ctx.date.timeIntervalSince(started) : 0
             let n = max(1, ids.count)
             let i = Int(t / 2.6) % n, u = (t.truncatingRemainder(dividingBy: 2.6)) / 2.6

@@ -43,3 +43,52 @@ final class HomeScrollUITests: XCTestCase {
     /// くらべる 物:ボタンより 下 から なぞる
     func testScrollFromBelowStage() throws { try assertScrolls(from: 0.50, 0.80) }
 }
+
+/// 段階65:Profile は 起動の あと 手が あいた 時(2.5秒)に 作る。作る 前に 右上の 丸を 押しても その場で 作って 開き、
+/// どちらでも 画面の 中に 出て「とじる」で Home に もどれる。この クラス だけ:`-only-testing:LaterUITests/Stage65ProfileOpenUITests`
+final class Stage65ProfileOpenUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    private static let signedIn = ["-debugClock", "12:00:00", "-devUID", "sim_user", "-debugNoHandle", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+                                   "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
+                                   "-appleUserID", "simapple", "-userName", "シム", "-userID", "sim_user", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += Self.signedIn + extra
+        app.launch()
+        return app
+    }
+
+    /// 右上の 丸で Profile を 開き、すべり おわったら 画面の 中 ・「とじる」で もどる
+    private func openAndClose(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let avatar = app.buttons["topBar.profile"].firstMatch
+        XCTAssertTrue(avatar.waitForExistence(timeout: 25), "右上の 丸が ない", file: file, line: line)
+        avatar.tap()
+        let send = app.buttons["プロフィールを送る"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 8), "Profile が 開かない", file: file, line: line)
+        sleep(1)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(send.frame), "Profile が 画面の 中に 来ない \(send.frame)", file: file, line: line)
+        let close = app.buttons["とじる"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "「とじる」が ない", file: file, line: line)
+        close.tap()
+        sleep(1)
+        XCTAssertFalse(send.exists, "Home に もどらない", file: file, line: line)
+        XCTAssertTrue(avatar.isHittable, "もどった Home の 右上の 丸が 押せない", file: file, line: line)
+    }
+
+    /// 作る 前に 押した(先に 作る のを 止めた 起動)
+    func testOpensBeforePrebuild() {
+        let app = launch(["-debugNoProfilePrebuild", "YES"])
+        openAndClose(app)
+        openAndClose(app)      // 2回目は 作った 画面を そのまま 使う
+    }
+
+    /// 先に 作った あとに 押した
+    func testOpensAfterPrebuild() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["topBar.profile"].firstMatch.waitForExistence(timeout: 25))
+        sleep(4)
+        openAndClose(app)
+    }
+}
