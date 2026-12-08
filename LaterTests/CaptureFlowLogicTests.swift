@@ -110,7 +110,10 @@ struct CaptureFlowLogicTests {
     /// F-C-02:シャッターは 決めうちの 中心(728)を やめ、窓の 下の 縦の 列(タグ → シャッター → 説明)で 置く
     @Test func layoutMatchesTheReferenceSize() {
         let layout = CaptureLayout(size: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34)
-        #expect(layout.finder == CGRect(x: 8, y: 47 + 12, width: 374, height: 374.0 * 4 / 3))
+        // 2026-12-08:窓は 写真 / 動画 の 列の すぐ 上まで(3:4 より 縦に 長い)
+        #expect(layout.finder == CGRect(x: 8, y: 47 + 12, width: 374, height: 844 - (47 + 12) - layout.belowFinder))
+        #expect(layout.finder.maxY + layout.belowFinder == 844)
+        #expect(layout.finder.height > 374.0 * 4 / 3)
         // 小さい画面(SE):上の はしに つけない
         let se = CaptureLayout(size: CGSize(width: 375, height: 667), safeTop: 20, safeBottom: 0)
         #expect(se.finder.minY >= CaptureLayout.finderTopMin)

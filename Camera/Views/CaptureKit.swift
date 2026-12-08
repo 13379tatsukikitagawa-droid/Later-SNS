@@ -205,11 +205,12 @@ struct CaptureLayout: Equatable {
                       safeTop: insets.top, safeBottom: insets.bottom)
     }
 
-    /// 撮影の窓(左右8・安全域の 下 12・3:4・角30)。F-C-02:下の 列(タグ・シャッター・説明)の 分は かならず のこす
+    /// 撮影の窓(左右8・安全域の 下 12・角30)。F-C-02:下の 列(写真/動画 ・ シャッター ・ 説明)の 分は かならず のこす。
+    /// 2026-12-08 ユーザーの 決定:窓は 写真 / 動画 の 列の すぐ 上まで のばす(3:4 で 止めない ・ 下の あきを 窓に する)
     var finder: CGRect {
         let top = max(safeTop + Self.finderTopGap, Self.finderTopMin)
         let w = max(0, size.width - 16)
-        return CGRect(x: 8, y: top, width: w, height: max(0, min(w * 4 / 3, y(520), size.height - top - belowFinder)))
+        return CGRect(x: 8, y: top, width: w, height: max(0, size.height - top - belowFinder))
     }
 
     /// 撮影後の画面の、上のスロット(幅270×高18)
