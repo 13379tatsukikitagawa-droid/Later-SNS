@@ -277,13 +277,19 @@ enum PhotoExpiryMaintenance {
 }
 
 /// 撮った1枚を保存する。プレビューも投稿先選択も挟まず、撮影の瞬間に呼ばれる。
-/// 保存先は自分のME(個人スペース)と、参加しているすべてのグループ
-/// (「みんな」= 同じグループの人)。CloudKitへの送信は投稿準備画面
+/// 段階63:ふだんの カメラの 保存先は 自分の ME(個人スペース)だけ(`normalDestinations`)。
+/// Trip の 写真は Trip カメラ(TripShotStoreS63)だけが 入れる。CloudKitへの送信は投稿準備画面
 /// (PostTargetGroupSelectionView.submitPost)と同じ流れを使う。
 @MainActor
 enum DailyExposureStore {
     enum SaveError: Error {
         case noDestination
+    }
+
+    /// 段階63:ふだんの カメラの 保存先 = ME(個人の 場所)だけ。Trip には 入れない
+    static func normalDestinations(from groups: [LaterGroup], user: UserProfile, context: ModelContext) -> [LaterGroup] {
+        let personal = groups.filter(\.isPersonalSpace)
+        return personal.isEmpty ? [LaterGroup.ensurePersonalSpace(for: user, context: context)] : personal
     }
 
     static func save(

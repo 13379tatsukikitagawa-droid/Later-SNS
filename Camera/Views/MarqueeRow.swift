@@ -32,6 +32,155 @@ nonisolated enum MarqueeMath {
         let fraction = t - floor(t)
         return reversed ? fraction * setWidth - setWidth : -fraction * setWidth
     }
+
+    /// 段階63:横スクロールの 位置を 2組目の 中(w 〜 2w)へ もどす(組は 同じ 見た目 なので とんでも 見えない)。
+    /// 指で どちらへ ずらしても 端に 当たらない
+    static func wrapCenter(_ x: Double, setWidth w: Double) -> Double {
+        guard w > 0 else { return x }
+        var r = (x - w).truncatingRemainder(dividingBy: w)
+        if r < 0 { r += w }
+        return w + r
+    }
+
+    /// 段階63:1コマ ぶん 進めた 位置(左へ 流れる = 位置が ふえる ・ reversed = 右へ)。dt は 0.1秒 まで(止めた あとで とばない)
+    static func step(_ x: Double, dt: Double, secondsPerLoop: Double, setWidth w: Double, reversed: Bool) -> Double {
+        guard secondsPerLoop > 0, w > 0 else { return x }
+        let v = w / secondsPerLoop * (reversed ? -1 : 1)
+        return wrapCenter(x + v * min(0.1, max(0, dt)), setWidth: w)
+    }
+
+    /// 段階63:いちばん 見えて いる 組(見える 幅の まんなかが 入る 組)。組の 幅が まだ ない 時は 2組目
+    static func shownCopy(offset x: Double, viewWidth: Double, setWidth w: Double, copies: Int) -> Int {
+        guard w > 0, copies > 0 else { return min(1, max(0, copies - 1)) }
+        return max(0, min(copies - 1, Int(((x + max(0, viewWidth) / 2) / w).rounded(.down))))
+    }
+}
+
+/// 段階63:「どこへ行く?」の チップの 列(Trip を つくる ・ 0件の Trip)。ゆっくり 横に 流れる(段ごとに 向きを かえる)・
+/// さわると 止まる ・ 指で 横に ずらせる(ふつうの 横スクロール)・ はなすと その 場所から また 流れる ・ 押すと その ことばを 入れる。
+/// 視差効果を減らす ・ VoiceOver では 流さず ふつうの 横スクロールの 列。画面の 外 ・ 裏 ・ 別の 段階の 間は 止める
+struct MarqueeChipRow: View {
+    let words: [String]
+    var secondsPerLoop: Double = 44
+    var reversed = false
+    var selected: String? = nil
+    /// 流して よいか(別の 段階を 見せて いる 間は false)
+    var active = true
+    /// 流さない 時の 左右の 余白
+    var margin: CGFloat = 20
+    /// 読み上げの 名前(nil = ことば そのまま)
+    var a11yLabel: ((String) -> String)? = nil
+    var onTap: (String) -> Void
+
+    static let spacing: CGFloat = 8
+    /// 並べる 組の 数(2組目を 見せて いる 間に 左右 どちらへ ずらしても 切れめが 出ない)
+    static let copies = 4
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var position = ScrollPosition(x: 0)
+    @State private var x: CGFloat = 0
+    @State private var setWidth: CGFloat = 0
+    @State private var touching = false
+    @State private var lastFrame: Date?
+    @State private var onScreen = true
+    /// 読み上げ ・ 音声コントロール ・ UI テストに 出す 組(いちばん 見えて いる 組。かわる 時 だけ 書く)
+    @State private var shownCopy = 1
+    @State private var viewWidth: CGFloat = 0
+
+    private var flows: Bool { TagCandidateRules.flows(voiceOver: voiceOver, reduceMotion: reduceMotion) }
+    private var frozen: Bool { !active || touching || !onScreen || setWidth <= 0 }
+
+    var body: some View {
+        if flows { flowing } else { still }
+    }
+
+    /// 流さない:ふつうの 横スクロール(1組 だけ)
+    private var still: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            MarqueeChipSet(words: words, selected: selected, a11y: true, a11yLabel: a11yLabel, onTap: onTap)
+        }
+        .contentMargins(.horizontal, margin, for: .scrollContent)
+    }
+
+    private var flowing: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Self.spacing) {
+                ForEach(0..<Self.copies, id: \.self) { i in
+                    // 読み上げ ・ UI テストは いちばん 見えて いる 1組 だけ(同じ ことばを 4回 読まない)
+                    MarqueeChipSet(words: words, selected: selected, a11y: i == shownCopy, a11yLabel: a11yLabel, onTap: onTap)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in if i == 0 { place(w + Self.spacing) } }
+                }
+            }
+        }
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { _, v in x = v; updateShownCopy() }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { viewWidth = $0; updateShownCopy() }
+        .onScrollPhaseChange { _, phase in
+            // 指が ふれた 間は 止める(.tracking から)。はなして 止まったら その 場所から 続ける
+            touching = phase == .tracking || phase == .interacting || phase == .decelerating
+            if phase == .idle, setWidth > 0 {
+                let c = CGFloat(MarqueeMath.wrapCenter(Double(x), setWidth: Double(setWidth)))
+                if abs(c - x) > 0.5 { x = c; position.scrollTo(x: c) }
+            }
+        }
+        .onScrollVisibilityChange(threshold: 0.05) { onScreen = $0 }
+        .onChange(of: frozen) { _, f in if f { lastFrame = nil } }
+        .background {
+            // F-C-06:30fps。止めて いる 間は 描かない(位置は その まま)
+            PausableTimeline(minimumInterval: MarqueeMath.frameInterval, paused: frozen, stopsForReduceMotion: false) { frame in
+                Color.clear.onChange(of: frame.date) { _, d in advance(d) }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// 1組の 幅が わかった:はじめは 2組目の はじめに 置く(えらんだ チップで 幅が 変わった 時は その 場所の まま)
+    private func place(_ w: CGFloat) {
+        guard w > 0, abs(w - setWidth) > 0.5 else { return }
+        let first = setWidth <= 0
+        setWidth = w
+        let nx = first ? w : CGFloat(MarqueeMath.wrapCenter(Double(x), setWidth: Double(w)))
+        x = nx
+        position.scrollTo(x: nx)
+    }
+
+    private func updateShownCopy() {
+        let c = MarqueeMath.shownCopy(offset: Double(x), viewWidth: Double(viewWidth), setWidth: Double(setWidth), copies: Self.copies)
+        if c != shownCopy { shownCopy = c }
+    }
+
+    private func advance(_ now: Date) {
+        defer { lastFrame = now }
+        guard let last = lastFrame, setWidth > 0, !touching else { return }
+        let nx = CGFloat(MarqueeMath.step(Double(x), dt: now.timeIntervalSince(last), secondsPerLoop: secondsPerLoop, setWidth: Double(setWidth), reversed: reversed))
+        x = nx
+        position.scrollTo(x: nx)
+    }
+}
+
+/// 段階63:流れる チップの 1組(中身が 同じ なら 描きなおさない ・ onTap は くらべない)
+struct MarqueeChipSet: View, Equatable {
+    let words: [String]
+    let selected: String?
+    /// 読み上げ ・ UI テストに 出す 組(ほかの 組は 見た目の つなぎ)
+    let a11y: Bool
+    var a11yLabel: ((String) -> String)?
+    var onTap: (String) -> Void
+
+    static func == (a: Self, b: Self) -> Bool { a.words == b.words && a.selected == b.selected && a.a11y == b.a11y }
+
+    var body: some View {
+        HStack(spacing: MarqueeChipRow.spacing) {
+            ForEach(words, id: \.self) { w in
+                Button { onTap(w) } label: { LTChip(w, style: .filter(selected: selected == w)) }
+                    .buttonStyle(.lt(.button, haptic: .select))
+                    .accessibilityLabel(a11yLabel?(w) ?? w)
+                    .accessibilityAddTraits(selected == w ? .isSelected : [])
+                    .accessibilityHidden(!a11y)
+            }
+        }
+    }
 }
 
 struct MarqueeRow: View {

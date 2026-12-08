@@ -579,6 +579,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s60_unlock.keep": "自分だけ",
         "s60_unlock.keptToast": "自分だけにしました\n友だちには見えません",
         "s60_join.invitation": "招待",
+        "s63_camera.tabCamera": "カメラ",
+        "s63_camera.tabAlbum": "アルバム",
+        "s63_camera.tabAlbumA11y": "アルバム。新しく{n}件",
+        "s63_camera.label": "{code} {name}・{day}日目",
+        "s63_camera.labelA11y": "{name}のアルバムをひらく。{day}日目",
+        "s63_camera.shutterA11y": "撮る。あと{n}枚",
+        "s63_camera.stackA11y": "きょうの写真。あと{n}枚。アルバムをひらく",
+        "s63_camera.flashAuto": "フラッシュ、オート",
+        "s63_camera.flashOff": "フラッシュ、オフ",
+        "s63_camera.timerOff": "セルフタイマー、なし",
+        "s63_camera.timerOn": "セルフタイマー、{n}秒",
+        "s63_camera.flip": "カメラを切りかえる",
+        "s63_camera.night": "9:00から撮れる",
+        "s63_camera.full": "きょうの{n}枚は、撮りきりました。あしたの9:00から、また撮れる",
+        "s63_camera.failed": "撮れませんでした。もう一度どうぞ",
+        "s63_camera.timerCancel": "タイマーを止めました",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1764,4 +1780,36 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s60UnlockKeptToast: String { text("s60_unlock.keptToast") }
     /// 招待
     static var s60JoinInvitation: String { text("s60_join.invitation") }
+    /// カメラ
+    static var s63CameraTabCamera: String { text("s63_camera.tabCamera") }
+    /// アルバム
+    static var s63CameraTabAlbum: String { text("s63_camera.tabAlbum") }
+    /// アルバム。新しく{n}件
+    static func s63CameraTabAlbumA11y(n: String) -> String { text("s63_camera.tabAlbumA11y", ["n": n]) }
+    /// {code} {name}・{day}日目
+    static func s63CameraLabel(code: String, name: String, day: String) -> String { text("s63_camera.label", ["code": code, "name": name, "day": day]) }
+    /// {name}のアルバムをひらく。{day}日目
+    static func s63CameraLabelA11y(name: String, day: String) -> String { text("s63_camera.labelA11y", ["name": name, "day": day]) }
+    /// 撮る。あと{n}枚
+    static func s63CameraShutterA11y(n: String) -> String { text("s63_camera.shutterA11y", ["n": n]) }
+    /// きょうの写真。あと{n}枚。アルバムをひらく
+    static func s63CameraStackA11y(n: String) -> String { text("s63_camera.stackA11y", ["n": n]) }
+    /// フラッシュ、オート
+    static var s63CameraFlashAuto: String { text("s63_camera.flashAuto") }
+    /// フラッシュ、オフ
+    static var s63CameraFlashOff: String { text("s63_camera.flashOff") }
+    /// セルフタイマー、なし
+    static var s63CameraTimerOff: String { text("s63_camera.timerOff") }
+    /// セルフタイマー、{n}秒
+    static func s63CameraTimerOn(n: String) -> String { text("s63_camera.timerOn", ["n": n]) }
+    /// カメラを切りかえる
+    static var s63CameraFlip: String { text("s63_camera.flip") }
+    /// 9:00から撮れる
+    static var s63CameraNight: String { text("s63_camera.night") }
+    /// きょうの{n}枚は、撮りきりました。あしたの9:00から、また撮れる
+    static func s63CameraFull(n: String) -> String { text("s63_camera.full", ["n": n]) }
+    /// 撮れませんでした。もう一度どうぞ
+    static var s63CameraFailed: String { text("s63_camera.failed") }
+    /// タイマーを止めました
+    static var s63CameraTimerCancel: String { text("s63_camera.timerCancel") }
 }

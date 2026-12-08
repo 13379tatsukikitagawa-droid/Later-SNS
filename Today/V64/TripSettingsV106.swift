@@ -43,7 +43,11 @@ struct TripSettingsV106Sheet: View {
         TripHubRules.resolveColors((try? modelContext.fetch(FetchDescriptor<LaterGroup>())) ?? [group])[group.id] ?? 0
     }
     private var changed: Bool { colorChanged || GroupEditRules.canSave(originalName: group.name, name: name, photoChanged: coverData != nil, colorChanged: false) || datesChanged }
-    private var tripPhotos: [LaterPhoto] { Array(group.photos.sorted { $0.captureDate > $1.captureDate }.prefix(24)) }
+    /// 段階63:表紙に えらべるのは ひらいた 写真 だけ(Trip の 写真は 撮った 時に 届く ・ 9:00 まえの 中身は 出さない)
+    private var tripPhotos: [LaterPhoto] {
+        let now = Date()
+        return Array(group.photos.filter { PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now) }.sorted { $0.captureDate > $1.captureDate }.prefix(24))
+    }
     private var datesText: String {
         guard hasDates else { return "" }
         let f = DateFormatter(); f.dateFormat = "MM.dd"

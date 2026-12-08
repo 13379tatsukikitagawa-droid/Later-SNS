@@ -94,7 +94,6 @@ Today/V64/SelfQRChekiV92View.swift	6
 Today/V64/SettingsV87Sheet.swift	2
 Today/V64/TripNewV83View.swift	11
 Today/V64/TripPassV98.swift	2
-Today/V64/TripRoomView.swift	6
 Today/V64/TripSeatsV98.swift	4
 Today/V64/WidgetHowToV104.swift	3
 Today/V64/WidgetOfferV104.swift	2

@@ -1002,6 +1002,8 @@ final class CloudKitManager: NSObject {
     /// ローカルで解決してownerリレーションシップに繋ぎ直す。
     private func resolveOwner(for photo: LaterPhoto, in group: LaterGroup) {
         guard photo.owner == nil, let authorRecordName = photo.authorCloudKitUserRecordName else { return }
+        // 段階63:Trip(共有の グループ)の 自分の 写真は 自分に つながない(Trip カメラの 1枚と 同じ ・ ME ・ プロフィール ・ フィルムの 数に 入れない)
+        if !group.isPersonalSpace, let me = currentUserRecordName, authorRecordName == me { return }
         if let match = group.members.first(where: { $0.cloudKitUserRecordName == authorRecordName }) {
             photo.owner = match
         }

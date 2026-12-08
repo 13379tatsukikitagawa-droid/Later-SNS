@@ -27,9 +27,18 @@ struct TripHubView: View {
     private var cal: Calendar { .current }
 
     private func phaseOf(_ t: TripHubItem) -> (phase: TripPhase, needsDates: Bool) { TripHubRules.phase(start: t.start, end: t.end, created: t.created, now: now, cal: cal) }
-    private var live: [TripHubItem] { items.filter { phaseOf($0).phase == .live }.sorted { ($0.start ?? $0.created) > ($1.start ?? $1.created) } }
-    private var upcoming: [TripHubItem] { items.filter { phaseOf($0).phase == .upcoming }.sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) } }
-    private var ended: [TripHubItem] { items.filter { phaseOf($0).phase == .ended }.sorted { ($0.end ?? $0.created) > ($1.end ?? $1.created) } }
+    /// 段階63:いま / これから / おわった を 1回で わける(描くたびに 3回 なめない)
+    private struct Parts { var live: [TripHubItem] = []; var upcoming: [TripHubItem] = []; var ended: [TripHubItem] = [] }
+    private var parts: Parts {
+        var p = Parts()
+        for t in items {
+            switch phaseOf(t).phase { case .live: p.live.append(t); case .upcoming: p.upcoming.append(t); case .ended: p.ended.append(t) }
+        }
+        p.live.sort { ($0.start ?? $0.created) > ($1.start ?? $1.created) }
+        p.upcoming.sort { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) }
+        p.ended.sort { ($0.end ?? $0.created) > ($1.end ?? $1.created) }
+        return p
+    }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -40,20 +49,21 @@ struct TripHubView: View {
                     let compact = TripEmptyLayoutV44.isCompact(available: emptyHeight)
                     VStack(alignment: .leading, spacing: 0) {
                         if let title { DisplayTitle(text: title, size: compact ? TripEmptyLayoutV44.titleCompact : 64).padding(.horizontal, 20) }
-                        TripEmptyV143(onNew: onNew, onJoin: onJoinKey, compact: compact)
+                        TripEmptyV143(onNew: onNew, onJoin: onJoinKey, compact: compact, flows: !DailyWindow.isNight(now, calendar: cal))
                     }
                     .frame(minHeight: emptyHeight > 0 ? emptyHeight : nil, alignment: .top)
                 } else {
+                    let parts = self.parts
                     if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
-                    let front = live.first ?? upcoming.first
+                    let front = parts.live.first ?? parts.upcoming.first
                     if let front {
                         ticket(front).padding(.horizontal, 14)
                         openedRow(front).padding(.horizontal, 14).padding(.top, 14)
                     }
                     actions.padding(.horizontal, 14).padding(.top, 14)
-                    let rest = (live.dropFirst().map { $0 } + upcoming.filter { $0.id != front?.id })
+                    let rest = (parts.live.dropFirst().map { $0 } + parts.upcoming.filter { $0.id != front?.id })
                     if !rest.isEmpty { section(LTCopy.s58HubUpcoming, sub: nil).padding(.top, 28); VStack(spacing: 12) { ForEach(rest) { smallRow($0) } }.padding(.horizontal, 14) }
-                    if !ended.isEmpty { endedSection }
+                    if !parts.ended.isEmpty { endedSection(parts.ended) }
                 }
                 Color.clear.frame(height: items.isEmpty ? TripEmptyLayoutV44.trailing : 140)
             }
@@ -81,7 +91,7 @@ struct TripHubView: View {
     }
 
     private func ticket(_ t: TripHubItem) -> some View {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         let status = dayText(t)
         return Button { onOpen(t.id) } label: {
             TripPass(size: .large, code: TripV143Rules.destinationCode(t.name), name: t.name, status: status, live: phaseOf(t).phase == .live) {
@@ -109,6 +119,7 @@ struct TripHubView: View {
         }
         .buttonStyle(.lt(.card))
         .accessibilityLabel("\(t.name)をひらく。\(status)。きょう\(t.shotsToday)枚、\(t.perDay)枚まで")
+        .accessibilityIdentifier("trip.hub.front")
         .accessibilityAction(named: LTCopy.s58PassQrA11y(name: t.name)) { onQR(t.id) }   // 半券の # は 券の 中の ボタン。読み上げでは 動作で 出す
     }
 
@@ -213,7 +224,7 @@ struct TripHubView: View {
 
     /// 「これから」の Trip(小さい 券)
     private func smallRow(_ t: TripHubItem) -> some View {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         let range = [t.start.map { f.string(from: $0) }, t.end.map { f.string(from: $0) }].compactMap { $0 }.joined(separator: " → ")
         return Button { onOpen(t.id) } label: {
             TripPass(size: .small, code: TripV143Rules.destinationCode(t.name), name: t.name, status: dayText(t), showsLabel: false) {
@@ -228,7 +239,7 @@ struct TripHubView: View {
 
     // MARK: おわった Trip(写真の 表紙 + ▶ Recap・2列)
 
-    private var endedSection: some View {
+    private func endedSection(_ ended: [TripHubItem]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             section(LTCopy.s58HubEnded, sub: ended.contains { $0.photoCount > 0 } ? LTCopy.s58HubRecapReady : nil).padding(.top, 30)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -238,7 +249,7 @@ struct TripHubView: View {
     }
 
     private func endedCard(_ t: TripHubItem) -> some View {
-        let f = DateFormatter(); f.dateFormat = "M.dd"
+        let f = TripRoomFormatS63.monthDayShort
         let range = [t.start, t.end].compactMap { $0 }.map { f.string(from: $0) }.joined(separator: " – ")
         return Button { onOpen(t.id) } label: {
             ZStack(alignment: .bottomLeading) {
@@ -307,6 +318,10 @@ struct TripEmptyV143: View {
     var onJoin: () -> Void
     /// 背の 低い 画面(TripEmptyLayoutV44.isCompact)
     var compact = false
+    /// 段階63:チップを 流して よいか(夜は Home ごと ぼかす ので 止める = ぼかしを 毎コマ 作りなおさない)
+    var flows = true
+    /// シート ・ 全画面 ・ Trip の 画面が 上に ある 間は 止める
+    @Environment(\.homeCoveredV169) private var covered
 
     static let ideas = ["京都", "大阪", "沖縄", "修学旅行", "部活の合宿", "卒業旅行"]
 
@@ -349,18 +364,12 @@ struct TripEmptyV143: View {
         .accessibilityIdentifier("trip.empty.card")
     }
 
-    /// 行き先の アイデア:押すと その 地名で 新しい Trip(段階58)。右端は フェードで 切る
+    /// 行き先の アイデア:押すと その 地名で 新しい Trip(段階58)。段階63:「どこへ行く?」と 同じく ゆっくり 流れる
+    /// (さわると 止まる ・ 横に ずらせる ・ 視差効果を減らす ・ VoiceOver では 止まった 横スクロール)。右端は フェードで 切る
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Self.ideas, id: \.self) { w in
-                    Button { TripNewPrefillV58.set(w); onNew() } label: { LTChip(w, style: .filter(selected: false)) }
-                        .buttonStyle(.lt(.button, haptic: .select))
-                        .accessibilityLabel(LTCopy.s58EmptyChipA11y(place: w))
-                }
-            }
+        MarqueeChipRow(words: Self.ideas, secondsPerLoop: 30, active: flows && !covered, margin: 14, a11yLabel: { LTCopy.s58EmptyChipA11y(place: $0) }) { w in
+            TripNewPrefillV58.set(w); onNew()
         }
-        .contentMargins(.horizontal, 14, for: .scrollContent)
         .mask { HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36) } }
     }
 }

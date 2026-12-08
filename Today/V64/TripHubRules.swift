@@ -158,18 +158,21 @@ enum TripHubRules {
             let photos = Array(g.photos)
             let sum = openedSummary(photos.map(\.captureDate), tripStart: g.tripStart, now: now, cal: cal)
             let locked = photos.filter { !PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }.max { $0.captureDate < $1.captureDate }
+            // 段階63:Trip の 写真は 撮った 時に みんなへ 届く。9:00 まえの 写真の 中身は 表紙にも 鍵にも 使わない
+            let firstOpened = photos.filter { PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }.min { $0.captureDate < $1.captureDate }
             var item = TripHubItem(
                 id: g.id, name: g.name, members: g.members.count,
                 memberImages: g.members.prefix(4).map { V64Images.image(key: "tm\($0.id)", data: $0.profileImageData, maxPixel: 96) },
                 memberNames: g.members.prefix(4).map(\.name),
                 cover: V64Images.image(key: "tg\(g.id)", data: g.iconImageData, maxPixel: 480)
-                    ?? photos.first.flatMap { V64Images.image(key: "tcv\($0.id)", data: $0.imageData, maxPixel: 480) },   // v143:表紙が なければ 最初の 写真
+                    ?? firstOpened.flatMap { V64Images.image(key: "tcv\($0.id)", data: $0.imageData, maxPixel: 480) },   // v143:表紙が なければ 最初の(ひらいた)写真
                 start: g.tripStart, end: g.tripEnd, created: g.creationDate, color: colors[g.id] ?? 0,
                 shotsToday: today, photoCount: g.photos.count)
             item.openedThumbs = sum.pick.map { V64Images.image(key: "to\(photos[$0].id)", data: photos[$0].imageData, maxPixel: 140) }
             item.openedDay = sum.day; item.openedCount = sum.count; item.hasLocked = sum.hasLocked
-            if let locked, let img = V64Images.image(key: "tl\(locked.id)", data: locked.imageData, maxPixel: 64) {
-                item.lockedThumb = V64Images.blurred(key: "tlb\(locked.id)", source: img, maxPixel: 48, radius: 8, saturation: 0.6)
+            // 鍵の 1枚:自分の 写真の 気配(端末の 中 だけ)。ほかの 人の 写真は 読まない(無地 + 鍵)
+            if let locked, let cg = TripLatentCacheS63.image(LatentKey.of(locked)) {
+                item.lockedThumb = UIImage(cgImage: cg)
             }
             return item
         }

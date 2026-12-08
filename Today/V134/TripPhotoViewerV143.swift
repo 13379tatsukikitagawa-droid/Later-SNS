@@ -23,7 +23,9 @@ struct TripPhotoViewerV143: View {
                 top.padding(.horizontal, 16).padding(.top, 8)
                 ZStack {
                     if let photo, let img = V64Images.image(key: "tpv\(photo.id)", data: photo.imageData, maxPixel: 1400) {
-                        Image(uiImage: img).resizable().scaledToFill()
+                        // 段階63:1枚 全部を 見せる(Trip カメラの 9:16 も 前の 3:4 も 切らない)
+                        Image(uiImage: img).resizable().scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
                     } else { Color(hex6: 0x151517) }
                     HStack(spacing: 0) {
                         Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { step(-1) }

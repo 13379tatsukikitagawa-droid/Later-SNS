@@ -31,7 +31,7 @@ enum TripV143Rules {
 
     /// 「1日目 11.25 · ひらいた」の 2行目
     static func chipSub(day: Date, now: Date, cal: Calendar = .current) -> String {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         let tail: String
         switch state(of: day, now: now, cal: cal) { case .opened: tail = "ひらいた"; case .today: tail = "きょう"; case .tomorrow: tail = "あした"; case .future: tail = "まだ" }
         return f.string(from: day) + LTCopy.s54Sep + tail
@@ -42,7 +42,7 @@ enum TripV143Rules {
 
     /// 待つ カードの 文言
     static func waitingLine(day: Date, now: Date, cal: Calendar = .current) -> String {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         return state(of: day, now: now, cal: cal) == .tomorrow ? "あしたの9:00から撮れる" : "\(f.string(from: day))の9:00から撮れる"
     }
 
@@ -110,16 +110,22 @@ enum TripRoomV143Builder {
                   profileID: m.cloudKitUserRecordName ?? "", isMe: m.id == myID)
         }
         let index = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0.index) })
+        // 段階63:Trip カメラの 1枚は owner が ない。撮った 人は CloudKit の 名前 ・ 自分の 分は 端末の 記録で 見る
+        let recordIndex = Dictionary(ordered.enumerated().compactMap { i, m in m.cloudKitUserRecordName.map { ($0, i) } }, uniquingKeysWith: { a, _ in a })
+        let myRecord = me?.cloudKitUserRecordName ?? CloudKitManager.current?.currentUserRecordName
+        let ledger = TripShotLedgerS63.ids
         let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: now, cal: cal)
         let photos = group.photos.sorted { $0.captureDate < $1.captureDate }
         let days: [TripRoomV143Data.Day] = dates.enumerated().map { i, d in
             let ps = photos.filter { cal.isDate($0.captureDate, inSameDayAs: d) }.map { p -> TripRoomV143Data.Photo in
-                let owner = p.owner?.id.uuidString
+                let owner = p.owner
                 let developed = PhotoDevelop.isDeveloped(takenAt: p.captureDate, now: now, calendar: cal)
+                let mine = TripCameraRulesS63.isMine(ownerID: owner?.id, authorRecord: p.authorCloudKitUserRecordName, photoID: p.id, myID: myID, myRecord: myRecord, ledger: ledger)
+                let who = owner.flatMap { index[$0.id.uuidString] } ?? p.authorCloudKitUserRecordName.flatMap { recordIndex[$0] }
                 // v147 S12:写真・サムネイルは 9:00 まで 読まない(ひらいた 写真だけ データを 持つ)
-                return .init(id: p.id.uuidString, captured: p.captureDate, author: p.owner.map { $0.id == myID ? "あなた" : $0.name } ?? (p.authorNameCache ?? "だれか"),
-                             authorIndex: owner.flatMap { index[$0] } ?? 1, place: p.locationName, imageData: developed ? p.imageData : nil,
-                             developed: developed, latentKey: LatentKey.of(p), isMine: owner == myID.map { $0.uuidString },
+                return .init(id: p.id.uuidString, captured: p.captureDate, author: mine ? "あなた" : (owner?.name ?? p.authorNameCache ?? "だれか"),
+                             authorIndex: mine ? 0 : (who ?? 1), place: p.locationName, imageData: developed ? p.imageData : nil,
+                             developed: developed, latentKey: LatentKey.of(p), isMine: mine,
                              video: developed ? ShotVideoSource.laterPhoto(p) : nil)
             }
             return .init(number: i + 1, date: d, state: TripV143Rules.state(of: d, now: now, cal: cal), photos: ps)
@@ -153,7 +159,8 @@ enum TripRoomV58Rules {
 struct TripRoomV143View: View {
     var data: TripRoomV143Data
     var onClose: () -> Void = {}
-    var onShoot: () -> Void = {}
+    /// 段階63:nil = 「Trip で 撮る」を 出さない(Trip カメラの アルバムの ページ ・ 撮る のは 窓の シャッター)
+    var onShoot: (() -> Void)? = nil
     var onChat: () -> Void = {}
     /// メンバーを 追加 = この Trip の QR(新しい 全画面の QR)
     var onInvite: () -> Void = {}
@@ -251,7 +258,7 @@ struct TripRoomV143View: View {
     private var bottomBar: some View {
         HStack(spacing: 12) {
             chatBar
-            if canShoot {
+            if canShoot, let onShoot {
                 TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() },
                                    onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") })
                     .transition(.scale.combined(with: .opacity))
@@ -301,7 +308,7 @@ struct TripRoomV143View: View {
     private var allOpened: Bool { !data.days.isEmpty && data.days.allSatisfy { $0.state == .opened } }
 
     private func ticket(now: Date) -> some View {
-        let f = DateFormatter(); f.dateFormat = "MM.dd"
+        let f = TripRoomFormatS63.monthDayPadded
         let range = (data.start != nil && data.end != nil) ? "\(f.string(from: data.start!)) → \(f.string(from: data.end!))" : ""
         let nine = cal.date(bySettingHour: 9, minute: 0, second: 0, of: now) ?? now
         let prev = nine > now ? (cal.date(byAdding: .day, value: -1, to: nine) ?? nine) : nine
@@ -323,7 +330,7 @@ struct TripRoomV143View: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(data.days) { d in
-                    let f: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MM.dd"; return f }()
+                    let f = TripRoomFormatS63.monthDayPadded
                     let st: TripDayChipV147.State = { switch d.state { case .opened: .opened; case .today: .today; case .tomorrow: .tomorrow; case .future: .later } }()
                     TripDayChipV147(day: d.number, date: f.string(from: d.date), state: st, selected: d.number == day.number) {
                         guard d.number != day.number else { return }
@@ -350,8 +357,9 @@ struct TripRoomV143View: View {
     private func shots(for d: TripRoomV143Data.Day) -> [TripShotV147] {
         d.photos.sorted { $0.captured < $1.captured }.enumerated().map { i, p in
             // 気配は 端末の 中だけ。自分の 写真で 気配が 無い 時だけ 1回 作る(ほかの 人の 写真は 読まない)
-            var grid = LatentStore.load(id: p.latentKey)
-            if grid == nil, p.isMine, let dat = p.imageData ?? nil, let g = LatentGrid(imageData: dat) { grid = g; try? LatentStore.save(g, id: p.latentKey) }
+            // 段階63:読んだ 気配は 覚えて おく(描くたびに ディスクを 読まない)
+            var grid = TripLatentCacheS63.grid(p.latentKey)
+            if grid == nil, p.isMine, let dat = p.imageData ?? nil, let g = LatentGrid(imageData: dat) { grid = g; try? LatentStore.save(g, id: p.latentKey); TripLatentCacheS63.store(g, key: p.latentKey) }
             return TripShotV147(index: i, takenBy: p.author, isMine: p.isMine, takenAt: p.captured, place: p.place, latent: grid)
         }
     }
