@@ -186,7 +186,7 @@ struct TripRecapV143View: View {
     }
 
     private func dayScene(_ n: Int, _ date: Date) -> some View {
-        let f = DateFormatter(); f.dateFormat = "yyyy.MM.dd"
+        let f = TripRoomFormatS63.yearMonthDay
         return ZStack {
             LTColor.paper.ignoresSafeArea()
             VStack(spacing: 10) {
@@ -202,8 +202,14 @@ struct TripRecapV143View: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 0) {
-                Group { if let img = p.image { Image(uiImage: img).resizable().scaledToFill() } else { Color(hex6: 0x2A2A2E) } }
-                    .frame(width: 300, height: 400).clipped().clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous)).padding(.top, 14)
+                // 段階63:1枚 全部を 見せる(9:16 は 細く ・ 3:4 は 今の 大きさ)
+                Group {
+                    if let img = p.image {
+                        let fit = TripCameraRulesS63.fit(img.size, in: CGSize(width: 300, height: 460))
+                        Image(uiImage: img).resizable().frame(width: fit.width, height: fit.height)
+                    } else { Color(hex6: 0x2A2A2E).frame(width: 300, height: 400) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous)).padding(.top, 14)
                 Text(" ").frame(height: 54)
             }
             .padding(.horizontal, 14).background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: LTRadius.cheki, style: .continuous))
@@ -303,7 +309,8 @@ struct RecapGridV143: View {
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
             ForEach(Array(photos.prefix(12).enumerated()), id: \.element.id) { i, p in
-                Group { if let img = p.image { Image(uiImage: img).resizable().scaledToFill() } else { Color(hex6: 0x2A2A2E) } }
+                // 段階63:マスは 3:4 の まま、写真は 切らずに 入れる(9:16 は 左右に 地)
+                Group { if let img = p.image { ZStack { LTColor.surface2; Image(uiImage: img).resizable().scaledToFit() } } else { Color(hex6: 0x2A2A2E) } }
                     .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped().clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .opacity(shown || reduceMotion || instant ? 1 : 0).scaleEffect(shown || reduceMotion || instant ? 1 : 0.9)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(Double(i) * 0.07), value: shown)

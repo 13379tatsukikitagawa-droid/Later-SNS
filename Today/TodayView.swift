@@ -75,6 +75,8 @@ struct TodayView: View {
     @State private var chatGroup: LaterGroup?
     /// v83:Trip の ホーム(チャットは サブ)
     @State private var tripHome: LaterGroup?
+    /// 段階63:期間中の Trip を ひらいた = Trip の カメラ(setlog の 形)。部屋は その 2ページ目(アルバム)
+    @State private var tripCamera: LaterGroup?
     /// v83:パス(QR + KEY)をあとから ひらく
     /// v28:暗室の ビューアで「reply」を 押した 写真(部屋で その 写真への 返信に)
     @State private var chatReply: LaterPhoto?
@@ -602,12 +604,13 @@ struct TodayView: View {
             }
 
             if let group = tripHome {
-                let roomData = tripHomeData(group)
+                let talk = tripChatSummary(group)
                 TripRoomV143Host(
-                    group: group, me: currentUser, unread: roomData.unread,
-                    lastChat: roomData.chat.map { TripRoomV143Data.LastChat(name: $0.name, text: $0.text) },   // 段階58:下の トークの バー
+                    group: group, me: currentUser, unread: talk.unread,
+                    lastChat: talk.last,   // 段階58:下の トークの バー
                     onClose: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { tripHome = nil } },
-                    onShoot: { tripHome = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { CaptureRequestStore.shared.pendingRequestID = UUID() } },
+                    // 段階63:撮るのは Trip の カメラ だけ(ふだんの カメラへは 行かない)。期間の 外の 部屋には 出さない
+                    onShoot: tripOpenTarget(group) == .camera ? { switchTripToCamera(group) } : nil,
                     onChat: { withAnimation(.spring(response: 0.4, dampingFraction: 0.88)) { chatGroup = group } },
                     onSettings: { settingsGroup = group },
                     onLeave: {
@@ -617,6 +620,27 @@ struct TodayView: View {
                         withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
                     }
                 )
+                .transition(.move(edge: .trailing))
+                .zIndex(8)
+            }
+
+            if let group = tripCamera {
+                // 段階63:Trip の カメラ(ひらくと すぐ 撮れる)。トーク ・ 設定 ・ QR ・ ぬける が 上に ある 間は カメラを 止める
+                let talk = tripChatSummary(group)
+                TripCameraS63Host(
+                    group: group, me: currentUser,
+                    covered: chatGroup != nil || settingsGroup != nil || inviteQR != nil || leaveSnapshot != nil || sheetGroup != nil,
+                    unread: talk.unread, lastChat: talk.last,
+                    onClose: { withAnimation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion)) { tripCamera = nil } },
+                    onChat: { withAnimation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion)) { chatGroup = group } },
+                    onSettings: { settingsGroup = group },
+                    onLeave: {
+                        guard let user = currentUser else { return }
+                        leavingGroup = group
+                        withAnimation(.easeOut(duration: 0.25)) { leaveSnapshot = LeaveSnapshot(group: group, user: user) }
+                    }
+                )
+                .id(group.id)
                 .transition(.move(edge: .trailing))
                 .zIndex(8)
             }
@@ -1298,7 +1322,7 @@ struct TodayView: View {
                 tags: tags,
                 locationName: locationName,
                 user: user,
-                groups: userGroups,
+                groups: DailyExposureStore.normalDestinations(from: userGroups, user: user, context: context),   // 段階63:ME だけ(Trip は Trip の カメラ)
                 context: context,
                 dayExtras: extras,
                 music: music
@@ -1384,7 +1408,7 @@ struct TodayView: View {
                     tags: tags,
                     locationName: place,
                     user: user,
-                    groups: userGroups,
+                    groups: DailyExposureStore.normalDestinations(from: userGroups, user: user, context: context),   // 段階63:ME だけ
                     context: context,
                     dayExtras: extras,
                     video: (name, video.duration),
@@ -1727,6 +1751,7 @@ struct TodayView: View {
     /// 前回、保存しきれなかった1枚を保存する(期限切れ・すでに保存ずみのものは捨てる)
     private func retryPendingShots() async {
         guard currentUser != nil else { return }
+        TripShotSaverS63.shared.resumeLeftovers(context: context)        // 段階63:Trip の カメラの 保存しきれなかった 1枚
         let items = await Task.detached(priority: .utility) { PendingShotStore.loadAll() }.value
         for item in items {
             let date = item.meta.captureDate
@@ -1821,13 +1846,13 @@ struct TodayView: View {
 
     /// いま 出て いる Trip まわりの 画面
     private var tripNavState: TripNavState {
-        TripNavState(room: tripHome?.id, chat: chatGroup?.id, sheet: sheetGroup?.id, settings: settingsGroup?.id, inviteQR: inviteQR?.group.id)
+        TripNavState(room: (tripHome ?? tripCamera)?.id, chat: chatGroup?.id, sheet: sheetGroup?.id, settings: settingsGroup?.id, inviteQR: inviteQR?.group.id)
     }
 
     /// 決まり(TripNavState)の とおりに 画面を 閉じる。Home の タブを かえる 時は 知らせる
     private func applyTripNav(_ next: TripNavState, switchHomeTab: Bool = false) {
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.9)) {
-            if next.room == nil { tripHome = nil }
+            if next.room == nil { tripHome = nil; tripCamera = nil }
             if next.chat == nil { chatGroup = nil }
             if next.sheet == nil { sheetGroup = nil }
             if next.settings == nil { settingsGroup = nil }
@@ -2170,6 +2195,7 @@ struct TodayView: View {
     /// Homeの上に別の画面・シートが重なっているか
     private var isHomeCovered: Bool {
         screen != .home || showingNewGroup || sheetGroup != nil || showingDevelopSheet || showingAddGroupSheet || chatGroup != nil
+            || tripHome != nil || tripCamera != nil
     }
 
     /// v83:Trip を つくる とき 表紙に えらべる 写真(自分の 最近の 写真)
@@ -2178,49 +2204,41 @@ struct TodayView: View {
         return mine.map { V64Images.image(key: "tc\($0.id)", data: $0.imageData, maxPixel: 360) }
     }
 
-    /// v83:Trip の ホームの 中身(今ある グループの データから)
-    private func tripHomeData(_ group: LaterGroup) -> TripRoomData {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: group.creationDate)
-        let today = cal.startOfDay(for: Date())
-        let dayNo = max(1, (cal.dateComponents([.day], from: start, to: today).day ?? 0) + 1)
-        let df = DateFormatter(); df.locale = Locale(identifier: "ja_JP"); df.dateFormat = "MM/dd(E)"
-        let sd = DateFormatter(); sd.dateFormat = "MM/dd"
-        let members = group.members.map { m in TripRoomData.Member(id: m.id.uuidString, name: m.name, avatar: m.profileImageData.flatMap { UIImage(data: $0) }) }
-        let todays = group.photos.filter { cal.isDate($0.captureDate, inSameDayAs: Date()) }
-        var data = TripRoomData(name: group.name, sub: "\(sd.string(from: group.creationDate))から・\(members.count)人", dayNumber: dayNo, dayTotal: nil, colorIndex: group.tripColor,
-                                cover: group.iconImageData.flatMap { UIImage(data: $0) }, members: members, shotsToday: min(23, todays.count),
-                                shooters: Array(Set(todays.compactMap { $0.owner?.id.uuidString })).compactMap { id in members.first { $0.id == id } })
-        for i in 0..<min(dayNo, 7) {
-            guard let d = cal.date(byAdding: .day, value: i, to: start) else { continue }
-            let ps = group.photos.filter { cal.isDate($0.captureDate, inSameDayAs: d) }.sorted { $0.captureDate < $1.captureDate }
-            let isToday = cal.isDate(d, inSameDayAs: Date())
-            data.days.append(.init(id: "d\(i)", number: i + 1, date: df.string(from: d), opened: ps.count, photos: ps.prefix(8).map { V64Images.image(key: "th\($0.id)", data: $0.imageData, maxPixel: 240) }, isToday: isToday))
-        }
-        data.days.reverse()
-        data.members = members
-        // v106 §4-2:さいごの 1行の カプセル + 未読の 数(部屋と 同じ 共有ゾーンの GroupChatMessage)
+    /// 段階63:Trip の 下の トークの バー(さいごの 1行 + 未読)。部屋 ・ カメラの 数の 丸に 使う(写真や 日の 表は 作らない)
+    private func tripChatSummary(_ group: LaterGroup) -> (unread: Int, last: TripRoomV143Data.LastChat?) {
         let blocked = Set(blockedUsers.map(\.blockedCloudKitUserRecordName))
         let me = CloudKitManager.current?.currentUserRecordName ?? currentUser?.cloudKitUserRecordName
         let store = GroupChatStore.shared
-        if let last = store.last(group.id, blocked: blocked), last.kind != .system {
-            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == last.senderId }?.name ?? "だれか"
-            let sender = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == last.senderId }
-            let face = sender.map { TripRoomData.Member(id: $0.id.uuidString, name: $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) }
-            data.chat = .init(name: last.senderId == me ? "あなた" : who, text: last.kind == .sticker ? "ステッカー" : (last.kind == .photoReply ? "写真" : last.text), face: face)
+        var last: TripRoomV143Data.LastChat?
+        if let m = store.last(group.id, blocked: blocked), m.kind != .system {
+            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == m.senderId }?.name ?? "だれか"
+            last = .init(name: m.senderId == me ? "あなた" : who, text: m.kind == .sticker ? "ステッカー" : (m.kind == .photoReply ? "写真" : m.text))
         }
-        // v129:Trip の 未読 = 自分の lastReadAt より 後の 相手の メッセージ(TripReadStore)。古い lastSeen は 個人スペース用
-        data.unread = group.isPersonalSpace ? store.unreadCount(group.id, me: me, blocked: blocked)
-            : TripReadStore.shared.unread(group.id, me: me, messages: store.visible(group.id, blocked: blocked))
-        return data
+        // v129:Trip の 未読 = 自分の lastReadAt より 後の 相手の メッセージ(TripReadStore)
+        let unread = TripReadStore.shared.unread(group.id, me: me, messages: store.visible(group.id, blocked: blocked))
+        return (unread, last)
+    }
+
+    /// 段階63:Trip を ひらく 先(期間中 = カメラ ・ ほかは 部屋)
+    private func tripOpenTarget(_ group: LaterGroup) -> TripCameraRulesS63.OpenTarget? {
+        TripCameraRulesS63.openTarget(isPersonal: group.isPersonalSpace, start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: HomeClockV170.now())
+    }
+
+    /// 段階63:部屋から Trip の カメラへ(同じ Trip)
+    private func switchTripToCamera(_ group: LaterGroup) {
+        withAnimation(LTMotion.motion(LTMotion.sheet, reduceMotion: reduceMotion)) { tripHome = nil; tripCamera = group }
     }
 
     /// v23:グループの 行を タップ → 部屋が 右から 入る
     private func openChat(_ id: UUID) {
         guard let group = sharedGroups.first(where: { $0.id == id }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.88)) {
-            // v83:Trip を ひらく = いつも ホーム。チャットは ホームの 右下から
-            if !group.isPersonalSpace { tripHome = group } else { chatGroup = group }
+            // 段階63:期間中の Trip = すぐ 撮れる カメラ(部屋は その アルバムの ページ)。これから / おわった Trip = 部屋。ME = チャット
+            switch tripOpenTarget(group) {
+            case .camera: tripHome = nil; tripCamera = group
+            case .room: tripCamera = nil; tripHome = group
+            case nil: chatGroup = group
+            }
         }
     }
 

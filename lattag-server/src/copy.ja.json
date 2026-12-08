@@ -573,5 +573,21 @@
   "s60_unlock.post": "のせる",
   "s60_unlock.keep": "自分だけ",
   "s60_unlock.keptToast": "自分だけにしました\n友だちには見えません",
-  "s60_join.invitation": "招待"
+  "s60_join.invitation": "招待",
+  "s63_camera.tabCamera": "カメラ",
+  "s63_camera.tabAlbum": "アルバム",
+  "s63_camera.tabAlbumA11y": "アルバム。新しく{n}件",
+  "s63_camera.label": "{code} {name}・{day}日目",
+  "s63_camera.labelA11y": "{name}のアルバムをひらく。{day}日目",
+  "s63_camera.shutterA11y": "撮る。あと{n}枚",
+  "s63_camera.stackA11y": "きょうの写真。あと{n}枚。アルバムをひらく",
+  "s63_camera.flashAuto": "フラッシュ、オート",
+  "s63_camera.flashOff": "フラッシュ、オフ",
+  "s63_camera.timerOff": "セルフタイマー、なし",
+  "s63_camera.timerOn": "セルフタイマー、{n}秒",
+  "s63_camera.flip": "カメラを切りかえる",
+  "s63_camera.night": "9:00から撮れる",
+  "s63_camera.full": "きょうの{n}枚は、撮りきりました。あしたの9:00から、また撮れる",
+  "s63_camera.failed": "撮れませんでした。もう一度どうぞ",
+  "s63_camera.timerCancel": "タイマーを止めました"
 }

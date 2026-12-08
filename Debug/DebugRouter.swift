@@ -102,6 +102,7 @@ enum DebugRouter {
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
             .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
         case "capture": showRaw(CaptureDebugV134())
+        case "tripcamera": showRaw(TripCameraDebugS63View())   // 段階63:Trip の カメラ(`-debugTripPage album` = アルバムの ページ)
         case "videoshot": showRaw(VideoShotDebugV40())        // 段階40:動画の 部品(`-debugVideoStory YES` = ストーリー)
         // F-C-04:撮った 直後に ひらく 1枚を 待つ 幕(撮った チェキの ぼかし + 届けています)
         case "revealwait": showRaw(ZStack { Color.black.ignoresSafeArea(); RevealWaitCurtainV14(blur: SampleData.photo("d").map { V64Images.blurred(key: "debug-revealwait", source: $0, radius: 10) }) })
@@ -132,6 +133,7 @@ enum DebugRouter {
     /// 起動引数:`simctl launch booted <BID> -debugRoute opening -debugT 2.0`(確認ダイアログが 出る URL の かわり)
     static func runLaunchRoute() {
         DebugSeed.runIfRequested()
+        TripCameraDebugS63.seedRealIfRequested()       // 段階63:UI テスト(`-debugSeedTrip live`)
         let d = UserDefaults.standard
         guard let route = d.string(forKey: "debugRoute") else { return }
         var comps = URLComponents(string: "lattag://debug/\(route)")!

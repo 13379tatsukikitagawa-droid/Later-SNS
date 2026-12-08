@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 // v143 Phase 4:Trip の 中(`TripRoomV143View`)に、QR の シート・写真ビューア・Recap を つなぐ。
-// データは 今の LaterGroup から 毎回 作る(中の 仕組みは 変えない)。
+// 段階63:データは 中身が 変わった 時 だけ 作りなおす(TripRoomMemoS63)。Trip カメラの 2ページ目(アルバム)でも 使う(onShoot = nil で レンズを 出さない)。
 
 struct TripRoomV143Host: View {
     let group: LaterGroup
@@ -11,7 +11,8 @@ struct TripRoomV143Host: View {
     /// 段階58:下の トークの バーの 1行
     var lastChat: TripRoomV143Data.LastChat? = nil
     var onClose: () -> Void
-    var onShoot: () -> Void
+    /// 段階63:nil = 「Trip で 撮る」を 出さない(Trip カメラの アルバムの ページ)
+    var onShoot: (() -> Void)?
     var onChat: () -> Void
     var onSettings: () -> Void
     /// 段階58:「…」の ぬける(長押しの 確認へ 直接)
@@ -22,11 +23,12 @@ struct TripRoomV143Host: View {
     @State private var viewer: ViewerRequest?
     @State private var recap: RecapRequest?
     @State private var toast: String?
+    @State private var memo = TripRoomMemoS63()
 
     private struct ViewerRequest: Identifiable { let id = UUID(); let day: Int; let index: Int }
     private struct RecapRequest: Identifiable { let id = UUID(); let day: Int? }
 
-    private var data: TripRoomV143Data { TripRoomV143Builder.data(group: group, me: me, now: Date(), unread: unread, lastChat: lastChat) }
+    private var data: TripRoomV143Data { memo.data(group: group, me: me, now: Date(), unread: unread, lastChat: lastChat) }
 
     var body: some View {
         let d = data
@@ -67,7 +69,7 @@ struct TripRoomV143Host: View {
     }
 
     private func recapView(for r: RecapRequest, data d: TripRoomV143Data) -> some View {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         let source = d.days.filter { $0.state == .opened && (r.day == nil || $0.number == r.day) }
         let days = source.map { day -> (number: Int, date: Date, photos: [RecapPhotoV143]) in
             let ps = day.photos.filter(\.developed).map { p in
@@ -80,3 +82,52 @@ struct TripRoomV143Host: View {
         return TripRecapV143View(destCode: d.destCode, name: d.name, range: range, people: d.members.count, scenes: scenes) { recap = nil }
     }
 }
+
+/// 段階63:部屋の データを 覚えて おく(写真 ・ メンバー ・ 日にち ・ 9:00 が 変わった 時 だけ 作りなおす)。
+/// 見張りの ため 毎回 さわるのは 写真の 小さな 値 だけ(画像の 本体は 作りなおす 時 だけ 読む)
+@MainActor
+final class TripRoomMemoS63 {
+    private var key: Int?
+    private var cached: TripRoomV143Data?
+
+    func data(group: LaterGroup, me: UserProfile?, now: Date, unread: Int, lastChat: TripRoomV143Data.LastChat?, cal: Calendar = .current) -> TripRoomV143Data {
+        let k = Self.signature(group: group, me: me, now: now, unread: unread, lastChat: lastChat, cal: cal)
+        if k == key, let cached { return cached }
+        let d = TripRoomV143Builder.data(group: group, me: me, now: now, unread: unread, lastChat: lastChat, cal: cal)
+        key = k
+        cached = d
+        return d
+    }
+
+    static func signature(group: LaterGroup, me: UserProfile?, now: Date, unread: Int, lastChat: TripRoomV143Data.LastChat?, cal: Calendar = .current) -> Int {
+        var h = Hasher()
+        h.combine(group.name)
+        h.combine(group.tripStart)
+        h.combine(group.tripEnd)
+        h.combine(group.creationDate)
+        h.combine(me?.id)
+        h.combine(unread)
+        h.combine(lastChat?.name)
+        h.combine(lastChat?.text)
+        h.combine(cal.startOfDay(for: now))
+        h.combine(TripCameraRulesS63.lastOpening(before: now, cal: cal))
+        for m in group.members { h.combine(m.id); h.combine(m.name); h.combine(m.profileImageData?.count) }
+        for p in group.photos {
+            h.combine(p.id); h.combine(p.captureDate); h.combine(p.isPosted); h.combine(p.isColorGraded)
+            h.combine(p.authorNameCache); h.combine(p.locationName)
+            // 届いた レコードが かわった(あとから 画像 ・ 動画が 来た 時も)。画像の 本体は 読まない
+            h.combine(p.ckRecordChangeTag); h.combine(p.isUnlocked); h.combine(p.durationSeconds); h.combine(p.videoFileName)
+        }
+        return h.finalize()
+    }
+}
+
+/// 段階63:日付の 字(毎回 DateFormatter を 作らない)
+@MainActor
+enum TripRoomFormatS63 {
+    static let monthDay: DateFormatter = { let f = DateFormatter(); f.dateFormat = "M.d"; return f }()
+    static let monthDayPadded: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MM.dd"; return f }()
+    static let yearMonthDay: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy.MM.dd"; return f }()
+    static let monthDayShort: DateFormatter = { let f = DateFormatter(); f.dateFormat = "M.dd"; return f }()
+}
+

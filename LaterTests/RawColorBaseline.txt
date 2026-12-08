@@ -138,7 +138,6 @@ Today/V64/StyledQR.swift	5
 Today/V64/TripHubView.swift	3
 Today/V64/TripNewV83View.swift	35
 Today/V64/TripPassV98.swift	22
-Today/V64/TripRoomView.swift	15
 Today/V64/TripSeatsV98.swift	17
 Today/V64/TripSettingsV106.swift	7
 Today/V64/WidgetHowToV104.swift	4

@@ -62,8 +62,12 @@ enum GroupLocationService {
     }
 
     static func clearStoredLocations(in group: LaterGroup, of user: UserProfile, context: ModelContext) {
+        // 段階63:Trip カメラの 1枚は owner が ない(撮った 人の CloudKit の 名前 ・ 端末の 記録で 自分の 物と わかる)
+        let myRecord = CloudKitManager.current?.currentUserRecordName ?? user.cloudKitUserRecordName
         let mine = group.photos.filter { photo in
-            photo.owner?.id == user.id && (photo.approxLatitude != nil || photo.approxLongitude != nil)
+            let isMine = photo.owner?.id == user.id || TripShotLedgerS63.contains(photo.id)
+                || (photo.owner == nil && myRecord != nil && photo.authorCloudKitUserRecordName == myRecord)
+            return isMine && (photo.approxLatitude != nil || photo.approxLongitude != nil)
         }
         guard !mine.isEmpty else { return }
         for photo in mine {

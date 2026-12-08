@@ -20,8 +20,9 @@ enum TripNewV143Rules {
         static let school = ["修学旅行", "部活の合宿", "卒業旅行", "近所", "遠足", "文化祭", "オープンキャンパス"]
         static let season = ["花火大会", "初詣", "海", "誕生日", "夏祭り", "お花見", "紅葉"]
         static let holiday = ["テーマパーク", "スキー合宿", "ライブ遠征", "週末ドライブ", "キャンプ", "日帰り旅"]
+        /// 段階63:段ごとに 向きを かえて ゆっくり 流す(左 → 右 → 左 → 右)
         static let all: [(title: String, words: [String], seconds: Double, reverse: Bool)] = [
-            ("場所", places, 44, false), ("学校の行事", school, 40, false), ("季節やできごと", season, 36, false), ("休み", holiday, 48, true)]
+            ("場所", places, 44, false), ("学校の行事", school, 40, true), ("季節やできごと", season, 36, false), ("休み", holiday, 48, true)]
     }
 
     /// 段階58:上限は GroupNameRules.maxLength 1つ(設定 ・ 保存と 同じ)
@@ -137,7 +138,7 @@ struct TripNewV143View: View {
 
     // 搭乗券(段階58:共通の TripPass small)。答えるたびに 書きかわる。空の 時は「—」だけ(題と 2回 言わない)
     private var ticket: some View {
-        let f = DateFormatter(); f.dateFormat = "M.d"
+        let f = TripRoomFormatS63.monthDay
         let code = TripV143Rules.destinationCode(cleanName)
         return TripPass(size: .small, code: cleanName.isEmpty ? "—" : code, name: cleanName.isEmpty ? nil : cleanName,
                         status: "\(max(1, TripNewV143Rules.dayCount(start: start, end: end)))日間") {
@@ -165,21 +166,15 @@ struct TripNewV143View: View {
             .padding(.horizontal, 16).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(focused ? LTColor.ink.opacity(0.7) : LTColor.hairline2, lineWidth: 1.5))
             .padding(.horizontal, 16).padding(.top, 14)
-            // 段階58:地名は 流さない(押したい 物が 動かない)。左は 20 に そろえて 指で 横へ
+            // 段階63:地名は ゆっくり 流れる(段ごとに 向きを かえる)。さわると 止まり、指で 横へ ずらせる。
+            // 視差効果を減らす ・ VoiceOver では 流さない(ふつうの 横スクロール ・ 左は 20)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(TripNewV143Rules.Rows.all.enumerated()), id: \.offset) { _, row in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.title).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    ForEach(row.words, id: \.self) { w in
-                                        Button { name = w; focused = false } label: { LTChip(w, style: .filter(selected: cleanName == w)) }
-                                            .buttonStyle(.lt(.button, haptic: .select))
-                                    }
-                                }
-                            }
-                            .contentMargins(.horizontal, 20, for: .scrollContent)
+                            MarqueeChipRow(words: row.words, secondsPerLoop: row.seconds, reversed: row.reverse, selected: cleanName,
+                                           active: step == 0, margin: 20) { w in name = w; focused = false }
                         }
                     }
                 }.padding(.top, 6).padding(.bottom, 12)
