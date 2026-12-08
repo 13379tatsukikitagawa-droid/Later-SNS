@@ -17,18 +17,16 @@ struct Stage45ZeroEnvelopeLayoutTests {
     func midGap() {
         for (h, w) in [(440.0, 375.0), (600.0, 390.0), (700.0, 440.0), (900.0, 440.0)] as [(CGFloat, CGFloat)] {
             let m = L.metrics(available: h, width: w)
-            for open in [true, false] {
-                let g = L.midGap(available: h, m, open: open)
-                #expect(g >= m.gap - 0.001 && g <= L.midMax * m.k + 0.001, "H \(h) open \(open): \(g)")
-                // 上 ・ 下の あき(のこり ÷ 2)は まんなか より 小さく なりすぎない(封筒の 下だけ 空く ことが ない)
-                let free = h - L.content(m, open: open) - g
-                if g < L.midMax * m.k - 0.001 && g > m.gap + 0.001 { #expect(free / 2 + 0.5 >= g, "H \(h) open \(open)") }
-            }
+            let g = L.midGap(available: h, m)
+            #expect(g >= m.gap - 0.001 && g <= L.midMax * m.k + 0.001, "H \(h): \(g)")
+            // 上 ・ 下の あき(のこり ÷ 2)は まんなか より 小さく なりすぎない(封筒の 下だけ 空く ことが ない)
+            let free = h - L.content(m) - g
+            if g < L.midMax * m.k - 0.001 && g > m.gap + 0.001 { #expect(free / 2 + 0.5 >= g, "H \(h)") }
         }
-        #expect(L.midGap(available: 0, L.metrics(available: 0), open: true) == L.metrics(available: 0).gap)   // まだ 測って いない
+        #expect(L.midGap(available: 0, L.metrics(available: 0)) == L.metrics(available: 0).gap)   // まだ 測って いない
         // 閉じた 封筒(iPhone 16 ・ H 約 600)は 前(24)より 封筒が 見出しに 近すぎず、上下の 空きが 減る
         let m = L.metrics(available: 600, width: 390)
-        #expect(L.midGap(available: 600, m, open: false) > m.gap)
+        #expect(L.midGap(available: 600, m) > m.gap)
     }
 }
 

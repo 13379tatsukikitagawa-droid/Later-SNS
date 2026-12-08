@@ -348,7 +348,6 @@ struct HomeV64Host: View {
         y.cells = L.yesterday.map { c in
             .init(id: c.id, photo: image(c.imageData, "yd\(c.id)", max: 480) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), name: c.authorName, time: c.imageData == nil ? nil : df.string(from: c.captureDate), tag: c.tag)
         }
-        y.todayPhoto = UserProfile.current(from: profiles).flatMap { u in u.photos.filter { Calendar.current.isDateInToday($0.captureDate) }.max(by: { $0.captureDate < $1.captureDate }) }.flatMap { image($0.imageData, "tp\($0.id)", max: 240) }
         y.friendCount = L.friends.filter { !$0.isMe }.count
         y.shotFriends = L.friends.filter { !$0.isMe && $0.hasShot }.count
         y.avatarName = src.avatarName

@@ -167,15 +167,15 @@ struct HomeV134View: View {
         }
     }
 
-    /// v172 C2:Friend 0人の Home = 封筒 + 封蝋(ユーザーの 決定 2026-12-07 で v169 / v159 を 置きかえ)。
+    /// v172 C2:Friend 0人の Home = 閉じた 封筒 + 封蝋(ユーザーの 決定 2026-12-07 で v169 / v159 を 置きかえ ・ 2026-12-08 から チェキは 出さない)。
     /// 撮った 枚数 ・ きのうの 封 ・ お知らせで 封筒と TO の 欄が かわる(人数 ・ 名前は 出さない)
     private var zeroState: ZeroFriendsStateV172.State {
         ZeroFriendsStateV172.resolve(shots: input.shotsUsed, yesterdayWaiting: yesterdayWaiting, inboxCount: input.inboxCount)
     }
 
     private func zeroFriendsContent(safeTop: CGFloat) -> some View {
-        ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, todayPhoto: input.todayPhoto, now: input.now, safeTop: safeTop,
-                            onShoot: { shoot() }, onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() })
+        ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, now: input.now, safeTop: safeTop,
+                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() })
     }
 
     @ViewBuilder private var rootContent: some View {
@@ -267,8 +267,8 @@ struct HomeV134View: View {
                 VStack(spacing: 12) {
                     Text(LTCopy.nightInviteLine).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, todayPhoto: nil, now: input.now, k: 0.7,
-                                     onShoot: {}, onInvite: { actions.openInviteCard() }, onInbox: {})
+                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: 0.7,
+                                     onInvite: { actions.openInviteCard() }, onInbox: {})
                 }
                 .padding(.bottom, bottom + 8)
             }

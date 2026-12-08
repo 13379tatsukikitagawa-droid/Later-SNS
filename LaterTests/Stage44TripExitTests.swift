@@ -166,41 +166,55 @@ struct Stage44EndedTripZoneTests {
     }
 }
 
-// 段階44:Trip 0件の 画面を 今の 形の まま みがいた(説明 1行 ・ 紙 ・ 段の ある ボタン ・ 縦の そろえ)
+// v173:Trip 0件 = 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり ・ しずかな 参加)
+@MainActor
 struct Stage44TripEmptyTests {
     @Test("見える 高さ から 上の バーを 引く(iOS 26 より 前は 下の バーも)・ 測れない 間は 0")
     func available() {
-        #expect(TripEmptyLayoutV44.available(visibleHeight: 0, topInset: 120, legacyBar: false) == 0)
-        #expect(TripEmptyLayoutV44.available(visibleHeight: 700, topInset: 120, legacyBar: false) == 580)
-        let legacy = TripEmptyLayoutV44.available(visibleHeight: 700, topInset: 120, legacyBar: true)
+        #expect(TripEmptyLayoutV173.available(visibleHeight: 0, topInset: 120, legacyBar: false) == 0)
+        #expect(TripEmptyLayoutV173.available(visibleHeight: 700, topInset: 120, legacyBar: false) == 580)
+        let legacy = TripEmptyLayoutV173.available(visibleHeight: 700, topInset: 120, legacyBar: true)
         #expect(legacy == 580 - (HomeV134Rules.bottomBarInset(safeBottom: 0) - 10))
-        #expect(TripEmptyLayoutV44.available(visibleHeight: 100, topInset: 120, legacyBar: false) == 0)
+        #expect(TripEmptyLayoutV173.available(visibleHeight: 100, topInset: 120, legacyBar: false) == 0)
     }
 
-    @Test("背の 低い 画面(SE)だけ つめる:測れない 間 ・ 16 ・ Pro Max は ふつう")
-    func compact() {
-        #expect(!TripEmptyLayoutV44.isCompact(available: 0))
-        #expect(TripEmptyLayoutV44.isCompact(available: 440))
-        #expect(!TripEmptyLayoutV44.isCompact(available: 600))
-        #expect(TripEmptyLayoutV44.gapAbove(compact: true) < TripEmptyLayoutV44.gapAboveCard)
-        #expect(TripEmptyLayoutV44.titleCompact < 64)
+    @Test("SE 〜 Pro Max:券は 左右 31 を のこす ・ 入る 高さなら 全部 入る ・ 低い 画面は 小さく(0.72 まで)")
+    func metrics() {
+        for (h, w) in [(CGFloat(430), CGFloat(375)), (520, 375), (600, 390), (700, 430)] {
+            let m = TripEmptyLayoutV173.metrics(available: h, width: w)
+            #expect(m.passW <= w - TripEmptyLayoutV173.sideMargin * 2 + 0.5, "\(h)×\(w)")
+            #expect(m.k >= TripEmptyLayoutV173.floorK - 0.001 && m.k <= TripEmptyLayoutV173.maxK)
+            if m.k > TripEmptyLayoutV173.floorK + 0.001 { #expect(TripEmptyLayoutV173.required(m) <= h, "\(h)×\(w)") }
+            let mid = TripEmptyLayoutV173.midGap(available: h, m)
+            #expect(mid >= m.gap - 0.001 && mid <= TripEmptyLayoutV173.midMax * m.k + 0.001)
+        }
+        #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).k < TripEmptyLayoutV173.metrics(available: 700, width: 430).k)
+        #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).heading == TripEmptyLayoutV173.headingSmall)
     }
 
-    @Test("説明は 1行(1日23枚 ・ 9:00)・ わかち書き なし ・ 紙は -1° ・ 下の 良さ(地名 ・ 2つの ボタン)は のこす")
+    @Test("文:見出しは 英語の セリフ(斜体 1語)・ 説明と 小さな 字は 日本語 ・ わかち書き なし ・ ボタンの 名前は 前の まま")
     func copyAndShape() {
+        #expect(LTCopy.tripEmptyHeadingLead == "Go" && LTCopy.tripEmptyHeadingEm == "somewhere.")
+        for s in [LTCopy.tripEmptyTitle, LTCopy.tripEmptyTap, LTCopy.tripEmptyPerDay, LTCopy.tripEmptyOpens] { #expect(!s.contains(" ") && !s.isEmpty, "\(s)") }
         let line = LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")
         #expect(line.contains("23") && line.contains("9:00") && !line.contains(" "))
-        #expect(line.count <= 24)
-        #expect(TripEmptyLayoutV44.lineLimit == 1)
-        #expect(TripEmptyLayoutV44.tilt == -1)
+        #expect(TripEmptyLayoutV173.lineLimit == 1)
+        #expect(TripEmptyLayoutV173.tilt < 0 && TripEmptyLayoutV173.tilt >= -2, "紙 だけ 少し 傾ける")
         #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")
-        #expect(TripEmptyV143.ideas.contains("京都") && TripEmptyV143.ideas.count == 6)
+    }
+
+    @Test("券が 主役:ライムは 半券の ＋ 1つ ・ 大きな 題と ライムの 面の ボタンは 出さない ・ 粒子は 1回 だけ 描いた 絵 ・ 動きは transform と opacity")
+    func oneHero() throws {
         let src = Stage44Source.text("Today/V64/TripHubView.swift")
-        #expect(src.contains(".ledge(face: LTColor.lime, ledge: LTColor.limeLo"))      // 段階58:共通の LTPressStyle(.ledge)
-        #expect(!src.contains("次の朝9:00にまとめて見られます"))
-        // ライムは［Tripをつくる］だけ
-        let empty = src.components(separatedBy: "struct TripEmptyV143").last ?? ""
+        guard !src.isEmpty else { return }
+        let empty = src.components(separatedBy: "enum TripEmptyLayoutV173").last ?? ""
         let n = { (k: String) in empty.components(separatedBy: k).count - 1 }
-        #expect(n("LTColor.lime") - n("LTColor.limeInk") - n("LTColor.limeLo") == 1)
+        #expect(n("LTColor.lime") - n("LTColor.limeInk") - n("LTColor.limeLo") == 1, "ライムは 1つ")
+        #expect(n(".ledge(") == 0, "0件に 段の ある 大きな ボタンは 置かない(券 = つくる)")
+        #expect(n("DisplayTitle(") == 0 && n("MarqueeChipRow(") == 0)
+        #expect(n("TripPassPaper()") == 1 && n("TripPassPerforation()") == 1 && n("ZeroPostmarkV172(") == 1)
+        #expect(n(".blur(") == 0 && n("repeatForever") == 0)
+        #expect(n("Typo.title(") == 2, "セリフは 見出し だけ")
+        #expect(src.contains(".accessibilityIdentifier(\"trip.empty.card\")") && src.contains("LTCopy.tripEmptyCreate") && src.contains("LTCopy.tripEmptyJoin"))
     }
 }

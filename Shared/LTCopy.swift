@@ -35,6 +35,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "trip.empty.line": "1日{n}枚、みんなで撮って朝9:00にひらく。",
         "trip.empty.create": "Tripをつくる",
         "trip.empty.join": "QRかリンクで参加",
+        "trip.empty.heading.lead": "Go",
+        "trip.empty.heading.em": "somewhere.",
+        "trip.empty.tap": "タップして発券",
+        "trip.empty.perDay": "1日の枚数",
+        "trip.empty.opens": "ひらく",
         "trip.left.toast": "『{name}』からぬけました",
         "trip.ended.toast": "『{name}』をおわりました",
         "trip.leave.failed": "『{name}』からぬけられませんでした。もう一度ためしてください",
@@ -314,7 +319,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
-        "onboarding.signin.kicker": "今日の1枚は、あしたの9:00から撮るとひらき、友だちと見せあえる",
+        "onboarding.name.iconPick": "アイコンの写真をえらぶ",
         "reconnect.title": "Appleでつなぎなおす",
         "reconnect.lead": "つなぐまで、友だちと通知が使えません",
         "reconnect.keep": "これまでの写真と友だちは、そのままです",
@@ -343,12 +348,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.sub": "今日の1枚は、あしたの9:00から、撮るとひらく。",
         "zero.sub.shot": "この1枚は、あしたの9:00から、撮るとひらく。",
         "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
-        "zero.cheki.tap": "タップで撮る",
-        "zero.cheki.sealed": "9:00までひみつ",
-        "zero.cheki.yesterday": "撮るとひらく",
-        "zero.cheki.a11y.ready": "今日の1枚を撮る",
-        "zero.cheki.a11y.sealed": "自分の今日の1枚。あしたの9:00から、撮るとひらく",
-        "zero.cheki.a11y.yesterday": "自分のきのうの1枚。1枚撮るとひらく",
         "zero.cta": "友だちをよぶ",
         "zero.cta.inbox": "お知らせを見る",
         "zero.hint": "LINEかQRなら、すぐつながる",
@@ -700,6 +699,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var tripEmptyCreate: String { text("trip.empty.create") }
     /// QRかリンクで参加
     static var tripEmptyJoin: String { text("trip.empty.join") }
+    /// Go
+    static var tripEmptyHeadingLead: String { text("trip.empty.heading.lead") }
+    /// somewhere.
+    static var tripEmptyHeadingEm: String { text("trip.empty.heading.em") }
+    /// タップして発券
+    static var tripEmptyTap: String { text("trip.empty.tap") }
+    /// 1日の枚数
+    static var tripEmptyPerDay: String { text("trip.empty.perDay") }
+    /// ひらく
+    static var tripEmptyOpens: String { text("trip.empty.opens") }
     /// 『{name}』からぬけました
     static func tripLeftToast(name: String) -> String { text("trip.left.toast", ["name": name]) }
     /// 『{name}』をおわりました
@@ -984,9 +993,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s54TeaserOpens: String { text("s54_teaser.opens") }
     /// かたち
     static var s54TeaserKind: String { text("s54_teaser.kind") }
-    /// かくす
+    /// Hide
     static var s54TeaserSealed: String { text("s54_teaser.sealed") }
-    /// あてっこ
+    /// Guess
     static var s54TeaserGuess: String { text("s54_teaser.guess") }
     /// あしたの9:00から、答え合わせ
     static var s54TeaserGuessAnswer: String { text("s54_teaser.guess.answer") }
@@ -1258,8 +1267,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func onboardingInviteFrom(name: String) -> String { text("onboarding.invite.from", ["name": name]) }
     /// LINEで送る
     static var onboardingInviteLine: String { text("onboarding.invite.line") }
-    /// 今日の1枚は、あしたの9:00から撮るとひらき、友だちと見せあえる
-    static var onboardingSigninKicker: String { text("onboarding.signin.kicker") }
+    /// アイコンの写真をえらぶ
+    static var onboardingNameIconPick: String { text("onboarding.name.iconPick") }
     /// Appleでつなぎなおす
     static var reconnectTitle: String { text("reconnect.title") }
     /// つなぐまで、友だちと通知が使えません
@@ -1316,18 +1325,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroSubShot: String { text("zero.sub.shot") }
     /// 1枚撮ると、きのうの1枚がひらく。
     static var zeroSubYesterday: String { text("zero.sub.yesterday") }
-    /// タップで撮る
-    static var zeroChekiTap: String { text("zero.cheki.tap") }
-    /// 9:00までひみつ
-    static var zeroChekiSealed: String { text("zero.cheki.sealed") }
-    /// 撮るとひらく
-    static var zeroChekiYesterday: String { text("zero.cheki.yesterday") }
-    /// 今日の1枚を撮る
-    static var zeroChekiA11yReady: String { text("zero.cheki.a11y.ready") }
-    /// 自分の今日の1枚。あしたの9:00から、撮るとひらく
-    static var zeroChekiA11ySealed: String { text("zero.cheki.a11y.sealed") }
-    /// 自分のきのうの1枚。1枚撮るとひらく
-    static var zeroChekiA11yYesterday: String { text("zero.cheki.a11y.yesterday") }
     /// 友だちをよぶ
     static var zeroCta: String { text("zero.cta") }
     /// お知らせを見る

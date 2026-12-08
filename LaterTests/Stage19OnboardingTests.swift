@@ -106,14 +106,13 @@ private enum Stage19Source {
 // MARK: F-A-16 サインインの 小さな 字
 
 @MainActor struct Stage19SigninKickerTests {
-    @Test("見出しの 下の 字は 仕組みが 分かる 1行(9:00 ・ 友だち)・ 見出しは 今の まま")
+    /// 2026-12-08(ユーザーの 指摘):見出しの 上の 小さな 1行(と ライムの 点)は 消した。見出し 1つ だけ
+    @Test("サインインの 小さな 1行は ない(表にも 画面にも)・ 見出しは 今の まま")
     func kicker() {
-        let k = LTCopy.onboardingSigninKicker
-        #expect(k.contains("9:00"))
-        #expect(k.contains("友だち"))
-        #expect(!k.contains(" "))
+        #expect(LTCopy.table["onboarding.signin.kicker"] == nil)
         guard let view = Stage19Source.text("Onboarding/V64/OnboardingV64View.swift") else { return }
-        #expect(view.contains("LTCopy.onboardingSigninKicker"))
+        #expect(!view.contains("onboardingSigninKicker"))
+        #expect(!view.contains("OB.kicker"))
         #expect(!view.contains("\"あしたの9:00に、ひらく\""))
         #expect(view.contains("昨日を共有する"))        // 見出しは 質問17②まで 変えない
     }

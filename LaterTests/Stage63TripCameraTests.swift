@@ -257,7 +257,7 @@ struct Stage63TripCameraTests {
         #expect(!TagCandidateRules.flows(voiceOver: false, reduceMotion: true))
     }
 
-    @Test("Trip を つくる の 段は 向きが 交互 ・ 0件の Trip も 同じ 流れる 列")
+    @Test("Trip を つくる の 段は 向きが 交互(v173:0件の Trip には 流れる 列を 出さない)")
     func chipRowsAlternate() throws {
         let dirs = TripNewV143Rules.Rows.all.map(\.reverse)
         #expect(dirs.count >= 2)
@@ -268,7 +268,7 @@ struct Stage63TripCameraTests {
         let new = try #require(files.first { $0.path == "Today/V134/TripNewV143.swift" }).lines.joined(separator: "\n")
         #expect(new.contains("MarqueeChipRow("))
         let hub = try #require(files.first { $0.path == "Today/V64/TripHubView.swift" }).lines.joined(separator: "\n")
-        #expect(hub.contains("MarqueeChipRow("))
+        #expect(!hub.contains("MarqueeChipRow("), "v173:0件は 券 1枚が 主役")
         let row = try #require(files.first { $0.path == "Camera/Views/MarqueeRow.swift" }).lines.joined(separator: "\n")
         #expect(row.contains("PausableTimeline("), "流す 時計は 止められる 入口 だけ")
         #expect(row.contains("onScrollVisibilityChange"), "画面の 外では 止める")

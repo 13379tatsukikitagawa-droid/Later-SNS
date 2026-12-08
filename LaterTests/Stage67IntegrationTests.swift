@@ -219,14 +219,14 @@ struct Stage67IntegrationTests {
 
     // MARK: A5
 
-    @Test("A5 Trip 0件の 流れる チップは 見えて いて 夜で ない 時 だけ 動く ・ iOS 18〜25 の 見えない タブには 見えない と わたす")
+    @Test("A5(v173)Trip 0件の 券が 入って くる 動きは 見えた 時に 1回 ・ iOS 18〜25 の 見えない タブには 見えない と わたす")
     func hiddenTabStopsChips() {
-        #expect(TripHubFlowS67.flows(visible: true, night: false))
-        #expect(!TripHubFlowS67.flows(visible: false, night: false), "見えない タブ(透明で のこる)では 止める")
-        #expect(!TripHubFlowS67.flows(visible: true, night: true))
         guard let home = Stage67Source.code("Today/V134/HomeV134View.swift"),
               let hub = Stage67Source.code("Today/V64/TripHubView.swift") else { return }
-        #expect(hub.contains("flows: TripHubFlowS67.flows(visible: visible, night: DailyWindow.isNight(now, calendar: cal))"))
+        #expect(hub.contains("visible: visible,"), "0件の 画面に 見えて いるかを わたす")
+        #expect(hub.contains("guard visible, !landed else { return }"), "見えない 間は 待つ ・ 1回 だけ")
+        #expect(hub.contains("if reduceMotion { landed = true }"), "視差効果を減らす では 動かさない")
+        #expect(!hub.contains("repeatForever"), "くり返しの 動きは ない")
         // 2つの 根(iOS 26 の TabView ・ 18〜25 の 重ね)の どちらも Trip の タブを えらんで いる 時 だけ true
         #expect(home.components(separatedBy: "visible: tab == 1)").count - 1 == 2)
         #expect(home.contains(".environment(\\.ltOnScreen, layerOnScreen && tab == 0)"))

@@ -2,7 +2,7 @@ import SwiftUI
 
 // 段階58(4-B):Trip の 券は これ 1つ。0件 ・ 一覧 ・ 部屋 ・ 設定 ・ おわる ・ 搭乗ゲート で 同じ 部品を 使う。
 // 言葉は 0件の 紙の 搭乗券(ユーザーが 決めた 形)に そろえる:
-//   紙(ZeroPaperV172)・ 左右の 切りこみ ・ 点線の 切り取り線 ・「LATTAG TRIP」の スタンプ字 ・
+//   紙(TripPassPaper ・ v173 で 封筒と 同じ 紙に)・ 左右の 切りこみ ・ 点線の 切り取り線 ・「LATTAG TRIP」の スタンプ字 ・
 //   Barlow の 大きな コード(OSA / WHERE TO?)・ SF の 名前 ・ 黒い 札(いま の Trip は ライムの 点)。
 // 大きさは large / medium / small の 3つ だけ。傾けるのは 0件の 紙 だけ(呼ぶ 側で `TripPassRules.tilt`)。
 
@@ -73,6 +73,30 @@ struct TripPassField: View {
     }
 }
 
+/// v173:券の 紙(0件の 主役 ・ 一覧 ・ 部屋 ・ ゲート で 同じ)。0人 Home の 封筒と 同じ 紙:
+/// クリームの 階調 + 1回 だけ 描いた 粒子と 繊維の 絵(並べて 敷く ・ 毎コマ 計算しない)+ 紙の ゆるい 反りに 当たる 光の 帯
+struct TripPassPaper: View {
+    var body: some View {
+        ZStack {
+            ZeroPaperV172(sheen: true)
+            Image(uiImage: ZeroPaperTextureV172.grain).resizable(resizingMode: .tile)
+            LinearGradient(stops: ZeroEnvelopeLayerV172.curlSheen, startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 券の ふち:上は 光、下は 少し 沈む(紙の 厚み)
+struct TripPassEdge: View {
+    var shape: TripPassShape
+    var body: some View {
+        shape.stroke(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.15), LTColor.chekiInkV169.opacity(0.18)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// 切り取り線(点線)。左右の 切りこみは 券の 形(TripPassShape)が 同じ 高さで 抜く
 struct TripPassPerforation: View {
     var body: some View {
@@ -120,7 +144,7 @@ struct TripPass<Stub: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: frameAlignment)
         .coordinateSpace(name: Self.space)
-        .background { ZeroPaperV172(sheen: true) }
+        .background { TripPassPaper() }
         .overlay {
             if TripPassRules.innerLine(size) {
                 RoundedRectangle(cornerRadius: TripPassRules.radius - 9, style: .continuous).inset(by: 9)
@@ -128,10 +152,11 @@ struct TripPass<Stub: View>: View {
                     .accessibilityHidden(true)
             }
         }
-        .overlay { shape.stroke(LinearGradient(colors: [.white.opacity(0.7), .clear, LTColor.chekiInkV169.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 1).accessibilityHidden(true) }
+        .overlay { TripPassEdge(shape: shape) }
         .clipShape(shape)
         .contentShape(shape)
         .compositingGroup()
+        .shadow(color: .black.opacity(0.45), radius: 1.2, y: 1)                                       // v173:近い 影(紙の ふち)
         .shadow(color: .black.opacity(0.55), radius: TripPassRules.shadowRadius(size), y: TripPassRules.shadowRadius(size) * 0.75)
     }
 

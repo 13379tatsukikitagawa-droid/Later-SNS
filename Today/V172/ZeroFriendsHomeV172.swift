@@ -1,18 +1,18 @@
 import SwiftUI
 import UIKit
-import CoreImage
 
 // v172 C2:友だち 0人の Home = 封筒 + 封蝋(ユーザーの 決定 2026-12-07。v169 の まんなかの チェキ と［撮って招待］・ v159 の 舞台を 置きかえる)。
-// 正解:Reference/v172/DESIGN_SPEC_v172_zero_friends_B.md と モック home0_C2.html。
-// ・上から:見出し「Open it together.」+ 1行 → 封筒(撮る前 = ひらいて 自分の チェキ ・ 撮った後 = 閉じて 封蝋 9:00)→ 小さな 手がかり「タップして送る」
-// ・封筒 全体 = よぶ シート(⑥ は お知らせ)、チェキ = 撮る。ボタンは 置かない。ライムは 切手 1つ
-// ・くり返しの 動きは 無し。封が 閉じる 動きは 撮った 時に 1回(0.5秒 ・ 視差効果を減らす では 切りかえ)
+// 正解:Reference/v172/DESIGN_SPEC_v172_zero_friends_B.md と モック home0_C2.html(閉じた 封筒 = C2_shot.png)。
+// ・上から:見出し「Open it together.」+ 1行 → 閉じた 封筒(封蝋 9:00)→ 小さな 手がかり「タップして送る」
+// ・封筒は いつも 閉じて いる(ユーザーの 決定 2026-12-08:中から 何も 出さない 方が かっこいい)。チェキは 出さない
+// ・封筒 全体 = 1つの ボタン(よぶ シート ・ ⑥ は お知らせ)。撮る 入口は 下の # の レンズ。ライムは 切手 1つ
+// ・くり返しの 動きは 無し。押すと 紙が 机に しずみ(2pt)、遠い 影が うすく なり、封蝋が 少し 持ち上がる
 // ・人数 ・ 名前 ・ 友だち前の 相手の 写真は 出さない
 
 // MARK: - 状態(①〜⑥)
 
 enum ZeroFriendsStateV172 {
-    /// 左の チェキ:① 撮る前 ② 1〜2枚 撮った(封)③ 3枚 撮りきった(封)④ 9:00 後 ・ きのうの 1枚が まだ 封
+    /// 自分の 今日:① 撮る前 ② 1〜2枚 撮った ③ 3枚 撮りきった ④ 9:00 後 ・ きのうの 1枚が まだ 封
     enum Left: Equatable { case ready, sealed, full, yesterday }
     struct State: Equatable {
         var left: Left
@@ -25,36 +25,11 @@ enum ZeroFriendsStateV172 {
         return State(left: left, inbox: inboxCount > 0)
     }
 
-    /// 左を 押した 時
-    enum Tap: Equatable { case shoot, notYet, notYetFull }
-    static func tap(_ l: Left) -> Tap {
-        switch l {
-        case .ready, .yesterday: .shoot
-        case .sealed: .notYet
-        case .full: .notYetFull
-        }
-    }
-    static func isShootable(_ l: Left) -> Bool { tap(l) == .shoot }
-
     static func sub(_ l: Left) -> String {
         switch l {
         case .ready: LTCopy.zeroSub
         case .sealed, .full: LTCopy.zeroSubShot
         case .yesterday: LTCopy.zeroSubYesterday
-        }
-    }
-    static func windowText(_ l: Left) -> String {
-        switch l {
-        case .ready: LTCopy.zeroChekiTap
-        case .sealed, .full: LTCopy.zeroChekiSealed
-        case .yesterday: LTCopy.zeroChekiYesterday
-        }
-    }
-    static func a11y(_ l: Left) -> String {
-        switch l {
-        case .ready: LTCopy.zeroChekiA11yReady
-        case .sealed, .full: LTCopy.zeroChekiA11ySealed
-        case .yesterday: LTCopy.zeroChekiA11yYesterday
         }
     }
     /// 封筒を 押した 時の 名前(読み上げ)と 説明
@@ -64,10 +39,8 @@ enum ZeroFriendsStateV172 {
     static func toLine(inbox: Bool) -> String { inbox ? LTCopy.zeroEnvelopeToInbox : LTCopy.zeroEnvelopeToEmpty }
     /// 封筒の 下の 手がかり(点滅 しない)
     static func tapHint(inbox: Bool) -> String { inbox ? LTCopy.zeroEnvelopeTapInbox : LTCopy.zeroEnvelopeTap }
-    /// 封筒が ひらいて チェキが 出て いる(撮れる 時)。撮った あと(② ③)は 閉じて 封蝋
-    static func isOpen(_ l: Left) -> Bool { isShootable(l) }
 
-    /// 窓の 右下の 日付(その 1枚が ひらく 日):きのうの 1枚 = きょう。ほか = 9:00 より 前なら きょう、後なら あした
+    /// 消印の 日(その 1枚が ひらく 日):きのうの 1枚 = きょう。ほか = 9:00 より 前なら きょう、後なら あした
     static func stampDate(now: Date, left: Left, calendar: Calendar = .current) -> Date {
         let today = calendar.startOfDay(for: now)
         if left == .yesterday || calendar.component(.hour, from: now) < 9 { return today }
@@ -89,10 +62,8 @@ enum ZeroFriendsLayoutV172 {
     static let baseHeight: CGFloat = 560
     /// 封筒(見本 328×200)
     static let envW: CGFloat = 328, envH: CGFloat = 200
-    /// ひらいた ふたと チェキが 封筒の 上に 出る ぶん(閉じた 時は 小さい)
-    static let openRoom: CGFloat = 108, closedRoom: CGFloat = 20
-    /// チェキ(窓 100 + ふち)
-    static let chekiW: CGFloat = 112, chekiH: CGFloat = 164
+    /// 封筒の 上の あき(傾き ・ 封蝋の 影の ぶん)
+    static let roomAbove: CGFloat = 20
     static let headingLarge: CGFloat = 48, headingSmall: CGFloat = 40
     static let minEdge: CGFloat = 12
     static let sideMargin: CGFloat = 31
@@ -105,31 +76,29 @@ enum ZeroFriendsLayoutV172 {
         var heading: CGFloat
         var envW: CGFloat { ZeroFriendsLayoutV172.envW * k }
         var envH: CGFloat { ZeroFriendsLayoutV172.envH * k }
-        var chekiW: CGFloat { ZeroFriendsLayoutV172.chekiW * k }
-        var chekiH: CGFloat { ZeroFriendsLayoutV172.chekiH * k }
-        func room(open: Bool) -> CGFloat { (open ? ZeroFriendsLayoutV172.openRoom : ZeroFriendsLayoutV172.closedRoom) * k }
+        var room: CGFloat { ZeroFriendsLayoutV172.roomAbove * k }
         /// 説明 → 封筒の 上の あき
         var gap: CGFloat { 24 * k }
         /// 封筒 → 手がかり の 1行
         var hintGap: CGFloat { 22 * k }
     }
 
-    /// 字が ふつうの 大きさの 時の 高さ(見出し + 12 + 説明 20 + あき + ひらいた 封筒 + 手がかり + 上下の 最小の あき)
-    static func required(_ m: Metrics) -> CGFloat {
-        m.heading + 12 + 20 + m.gap + m.room(open: true) + m.envH + m.hintGap + 17 + minEdge * 2
+    /// 中身の 高さ(字が ふつうの 大きさ)。あきを 決める ために 使う
+    static func content(_ m: Metrics) -> CGFloat {
+        m.heading + 12 + 20 + m.room + m.envH + m.hintGap + 17
     }
 
-    /// 中身の 高さ(その 状態の 封筒 ・ 字が ふつうの 大きさ)。あきを 決める ために 使う
-    static func content(_ m: Metrics, open: Bool) -> CGFloat {
-        m.heading + 12 + 20 + m.room(open: open) + m.envH + m.hintGap + 17
+    /// 入る ために いる 高さ(中身 + 説明 → 封筒の 最小の あき + 上下の 最小の あき)
+    static func required(_ m: Metrics) -> CGFloat {
+        content(m) + m.gap + minEdge * 2
     }
 
     /// 縦の あき(段階45):のこりを「見出しの 上 ・ 説明 → 封筒 ・ 手がかりの 下」の 3つに そろえて 分ける。
     /// まんなかは 24k 〜 64k(封筒と 見出しが はなれすぎない)。上と 下は のこりを 半分ずつ(Spacer)
     static let midMax: CGFloat = 64
-    static func midGap(available h: CGFloat, _ m: Metrics, open: Bool) -> CGFloat {
+    static func midGap(available h: CGFloat, _ m: Metrics) -> CGFloat {
         guard h > 0 else { return m.gap }
-        let free = max(0, h - content(m, open: open) - minEdge * 2)
+        let free = max(0, h - content(m) - minEdge * 2)
         return min(midMax * m.k, max(m.gap, free / 3))
     }
 
@@ -143,29 +112,15 @@ enum ZeroFriendsLayoutV172 {
     }
 }
 
-/// 封が 閉じる 動き:撮った 時に 1回 だけ(0.5秒 ・ くり返さない ・ 視差効果を減らす では 切りかえ だけ)
+/// 動き:くり返さない。視差効果を減らす では 切りかえ だけ
 enum ZeroEnvelopeMotionV172 {
-    static let close = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)
-    static func animation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : close }
-    /// 押した 時:封筒は 2 しずみ、封蝋は 2 持ち上がる
+    /// 状態が かわる 時(説明の 1行 ・ TO の 欄)
+    static let change = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)
+    static func animation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : change }
+    /// 押した 時:封筒は 2 しずみ、封蝋は 2 持ち上がる。遠い 影は うすく なる(紙が 机に 近づく ・ 不透明度 だけ)
     static let sink: CGFloat = 2, sealLift: CGFloat = 2
-}
-
-/// ② の 窓:自分の 写真を 1回 だけ ぼかして 使う(毎コマ 計算しない)
-enum ZeroFriendsBlurV172 {
-    @MainActor private static var cache: (ObjectIdentifier, UIImage)?
-    private static let ci = CIContext()
-    @MainActor static func sealed(_ src: UIImage) -> UIImage? {
-        if let c = cache, c.0 == ObjectIdentifier(src) { return c.1 }
-        guard let cg = src.cgImage else { return nil }
-        let input = CIImage(cgImage: cg)
-        let sigma = Double(max(cg.width, cg.height)) / 18
-        let out = input.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: input.extent)
-        guard let img = ci.createCGImage(out, from: input.extent) else { return nil }
-        let u = UIImage(cgImage: img)
-        cache = (ObjectIdentifier(src), u)
-        return u
-    }
+    static let shadowRest: Double = 0.55, shadowPressed: Double = 0.3
+    static func press(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .easeOut(duration: 0.12) }
 }
 
 // MARK: - 画面
@@ -173,10 +128,8 @@ enum ZeroFriendsBlurV172 {
 struct ZeroFriendsHomeV172: View {
     var state: ZeroFriendsStateV172.State
     var myName: String
-    var todayPhoto: UIImage?
     var now: Date
     var safeTop: CGFloat = 0
-    var onShoot: () -> Void
     var onInvite: () -> Void
     var onInbox: () -> Void
 
@@ -192,22 +145,21 @@ struct ZeroFriendsHomeV172: View {
         if #unavailable(iOS 26.0) { v -= HomeV134Rules.bottomBarInset(safeBottom: 0) - 10 }       // 自作の 下の バーは スクロールの 上に 重なる
         return max(0, v - topInset)
     }
-    private var open: Bool { ZeroFriendsStateV172.isOpen(state.left) }
 
     var body: some View {
         let m = ZeroFriendsLayoutV172.metrics(available: available, width: visible.width > 0 ? visible.width : 390)
         VStack(spacing: 0) {
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
             header(m)
-            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m, open: open))
-            ZeroEnvelopeV172(state: state, myName: myName, todayPhoto: todayPhoto, now: now, k: m.k,
-                             onShoot: onShoot, onInvite: onInvite, onInbox: onInbox)
+            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m))
+            ZeroEnvelopeV172(state: state, myName: myName, now: now, k: m.k, onInvite: onInvite, onInbox: onInbox)
             Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
                 .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
+                .contentTransition(.opacity)
                 .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
         }
-        .animation(ZeroEnvelopeMotionV172.animation(reduceMotion: reduceMotion), value: open)
+        .animation(ZeroEnvelopeMotionV172.animation(reduceMotion: reduceMotion), value: state)
         .frame(maxWidth: .infinity)
         .frame(minHeight: available > 0 ? available : nil)
         .padding(.top, topInset)
@@ -237,101 +189,65 @@ struct ZeroFriendsHomeV172: View {
     }
 }
 
-// MARK: - 封筒(C2 ・ 撮る前 = ひらいて チェキ ・ 撮った後 = 閉じて 封蝋 9:00)
+// MARK: - 封筒(C2 ・ いつも 閉じて 封蝋 9:00)
 
-/// 押せる 所は 2つ:封筒 全体(よぶ シート ・ ⑥ は お知らせ)と、ひらいて いる 時の チェキ(撮る)。
+/// 封筒 全体が 1つの ボタン(よぶ シート ・ ⑥ は お知らせ)。中からは 何も 出さない。
 /// かざりは 封蝋(控えめな 黒)と ライムの 切手(# ・ この 画面の ライムは これ 1つ)+ 切手に かかる うすい 消印(ひらく 日)。
-/// ひらいた 時は 黒い 内紙(# の 地紋)だけ。紙の 粒子 ・ 地紋は 1回 だけ 描いた 絵(ZeroPaperTextureV172)
-/// 名前は ふつうの ゴシック 太字(ユーザーの 決定 2026-12-08 ・ 明朝に しない)
+/// 紙の 粒子は 1回 だけ 描いた 絵(ZeroPaperTextureV172)。名前は ふつうの ゴシック 太字(ユーザーの 決定 2026-12-08 ・ 明朝に しない)
 struct ZeroEnvelopeV172: View {
     var state: ZeroFriendsStateV172.State
     var myName: String
-    var todayPhoto: UIImage?
     var now: Date
     var k: CGFloat = 1
-    var onShoot: () -> Void
     var onInvite: () -> Void
     var onInbox: () -> Void
 
-    @State private var pressed = false
-    private var open: Bool { ZeroFriendsStateV172.isOpen(state.left) }
     private var m: ZeroFriendsLayoutV172.Metrics { .init(k: k, heading: 0) }
-    private var primary: () -> Void { state.inbox ? onInbox : onInvite }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            // ① 裏 と ひらいた ふた(絵 だけ。押す 所は ③ の 前 と ② の チェキ)
-            ZeroEnvelopeLayerV172(part: .back, open: open, inbox: state.inbox, name: myName, k: k).frame(width: m.envW, height: m.envH)
-                .offset(y: pressed ? ZeroEnvelopeMotionV172.sink : 0)
-                .padding(.top, m.room(open: open))
-                .allowsHitTesting(false).accessibilityHidden(true)
-
-            // ② チェキ:ひらいて いる 時は 封筒の 口から 出て いて 押すと 撮る。閉じると 封筒の 中へ(offset だけ)
-            if open {
-                Button { onShoot() } label: {
-                    ZeroChekiV172(left: state.left, name: myName, photo: todayPhoto, stamp: CoverRulesV161.stamp(ZeroFriendsStateV172.stampDate(now: now, left: state.left)), k: k)
-                        .frame(width: m.chekiW, height: m.chekiH)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressScaleV147(scale: 0.97))
-                .rotationEffect(.degrees(-4))
-                .padding(.top, m.room(open: true) - 78 * k)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(ZeroFriendsStateV172.a11y(state.left))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("zero.cheki")
-                .transition(.offset(y: 96 * k).combined(with: .opacity))
-            }
-
-            // ③ 前(ポケット ・ 閉じた ふた ・ 封蝋 ・ 切手 ・ FROM / TO)。ひらいて いる 時は V の 切れこみを 押しても チェキに とどく
-            Button { primary() } label: {
-                ZeroEnvelopeLayerV172(part: .front, open: open, inbox: state.inbox, name: myName, k: k,
-                                      postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)))
-                    .frame(width: m.envW, height: m.envH)
-                    .environment(\.envelopePressedV172, pressed)
-                    .contentShape(open ? AnyShape(ZeroPocketShapeV172()) : AnyShape(Rectangle()))
-            }
-            .buttonStyle(ZeroEnvelopePressV172 { pressed = $0 })
-            .offset(y: pressed ? ZeroEnvelopeMotionV172.sink : 0)
-            .padding(.top, m.room(open: open))
-            .accessibilityLabel(ZeroFriendsStateV172.cta(inbox: state.inbox))
-            .accessibilityHint(ZeroFriendsStateV172.hint(inbox: state.inbox))
-            .accessibilityIdentifier("zero.envelope")
+        Button { state.inbox ? onInbox() : onInvite() } label: {
+            ZeroEnvelopeLayerV172(inbox: state.inbox, name: myName, k: k,
+                                postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)))
+                .frame(width: m.envW, height: m.envH)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(ZeroEnvelopePressV172())
+        .padding(.top, m.room)
         .rotationEffect(.degrees(ZeroFriendsLayoutV172.tilt))
         .frame(maxWidth: .infinity)
+        .accessibilityLabel(ZeroFriendsStateV172.cta(inbox: state.inbox))
+        .accessibilityHint(ZeroFriendsStateV172.hint(inbox: state.inbox))
+        .accessibilityIdentifier("zero.envelope")
     }
 }
 
-/// 押した 瞬間に 振動 1つ。しずむ 動きは 封筒 全体(裏 と 前)で そろえる
+/// 押した 瞬間に 振動 1つ。しずむ ・ 影 ・ 封蝋の 動きは 絵の 中で 押した 状態を 読む(視差効果を減らす では 切りかえ だけ)
 struct ZeroEnvelopePressV172: ButtonStyle {
-    var onPress: (Bool) -> Void = { _ in }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .environment(\.envelopePressedV172, configuration.isPressed)
+            .animation(ZeroEnvelopeMotionV172.press(reduceMotion: reduceMotion), value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { _, pressed in
                 if pressed { Haptics.play(.invitePress) }
-                withAnimation(.easeOut(duration: 0.12)) { onPress(pressed) }
             }
     }
 }
 private struct EnvelopePressedKeyV172: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var envelopePressedV172: Bool { get { self[EnvelopePressedKeyV172.self] } set { self[EnvelopePressedKeyV172.self] = newValue } } }
 
-/// 封筒の 絵。裏(裏 ・ ひらいた ふた)と 前(ポケット ・ 閉じた ふた ・ 封蝋 ・ 切手 ・ FROM / TO)に 分けて、間に チェキを はさむ
+/// 閉じた 封筒の 絵:机に 落ちる 影 → 紙(ポケットの 折り ・ 閉じた ふた)→ 封蝋 ・ 切手 ・ 消印 ・ FROM / TO
 struct ZeroEnvelopeLayerV172: View {
-    enum Part { case back, front }
-    var part: Part
-    var open: Bool
     var inbox: Bool
     var name: String
     var k: CGFloat
-    /// 消印の 日付(閉じた 前 だけ。空なら 出さない)
+    /// 消印の 日付(空なら 出さない)
     var postmark: String = ""
     @Environment(\.envelopePressedV172) private var pressed
 
     /// ふたの 深さ(封蝋は この 先に のる)
     static let flapDepth: CGFloat = 0.52
-    /// 紙の 角丸(裏 ・ 前 で そろえる)
+    /// 紙の 角丸
     static let corner: CGFloat = 3
     private var paperShape: RoundedRectangle { RoundedRectangle(cornerRadius: Self.corner, style: .continuous) }
     /// 閉じた ふた:上は 光、先は 少し 沈む
@@ -344,6 +260,10 @@ struct ZeroEnvelopeLayerV172: View {
         Gradient.Stop(color: LTColor.chekiInkV169.opacity(0.015), location: 0), Gradient.Stop(color: LTColor.chekiInkV169.opacity(0.075), location: 0.36),
         Gradient.Stop(color: LTColor.chekiInkV169.opacity(0.075), location: 0.64), Gradient.Stop(color: LTColor.chekiInkV169.opacity(0.015), location: 1),
     ]
+    /// 折りが 消えて いく 所(上 → 下 ・ 宛名の 上で 消える)
+    static let foldFade: [Gradient.Stop] = [
+        Gradient.Stop(color: .black, location: 0.42), Gradient.Stop(color: .black.opacity(0), location: 0.7),
+    ]
     /// 紙の ゆるい 反りに 当たる 光の 帯(左上 → 右下)
     static let curlSheen: [Gradient.Stop] = [
         Gradient.Stop(color: .white.opacity(0), location: 0.3), Gradient.Stop(color: .white.opacity(0.16), location: 0.55),
@@ -354,65 +274,55 @@ struct ZeroEnvelopeLayerV172: View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             let flapH = h * Self.flapDepth
-            let rim = 6 * k                                                                      // 内紙の まわりに のこす 紙の ふち
+            let sink = pressed ? ZeroEnvelopeMotionV172.sink : 0
             ZStack(alignment: .topLeading) {
-                if part == .back {
-                    // 裏:紙 + 落ちる 影(近い 影 と 遠い 影)
-                    ZeroEnvelopePaperV172(tone: .back).clipShape(paperShape)
-                        .shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)
-                        .shadow(color: .black.opacity(0.55), radius: 26, y: 20)
-                    // 内がわの 壁:黒い 内紙(# の 地紋)。ひらいた 時に V の 口から 見える
-                    ZeroLinerV172().padding(.horizontal, rim).frame(width: w, height: h * 0.72, alignment: .top)
-                        .opacity(open ? 1 : 0)
-                    // ひらいた ふたの 内がわ:紙の ふちを のこして 内紙(折り目に 近い ほど 暗い)
-                    ZStack(alignment: .top) {
-                        ZeroEnvelopePaperV172(tone: .inside).clipShape(ZeroFlapShapeV172())
-                        ZeroLinerV172().clipShape(ZeroFlapShapeV172()).padding(.horizontal, rim).padding(.bottom, rim * 1.7)
-                        Rectangle().fill(.black.opacity(0.45)).frame(height: 0.75)                    // 折り目
-                    }
-                    .frame(height: flapH)
-                    .scaleEffect(x: 1, y: -1, anchor: .top).opacity(open ? 1 : 0)
-                } else {
-                    pocket
-                        .compositingGroup()
-                        .shadow(color: .black.opacity(open ? 0.3 : 0), radius: 3, y: -1)              // ひらいた 時:口の ふちが チェキに 落とす 影
-                    // 閉じた ふた:上は 光、先は 少し 沈む。ふたの 下に やわらかい 影
-                    ZStack(alignment: .top) {
-                        ZeroFlapShapeV172().fill(LTColor.chekiInkV169.opacity(0.26)).blur(radius: 4).offset(y: 3)
-                        ZeroEnvelopePaperV172(tone: .flap)
-                            .overlay { LinearGradient(stops: Self.flapLight, startPoint: .top, endPoint: .bottom) }
-                            .clipShape(ZeroFlapShapeV172())
-                            .overlay { ZeroFlapShapeV172().stroke(.white.opacity(0.7), lineWidth: 0.6) }
-                    }
-                    .frame(height: flapH)
-                    .scaleEffect(x: 1, y: open ? -1 : 1, anchor: .top).opacity(open ? 0 : 1)
+                // 机に 落ちる 遠い 影(ぼかしは 決まった 半径 ・ 押すと 不透明度 だけ 下げる ・ 紙と 一緒に しずまない)
+                paperShape.fill(.black).blur(radius: 22 * k).offset(y: 18 * k).padding(.horizontal, 6 * k)
+                    .opacity(pressed ? ZeroEnvelopeMotionV172.shadowPressed : ZeroEnvelopeMotionV172.shadowRest)
+                ZStack(alignment: .topLeading) {
+                    pocket.shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)                     // 近い 影(紙の 厚み)
+                    flap.frame(height: flapH)
                     ZeroSealV172(k: k).position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
-                        .opacity(open ? 0 : 1)
-                    ZeroStampV172(k: k).position(x: w - 36 * k, y: 36 * k).opacity(open ? 0 : 1)
+                    ZeroStampV172(k: k).position(x: w - 36 * k, y: 36 * k)
                     if !postmark.isEmpty {
                         // 消印:輪の まんなかが 切手の 左下に かかる(輪 + 波線 = 1つの 印)
-                        ZeroPostmarkV172(date: postmark, k: k).position(x: w - 83 * k, y: 56 * k).opacity(open ? 0 : 1)
+                        ZeroPostmarkV172(date: postmark, k: k).position(x: w - 83 * k, y: 56 * k)
                     }
                     address(w: w, h: h)
                 }
+                .offset(y: sink)
             }
         }
     }
 
-    /// 前の ポケット:左右の 三角は 折り目に 向かって 少し 沈み、下の ふたは 上から 光。折り目は やわらかい 影 + 光の 線。
+    /// 封筒の 体:左右の 三角は 折り目に 向かって 少し 沈み、下の ふたは 上から 光。折り目は やわらかい 影 + 光の 線。
     /// 紙の ふちは 上が 明るく 下が 暗い(厚み)。右下へ うすい 光の 帯(紙の ゆるい 反り)
     private var pocket: some View {
         ZStack {
             ZeroEnvelopePaperV172(tone: .front)
-            ZeroPocketSidesV172().fill(LinearGradient(stops: Self.sideShade, startPoint: .leading, endPoint: .trailing))
+            // 折り(左右の 三角 ・ 折り目)は 下へ 行くほど 消える:宛名は 何も ない 紙の 上に のる
+            ZStack {
+                ZeroPocketSidesV172().fill(LinearGradient(stops: Self.sideShade, startPoint: .leading, endPoint: .trailing))
+                ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.16), lineWidth: 1.6).blur(radius: 1.2)
+                ZeroPocketFoldsV172().stroke(.white.opacity(0.75), lineWidth: 0.6).offset(y: 0.8)
+                ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.1), lineWidth: 0.4)
+            }
+            .mask { LinearGradient(stops: Self.foldFade, startPoint: .top, endPoint: .bottom) }
             LinearGradient(stops: Self.curlSheen, startPoint: .topLeading, endPoint: .bottomTrailing)
-            ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.16), lineWidth: 1.6).blur(radius: 1.2)
-            ZeroPocketFoldsV172().stroke(.white.opacity(0.75), lineWidth: 0.6).offset(y: 0.8)
-            ZeroPocketFoldsV172().stroke(LTColor.chekiInkV169.opacity(0.1), lineWidth: 0.4)
             paperShape.strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .white.opacity(0.2), LTColor.chekiInkV169.opacity(0.2)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
         }
-        .clipShape(ZeroPocketShapeV172())
         .clipShape(paperShape)
+    }
+
+    /// 閉じた ふた:上は 光、先は 少し 沈む。ふたの 下に やわらかい 影(1回 だけ ぼかす ・ 動かさない)
+    private var flap: some View {
+        ZStack(alignment: .top) {
+            ZeroFlapShapeV172().fill(LTColor.chekiInkV169.opacity(0.26)).blur(radius: 4).offset(y: 3)
+            ZeroEnvelopePaperV172(tone: .flap)
+                .overlay { LinearGradient(stops: Self.flapLight, startPoint: .top, endPoint: .bottom) }
+                .clipShape(ZeroFlapShapeV172())
+                .overlay { ZeroFlapShapeV172().stroke(.white.opacity(0.7), lineWidth: 0.6) }
+        }
     }
 
     /// 宛名書き:FROM / TO は 小さな 大文字(字間 広め)・ 名前は ふつうの ゴシック 太字(SF Pro + ヒラギノ)・ 細い 罫線
@@ -425,6 +335,7 @@ struct ZeroEnvelopeLayerV172: View {
             line(LTCopy.zeroEnvelopeTo) {
                 Text(ZeroFriendsStateV172.toLine(inbox: inbox)).font(LTFont.fixed(max(13, 14 * k), weight: inbox ? .bold : .medium))
                     .foregroundStyle(inbox ? LTColor.chekiInkV169 : LTColor.paperInk2)
+                    .contentTransition(.opacity)
             }
         }
         .padding(.leading, 24 * k).padding(.trailing, 28 * k).padding(.bottom, 18 * k)
@@ -444,9 +355,9 @@ struct ZeroEnvelopeLayerV172: View {
 }
 
 /// 封筒の 紙:クリームの 縦の 階調 + 1回 だけ 描いた 粒子と 繊維の 絵を 敷く(毎コマ 計算しない)+ 角の うすい 陰。
-/// ふた(.flap)は 先まで 明るく、内がわ(.inside)と 裏(.back)は 1段 暗い。ZeroPaperV172(Trip の パス)は そのまま
+/// ふた(.flap)は 先まで 明るい。ZeroPaperV172(Trip の パス)は そのまま
 struct ZeroEnvelopePaperV172: View {
-    enum Tone { case front, flap, back, inside }
+    enum Tone { case front, flap }
     var tone: Tone
     static let sheetStops: [Gradient.Stop] = [
         Gradient.Stop(color: LTColor.paperTopV169, location: 0), Gradient.Stop(color: LTColor.paperMidV169, location: 0.55),
@@ -461,11 +372,6 @@ struct ZeroEnvelopePaperV172: View {
             LinearGradient(stops: tone == .flap ? Self.flapStops : Self.sheetStops, startPoint: .top, endPoint: .bottom)
             Image(uiImage: ZeroPaperTextureV172.grain).resizable(resizingMode: .tile)
             RadialGradient(colors: [.clear, LTColor.chekiInkV169.opacity(0.08)], center: UnitPoint(x: 0.4, y: 0.12), startRadius: 90, endRadius: 360)
-            switch tone {
-            case .back: Color.black.opacity(0.12)
-            case .inside: Color.black.opacity(0.08)
-            case .front, .flap: EmptyView()
-            }
         }
         .allowsHitTesting(false)
     }
@@ -496,19 +402,6 @@ enum ZeroPaperTextureV172 {
         }
     }
 
-    /// 内紙の 地紋:小さな # を ななめの 格子に(白で 描き、使う 側で うすく する)。18pt 四方
-    @MainActor static let liner: UIImage = render(side: 18) { c, s in
-        c.setStrokeColor(UIColor.white.cgColor); c.setLineWidth(0.6); c.setLineCap(.round)
-        for (x, y) in [(s / 2, s / 2), (0, 0), (s, 0), (0, s), (s, s)] as [(CGFloat, CGFloat)] {
-            let a: CGFloat = 2.1, g: CGFloat = 0.95, lean: CGFloat = 0.45
-            c.move(to: CGPoint(x: x - a, y: y - g)); c.addLine(to: CGPoint(x: x + a, y: y - g))
-            c.move(to: CGPoint(x: x - a, y: y + g)); c.addLine(to: CGPoint(x: x + a, y: y + g))
-            c.move(to: CGPoint(x: x - g + lean, y: y - a)); c.addLine(to: CGPoint(x: x - g - lean, y: y + a))
-            c.move(to: CGPoint(x: x + g + lean, y: y - a)); c.addLine(to: CGPoint(x: x + g - lean, y: y + a))
-        }
-        c.strokePath()
-    }
-
     private static func render(side: CGFloat, _ draw: (CGContext, CGFloat) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 2; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { draw($0.cgContext, side) }
@@ -525,18 +418,6 @@ struct ZeroLCGV172 {
     mutating func next() -> CGFloat {
         seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
         return CGFloat((seed >> 33) & 0xFF_FFFF) / CGFloat(0xFF_FFFF)
-    }
-}
-
-/// 封筒の 内紙:黒に # の 地紋(うすく)。折り目に 近い ほど 暗い
-struct ZeroLinerV172: View {
-    var body: some View {
-        ZStack {
-            LTColor.chekiInkV169
-            Image(uiImage: ZeroPaperTextureV172.liner).resizable(resizingMode: .tile).opacity(0.11)
-            LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .center)
-        }
-        .allowsHitTesting(false)
     }
 }
 
@@ -631,17 +512,6 @@ struct ZeroFlapShapeV172: Shape {
         p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
         p.addLine(to: CGPoint(x: r.midX + r.width * 0.035, y: r.maxY - r.height * 0.035))
         p.addQuadCurve(to: CGPoint(x: r.midX - r.width * 0.035, y: r.maxY - r.height * 0.035), control: CGPoint(x: r.midX, y: r.maxY))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// 前の ポケット:左右の 三角 + 下
-struct ZeroPocketShapeV172: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * 0.52))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
         p.closeSubpath()
         return p
     }
@@ -791,90 +661,6 @@ struct ZeroFriendsHeadingV172: View {
         .foregroundStyle(.white).lineLimit(1).fixedSize()
     }
 }
-
-// MARK: - 自分の チェキ(v169 の 紙 ・ 封筒から 出て いる)
-
-struct ZeroChekiV172: View {
-    var left: ZeroFriendsStateV172.Left
-    var name: String
-    var photo: UIImage?
-    var stamp: String
-    var k: CGFloat = 1
-
-    private var sealed: Bool { left != .ready }
-    private var edge: CGFloat { 8 * k }
-
-    var body: some View {
-        GeometryReader { g in
-            let winW = g.size.width - edge * 2
-            let winH = winW * 4 / 3
-            VStack(spacing: 0) {
-                window(width: winW, height: winH).padding(.top, edge)
-                Text(name.isEmpty ? "じぶん" : name).font(LTFont.hand(14 * k)).foregroundStyle(LTColor.chekiInkV169)
-                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(width: g.size.width, height: g.size.height, alignment: .top)
-        }
-        .background { paper }
-    }
-
-    private var paper: some View {
-        ZStack {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(.black.opacity(0.45)).blur(radius: 4).offset(y: 3)       // 影 ②
-            LinearGradient(stops: [.init(color: LTColor.paperTopV169, location: 0), .init(color: LTColor.paperMidV169, location: 0.58), .init(color: LTColor.paperBottomV169, location: 1)], startPoint: .top, endPoint: .bottom)
-                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-            RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.black.opacity(0.16), lineWidth: 0.5)
-            Rectangle().fill(.white).frame(height: 1).padding(.horizontal, 2).frame(maxHeight: .infinity, alignment: .top)
-        }
-        .compositingGroup()
-    }
-
-    private func window(width: CGFloat, height: CGFloat) -> some View {
-        ZStack {
-            RadialGradient(stops: [.init(color: LTColor.windowHiV172, location: 0), .init(color: LTColor.windowLoV172, location: 0.76)],
-                           center: UnitPoint(x: 0.5, y: 0.44), startRadius: 0, endRadius: 150 * k)
-            // ② ③:自分の 写真を ぼかした 1枚(1回 だけ 作る)。写真が ない 時は 暗い 窓の まま
-            if let p = photo, let b = ZeroFriendsBlurV172.sealed(p) {
-                Image(uiImage: b).resizable().scaledToFill().frame(width: width, height: height).opacity(left == .sealed || left == .full ? 1 : 0)
-            }
-            VStack(spacing: 10 * k) {
-                ZStack {
-                    shutter.opacity(sealed ? 0 : 1)
-                    lock.opacity(sealed ? 1 : 0).animation(.easeOut(duration: 0.3).delay(0.2), value: sealed)
-                }
-                Text(ZeroFriendsStateV172.windowText(left)).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(.white.opacity(sealed ? 1 : 0.82))
-                    .shadow(color: .black.opacity(sealed ? 0.6 : 0), radius: 3, y: 1)
-                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            }
-            LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(height: 16).frame(maxHeight: .infinity, alignment: .top)
-            Rectangle().strokeBorder(.black.opacity(0.7), lineWidth: 0.5)
-        }
-        .animation(.easeOut(duration: 0.35), value: left)
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 1, style: .continuous))
-        .overlay(alignment: .bottomTrailing) {
-            Text(stamp).font(LTFont.stamp(10)).foregroundStyle(LTColor.stamp).shadow(color: LTColor.stamp.opacity(0.7), radius: 2)
-                .padding(.trailing, 7).padding(.bottom, 6).accessibilityHidden(true)
-        }
-    }
-
-    /// シャッターの 丸(押すと 撮れる)
-    private var shutter: some View {
-        ZStack {
-            Circle().strokeBorder(.white.opacity(0.85), lineWidth: 2)
-            Circle().fill(.white.opacity(0.92)).padding(6 * k)
-        }
-        .frame(width: 46 * k, height: 46 * k)
-    }
-
-    private var lock: some View {
-        Image(systemName: "lock").font(LTFont.fixed(18 * k, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: 44 * k, height: 44 * k).background(.black.opacity(0.38), in: Circle())
-    }
-}
-
 
 // MARK: - Home の 覆い(GOOD MORNING を 出さない 判定に 使う)
 

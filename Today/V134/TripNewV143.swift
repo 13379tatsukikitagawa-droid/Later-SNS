@@ -97,7 +97,6 @@ struct TripNewV143View: View {
         }
         .ltToastHost(.underBar, center: toastCenter)
         .preferredColorScheme(.dark)
-        .onAppear { if name.isEmpty, let p = TripNewPrefillV58.take() { name = TripNewV143Rules.cleanName(p) } }   // 段階58:0件の 地名チップから
     }
 
     // MARK: ウィザード

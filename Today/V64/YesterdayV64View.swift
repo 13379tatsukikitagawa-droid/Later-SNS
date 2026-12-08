@@ -55,7 +55,6 @@ struct YesterdayV64Input {
     var friendCount = 0
     var shotFriends = 0
     var trips: [TripHubItem] = []
-    var todayPhoto: UIImage?
     var dateLabel = "NOV 15"
     var avatar: UIImage?
     var avatarName = ""

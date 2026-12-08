@@ -25,7 +25,7 @@ struct Stage58TripTests {
         #expect(TripPassRules.label == "LATTAG TRIP")
         #expect(TripPassRules.labelSize >= 12)
         #expect(TripPassRules.innerLine(.large) && !TripPassRules.innerLine(.small))
-        #expect(TripPassRules.tilt == TripEmptyLayoutV44.tilt)
+        #expect(TripPassRules.tilt < 0 && TripEmptyLayoutV173.tilt < 0, "傾けるのは 紙 だけ(ゲート ・ 0件の 券)")
     }
 
     @Test("券の 形:切りこみは 切り取り線の 高さ(なければ まんなか)で 左右を 抜く")
@@ -170,15 +170,13 @@ struct Stage58TripTests {
         #expect(!src.contains("PressShrinkStyle"))
     }
 
-    @Test("0件の 地名チップは 押せる:押すと その 地名で 新しい Trip(1回 だけ ・ 古い 物は すてる)")
-    func chipPrefill() {
-        let t0 = Date()
-        TripNewPrefillV58.set("京都", now: t0)
-        #expect(TripNewPrefillV58.take(now: t0.addingTimeInterval(1)) == "京都")
-        #expect(TripNewPrefillV58.take(now: t0.addingTimeInterval(2)) == nil)
-        TripNewPrefillV58.set("沖縄", now: t0)
-        #expect(TripNewPrefillV58.take(now: t0.addingTimeInterval(TripNewPrefillV58.lifetime + 1)) == nil)
-        #expect(LTCopy.s58EmptyChipA11y(place: "京都").contains("京都"))
+    @Test("v173:0件に 地名の チップは 出さない(名前を えらぶのは つくる 画面の 流れる 列)・ 前の 地名の 受けわたしも 消した")
+    func noChipsOnEmpty() throws {
+        guard available() else { return }
+        let hub = try code("Today/V64/TripHubView.swift")
+        #expect(!hub.contains("MarqueeChipRow(") && !hub.contains("TripNewPrefillV58"))
+        let new = try code("Today/V134/TripNewV143.swift")
+        #expect(!new.contains("TripNewPrefillV58"))
     }
 
     // MARK: ゲート ・ おわる

@@ -229,8 +229,7 @@ struct TagScreenV134: View {
     }
 
     // MARK: #を 書く 箱(見本:黒い 角丸の 箱 ・ 大きな 灰色の # ・ 右下に 撮る。段階64:上の 白い 光は 消した)
-    // 箱と 字は 大きく(字 30 ・ # 48 ・ 箱 TagLayoutRules.field)。「0 / 3」の 数は ここに 出さない(えらんだ 札で わかる ・
-    // 数は 撮影画面の タグの 列の 右はし CaptureScreenV21.tagCount)。読み上げは 欄の 補足で 言う
+    // 箱と 字は 大きく(字 30 ・ # 48 ・ 箱 TagLayoutRules.field)。段階69:左下に「3 / 3」の 数を もどす(見本 = 上に 札 ・ まんなかに 大きな 字 ・ 左下 数 ・ 右下 撮る)
 
     /// compact(SE + キーボード)は 1行:# ・ 欄 ・ 撮る
     private func field(compact: Bool) -> some View {
@@ -261,7 +260,7 @@ struct TagScreenV134: View {
             HStack(spacing: 8) {
                 Text("#").font(LTFont.ui(compact ? TagLayoutRules.hashCompact : TagLayoutRules.hash, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
                 // 改行:変換中は 確定 だけ(タグに しない)・ 確定した あとの 改行で タグに なる(IMESafeTagField)
-                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? "3つまで" : "", ghostWords: TagGhostRules.words, fontSize: TagLayoutRules.inputFont,      // 段階68:空の 間は うすい 見本を 書いて 見せる
+                IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? TagLayoutRules.fullPlaceholder : "", ghostWords: TagGhostRules.words, fontSize: TagLayoutRules.inputFont,      // 段階68:空の 間は うすい 見本を 書いて 見せる
                                 onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle,
                                 a11yHint: countSpoken) { commitInput() }
                     .frame(height: compact ? TagLayoutRules.inputHeightCompact : TagLayoutRules.inputHeight)
@@ -269,8 +268,9 @@ struct TagScreenV134: View {
             }
             if !compact {
                 Spacer(minLength: 6)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
+                HStack(alignment: .bottom, spacing: 8) {
+                    tagCounter.padding(.bottom, 12)
+                    Spacer(minLength: 8)
                     shootButton
                 }
             }
@@ -288,8 +288,15 @@ struct TagScreenV134: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// 読み上げ だけの 数(画面には 出さない)
+    /// 読み上げの 数(欄の 補足 ・ 左下の 数 と 同じ)
     private var countSpoken: String { "タグ\(tags.count)個。\(TagRules.maxCount)個まで" }
+
+    /// 左下の「3 / 3」(段階69 で もどした)
+    private var tagCounter: some View {
+        Text("\(tags.count) / \(TagRules.maxCount)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
+            .contentTransition(.numericText(value: Double(tags.count)))
+            .accessibilityLabel(countSpoken)
+    }
 
     /// いま人気 + 追加(見本:左に 灰色の 小見出し ・ 右に 灰色の まる。書いた ことばが ある 時だけ 白く)。
     /// 段階64:変換中の 字でも 白く なり、押すと 確定して タグに する。v98 さっきと 同じ は「追加」の 左(2枚目 から ・ 何も 入れて いない 時 だけ)
@@ -443,6 +450,8 @@ enum TagLayoutRules {
     /// 灰色の 飾りの #
     static let hash: CGFloat = 48
     static let hashCompact: CGFloat = 34
+    /// 3つ えらんだ 時に 欄に うすく 出す 字(段階69 見本)
+    static let fullPlaceholder = "3つえらびました"
     static let fieldCompact: CGFloat = 76      // 1行(# ・ 欄 ・ 撮る)
     static let chipsRow: CGFloat = 44 + 4     // えらんだ タグの 行が 出た とき 箱が のびる ぶん
     /// いま人気 + 追加 の 行(上の あき + 44)

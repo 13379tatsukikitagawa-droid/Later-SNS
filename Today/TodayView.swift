@@ -451,7 +451,6 @@ struct TodayView: View {
                 }
                 .onAppear { screenSize = proxy.size }
                 .onChange(of: proxy.size) { _, size in screenSize = size }
-                moonHintAnchor(size: proxy.size)
             }
             .ignoresSafeArea()
 
@@ -1127,26 +1126,7 @@ struct TodayView: View {
         .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil)
     }
 
-    // MARK: はじめての 合図(月の「今日を撮る」)
-
-    /// 月の 見えている ところ(画面の 下)に 合図を つける。見た目だけ(タップは 月が 受ける)
-    private func moonHintAnchor(size: CGSize) -> some View {
-        let key: FirstHintKey = HomeFirstDay.isInitial(now: now) ? .first : .unlock
-        let width = MoonLayout.diameter(screenWidth: size.width) * 0.6
-        return Color.clear
-            .frame(width: width, height: MoonLayout.visibleHeight - 22)
-            .firstHint(key, eligible: moonHintEligible && key != .unlock, edge: .top, shape: .capsule, onDark: palette.isNight, gap: 14)     // v165:「撮ると、きのうが 1枚 ひらく」は 昔の 仕組みの 名残なので 出さない(.unlock は のこす)
-            .position(x: size.width / 2, y: size.height - MoonLayout.visibleHeight / 2 - 6)
-            .allowsHitTesting(false)
-    }
-
-    /// 今日 まだ 0枚で、月が「今日を撮る」のとき(Home が 前面・起動の 動きが おわった)
-    private var moonHintEligible: Bool {
-        guard screen == .home, !isHomeCovered, launchClock == nil, !isMoonAnimating else { return false }
-        guard filmUsed == 0, FilmCounter.shared.remaining > 0 else { return false }
-        if case .shoot = state.moonPlan(yesterday: yesterdayLight) { return true }
-        return false
-    }
+    // MARK: はじめての 合図(段階69:Home の 下の「ここから、1枚目」は 消した)
 
     /// 合図を 出さない 間(シート・グループ作成・現像画面・トースト)
     private var hintBlocked: Bool {

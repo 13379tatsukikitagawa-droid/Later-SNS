@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// 段階67:0件の 流れる チップを 動かすのは 見えて いて 夜で ない 時 だけ(見えない タブ ・ 夜は 止める)
-enum TripHubFlowS67 {
-    static func flows(visible: Bool, night: Bool) -> Bool { visible && !night }
-}
-
 /// v132 1章:Trip の 一覧(Home の Trip ページ ・ きのうの Trip タブの どちらも これ 1つ)。
 /// 週の 帯(箱 なし)→ Boarding(搭乗パスの 束)→ ひらいた 写真 → 新しい Trip / KEY → Album。
 struct TripHubView: View {
@@ -21,10 +16,10 @@ struct TripHubView: View {
     var title: String? = nil
     var onScroll: (CGFloat) -> Void = { _ in }
     /// 段階67:この 一覧が 見えて いるか(Home の Trip タブを えらんで いる 時 だけ true)。
-    /// iOS 18〜25 の Home は 見えない タブも 透明で のこす ので、0件の 流れる チップを ここで 止める
+    /// iOS 18〜25 の Home は 見えない タブも 透明で のこす ので、v173 の 0件の 券が 入って くる 動きは 見えた 時に 1回
     var visible = true
 
-    @State private var visibleHeight: CGFloat = 0
+    @State private var visibleSize: CGSize = .zero
     /// 週の 帯で 見て いる 週の 月曜(nil = いまの 週)
     @State private var shownWeek: Date?
     /// 週の 帯の 幅(1列 = 幅 / 7)
@@ -34,7 +29,7 @@ struct TripHubView: View {
     /// 0件の 中身に つかう 高さ(上の バーの 下 〜 下の バーの 上)
     private var emptyHeight: CGFloat {
         let legacy: Bool = { if #available(iOS 26.0, *) { return false } else { return true } }()
-        return TripEmptyLayoutV44.available(visibleHeight: visibleHeight, topInset: topInset, legacyBar: legacy)
+        return TripEmptyLayoutV173.available(visibleHeight: visibleSize.height, topInset: topInset, legacyBar: legacy)
     }
 
     private var cal: Calendar { .current }
@@ -58,13 +53,10 @@ struct TripHubView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear.frame(height: topInset)
                 if items.isEmpty {
-                    // 段階44:0件は 見える 高さに 合わせて 縦に そろえる(題 → 紙の カード → 地名 ・ ボタン は 下の バーの すぐ 上)
-                    let compact = TripEmptyLayoutV44.isCompact(available: emptyHeight)
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let title { DisplayTitle(text: title, size: compact ? TripEmptyLayoutV44.titleCompact : 64).padding(.horizontal, 20) }
-                        TripEmptyV143(onNew: onNew, onJoin: onJoinKey, compact: compact, flows: TripHubFlowS67.flows(visible: visible, night: DailyWindow.isNight(now, calendar: cal)))
-                    }
-                    .frame(minHeight: emptyHeight > 0 ? emptyHeight : nil, alignment: .top)
+                    // v173:0件は 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり)。
+                    // 大きな「TRIP」の 題は 出さない(上の バーが ある ・ セリフの 見出しと けんか する)
+                    TripEmptyV173(available: emptyHeight, width: visibleSize.width > 0 ? visibleSize.width : 390, now: now, visible: visible,
+                                  onNew: onNew, onJoin: onJoinKey)
                 } else {
                     let parts = self.parts
                     if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
@@ -81,14 +73,14 @@ struct TripHubView: View {
                     if !rest.isEmpty { section(LTCopy.s58HubUpcoming, sub: nil).padding(.top, 28); VStack(spacing: 12) { ForEach(rest) { smallRow($0) } }.padding(.horizontal, 14) }
                     if !parts.ended.isEmpty { endedSection(parts.ended) }
                 }
-                Color.clear.frame(height: items.isEmpty ? TripEmptyLayoutV44.trailing : 140)
+                Color.clear.frame(height: items.isEmpty ? TripEmptyLayoutV173.trailing : 140)
             }
             .background {
                 // 入って いる スクロールの 見える 大きさを 測る(UIScreen を 読まない ・ v172 と 同じ)
                 Color.clear.containerRelativeFrame([.horizontal, .vertical])
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
                         var t = Transaction(); t.disablesAnimations = true
-                        withTransaction(t) { visibleHeight = h }
+                        withTransaction(t) { visibleSize = s }
                     }
             }
         }
@@ -431,16 +423,27 @@ enum TripWeekBandFormat {
     static let weekdays = ["月", "火", "水", "木", "金", "土", "日"]
 }
 
-/// 段階44:0件の 縦の そろえ方(v172 の 0人 Home と 同じ はかり方)
-enum TripEmptyLayoutV44 {
-    /// 題と カードの 間 ・ カードと 地名の 間(最小)・ ボタンと 下の バーの 間
-    static let gapAboveCard: CGFloat = 14
-    static let gapBelowCard: CGFloat = 22
-    static let bottomGap: CGFloat = 26
+/// v173:Trip 0件の 置き方(0人 Home の ZeroFriendsLayoutV172 と 同じ はかり方 ・ SE 〜 Pro Max)。
+/// k = clamp(見える 高さ ÷ 560, 0.82, 1.08)、幅は 左右 31 を のこす(傾けても 端に つかない)。入らない 時は k を 0.72 まで 下げる
+enum TripEmptyLayoutV173 {
+    static let baseHeight: CGFloat = 560
+    /// 主役の 券(見本 328 × 約 236)
+    static let passW: CGFloat = 328, passH: CGFloat = 236
+    static let headingLarge: CGFloat = 48, headingSmall: CGFloat = 40
+    static let minEdge: CGFloat = 12
+    static let sideMargin: CGFloat = 31
+    static let minK: CGFloat = 0.82, maxK: CGFloat = 1.08, floorK: CGFloat = 0.72
+    /// 紙 だけ 傾ける(封筒と 同じ)
+    static let tilt: Double = -1.5
+    /// 入って くる 時の 傾き ・ 位置(見えた 時に 1回 だけ ・ 視差効果を減らす では 動かさない)
+    static let landTilt: Double = -4, landRise: CGFloat = 18
+    /// 説明は 1行
+    static let lineLimit = 1
+    /// 参加の ボタン(しずかな 字の ボタン)の 高さ と 下の バーとの 間
+    static let joinHeight: CGFloat = 44, bottomGap: CGFloat = 10
     /// 0件の 時の 最後の 余白(バーの 下に もぐりこむ ぶん)
     static let trailing: CGFloat = 30
-    /// 紙の カードの 傾き(紙 だけ かたむける)
-    static let tilt: Double = -1
+
     /// 見える 高さ(スクロールの 見える 枠)から 上の バーの ぶんを 引く。iOS 26 より 前は 自作の 下の バーが 重なる ぶんも 引く
     static func available(visibleHeight: CGFloat, topInset: CGFloat, legacyBar: Bool) -> CGFloat {
         guard visibleHeight > 0 else { return 0 }
@@ -448,92 +451,201 @@ enum TripEmptyLayoutV44 {
         if legacyBar { v -= HomeV134Rules.bottomBarInset(safeBottom: 0) - 10 }
         return max(0, v - topInset)
     }
-    /// 説明は 1行(2行に 折り返さない)
-    static let lineLimit = 1
-    /// 背の 低い 画面(iPhone SE など):この 高さ より 低い 時は 題 ・ カード ・ 間を つめて ボタンを バーの 上に のこす
-    static let compactBelow: CGFloat = 560
-    static let titleCompact: CGFloat = 48
-    static func isCompact(available: CGFloat) -> Bool { available > 0 && available < compactBelow }
-    static func gapAbove(compact: Bool) -> CGFloat { compact ? 6 : gapAboveCard }
-    static func gapBelow(compact: Bool) -> CGFloat { compact ? 12 : gapBelowCard }
-    static func bottom(compact: Bool) -> CGFloat { compact ? 12 : bottomGap }
-}
 
-/// Trip が 0の 時(見本 72 ・ 段階44 で みがいた ・ ユーザーが 決めた 形):紙の 搭乗券「WHERE TO?」+ 行き先の アイデア + [Tripをつくる] [QRかリンクで参加]
-/// 段階58:紙の 券は 共通の TripPass。地名チップを 押すと その 地名で 新しい Trip(TripNewPrefillV58)
-struct TripEmptyV143: View {
-    var onNew: () -> Void
-    var onJoin: () -> Void
-    /// 背の 低い 画面(TripEmptyLayoutV44.isCompact)
-    var compact = false
-    /// 段階63:チップを 流して よいか(夜は Home ごと ぼかす ので 止める = ぼかしを 毎コマ 作りなおさない)
-    var flows = true
-    /// シート ・ 全画面 ・ Trip の 画面が 上に ある 間は 止める
-    @Environment(\.homeCoveredV169) private var covered
-
-    static let ideas = ["京都", "大阪", "沖縄", "修学旅行", "部活の合宿", "卒業旅行"]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: TripEmptyLayoutV44.gapAbove(compact: compact))
-            card.padding(.horizontal, 18)
-            Spacer(minLength: TripEmptyLayoutV44.gapBelow(compact: compact))
-            chips
-            VStack(spacing: 10) {
-                Button { onNew() } label: {
-                    Text(LTCopy.tripEmptyCreate).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                        .frame(maxWidth: .infinity).frame(minHeight: 56).contentShape(Rectangle())
-                }.buttonStyle(.lt(.ledge(face: LTColor.lime, ledge: LTColor.limeLo, radius: LTRadius.button, depth: 4)))
-                Button { onJoin() } label: {
-                    Text(LTCopy.tripEmptyJoin).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                        .frame(maxWidth: .infinity).frame(minHeight: 52).contentShape(Rectangle())
-                }.buttonStyle(.lt(.ledge(face: LTColor.surface1, ledge: LTColor.surface4, radius: LTRadius.button, depth: 4)))
-            }
-            .padding(.horizontal, 14).padding(.top, compact ? 10 : 14)
-            Color.clear.frame(height: TripEmptyLayoutV44.bottom(compact: compact))
-        }
-        .frame(maxHeight: .infinity)
+    struct Metrics: Equatable {
+        var k: CGFloat
+        var heading: CGFloat
+        var passW: CGFloat { TripEmptyLayoutV173.passW * k }
+        var passH: CGFloat { TripEmptyLayoutV173.passH * k }
+        /// 説明 → 券 の 最小の あき ・ 券 → 手がかり
+        var gap: CGFloat { 24 * k }
+        var hintGap: CGFloat { 20 * k }
     }
 
-    /// 紙の 搭乗券(共通の TripPass ・ 内側に 細い 点線 ・ 左右の 切りこみ ・ -1° ・ 影)
-    private var card: some View {
-        TripPass(size: compact ? .medium : .large, code: "WHERE TO?", showsLabel: !compact, alignment: .center, perforated: false) {
-            VStack(spacing: 6) {
-                Text(LTCopy.tripEmptyTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                Text(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
-                    .lineLimit(TripEmptyLayoutV44.lineLimit).minimumScaleFactor(0.75)
-            }
-            .multilineTextAlignment(.center)
-            .padding(.top, compact ? 2 : 4)
+    /// 中身の 高さ(見出し + 12 + 説明 20 + 券 + 手がかり + 参加)。字が ふつうの 大きさの 時
+    static func content(_ m: Metrics) -> CGFloat {
+        m.heading + 12 + 20 + m.passH + m.hintGap + 17 + joinHeight + bottomGap
+    }
+    static func required(_ m: Metrics) -> CGFloat { content(m) + m.gap + minEdge * 2 }
+
+    /// 説明 → 券 の あき:のこりを 3つ(上 ・ まんなか ・ 下)に 分けた 1つ(24k 〜 56k)
+    static let midMax: CGFloat = 56
+    static func midGap(available h: CGFloat, _ m: Metrics) -> CGFloat {
+        guard h > 0 else { return m.gap }
+        let free = max(0, h - content(m) - minEdge * 2)
+        return min(midMax * m.k, max(m.gap, free / 3))
+    }
+
+    static func metrics(available h: CGFloat, width w: CGFloat = 390) -> Metrics {
+        let widthK = max(floorK, (w - sideMargin * 2) / passW)
+        func make(_ k: CGFloat) -> Metrics { Metrics(k: k, heading: k < 0.9 ? headingSmall : headingLarge) }
+        guard h > 0 else { return make(min(1, widthK)) }      // まだ 測って いない
+        var k = min(maxK, widthK, max(minK, h / baseHeight))
+        while required(make(k)) > h && k > floorK + 0.001 { k = max(floorK, k - 0.02) }
+        return make(k)
+    }
+
+    /// 券の 頭の 消印(発券した 日 = きょう ・ 月.日)
+    static func issued(_ now: Date, calendar: Calendar = .current) -> String { ZeroFriendsStateV172.postmark(now, calendar: calendar) }
+}
+
+/// v173:Trip が 0の 時 = 0人 Home(封筒)と 同じ ことば。ユーザーの 依頼「Home を 参考に もっと おしゃれに」(2026-12-08)。
+/// ・上から:セリフの 見出し「Go somewhere.」(斜体は 1語)+ 1行 → 主役の 紙の 搭乗券 1枚(= Trip を つくる ボタン)→ 小さな 手がかり「タップして発券」
+/// ・下に しずかな［QRかリンクで参加］(ふちだけの 字の ボタン)。ライムは 券の 半券の ＋ 1つ ・ かざりは 消印 1つ
+/// ・地名の 流れる チップは 出さない(名前を えらぶのは つくる 画面の 流れる 列)
+/// ・動きは 見えた 時に 1回 だけ 券が 入って くる(offset ・ rotation ・ opacity)。視差効果を減らす では 動かさない
+struct TripEmptyV173: View {
+    var available: CGFloat
+    var width: CGFloat
+    var now: Date
+    var visible = true
+    var onNew: () -> Void
+    var onJoin: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var landed = false
+
+    var body: some View {
+        let m = TripEmptyLayoutV173.metrics(available: available, width: width)
+        VStack(spacing: 0) {
+            Spacer(minLength: TripEmptyLayoutV173.minEdge)
+            header(m)
+            Color.clear.frame(height: TripEmptyLayoutV173.midGap(available: available, m))
+            pass(m)
+            Text(LTCopy.tripEmptyTap).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.top, m.hintGap)
+                .opacity(landed ? 1 : 0)
+                .accessibilityHidden(true)                                                  // 券の ボタンの 名前で 読む
+            Spacer(minLength: TripEmptyLayoutV173.minEdge)
+            join
+            Color.clear.frame(height: TripEmptyLayoutV173.bottomGap)
         }
-        .rotationEffect(.degrees(TripEmptyLayoutV44.tilt))
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: available > 0 ? available : nil)
+        .onAppear { land() }
+        .onChange(of: visible) { land() }
+    }
+
+    /// 見えた 時に 1回 だけ(iOS 18〜25 の 見えない タブでは 待つ)
+    private func land() {
+        guard visible, !landed else { return }
+        if reduceMotion { landed = true } else { withAnimation(LTMotion.reveal) { landed = true } }
+    }
+
+    private func header(_ m: TripEmptyLayoutV173.Metrics) -> some View {
+        VStack(spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                TripEmptyHeadingV173(size: m.heading)
+                TripEmptyHeadingV173(size: TripEmptyLayoutV173.headingSmall)
+            }
+            Text(LTCopy.tripEmptyTitle).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : TripEmptyLayoutV173.lineLimit).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                .padding(.horizontal, 20)
+        }
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    }
+
+    /// 主役の 券(全体 = Trip を つくる)。押すと 少し 縮む(LTPressStyle の .button ・ 振動 tick)
+    private func pass(_ m: TripEmptyLayoutV173.Metrics) -> some View {
+        Button { onNew() } label: {
+            TripEmptyPassV173(k: m.k, issued: TripEmptyLayoutV173.issued(now))
+                .frame(width: m.passW)
+        }
+        .buttonStyle(.lt(.button))
+        .rotationEffect(.degrees(landed ? TripEmptyLayoutV173.tilt : TripEmptyLayoutV173.landTilt))
+        .offset(y: landed ? 0 : TripEmptyLayoutV173.landRise * m.k)
+        .opacity(landed ? 1 : 0)
+        .accessibilityLabel(LTCopy.tripEmptyCreate)
+        .accessibilityHint(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)"))
         .accessibilityIdentifier("trip.empty.card")
     }
 
-    /// 行き先の アイデア:押すと その 地名で 新しい Trip(段階58)。段階63:「どこへ行く?」と 同じく ゆっくり 流れる
-    /// (さわると 止まる ・ 横に ずらせる ・ 視差効果を減らす ・ VoiceOver では 止まった 横スクロール)。右端は フェードで 切る
-    private var chips: some View {
-        MarqueeChipRow(words: Self.ideas, secondsPerLoop: 30, active: flows && !covered, margin: 14, a11yLabel: { LTCopy.s58EmptyChipA11y(place: $0) }) { w in
-            TripNewPrefillV58.set(w); onNew()
+    /// しずかな 参加:面 なし ・ 細い ふち ・ 弱い 字(主役は 券)
+    private var join: some View {
+        Button { onJoin() } label: {
+            Label(LTCopy.tripEmptyJoin, systemImage: "qrcode.viewfinder")
+                .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 18).frame(minHeight: TripEmptyLayoutV173.joinHeight)
+                .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+                .contentShape(Capsule())
         }
-        .mask { HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36) } }
+        .buttonStyle(.lt(.button))
+        .padding(.horizontal, 20)
+        .accessibilityIdentifier("trip.empty.join")
     }
 }
 
-/// 段階58:0件の 地名チップ → 新しい Trip の 名前に 入れておく(1分 だけ ・ 1回 だけ 取りだす)。
-/// Home の 入口(HomeV64Host ・ TodayView)は 今の まま(onNew の 形を 変えない)
-@MainActor
-enum TripNewPrefillV58 {
-    private static var pending: (name: String, at: Date)?
-    static let lifetime: TimeInterval = 60
+/// 見出し:英語の セリフ(Instrument Serif)。斜体は 1語(somewhere.)だけ。0人 Home の 見出しと 同じ 作り
+struct TripEmptyHeadingV173: View {
+    var size: CGFloat
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: size * 0.24) {
+            Text(LTCopy.tripEmptyHeadingLead).font(Typo.title(size))
+            Text(LTCopy.tripEmptyHeadingEm).font(Typo.title(size, italic: true))
+        }
+        .tracking(-size * 0.01)
+        .foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()
+    }
+}
 
-    static func set(_ name: String, now: Date = Date()) { pending = (name, now) }
-    /// 1回 だけ 取りだす(古い 物は すてる)
-    static func take(now: Date = Date()) -> String? {
-        defer { pending = nil }
-        guard let p = pending, now.timeIntervalSince(p.at) <= lifetime else { return nil }
-        return p.name
+/// 0件の 主役:まだ 行き先の ない 紙の 搭乗券(共通の 券の 紙 ・ 形 ・ 切り取り線)。
+/// 頭 =「LATTAG TRIP」+ 消印(発券した 日 ・ かざりは これ 1つ)/ 大きな「WHERE TO?」。
+/// 半券 = 1日の枚数 23 ・ ひらく 9:00 + ライムの ＋(この 画面の ライムは これ 1つ ・ 一覧の 券で QR が ある 所)
+struct TripEmptyPassV173: View {
+    var k: CGFloat = 1
+    var issued: String
+
+    @State private var perfY: CGFloat?
+    private static let space = "tripEmptyPass"
+
+    var body: some View {
+        let pad = 22 * k
+        let shape = TripPassShape(radius: TripPassRules.radius, notch: 10 * k, notchY: perfY)
+        VStack(alignment: .leading, spacing: 0) {
+            head.padding(.horizontal, pad).padding(.top, pad * 0.8).padding(.bottom, pad * 0.75)
+            TripPassPerforation()
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).midY } action: { perfY = $0 }
+            stub.padding(.horizontal, pad).padding(.top, pad * 0.75).padding(.bottom, pad * 0.9)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .coordinateSpace(name: Self.space)
+        .background { TripPassPaper() }
+        .overlay { TripPassEdge(shape: shape) }
+        .clipShape(shape)
+        .contentShape(shape)
+        .compositingGroup()
+        // 封筒と 同じ 2つの 影(近い 影 = 紙の ふち ・ 遠い 影 = 浮き)
+        .shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)
+        .shadow(color: .black.opacity(0.55), radius: 26 * k, y: 20 * k)
+    }
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 4 * k) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(verbatim: TripPassRules.label).font(LTFont.stamp(TripPassRules.labelSize)).tracking(2.2).foregroundStyle(LTColor.paperLabel)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                ZeroPostmarkV172(date: issued, k: 0.9 * k)
+            }
+            Text(verbatim: "WHERE TO?").font(LTFont.display(58 * k)).tracking(0.6).foregroundStyle(LTColor.paperInk)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var stub: some View {
+        HStack(alignment: .bottom, spacing: 18 * k) {
+            TripPassField(label: LTCopy.tripEmptyPerDay, value: "\(TripV143Rules.perDay)", valueFont: LTFont.display(30 * k))
+            TripPassField(label: LTCopy.tripEmptyOpens, value: "\(DailyExposureRules.openingHour):00", valueFont: LTFont.display(30 * k))
+            Spacer(minLength: 4)
+            Image(systemName: "plus").font(LTFont.fixed(19 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                .frame(width: 46 * k, height: 46 * k)
+                .background(LTColor.lime, in: Circle())
+                .overlay(Circle().strokeBorder(LTColor.limeInk.opacity(0.12), lineWidth: 1))
+                .shadow(color: LTColor.chekiInkV169.opacity(0.25), radius: 1, y: 1)
+        }
+        .accessibilityHidden(true)
     }
 }

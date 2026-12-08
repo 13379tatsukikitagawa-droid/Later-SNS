@@ -185,10 +185,11 @@ final class TagInputUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += Self.signed + ["-debugClock", "13:00:00", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
         app.launch()
-        let cheki = app.buttons["zero.cheki"].firstMatch
-        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        let lens = app.buttons["撮る"].firstMatch                                          // 撮る 入口 = 下の # の レンズ(封筒は 閉じた まま)
+        try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
-        cheki.tap()
+        lens.tap()
         for i in 0..<3 { keep(XCUIScreen.main.screenshot(), "s64_flow_opening\(i)") }   // ひらく 途中(見るだけ)
         let f = field(app)
         XCTAssertTrue(f.waitForExistence(timeout: 10), "タグ画面が 出ない")
@@ -221,12 +222,13 @@ final class TagInputUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += Self.signed + ["-debugClock", "13:00:00", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>", "-debugTimingProbe", "YES"]
         app.launch()
-        let cheki = app.buttons["zero.cheki"].firstMatch
-        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        let lens = app.buttons["撮る"].firstMatch
+        try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
         let probe = app.descendants(matching: .any)["debug.timing"].firstMatch
         XCTAssertTrue(probe.exists, "計測の 読み口が ない")
-        cheki.tap()
+        lens.tap()
         let deadline = Date().addingTimeInterval(6)
         while !probe.label.contains("③"), Date() < deadline { usleep(200_000) }
         keep(XCUIScreen.main.screenshot(), "s67_open_after_tap")

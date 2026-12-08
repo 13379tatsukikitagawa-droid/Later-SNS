@@ -225,7 +225,8 @@ struct Stage64TagScreenTests {
         #expect(CaptureScreenV21.tagCountText(0) == "0 / 3")
         guard Stage03aSource.available else { return }
         let tag = try code("Camera/Views/TagScreenV134.swift")
-        #expect(!tag.contains("counter"), "タグ画面に 0 / 3 が のこって いる")
+        #expect(tag.contains("tagCounter.padding(.bottom, 12)"), "段階69:タグ画面の 左下に 3 / 3 が ない")
+        #expect(TagLayoutRules.fullPlaceholder == "3つえらびました")
         #expect(tag.contains("a11yHint: countSpoken"), "数の 読み上げが ない")
         let cam = try code("Camera/Services/CaptureScreenV21.swift")
         #expect(cam.contains("if !tags.isEmpty { tagCount"), "撮影画面に タグの 数が ない")

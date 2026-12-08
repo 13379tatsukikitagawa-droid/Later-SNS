@@ -30,7 +30,7 @@ final class LargeTextFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
     }
 
-    /// 0人の Home(v172 C2):見出し ・ 封筒(チェキ)・ 上の バーが 重ならない。字は 大きく なって いる
+    /// 0人の Home(v172 C2):見出し ・ 閉じた 封筒 ・ 上の バーが 重ならない。字は 大きく なって いる
     func testZeroFriendsHomeAtAX2() throws {
         let app = launch(Self.signedIn)
         let cta = app.buttons["友だちをよぶ"].firstMatch
@@ -39,7 +39,7 @@ final class LargeTextFitUITests: XCTestCase {
         // 9:00 まえ(夜)は 見出しと 枠の かわりに 夜の 案内が 出る(ある 物だけ くらべる)
         let seq: [(XCUIElement, String, Bool)] = [
             (app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch, "見出し", false),
-            (app.buttons["zero.cheki"].exists ? app.buttons["zero.cheki"].firstMatch : cta, "封筒(チェキ)", true),
+            (cta, "封筒", true),
         ]
         var prev: (XCUIElement, String)?
         for (e, name, required) in seq {
@@ -89,20 +89,21 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(hide, app, "メールはかくす")
     }
 
-    /// 初回設定の 名前:「つぎへ」・ アイコンの 行 ・ 名前の 欄が 重ならない
+    /// 初回設定の 名前:「つぎへ」・ チェキ(アイコンの 写真を えらぶ)・ 名前の 欄が 重ならない
     func testOnboardingNameAtAX2() throws {
         let app = launch(["-debugOnbStep", "name"] + Self.onboarding)
         let next = app.buttons["つぎへ"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
         sleep(2)
-        let icon = app.buttons.matching(NSPredicate(format: "label CONTAINS 'アイコンの写真'")).firstMatch
+        let icon = app.buttons["ob.cheki"].firstMatch                       // 2026-12-08:アイコンの 行は 消した。チェキ = アイコンの 写真を えらぶ ボタン
+        XCTAssertEqual(icon.label, "アイコンの写真をえらぶ")
         let field = app.textFields.firstMatch
         XCTAssertTrue(icon.exists && field.exists)
-        assertApart(next, icon, "「つぎへ」と アイコンの 行")
+        assertApart(next, icon, "「つぎへ」と チェキ")
         assertApart(next, field, "「つぎへ」と 名前の 欄")
-        assertApart(icon, field, "アイコンの 行と 名前の 欄")
+        assertApart(icon, field, "チェキと 名前の 欄")
         XCTAssertLessThanOrEqual(next.frame.maxY, app.windows.firstMatch.frame.maxY, "「つぎへ」が 画面の 下に 出る")
-        assertInsideWidth(icon, app, "アイコンの 行")
+        assertInsideWidth(icon, app, "チェキ")
     }
 
     /// 自分の プロフィール:輪と SINCE ・「カバー」と 歯車が 重ならない
@@ -122,18 +123,17 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(since, app, "SINCE")
     }
 
-    /// 段階44:Trip 0件を AX2 で:カード ・ ボタン 2つが 重ならず、画面の 中
+    /// v173:Trip 0件を AX2 で:券(=［Tripをつくる］)と［QRかリンクで参加］が 重ならず、画面の 中
     func testTripEmptyAtAX2() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
-        let card = app.descendants(matching: .any)["trip.empty.card"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の カードが ない")
+        let card = app.buttons["trip.empty.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の 券が ない")
         sleep(1)
-        let create = app.buttons["Tripをつくる"].firstMatch, join = app.buttons["QRかリンクで参加"].firstMatch
-        XCTAssertTrue(create.exists && join.exists)
-        assertInsideWidth(card, app, "カード")
-        assertApart(card, create, "カードと［Tripをつくる］")
-        assertApart(create, join, "［Tripをつくる］と［QRかリンクで参加］")
-        assertInsideWidth(create, app, "［Tripをつくる］")
+        let join = app.buttons["QRかリンクで参加"].firstMatch
+        XCTAssertTrue(join.exists)
+        assertInsideWidth(card, app, "券")
+        assertApart(card, join, "券と［QRかリンクで参加］")
+        assertInsideWidth(join, app, "［QRかリンクで参加］")
     }
 
     /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中

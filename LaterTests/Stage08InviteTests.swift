@@ -112,13 +112,6 @@ struct Stage08CodeInviteTests {
 /// F-D-05(行き止まり だけ)・F-D-09
 @MainActor
 struct Stage08ZeroFriendsTests {
-    @Test("v172:左の チェキ:撮れる 時は 撮る ・ 撮った あとは 知らせだけ ・ 撮りきった 日は「今日は、ここまで」(行き止まりの 招待は［友だちをよぶ］1つ)")
-    func zeroChekiNext() {
-        #expect(ZeroFriendsStateV172.tap(.ready) == .shoot)
-        #expect(ZeroFriendsStateV172.tap(.sealed) == .notYet)
-        #expect(ZeroFriendsStateV172.tap(.full) == .notYetFull)
-    }
-
     @Test("ストーリーの シート:見た人に 見える 物と、承認するまで 写真は 見えない 1行・シートは 中身の 高さ(F-Z-19)")
     func storySheetNote() {
         #expect(LTCopy.inviteStorySheetNote == "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません")

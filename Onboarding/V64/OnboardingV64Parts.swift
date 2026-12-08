@@ -7,7 +7,6 @@ enum OB {
     // F-A-03(段階6):色は LTColor を 指す だけ。禁止の 緑は 使わない。強調は ライム(1かたまりに 1つ)、チェキの 日付は スタンプの オレンジ
     static let bg = LTColor.bg
     static let sub = LTColor.ink2
-    static let kicker = LTColor.ink2
     static let line = LTColor.hairline
     /// 強調(見出しの 1語 ・ 入力中の 下線と カーソル ・ アイコンの 輪)
     static let accent = LTColor.lime
@@ -27,6 +26,9 @@ enum OB {
     static func milk(_ s: OBStep) -> Double {
         switch s { case .signin, .mail, .sent: return 1; case .q, .why: return 0; case .name, .id: return 0.8; case .tag: return 0.5; case .fr: return 0.26; case .nt: return 0.1; case .go: return 0 }
     }
+    /// えらんだ アイコンが 写って いる 時の 膜(自分の 顔が 見える くらい まで うすく。あとの 段の 方が うすい 時は そちら)
+    static let developedMilk = 0.22
+    static func milk(_ s: OBStep, developed: Bool) -> Double { developed ? min(milk(s), developedMilk) : milk(s) }
     /// Friendの 丸が ういている 位置(OBDOT)
     static let dots: [CGPoint] = [CGPoint(x: -148, y: 50), CGPoint(x: 148, y: 34), CGPoint(x: -150, y: 138), CGPoint(x: 150, y: 128), CGPoint(x: -140, y: 222), CGPoint(x: 142, y: 218)]
 
@@ -266,6 +268,10 @@ struct OBCheki: View {
     /// v144 F5:プリントの 名前の 下に 小さく 印字する @ID(ID の 段から)
     var handle: String = ""
     let friendInitials: [(String, Color)]
+    /// 2026-12-08:名前の 段は チェキ = アイコンの 写真を えらぶ ボタン。写真の 右下の 角に 小さな 丸(nil = 出さない)
+    var pick: OBChekiPick? = nil
+    /// えらんだ アイコンを 写して いる(膜を うすく して「現像」した 見た目に する)
+    var developed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -284,23 +290,36 @@ struct OBCheki: View {
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
             // 写真の 面(色 → 名前の 頭文字 / えらんだ 写真)
             ZStack {
-                if let photo {
-                    Image(uiImage: photo).resizable().scaledToFill()
-                } else {
-                    LinearGradient(colors: [colors.0, colors.1], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
+                LinearGradient(colors: [colors.0, colors.1], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
+                if photo == nil {
                     Text(initial).font(LTFont.fixed(76, weight: .black)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 7, y: 2)
+                        .transition(.opacity)
+                }
+                if let photo {
+                    // 写真が 入る / かわる 時は 色の 面の 上に ふわっと 浮かぶ(不透明度 だけ)
+                    Image(uiImage: photo).resizable().scaledToFill().frame(width: 160, height: 160)
+                        .id(ObjectIdentifier(photo)).transition(.opacity)
                 }
                 // ミルク色の 膜(現像前)+ さっと 光が 走る
                 ZStack {
                     Image(uiImage: OBFilmPanel.milkWindow).resizable()          // F-A-17:無地で なく 焼いた 膜(粒子 ・ うすい ビネット)
                     if !reduceMotion { OBShine() }
                 }
-                .opacity(OB.milk(step))
+                .opacity(OB.milk(step, developed: developed))
                 .animation(.timingCurve(0.3, 0.1, 0.3, 1, duration: 1.1), value: step)
+                .animation(.timingCurve(0.3, 0.1, 0.3, 1, duration: reduceMotion ? 0.3 : 1.4), value: developed)
             }
             .frame(width: 160, height: 160)
             .clipShape(RoundedRectangle(cornerRadius: 2))
+            .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.7), value: photo)
             .offset(x: 10, y: 10)
+            if let pick {
+                OBChekiPickBadge(filled: pick.filled)
+                    .scaleEffect(OBChekiPick.counterScale(pick.outerScale), anchor: .center)
+                    .position(x: 166, y: 166)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
             Text(OpeningStyle.shortDate(Date(), apostrophe: true)).font(Typo.label(10)).tracking(0.6)
                 .foregroundStyle(OB.date).shadow(color: LTColor.stampGlow.opacity(0.7), radius: 6)
                 .fixedSize()
@@ -336,6 +355,47 @@ struct OBCheki: View {
         .frame(width: 180, height: 216)
         .animation(.timingCurve(0.3, 1.4, 0.4, 1, duration: 0.42), value: tags)
         .animation(.timingCurve(0.3, 1.4, 0.4, 1, duration: 0.42), value: friendInitials.count)
+    }
+}
+
+/// 2026-12-08:名前の 段の チェキ = アイコンの 写真を えらぶ ボタン(下の アイコンの 行は 消した)
+struct OBChekiPick: Equatable {
+    /// もう 写真が ある(丸は「かえる」の 形)
+    var filled: Bool
+    /// チェキに かかって いる 大きさ(打って いる 間は 0.4)。丸は いっしょに 小さく なりすぎない
+    var outerScale: CGFloat
+
+    /// 丸の 見える 大きさ = 30pt × outerScale × これ。ふつうの 大きさでは そのまま、小さな チェキでは 約 18pt で 止める
+    static func counterScale(_ outer: CGFloat) -> CGFloat { outer <= 0 ? 1 : max(1, 0.6 / outer) }
+}
+
+/// チェキを 押すと 何が 起きるか(段ごと。nil = 押せない かざり)
+enum OBChekiPress: Equatable {
+    /// 名前の 段:アイコンの 写真の シート(IconPickerV81Sheet)
+    case icon
+    /// タグの 段:写真を えらぶ(これまで どおり)
+    case photo
+
+    static func of(_ s: OBStep) -> OBChekiPress? {
+        switch s { case .name: return .icon; case .tag: return .photo; default: return nil }
+    }
+    var label: String { self == .icon ? LTCopy.onboardingNameIconPick : "写真をえらぶ" }
+}
+
+/// チェキの 写真の 右下の 小さな 丸。まだ = ライムの ＋(主ボタンと ならぶ ライムは 前の 行と 同じ)・ある = 白の カメラ(えらびなおせる)
+struct OBChekiPickBadge: View {
+    let filled: Bool
+    var body: some View {
+        ZStack {
+            Circle().fill(filled ? Color.white : OB.accent)
+            Image(systemName: filled ? "camera.fill" : "plus")
+                .font(LTFont.fixed(filled ? 12 : 14, weight: .black)).foregroundStyle(LTColor.paperInk)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .frame(width: 30, height: 30)
+        .overlay(Circle().strokeBorder(.black, lineWidth: 2))
+        .shadow(color: .black.opacity(0.45), radius: 6, y: 3)
+        .animation(.timingCurve(0.3, 1.4, 0.4, 1, duration: 0.42), value: filled)
     }
 }
 
@@ -477,7 +537,8 @@ enum OBLayout {
         switch s {
         case .nt: return (108, 70)
         case .go: return (52, 121)
-        case .signin, .mail, .sent: return (30, 28)
+        case .signin: return (30, 44)          // 2026-12-08:見出しの 上の 1行を 消した ぶん、チェキと 見出しの 間を 少し あける(Apple の 丸は 下の まま)
+        case .mail, .sent: return (30, 28)
         case .name: return (30, 60)
         case .id: return (30, 80)
         case .tag, .fr: return (30, 80)

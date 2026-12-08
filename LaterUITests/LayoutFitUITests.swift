@@ -29,7 +29,7 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
     }
 
-    /// F-B-03 ・ v172 C2:Friend 0人の Home(封筒)。見出し → チェキ ・ 封筒 が 重ならず、封筒は「今日の フィルム」の バーより 上
+    /// F-B-03 ・ v172 C2:Friend 0人の Home(閉じた 封筒)。見出し → 封筒 が 重ならず、封筒は「今日の フィルム」の バーより 上
     func testZeroFriendsHomeFitsAboveFilmBar() throws {
         let app = launch(Self.signedIn)
         let env = app.buttons["友だちをよぶ"].firstMatch
@@ -41,9 +41,8 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(env.frame.height, 44)
         let head = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch
         XCTAssertTrue(head.exists, "見出しが ない")
-        let cheki = app.buttons["zero.cheki"].firstMatch
-        let top = cheki.exists ? cheki.frame.minY : env.frame.minY
-        XCTAssertLessThanOrEqual(head.frame.maxY, top + 0.5, "見出しと 封筒(チェキ)が 重なる")
+        XCTAssertFalse(app.buttons["zero.cheki"].exists, "封筒から チェキが 出て いる(いつも 閉じた 封筒)")
+        XCTAssertLessThanOrEqual(head.frame.maxY, env.frame.minY + 0.5, "見出しと 封筒が 重なる")
         let bell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '通知'")).firstMatch
         if bell.exists { XCTAssertLessThanOrEqual(bell.frame.maxY, head.frame.minY, "上の バーと 見出しが 重なる") }
     }
@@ -66,21 +65,22 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(app.buttons["あとで"].firstMatch.exists)
     }
 
-    /// v172:左の チェキ(撮る前)→ 撮影の 画面
-    func testZeroFriendsChekiOpensCamera() throws {
+    /// v172:0人の Home の 撮る 入口は 下の # の レンズ(封筒は 閉じた まま)→ 撮影の 画面
+    func testZeroFriendsLensOpensCamera() throws {
         // 時計を 昼に 決める(0:00〜9:00 は 撮れない 時間なので、本当の 時計だと 夜中に 落ちる)
         let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
-        let cheki = app.buttons["zero.cheki"].firstMatch
-        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        let lens = app.buttons["撮る"].firstMatch
+        try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
-        cheki.tap()
+        lens.tap()
         let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。' OR label == '今日を撮る'")).firstMatch
         let alert = app.alerts.firstMatch
         let sys = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         let end = Date().addingTimeInterval(15)
         while Date() < end && !shutter.exists && !alert.exists && !sys.exists { RunLoop.current.run(until: Date().addingTimeInterval(0.3)) }
-        if !(shutter.exists || alert.exists || sys.exists) { print("ZERO-CHEKI-DUMP\n" + app.debugDescription) }
-        XCTAssertTrue(shutter.exists || alert.exists || sys.exists, "チェキを 押しても 撮影の 画面が ひらかない")
+        if !(shutter.exists || alert.exists || sys.exists) { print("ZERO-LENS-DUMP\n" + app.debugDescription) }
+        XCTAssertTrue(shutter.exists || alert.exists || sys.exists, "# の レンズを 押しても 撮影の 画面が ひらかない")
     }
 
     /// F-A-01:サインイン。見出しと Apple の 丸、規約の 行は 重ならず、画面の 中
@@ -98,18 +98,19 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(terms.frame.maxY, app.windows.firstMatch.frame.maxY)
     }
 
-    /// F-A-01:名前。「つぎへ」は 入力欄 ・ アイコンの 行に 重ならない(キーボードが 出て いても)
+    /// F-A-01:名前。「つぎへ」は 入力欄 ・ チェキ(アイコンの 写真を えらぶ)に 重ならない(キーボードが 出て いても)
     func testOnboardingNameFits() throws {
         let app = launch(["-debugOnbStep", "name"] + Self.onboarding)
         let next = app.buttons["つぎへ"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
         sleep(2)
-        let icon = app.buttons.matching(NSPredicate(format: "label CONTAINS 'アイコンの写真'")).firstMatch
+        let icon = app.buttons["ob.cheki"].firstMatch                       // 2026-12-08:アイコンの 行は 消した。チェキ = アイコンの 写真を えらぶ ボタン
+        XCTAssertEqual(icon.label, "アイコンの写真をえらぶ")
         let field = app.textFields.firstMatch
         XCTAssertTrue(icon.exists && field.exists)
-        assertApart(next, icon, "「つぎへ」と アイコンの 行")
+        assertApart(next, icon, "「つぎへ」と チェキ")
         assertApart(next, field, "「つぎへ」と 名前の 欄")
-        assertApart(icon, field, "アイコンの 行と 名前の 欄")
+        assertApart(icon, field, "チェキと 名前の 欄")
     }
 
     /// F-A-01:タグ。「つぎへ」は「+ じぶんで」に 重ならない
@@ -152,13 +153,14 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(shutter.frame.maxY, screen.maxY, "シャッターが 画面の 外")
     }
 
-    /// 段階56 の レビュー:本物の 撮影の 流れ(Home の チェキ → CaptureFlow)でも、上の 列は 安全域の 中(本物の 安全域で 測る)
+    /// 段階56 の レビュー:本物の 撮影の 流れ(Home の # の レンズ → CaptureFlow)でも、上の 列は 安全域の 中(本物の 安全域で 測る)
     func testRealCaptureFlowTopRowBelowSensorHousing() throws {
         let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
-        let cheki = app.buttons["zero.cheki"].firstMatch
-        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        let lens = app.buttons["撮る"].firstMatch
+        try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
-        cheki.tap()
+        lens.tap()
         let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
         let tagShoot = app.buttons["tag.shoot"].firstMatch
         let sys = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
@@ -266,20 +268,19 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertEqual(cover.frame.midY, gear.frame.midY, accuracy: 2, "「カバー」が 歯車と 同じ 列に ない")
     }
 
-    /// 段階44:Trip 0件(紙の 搭乗券 → 地名 →［Tripをつくる］［QRかリンクで参加］)が 重ならず、下の バーより 上
+    /// v173:Trip 0件(見出し → 紙の 搭乗券 = ［Tripをつくる］→ しずかな［QRかリンクで参加］)が 重ならず、下の バーより 上
     func testTripEmptyFitsAboveFilmBar() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
-        let card = app.descendants(matching: .any)["trip.empty.card"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の カードが ない")
+        let card = app.buttons["trip.empty.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の 券が ない")
         sleep(1)
-        let create = app.buttons["Tripをつくる"].firstMatch, join = app.buttons["QRかリンクで参加"].firstMatch
-        XCTAssertTrue(create.exists && join.exists)
-        assertApart(card, create, "カードと［Tripをつくる］")
-        assertApart(create, join, "［Tripをつくる］と［QRかリンクで参加］")
-        XCTAssertGreaterThanOrEqual(create.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
+        let join = app.buttons["QRかリンクで参加"].firstMatch
+        XCTAssertTrue(join.exists)
+        XCTAssertEqual(card.label, "Tripをつくる", "券 = Trip を つくる ボタン")
+        assertApart(card, join, "券と［QRかリンクで参加］")
+        XCTAssertGreaterThanOrEqual(card.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
         let bar = app.buttons["home.filmBar"].firstMatch
         if bar.exists { XCTAssertLessThanOrEqual(join.frame.maxY, bar.frame.minY + 0.5, "［QRかリンクで参加］が バーに かくれる") }
-        XCTAssertTrue(card.label.contains("9:00にひらく"), "カードに 1行の 説明が ない")
     }
 
     /// 段階67(C10):友だち前の 相手の プロフィール。頭の 下の 1行(鍵の 説明)は ガラスの 輪の すぐ 下

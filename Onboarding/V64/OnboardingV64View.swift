@@ -43,6 +43,13 @@ struct OnboardingV64View: View {
     /// v81:アイコン(プロフィール写真)。とばしても よい(1文字 + 色)
     @State private var iconData: Data?
     @State private var showsIcon = false
+    /// 2026-12-08:チェキに 写す アイコン(シートが 閉じきってから 入れる = 見て いる 前で 現像する)
+    @State private var iconImage: UIImage?
+    @State private var pendingIcon: (image: UIImage?, set: Bool) = (nil, false)
+    /// タグの 段で 色を えらびなおした(チェキは アイコンで なく 色に もどす)
+    @State private var colorChosen = false
+    /// チェキを 押した 時に 名前を 打って いた(シートを 閉じたら キーボードを もどす)
+    @State private var refocusName = false
     @State private var tags: [String] = []          // 「#」なしで 保存(TagRules と 同じ)
     @State private var customDraft = ""
     @State private var addingTag = false
@@ -127,8 +134,10 @@ struct OnboardingV64View: View {
         .onReceive(NotificationCenter.default.publisher(for: .lattagInvitePending)) { _ in loadCodeInviter(announce: step != .fr) }   // F-A-05:とちゅうで リンクを ひらいた
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .legalSheet($legalLink)
-        .sheet(isPresented: $showsIcon) {
-            IconPickerV81Sheet(name: name, current: iconData.flatMap { UIImage(data: $0) }, recent: [], onSave: { iconData = $0 }, onClose: { showsIcon = false })
+        .sheet(isPresented: $showsIcon, onDismiss: iconSheetClosed) {
+            IconPickerV81Sheet(name: name, current: iconImage, recent: [], onSave: { d in
+                iconData = d; pendingIcon = (d.flatMap { UIImage(data: $0) }, true)
+            }, onClose: { showsIcon = false })
                 .ltSheet(fit: false)
         }
         .sheet(isPresented: $showingShare) { ShareSheet(activityItems: shareItems) { _ in } }
@@ -210,17 +219,57 @@ struct OnboardingV64View: View {
         }
     }
 
+    /// 2026-12-08:名前の 段は チェキ = アイコンの 写真を えらぶ ボタン(下の アイコンの 行は 消した)・ タグの 段は これまで どおり 写真
+    private var chekiPress: OBChekiPress? { OBChekiPress.of(step) }
+
+    /// チェキに 写す 写真:タグの 段で えらんだ 写真 → アイコン(タグの 段で 色を えらびなおしたら 色)
+    private var chekiPhoto: UIImage? { photo ?? (step == .name || !colorChosen ? iconImage : nil) }
+
     private func chekiCard(scale: CGFloat) -> some View {
-        OBCheki(step: step, initial: initial, colors: colors, photo: photo, tags: tags, handle: step == .name || step == .signin ? "" : handle,
-                friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [])
-            .scaleEffect(scale)
-            .rotationEffect(.degrees(step.chekiRotation))
-            .offset(y: entered ? 0 : -300)
-            .rotationEffect(.degrees(entered ? 0 : -14))
-            .opacity(entered && chekiMode != .hidden ? 1 : 0)
-            .animation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.6), value: step)
-            .onTapGesture { if step == .tag { Haptics.play(.pop); showPhotoPicker = true } }
-            .frame(maxWidth: .infinity)
+        let shown = chekiPhoto
+        return Button(action: pressCheki) {
+            OBCheki(step: step, initial: initial, colors: colors, photo: shown, tags: tags, handle: step == .name || step == .signin ? "" : handle,
+                    friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [],
+                    pick: step == .name ? OBChekiPick(filled: iconImage != nil, outerScale: scale) : nil,
+                    developed: shown != nil && photo == nil)
+                .scaleEffect(scale)
+                .rotationEffect(.degrees(step.chekiRotation))
+                .offset(y: entered ? 0 : -300)
+                .rotationEffect(.degrees(entered ? 0 : -14))
+                .opacity(entered && chekiMode != .hidden ? 1 : 0)
+                .animation(.timingCurve(0.3, 1.2, 0.4, 1, duration: 0.6), value: step)
+        }
+        .buttonStyle(LTPressStyle(.card, haptic: nil))       // 押すと 0.95 に しずむ(振動は pressCheki で 1回)
+        .disabled(chekiPress == nil || chekiMode == .hidden)
+        .accessibilityLabel(chekiPress?.label ?? "")
+        .accessibilityHidden(chekiPress == nil)
+        .accessibilityIdentifier("ob.cheki")
+        .frame(maxWidth: .infinity)
+    }
+
+    private func pressCheki() {
+        switch chekiPress {
+        case .icon:
+            Haptics.play(.click)
+            refocusName = focus == .name
+            focus = nil
+            showsIcon = true
+        case .photo:
+            Haptics.play(.pop); showPhotoPicker = true
+        case nil: break
+        }
+    }
+
+    /// アイコンの シートが 閉じきった:えらんだ 写真を チェキに 写す(膜が うすく なる = 現像)・ 打って いた なら キーボードを もどす
+    private func iconSheetClosed() {
+        if pendingIcon.set {
+            let img = pendingIcon.image
+            pendingIcon = (nil, false)
+            colorChosen = false
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeOut(duration: 0.7)) { iconImage = img }
+            if img != nil { Haptics.play(.soft) }
+        }
+        if refocusName, step == .name { refocusName = false; focus = .name }
     }
 
     private var brandHeader: some View {
@@ -236,23 +285,16 @@ struct OnboardingV64View: View {
     private func content(_ s: OBStep, headingScale: CGFloat = 1) -> some View {
         switch s {
         case .signin:
-            VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    Circle().fill(OB.accent).frame(width: 6, height: 6).shadow(color: OB.accent, radius: 4)
-                    Text(LTCopy.onboardingSigninKicker).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(OB.kicker)   // F-A-16(段階19):仕組みが 分かる 1行(見出しは 質問17②まで 今の まま)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)   // 12pt より 小さく しない(大きな 文字では 2行に)
-                }
-                .padding(.horizontal, 24)
-                VStack(spacing: 0) {
-                    Text("昨日を共有する").foregroundColor(.white).frame(height: 50)
-                    Text("SNS").foregroundColor(HV.lime).frame(height: 50)
-                }
-                .font(LGFont.mincho(46 * headingScale)).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 14)
-                .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS")
+            // 2026-12-08(ユーザーの 指摘):見出しの 上の 小さな 1行(と ライムの 点)は 消した。見出し 1つ だけ
+            VStack(spacing: 0) {
+                Text("昨日を共有する").foregroundColor(.white).frame(height: 50)
+                Text("SNS").foregroundColor(HV.lime).frame(height: 50)
             }
+            .font(LGFont.mincho(46 * headingScale)).lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS")
         case .mail, .sent, .q, .why: EmptyView()   // v104:メールの リンクは やめた / v134:質問と 理由は 別の 層
         case .name:
-            // 打って いない 時:Name → アイコン → 入力欄。打って いる 時:Name → 入力欄 → アイコン(入力欄は 同じ 場所の まま = フォーカスが 切れない)
+            // Name → 入力欄(2026-12-08:アイコンの 写真は 上の チェキを 押して えらぶ。下の 行は 消した)
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     Text("Name").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
@@ -260,9 +302,7 @@ struct OnboardingV64View: View {
                     if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
                 }
                 .frame(maxWidth: .infinity)
-                if !editing { iconRow.padding(.top, 24) }
-                nameField.padding(.top, editing ? 8 : 14)
-                if editing { iconRow.padding(.top, 10) }
+                nameField.padding(.top, editing ? 8 : 22)
             }
             .padding(.horizontal, 24)
         case .id:
@@ -336,30 +376,6 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// アイコンの 写真の 行
-    private var iconRow: some View {
-        Button { Haptics.play(.click); showsIcon = true } label: {
-            HStack(spacing: 14) {
-                ZStack(alignment: .bottomTrailing) {
-                    ZStack {
-                        Circle().fill(LinearGradient(colors: [OB.palette[0].0, OB.palette[0].1], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        if let d = iconData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
-                        else { Text(String(name.prefix(1))).font(LTFont.fixed(28, weight: .black)).foregroundStyle(.white) }
-                    }.frame(width: editing ? 60 : 76, height: editing ? 60 : 76).clipShape(Circle()).overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 3).padding(-3))
-                    Image(systemName: "plus").font(LTFont.fixed(13, weight: .black)).foregroundStyle(HV.ink).frame(width: 28, height: 28).background(OB.accent, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 2)).padding(-4)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("アイコンの写真").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("タップしてえらぶ・あとでかえられます").font(Typo.ui(600, 13)).foregroundStyle(OB.sub).lineLimit(2).minimumScaleFactor(0.75)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }.buttonStyle(.plain)
-    }
-
     private func heading(_ parts: [(String, Bool)], size: CGFloat = 29) -> some View {
         OBHeading(parts: parts, size: size).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
     }
@@ -381,7 +397,7 @@ struct OnboardingV64View: View {
     private var swatches: some View {
         HStack(spacing: 0) {
             ForEach(0..<OB.palette.count, id: \.self) { i in
-                let on = photo == nil && col == i
+                let on = chekiPhoto == nil && col == i
                 Button { Haptics.play(.sel); pickColor(i) } label: {
                     Circle().fill(LinearGradient(colors: [OB.palette[i].0, OB.palette[i].1], startPoint: UnitPoint(x: 0.15, y: 0), endPoint: UnitPoint(x: 0.85, y: 1)))
                         .frame(width: 34, height: 34)
@@ -929,7 +945,7 @@ struct OnboardingV64View: View {
 
     // MARK: - タグ・色・写真
 
-    private func pickColor(_ i: Int) { photo = nil; col = i }
+    private func pickColor(_ i: Int) { photo = nil; colorChosen = true; col = i }
 
     private func toggleTag(_ t: String) {
         if let i = tags.firstIndex(of: t) { tags.remove(at: i); Haptics.play(.tick); return }

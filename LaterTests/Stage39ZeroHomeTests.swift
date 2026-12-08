@@ -23,20 +23,12 @@ struct Stage39ZeroStateTests {
         #expect(S.resolve(shots: 0, yesterdayWaiting: 0, inboxCount: 4).inbox)                                     // ⑥
     }
 
-    @Test("左を 押した 時:① ④ = 撮る ・ ② = 知らせ だけ ・ ③ = 知らせ +「今日は、ここまで」")
-    func taps() {
-        #expect(S.tap(.ready) == .shoot && S.tap(.yesterday) == .shoot)
-        #expect(S.tap(.sealed) == .notYet && S.tap(.full) == .notYetFull)
-        #expect(S.isShootable(.ready) && !S.isShootable(.sealed) && !S.isShootable(.full))
-    }
-
     @Test("言葉:B2 の モックの とおり ・ ⑥ は 人数も 名前も 出さない")
     func copy() {
         #expect(LTCopy.zeroHeadingLead == "Open it" && LTCopy.zeroHeadingEm == "together.")
         #expect(S.sub(.ready) == "今日の1枚は、あしたの9:00から、撮るとひらく。")
         #expect(S.sub(.sealed) == "この1枚は、あしたの9:00から、撮るとひらく。" && S.sub(.full) == S.sub(.sealed))
         #expect(S.sub(.yesterday) == "1枚撮ると、きのうの1枚がひらく。")
-        #expect(S.windowText(.ready) == "タップで撮る" && S.windowText(.sealed) == "9:00までひみつ")
         #expect(S.cta(inbox: false) == "友だちをよぶ" && S.cta(inbox: true) == "お知らせを見る")      // 封筒の 読み上げ
         #expect(S.hint(inbox: false) == "LINEかQRなら、すぐつながる")
         #expect(S.toLine(inbox: false) == "だれに送る？" && S.toLine(inbox: true) == "だれか来ています")
@@ -45,11 +37,9 @@ struct Stage39ZeroStateTests {
         for t in [S.toLine(inbox: true), S.tapHint(inbox: true), S.cta(inbox: true), S.hint(inbox: true)] {
             #expect(t.range(of: #"[0-9０-９]"#, options: .regularExpression) == nil, "数を 出さない: \(t)")
         }
-        // 撮れる 時だけ 封筒が ひらいて チェキが 出る(②③ は 閉じて 封蝋)
-        #expect(S.isOpen(.ready) && S.isOpen(.yesterday) && !S.isOpen(.sealed) && !S.isOpen(.full))
     }
 
-    @Test("窓の 日付 = その 1枚が ひらく 日(9:00 まえは きょう ・ きのうの 1枚は きょう)")
+    @Test("消印の 日 = その 1枚が ひらく 日(9:00 まえは きょう ・ きのうの 1枚は きょう)")
     func stampDate() {
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let noon = c.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 12))!
@@ -70,7 +60,7 @@ struct Stage39ZeroLayoutTests {
         #expect(L.required(m) <= 600)
         #expect(m.envW <= 390 - 62 + 0.5)
         #expect(L.metrics(available: 0, width: 390).k == 1)                                    // まだ 測って いない
-        #expect(m.room(open: true) > m.room(open: false))                                     // 閉じると 上の あきを 詰める
+        #expect(m.room == L.roomAbove * m.k)                                                   // 封筒は いつも 閉じて いる(上の あきは 小さい まま)
     }
 
     @Test("SE(低い ・ 幅 375):k を 下げて でも 入る ・ 見出しは 40")
@@ -91,11 +81,14 @@ struct Stage39ZeroLayoutTests {
         #expect(m.envW <= 440 - 62 + 0.5)
     }
 
-    @Test("封が 閉じる 動き:0.5秒 1回 ・ 視差効果を減らす では 動かさない ・ 押すと 2 しずむ")
+    @Test("動き:切りかえ 1回 ・ 視差効果を減らす では 動かさない ・ 押すと 2 しずみ、遠い 影が うすく なる")
     func motion() {
         #expect(ZeroEnvelopeMotionV172.animation(reduceMotion: true) == nil)
         #expect(ZeroEnvelopeMotionV172.animation(reduceMotion: false) != nil)
+        #expect(ZeroEnvelopeMotionV172.press(reduceMotion: true) == nil)
+        #expect(ZeroEnvelopeMotionV172.press(reduceMotion: false) != nil)
         #expect(ZeroEnvelopeMotionV172.sink == 2 && ZeroEnvelopeMotionV172.sealLift == 2)
+        #expect(ZeroEnvelopeMotionV172.shadowPressed < ZeroEnvelopeMotionV172.shadowRest)
         #expect(L.tilt == -1.5)
     }
 }
@@ -107,7 +100,12 @@ struct Stage39ZeroSourceTests {
               let home = Stage39Source.text("Today/V134/HomeV134View.swift") else { return }
         #expect(!zero.contains("LimeCTA") && !zero.contains("keyframeAnimator"))
         #expect(zero.components(separatedBy: "LTColor.lime)").count - 1 == 1)                // 切手の 地
-        #expect(zero.contains(".accessibilityIdentifier(\"zero.envelope\")") && zero.contains(".accessibilityIdentifier(\"zero.cheki\")"))
+        #expect(zero.contains(".accessibilityIdentifier(\"zero.envelope\")"))
+        // 封筒は いつも 閉じて いる(ユーザーの 決定 2026-12-08):中から チェキを 出さない ・ 押す 所は 封筒 1つ
+        for gone in ["zero.cheki", "ZeroChekiV172", "ZeroLinerV172", "ZeroFriendsBlurV172", "onShoot", "todayPhoto", "isOpen("] {
+            #expect(!zero.contains(gone), "\(gone)")
+        }
+        #expect(zero.components(separatedBy: "Button {").count - 1 == 1)
         for bad in ["repeatForever", "TimelineView", "repeatingAnimation", "PhaseAnimator", "UIScreen.main"] { #expect(!zero.contains(bad), "\(bad)") }
         for gone in ["ZeroFriendsHomeV159", "PileStageV159", "InviteShotButtonV169", "ZeroFriendsInviteTilesV170", "ZeroFriendsSuggestionsV159", "StoryInviteSheetHostV170", "debugZeroState"] {
             #expect(!home.contains(gone), "\(gone)")

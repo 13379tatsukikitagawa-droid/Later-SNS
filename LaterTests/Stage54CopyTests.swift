@@ -50,12 +50,11 @@ struct Stage54CopyTests {
         #expect(LTCopy.s54RuleOpen == "あしたの9:00から、1枚撮るたびに1枚ひらく")
         #expect(LTCopy.s54RuleShort == "撮るとひらく")
         #expect(LTCopy.filmDoneAfter == LTCopy.s54RuleOpen)
-        for s in [LTCopy.zeroSub, LTCopy.zeroSubShot, LTCopy.zeroChekiA11ySealed, LTCopy.onboardingFinishFirstShot,
+        for s in [LTCopy.zeroSub, LTCopy.zeroSubShot, LTCopy.onboardingFinishFirstShot,
                   LTCopy.filmSubShot, LTCopy.filmSubShotShort, LTCopy.notYetDevelop, LTCopy.s54LandingPhotoA11y, LTCopy.s54DevelopingA11y(time: "9:12"),
                   LTCopy.s54WidgetToday, LTCopy.s54LiveYesterday, LTCopy.s54LiveYesterdayA11y] {
             #expect(s.contains(LTCopy.s54RuleShort), "\(s)")
         }
-        #expect(LTCopy.onboardingSigninKicker.contains("撮るとひらき") && LTCopy.onboardingSigninKicker.contains("友だち"))
         // Today の 月(夜 ・ 3枚 撮った あと ・ はじめての 日)も 撮ると ひらく と 言う
         #expect(TodayFilmRules.moonTitle(shots: 3).contains(LTCopy.s54RuleShort))
         if case .locked(let t, _) = HomeState.night.moonPlan(yesterday: .count(3)) { #expect(t.contains(LTCopy.s54RuleShort), "\(t)") } else { Issue.record("夜は月をロックする") }
