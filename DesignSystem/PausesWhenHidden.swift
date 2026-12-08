@@ -29,6 +29,20 @@ enum PausableTimelineRules {
     }
 }
 
+/// 段階65:画面に 出て いない 画面の 合図。MainNavigationView は Profile と Home を 消さずに のこす(opacity 0 ・ 画面の 外)ので
+/// onDisappear が 来ない。置く 側が false を わたすと、その 中の くり返しの 動き(PausableTimeline ・ loopWhileVisible ・ repeatingAnimation)が 止まる。
+/// 見えない 地球(TodayView の moonLayer ・ いつも opacity 0)にも 使う
+private struct LTOnScreenKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var ltOnScreen: Bool {
+        get { self[LTOnScreenKey.self] }
+        set { self[LTOnScreenKey.self] = newValue }
+    }
+}
+
 /// `TimelineView` の 1コマ(`ctx.date` を そのまま 読める)
 struct PausableTimelineFrame {
     let date: Date
@@ -45,11 +59,12 @@ struct PausableTimeline<Content: View>: View {
     @ViewBuilder var content: (PausableTimelineFrame) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ltOnScreen) private var onScreen          // 段階65:うしろに のこした 画面では 止める
     /// はじめは 見えて いる 扱い(マスクや 背景の 中でも 止まった ままに ならない)。消えたら 止める
     @State private var visible = true
     var body: some View {
         TimelineView(.animation(minimumInterval: minimumInterval,
-                                paused: PausableTimelineRules.paused(paused, stopsForReduceMotion: stopsForReduceMotion, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible))) { ctx in
+                                paused: PausableTimelineRules.paused(paused, stopsForReduceMotion: stopsForReduceMotion, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible && onScreen))) { ctx in
             content(PausableTimelineFrame(date: ctx.date))
         }
         .onAppear { visible = true }
@@ -66,8 +81,9 @@ private struct LoopWhileVisible<V: Equatable>: ViewModifier {
     var active: Bool = true
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ltOnScreen) private var onScreen          // 段階65
     @State private var visible = false
-    private var live: Bool { PausableTimelineRules.loops(active: active, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible) }
+    private var live: Bool { PausableTimelineRules.loops(active: active, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible && onScreen) }
 
     func body(content: Content) -> some View {
         content
@@ -94,8 +110,9 @@ private struct RepeatingAnimation<V: Equatable>: ViewModifier {
     let value: V
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ltOnScreen) private var onScreen          // 段階65
     @State private var visible = true
-    private var live: Bool { PausableTimelineRules.loops(active: running, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible) }
+    private var live: Bool { PausableTimelineRules.loops(active: running, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible && onScreen) }
 
     func body(content: Content) -> some View {
         content
@@ -113,8 +130,9 @@ private struct RepeatingAnimationSwitch: ViewModifier {
     @Binding var value: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ltOnScreen) private var onScreen          // 段階65
     @State private var visible = true
-    private var live: Bool { PausableTimelineRules.loops(active: running, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible) }
+    private var live: Bool { PausableTimelineRules.loops(active: running, reduceMotion: reduceMotion, scenePhase: scenePhase, visible: visible && onScreen) }
 
     func body(content: Content) -> some View {
         content
