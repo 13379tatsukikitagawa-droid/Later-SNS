@@ -86,7 +86,10 @@ struct FriendProfileV147View: View {
                     VStack(spacing: 0) {
                         head(p)
                         relationLine(p).padding(.top, 18)
-                        if !p.isFriend, !p.mutual.isEmpty { MutualFriendsV152(faces: p.mutual).padding(.top, 10) }    // F-D-15:友だち前も 共通の 友だちの 顔(数は 出さない)
+                        // F-D-15:友だち前も 共通の 友だちの 顔(数は 出さない)。段階66:上の 札と 同じ 左に そろえる(まんなかに しない)
+                        if !p.isFriend, !p.mutual.isEmpty {
+                            MutualFriendsV152(faces: p.mutual).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 10)
+                        }
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         SectionHeadV148(title: "Pinned", note: "友だちだけ")
@@ -169,25 +172,11 @@ struct FriendProfileV147View: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// 読めなかった:骨組みは 出さない(上の「もどる」は のこる)。もう一度 = 2番目の ボタン(仕様 8.1:surface3 + 白 8% の ふち + ink)
+    /// 読めなかった:骨組みは 出さない(上の「もどる」は のこる)。段階66:アプリの ほかの 所と 同じ 部品(LTErrorRow:「読みこめませんでした」［もう一度］)
     private var loadFailedBlock: some View {
-        VStack(spacing: 14) {
-            Text("読みこめませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                .lineLimit(1).minimumScaleFactor(0.8)
-            Button {
-                Haptics.play(.tick); loadFailed = false; attempt += 1
-            } label: {
-                Text("もう一度").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 26).frame(minHeight: 44)
-                    .background(LTColor.surface3, in: Capsule())
-                    .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(PressScaleV147())
-        }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        LTErrorRow { loadFailed = false; attempt += 1 }
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// v161:自分と 同じ 頭(カバー + 文字ブロック + A 文字の輪)。ななめの チェキ・テープ・シールは 置きかえた(段階57:前の ProfileIdentityV152 は 消した)。
