@@ -40,6 +40,7 @@ struct PlaceSheetV143: View {
                 }.padding(.top, 18)
                 if provider.cityName == nil {
                     Text("位置情報がオフのときは、ことばで書くか、つけないを選べます。").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.horizontal, 4)
+                    accessButton.padding(.top, 12)
                 }
             }.padding(.horizontal, 18).padding(.bottom, 30)
         }
@@ -130,6 +131,37 @@ struct PlaceSheetV143: View {
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(selected ? LTColor.lime.opacity(0.5) : LTColor.hairline, lineWidth: 1))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// 段階64:位置が とれない 時(許可 なし ・ 圏外)も ここから たのめる。まだ 聞いて いない → 許可の ダイアログ ・
+    /// ことわった → 設定 ・ 許可 あり → もう一度 さがす(とれたら「いまいる場所」が 押せる)
+    private var accessButton: some View {
+        let access = provider.access
+        let title: String = switch access {
+        case .notAsked: LTCopy.s64PlaceAllow
+        case .denied: LTCopy.s64PlaceSettings
+        case .allowed: LTCopy.s64PlaceRetry
+        }
+        return Button {
+            LTHaptics.play(.select)
+            if access == .denied {
+                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            } else {
+                provider.askAgain()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: access == .denied ? "gearshape" : "location").font(LTFont.fixed(14, weight: .bold)).accessibilityHidden(true)
+                Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(LTColor.ink)
+            .padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 48)
+            .background(LTColor.surface2, in: Capsule())
+            .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.lt(.button, haptic: nil))
+        .accessibilityIdentifier("place.access")
     }
 
     private func radio(_ on: Bool) -> some View {

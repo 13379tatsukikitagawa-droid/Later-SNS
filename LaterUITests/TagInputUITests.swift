@@ -6,11 +6,13 @@ import XCTest
 final class TagInputUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private func launch() throws -> XCUIApplication {
+    private static let signed = ["-devUID", "sim_user", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+                                 "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
+                                 "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"]
+
+    private func launch(_ extra: [String] = []) throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-debugRoute", "tag", "-devUID", "sim_user", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
-                                "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
-                                "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle"]
+        app.launchArguments += ["-debugRoute", "tag"] + Self.signed + extra
         app.launch()
         let f = field(app)
         XCTAssertTrue(f.waitForExistence(timeout: 20), "書く欄が ない")
@@ -93,5 +95,179 @@ final class TagInputUITests: XCTestCase {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; add(shot)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/private/tmp/claude-501/tag-ui-3tags.png"))
         ensureKana(app)                                                                  // つぎの テストの ために かなに もどす
+    }
+
+    // MARK: 段階64(ユーザーの スクショ 13:32 の 形の まま)
+
+    /// 開いたら すぐ キーボード(欄を タップ しなくても フォーカス)
+    func testFieldFocusedWithoutTapping() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-debugRoute", "tag"] + Self.signed
+        app.launch()
+        let f = field(app)
+        XCTAssertTrue(f.waitForExistence(timeout: 20), "書く欄が ない")
+        let focused = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: f)
+        wait(for: [focused], timeout: 3)
+        keep(app.screenshot(), "s64_tag_open")
+    }
+
+    /// 改行:変換中は 確定 だけ(タグに ならない)・ 確定した あとの 改行で タグに なる
+    func testReturnAddsTagAfterConversion() throws {
+        let app = try launch()
+        let f = field(app)
+        ensureKana(app)
+        for key in ["あ", "か", "さ"] { tapKey(app, key) }
+        XCTAssertEqual(f.value as? String, "あかさ", "かなが 入らない")
+        tapReturn(app, f)                                                                // 変換中:確定 だけ
+        sleep(1)
+        XCTAssertFalse(chip(app, "あかさ").exists, "変換中の 改行で タグに なった")
+        XCTAssertEqual(f.value as? String, "あかさ", "確定で 字が きえた")
+        tapReturn(app, f)                                                                // 確定した あと:タグに なる
+        XCTAssertTrue(chip(app, "あかさ").waitForExistence(timeout: 3), "確定した あとの 改行で タグに ならない")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "改行で キーボードが 閉じた(続けて 書けない)")
+        keep(app.screenshot(), "s64_tag_return")
+    }
+
+    /// 右上に ♪ 曲 ・ 📍 場所(× と 同じ 行 ・ 並ぶ ・ 44pt 以上)。📍 は 位置が とれなくても 押せて 場所の シートが 出る
+    func testTopRightMusicAndPlace() throws {
+        let app = try launch()
+        let close = app.buttons["とじる"].firstMatch, music = app.buttons["tag.music"].firstMatch, place = app.buttons["tag.place"].firstMatch
+        XCTAssertTrue(music.waitForExistence(timeout: 5) && place.exists && close.exists, "右上の ♪ ・ 📍 が ない")
+        let c = close.frame, m = music.frame, p = place.frame, width = app.frame.width
+        for (name, r) in [("♪", m), ("📍", p)] {
+            XCTAssertGreaterThanOrEqual(min(r.width, r.height), 44, "\(name) が 44pt より 小さい:\(r)")
+        }
+        XCTAssertEqual(m.midY, c.midY, accuracy: 1, "♪ が × と 同じ 行に ない")
+        XCTAssertEqual(p.midY, c.midY, accuracy: 1, "📍 が × と 同じ 行に ない")
+        XCTAssertGreaterThanOrEqual(p.minX, m.maxX - 0.5, "♪ と 📍 が かさなった")
+        XCTAssertGreaterThan(m.minX, width / 2, "♪ が 右に ない")
+        XCTAssertEqual(width - p.maxX, c.minX, accuracy: 1, "右の はしの あきが × と ちがう")
+        XCTAssertTrue(music.isHittable && place.isHittable)
+        place.tap()                                                                      // 位置が とれて いなくても 押せる
+        func item(_ text: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(item("場所をつけない").waitForExistence(timeout: 5), "場所の シートが 出ない")
+        XCTAssertTrue(item("ことばで書く").exists, "ことばで 書けない")
+        if place.label == "場所をつける" {
+            XCTAssertTrue(app.buttons["place.access"].firstMatch.exists, "位置が とれない 時に 許可 / 設定 の ボタンが ない")
+        }
+        keep(app.screenshot(), "s64_place_sheet")
+        app.buttons["閉じる"].firstMatch.tap()
+    }
+
+    /// 流れる 候補:押した ことばが 入る(3回 続けて 押して 3つ とも 入る ・ タップが 外れない)
+    func testFlowingChipTapsLand() throws {
+        let app = try launch()
+        let add = app.buttons["追加"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        let top = add.frame.maxY
+        let bottom = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY : app.frame.height
+        let width = app.frame.width
+        var added: [String] = []
+        for round in 0..<3 {
+            // いま 見えて いる 候補を 1回で 読む(読む あいだに 流れて 位置が ずれない ように)
+            let snap = try app.snapshot()
+            var found: [(label: String, frame: CGRect)] = []
+            collectButtons(snap, into: &found)
+            let targets = found.filter { b in
+                b.frame.minY > top && b.frame.maxY < bottom - 2 && b.frame.width >= 60 && b.frame.height >= 40
+                    && b.frame.midX > 40 && b.frame.midX < width - 40 && !b.label.hasSuffix("をはずす") && !added.contains(b.label) && b.label != "追加"
+            }
+            guard let t = targets.first else { XCTFail("押せる 候補が 見えない(\(round))"); return }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: t.frame.midX, dy: t.frame.midY)).tap()
+            XCTAssertTrue(chip(app, t.label).waitForExistence(timeout: 3), "\(t.label) を 押したのに 入らない(タップが 外れた)")
+            added.append(t.label)
+        }
+        keep(app.screenshot(), "s64_tag_chips")
+    }
+
+    /// Home → 撮る → タグ画面 → カメラ:画面の ふちまで 黒(ライムの 枠 ・ 内側に 小さく なった 画面 なし)
+    func testShootFlowIsBlackToTheEdges() throws {
+        let app = XCUIApplication()
+        app.launchArguments += Self.signed + ["-debugClock", "13:00:00", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
+        app.launch()
+        let cheki = app.buttons["zero.cheki"].firstMatch
+        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        sleep(2)
+        cheki.tap()
+        for i in 0..<3 { keep(XCUIScreen.main.screenshot(), "s64_flow_opening\(i)") }   // ひらく 途中(見るだけ)
+        let f = field(app)
+        XCTAssertTrue(f.waitForExistence(timeout: 10), "タグ画面が 出ない")
+        let early = XCUIScreen.main.screenshot()
+        sleep(1)
+        let settled = XCUIScreen.main.screenshot()
+        assertEdges(early, width: app.frame.width, dark: true, "タグ画面(出た 直後)")
+        assertEdges(settled, width: app.frame.width, dark: true, "タグ画面")
+        keep(settled, "s64_flow_tag")
+        let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
+        let tagShoot = app.buttons["tag.shoot"].firstMatch
+        let sys = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let end = Date().addingTimeInterval(20)
+        while Date() < end && !shutter.exists {
+            if sys.exists { sys.buttons.element(boundBy: sys.buttons.count - 1).tap() }        // カメラの 許可(どちらでも 画面の 形は 同じ)
+            else if tagShoot.exists && tagShoot.isHittable { tagShoot.tap() }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        }
+        try XCTSkipUnless(shutter.exists, "撮影の 画面まで 行けない(今日は もう 撮れない など)")
+        sleep(1)
+        let cam = XCUIScreen.main.screenshot()
+        assertEdges(cam, width: app.frame.width, dark: false, "カメラ")
+        keep(cam, "s64_flow_camera")
+    }
+
+    // MARK: 段階64 の 道具
+
+    private func keep(_ shot: XCUIScreenshot, _ name: String) {
+        let a = XCTAttachment(screenshot: shot); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+
+    /// 改行キー(右下の 青い キー:変換中は「確定」・ あとは「完了」)。左上の「完了」(変換中 だけ 押せる 別の キー)は さける。
+    /// キーボードの 今の 形を 1回 読んで、位置で 押す(要素を 番号で 引きなおすと、キーボードが かわった 時に 外れる)。
+    /// 見つからない 時は キーボードの 中身を のこして 改行を 打つ
+    private func tapReturn(_ app: XCUIApplication, _ f: XCUIElement) {
+        let names: Set<String> = ["確定", "完了", "Done", "done", "Return", "return", "改行", "\n"]
+        let kb = app.keyboards.firstMatch
+        var keys: [CGRect] = []
+        if kb.exists, let snap = try? kb.snapshot() { collectKeys(snap, names: names, into: &keys) }
+        if let r = keys.max(by: { $0.maxX + $0.maxY < $1.maxX + $1.maxY }) {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: r.midX, dy: r.midY)).tap()
+        } else {
+            let tree = XCTAttachment(string: kb.debugDescription); tree.name = "keyboard"; tree.lifetime = .keepAlways; add(tree)
+            f.typeText("\n")
+        }
+    }
+
+    private func collectKeys(_ e: XCUIElementSnapshot, names: Set<String>, into out: inout [CGRect]) {
+        if e.elementType == .key || e.elementType == .button, e.isEnabled, names.contains(e.label) || names.contains(e.identifier),
+           e.frame.width > 0, e.frame.height > 0 { out.append(e.frame) }
+        for c in e.children { collectKeys(c, names: names, into: &out) }
+    }
+
+    private func collectButtons(_ e: XCUIElementSnapshot, into out: inout [(label: String, frame: CGRect)]) {
+        if e.elementType == .button { out.append((e.label, e.frame)) }
+        for c in e.children { collectButtons(c, into: &out) }
+    }
+
+    /// 画面の 左右の ふち(はしから 3pt)を 上 15% ・ 25% ・ 35% で 見る。ライムで ない ・ dark なら 黒
+    private func assertEdges(_ shot: XCUIScreenshot, width: CGFloat, dark: Bool, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let cg = shot.image.cgImage else { XCTFail("スクショが 読めない", file: file, line: line); return }
+        let w = cg.width, h = cg.height, scale = CGFloat(w) / width
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = px.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        XCTAssertTrue(drawn, file: file, line: line)
+        let inset = Int((3 * scale).rounded())
+        for frac in [0.15, 0.25, 0.35] {
+            for x in [inset, w - 1 - inset] {
+                let y = Int(Double(h) * frac), i = (y * w + x) * 4
+                let r = Int(px[i]), g = Int(px[i + 1]), b = Int(px[i + 2])
+                let lime = g > 170 && r > 120 && b < 150 && g > b + 60
+                XCTAssertFalse(lime, "\(name):ふち(\(x),\(y))が ライム rgb(\(r),\(g),\(b))", file: file, line: line)
+                if dark { XCTAssertLessThanOrEqual(max(r, g, b), 40, "\(name):ふち(\(x),\(y))が 黒で ない rgb(\(r),\(g),\(b))", file: file, line: line) }
+            }
+        }
     }
 }
