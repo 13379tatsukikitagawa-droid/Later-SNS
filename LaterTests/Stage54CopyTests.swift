@@ -154,7 +154,7 @@ struct Stage54CopyTests {
     func teaserWords() {
         guard let t = Stage54Scan.text("Today/V152/TeaserV152.swift") else { return }
         for w in ["SEALED", "\"OPENS\"", "\"Sealed\"", "\"Guess\"", "%dH"] { #expect(!t.contains(w), "\(w)") }
-        #expect(LTCopy.s54TeaserSealed == "かくす" && LTCopy.s54TeaserGuess == "あてっこ")
+        #expect(LTCopy.s54TeaserSealed == "Hide" && LTCopy.s54TeaserGuess == "Guess")
     }
 
     @Test("画面の 文に「Friend」「現像」「·」を ふやさない(のこりは 古い 画面と 同時に うごく 段階の ファイル だけ)")
