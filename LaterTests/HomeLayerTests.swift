@@ -104,6 +104,9 @@ struct HomeLayerTests {
         let friend = UserProfile(name: "あお", username: "ao")
         friend.cloudKitUserRecordName = "ck-ao"
         let group = LaterGroup(name: "なかま", host: me)
+        // 段階67:Trip の グループ(ME 以外)の 写真は ふだんの 数に 入れない(Stage67IntegrationTests)。
+        // ここでは 組み立ての きまり(ひらく 前は 写真を 渡さない)を ふだんの グループ(個人の 場所)で 見る
+        group.isPersonalSpace = true
         context.insert(me); context.insert(friend); context.insert(group)
         _ = group.addMember(me)
         _ = group.addMember(friend)

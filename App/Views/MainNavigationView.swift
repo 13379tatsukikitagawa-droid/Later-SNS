@@ -87,6 +87,11 @@ struct MainNavigationView: View {
                         .accessibilityHidden(screen != .me)
                         .onAppear { openIfWaiting(.me) }
                 }
+
+                #if DEBUG
+                // 段階67:UI テストの 計測の 読み口(`-debugTimingProbe YES` の 時 だけ ・ 見えない)
+                if BackTimingProbeS67.enabled { BackTimingProbeS67().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).zIndex(100) }
+                #endif
             }
         }
         // HomeView・ProfileFilmViewは、見えている時だけアニメーションや同期を動かす。

@@ -53,8 +53,6 @@ struct TodayView: View {
     @State private var isMoonAnimating = false
     /// 月の ふくらむ / ちぢむ の 切りかえ番号(のこったタイマーが、あとの切りかえを こわさないように)
     @State private var moonToken = UUID()
-    /// タグ画面の各要素をずらして入れる時の、開始までの遅れ(nilなら演出なし)
-    @State private var shootEntranceDelay: Double?
     @State private var holdModel = HoldGaugeModel()
     @State private var haptics = ExposureHaptics()
     /// 撮影画面(暗転したまま閉じる)から戻った直後に、Homeの上に一瞬だけ残す黒い幕。
@@ -338,7 +336,8 @@ struct TodayView: View {
         let target: [LaterGroup]
         switch scope {
         case .group(let id): target = userGroups.filter { $0.id == id }
-        default: target = userGroups
+        // 段階67:ふだんの「きのう」(みんな ・ 自分)に Trip の グループの 写真(Trip カメラ)を 入れない。その Trip を えらんだ 時だけ 出す
+        default: target = DailyPhotoScopeS67.dailyGroups(userGroups)
         }
         let items = YesterdayItem.collect(
             from: target,
@@ -1176,41 +1175,45 @@ struct TodayView: View {
         }
     }
 
-    /// 月がふくらんで、タグの画面になる(760ms・cubic-bezier(0.62, 0, 0.28, 1)・約22倍)。
-    /// ふくらみきる直前(約700ms)でタグ画面を出し、白い円は520msで消える。触覚なし。
+    /// 押した 瞬間に 次の 画面(タグ画面 ・ きのうを もう一度)を 出す。Home は 消えながら、上に 次の 画面が
+    /// 少し 大きい 所から 寄って 出る(CaptureFlow の transition)。触覚なし。
+    /// 段階67(B8):前は 見えない 月が ふくらみきる 0.7秒 まで 待って から 切りかえて いた(Home が 0.42秒で 消えた あと、
+    /// タグ画面の 最初の コマ まで まっ黒 ・ 計測 991〜1683ms → 後 661〜723ms ・ TagInputUITests.testShootOpensTagWithoutWaiting)。
+    /// 月は 見せて いない(moonLayer は opacity 0)ので、月の グラデだけが のこる 心配も ない → 待ちを なくした。
     private func expandMoon(to target: Screen) {
         guard !isMoonAnimating, screen == .home else { return }
         isMoonAnimating = true
         let token = UUID()
         moonToken = token
+        if target == .shoot { BackTiming.begin(.homeToTags) }      // 段階67:押してから 次の 画面の 最初の コマ ・ キーボード まで を 測る
 
         if reduceMotion {
-            shootEntranceDelay = nil
             withAnimation(.easeInOut(duration: 0.25)) {
                 screen = target
                 homeOpacity = 0
                 moonOpacity = 0
             }
+            NextFrame.after { BackTiming.mark("②次の画面の最初のコマ", on: .homeToTags) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { isMoonAnimating = false }
             return
         }
 
-        let fullScale = MoonLayout.fullScale(in: screenSize)
-        withAnimation(.easeOut(duration: 0.42)) { homeOpacity = 0 }
-        withAnimation(.easeOut(duration: 0.3)) { bottomFadeOpacity = 0 }
-        withAnimation(.easeOut(duration: 0.2)) { moonTextOpacity = 0 }
-        withAnimation(.timingCurve(0.62, 0, 0.28, 1, duration: 0.76)) { moonScale = fullScale }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-            guard moonToken == token else { return }
-            shootEntranceDelay = 0.05
-            // 画面の切りかえは、アニメーションに乗せない(月を消すアニメーションの進みに、タグ画面の表示を
-            // まかせると、進まなかったときに月のグラデだけが残る)。タグ画面は黒い地で、すぐ月の上に出る。
-            var instant = Transaction()
-            instant.disablesAnimations = true
-            withTransaction(instant) { screen = target }
-            withAnimation(.easeOut(duration: 0.52)) { moonOpacity = 0 }
+        let m = HomeOpenMotionS67.self
+        // 見えない 月は 一気に「ひろがった あと」に(もどる 時の shrinkMoonBack が ここから 縮める)
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) {
+            moonScale = MoonLayout.fullScale(in: screenSize)
+            moonOpacity = 0
+            moonTextOpacity = 0
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.22) { if moonToken == token { isMoonAnimating = false } }
+        withAnimation(.easeOut(duration: m.homeFade)) {
+            homeOpacity = 0
+            bottomFadeOpacity = 0
+        }
+        withAnimation(.easeOut(duration: m.screenIn)) { screen = target }
+        NextFrame.after { BackTiming.mark("②次の画面の最初のコマ", on: .homeToTags) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + m.settle) { if moonToken == token { isMoonAnimating = false } }
     }
 
     /// 長押しが1.2秒に達した:ひらいた記録を残し、オレンジの光が画面をおおって(700ms・約22倍)、
@@ -2369,6 +2372,19 @@ enum HomeReturnMotion {
         NextFrame.after { BackTiming.mark("⑤ホームの最初のコマ", on: .backToHome) }
         DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きがおわる", on: .backToHome) }
     }
+}
+
+// MARK: - ホーム → 撮影画面(タグ画面)の 動き(段階67 B8:待ち なし)
+
+/// 段階67(B8):押した 瞬間に 次の 画面を 出す。前は Home が 0.42秒で 消えて、見えない 月が ふくらみきる 0.7秒 + タグ画面を 作る 間 まっ黒 だった。
+/// いまは Home が 消えるのと 同時に タグ画面が 寄って 出る(キーボードも その 時に 上がる)。もどる 動き(HomeReturnMotion)と 同じ 0.3秒 前後
+enum HomeOpenMotionS67 {
+    /// Home が 消える 長さ
+    static let homeFade: Double = 0.22
+    /// 次の 画面が 出る 長さ(押した 瞬間 から)
+    static let screenIn: Double = 0.26
+    /// 動きが おわる まで(この 間の 2回目の タップは 受けない)
+    static var settle: Double { max(homeFade, screenIn) + 0.04 }
 }
 
 /// F-C-04:ひらいたが 画像が とれなかった 1枚(とりなおした 回数 ・ ひらいた 時刻)

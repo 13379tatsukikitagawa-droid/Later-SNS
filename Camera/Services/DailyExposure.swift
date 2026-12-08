@@ -242,6 +242,49 @@ enum FilmRoll {
     }
 }
 
+/// 段階67:Trip の 写真(Trip の グループに 入った 写真)は Trip の 最後の 日 + 7日(9:00)まで のこす。
+/// ふだんの 写真(ME)の「撮ってから 7日」は そのまま。Trip の 中で 撮った 日が 最後の 日より あとなら、ふつうの 期限の 方が おそい
+enum TripPhotoRetentionS67 {
+    /// Trip の 最後の 日(0:00)。はじまり ・ おわりの 日が 両方 ある 時は おわりの 日。
+    /// 無い 時は「いま」の 間の 最後の 日 = 作った 日 + undatedLiveDays(TripHubRules.phase と 同じ 決め方)
+    static func lastDay(start: Date?, end: Date?, created: Date, calendar: Calendar = .current) -> Date {
+        if start != nil, let end { return calendar.startOfDay(for: end) }
+        let made = calendar.startOfDay(for: created)
+        return calendar.date(byAdding: .day, value: TripHubRules.undatedLiveDays, to: made) ?? made
+    }
+
+    static func lastDay(of group: LaterGroup, calendar: Calendar = .current) -> Date {
+        lastDay(start: group.tripStart, end: group.tripEnd, created: group.creationDate, calendar: calendar)
+    }
+
+    /// 消える 時刻。tripLastDay = nil は ふだんの 写真(撮った 日 + 7日 の 9:00)
+    static func expiryDate(capturedAt: Date, tripLastDay: Date?, calendar: Calendar = .current) -> Date {
+        let normal = DailyExposureRules.expiryDate(capturedAt: capturedAt, calendar: calendar)
+        guard let tripLastDay else { return normal }
+        return max(normal, DailyExposureRules.expiryDate(capturedAt: tripLastDay, calendar: calendar))
+    }
+
+    static func isExpired(capturedAt: Date, tripLastDay: Date?, now: Date, calendar: Calendar = .current) -> Bool {
+        now >= expiryDate(capturedAt: capturedAt, tripLastDay: tripLastDay, calendar: calendar)
+    }
+
+    /// 写真の id → その 写真が 入って いる Trip の 最後の 日(ME の 写真は 入らない)。
+    /// 写真の groupID と、グループの photos の 両方から 引く(受けとった 写真も 自分の Trip カメラの 写真も groupID を 持つ)
+    static func tripLastDays(photos: [LaterPhoto], groups: [LaterGroup], calendar: Calendar = .current) -> [UUID: Date] {
+        var byGroup: [UUID: Date] = [:]
+        var out: [UUID: Date] = [:]
+        for g in groups where DailyPhotoScopeS67.isTripGroup(g) {
+            let last = lastDay(of: g, calendar: calendar)
+            byGroup[g.id] = last
+            for p in g.photos { out[p.id] = last }
+        }
+        for p in photos where out[p.id] == nil {
+            if let gid = p.groupID, let last = byGroup[gid] { out[p.id] = last }
+        }
+        return out
+    }
+}
+
 /// 期限切れの写真を端末とCloudKitから取り除く(第7章)。RootViewの通常の起動時/フォア
 /// グラウンド復帰時と、BGAppRefreshTask(アプリを開かなくても定期的に)の両方から呼ぶ。
 @MainActor
@@ -258,7 +301,12 @@ enum PhotoExpiryMaintenance {
         guard let allPhotos = try? context.fetch(FetchDescriptor<LaterPhoto>()) else { return 0 }
         // v147 S9:ピンして いる 間は 7日で 消さない(端末の 中の 処理だけ。サーバーの 消す 処理は 触らない)
         let pinned = Set(LocalPinSourceV147().myPins().map(\.id))
-        let expired = allPhotos.filter { DailyExposureRules.isExpired(capturedAt: $0.captureDate, now: now) && !pinned.contains($0.id.uuidString) }
+        // 段階67:Trip の 写真は Trip の 最後の 日 + 7日 まで のこす(ME の 写真は これまで どおり 撮ってから 7日)
+        let groups = (try? context.fetch(FetchDescriptor<LaterGroup>())) ?? []
+        let tripLast = TripPhotoRetentionS67.tripLastDays(photos: allPhotos, groups: groups)
+        let expired = allPhotos.filter {
+            TripPhotoRetentionS67.isExpired(capturedAt: $0.captureDate, tripLastDay: tripLast[$0.id], now: now) && !pinned.contains($0.id.uuidString)
+        }
         guard !expired.isEmpty else { return 0 }
         // F-E-07:消す 前に 自分の 写真を Recap の 記録へ(プロフィールを 開かなかった 週も 抜けない)
         if let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []) {

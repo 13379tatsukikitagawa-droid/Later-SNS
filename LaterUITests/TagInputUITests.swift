@@ -214,6 +214,44 @@ final class TagInputUITests: XCTestCase {
         keep(cam, "s64_flow_camera")
     }
 
+    /// 段階67(B8):Home の 撮る → タグ画面 は 待たない(前は 見えない 月が ふくらむ 0.7秒 まで 切りかえず、約0.3秒 まっ黒 だった)。
+    /// XCUITest の タップは アプリが 落ちつく まで もどらない ので、アプリの 中の 計測(BackTiming の Home→タグ画面)を
+    /// 見えない 読み口(`-debugTimingProbe YES`)から 読む:①タップ → ②次の 画面の 最初の コマ → ③キーボードが 出た
+    func testShootOpensTagWithoutWaiting() throws {
+        let app = XCUIApplication()
+        app.launchArguments += Self.signed + ["-debugClock", "13:00:00", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>", "-debugTimingProbe", "YES"]
+        app.launch()
+        let cheki = app.buttons["zero.cheki"].firstMatch
+        try XCTSkipUnless(cheki.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない か 今日は もう 撮れない")
+        sleep(2)
+        let probe = app.descendants(matching: .any)["debug.timing"].firstMatch
+        XCTAssertTrue(probe.exists, "計測の 読み口が ない")
+        cheki.tap()
+        let deadline = Date().addingTimeInterval(6)
+        while !probe.label.contains("③"), Date() < deadline { usleep(200_000) }
+        keep(XCUIScreen.main.screenshot(), "s67_open_after_tap")
+        XCTAssertTrue(field(app).waitForExistence(timeout: 3), "タグ画面が 出ない")
+        let line = probe.label
+        let timing = XCTAttachment(string: line); timing.name = "s67_open_timing"; timing.lifetime = .keepAlways; add(timing)
+        print("S67_OPEN_TIMING \(line)")
+        func ms(_ stage: String) -> Double? {
+            guard let part = line.components(separatedBy: "|").first(where: { $0.hasPrefix(stage) }),
+                  let v = part.components(separatedBy: "=").last else { return nil }
+            return Double(v)
+        }
+        XCTAssertTrue(line.hasPrefix("Home→タグ画面"), "計測が Home→タグ画面 で ない:\(line)")
+        let firstFrame = try XCTUnwrap(ms("②"), "次の 画面の 最初の コマが 記録されない:\(line)")
+        let keyboard = try XCTUnwrap(ms("③"), "キーボードが 出ない:\(line)")
+        XCTAssertLessThan(firstFrame, Self.firstFrameBudget, "押してから 次の 画面が 出はじめる まで:\(line)")
+        XCTAssertLessThan(keyboard, Self.keyboardBudget, "押してから キーボード まで:\(line)")
+    }
+
+    /// 段階67:押してから 次の 画面の 最初の コマ(ms ・ Debug の シミュレーター)。
+    /// はかった 値:前(0.7秒 待って 切りかえ)991〜1683 → 後 661〜723。のこりは タグ画面を 作る 重さ(約 400)+ はじめての キーボード(約 300)
+    private static let firstFrameBudget: Double = 900
+    /// 押してから キーボードが 出きる まで(ms)。前 2310〜2546 → 後 1301〜1542
+    private static let keyboardBudget: Double = 2000
+
     // MARK: 段階64 の 道具
 
     private func keep(_ shot: XCUIScreenshot, _ name: String) {

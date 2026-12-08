@@ -119,10 +119,11 @@ extension HomeState {
     /// 「昨日」の窓(ひらく対象)で、指定のグループに投稿された写真の枚数(自分の分も含む)。同じ人の1枚は
     /// グループごとに別レコードとして保存されるため、撮影者と撮影時刻で重複を除く。
     /// 画像には触れず、件数だけを数える。
+    /// 段階67:Trip の グループの 写真(Trip カメラ)は ふだんの「きのう」に 数えない(DailyPhotoScopeS67)
     static func yesterdayPhotoCount(in groups: [LaterGroup], now: Date, calendar: Calendar = .current) -> Int {
         let window = DailyWindow.yesterday(for: now, calendar: calendar)
         var seen = Set<String>()
-        for group in groups {
+        for group in DailyPhotoScopeS67.dailyGroups(groups) {
             for photo in group.photos where photo.isPosted && photo.captureDate >= window.open && photo.captureDate < window.close {
                 seen.insert(photo.dedupeKey)
             }

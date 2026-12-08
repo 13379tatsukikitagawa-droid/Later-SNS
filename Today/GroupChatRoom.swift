@@ -376,10 +376,13 @@ struct GroupChatRoomView: View {
 
     private func photoViewer(_ photo: LaterPhoto) -> some View {
         VStack(spacing: 18) {
-            ChatPhotoThumb(photo: photo, maxPixel: 1200)
-                .aspectRatio(3 / 4, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .padding(.horizontal, 24)
+            // 段階67:3:4 の 写真は 今の まま ・ 9:16 の 写真は 写真の 比(上下を 切らない)
+            ChatPhotoAspectReaderS67(id: photo.id, data: { photo.imageData }, normal: 3.0 / 4.0) { aspect in
+                ChatPhotoThumb(photo: photo, maxPixel: 1200)
+                    .aspectRatio(aspect, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .padding(.horizontal, 24)
             Text("\(name(of: photo.authorCloudKitUserRecordName ?? ""))・\(TodayFilmRules.timeText(photo.captureDate))")
                 .font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
             PrimaryButton(title: LTCopy.s61ChatReplyButton, kind: .white) {
@@ -444,7 +447,9 @@ struct GroupChatRoomView: View {
             ChatBubble(mine: mine, first: first, last: last) {
                 VStack(alignment: .leading, spacing: 6) {
                     if let p = photo(named: m.photoRecordName) {
-                        ChatPhotoThumb(photo: p).frame(width: 120, height: 150).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        ChatPhotoAspectReaderS67(id: p.id, data: { p.imageData }) { aspect in   // 段階67:写真の 比(4:5 なら 今の 150)
+                            ChatPhotoThumb(photo: p).frame(width: 120, height: (120 / aspect).rounded()).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
                     }
                     if !m.text.isEmpty { Text(m.text).fixedSize(horizontal: false, vertical: true) }
                 }

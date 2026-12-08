@@ -37,6 +37,8 @@ struct HomeV134View: View {
     @State private var morningForced = false
     /// 撮影画面 ・ Host の シートと 全画面が Home の 上に ある(GOOD MORNING を 出さない)
     @Environment(\.homeCoveredV169) private var covered
+    /// 段階67:Home 全体が 見えて いるか(MainNavigationView が わたす)。iOS 18〜25 の 見えない タブの 層に 重ねて わたす
+    @Environment(\.ltOnScreen) private var layerOnScreen
     /// 1回 出せなかった。覆いが かわる ・ 前面に もどる まで 出しなおさない(くりかえし 出さない)
     @State private var morningBlocked = false
     /// 前の 判定で 見た 夜か(夜 → 朝 の 9:00 の 振動を 1回 だけ 鳴らす)
@@ -188,12 +190,15 @@ struct HomeV134View: View {
                 MorningGlowV147(level: showNight ? 0 : 0.8)
                 nightVeiled(invite: tab == 0, bottom: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)) {
                     ZStack {
+                        // 段階67:見えない 方の 層(opacity 0 で のこす)の くり返しの 動きを 止める(ltOnScreen ・ Trip 0件の 流れる チップ)
                         feed(width: g.size.width, safeTop: g.safeAreaInsets.top, safeBottom: g.safeAreaInsets.bottom, screenHeight: g.size.height)
+                            .environment(\.ltOnScreen, layerOnScreen && tab == 0)
                             .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
                         TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } })
+                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1)
                             .ignoresSafeArea(edges: .top)
                             .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
+                            .environment(\.ltOnScreen, layerOnScreen && tab == 1)
                             .opacity(tab == 1 ? 1 : 0).allowsHitTesting(tab == 1)
                     }
                     .animation(.easeOut(duration: 0.18), value: tab)
@@ -220,7 +225,7 @@ struct HomeV134View: View {
                     Tab(value: 1) {
                         tabLayer {
                             TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } })
+                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1)
                                 .ignoresSafeArea(edges: .top)
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }

@@ -34,11 +34,13 @@ struct ChekiFrame<Photo: View>: View {
     var caption: String = ""
     var captionSize: CGFloat = 20
     var tilt: Double = 0
+    /// 段階67:写真の 窓の 比(幅 / 高さ)。ふつうは 4:5。チャットの 9:16 の 写真は 写真の 比(ChatPhotoAspectS67)
+    var photoAspect: CGFloat = 4.0 / 5.0
     @ViewBuilder var photo: () -> Photo
 
     var body: some View {
         VStack(spacing: 0) {
-            photo().aspectRatio(4.0 / 5.0, contentMode: .fill).frame(maxWidth: .infinity).aspectRatio(4.0 / 5.0, contentMode: .fit).clipped()
+            photo().aspectRatio(photoAspect, contentMode: .fill).frame(maxWidth: .infinity).aspectRatio(photoAspect, contentMode: .fit).clipped()
             Text(caption).font(LF.hand(captionSize)).foregroundStyle(Color(hex: "3A3733")).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
         }

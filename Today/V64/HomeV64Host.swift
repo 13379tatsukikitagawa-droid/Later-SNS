@@ -37,7 +37,8 @@ struct HomeV64Host: View {
     /// v96:ウィジェットから 来た 行き先
     @State private var widgetRoute = WidgetRouteStore.shared
     @Query private var profiles: [UserProfile]
-    @Query private var blockedUsers: [BlockedUser]
+    /// 段階67:友だちの ふだんの 1枚(Worker の /v1/feed)。変わったら Home の 入力を 作りなおす
+    @ObservedObject private var feed = FriendFeedStore.shared
     /// v108 §5-2:LINE などへ 送る 文(Friend)。ID が 無い 時は 今までの リンク
     private var myShare: [Any] {
         let me = UserProfile.current(from: profiles)
@@ -146,7 +147,7 @@ struct HomeV64Host: View {
             let me = UserProfile.current(from: profiles)
             InviteCardSheetV136(name: me?.name ?? src.avatarName, handle: HandleRules.normalize(me?.username ?? ""), link: myLink, text: myShareText,
                                 storyText: SocialBackend.isAPI ? preparedShare?.storyText : myShareText, shareItem: SocialBackend.isAPI ? preparedShare : nil,
-                                tags: me?.selfTags ?? [], photo: me?.profileImageData.flatMap { UIImage(data: $0) },
+                                tags: me?.selfTags ?? [], photo: V64Images.image(key: "invite.me", data: me?.profileImageData, maxPixel: 1080),   // 段階67:描くたびに ひらかない(縮めて 1回)
                                 onShowQR: { showInviteCard = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSelfQR = true } })   // v172:QR は 自分の QR の 全画面
                 .ltToastHost()                                                                                  // F-D-18:送った あとの 知らせは シートの 上に
                 .ltSheet()                                                                                   // v172:中身の 高さの リスト(段階59:形は 1つ ・ つまみは システム)
@@ -395,6 +396,9 @@ struct HomeV64Host: View {
         y.requestItems = incoming.map { r in .init(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, sub: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)") }
         y.requestsFailed = requestsFailed
         y.friendList = others.map { f in .init(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96)) }
+        // 段階67:友だちの ふだんの 1枚の 本当の 出どころ = Worker(/v1/feed)。API モードでは 投稿 ・ 撮った 人数 ・ 友だちの 一覧を サーバーの 内容に する
+        // (v134 で Home を HomeV134View に した 時に つなぎ わすれて いた。CloudKit の モードでは 何も しない)
+        y = feed.merged(into: y)
         #if DEBUG
         // 見本どり 用(-debugZeroState shot1 / shot3 / yesterday / inbox):0人 Home の ②〜⑥ を 出す
         switch UserDefaults.standard.string(forKey: "debugZeroState") {
@@ -445,76 +449,6 @@ struct HomeV64Host: View {
     /// 段階65:「16:42」の 形(1つ だけ 作る)
     private static let hhmm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
 
-    private func makeInput(now: Date) -> HomeV64Input {
-        var input = HomeV64Input()
-        input.shotsUsed = min(FilmRoll.shotsPerDay, src.shotsToday)
-        input.limit = FilmRoll.shotsPerDay
-        input.now = now
-        input.avatar = src.avatarImage
-        input.avatarName = src.avatarName
-        input.inboxCount = incoming.count + tripInviteCount
-        let L = src.layerData
-        let others = L.friends.filter { !$0.isMe }
-        input.friendCount = others.count
-        input.requestCount = incoming.count
-        input.requestFaces = incoming.prefix(3).map { r in HomeV64Face(id: r.id, initial: String((r.fromName.isEmpty ? "ね" : r.fromName).prefix(1)), color: Self.color(for: UUID(uuidString: r.fromUserID.padding(toLength: 36, withPad: "0", startingAt: 0)) ?? UUID())) }
-        input.requests = incoming.map { r in
-            let secs = max(0, Int(now.timeIntervalSince(r.createdAt)))
-            let ago = secs >= 86400 ? "\(secs / 86400)d" : (secs >= 3600 ? "\(secs / 3600)h" : "\(max(1, secs / 60))m")
-            return HomeV64Request(id: r.id, name: r.fromName.isEmpty ? "Friend" : r.fromName, handle: r.fromUsername.isEmpty ? "" : "@\(r.fromUsername)", ago: ago, color: Self.color(for: UUID(uuidString: r.fromUserID.padding(toLength: 36, withPad: "0", startingAt: 0)) ?? UUID()))
-        }
-        input.friends = others.prefix(7).map { f in
-            HomeV64Friend(id: f.id, name: f.name, color: Self.color(for: f.seed), image: image(f.avatarData, "av\(f.id)", max: 160) ?? image(f.mosaicTiny, "mt\(f.id)", max: 160), avatar: image(f.avatarData, "av\(f.id)", max: 160), shots: f.hasShot ? 3 : 0)
-        }
-        input.friendsCardPhoto = others.lazy.compactMap { image($0.avatarData, "avc\($0.id)", max: 240) }.first
-        input.faces = others.filter(\.hasShot).prefix(3).map { f in
-            HomeV64Face(id: f.id, initial: String(f.name.prefix(1)), color: Self.color(for: f.seed), image: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96))
-        }
-        // うしろに ぼかして 敷く 写真:Friendが 今日 撮った モザイク → 自分の きのう → なし
-        let mosaics = others.filter(\.hasShot).compactMap { image($0.mosaicTiny, "mt\($0.id)", max: 160) }
-        let myYesterday = L.yesterday.compactMap { image($0.imageData, "yd\($0.id)", max: 640) }
-        input.backdrop = mosaics.isEmpty ? Array(myYesterday.prefix(3)) : Array(mosaics.prefix(3))
-        // Trip(今ある グループの うち いちばん 新しい 1つ)
-        if let g = src.groups.filter({ !$0.isPersonalSpace }).sorted(by: { $0.creationDate > $1.creationDate }).first {
-            let cal = Calendar.current
-            let mem = g.members.map { m in HomeV64Face(id: m.id.uuidString, initial: String(m.name.prefix(1)), color: Self.color(for: m.id), image: m.profileImageData.flatMap { UIImage(data: $0) }) }
-            var frames = [Int?](repeating: nil, count: 23)
-            let todays = g.photos.filter { cal.isDate($0.captureDate, inSameDayAs: now) }
-            for (i, p) in todays.prefix(23).enumerated() { frames[i] = g.members.firstIndex { $0.id == p.owner?.id } ?? 0 }
-            let n = (cal.dateComponents([.day], from: cal.startOfDay(for: g.creationDate), to: cal.startOfDay(for: now)).day ?? 0) + 1
-            let sd = DateFormatter(); sd.dateFormat = "MM.dd"
-            input.trip = HomeV64TripInfo(id: g.id, name: g.name, members: mem, frames: frames, cover: g.iconImageData.flatMap { UIImage(data: $0) }, sub: "\(sd.string(from: g.creationDate)) ・ \(mem.count)人", dayText: "DAY \(n)")
-        }
-        input.tripItems = TripHubRules.items(from: src.groups, now: now)
-        input.isFirstDay = L.yesterday.isEmpty
-        input.yesterdayPhoto = myYesterday.first
-        let df = DateFormatter(); df.dateFormat = "HH:mm"
-        input.yesterdayThumbs = L.yesterday.prefix(3).map { c in
-            HomeV64Thumb(id: c.id, image: image(c.imageData, "yd\(c.id)", max: 480) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), time: df.string(from: c.captureDate), tag: c.tag)
-        }
-        // 下の 区画
-        var low = HomeV64LowerData()
-        low.trips = src.groups.filter { !$0.isPersonalSpace }.sorted { $0.creationDate > $1.creationDate }.map { g in
-            let n = (Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: g.creationDate), to: Calendar.current.startOfDay(for: now)).day ?? 0) + 1
-            return (id: g.id as UUID?, name: g.name, sub: "DAY \(n) ・ \(g.members.count)人", cover: g.iconImageData.flatMap { UIImage(data: $0) }, day: "DAY \(n)",
-                        // v129:未読 = 自分の lastReadAt より 後の 相手の メッセージ(部屋の 下の バーと 同じ 数)
-                        unread: TripReadStore.shared.unread(g.id, me: CloudKitManager.current?.currentUserRecordName, messages: GroupChatStore.shared.visible(g.id, blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)))))
-        }
-        low.today = .init(thumbs: [], times: src.todayShots.map { df.string(from: $0.takenAt) }, dates: src.todayShots.map(\.takenAt))
-        if let first = L.yesterday.first {
-            low.hero = .init(photo: image(first.imageData) ?? image(first.mosaicTiny), tag: first.tag.map { "#\($0)" } ?? "#朝", tagColor: Color(hex: "9ED8FF"), dateLabel: Self.dateLabel(first.captureDate, now: now), moments: L.yesterday.count, people: Set(L.yesterday.map(\.authorName)).count, daysLeft: 6)
-            low.tiles = L.yesterday.map { c in
-                .init(photo: image(c.imageData, "yd\(c.id)", max: 480) ?? image(c.mosaicTiny, "ym\(c.id)", max: 160), name: c.authorName, time: c.imageData == nil ? nil : df.string(from: c.captureDate), own: false, kept: false)
-            }
-        }
-        low.albums = L.film.prefix(7).enumerated().map { i, d in
-            let left = HVL.albumLeft(daysLeft: max(0, 7 - d.ago), date: d.date)
-            return .init(label: Self.dayLabel(d.date), left: left.text, tiles: [Self.filmImage(d)], more: 0, hot: left.hot)
-        }
-        input.lower = low
-        return input
-    }
-
     private func makeActions() -> HomeV64Actions {
         var a = HomeV64Actions()
         a.shoot = {
@@ -564,27 +498,9 @@ struct HomeV64Host: View {
 
     // MARK: 小物
 
-    private static func color(for seed: UUID) -> Color {
-        let palette = ["61DD7A", "7FB0FF", "EE5E9C", "C8F25A", "B28CFF", "5AC8FF", "FFD25A"]
-        let i = abs(seed.hashValue) % palette.count
-        return Color(hex: palette[i])
-    }
-
-    private static func dateLabel(_ d: Date, now: Date) -> String {
-        // v119:小さな 日付は 11/20
-        let f = DateFormatter(); f.dateFormat = "M/d"
-        return f.string(from: d)
-    }
-
-    private static func dayLabel(_ d: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MMM d"
-        return f.string(from: d)
-    }
-
-    private static func filmImage(_ d: HomeFilmDay) -> UIImage? {
-        if case .photo(let data) = d.kind { return data.flatMap(UIImage.init(data:)) }
-        return nil
-    }
+    /// v119:小さな 日付は 11/20。段階67:呼ぶ たびに DateFormatter を 作らない(1つを 使い回す)
+    private static let monthDay: DateFormatter = { let f = DateFormatter(); f.dateFormat = "M/d"; return f }()
+    private static func dateLabel(_ d: Date, now: Date) -> String { monthDay.string(from: d) }
 }
 
 /// F-F-09 ・ F-G-05:友だちの 通知を 押した 時 ・ 使えない 招待リンクの［@IDでさがす］を Home で 受ける(body の 型チェックを 軽く する ため 分けた)
