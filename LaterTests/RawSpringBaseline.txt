@@ -25,7 +25,6 @@ Today/TodayView.swift	6
 Today/UnlockPostView.swift	6
 Today/V134/MyYesterdayViewerV143.swift	1
 Today/V134/ProfileV143.swift	1
-Today/V134/StoryV134.swift	1
 Today/V134/TripNewV143.swift	1
 Today/V145/DevelopingView.swift	1
 Today/V147/FriendProfileV147.swift	2

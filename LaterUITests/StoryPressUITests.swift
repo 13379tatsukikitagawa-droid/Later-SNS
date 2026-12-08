@@ -57,6 +57,33 @@ final class StoryPressUITests: XCTestCase {
         XCTAssertTrue(waitForValueChange(from: v2, p, timeout: 9), "はなした あと 進まない(\(v2))")
     }
 
+    /// 段階66:左へ スワイプ = 次の 人 ・ 右へ = 前の 人(Instagram と 同じ)。めくる 間も「story.photo」は 1つ だけ
+    func testSwipeSidewaysTurnsPerson() {
+        let app = launch()
+        let p = photo(app)
+        XCTAssertTrue(p.waitForExistence(timeout: 20), "ストーリーが 出ない")
+        let first = p.label
+        let right = p.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.55))
+        right.press(forDuration: 0.05, thenDragTo: right.withOffset(CGVector(dx: -280, dy: 0)))
+        XCTAssertTrue(waitForLabelChange(from: first, p, timeout: 5), "左へ スワイプしても 次の 人に ならない(\(first))")
+        let second = p.label
+        let left = p.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55))
+        left.press(forDuration: 0.05, thenDragTo: left.withOffset(CGVector(dx: 280, dy: 0)))
+        XCTAssertTrue(waitForLabelChange(from: second, p, timeout: 5), "右へ スワイプしても 前の 人に もどらない(\(second))")
+        XCTAssertEqual(p.label, first, "右へ スワイプで 前の 人に もどらない")
+        XCTAssertTrue(p.exists, "横に めくると とじて しまう")
+    }
+
+    /// 名前(ラベル)が old から かわるまで 待つ(0.1秒 おき)
+    private func waitForLabelChange(from old: String, _ e: XCUIElement, timeout: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            if e.exists, e.label != old { return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        } while Date() < end
+        return false
+    }
+
     /// 下に 引くと とじる(おさえて 止める 仕組みが 引く 動きを じゃましない)
     func testSwipeDownCloses() {
         let app = launch()
