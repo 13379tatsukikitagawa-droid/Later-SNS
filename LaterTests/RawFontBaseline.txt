@@ -24,7 +24,6 @@ Onboarding/V64/OnboardingV134Steps.swift	1
 Onboarding/V64/OnboardingV143Parts.swift	1
 Pop/PopTabBar.swift	1
 Profile/Views/UserDetailView.swift	1
-Settings/AccountDeletionView.swift	6
 Today/AppLanguage.swift	5
 Today/CameraOpenRule.swift	2
 Today/ChicTheme.swift	1
@@ -33,7 +32,7 @@ Today/DevelopSheet.swift	11
 Today/EmptyYesterdayView.swift	6
 Today/FirstGuideView.swift	3
 Today/FirstHint.swift	1
-Today/FriendQRScanView.swift	5
+Today/FriendQRScanView.swift	2
 Today/GroupCircleViews.swift	6
 Today/GroupEmptyYouth.swift	11
 Today/GroupInvite.swift	16

@@ -45,7 +45,8 @@ struct ProfileCoverHeadV161: View {
 
     var body: some View {
         let ring = CoverRulesV161.ringDiameter(width: width)
-        // 縦:カバーの 下はしから 204pt 上が 文字ブロックの 上(ブロックが 204pt より 高ければ 下へ のびる)
+        // 縦:カバーの 下はしから 204pt 上が 文字ブロックの 上。ブロックの 高さは 中身 か 輪の 下はし + 16 の 大きい 方
+        // (段階67 C10:前は 204 決めうちで、中身の 少ない 時に 輪の 下に 空きが のこった)
         VStack(spacing: 0) {
             Color.clear.frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
                 .overlay(alignment: .bottomLeading) { stampView.padding(.leading, 22).padding(.bottom, 12) }
@@ -95,7 +96,7 @@ struct ProfileCoverHeadV161: View {
             if !model.stats.isEmpty { statsRow.padding(.top, 16) }
             if !model.tags.isEmpty { tagRow.padding(.top, 14) }
         }
-        .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: CoverRulesV161.blockOverlap, alignment: .topLeading)
+        .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: CoverRulesV161.blockMinHeight(ringDiameter: ring), alignment: .topLeading)
     }
 
     /// @ID と SINCE。1行に 入らない 幅では SINCE を 2行目へ(字の 大きさは 変えない)

@@ -35,6 +35,18 @@ enum CoverRulesV161 {
         let k = d / ringSize
         return coverHeight - blockOverlap - 24 - (ringSize - avatarSize) / 2 * k
     }
+    /// 段階67(C10):ガラスの 輪の 下はし(頭の 中の 座標)
+    static func ringBottom(ringDiameter d: CGFloat) -> CGFloat {
+        let k = d / ringSize
+        return coverHeight - blockOverlap - 24 + avatarSize * k + (ringSize - avatarSize) / 2 * k
+    }
+    /// 段階67(C10):輪の 下はしと 頭の 下はしの すきま(次の 行が 輪に ふれない)
+    static let blockRingGap: CGFloat = 16
+    /// 段階67(C10):文字ブロックの 最低の 高さ = 輪の 下はし + すきま まで。中身(名前 ・ 記録 ・ タグ)が 多ければ その 高さ。
+    /// 前は 204 決めうちで、記録や タグの ない 時(友だち前の 相手 ・ タグの ない 自分)に 輪の 下に 大きな 空きが のこった
+    static func blockMinHeight(ringDiameter d: CGFloat) -> CGFloat {
+        ringBottom(ringDiameter: d) + blockRingGap - (coverHeight - blockOverlap)
+    }
 
     // MARK: 友だち前の 封を した チェキ(段階57 の レビュー:幅 168 で 輪に 重なった)
     /// 幅(写真の 窓は 幅 − 20)。窓に 2行の 字が 入り、下はしが 輪の 上はしより 上に とどまる 幅

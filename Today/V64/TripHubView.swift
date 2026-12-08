@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// 段階67:0件の 流れる チップを 動かすのは 見えて いて 夜で ない 時 だけ(見えない タブ ・ 夜は 止める)
+enum TripHubFlowS67 {
+    static func flows(visible: Bool, night: Bool) -> Bool { visible && !night }
+}
+
 /// v132 1章:Trip の 一覧(Home の Trip ページ ・ きのうの Trip タブの どちらも これ 1つ)。
 /// 週の 帯(箱 なし)→ Boarding(搭乗パスの 束)→ ひらいた 写真 → 新しい Trip / KEY → Album。
 struct TripHubView: View {
@@ -15,6 +20,9 @@ struct TripHubView: View {
     /// v134:大見出し(Barlow ・ 例 "Trip")。nil なら 出さない
     var title: String? = nil
     var onScroll: (CGFloat) -> Void = { _ in }
+    /// 段階67:この 一覧が 見えて いるか(Home の Trip タブを えらんで いる 時 だけ true)。
+    /// iOS 18〜25 の Home は 見えない タブも 透明で のこす ので、0件の 流れる チップを ここで 止める
+    var visible = true
 
     @State private var visibleHeight: CGFloat = 0
 
@@ -49,7 +57,7 @@ struct TripHubView: View {
                     let compact = TripEmptyLayoutV44.isCompact(available: emptyHeight)
                     VStack(alignment: .leading, spacing: 0) {
                         if let title { DisplayTitle(text: title, size: compact ? TripEmptyLayoutV44.titleCompact : 64).padding(.horizontal, 20) }
-                        TripEmptyV143(onNew: onNew, onJoin: onJoinKey, compact: compact, flows: !DailyWindow.isNight(now, calendar: cal))
+                        TripEmptyV143(onNew: onNew, onJoin: onJoinKey, compact: compact, flows: TripHubFlowS67.flows(visible: visible, night: DailyWindow.isNight(now, calendar: cal)))
                     }
                     .frame(minHeight: emptyHeight > 0 ? emptyHeight : nil, alignment: .top)
                 } else {

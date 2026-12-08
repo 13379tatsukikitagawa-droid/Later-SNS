@@ -39,7 +39,6 @@ Pop/PopTabBar.swift	3
 Profile/Services/QRCodeGenerator.swift	4
 Profile/Views/ProfileShot.swift	1
 Services/PhotoProcessing/InstaxShareFrame.swift	2
-Settings/AccountDeletionView.swift	2
 Shared/LattagWidgetSnapshot.swift	8
 Theme/AppColors.swift	26
 Theme/LaterColor.swift	27
@@ -53,7 +52,7 @@ Today/EmptyYesterdayView.swift	9
 Today/FilmPips.swift	4
 Today/FirstGuideView.swift	3
 Today/FirstHint.swift	7
-Today/FriendQRScanView.swift	8
+Today/FriendQRScanView.swift	7
 Today/GroupCircleViews.swift	5
 Today/GroupEmptyYouth.swift	8
 Today/GroupInvite.swift	17

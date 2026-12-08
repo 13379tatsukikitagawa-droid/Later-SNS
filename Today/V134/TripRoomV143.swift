@@ -199,6 +199,7 @@ struct TripRoomV143View: View {
                         dayChips.padding(.horizontal, 14).padding(.top, 18)
                         content.padding(.horizontal, 14).padding(.top, 12)
                         TripMemberRowV147(members: memberItems, shotsToday: canShoot ? shotCounts : nil, onAdd: onInvite, onOpenMe: onOpenMyProfile, onOpenPerson: openPerson)
+                            .accessibilityElement(children: .contain).accessibilityIdentifier("trip.room.members")
                             .padding(.top, 26)
                     }
                     .padding(.bottom, 16)

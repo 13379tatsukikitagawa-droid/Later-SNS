@@ -403,6 +403,8 @@ enum BackTiming {
     enum Path: String, Sendable {
         case chipToTags = "タグのカプセル→タグ画面"
         case backToHome = "「<」→ホーム"
+        /// 段階67(B8):Home の 撮る → タグ画面(次の 画面の 最初の コマ ・ キーボード)
+        case homeToTags = "Home→タグ画面"
     }
 
     struct Mark: Equatable, Sendable {
@@ -430,6 +432,22 @@ enum BackTiming {
         marks = [Mark(stage: "①タップ", ms: 0)]
         lock.unlock()
         os_signpost(.event, log: osLog, name: "BackTiming", "%{public}s ①タップ", newPath.rawValue)
+        #if DEBUG
+        NotificationCenter.default.post(name: changed, object: nil)
+        #endif
+        if newPath == .homeToTags { watchKeyboard() }
+    }
+
+    /// 段階67(B8):キーボードが 出きった 時を 1回 だけ 記録(Home → タグ画面)
+    nonisolated(unsafe) private static var keyboardObserver: NSObjectProtocol?
+    private static func watchKeyboard() {
+        if let old = keyboardObserver { NotificationCenter.default.removeObserver(old) }
+        keyboardObserver = NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                mark("③キーボードが出た", on: .homeToTags)
+                if let o = keyboardObserver { NotificationCenter.default.removeObserver(o); keyboardObserver = nil }
+            }
+        }
     }
 
     /// 段階を 記録(どのスレッドからでも よい)。その 道すじの 計測中で なければ 何もしない
@@ -443,6 +461,9 @@ enum BackTiming {
         lock.unlock()
         os_signpost(.event, log: osLog, name: "BackTiming", "%{public}s %{public}s", current.rawValue, stage)
         logger.notice("[BackTiming] \(current.rawValue, privacy: .public) \(stage, privacy: .public): \(ms, format: .fixed(precision: 1), privacy: .public)ms")
+        #if DEBUG
+        DispatchQueue.main.async { NotificationCenter.default.post(name: changed, object: nil) }
+        #endif
     }
 
     /// テスト・報告用:いまの 計測の 段階
@@ -450,7 +471,34 @@ enum BackTiming {
         lock.lock(); defer { lock.unlock() }
         return (path, marks)
     }
+
+    #if DEBUG
+    /// 段階67:段階が ふえた(UI テストの 読み口 BackTimingProbeS67 が 読みなおす)
+    static let changed = Notification.Name("BackTiming.changed")
+    /// 「Home→タグ画面|①タップ=0|②…=12.3」の 1行
+    static func summary() -> String {
+        let s = snapshot()
+        return ([s.path?.rawValue ?? "-"] + s.marks.map { "\($0.stage)=\(String(format: "%.0f", $0.ms))" }).joined(separator: "|")
+    }
+    #endif
 }
+
+#if DEBUG
+/// 段階67(B8):UI テストが アプリの 中の 計測(BackTiming)を 読む 口。`-debugTimingProbe YES` の 時 だけ 置く。
+/// 画面には 何も 出さない(2pt の 透明 ・ 押せない)。XCUITest の タップは アプリが 落ちつく まで 待つ ので、外からは 切りかえの 途中が 測れない
+struct BackTimingProbeS67: View {
+    static var enabled: Bool { UserDefaults.standard.bool(forKey: "debugTimingProbe") }
+    @State private var text = BackTiming.summary()
+    var body: some View {
+        Color.clear.frame(width: 2, height: 2)
+            .accessibilityElement()
+            .accessibilityIdentifier("debug.timing")
+            .accessibilityLabel(text)
+            .allowsHitTesting(false)
+            .onReceive(NotificationCenter.default.publisher(for: BackTiming.changed)) { _ in text = BackTiming.summary() }
+    }
+}
+#endif
 
 /// 次に 画面が 描かれた 瞬間に 1回だけ 呼ぶ(CADisplayLink)
 @MainActor

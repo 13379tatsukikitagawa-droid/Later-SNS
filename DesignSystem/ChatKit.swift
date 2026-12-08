@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 // 段階61(4-A):チャットの 部品(1つ)。Trip の チャット ・ 個人の 部屋 ・ 1対1 が 同じ 形を 使う。
 //  案 A「暗室の 吹き出し」(iMessage 26 型)+ B から 2つ(ステッカーの リアクション ・ 写真の チェキに Trip 色の テープ)。
@@ -583,15 +584,66 @@ extension View {
 struct ChatPhotoCheki<Photo: View>: View {
     var caption: String = ""
     var tape: Color? = nil
+    /// 段階67:写真の 窓の 比(ChatPhotoAspectS67.frame。ふつうは 4:5 ・ 9:16 の 写真は 9:16)
+    var aspect: CGFloat = ChatPhotoAspectS67.standard
     @ViewBuilder var photo: () -> Photo
 
     var body: some View {
-        ChekiFrame(caption: caption, captionSize: 14, tilt: 0) { photo() }
+        ChekiFrame(caption: caption, captionSize: 14, tilt: 0, photoAspect: aspect) { photo() }
             .frame(width: ChatKit.photoWidth)
             .overlay(alignment: .top) {
                 if let tape { PopTape(color: tape, tilt: -4).alignmentGuide(.top) { $0.height * 0.5 } }
             }
             .padding(.top, tape == nil ? 0 : 10)
+    }
+}
+
+/// 段階67:チャットの 写真の 窓の 比(幅 / 高さ)。3:4 ・ 4:5 の 写真は 今の まま 4:5 の 窓、
+/// それより 縦長(Trip カメラの 9:16)は 写真の 比の 窓に して 上下を 切らない
+enum ChatPhotoAspectS67 {
+    nonisolated static let standard: CGFloat = 4.0 / 5.0
+    /// いちばん 細い 窓(9:16)。これより 細い 写真は 9:16 で 止める
+    nonisolated static let tallest: CGFloat = 9.0 / 16.0
+
+    /// 写真の 比 → 窓の 比。2:3 より 縦長の 写真 だけ 写真に 合わせる(わからない 時 ・ 3:4 ・ 4:5 は その 場所の ふつうの 窓 = normal)
+    nonisolated static func frame(for photoAspect: CGFloat?, normal: CGFloat = standard) -> CGFloat {
+        guard let a = photoAspect, a.isFinite, a > 0, a < 2.0 / 3.0 else { return normal }
+        return max(tallest, a)
+    }
+
+    /// 写真の 比(向きの 情報も 見る)。画像の 頭 だけ 読む(ひらかない)
+    nonisolated static func aspect(of data: Data) -> CGFloat? {
+        guard !data.isEmpty, let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = (p[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+              let h = (p[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, w > 0, h > 0 else { return nil }
+        let turned = (5...8).contains((p[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1)
+        return CGFloat(turned ? h / w : w / h)
+    }
+
+    /// 1度 読んだ 写真の 比(写真の id ごと)。2回目からは 読む 前の 4:5 から 動かない
+    @MainActor static var known: [UUID: CGFloat] = [:]
+}
+
+/// 段階67:写真の 比を 読んで 中身に 窓の 比を わたす(読む 前は おぼえた 比 か 4:5)
+struct ChatPhotoAspectReaderS67<Content: View>: View {
+    let id: UUID
+    /// 写真の データ(SwiftData の 外部ファイルは 読む 時に だけ 取る)
+    let data: () -> Data
+    /// その 場所の ふつうの 窓(チェキ ・ 返事 = 4:5 ・ 大きく 見る = 3:4)
+    var normal: CGFloat = ChatPhotoAspectS67.standard
+    @ViewBuilder var content: (CGFloat) -> Content
+    @State private var aspect: CGFloat?
+
+    var body: some View {
+        content(ChatPhotoAspectS67.frame(for: aspect ?? ChatPhotoAspectS67.known[id], normal: normal))
+            .task(id: id) {
+                if let k = ChatPhotoAspectS67.known[id] { aspect = k; return }
+                let bytes = data()
+                guard let a = await Task.detached(priority: .userInitiated, operation: { ChatPhotoAspectS67.aspect(of: bytes) }).value else { return }
+                ChatPhotoAspectS67.known[id] = a
+                aspect = a
+            }
     }
 }
 

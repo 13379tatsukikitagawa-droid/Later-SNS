@@ -50,11 +50,12 @@ enum WidgetSnapshotWriter {
         }
         func author(_ p: LaterPhoto) -> String? { p.authorCloudKitUserRecordName ?? p.owner?.cloudKitUserRecordName ?? p.owner?.id.uuidString }
 
-        // Friendの 写真(同じ 1枚は 1つ)を 日ごとに
+        // Friendの 写真(同じ 1枚は 1つ)を 日ごとに。段階67:Trip の グループの 写真(Trip カメラ)は ふだんの 1枚に 入れない
+        let dailyGroups = DailyPhotoScopeS67.dailyGroups(input.groups)
         var seen = Set<String>()
         var todayPhotos: [LaterPhoto] = []
         var prevPhotos: [LaterPhoto] = []
-        for g in input.groups {
+        for g in dailyGroups {
             for p in g.photos where p.captureDate >= prevStart && p.captureDate <= now && !isMine(p) {
                 guard let a = author(p), friendIDs.contains(a), seen.insert(p.dedupeKey).inserted else { continue }
                 if p.captureDate >= dayStart { todayPhotos.append(p) } else if p.isPosted { prevPhotos.append(p) }
@@ -112,7 +113,7 @@ enum WidgetSnapshotWriter {
         }
 
         // Friend(今日 撮った こま ・ アイコン)
-        let counts = HomeV17Rules.shotCounts(groups: input.groups, now: now, calendar: calendar)
+        let counts = HomeV17Rules.shotCounts(groups: dailyGroups, now: now, calendar: calendar)
         let rings: [FriendRing] = input.friends.filter { !$0.isMe }.prefix(8).map { f in
             var avatar: String?
             if let data = f.avatarData, !data.isEmpty {

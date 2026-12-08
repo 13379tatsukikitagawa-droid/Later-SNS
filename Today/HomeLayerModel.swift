@@ -236,6 +236,21 @@ enum HomeLayerRules {
     static let topWordCount = 3
 }
 
+// MARK: - 段階67:ふだんの 1枚 と Trip の 写真を 分ける
+
+/// 段階67:「友だちの ふだんの 1枚」の 出どころ(コードで 確かめた こと)
+/// - ふだんの カメラの 写真は ME(個人の 場所)と サーバー(LattagShotSync → Worker)だけに 入る(段階63 `DailyExposureStore.normalDestinations`)。
+///   友だちの ふだんの 1枚は Worker の `/v1/feed`(FriendFeedStore)から 来る。
+/// - ME で ない グループは ぜんぶ Trip(TripHubRules.items)。段階63 から Trip の グループに 入るのは Trip カメラの 写真 だけ。
+/// なので グループの 写真は ふだんの 数(撮った 印 ・ きのうの 投稿 ・ ひらく 数 ・ ウィジェット)に 入れない。
+/// Trip の 中(部屋 ・ アルバム ・ Recap ・ その Trip を えらんだ ビューア)では これまで どおり 使う。
+enum DailyPhotoScopeS67 {
+    /// Trip の グループか(ME = 個人の 場所 以外は Trip)
+    static func isTripGroup(_ group: LaterGroup) -> Bool { !group.isPersonalSpace }
+    /// ふだんの 1枚を 数えて よい グループ だけ(Trip の グループを 外す)
+    static func dailyGroups(_ groups: [LaterGroup]) -> [LaterGroup] { groups.filter { !isTripGroup($0) } }
+}
+
 // MARK: - 組み立て(TodayView から1回だけ呼ぶ)
 
 @MainActor
@@ -294,9 +309,10 @@ enum HomeLayerBuilder {
                 friendGroups[key, default: []].append(group.id)
             }
         }
-        // 直近の窓の、その人の1枚(いちばん新しいもの)
+        // 直近の窓の、その人の1枚(いちばん新しいもの)。段階67:Trip の グループの 写真(Trip カメラ)は「撮った」に 数えない
+        let dailyGroups = DailyPhotoScopeS67.dailyGroups(groups)
         var latestByAuthor: [String: LaterPhoto] = [:]
-        for group in groups {
+        for group in dailyGroups {
             for photo in group.photos where photo.captureDate >= latest.open && photo.captureDate < latest.close && !isMine(photo) {
                 let key = photo.authorCloudKitUserRecordName ?? photo.owner?.cloudKitUserRecordName ?? photo.owner?.id.uuidString
                 guard let key else { continue }
@@ -329,7 +345,7 @@ enum HomeLayerBuilder {
             let window = HomeLayerRules.yesterdayWindow(state: state, now: now, calendar: calendar)
             var seen = Set<String>()
             var cards: [HomeYesterdayCard] = []
-            for group in groups {
+            for group in dailyGroups {          // 段階67:Trip の 写真は 友だちの「きのう」に 出さない
                 for photo in group.photos where photo.captureDate >= window.open && photo.captureDate < window.close {
                     // 昼は投稿した写真だけ(夜は、9:00 にひらく前のモザイクだけを出す)
                     if !state.isNight && !photo.isPosted { continue }

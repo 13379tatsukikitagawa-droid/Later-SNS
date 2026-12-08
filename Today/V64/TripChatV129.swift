@@ -213,8 +213,11 @@ struct TripChatV129View: View {
             ChatStickerView(id: m.stickerId ?? "")
         case .photo:
             if let p = photo(named: m.photoRecordName) {
-                ChatPhotoCheki(caption: p.tags.first.map { "#\($0)" } ?? ChatKit.timeText(p.captureDate), tape: tint) {   // v143:トークの 写真は かたむけない(0°)
-                    ChatPhotoThumb(photo: p, maxPixel: 420)
+                // 段階67:窓は 写真の 比(Trip カメラの 9:16 を 切らない ・ 3:4 は 今の まま 4:5)
+                ChatPhotoAspectReaderS67(id: p.id, data: { p.imageData }) { aspect in
+                    ChatPhotoCheki(caption: p.tags.first.map { "#\($0)" } ?? ChatKit.timeText(p.captureDate), tape: tint, aspect: aspect) {   // v143:トークの 写真は かたむけない(0°)
+                        ChatPhotoThumb(photo: p, maxPixel: 420)
+                    }
                 }
             } else {
                 ChatPhotoPlaceholder(mine: mine, first: first, last: last, messageID: m.id)
@@ -223,7 +226,9 @@ struct TripChatV129View: View {
             ChatBubble(mine: mine, first: first, last: last) {
                 VStack(alignment: .leading, spacing: 6) {
                     if let p = photo(named: m.photoRecordName) {
-                        ChatPhotoThumb(photo: p).frame(width: 120, height: 150).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        ChatPhotoAspectReaderS67(id: p.id, data: { p.imageData }) { aspect in   // 段階67:写真の 比(幅 120 ・ 4:5 なら 今の 150)
+                            ChatPhotoThumb(photo: p).frame(width: 120, height: (120 / aspect).rounded()).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
                     }
                     if !m.text.isEmpty { Text(m.text).fixedSize(horizontal: false, vertical: true) }
                 }

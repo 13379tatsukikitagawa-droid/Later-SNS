@@ -109,6 +109,34 @@ final class TripCameraUITests: XCTestCase {
         XCTAssertTrue(element(app, "trip.room.chatBar").waitForExistence(timeout: 8), "スワイプで アルバムに 行けない")
     }
 
+    /// 段階67(B7):アルバム(Trip カメラの 2ページ目)の メンバーの 列が 下の トークの バー + 切りかえに かくれない
+    /// (いちばん 下まで スクロールすると メンバーの 顔と 名前が トークの バーの 上に ぜんぶ 出る)
+    func testAlbumMembersClearTheTalkBar() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "tripcamera", "-debugTripPage", "album"])
+        let chatBar = element(app, "trip.room.chatBar")
+        XCTAssertTrue(chatBar.waitForExistence(timeout: 25), "アルバム(部屋)が 出ない")
+        sleep(1)
+        let members = element(app, "trip.room.members")
+        XCTAssertTrue(members.exists, "メンバーの 列が ない")
+        let atRest = XCTAttachment(screenshot: app.screenshot()); atRest.name = "s67_album_rest"; atRest.lifetime = .keepAlways; add(atRest)
+        // 部屋の 中身を 上へ(チケットの 所を つかむ ・ 横の ページ送りに ならない よう まっすぐ 上)
+        let win = app.windows.firstMatch.frame
+        for _ in 0..<3 {
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: win.midX, dy: win.height * 0.55))
+            let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: win.midX, dy: win.height * 0.15))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        sleep(1)
+        let end = XCTAttachment(screenshot: app.screenshot()); end.name = "s67_album_scrolled"; end.lifetime = .keepAlways; add(end)
+        // 顔の ボタン(「あなたのプロフィール」など)と ＋(メンバーを 追加)は トークの バーの 上に ぜんぶ 出る
+        let faces = members.buttons.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }
+        XCTAssertFalse(faces.isEmpty, "メンバーの 顔が ない")
+        for face in faces {
+            XCTAssertLessThanOrEqual(face.frame.maxY, chatBar.frame.minY + 0.5, "\(face.label) が トークの バーに かくれる(\(face.frame) / バー \(chatBar.frame))")
+        }
+        XCTAssertTrue(chatBar.isHittable, "トークの バーが 押せない")
+    }
+
     /// 「どこへ行く?」:チップは 時間で 流れる ・ 押すと その ことばが 入力に 入る
     func testDestinationChipsFlowAndFill() throws {
         let app = launch(["-debugRoute", "tripnew143"])
