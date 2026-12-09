@@ -243,3 +243,35 @@ struct LGGlassGroup<Content: View>: View {
         }
     }
 }
+
+/// 段階72:ガラスの 字(夜の 画面 ・ ユーザーの 決定 2026-12-09「文字の 部分は グラスの 質感」)。
+/// 字の 形の 中に すりガラス(上が 明るい 白の グラデ)+ ななめの 光 + 上の ふちの 光 + 下の 影。色は 白の 濃さ だけ(新しい 色は 作らない)。
+/// 動きなし(毎コマ 計算する ぼかし なし)。字の 色は `LTGlassText.fill(_:)` を foregroundStyle に わたす
+enum LTGlassText {
+    /// strength 1 = 大きな 数字、0.72 = 小さな 字(ink2 の 明るさ)
+    static func fill(_ strength: Double = 1) -> LinearGradient {
+        LinearGradient(stops: [.init(color: .white.opacity(0.97 * strength), location: 0),
+                               .init(color: .white.opacity(0.58 * strength), location: 0.56),
+                               .init(color: .white.opacity(0.80 * strength), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+    }
+    static let sheen = LinearGradient(stops: [.init(color: .white.opacity(0), location: 0.18),
+                                              .init(color: .white.opacity(0.6), location: 0.42),
+                                              .init(color: .white.opacity(0), location: 0.62)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+
+struct LTGlassTextModifier: ViewModifier {
+    var strength: Double
+    func body(content: Content) -> some View {
+        content
+            .overlay { LTGlassText.sheen.opacity(strength).mask(content).blendMode(.plusLighter).allowsHitTesting(false).accessibilityHidden(true) }
+            .shadow(color: .white.opacity(0.22 * strength), radius: 0.6, y: -0.6)      // 上の ふち
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 4)                       // 下に うく
+    }
+}
+
+extension View {
+    /// 段階72:ガラスの 字の 光と 影(字の 色は LTGlassText.fill で)
+    func ltGlassText(_ strength: Double = 1) -> some View { modifier(LTGlassTextModifier(strength: strength)) }
+}

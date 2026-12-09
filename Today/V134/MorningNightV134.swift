@@ -166,10 +166,11 @@ struct LightsOutV134: View {
     var body: some View {
         LTEveryMinute { _ in                                     // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             VStack(spacing: 0) {
-                Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTColor.ink2)
-                FilmCountdownV170(target: target, font: LTFont.display(86), style: LTColor.ink, minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階55:銀の グラデを やめて 白
+                Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)   // 段階72:ガラスの 字
+                FilmCountdownV170(target: target, font: LTFont.display(86), style: LTGlassText.fill(), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階72:ガラスの 字
+                    .ltGlassText()
                     .padding(.top, 6)
-                Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)
                     .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
                 if !compact {
                     HStack(spacing: 12) {
