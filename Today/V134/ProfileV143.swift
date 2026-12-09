@@ -192,7 +192,7 @@ struct ProfileV143View: View {
                     .buttonStyle(.plain).transition(.opacity).accessibilityLabel("IDをコピー")
             }
         }
-        .padding(.horizontal, 12).padding(.top, 6).frame(height: 56)
+        .padding(.horizontal, 12).padding(.top, 6).frame(height: ProfileTopBarRulesV179.barHeight)
         // v148 S5:少しでも スクロールしたら、時計の 下(104pt)を 黒で ふさぐ(下に 22pt の フェード)
         .background(alignment: .top) {
             VStack(spacing: 0) {
@@ -220,13 +220,13 @@ struct ProfileV143View: View {
 
     private func capsuleIcon(_ icon: String, _ label: String, dot: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 44, height: 44)
+            Image(systemName: icon).font(LTFont.fixed(ProfileTopBarRulesV179.icon, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: ProfileTopBarRulesV179.button, height: ProfileTopBarRulesV179.button)
                 .overlay(alignment: .topTrailing) {
                     if dot {
                         Circle().fill(LTColor.badge).frame(width: 9, height: 9)
                             .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
-                            .padding(.top, 9).padding(.trailing, 6).accessibilityHidden(true)
+                            .padding(.top, 11).padding(.trailing, 8).accessibilityHidden(true)
                     }
                 }
                 .contentShape(Rectangle())
@@ -238,10 +238,11 @@ struct ProfileV143View: View {
     @ViewBuilder private func circle(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         if barShown {
             Button(action: action) {
-                Image(systemName: icon).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                Image(systemName: icon).font(LTFont.fixed(ProfileTopBarRulesV179.icon, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: ProfileTopBarRulesV179.button, height: ProfileTopBarRulesV179.button).background(LTColor.surface3, in: Circle())
+                    .contentShape(Rectangle())
             }.buttonStyle(PressShrinkStyle()).accessibilityLabel(label)
-        } else { CoverGlassButtonV161(symbol: icon, label: label, action: action) }
+        } else { CoverGlassButtonV161(symbol: icon, label: label, size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon, action: action) }
     }
 
     /// 月の 名前(日本語 =「12月」・ 英語 = "December")
@@ -846,4 +847,13 @@ struct SelfQRSheetV143: View {
     }
 
     private func flash(_ t: String) { withAnimation { toast = t }; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } } }
+}
+
+/// 2026-12-09:プロフィールの 上の ボタン(左の とじる ・ 右の［友だち］+ 歯車)を 大きく。ユーザーの 依頼「ボタンの サイズを 大きく」
+enum ProfileTopBarRulesV179 {
+    /// 丸 ・ カプセルの 1つぶん(Home の 上の バーの 通知 ・ アイコンの 押せる 範囲と 同じ 52)
+    static let button: CGFloat = 52
+    static let icon: CGFloat = 20
+    /// 上の 帯の 高さ(上の あき 6 + 丸 52 + 下 6)
+    static let barHeight: CGFloat = 64
 }

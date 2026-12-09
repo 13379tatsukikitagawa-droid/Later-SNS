@@ -434,6 +434,9 @@ enum TripEmptyLayoutV173 {
     static let headingLarge: CGFloat = 48, headingSmall: CGFloat = 40
     static let minEdge: CGFloat = 12
     static let sideMargin: CGFloat = 31
+    /// 2026-12-09(ユーザーの 依頼「前の 形 ・ 横に もう少し 長く」):券の 幅は 画面の 左右 18 まで のばす(字の 大きさ k は そのまま ・ 傾けても 端に つかない)
+    static let wideMargin: CGFloat = 18
+    static func wideWidth(screen w: CGFloat, _ m: Metrics) -> CGFloat { max(m.passW, w - wideMargin * 2) }
     static let minK: CGFloat = 0.82, maxK: CGFloat = 1.08, floorK: CGFloat = 0.72
     /// 紙 だけ 傾ける(封筒と 同じ)
     static let tilt: Double = -1.5
@@ -552,7 +555,7 @@ struct TripEmptyV173: View {
     private func pass(_ m: TripEmptyLayoutV173.Metrics) -> some View {
         Button { onNew() } label: {
             TripEmptyPassV173(k: m.k, issued: TripEmptyLayoutV173.issued(now))
-                .frame(width: m.passW)
+                .frame(width: TripEmptyLayoutV173.wideWidth(screen: width, m))
         }
         .buttonStyle(.lt(.button))
         .rotationEffect(.degrees(landed ? TripEmptyLayoutV173.tilt : TripEmptyLayoutV173.landTilt))

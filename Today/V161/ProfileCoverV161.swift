@@ -187,10 +187,12 @@ struct CoverGlassV161<S: InsettableShape>: ViewModifier {
 struct CoverGlassButtonV161: View {
     let symbol: String
     let label: String
+    var size: CGFloat = 44
+    var iconSize: CGFloat = 16
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
+            Image(systemName: symbol).font(LTFont.fixed(iconSize, weight: .semibold)).foregroundStyle(.white).frame(width: size, height: size)
                 .modifier(CoverGlassV161(shape: Circle())).contentShape(Circle())
         }.buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel(label)
     }
