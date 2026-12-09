@@ -4,7 +4,7 @@ import SwiftUI
 // 長押しで、あしたへ:#レンズの まわりに 24時間ダイヤル(上の 三角が「いま」・数字は 行き先の「9」だけ オレンジ)。
 // 長押しで いま → あしたの 9:00 まで 2.4秒で 回る(はじめと 終わりが ゆっくり)。1時間ごとに カチ(だんだん 強く)。
 // 9:00 の 手前(進み 55%)から プリントが 小さく ふるえる。途中で はなすと 巻きもどる(0.48秒)。
-// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)
+// 9:00 で 止まる → 9:00 の 振動 → 少し 間を おいて 白く 光って「ブイッ」(段階75:「おはよう、〇〇」は 消した)→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)
 // → # の レンズが 奥から 来て ガラスが すけ(カチッ)、レンズの 穴を ぬけて Home へ(1.48秒 ・ トン)。視差効果を減らす では 0.45秒の フェード。
 // F-A-13:1行は「きょう1枚撮ると、あしたの9:00にひらく」(0:00〜9:00 は Home の 帯と 同じ「9:00から撮れる」)。自動で カメラは ひらかない。
 // VoiceOver では「あしたへ進む」の アクションで 長押し なしに 進める。「視差効果を減らす」の 時は 光らせない。
@@ -154,7 +154,7 @@ struct OBDialGoV143: View {
     }
 }
 
-/// 9:00 で 止まった あと:「おはよう、〇〇」→ 白く 光る → 黒に 白い「Lattag」→ # の レンズを ぬけて Home(`OBEnterRulesV143`)
+/// 9:00 で 止まった あと:少し 間(黒)→ 白く 光る → 黒に 白い「Lattag」→ # の レンズを ぬけて Home(`OBEnterRulesV143`)
 struct OBMorningV143: View {
     var name: String
     var start = Date()
@@ -162,7 +162,8 @@ struct OBMorningV143: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fired = Set<Int>()
 
-    static let hello = 2.0, flash = 0.3, wordmark = 2.4
+    /// 段階75:「おはよう、〇〇」を 消した。hello は 9:00 で 止まって から 光る まで の 黒い 間
+    static let hello = 0.4, flash = 0.3, wordmark = 2.4
     /// レンズへ 入る 時刻(「Lattag」の 終わり)
     static var enterAt: Double { hello + wordmark }
 
@@ -176,10 +177,7 @@ struct OBMorningV143: View {
             ZStack {
                 Color.black.opacity(u < 0 || reduceMotion ? 1 : R.baseBlackOpacity(u)).ignoresSafeArea()
                 if u >= 0 && !reduceMotion { OBLensGateV143(u: u) }
-                if hello {
-                    Text("おはよう、\(name)").font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 24)
-                        .opacity(min(1, t / 0.5))
-                } else {
+                if !hello {
                     VStack(spacing: 20) {
                         Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(width: 230).foregroundStyle(.white)
                             .opacity(min(1, (t - Self.hello) / 0.25)).accessibilityLabel("Lattag")
@@ -196,7 +194,7 @@ struct OBMorningV143: View {
             .opacity(u < 0 ? 1 : R.overlayOpacity(u, reduceMotion: reduceMotion))
             .onChange(of: Int(t * 60)) { _, _ in tick(t) }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("おはよう、\(name)。\(OnboardingFinishRulesV170.line(now: start))")
+        .accessibilityElement(children: .ignore).accessibilityLabel(OnboardingFinishRulesV170.line(now: start))
     }
 
     private func tick(_ t: Double) {
