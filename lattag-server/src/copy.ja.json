@@ -120,7 +120,7 @@
   "film.lead.shot": "9:00まで",
   "film.lead.night": "9:00まで",
   "film.empty.shoot": "撮る",
-  "tag.shoot": "Shoot",
+  "tag.shoot": "撮る",
   "tag.shoot.a11y": "撮る",
   "tag.shoot.bare": "つけずに撮る",
   "tag.shoot.bare.a11y": "タグをつけずに撮る",
@@ -217,7 +217,6 @@
   "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
   "a11y.film.hint.night": "残り時間をひらく",
   "a11y.photo.locked": "まだひらいていません",
-  "night.invite.line": "9:00から、いっしょに撮れる",
   "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
   "handle.offline": "電波をたしかめて、もう一度",
   "notif.undecided": "通知はまだ決めていません",
@@ -341,7 +340,7 @@
   "zero.heading.lead": "Open it",
   "zero.heading.em": "together.",
   "zero.sub": "今日の1枚は、あしたの9:00から、撮るとひらく。",
-  "zero.sub.shot": "この1枚は、あしたの9:00から、撮るとひらく。",
+  "zero.sub.shot": "撮った分は、あしたの9:00から、撮るとひらく。",
   "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
   "zero.cta": "友だちをよぶ",
   "zero.cta.inbox": "お知らせを見る",
@@ -466,7 +465,6 @@
   "s57_friends.editID": "IDを変える",
   "s57_friends.myQR.a11y": "自分のQRを見せる",
   "s57_friends.sendLink": "リンクを送る",
-  "s57_friends.empty": "リンクを送ると、すぐ友だちになれます",
   "s57_friends.noneToday": "まだだれも撮っていません",
   "s57_friends.took": "今日撮った",
   "s57_friends.notYet": "まだ撮っていない",
@@ -613,5 +611,7 @@
   "s74_friends.recommended": "おすすめ",
   "s74_friends.mutual": "共通の友だちがいます",
   "s74_friends.more": "もっと見る",
-  "s74_profile.friendsDot": "申請が届いています"
+  "s74_profile.friendsDot": "申請が届いています",
+  "s78_friends.emptyGuide": "知り合いは、@IDかQRで見つかります",
+  "s78_friends.scanQR": "QRを読む"
 }

@@ -151,7 +151,7 @@ struct SettingsV143Sheet: View {
         }
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .ltToastHost(.underBar, center: toast)
-        .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }).ltSheet(fit: false) }
+        .sheet(isPresented: $showsNotif) { NotifSettingsV111View(onClose: { showsNotif = false }).ltSheet() }     // CLAUDE v104:中身の 高さ
         .sheet(isPresented: $showsWidgets) { WidgetGuideV96Sheet(firstTime: false) { showsWidgets = false } }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }

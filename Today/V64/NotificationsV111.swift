@@ -329,23 +329,22 @@ struct NotifSettingsV111View: View {
         VStack(spacing: 0) {
             // 段階59:シートの 頭は 部品(題は 設定の 行と 同じ「通知」・ とじるは 右上)
             LTSheetHeader(title: LTCopy.s59NotifTitle, onClose: onClose)
-            ScrollView {
-                VStack(spacing: 16) {
-                    permCard
-                    // F-G-07:許可が ない 時は スイッチの 列を 出さない(オンに 見えて 届かない を なくす)。上の カード だけ
-                    if NotifSettingsRulesV170.showsSwitches(perm) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                                toggle(r.0, r.1, r.2)
-                                if i < rows.count - 1 { Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 16) }
-                            }
+            // 中身の 高さの シート(CLAUDE v104):スクロールは ltSheet() の 側(入りきらない 時 だけ)
+            VStack(spacing: 16) {
+                permCard
+                // F-G-07:許可が ない 時は スイッチの 列を 出さない(オンに 見えて 届かない を なくす)。上の カード だけ
+                if NotifSettingsRulesV170.showsSwitches(perm) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                            toggle(r.0, r.1, r.2)
+                            if i < rows.count - 1 { Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 16) }
                         }
-                        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
                     }
-                    Text(LTCopy.s59NotifFootnote)
-                        .font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
-                }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
-            }
+                    .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+                }
+                Text(LTCopy.s59NotifFootnote)
+                    .font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
+            }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
         .background(LTColor.sheet.ignoresSafeArea())
         .ltToastHost(.underBar, center: toast)

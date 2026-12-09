@@ -42,7 +42,7 @@ struct Stage49MonoCaptureTests {
         #expect(LTCopy.tagShootBare == "つけずに撮る")
         #expect(LTCopy.tagShootBareA11y == "タグをつけずに撮る")
         #expect(LTCopy.tagPopular == "いま人気")
-        #expect(LTCopy.tagShoot == "Shoot")
+        #expect(LTCopy.tagShoot == "撮る")        // 段階77
     }
 
     @Test("候補の チップは ぜんぶ「#」つき(読み上げは「#」なし)")

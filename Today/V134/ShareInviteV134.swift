@@ -17,7 +17,8 @@ struct ShareCardArt: View {
     var captured: Date
     var tag: String?
 
-    private var waited: String { HomeV134Rules.waitedBig(captured: captured) }
+    /// 段階77:Home の のこり時間と 同じ 形(大きな 数字 + 小さな 小文字の h ・ m)
+    private func waitedText(unit: CGFloat) -> Text { LTDurationText.styled(seconds: HomeV134Rules.waitedSeconds(captured: captured), unitFont: LTFont.fixed(unit, weight: .heavy)) }      // カードは 画像に するので 字の 大きさは 決めうち
     private var opened: Date { HomeV134Rules.unlockTime(captured: captured) }
 
     var body: some View {
@@ -61,7 +62,7 @@ struct ShareCardArt: View {
                 .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .padding(.top, 28)
                 Text(LTCopy.s59ShareWaited).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 16)
-                Text(waited).font(LTFont.display(54)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                waitedText(unit: 18).font(LTFont.display(54)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 // 段階59:SHOT と OPENED は 1行の まま(折らない)。入らない 時は 2段に
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -91,7 +92,7 @@ struct ShareCardArt: View {
             LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
                 Spacer()
-                Text(waited).font(LTFont.display(72)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                waitedText(unit: 22).font(LTFont.display(72)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 Text(LTCopy.s59ShareWaitedOne).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
                 HStack {
                     Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 12).foregroundStyle(.white)

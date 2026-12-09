@@ -228,7 +228,7 @@ struct Stage67IntegrationTests {
         #expect(hub.contains("if reduceMotion { landed = true }"), "視差効果を減らす では 動かさない")
         #expect(!hub.contains("repeatForever"), "くり返しの 動きは ない")
         // 2つの 根(iOS 26 の TabView ・ 18〜25 の 重ね)の どちらも Trip の タブを えらんで いる 時 だけ true
-        #expect(home.components(separatedBy: "visible: tab == 1)").count - 1 == 2)
+        #expect(home.components(separatedBy: "visible: tab == 1, onRefresh: refreshTrips)").count - 1 == 2)   // 段階78:引っぱって 読みなおすも 同じ 2か所
         #expect(home.contains(".environment(\\.ltOnScreen, layerOnScreen && tab == 0)"))
         #expect(home.contains(".environment(\\.ltOnScreen, layerOnScreen && tab == 1)"))
         #expect(home.contains("@Environment(\\.ltOnScreen) private var layerOnScreen"))

@@ -12,12 +12,16 @@ struct HandleField: View {
     var shortStatus = false
     /// F-A-08:入力欄の すぐ 下に いつも 出す 説明(キーボードが 出て いても 消さない)
     var hint: String? = nil
+    /// 段階77:はじめの ID を えらんで いる 間(空の 欄の 右に「…」)
+    var preparing = false
     var onResult: (HandleService.Availability) -> Void = { _ in }
 
     @State private var state: HandleService.Availability = .unknown
     @State private var checking = false
     @State private var task: Task<Void, Never>?
     @State private var altChips: [String] = []
+    /// 段階77:候補を たしかめる 処理(打ちなおしたら 止める)
+    @State private var altTask: Task<Void, Never>?
     /// F-A-08:たしかめに 行って 答えが 来なかった(電波なし)。はじめの .unknown(まだ 何も して いない)と 分ける
     @State private var offline = false
     @FocusState private var focus: Bool
@@ -52,13 +56,14 @@ struct HandleField: View {
             if showsAltChips {
                 HStack(spacing: 8) {
                     ForEach(altChips, id: \.self) { c in
-                        Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
+                        // 段階77:候補は 1行(長い ID は 少し 縮める ・ 2行に 折らない)
+                        Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
                     }
                 }.transition(.opacity)
             }
         }
         .onAppear { if autofocus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { focus = true } }; if !text.isEmpty { schedule(text) } }
-        .onDisappear { task?.cancel() }
+        .onDisappear { task?.cancel(); altTask?.cancel() }
     }
 
     @ViewBuilder private var trailing: some View {
@@ -76,7 +81,7 @@ struct HandleField: View {
 
     /// v144 F5:右に 出す 短い 状態
     @ViewBuilder private var shortLabel: some View {
-        if checking { Text("…").font(Typo.ui(800, 14)).foregroundStyle(LTColor.ink2) }
+        if checking || (preparing && text.isEmpty) { Text("…").font(Typo.ui(800, 14)).foregroundStyle(LTColor.ink2) }
         else {
             switch state {
             case .ok, .mine: Text("使える").font(Typo.ui(800, 14)).foregroundStyle(lime)
@@ -131,15 +136,33 @@ struct HandleField: View {
                 case .ok, .mine: Text("@\(text)はつかえます").foregroundStyle(lime)
                 case .taken: Text("もうつかわれています").foregroundStyle(red)
                 case .invalid(let p): if text.isEmpty { Text("英小文字・数字・ _・. ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
-                case .unknown: if offline { Text(LTCopy.handleOffline).foregroundStyle(LTColor.ink2) } else { EmptyView() }
+                case .unknown:
+                    // 段階77:時間切れ ・ 電波なしは 押すと もう一度 たしかめる(shortStatus の 右の 字と 同じ)
+                    if offline {
+                        Button { Haptics.play(.tick); schedule(HandleRules.normalize(text)) } label: {
+                            Text(LTCopy.handleOffline).foregroundStyle(LTColor.ink2).frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    } else { EmptyView() }
                 }
             }
         }.font(Typo.ui(600, 13)).padding(.leading, 4)
     }
 
+    /// 段階77:使われて いた 時の 候補。名前の 頭から 作り(打った ID に 数を 足さない)、いっしょに たしかめて 使える 物 だけ 3つまで
+    private func findAlternatives(for h: String) {
+        altTask?.cancel()
+        let pool = HandleRules.alternatives(taken: h, nameSuggestions: suggestions)
+        altTask = Task {
+            let free = await HandleService.freeAmong(pool, ownerKey: ownerKey, limit: 3)
+            if Task.isCancelled || HandleRules.normalize(text) != h { return }
+            withAnimation(.easeOut(duration: 0.2)) { altChips = free }
+        }
+    }
+
     /// 0.35秒 まって から たしかめる
     private func schedule(_ h: String) {
         task?.cancel()
+        altTask?.cancel(); altChips = []
         offline = false
         if let p = HandleRules.validate(h) { checking = false; state = .invalid(p); onResult(state); return }
         checking = true
@@ -154,10 +177,7 @@ struct HandleField: View {
                 // F-A-08:たしかめ おわった 結果ごとに 1回 読む(入力の とちゅうで 取り消した 分は ここに 来ない)
                 if UIAccessibility.isVoiceOverRunning, let line = Self.resultSpoken(r, text: h) { AccessibilityNotification.Announcement(line).post() }
                 if r == .ok || r == .mine { Haptics.play(.tick) } else if r == .taken { Haptics.play(.warn) }
-                if r == .taken {
-                    let pool = suggestions + HandleRules.suggestions(fromName: h, salt: h.count + 3)
-                    altChips = Array(NSOrderedSet(array: pool.filter { $0 != h })).compactMap { $0 as? String }.prefix(3).map { $0 }
-                }
+                if r == .taken { findAlternatives(for: h) }
                 onResult(r)
             }
         }

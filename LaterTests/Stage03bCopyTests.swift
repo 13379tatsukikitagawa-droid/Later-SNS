@@ -150,7 +150,7 @@ struct Stage03bCopyTests {
     func fixedScreensAreClean() {
         guard Stage03aSource.available else { return }
         let counts = CopyScan.counts()
-        let clean = ["Today/V134/FriendsSheetV134.swift", "Today/V165/FriendActionV165.swift", "DesignSystem/LTToast.swift",
+        let clean = ["Today/V165/FriendActionV165.swift", "DesignSystem/LTToast.swift",
                      "Shared/LTCopy.swift", "Today/V134/MorningNightV134.swift", "Today/CameraOpenRule.swift", "Today/V64/DirectMessageView.swift"]
         for p in clean { #expect(counts[p] == nil, "\(p): \(String(describing: counts[p]))") }
     }

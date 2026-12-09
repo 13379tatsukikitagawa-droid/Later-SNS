@@ -125,23 +125,34 @@ enum HomeV134Rules {
 
     // MARK: 残り時間(バー ・ シート ・ 現像中で 1つの 部品 `FilmCountdownV170`)
 
-    /// 最後の 何秒だけ 秒まで 出すか(段階54:1時間を 切ったら「59:12」)
-    static let secondsWindow: TimeInterval = 3600
+    /// 最後の 何秒だけ 秒まで 出すか。段階77:ライブ アクティビティの ラストコール(CLAUDE v97:最後の 10分)と そろえて 10分。
+    /// それ より 前は「8h 29m」→ 1時間を 切っても「29m」(前は 1時間を 切ると いきなり「29:54」に かわった)
+    static let secondsWindow: TimeInterval = 600
 
-    /// 見た目の 字。ふだんは「7時間5分」(LTCopy.remaining ・ 分は 切りすて)。1時間を 切ったら nil(「59:12」と 秒まで 動く timerInterval に まかせる)。
-    /// 段階54:前の「7:05」は 時刻に 見えた(19:59 = 夜の 7時59分?)ので 字で 書く
-    static func countdownText(remaining: TimeInterval) -> String? {
-        let s = max(0, Int(remaining))
-        guard Double(s) >= secondsWindow else { return nil }
-        return LTCopy.remaining(TimeInterval(s))
+    /// 段階77:のこり / 待った 時間の 字は これ 1つ(小文字の h ・ m ・ 分は 切りすて)。例「8h 29m」「8h」「29m」
+    static func hmText(seconds: TimeInterval) -> String {
+        let p = hmParts(seconds: seconds)
+        return p.hours == 0 ? "\(p.minutes)\(LTCopy.s54UnitM)"
+            : (p.minutes == 0 ? "\(p.hours)\(LTCopy.s54UnitH)" : "\(p.hours)\(LTCopy.s54UnitH) \(p.minutes)\(LTCopy.s54UnitM)")
     }
 
-    /// 見た目の 字を 数字と 単位に わけた 形(大きな 数字 + 小さな「時間」「分」)。countdownText と 同じ 時に nil
+    /// 時間 と 分(分は 切りすて)
+    static func hmParts(seconds: TimeInterval) -> CountdownParts {
+        let s = max(0, Int(seconds))
+        return .init(hours: s / 3600, minutes: (s % 3600) / 60)
+    }
+
+    /// 見た目の 字。ふだんは「7h 5m」(hmText)。最後の 10分は nil(「9:54」と 秒まで 動く 字に まかせる)。
+    /// 段階54:前の「7:05」は 時刻に 見えた(19:59 = 夜の 7時59分?)ので 単位を つける
+    static func countdownText(remaining: TimeInterval) -> String? {
+        countdownParts(remaining: remaining).map { _ in hmText(seconds: remaining) }
+    }
+
+    /// 見た目の 字を 数字と 単位に わけた 形(大きな 数字 + 小さな h ・ m)。countdownText と 同じ 時に nil
     struct CountdownParts: Equatable { var hours: Int; var minutes: Int }
     static func countdownParts(remaining: TimeInterval) -> CountdownParts? {
-        let s = max(0, Int(remaining))
-        guard Double(s) >= secondsWindow else { return nil }
-        return .init(hours: s / 3600, minutes: (s % 3600) / 60)
+        guard Double(max(0, Int(remaining))) >= secondsWindow else { return nil }
+        return hmParts(seconds: remaining)
     }
 
     /// 読み上げ。例「あと7時間5分」「あと45分」「あと1分」(1分ごとに 新しく する。F-B-05 ・ F-B-11)
@@ -271,10 +282,14 @@ enum HomeV134Rules {
 
     // MARK: 見ないで待った(自分だけに 見える 数字 ・ シェアカード)
 
-    /// 例 "19H 18M"(シェアカード)
+    /// 例 "19h 18m"(シェアカード)。段階77:Home の のこり時間と 同じ 書き方(小文字 ・ hmText)
     static func waitedBig(captured: Date, calendar: Calendar = .current) -> String {
-        let secs = max(0, Int(unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured)))
-        return String(format: "%dH %02dM", secs / 3600, (secs % 3600) / 60)
+        hmText(seconds: waitedSeconds(captured: captured, calendar: calendar))
+    }
+
+    /// 撮ってから 翌朝 9:00 までの 秒
+    static func waitedSeconds(captured: Date, calendar: Calendar = .current) -> TimeInterval {
+        max(0, unlockTime(captured: captured, calendar: calendar).timeIntervalSince(captured))
     }
 
     /// その 月に 撮った 写真が 待った 時間の 合計(時間)と、日ごとの 時間(1日 = index 0)

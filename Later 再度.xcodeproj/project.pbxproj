@@ -308,7 +308,6 @@
 		0D7A4459009546AB80C56C11 /* V134/EmptySlotsV171.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7888CA155CE241B0B9611BB0 /* V134/EmptySlotsV171.swift */; };
 		E5A000000000000000000041 /* V134/HomeV134View.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000040 /* V134/HomeV134View.swift */; };
 		E5A000000000000000000043 /* V134/HomeV134Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000042 /* V134/HomeV134Cards.swift */; };
-		E5A000000000000000000045 /* V134/FriendsSheetV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000044 /* V134/FriendsSheetV134.swift */; };
 		E5A000000000000000000047 /* ../Camera/Views/TagScreenV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000046 /* ../Camera/Views/TagScreenV134.swift */; };
 		E5A000000000000000000049 /* V134/MorningNightV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000048 /* V134/MorningNightV134.swift */; };
 		E5A00000000000000000004B /* V134/StoryV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004A /* V134/StoryV134.swift */; };
@@ -742,7 +741,6 @@
 		7888CA155CE241B0B9611BB0 /* V134/EmptySlotsV171.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/EmptySlotsV171.swift; sourceTree = "<group>"; };
 		E5A000000000000000000040 /* V134/HomeV134View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134View.swift; sourceTree = "<group>"; };
 		E5A000000000000000000042 /* V134/HomeV134Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/HomeV134Cards.swift; sourceTree = "<group>"; };
-		E5A000000000000000000044 /* V134/FriendsSheetV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/FriendsSheetV134.swift; sourceTree = "<group>"; };
 		E5A000000000000000000046 /* ../Camera/Views/TagScreenV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Camera/Views/TagScreenV134.swift; sourceTree = "<group>"; };
 		E5A000000000000000000048 /* V134/MorningNightV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/MorningNightV134.swift; sourceTree = "<group>"; };
 		E5A00000000000000000004A /* V134/StoryV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/StoryV134.swift; sourceTree = "<group>"; };
@@ -1257,7 +1255,6 @@
 				E8192E41560F50EF3F5971A9 /* V134/StoryPlaybackV134.swift */,
 				E5A000000000000000000048 /* V134/MorningNightV134.swift */,
 				E5A000000000000000000046 /* ../Camera/Views/TagScreenV134.swift */,
-				E5A000000000000000000044 /* V134/FriendsSheetV134.swift */,
 				E5A000000000000000000042 /* V134/HomeV134Cards.swift */,
 				E5A000000000000000000040 /* V134/HomeV134View.swift */,
 				E5A00000000000000000003E /* V134/HomeV134Rules.swift */,
@@ -1947,7 +1944,6 @@
 				B2171CDC05AAAECDCDB28B3B /* V134/StoryPlaybackV134.swift in Sources */,
 				E5A000000000000000000049 /* V134/MorningNightV134.swift in Sources */,
 				E5A000000000000000000047 /* ../Camera/Views/TagScreenV134.swift in Sources */,
-				E5A000000000000000000045 /* V134/FriendsSheetV134.swift in Sources */,
 				E5A000000000000000000043 /* V134/HomeV134Cards.swift in Sources */,
 				E5A000000000000000000041 /* V134/HomeV134View.swift in Sources */,
 				E5A00000000000000000003F /* V134/HomeV134Rules.swift in Sources */,

@@ -56,6 +56,35 @@ enum HandleRules {
         return Array(NSOrderedSet(array: out)) as? [String] ?? out
     }
 
+    /// 段階77:@ID の 頭(うしろの 数字 と _ . を 外す)。例 tatsuki_1209 → tatsuki。2文字 未満は 空
+    static func stem(_ h: String) -> String {
+        var s = Substring(normalize(h))
+        while let c = s.last, c.isNumber || c == "_" || c == "." { s = s.dropLast() }
+        return s.count >= 2 ? String(s) : ""
+    }
+
+    /// 段階77:名前から 候補を ふやす(suggestions を salt を かえて 何回か)。きまり違反 ・ 同じ 物は のぞく。先頭は suggestions(fromName:) の 先頭と 同じ
+    static func candidates(fromName name: String, now: Date = Date(), count: Int = 9) -> [String] {
+        var out: [String] = []
+        for salt in 0..<(count * 3) where out.count < count {
+            for c in suggestions(fromName: name, now: now, salt: salt) where !out.contains(c) { out.append(c) }
+        }
+        return Array(out.prefix(count))
+    }
+
+    /// 段階77:使われて いた @ID の かわりの 候補(たしかめる 前)。名前の 頭から 作る(前は 打った @ID から 作って「tatsuki_1209_1209」の ように 数が 2重に なった)。
+    /// nameSuggestions = 名前から 作った 候補(HandleField の suggestions)。その 頭 → 打った @ID の 頭 の 順。taken は のぞく
+    static func alternatives(taken: String, nameSuggestions: [String], now: Date = Date(), limit: Int = 12) -> [String] {
+        let h = normalize(taken)
+        var bases: [String] = []
+        for b in [nameSuggestions.first.map(stem) ?? "", stem(h)] where !b.isEmpty && !bases.contains(b) { bases.append(b) }
+        if bases.isEmpty { bases = ["user"] }
+        var out: [String] = []
+        for c in nameSuggestions.map(normalize) + bases.flatMap({ candidates(fromName: $0, now: now) })
+        where c != h && validate(c) == nil && !out.contains(c) { out.append(c) }
+        return Array(out.prefix(limit))
+    }
+
     /// 前回の 変更から 14日 たったか(のこり 日数。0 なら かえられる)
     static func daysUntilChange(lastChange: Date?, now: Date = Date()) -> Int {
         guard let lastChange else { return 0 }
@@ -78,22 +107,78 @@ enum HandleService {
     static var hasClaimed: Bool { UserDefaults.standard.bool(forKey: claimedKey) }
     static var lastChange: Date? { UserDefaults.standard.object(forKey: lastChangeKey) as? Date }
 
-    static func check(_ raw: String, ownerKey: String) async -> Availability {
+    /// 段階77:先へ 進めるか。使える(.ok / .mine)か、たしかめが 時間切れ ・ 電波なし だった 時(.unknown + checked)。
+    /// 時間切れ でも 止めない:とる 時(claim)に 公開DB で かぶりを たしかめる(同じ ID は .taken で もどる)
+    static func canSubmit(_ state: Availability, checked: Bool) -> Bool {
+        switch state {
+        case .ok, .mine: return true
+        case .unknown: return checked
+        case .taken, .invalid: return false
+        }
+    }
+
+    /// 段階77:たしかめに かける 時間の 上限(前は 上限なしで、シミュレータでは 約10秒 待った)。こえたら .unknown(押すと もう一度)
+    static let checkTimeout: Duration = .seconds(6)
+
+    /// 公開DB の 記録を 読んだ 結果(CKRecord を 外へ 出さない)
+    enum Lookup: Sendable, Equatable { case found(owner: String?, released: Date?), missing, failed }
+
+    static func check(_ raw: String, ownerKey: String, timeout: Duration = checkTimeout) async -> Availability {
         let h = HandleRules.normalize(raw)
         if let p = HandleRules.validate(h) { return .invalid(p) }
         if let c = cache[h] { return c }
+        let found = await LTTimeout.run(timeout, fallback: Lookup.failed) { await lookup(h) }
+        guard let result = availability(found, ownerKey: ownerKey) else { return .unknown }     // 電波なし ・ 時間切れは 覚えない
+        cache[h] = result
+        return result
+    }
+
+    /// 読んだ 結果 → 使えるか(failed = nil)
+    static func availability(_ found: Lookup, ownerKey: String, now: Date = Date()) -> Availability? {
+        switch found {
+        case .found(let owner, let released):
+            return owner == ownerKey && released == nil ? .mine : ((released.map { $0 < now } ?? false) ? .ok : .taken)
+        case .missing: return .ok
+        case .failed: return nil
+        }
+    }
+
+    private static func lookup(_ h: String) async -> Lookup {
         do {
             let rec = try await db.record(for: recordID(h))
-            let owner = rec["ownerKey"] as? String
-            let released = rec["releasedAt"] as? Date
-            let result: Availability = owner == ownerKey && released == nil ? .mine : ((released.map { $0 < Date() } ?? false) ? .ok : .taken)
-            cache[h] = result
-            return result
+            return .found(owner: rec["ownerKey"] as? String, released: rec["releasedAt"] as? Date)
         } catch let e as CKError where e.code == .unknownItem {
-            cache[h] = .ok; return .ok
+            return .missing
         } catch {
-            return .unknown
+            return .failed
         }
+    }
+
+    /// 段階77:候補を いっしょに たしかめて、使える(.ok / .mine)物を 並びの 順に limit まで。
+    /// 前の 方が きまった 時点で 残りを 止める(全部 そろうのを 待たない)。電波なし ・ 時間切れの 候補は 出さない
+    static func freeAmong(_ pool: [String], ownerKey: String, limit: Int = 3, timeout: Duration = checkTimeout) async -> [String] {
+        let list = Array(NSOrderedSet(array: pool.map(HandleRules.normalize).filter { HandleRules.validate($0) == nil }).compactMap { $0 as? String }.prefix(12))
+        guard !list.isEmpty, limit > 0 else { return [] }
+        let picked: [Int] = await withTaskGroup(of: (Int, Availability).self) { g in
+            for (i, h) in list.enumerated() { g.addTask { (i, await check(h, ownerKey: ownerKey, timeout: timeout)) } }
+            var results = [Availability?](repeating: nil, count: list.count)
+            for await (i, r) in g {
+                results[i] = r
+                if let done = pickFree(results, limit: limit) { g.cancelAll(); return done }
+            }
+            return pickFree(results, limit: limit) ?? []
+        }
+        return picked.map { list[$0] }
+    }
+
+    /// 前から 見て、使える 物が limit こ そろったか(まだ 答えが ない 物の 前で 止まる = nil)。全部 そろえば 見つかった 分
+    static func pickFree(_ results: [Availability?], limit: Int) -> [Int]? {
+        var out: [Int] = []
+        for (i, r) in results.enumerated() {
+            guard let r else { return nil }
+            if r == .ok || r == .mine { out.append(i); if out.count == limit { return out } }
+        }
+        return out
     }
 
     /// 予約して ID を かえる。同じ ID は だれかが 先に とって いたら taken
@@ -167,5 +252,43 @@ enum HandleService {
         cache[h] = nil
         UserDefaults.standard.removeObject(forKey: claimedKey)
         UserDefaults.standard.removeObject(forKey: lastChangeKey)
+    }
+}
+
+/// 段階77:async の 処理に 時間の 上限を つける(こえたら fallback。処理は 止める ・ 呼んだ 側の 取り消しでも すぐ もどる)
+nonisolated enum LTTimeout {
+    static func run<T: Sendable>(_ timeout: Duration, fallback: T, _ op: @escaping @Sendable () async -> T) async -> T {
+        let box = LTTimeoutBox<T>()
+        let work = Task { let v = await op(); box.finish(v) }
+        let timer = Task { try? await Task.sleep(for: timeout); if box.finish(fallback) { work.cancel() } }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { box.wait($0) }
+        } onCancel: {
+            if box.finish(fallback) { work.cancel(); timer.cancel() }
+        }
+    }
+}
+
+/// 1回 だけ 答えを わたす 箱(先に 来た 答えが 勝つ)
+nonisolated final class LTTimeoutBox<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+    private var value: T?
+    private var done = false
+
+    func wait(_ c: CheckedContinuation<T, Never>) {
+        lock.lock()
+        if let value { lock.unlock(); c.resume(returning: value); return }
+        continuation = c
+        lock.unlock()
+    }
+
+    /// はじめての 答え なら true
+    @discardableResult func finish(_ v: T) -> Bool {
+        lock.lock()
+        guard !done else { lock.unlock(); return false }
+        done = true
+        if let c = continuation { continuation = nil; lock.unlock(); c.resume(returning: v) } else { value = v; lock.unlock() }
+        return true
     }
 }

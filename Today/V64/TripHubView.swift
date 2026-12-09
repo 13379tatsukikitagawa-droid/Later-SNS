@@ -12,12 +12,12 @@ struct TripHubView: View {
     var onQR: (UUID) -> Void = { _ in }
     @Binding var position: ScrollPosition
     var topInset: CGFloat = 118
-    /// v134:大見出し(Barlow ・ 例 "Trip")。nil なら 出さない
-    var title: String? = nil
     var onScroll: (CGFloat) -> Void = { _ in }
     /// 段階67:この 一覧が 見えて いるか(Home の Trip タブを えらんで いる 時 だけ true)。
     /// iOS 18〜25 の Home は 見えない タブも 透明で のこす ので、v173 の 0件の 券が 入って くる 動きは 見えた 時に 1回
     var visible = true
+    /// 段階78:引っぱって 読みなおす(nil = 付けない)
+    var onRefresh: (() async -> Void)? = nil
 
     @State private var visibleSize: CGSize = .zero
     /// 週の 帯で 見て いる 週の 月曜(nil = いまの 週)
@@ -51,7 +51,6 @@ struct TripHubView: View {
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: topInset)
                 if items.isEmpty {
                     // v173:0件は 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり)。
                     // 大きな「TRIP」の 題は 出さない(上の バーが ある ・ セリフの 見出しと けんか する)
@@ -59,7 +58,7 @@ struct TripHubView: View {
                                   onNew: onNew, onJoin: onJoinKey)
                 } else {
                     let parts = self.parts
-                    if let title { DisplayTitle(text: title, size: 64).padding(.horizontal, 20).padding(.bottom, 12) }
+                    // 段階78:大きな「TRIP」の 題は 出さない(上の バー ・ 月の 見出しと 3つ 重なって 搭乗パスが フィルムの バーの 下に 沈んだ)
                     // 予定の Trip が 2つ 以上:週の 帯(箱 なし)で いつ どれが あるかを 見せる
                     let soon = parts.live + parts.upcoming
                     if TripHubRules.showsWeekBand(soon) { weekBand(soon).padding(.horizontal, 14).padding(.bottom, 20) }
@@ -85,7 +84,10 @@ struct TripHubView: View {
             }
         }
         .scrollPosition($position)
+        // 段階78:上の バーの ぶんは スクロールの 上の 余白(中身の 透明な 板 では なく)。引っぱった 時の ぐるぐるが バーの 下に 出る
+        .contentMargins(.top, topInset, for: .scrollContent)
         .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, v in onScroll(v) }
+        .ltRefreshable(onRefresh)
     }
 
     // MARK: 週の 帯(v132:箱 なし ・ きょう = 白い 丸 ・ Trip の 日 = その Trip の 色の 線)。予定の Trip が 2つ 以上の 時 だけ

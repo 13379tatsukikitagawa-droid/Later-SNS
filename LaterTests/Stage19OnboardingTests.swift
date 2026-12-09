@@ -91,7 +91,7 @@ private enum Stage19Source {
     @Test("出る 所:起動の 順番待ち ・ 友だちの 画面 ・ 設定の 行。文は 表から")
     func wiredUp() {
         guard let sheet = Stage19Source.text("Onboarding/V64/AppleReconnectSheet.swift"),
-              let friends = Stage19Source.text("Today/V134/FriendsSheetV134.swift"),
+              let friends = Stage19Source.text("Today/V64/FriendsV68View.swift"),
               let settings = Stage19Source.text("Today/V134/SettingsV143.swift"),
               let launch = Stage19Source.text("App/Views/LaunchPromptsV170.swift") else { return }
         #expect(sheet.contains("LTCopy.reconnectLead"))

@@ -12,6 +12,8 @@ struct Stage60CleanupTests {
         "enum LGColor", "struct LGPressableStyle", "enum LGMotion", "struct LGButtonStyle", "struct SettingsMenuView",
         "struct YesterdayV64View", "struct TopBar", "struct ProfileEditScreen", "struct GlassFill",
         "struct MinimalSplashView", "struct PrivacyPolicyView", "isSplashActive",
+        // 段階78:Friends の 画面は 1つ(FriendsV68View)。前の Home の Friends シートと そこへの 道
+        "struct FriendsSheetV134", "FriendsSheetV134(", "openFriendsSheetV147", "showFriendsSheet", "friendsSeg",
     ]
 
     @Test func 消した_画面は_もう_ない() {
@@ -35,7 +37,8 @@ struct Stage60CleanupTests {
                   "Today/V64/TopBar.swift", "Today/V64/FriendsTabV110.swift",
                   "DesignSystem/LGColor.swift", "DesignSystem/LGMotion.swift", "DesignSystem/LGPressable.swift",
                   // 段階62:出す 道の 無い スプラッシュ ・ 文章を アプリに 持つ 前の 規約 ・ 使わない グラデ
-                  "Theme/MinimalSplashView.swift", "Settings/PrivacyPolicyView.swift", "Theme/AppTheme.swift"] {
+                  "Theme/MinimalSplashView.swift", "Settings/PrivacyPolicyView.swift", "Theme/AppTheme.swift",
+                  "Today/V134/FriendsSheetV134.swift"] {
             #expect(!FileManager.default.fileExists(atPath: Stage03aSource.root.appendingPathComponent(f).path), "\(f)")
         }
     }

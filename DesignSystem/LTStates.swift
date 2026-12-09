@@ -173,3 +173,27 @@ extension LTEmpty where Action == EmptyView {
         self.init(text: text, systemImage: systemImage, cornerRadius: cornerRadius) { EmptyView() }
     }
 }
+
+// MARK: - 引っぱって 読みなおす(段階78)
+
+/// 一覧を 下に 引っぱって 読みなおす(システムの `.refreshable`)。読みおわったら 軽い 振動 1回(LTHaptics .select)。
+/// action が nil の 時は 付けない(夜 ・ 友だち 0人の Home など、読みなおす 物が ない 画面)
+struct LTRefreshable: ViewModifier {
+    var action: (() async -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.refreshable {
+                await action()
+                LTHaptics.play(.select)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// 段階78:引っぱって 読みなおす(nil = 付けない)
+    func ltRefreshable(_ action: (() async -> Void)?) -> some View { modifier(LTRefreshable(action: action)) }
+}

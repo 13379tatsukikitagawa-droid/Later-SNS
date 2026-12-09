@@ -263,7 +263,7 @@ struct RecapV152View: View {
                 .frame(width: 180, height: 250).overlay(alignment: .bottomTrailing) { DateStamp(text: stats.longest?.stamp ?? "", size: 11).padding(12) }
                 .opacity(shown ? 1 : 0)
             if let l = stats.longest {
-                Text(String(format: "%dH %02dM", l.h, l.m)).font(LTFont.display(80)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+                LTDurationText.styled(.init(hours: l.h, minutes: l.m), unitFont: LTFont.fixed(26, weight: .heavy)).font(LTFont.display(80)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))      // 段階77:小文字の h ・ m(Home と 同じ)
             }
             Text("写真は7日で消えた。\n待った時間だけ、のこる。").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
             Spacer(); Spacer()

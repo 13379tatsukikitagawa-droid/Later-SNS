@@ -18,8 +18,6 @@ struct HomeV134View: View {
     @State private var tripPos = ScrollPosition()
     @State private var feedPos = ScrollPosition()
     @State private var showFilm = false
-    @State private var showFriends = false
-    @State private var friendsSeg = 0
     @State private var showMorning = false
     @State private var story: Int?
     // v143:投稿の「…」
@@ -55,7 +53,7 @@ struct HomeV134View: View {
         return LoadStateRulesV170.showsFeedFailure(isAPI: SocialBackend.isAPI, failed: feedStore.failed, offline: net.offline)
     }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
-    private var sheetOpen: Bool { showFilm || showFriends || showMorning || story != nil || reporting != nil || blocking != nil }
+    private var sheetOpen: Bool { showFilm || showMorning || story != nil || reporting != nil || blocking != nil }
     private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now, yesterdayWaiting: yesterdayWaiting) }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
     /// 自分の きのうの 写真(撮った 時刻)。`mine` が 空なら Host が 読んだ 時刻(段階7)
@@ -78,7 +76,7 @@ struct HomeV134View: View {
             tab = startTab
             veilNight = night
             #if DEBUG
-            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "friends": showFriends = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
+            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
             #endif
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
         }
@@ -99,7 +97,6 @@ struct HomeV134View: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .easeOut(duration: 0.8)) { veilNight = false }
             // 9:00 の 振動は ここでは 鳴らさない。checkGoodMorning が「出さない」と 決めた 時 だけ 鳴らす(出す 時は GOOD MORNING が 1回 鳴らす)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openFriendsSheetV147)) { _ in friendsSeg = 1; showFriends = true }      // 自分の Profile の [Friends]
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
             if let id = n.object as? String, let i = input.posts.firstIndex(where: { $0.friendID == id }) { story = i }
         }
@@ -119,18 +116,18 @@ struct HomeV134View: View {
             Button("ブロック", role: .destructive) { if let p = blocking { block(p) }; blocking = nil }
             Button("やめる", role: .cancel) { blocking = nil }
         } message: { Text("おたがいに、投稿が見えなくなります。設定からもとにもどせます。") }
-        .sheet(isPresented: $showFriends) {
-            FriendsSheetV134(input: input, actions: actions, startSeg: friendsSeg) { showFriends = false; friendsSeg = 0 }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
-        }
     }
 
     /// 段階7(F-B-06):夜は ぼかした 絵 + 消灯。朝に なると 下に ふつうの 絵を 入れ、上の ぼかしを 不透明度 だけで 消す
     /// F-B-09:ぼかした 中身は 読まない。消灯の 層は 友だち 0人の Friends では［友だちをよぶ］も 押せる
+    /// 段階78:友だち 0人の Friends は ぼかした 0人の 画面(見出し ・ 封筒が にじんだ 層)を 重ねず、ただの 地に する(夜の 画面を 静かに)
     @ViewBuilder private func nightVeiled<C: View>(invite: Bool = false, bottom: CGFloat = 12, @ViewBuilder _ content: () -> C) -> some View {
         ZStack {
             if !showNight { content().transition(.identity) }
-            if showNight { content().blur(radius: 26).brightness(-0.5).allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
+            if showNight {
+                if invite && noFriends { LTColor.bg.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
+                else { content().blur(radius: 26).brightness(-0.5).allowsHitTesting(false).accessibilityHidden(true).transition(.opacity) }
+            }
             if showNight { nightLayer(invite: invite, bottom: bottom).transition(.opacity) }
         }
     }
@@ -175,8 +172,10 @@ struct HomeV134View: View {
     }
 
     private func zeroFriendsContent(safeTop: CGFloat) -> some View {
+        // 段階78:知り合いかもは 封筒の すぐ 下の 小さな 列(前は 見えない 所の カード)。いない 時は 前の 手がかりの 字
         ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, now: input.now, safeTop: safeTop,
-                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() })
+                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() },
+                            suggest: suggest.homeItems, suggestImages: suggest.images, onSuggest: { actions.openFriends() })
     }
 
     @ViewBuilder private var rootContent: some View {
@@ -196,7 +195,7 @@ struct HomeV134View: View {
                             .environment(\.ltOnScreen, layerOnScreen && tab == 0)
                             .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
                         TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1)
+                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips)
                             .ignoresSafeArea(edges: .top)
                             .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
                             .environment(\.ltOnScreen, layerOnScreen && tab == 1)
@@ -226,7 +225,7 @@ struct HomeV134View: View {
                     Tab(value: 1) {
                         tabLayer {
                             TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, title: "Trip", onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1)
+                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips)
                                 .ignoresSafeArea(edges: .top)
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }
@@ -264,14 +263,11 @@ struct HomeV134View: View {
                 LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now, compact: true)
             }
             if showsInvite {
-                // v172 C2:夜も 招待は 閉じた 封筒 1つ(ぼかしの 外で 押せる ・ 押すと よぶ シート)
-                VStack(spacing: 18) {
-                    Text(LTCopy.nightInviteLine).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)   // 段階72:ガラスの 字
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: HomeV134Rules.nightEnvelopeK,
-                                     onInvite: { actions.openInviteCard() }, onInbox: {})
-                }
-                .padding(.bottom, bottom + 22)
+                // v172 C2:夜も 招待は 閉じた 封筒 1つ(ぼかしの 外で 押せる ・ 押すと よぶ シート)。
+                // 段階78:封筒の 上の「9:00から、いっしょに撮れる」は 消した(9:00 の 字が 重なる ・ 残り時間と フィルムの バーで 伝わる)
+                ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: HomeV134Rules.nightEnvelopeK,
+                                 onInvite: { actions.openInviteCard() }, onInbox: {})
+                    .padding(.bottom, bottom + 22)
             }
         }
         .padding(.top, showsInvite ? 56 : 0)
@@ -349,16 +345,16 @@ struct HomeV134View: View {
                 if noFriends {
                     // v172:Friend 0人は「ふたりの枠」。「あなたのきのう」カードも 出さない
                     zeroFriendsContent(safeTop: safeTop)
-                    suggestCard.padding(.top, LTSpacing.m)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 // F-G-04:電波は あるのに 読めなかった(5xx ・ 401 ・ 時間切れ)時は、前の 分の 上に「読みこめませんでした」［もう一度］
                 if feedFailed {
                     LTErrorRow { Task { await FriendFeedStore.shared.refresh("もう一度") } }
-                        .padding(.horizontal, LTSpacing.gutter).padding(.top, top)
+                        .padding(.horizontal, LTSpacing.gutter)
                 }
+                // 段階78:上の バーの ぶんは 中身の 余白では なく スクロールの 上の 余白(contentMargins)。引っぱった 時の ぐるぐるが バーの 下に 出る
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
-                    .padding(.horizontal, LTSpacing.gutter).padding(.top, feedFailed ? LTSpacing.m : top)
+                    .padding(.horizontal, LTSpacing.gutter).padding(.top, feedFailed ? LTSpacing.m : 0)
                 circles.padding(.top, LTSpacing.l)
                 if !published.isEmpty {
                     feedHeader.padding(.horizontal, LTSpacing.gutter).padding(.top, 28)
@@ -384,13 +380,25 @@ struct HomeV134View: View {
             }
         }
         .scrollPosition($feedPos)
+        .contentMargins(.top, noFriends ? 0 : top, for: .scrollContent)      // 0人の Home は 中で 上の 余白を とる(ZeroFriendsHomeV172)
         .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
         .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { setCompact(scrollY: v) } }
+        // 段階78:引っぱって 読みなおす(夜 ・ 友だち 0人は 付けない:読む 物が ない)
+        .ltRefreshable(feedRefresh)
         .ignoresSafeArea(edges: .top)
     }
+
+    /// 段階78:Friends を 引っぱって 読みなおす(夜 ・ 友だち 0人は 付けない:読む 物が ない)
+    private var feedRefresh: (() async -> Void)? {
+        guard !night && !noFriends else { return nil }
+        return { await FriendFeedStore.shared.refresh("もう一度") }
+    }
+
+    /// 段階78:Trip の 一覧を 引っぱって 読みなおす(CloudKit の 差分 だけ)
+    private func refreshTrips() async { await CloudKitManager.current?.handleRemoteNotification() }
 
     /// 知り合いかも:顔 3つ + 1行(0人なら 何も 出さない)。押すと Friends の 画面
     @ViewBuilder private var suggestCard: some View {
@@ -435,7 +443,7 @@ struct HomeV134View: View {
                         if let i = input.posts.firstIndex(where: { $0.id == p.id }) { story = i }
                     } label: { circle(p) }.buttonStyle(.lt(.icon, haptic: .select))
                 }
-                Button { showFriends = true } label: {
+                Button { actions.openFriends() } label: {      // 段階78:Friends の 画面は 1つ(はじめての 説明の 門も 通る)
                     VStack(spacing: 7) {
                         Image(systemName: "plus").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
@@ -742,7 +750,7 @@ struct FilmBarBodyV55: View {
                 VStack(spacing: 2) {
                     Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
                     if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
-                    else { FilmSubLineV134(line: HomeV134Rules.filmBarSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
+                    else if HomeV134Rules.filmBarShowsSubLine(status, pending: pending != nil) { FilmSubLineV134(line: HomeV134Rules.filmBarSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                 }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
                 if HomeV134Rules.filmBarShowsNumber(status) {
                     // 数字の すぐ 上に「何までの 時間か」(0枚 = 24:00まで ・ 撮った あと = 9:00まで)
@@ -842,6 +850,10 @@ extension HomeV134Rules {
     /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
     /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
     static func filmBarShowsFrames(_ s: FilmStatus) -> Bool { !s.night }
+
+    /// 段階78:帯の 下の 行を 出すか。夜は 題 だけ(「9:00から撮れる」は まんなかの 残り時間と 同じ ことを 言う)。
+    /// 送れて いない ・ ひらけなかった 写真が ある 時は 夜も 出す(その 1行で 理由を 伝える)
+    static func filmBarShowsSubLine(_ s: FilmStatus, pending: Bool) -> Bool { !s.night || pending }
 
     /// 帯の コマ i が 埋まって いるか(夜は コマ ごと 出さない)
     static func filmBarFrameUsed(_ i: Int, shots: Int, status: FilmStatus) -> Bool {

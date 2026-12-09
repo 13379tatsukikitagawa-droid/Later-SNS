@@ -201,7 +201,7 @@ struct Stage64TagScreenTests {
 
     @Test("ほかの 決まりは そのまま:白黒 ・ Shoot / つけずに撮る ・ タグ 3つまで ・ 撮る ボタンは 箱の 中")
     func otherRulesStay() throws {
-        #expect(LTCopy.tagShoot == "Shoot")
+        #expect(LTCopy.tagShoot == "撮る")       // 段階77:となりの「つけずに撮る」と そろえて 日本語(英語の 表は "Shoot")
         #expect(LTCopy.tagShootBare == "つけずに撮る")
         #expect(TagRules.maxCount == 3)
         guard Stage03aSource.available else { return }
@@ -229,9 +229,19 @@ struct Stage64TagScreenTests {
         #expect(TagLayoutRules.fullPlaceholder == "3つえらびました")
         #expect(tag.contains("a11yHint: countSpoken"), "数の 読み上げが ない")
         let cam = try code("Camera/Services/CaptureScreenV21.swift")
-        #expect(cam.contains("if !tags.isEmpty { tagCount"), "撮影画面に タグの 数が ない")
+        #expect(cam.contains("if !tags.isEmpty {"), "撮影画面に タグの 数が ない")
         #expect(cam.contains(".contentTransition(.numericText(value:"))
         #expect(cam.contains("\"capture.tagCount\""))
+        // 段階77:数は # ボタンの 右上の 札。ファインダーの カプセルの 列には 置かない(2つ目の タグと ぶつかって 切れた)
+        let chips = cam.components(separatedBy: "private var finderChips").last?.components(separatedBy: "static func chipsFitBeside").first ?? ""
+        #expect(!chips.contains("tagCount"), "数が カプセルの 列に もどった")
+        let hash = cam.components(separatedBy: "private var hashButton").last?.components(separatedBy: "private var flipButton").first ?? ""
+        #expect(hash.contains("tagCount") && hash.contains(".accessibilityValue("))
+        // 日付の 左に 入らない 時は 1段 上げる(切らない)
+        #expect(CaptureScreenV21.chipsFitBeside(contentWidth: 0, besideWidth: 176))
+        #expect(CaptureScreenV21.chipsFitBeside(contentWidth: 162, besideWidth: 176))
+        #expect(!CaptureScreenV21.chipsFitBeside(contentWidth: 230, besideWidth: 176))
+        #expect(CaptureScreenV21.chipsRaise >= 44)
     }
 
     // MARK: 道具

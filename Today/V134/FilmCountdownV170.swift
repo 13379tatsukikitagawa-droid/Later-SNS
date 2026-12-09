@@ -143,13 +143,22 @@ struct FilmCountdownV170<S: ShapeStyle>: View {
 }
 
 extension FilmCountdownV170 {
-    /// 「19h 59m」を 数字 と 単位 に わけて 組む(単位だけ unitFont)。段階69:単位は 英語(h ・ m)。読み上げは 日本語の まま(remainingSpoken)
+    static func styled(_ parts: HomeV134Rules.CountdownParts, unitFont: Font?) -> Text { LTDurationText.styled(parts, unitFont: unitFont) }
+}
+
+/// 「19h 59m」を 数字 と 単位 に わけて 組む(単位だけ unitFont)。段階69:単位は 英語(h ・ m)。読み上げは 日本語の まま(remainingSpoken)
+/// 段階77:Home の のこり時間 と シェアカードの 待った 時間で 同じ 部品(字は HomeV134Rules.hmText と 同じ)
+enum LTDurationText {
     static func styled(_ parts: HomeV134Rules.CountdownParts, unitFont: Font?) -> Text {
         func unit(_ s: String) -> Text { unitFont.map { Text(verbatim: s).font($0) } ?? Text(verbatim: s) }
+        if parts.hours == 0 { return Text(verbatim: "\(parts.minutes)") + unit(LTCopy.s54UnitM) }      // 1時間を 切ったら「29m」
         var t = Text(verbatim: "\(parts.hours)") + unit(LTCopy.s54UnitH)
         if parts.minutes > 0 { t = t + Text(verbatim: " \(parts.minutes)") + unit(LTCopy.s54UnitM) }
         return t
     }
+
+    /// 秒から(シェアカードの 待った 時間)
+    static func styled(seconds: TimeInterval, unitFont: Font?) -> Text { styled(HomeV134Rules.hmParts(seconds: seconds), unitFont: unitFont) }
 }
 
 /// 数字の すぐ 上に「何までの 時間か」+ 数字(シート ・ 現像中)

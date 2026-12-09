@@ -125,7 +125,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "film.lead.shot": "9:00まで",
         "film.lead.night": "9:00まで",
         "film.empty.shoot": "撮る",
-        "tag.shoot": "Shoot",
+        "tag.shoot": "撮る",
         "tag.shoot.a11y": "撮る",
         "tag.shoot.bare": "つけずに撮る",
         "tag.shoot.bare.a11y": "タグをつけずに撮る",
@@ -222,7 +222,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "a11y.film.hint.sheet": "残り時間と、撮るボタンをひらく",
         "a11y.film.hint.night": "残り時間をひらく",
         "a11y.photo.locked": "まだひらいていません",
-        "night.invite.line": "9:00から、いっしょに撮れる",
         "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
         "handle.offline": "電波をたしかめて、もう一度",
         "notif.undecided": "通知はまだ決めていません",
@@ -346,7 +345,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.heading.lead": "Open it",
         "zero.heading.em": "together.",
         "zero.sub": "今日の1枚は、あしたの9:00から、撮るとひらく。",
-        "zero.sub.shot": "この1枚は、あしたの9:00から、撮るとひらく。",
+        "zero.sub.shot": "撮った分は、あしたの9:00から、撮るとひらく。",
         "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
         "zero.cta": "友だちをよぶ",
         "zero.cta.inbox": "お知らせを見る",
@@ -471,7 +470,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_friends.editID": "IDを変える",
         "s57_friends.myQR.a11y": "自分のQRを見せる",
         "s57_friends.sendLink": "リンクを送る",
-        "s57_friends.empty": "リンクを送ると、すぐ友だちになれます",
         "s57_friends.noneToday": "まだだれも撮っていません",
         "s57_friends.took": "今日撮った",
         "s57_friends.notYet": "まだ撮っていない",
@@ -619,6 +617,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_friends.mutual": "共通の友だちがいます",
         "s74_friends.more": "もっと見る",
         "s74_profile.friendsDot": "申請が届いています",
+        "s78_friends.emptyGuide": "知り合いは、@IDかQRで見つかります",
+        "s78_friends.scanQR": "QRを読む",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -840,7 +840,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "a11y.film.hint.sheet": "Open time left and the shoot button",
         "a11y.film.hint.night": "Open time left",
         "a11y.photo.locked": "Not opened yet",
-        "night.invite.line": "Shoot together from 9:00",
         "handle.hint": "Friends use this to find you · Change every 14 days",
         "handle.offline": "Check your connection and try again",
         "notif.undecided": "You haven't decided on notifications yet",
@@ -964,7 +963,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.heading.lead": "Open it",
         "zero.heading.em": "together.",
         "zero.sub": "Today's shot opens from 9:00 tomorrow, when you shoot.",
-        "zero.sub.shot": "This shot opens from 9:00 tomorrow, when you shoot.",
+        "zero.sub.shot": "Your shots open from 9:00 tomorrow, when you shoot.",
         "zero.sub.yesterday": "Take a shot to open one from yesterday.",
         "zero.cta": "Invite friends",
         "zero.cta.inbox": "See notifications",
@@ -1089,7 +1088,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_friends.editID": "Change ID",
         "s57_friends.myQR.a11y": "Show my QR",
         "s57_friends.sendLink": "Send link",
-        "s57_friends.empty": "Send a link to become friends right away",
         "s57_friends.noneToday": "No one has shot yet",
         "s57_friends.took": "Shot today",
         "s57_friends.notYet": "Not yet",
@@ -1237,6 +1235,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_friends.mutual": "You have mutual friends",
         "s74_friends.more": "Show more",
         "s74_profile.friendsDot": "You have friend requests",
+        "s78_friends.emptyGuide": "Find people you know by @ID or QR",
+        "s78_friends.scanQR": "Scan a QR",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -1519,7 +1519,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var filmLeadNight: String { text("film.lead.night") }
     /// 撮る
     static var filmEmptyShoot: String { text("film.empty.shoot") }
-    /// Shoot
+    /// 撮る
     static var tagShoot: String { text("tag.shoot") }
     /// 撮る
     static var tagShootA11y: String { text("tag.shoot.a11y") }
@@ -1713,8 +1713,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var a11yFilmHintNight: String { text("a11y.film.hint.night") }
     /// まだひらいていません
     static var a11yPhotoLocked: String { text("a11y.photo.locked") }
-    /// 9:00から、いっしょに撮れる
-    static var nightInviteLine: String { text("night.invite.line") }
     /// 友だちがさがす時に使う・14日ごとに変えられる
     static var handleHint: String { text("handle.hint") }
     /// 電波をたしかめて、もう一度
@@ -1961,7 +1959,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroHeadingEm: String { text("zero.heading.em") }
     /// 今日の1枚は、あしたの9:00から、撮るとひらく。
     static var zeroSub: String { text("zero.sub") }
-    /// この1枚は、あしたの9:00から、撮るとひらく。
+    /// 撮った分は、あしたの9:00から、撮るとひらく。
     static var zeroSubShot: String { text("zero.sub.shot") }
     /// 1枚撮ると、きのうの1枚がひらく。
     static var zeroSubYesterday: String { text("zero.sub.yesterday") }
@@ -2211,8 +2209,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57FriendsMyQRA11y: String { text("s57_friends.myQR.a11y") }
     /// リンクを送る
     static var s57FriendsSendLink: String { text("s57_friends.sendLink") }
-    /// リンクを送ると、すぐ友だちになれます
-    static var s57FriendsEmpty: String { text("s57_friends.empty") }
     /// まだだれも撮っていません
     static var s57FriendsNoneToday: String { text("s57_friends.noneToday") }
     /// 今日撮った
@@ -2507,6 +2503,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s74FriendsMore: String { text("s74_friends.more") }
     /// 申請が届いています
     static var s74ProfileFriendsDot: String { text("s74_profile.friendsDot") }
+    /// 知り合いは、@IDかQRで見つかります
+    static var s78FriendsEmptyGuide: String { text("s78_friends.emptyGuide") }
+    /// QRを読む
+    static var s78FriendsScanQR: String { text("s78_friends.scanQR") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

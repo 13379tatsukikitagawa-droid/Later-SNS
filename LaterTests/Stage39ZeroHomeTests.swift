@@ -27,7 +27,7 @@ struct Stage39ZeroStateTests {
     func copy() {
         #expect(LTCopy.zeroHeadingLead == "Open it" && LTCopy.zeroHeadingEm == "together.")
         #expect(S.sub(.ready) == "今日の1枚は、あしたの9:00から、撮るとひらく。")
-        #expect(S.sub(.sealed) == "この1枚は、あしたの9:00から、撮るとひらく。" && S.sub(.full) == S.sub(.sealed))
+        #expect(S.sub(.sealed) == "撮った分は、あしたの9:00から、撮るとひらく。" && S.sub(.full) == S.sub(.sealed))    // 段階77:枚数を 言わない
         #expect(S.sub(.yesterday) == "1枚撮ると、きのうの1枚がひらく。")
         #expect(S.cta(inbox: false) == "友だちをよぶ" && S.cta(inbox: true) == "お知らせを見る")      // 封筒の 読み上げ
         #expect(S.hint(inbox: false) == "LINEかQRなら、すぐつながる")
@@ -129,6 +129,6 @@ struct Stage39ZeroSourceTests {
         #expect(sheet.contains("InviteCardRulesV136.storyItems(image: img, storyText: storyText)"))          // ストーリー = story の リンク
         #expect(!sheet.contains("写真を変える"))
         #expect(host.contains("onShowQR: { showInviteCard = false"))
-        #expect(host.contains("InviteCardSheetV136(") && host.contains(".ltSheet()"))                           // 段階59:シートの 形は 1つ
+        #expect(host.contains("InviteCardSheetV136(") && host.contains(".ltSheet(extra: SheetFitsContent.floatingBottomInset)"))   // 段階78:浮いた シートは ホームバーの ぶんを 足さない                           // 段階59:シートの 形は 1つ
     }
 }

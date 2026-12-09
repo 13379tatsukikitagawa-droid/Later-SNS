@@ -64,8 +64,12 @@ struct WaitedRulesTests {
     private func date(_ h: Int, _ m: Int, day: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 11, day: day, hour: h, minute: m))! }
 
     @Test func waitedBigLabel() {
-        #expect(HomeV134Rules.waitedBig(captured: date(17, 12, day: 25), calendar: cal) == "15H 48M")
-        #expect(HomeV134Rules.waitedBig(captured: date(22, 14, day: 25), calendar: cal) == "10H 46M")
+        #expect(HomeV134Rules.waitedBig(captured: date(17, 12, day: 25), calendar: cal) == "15h 48m")
+        #expect(HomeV134Rules.waitedBig(captured: date(22, 14, day: 25), calendar: cal) == "10h 46m")
+        // 段階77:のこり時間 と 待った 時間は 同じ 書き方(小文字 ・ 0分は 書かない ・ 1時間 未満は 分だけ)
+        #expect(HomeV134Rules.waitedBig(captured: date(8, 0, day: 25), calendar: cal) == "25h")
+        #expect(HomeV134Rules.hmText(seconds: 29 * 60 + 54) == "29m")
+        #expect(HomeV134Rules.hmText(seconds: 8 * 3600 + 29 * 60 + 5) == HomeV134Rules.countdownText(remaining: 8 * 3600 + 29 * 60 + 5))
     }
 
     @Test func monthlyTotalsSumPerDay() {

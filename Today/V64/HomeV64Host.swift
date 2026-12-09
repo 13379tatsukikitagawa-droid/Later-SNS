@@ -20,7 +20,6 @@ struct HomeV64Host: View {
     @State private var requestsFailed = false            // F-G-04:申請を 読めなかった(incoming は 前に 読めた 分)
     // v95-9:4つの ボタンは それぞれ 別の 画面
     @State private var showShare = false
-    @State private var showFriendsSheet = false
     @State private var showInviteCard = false
     @State private var shareBusy = false             // v164:カードを 上げている 間
     @State private var serverInviteURL: URL?        // 招待リンク(lattag-server・DEBUG の API モードだけ)
@@ -160,14 +159,10 @@ struct HomeV64Host: View {
                                 tags: me?.selfTags ?? [], photo: V64Images.image(key: "invite.me", data: me?.profileImageData, maxPixel: 1080),   // 段階67:描くたびに ひらかない(縮めて 1回)
                                 onShowQR: { showInviteCard = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSelfQR = true } })   // v172:QR は 自分の QR の 全画面
                 .ltToastHost()                                                                                  // F-D-18:送った あとの 知らせは シートの 上に
-                .ltSheet()                                                                                   // v172:中身の 高さの リスト(段階59:形は 1つ ・ つまみは システム)
+                .ltSheet(extra: SheetFitsContent.floatingBottomInset)        // v172:中身の 高さの リスト(段階59:形は 1つ ・ つまみは システム)。段階78:浮いた シートに ホームバーの ぶんを 足さない(「あとで」の 下の 空き)
         }
         .onReceive(NotificationCenter.default.publisher(for: LastShotCaption.didShoot)) { _ in WidgetOfferRulesS59.noteShot() }
         .onChange(of: homeCovered) { _, covered in offerWidgetIfNeeded(covered: covered) }
-        .sheet(isPresented: $showFriendsSheet) {
-            FriendsSheetV134(input: makeYesterdayInput(now: Date()), actions: makeHomeActions()) { showFriendsSheet = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
-        }
         .fullScreenCover(isPresented: $showMine) {
             MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
                                   onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } })
@@ -202,7 +197,7 @@ struct HomeV64Host: View {
     /// F-A-12:共有で 送れたら「来たら知らせる」を 1回(お願いの 順番待ちへ)
     /// F-B-13:Home の 上に Host(と TodayView)の シート・全画面が 出て いる
     private var homeCovered: Bool {
-        src.isCovered || showInbox || chatWith != nil || showInviteCard || showFriendsSheet
+        src.isCovered || showInbox || chatWith != nil || showInviteCard
             || showMine || qrTripID != nil || showContacts || storyCard != nil || showShare || showSelfQR || showScan || showDevelop || profileID != nil
     }
 
@@ -219,11 +214,12 @@ struct HomeV64Host: View {
         if done { NotifAskCenter.inviteSent() }
         if let t = InviteSentRulesV21.toast(completed: done) { src.layerActions.toast(t) }     // F-D-18:送れた 時 だけ 1回
     }
-    /// お知らせ → 友だちの シート。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
+    /// お知らせ → Friends の 画面(段階78:ほかの 入口と 同じ 1つ ・ はじめての 説明の 門も 通る)。
+    /// お知らせを 閉じきって から ひらく。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
     private func openFriendsFromInbox() {
         showInbox = false
         LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showFriendsSheet = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { src.layerActions.openFriends() }
     }
     /// 自分の QR → 読む。F-A-10:すきまで 起動の お願いに 取られない よう 待たせる
     private func openScanFromSelfQR() {
@@ -255,7 +251,7 @@ struct HomeV64Host: View {
     private func openPushRoute(attempt: Int) {
         guard FriendPushInboxV170.pending != nil else { return }
         if attempt == 0 {                                       // Home が 出して いる 物は 先に 閉じる
-            showInbox = false; showFriendsSheet = false; profileID = nil
+            showInbox = false; profileID = nil
         }
         switch FriendPushTimingV170.next(presented: FriendPushTimingV170.somethingPresented, attempt: attempt) {
         case .wait: DispatchQueue.main.asyncAfter(deadline: .now() + FriendPushTimingV170.step) { openPushRoute(attempt: attempt + 1) }

@@ -60,9 +60,10 @@ struct Stage10VoiceOverTests {
         #expect(HandleField.resultSpoken(.invalid(.tooShort), text: "y") == nil)   // 入力の とちゅうは 読まない
     }
 
-    @Test("夜の 招待の 1行")
+    @Test("夜の 招待の 1行は 消した(段階78:9:00 の 字を 重ねない ・ 封筒 だけ)")
     func nightInviteLine() {
-        #expect(LTCopy.nightInviteLine == "9:00から、いっしょに撮れる")
+        #expect(LTCopy.table["night.invite.line"] == nil)
+        #expect(LTCopy.tableEN["night.invite.line"] == nil)
     }
 
     @Test("通知:許可が ない 時は スイッチの 列を 出さない・まだ 決めて いない 人に「オフ」と 言わない")
@@ -76,7 +77,7 @@ struct Stage10VoiceOverTests {
 
     @Test("新しい 読み上げの 文に 使わない 言葉と わかち書きが ない")
     func newCopyIsClean() {
-        let lines = [LTCopy.a11yFilmHintDevelop, LTCopy.a11yFilmHintSheet, LTCopy.a11yPhotoLocked, LTCopy.nightInviteLine, LTCopy.handleHint, LTCopy.handleOffline, LTCopy.notifUndecided]
+        let lines = [LTCopy.a11yFilmHintDevelop, LTCopy.a11yFilmHintSheet, LTCopy.a11yPhotoLocked, LTCopy.handleHint, LTCopy.handleOffline, LTCopy.notifUndecided]
         for l in lines {
             #expect(!l.contains(" "))
             for w in ["Friend", "なかま", "リクエスト", "こま"] { #expect(!l.contains(w)) }

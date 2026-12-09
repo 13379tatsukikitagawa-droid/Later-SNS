@@ -31,6 +31,10 @@ struct OnboardingV64View: View {
     @State private var handle = ""
     @State private var handleState: HandleService.Availability = .unknown
     @State private var idShake = 0
+    /// 段階77:@ID を 1回でも たしかめ おえたか(.unknown が「まだ」か「電波なし ・ 時間切れ」かを 分ける)
+    @State private var handleChecked = false
+    /// 段階77:はじめの @ID を えらんで いる 間(使われて いない 物を たしかめて から 入れる)
+    @State private var pickingHandle = false
     @State private var started = false
     @State private var introStart: Date?
     @State private var entered = true
@@ -317,8 +321,8 @@ struct OnboardingV64View: View {
                 // 段階59:大きな 英語の 語は Name と 同じ 形(Instrument Serif の 斜体 ・ 白)
                 Text("ID").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
                     .accessibilityAddTraits(.isHeader)
-                HandleField(text: $handle, ownerKey: UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
-                            hint: LTCopy.handleHint) { handleState = $0 }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
+                HandleField(text: $handle, ownerKey: idOwnerKey, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
+                            hint: LTCopy.handleHint, preparing: pickingHandle) { handleState = $0; handleChecked = true }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
                     .modifier(IDFieldShakeV144(count: idShake))
                     .padding(.horizontal, 24).padding(.top, editing ? 8 : 36)
                 // 下の 1行(使える 字。キーボードが 出たら 消す)。何に 使うか・変えられるかは 入力欄の すぐ 下(F-A-08)
@@ -539,7 +543,7 @@ struct OnboardingV64View: View {
                 case .name:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 34)
                 case .id:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity((handleState == .ok || handleState == .mine) && !busy ? 1 : 0.45).padding(.bottom, editing ? 10 : 34)
+                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(HandleService.canSubmit(handleState, checked: handleChecked) && !busy ? 1 : 0.45).padding(.bottom, editing ? 10 : 34)
                 case .tag:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 34)
                 case .fr:
@@ -590,7 +594,7 @@ struct OnboardingV64View: View {
 
     private func arrive(_ s: OBStep) {
         // F-A-07:着いた 時の 振動は .go の 成功 1回 だけ(通知を 許可した 時)。.nt に 着いた 時は 押した 時の click だけ
-        if s == .id, handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }     // 再開した 時も 最初の ID を 入れる
+        if s == .id { prefillHandle() }                                                                 // 再開した 時も 最初の ID を 入れる(たしかめて から)
         if s == .fr { loadInviter(); prepareInvites() }
         if OnboardingFeedbackRulesV170.arrivalSuccess(step: s, notification: ntResult) { Haptics.play(.success) }
         if s == .name || s == .mail {
@@ -600,18 +604,19 @@ struct OnboardingV64View: View {
 
     /// 「つぎへ」。F-A-07:入力を 確かめてから click か warning の 1つ だけ 鳴らす
     private func next() {
-        let idOK = (handleState == .ok || handleState == .mine) && !busy
+        let idOK = HandleService.canSubmit(handleState, checked: handleChecked) && !busy
         if OnboardingFeedbackRulesV170.next(step: step, nameOK: validName, idOK: idOK, tagCount: tags.count) == .click { Haptics.play(.click) }
         switch step {
         case .name:
             // v144 F5:ID は 名前と 別の 段。名前から 作った ID を 最初に 入れて おく(自分で 書きかえたら 名前に ついて いかない)
             guard validName else { LTHaptics.play(.warning); return }
             confirmName()
-            if handle.isEmpty { handle = HandleRules.suggestions(fromName: name).first ?? "" }
+            prefillHandle()                                                                            // 段階77:使われて いない 物を えらんで から 入れる
             go(.id)
         case .id:
             // v144 F5:使える ID に なるまで 進めない(押したら .warning + 欄が 横に ゆれる。文字の エラーは 出さない)
-            guard handleState == .ok || handleState == .mine, !busy else {
+            // 段階77:たしかめが 時間切れ(電波なし)でも 押せる。とる 時(claim)に 公開DB で かぶりを たしかめる
+            guard HandleService.canSubmit(handleState, checked: handleChecked), !busy else {
                 LTHaptics.play(.warning); idShake += 1
                 AccessibilityNotification.Announcement(HandleField.blockedReason(busy ? .ok : handleState, text: handle)).post()   // F-G-08:理由も 読む
                 return
@@ -773,6 +778,22 @@ struct OnboardingV64View: View {
         userName = n
         userID = profile.username
         // v106:ここでは 公開 ディレクトリに 書かない(さいごの ながおしが 終わった あとに だけ)
+    }
+
+    private var idOwnerKey: String { UserProfile.current(from: profiles)?.id.uuidString ?? currentProfileID }
+
+    /// 段階77:はじめの @ID は 名前から 作った 候補を いっしょに たしかめ、使われて いない 先頭を 入れる(前は 使われて いても そのまま 入れ、赤い「使われてる」から 始まった)。
+    /// 全部 わからない(電波なし ・ 時間切れ)時は 先頭(入れた 後に 欄が もう一度 たしかめる)
+    private func prefillHandle() {
+        guard handle.isEmpty, !pickingHandle else { return }
+        let pool = HandleRules.candidates(fromName: name)
+        guard let first = pool.first else { return }
+        pickingHandle = true
+        Task { @MainActor in
+            let free = await HandleService.freeAmong(pool, ownerKey: idOwnerKey, limit: 1).first
+            pickingHandle = false
+            if handle.isEmpty { handle = free ?? first }                                            // とちゅうで 自分で 打ったら 上書きしない
+        }
     }
 
     /// ID を とって 保存(同じ ID は だめ)。とれたら 次へ

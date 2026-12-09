@@ -60,6 +60,8 @@ struct CaptureScreenV21: View {
     @State private var lockedFlash = false
     /// F-C-01:カメラが 使えない 時に シャッターを 押した(案内を 少し ゆらす)
     @State private var noticeNudge = 0
+    /// 段階77:場所 ・ タグ ・ 曲の カプセルの 列の 中身の 幅(日付の 左に 入らない 時は 1段 上げる)
+    @State private var chipsWidth: CGFloat = 0
     private var front: Bool { camera.cameraPosition == .front }
 
     private var ky: CGFloat { layout.ky }
@@ -263,40 +265,60 @@ struct CaptureScreenV21: View {
     // MARK: 下
 
     /// 段階43:場所 + タグ + 曲の カプセルは ファインダーの 中の 左下(日付の 左)。多い 時は 横に すべる。押せる 高さ 44
-    /// タグの 数(「2 / 3」)は カプセルの 列の 右はし(すべらない ・ 日付の 左)。タグが ある 時 だけ。
-    /// タグ画面の 書く 箱からは 数を 消した(大きな 箱に した ため)ので、ここで 見せる
+    /// 段階77:タグの 数(「2 / 3」)は 下の # ボタンの 右上の 小さな 札へ(前は この 列の 右はしで、2つ目の タグと ぶつかって 切れて いた)。
+    /// カプセルが 日付の 左に 入りきらない 時は、日付の 1つ 上の 段(ファインダーの 幅 いっぱい)に 上げる(切らない ・ 重ねない)
+    private var chipsBesideWidth: CGFloat { max(0, win.width - 14 - 18 - Self.stampWidth - 8) }
+    /// カプセルの 列を 日付の 1つ 上の 段に 上げて いるか(上げた 時は ズームの 列も もう 1段 上へ)
+    private var chipsUp: Bool { !Self.chipsFitBeside(contentWidth: chipsWidth, besideWidth: chipsBesideWidth) }
+
     private var finderChips: some View {
-        let width = max(0, win.width - 14 - 18 - Self.stampWidth - 8)
-        return HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
-                    ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // 段階49:白黒(# は 灰)
-                    if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
-                }
+        let up = chipsUp
+        let width = up ? max(0, win.width - 28) : chipsBesideWidth
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if let place, !place.isEmpty { chip(icon: "mappin", text: place, tint: .white) }
+                ForEach(tags.prefix(TagRules.maxCount), id: \.self) { tag in chip(icon: nil, text: tag, tint: .white, hash: true) }     // 段階49:白黒(# は 灰)
+                if let musicTitle { chip(icon: "music.note", text: musicTitle, tint: .white) }
             }
-            // 右の はしは 少し うすく(すべる ことが わかる ・ 数に ぶつからない)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
-            if !tags.isEmpty { tagCount.transition(.opacity) }
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chipsWidth = $0 }      // 中身の 幅(置く 段を 決める)
         }
+        // 右の はしは 少し うすく(さらに 多い 時に すべる ことが わかる)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: Self.chipsFitBeside(contentWidth: chipsWidth, besideWidth: width) ? 1 : 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
         .frame(width: width, height: 44)
-        .position(x: win.minX + 14 + width / 2, y: win.maxY - 28)
+        .position(x: win.minX + 14 + width / 2, y: win.maxY - 28 - (up ? Self.chipsRaise : 0))
         .opacity(appearOpacity)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: up)
     }
 
-    /// タグの 数(しずかな 灰色 ・ 写真の 上でも 読める ように カプセルと 同じ 暗い 地)。押す 物では ない
+    /// 段階77:カプセルの 列が 日付の 左に 入るか(はかる 前 = 0 は 入る あつかい)
+    nonisolated static func chipsFitBeside(contentWidth: CGFloat, besideWidth: CGFloat) -> Bool { contentWidth <= besideWidth + 0.5 }
+    /// 入らない 時に 上げる 高さ(日付の 行の 1つ 上 ・ 押せる 高さ 44 が 重ならない)
+    static let chipsRaise: CGFloat = 44
+
+    /// タグの 数(# ボタンの 右上の 小さな 札 ・ しずかな 色)。押す 物では ない(押すと # と 同じ タグ画面)
     private var tagCount: some View {
         let n = min(tags.count, TagRules.maxCount)
         return Text(Self.tagCountText(n))
-            .font(LTFont.ui(12, weight: .heavy)).monospacedDigit().foregroundStyle(LTColor.ink2)
+            .font(LTFont.ui(11, weight: .heavy)).monospacedDigit().foregroundStyle(LTColor.ink)
             .contentTransition(.numericText(value: Double(n)))
             .lineLimit(1).fixedSize()
-            .padding(.horizontal, 8).frame(height: 24)
-            .background(Capsule().fill(Color.black.opacity(0.42)))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)                       // 大きな 文字でも ボタンを かくさない
+            .padding(.horizontal, 7).frame(minHeight: 22)
+            .background(Capsule().fill(LTColor.surface4).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1)))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: n)
             .allowsHitTesting(false)
-            .accessibilityLabel("タグ\(n)個。\(TagRules.maxCount)個まで")
+            .accessibilityHidden(true)                                         // 読み上げは # ボタンの 値(tagCountSpoken)
             .accessibilityIdentifier("capture.tagCount")
+    }
+
+    /// 段階77:# の 丸から 札が はみ出す 量(上 6 ・ 右 12)
+    static let tagBadgeOut: CGFloat = 6
+
+    /// 「タグ2個。3個まで」
+    private var tagCountSpoken: String {
+        let n = min(tags.count, TagRules.maxCount)
+        return String(localized: "タグ\(n)個。\(TagRules.maxCount)個まで")
     }
 
     /// 「2 / 3」
@@ -351,8 +373,17 @@ struct CaptureScreenV21: View {
         Button { onEditTags() } label: {
             Text("#").font(LTFont.fixed(26, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
+                // 段階77:タグの 数は # の 右上の 札(ファインダーの カプセルの 列には 置かない)
+                .overlay(alignment: .topTrailing) {
+                    if !tags.isEmpty {
+                        tagCount
+                            .padding(.top, -Self.tagBadgeOut).padding(.trailing, -Self.tagBadgeOut * 2)      // 札は 丸の 右上の ふちに かかる(はみ出す 分)
+                            .transition(.opacity)
+                    }
+                }
         }
         .buttonStyle(.lt(.icon)).accessibilityLabel("タグをなおす")
+        .accessibilityValue(tags.isEmpty ? "" : tagCountSpoken)
         .disabled(cameraOff)
         .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
     }
@@ -468,6 +499,9 @@ struct CaptureScreenV21: View {
 
     /// ズーム .5 / 1× / 2(外カメで 写真・動画の どちらでも)。超広角が ない 機種と インカメラでは 列ごと 出さない。
     /// 置き場所:ファインダーの 下の 行(左 場所 ・ タグ ・ 右 日付)の 1段 上の まん中。ズームの 下はしと 日付の 上はしを 12pt 以上 あける
+    /// 段階77:カプセルの 列が 上の 段に 上がった 時は、ズームも その 上へ(重ねない)
+    private var zoomRowY: CGFloat { win.maxY - 76 - (chipsUp ? Self.chipsRaise : 0) }
+
     @ViewBuilder private var zoomRow: some View {
         if front, !cameraOff, !gesture.isRecording, !gesture.isBusy {
             // 段階68:内カメの 広く / もどす(iPhone の カメラと 同じ 矢印)
@@ -481,7 +515,7 @@ struct CaptureScreenV21: View {
             .buttonStyle(.plain)
             .accessibilityLabel(frontWide ? "元の広さにもどす" : "広く写す")
             .accessibilityAddTraits(frontWide ? .isSelected : [])
-            .position(x: win.midX, y: win.maxY - 76)
+            .position(x: win.midX, y: zoomRowY)
             .opacity(appearOpacity)
         }
         if !front, !cameraOff, camera.zoomStops.count > 1, !gesture.isRecording, !gesture.isBusy {
@@ -497,7 +531,7 @@ struct CaptureScreenV21: View {
             }
             .frame(width: CGFloat(camera.zoomStops.count) * 43 + (camera.zoomStops.count == 3 ? 1 : 0), height: 40)
             .ltGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .position(x: win.midX, y: win.maxY - 76)
+            .position(x: win.midX, y: zoomRowY)
             .opacity(appearOpacity)
         }
     }

@@ -93,10 +93,9 @@ private enum Stage42Source {
 
 @MainActor
 struct Stage42TagScreenLayoutTests {
-    @Test("［撮る］は 英語の 短い 句(Shoot)・読み上げは 日本語")
-    func shootTitleIsEnglish() {
-        #expect(LTCopy.tagShoot == "Shoot")
-        #expect(LTCopy.tagShoot.allSatisfy { $0.isASCII })
+    @Test("［撮る］は 日本語(段階77:となりの「つけずに撮る」と そろえる)・読み上げも 日本語")
+    func shootTitleIsJapanese() {
+        #expect(LTCopy.tagShoot == "撮る")        // 段階77:となりの「つけずに撮る」と そろえて 日本語(英語の 表は "Shoot")
         #expect(LTCopy.tagShootA11y == "撮る")
     }
 

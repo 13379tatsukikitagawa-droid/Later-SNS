@@ -83,31 +83,36 @@ enum ZeroFriendsLayoutV172 {
         var hintGap: CGFloat { 22 * k }
     }
 
+    /// 封筒の 下の 1行の 高さ:手がかりの 字 ・ 段階78 の 知り合いかもの 列(44〜52pt)
+    static let hintHeight: CGFloat = 17
+    static let suggestRowHeight: CGFloat = 48
+    static func belowHeight(suggestRow: Bool) -> CGFloat { suggestRow ? suggestRowHeight : hintHeight }
+
     /// 中身の 高さ(字が ふつうの 大きさ)。あきを 決める ために 使う
-    static func content(_ m: Metrics) -> CGFloat {
-        m.heading + 12 + 20 + m.room + m.envH + m.hintGap + 17
+    static func content(_ m: Metrics, suggestRow: Bool = false) -> CGFloat {
+        m.heading + 12 + 20 + m.room + m.envH + m.hintGap + belowHeight(suggestRow: suggestRow)
     }
 
     /// 入る ために いる 高さ(中身 + 説明 → 封筒の 最小の あき + 上下の 最小の あき)
-    static func required(_ m: Metrics) -> CGFloat {
-        content(m) + m.gap + minEdge * 2
+    static func required(_ m: Metrics, suggestRow: Bool = false) -> CGFloat {
+        content(m, suggestRow: suggestRow) + m.gap + minEdge * 2
     }
 
     /// 縦の あき(段階45):のこりを「見出しの 上 ・ 説明 → 封筒 ・ 手がかりの 下」の 3つに そろえて 分ける。
     /// まんなかは 24k 〜 64k(封筒と 見出しが はなれすぎない)。上と 下は のこりを 半分ずつ(Spacer)
     static let midMax: CGFloat = 64
-    static func midGap(available h: CGFloat, _ m: Metrics) -> CGFloat {
+    static func midGap(available h: CGFloat, _ m: Metrics, suggestRow: Bool = false) -> CGFloat {
         guard h > 0 else { return m.gap }
-        let free = max(0, h - content(m) - minEdge * 2)
+        let free = max(0, h - content(m, suggestRow: suggestRow) - minEdge * 2)
         return min(midMax * m.k, max(m.gap, free / 3))
     }
 
-    static func metrics(available h: CGFloat, width w: CGFloat = 390) -> Metrics {
+    static func metrics(available h: CGFloat, width w: CGFloat = 390, suggestRow: Bool = false) -> Metrics {
         let widthK = max(floorK, (w - sideMargin * 2) / envW)
         func make(_ k: CGFloat) -> Metrics { Metrics(k: k, heading: k < 0.9 ? headingSmall : headingLarge) }
         guard h > 0 else { return make(min(1, widthK)) }      // まだ 測って いない
         var k = min(maxK, widthK, max(minK, h / baseHeight))
-        while required(make(k)) > h && k > floorK + 0.001 { k = max(floorK, k - 0.02) }
+        while required(make(k), suggestRow: suggestRow) > h && k > floorK + 0.001 { k = max(floorK, k - 0.02) }
         return make(k)
     }
 }
@@ -132,6 +137,10 @@ struct ZeroFriendsHomeV172: View {
     var safeTop: CGFloat = 0
     var onInvite: () -> Void
     var onInbox: () -> Void
+    /// 段階78:知り合いかも(ストアの 人。空なら 出さない)。いる 時は 封筒の 下の「タップして送る」の かわりに 小さな 列 1つ
+    var suggest: [FriendSuggestionS73] = []
+    var suggestImages: [String: UIImage] = [:]
+    var onSuggest: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -147,16 +156,23 @@ struct ZeroFriendsHomeV172: View {
     }
 
     var body: some View {
-        let m = ZeroFriendsLayoutV172.metrics(available: available, width: visible.width > 0 ? visible.width : 390)
+        let row = showsSuggest
+        let m = ZeroFriendsLayoutV172.metrics(available: available, width: visible.width > 0 ? visible.width : 390, suggestRow: row)
         VStack(spacing: 0) {
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
             header(m)
-            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m))
+            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m, suggestRow: row))
             ZeroEnvelopeV172(state: state, myName: myName, now: now, k: m.k, onInvite: onInvite, onInbox: onInbox)
-            Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
-                .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
-                .contentTransition(.opacity)
-                .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
+            if row {
+                // 段階78:知り合いかもが いる 時は 手がかりの 字の かわりに 小さな 列(下に かくれて いた カードを 封筒の すぐ 下へ)
+                ZeroSuggestRowV178(people: suggest, images: suggestImages, onOpen: onSuggest).padding(.top, m.hintGap)
+                    .transition(.opacity)
+            } else {
+                Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
+                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
+                    .contentTransition(.opacity)
+                    .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
+            }
             Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
         }
         .animation(ZeroEnvelopeMotionV172.animation(reduceMotion: reduceMotion), value: state)
@@ -174,6 +190,8 @@ struct ZeroFriendsHomeV172: View {
         }
     }
 
+    private var showsSuggest: Bool { FriendSuggestRulesS73.homeLine(names: suggest.map(\.name)) != nil }
+
     private func header(_ m: ZeroFriendsLayoutV172.Metrics) -> some View {
         VStack(spacing: 12) {
             ViewThatFits(in: .horizontal) {
@@ -186,6 +204,43 @@ struct ZeroFriendsHomeV172: View {
                 .contentTransition(.opacity)
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - 知り合いかもの 列(段階78)
+
+/// 0人の Home の 封筒の 下:重ねた 顔(3つ まで)+「知り合いかも」+ ›。押すと Friends の 画面(おすすめの 段)。
+/// 高さ 48(44 以上)・ ライムは 使わない(この 画面の ライムは 切手 1つ)・ 人数は 出さない
+struct ZeroSuggestRowV178: View {
+    var people: [FriendSuggestionS73]
+    var images: [String: UIImage] = [:]
+    var onOpen: () -> Void
+
+    var body: some View {
+        if let line = FriendSuggestRulesS73.homeLine(names: people.map(\.name)) {
+            Button(action: onOpen) {
+                HStack(spacing: 10) {
+                    HStack(spacing: -8) {
+                        ForEach(people.prefix(FriendSuggestRulesS73.homeMax)) { p in
+                            LTAvatar(name: p.name, id: p.uid, image: images[p.uid], size: 28)
+                                .overlay(Circle().strokeBorder(LTColor.surface2, lineWidth: 2))
+                        }
+                    }
+                    Text(LTCopy.s73SuggestTitle).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Image(systemName: "chevron.right").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                }
+                .padding(.leading, 10).padding(.trailing, 16)
+                .frame(height: ZeroFriendsLayoutV172.suggestRowHeight)
+                .background(LTColor.surface2, in: Capsule())
+                .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.lt(.button))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(LTCopy.s73SuggestHomeA11y(names: line))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home.suggest")
+        }
     }
 }
 

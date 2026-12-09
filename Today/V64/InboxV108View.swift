@@ -118,6 +118,8 @@ struct InboxV108View: View {
                     }
                 }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
             }
+            // 段階78:引っぱって 申請 ・ Trip の 招待を 読みなおす(Home の 数の 丸も そろえる)
+            .ltRefreshable({ await load(); onChanged() })
             .onChange(of: highlightID) { _, id in        // F-F-09:通知の 相手の 行へ
                 guard let id else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) } }

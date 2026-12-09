@@ -89,7 +89,8 @@ struct Stage54CopyTests {
     func zeroHeadingKept() {
         #expect(LTCopy.zeroHeadingLead == "Open it" && LTCopy.zeroHeadingEm == "together.")
         #expect(ZeroFriendsStateV172.sub(.ready) == "今日の1枚は、あしたの9:00から、撮るとひらく。")
-        #expect(ZeroFriendsStateV172.sub(.sealed) == "この1枚は、あしたの9:00から、撮るとひらく。")
+        #expect(ZeroFriendsStateV172.sub(.sealed) == "撮った分は、あしたの9:00から、撮るとひらく。")    // 段階77:2〜3枚 撮った 後も うそに ならない(枚数を 言わない)
+        #expect(!LTCopy.zeroSubShot.contains("この1枚"))
     }
 
     // MARK: 2. のこり時間 ・ 時刻
@@ -102,9 +103,10 @@ struct Stage54CopyTests {
         #expect(LTCopy.remaining(59 * 60 + 12) == "59:12")
         #expect(LTCopy.remaining(5) == "0:05")
         #expect(LTCopy.remaining(-30) == "0:00")
-        #expect(HomeV134Rules.countdownText(remaining: 19 * 3600 + 59 * 60) == "19時間59分")
+        #expect(HomeV134Rules.countdownText(remaining: 19 * 3600 + 59 * 60) == "19h 59m")
         #expect(HomeV134Rules.countdownParts(remaining: 19 * 3600 + 59 * 60) == .init(hours: 19, minutes: 59))
-        #expect(HomeV134Rules.countdownParts(remaining: 3599) == nil)
+        #expect(HomeV134Rules.countdownParts(remaining: 3599) == .init(hours: 0, minutes: 59))     // 段階77:1時間を 切っても「59m」
+        #expect(HomeV134Rules.countdownParts(remaining: 599) == nil)                                 // 最後の 10分(ラストコール)だけ 秒まで
         #expect(TeaserStoreV152.remaining(until: Date(timeIntervalSince1970: 20 * 3600 + 29 * 60 + 10), now: Date(timeIntervalSince1970: 0)) == "20時間29分")
     }
 
@@ -125,7 +127,7 @@ struct Stage54CopyTests {
         guard Stage03aSource.available else { return }
         // のこす 所:同時に うごく 段階の Home(古い 入口)・ 撮った 直後の 秒まで(飾り)・ シェアカードと Recap の「待った」(v164 の 見本)
         let allowHHmm: Set<String> = ["Today/V64/HomeV64Host.swift", "Camera/Views/CaptureAfterShotView.swift"]
-        let allowHM: Set<String> = ["Today/V134/HomeV134Rules.swift", "Today/V152/RecapV152.swift"]
+        let allowHM: Set<String> = []      // 段階77:シェアカード ・ Recap も 小文字の h ・ m(LTDurationText)に そろえた
         var bad: [String] = []
         for (path, lines) in Stage03aSource.swiftFiles() {
             let code = lines.filter { !Stage03aSource.isCommentLine($0) }.map(Stage03aSource.codePart).joined(separator: "\n")

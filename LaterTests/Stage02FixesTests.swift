@@ -153,11 +153,11 @@ struct FriendActionRunnerTests {
         #expect(InboxV108View.approvalLands(on: nil) == false)
     }
 
-    /// 申請・承認の ボタンは 1つの 部品(相手の プロフィール・Friends シート・お知らせ・知りあいかも・Friends 画面の 申請の 行・/u/<ID> の カード・「続きから」の @ID)
+    /// 申請・承認の ボタンは 1つの 部品(相手の プロフィール・お知らせ・知りあいかも・Friends 画面の 申請の 行・/u/<ID> の カード・「続きから」の @ID)
     @Test func 申請と承認のボタンは_1つの部品() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         guard FileManager.default.fileExists(atPath: root.appendingPathComponent("Later 再度.xcodeproj").path) else { return }
-        for f in ["Today/V147/FriendProfileV147.swift", "Today/V134/FriendsSheetV134.swift", "Today/V64/InboxV108View.swift",
+        for f in ["Today/V147/FriendProfileV147.swift", "Today/V64/InboxV108View.swift",
                   "Today/V64/FriendsV68View.swift", "Today/V64/FriendLinkSheetV108.swift",
                   "Today/GroupJoinFlow.swift"] {   // ZeroFriendsHomeV159 は 段階4(F-D-07)で 知りあいかもの 候補の 行(申請ボタン)が なくなった
             let text = try String(contentsOf: root.appendingPathComponent(f), encoding: .utf8)

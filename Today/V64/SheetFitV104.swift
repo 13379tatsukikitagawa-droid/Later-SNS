@@ -20,6 +20,12 @@ struct SheetFitsContent: ViewModifier {
         return scene?.keyWindow?.safeAreaInsets.bottom ?? 34
     }
 
+    /// 段階78:iOS 26 の シートは 下の はしから 浮いて 出る(ホームバーに かからない)ので、ホームバーの ぶんを 足さない。
+    /// それより 前の OS は 下に くっつく ので bottomInset(足さないと 下の 行が 切れる)
+    static var floatingBottomInset: CGFloat {
+        if #available(iOS 26.0, *) { return 0 } else { return bottomInset }
+    }
+
     /// はかった 高さ → シートの 止まる 所(はかる 前は .medium)
     static func detents(measured h: CGFloat, extra: CGFloat, allowsLarge: Bool) -> Set<PresentationDetent> {
         guard h > 0 else { return allowsLarge ? [.medium, .large] : [.medium] }

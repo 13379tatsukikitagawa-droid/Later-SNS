@@ -103,11 +103,15 @@ struct Stage57FriendsTests {
         #expect(!s.contains("struct MyQRSheet") && !s.contains("struct MiniQR") && !s.contains("struct ScanFrame"))
     }
 
-    @Test("0人は LTEmpty + ライムの［リンクを送る］1つ ・ いる 時の リンクは 上の 招待の カード(下の 灰色の ボタンは 消した)")
+    @Test("0人は さがし方の 1行 + 字の ボタン 2つ(@ID ・ QRを読む)・ リンクは 上の 招待の カード 1つ(段階78:点線の 枠と ライムの［リンクを送る］は 消した)")
     func emptyStateAndLime() throws {
         #expect(LTCopy.s57FriendsSendLink == "リンクを送る")
         let s = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
-        #expect(s.contains("LTEmpty(text: LTCopy.s57FriendsEmpty"))
+        let empty = s.components(separatedBy: "private var emptyBlock: some View").last.map { String($0.prefix(900)) } ?? ""
+        #expect(empty.contains("LTCopy.s78FriendsEmptyGuide") && empty.contains("LTCopy.actionSearchByID") && empty.contains("LTCopy.s78FriendsScanQR"))
+        #expect(!empty.contains("PrimaryButton(") && !empty.contains("LTEmpty("), "0人の 案内に ライムの ボタン ・ 点線の 枠を 置かない")
+        #expect(empty.contains("searching = true") && empty.contains("showsScan = true"))
+        #expect(LTCopy.table["s57_friends.empty"] == nil)
         #expect(!s.contains("PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: \"square.and.arrow.up\", kind: .gray)"))
         #expect(s.contains("Button { shareMyLink() } label: { inviteColumn(handle: handle) }"))
         // ライムの 光(うしろの もや)・ ライムの 文字の 強調 ・ ライムの 枠を 使わない
@@ -226,12 +230,12 @@ struct Stage57FriendsTests {
     @Test("足した 文:わかち書き なし ・ 禁止語 なし ・ 全部 どこかで 使う")
     func copyKeysUsed() throws {
         let keys = ["s57AgoNow", "s57AgoM", "s57AgoH", "s57AgoD", "s57FriendsMyID", "s57FriendsSetID", "s57FriendsCopyID", "s57FriendsEditID",
-                    "s57FriendsMyQRA11y", "s57FriendsSendLink", "s57FriendsEmpty", "s57FriendsNoneToday", "s57FriendsTook", "s57FriendsNotYet",
+                    "s57FriendsMyQRA11y", "s57FriendsSendLink", "s57FriendsNoneToday", "s57FriendsTook", "s57FriendsNotYet",
                     "s57FriendsPrefix", "s57FriendsMenuProfile", "s57FriendsMenuTrip", "s57FriendsRowHint", "s57CardToday", "s57CardCount",
                     "s57InboxBand", "s57InboxBandOff", "s57ProfileSealedTop", "s57ProfileSealedBottom", "s57InboxTrips", "s57InboxJoined", "s57ProfileSealed", "s57StatShots", "s57StatKept", "s57StatWaited",
                     "s57PublicRequestNote", "s57PublicFollowNote", "s57LinkMissing", "s57LinkMissingSub", "s57LinkShowMine"]
         let texts = [LTCopy.s57AgoNow, LTCopy.s57AgoM(n: "5"), LTCopy.s57AgoH(n: "2"), LTCopy.s57AgoD(n: "3"), LTCopy.s57FriendsMyID, LTCopy.s57FriendsSetID,
-                     LTCopy.s57FriendsCopyID, LTCopy.s57FriendsEditID, LTCopy.s57FriendsMyQRA11y, LTCopy.s57FriendsSendLink, LTCopy.s57FriendsEmpty,
+                     LTCopy.s57FriendsCopyID, LTCopy.s57FriendsEditID, LTCopy.s57FriendsMyQRA11y, LTCopy.s57FriendsSendLink,
                      LTCopy.s57FriendsNoneToday, LTCopy.s57FriendsTook, LTCopy.s57FriendsNotYet, LTCopy.s57FriendsPrefix(id: "ab"),
                      LTCopy.s57FriendsMenuProfile, LTCopy.s57FriendsMenuTrip, LTCopy.s57FriendsRowHint, LTCopy.s57CardToday, LTCopy.s57CardCount(n: "1"),
                      LTCopy.s57InboxBand, LTCopy.s57InboxBandOff, LTCopy.s57ProfileSealedTop, LTCopy.s57ProfileSealedBottom, LTCopy.s57InboxTrips, LTCopy.s57InboxJoined, LTCopy.s57ProfileSealed, LTCopy.s57StatShots, LTCopy.s57StatKept,
@@ -324,8 +328,6 @@ struct Stage57FriendsTests {
         let inbox = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
         #expect(inbox.contains("row(r, primary: r.id == limeFriendRowID)") && inbox.contains("row(r, primary: r.id == limeTripRowID)"))
         #expect(!inbox.contains("PersonRowActionLabel(title: \"参加\")") && !inbox.contains("PersonRowActionLabel(title: \"KEYで入る\")"))
-        let sheet = try #require(Stage57Source.code("Today/V134/FriendsSheetV134.swift"), "ソースが 読めない")
-        #expect(sheet.contains("primary: r.id == PersonRowRules.limeID(requests.map(\\.id))"))
     }
 
     @Test("自分の ID カードの 押せる 所は 44pt 以上(32 に しない)")

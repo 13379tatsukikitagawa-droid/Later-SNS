@@ -102,17 +102,18 @@ struct ProfileCoverHeadV161: View {
     /// @ID と SINCE。1行に 入らない 幅では SINCE を 2行目へ(字の 大きさは 変えない)
     private var idRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { handleText; sinceText }
-            VStack(alignment: .leading, spacing: 4) { handleText; sinceText }
+            HStack(spacing: 8) { handleText; sinceText(dot: true) }
+            VStack(alignment: .leading, spacing: 4) { handleText; sinceText(dot: false) }     // 2行目の 頭に 点を 出さない
         }
     }
     private var handleText: some View {
         Text("@\(model.handle)").font(LTFont.stamp(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).truncationMode(.middle)
     }
-    @ViewBuilder private var sinceText: some View {
+    /// dot = @ID と 同じ 行の 時 だけ 間に 点(2行目に 回した 時は 点なし)
+    @ViewBuilder private func sinceText(dot: Bool) -> some View {
         if let since = model.since {
             HStack(spacing: 8) {
-                Circle().fill(LTColor.ink2).frame(width: 3, height: 3)                // F-E-08:頭の ライムは 押せる えんぴつ だけ
+                if dot { Circle().fill(LTColor.ink2).frame(width: 3, height: 3) }      // F-E-08:頭の ライムは 押せる えんぴつ だけ
                 // F-Z-03:12pt 未満に 縮めない
                 Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
                     .accessibilityIdentifier("profileSince")

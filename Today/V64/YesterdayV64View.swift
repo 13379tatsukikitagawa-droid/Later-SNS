@@ -1,6 +1,6 @@
 import SwiftUI
 
-// きのう(Friends ・ Trip)の 画面に わたす 値と 動き。今は Home(HomeV134View)と Friends の シート(FriendsSheetV134)が 使う。
+// きのう(Friends ・ Trip)の 画面に わたす 値と 動き。今は Home(HomeV134View)が 使う。
 // 段階60:前の きのうの 全画面(YesterdayV64View ・ FriendsTabV110 ・ TopBar)は ひらく 道が 無かったので 消した。
 
 struct YesterdayV64Input {

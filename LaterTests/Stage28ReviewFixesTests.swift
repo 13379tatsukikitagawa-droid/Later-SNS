@@ -120,7 +120,7 @@ struct Stage28ReviewFixesTests {
     func remainingSpokenFloors() {
         let secs: TimeInterval = 7 * 3600 + 5 * 60 + 40
         #expect(HomeV134Rules.remainingSpoken(secs) == "あと7時間5分")
-        #expect(HomeV134Rules.countdownText(remaining: secs) == "7時間5分")
+        #expect(HomeV134Rules.countdownText(remaining: secs) == "7h 5m")
         #expect(HomeV134Rules.remainingSpoken(secs) == LTCopy.a11yRemaining(time: HomeV134Rules.spokenDuration(secs)))
         #expect(HomeV134Rules.remainingSpoken(59 * 60 + 59) == "あと59分")
         #expect(HomeV134Rules.remainingSpoken(20) == "あと1分")

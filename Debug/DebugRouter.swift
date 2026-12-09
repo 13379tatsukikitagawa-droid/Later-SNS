@@ -48,6 +48,7 @@ enum DebugRouter {
         case "boarding": showRaw(BoardingGateV111(tripName: "修学旅行", colorIndex: 1, seatIndex: 1, memberLimit: 8, occupied: 1, myName: "たつき", myAvatar: SampleData.photo("f"), onDone: {}))
         case "notifask": showRaw(NotifAskSheetV111(why: .friend, onOK: {}, onLater: {}).frame(maxHeight: 500).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifsettings": showRaw(NotifSettingsV111View(onClose: {}))
+        case "notifsheet": showRaw(DebugSheetHostS50 { NotifSettingsV111View(onClose: {}).ltSheet() })      // 段階77:設定から 出す 形(中身の 高さの シート)
         case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.iconSample("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
                                                        recent: [(id: "t0", image: nil, label: ProfileRevealRulesV170.developingNote, locked: true), (id: "t1", image: nil, label: ProfileRevealRulesV170.lockedNote, locked: true)]
                                                            + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.iconSample($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },

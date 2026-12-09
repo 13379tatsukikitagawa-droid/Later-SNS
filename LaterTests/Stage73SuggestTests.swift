@@ -101,7 +101,9 @@ struct Stage73SuggestTests {
         guard let friends = Stage57Source.code("Today/V64/FriendsV68View.swift"),
               let home = Stage57Source.code("Today/V134/HomeV134View.swift") else { return }
         #expect(friends.contains("if !recommended.isEmpty { recommendBlock"))          // 2026-12-09:申請と 知り合いかもは「おすすめ」1つの 段
-        #expect(home.components(separatedBy: "suggestCard.padding").count - 1 == 2, "0人の Home と 友だちの いる Home の 2か所")
+        // 段階78:0人の Home は 封筒の すぐ 下の 小さな 列(ZeroSuggestRowV178)・ 友だちの いる Home は 下の カード
+        #expect(home.components(separatedBy: "suggestCard.padding").count - 1 == 1, "友だちの いる Home の 1か所")
+        #expect(home.contains("suggest: suggest.homeItems, suggestImages: suggest.images, onSuggest: { actions.openFriends() }"))
         #expect(home.contains("if !people.isEmpty"))
     }
 }

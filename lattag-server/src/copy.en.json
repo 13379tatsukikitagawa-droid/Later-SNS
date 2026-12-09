@@ -217,7 +217,6 @@
   "a11y.film.hint.sheet": "Open time left and the shoot button",
   "a11y.film.hint.night": "Open time left",
   "a11y.photo.locked": "Not opened yet",
-  "night.invite.line": "Shoot together from 9:00",
   "handle.hint": "Friends use this to find you · Change every 14 days",
   "handle.offline": "Check your connection and try again",
   "notif.undecided": "You haven't decided on notifications yet",
@@ -341,7 +340,7 @@
   "zero.heading.lead": "Open it",
   "zero.heading.em": "together.",
   "zero.sub": "Today's shot opens from 9:00 tomorrow, when you shoot.",
-  "zero.sub.shot": "This shot opens from 9:00 tomorrow, when you shoot.",
+  "zero.sub.shot": "Your shots open from 9:00 tomorrow, when you shoot.",
   "zero.sub.yesterday": "Take a shot to open one from yesterday.",
   "zero.cta": "Invite friends",
   "zero.cta.inbox": "See notifications",
@@ -466,7 +465,6 @@
   "s57_friends.editID": "Change ID",
   "s57_friends.myQR.a11y": "Show my QR",
   "s57_friends.sendLink": "Send link",
-  "s57_friends.empty": "Send a link to become friends right away",
   "s57_friends.noneToday": "No one has shot yet",
   "s57_friends.took": "Shot today",
   "s57_friends.notYet": "Not yet",
@@ -613,5 +611,7 @@
   "s74_friends.recommended": "Recommended",
   "s74_friends.mutual": "You have mutual friends",
   "s74_friends.more": "Show more",
-  "s74_profile.friendsDot": "You have friend requests"
+  "s74_profile.friendsDot": "You have friend requests",
+  "s78_friends.emptyGuide": "Find people you know by @ID or QR",
+  "s78_friends.scanQR": "Scan a QR"
 }

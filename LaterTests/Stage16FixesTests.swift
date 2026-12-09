@@ -182,8 +182,8 @@ struct Stage16LoadStateTests {
         if let s = Stage16Source.text("Today/V64/InboxV108View.swift") {
             #expect(s.contains("LoadFailedBarV170") && s.contains("showsEmpty("))
         }
-        if let s = Stage16Source.text("Today/V134/FriendsSheetV134.swift") {
-            #expect(s.contains("input.requestsFailed") && s.contains("LoadFailedBarV170"))
+        if let s = Stage16Source.text("Today/V64/FriendsV68View.swift") {      // 段階78:Friends の 画面は 1つ(前の シートは 消した)
+            #expect(s.contains("if requestsFailed { LoadFailedBarV170") && s.contains("FriendRequests.incomingResult()"))
         }
         if let s = Stage16Source.text("Today/V134/HomeV134View.swift") {
             #expect(s.contains("OfflineBandV170(asOf: feedStore.lastUpdated)"))

@@ -95,6 +95,8 @@ struct FriendsV68View: View {
     @State private var query = ""
     @FocusState private var searching: Bool
     @State private var incoming: [FriendRequests.Request] = []
+    @State private var requestsFailed = false             // F-G-04:申請を 読めなかった(incoming は 前に 読めた 分)
+    @State private var contactsLink: String?              // 連絡先から 招待(v144 F6 A)の シートに 入れる リンク
     @State private var hidden: Set<String> = []
     @State private var blockedIDs: Set<String> = []
     @State private var showsScan = false
@@ -134,29 +136,9 @@ struct FriendsV68View: View {
     private var on: Bool { appeared || reduceMotion }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if isSearching { resultsBlock } else {
-                    inviteCard.rise(on, 0)
-                    if !recommended.isEmpty { recommendBlock.rise(on, 1) }
-                    if empty {
-                        emptyBlock.rise(on, 2)
-                    } else {
-                        friendsBlock.rise(on, 2)
-                    }
-                }
-            }
-            .padding(.top, LTSpacing.m).padding(.bottom, 60)
-        }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
-        // 段階51:もどる ・ 題 ・ 検索欄は 安全な 領域の 下に VStack で 並べる(決めうちの offset を 使わない ・ SE で 上が 空かない)
-        .safeAreaInset(edge: .top, spacing: 0) { topBar }
-        .background(LTColor.bg.ignoresSafeArea())
-        .environment(\.colorScheme, .dark)
-        .ltToastHost(.aboveBars(12), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側 ・ 安全な 領域の 上から 12)
+        scroller
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
-        .task { if let inj = injectedRequests { incoming = inj } else { incoming = await FriendRequests.incoming() } }
+        .task { await reloadRequests() }
         .task { await suggest.refresh(force: true) }
         // 段階57:開いた だけでは 鳴らさない(押した 側の 1回 だけ ・ スクロールでも 鳴らさない)
         .onAppear { guard !appeared else { return }; withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { appeared = true } }
@@ -173,11 +155,59 @@ struct FriendsV68View: View {
         .sheet(item: Binding(get: { DirectMessages.isEnabled ? chat : nil }, set: { chat = $0 })) { f in DirectMessageView(friendID: f.id, friendName: f.name, friendAvatar: V64Images.image(key: "fa\(f.id)", data: f.avatarData ?? f.mosaicTiny, maxPixel: 160)) }
         .friendProfileCoverV147(id: $profileID)
         .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
+        .sheet(isPresented: Binding(get: { contactsLink != nil }, set: { if !$0 { contactsLink = nil } })) { contactsSheet }
         .confirmationDialog(LTCopy.s51DmBlockTitle(name: confirmingBlock?.name ?? ""), isPresented: Binding(get: { confirmingBlock != nil }, set: { if !$0 { confirmingBlock = nil } }), titleVisibility: .visible) {
             Button(LTCopy.s51DmBlock, role: .destructive) { if let f = confirmingBlock { block(f) } }
             Button(LTCopy.s51DmCancel, role: .cancel) {}
         }
         .sheet(item: $reportingFriend) { f in ReportSheet(targetType: .user, targetID: f.id) }
+    }
+
+    /// 一覧(段階78:body の 型チェックを 軽く する ため 分けた)
+    private var scroller: some View {
+        ScrollView { listContent.padding(.top, LTSpacing.m).padding(.bottom, 60) }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
+            // 段階78:引っぱって 申請 ・ 知り合いかもを 読みなおす(いつも 付ける:さがし始めで 一覧を 作りなおさない)
+            .ltRefreshable(refreshAll)
+            // 段階51:もどる ・ 題 ・ 検索欄は 安全な 領域の 下に VStack で 並べる(決めうちの offset を 使わない ・ SE で 上が 空かない)
+            .safeAreaInset(edge: .top, spacing: 0) { topBar }
+            .background(LTColor.bg.ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
+            .friendActionNoticeHostV165(.aboveBars(12), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側 ・ 安全な 領域の 上から 12)。申請 ・ 承認の 失敗も ここ
+            .appleReconnectOnFriendsOpen()                      // F-A-14(段階19):つなぎなおしが 要る 人に、ひらいた 時 1回
+    }
+
+    private func refreshAll() async {
+        await reloadRequests()
+        await suggest.refresh(force: true)
+    }
+
+    private var listContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if isSearching { resultsBlock } else {
+                inviteCard.rise(on, 0)
+                // F-G-04:申請を 読めなかった 時は「ありません」と 言わず、前に 読めた 分の 上に［もう一度］
+                if requestsFailed { LoadFailedBarV170 { Task { await reloadRequests() } }.padding(.horizontal, LTSpacing.gutter).padding(.top, 16) }
+                if !recommended.isEmpty { recommendBlock.rise(on, 1) }
+                if empty {
+                    emptyBlock.rise(on, 2)
+                } else {
+                    friendsBlock.rise(on, 2)
+                }
+                // v144 F6 A:連絡先から 招待する(説明 → 許可 → 招待)
+                Button { openContacts() } label: { ContactsRowV147() }
+                    .buttonStyle(PressShrinkStyle()).disabled(linkBusy)
+                    .padding(.horizontal, LTSpacing.gutter).padding(.top, 28).rise(on, 3)
+            }
+        }
+    }
+
+    /// 連絡先から 招待の シート(閉じたら この 画面に もどる ・ @ID は 上の 検索欄 ・ QR は 自分の QR)
+    private var contactsSheet: some View {
+        ContactInviteV144View(link: contactsLink ?? "", onSearchID: { contactsLink = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { searching = true } },
+                              onShowQR: { contactsLink = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showsMyQR = true } }) { contactsLink = nil }
+            .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
     }
 
     // MARK: ヘッダー(もどる ・ 題 ・ 検索欄 を 縦に 並べる)
@@ -335,14 +365,49 @@ struct FriendsV68View: View {
         }
     }
 
-    /// 0人:点線の 枠 + 1行 + ライムの［リンクを送る］1つ(段階57)
-    private var emptyBlock: some View {
-        LTEmpty(text: LTCopy.s57FriendsEmpty, systemImage: "person.2") {
-            PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up") { shareMyLink() }
-                .disabled(linkBusy).opacity(linkBusy ? 0.6 : 1)
-                .overlay { if linkBusy { LTSpinner() } }
+    /// 連絡先から 招待:先に 招待リンクを 用意して から ひらく(作れなければ 知らせて ひらかない ・ 古い リンクには 落とさない)
+    private func openContacts() {
+        guard !linkBusy else { return }
+        LTHaptics.play(.sheet)
+        guard SocialBackend.isAPI else { contactsLink = FriendRules.shareLink(recordName: myRecordName).absoluteString; return }
+        linkBusy = true
+        Task { @MainActor in
+            defer { linkBusy = false }
+            if let u = await LattagInvite.myLink(timeout: 5) { contactsLink = u.absoluteString }
+            else { LTHaptics.play(.warning); show(FriendRules.linkFailedMessage, .error) }
         }
-        .padding(.horizontal, LTSpacing.gutter).padding(.top, 26)
+    }
+
+    /// 段階78:0人:さがし方の 短い 案内(1行 + 字と 印の ボタン 2つ = @IDで さがす ・ QRを 読む)。
+    /// リンクを 送るのは 上の 招待の カード 1つ(同じ 物を 2回 出さない)。点線の 枠と ライムの ボタンは 置かない
+    private var emptyBlock: some View {
+        VStack(alignment: .leading, spacing: LTSpacing.m) {
+            Text(LTCopy.s78FriendsEmptyGuide).font(LTFont.ui(13.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                guideButton("magnifyingglass", LTCopy.actionSearchByID) { searching = true }
+                    .accessibilityIdentifier("friends.empty.search")
+                guideButton("qrcode.viewfinder", LTCopy.s78FriendsScanQR) { showsScan = true }
+                    .accessibilityIdentifier("friends.empty.scan")
+            }
+        }
+        .padding(.horizontal, LTSpacing.gutter).padding(.top, 28)
+    }
+
+    /// 案内の ボタン(字 + 印 ・ 灰の カプセル ・ 44pt 以上)。ライムに しない
+    private func guideButton(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
+                Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(LTColor.ink).padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: LTSpacing.minTap + 4)
+            .background(LTColor.surface2, in: Capsule())
+            .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.lt(.button, haptic: .tap))
     }
 
     // 検索の 結果(F-D-06:打っている 間は 注意だけ ・ さがしている 間は 回転 ・ 終わってから 結果か 理由)
@@ -540,7 +605,7 @@ struct FriendsV68View: View {
         return FriendRequestRowV170(id: r.fromUserID, name: name, handle: r.fromUsername, sub: LTCopy.friendRequestSub(ago: PersonRowRules.ago(r.createdAt)),
                                     mutual: r.mutual.map(MutualFriendsV152.Face.from), avatarSize: FriendsV68Rules.rowAvatar,
                                     approve: { await FriendRequests.respond(to: r, accept: true, myName: myName) },
-                                    onApproved: { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { _ = hidden.insert(r.id) }; Task { incoming = await FriendRequests.incoming() } },
+                                    onApproved: { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { _ = hidden.insert(r.id) }; Task { await reloadRequests() } },
                                     decline: { await FriendRequests.respond(to: r, accept: false, myName: myName) },
                                     onDeclined: { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { _ = hidden.insert(r.id) } },
                                     onOpenProfile: {
@@ -582,6 +647,13 @@ struct FriendsV68View: View {
             }
         }
         .transition(.opacity)
+    }
+
+    /// 申請を 読みなおす(F-G-04:読めなかった 時は 前の 分を のこして［もう一度］)。DEBUG の 見本どりは 入れた 分
+    private func reloadRequests() async {
+        if let inj = injectedRequests { incoming = inj; return }
+        let r = LoadStateRulesV170.merge(previous: incoming, result: await FriendRequests.incomingResult())
+        incoming = r.value ?? []; requestsFailed = r.failed
     }
 
     private func requestSuggested(_ s: FriendSuggestionS73) {
@@ -751,4 +823,21 @@ extension View {
 /// プロフィールの 右上の［友だち］の 赤い 点(来た 申請が ある 時)。ひらいた 瞬間は 手元の 控え、そのあと サーバーに 聞きなおす
 enum FriendsDotV74 {
     @MainActor static func cached() -> Bool { SocialBackend.isAPI && !(FriendFeedStore.shared.roster?.requests.isEmpty ?? true) }
+}
+
+/// 「連絡先から」の 1行(Friends の 画面)。連絡先は 招待を 送る ためだけ(v144 F6)なので、「Lattagに いる 人を さがす」とは 書かない
+struct ContactsRowV147: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "person.badge.plus").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("連絡先から招待").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 76).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+    }
 }

@@ -137,11 +137,12 @@ extension EnvironmentValues {
 extension View {
     /// 申請・承認の 失敗の 1行を この シート ・ 全画面に 出す(知らせの 部品 LTToast。上の バーの 下に 置いた LTToastSlot に 入る)。
     /// エラーは 6秒 か 押して とじる まで ・ 出す 時に 読み上げる(DESIGN_SPEC 8.4)
-    func friendActionNoticeHostV165(center: LTToastCenter? = nil) -> some View {
+    /// 段階78:place = 出す 所(シートは .underBar ・ Home から ひらく 全画面の Friends は 下の .aboveBars)
+    func friendActionNoticeHostV165(_ place: LTToastRules.Place = .underBar, center: LTToastCenter? = nil) -> some View {
         #if DEBUG
-        modifier(FriendActionDebugFailV165()).ltToastHost(.underBar, center: center)
+        modifier(FriendActionDebugFailV165()).ltToastHost(place, center: center)
         #else
-        ltToastHost(.underBar, center: center)
+        ltToastHost(place, center: center)
         #endif
     }
 }

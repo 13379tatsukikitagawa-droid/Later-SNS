@@ -138,6 +138,35 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThan(chip.frame.maxY, shutter.frame.minY)
     }
 
+    /// 段階77:撮影画面の タグの 数は # ボタンの 札(値で 読む)。2つ目の タグも ファインダーの 中に 切れずに 入る
+    func testCaptureTagCountOnHashAndChipsInsideFinder() throws {
+        let app = launch(["-debugRoute", "capture"])
+        let hash = app.buttons["タグをなおす"].firstMatch
+        XCTAssertTrue(hash.waitForExistence(timeout: 20))
+        sleep(2)
+        XCTAssertEqual(hash.value as? String, "タグ2個。3個まで")
+        let first = app.buttons["#エモい"].firstMatch, second = app.buttons["#天気よすぎ"].firstMatch
+        XCTAssertTrue(first.exists && second.exists)
+        let w = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(second.frame.maxX, w.maxX - 14, "2つ目の タグが ファインダーの 外に 切れる:\(second.frame)")
+        assertApart(first, second, "タグどうし")
+        assertApart(second, hash, "タグと # ボタン")
+    }
+
+    /// 段階77:ID の 段は 使われて いる ID から 始めない(はじめの ID は たしかめて から 入れる)
+    func testOnboardingIDDoesNotStartTaken() throws {
+        let app = launch(["-debugOnbStep", "id"] + Self.onboarding)
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        let end = Date().addingTimeInterval(15)
+        func current() -> String { let v = (field.value as? String) ?? ""; return v == "your_id" ? "" : v }      // 空の 時は 置き字が 値に なる
+        while Date() < end && current().isEmpty { RunLoop.current.run(until: Date().addingTimeInterval(0.5)) }
+        let v = current()
+        XCTAssertTrue(v.hasPrefix("tatsuki"), "はじめの ID が 入らない:\(v)")
+        sleep(8)                                                     // たしかめ おわる まで(6秒で 切る)
+        XCTAssertFalse(app.staticTexts["使われてる"].exists, "使われて いる ID から 始まった")
+    }
+
     /// 段階56 の レビュー:撮影画面の 上の 列(もどる)は Dynamic Island / ノッチの 下(安全域の 中)。
     /// DEBUG の 撮影画面も CaptureFlow と 同じ 測りかた(CaptureLayout.fullScreen)。ホームバーの ある 端末(高さ 812 以上)は 上が 44 以上 あく
     func testCaptureTopRowBelowSensorHousing() throws {

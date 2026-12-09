@@ -265,8 +265,6 @@ extension View {
 }
 
 extension Notification.Name {
-    /// 自分の Profile の [Friends] → Home の Friends シートを 「Friends」タブで ひらく
-    static let openFriendsSheetV147 = Notification.Name("lattag.openFriendsSheetV147")
     /// プロフィールの 輪を 押した → Home で その 人の ストーリーを ひらく
     /// Memories の「今日」→ Home で 現像中の 画面を ひらく
     static let openDevelopingV148 = Notification.Name("lattag.openDevelopingV148")

@@ -206,3 +206,60 @@ struct Stage55HomeTests {
         #expect(LTCopy.morningSub.contains("1枚撮るたびに"))
     }
 }
+
+// MARK: - 段階78(監査 v77):Friends の 画面は 1つ ・ 0人の 知り合いかも ・ 夜を 静かに ・ 引っぱって 読みなおす ・ Trip の 題
+
+struct Stage78HomeAuditTests {
+    private var tokyo: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!; return c }
+    private func at(_ h: Int, _ m: Int) -> Date { tokyo.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: h, minute: m))! }
+
+    @Test("夜の フィルムの 帯は 題 だけ(送れて いない 写真が ある 時は 理由の 1行を 出す)・ 昼は 下の 行も")
+    func filmBarNightTitleOnly() {
+        let night = HomeV134Rules.filmStatus(shots: 0, now: at(0, 30), calendar: tokyo)
+        #expect(!HomeV134Rules.filmBarShowsSubLine(night, pending: false))
+        #expect(HomeV134Rules.filmBarShowsSubLine(night, pending: true))
+        let day = HomeV134Rules.filmStatus(shots: 1, now: at(13, 0), calendar: tokyo)
+        #expect(HomeV134Rules.filmBarShowsSubLine(day, pending: false))
+    }
+
+    @MainActor @Test("浮いた シート(iOS 26)は ホームバーの ぶんを 足さない ・ それより 前は 足す(下の 行が 切れない)")
+    func floatingSheetInset() {
+        if #available(iOS 26.0, *) { #expect(SheetFitsContent.floatingBottomInset == 0) }
+        else { #expect(SheetFitsContent.floatingBottomInset == SheetFitsContent.bottomInset) }
+    }
+
+    @Test("0人の Home の 知り合いかもの 列:44〜52pt ・ 入る 高さの 計算に 入る ・ いない 時は 前の 手がかりの 字")
+    func zeroSuggestRowFits() {
+        typealias L = ZeroFriendsLayoutV172
+        #expect(L.suggestRowHeight >= 44 && L.suggestRowHeight <= 52)
+        let m = L.metrics(available: 600, width: 390)
+        #expect(L.content(m, suggestRow: true) - L.content(m) == L.suggestRowHeight - L.hintHeight)
+        // 小さな 画面(SE)でも 列を 入れて 入る(入らない 時は 封筒が 縮む)
+        for h in [440.0, 520.0, 600.0] as [CGFloat] {
+            let r = L.metrics(available: h, width: 375, suggestRow: true)
+            #expect(L.required(r, suggestRow: true) <= h + 0.5 || r.k <= L.floorK + 0.001, "H \(h)")
+            #expect(r.k <= L.metrics(available: h, width: 375).k + 0.001)
+        }
+    }
+
+    @Test("ソース:Home の［+ さがす］・ お知らせの 人の 印は Friends の 画面 1つへ ・ 夜の 1行と ぼかした 0人の 層は 出さない ・ 引っぱって 読みなおす")
+    func wiring() throws {
+        guard let home = Stage57Source.code("Today/V134/HomeV134View.swift"), let host = Stage57Source.code("Today/V64/HomeV64Host.swift"),
+              let friends = Stage57Source.code("Today/V64/FriendsV68View.swift"), let hub = Stage57Source.code("Today/V64/TripHubView.swift"),
+              let inbox = Stage57Source.code("Today/V64/InboxV108View.swift") else { return }
+        #expect(!home.contains("FriendsSheetV134") && !home.contains("showFriends") && home.contains("Button { actions.openFriends() } label:"))
+        #expect(!host.contains("FriendsSheetV134") && host.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { src.layerActions.openFriends() }"))
+        #expect(!FileManager.default.fileExists(atPath: Stage03aSource.root.appendingPathComponent("Today/V134/FriendsSheetV134.swift").path))
+        // 前の シートに あった 物は Friends の 画面へ
+        #expect(friends.contains("ContactsRowV147()") && friends.contains("ContactInviteV144View(") && friends.contains("LoadFailedBarV170"))
+        #expect(friends.contains(".appleReconnectOnFriendsOpen()") && friends.contains(".friendActionNoticeHostV165(.aboveBars(12), center: toastCenter)"))
+        // 夜
+        #expect(!home.contains("LTCopy.nightInviteLine") && home.contains("if invite && noFriends { LTColor.bg"))
+        #expect(home.contains("HomeV134Rules.filmBarShowsSubLine(status, pending: pending != nil)"))
+        // 引っぱって 読みなおす(Home は 夜 ・ 0人では 付けない)
+        #expect(home.contains(".ltRefreshable(feedRefresh)") && home.contains("guard !night && !noFriends else { return nil }"))
+        #expect(friends.contains(".ltRefreshable(") && hub.contains(".ltRefreshable(onRefresh)") && inbox.contains(".ltRefreshable("))
+        // Trip の 一覧に 大きな 題を 出さない
+        #expect(!hub.contains("DisplayTitle(") && !home.contains("title: \"Trip\""))
+    }
+}

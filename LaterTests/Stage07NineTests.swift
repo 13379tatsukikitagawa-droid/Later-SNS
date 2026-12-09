@@ -24,12 +24,14 @@ struct Stage07NineTests {
         #expect(n.lead == "9:00まで" && n.target == date(9, 0) && n.night)
     }
 
-    @Test("残り時間:ふだんは「7時間5分」、1時間を 切ったら 秒まで(timerInterval の「59:12」)")
+    @Test("残り時間:ふだんは「7h 5m」、1時間を 切ったら「29m」、最後の 10分(ラストコール)だけ 秒まで「9:54」")
     func countdownText() {
-        #expect(HomeV134Rules.countdownText(remaining: 7 * 3600 + 5 * 60 + 30) == "7時間5分")
-        #expect(HomeV134Rules.countdownText(remaining: 3600) == "1時間")
-        #expect(HomeV134Rules.countdownText(remaining: 3599) == nil)
-        #expect(HomeV134Rules.countdownText(remaining: 601) == nil)
+        #expect(HomeV134Rules.countdownText(remaining: 7 * 3600 + 5 * 60 + 30) == "7h 5m")
+        #expect(HomeV134Rules.countdownText(remaining: 3600) == "1h")
+        #expect(HomeV134Rules.countdownText(remaining: 3599) == "59m")
+        #expect(HomeV134Rules.countdownText(remaining: 29 * 60 + 54) == "29m")
+        #expect(HomeV134Rules.countdownText(remaining: 601) == "10m")
+        #expect(HomeV134Rules.countdownText(remaining: 599) == nil)
         #expect(HomeV134Rules.countdownText(remaining: 0) == nil)
     }
 
