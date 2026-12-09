@@ -60,10 +60,20 @@ struct TripNewV143View: View {
     var onCreated: (String) -> Void = { _ in }
     var onOpenTrip: (UUID) -> Void = { _ in }
     var onClose: () -> Void
+    /// DEBUG の 見本どり 用(本番は nil ・ サーバーの 友だちは FriendFeedStore から)
+    var rosterOverride: [RosterCache.Person]? = nil
+    var avatarOverride: ((RosterCache.Person) -> UIImage?)? = nil
+    /// DEBUG の 見本どり 用:はじめから この 段 ・ 行き先(本番は 0 ・ 空)
+    var startStep = 0
+    var startName = ""
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var profiles: [UserProfile]
+    @Query private var blockedUsers: [BlockedUser]
+    @ObservedObject private var feed = FriendFeedStore.shared        // 段階80:サーバーの 友だち(Friends の 画面と 同じ 置き場)
+    @State private var rosterLoading = false
+    @State private var startApplied = false
     @State private var step = 0
     @State private var name = ""
     @State private var start: Date?
@@ -83,6 +93,15 @@ struct TripNewV143View: View {
     @FocusState private var focused: Bool
 
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
+    /// 段階80:えらべる 友だち = サーバーの 友だち + 呼ぶ 側の 一覧(招待が 届く 人 だけ ・ 同じ 人は 1人)
+    private var pickable: [GroupCreateFriend] {
+        let roster = rosterOverride ?? (SocialBackend.isAPI ? feed.roster?.friends : nil)
+        return TripNewFriendsS80.list(base: friends, roster: roster, baseInvitable: FriendCloud.cardsAvailable,
+                                      blocked: Set(blockedUsers.map(\.blockedCloudKitUserRecordName)), avatar: avatarOverride ?? Self.rosterAvatar)
+    }
+    private static func rosterAvatar(_ p: RosterCache.Person) -> UIImage? {
+        p.avatarUrl == nil ? nil : FeedImageCache.memory(FriendFeedStore.avatarKey(p))
+    }
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var cleanName: String { TripNewV143Rules.cleanName(name) }
     private var canNext: Bool {
@@ -97,6 +116,20 @@ struct TripNewV143View: View {
         }
         .ltToastHost(.underBar, center: toastCenter)
         .preferredColorScheme(.dark)
+        .onAppear {
+            guard !startApplied else { return }
+            startApplied = true
+            if !startName.isEmpty { name = startName; start = today }
+            if startStep > 0 { step = min(startStep, 3) }
+        }
+        // 段階80:サーバーの 友だちを 取りなおす(待たずに 進める ・ 前の 控えが あれば すぐ 出る)
+        .task {
+            guard rosterOverride == nil, SocialBackend.isAPI else { return }
+            rosterLoading = true
+            await feed.refreshRoster()
+            rosterLoading = false
+        }
+        .onChange(of: pickable.map(\.id)) { _, _ in invited = TripNewFriendsS80.pruned(invited, to: pickable) }
     }
 
     // MARK: ウィザード
@@ -222,18 +255,22 @@ struct TripNewV143View: View {
     private var stepWho: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 10) {
-                if friends.isEmpty {
+                let list = pickable
+                if TripNewFriendsS80.showsLoading(count: list.count, loading: rosterLoading) {
+                    ProgressView().tint(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 28)
+                        .accessibilityLabel(LTCopy.a11yLoading)
+                } else if TripNewFriendsS80.showsEmpty(count: list.count, loading: rosterLoading) {
                     Text(LTCopy.tripNewNoFriends).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 14)
                 } else {
-                    ForEach(friends) { f in
+                    ForEach(list) { f in
                         let on = invited.contains(f.id)
                         Button { LTHaptics.play(.select); if on { invited.remove(f.id) } else { invited.insert(f.id) } } label: {
                             HStack(spacing: 12) {
-                                Group { if let d = f.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(f.name)).overlay(Text(f.initial).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)) } }
+                                Group { if let i = f.avatar { Image(uiImage: i).resizable().scaledToFill() } else if let d = f.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(f.name)).overlay(Text(f.initial).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)) } }
                                     .frame(width: 44, height: 44).clipShape(Circle())
-                                Text(f.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                                Spacer()
+                                Text(f.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 8)
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(LTFont.fixed(24)).foregroundStyle(on ? LTColor.ink : Color.white.opacity(0.3))
                             }
                             .padding(.horizontal, 14).frame(height: 64).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -298,7 +335,7 @@ struct TripNewV143View: View {
         draft.end = end ?? (start ?? today)
         draft.invited = invited
         Task { @MainActor in
-            let result = await TripCreator.create(draft: draft, cover: nil, friends: friends, context: modelContext, user: me)
+            let result = await TripCreator.create(draft: draft, cover: nil, friends: pickable, context: modelContext, user: me)
             creating = false
             withAnimation(.easeOut(duration: 0.2)) { holdProgress = 0 }
             switch result {
@@ -308,6 +345,8 @@ struct TripNewV143View: View {
                 await seq.run(reduceMotion: reduceMotion, elapsed: Date().timeIntervalSince(issueStart)) {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.6)) { finalShown = true }       // 振動は ない(v143 の トトンは やめた)
                 }
+                // 段階80:えらんだ 友だちに 送れなかった 時は だまらない(Trip は できて いる ので リンクで 追加できる)
+                if m.invitesFailed { toastCenter.show(LTCopy.tripNewInvitesFailed, kind: .error) }
                 // F-F-15:通知の おすすめは 演出が 終わって から(発券の 瞬間に シートを 重ねない)
                 try? await Task.sleep(for: .seconds(TripIssueFailureV21.notifAskDelay(reduceMotion: reduceMotion)))
                 NotifAskCenter.post(.trip)
@@ -424,5 +463,77 @@ enum TripNewShareV143 {
     static func text(name: String, link: String?) -> String {
         guard let link, let url = URL(string: link) else { return String(localized: "「\(name)」の写真、みんなで撮ろう") }
         return ShareCardRulesV164.tripText(name: name, link: url)
+    }
+}
+
+
+// 段階80:Trip を つくる「だれと行く?」に 出す 友だち と、えらんだ 人への 招待。
+// 前は 呼ぶ 側(TodayView)が「いっしょの グループの 人」(CloudKit の 共有の メンバー)だけを わたして いて、
+// サーバーの 友だち(Worker + D1 ・ CLAUDE v103)が 1人も 出なかった(「友だちがいなくても…」だけ)。
+// さらに えらんでも、サーバーモードでは 招待カード(公開DB)が 止まって いて だれにも 届かなかった。
+// 今は:サーバーの 友だち(FriendFeedStore の roster)を 先に 出し、えらんだ 人には Worker の
+// POST /v1/trip-invites/:tripId/friends で 招待を 送る(相手の お知らせの Trip の 行 + 通知)。
+
+enum TripNewFriendsS80 {
+    /// 出す 友だち。サーバーの 友だち(uid)→ 呼ぶ 側の 一覧(CloudKit の ID)の 順 ・ 同じ ID は 1人 ・ ブロックした 人は 出さない。
+    /// 呼ぶ 側の 一覧は 招待カードが 届く 時(`baseInvitable` = CloudKit の カードが 使える)だけ 出す
+    /// (届かない 人を えらべる ように すると、えらんでも だまって 落ちる)
+    static func list(base: [GroupCreateFriend], roster: [RosterCache.Person]?, baseInvitable: Bool, blocked: Set<String> = [],
+                     avatar: (RosterCache.Person) -> UIImage? = { _ in nil }) -> [GroupCreateFriend] {
+        var out: [GroupCreateFriend] = []
+        var seen = Set<String>()
+        for p in roster ?? [] where !blocked.contains(p.uid) && seen.insert(p.uid).inserted {
+            out.append(GroupCreateFriend(id: p.uid, name: p.name.isEmpty ? LTCopy.wordFriend : p.name, avatarData: nil,
+                                         seed: LattagFriends.uuid(for: p.uid), avatar: avatar(p), viaServer: true))
+        }
+        guard baseInvitable else { return out }
+        for f in base where !blocked.contains(f.id) && seen.insert(f.id).inserted { out.append(f) }
+        return out
+    }
+
+    /// 読みこみ中の 丸を 出すか(出せる 人が まだ いない 間 だけ。1人でも いれば 一覧を 出す)
+    static func showsLoading(count: Int, loading: Bool) -> Bool { count == 0 && loading }
+
+    /// 「友だちがいなくても、つくれます」を 出すか(読みおわって 本当に 0人の 時 だけ)
+    static func showsEmpty(count: Int, loading: Bool) -> Bool { count == 0 && !loading }
+
+    /// 一覧から 消えた 人(友だちを やめた ・ ブロック)の えらびを 外す
+    static func pruned(_ invited: Set<String>, to friends: [GroupCreateFriend]) -> Set<String> {
+        invited.intersection(friends.map(\.id))
+    }
+}
+
+enum TripFriendInviteRulesS80 {
+    /// サーバーが 1回で 受けとる 人数の 上限(lattag-server の friendsBody と 同じ)
+    static let maxPerCall = 30
+
+    /// 送る uid(空 ・ 重複を 外す ・ 順は そのまま ・ 上限まで)
+    static func payload(_ uids: [String]) -> [String] {
+        var seen = Set<String>()
+        return Array(uids.filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(maxPerCall))
+    }
+
+    /// えらんだ 人を 届け方で わける(一覧の 順)。server = Worker の 招待 ・ cloud = CloudKit の 招待カード
+    static func split(invited: Set<String>, friends: [GroupCreateFriend]) -> (server: [String], cloud: [String]) {
+        let picked = friends.filter { invited.contains($0.id) }
+        return (picked.filter(\.viaServer).map(\.id), picked.filter { !$0.viaServer }.map(\.id))
+    }
+
+    /// 送れなかった 人が いるか(返事が ない = 全員 送れて いない)。サーバーが 外した 人(友だちで なくなった 等)は 数えない
+    static func failed(requested: [String], sent: [String]?) -> Bool { !requested.isEmpty && sent == nil }
+
+    // MARK: お知らせ(受け取った 側)
+
+    static let cardPrefix = "srv-"
+
+    /// サーバーの 招待 → お知らせの カード(状態は 端末の InviteCardStore)
+    static func card(_ i: TripInviteAPI.InboxItem, status: InviteCardStatus) -> FriendInviteCard {
+        FriendInviteCard(id: cardPrefix + i.id, fromName: i.fromName.isEmpty ? LTCopy.wordFriend : i.fromName, groupName: i.groupName,
+                         memberCount: i.memberCount, shareURL: URL(string: i.shareURL), status: status)
+    }
+
+    /// お知らせの カードの id → サーバーの 招待の id(サーバーの カードで なければ nil)
+    static func serverID(cardID: String) -> String? {
+        cardID.hasPrefix(cardPrefix) ? String(cardID.dropFirst(cardPrefix.count)) : nil
     }
 }

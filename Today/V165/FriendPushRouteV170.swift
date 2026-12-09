@@ -15,7 +15,7 @@ enum FriendPushRouteV170: Equatable {
     static func route(userInfo: [AnyHashable: Any]) -> FriendPushRouteV170? {
         guard let kind = userInfo["kind"] as? String, let uid = userInfo["fromUid"] as? String, !uid.isEmpty else { return nil }
         switch kind {
-        case "request": return .inbox(fromUID: uid)
+        case "request", "trip_invite": return .inbox(fromUID: uid)          // 段階80:Trip に 招待された → お知らせ(Trip の 行)
         case "accepted", "invite_accepted", "follow": return .profile(uid: uid)      // 段階47:フォローされた → その 人の プロフィール
         default: return nil
         }
@@ -24,7 +24,7 @@ enum FriendPushRouteV170: Equatable {
     /// lattag-server の 人の 通知(取りなおしは 押した 時 ・ 画面に 出た 時に する。裏では 起こさない)
     static func isPersonPush(_ userInfo: [AnyHashable: Any]) -> Bool {
         guard let kind = userInfo["kind"] as? String else { return false }
-        return ["request", "accepted", "invite_accepted", "dm", "follow"].contains(kind)
+        return ["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite"].contains(kind)
     }
 }
 

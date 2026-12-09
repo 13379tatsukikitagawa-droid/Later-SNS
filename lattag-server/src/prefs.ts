@@ -10,7 +10,7 @@ export type Prefs = Record<PrefKey, boolean>;
 export const DEFAULT_PREFS: Prefs = { friend_request: true, friend_accepted: true, dm: true, trip_invite: true, trip_chat: true, opened: true, lastcall: false, new_follower: true };
 
 /** サーバーが 送る 4種類 → どの スイッチで 止まるか */
-export const PUSH_PREF: Record<PushKind, PrefKey> = { request: "friend_request", accepted: "friend_accepted", invite_accepted: "friend_accepted", dm: "dm", follow: "new_follower" };
+export const PUSH_PREF: Record<PushKind, PrefKey> = { request: "friend_request", accepted: "friend_accepted", invite_accepted: "friend_accepted", dm: "dm", follow: "new_follower", trip_invite: "trip_invite" };
 
 export async function readPrefs(env: Env, uid: string): Promise<Prefs> {
   const r = await env.DB.prepare(`SELECT ${PREF_KEYS.join(", ")} FROM notif_prefs WHERE uid = ?1`).bind(uid).first<Record<PrefKey, number>>();

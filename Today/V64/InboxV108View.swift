@@ -376,7 +376,10 @@ struct InboxV108View: View {
     /// Trip の 招待を 消す(友だちの 申請は FriendRequestRowV170 の［断る］)
     private func dismissRow(_ r: Row) {
         Haptics.play(.tick)
-        if let card = r.card { InviteCardStore.set(.declined, for: card.id) }
+        if let card = r.card {
+            InviteCardStore.set(.declined, for: card.id)
+            if let sid = TripFriendInviteRulesS80.serverID(cardID: card.id) { Task { await TripInviteAPI.dismissFriendInvite(id: sid) } }   // 段階80:サーバーの 行も 消す
+        }
         withAnimation(.easeIn(duration: 0.26)) { mark(r, .gone) }
     }
 

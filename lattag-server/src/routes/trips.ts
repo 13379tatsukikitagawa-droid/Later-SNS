@@ -1,9 +1,12 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../types.ts";
-import { iso } from "../types.ts";
+import { iso, uuid } from "../types.ts";
 import { body, clean, err } from "../util.ts";
 import { hit, LIMITS, used } from "../limits.ts";
+import { areFriends, isBlockedEither } from "../policy.ts";
+import { notifyLater } from "../push.ts";
+import { userRow } from "../profile.ts";
 
 // Trip の 合言葉。公開DB(誰でも 読める)に 置いて いた GroupInvite の かわり。
 // - 合言葉は 作った 人(Trip の 持ち主)だけが 登録 / 作りなおし / 止める
@@ -71,6 +74,53 @@ tripRoutes.delete("/trip-invites/:tripId", async (c) => {
   if (!TRIP_ID.test(tripId)) return err(c, 400, "bad_trip");
   await c.env.DB.prepare("DELETE FROM trip_invites WHERE trip_id = ?1 AND owner_uid = ?2").bind(tripId, me).run();
   return c.json({ stopped: true });
+});
+
+// 段階80:Trip を つくる 時に えらんだ 友だち へ 招待を 送る(持ち主 だけ ・ KEY を 登録 ずみの Trip だけ)。
+// 送れるのは 友だち(相互)で ブロックの ない 人 だけ(ほかは だまって 外す)。
+// 同じ 人には 1つの Trip で 1行 ・ 通知も はじめての 1回 だけ。共有リンクは 受け取った 本人が お知らせで 読む 時に 渡す
+const friendsBody = z.object({ to: z.array(z.string().min(1).max(128)).min(1).max(30) }).strict();
+tripRoutes.post("/trip-invites/:tripId/friends", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const tripId = (c.req.param("tripId") ?? "").toLowerCase();
+  if (!TRIP_ID.test(tripId)) return err(c, 400, "bad_trip");
+  const b = await body(c, friendsBody);
+  if (!b) return err(c, 400, "bad_input");
+  if (!(await hit(c.env, "tripManage", me, now))) return err(c, 429, "rate_limited");
+  const own = await c.env.DB.prepare("SELECT 1 x FROM trip_invites WHERE trip_id = ?1 AND owner_uid = ?2 AND expires_at > ?3 LIMIT 1").bind(tripId, me, iso(now)).first();
+  if (!own) return err(c, 404, "not_found");                                   // KEY が まだ ない ・ 持ち主で ない ・ 期限切れ
+  const sent: string[] = [];
+  for (const to of [...new Set(b.to)]) {
+    if (to === me || !(await areFriends(c.env, me, to)) || (await isBlockedEither(c.env, me, to))) continue;
+    const r = await c.env.DB.prepare("INSERT INTO trip_friend_invites (id, trip_id, from_uid, to_uid, created_at) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(trip_id, to_uid) DO NOTHING")
+      .bind(uuid(), tripId, me, to, iso(now)).run();
+    sent.push(to);
+    if ((r.meta?.changes ?? 0) > 0) await notifyLater(c, to, "trip_invite", me);
+  }
+  console.log(JSON.stringify({ r: "trip_friend_invite", uid: me, n: sent.length }));
+  return c.json({ sent });
+});
+
+// 段階80:自分あての Trip の 招待(お知らせの Trip の 行)。今も 友だちで ブロックの ない 人から の、KEY が 生きて いる Trip だけ
+tripRoutes.get("/trip-invites/inbox", async (c) => {
+  const me = c.get("uid"), now = c.get("now");
+  const rows = (await c.env.DB.prepare(
+    `SELECT f.id, f.trip_id, f.from_uid, f.created_at, t.share_url, t.group_name, t.member_count FROM trip_friend_invites f
+       JOIN trip_invites t ON t.trip_id = f.trip_id AND t.owner_uid = f.from_uid
+       WHERE f.to_uid = ?1 AND t.expires_at > ?2 ORDER BY f.created_at DESC LIMIT 30`).bind(me, iso(now)).all<any>()).results ?? [];
+  const out = [];
+  for (const r of rows) {
+    const u = await userRow(c.env, r.from_uid);
+    if (!u || !(await areFriends(c.env, me, r.from_uid)) || (await isBlockedEither(c.env, me, r.from_uid))) continue;
+    out.push({ id: r.id, tripId: r.trip_id, fromUid: r.from_uid, fromName: u.display_name, groupName: r.group_name, memberCount: r.member_count, shareURL: r.share_url, createdAt: r.created_at });
+  }
+  return c.json({ invites: out });
+});
+
+// 段階80:お知らせの Trip の 行を 消す(受け取った 本人 だけ ・ 送った 人には 知らせない)
+tripRoutes.delete("/trip-invites/inbox/:id", async (c) => {
+  await c.env.DB.prepare("DELETE FROM trip_friend_invites WHERE id = ?1 AND to_uid = ?2").bind(c.req.param("id"), c.get("uid")).run();
+  return c.json({ removed: true });
 });
 
 // 合言葉 → 共有リンク

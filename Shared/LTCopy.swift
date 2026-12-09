@@ -26,10 +26,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
         "push.dm": "{name}からメッセージ",
         "push.follow": "{name}にフォローされました",
+        "push.tripInvite": "{name}からTripに招待されました",
         "s52_push.nightDigest": "夜のあいだに届いたお知らせがあります",
         "nav.home": "ホームへ",
         "trip.room.opensAt": "9:00にひらく",
         "trip.new.noFriends": "友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。",
+        "trip.new.invitesFailed": "友だちに招待を送れませんでした。リンクで追加してください",
         "trip.ended.title": "このTripは、\n終わりました。",
         "trip.empty.title": "旅行の写真を、みんなで撮る",
         "trip.empty.line": "1日{n}枚、みんなで撮って朝9:00にひらく。",
@@ -644,10 +646,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.inviteAccepted": "{name} joined Lattag. You're now friends",
         "push.dm": "Message from {name}",
         "push.follow": "{name} followed you",
+        "push.tripInvite": "{name} invited you to a Trip",
         "s52_push.nightDigest": "You have notifications from overnight",
         "nav.home": "Go Home",
         "trip.room.opensAt": "Opens at 9:00",
         "trip.new.noFriends": "You can make one without friends. Invite people by QR or link after it's issued.",
+        "trip.new.invitesFailed": "Couldn't send the invites to your friends. Add them with the link.",
         "trip.ended.title": "This Trip\nhas ended.",
         "trip.empty.title": "Shoot your trip, together",
         "trip.empty.line": "{n} shots a day, together. They open at 9:00 the next morning.",
@@ -1321,6 +1325,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func pushDm(name: String) -> String { text("push.dm", ["name": name]) }
     /// {name}にフォローされました
     static func pushFollow(name: String) -> String { text("push.follow", ["name": name]) }
+    /// {name}からTripに招待されました
+    static func pushTripInvite(name: String) -> String { text("push.tripInvite", ["name": name]) }
     /// 夜のあいだに届いたお知らせがあります
     static var s52PushNightDigest: String { text("s52_push.nightDigest") }
     /// ホームへ
@@ -1329,6 +1335,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var tripRoomOpensAt: String { text("trip.room.opensAt") }
     /// 友だちがいなくても、つくれます。QRやリンクで招待するのは、発券のあとです。
     static var tripNewNoFriends: String { text("trip.new.noFriends") }
+    /// 友だちに招待を送れませんでした。リンクで追加してください
+    static var tripNewInvitesFailed: String { text("trip.new.invitesFailed") }
     /// このTripは、⏎終わりました。
     static var tripEndedTitle: String { text("trip.ended.title") }
     /// 旅行の写真を、みんなで撮る

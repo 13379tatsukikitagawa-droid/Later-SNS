@@ -19,7 +19,7 @@ struct TripDraft: Equatable {
 // MARK: - 作る(LaterGroup + 共有)
 
 enum TripCreator {
-    struct Made { let name: String; let key: String; let link: String; var groupID: UUID? = nil }
+    struct Made { let name: String; let key: String; let link: String; var groupID: UUID? = nil; var invitesFailed = false }   // 段階80:えらんだ 友だちに 送れなかった
     enum Result { case success(Made), failure(String) }
 
     @MainActor static func create(draft: TripDraft, cover: UIImage?, friends: [GroupCreateFriend], context: ModelContext, user: UserProfile?) async -> Result {
@@ -52,11 +52,18 @@ enum TripCreator {
         guard let link else { return .failure(lastLinkFailureReason ?? String(localized: "リンクをつくれませんでした")) }
         let share = InviteConfig.shareURL(from: link) ?? link
         let key = (try? await GroupInviteService.passphrase(for: group, context: context)) ?? ""
-        if !draft.invited.isEmpty, FriendCloud.cardsAvailable {
-            let ok = await FriendCloud.sendInvites(to: Array(draft.invited), groupName: group.name, memberCount: group.members.count, shareURL: link, myName: user.name)
-            if ok { GroupInviteSentStore.add(Array(draft.invited), to: group.id) }
+        // 段階80:えらんだ 人へ 招待。サーバーの 友だち(uid)は Worker(KEY を 登録 した あと)・ CloudKit の 人は 招待カード
+        let picked = TripFriendInviteRulesS80.split(invited: draft.invited, friends: friends)
+        var invitesFailed = false
+        if !picked.server.isEmpty {
+            let sent = TripInviteAPI.enabled ? await TripInviteAPI.sendToFriends(tripID: SocialClient.tripID(group), uids: picked.server) : nil
+            invitesFailed = TripFriendInviteRulesS80.failed(requested: picked.server, sent: sent)
         }
-        return .success(Made(name: name, key: key, link: share.absoluteString, groupID: group.id))
+        if !picked.cloud.isEmpty, FriendCloud.cardsAvailable {
+            let ok = await FriendCloud.sendInvites(to: picked.cloud, groupName: group.name, memberCount: group.members.count, shareURL: link, myName: user.name)
+            if ok { GroupInviteSentStore.add(picked.cloud, to: group.id) } else { invitesFailed = true }
+        }
+        return .success(Made(name: name, key: key, link: share.absoluteString, groupID: group.id, invitesFailed: invitesFailed))
     }
 
     /// 最後に リンクを つくれなかった 理由(リンクの画面に 出す)
@@ -99,12 +106,16 @@ enum GroupInviteSentStore {
     }
 }
 
-/// Trip を つくる 時に えらべる 友だち(HomeFriend から。id は CloudKit の ユーザー名 = 招待カードの あて先)
+/// Trip を つくる 時に えらべる 友だち。id は CloudKit の ユーザー名(招待カードの あて先)か、
+/// 段階80:サーバーの 友だちの uid(`viaServer` ・ Worker の Trip の 招待の あて先)
 struct GroupCreateFriend: Identifiable, Equatable {
     let id: String
     let name: String
     let avatarData: Data?
     let seed: UUID
+    /// 段階80:サーバーの 友だちの アイコン(FeedImageCache の 読みおわった 物)
+    var avatar: UIImage? = nil
+    var viaServer = false
 
     var initial: String { String(name.trimmingCharacters(in: .whitespaces).prefix(1)) }
     var colors: [Color] { LayerAvatar.colors(seed) }

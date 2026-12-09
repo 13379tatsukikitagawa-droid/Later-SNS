@@ -165,7 +165,20 @@ enum FriendCloud {
     }
 
     /// 自分あての招待カード(状態は端末に持つ:pending のものは「とどいた」に残る)
+    /// 段階80:サーバーの 友だちからの Trip の 招待(Worker)+ 前の 招待カード(公開DB)
     static func inbox() async -> [FriendInviteCard] {
+        async let server = serverInbox()
+        async let cloud = cloudInbox()
+        return await server + cloud
+    }
+
+    /// 段階80:Worker の 招待(サーバーモード だけ ・ 読めない 時は 空)
+    static func serverInbox() async -> [FriendInviteCard] {
+        guard LattagFriends.on, let items = await TripInviteAPI.friendInbox() else { return [] }
+        return items.map { i in TripFriendInviteRulesS80.card(i, status: InviteCardStore.status(TripFriendInviteRulesS80.cardPrefix + i.id)) }
+    }
+
+    private static func cloudInbox() async -> [FriendInviteCard] {
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return [] }
         let query = CKQuery(recordType: inviteType, predicate: NSPredicate(format: "toUserId == %@", me))
         guard let (results, _) = try? await database.records(matching: query, resultsLimit: 30) else { return [] }

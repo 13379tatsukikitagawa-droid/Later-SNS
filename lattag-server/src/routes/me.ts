@@ -208,6 +208,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM invites WHERE owner_uid = ?1");
   await run("DELETE FROM invite_uses WHERE uid = ?1");
   await run("DELETE FROM trip_invites WHERE owner_uid = ?1");
+  await run("DELETE FROM trip_friend_invites WHERE from_uid = ?1 OR to_uid = ?1").catch(() => {});   // 段階80(0012 の まえの DB でも 退会を 止めない)
   await run("DELETE FROM devices WHERE uid = ?1");
   await run("DELETE FROM notif_prefs WHERE uid = ?1").catch(() => {});                // 0007 の まえの DB でも 退会を 止めない
   await run("DELETE FROM reports WHERE reporter_uid = ?1");

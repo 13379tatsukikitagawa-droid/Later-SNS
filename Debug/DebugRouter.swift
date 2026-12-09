@@ -104,7 +104,14 @@ enum DebugRouter {
             }, unblock: { _ in try? await Task.sleep(for: .seconds(0.5)); return mode != "unblockfail" }, usesServer: true).modelContainer(for: [BlockedUser.self], inMemory: true))
         case "settings143": showRaw(SettingsV143Sheet(name: "ゆい", username: "yui_0612", avatar: SampleData.photo("f"), blockedCount: 0, groupCount: 1))   // F-Z-03:今の 設定(版の 表示の 字)
         case "tripnew143": showRaw(TripNewV143View(friends: [("a", "れな"), ("b", "あや"), ("c", "そら")].map { GroupCreateFriend(id: $0.0, name: $0.1, avatarData: nil, seed: UUID()) }, myAvatar: SampleData.photo("f"), onClose: {})
-            .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true))   // F-Z-03:今の Trip を つくる
+            .modelContainer(for: [UserProfile.self, LaterGroup.self, BlockedUser.self], inMemory: true))   // F-Z-03:今の Trip を つくる
+        // 段階80:「だれと行く?」の 段(サーバーの 友だち n人 ・ n=0 は 0人の 文)。例 `lattag://debug/tripnewwho?n=4`
+        case "tripnewwho":
+            let n = q.first(where: { $0.name == "n" })?.value.flatMap(Int.init) ?? 4
+            let roster = TripNewWhoDebugS80.roster(n)
+            showRaw(TripNewV143View(friends: [], myAvatar: SampleData.photo("f"), onClose: {}, rosterOverride: roster, avatarOverride: TripNewWhoDebugS80.avatar,
+                                    startStep: 2, startName: String(localized: "大阪"))
+                .modelContainer(for: [UserProfile.self, LaterGroup.self, BlockedUser.self], inMemory: true))
         case "capture": showRaw(CaptureDebugV134())
         case "tripcamera": showRaw(TripCameraDebugS63View())   // 段階63:Trip の カメラ(`-debugTripPage album` = アルバムの ページ)
         case "videoshot": showRaw(VideoShotDebugV40())        // 段階40:動画の 部品(`-debugVideoStory YES` = ストーリー)
@@ -805,6 +812,17 @@ struct DebugSheetHostS50<Content: View>: View {
         Color.black.ignoresSafeArea()
             .overlay { Button("もう一度") { shown = true }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink) }
             .sheet(isPresented: $shown) { content() }
+    }
+}
+/// 段階80:「だれと行く?」の 見本の サーバーの 友だち(名前は 見本 ・ 写真は SampleData)
+enum TripNewWhoDebugS80 {
+    static let names = ["れな", "あや", "そら", "かい", "ゆい", "はる", "みお", "りく"]
+    static func roster(_ n: Int) -> [RosterCache.Person] {
+        (0..<max(0, min(n, names.count))).map { i in .init(uid: "debug-u\(i)", handle: "user_\(i)", name: names[i], avatarUrl: i % 3 == 2 ? nil : "https://example.invalid/a\(i).jpg") }
+    }
+    static func avatar(_ p: RosterCache.Person) -> UIImage? {
+        guard p.avatarUrl != nil, let i = Int(p.uid.dropFirst("debug-u".count)) else { return nil }
+        return SampleData.iconSample(["f", "c", "a", "b", "e", "d"][i % 6])
     }
 }
 #endif

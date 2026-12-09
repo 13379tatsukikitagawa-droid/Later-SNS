@@ -46,6 +46,44 @@ enum TripInviteAPI {
         } catch { return .failed }
     }
 
+    // MARK: 段階80:友だち へ の 招待(Trip を つくる 時に えらんだ 人 ・ お知らせの Trip の 行)
+
+    /// えらんだ 友だち(サーバーの uid)へ 送る。KEY を 登録 した あとに よぶ。返り値:受けつけた uid(失敗は nil)
+    static func sendToFriends(tripID: String, uids: [String]) async -> [String]? {
+        let to = TripFriendInviteRulesS80.payload(uids)
+        guard !to.isEmpty else { return [] }
+        await ensureMe()
+        struct R: Decodable { let sent: [String] }
+        guard let d = try? await call("POST", "/v1/trip-invites/\(tripID)/friends", body: ["to": to]),
+              let r = try? JSONDecoder().decode(R.self, from: d) else { return nil }
+        return r.sent
+    }
+
+    struct InboxItem: Decodable, Equatable {
+        let id: String
+        let tripId: String
+        let fromUid: String
+        let fromName: String
+        let groupName: String
+        let memberCount: Int
+        let shareURL: String
+        let createdAt: String
+    }
+
+    /// 自分あての 招待(読めない 時は nil)
+    static func friendInbox() async -> [InboxItem]? {
+        guard enabled else { return nil }
+        await ensureMe()
+        struct R: Decodable { let invites: [InboxItem] }
+        guard let d = try? await call("GET", "/v1/trip-invites/inbox"), let r = try? JSONDecoder().decode(R.self, from: d) else { return nil }
+        return r.invites
+    }
+
+    /// お知らせの 行を 消した(受け取った 本人 だけ ・ 相手には 知らせない)
+    static func dismissFriendInvite(id: String) async {
+        _ = try? await call("DELETE", "/v1/trip-invites/inbox/\(id)")
+    }
+
     static func revoke(tripID: String) async {
         _ = try? await call("DELETE", "/v1/trip-invites/\(tripID)")
     }

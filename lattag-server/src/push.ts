@@ -8,9 +8,9 @@ import { iso } from "./types.ts";
 import { isShootingWindow } from "./clock.ts";
 import { areFriends, isBlockedEither } from "./policy.ts";
 
-// 通知は 5つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた。
+// 通知は 6つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた / Trip に 招待された(段階80)。
 // 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
-export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow";
+export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite";
 
 // 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
@@ -19,6 +19,7 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
   invite_accepted: (n) => ({ title: copy("push.title"), body: copy("push.inviteAccepted", { name: n }) }),
   dm: (n) => ({ title: copy("push.title"), body: copy("push.dm", { name: n }) }),
   follow: (n) => ({ title: copy("push.title"), body: copy("push.follow", { name: n }) }),
+  trip_invite: (n) => ({ title: copy("push.title"), body: copy("push.tripInvite", { name: n }) }),      // Trip の 名前は 入れない
 };
 
 /** 夜の まとめ(段階52)。押すと アプリが ひらく だけ(fromUid なし) */
@@ -33,7 +34,7 @@ export function setPushSink(f: typeof sink) { sink = f; }
  * 段階52:夜(受ける 人の 0:00〜9:00)は 鳴らさず ためて、9:00 すぎの cron で 1通に まとめる 種類。
  * DM は 会話 なので 今までどおり すぐ(入口は 閉じて いる)。
  */
-export const NIGHT_HOLD_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["request", "accepted", "invite_accepted", "follow"]);
+export const NIGHT_HOLD_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["request", "accepted", "invite_accepted", "follow", "trip_invite"]);
 /** テスト用:夜の ためを 止める(本物の 時計で 動く 古い テストが 夜中に 落ちない ように harness が 切る)。本番は いつも オン */
 let nightHold = true;
 export function setNightHold(on: boolean) { nightHold = on; }
@@ -109,6 +110,7 @@ async function stillTrue(env: Env, toUid: string, kind: string, fromUid: string)
   if (kind === "request") return !!(await env.DB.prepare("SELECT 1 x FROM friend_requests WHERE from_uid = ?1 AND to_uid = ?2 AND status = 'pending'").bind(fromUid, toUid).first());
   if (kind === "accepted" || kind === "invite_accepted") return await areFriends(env, toUid, fromUid);
   if (kind === "follow") return !!(await env.DB.prepare("SELECT 1 x FROM follows WHERE follower = ?1 AND followee = ?2").bind(fromUid, toUid).first());
+  if (kind === "trip_invite") return (await areFriends(env, toUid, fromUid)) && !!(await env.DB.prepare("SELECT 1 x FROM trip_friend_invites WHERE from_uid = ?1 AND to_uid = ?2 LIMIT 1").bind(fromUid, toUid).first());
   return false;
 }
 
