@@ -203,13 +203,30 @@ struct Stage58TripTests {
         #expect(src.contains("@State private var tear"))
         #expect(src.contains("GateTearMask(y: tearY, keepsTop: true)") && src.contains("GateTearMask(y: tearY, keepsTop: false)"))
         #expect(src.contains("TripPassPerforation()"), "半券の 切り取り線")
-        // ビリッの バイブ(edge)の すぐ あとに 半券が さける
-        let edge = try #require(src.range(of: "Haptics.play(.edge)"))
+        // ビリッの バイブ(LTHaptics の tear = 半券が ちぎれる)の すぐ あとに 半券が さける
+        let edge = try #require(src.range(of: "LTHaptics.play(.tear)"))
         let rip = try #require(src.range(of: "tear = 1"))
         let fly = try #require(src.range(of: "seated = true }"))
         #expect(edge.lowerBound < rip.lowerBound && rip.lowerBound < fly.lowerBound)
         // 動き を 減らす 設定でも 半券は 切れた 形で 出す
         #expect(src.contains("passIn = true; tear = 2;"))
+    }
+
+    @Test("ゲート:# の 読み取り → # の 消印 → ビリッ → 席 → 席から ライム ・ 3秒 以内 ・ どこを タップしても スキップ ・ ぼかし なし")
+    func gateLattagSequence() throws {
+        typealias R = BoardingGateRulesV58
+        #expect(0 < R.scanMs && R.scanMs < R.stampMs && R.stampMs < R.tearMs && R.tearMs < R.flyMs && R.flyMs < R.floodMs && R.floodMs < R.totalMs)
+        #expect(R.totalMs <= 3000)
+        #expect(R.tapAnywhereSkips)
+        guard available() else { return }
+        let src = try code("Today/V64/BoardingGateV111.swift")
+        #expect(src.contains("LTAppMark("), "読み取り機は Lattag の 印")
+        #expect(src.contains("keyframeAnimator"))
+        #expect(src.contains(".onTapGesture { skip() }"))
+        #expect(!src.contains(".blur("), "ぼかしの 半径を 動かさない")
+        #expect(src.contains("LTHaptics.play(.success)"))
+        // 動きを 減らす 時は 動かさず 重ねて 切りかえる だけ
+        #expect(src.contains("withAnimation(LTMotion.reduced)"))
     }
 
     @Test("ゲートの マスク:上と 下は 切り取り線で かみ合い、線の 前は 上 = 全部 ・ 下 = なし")
