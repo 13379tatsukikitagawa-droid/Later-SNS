@@ -25,7 +25,7 @@ struct HandleChangeHost: View {
             HStack {
                 Text("ID").font(Typo.title(34, italic: true)).foregroundStyle(.white)
                 Spacer()
-                if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.plain) }
+                if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.ltPlain) }
             }.padding(.top, 22)
             Text("いま@\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
             if conflict { Text("@IDをかえてください。このIDはほかの人がすでにつかっています").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }

@@ -495,7 +495,7 @@ struct SelfQRChekiHost: View {
                         VStack(spacing: 16) {
                             if apiFailed {
                                 Text(FriendRules.linkFailedMessage).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
-                                Button("とじる", action: onClose).font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
+                                Button("とじる") { LTPressRules.fire(haptic: .tap) { onClose() } }.font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
                             } else { ProgressView().tint(.white); Text("リンクを作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
                         }.padding(24)
                     }
@@ -571,7 +571,7 @@ struct TripQRChekiHostV147: View {
                                    onScan: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
                                    trip: content, codeActions: codeActions, onClose: onClose)
             } else if failed {
-                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRをつくれませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("とじる") { onClose() }.foregroundStyle(LTColor.lime) } }
+                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRをつくれませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("とじる") { LTPressRules.fire(haptic: .tap) { onClose() } }.foregroundStyle(LTColor.lime) } }
             } else { ZStack { Color.black.ignoresSafeArea(); ProgressView().tint(.white) } }
         }
         .task {

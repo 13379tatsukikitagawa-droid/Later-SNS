@@ -4,11 +4,13 @@ import type { Env } from "./types.ts";
 export const LIMITS = {
   request: { max: 30, windowMs: 86_400_000 },          // 申請 30/日
   byHandle: { max: 60, windowMs: 3_600_000 },          // by-handle 60/時
+  userSearch: { max: 120, windowMs: 3_600_000 },       // 名前 か @ID で さがす 120/時(0014 ・ 打つ 間は アプリが 0.3秒 待って 1回)
   report: { max: 20, windowMs: 86_400_000 },
   invite: { max: 20, windowMs: 86_400_000 },
   upload: { max: 20, windowMs: 3_600_000 },
   dmDay: { max: 300, windowMs: 86_400_000 },
   dmMinute: { max: 20, windowMs: 60_000 },
+  dmImage: { max: 60, windowMs: 3_600_000 },              // 段階82:DM の 写真 60枚/時(dmDay ・ dmMinute にも 数える)
   tripResolveFailUser: { max: 10, windowMs: 3_600_000 },   // 合言葉の まちがい 10回/時(ユーザー)
   tripResolveFailIp: { max: 30, windowMs: 3_600_000 },     // 同じ IP 30回/時
   tripManage: { max: 60, windowMs: 3_600_000 },

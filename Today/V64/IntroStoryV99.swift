@@ -218,7 +218,7 @@ struct IntroStoryView: View {
                 Text(i == 3 ? "とじる" : "スキップ ⇥").font(Typo.ui(800, 12.5)).foregroundStyle(.white)
                     .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(.white.opacity(0.1)))
                     .frame(minWidth: 44, minHeight: 44)
-            }.buttonStyle(.plain).accessibilityLabel(i == 3 ? "とじる" : "スキップ")
+            }.buttonStyle(.ltPlain).accessibilityLabel(i == 3 ? "とじる" : "スキップ")
         }
         .frame(width: 350).offset(x: 20, y: 70)
     }
@@ -245,7 +245,7 @@ struct IntroStoryView: View {
                     }.buttonStyle(HVPress(scale: 0.97))
                     Button { Haptics.play(.sel); jump(to: 0); accum = 0.0; runStart = paused ? nil : Date() } label: {
                         Text("↺ もう一度").font(Typo.ui(700, 12.5)).foregroundStyle(.white.opacity(0.6)).frame(minHeight: 44)
-                    }.buttonStyle(.plain).opacity(t > 1.2 || reduceMotion ? 1 : 0)
+                    }.buttonStyle(.ltPlain).opacity(t > 1.2 || reduceMotion ? 1 : 0)
                 }.frame(width: 350).offset(x: 20, y: 700)
             }
         }

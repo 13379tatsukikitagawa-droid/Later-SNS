@@ -33,7 +33,7 @@ struct PopTabBar: View {
                         .frame(width: 108, height: 58)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ltPlain)
                     .accessibilityLabel(item.0)
                     .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                 }

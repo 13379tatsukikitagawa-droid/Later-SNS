@@ -1216,7 +1216,7 @@ struct InvitePasteSheet: View {
                     Spacer()
                     Image(systemName: "chevron.down").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2).rotationEffect(.degrees(open == i ? 180 : 0))
                 }.frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.ltPlain)
             if open == i { content().transition(.opacity) }
         }
         .padding(.horizontal, 16).padding(.vertical, 6)

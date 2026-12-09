@@ -114,7 +114,7 @@ struct PlaceSheetV143: View {
                     Spacer()
                     radio(selected)
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.ltPlain)
             if selected {
                 TextField("", text: $words, prompt: Text("場所のことば").foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($wordsFocused)
@@ -160,7 +160,7 @@ struct PlaceSheetV143: View {
             .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.lt(.button, haptic: nil))
+        .buttonStyle(.lt(.button))   // 段階83:action が 鳴らさなければ tick
         .accessibilityIdentifier("place.access")
     }
 

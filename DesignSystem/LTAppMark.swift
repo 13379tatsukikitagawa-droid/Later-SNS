@@ -28,16 +28,20 @@ struct LTAppMark: View {
 }
 
 /// F-Z-16:押せる 大きな 印(GOOD MORNING の「撮るとひらく」)。下に ライムの 影の 段が あり、押すと 段の 高さ だけ しずむ
-struct LTAppMarkSinkStyle: ButtonStyle {
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct LTAppMarkSinkStyle: PrimitiveButtonStyle {
     var size: CGFloat
     var depth: CGFloat = 5
+    var haptic: LTHaptics.Moment? = .tap
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: LTAppMark.cornerRadius(size), style: .continuous)
-        configuration.label
-            .offset(y: configuration.isPressed ? depth : 0)
-            .background(alignment: .top) { shape.fill(LTColor.limeLo).frame(width: size, height: size).offset(y: depth) }
-            .padding(.bottom, depth)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+        return configuration.ltTap(haptic) { label, pressed in
+            label
+                .offset(y: pressed ? depth : 0)
+                .background(alignment: .top) { shape.fill(LTColor.limeLo).frame(width: size, height: size).offset(y: depth) }
+                .padding(.bottom, depth)
+                .animation(.easeOut(duration: 0.1), value: pressed)
+        }
     }
 }

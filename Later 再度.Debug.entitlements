@@ -14,6 +14,8 @@
 		<string>applinks:later-social.later-social.workers.dev</string>
 		<string>applinks:lattag-api-dev.aihack-tatsuki.workers.dev</string>
 	</array>
+	<key>com.apple.developer.usernotifications.communication</key>
+	<true/>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.jp.shotoku.later</string>

@@ -94,7 +94,7 @@ struct Stage51DMGateTests {
         #expect(v.contains("BlockActionS50.block(uid: friendID, name: friendName, modelContext: modelContext)"))      // 段階81:API モードは サーバーで ブロック
         #expect(!v.contains("circleButton(\"ellipsis\") { Haptics.play(.tick) }"))
         // 段階61:送る ボタンは ChatKit の 入力(見た目 34 ・ 押せる 所 44)
-        #expect(v.contains("ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, onSend: send)"))
+        #expect(v.contains("ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, photo: pickPhoto, onSend: send)"))
         #expect(ChatKit.sendHit >= 44)
     }
 

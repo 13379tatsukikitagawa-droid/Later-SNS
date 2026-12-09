@@ -422,7 +422,7 @@ struct FriendMenuSheetV147: View {
                 row("nosign", String(localized: "ブロック"), String(localized: "友だちから外れて、おたがいの写真が見えなくなります"), red: true) { ask = .block }
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
-            Button("やめる") { dismiss() }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
+            Button("やめる") { LTPressRules.fire(haptic: .tap) { dismiss() } }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
         }
         .padding(16)
@@ -439,7 +439,7 @@ struct FriendMenuSheetV147: View {
     }
 
     private func row(_ icon: String, _ title: String, _ sub: String, red: Bool, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
+        Button { LTPressRules.fire(haptic: .tap) { act() } } label: {   // 段階83:act が 鳴らさなければ tick
             HStack(spacing: 14) {
                 Image(systemName: icon).font(LTFont.fixed(19)).frame(width: 24).foregroundStyle(red ? LTColor.danger : LTColor.ink2)
                 VStack(alignment: .leading, spacing: 3) {

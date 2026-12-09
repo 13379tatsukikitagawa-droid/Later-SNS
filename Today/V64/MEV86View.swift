@@ -305,7 +305,7 @@ struct MEV86View: View {
                 if list.count > 1 { Text("\(list.count)").font(Typo.ui(800, 10)).foregroundStyle(.white).frame(width: 18, height: 18).background(.black.opacity(0.6), in: Circle()).frame(maxWidth: .infinity, alignment: .topTrailing).padding(4) }
                 if list.contains(where: \.kept) { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(HV.lime).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(5) }
             }.aspectRatio(3 / 4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.ltPlain)
     }
 
     private func monthButton(_ icon: String, _ d: Int) -> some View {
@@ -420,7 +420,7 @@ struct MEDayFull: View {
         return ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
             HStack {
-                Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.12), in: Circle()) }.buttonStyle(.plain)
+                Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.12), in: Circle()) }.buttonStyle(.ltPlain)
                 Spacer()
                 VStack(spacing: 3) {
                     Text(f.string(from: day)).font(Typo.ui(900, 22)).foregroundStyle(.white)
@@ -429,7 +429,7 @@ struct MEDayFull: View {
                 Spacer()
                 Button { if let cur { Haptics.play(.pop); if kept.contains(cur.id) { kept.remove(cur.id) } else { kept.insert(cur.id) }; onKeep(cur.id) } } label: {
                     Image(systemName: (cur.map { kept.contains($0.id) || $0.kept } ?? false) ? "star.fill" : "star").font(.system(size: 17)).foregroundStyle((cur.map { kept.contains($0.id) || $0.kept } ?? false) ? HV.lime : .white).frame(width: 44, height: 44).background(.white.opacity(0.12), in: Circle())
-                }.buttonStyle(.plain)
+                }.buttonStyle(.ltPlain)
             }.padding(.horizontal, 16).padding(.top, 56)
             TabView(selection: $page) {
                 ForEach(Array(shots.enumerated()), id: \.element.id) { i, s in

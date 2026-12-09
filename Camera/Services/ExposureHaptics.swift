@@ -84,6 +84,7 @@ final class ExposureHaptics {
         intensity: ClosedRange<Float> = Tuning.holdIntensity,
         sharpness: ClosedRange<Float> = Tuning.holdSharpness
     ) {
+        Haptics.noteRequest()   // 段階83:ボタンの 代わりの tick を 足さない
         guard isEnabled, let engine else { return }
         startEngineIfNeeded()
         do {
@@ -169,6 +170,7 @@ final class ExposureHaptics {
     /// → t=1350ms(光の球ができる瞬間)にTransientで弱く1回(0.5、鋭さ0.4)。
     /// speed は低電力モードの倍速。cancelHold() ですぐ止まる。
     func playLaunchMorning(speed: Double = 1) {
+        Haptics.noteRequest()
         guard isEnabled, let engine else { return }
         startEngineIfNeeded()
         let begin = 0.15 / speed, end = 1.35 / speed
@@ -270,6 +272,7 @@ final class ExposureHaptics {
     }
 
     private func play(events: [CHHapticEvent], curves: [CHHapticParameterCurve], label: String) {
+        Haptics.noteRequest()   // 段階83:ボタンの 代わりの tick を 足さない
         guard isEnabled, let engine else { return }
         startEngineIfNeeded()
         do {
@@ -595,17 +598,30 @@ enum Haptics {
     private(set) static var playedLog: [Kind] = []
     static var recordsPlays = false
 
+    /// 段階83:ボタンの「action が 何も 鳴らさなかった 時 だけ tick」(LTPressRules.fire)の ための 数。
+    /// play ・ pulse ・ 外の パターン(長押しの ramp ・ ひらく AHAP)が 呼ばれる たびに 1 ふえる
+    /// (設定 オフ ・ 間引き ・ 録画中で 実際には 鳴らなかった 時も ふえる = 意味の ある 振動を 呼んだ ボタンには tick を 足さない)
+    private(set) static var requestSerial = 0
+    /// Haptics.play を 通らない 振動(CHHaptic の パターンを 直に 鳴らす 所)が 呼ぶ
+    static func noteRequest() { requestSerial &+= 1 }
+    /// 直前に 鳴らしたのが ボタンの 代わりの tick(fallback)か。そうなら つぎの 意味の ある 振動を 40ms の 間引きで 消さない
+    private static var lastAnyWasFallback = false
+
     /// F-Z-08:アプリの 振動は ぜんぶ ここから(LTHaptics は 名前の 付けかえ だけ)。sharpness を 渡すと 粒の 鋭さを 上書き(絞りの 1/5段)
-    static func play(_ kind: Kind, gap: TimeInterval? = nil, intensity: Float = 1, sharpness: Float? = nil) {
+    /// fallback = 段階83 の ボタンの 代わりの tick(LTPressRules.fire だけが true に する)。
+    /// 40ms の 間引きは 同じ だが、fallback の あと すぐ 来た 意味の ある 振動(onChange ・ 出た 画面の onAppear)は 消さない
+    static func play(_ kind: Kind, gap: TimeInterval? = nil, intensity: Float = 1, sharpness: Float? = nil, fallback isFallback: Bool = false) {
+        requestSerial &+= 1
         guard isEnabled, !isMuted else { return }
         // アプリが うしろに いる 時は 鳴らさない(テストでは 判定しない)
         if !recordsPlays, UIApplication.shared.applicationState == .background { return }
         if kind.isTouchTier, AppHapticsSetting.level == .normal { return }
         let now = Date()
-        if now.timeIntervalSince(lastAny) < globalGap { return }
+        if now.timeIntervalSince(lastAny) < globalGap, isFallback || !lastAnyWasFallback { return }
         if let gap = gap ?? Tuning.gaps[kind], let previous = last[kind], now.timeIntervalSince(previous) < gap { return }
         last[kind] = now
         lastAny = now
+        lastAnyWasFallback = isFallback
         if recordsPlays { playedLog.append(kind); return }
         let scale = strength(kind, intensity: intensity, level: AppHapticsSetting.level)
         if playMoved(kind, scale: scale) { return }
@@ -622,6 +638,7 @@ enum Haptics {
 
     /// 1回だけの 短い脈(強さ・鋭さを 指定)。動画の 録画中の 脈・「ピッ」に 使う
     static func pulse(intensity: Float, sharpness: Float) {
+        requestSerial &+= 1
         guard isEnabled else { return }
         let scale = AppHapticsSetting.scale
         if playCore([(0, intensity, sharpness)], scale: scale) { return }
@@ -636,7 +653,7 @@ enum Haptics {
     }
 
     /// 間引きの記録を消す(テスト用)
-    static func resetForTesting() { last = [:]; lastAny = .distantPast; playedLog = [] }
+    static func resetForTesting() { last = [:]; lastAny = .distantPast; lastAnyWasFallback = false; playedLog = [] }
 
     static func sharedEngine() -> CHHapticEngine? {
         startEngine()
@@ -802,6 +819,7 @@ final class HapticRamp {
 
     func start() {
         stop()
+        Haptics.noteRequest()   // 段階83:ボタンの 代わりの tick を 足さない
         guard Haptics.isEnabled else { return }
         level = 0
         if let engine = Haptics.sharedEngine() {

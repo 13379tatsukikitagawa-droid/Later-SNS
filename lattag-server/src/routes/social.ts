@@ -8,6 +8,7 @@ import { areFriends, canSeePins, canSeeProfile, dropFollowsBetween, isBlockedEit
 import { publicKeys, recentOf } from "../public.ts";
 import { hit, LIMITS, used } from "../limits.ts";
 import { notifyLater } from "../push.ts";
+import { deleteDmImages } from "./dm.ts";
 import { signedUrl } from "../signing.ts";
 import { CARD_H, CARD_MAX_BYTES, CARD_W, cardKey, deleteCards, jpegSize } from "../invite_card.ts";
 import { hideShotIfReported, isHideVote } from "../safety.ts";
@@ -69,6 +70,7 @@ async function settleCrossed(c: Ctx, me: string, to: string, myId: string, now: 
 async function breakFriendship(env: Env, a: string, b: string) {
   const [x, y] = pair(a, b);
   await env.DB.prepare("DELETE FROM friendships WHERE uid_a = ?1 AND uid_b = ?2").bind(x, y).run();
+  await deleteDmImages(env, "conv_id = ?1", convId(a, b));                                          // 段階82:DM の 写真(R2)も
   await env.DB.prepare("DELETE FROM messages WHERE conv_id = ?1").bind(convId(a, b)).run();         // 2人の DM は 両方から 消える
 }
 

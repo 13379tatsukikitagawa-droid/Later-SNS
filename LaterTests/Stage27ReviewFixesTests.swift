@@ -160,6 +160,6 @@ struct Stage27CommentModifierTests {
     func friendsFooter() {
         guard let src = Stage27Source.text("Today/V64/FriendsV68View.swift") else { return }
         #expect(!src.contains("名前で見つかるのは「名前で見つかる」がオンの人だけ"))
-        #expect(src.contains("Text(FriendSearchV170.exactNote)"))
+        #expect(src.contains("Text(FriendSearchV170.searchNote)"))
     }
 }

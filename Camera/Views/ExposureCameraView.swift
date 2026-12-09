@@ -114,7 +114,7 @@ struct ExposureCameraView: View {
                         Text("カメラを開けませんでした")
                             .font(.system(size: 20, weight: .bold))
                             .foregroundStyle(.white)
-                        Button("もう一度ためす") { camera.retry() }
+                        Button("もう一度ためす") { LTHaptics.play(.tap); camera.retry() }
                             .buttonStyle(.bordered)
                             .tint(.white)
                         Spacer()
@@ -374,7 +374,7 @@ struct ExposureCameraView: View {
                 .background(.ultraThinMaterial, in: Circle())
                 .background(Circle().fill(.black.opacity(0.22)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(pressStart != nil)
         .accessibilityLabel(presetTags == nil ? "閉じる" : "タグに戻る")
     }
@@ -421,7 +421,7 @@ struct ExposureCameraView: View {
             }
             .opacity(hidesPresetTags ? 0 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(presetTags == nil || pressStart != nil)
         .accessibilityLabel("タグ\(shown.joined(separator: "、"))。タップでタグ画面に戻る")
     }

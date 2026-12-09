@@ -2,7 +2,9 @@ import type { Env } from "./types.ts";
 import { iso } from "./types.ts";
 import { deleteCards } from "./invite_card.ts";
 import { pruneRateHits } from "./limits.ts";
+import { backfillNameKeys } from "./namesearch.ts";
 import { flushNightQueue } from "./push.ts";
+import { deleteDmImages } from "./routes/dm.ts";
 
 // 毎時 5分。ひらかなかった 写真は 24:00 に 消え、7日を すぎた 写真・DM は 本当に 消える。
 export async function runCron(env: Env, now: Date): Promise<Record<string, number>> {
@@ -27,7 +29,8 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   // 7日を すぎた 写真(ピン・のこしている 間・カバーに して いる 写真は 除く)
   // 質問2 の 答え待ち:のせて いない(自分だけ・ひらいただけ)カバーも 今は 消さない(データを 失わない)。だれにも 見せないのは coverOf / coverForViewer が 守る
   out.expired = await del(((await env.DB.prepare("SELECT id, full_key, blur_key, video_key FROM shots WHERE state != 'deleted' AND expires_at <= ?1 AND pinned_at IS NULL AND (kept_until IS NULL OR kept_until <= ?1) AND id NOT IN (SELECT cover_shot_id FROM users WHERE cover_shot_id IS NOT NULL)").bind(t).all<any>()).results ?? []));
-  // 7日を すぎた DM は D1 から 消す
+  // 7日を すぎた DM は D1 から 消す(段階82:写真は 先に R2 から)
+  out.messageImages = await deleteDmImages(env, "expires_at <= ?1", t);
   out.messages = Number((await env.DB.prepare("DELETE FROM messages WHERE expires_at <= ?1").bind(t).run()).meta?.changes ?? 0);
   // deleted から 30日
   out.purged = Number((await env.DB.prepare("DELETE FROM shots WHERE state = 'deleted' AND deleted_at <= ?1").bind(iso(new Date(now.getTime() - 30 * 86_400_000))).run()).meta?.changes ?? 0);
@@ -36,6 +39,7 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   if (goneInv.length) await deleteCards(env, goneInv.map((r) => r.code));
   out.inviteCards = goneInv.length;
   await env.DB.prepare("DELETE FROM invites WHERE expires_at <= ?1").bind(t).run();
+  out.nameKeys = await backfillNameKeys(env).catch(() => 0);                       // 0014:前から いる 人の 名前の さがす 形(埋まれば 0)
   await pruneRateHits(env, now).catch(() => {});                                  // 回数の 窓ごとに 古い 行を 消す(片づけの しっぱいで 本体を 止めない)
   // 段階52:夜(0:00〜9:00)に ためた 申請 ・ 友だちに なった ・ フォローの 通知を、9:00 すぎの 回で 1人 1通に まとめて 送る
   out.nightDigest = await flushNightQueue(env, now).catch((e) => { console.error(JSON.stringify({ r: "night_digest_err", msg: String(e?.message ?? e).slice(0, 120) })); return 0; });

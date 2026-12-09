@@ -27,6 +27,8 @@ enum DirectMessages {
         let createdAt: Date
         /// サーバーの 時刻の 字(次に 読む 時の `after`)。見本は 空
         var stamp: String = ""
+        /// 段階82:写真の 1通(text は 空)。nil = 字 だけ
+        var photo: Photo? = nil
     }
 
     /// 2人で 同じ 部屋の ID(順番に よらない ・ サーバーの convId と 同じ 形)
@@ -75,10 +77,10 @@ enum DirectMessages {
 
     // MARK: サーバーの 形
 
-    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String }
+    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String; var image: WireImage? = nil }
 
     static func message(_ w: Wire, other: String) -> Message {
-        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt)
+        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt, photo: photo(w.image))
     }
 
     /// サーバーの 時刻(`toISOString()` = 小数 3けた + Z)
@@ -106,7 +108,8 @@ enum DirectMessages {
     // MARK: 読む ・ 送る
 
     enum Load: Equatable { case messages([Message]), gone, failed }
-    enum Sent: Equatable { case sent(Message), gone, limited, failed }
+    /// rejected = 段階82:この 写真は 送れない(形 ・ 大きさ)。もう一度 しても 同じ
+    enum Sent: Equatable { case sent(Message), gone, limited, rejected, failed }
 
     /// 読む 結果の 分け方(404 = 友だち でない ・ ブロック ・ 退会 → 会話は ない)
     static func load(error: Error) -> Load { (error as? LattagAPI.Failure)?.status == 404 ? .gone : .failed }
@@ -185,7 +188,27 @@ final class DirectMessageInbox {
         readAt = defaults.dictionary(forKey: Self.readKey) as? [String: String] ?? [:]
     }
 
-    struct Conversation: Decodable, Equatable { let uid: String; let lastAt: String }
+    /// 1人との 会話の 最後(GET /v1/dm)。段階82:名前 ・ 最後の 1行 ・ 最後が 相手か ・ 写真か ・ 顔(お知らせの「メッセージ」の 行)
+    struct Conversation: Decodable, Equatable {
+        let uid: String
+        let lastAt: String
+        var name: String? = nil
+        var handle: String? = nil
+        var preview: String? = nil
+        /// "me" | "them"(古い サーバーは nil = 相手 と みなす)
+        var from: String? = nil
+        var image: Bool? = nil
+        var avatarUrl: String? = nil
+
+        /// 最後の 1行(写真 だけ =「写真」)
+        var previewText: String {
+            if image == true, (preview ?? "").isEmpty { return LTCopy.s82ChatPhoto }
+            return preview ?? ""
+        }
+    }
+
+    /// 段階82:さいごに 読んだ 会話の 一覧(新しい 順)
+    private(set) var conversations: [Conversation] = []
 
     func refresh() async {
         guard DirectMessages.isEnabled else { return }
@@ -194,9 +217,21 @@ final class DirectMessageInbox {
         apply(r.conversations)
     }
 
-    func apply(_ list: [Conversation]) { lastAt = Dictionary(list.map { ($0.uid, $0.lastAt) }, uniquingKeysWith: max) }
+    func apply(_ list: [Conversation]) {
+        lastAt = Dictionary(list.map { ($0.uid, $0.lastAt) }, uniquingKeysWith: max)
+        lastFromMe = Set(list.filter { $0.from == "me" }.map(\.uid))
+        conversations = list.sorted { $0.lastAt > $1.lastAt }
+    }
 
-    func isUnread(_ uid: String) -> Bool { DirectMessageUnread.isUnread(lastAt: lastAt[uid], readAt: readAt[uid]) }
+    /// 最後の 発言が 自分(ほかの 端末で 送った 時も 未読に しない)
+    private var lastFromMe: Set<String> = []
+
+    func isUnread(_ uid: String) -> Bool { !lastFromMe.contains(uid) && DirectMessageUnread.isUnread(lastAt: lastAt[uid], readAt: readAt[uid]) }
+
+    /// 段階82:まだ 読んで いない 会話(お知らせの「メッセージ」の 行 ・ 新しい 順)
+    var unreadConversations: [Conversation] { conversations.filter { isUnread($0.uid) } }
+    /// 段階82:ベルの 数に 足す(読んで いない 会話の 数 ・ 1人 = 1)
+    var unreadCount: Int { unreadConversations.count }
 
     /// この 時刻 まで 読んだ(画面に 出した ・ 自分が 送った)。前より 古い 時刻では もどさない
     func markRead(_ uid: String, stamp: String) {
@@ -208,6 +243,7 @@ final class DirectMessageInbox {
     /// ブロック ・ 友だちを やめた:その 人の 印を 消す
     func forget(_ uid: String) {
         lastAt[uid] = nil
+        conversations.removeAll { $0.uid == uid }
         readAt[uid] = nil
         defaults.set(readAt, forKey: Self.readKey)
     }

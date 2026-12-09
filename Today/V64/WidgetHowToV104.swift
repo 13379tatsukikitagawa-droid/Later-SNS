@@ -78,7 +78,7 @@ struct WidgetHowToV104: View {
             } else {
                 Button { Haptics.play(.click); onBack() } label: { Text("Lattagにもどる").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             }
-            Button { Haptics.play(.tick); restart() } label: { Text("もういちど").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.plain)
+            Button { Haptics.play(.tick); restart() } label: { Text("もういちど").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.ltPlain)
         }
         .padding(.horizontal, 24).padding(.bottom, 10)
     }

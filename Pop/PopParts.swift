@@ -52,12 +52,22 @@ struct ChekiFrame<Photo: View>: View {
 }
 
 /// 押すと 0.93 へ 縮む(0.08秒)→ はなすと ばねで もどる(0.38 / 0.55)。Reduce Motion では 縮むだけ(跳ねない)。
-struct PopPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire。PopButton は .pop を 自分で 鳴らす ので 足さない)
+struct PopPressStyle: PrimitiveButtonStyle {
+    var haptic: LTHaptics.Moment? = .tap
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
-            .animation(configuration.isPressed ? .easeOut(duration: 0.08) : (reduceMotion ? .easeOut(duration: 0.1) : .spring(response: 0.38, dampingFraction: 0.55)), value: configuration.isPressed)
+        configuration.ltTap(haptic) { label, pressed in PopPressBody(label: label, pressed: pressed) }
+    }
+}
+
+private struct PopPressBody: View {
+    let label: ButtonStyleConfiguration.Label
+    let pressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        label
+            .scaleEffect(pressed ? 0.93 : 1)
+            .animation(pressed ? .easeOut(duration: 0.08) : (reduceMotion ? .easeOut(duration: 0.1) : .spring(response: 0.38, dampingFraction: 0.55)), value: pressed)
     }
 }
 

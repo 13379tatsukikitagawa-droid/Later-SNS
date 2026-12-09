@@ -67,14 +67,18 @@ struct HVIcon: View {
 
 // MARK: - ガラスの ふち(光の 向きで 動く)
 
-struct HVPress: ButtonStyle {
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct HVPress: PrimitiveButtonStyle {
     var scale: CGFloat = 0.9
     var onPress: ((Bool) -> Void)? = nil
+    var haptic: LTHaptics.Moment? = .tap
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: configuration.isPressed)
-            .onChange(of: configuration.isPressed) { _, v in onPress?(v) }
+        configuration.ltTap(haptic) { label, pressed in
+            label
+                .scaleEffect(pressed ? scale : 1)
+                .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
+                .onChange(of: pressed) { _, v in onPress?(v) }
+        }
     }
 }
 

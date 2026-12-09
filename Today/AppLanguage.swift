@@ -68,7 +68,7 @@ struct LanguageSheet: View {
             .frame(height: 52)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

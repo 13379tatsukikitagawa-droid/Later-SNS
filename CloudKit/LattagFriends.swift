@@ -3,7 +3,8 @@ internal import Combine
 
 /// Friend・申請・プロフィール・ブロック・ミュート・通報を lattag-server につなぐ(DEBUG の API モードだけ。Release は 何も しない)。
 /// この モードでは 人の ID は **サーバーの uid**(CloudKit の 記録名では ない)。
-/// 探せるのは @ID の 完全一致だけ(名簿を 抜かれない 設計)。名前での 検索は しない。
+/// 探す:Friends の 検索欄は 名前 か @ID(`GET /v1/users/search` ・ 0014)。名前 ・ @ID の 前方一致は「名前で 見つかる」が オンの 人 だけ、
+/// @ID ぴったりは いつでも。リンク ・ QR からは 今までどおり @ID の 完全一致(`lookup`)。
 enum LattagFriends {
     struct Tag: Decodable { let t: String? }
     struct User: Decodable, Identifiable {
@@ -11,6 +12,8 @@ enum LattagFriends {
         var relation: String?; var since: String?
         /// 段階47:相手が 公開垢なら "public"(無い = 鍵)・ フォロー中なら true(無い = false)。古い サーバーは 送らない
         var visibility: String? = nil; var following: Bool? = nil
+        /// 0014:名前 か @ID で さがした 時 だけ。"exact"(@ID ぴったり)・ "handle"(@ID の 前方一致)・ "name"
+        var match: String? = nil
         var id: String { uid }
         var tagNames: [String] { (tags ?? []).compactMap(\.t) }
     }
@@ -90,12 +93,39 @@ enum LattagFriends {
         catch { return .failed }
     }
 
-    /// @ID らしい 入力か(英数字だけ・@つき)。名前(日本語など)は ID では ない → 「@ID で さがして ください」
+    // MARK: 名前 か @ID で さがす(0014)
+
+    enum PeopleSearch { case users([User]), tooShort, limited, failed }
+    /// 最大 20人(自分 ・ ブロック ・ 名前で 見つからない 人は サーバーが 外す)。短すぎる 入力は サーバーも 数えない(tooShort)
+    static func search(_ raw: String) async -> PeopleSearch {
+        struct R: Decodable { let users: [User]; let tooShort: Bool? }
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return .tooShort }
+        do {
+            let r = try await LattagAPI.get("/v1/users/search", query: ["q": q], as: R.self)
+            return r.tooShort == true ? .tooShort : .users(r.users)
+        } catch let f as LattagAPI.Failure { return f.status == 429 ? .limited : .failed }
+        catch { return .failed }
+    }
+
+    /// 「名前で 見つかる」(サーバーの 値 ・ 読めなければ nil)
+    static func discoverable() async -> Bool? {
+        struct R: Decodable { let discoverable: Bool }
+        guard on else { return nil }
+        return try? await LattagAPI.get("/v1/me/discoverable", as: R.self).discoverable
+    }
+    /// 「名前で 見つかる」を 変える(通った = true)
+    static func setDiscoverable(_ value: Bool) async -> Bool {
+        struct R: Decodable { let discoverable: Bool }
+        guard on else { return false }
+        return (try? await LattagAPI.send("PUT", "/v1/me/discoverable", json: ["discoverable": value], as: R.self))?.discoverable == value
+    }
+
+    /// @ID らしい 入力か(英数字だけ・@つき)。リンク ・ QR の @ID の 完全一致(`lookup`)だけで 使う
     static func isIDLike(_ raw: String) -> Bool {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return !q.isEmpty && (q.hasPrefix("@") || q.unicodeScalars.allSatisfy { $0.isASCII })
     }
-    static let nameSearchNote = String(localized: "@ID で さがして ください")
 
     // MARK: プロフィール・ピン
 

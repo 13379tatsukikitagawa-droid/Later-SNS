@@ -287,7 +287,7 @@ struct NotifAskSheetV111: View {
             PopButton(title: String(localized: "オンにする"), kind: .lime) { onOK() }.padding(.horizontal, 20)
             Button { Haptics.play(.tick); onLater() } label: {
                 Text("あとで").font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity).frame(height: 44)
-            }.buttonStyle(.plain).padding(.bottom, 10)
+            }.buttonStyle(.ltPlain).padding(.bottom, 10)
         }
         .frame(maxWidth: .infinity)
         .background(Color(hex: "151517").ignoresSafeArea())

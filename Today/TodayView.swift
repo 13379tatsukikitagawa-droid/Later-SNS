@@ -497,7 +497,7 @@ struct TodayView: View {
                         Button { LTHaptics.play(.tap); postedBand = nil; shareCardRequest = band } label: {
                             HStack(spacing: 4) { Text("ストーリーにも"); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)) }
                                 .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white).frame(minHeight: 44)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.ltPlain)
                         Button { LTHaptics.play(.tap); withAnimation(.easeIn(duration: 0.2)) { postedBand = nil } } label: {
                             Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 44, height: 44)
                         }.accessibilityLabel("とじる")

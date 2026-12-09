@@ -98,9 +98,16 @@ import SwiftData
 
 /// DEBUG「友だちに なった ことが 見える」確認用(起動引数 `-debugRoute friendnotice165 -devUID sim_…`)。dev サーバーの 本物の 部品を つかう。
 ///  `-debugV165Mode search -debugV165Seed <ID>`:@ID 検索(本物の 検索欄 = FriendsV68View)
+///  `-debugV165Mode namesearch -debugV165Seed たつ`:名前 か @ID の 検索(見本の 4人 ・ 通信 しない。`zzz` で 見つからない)
 ///  `-debugV165Mode invite -debugV165Code <コード>`:招待リンクを ひらいた 側の カード(本物の InviteLinkSheetV153)
 ///  `-debugV165Mode announce`:Friend 一覧を 取りなおして「〇〇と友だちになりました」を 出す(`-debugV165Reset YES` で 控えを 消す)
 struct FriendNoticeDebugV165: View {
+    /// 名前 か @ID の 検索の 見本(申請 ・ 承認 ・ 申請中 ・ 友だち)
+    static let nameSamples: [UserDirectoryService.Hit] = [("北川たつき", "tatsuki_k", "none", UserDirectoryService.Hit.Kind.name), ("タツヤ", "tatsuya.m", "incoming", .name), ("たつみ", "tatsumi_22", "requested", .name), ("Tatsuo", "tatsuo", "none", .name)].map { n, h, r, k in
+        var p = UserDirectoryService.DirectoryProfile(id: LattagFriends.uuid(for: "sim_" + h), name: n, username: h, bio: "", avatarData: nil, cloudKitUserRecordName: "sim_" + h)
+        p.relation = r
+        return .init(profile: p, kind: k)
+    }
     @State private var toast: String?
     @State private var roster: [String] = []
     private var mode: String { UserDefaults.standard.string(forKey: "debugV165Mode") ?? "announce" }
@@ -112,6 +119,9 @@ struct FriendNoticeDebugV165: View {
             case "search":
                 // F-D-22:本物の 検索欄(Friends の 上)に @ID を 入れて「検索」を 押した 所
                 FriendsV68View(myName: "じぶん", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "")
+                    .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
+            case "namesearch":
+                FriendsV68View(myName: "じぶん", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "たつ", debugSearchHits: Self.nameSamples)
                     .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
             case "invite":
                 InviteLinkSheetV153(code: UserDefaults.standard.string(forKey: "debugV165Code") ?? "")

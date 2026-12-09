@@ -97,13 +97,17 @@ struct Stage53DesignSystemTests {
         #expect(R.animation(reduceMotion: false) == LTMotion.tap)
     }
 
-    @Test("振動は 押された 時(action)に 1回 → action の 順 ・ nil なら action だけ ・ 既定は tap")
+    @Test("振動は 押された 時(action)に 1回:段階83 で action → 何も 鳴らさなかった 時 だけ tap ・ nil なら action だけ ・ 既定は tap")
     func pressHapticOnce() {
         var log: [String] = []
-        LTPressRules.fire(haptic: .tap, play: { log.append("haptic:\($0)") }) { log.append("action") }
-        #expect(log == ["haptic:\(LTHaptics.Moment.tap)", "action"])
+        var serial = 0
+        LTPressRules.fire(haptic: .tap, serial: { serial }, play: { log.append("haptic:\($0)") }) { log.append("action") }
+        #expect(log == ["action", "haptic:\(LTHaptics.Moment.tap)"])
         log = []
-        LTPressRules.fire(haptic: nil, play: { log.append("haptic:\($0)") }) { log.append("action") }
+        LTPressRules.fire(haptic: .tap, serial: { serial }, play: { log.append("haptic:\($0)") }) { serial += 1; log.append("action") }
+        #expect(log == ["action"])
+        log = []
+        LTPressRules.fire(haptic: nil, serial: { serial }, play: { log.append("haptic:\($0)") }) { log.append("action") }
         #expect(log == ["action"])
         #expect(LTPressStyle().haptic == .tap)
         #expect(LTPressStyle(.card, haptic: nil).haptic == nil)

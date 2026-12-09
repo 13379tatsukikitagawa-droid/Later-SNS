@@ -109,7 +109,7 @@ enum UserDirectoryService {
         case notFound
         case mine          // 自分の ID
         case failed        // つながらない・回数の 上限
-        case notID         // @ID では ない 字(名前など。名前で さがすかは 未決定 = 質問28)
+        case notID         // @ID では ない 字(リンク ・ QR の @ID)/ Friends の 検索欄では 短すぎる 字(英数字 1字)
     }
 
     /// F-D-06:Friends の 検索欄(キーボードの「検索」を 押した 時だけ)。`myHandle` = 自分の @ID(打った ID と 同じなら 通信しない)
@@ -120,6 +120,41 @@ enum UserDirectoryService {
         if LattagFriends.on { return await apiOutcome(q) }
         let hits = await searchUsers(q, blocked: blocked, myRecordName: myRecordName)
         return hits.isEmpty ? .notFound : .hits(hits)
+    }
+
+    /// 質問28 = B(名前でも さがす):Friends の 検索欄。名前 か @ID(API = `GET /v1/users/search` ・ 最大 20人)。
+    /// 自分の @ID ぴったりは 通信せず `.mine`。短すぎる(英数字 1字)は `.notID`。0人は `.notFound`
+    static func peopleOutcome(_ raw: String, blocked: Set<String> = [], myRecordName: String? = nil, myHandle: String = "") async -> SearchOutcome {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return .notFound }
+        if !myHandle.isEmpty && HandleRules.normalize(q) == HandleRules.normalize(myHandle) { return .mine }
+        guard PeopleSearchRules.longEnough(q) else { return .notID }
+        guard LattagFriends.on else {
+            let hits = await searchUsers(q, blocked: blocked, myRecordName: myRecordName)
+            return hits.isEmpty ? .notFound : .hits(hits)
+        }
+        switch await LattagFriends.search(q) {
+        case .users(let users):
+            let shown = users.filter { $0.relation != "me" && !blocked.contains($0.uid) }
+            guard !shown.isEmpty else { return .notFound }
+            return .hits(await withTaskGroup(of: (Int, Hit).self) { g in          // 顔は いっしょに 読む(キャッシュ あり)
+                for (i, u) in shown.enumerated() { g.addTask { (i, await apiHit(u)) } }
+                var out: [(Int, Hit)] = []
+                for await x in g { out.append(x) }
+                return out.sorted { $0.0 < $1.0 }.map(\.1)
+            })
+        case .tooShort: return .notID
+        case .limited, .failed: return .failed
+        }
+    }
+
+    /// サーバーの 1人 → 検索の 1行(`cloudKitUserRecordName` = サーバーの uid)
+    private static func apiHit(_ u: LattagFriends.User) async -> Hit {
+        var data: Data?
+        if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: FriendFeedStore.avatarKey(.init(uid: u.uid, handle: u.handle, name: u.name, avatarUrl: s)), url: url) { data = img.jpegData(compressionQuality: 0.7) }
+        var p = DirectoryProfile(id: LattagFriends.uuid(for: u.uid), name: u.name, username: u.handle, bio: "", avatarData: data, cloudKitUserRecordName: u.uid)
+        p.relation = u.relation
+        return Hit(profile: p, kind: PeopleSearchRules.kind(match: u.match))
     }
 
     private static func apiOutcome(_ raw: String) async -> SearchOutcome {

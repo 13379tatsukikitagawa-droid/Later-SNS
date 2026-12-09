@@ -1,15 +1,17 @@
 import type { Env } from "./types.ts";
-import { sendPushDetailed } from "./apns.ts";
+import { sendPushDetailed, type PushNote } from "./apns.ts";
 import { wantsPush } from "./prefs.ts";
 import { copy } from "./copy.ts";
-import { userRow } from "./profile.ts";
+import { userRow, type UserRow } from "./profile.ts";
+import { signedUrl } from "./signing.ts";
 import type { Ctx } from "./util.ts";
 import { iso } from "./types.ts";
 import { isShootingWindow } from "./clock.ts";
 import { areFriends, isBlockedEither } from "./policy.ts";
 
 // 通知は 6つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた / Trip に 招待された(段階80)。
-// 文面に 写真・場所・DM の 本文を 入れない(ロック画面で 人に 読まれない ように)。
+// 文面に 写真・場所を 入れない。DM だけは 段階82 から 本文を 入れる(ほかの メッセージアプリと 同じ ・ 本人の 希望 ・ v103 の「本文なし」を 上書き)。
+// DM の 通知は 題 = 相手の 名前 ・ 本文 = メッセージ(200字まで ・ 写真は「写真」)・ 相手ごとに まとめる ・ mutable-content で 端末の 拡張が 相手の 顔を つける。
 export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite";
 
 // 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
@@ -26,8 +28,8 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
 export const NIGHT_DIGEST_KIND = "night_digest";
 export type SentKind = PushKind | typeof NIGHT_DIGEST_KIND;
 
-/** テスト用:通知の 送り先を 差しかえる(本番では 使わない)。fromUid = 押した 時に 開く 相手(F-F-09) */
-let sink: ((toUid: string, kind: SentKind, fromName: string, fromUid?: string) => void) | null = null;
+/** テスト用:通知の 送り先を 差しかえる(本番では 使わない)。fromUid = 押した 時に 開く 相手(F-F-09)・ note = 端末に 送る 中身 */
+let sink: ((toUid: string, kind: SentKind, fromName: string, fromUid?: string, note?: PushNote) => void) | null = null;
 export function setPushSink(f: typeof sink) { sink = f; }
 
 /**
@@ -50,24 +52,46 @@ export async function healDeviceEnv(env: Env, uid: string, token: string, claime
   return true;
 }
 
-export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string, fromUid?: string, now: Date = new Date()): Promise<void> {
+/** 段階82:DM の 通知に 足す 物(文 ・ まとめる 単位 ・ 拡張を 通す ・ 拡張が 読む 名前と 顔) */
+export interface PushExtra { text?: { title: string; body: string }; threadId?: string; mutable?: boolean; data?: Record<string, string> }
+
+/** 段階82:DM の 通知の 本文の 上限(字 ・ 絵文字も 1字) */
+export const DM_PUSH_MAX = 200;
+
+/** 段階82:DM の 通知の 文。題 = 相手の 名前 ・ 本文 = メッセージ(200字で 切って「…」)・ 写真 だけ = 「写真」 */
+export function dmPushText(name: string, text: string | null): { title: string; body: string } {
+  const t = (text ?? "").trim();
+  if (!t) return { title: name, body: copy("push.dmPhoto") };
+  const chars = Array.from(t);
+  return { title: name, body: chars.length > DM_PUSH_MAX ? chars.slice(0, DM_PUSH_MAX - 1).join("") + "…" : t };
+}
+
+/** 段階82:DM の 通知の 中身(相手ごとに まとめる ・ 拡張が 顔を つける)。顔の URL は 10分の 署名つき(アイコンが 無い 人は 入れない) */
+export async function dmPushExtra(env: Env, from: UserRow | null, fromUid: string, text: string | null, now: Date): Promise<PushExtra> {
+  const name = from?.display_name ?? "Friend";
+  const avatar = from?.avatar_key ? await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, from.avatar_key, now) : null;
+  return { text: dmPushText(name, text), threadId: `dm.${fromUid}`, mutable: true, data: { senderName: name, ...(avatar ? { senderAvatar: avatar } : {}) } };
+}
+
+export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string, fromUid?: string, now: Date = new Date(), extra?: PushExtra): Promise<void> {
   if (!(await wantsPush(env, toUid, kind))) return;                       // F-G-02:設定で オフに した 種類は 送らない
   // 段階52:夜は ためる(同じ 人 ・ 同じ 種類は 1つ)。9:00 すぎの cron(flushNightQueue)が 送る
   if (nightHold && fromUid && NIGHT_HOLD_KINDS.has(kind) && !isShootingWindow(now, await tzOfUser(env, toUid))) {
     await env.DB.prepare("INSERT OR IGNORE INTO push_queue (to_uid, kind, from_uid, created_at) VALUES (?1,?2,?3,?4)").bind(toUid, kind, fromUid, iso(now)).run();
     return;
   }
-  await deliver(env, toUid, kind, PUSH_TEXT[kind](fromName), fromName, fromUid);
+  await deliver(env, toUid, kind, extra?.text ?? PUSH_TEXT[kind](fromName), fromName, fromUid, extra);
 }
 
 /** 端末に 送る(テストでは sink へ)。text は もう 文に した 物 */
-async function deliver(env: Env, toUid: string, kind: SentKind, text: { title: string; body: string }, fromName: string, fromUid?: string): Promise<void> {
-  if (sink) { sink(toUid, kind, fromName, fromUid); return; }
+async function deliver(env: Env, toUid: string, kind: SentKind, text: { title: string; body: string }, fromName: string, fromUid?: string, extra?: PushExtra): Promise<void> {
+  const note: PushNote = { ...text, kind, fromUid, ...(extra?.threadId ? { threadId: extra.threadId } : {}), ...(extra?.mutable ? { mutable: true } : {}), ...(extra?.data ? { data: extra.data } : {}) };
+  if (sink) { sink(toUid, kind, fromName, fromUid, note); return; }
   const rows = await env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(toUid).all<{ token: string; env: string }>();
   // F-D-17:端末ごとに 同時に 送る(1台ずつ 待たない)。1台の しっぱいで ほかを 止めない
   await Promise.all((rows.results ?? []).map(async (d) => {
     try {
-      const r = await sendPushDetailed(env, d, { ...text, kind, fromUid });
+      const r = await sendPushDetailed(env, d, note);
       console.log(JSON.stringify({ r: "push", kind, to: toUid.slice(0, 6), env: d.env, result: r.result, reason: r.reason, status: r.status }));      // 届いたか あとで 見られる(トークンは 出さない)
       if (r.result === "gone") await env.DB.prepare("DELETE FROM devices WHERE uid = ?1 AND token = ?2").bind(toUid, d.token).run();
       // 申告と ちがう 宛先で 通った(開発用 ↔ 本番用)→ 次から 正しい 宛先に する
@@ -87,9 +111,14 @@ export function pushErrorLine(kind: string, e: unknown): string {
  * F-D-17:通知は 返事の あとに 送る(押した 人を APNs の 遅さで 待たせない)。
  * Worker では waitUntil で 後ろに 回す。executionCtx が ない 所(テスト)では その場で 待つ。
  */
-export async function notifyLater(c: Ctx, toUid: string, kind: PushKind, fromUid: string): Promise<void> {
+export async function notifyLater(c: Ctx, toUid: string, kind: PushKind, fromUid: string, opts: { dmText?: string | null } = {}): Promise<void> {
   const job = (async () => {
-    try { await notify(c.env, toUid, kind, (await userRow(c.env, fromUid))?.display_name ?? "Friend", fromUid, nowOf(c)); }
+    try {
+      const now = nowOf(c), from = await userRow(c.env, fromUid);
+      // 段階82:DM は 本文 ・ 相手の 名前と 顔(写真 だけの 1通は dmText = null →「写真」)
+      const extra = kind === "dm" && "dmText" in opts ? await dmPushExtra(c.env, from, fromUid, opts.dmText ?? null, now) : undefined;
+      await notify(c.env, toUid, kind, from?.display_name ?? "Friend", fromUid, now, extra);
+    }
     catch (e) { console.error(pushErrorLine(kind, e)); }                   // 通知の しっぱいで 本体を こわさない ・ 1行 のこす
   })();
   let ctx: { waitUntil(p: Promise<unknown>): void } | null = null;

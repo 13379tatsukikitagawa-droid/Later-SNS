@@ -61,7 +61,7 @@ private struct ShotVideoPlayerView: View {
                         Image(systemName: "play.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink)
                             .frame(width: 60, height: 60).background(Color.black.opacity(0.5), in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ltPlain)
                     .accessibilityLabel(LTCopy.videoPlayA11y)
                 }
             }
@@ -73,7 +73,7 @@ private struct ShotVideoPlayerView: View {
                             .frame(width: 30, height: 30).background(Color.black.opacity(0.5), in: Circle())
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ltPlain)
                     .padding(controlPadding)
                     .transition(.opacity)
                     .accessibilityLabel(model.soundOn ? LTCopy.videoSoundOffA11y : LTCopy.videoSoundOnA11y)

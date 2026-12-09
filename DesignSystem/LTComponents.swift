@@ -174,6 +174,23 @@ enum PersonRowRules {
     static func limeID<ID>(_ ids: [ID]) -> ID? { ids.first }
 }
 
+/// 段階82:人の 行の 字の 大きさ(ふつう = 16 / 12.5 ・ お知らせ = 17 / 15)。並べる 側が `.environment(\.personRowMetrics, .inbox)` で 変える
+struct PersonRowMetrics: Equatable {
+    var nameSize: CGFloat
+    var subSize: CGFloat
+    var minHeight: CGFloat
+    static let standard = PersonRowMetrics(nameSize: PersonRowRules.nameSize, subSize: PersonRowRules.subSize, minHeight: PersonRowRules.minHeight)
+    static let inbox = PersonRowMetrics(nameSize: 17, subSize: 15, minHeight: 72)
+}
+
+private struct PersonRowMetricsKey: EnvironmentKey { static let defaultValue = PersonRowMetrics.standard }
+extension EnvironmentValues {
+    var personRowMetrics: PersonRowMetrics {
+        get { self[PersonRowMetricsKey.self] }
+        set { self[PersonRowMetricsKey.self] = newValue }
+    }
+}
+
 /// 人の 行(1つ):顔(LTAvatar 44)・ 名前(16 heavy ink)・ 下の 1行(12.5 ink2)・ 共通の 友だちの 顔 ・ 右に 動き 1つ。
 /// 地は ぬらない(並べる 側が 線で 区切る)。onTap が あれば 左の かたまりを 押せる(.lt(.button))
 struct PersonRow<Trailing: View>: View {
@@ -191,6 +208,7 @@ struct PersonRow<Trailing: View>: View {
     /// 行を 押した 時(プロフィール)。nil = 押せない
     var onTap: (() -> Void)? = nil
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.personRowMetrics) private var metrics
 
     var body: some View {
         HStack(spacing: LTSpacing.m) {
@@ -203,20 +221,20 @@ struct PersonRow<Trailing: View>: View {
             }
             trailing()
         }
-        .frame(minHeight: PersonRowRules.minHeight)
+        .frame(minHeight: metrics.minHeight)
     }
 
     private var identity: some View {
         HStack(spacing: LTSpacing.m) {
             LTAvatar(name: name, id: id, image: image, size: avatarSize, ring: ring)
             VStack(alignment: .leading, spacing: 2) {
-                (nameText ?? Text(name)).font(LTFont.ui(PersonRowRules.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                (nameText ?? Text(name)).font(LTFont.ui(metrics.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 if let sub, !sub.isEmpty {
-                    Text(sub).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(sub).font(LTFont.ui(metrics.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if let note, !note.isEmpty {
-                    Text(note).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(note).font(LTFont.ui(metrics.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if !mutual.isEmpty { MutualFriendsV152(faces: mutual, facesOnly: true).padding(.top, 2) }
             }

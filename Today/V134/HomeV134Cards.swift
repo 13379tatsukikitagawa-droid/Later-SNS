@@ -36,7 +36,7 @@ struct YesterdayCardV134: View {
         .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         // F-Z-15:まだ 1枚も ひらいて いない 時は 叱らない(knock + ベールが 浮く)。ひらく 条件は カードの 1行(line1)
-        .onTapGesture { if opened > 0 { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }
+        .ltOnTap { if opened > 0 { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }   // 段階83:onOpen が 鳴らさなければ tick
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "自分のきのうを見る") { if opened > 0 { onOpen() } }
     }

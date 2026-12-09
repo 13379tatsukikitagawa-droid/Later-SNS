@@ -231,12 +231,12 @@ struct Stage57FriendsTests {
     func copyKeysUsed() throws {
         let keys = ["s57AgoNow", "s57AgoM", "s57AgoH", "s57AgoD", "s57FriendsMyID", "s57FriendsSetID", "s57FriendsCopyID", "s57FriendsEditID",
                     "s57FriendsMyQRA11y", "s57FriendsSendLink", "s57FriendsNoneToday", "s57FriendsTook", "s57FriendsNotYet",
-                    "s57FriendsPrefix", "s57FriendsMenuProfile", "s57FriendsMenuTrip", "s57FriendsRowHint", "s57CardToday", "s57CardCount",
+                    "s57FriendsMenuProfile", "s57FriendsMenuTrip", "s57FriendsRowHint", "s57CardToday", "s57CardCount",
                     "s57InboxBand", "s57InboxBandOff", "s57ProfileSealedTop", "s57ProfileSealedBottom", "s57InboxTrips", "s57InboxJoined", "s57ProfileSealed", "s57StatShots", "s57StatKept", "s57StatWaited",
                     "s57PublicRequestNote", "s57PublicFollowNote", "s57LinkMissing", "s57LinkMissingSub", "s57LinkShowMine"]
         let texts = [LTCopy.s57AgoNow, LTCopy.s57AgoM(n: "5"), LTCopy.s57AgoH(n: "2"), LTCopy.s57AgoD(n: "3"), LTCopy.s57FriendsMyID, LTCopy.s57FriendsSetID,
                      LTCopy.s57FriendsCopyID, LTCopy.s57FriendsEditID, LTCopy.s57FriendsMyQRA11y, LTCopy.s57FriendsSendLink,
-                     LTCopy.s57FriendsNoneToday, LTCopy.s57FriendsTook, LTCopy.s57FriendsNotYet, LTCopy.s57FriendsPrefix(id: "ab"),
+                     LTCopy.s57FriendsNoneToday, LTCopy.s57FriendsTook, LTCopy.s57FriendsNotYet,
                      LTCopy.s57FriendsMenuProfile, LTCopy.s57FriendsMenuTrip, LTCopy.s57FriendsRowHint, LTCopy.s57CardToday, LTCopy.s57CardCount(n: "1"),
                      LTCopy.s57InboxBand, LTCopy.s57InboxBandOff, LTCopy.s57ProfileSealedTop, LTCopy.s57ProfileSealedBottom, LTCopy.s57InboxTrips, LTCopy.s57InboxJoined, LTCopy.s57ProfileSealed, LTCopy.s57StatShots, LTCopy.s57StatKept,
                      LTCopy.s57StatWaited, LTCopy.s57PublicRequestNote, LTCopy.s57PublicFollowNote, LTCopy.s57LinkMissing, LTCopy.s57LinkMissingSub,

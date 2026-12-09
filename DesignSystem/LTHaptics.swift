@@ -41,6 +41,10 @@ enum LTHaptics {
     /// CHHaptic の success / warn に して 倍率を かけるのは、手ごたえが 変わるので 質問18 の あと。
     static func play(_ m: Moment) { Haptics.play(kind(for: m)) }
 
+    /// 段階83:ボタンの 代わりの 小さな 振動(LTPressRules.fire が action の あとに 1回 だけ 呼ぶ)。
+    /// ふつうの play と 同じ 入口(設定 ・ 40ms ・ 録画中)だが、この あと すぐ 来た 意味の ある 振動を 間引かない
+    static func playFallback(_ m: Moment) { Haptics.play(kind(for: m), fallback: true) }
+
     /// Moment → Haptics の 種類(1対1。同じ パターンを 別の 意味に 使わない)
     static func kind(for m: Moment) -> Haptics.Kind {
         switch m {

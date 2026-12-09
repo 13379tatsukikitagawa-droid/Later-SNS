@@ -40,7 +40,7 @@ struct RecapPlayer: View {
                 StoryTapZonesV134(playback: $playback, label: "Recap", value: spokenValue(t), onBack: { go(-1) }, onNext: { go(1) })
             }
             Button { Haptics.play(.tick); onClose() } label: { Image(systemName: "xmark").font(.system(size: 16, weight: .black)).foregroundStyle(.white).frame(width: 40, height: 40).background(.black.opacity(0.35), in: Circle()) }
-                .buttonStyle(.plain).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 78)
+                .buttonStyle(.ltPlain).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 78)
             if let toast { Text(toast).font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 130) }
         }
         .task {

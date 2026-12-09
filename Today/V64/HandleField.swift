@@ -57,7 +57,7 @@ struct HandleField: View {
                 HStack(spacing: 8) {
                     ForEach(altChips, id: \.self) { c in
                         // 段階77:候補は 1行(長い ID は 少し 縮める ・ 2行に 折らない)
-                        Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.plain)
+                        Button { Haptics.play(.tick); text = c } label: { Text(shortStatus ? "@\(c)" : c).font(Typo.label(12)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(lime).padding(.horizontal, 12).frame(minHeight: 44).background(lime.opacity(0.10), in: Capsule()) }.buttonStyle(.ltPlain)
                     }
                 }.transition(.opacity)
             }
@@ -94,7 +94,7 @@ struct HandleField: View {
                 if offline {
                     Button { Haptics.play(.tick); schedule(HandleRules.normalize(text)) } label: {
                         Text(LTCopy.handleOffline).font(Typo.ui(800, 13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44)
-                    }.buttonStyle(.plain).layoutPriority(1)
+                    }.buttonStyle(.ltPlain).layoutPriority(1)
                 } else { EmptyView() }
             }
         }
@@ -141,7 +141,7 @@ struct HandleField: View {
                     if offline {
                         Button { Haptics.play(.tick); schedule(HandleRules.normalize(text)) } label: {
                             Text(LTCopy.handleOffline).foregroundStyle(LTColor.ink2).frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.ltPlain)
                     } else { EmptyView() }
                 }
             }

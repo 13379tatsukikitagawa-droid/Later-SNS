@@ -3,12 +3,13 @@ import SwiftUI
 // 段階53(2-A):押した 時の 動きは これ 1つ(DESIGN_SPEC 5.3)。
 //  .button = ふつうの ボタン ・ 行(0.97)/ .card = カード ・ タイル ・ 写真(0.95)/ .icon = 丸い アイコン(0.92)/
 //  .ledge = 下に 色の 段が あり、押すと しずむ(CLAUDE.md「押せる 物は 下に 色の 段」・ 前の HVLedgePress と 同じ 形)。
-//  振動は ボタンが 本当に 押された 時(action が 動く 時)に 1回(既定は .tap = tick)。action の 中で もう一度 鳴らさない(2重に しない)。
+//  振動は ボタンが 本当に 押された 時(action が 動く 時)に 1回。段階83:action が 何も 鳴らさなかった 時 だけ 既定の .tap(= tick)を 足す
+//  (action が 成功 ・ シート などを 鳴らした 時は それ だけ ・ 2重に しない)。
 //  指が さわった 瞬間(isPressed が true に なった 時)には 鳴らさない:指が 外へ ずれた ・ スクロールに なった 時も
 //  isPressed は 1度 true に なるので、そこで 鳴らすと 動作の ない 振動に なる(DESIGN_SPEC 6.2 スクロール ・ 振動だけの 合図)。
 //  そのため 形は PrimitiveButtonStyle にして、中で ふつうの Button(システムの 押し方 ・ スクロールとの 切りわけ)を 作り、
-//  その action で 振動 → configuration.trigger() の 順に 呼ぶ。見た目(縮む ・ しずむ)は 中の ButtonStyle が isPressed で 動かす。
-//  action で 別の 意味の 振動(成功 ・ 失敗 など)を 鳴らす ボタンは haptic: nil に する。
+//  その action で configuration.trigger() → (鳴らなかった 時 だけ)振動 の 順に 呼ぶ。見た目(縮む ・ しずむ)は 中の ButtonStyle が isPressed で 動かす。
+//  haptic: nil は「何も 足さない」(振動を あとで 鳴らす ボタン:返事を 待って 成功 ・ 出た 画面が 鳴らす ・ 撮る など)。
 //  視差効果を減らす では 縮まず ・ しずまず、0.3秒の 不透明度 だけ(DESIGN_SPEC 5.1)。
 //  古い ButtonStyle(HVPress ・ PressScaleStyle ・ PressScaleV147 ・ PressShrinkStyle など)は 波2の 各組が これへ 置きかえる。
 
@@ -34,11 +35,21 @@ enum LTPressRules {
     /// 視差効果を減らす 時だけ 押して いる 間 うすく する(拡大 ・ はね ・ フラッシュの かわり)
     static func opacity(pressed: Bool, reduceMotion: Bool) -> Double { pressed && reduceMotion ? 0.72 : 1 }
 
-    /// 押された 時(action が 動く 時)だけ 呼ぶ:振動を 1回 → 本当の action。
-    /// 取り消した 押し(指が ずれた ・ スクロールに なった)では Button が action を 呼ばない ので、振動も 鳴らない
-    static func fire(haptic: LTHaptics.Moment?, play: (LTHaptics.Moment) -> Void = LTHaptics.play, trigger: () -> Void) {
-        if let haptic { play(haptic) }
+    /// 押された 時(action が 動く 時)だけ 呼ぶ。
+    /// 取り消した 押し(指が ずれた ・ スクロールに なった)では Button が action を 呼ばない ので、振動も 鳴らない。
+    /// 段階83(ほぼ すべての ボタンに 小さな 振動):先に 本当の action → action が 振動を 1つも 呼ばなかった 時 だけ haptic(既定 tick)を 1回。
+    /// action が 成功 ・ 失敗 ・ シャッター ・ シート などを 鳴らした ボタンには 足さない(1つの 操作に 1つ ・ 2重に しない ・ F-Z-08)。
+    /// 「呼んだ か」は Haptics.requestSerial(鳴らなかった 呼び出しも 数える)で 見る。haptic: nil = 何も 足さない
+    @MainActor
+    static func fire(haptic: LTHaptics.Moment?,
+                     serial: (() -> Int)? = nil,
+                     play: ((LTHaptics.Moment) -> Void)? = nil,
+                     trigger: () -> Void) {
+        let serial = serial ?? { Haptics.requestSerial }
+        let before = serial()
         trigger()
+        guard let haptic, serial() == before else { return }
+        if let play { play(haptic) } else { LTHaptics.playFallback(haptic) }
     }
 
     /// 動き:ふつうは LTMotion.tap、視差効果を減らす では LTMotion.reduced
@@ -116,5 +127,63 @@ extension PrimitiveButtonStyle where Self == LTPressStyle {
     /// `.buttonStyle(.lt(.card))` ・ `.buttonStyle(.lt(.button, haptic: nil))`
     static func lt(_ kind: LTPressStyle.Kind = .button, haptic: LTHaptics.Moment? = .tap) -> LTPressStyle {
         LTPressStyle(kind, haptic: haptic)
+    }
+}
+
+// MARK: - 段階83:ほかの 押す 形 ・ .plain ・ onTapGesture にも 同じ 小さな 振動(見た目は そのまま)
+
+/// 見た目 だけの 形(押して いる 間の 形を 閉包で わたす)。古い 押す 形が 中身を ここへ 通す
+struct LTLook<V: View>: ButtonStyle {
+    let make: (ButtonStyleConfiguration.Label, Bool) -> V
+    func makeBody(configuration: Configuration) -> V { make(configuration.label, configuration.isPressed) }
+}
+
+/// 外の 形(PrimitiveButtonStyle)の 中に ふつうの Button を 作り、action で LTPressRules.fire を 通す。
+/// 押した 瞬間には 鳴らさない(取り消した 押し ・ スクロールで 鳴らない)・ 見た目は look の まま
+struct LTTapHapticButton<Look: ButtonStyle>: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let haptic: LTHaptics.Moment?
+    let look: Look
+    var body: some View {
+        Button(role: configuration.role) {
+            LTPressRules.fire(haptic: haptic) { configuration.trigger() }
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(look)
+    }
+}
+
+extension PrimitiveButtonStyleConfiguration {
+    /// 古い 押す 形(PressShrinkStyle ・ HVPress ・ PressScaleV147 など)の makeBody:
+    /// `configuration.ltTap(haptic) { label, pressed in label.scaleEffect(pressed ? 0.97 : 1) }`
+    func ltTap<V: View>(_ haptic: LTHaptics.Moment?, @ViewBuilder look: @escaping (ButtonStyleConfiguration.Label, Bool) -> V) -> some View {
+        LTTapHapticButton(configuration: self, haptic: haptic, look: LTLook(make: look))
+    }
+}
+
+/// `.buttonStyle(.plain)` と 同じ 見た目 + 段階83 の 小さな 振動。`.buttonStyle(.ltPlain)` ・ えらぶ 物は `.ltPlain(haptic: .select)`
+struct LTPlainStyle: PrimitiveButtonStyle {
+    var haptic: LTHaptics.Moment? = .tap
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            LTPressRules.fire(haptic: haptic) { configuration.trigger() }
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == LTPlainStyle {
+    static var ltPlain: LTPlainStyle { LTPlainStyle() }
+    static func ltPlain(haptic: LTHaptics.Moment?) -> LTPlainStyle { LTPlainStyle(haptic: haptic) }
+}
+
+extension View {
+    /// 段階83:Button の かわりに onTapGesture で 押す 所(写真 ・ 行 ・ カード)も 同じ 決まり:
+    /// action が 何も 鳴らさなかった 時 だけ haptic(既定 tick)を 1回
+    func ltOnTap(count: Int = 1, haptic: LTHaptics.Moment? = .tap, perform action: @escaping () -> Void) -> some View {
+        onTapGesture(count: count) { LTPressRules.fire(haptic: haptic, trigger: action) }
     }
 }

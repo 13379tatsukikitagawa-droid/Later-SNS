@@ -168,7 +168,7 @@ struct VisibilitySheetS47: View {
             .accessibilityIdentifier("visibility.confirm")
             Button { Haptics.play(.tick); target = nil } label: {
                 Text("やめる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44)
-            }.buttonStyle(.plain).disabled(busy)
+            }.buttonStyle(.ltPlain).disabled(busy)
         }
     }
 

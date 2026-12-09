@@ -433,14 +433,24 @@ enum TagHashColor {
     static func color(interactive: Bool) -> Color { interactive ? Self.interactive : display }
 }
 
-/// カード ・ 投稿 ・ Friendの 丸を 押した 時に 少しだけ 縮む(振動は なし)
-/// 段階53:新しく 使わない。`LTPressStyle(.button, haptic: nil)` へ 置きかえる(波2)。視差効果を減らす の 形だけ ちがう ので 今は 別名に しない
-struct PressShrinkStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// カード ・ 投稿 ・ Friendの 丸を 押した 時に 少しだけ 縮む
+/// 段階53:新しく 使わない。`LTPressStyle(.button)` へ 置きかえる(波2)。視差効果を減らす の 形だけ ちがう ので 今は 別名に しない
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct PressShrinkStyle: PrimitiveButtonStyle {
+    var haptic: LTHaptics.Moment? = .tap
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(LTMotion.spring, value: configuration.isPressed)
+        configuration.ltTap(haptic) { label, pressed in PressShrinkBody(label: label, pressed: pressed) }
+    }
+}
+
+private struct PressShrinkBody: View {
+    let label: ButtonStyleConfiguration.Label
+    let pressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        label
+            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+            .animation(LTMotion.spring, value: pressed)
     }
 }
 

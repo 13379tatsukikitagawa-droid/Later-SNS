@@ -248,7 +248,7 @@ struct TripNewV143View: View {
                 .frame(maxWidth: .infinity).frame(height: 48)
                 .background { if isEdge { Circle().fill(Color.white) } else if inside { Rectangle().fill(Color.white.opacity(0.14)) } }
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日").accessibilityAddTraits(isEdge ? .isSelected : [])
+        }.buttonStyle(.ltPlain).accessibilityLabel("\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日").accessibilityAddTraits(isEdge ? .isSelected : [])
     }
 
     // 3 だれと
@@ -417,7 +417,7 @@ struct TripNewV143View: View {
                     // 字だけの ボタン(「あとで」は なくした。同じ 所へ 行く ので)
                     Button { LTHaptics.play(.tap); openTrip() } label: {
                         Text("Tripを見る").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44)
-                    }.buttonStyle(.plain).padding(.top, 4)
+                    }.buttonStyle(.ltPlain).padding(.top, 4)
                 }
                 .padding(.horizontal, 16).padding(.bottom, 14).opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 20)
                 .allowsHitTesting(finalShown)

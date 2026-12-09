@@ -248,7 +248,7 @@ struct TagScreenV134: View {
                                 .background(LTColor.ink, in: Capsule())
                                 .modifier(SealShake(count: shakeCounts[t, default: 0]))
                                 .frame(minHeight: 44).contentShape(Rectangle())                   // 押せる 範囲は 44pt
-                            }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
+                            }.buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
                         }
                     }
                 }
@@ -591,7 +591,7 @@ struct TagAttachButtonS64: View {
                 .contentShape(Circle())
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSet)
         }
-        .buttonStyle(.lt(.icon, haptic: nil))                   // 振動は シートを 出す 時の 1回(.sheet)
+        .buttonStyle(.lt(.icon))                   // 振動は シートを 出す 時の 1回(.sheet)。段階83:呼ぶ 側が 鳴らさなければ tick
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSet ? .isSelected : [])
     }

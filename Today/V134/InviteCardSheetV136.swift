@@ -100,7 +100,7 @@ struct InviteCardSheetV136: View {
             ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove, showsDivider: false) { shareStory() }.accessibilityIdentifier("invite.story")
             Button { LTHaptics.play(.tap); dismiss() } label: {
                 Text(LTCopy.inviteSheetLater).font(LTFont.ui(14, weight: .black)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).frame(minHeight: 44)
-            }.buttonStyle(.plain).frame(maxWidth: .infinity).padding(.top, 6)
+            }.buttonStyle(.ltPlain).frame(maxWidth: .infinity).padding(.top, 6)
         }
         .padding(.horizontal, 22).padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)

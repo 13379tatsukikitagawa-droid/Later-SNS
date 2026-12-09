@@ -150,7 +150,7 @@ struct LTToastView: View {
                         .padding(.horizontal, 12).frame(height: 28).background(LTColor.lime, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
             }
         }
         .padding(.horizontal, 20).padding(.vertical, item.button == nil ? 12 : 4)

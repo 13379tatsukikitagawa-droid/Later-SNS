@@ -22,7 +22,7 @@ struct LTErrorRow: View {
             Button { LTHaptics.play(.tap); onRetry() } label: {
                 Text(LoadStateRulesV170.retry).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.ltPlain)
         }
         .padding(.leading, 14).padding(.trailing, 2)
         .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -52,7 +52,7 @@ struct LTLoading: View {
                 Button { LTHaptics.play(.tap); onBack() } label: {
                     Image(systemName: "chevron.left").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
                         .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(.plain).accessibilityLabel("もどる")
+                }.buttonStyle(.ltPlain).accessibilityLabel("もどる")
             }
             if phase == .failed {
                 LTErrorRow { attempt += 1; phase = .loading; onRetry() }

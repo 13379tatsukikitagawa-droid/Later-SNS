@@ -18,11 +18,11 @@ private func hit(_ name: String, _ handle: String) -> UserDirectoryService.Hit {
 // MARK: F-D-06 / F-D-23 本物の 検索欄の 状態
 
 struct Stage15SearchStateTests {
-    @Test("欄の字と注意はv170のfind(@IDでさがす・IDをぜんぶ入れた人だけ出ます)")
+    @Test("欄の字と注意(質問28 = B:名前か@IDでさがす・名前で出ない人も@IDをぜんぶ入れると出ます)")
     func copyMatchesV170() {
-        #expect(FriendSearchV170.placeholder == "@IDでさがす")
-        #expect(FriendSearchV170.exactNote == "IDをぜんぶ入れた人だけ出ます")
-        #expect(FriendSearchV170.notFoundTitle == "このIDの人はいません")
+        #expect(FriendSearchV170.placeholder == "名前か@IDでさがす")
+        #expect(FriendSearchV170.searchNote == "名前で出ない人も、@IDをぜんぶ入れると出ます")
+        #expect(FriendSearchV170.notFoundText == "見つかりませんでした。招待リンクを送りましょう")
         #expect(FriendSearchV170.mineTitle == "これはあなたのIDです")
         #expect(FriendSearchV170.failedTitle == "つながりませんでした")
     }
@@ -97,13 +97,13 @@ struct Stage15SearchStateTests {
         if case .mine = r {} else { Issue.record("自分の ID が mine に ならない") }
     }
 
-    @Test("本物の検索欄:「検索」を押した時だけさがす・送信中は押せない・古いシートとDEBUGの道は消えた")
+    @Test("本物の検索欄:「検索」はすぐ・打つ間は0.3秒止まったら・送信中は押せない・古いシートとDEBUGの道は消えた")
     func liveFieldSource() throws {
         guard let v = Stage15Source.text("Today/V64/FriendsV68View.swift"),
               let dbg = Stage15Source.text("Today/V165/FriendNoticeV165.swift") else { return }
         #expect(v.contains(".onSubmit { submitSearch() }"))
         #expect(!v.contains("runSearch"))
-        #expect(!v.contains("Task.sleep(for: .milliseconds(300))"))
+        #expect(v.contains("try? await Task.sleep(for: PeopleSearchRules.debounce)"))
         #expect(v.contains(".disabled(busy ||"))
         #expect(!v.contains("FriendIDSearchSheet") && !v.contains("showsID"))
         #expect(!v.contains("名前 か @ID で さがす"))

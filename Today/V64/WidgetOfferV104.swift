@@ -80,7 +80,7 @@ struct WidgetGuideV96Sheet: View {
                 .padding(.top, 16).accessibilityIdentifier("widgetGuide.place")
             Button { LTHaptics.play(.tap); onClose() } label: {
                 Text(firstTime ? LTCopy.s59WidgetLater : LTCopy.actionClose).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44)
-            }.buttonStyle(.plain).padding(.top, 2).padding(.bottom, 12)
+            }.buttonStyle(.ltPlain).padding(.top, 2).padding(.bottom, 12)
             }
             .padding(.horizontal, LTSpacing.l)
         }

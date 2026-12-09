@@ -9,7 +9,9 @@ import { hasExif, isJpeg, stripJpegMetadata } from "../exif.ts";
 import { hit } from "../limits.ts";
 import { signedUrl } from "../signing.ts";
 import { sendPushDetailed } from "../apns.ts";
+import { deleteDmImages } from "./dm.ts";
 import { PREF_KEYS, readPrefsWithTime, writePrefs } from "../prefs.ts";
+import { setNameKey } from "../namesearch.ts";
 import type { Ctx } from "../util.ts";
 import { isAdultBirthYear, isBirthYear, isReservedName, saveBirthYear } from "../safety.ts";
 
@@ -44,6 +46,7 @@ meRoutes.post("/me", async (c) => {
     await c.env.DB.prepare("INSERT INTO users (uid, handle, display_name, tags_json, terms_version, created_at) VALUES (?1,?2,?3,?4,?5,?6)")
       .bind(uid, handle, name, JSON.stringify(b.tags), b.terms_version, iso(c.get("now"))).run();
   } catch { return err(c, 409, "handle_taken"); }
+  await setNameKey(c.env, uid, name);                                       // 0014:名前で さがす 用の 形
   return c.json({ uid, handle, name }, 201);
 });
 
@@ -119,7 +122,7 @@ meRoutes.patch("/me", async (c) => {
   }
   if (coverId !== undefined) await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2 WHERE uid = ?1").bind(uid, coverId).run();
   if (b.nameEmoji !== undefined) await c.env.DB.prepare("UPDATE users SET name_emoji = ?2 WHERE uid = ?1").bind(uid, b.nameEmoji).run();
-  if (nameChanges) await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, newName).run();
+  if (nameChanges) { await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, newName).run(); await setNameKey(c.env, uid, newName!); }
   if (tagsChange) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
   if (b.birth_year !== undefined) {                                                              // 公開垢が 18歳未満の 年を 入れたら 鍵に もどる(safety.ts)
     const bad = await saveBirthYear(c.env, uid, b.birth_year, c.get("now"));
@@ -203,6 +206,8 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM blocks WHERE blocker = ?1 OR blocked = ?1");
   await run("DELETE FROM mutes WHERE muter = ?1 OR muted = ?1");
   await run("DELETE FROM follows WHERE follower = ?1 OR followee = ?1");             // 公開垢の フォロー(両方向)
+  await deleteDmImages(c.env, "sender_uid = ?1 OR receiver_uid = ?1", uid);           // 段階82:DM の 写真(送った ・ 受けた)
+  await deletePrefix(c.env, `dm/${uid}/`);                                             // 行の ない 送りかけの 写真も
   await run("DELETE FROM messages WHERE sender_uid = ?1 OR receiver_uid = ?1");
   await deleteCards(c.env, ((await db.prepare("SELECT code FROM invites WHERE owner_uid = ?1").bind(uid).all<{ code: string }>()).results ?? []).map((r) => r.code));   // 招待の カード(R2)
   await run("DELETE FROM invites WHERE owner_uid = ?1");

@@ -134,6 +134,72 @@ final class ChatKitUITests: XCTestCase {
         XCTAssertTrue(element(app, "chat.send").waitForExistence(timeout: 5), "送れなかった 時に 下書きに のこらない")
     }
 
+    // MARK: 段階82
+
+    /// 日本語入力で 変換中(下線)の まま 送っても、送った あと 入力は 空(送った 字が もどらない)・ 次に 打った 字に まざらない。
+    /// `-debugIMEMark` = キーボードと 同じ `setMarkedText` で 変換中の 字を 作る(シミュレータの UI テストは 日本語キーボードを 通らない)
+    func testSendClearsJapaneseMarkedText() throws {
+        let app = launch("dm", ["-debugChatSendOK", "YES", "-debugIMEMark", "おわこん"])
+        let input = element(app, "chat.input")
+        XCTAssertTrue(input.waitForExistence(timeout: 20), "入力が ない")
+        input.tap()
+        let send = element(app, "chat.send")
+        XCTAssertTrue(send.waitForExistence(timeout: 8), "変換中の 字で 送る ボタンが 出ない")
+        XCTAssertEqual(input.value as? String, "おわこん", "変換中の 字が 欄に ない")
+        XCUIScreen.main.screenshot().pngRepresentation.write(toFile: "s82_input_marked")
+        send.tap()
+        XCTAssertTrue(app.staticTexts["おわこん"].waitForExistence(timeout: 5), "送った 吹き出しが 出ない")
+        sleep(2)
+        let after = input.value as? String ?? ""
+        XCUIScreen.main.screenshot().pngRepresentation.write(toFile: "s82_input_cleared")
+        XCTAssertFalse(after.contains("おわこん"), "送った 字が 入力に のこって いる:\(after)")
+        XCTAssertFalse(element(app, "chat.send").exists, "空 なのに 送る ボタンが ある")
+        input.typeText("ok")
+        XCTAssertEqual(input.value as? String, "ok", "次に 打った 字に 前の 字が まざる")
+    }
+
+    /// 写真の 吹き出し:送った ・ 届いた ・ 送って いる 間 ・ 送れなかった(もう一度 44pt)・ 押すと 全画面 ・ 写真の 丸 44pt
+    func testPhotoBubbles() throws {
+        let app = launch("dm", ["-debugChatPhotos", "YES"])
+        let photo = element(app, "chat.photo")
+        XCTAssertTrue(photo.waitForExistence(timeout: 20), "写真の 丸が ない")
+        assertTap(photo, "写真の 丸")
+        XCTAssertFalse(photo.frame.insetBy(dx: 0.5, dy: 0.5).intersects(element(app, "chat.inputBar").frame.insetBy(dx: 0.5, dy: 0.5)), "写真の 丸と 入力が 重なる")
+        let retry = element(app, "chat.imageRetry")
+        XCTAssertTrue(retry.waitForExistence(timeout: 5), "送れなかった 写真の もう一度 が ない")
+        assertTap(retry, "もう一度")
+        XCUIScreen.main.screenshot().pngRepresentation.write(toFile: "s82_photo_bubbles")
+        let shown = app.descendants(matching: .any).matching(identifier: "chat.image").allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertGreaterThanOrEqual(shown.count, 1, "写真の 吹き出しが ない")
+        XCTAssertTrue(element(app, "chat.imageSending").exists, "送って いる 間の 写真が ない")
+        shown.first?.tap()
+        let close = element(app, "chat.viewer.close")
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "全画面で 見られない")
+        assertTap(close, "全画面の ×")
+        XCUIScreen.main.screenshot().pngRepresentation.write(toFile: "s82_photo_viewer")
+        close.tap()
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 5))
+    }
+
+    /// お知らせ:まだ 読んで いない 1対1 の 行 ・ 顔は 押せる(44pt 以上)・ 上の 丸は 大きい
+    func testInboxMessageRows() throws {
+        let app = launch("inbox")
+        let chat = element(app, "inbox.chat")
+        XCTAssertTrue(chat.waitForExistence(timeout: 20), "メッセージの 行が ない")
+        assertTap(chat, "メッセージの 行")
+        let faces = app.descendants(matching: .any).matching(identifier: "inbox.avatar").allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(faces.count, 2, "顔の ボタンが ない")
+        for f in faces where f.isHittable { assertTap(f, "顔") }
+        let close = element(app, "inbox.close")
+        XCTAssertTrue(close.exists, "閉じる が ない")
+        XCTAssertGreaterThanOrEqual(close.frame.width, 46, "閉じる が 小さい")
+        XCUIScreen.main.screenshot().pngRepresentation.write(toFile: "s82_inbox")
+        let chatFrame = chat.frame
+        for f in faces where f.isHittable && f.frame.minY < chatFrame.maxY && f.frame.maxY > chatFrame.minY {   // 同じ 行の 顔
+            XCTAssertLessThanOrEqual(f.frame.maxX, chatFrame.minX + 0.5, "顔(プロフィール)と 行(チャット)が 重なる")
+        }
+    }
+
     // MARK: 段階61 の レビュー
 
     /// リアクションの 丸は 押せる 所 44pt の ボタン ・ 押すと 長押しの 重ねが ひらく
@@ -196,5 +262,19 @@ final class ChatKitUITests: XCTestCase {
         sleep(1)
         XCTAssertFalse(element(app, "chat.focus").exists, "スクロールの つもりが 重ねが ひらいた")
         XCTAssertTrue(!bubble.exists || bubble.frame.minY > before + 40, "吹き出しの 上から スクロール できない:\(before) → \(bubble.frame.minY)")
+    }
+}
+
+private extension Data {
+    /// 見本どり:スクショを テストの 結果に のこす(名前つき ・ 消さない)。`SHOTS_DIR` が あれば そこにも 置く
+    func write(toFile name: String) {
+        XCTContext.runActivity(named: "shot \(name)") { a in
+            let att = XCTAttachment(data: self, uniformTypeIdentifier: "public.png")
+            att.name = name; att.lifetime = .keepAlways
+            a.add(att)
+        }
+        guard let dir = ProcessInfo.processInfo.environment["SHOTS_DIR"], !dir.isEmpty else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? self.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
     }
 }

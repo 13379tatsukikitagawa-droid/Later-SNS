@@ -7,18 +7,34 @@ import { areFriends, canReadConversation, canSeeProfile, canSendDM } from "../po
 import { hit } from "../limits.ts";
 import { notifyLater } from "../push.ts";
 import { userRow } from "../profile.ts";
+import { isJpeg, stripJpegMetadata } from "../exif.ts";
+import { jpegSize } from "../invite_card.ts";
+import { signedUrl } from "../signing.ts";
+import type { Env } from "../types.ts";
 
 // 1対1の DM。Friend どうしだけ・読めるのは 送った 人と 受けとった 人だけ・送ってから 7日で 本当に 消える。
 // 送り主は サーバーが ログインから 決める(端末から sender は 受けとらない=送ってきたら 400)。既読・入力中は 作らない。
+// 段階82:写真(POST /dm/:uid/image ・ JPEG 1枚)。R2 の dm/<送った人>/<id>.jpg に 置き、読む 時に 2人 だけに 10分の 署名つき URL を 出す。
 export const dmRoutes = new Hono<AppEnv>();
 export const DM_TTL_MS = 7 * 86_400_000;
+/** 段階82:DM の 写真の 上限(アプリは 長い 辺 1440px ・ 品質 0.8 で 1MB 前後) */
+export const DM_IMAGE_MAX_BYTES = 3_000_000;
+
+const imageUrl = (env: Env, key: string, now: Date) => signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now);
+
+/** 段階82:R2 の 写真を 消す(行を 消す 前に 呼ぶ)。読む 条件は 呼ぶ 側の SQL */
+export async function deleteDmImages(env: Env, where: string, ...args: unknown[]): Promise<number> {
+  const keys = ((await env.DB.prepare(`SELECT image_key FROM messages WHERE image_key IS NOT NULL AND (${where})`).bind(...args).all<{ image_key: string }>()).results ?? []).map((r) => r.image_key);
+  if (keys.length) await env.MEDIA.delete(keys);
+  return keys.length;
+}
 
 const sendBody = z.object({ client_msg_id: z.string().min(8).max(64), body: z.string() }).strict();      // strict:sender などの よけいな 項目は 400
 
 dmRoutes.get("/dm", async (c) => {
   const me = c.get("uid"), now = c.get("now");
   const rows = (await c.env.DB.prepare(
-    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.created_at FROM messages m
+    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.image_key, m.created_at FROM messages m
        JOIN (SELECT conv_id, MAX(created_at) AS t FROM messages WHERE (sender_uid = ?1 OR receiver_uid = ?1) AND expires_at > ?2 GROUP BY conv_id) l ON l.conv_id = m.conv_id AND l.t = m.created_at
        WHERE m.expires_at > ?2 ORDER BY m.created_at DESC LIMIT 100`).bind(me, iso(now)).all<any>()).results ?? [];
   const out = [];
@@ -26,7 +42,9 @@ dmRoutes.get("/dm", async (c) => {
     const other = r.sender_uid === me ? r.receiver_uid : r.sender_uid;
     const u = await userRow(c.env, other);
     if (!u || !(await canSeeProfile(c.env, me, other))) continue;
-    out.push({ uid: other, name: u.display_name, handle: u.handle, lastAt: r.created_at, preview: Array.from(r.body as string).slice(0, 20).join("") });
+    // 段階82:お知らせの「メッセージ」の 行(顔 ・ 最後の 1行 ・ 最後が 相手か ・ 写真か)
+    out.push({ uid: other, name: u.display_name, handle: u.handle, lastAt: r.created_at, preview: Array.from(r.body as string).slice(0, 40).join(""),
+      from: r.sender_uid === me ? "me" : "them", image: !!r.image_key, avatarUrl: u.avatar_key ? await imageUrl(c.env, u.avatar_key, now) : null });
   }
   return c.json({ conversations: out });
 });
@@ -37,9 +55,10 @@ dmRoutes.get("/dm/:uid", async (c) => {
   if (!canReadConversation(me, other) || !(await canSeeProfile(c.env, me, other)) || !(await areFriends(c.env, me, other))) return err(c, 404, "not_found");
   const after = c.req.query("after") ?? "";
   const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 50) || 50));
-  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
+  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, image_key, image_w, image_h, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
     .bind(convId(me, other), iso(now), after, limit).all<any>()).results ?? [];
-  return c.json({ messages: rows.map((r) => ({ id: r.id, from: r.sender_uid === me ? "me" : "them", body: r.body, createdAt: r.created_at })) });
+  return c.json({ messages: await Promise.all(rows.map(async (r) => ({ id: r.id, from: r.sender_uid === me ? "me" : "them", body: r.body, createdAt: r.created_at,
+    ...(r.image_key ? { image: { url: await imageUrl(c.env, r.image_key, now), w: r.image_w ?? 0, h: r.image_h ?? 0 } } : {}) }))) });
 });
 
 dmRoutes.post("/dm/:uid", async (c) => {
@@ -59,11 +78,45 @@ dmRoutes.post("/dm/:uid", async (c) => {
     const prev = await c.env.DB.prepare("SELECT id, created_at FROM messages WHERE sender_uid = ?1 AND client_msg_id = ?2").bind(me, b.client_msg_id).first<{ id: string; created_at: string }>();
     return c.json({ id: prev?.id, createdAt: prev?.created_at });
   }
-  await notifyLater(c, other, "dm", me);      // 本文は 通知に 入れない
+  await notifyLater(c, other, "dm", me, { dmText: text });      // 段階82:本文を 入れる(200字まで)
   return c.json({ id, createdAt: created }, 201);
 });
 
+// 段階82:写真 1枚を 送る。本文は JPEG そのもの(Content-Type: image/jpeg)・ 送る 1通の 印は X-Client-Msg-Id(同じ 印は 2通に しない)。
+// Exif ・ XMP ・ IPTC は ここでも 取る(位置情報を 2人の 外に 出さない)・ 縦横は JPEG から 読む ・ 3MB まで
+dmRoutes.post("/dm/:uid/image", async (c) => {
+  const me = c.get("uid"), other = c.req.param("uid"), now = c.get("now");
+  const clientId = c.req.header("x-client-msg-id") ?? "";
+  if (clientId.length < 8 || clientId.length > 64) return err(c, 400, "bad_input");
+  if (!(c.req.header("content-type") ?? "").startsWith("image/jpeg")) return err(c, 400, "bad_type");
+  if (Number(c.req.header("content-length") ?? 0) > DM_IMAGE_MAX_BYTES) return err(c, 413, "too_large");      // 読む 前に 断る
+  if (!(await canSendDM(c.env, me, other))) return err(c, 404, "not_found");
+  const prev = await c.env.DB.prepare("SELECT id, created_at FROM messages WHERE sender_uid = ?1 AND client_msg_id = ?2").bind(me, clientId).first<{ id: string; created_at: string }>();
+  if (prev) return c.json({ id: prev.id, createdAt: prev.created_at });                    // 二重送信:R2 に 2回 置かない
+  const raw = new Uint8Array(await c.req.arrayBuffer());
+  if (raw.length > DM_IMAGE_MAX_BYTES) return err(c, 413, "too_large");
+  if (!isJpeg(raw)) return err(c, 400, "bad_type");
+  const jpeg = stripJpegMetadata(raw);
+  const size = jpeg ? jpegSize(jpeg) : null;
+  if (!jpeg || !size || size.w <= 0 || size.h <= 0) return err(c, 400, "bad_type");
+  if (!(await hit(c.env, "dmImage", me, now)) || !(await hit(c.env, "dmDay", me, now)) || !(await hit(c.env, "dmMinute", me, now))) return err(c, 429, "rate_limited");
+  const id = uuid(), key = `dm/${me}/${id}.jpg`;
+  const created = iso(now), expires = iso(new Date(now.getTime() + DM_TTL_MS));
+  await c.env.MEDIA.put(key, jpeg, { httpMetadata: { contentType: "image/jpeg" } });
+  try {
+    await c.env.DB.prepare("INSERT INTO messages (id, conv_id, sender_uid, receiver_uid, client_msg_id, body, image_key, image_w, image_h, created_at, expires_at) VALUES (?1,?2,?3,?4,?5,'',?6,?7,?8,?9,?10)")
+      .bind(id, convId(me, other), me, other, clientId, key, size.w, size.h, created, expires).run();
+  } catch {                                                                    // 同時に 2回 来た:先の 1通を 返し、置いた 写真は 消す
+    await c.env.MEDIA.delete(key);
+    const p2 = await c.env.DB.prepare("SELECT id, created_at FROM messages WHERE sender_uid = ?1 AND client_msg_id = ?2").bind(me, clientId).first<{ id: string; created_at: string }>();
+    return c.json({ id: p2?.id, createdAt: p2?.created_at });
+  }
+  await notifyLater(c, other, "dm", me, { dmText: null });                    // 通知の 本文は「写真」
+  return c.json({ id, createdAt: created, image: { url: await imageUrl(c.env, key, now), w: size.w, h: size.h } }, 201);
+});
+
 dmRoutes.delete("/dm/messages/:id", async (c) => {
+  await deleteDmImages(c.env, "id = ?1 AND sender_uid = ?2", c.req.param("id"), c.get("uid"));   // 段階82:写真も
   const r = await c.env.DB.prepare("DELETE FROM messages WHERE id = ?1 AND sender_uid = ?2").bind(c.req.param("id"), c.get("uid")).run();
   return (r.meta?.changes ?? 0) ? new Response(null, { status: 204 }) : err(c, 404, "not_found");
 });

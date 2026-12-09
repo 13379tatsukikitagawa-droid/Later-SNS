@@ -191,7 +191,7 @@ struct CaptureFlow: View {
                     .background(Circle().fill(.white.opacity(0.1)))
                     .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .accessibilityLabel("とじる")
             .padding(.leading, 18)
             .padding(.top, 7)

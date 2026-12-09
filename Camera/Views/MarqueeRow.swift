@@ -306,7 +306,7 @@ struct MarqueeTapeSet: View, Equatable {
                             .padding(.vertical, max(2, (rowHeight - chipHeight) / 2))
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ltPlain)
                     .accessibilityLabel(TagCandidateRules.label(word))   // 読み上げも「#」なし
                     .accessibilityAddTraits(selected.contains(word) ? .isSelected : [])
                 } else {
@@ -373,7 +373,7 @@ struct TagCandidateWrap: View {
                             .animation(.linear(duration: 0.28), value: shakeCounts[word] ?? 0)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ltPlain)
                     .accessibilityLabel(TagCandidateRules.label(word))   // 読み上げも「#」なし
                     .accessibilityAddTraits(selected.contains(word) ? .isSelected : [])
                 }

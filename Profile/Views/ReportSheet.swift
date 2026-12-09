@@ -220,7 +220,7 @@ struct ReportSheet: View {
             }
             .padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("report.reason.\(r.rawValue)")
     }

@@ -534,7 +534,7 @@ struct OnboardingV64View: View {
                             HStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)").fixedSize() }
                             VStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)") }   // 字は 1行の 時と 同じ キー
                         }
-                        .font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.plain)
+                        .font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.ltPlain)
                     }
                     // F-Z-03:規約の 行が 44pt に なった(前は マイナスの padding で 24pt ぶん)。ふえた 20pt は 上の 説明の すきま(10 → 4)と
                     // 下の 余白(28 → 14)で 吸う。Apple の 丸と その上は どの 画面でも 前と 同じ 位置。規約の 字は 前より 4pt 下だけで、

@@ -28,7 +28,7 @@ struct TagMusicButton: View {
 
     var body: some View {
         if pick != nil, let onToggle {
-            chip.onTapGesture { onToggle() }.onLongPressGesture(minimumDuration: 0.5) { Haptics.play(.pop); action() }
+            chip.ltOnTap(haptic: .select) { onToggle() }.onLongPressGesture(minimumDuration: 0.5) { Haptics.play(.pop); action() }
                 .accessibilityAddTraits(.isButton)
         } else {
             Button(action: action) { chip }.buttonStyle(SquishButtonStyle(pressedScale: 0.93))
@@ -293,7 +293,7 @@ struct MusicSheet: View {
                 Button { Haptics.play(.sel); withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = i } } label: {
                     Text(t).font(Typo.ui(800, 14)).foregroundStyle(tab == i ? Color(hex: "0B0C0D") : .white.opacity(0.7)).frame(maxWidth: .infinity).frame(height: 40)
                         .background { if tab == i { Capsule().fill(.white).matchedGeometryEffect(id: "tab", in: tabNS) } }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.ltPlain)
             }
         }.padding(3).background(.white.opacity(0.07), in: Capsule())
     }
@@ -308,7 +308,7 @@ struct MusicSheet: View {
                             Text(f.pick.title).font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1)
                             Text(f.pick.artist).font(Typo.ui(600, 11.5)).foregroundStyle(grey).lineLimit(1)
                         }.frame(width: 132)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.ltPlain)
                 }
             }.padding(.horizontal, 20)
         }
@@ -343,7 +343,7 @@ struct MusicSheet: View {
                     .foregroundStyle(playing ? Color(hex: "0B0C0D") : .white).frame(width: 44, height: 44)
                     .background(playing ? HV.lime : .white.opacity(0.1), in: Circle())
             }.padding(.horizontal, 20).padding(.vertical, 6).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(.ltPlain)
         .accessibilityLabel("\(p.title)、\(p.artist)\(on ? String(localized: "、選択中") : "")")
     }
 
@@ -370,7 +370,7 @@ struct MusicSheet: View {
                 Text(selected == nil ? "曲をえらんでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
                     .frame(maxWidth: .infinity).frame(height: 56).background(selected == nil ? Color.white.opacity(0.08) : HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(selected == nil)
-            if current != nil { Button(action: remove) { Text("曲をつけない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.plain) }
+            if current != nil { Button(action: remove) { Text("曲をつけない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.ltPlain) }
         }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
             .background(LinearGradient(colors: [bg.opacity(0), bg, bg], startPoint: .top, endPoint: .bottom))
     }

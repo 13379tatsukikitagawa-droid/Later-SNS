@@ -716,7 +716,9 @@ extension EnvironmentValues {
 }
 
 /// 入力:左に + (ガラスの 丸)・ ガラスの カプセル 1本(入力 + ステッカー + 字が ある 時だけ ライムの ↑)。
-/// `.environment(\.chatInputStyle, .roundSend)` で 1対1 の 形(暗い カプセル + 右に 大きな 丸い 送る)
+/// `.environment(\.chatInputStyle, .roundSend)` で 1対1 の 形(暗い カプセル + 右に 大きな 丸い 送る)。
+/// 段階82:`photo` を わたすと 左に 写真の 丸(えらんだ 写真の Data を 返す)。
+/// 送る 前に 日本語入力の 変換中の 字を 確定し、値が 空に なったら 欄も かならず 空に する(ChatIME ・ 送った 字が のこらない)
 struct ChatInputBar: View {
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
@@ -724,6 +726,8 @@ struct ChatInputBar: View {
     var sending = false
     var plus: ChatInputButton? = nil
     var sticker: ChatInputButton? = nil
+    /// 段階82:写真を 送る(nil = 丸を 出さない)
+    var photo: ((Data) -> Void)? = nil
     let onSend: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.chatInputStyle) private var style
@@ -736,11 +740,22 @@ struct ChatInputBar: View {
                 LTCircleButton(systemImage: plus.on ? "xmark" : plus.systemImage, label: plus.label, style: .glass, size: 44, action: plus.action)
                     .accessibilityIdentifier("chat.plus")
             }
+            if let photo {
+                ChatPhotoPickerButton(solid: round, onPick: photo)
+                    .frame(height: round ? ChatKit.roundSendSize : ChatKit.inputHeight)
+            }
             capsule
             if round { roundSend }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .animation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion), value: canSend || sending)
+        .onChange(of: text) { _, new in ChatIME.syncCleared(new, focused: focused.wrappedValue) }     // 段階82:値が 空 → 欄も 空
+    }
+
+    /// 段階82:送る(変換中の 字を 確定してから)
+    private func send() {
+        ChatIME.commitBeforeSend(text: $text, focused: focused.wrappedValue)
+        onSend()
     }
 
     /// 送る ↑ の 中身(送って いる 間は 回る)
@@ -753,7 +768,7 @@ struct ChatInputBar: View {
 
     /// 送る ボタン(ライムの 丸 ・ ライムは ここ 1か所)。face = 見た目の 丸
     private func sendButton(face: CGFloat, glyph: CGFloat) -> some View {
-        Button(action: onSend) {
+        Button(action: send) {
             sendGlyph(glyph)
                 .frame(width: face, height: face).background(LTColor.lime, in: Circle())
                 .frame(width: max(face, ChatKit.sendHit), height: max(face, ChatKit.sendHit)).contentShape(Circle())
@@ -785,7 +800,7 @@ struct ChatInputBar: View {
             HStack(spacing: 2) {
                 TextField("", text: $text, prompt: Text(LTCopy.s61ChatPlaceholder).foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(ChatKit.bodySize, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
-                    .focused(focused).submitLabel(.send).onSubmit(onSend)
+                    .focused(focused).submitLabel(.send).onSubmit(send)
                     .padding(.leading, 16).frame(maxWidth: .infinity, minHeight: ChatKit.inputHeight)
                     .accessibilityIdentifier("chat.input")
                 if let sticker {

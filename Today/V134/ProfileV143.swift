@@ -124,7 +124,7 @@ struct ProfileV143View: View {
                             .foregroundStyle(LTColor.lime).padding(.horizontal, 12).frame(minHeight: 44)
                             .overlay(Capsule().strokeBorder(LTColor.lime.opacity(0.5), lineWidth: 1).frame(height: 30))
                         }
-                        .buttonStyle(.plain).padding(.top, 6)
+                        .buttonStyle(.ltPlain).padding(.top, 6)
                         .accessibilityLabel("IDを決めよう。友だちがさがす時に使うIDです")
                     }
                     let friends = PeopleStoreV147.shared.friends
@@ -189,7 +189,7 @@ struct ProfileV143View: View {
             if showsHandleInBar && barShown {
                 // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
                 Button { onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
-                    .buttonStyle(.plain).transition(.opacity).accessibilityLabel("IDをコピー")
+                    .buttonStyle(.ltPlain).transition(.opacity).accessibilityLabel("IDをコピー")
             }
         }
         .padding(.horizontal, 12).padding(.top, 6).frame(height: ProfileTopBarRulesV179.barHeight)
@@ -331,7 +331,7 @@ struct ProfileV143View: View {
                 if info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.ltPlain)
         .accessibilityLabel(String(localized: "\(cal.component(.month, from: d))月\(n)日") + (info.kind == .photo ? String(localized: "。写真\(info.count)枚") : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 
@@ -550,7 +550,7 @@ struct ProfileDaySheetV143: View {
             if selected != nil || !canPick && !items.isEmpty {
                 Button { LTHaptics.play(.warning); confirmDelete = true } label: {
                     HStack(spacing: 8) { Image(systemName: "trash"); Text("この写真を消す") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity).frame(height: 52)
-                }.buttonStyle(.plain).padding(.top, 4)
+                }.buttonStyle(.ltPlain).padding(.top, 4)
             }
             Spacer(minLength: 0)
         }
@@ -721,7 +721,7 @@ struct ProfileEditSheetV143: View {
                     .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } } }
                 Button { LTHaptics.play(.sheet); onID() } label: {
                     field("ID") { HStack { Text("@").foregroundStyle(LTColor.ink2); Text(username).foregroundStyle(.white); Spacer(); Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3) }.font(LTFont.ui(20, weight: .heavy)) }
-                }.buttonStyle(.plain)
+                }.buttonStyle(.ltPlain)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("タグ").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
                     HStack(spacing: 8) {
@@ -729,7 +729,7 @@ struct ProfileEditSheetV143: View {
                             Button { LTHaptics.play(.select); chips.removeAll { $0 == t } } label: {
                                 HStack(spacing: 6) { Text("#").foregroundStyle(TagHashColor.interactive); Text(t); Image(systemName: "xmark").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink3) }
                                     .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 44).background(LTColor.surface1, in: Capsule())
-                            }.buttonStyle(.plain).accessibilityLabel("\(t)をはずす")
+                            }.buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
                         }
                         if chips.count < TagRules.maxCount {
                             TextField("", text: $newTag, prompt: Text("じぶんで書く").foregroundColor(LTColor.ink2)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).submitLabel(.done)
@@ -763,7 +763,7 @@ struct ProfileEditSheetV143: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? LTColor.lime : LTColor.hair, lineWidth: on ? 2.5 : 1))
                                 .scaleEffect(on ? 0.94 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: on)
-                        }.buttonStyle(.plain).accessibilityLabel("カバーにする").accessibilityAddTraits(on ? .isSelected : [])
+                        }.buttonStyle(.ltPlain).accessibilityLabel("カバーにする").accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
             }
@@ -782,7 +782,7 @@ struct ProfileEditSheetV143: View {
                             .frame(maxWidth: .infinity).frame(height: 44)
                             .background(on ? LTColor.lime : LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? .clear : LTColor.hair))
-                    }.buttonStyle(.plain).accessibilityLabel(e.isEmpty ? String(localized: "なし") : e).accessibilityAddTraits(on ? .isSelected : [])
+                    }.buttonStyle(.ltPlain).accessibilityLabel(e.isEmpty ? String(localized: "なし") : e).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }

@@ -180,7 +180,7 @@ struct ContactInviteV144View: View {
                 Text("連絡先をひらく").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
                     .background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
             }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
-            Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.plain)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
 
@@ -266,7 +266,7 @@ struct ContactInviteV144View: View {
                 if let onShowQR { deniedButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
                 deniedButton("gearshape", String(localized: "設定をひらく")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
             }.padding(.top, 14)
-            Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.plain)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
 

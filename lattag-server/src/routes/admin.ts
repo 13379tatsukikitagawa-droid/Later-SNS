@@ -10,6 +10,7 @@ import { uuid, pair } from "../types.ts";
 import { SAMPLE_BLUR, SAMPLE_FULL, b64 } from "../devbot_images.ts";
 import { signedUrl } from "../signing.ts";
 import { PUBLIC_HIDE_REPORTERS } from "../safety.ts";
+import { nameKey, setNameKey } from "../namesearch.ts";
 
 // 運営用(ADMIN_TOKEN が 合う 時だけ)。24時間以内に 対応する 前提(docs/moderation.md)
 export const adminRoutes = new Hono<AppEnv>();
@@ -73,7 +74,7 @@ adminRoutes.post("/users/:uid/reset-profile", async (c) => {
   const u = await c.env.DB.prepare("SELECT handle, avatar_key FROM users WHERE uid = ?1").bind(uid).first<{ handle: string; avatar_key: string | null }>();
   if (!u) return c.json({ error: "not_found" }, 404);
   const doName = b.name !== false, doAvatar = b.avatar !== false;                    // 何も 書かなければ 両方
-  if (doName) await c.env.DB.prepare("UPDATE users SET display_name = handle WHERE uid = ?1").bind(uid).run();
+  if (doName) { await c.env.DB.prepare("UPDATE users SET display_name = handle WHERE uid = ?1").bind(uid).run(); await setNameKey(c.env, uid, u.handle); }
   if (doAvatar) {
     if (u.avatar_key) await c.env.MEDIA.delete(u.avatar_key);
     await c.env.DB.prepare("UPDATE users SET avatar_key = NULL, avatar_updated_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
@@ -140,6 +141,7 @@ adminRoutes.use("/dev/*", async (c, next) => { if (!devOnly(c.env)) return c.jso
 async function ensureBot(env: any, now: Date, bot: { uid: string; handle: string; name: string }) {
   await env.DB.prepare("INSERT OR IGNORE INTO users (uid, handle, display_name, tags_json, terms_version, created_at) VALUES (?1,?2,?3,'[]','2026-12-01',?4)")
     .bind(bot.uid, bot.handle, bot.name, iso(now)).run();
+  await env.DB.prepare("UPDATE users SET name_key = ?2 WHERE uid = ?1 AND name_key IS NULL").bind(bot.uid, nameKey(bot.name)).run();   // 0014
 }
 
 // testbot を 作る(あれば そのまま)

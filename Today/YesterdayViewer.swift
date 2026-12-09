@@ -334,7 +334,7 @@ struct YesterdayViewer: View {
                     .padding(.vertical, 12)
                     .background(Capsule().fill(.white))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -352,7 +352,7 @@ struct YesterdayViewer: View {
                         .background(Circle().fill(.ultraThinMaterial))
                         .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .accessibilityLabel("閉じる")
                 Spacer()
                 scopePill
@@ -439,7 +439,7 @@ struct YesterdayViewer: View {
             .background(Capsule().fill(.ultraThinMaterial))
             .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityLabel("範囲、\(scopeTitle)")
         .accessibilityHint("範囲を切りかえます")
     }
@@ -469,7 +469,7 @@ struct YesterdayViewer: View {
                     .frame(height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .accessibilityAddTraits(option.0 == scope ? [.isSelected] : [])
             }
         }

@@ -712,7 +712,7 @@ struct FilmAccessoryV143: View {
             FilmBarBodyV55(status: status, shots: input.shotsUsed, compact: compact)
                 .padding(.horizontal, 14).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityLabel(HomeV134Rules.filmAccessibilityLabel(status, waiting: up.waiting, cause: up.cause, dropLine: up.dropLine, revealLine: rv.line))
         .modifier(FilmBarA11yV170(status: status, shots: input.shotsUsed, now: input.now, route: HomeV134Rules.filmBarRoute(shotCount: input.shotsUsed)))
     }

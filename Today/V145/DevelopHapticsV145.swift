@@ -28,6 +28,7 @@ final class RevealHapticsV145 {
     static var allowed: Bool { AppHapticsSetting.level != .off }
 
     func start(reduceMotion: Bool) {
+        Haptics.noteRequest()   // 段階83:ボタンの 代わりの tick を 足さない
         guard Self.allowed, let player else { return }
         do {
             if reduceMotion { player.playbackRate = Self.reducedRate; try player.seek(toOffset: Self.reducedOffset) }

@@ -154,7 +154,7 @@ struct DevelopSheet: View {
                     .background(Capsule().fill(.white.opacity(0.1)))
                     .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .padding(.top, 12)
             .opacity(reduceMotion ? 0 : 1)
 

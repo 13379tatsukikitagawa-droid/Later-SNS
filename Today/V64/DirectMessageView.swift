@@ -5,7 +5,7 @@ import SwiftData
 /// 形(BeReal の 1対1 に ならう):上は もどる ・ 相手の カプセル(顔 ・ 名前 ・ @ID → プロフィール)・「…」(通報 ・ ブロック)。
 /// 会話の 頭に 相手の 大きな 顔 ・ 名前 ・ @ID ・ 7日の 1行 ・「プロフィールを見る」(数は 出さない)。
 /// まだ 何も ない 時は 下に「あいさつしよう」と「やっほー」(押すと その 字を 送る ・ × で 閉じる)。
-/// 入力は 暗い カプセル + 右に 大きな 丸い 送る(`ChatInputStyle.roundSend`)。送れるのは 字 だけ(写真 ・ ステッカーは 1対1 の 仕組みに ない)。
+/// 入力は 暗い カプセル + 右に 大きな 丸い 送る(`ChatInputStyle.roundSend`)。段階82:左に 写真の 丸(写真 1枚 ・ 字 なしでも 送れる)。
 /// 段階81:lattag-server の `/v1/dm`(相互の 友だち だけ ・ 7日で 消える)。5秒ごとに 新しい 分だけ 読む(`after`)。
 /// 送れなかった 時は 下書きを のこし、同じ 印(client_msg_id)で 送り直す(2通に ならない)。
 /// 友だちで なくなった ・ ブロック(サーバーが 404)→ 知らせて 閉じる。既読 ・ 入力中 ・ リアクションは 作らない(v103)。
@@ -34,6 +34,12 @@ struct DirectMessageView: View {
     @State private var helloDismissed = false
     @State private var profileID: String?
     @State private var toastCenter = LTToastCenter()
+    /// 段階82:送って いる 間 ・ 送れなかった 写真(手元の 1通の id → 送る 物)
+    @State private var uploads: [String: PhotoUpload] = [:]
+    /// 段階82:読んだ 写真(メッセージの id → 絵)
+    @State private var photos: [String: UIImage] = [:]
+    /// 段階82:全画面で 見て いる 写真
+    @State private var viewing: ViewedPhoto?
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -57,9 +63,10 @@ struct DirectMessageView: View {
         .background(ChatKit.background.ignoresSafeArea())
         .chatBottomBar {
             // 段階51:押せる 所は 44pt 以上 ・送って いる 間は 回る。1対1 は 右に 大きな 丸い 送る(字が ない 間は 暗い 丸)
-            ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, onSend: send)
+            ChatInputBar(text: $draft, focused: $focused, canSend: DirectMessages.clean(draft) != nil, sending: sending, photo: pickPhoto, onSend: send)
                 .environment(\.chatInputStyle, .roundSend)
         }
+        .fullScreenCover(item: $viewing) { v in ChatImageViewer(image: v.image) { viewing = nil } }
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .ltToastHost(.underBar, center: toastCenter)            // 段階51:送れなかった 時の 知らせ(共通の 部品)
@@ -70,9 +77,17 @@ struct DirectMessageView: View {
         }
         .friendProfileCoverV147(id: $profileID)                 // カプセル ・「プロフィールを見る」→ その 人の プロフィール(全画面)
         .onAppear { helloDismissed = DirectMessageRules.isHelloDismissed(friendID); if injected == nil { DirectMessages.openWith = friendID } }
+        #if DEBUG
+        .task {                                                 // 段階82:UI テスト:入力に 入ったら 日本語入力の 変換中の 字を 作る(`-debugIMEMark おわこん`)
+            guard let mark = UserDefaults.standard.string(forKey: "debugIMEMark"), !mark.isEmpty else { return }
+            for _ in 0..<120 where ChatIME.activeField() == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            try? await Task.sleep(for: .milliseconds(500))
+            ChatIME.debugMark(mark)
+        }
+        #endif
         .onDisappear { if DirectMessages.openWith == friendID { DirectMessages.openWith = nil } }
         .task {
-            if let injected { messages = injected; loaded = true; return }
+            if let injected { messages = injected; loaded = true; debugPhotos(); return }
             while !Task.isCancelled {
                 await reload()
                 try? await Task.sleep(for: .seconds(DirectMessageRules.pollSeconds))
@@ -260,9 +275,27 @@ struct DirectMessageView: View {
         case .bubble(let m, let first, let last, let mine):
             // 相手は 1人 なので 顔と 名前は 出さない(上の バーに ある)
             ChatMessageRow(mine: mine, first: first, last: last, showsFace: false) {
-                ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
+                if m.kind == .photo, let dm = messages.first(where: { $0.id == m.id }) {
+                    photoBubble(dm, mine: mine, first: first, last: last)
+                } else {
+                    ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
+                }
             }
         }
+    }
+
+    /// 段階82:写真の 吹き出し(送って いる 間は 輪 ・ 送れなければ もう一度 ・ 押すと 全画面)
+    private func photoBubble(_ m: DirectMessages.Message, mine: Bool, first: Bool, last: Bool) -> some View {
+        let up = uploads[m.id]
+        let state: ChatImageState = up.map { $0.failed ? .failed : .uploading($0.progress) } ?? .shown
+        let img = photos[m.id] ?? FeedImageCache.memory(DirectMessageImagePrep.cacheKey(m.id))
+        return ChatImageBubble(image: img, w: m.photo?.w ?? 0, h: m.photo?.h ?? 0, mine: mine, first: first, last: last, state: state,
+                               onOpen: { if let img { focused = false; viewing = ViewedPhoto(id: m.id, image: img) } },
+                               onRetry: { upload(m.id) })
+            .task(id: m.id) {
+                guard photos[m.id] == nil, !DirectMessages.isLocal(m.id), let got = await DirectMessages.loadImage(m) else { return }
+                photos[m.id] = got
+            }
     }
 
     /// 新しい 分だけ 読む(はじめは 7日分)。7日 すぎた 物は 落とす ・ 読んだ 印を つける ・ 友だちで なくなったら 閉じる
@@ -315,7 +348,7 @@ struct DirectMessageView: View {
         pending = (text, clientID)
         sending = true
         Task { @MainActor in
-            let result: DirectMessages.Sent = injected != nil ? .failed : await DirectMessages.send(text, to: friendID, clientID: clientID)   // 見本は 送らない
+            let result: DirectMessages.Sent = injected != nil ? debugSent(text) : await DirectMessages.send(text, to: friendID, clientID: clientID)   // 見本は 送らない
             sending = false
             let m: DirectMessages.Message? = if case .sent(let m) = result { m } else { nil }
             draft = DirectMessages.draftAfterSend(current: draft, sent: text, delivered: m != nil)
@@ -330,11 +363,115 @@ struct DirectMessageView: View {
             case .limited:
                 Haptics.play(.warn)
                 toastCenter.show(LTCopy.s81DmLimited, kind: .error)
-            case .failed:
+            case .rejected, .failed:
                 Haptics.play(.warn)
                 toastCenter.show(LTCopy.s51DmSendFailed, kind: .error, button: LTToastButton(label: LTCopy.actionRetry) { send() })
             }
         }
+    }
+
+    // MARK: 段階82:写真
+
+    struct PhotoUpload {
+        let clientID: String
+        let prepared: DirectMessageImagePrep.Prepared
+        var progress: Double = 0
+        var failed = false
+    }
+    struct ViewedPhoto: Identifiable { let id: String; let image: UIImage }
+
+    /// えらんだ 写真 → 縮めて Exif を 取る → 手元に 1通 出して 送る
+    private func pickPhoto(_ data: Data) {
+        Task { @MainActor in
+            guard let p = await Task.detached(priority: .userInitiated, operation: { DirectMessageImagePrep.prepare(data) }).value else {
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s82ChatPhotoRejected, kind: .error)
+                return
+            }
+            let clientID = DirectMessages.newClientID()
+            let local = DirectMessages.Message(id: DirectMessages.localID(clientID), senderID: me ?? DirectMessages.selfID, text: "", createdAt: Date(),
+                                               photo: .init(url: nil, w: p.w, h: p.h))
+            photos[local.id] = await Task.detached(priority: .userInitiated, operation: { FeedImageCache.decode(p.jpeg, maxPixel: 1440) }).value
+            uploads[local.id] = PhotoUpload(clientID: clientID, prepared: p)
+            messages = DirectMessages.merge(messages, [local])
+            upload(local.id)
+        }
+    }
+
+    /// 写真を 送る(もう一度 も ここ ・ 同じ 印 = 2枚に ならない)
+    private func upload(_ localID: String) {
+        guard var u = uploads[localID] else { return }
+        u.failed = false; u.progress = 0
+        uploads[localID] = u
+        let job = u
+        Task { @MainActor in
+            let result: DirectMessages.Sent = injected != nil ? debugSentPhoto(job) : await DirectMessages.sendImage(job.prepared, to: friendID, clientID: job.clientID) { p in
+                uploads[localID]?.progress = p
+            }
+            switch result {
+            case .sent(let m):
+                uploads[localID] = nil
+                if let img = photos.removeValue(forKey: localID) { photos[m.id] = img }
+                messages = DirectMessages.merge(messages.filter { $0.id != localID }, [m])
+                DirectMessageInbox.shared.markRead(friendID, stamp: m.stamp)
+                LTHaptics.play(.sent)
+            case .gone:
+                close(gone: true)
+            case .rejected:                                     // この 写真は 送れない(もう一度 しても 同じ)→ 手元の 1通を 消す
+                uploads[localID] = nil; photos[localID] = nil
+                messages.removeAll { $0.id == localID }
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s82ChatPhotoRejected, kind: .error)
+            case .limited:
+                uploads[localID]?.failed = true
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s81DmLimited, kind: .error)
+            case .failed:
+                uploads[localID]?.failed = true
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s82ChatPhotoFailed, kind: .error, button: LTToastButton(label: LTCopy.actionRetry) { upload(localID) })
+            }
+        }
+    }
+
+    // MARK: 見本(DEBUG だけ 中身が ある)
+
+    /// 見本の 送る 結果。`-debugChatSendOK YES` = 送れた(UI テスト)・ それ 以外は 送れない(下書きに のこる)
+    /// 見本の 時刻:見本の 最後の 1通より あと(時計を 止めた UI テストでも 下に ならぶ)
+    private var debugNow: Date { max(Date(), (messages.map(\.createdAt).max() ?? .distantPast).addingTimeInterval(60)) }
+    private func debugSent(_ text: String) -> DirectMessages.Sent {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugChatSendOK") {
+            return .sent(.init(id: "dbg-" + UUID().uuidString, senderID: DirectMessages.selfID, text: text, createdAt: debugNow))
+        }
+        #endif
+        return .failed
+    }
+    private func debugSentPhoto(_ u: PhotoUpload) -> DirectMessages.Sent {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugChatSendOK") {
+            return .sent(.init(id: "dbg-" + u.clientID, senderID: DirectMessages.selfID, text: "", createdAt: debugNow, photo: .init(url: nil, w: u.prepared.w, h: u.prepared.h)))
+        }
+        #endif
+        return .failed
+    }
+    /// 見本の 写真(`-debugChatPhotos YES`):送った 1枚 ・ 送って いる 1枚 ・ 送れなかった 1枚 ・ 届いた 1枚
+    private func debugPhotos() {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "debugChatPhotos") else { return }
+        let now = debugNow.addingTimeInterval(600)
+        func add(_ id: String, _ key: String, mine: Bool, ago: Double, upload: PhotoUpload? = nil) {
+            guard let img = SampleData.iconSample(key), let data = img.jpegData(compressionQuality: 0.7) else { return }
+            let w = Int(img.size.width * img.scale), h = Int(img.size.height * img.scale)
+            messages = DirectMessages.merge(messages, [.init(id: id, senderID: mine ? DirectMessages.selfID : friendID, text: "", createdAt: now.addingTimeInterval(-ago), photo: .init(url: nil, w: w, h: h))])
+            photos[id] = img
+            if var u = upload { u = PhotoUpload(clientID: u.clientID, prepared: .init(jpeg: data, w: w, h: h), progress: u.progress, failed: u.failed); uploads[id] = u }
+        }
+        add("dbg-photo-1", "e", mine: false, ago: 300)
+        add("dbg-photo-2", "a", mine: true, ago: 120)
+        add(DirectMessages.localID("dbg-up-1"), "b", mine: true, ago: 60, upload: .init(clientID: "dbg-up-1", prepared: .init(jpeg: Data(), w: 0, h: 0), progress: 0.55))
+        add(DirectMessages.localID("dbg-up-2"), "c", mine: true, ago: 30, upload: .init(clientID: "dbg-up-2", prepared: .init(jpeg: Data(), w: 0, h: 0), failed: true))
+        #endif
     }
 
     /// 段階81:ブロックは 1か所(BlockActionS50:API モードは サーバー)。サーバーが 2人の DM を 消す ので 閉じる
@@ -370,7 +507,7 @@ enum DirectMessageRules {
 
     static func chatMessages(_ list: [DirectMessages.Message]) -> [ChatMessage] {
         DirectMessages.ordered(list).map {
-            ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: .text, text: $0.text,
+            ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: $0.photo == nil ? .text : .photo, text: $0.text,
                         sentAt: $0.createdAt, expiresAt: $0.createdAt.addingTimeInterval(DirectMessages.lifetime))
         }
     }

@@ -54,6 +54,7 @@ struct SettingsV143Sheet: View {
     @State private var showsVisibility = false
     @State private var followList: FollowListS47.Mode?
     @State private var showsWidgets = false            // 段階59:通知の 下の「ウィジェット」
+    @State private var findByName = NameSearchSettingV83.local   // 質問28 = B:「名前で 見つかる」(初期 オン ・ サーバーと そろえる)
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
@@ -112,7 +113,10 @@ struct SettingsV143Sheet: View {
                         }
                         divider
                         row(LTCopy.publicFollowing, LTCopy.publicFollowingSub) { LTHaptics.play(.sheet); followList = .following }
+                        divider
+                        findByNameRow
                     }.padding(.top, 14)
+                    .task { if let v = await LattagFriends.discoverable() { findByName = v; NameSearchSettingV83.local = v } }   // サーバーの 値に そろえる
                 }
                 group {
                     row(LTCopy.s50BlockedTitle, LTCopy.s50BlockedRowSub) { LTHaptics.play(.sheet); showsBlocked = true }
@@ -203,6 +207,41 @@ struct SettingsV143Sheet: View {
         }
     }
 
+    /// 「名前で 見つかる」の 行(振動の 行と 同じ 形 ・ 行 全体で 切りかえる)。オフでも @ID ぴったり では 見つかる
+    private var findByNameRow: some View {
+        Button { setFindByName(!findByName) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(LTCopy.searchFindByName).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                    Text(LTCopy.searchFindByNameSub).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Toggle(LTCopy.searchFindByName, isOn: Binding(get: { findByName }, set: { setFindByName($0) }))
+                    .labelsHidden().toggleStyle(V87Toggle()).allowsHitTesting(false)
+            }.padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 76).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LTCopy.searchFindByName)
+        .accessibilityValue(findByName ? "オン" : "オフ")
+        .accessibilityHint(LTCopy.searchFindByNameSub)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityIdentifier("settings.findByName")
+    }
+
+    /// 先に 切りかえて サーバーへ。送れなければ もどして 知らせる
+    private func setFindByName(_ on: Bool) {
+        let before = findByName
+        findByName = on; NameSearchSettingV83.local = on
+        LTHaptics.play(.tap)
+        Task { @MainActor in
+            guard !(await LattagFriends.setDiscoverable(on)) else { return }
+            findByName = before; NameSearchSettingV83.local = before
+            LTHaptics.play(.warning)
+            toast.show(LTCopy.s59ShareSaveFailed, kind: .error)
+        }
+    }
+
     /// F-G-09:オンに もどした 時は いつも「しっかり」(ひかえめ だと さわる 段も 確認も 鳴らない)。
     private func setHaptics(_ on: Bool) {
         hapticsOn = on
@@ -270,6 +309,15 @@ struct SettingsV143Sheet: View {
         LattagAccount.signOutCleanup()          // lattag-server:この 端末の 通知を 止め、Friend・写真の 控えを 消す(API モードだけ)
         MyVisibilityS47.reset()                 // 段階47:次の 人は 鍵から
         appleUserID = ""; appleFullName = ""; firebaseUID = ""; firebaseEmail = ""; currentProfileID = ""; isSetupCompleted = false
+    }
+}
+
+/// 「名前で 見つかる」の 端末の 控え(CloudKit の UserDirectory も 同じ キーを 読む ・ 初期 オン = v94)
+enum NameSearchSettingV83 {
+    static let key = "privacy.discoverableByName"
+    static var local: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 }
 

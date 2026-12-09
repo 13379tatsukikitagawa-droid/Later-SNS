@@ -166,9 +166,11 @@ private struct LTCircleFace: ViewModifier {
 /// とじる(×)。シートの 右上 ・ 全画面の 左上
 struct LTCloseButton: View {
     var style: LTCircleButton.Style = .solid
+    /// 段階82:見た目の 大きさ(お知らせは Home の バーと 同じ 46)
+    var size: CGFloat = LTCircleButton.defaultSize
     var action: () -> Void
     var body: some View {
-        LTCircleButton(systemImage: "xmark", label: LTCopy.actionClose, style: style, action: action)
+        LTCircleButton(systemImage: "xmark", label: LTCopy.actionClose, style: style, size: size, action: action)
     }
 }
 

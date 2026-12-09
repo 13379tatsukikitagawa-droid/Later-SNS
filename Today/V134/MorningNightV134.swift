@@ -101,7 +101,7 @@ struct GoodMorningV134: View {
                     Text(LTCopy.filmSubWaiting).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
                     Button { LTHaptics.play(.tap); onLater() } label: {
                         Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.ltPlain)
                 }.frame(maxWidth: .infinity).padding(.top, 34).padding(.bottom, 24)
             }.padding(.horizontal, 22)
         }

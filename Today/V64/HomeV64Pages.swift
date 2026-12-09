@@ -49,19 +49,22 @@ struct HomeV64TripInfo {
 }
 
 /// 押せる 物の 下に 色の 段。押すと しずむ(段 6 → 2)
-struct HVLedgePress: ButtonStyle {
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct HVLedgePress: PrimitiveButtonStyle {
     let face: Color
     let ledge: Color
     var radius: CGFloat = 30
     var depth: CGFloat = 6
+    var haptic: LTHaptics.Moment? = .tap
     func makeBody(configuration: Configuration) -> some View {
-        let down = configuration.isPressed ? depth - 2 : 0
-        return configuration.label
-            .background(face, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .offset(y: down)
-            .background { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(ledge).offset(y: depth) }
-            .padding(.bottom, depth)
-            .animation(.timingCurve(0.3, 1.4, 0.5, 1, duration: 0.16), value: configuration.isPressed)
+        configuration.ltTap(haptic) { label, pressed in
+            label
+                .background(face, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .offset(y: pressed ? depth - 2 : 0)
+                .background { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(ledge).offset(y: depth) }
+                .padding(.bottom, depth)
+                .animation(.timingCurve(0.3, 1.4, 0.5, 1, duration: 0.16), value: pressed)
+        }
     }
 }
 

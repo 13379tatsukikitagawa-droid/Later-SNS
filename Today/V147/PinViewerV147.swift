@@ -52,7 +52,7 @@ struct PinViewerV147: View {
                 .opacity(dragY > 10 ? 0 : 1)
                 Spacer()
                 if mine {
-                    Button { if pin.isOlderThan7Days() { askUnpin = true } else { onUnpin(pin) } } label: {
+                    Button { LTPressRules.fire(haptic: .tap) { if pin.isOlderThan7Days() { askUnpin = true } else { onUnpin(pin) } } } label: {
                         Label("ピンを外す", systemImage: "pin.slash").font(LTFont.ui(14, weight: .heavy))
                             .padding(.horizontal, 18).frame(height: 44)
                             .background(Color(white: 0.08), in: Capsule())
@@ -111,7 +111,7 @@ struct PinViewerV147: View {
 struct CloseGlassButtonV147: View {
     var action: () -> Void
     var body: some View {
-        Button(action: action) {
+        Button { LTPressRules.fire(haptic: .tap) { action() } } label: {
             Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).frame(width: 40, height: 40)
         }
         .modifier(GlassCircleV147())

@@ -19,12 +19,19 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "friend.request.cancel.title": "申請を取り消しますか",
         "friend.request.cancel.button": "取り消す",
         "friend.search.notFound": "このIDの人はいません。招待リンクを送りましょう",
+        "friend.search.placeholder": "名前か@IDでさがす",
+        "friend.search.note": "名前で出ない人も、@IDをぜんぶ入れると出ます",
+        "friend.search.noMatch": "見つかりませんでした。招待リンクを送りましょう",
+        "friend.search.tooShort": "英数字は2字からさがせます",
+        "search.findByName": "名前で見つかる",
+        "search.findByNameSub": "オフでも、@IDをぜんぶ入れると見つかります",
         "friend.dm.started": "友だちになりました・メッセージは7日で消えます",
         "friend.dm.started.short": "友だちになりました・7日で消えます",
         "push.title": "Lattag",
         "push.request": "{name}から申請が来ました",
         "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
         "push.dm": "{name}からメッセージ",
+        "push.dmPhoto": "写真",
         "push.follow": "{name}にフォローされました",
         "push.tripInvite": "{name}からTripに招待されました",
         "s52_push.nightDigest": "夜のあいだに届いたお知らせがあります",
@@ -475,7 +482,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_friends.noneToday": "まだだれも撮っていません",
         "s57_friends.took": "今日撮った",
         "s57_friends.notYet": "まだ撮っていない",
-        "s57_friends.prefix": "@{id}ではじまるID",
         "s57_friends.menu.profile": "プロフィールを見る",
         "s57_friends.menu.trip": "Tripに誘う",
         "s57_friends.row.hint": "押すとプロフィール、長押しで早見",
@@ -619,13 +625,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_friends.mutual": "共通の友だちがいます",
         "s74_friends.more": "もっと見る",
         "s74_profile.friendsDot": "申請が届いています",
-        "s78_friends.emptyGuide": "知り合いは、@IDかQRで見つかります",
+        "s78_friends.emptyGuide": "知り合いは、名前か@ID、QRで見つかります",
         "s78_friends.scanQR": "QRを読む",
         "s81_dm.entry": "メッセージ",
         "s81_dm.entry.a11y": "{name}にメッセージ",
         "s81_dm.unread.a11y": "新しいメッセージがあります",
         "s81_dm.gone": "友だちではないので、メッセージは送れません",
         "s81_dm.limited": "送りすぎました。少し待ってから送ってください",
+        "s82_chat.photo": "写真",
+        "s82_chat.photo.a11y": "写真を送る",
+        "s82_chat.photo.open.a11y": "大きく見る",
+        "s82_chat.photo.retry.a11y": "写真をもう一度送る",
+        "s82_chat.photo.failed": "写真を送れませんでした",
+        "s82_chat.photo.rejected": "この写真は送れません",
+        "s82_inbox.messages": "メッセージ",
+        "s82_inbox.profile.a11y": "{name}のプロフィール",
+        "s82_inbox.chat.a11y": "{name}からのメッセージ",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -644,12 +659,19 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "friend.request.cancel.title": "Cancel this request?",
         "friend.request.cancel.button": "Cancel request",
         "friend.search.notFound": "No one has this ID. Send them an invite link",
+        "friend.search.placeholder": "Search by name or @ID",
+        "friend.search.note": "Not showing up by name? Type their full @ID",
+        "friend.search.noMatch": "No one found. Send them an invite link",
+        "friend.search.tooShort": "Type at least 2 letters",
+        "search.findByName": "Findable by name",
+        "search.findByNameSub": "When off, people can still find you by your full @ID",
         "friend.dm.started": "You're now friends · Messages disappear after 7 days",
         "friend.dm.started.short": "You're now friends · Gone in 7 days",
         "push.title": "Lattag",
         "push.request": "{name} sent you a friend request",
         "push.inviteAccepted": "{name} joined Lattag. You're now friends",
         "push.dm": "Message from {name}",
+        "push.dmPhoto": "Photo",
         "push.follow": "{name} followed you",
         "push.tripInvite": "{name} invited you to a Trip",
         "s52_push.nightDigest": "You have notifications from overnight",
@@ -1100,7 +1122,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_friends.noneToday": "No one has shot yet",
         "s57_friends.took": "Shot today",
         "s57_friends.notYet": "Not yet",
-        "s57_friends.prefix": "IDs starting with @{id}",
         "s57_friends.menu.profile": "View profile",
         "s57_friends.menu.trip": "Invite to a Trip",
         "s57_friends.row.hint": "Tap for profile, hold for a quick look",
@@ -1244,13 +1265,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_friends.mutual": "You have mutual friends",
         "s74_friends.more": "Show more",
         "s74_profile.friendsDot": "You have friend requests",
-        "s78_friends.emptyGuide": "Find people you know by @ID or QR",
+        "s78_friends.emptyGuide": "Find people you know by name, @ID or QR",
         "s78_friends.scanQR": "Scan a QR",
         "s81_dm.entry": "Message",
         "s81_dm.entry.a11y": "Message {name}",
         "s81_dm.unread.a11y": "You have a new message",
         "s81_dm.gone": "You can only message friends",
         "s81_dm.limited": "Too many messages. Wait a moment and try again",
+        "s82_chat.photo": "Photo",
+        "s82_chat.photo.a11y": "Send a photo",
+        "s82_chat.photo.open.a11y": "View full screen",
+        "s82_chat.photo.retry.a11y": "Send the photo again",
+        "s82_chat.photo.failed": "Couldn't send the photo",
+        "s82_chat.photo.rejected": "This photo can't be sent",
+        "s82_inbox.messages": "Messages",
+        "s82_inbox.profile.a11y": "{name}'s profile",
+        "s82_inbox.chat.a11y": "Message from {name}",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -1321,6 +1351,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var friendRequestCancelButton: String { text("friend.request.cancel.button") }
     /// このIDの人はいません。招待リンクを送りましょう
     static var friendSearchNotFound: String { text("friend.search.notFound") }
+    /// 名前か@IDでさがす
+    static var friendSearchPlaceholder: String { text("friend.search.placeholder") }
+    /// 名前で出ない人も、@IDをぜんぶ入れると出ます
+    static var friendSearchNote: String { text("friend.search.note") }
+    /// 見つかりませんでした。招待リンクを送りましょう
+    static var friendSearchNoMatch: String { text("friend.search.noMatch") }
+    /// 英数字は2字からさがせます
+    static var friendSearchTooShort: String { text("friend.search.tooShort") }
+    /// 名前で見つかる
+    static var searchFindByName: String { text("search.findByName") }
+    /// オフでも、@IDをぜんぶ入れると見つかります
+    static var searchFindByNameSub: String { text("search.findByNameSub") }
     /// 友だちになりました・メッセージは7日で消えます
     static var friendDmStarted: String { text("friend.dm.started") }
     /// 友だちになりました・7日で消えます
@@ -1333,6 +1375,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func pushInviteAccepted(name: String) -> String { text("push.inviteAccepted", ["name": name]) }
     /// {name}からメッセージ
     static func pushDm(name: String) -> String { text("push.dm", ["name": name]) }
+    /// 写真
+    static var pushDmPhoto: String { text("push.dmPhoto") }
     /// {name}にフォローされました
     static func pushFollow(name: String) -> String { text("push.follow", ["name": name]) }
     /// {name}からTripに招待されました
@@ -2233,8 +2277,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57FriendsTook: String { text("s57_friends.took") }
     /// まだ撮っていない
     static var s57FriendsNotYet: String { text("s57_friends.notYet") }
-    /// @{id}ではじまるID
-    static func s57FriendsPrefix(id: String) -> String { text("s57_friends.prefix", ["id": id]) }
     /// プロフィールを見る
     static var s57FriendsMenuProfile: String { text("s57_friends.menu.profile") }
     /// Tripに誘う
@@ -2521,7 +2563,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s74FriendsMore: String { text("s74_friends.more") }
     /// 申請が届いています
     static var s74ProfileFriendsDot: String { text("s74_profile.friendsDot") }
-    /// 知り合いは、@IDかQRで見つかります
+    /// 知り合いは、名前か@ID、QRで見つかります
     static var s78FriendsEmptyGuide: String { text("s78_friends.emptyGuide") }
     /// QRを読む
     static var s78FriendsScanQR: String { text("s78_friends.scanQR") }
@@ -2535,6 +2577,24 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s81DmGone: String { text("s81_dm.gone") }
     /// 送りすぎました。少し待ってから送ってください
     static var s81DmLimited: String { text("s81_dm.limited") }
+    /// 写真
+    static var s82ChatPhoto: String { text("s82_chat.photo") }
+    /// 写真を送る
+    static var s82ChatPhotoA11y: String { text("s82_chat.photo.a11y") }
+    /// 大きく見る
+    static var s82ChatPhotoOpenA11y: String { text("s82_chat.photo.open.a11y") }
+    /// 写真をもう一度送る
+    static var s82ChatPhotoRetryA11y: String { text("s82_chat.photo.retry.a11y") }
+    /// 写真を送れませんでした
+    static var s82ChatPhotoFailed: String { text("s82_chat.photo.failed") }
+    /// この写真は送れません
+    static var s82ChatPhotoRejected: String { text("s82_chat.photo.rejected") }
+    /// メッセージ
+    static var s82InboxMessages: String { text("s82_inbox.messages") }
+    /// {name}のプロフィール
+    static func s82InboxProfileA11y(name: String) -> String { text("s82_inbox.profile.a11y", ["name": name]) }
+    /// {name}からのメッセージ
+    static func s82InboxChatA11y(name: String) -> String { text("s82_inbox.chat.a11y", ["name": name]) }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

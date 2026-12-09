@@ -755,7 +755,16 @@ enum InboxDebugV108 {
         ]
         // 段階47:`-debugNewFollower YES`:新しい フォロワーの 行
         let followers: [LattagFollowsS47.Person] = UserDefaults.standard.bool(forKey: "debugNewFollower") ? [.init(uid: "c1", handle: "chika_02", name: "ちか", avatarUrl: nil, followedAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-3600)))] : []
-        return InboxV108View(myName: "you", injectedRows: rows, injectedFollowers: followers).environment(\.friendActionDebugV165, action)
+        // 段階82:まだ 読んで いない 1対1 ・ 友だちに なった 履歴 ・ 本物の 顔(`-debugInboxChats NO` で 出さない)
+        let iso = { (ago: Double) in ISO8601DateFormatter().string(from: Date().addingTimeInterval(-ago)) }
+        let chatsOn = UserDefaults.standard.object(forKey: "debugInboxChats") == nil || UserDefaults.standard.bool(forKey: "debugInboxChats")
+        let chats: [DirectMessageInbox.Conversation] = chatsOn ? [
+            .init(uid: "u3", lastAt: iso(120), name: "れな", preview: "おわこん", from: "them"),
+            .init(uid: "u4", lastAt: iso(3 * 3600), name: "ようこ", preview: "", from: "them", image: true),
+        ] : []
+        let past: [InboxV108View.Past] = chatsOn ? [.init(text: "", kind: "friend", otherID: "u4", name: "ようこ", date: Date().addingTimeInterval(-26 * 3600))] : []
+        let faces: [String: UIImage] = ["u0": SampleData.iconSample("a"), "u3": SampleData.iconSample("f"), "u4": SampleData.iconSample("d")].compactMapValues { $0 }
+        return InboxV108View(myName: "you", injectedRows: rows, injectedFollowers: followers, injectedChats: chats, injectedPast: past, injectedAvatars: faces).environment(\.friendActionDebugV165, action)
     }
 }
 

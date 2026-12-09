@@ -90,6 +90,8 @@ struct FriendsV68View: View {
     var debugSearchSeed: String? = nil
     /// DEBUG の 見本:相互の 友だちと して あつかう 人(本番は nil = サーバーの 友だち一覧)
     var debugMutualIDs: Set<String>? = nil
+    /// DEBUG の 見本どり 用:名前 か @ID の 検索の 結果(通信 しない ・ 本番は nil)
+    var debugSearchHits: [UserDirectoryService.Hit]? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
@@ -265,8 +267,8 @@ struct FriendsV68View: View {
             TextField("", text: $query, prompt: Text(FriendSearchV170.placeholder).foregroundColor(LTColor.ink2))
                 .font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($searching).submitLabel(.search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .onSubmit { submitSearch() }                                    // F-D-23:さがすのは「検索」を 押した 時だけ
-                .onChange(of: query) { _, v in if search.edit(v) { searchTask?.cancel() } }
+                .onSubmit { submitSearch() }                                    // 「検索」は すぐ さがす
+                .onChange(of: query) { _, v in queryChanged(v) }                // 質問28 = B:打つ 間は 0.3秒 止まったら さがす(名前 か @ID)
             if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(LTColor.ink2).frame(width: 44, height: 44) }
                     .buttonStyle(.lt(.icon)).accessibilityLabel(LTCopy.actionClose)
@@ -419,7 +421,7 @@ struct FriendsV68View: View {
     private var resultsBlock: some View {
         let hits = search.hits
         return VStack(alignment: .leading, spacing: 0) {
-            Text(FriendSearchV170.exactNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            Text(FriendSearchV170.searchNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, LTSpacing.l).padding(.top, 2)
             switch search.phase {
             case .idle, .typing:
@@ -427,15 +429,13 @@ struct FriendsV68View: View {
             case .searching:
                 LTSpinner().frame(maxWidth: .infinity).padding(.top, 40)
             case .found:
-                ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
+                // 名前 か @ID の 結果(@ID ぴったり → @ID の 前方一致 → 名前 の 順 ・ 最大 20人)。行に @ID が あるので 見出しは 置かない
+                ForEach(hits) { h in
                     hitRow(h).padding(.horizontal, LTSpacing.gutter)
                         .transition(.opacity)
-                    if h.kind == .exact && i + 1 < hits.count && hits[i + 1].kind != .exact {
-                        sectionLabel(LTCopy.s57FriendsPrefix(id: HandleRules.normalize(query))).padding(.top, 16)
-                    }
                 }
             case .notFound:
-                LTEmpty(text: LTCopy.friendSearchNotFound) {
+                LTEmpty(text: FriendSearchV170.notFoundText) {
                     PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up") { shareMyLink() }.disabled(linkBusy)
                 }
                 .padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
@@ -474,7 +474,7 @@ struct FriendsV68View: View {
             .buttonStyle(.lt(.button, haptic: nil)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
             .accessibilityLabel(busy ? String(localized: "送っています") : SearchRelationV165.label(rel))
         }
-        .padding(.top, h.kind == .exact ? 6 : 0)
+        .padding(.top, 6)
     }
 
     /// 一致した 部分は 白(のこりは ink2)。ライムは 押せる 物 だけ
@@ -485,13 +485,32 @@ struct FriendsV68View: View {
         return Text(String(text.prefix(n))).foregroundColor(LTColor.ink) + Text(String(text.dropFirst(n))).foregroundColor(LTColor.ink2)
     }
 
-    /// F-D-23:キーボードの「検索」(と［もう一度］)で だけ さがす。返事が 来たら 1回 だけ 読みあげる
+    /// 字が 変わった:前の 結果を 消し、0.3秒 止まったら さがす(短すぎる 字は「検索」を 押す まで 待つ)
+    private func queryChanged(_ v: String) {
+        guard search.edit(v) else { return }
+        searchTask?.cancel()
+        guard FriendSearchV170.autoSearches(v) else { return }
+        searchTask = Task { @MainActor in
+            try? await Task.sleep(for: PeopleSearchRules.debounce)
+            if Task.isCancelled { return }
+            submitSearch()
+        }
+    }
+
+    /// さがす(0.3秒 止まった 時 ・ キーボードの「検索」・［もう一度］)。返事が 来たら 1回 だけ 読みあげる
     private func submitSearch() {
         searchTask?.cancel()
         guard let gen = search.submit(query) else { return }
         let q = search.text, blocked = blockedIDs, rn = myRecordName, handle = me?.username ?? ""
+        #if DEBUG
+        if let sample = debugSearchHits {
+            let r = FriendSearchV170.debugOutcome(q, sample: sample, myHandle: handle)
+            if search.finish(r, generation: gen), let text = FriendSearchV170.announcement(search.phase, hits: search.hits) { AccessibilityNotification.Announcement(text).post() }
+            return
+        }
+        #endif
         searchTask = Task { @MainActor in
-            let r = await UserDirectoryService.searchOutcome(q, blocked: blocked, myRecordName: rn, myHandle: handle)
+            let r = await UserDirectoryService.peopleOutcome(q, blocked: blocked, myRecordName: rn, myHandle: handle)
             if Task.isCancelled { return }
             if search.finish(r, generation: gen), let text = FriendSearchV170.announcement(search.phase, hits: search.hits) {
                 AccessibilityNotification.Announcement(text).post()
@@ -777,19 +796,34 @@ struct FriendsV68View: View {
     private func show(_ text: String, _ kind: LTToastKind = .note) { toastCenter.show(text, kind: kind) }
 }
 
-// MARK: - F-D-06 / F-D-23:検索欄の 状態(さがすのは キーボードの「検索」を 押した 時だけ)
+// MARK: - F-D-06:検索欄の 状態(質問28 = B:名前 か @ID。打つ 間は 0.3秒 止まったら ・「検索」は すぐ)
 
 enum FriendSearchV170 {
     enum Phase: Equatable { case idle, typing, searching, found, notFound, mine, failed, notID }
 
-    static let placeholder = String(localized: "@IDでさがす")
-    static let exactNote = String(localized: "IDをぜんぶ入れた人だけ出ます")
-    static let notFoundTitle = String(localized: "このIDの人はいません")
-    static let notFoundSub = String(localized: "招待リンクを送りましょう")
+    static var placeholder: String { LTCopy.friendSearchPlaceholder }
+    /// 結果の 上の 1行(名前で 見つからない 人も @ID ぴったり なら 出る)
+    static var searchNote: String { LTCopy.friendSearchNote }
+    static var notFoundText: String { LTCopy.friendSearchNoMatch }
     static let mineTitle = String(localized: "これはあなたのIDです")
     static let failedTitle = String(localized: "つながりませんでした")
     static let failedSub = String(localized: "電波をたしかめて、もう一度")
-    static let notIDTitle = String(localized: "@IDでさがしてください")
+    /// 短すぎる(英数字 1字)
+    static var notIDTitle: String { LTCopy.friendSearchTooShort }
+
+    /// 打つ 間に ひとりでに さがすか(英数字は 2字 から ・ 日本語は 1字 から)
+    static func autoSearches(_ raw: String) -> Bool { PeopleSearchRules.longEnough(raw) }
+
+    #if DEBUG
+    /// DEBUG の 見本どり:名前 か @ID に ふくむ 人(通信 しない)
+    static func debugOutcome(_ q: String, sample: [UserDirectoryService.Hit], myHandle: String) -> UserDirectoryService.SearchOutcome {
+        if !myHandle.isEmpty && HandleRules.normalize(q) == HandleRules.normalize(myHandle) { return .mine }
+        guard PeopleSearchRules.longEnough(q) else { return .notID }
+        let key = PeopleSearchRules.key(q)
+        let hits = sample.filter { PeopleSearchRules.key($0.profile.name).contains(key) || $0.profile.username.hasPrefix(key) }
+        return hits.isEmpty ? .notFound : .hits(hits)
+    }
+    #endif
 
     struct State {
         private(set) var phase: Phase = .idle
@@ -832,12 +866,35 @@ enum FriendSearchV170 {
     static func announcement(_ phase: Phase, hits: [UserDirectoryService.Hit]) -> String? {
         switch phase {
         case .found: hits.first.map { String(localized: "\($0.profile.name)、@\($0.profile.username)が見つかりました") }
-        case .notFound: "\(notFoundTitle)。\(notFoundSub)"
+        case .notFound: notFoundText
         case .mine: mineTitle
         case .failed: "\(failedTitle)。\(failedSub)"
         case .notID: notIDTitle
         case .idle, .typing, .searching: nil
         }
+    }
+}
+
+/// 人を さがす 決まり(名前 ・ @ID。サーバーの namesearch.ts と 同じ 考え)
+enum PeopleSearchRules {
+    /// 打つ 間は この 間 止まったら さがす
+    static let debounce: Duration = .milliseconds(300)
+    /// さがす 用の 形:先頭の @ を 取る → NFKC → 小文字 → カタカナ を ひらがな → 空白なし
+    static func key(_ raw: String) -> String {
+        let s = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "@" })
+        let folded = s.precomposedStringWithCompatibilityMapping.lowercased()
+        let hira = folded.applyingTransform(.hiraganaToKatakana, reverse: true) ?? folded
+        return hira.filter { !$0.isWhitespace }
+    }
+    /// 英数字 だけは 2字 から ・ 日本語などは 1字 から(サーバーの minQueryLength と 同じ)
+    static func longEnough(_ raw: String) -> Bool {
+        let k = key(raw)
+        guard !k.isEmpty else { return false }
+        return k.unicodeScalars.allSatisfy(\.isASCII) ? k.count >= 2 : true
+    }
+    /// サーバーの match → 行の 種類
+    static func kind(match: String?) -> UserDirectoryService.Hit.Kind {
+        switch match { case "exact": .exact; case "handle": .idPrefix; default: .name }
     }
 }
 

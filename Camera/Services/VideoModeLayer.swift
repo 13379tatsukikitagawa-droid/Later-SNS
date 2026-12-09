@@ -104,7 +104,7 @@ struct CaptureModeRow: View {
             .frame(width: Self.pitch, height: Self.height)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .offset(x: Self.offset(of: value, selected: mode))
         .accessibilityLabel(value == .photo ? LTCopy.captureModePhotoA11y : LTCopy.captureModeVideoA11y)
         .accessibilityHint(LTCopy.captureModeA11yHint)

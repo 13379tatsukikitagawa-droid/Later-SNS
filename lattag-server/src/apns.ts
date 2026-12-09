@@ -28,7 +28,15 @@ async function providerToken(env: ApnsEnv): Promise<string | null> {
 export type PushResult = "ok" | "gone" | "skip" | "fail";
 export interface PushOutcome { result: PushResult; usedEnv: "development" | "production"; status?: number; reason?: string }
 
-export interface PushNote { title: string; body: string; kind: string; collapseId?: string; fromUid?: string }
+export interface PushNote {
+  title: string; body: string; kind: string; collapseId?: string; fromUid?: string;
+  /** 段階82:まとめる 単位(DM は 相手ごと)。無ければ 種類ごと */
+  threadId?: string;
+  /** 段階82:Notification Service Extension を 通す(DM:相手の 顔 + 本文の 通信通知) */
+  mutable?: boolean;
+  /** 段階82:アプリの 拡張が 読む 値(DM:senderName ・ senderAvatar)。aps の 外に 入れる */
+  data?: Record<string, string>;
+}
 
 /** 人に 届く 5つの 通知(+ 公開垢の フォロー)。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
 const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow", "night_digest"]);   // night_digest = 夜の まとめ(段階52)
@@ -38,15 +46,17 @@ export const APNS_TIMEOUT_MS = 5000;
 /**
  * 通知の 中身(F-F-09):
  * - fromUid = 相手の uid(押すと その人 / その行へ 開く)
- * - thread-id = 種類ごとに まとめる
+ * - thread-id = 種類ごとに まとめる(DM は 相手ごと = dm.<相手の uid>)
+ * - DM は mutable-content(端末の 拡張が 相手の 顔を つけた 通信通知に する)。本文 ・ 名前 ・ 顔の URL は 段階82 から 入れる
  * - 申請・承認・招待・DM には content-available を つけない(届く たびに 裏で 起こさない)
  */
 export function apnsPayload(n: PushNote): Record<string, unknown> {
   const person = PERSON_KINDS.has(n.kind);
   const aps: Record<string, unknown> = { alert: { title: n.title, body: n.body }, sound: "default" };
-  if (person) aps["thread-id"] = n.kind === "invite_accepted" ? "accepted" : n.kind;
+  if (person) aps["thread-id"] = n.threadId ?? (n.kind === "invite_accepted" ? "accepted" : n.kind);
   else aps["content-available"] = 1;
-  return { aps, kind: n.kind, ...(n.fromUid ? { fromUid: n.fromUid } : {}), ...(n.collapseId ? { tripId: n.collapseId } : {}) };
+  if (n.mutable) aps["mutable-content"] = 1;
+  return { aps, ...(n.data ?? {}), kind: n.kind, ...(n.fromUid ? { fromUid: n.fromUid } : {}), ...(n.collapseId ? { tripId: n.collapseId } : {}) };
 }
 
 async function post(host: string, jwt: string, env: ApnsEnv, token: string, n: PushNote) {

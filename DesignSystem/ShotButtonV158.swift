@@ -39,7 +39,8 @@ struct ShotButton: View {
             .contentShape(RoundedRectangle(cornerRadius: ShotButtonSpecV158.radius, style: .continuous))
         }
         .buttonStyle(HVLedgePress(face: bare ? LTColor.surface4 : LTColor.ink, ledge: bare ? LTColor.bg : LTColor.ink3,
-                                  radius: ShotButtonSpecV158.radius, depth: ShotButtonSpecV158.depth))
+                                  radius: ShotButtonSpecV158.radius, depth: ShotButtonSpecV158.depth,
+                                  haptic: haptic ? .tap : nil))   // 段階83:haptic = false(振動は 撮れた 時)では 何も 足さない
         .opacity(dim ? 0.3 : 1)
     }
 

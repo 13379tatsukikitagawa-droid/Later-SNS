@@ -234,7 +234,7 @@ struct GroupSheet: View {
                     .frame(height: 62)
                     .background(shape.fill(.white))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
         default:
             Button(action: lockedTap) {
                 Text(lockedTitle)
@@ -245,7 +245,7 @@ struct GroupSheet: View {
                     .background(shape.fill(.white.opacity(0.08)))
                     .overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .accessibilityHint("まだ押せません")
         }
     }

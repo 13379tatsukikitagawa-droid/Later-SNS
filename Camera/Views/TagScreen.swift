@@ -344,7 +344,7 @@ struct TagChipRow: View {
                 TagGlassChip(text: TagDictionary.display(tag), style: index % 2 == 0 ? .white : .black)
                     .opacity(hidden.contains(tag) ? 0 : 1)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    .onTapGesture { onTapTag?(tag) }
+                    .ltOnTap(haptic: onTapTag == nil ? nil : .select) { onTapTag?(tag) }
                     .accessibilityLabel("\(tag)。タップではずす")
                     .accessibilityAddTraits(.isButton)
             }

@@ -58,7 +58,7 @@ struct UserDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: { dismiss() }) {
+                    Button(action: { LTPressRules.fire(haptic: .tap) { dismiss() } }) {   // 段階83
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }

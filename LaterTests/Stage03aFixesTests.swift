@@ -421,7 +421,7 @@ struct Stage03aInkTests {
         #expect(text.contains("Button { legalLink = .privacy }"))
         #expect(text.contains("Text(\"利用規約\").underline().fixedSize().frame(minWidth: 44, minHeight: 44)"))
         #expect(text.contains("Text(\"プライバシー\").underline().fixedSize().frame(minWidth: 44, minHeight: 44)"))
-        #expect(text.contains(".font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.plain)"))
+        #expect(text.contains(".font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.ltPlain)"))
         // ふえた 20pt は 下の 余白(28 → 8)で もどす。画面の 高さで 分けない(F-Z-10:UIScreen.main を 使わない)
         #expect(!text.contains("UIScreen.main.bounds.height < 700"))
         #expect(text.contains("Text(\"に同意(13歳以上)\").fixedSize()"))          // 3b:つめて 書く(F-Z-05)

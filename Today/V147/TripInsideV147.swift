@@ -387,7 +387,7 @@ struct TripDayChipV147: View {
             .background(selected ? LTColor.ink : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(.lt(.button, haptic: nil))
+        .buttonStyle(.lt(.button, haptic: .select))   // 段階83:呼ぶ 側が 鳴らさなければ sel
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

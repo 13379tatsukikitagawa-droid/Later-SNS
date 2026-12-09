@@ -229,10 +229,14 @@ struct OpensProfileV147: ViewModifier {
 }
 extension View { func opensProfile(_ id: String) -> some View { modifier(OpensProfileV147(personID: id)) } }
 
-struct PressScaleV147: ButtonStyle {
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct PressScaleV147: PrimitiveButtonStyle {
     var scale: CGFloat = 0.95
+    var haptic: LTHaptics.Moment? = .tap
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? scale : 1).animation(.spring(duration: 0.2), value: configuration.isPressed)
+        configuration.ltTap(haptic) { label, pressed in
+            label.scaleEffect(pressed ? scale : 1).animation(.spring(duration: 0.2), value: pressed)
+        }
     }
 }
 

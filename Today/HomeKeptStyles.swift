@@ -89,14 +89,18 @@ enum LayerImageCache {
 
 // MARK: - HomeGroupStrip.swift から のこした 物
 /// 押している間、縮む。離すとバネでもどる(v14:spring 0.35 / 0.6)
-struct PressScaleStyle: ButtonStyle {
+/// 段階83:action が 何も 鳴らさなかった 時 だけ 小さな tick(LTPressRules.fire)
+struct PressScaleStyle: PrimitiveButtonStyle {
     var scale: CGFloat = 0.96
     var duration: Double = 0.15
+    var haptic: LTHaptics.Moment? = .tap
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(configuration.isPressed ? .easeOut(duration: duration) : .spring(response: 0.35, dampingFraction: 0.6), value: configuration.isPressed)
+        configuration.ltTap(haptic) { label, pressed in
+            label
+                .scaleEffect(pressed ? scale : 1)
+                .animation(pressed ? .easeOut(duration: duration) : .spring(response: 0.35, dampingFraction: 0.6), value: pressed)
+        }
     }
 }
 

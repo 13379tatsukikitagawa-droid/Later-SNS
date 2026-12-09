@@ -364,7 +364,7 @@ struct CaptureScreenV21: View {
             .frame(height: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityHint("タグをなおす")
     }
 
@@ -512,7 +512,7 @@ struct CaptureScreenV21: View {
                     .ltGlass(in: Circle())
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .accessibilityLabel(frontWide ? "元の広さにもどす" : "広く写す")
             .accessibilityAddTraits(frontWide ? .isSelected : [])
             .position(x: win.midX, y: zoomRowY)
@@ -526,7 +526,7 @@ struct CaptureScreenV21: View {
                             .frame(width: 42, height: 36)
                             .background(camera.zoom == z ? Color.white.opacity(0.22) : .clear, in: Capsule())
                             .frame(width: 43, height: 40).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("ズーム\(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
+                    }.buttonStyle(.ltPlain).accessibilityLabel("ズーム\(z.accessibility)").accessibilityAddTraits(camera.zoom == z ? .isSelected : [])
                 }
             }
             .frame(width: CGFloat(camera.zoomStops.count) * 43 + (camera.zoomStops.count == 3 ? 1 : 0), height: 40)

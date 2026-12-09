@@ -417,7 +417,7 @@ struct QRScanView: View {
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(.white.opacity(0.12)).background(.ultraThinMaterial, in: Circle()))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .accessibilityLabel("閉じる")
             Spacer()
         }
@@ -570,7 +570,7 @@ struct QRScanView: View {
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(.white.opacity(0.12)))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .accessibilityLabel("閉じる")
                 Spacer()
             }
@@ -615,6 +615,7 @@ struct QRScanView: View {
                 .simultaneousGesture(TapGesture().onEnded { choose() })
                 if camera.access == .denied {
                     Button("設定で、カメラを許可する ›") {
+                        LTHaptics.play(.tap)
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
                     .font(.system(size: 13, weight: .medium))

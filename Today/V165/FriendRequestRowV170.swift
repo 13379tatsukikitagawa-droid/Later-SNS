@@ -136,7 +136,7 @@ struct FriendRequestRowV170: View {
                         .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .disabled(approving)
                 .accessibilityLabel(LTCopy.friendRequestDeclineA11y(name: name))
                 .accessibilityHint(LTCopy.friendRequestDeclineNote)

@@ -11,7 +11,6 @@ struct V153FriendsTests {
         #expect(!LattagFriends.isIDLike("みお"))
         #expect(!LattagFriends.isIDLike("Mio みお"))
         #expect(!LattagFriends.isIDLike("   "))
-        #expect(LattagFriends.nameSearchNote.contains("@ID"))
     }
 
     @Test func uid_から_決まった_UUID() {
