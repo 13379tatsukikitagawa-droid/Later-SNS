@@ -107,7 +107,31 @@ final class ChatKitUITests: XCTestCase {
     func testDirectMessageLayout() throws {
         let app = launch("dm")
         checkLayout(app, plus: false, sticker: false)
+        let capsule = element(app, "dm.profileCapsule")
+        XCTAssertTrue(capsule.exists, "相手の カプセルが ない")
+        assertTap(capsule, "相手の カプセル")
+        XCTAssertTrue(element(app, "dm.hero").exists, "会話の 頭(相手)が ない")
+        XCTAssertFalse(element(app, "dm.hello").exists, "発言が ある のに あいさつが 出て いる")
         checkSendAppears(app)
+    }
+
+    /// 0件:頭に 相手 ・ 下に あいさつ(× ・ やっほー)・ 送る ボタンは まだ ない。やっほー を 押すと 送る(見本は 送れない → 下書きに のこる)
+    func testDirectMessageEmpty() throws {
+        let app = launch("dm", ["-debugChatEmpty", "YES"])
+        checkLayout(app, plus: false, sticker: false)
+        let bar = element(app, "chat.inputBar")
+        let profile = element(app, "dm.viewProfile")
+        XCTAssertTrue(profile.exists, "プロフィールを見る が ない")
+        assertTap(profile, "プロフィールを見る")
+        let hello = element(app, "dm.hello.send")
+        XCTAssertTrue(hello.waitForExistence(timeout: 5), "あいさつが ない")
+        assertTap(hello, "やっほー")
+        assertTap(element(app, "dm.hello.close"), "あいさつの ×")
+        XCTAssertLessThanOrEqual(profile.frame.maxY, hello.frame.minY, "頭と あいさつが 重なる")
+        XCTAssertLessThanOrEqual(hello.frame.maxY, bar.frame.minY, "あいさつが 入力に かくれる")
+        XCTAssertFalse(element(app, "chat.send").exists, "字が ない のに 送る ボタンが 出て いる")
+        hello.tap()
+        XCTAssertTrue(element(app, "chat.send").waitForExistence(timeout: 5), "送れなかった 時に 下書きに のこらない")
     }
 
     // MARK: 段階61 の レビュー

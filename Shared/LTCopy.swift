@@ -449,6 +449,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s61_sticker.flower": "花",
         "s61_sticker.hash": "#",
         "s61_dm.sub": "ふたり・7日で消えます",
+        "dm.hello.title": "{name}にあいさつしよう",
+        "dm.hello.chip": "やっほー",
+        "dm.hello.send.a11y": "「{message}」を送る",
         "s61_chat.unsend.failed": "取り消せませんでした。電波のよい所でもう一度",
         "s61_chat.reaction.failed": "リアクションを送れませんでした。電波のよい所でもう一度",
         "s61_chat.reaction.unavailable": "いまはリアクションできません。少しあとでもう一度",
@@ -611,6 +614,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s73_suggest.more": "{names}ほか",
         "s73_suggest.dismissA11y": "{name}を知り合いかもから外す",
         "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る",
+        "s74_friends.invite": "Lattagに友だちを招待",
+        "s74_friends.recommended": "おすすめ",
+        "s74_friends.mutual": "共通の友だちがいます",
+        "s74_friends.more": "もっと見る",
+        "s74_profile.friendsDot": "申請が届いています",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1059,6 +1067,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s61_sticker.flower": "Flower",
         "s61_sticker.hash": "#",
         "s61_dm.sub": "Just you two · Gone in 7 days",
+        "dm.hello.title": "Say hi to {name}!",
+        "dm.hello.chip": "Hey!",
+        "dm.hello.send.a11y": "Send “{message}”",
         "s61_chat.unsend.failed": "Couldn't unsend. Try again with a better connection",
         "s61_chat.reaction.failed": "Couldn't send the reaction. Try again with a better connection",
         "s61_chat.reaction.unavailable": "Reactions aren't available right now. Try again shortly",
@@ -1221,6 +1232,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s73_suggest.more": "{names} and others",
         "s73_suggest.dismissA11y": "Remove {name} from People you may know",
         "s73_suggest.homeA11y": "People you may know. {names}. See in Friends",
+        "s74_friends.invite": "Invite friends to Lattag",
+        "s74_friends.recommended": "Recommended",
+        "s74_friends.mutual": "You have mutual friends",
+        "s74_friends.more": "Show more",
+        "s74_profile.friendsDot": "You have friend requests",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2151,6 +2167,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s61StickerHash: String { text("s61_sticker.hash") }
     /// ふたり・7日で消えます
     static var s61DmSub: String { text("s61_dm.sub") }
+    /// {name}にあいさつしよう
+    static func dmHelloTitle(name: String) -> String { text("dm.hello.title", ["name": name]) }
+    /// やっほー
+    static var dmHelloChip: String { text("dm.hello.chip") }
+    /// 「{message}」を送る
+    static func dmHelloSendA11y(message: String) -> String { text("dm.hello.send.a11y", ["message": message]) }
     /// 取り消せませんでした。電波のよい所でもう一度
     static var s61ChatUnsendFailed: String { text("s61_chat.unsend.failed") }
     /// リアクションを送れませんでした。電波のよい所でもう一度
@@ -2475,6 +2497,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s73SuggestDismissA11y(name: String) -> String { text("s73_suggest.dismissA11y", ["name": name]) }
     /// 知り合いかも。{names}。Friendsで見る
     static func s73SuggestHomeA11y(names: String) -> String { text("s73_suggest.homeA11y", ["names": names]) }
+    /// Lattagに友だちを招待
+    static var s74FriendsInvite: String { text("s74_friends.invite") }
+    /// おすすめ
+    static var s74FriendsRecommended: String { text("s74_friends.recommended") }
+    /// 共通の友だちがいます
+    static var s74FriendsMutual: String { text("s74_friends.mutual") }
+    /// もっと見る
+    static var s74FriendsMore: String { text("s74_friends.more") }
+    /// 申請が届いています
+    static var s74ProfileFriendsDot: String { text("s74_profile.friendsDot") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

@@ -34,7 +34,8 @@ enum DebugRouter {
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous)) })   // 段階57:長押しの 早見(まんなか)
-        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", injected: DirectMessagePreviewS61.messages, debugMe: "me"))   // 段階61:入口は 閉じた まま ・ 見た目だけ ChatKit
+        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", friendAvatar: SampleData.iconSample("f"), friendHandle: "rena_0612",   // 段階61:入口は 閉じた まま ・ 見た目だけ。`-debugChatEmpty YES` = 0件(あいさつ)
+                                             injected: UserDefaults.standard.bool(forKey: "debugChatEmpty") ? [] : DirectMessagePreviewS61.messages, debugMe: "me"))
         case "profile": showRaw(ProfileDebugV161.me())   // 段階62:古い プロフィール(ProfileV82View)を 消した。今の プロフィールの 見本
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
@@ -574,6 +575,7 @@ enum ProfileDebugV161 {
         // F-E-05:`-debugLockedDay YES` で きのうを「撮った けれど まだ ひらいて いない」(鍵)に
         let lockedYesterday = d.bool(forKey: "debugLockedDay")
         return ProfileV143View(data: data, dayInfo: { d in cal.isDateInToday(d) ? .init(kind: .today) : (lockedYesterday && cal.isDateInYesterday(d)) ? .init(kind: .locked) : (cal.component(.day, from: d) % 3 == 0 ? .init(kind: .photo, cover: nil, count: 2) : .init(kind: .empty)) },
+                               friendsDot: d.integer(forKey: "debugRequests") > 0,      // 右上の［友だち］の 赤い 点(`-debugRequests 1`)
                                debugScrollY: d.object(forKey: "debugScrollY") == nil ? nil : CGFloat(d.double(forKey: "debugScrollY")))
     }
 }

@@ -49,6 +49,9 @@ struct ProfileV82Host: View {
     @State private var showsHandle = false
     @State private var showsRecap = false          // v152 Phase 4
     @State private var coverDevelop = 0            // v161:カバーを かえて 保存 → +1(現像)
+    @State private var showsFriends = false         // 2026-12-09:右上の［友だち］→ Friends(BeReal と 同じ ・ プロフィールの 上に ひらく ・ × で もどる)
+    @State private var friendsList: [HomeFriend] = []
+    @State private var friendsDot = FriendsDotV74.cached()
 
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var recordName: String? { CloudKitManager.current?.currentUserRecordName }
@@ -56,8 +59,12 @@ struct ProfileV82Host: View {
     var body: some View {
         // 段階65:日の マスごとに 全部の 写真を 見て いたので、日ごとの 写真を 先に 1回 まとめる
         let days = ProfileDayIndexS65(photos: me?.photos ?? [])
-        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
+        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay = $0 }, onFriends: { openFriends() }, onOpenFriends: { openFriends() }, friendsDot: friendsDot, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
             .ltToastHost(.aboveBars(LTToastRules.homeBottom), center: toasts)
+            .task { await refreshFriendsDot() }
+            .fullScreenCover(isPresented: $showsFriends, onDismiss: { Task { await refreshFriendsDot() } }) {
+                FriendsV68View(myName: me?.name ?? "", myAvatarData: me?.profileImageData, friends: friendsList, groups: [], onClose: { showsFriends = false }, knowsShots: false)
+            }
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
                     .ltSheet(fit: false)                                   // 段階59:シートの 形は 1つ(地 LTColor.sheet)
@@ -90,6 +97,17 @@ struct ProfileV82Host: View {
                 let recent = IconPickerV81Sheet.recent(from: me?.photos ?? [])          // F-E-02:ひらいた 写真だけ(まだの 分は 鍵)
                 IconPickerV81Sheet(name: me?.name ?? "", current: cur, recent: recent, onSave: { saveIcon($0) }, onClose: { showsIcon = false }).ltSheet(fit: false)
             }
+    }
+
+    /// Friends を プロフィールの 上に ひらく(友だちの 並び ・ 右上の［友だち］の 2つの 入口で 同じ 画面)
+    private func openFriends() {
+        friendsList = FriendsV68Rules.fromPeople(PeopleStoreV147.shared.friends)
+        showsFriends = true
+    }
+
+    /// 右上の［友だち］の 赤い 点:来た 申請が ある 時(読めない 時は 前の まま)
+    private func refreshFriendsDot() async {
+        if let list = await FriendRequests.incomingResult() { friendsDot = !list.isEmpty }
     }
 
     /// 月の カレンダーの 1マス(7日以内の ひらいた 写真 か、のこした 1枚)

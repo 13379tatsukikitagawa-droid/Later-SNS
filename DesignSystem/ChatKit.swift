@@ -30,6 +30,8 @@ enum ChatKit {
     static let sendHit: CGFloat = 44
     /// 入力の カプセルの 高さ(押せる 所 44 + ふち)
     static let inputHeight: CGFloat = 48
+    /// 1対1(`ChatInputStyle.roundSend`)の 外の 丸い 送る ・ カプセルの 高さ
+    static let roundSendSize: CGFloat = 52
     /// 時刻を 出す あき(15分)
     static let timeGap: TimeInterval = 15 * 60
     /// 吹き出しの 長押しで 重ねを ひらく 時間
@@ -697,7 +699,24 @@ struct ChatInputButton {
     let action: () -> Void
 }
 
-/// 入力:左に + (ガラスの 丸)・ ガラスの カプセル 1本(入力 + ステッカー + 字が ある 時だけ ライムの ↑)
+/// 入力の 形(えらぶ 画面 だけ 変える ・ ふつうは `.standard`)
+enum ChatInputStyle {
+    /// ガラスの カプセル 1本。送る ↑ は カプセルの 中(字が ある 時だけ)
+    case standard
+    /// 1対1:暗い カプセル + 外の 右に 大きな 丸い 送る(いつも ある。字が ない 間は 暗い 丸で 押せない)
+    case roundSend
+}
+
+private struct ChatInputStyleKey: EnvironmentKey { static let defaultValue = ChatInputStyle.standard }
+extension EnvironmentValues {
+    var chatInputStyle: ChatInputStyle {
+        get { self[ChatInputStyleKey.self] }
+        set { self[ChatInputStyleKey.self] = newValue }
+    }
+}
+
+/// 入力:左に + (ガラスの 丸)・ ガラスの カプセル 1本(入力 + ステッカー + 字が ある 時だけ ライムの ↑)。
+/// `.environment(\.chatInputStyle, .roundSend)` で 1対1 の 形(暗い カプセル + 右に 大きな 丸い 送る)
 struct ChatInputBar: View {
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
@@ -707,13 +726,62 @@ struct ChatInputBar: View {
     var sticker: ChatInputButton? = nil
     let onSend: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.chatInputStyle) private var style
+
+    private var round: Bool { style == .roundSend }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: round ? 10 : 8) {
             if let plus {
                 LTCircleButton(systemImage: plus.on ? "xmark" : plus.systemImage, label: plus.label, style: .glass, size: 44, action: plus.action)
                     .accessibilityIdentifier("chat.plus")
             }
+            capsule
+            if round { roundSend }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .animation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion), value: canSend || sending)
+    }
+
+    /// 送る ↑ の 中身(送って いる 間は 回る)
+    private func sendGlyph(_ size: CGFloat) -> some View {
+        ZStack {
+            if sending { ProgressView().controlSize(.small).tint(LTColor.limeInk) }
+            else { Image(systemName: "arrow.up").font(LTFont.fixed(size, weight: .black)).foregroundStyle(LTColor.limeInk) }
+        }
+    }
+
+    /// 送る ボタン(ライムの 丸 ・ ライムは ここ 1か所)。face = 見た目の 丸
+    private func sendButton(face: CGFloat, glyph: CGFloat) -> some View {
+        Button(action: onSend) {
+            sendGlyph(glyph)
+                .frame(width: face, height: face).background(LTColor.lime, in: Circle())
+                .frame(width: max(face, ChatKit.sendHit), height: max(face, ChatKit.sendHit)).contentShape(Circle())
+        }
+        .buttonStyle(.lt(.icon, haptic: nil))     // 触感は 送れた 時に 1回(画面が 鳴らす)
+        .disabled(sending)
+        .accessibilityLabel(LTCopy.s51DmSendA11y)
+        .accessibilityIdentifier("chat.send")
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+    }
+
+    /// 1対1:外の 右の 大きな 丸。字が ない 間は 暗い 丸(押すと 入力へ ・ 読み上げない)
+    @ViewBuilder private var roundSend: some View {
+        if canSend || sending {
+            sendButton(face: ChatKit.roundSendSize, glyph: 20)
+        } else {
+            Image(systemName: "arrow.up").font(LTFont.fixed(20, weight: .black)).foregroundStyle(LTColor.ink3)
+                .frame(width: ChatKit.roundSendSize, height: ChatKit.roundSendSize)
+                .background(LTColor.surface3, in: Circle())
+                .contentShape(Circle())
+                .onTapGesture { focused.wrappedValue = true }
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("chat.sendIdle")
+                .transition(.opacity)
+        }
+    }
+
+    private var capsule: some View {
             HStack(spacing: 2) {
                 TextField("", text: $text, prompt: Text(LTCopy.s61ChatPlaceholder).foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(ChatKit.bodySize, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
@@ -730,32 +798,29 @@ struct ChatInputBar: View {
                     .accessibilityLabel(sticker.label)
                     .accessibilityIdentifier("chat.sticker")
                 }
-                if canSend || sending {
-                    Button(action: onSend) {
-                        ZStack {
-                            if sending { ProgressView().controlSize(.small).tint(LTColor.limeInk) }
-                            else { Image(systemName: "arrow.up").font(LTFont.fixed(16, weight: .black)).foregroundStyle(LTColor.limeInk) }
-                        }
-                        .frame(width: ChatKit.sendFace, height: ChatKit.sendFace).background(LTColor.lime, in: Circle())
-                        .frame(width: ChatKit.sendHit, height: ChatKit.sendHit).contentShape(Circle())
-                    }
-                    .buttonStyle(.lt(.icon, haptic: nil))     // 触感は 送れた 時に 1回(画面が 鳴らす)
-                    .disabled(sending)
-                    .accessibilityLabel(LTCopy.s51DmSendA11y)
-                    .accessibilityIdentifier("chat.send")
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                if !round, canSend || sending {
+                    sendButton(face: ChatKit.sendFace, glyph: 16)
                 }
             }
-            .padding(.trailing, 2)
-            .frame(minHeight: ChatKit.inputHeight)
+            .padding(.trailing, round ? 6 : 2)
+            .frame(minHeight: round ? ChatKit.roundSendSize : ChatKit.inputHeight)
             .contentShape(Capsule())
             .onTapGesture { focused.wrappedValue = true }     // カプセルの どこを 押しても 入力へ(押せる 所 = 高さ 48)
-            .ltGlass(in: Capsule())
+            .modifier(ChatInputFace(round: round))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("chat.inputBar")
-            .animation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion), value: canSend || sending)
+    }
+}
+
+/// 入力の カプセルの 地(ふつう = ガラス ・ 1対1 = 暗い 面 + 細い ふち)
+private struct ChatInputFace: ViewModifier {
+    let round: Bool
+    func body(content: Content) -> some View {
+        if round {
+            content.background(LTColor.surface3, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+        } else {
+            content.ltGlass(in: Capsule())
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
     }
 }
 

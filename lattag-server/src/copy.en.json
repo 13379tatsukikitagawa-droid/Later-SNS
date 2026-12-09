@@ -444,6 +444,9 @@
   "s61_sticker.flower": "Flower",
   "s61_sticker.hash": "#",
   "s61_dm.sub": "Just you two · Gone in 7 days",
+  "dm.hello.title": "Say hi to {name}!",
+  "dm.hello.chip": "Hey!",
+  "dm.hello.send.a11y": "Send “{message}”",
   "s61_chat.unsend.failed": "Couldn't unsend. Try again with a better connection",
   "s61_chat.reaction.failed": "Couldn't send the reaction. Try again with a better connection",
   "s61_chat.reaction.unavailable": "Reactions aren't available right now. Try again shortly",
@@ -605,5 +608,10 @@
   "s73_suggest.header": "People you may know · Mutual friends",
   "s73_suggest.more": "{names} and others",
   "s73_suggest.dismissA11y": "Remove {name} from People you may know",
-  "s73_suggest.homeA11y": "People you may know. {names}. See in Friends"
+  "s73_suggest.homeA11y": "People you may know. {names}. See in Friends",
+  "s74_friends.invite": "Invite friends to Lattag",
+  "s74_friends.recommended": "Recommended",
+  "s74_friends.mutual": "You have mutual friends",
+  "s74_friends.more": "Show more",
+  "s74_profile.friendsDot": "You have friend requests"
 }

@@ -145,6 +145,40 @@ struct Stage61ChatKitTests {
         #expect(chat[0].expiresAt == at(8, 10, 0).addingTimeInterval(DirectMessages.lifetime))
     }
 
+    @Test("1対1(BeReal 型):@ID は @ 1つ ・ 空は 出さない。あいさつは 読みこみ後 ・ 0件 ・ 閉じて いない ・ 字が ない 時だけ")
+    func directMessageHelloRules() {
+        #expect(DirectMessageRules.handleText("rena_0612") == "@rena_0612")
+        #expect(DirectMessageRules.handleText("@rena") == "@rena")
+        #expect(DirectMessageRules.handleText("  ") == nil && DirectMessageRules.handleText(nil) == nil && DirectMessageRules.handleText("@") == nil)
+        #expect(DirectMessageRules.showsHello(messages: 0, loaded: true, dismissed: false, draft: ""))
+        #expect(DirectMessageRules.showsHello(messages: 0, loaded: true, dismissed: false, draft: "  "))
+        #expect(!DirectMessageRules.showsHello(messages: 0, loaded: false, dismissed: false, draft: ""))     // 読みこみ前は 出さない(ちらつかない)
+        #expect(!DirectMessageRules.showsHello(messages: 1, loaded: true, dismissed: false, draft: ""))
+        #expect(!DirectMessageRules.showsHello(messages: 0, loaded: true, dismissed: true, draft: ""))
+        #expect(!DirectMessageRules.showsHello(messages: 0, loaded: true, dismissed: false, draft: "あ"))
+        let d = UserDefaults(suiteName: "dm.hello.test")!
+        d.removePersistentDomain(forName: "dm.hello.test")
+        #expect(!DirectMessageRules.isHelloDismissed("a", defaults: d))
+        DirectMessageRules.setHelloDismissed("a", defaults: d)
+        #expect(DirectMessageRules.isHelloDismissed("a", defaults: d) && !DirectMessageRules.isHelloDismissed("b", defaults: d))
+        #expect(DirectMessageRules.barHeight >= 44)
+        #expect(ChatKit.roundSendSize >= ChatKit.sendHit)
+    }
+
+    @Test("1対1 の 形:大きな 丸い 送る は 1対1 だけ(Trip ・ 個人の 部屋は ふつう)・ 数を 出さない ・ 送れるのは 字 だけ")
+    func directMessageChrome() throws {
+        guard Stage03aSource.available else { return }
+        let dm = try code("Today/V64/DirectMessageView.swift")
+        #expect(dm.contains(".environment(\\.chatInputStyle, .roundSend)"))
+        #expect(dm.contains("friendProfileCoverV147(id: $profileID)"))
+        #expect(dm.contains("LTCopy.s57FriendsMenuProfile") && dm.contains("LTCopy.dmHelloChip"))
+        for bad in ["friendCount", "mutualCount", "followers", ".mutual", "ChatInputButton("] { #expect(!dm.contains(bad), "\(bad)") }
+        for path in ["Today/V64/TripChatV129.swift", "Today/GroupChatRoom.swift"] {
+            #expect(!(try code(path)).contains("chatInputStyle"), "\(path)")
+        }
+        #expect(EnvironmentValues().chatInputStyle == .standard)
+    }
+
     // MARK: 触感
 
     @Test("送った 時の 触感は 1つの 名前(.sent → pop)")

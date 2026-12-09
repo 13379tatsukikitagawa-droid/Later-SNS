@@ -444,6 +444,9 @@
   "s61_sticker.flower": "花",
   "s61_sticker.hash": "#",
   "s61_dm.sub": "ふたり・7日で消えます",
+  "dm.hello.title": "{name}にあいさつしよう",
+  "dm.hello.chip": "やっほー",
+  "dm.hello.send.a11y": "「{message}」を送る",
   "s61_chat.unsend.failed": "取り消せませんでした。電波のよい所でもう一度",
   "s61_chat.reaction.failed": "リアクションを送れませんでした。電波のよい所でもう一度",
   "s61_chat.reaction.unavailable": "いまはリアクションできません。少しあとでもう一度",
@@ -605,5 +608,10 @@
   "s73_suggest.header": "知り合いかも・共通の友だちがいる人",
   "s73_suggest.more": "{names}ほか",
   "s73_suggest.dismissA11y": "{name}を知り合いかもから外す",
-  "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る"
+  "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る",
+  "s74_friends.invite": "Lattagに友だちを招待",
+  "s74_friends.recommended": "おすすめ",
+  "s74_friends.mutual": "共通の友だちがいます",
+  "s74_friends.more": "もっと見る",
+  "s74_profile.friendsDot": "申請が届いています"
 }

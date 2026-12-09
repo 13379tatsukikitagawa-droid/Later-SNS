@@ -250,8 +250,9 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["capture.videoTimer"].exists)
     }
 
-    /// F-E-04:自分の プロフィール。輪は SINCE の 字に 重ならない・「カバー」と 歯車は 12pt 以上 はなれる
-    func testProfileRingAndCoverChipFit() throws {
+    /// F-E-04:自分の プロフィール。輪は SINCE の 字に 重ならない・右上の［友だち］と 歯車は 1つの カプセルで 同じ 列(重ならない ・ 画面の 中)
+    /// (2026-12-09:「カバー」の チップは［友だち］に かえた。カバーは［編集］の 中)
+    func testProfileRingAndTopActionsFit() throws {
         let app = launch(["-debugRoute", "profilebereal"])
         let ring = app.descendants(matching: .any)["profileRing"].firstMatch
         XCTAssertTrue(ring.waitForExistence(timeout: 20))
@@ -261,11 +262,15 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ring.frame.width, 120, "profileRing が ガラスの 輪(160pt × k)で なく 写真(100pt)を 測って いる")
         assertApart(ring, since, "ガラスの 輪と SINCE")
         XCTAssertLessThanOrEqual(ring.frame.maxX, app.windows.firstMatch.frame.maxX - 8 + 0.5, "輪が 右へ はみ出す")
-        let cover = app.buttons["カバーを変える"].firstMatch
+        let friends = app.buttons["profile.friends"].firstMatch
         let gear = app.buttons["設定"].firstMatch
-        XCTAssertTrue(cover.exists && gear.exists)
-        XCTAssertGreaterThanOrEqual(gear.frame.minX - cover.frame.maxX, 12 - 0.5, "「カバー」と 歯車が 近すぎる")
-        XCTAssertEqual(cover.frame.midY, gear.frame.midY, accuracy: 2, "「カバー」が 歯車と 同じ 列に ない")
+        XCTAssertTrue(friends.exists && gear.exists)
+        XCTAssertFalse(app.buttons["カバーを変える"].exists, "古い「カバー」の チップが のこって いる")
+        assertApart(friends, gear, "［友だち］と 歯車")
+        XCTAssertLessThan(friends.frame.maxX, gear.frame.minX + 0.5, "［友だち］が 歯車の 左に ない")
+        XCTAssertEqual(friends.frame.midY, gear.frame.midY, accuracy: 2, "［友だち］が 歯車と 同じ 列に ない")
+        XCTAssertGreaterThanOrEqual(friends.frame.width, 44 - 0.5); XCTAssertGreaterThanOrEqual(friends.frame.height, 44 - 0.5)
+        assertInsideWidth(gear, app, "歯車")
     }
 
     /// v173:Trip 0件(見出し → 紙の 搭乗券 = ［Tripをつくる］→ しずかな［QRかリンクで参加］)が 重ならず、下の バーより 上

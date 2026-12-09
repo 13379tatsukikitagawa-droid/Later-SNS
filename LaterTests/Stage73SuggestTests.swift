@@ -100,7 +100,7 @@ struct Stage73SuggestTests {
     func placements() {
         guard let friends = Stage57Source.code("Today/V64/FriendsV68View.swift"),
               let home = Stage57Source.code("Today/V134/HomeV134View.swift") else { return }
-        #expect(friends.contains("if !suggestions.isEmpty { suggestBlock"))
+        #expect(friends.contains("if !recommended.isEmpty { recommendBlock"))          // 2026-12-09:申請と 知り合いかもは「おすすめ」1つの 段
         #expect(home.components(separatedBy: "suggestCard.padding").count - 1 == 2, "0人の Home と 友だちの いる Home の 2か所")
         #expect(home.contains("if !people.isEmpty"))
     }

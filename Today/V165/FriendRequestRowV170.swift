@@ -71,6 +71,8 @@ struct FriendRequestRowV170: View {
     var onBusyChange: (Bool) -> Void = { _ in }
     /// 段階57 の レビュー:この 行の［承認する］を ライムに するか(かたまりの いちばん 上の 行 だけ ・ PersonRowRules.actionKind)
     var primary = true
+    /// Friends の おすすめ(BeReal 型):2行目 = @ID ・ 3行目 = sub ・ 右は 白い［✓ 承認する］+ ×(断る ・ 4秒 もどせる)。ライムは 使わない
+    var pill = false
 
     @State private var undo = DeclineUndoV170()
     @State private var approving = false
@@ -82,13 +84,16 @@ struct FriendRequestRowV170: View {
     private var subLine: String {
         if declining { return LTCopy.friendRequestDeclineNote }
         if done { return LTCopy.friendBecameShort }
+        if pill, !handle.isEmpty { return "@\(handle)" }
         return [sub, handle.isEmpty ? "" : "@\(handle)"].filter { !$0.isEmpty }.joined(separator: LTCopy.s54Sep)      // 時間が 先(せまい 時は @ID の 方が 切れる)
     }
+    /// pill の 3行目(@ID が ある 時 だけ。無い 時は sub が 2行目に 出る)
+    private var noteLine: String? { pill && !declining && !done && !handle.isEmpty ? sub : nil }
     private var canOpen: Bool { onOpenProfile != nil && !declining && !approving && !done }
 
     /// 段階57:人の 行は PersonRow 1つ(顔は LTAvatar ・ ライムの 輪を やめた ・ ライムは かたまりの 上の［承認する］1つ)
     var body: some View {
-        PersonRow(name: name, id: id, image: avatar, sub: subLine, mutual: declining || done ? [] : mutual, avatarSize: avatarSize,
+        PersonRow(name: name, id: id, image: avatar, sub: subLine, note: noteLine, mutual: declining || done ? [] : mutual, avatarSize: avatarSize,
                   onTap: canOpen ? { onOpenProfile?() } : nil) {
             trailing
         }
@@ -109,17 +114,22 @@ struct FriendRequestRowV170: View {
             .buttonStyle(.lt(.button, haptic: nil))
             .disabled(!undo.canUndo(id))
             .accessibilityHint(LTCopy.friendRequestDeclineNote)
+        } else if pill {
+            HStack(spacing: 0) {
+                FriendActionButtonV165(title: LTCopy.actionApprove, perform: approve, onSuccess: onApproved,
+                                       successHaptic: { LTHaptics.play(.friend) },
+                                       onBusyChange: { approving = $0; onBusyChange($0) }) { busy in
+                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: .white, systemImage: "checkmark", busy: busy, spinner: false)
+                }
+                .buttonStyle(.lt(.button, haptic: nil))
+                PersonRowDismissButton(label: LTCopy.friendRequestDeclineA11y(name: name), haptic: nil) { startDecline() }
+                    .disabled(approving)
+                    .accessibilityHint(LTCopy.friendRequestDeclineNote)
+            }
         } else {
             HStack(spacing: 4) {
                 Button {
-                    guard !approving else { return }                     // 承認の 返事を 待つ 間は 断らない(承認と 断るを 両方 送らない)
-                    LTHaptics.play(.tap)
-                    UIAccessibility.post(notification: .announcement, argument: LTCopy.friendRequestDeclineUndoA11y(name: name))
-                    Task {
-                        guard let ok = await undo.decline(id, send: decline) else { return }
-                        if ok { onDeclined() }
-                        else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }      // 行は もどる(元のまま)
-                    }
+                    startDecline()
                 } label: {
                     Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).fixedSize()
@@ -138,6 +148,18 @@ struct FriendRequestRowV170: View {
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
             }
+        }
+    }
+
+    /// 断る(字の［断る］・ pill の × で 同じ):4秒 もどせる → 送る。送れなかったら 行は もどる
+    private func startDecline() {
+        guard !approving else { return }                     // 承認の 返事を 待つ 間は 断らない(承認と 断るを 両方 送らない)
+        LTHaptics.play(.tap)
+        UIAccessibility.post(notification: .announcement, argument: LTCopy.friendRequestDeclineUndoA11y(name: name))
+        Task {
+            guard let ok = await undo.decline(id, send: decline) else { return }
+            if ok { onDeclined() }
+            else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }      // 行は もどる(元のまま)
         }
     }
 }

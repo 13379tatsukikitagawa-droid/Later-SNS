@@ -74,6 +74,9 @@ struct ProfileV143View: View {
     var onCopyID: () -> Void = {}
     var onDay: (Date) -> Void = { _ in }
     var onFriends: () -> Void = {}
+    /// 右上の［友だち］(BeReal と 同じ 場所 ・ 歯車と 1つの カプセル)。friendsDot = 来た 申請が ある(赤い 点)
+    var onOpenFriends: () -> Void = {}
+    var friendsDot = false
     var onDevelop: () -> Void = {}
     /// v149 P1:SCAN(QR の読み取り)・写真を かえる・写真を かえて 保存した 直後だけ true(現像)
     var onScan: () -> Void = {}
@@ -180,9 +183,8 @@ struct ProfileV143View: View {
             HStack(spacing: 12) {
                 circle("chevron.down", String(localized: "とじる")) { LTHaptics.play(.sheet); onBack() }
                 Spacer(minLength: 0)
-                // F-E-04:「カバー」は 歯車と 同じ 列(間 12pt)。カバーを すぎたら 消す(帯の まんなかは @ID)
-                if !barShown { CoverChipV161(action: onEdit).transition(.opacity) }
-                circle("gearshape", String(localized: "設定")) { LTHaptics.play(.sheet); onSettings() }
+                // 2026-12-09(BeReal と 同じ):右上は［友だち］と 歯車の 1つの カプセル。カバーを かえるのは［編集］の 中(カバーの 列)
+                topActions
             }
             if showsHandleInBar && barShown {
                 // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
@@ -200,6 +202,36 @@ struct ProfileV143View: View {
         }
         .animation(.easeOut(duration: 0.2), value: showsHandleInBar)
         .animation(.easeOut(duration: 0.15), value: barShown)
+    }
+
+    /// 右上の カプセル:［友だち］(来た 申請が あれば 赤い 点)+ 歯車。写真の 上は 止まった ガラスの 板 ・ カバーを すぎたら 黒い 帯の 上の 板
+    private var topActions: some View {
+        HStack(spacing: 0) {
+            capsuleIcon("person.badge.plus", LTCopy.wordFriend, dot: friendsDot) { LTHaptics.play(.sheet); onOpenFriends() }
+                .accessibilityValue(friendsDot ? LTCopy.s74ProfileFriendsDot : "")
+                .accessibilityIdentifier("profile.friends")
+            capsuleIcon("gearshape", String(localized: "設定"), dot: false) { LTHaptics.play(.sheet); onSettings() }
+        }
+        .padding(.horizontal, 3)
+        .background(barShown ? LTColor.surface3 : CoverGlassV161Plate.fill, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(barShown ? 0 : 0.16)))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func capsuleIcon(_ icon: String, _ label: String, dot: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if dot {
+                        Circle().fill(LTColor.badge).frame(width: 9, height: 9)
+                            .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
+                            .padding(.top, 9).padding(.trailing, 6).accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel(label)
     }
 
     /// 写真の 上は ガラスの 丸(44pt)。カバーを すぎたら 今までどおりの 黒い 帯の 上の 丸

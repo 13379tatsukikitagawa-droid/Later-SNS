@@ -162,23 +162,6 @@ struct ProfileCoverHeadV161: View {
 
 }
 
-/// F-E-04:「カバー」の チップ(自分だけ)。上の バーの 歯車と 同じ 列に 置く(歯車との 間は 12pt)。前は カバーの 上から 110pt に 決めうちで、Pro Max で 歯車に 重なった
-struct CoverChipV161: View {
-    var action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "camera").font(LTFont.fixed(16, weight: .semibold))
-                Text("カバー").font(LTFont.ui(13, weight: .heavy))
-            }
-            .lineLimit(1).foregroundStyle(.white).padding(.leading, 11).padding(.trailing, 14).frame(minHeight: 36)
-            .modifier(CoverGlassV161(shape: Capsule()))
-            .frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleV147(scale: 0.94)).accessibilityLabel("カバーを変える")
-    }
-}
-
 // MARK: ガラス(写真の 上の ボタン:止まった 半透明の 板 + 白 16% の 細い 線)
 // F-E-12:カバーは スクロールで 動く ので、上に ultraThinMaterial を 置くと 毎コマ ぼかしを 計算しなおす。止まった 板に した(見た目は 近い 暗さ)
 

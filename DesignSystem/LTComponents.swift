@@ -183,6 +183,8 @@ struct PersonRow<Trailing: View>: View {
     /// 名前の 字を 呼ぶ 側で 作る 時(検索の 一致を 強める など)。nil = name
     var nameText: Text? = nil
     var sub: String? = nil
+    /// 3行目(Friends の おすすめ:「申請・2時間前」「共通の友だちがいます」)。数は 入れない
+    var note: String? = nil
     var mutual: [MutualFriendsV152.Face] = []
     var ring: LTAvatar.Ring = .none
     var avatarSize: CGFloat = PersonRowRules.avatarSize
@@ -213,6 +215,9 @@ struct PersonRow<Trailing: View>: View {
                 if let sub, !sub.isEmpty {
                     Text(sub).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
+                if let note, !note.isEmpty {
+                    Text(note).font(LTFont.ui(PersonRowRules.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                }
                 if !mutual.isEmpty { MutualFriendsV152(faces: mutual, facesOnly: true).padding(.top, 2) }
             }
             Spacer(minLength: 0)
@@ -231,22 +236,48 @@ extension PersonRow where Trailing == EmptyView {
 /// 人の 行の 右の ボタンの 見た目(カプセル ・ 高さ 40 ・ 押せる 所 44)。lime = この 行の ライム 1つ ・ gray = 2番目 ・ outline = 線 だけ。
 /// busy = 返事を 待つ 間(字を 消して ぐるぐる)。押した 時の 形は 呼ぶ 側の `.buttonStyle(.lt(.button))`
 struct PersonRowActionLabel: View {
-    enum Kind: Equatable { case lime, gray, outline }
+    /// white = Friends の おすすめ(BeReal の 白い カプセル ・ 行に 1つ ・ ライムを 使わない)
+    enum Kind: Equatable { case lime, gray, outline, white }
     let title: String
     var kind: Kind = .lime
+    /// 字の 左の 小さな 印(white の ✓ ・ ＋)
+    var systemImage: String? = nil
     var busy = false
     /// busy の 時の ぐるぐるを ここで 出すか(FriendActionButtonV165 の 中は あちらが 出すので false)
     var spinner = true
 
+    private var ink: Color { kind == .lime ? LTColor.limeInk : (kind == .white ? LTColor.bg : LTColor.ink) }
+    private var fill: Color {
+        switch kind { case .lime: LTColor.lime; case .white: LTColor.ink; case .gray: LTColor.surface3; case .outline: Color.clear }
+    }
+
     var body: some View {
-        Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+        HStack(spacing: 5) {
+            if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(13, weight: .black)).accessibilityHidden(true) }
+            Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+        }
             .opacity(busy ? 0 : 1)
-            .foregroundStyle(kind == .lime ? LTColor.limeInk : LTColor.ink)
-            .padding(.horizontal, 16).frame(minWidth: 64, minHeight: PersonRowRules.actionHeight)
-            .background(kind == .lime ? LTColor.lime : (kind == .gray ? LTColor.surface3 : Color.clear), in: Capsule())
-            .overlay { if kind != .lime { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
-            .overlay { if busy && spinner { ProgressView().controlSize(.small).tint(kind == .lime ? LTColor.limeInk : LTColor.ink) } }
+            .foregroundStyle(ink)
+            .padding(.horizontal, kind == .white ? 14 : 16).frame(minWidth: 64, minHeight: kind == .white ? 36 : PersonRowRules.actionHeight)
+            .background(fill, in: Capsule())
+            .overlay { if kind == .gray || kind == .outline { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .overlay { if busy && spinner { ProgressView().controlSize(.small).tint(ink) } }
             .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
+    }
+}
+
+/// 人の 行の 右はしの ×(字の ない 細い × ・ 押せる 所は 44)。Friends の おすすめで 外す / 断る
+struct PersonRowDismissButton: View {
+    let label: String
+    var haptic: LTHaptics.Moment? = .tap
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                .frame(width: LTSpacing.minTap, height: LTSpacing.minTap).contentShape(Rectangle())
+        }
+        .buttonStyle(LTPressStyle(.icon, haptic: haptic))
+        .accessibilityLabel(label)
     }
 }
 

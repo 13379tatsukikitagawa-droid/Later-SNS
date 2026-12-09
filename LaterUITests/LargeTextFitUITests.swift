@@ -106,7 +106,7 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(icon, app, "チェキ")
     }
 
-    /// 自分の プロフィール:輪と SINCE ・「カバー」と 歯車が 重ならない
+    /// 自分の プロフィール:輪と SINCE ・ 右上の［友だち］と 歯車が 重ならない
     func testMyProfileAtAX2() throws {
         let app = launch(["-debugRoute", "profilebereal"])
         let ring = app.descendants(matching: .any)["profileRing"].firstMatch
@@ -115,11 +115,12 @@ final class LargeTextFitUITests: XCTestCase {
         let since = app.descendants(matching: .any)["profileSince"].firstMatch
         XCTAssertTrue(since.exists)
         assertApart(ring, since, "ガラスの 輪と SINCE")
-        let cover = app.buttons["カバーを変える"].firstMatch
+        let friends = app.buttons["profile.friends"].firstMatch
         let gear = app.buttons["設定"].firstMatch
-        XCTAssertTrue(cover.exists && gear.exists)
-        assertApart(cover, gear, "「カバー」と 歯車")
-        assertInsideWidth(cover, app, "「カバー」")
+        XCTAssertTrue(friends.exists && gear.exists)
+        assertApart(friends, gear, "［友だち］と 歯車")
+        assertInsideWidth(friends, app, "［友だち］")
+        assertInsideWidth(gear, app, "歯車")
         assertInsideWidth(since, app, "SINCE")
     }
 

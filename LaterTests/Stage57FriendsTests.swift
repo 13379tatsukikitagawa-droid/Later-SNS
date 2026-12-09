@@ -103,12 +103,13 @@ struct Stage57FriendsTests {
         #expect(!s.contains("struct MyQRSheet") && !s.contains("struct MiniQR") && !s.contains("struct ScanFrame"))
     }
 
-    @Test("0人は LTEmpty + ライムの［リンクを送る］1つ ・ いる 時の［リンクを送る］は 2番目の 形")
+    @Test("0人は LTEmpty + ライムの［リンクを送る］1つ ・ いる 時の リンクは 上の 招待の カード(下の 灰色の ボタンは 消した)")
     func emptyStateAndLime() throws {
         #expect(LTCopy.s57FriendsSendLink == "リンクを送る")
         let s = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
         #expect(s.contains("LTEmpty(text: LTCopy.s57FriendsEmpty"))
-        #expect(s.contains("PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: \"square.and.arrow.up\", kind: .gray)"))
+        #expect(!s.contains("PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: \"square.and.arrow.up\", kind: .gray)"))
+        #expect(s.contains("Button { shareMyLink() } label: { inviteColumn(handle: handle) }"))
         // ライムの 光(うしろの もや)・ ライムの 文字の 強調 ・ ライムの 枠を 使わない
         #expect(!s.contains("RadialGradient") && !s.contains("foregroundColor(LTColor.lime)") && !s.contains("strokeBorder(LTColor.lime"))
     }
@@ -318,7 +319,7 @@ struct Stage57FriendsTests {
         let ids = ["a", "b", "c"], lime = PersonRowRules.limeID(ids)
         #expect(ids.filter { PersonRowRules.actionKind(isFirst: $0 == lime) == .lime }.count == 1)
         let friends = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
-        #expect(friends.contains("requestRow(r, primary: i == 0)"))
+        #expect(friends.contains("case .request(let r): requestRow(r)") && friends.contains("pill: true"))     // 2026-12-09:おすすめの 申請は 白い カプセル(ライムを 使わない)
         #expect(friends.contains("PersonRowRules.actionKind(isFirst: p.id == limeHitID)") && !friends.contains("(sentAlready ? .outline : .lime)"))
         let inbox = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
         #expect(inbox.contains("row(r, primary: r.id == limeFriendRowID)") && inbox.contains("row(r, primary: r.id == limeTripRowID)"))
@@ -331,7 +332,7 @@ struct Stage57FriendsTests {
     func idCardTapTarget() throws {
         let s = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
         #expect(!s.contains("minHeight: 32"))
-        let col = s.components(separatedBy: "private func idColumn(handle: String)").last.map { String($0.prefix(1400)) } ?? ""
+        let col = s.components(separatedBy: "private func inviteColumn(handle: String)").last.map { String($0.prefix(1400)) } ?? ""     // 2026-12-09:招待の カード
         #expect(col.contains("minHeight: LTSpacing.minTap"))
         #expect(LTSpacing.minTap >= 44)
     }

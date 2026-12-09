@@ -175,9 +175,11 @@ struct LTCloseButton: View {
 /// もどる(<)。押した 先の 画面の 左上
 struct LTBackButton: View {
     var style: LTCircleButton.Style = .solid
+    /// 見た目の 丸(押せる 所は 48 以上の まま)
+    var size: CGFloat = LTCircleButton.defaultSize
     var action: () -> Void
     var body: some View {
-        LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: style, action: action)
+        LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: style, size: size, action: action)
     }
 }
 
