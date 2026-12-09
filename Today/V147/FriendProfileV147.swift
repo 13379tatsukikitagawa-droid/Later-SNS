@@ -61,6 +61,7 @@ struct FriendProfileV147View: View {
     @State private var declineUndo = DeclineUndoV170()   // F-D-08:断るは 4秒 もどせる(そのあとで 送る)
     @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
     @State private var cancelFlow = RequestCancelFlowV21()   // F-E-10:申請中を 押したら 確認 → 返事を 待って から 表示を 変える
+    @State private var chatting = false                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
@@ -91,6 +92,7 @@ struct FriendProfileV147View: View {
                             MutualFriendsV152(faces: p.mutual).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 10)
                         }
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
+                        if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p).padding(.top, 18) }     // 段階81:友だち だけ
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
                         pinsArea(p)
@@ -114,6 +116,7 @@ struct FriendProfileV147View: View {
             .background(LTColor.bg.ignoresSafeArea())
             .preferredColorScheme(.dark)
             .sheet(isPresented: $showReport) { ReportSheet(targetType: .user, targetID: personID, name: p.name) }      // 段階50:人を 通報(理由は 7つ)
+            .sheet(isPresented: Binding(get: { chatting && DirectMessages.canChat(with: p.id, isFriend: p.isFriend) }, set: { chatting = $0 })) { DirectMessageView(friendID: p.id, friendName: p.name, friendAvatar: p.avatar, friendHandle: p.handle, fromProfile: true) }
             .sheet(isPresented: $showMenu) {
                 FriendMenuSheetV147(person: p, onUnfriend: { actions.unfriend(p.id); store.setRelation(p.id, .none); onClose() }, onReport: { showReport = true },
                                     onBlock: { actions.block(p.id); store.setRelation(p.id, .none); onClose() },
@@ -294,6 +297,24 @@ struct FriendProfileV147View: View {
             }
         }
         .padding(.horizontal, LTSpacing.l)
+    }
+
+    /// 段階81:友だちの［メッセージ］(1対1)。ライムは 使わない(申請の ボタンと 同じ 場所 ・ 灰色)
+    private func messageButton(_ p: PersonV147) -> some View {
+        Button { LTHaptics.play(.sheet); chatting = true } label: {
+            Label(LTCopy.s81DmEntry, systemImage: "bubble.left").labelStyle(.titleAndIcon)
+                .overlay(alignment: .topTrailing) {
+                    if DirectMessageInbox.shared.isUnread(p.id) {
+                        Circle().fill(LTColor.badge).frame(width: 8, height: 8).alignmentGuide(.trailing) { $0[.leading] - 4 }.accessibilityHidden(true)
+                    }
+                }
+        }
+        .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil))
+        .accessibilityLabel(LTCopy.s81DmEntryA11y(name: p.name))
+        .accessibilityValue(DirectMessageInbox.shared.isUnread(p.id) ? LTCopy.s81DmUnreadA11y : "")
+        .accessibilityIdentifier("profile.message")
+        .padding(.horizontal, LTSpacing.l)
+        .task(id: p.id) { await DirectMessageInbox.shared.refresh() }
     }
 
     @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {

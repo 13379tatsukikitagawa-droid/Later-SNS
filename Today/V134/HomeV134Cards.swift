@@ -134,7 +134,7 @@ struct PostV134: View {
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
             chips.padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
-            if !post.friendID.isEmpty, !post.followed, DirectMessages.isEnabled {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)・段階51:返信は DM なので、DM が 閉じて いる 間は 出さない
+            if DirectMessages.canChat(with: post.friendID, isFriend: !post.followed) {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)・段階81:返信は DM(相互の 友だち だけ)
                 Button { onReply() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))

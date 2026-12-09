@@ -15,7 +15,6 @@ Onboarding/V64/OnboardingV64View.swift	2
 Pop/PopParts.swift	1
 Pop/PopTabBar.swift	1
 Today/DevelopPager.swift	4
-Today/FirstGuideView.swift	1
 Today/FirstHint.swift	1
 Today/FriendQRScanView.swift	2
 Today/GroupSheet.swift	1

@@ -149,7 +149,7 @@ struct HomeV64Host: View {
         .onChange(of: widgetRoute.pending) { _, _ in openWidgetRoute() }
         .fullScreenCover(isPresented: $showInbox, onDismiss: { inboxFocusUID = nil }) {
             InboxV108View(myName: src.avatarName, focusUserID: inboxFocusUID, onChanged: { Task { await refreshRequests() } }, onOpenFriends: openFriendsFromInbox,
-                          onOpenChat: { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) })     // 段階51:DM が 閉じて いる 間は ひらかない
+                          onOpenChat: { id, name in openChat(id, name) })     // 段階81:相互の 友だち だけ(ほかは プロフィール)
         }
         .sheet(isPresented: Binding(get: { chatWith != nil && DirectMessages.isEnabled }, set: { if !$0 { chatWith = nil } })) { if let c = chatWith { DirectMessageView(friendID: c.id, friendName: c.name) } }
         .sheet(isPresented: $showInviteCard) {
@@ -252,7 +252,9 @@ struct HomeV64Host: View {
         guard FriendPushInboxV170.pending != nil else { return }
         if attempt == 0 {                                       // Home が 出して いる 物は 先に 閉じる
             showInbox = false; profileID = nil
+            if FriendPushRulesS81.closesChat(open: chatWith?.id, route: FriendPushInboxV170.pending) { chatWith = nil }   // 同じ 人との 1対1 は 閉じない
         }
+        if FriendPushRulesS81.isAlreadyOpen(route: FriendPushInboxV170.pending, openWith: chatWith?.id ?? DirectMessages.openWith) { _ = FriendPushInboxV170.take(); return }   // もう ひらいて いる
         switch FriendPushTimingV170.next(presented: FriendPushTimingV170.somethingPresented, attempt: attempt) {
         case .wait: DispatchQueue.main.asyncAfter(deadline: .now() + FriendPushTimingV170.step) { openPushRoute(attempt: attempt + 1) }
         case .keep: return                                      // のこして、次に 前に 出た 時に もう一度
@@ -261,6 +263,9 @@ struct HomeV64Host: View {
             switch route {
             case .inbox(let uid): inboxFocusUID = uid; showInbox = true
             case .profile(let uid): profileID = uid             // 手元に まだ ない 人も プロフィールが 読む(F-E-03)
+            case .chat(let uid):                                // 段階81:DM の 通知 → その 人との 1対1(サーバーは 友だち からしか 送らない ・ 友だちで なければ 画面が 閉じる)
+                guard DirectMessages.isEnabled else { profileID = uid; return }
+                chatWith = (uid, DirectMessages.name(of: uid))
             }
         }
     }
@@ -269,7 +274,19 @@ struct HomeV64Host: View {
         guard SocialBackend.isAPI else { return }
         await FriendFeedStore.shared.refresh("前に出た")
         await refreshRequests()
+        await DirectMessageInbox.shared.refresh()                 // 段階81:まだ 読んで いない 1対1
         showFriendAnnounce()
+    }
+
+    /// 段階81:1対1 を ひらく(相互の 友だち だけ。そうで ない 人は プロフィール)
+    private func openChat(_ id: String, _ name: String) {
+        guard DirectMessages.canChat(with: id) else {
+            guard !id.isEmpty else { return }
+            showInbox = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { profileID = id }
+            return
+        }
+        chatWith = (id, name)
     }
 
     private func openFriendProfile(_ id: String) {
@@ -439,7 +456,7 @@ struct HomeV64Host: View {
         a.searchByID = { openSearch() }
         a.toast = src.layerActions.toast
         a.toastError = src.layerActions.toastError
-        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
+        a.openChat = { id, name in openChat(id, name) }
         a.openTrip = { id in src.onOpenChat(id) }
         a.newTrip = { src.onCreateGroup() }
         a.joinKey = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) }   // v143:QRで参加
@@ -464,7 +481,7 @@ struct HomeV64Host: View {
         a.openFriends = src.layerActions.openFriends
         a.addFriends = src.layerActions.openFriends
         a.openRequests = { showInbox = true }; a.openInbox = { showInbox = true }
-        a.openChat = { id, name in guard DirectMessages.isEnabled else { return }; chatWith = (id, name) }
+        a.openChat = { id, name in openChat(id, name) }
         a.approve = { id in
             guard let r = incoming.first(where: { $0.id == id }) else { return }
             Task { _ = await FriendRequests.respond(to: r, accept: true, myName: src.avatarName); await refreshRequests() }

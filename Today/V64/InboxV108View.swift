@@ -280,8 +280,8 @@ struct InboxV108View: View {
             Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 36, height: 36).background(LTColor.surface3, in: Circle())
             Text(Self.pastText(p)).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(2)
             Spacer()
-            if p.kind == "friend", !p.otherID.isEmpty, DirectMessages.isEnabled {      // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
-                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("チャット")
+            if p.kind == "friend", DirectMessages.canChat(with: p.otherID) {      // 段階81:今も 相互の 友だち の 人 だけ 吹き出し(1対1)
+                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel(LTCopy.s81DmEntryA11y(name: p.name))
             }
         }.padding(.horizontal, 12).padding(.vertical, 4)
     }

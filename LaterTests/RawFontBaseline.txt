@@ -19,7 +19,6 @@ DesignSystem/LTComponents.swift	1
 DesignSystem/LTHashLens.swift	1
 DesignSystem/ShotButtonV158.swift	1
 Onboarding/OnboardingComponents.swift	13
-Onboarding/OnboardingV2Views.swift	19
 Onboarding/V64/OnboardingV134Steps.swift	1
 Onboarding/V64/OnboardingV143Parts.swift	1
 Pop/PopTabBar.swift	1
@@ -30,7 +29,6 @@ Today/ChicTheme.swift	1
 Today/DevelopPager.swift	7
 Today/DevelopSheet.swift	11
 Today/EmptyYesterdayView.swift	6
-Today/FirstGuideView.swift	3
 Today/FirstHint.swift	1
 Today/FriendQRScanView.swift	2
 Today/GroupCircleViews.swift	6
@@ -74,7 +72,6 @@ Today/V164/ShareCardViewsV164.swift	1
 Today/V165/FriendNoticeV165.swift	3
 Today/V64/BoardingGateV111.swift	7
 Today/V64/DevelopV64View.swift	3
-Today/V64/FeedEndV106.swift	1
 Today/V64/HandleChangeSheetV94.swift	1
 Today/V64/HandleField.swift	1
 Today/V64/HomeV64Lower.swift	8

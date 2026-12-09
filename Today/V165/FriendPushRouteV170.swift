@@ -4,12 +4,14 @@ import Foundation
 // F-F-09 ・ F-D-11(段階9):lattag-server の 通知を 押した 時の 行き先。
 //  request(申請が 来た)→ お知らせの その 人の 行(［承認する］)
 //  accepted ・ invite_accepted(友だちに なった)→ その 人の プロフィール
-//  dm などは 行き先を ふやさない(今までどおり アプリが ひらく だけ)。
+//  dm(1対1 が 来た)→ その 人との 1対1(段階81)
 //  サーバーは 通知に 相手の uid(fromUid)を 入れる。古い サーバーの 通知(fromUid なし)は 行き先なし。
 
 enum FriendPushRouteV170: Equatable {
     case inbox(fromUID: String)
     case profile(uid: String)
+    /// 段階81:DM の 通知 → その 人との 1対1
+    case chat(uid: String)
 
     /// 通知の 中身 → 行き先(なければ nil)
     static func route(userInfo: [AnyHashable: Any]) -> FriendPushRouteV170? {
@@ -17,6 +19,7 @@ enum FriendPushRouteV170: Equatable {
         switch kind {
         case "request", "trip_invite": return .inbox(fromUID: uid)          // 段階80:Trip に 招待された → お知らせ(Trip の 行)
         case "accepted", "invite_accepted", "follow": return .profile(uid: uid)      // 段階47:フォローされた → その 人の プロフィール
+        case "dm": return .chat(uid: uid)                                   // 段階81:1対1 が 来た → その 人との 1対1
         default: return nil
         }
     }
@@ -25,6 +28,26 @@ enum FriendPushRouteV170: Equatable {
     static func isPersonPush(_ userInfo: [AnyHashable: Any]) -> Bool {
         guard let kind = userInfo["kind"] as? String else { return false }
         return ["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite"].contains(kind)
+    }
+}
+
+/// 段階81:DM の 通知の 決まり(画面を 持たない ・ テストする)
+enum FriendPushRulesS81 {
+    /// 通知を 押した 時、ひらいて いる 1対1 を 閉じるか(同じ 人 なら 閉じない ・ ほかの 行き先 なら 閉じる)
+    static func closesChat(open: String?, route: FriendPushRouteV170?) -> Bool {
+        guard let open, !open.isEmpty, let route else { return false }
+        if case .chat(let uid) = route { return uid != open }
+        return true
+    }
+    /// 押した DM の 通知の 人と、もう 1対1 を ひらいて いる
+    static func isAlreadyOpen(route: FriendPushRouteV170?, openWith: String?) -> Bool {
+        guard case .chat(let uid) = route, let openWith else { return false }
+        return uid == openWith
+    }
+    /// アプリを 使って いる 間に 来た 通知を 画面の 上に 出すか:その 人との 1対1 を ひらいて いる 間の DM は 出さない(画面に もう 出る)
+    static func presentsInForeground(userInfo: [AnyHashable: Any], openWith: String?) -> Bool {
+        guard userInfo["kind"] as? String == "dm", let from = userInfo["fromUid"] as? String, let openWith else { return true }
+        return from != openWith
     }
 }
 

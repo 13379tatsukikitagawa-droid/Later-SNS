@@ -621,6 +621,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_profile.friendsDot": "申請が届いています",
         "s78_friends.emptyGuide": "知り合いは、@IDかQRで見つかります",
         "s78_friends.scanQR": "QRを読む",
+        "s81_dm.entry": "メッセージ",
+        "s81_dm.entry.a11y": "{name}にメッセージ",
+        "s81_dm.unread.a11y": "新しいメッセージがあります",
+        "s81_dm.gone": "友だちではないので、メッセージは送れません",
+        "s81_dm.limited": "送りすぎました。少し待ってから送ってください",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1241,6 +1246,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_profile.friendsDot": "You have friend requests",
         "s78_friends.emptyGuide": "Find people you know by @ID or QR",
         "s78_friends.scanQR": "Scan a QR",
+        "s81_dm.entry": "Message",
+        "s81_dm.entry.a11y": "Message {name}",
+        "s81_dm.unread.a11y": "You have a new message",
+        "s81_dm.gone": "You can only message friends",
+        "s81_dm.limited": "Too many messages. Wait a moment and try again",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2515,6 +2525,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s78FriendsEmptyGuide: String { text("s78_friends.emptyGuide") }
     /// QRを読む
     static var s78FriendsScanQR: String { text("s78_friends.scanQR") }
+    /// メッセージ
+    static var s81DmEntry: String { text("s81_dm.entry") }
+    /// {name}にメッセージ
+    static func s81DmEntryA11y(name: String) -> String { text("s81_dm.entry.a11y", ["name": name]) }
+    /// 新しいメッセージがあります
+    static var s81DmUnreadA11y: String { text("s81_dm.unread.a11y") }
+    /// 友だちではないので、メッセージは送れません
+    static var s81DmGone: String { text("s81_dm.gone") }
+    /// 送りすぎました。少し待ってから送ってください
+    static var s81DmLimited: String { text("s81_dm.limited") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

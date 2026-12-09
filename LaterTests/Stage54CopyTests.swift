@@ -163,7 +163,7 @@ struct Stage54CopyTests {
         guard Stage03aSource.available else { return }
         // 古い 画面(段階60 で 消す ・ ウィジェットの バンドルに 入って いない Later* も)と、同時に うごく 段階(s50 ・ s51)の ファイル
         let allowGenzo: Set<String> = ["LaterWidget/LaterLiveActivity.swift", "LaterWidget/LaterWidgetAccessory.swift", "LaterWidget/LaterWidgetTimeline.swift",
-                                       "LaterWidget/LaterWidgets.swift", "Onboarding/OnboardingModel.swift", "Onboarding/OnboardingV2Views.swift",
+                                       "LaterWidget/LaterWidgets.swift", "Onboarding/OnboardingModel.swift",
                                        "Today/DevelopPager.swift", "Today/DevelopSheet.swift"]
         let allowFriend: Set<String> = ["Today/V64/HomeV64Host.swift"]      // 段階57:Friends と カードは 直した
         let allowDot: Set<String> = ["Today/V134/StoryV134.swift", "Today/V164/ShareCardViewsV164.swift"]

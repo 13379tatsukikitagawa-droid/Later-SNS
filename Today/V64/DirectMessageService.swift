@@ -1,15 +1,20 @@
 import Foundation
 import CloudKit
 
-/// P07:Friendと 1対1 の チャット。CloudKit の 公開DB に 宣言ずみの `DirectMessage`(Later.ckdb)を つかう。
+/// 友だちと 1対1 の チャット(DM)。段階81:lattag-server(Cloudflare Worker + D1)の `/v1/dm` だけを 使う。
+/// 本人確認は Firebase の ID トークン(uid)・ 読めるのは 送った 人と 受けた 人 だけ ・ 送り主は サーバーが ログインから 決める ・
+/// 友だち(相互)どうし だけ ・ 7日で サーバーから 消える ・ 友だちを やめる / ブロックで 2人の DM は 消える(v103)。
+/// CloudKit の 公開DB には もう 書かない(誰でも 読める ため)。前に 書いた 分の 片づけ(`pruneOwnExpired`)だけ のこす。
 enum DirectMessages {
     static let recordType = "DirectMessage"
 
-    /// 2026-12-01:公開DB の DirectMessage は 誰でも 読める 設定の ため、新しい DM を 公開DB に 書かない。
-    /// 入口(ボタン)も 隠す。Worker(D1)へ 移す とき に 見直す。コードは のこす。
-    static let isEnabled = false
+    /// DM を 使えるか:lattag-server に つながる 版(API モード)だけ。CloudKit だけの 版では 入口を 出さない
+    static var isEnabled: Bool { SocialBackend.isAPI }
 
-    /// 消えるまでの 日数(画面の「7日で きえます」)
+    /// 自分の 発言の 送り主(サーバーは from: "me" / "them" で 返す。自分の uid は 端末に 持たない)
+    static let selfID = "me"
+
+    /// 消えるまでの 日数(画面の「7日で きえます」・ サーバーの DM_TTL_MS と 同じ)
     static let lifetime: TimeInterval = 7 * 86_400
 
     /// 期限を すぎた ものか(純粋な 決まり)
@@ -20,15 +25,17 @@ enum DirectMessages {
         let senderID: String
         let text: String
         let createdAt: Date
+        /// サーバーの 時刻の 字(次に 読む 時の `after`)。見本は 空
+        var stamp: String = ""
     }
 
-    /// 2人で 同じ 部屋の ID(順番に よらない)
+    /// 2人で 同じ 部屋の ID(順番に よらない ・ サーバーの convId と 同じ 形)
     static func conversationID(_ a: String, _ b: String) -> String { [a, b].sorted().joined(separator: "__") }
 
     /// 古い 順に ならべる(同時刻は id で 安定させる)
     static func ordered(_ m: [Message]) -> [Message] { m.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) } }
 
-    /// 送れる 文字か(空白だけ ・ 長すぎは だめ)
+    /// 送れる 文字か(空白だけ ・ 長すぎは だめ。サーバーも 500字 まで)
     static func clean(_ raw: String) -> String? {
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty || t.count > 500 ? nil : t
@@ -41,39 +48,110 @@ enum DirectMessages {
         return clean(current) == sent ? "" : current
     }
 
-    @MainActor private static var database: CKDatabase? { CloudKitManager.current?.container.publicCloudDatabase }
-    @MainActor static var me: String? { CloudKitManager.current?.currentUserRecordName }
+    // MARK: 入口の 決まり(相互の 友だち だけ)
 
-    @MainActor static func fetch(with other: String) async -> [Message] {
-        guard isEnabled, let database, let me else { return [] }
-        let q = CKQuery(recordType: recordType, predicate: NSPredicate(format: "conversationID == %@", conversationID(me, other)))
-        guard let (results, _) = try? await database.records(matching: q, resultsLimit: 200) else { return [] }
-        let list: [Message] = results.compactMap { try? $0.1.get() }.compactMap { r in
-            guard let s = r["senderID"] as? String, let t = r["text"] as? String else { return nil }
-            return Message(id: r.recordID.recordName, senderID: s, text: t, createdAt: r["createdAt"] as? Date ?? .distantPast)
+    /// 1対1 を ひらけるか:DM が 使える ・ 相手が いる ・ おたがいに 友だち(相互)の 時 だけ
+    static func canChat(with uid: String, isFriend: Bool, enabled: Bool = isEnabled) -> Bool {
+        enabled && !uid.isEmpty && uid != selfID && isFriend
+    }
+
+    /// 手元で わかる 相互の 友だちか(サーバーの 友だち一覧 か、読んだ プロフィール)。最後は サーバーが 決める(友だち でなければ 404)
+    @MainActor static func isMutualFriend(_ uid: String) -> Bool {
+        if FriendFeedStore.shared.roster?.friends.contains(where: { $0.uid == uid }) == true { return true }
+        return PeopleStoreV147.shared.person(uid)?.isFriend == true
+    }
+
+    @MainActor static func canChat(with uid: String) -> Bool { canChat(with: uid, isFriend: isMutualFriend(uid)) }
+
+    /// 名前(友だち一覧 → 人の 置き場 → 「友だち」)
+    @MainActor static func name(of uid: String) -> String {
+        if let n = FriendFeedStore.shared.roster?.friends.first(where: { $0.uid == uid })?.name, !n.isEmpty { return n }
+        if let n = PeopleStoreV147.shared.person(uid)?.name, !n.isEmpty { return n }
+        return LTCopy.wordFriend
+    }
+
+    /// いま ひらいて いる 1対1 の 相手(その 人の 通知は 画面の 上に 出さない)
+    @MainActor static var openWith: String?
+
+    // MARK: サーバーの 形
+
+    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String }
+
+    static func message(_ w: Wire, other: String) -> Message {
+        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt)
+    }
+
+    /// サーバーの 時刻(`toISOString()` = 小数 3けた + Z)
+    static func date(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+
+    /// 前の 分に 新しい 分を 足す(同じ id は 1つ ・ 7日 すぎた 物は 落とす ・ 古い 順)
+    static func merge(_ old: [Message], _ new: [Message], now: Date = Date()) -> [Message] {
+        var byID: [String: Message] = [:]
+        for m in old + new { byID[m.id] = m }
+        return ordered(byID.values.filter { !isExpired(createdAt: $0.createdAt, now: now) })
+    }
+
+    /// 次に 読む 時の `after`(いちばん 新しい サーバーの 時刻)
+    static func cursor(_ list: [Message]) -> String { list.map(\.stamp).filter { !$0.isEmpty }.max() ?? "" }
+
+    /// 送る 1通の 印(8〜64字)。送れなかった 時は 同じ 印で 送り直す(サーバーが 2通に しない)
+    static func newClientID() -> String { "dm-" + UUID().uuidString.lowercased() }
+
+    // MARK: 読む ・ 送る
+
+    enum Load: Equatable { case messages([Message]), gone, failed }
+    enum Sent: Equatable { case sent(Message), gone, limited, failed }
+
+    /// 読む 結果の 分け方(404 = 友だち でない ・ ブロック ・ 退会 → 会話は ない)
+    static func load(error: Error) -> Load { (error as? LattagAPI.Failure)?.status == 404 ? .gone : .failed }
+    static func sent(error: Error) -> Sent {
+        switch (error as? LattagAPI.Failure)?.status {
+        case 404: return .gone
+        case 429: return .limited
+        default: return .failed
         }
-        return ordered(list)
     }
 
-    @MainActor static func send(_ text: String, to other: String) async -> Message? {
-        guard isEnabled, let database, let me, let t = clean(text) else { return nil }
-        let id = "dm_\(UUID().uuidString)"
-        let record = CKRecord(recordType: recordType, recordID: CKRecord.ID(recordName: id))
-        record["conversationID"] = conversationID(me, other)
-        record["senderID"] = me
-        record["receiverID"] = other
-        record["text"] = t
-        record["createdAt"] = Date()
-        do { _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys) }
-        catch { print("[DirectMessages] send failed: \(error)"); return nil }
-        return Message(id: id, senderID: me, text: t, createdAt: Date())
+    /// 1ページ 50通(サーバーの 上限)。`after` より 新しい 物を 古い 順に。7日分を 読みきるまで(最大 20ページ)
+    static let pageSize = 50
+    static func path(_ other: String) -> String { "/v1/dm/\(other)" }
+
+    @MainActor static func fetch(with other: String, after: String = "") async -> Load {
+        guard isEnabled, !other.isEmpty else { return .failed }
+        struct R: Decodable { let messages: [Wire] }
+        var out: [Message] = [], cursor = after
+        for _ in 0..<20 {
+            do {
+                let r = try await LattagAPI.get(path(other), query: ["after": cursor, "limit": "\(pageSize)"], as: R.self)
+                out += r.messages.map { message($0, other: other) }
+                guard r.messages.count >= pageSize, let last = r.messages.last?.createdAt, last > cursor else { break }
+                cursor = last
+            } catch { return out.isEmpty ? load(error: error) : .messages(out) }
+        }
+        return .messages(out)
     }
 
-    /// 起動時:**自分が 送った** 7日より 古い DM を 公開DB から 消す(作った 本人しか 消せない)。
-    /// `isEnabled` が オフでも 動かす(すでに 書いた DM を 片づける ため)。ログインや CloudKit の 準備が まだなら 少し 待つ。
+    @MainActor static func send(_ text: String, to other: String, clientID: String) async -> Sent {
+        guard isEnabled, !other.isEmpty, let t = clean(text) else { return .failed }
+        struct R: Decodable { let id: String?; let createdAt: String? }
+        do {
+            let r = try await LattagAPI.send("POST", path(other), json: ["client_msg_id": clientID, "body": t], as: R.self)
+            guard let id = r.id, let at = r.createdAt else { return .failed }
+            return .sent(Message(id: id, senderID: selfID, text: t, createdAt: date(at) ?? Date(), stamp: at))
+        } catch { return sent(error: error) }
+    }
+
+    /// 起動時:前の 版が CloudKit の 公開DB に 書いた **自分の** 7日より 古い DM を 消す(作った 本人しか 消せない)。
+    /// 新しい DM は 公開DB に 書かない。ログインや CloudKit の 準備が まだなら 少し 待つ。
     @MainActor static func pruneOwnExpired(now: Date = Date()) async {
-        for _ in 0..<5 where database == nil || me == nil { try? await Task.sleep(for: .seconds(2)) }
-        guard let database, let me else { return }
+        for _ in 0..<5 where legacyDatabase == nil || legacyMe == nil { try? await Task.sleep(for: .seconds(2)) }
+        guard let database = legacyDatabase, let me = legacyMe else { return }
         let cutoff = now.addingTimeInterval(-lifetime)
         let q = CKQuery(recordType: recordType, predicate: NSPredicate(format: "senderID == %@ AND createdAt < %@", me, cutoff as NSDate))
         guard let (results, _) = try? await database.records(matching: q, resultsLimit: 200) else { return }
@@ -84,5 +162,61 @@ enum DirectMessages {
         guard !ids.isEmpty else { return }
         do { _ = try await database.modifyRecords(saving: [], deleting: ids); print("[DirectMessages] pruned \(ids.count)") }
         catch { print("[DirectMessages] prune failed: \(error)") }
+    }
+    @MainActor private static var legacyDatabase: CKDatabase? { CloudKitManager.current?.container.publicCloudDatabase }
+    @MainActor private static var legacyMe: String? { CloudKitManager.current?.currentUserRecordName }
+}
+
+/// 段階81:まだ 読んで いない 1対1(`GET /v1/dm` の 最後の 時刻 と、端末で おぼえた 読んだ 時刻 を くらべる)。
+/// サーバーに 既読は 作らない(v103:既読 ・ 入力中は 作らない)。相手に 読んだ ことは 伝わらない。
+@MainActor @Observable
+final class DirectMessageInbox {
+    static let shared = DirectMessageInbox()
+
+    /// 相手の uid → 最後の 発言の 時刻(サーバーの 字)
+    private(set) var lastAt: [String: String] = [:]
+    /// 読んだ 時刻(相手の uid → サーバーの 字)。端末に のこす
+    private(set) var readAt: [String: String]
+    private let defaults: UserDefaults
+    static let readKey = "dm.readAt.v1"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        readAt = defaults.dictionary(forKey: Self.readKey) as? [String: String] ?? [:]
+    }
+
+    struct Conversation: Decodable, Equatable { let uid: String; let lastAt: String }
+
+    func refresh() async {
+        guard DirectMessages.isEnabled else { return }
+        struct R: Decodable { let conversations: [Conversation] }
+        guard let r = try? await LattagAPI.get("/v1/dm", as: R.self) else { return }
+        apply(r.conversations)
+    }
+
+    func apply(_ list: [Conversation]) { lastAt = Dictionary(list.map { ($0.uid, $0.lastAt) }, uniquingKeysWith: max) }
+
+    func isUnread(_ uid: String) -> Bool { DirectMessageUnread.isUnread(lastAt: lastAt[uid], readAt: readAt[uid]) }
+
+    /// この 時刻 まで 読んだ(画面に 出した ・ 自分が 送った)。前より 古い 時刻では もどさない
+    func markRead(_ uid: String, stamp: String) {
+        guard !uid.isEmpty, !stamp.isEmpty, stamp > (readAt[uid] ?? "") else { return }
+        readAt[uid] = stamp
+        defaults.set(readAt, forKey: Self.readKey)
+    }
+
+    /// ブロック ・ 友だちを やめた:その 人の 印を 消す
+    func forget(_ uid: String) {
+        lastAt[uid] = nil
+        readAt[uid] = nil
+        defaults.set(readAt, forKey: Self.readKey)
+    }
+}
+
+enum DirectMessageUnread {
+    /// 最後の 発言が 読んだ 時刻より 新しい(同じ 形の ISO 文字列 なので 字で くらべる)
+    static func isUnread(lastAt: String?, readAt: String?) -> Bool {
+        guard let lastAt, !lastAt.isEmpty else { return false }
+        return lastAt > (readAt ?? "")
     }
 }

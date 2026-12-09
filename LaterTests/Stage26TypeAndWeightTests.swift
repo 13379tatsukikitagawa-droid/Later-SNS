@@ -158,17 +158,8 @@ struct Stage26WeightTests {
         #expect(moon.contains("value: $isBreathing)"))
     }
 
-    @Test("流れる 候補 ・ Recap:止めて いる 間は CADisplayLink も 休む")
+    @Test("Recap:止めて いる 間は CADisplayLink も 休む")
     func displayLinkPauses() {
-        let m = MarqueeFlowMotion()
-        m.start(seconds: 40, reverse: false)
-        #expect(m.clock.isTicking)
-        m.paused = true
-        #expect(!m.clock.isTicking && m.clock.isRunning)
-        m.paused = false
-        #expect(m.clock.isTicking)
-        m.stop()
-
         let r = RecapModelV143(scenes: [.title(count: 1), .end(count: 1)])
         r.play(); #expect(r.clock.isTicking)
         r.togglePause(); #expect(!r.clock.isTicking)
@@ -176,8 +167,6 @@ struct Stage26WeightTests {
         r.covered = true; #expect(!r.clock.isTicking)
         r.covered = false; #expect(r.clock.isTicking)
         r.stop()
-        guard let flow = Stage26Source.text("DesignSystem/MarqueeFlow.swift") else { return }
-        #expect(flow.contains("PausableTimelineRules.paused(paused || touching"))
     }
 
     @Test("ふちの 光:視差効果を 減らす では Timer と Core Motion を 動かさない")

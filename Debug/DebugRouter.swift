@@ -34,14 +34,13 @@ enum DebugRouter {
         case "tripend": showRaw(TripLeavePreviewV106())
         case "me": showRaw(MEV86Preview())
         case "friendcard": showRaw(ZStack { Color.black.opacity(0.62).ignoresSafeArea();  FriendCardV82Sheet(name: "れな", avatar: SampleData.photo("d"), tag: "雨の日", city: nil, times: ["08:14", "12:40"], mosaics: [SampleData.photo("d"), SampleData.photo("d")]).clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous)) })   // 段階57:長押しの 早見(まんなか)
-        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", friendAvatar: SampleData.iconSample("f"), friendHandle: "rena_0612",   // 段階61:入口は 閉じた まま ・ 見た目だけ。`-debugChatEmpty YES` = 0件(あいさつ)
+        case "dm": showRaw(DirectMessageView(friendID: "x", friendName: "れな", friendAvatar: SampleData.iconSample("f"), friendHandle: "rena_0612",   // 段階61 → 81:見本(送らない)。`-debugChatEmpty YES` = 0件(あいさつ)
                                              injected: UserDefaults.standard.bool(forKey: "debugChatEmpty") ? [] : DirectMessagePreviewS61.messages, debugMe: "me"))
         case "profile": showRaw(ProfileDebugV161.me())   // 段階62:古い プロフィール(ProfileV82View)を 消した。今の プロフィールの 見本
         case "teaser": showRaw(TeaserDebugV152.view())
         case "cksharelab": showRaw(CKShareLabView())
         case "lattaglab": showRaw(LattagLabView())
         case "serverreveal": NotificationCenter.default.post(name: .lattagRevealCheck, object: nil, userInfo: ["force": true])
-        case "friendfeed": showRaw(FriendFeedDebugV153())
         case "recap": showRaw(RecapV152View(stats: RecapStatsV152.make(entries: (0..<60).map { i in
             RecapTallyV152.Entry(at: Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1 + i % 28, hour: [9, 16, 16, 17, 22, 16][i % 6], minute: 12))!.timeIntervalSince1970, tags: [["エモい", "帰り道", "放課後"][i % 3]]) }),
                                             keptImages: ["d", "a", "b"].compactMap { SampleData.photo($0) }, onClose: {}))
@@ -266,7 +265,7 @@ struct YesterdayV64Preview: View {
         return HomeV134View(input: y, startTab: d.integer(forKey: "debugTab"))
     }
 
-    /// きのうの 画面の 見本の 中身(`yesterday` ・ `friendfeed` の 地)
+    /// きのうの 画面の 見本の 中身(`yesterday` の 地)
     static func makeInput() -> YesterdayV64Input {
         let d = UserDefaults.standard
         var y = YesterdayV64Input()
@@ -502,7 +501,7 @@ struct DebugMockChrome: View {
     }
 }
 
-/// DEBUG:Friends 画面(`-debugRoute friends -debugFriends 3 -debugRequests 1`)
+/// DEBUG:Friends 画面(`-debugRoute friends -debugFriends 3 -debugRequests 1`)。段階81:`-debugDM YES` = 見本の 友だちを 相互に して 1対1 の 吹き出し(1人目は まだ 読んで いない 点)
 struct FriendsV68Preview: View {
     private static func data(_ k: String) -> Data? { try? Data(contentsOf: URL(fileURLWithPath: "/tmp/lattag_ph/\(k).jpg")) }
     private var screen: FriendsV68View {
@@ -513,7 +512,9 @@ struct FriendsV68Preview: View {
         let reqs: [FriendRequests.Request] = d.integer(forKey: "debugRequests") > 0
             ? [FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982"),
                FriendRequests.Request(id: "r1", fromUserID: "u1", toUserID: "me", fromName: "さき", createdAt: Date().addingTimeInterval(-18000), fromUsername: "saki_6611")] : []
-        return FriendsV68View(myName: "you", friends: friends, groups: [], onClose: {}, injectedRequests: reqs)
+        let dm = d.bool(forKey: "debugDM")
+        if dm { DirectMessageInbox.shared.apply([.init(uid: "fr0", lastAt: "2999-01-01T00:00:00.000Z")]) }
+        return FriendsV68View(myName: "you", friends: friends, groups: [], onClose: {}, injectedRequests: reqs, debugMutualIDs: dm ? Set(friends.map(\.id)) : nil)
     }
     var body: some View { screen }
 }

@@ -7,7 +7,7 @@ import SwiftData
 
 extension Notification.Name { static let friendsSearchFocus = Notification.Name("friendsSearchFocus") }
 
-/// 段階51:Friends の 一覧の 決まり(友だちの 数を 出さない ・ DM の 入口を 閉じる)
+/// 段階51:Friends の 一覧の 決まり(友だちの 数を 出さない)。段階81:DM は 相互の 友だち だけ(行の 吹き出し ・ 長押しの メニュー)
 enum FriendsV68Rules {
     /// 「あや、れなが撮った」。名前は 2人まで、3人目からは「ほか」(数は 出さない ・ LOCKED 3)。だれも いない 時は nil
     static func tookLine(names: [String]) -> String? {
@@ -16,11 +16,11 @@ enum FriendsV68Rules {
         return LTCopy.s51FriendsTook(names: n.prefix(2).joined(separator: "、") + (n.count > 2 ? String(localized: "ほか") : ""))
     }
 
-    /// 友だちを 押した 時に ひらく 所:DM が 閉じて いる 間は プロフィール(段階57:カードは 長押しの 早見)
-    enum FriendTap: Equatable { case chat, profile }
-    static func friendTap(dmEnabled: Bool = DirectMessages.isEnabled) -> FriendTap { dmEnabled ? .chat : .profile }
-    /// 行の 右の 吹き出し(DM の 入口)を 出すか
-    static func showsChatButton(dmEnabled: Bool = DirectMessages.isEnabled) -> Bool { dmEnabled }
+    /// 行の 右の 吹き出し ・ 長押しの［メッセージ］(DM の 入口)を 出すか:DM が 使えて、サーバーの 友だち(相互)の 人 だけ。
+    /// 行を 押すと いつも プロフィール(段階57)。プロフィールにも［メッセージ］が ある
+    static func showsChatButton(uid: String, friendUIDs: Set<String>, dmEnabled: Bool = DirectMessages.isEnabled) -> Bool {
+        DirectMessages.canChat(with: uid, isFriend: friendUIDs.contains(uid), enabled: dmEnabled)
+    }
     /// 段階57:上の 入口は 2つ(さがす ・ 自分の QR)。QR を 読むのは 自分の QR の 画面から、リンクは 共有シート
     static let entryPoints = ["search", "myQR"]
 
@@ -88,6 +88,8 @@ struct FriendsV68View: View {
     var injectedRequests: [FriendRequests.Request]? = nil
     /// DEBUG の 見本どり 用:この @ID を 入れて「検索」を 押した 所から はじめる(本番は nil)
     var debugSearchSeed: String? = nil
+    /// DEBUG の 見本:相互の 友だちと して あつかう 人(本番は nil = サーバーの 友だち一覧)
+    var debugMutualIDs: Set<String>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
@@ -123,6 +125,8 @@ struct FriendsV68View: View {
 
     private var myRecordName: String { CloudKitManager.current?.currentUserRecordName ?? "" }
     private var roster: [RosterCache.Person] { SocialBackend.isAPI ? feed.roster?.friends ?? [] : [] }
+    /// 段階81:サーバーの 友だち(相互)。DM の 入口は この 人 だけ
+    private var mutualIDs: Set<String> { debugMutualIDs ?? Set(roster.map(\.uid)) }
     private var list: [HomeFriend] { FriendsV68Rules.merged(base: friends, roster: roster, blocked: blockedIDs) }
     /// 「今日撮った / まだ」を 言える 人(呼ぶ 側の 一覧で、knowsShots の 時 だけ)
     private var shotKnownIDs: Set<String> { knowsShots ? Set(friends.map(\.id)) : [] }
@@ -140,6 +144,7 @@ struct FriendsV68View: View {
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
         .task { await reloadRequests() }
         .task { await suggest.refresh(force: true) }
+        .task { await DirectMessageInbox.shared.refresh() }                 // 段階81:まだ 読んで いない 1対1(吹き出しの 点)
         // 段階57:開いた だけでは 鳴らさない(押した 側の 1回 だけ ・ スクロールでも 鳴らさない)
         .onAppear { guard !appeared else { return }; withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { appeared = true } }
         .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false; NotifAskCenter.inviteSent() }) }   // F-A-12 ・ F-A-10
@@ -494,13 +499,17 @@ struct FriendsV68View: View {
         }
     }
 
-    /// 段階51:検索の「友だち」を 押した 時。段階57:DM が 閉じて いる 間は その 人の プロフィール(チャットは ひらかない)
+    /// 段階51:検索の「友だち」を 押した 時。段階57:その 人の プロフィール(DM は プロフィールの［メッセージ］から)
     private func openFriend(_ f: HomeFriend?) {
         guard let f else { return }
-        switch FriendsV68Rules.friendTap() {
-        case .chat: chat = f
-        case .profile: openProfile(f)
-        }
+        openProfile(f)
+    }
+
+    /// 段階81:1対1 を ひらく(相互の 友だち だけ)
+    private func openChat(_ f: HomeFriend) {
+        guard FriendsV68Rules.showsChatButton(uid: f.id, friendUIDs: mutualIDs) else { openProfile(f); return }
+        searching = false
+        chat = f
     }
 
     /// 段階57:行を 押すと 新しい プロフィール(V147)。手元の 名前 ・ 顔を 先に 入れて おく(読みこみ中も 名前が 出る)
@@ -692,13 +701,16 @@ struct FriendsV68View: View {
         PersonRow(name: f.name, id: f.id, image: avatarImage(f), sub: friendSub(f), avatarSize: FriendsV68Rules.rowAvatar,
                   onTap: { openFriend(f) }) {
             if f.hasShot { lockedWindows(f) }
-            if FriendsV68Rules.showsChatButton() {          // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
-                LTCircleButton(systemImage: "bubble.left", label: String(localized: "チャット")) { chat = f }
+            if FriendsV68Rules.showsChatButton(uid: f.id, friendUIDs: mutualIDs) {          // 段階81:相互の 友だち だけ。読んで いない 時は 点
+                chatButton(f)
             }
         }
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .contextMenu {
             Button { openProfile(f) } label: { Label(LTCopy.s57FriendsMenuProfile, systemImage: "person.crop.circle") }
+            if FriendsV68Rules.showsChatButton(uid: f.id, friendUIDs: mutualIDs) {
+                Button { openChat(f) } label: { Label(LTCopy.s81DmEntry, systemImage: "bubble.left") }
+            }
             if let onOpenInviteToGroup { Button { onOpenInviteToGroup() } label: { Label(LTCopy.s57FriendsMenuTrip, systemImage: "suitcase") } }
             Divider()
             Button(role: .destructive) { confirmingBlock = f } label: { Label(LTCopy.s51DmBlock, systemImage: "nosign") }
@@ -708,6 +720,22 @@ struct FriendsV68View: View {
                                times: f.hasShot ? [""] : [], mosaics: [V64Images.image(key: "lw\(f.id)", data: f.mosaicTiny, maxPixel: 96)])
         }
         .accessibilityHint(LTCopy.s57FriendsRowHint)
+    }
+
+    /// 段階81:行の 右の 吹き出し(DM)。まだ 読んで いない 時は 右上に 点(数は 出さない)
+    private func chatButton(_ f: HomeFriend) -> some View {
+        let unread = DirectMessageInbox.shared.isUnread(f.id)
+        return LTCircleButton(systemImage: "bubble.left", label: LTCopy.s81DmEntryA11y(name: f.name)) { openChat(f) }
+            .overlay(alignment: .topTrailing) {
+                if unread {
+                    Circle().fill(LTColor.badge).frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 2))
+                        .padding(6)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(unread ? LTCopy.s81DmUnreadA11y : "")
+            .accessibilityIdentifier("friends.chat")
     }
 
     /// 今日の 写真の ぼかした 小窓(30×40)を 重ねて 3枚 ・ いちばん 上に 鍵。48px の ロック用 だけ 使う(重ねは HStack の 負の 間 ・ 決めうちの offset なし)

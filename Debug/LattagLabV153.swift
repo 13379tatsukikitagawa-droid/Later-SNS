@@ -227,7 +227,7 @@ struct LattagLabView: View {
             Section("Mac だけで 確認(シミュレーター)") {
                 Text(m.devUID.isEmpty ? "いまは Apple の アカウントで 入っています" : "いまは テスト用ユーザー \(m.devUID) で 入っています").font(.footnote)
                 Button(m.devUID.isEmpty ? "dev ユーザー(sim_user)で 入る" : "dev ユーザーを やめる") { m.useDevUser(m.devUID.isEmpty) }.disabled(!m.tokenSaved && m.devUID.isEmpty)
-                Text("ADMIN_TOKEN を 下の 欄に 貼ってから 押します。終わったら Friend の 写真は `-debugRoute friendfeed` で 見ます").font(.caption2).foregroundStyle(.secondary)
+                Text("ADMIN_TOKEN を 下の 欄に 貼ってから 押します。終わったら Friend の 写真は Home で 見ます").font(.caption2).foregroundStyle(.secondary)
             }
             Section("テスト用の 友だち(testbot・dev だけ)") {
                 HStack {

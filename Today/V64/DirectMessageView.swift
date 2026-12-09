@@ -6,17 +6,20 @@ import SwiftData
 /// 会話の 頭に 相手の 大きな 顔 ・ 名前 ・ @ID ・ 7日の 1行 ・「プロフィールを見る」(数は 出さない)。
 /// まだ 何も ない 時は 下に「あいさつしよう」と「やっほー」(押すと その 字を 送る ・ × で 閉じる)。
 /// 入力は 暗い カプセル + 右に 大きな 丸い 送る(`ChatInputStyle.roundSend`)。送れるのは 字 だけ(写真 ・ ステッカーは 1対1 の 仕組みに ない)。
-/// 入口は 閉じた まま(`DirectMessages.isEnabled = false`)。7日で きえる メッセージの きまりは そのまま。5秒ごとに 読みなおす。
-/// リアクション ・ 既読は 1対1 の サーバーの API が ない ので 出さない(DM を もどす 時に いっしょに 作る)。
+/// 段階81:lattag-server の `/v1/dm`(相互の 友だち だけ ・ 7日で 消える)。5秒ごとに 新しい 分だけ 読む(`after`)。
+/// 送れなかった 時は 下書きを のこし、同じ 印(client_msg_id)で 送り直す(2通に ならない)。
+/// 友だちで なくなった ・ ブロック(サーバーが 404)→ 知らせて 閉じる。既読 ・ 入力中 ・ リアクションは 作らない(v103)。
 struct DirectMessageView: View {
     let friendID: String
     let friendName: String
     var friendAvatar: UIImage? = nil
     /// @ID(@ なし)。nil なら 人の 置き場(PeopleStoreV147)に ある 時だけ 出す
     var friendHandle: String? = nil
-    /// DEBUG:見本の メッセージ(本番は nil ・ CloudKit から)・ 見本の 自分
+    /// DEBUG:見本の メッセージ(本番は nil ・ サーバーから)・ 見本の 自分
     var injected: [DirectMessages.Message]? = nil
     var debugMe: String? = nil
+    /// プロフィールから ひらいた(相手の カプセル ・「プロフィールを見る」は 閉じて プロフィールへ もどる ・ 重ねない)
+    var fromProfile = false
 
     @State private var messages: [DirectMessages.Message] = []
     /// 1回目の 読みこみが 終わった(それまで あいさつを 出さない ・ ちらつかない)
@@ -24,6 +27,8 @@ struct DirectMessageView: View {
     @State private var draft = ""
     /// 段階51:送って いる 間は 2回 送らない
     @State private var sending = false
+    /// 段階81:送れなかった 1通の 文と 印(同じ 文を 送り直す 時は 同じ 印 = サーバーが 2通に しない)
+    @State private var pending: (text: String, clientID: String)?
     @State private var reporting = false
     @State private var confirmingBlock = false
     @State private var helloDismissed = false
@@ -34,7 +39,7 @@ struct DirectMessageView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var me: String? { debugMe ?? DirectMessages.me }
+    private var me: String? { debugMe ?? DirectMessages.selfID }
     /// ChatKit の 並べ方(区切り ・ 15分の 時刻 ・ かたまり)に わたす 形
     private var chat: [ChatMessage] { DirectMessageRules.chatMessages(messages) }
     private var items: [TripChatRules.Item] { TripChatRules.items(chat, me: me, tripStart: nil) }
@@ -64,13 +69,13 @@ struct DirectMessageView: View {
             Button(LTCopy.s51DmCancel, role: .cancel) {}
         }
         .friendProfileCoverV147(id: $profileID)                 // カプセル ・「プロフィールを見る」→ その 人の プロフィール(全画面)
-        .onAppear { helloDismissed = DirectMessageRules.isHelloDismissed(friendID) }
+        .onAppear { helloDismissed = DirectMessageRules.isHelloDismissed(friendID); if injected == nil { DirectMessages.openWith = friendID } }
+        .onDisappear { if DirectMessages.openWith == friendID { DirectMessages.openWith = nil } }
         .task {
             if let injected { messages = injected; loaded = true; return }
             while !Task.isCancelled {
-                messages = await DirectMessages.fetch(with: friendID)
-                loaded = true
-                try? await Task.sleep(for: .seconds(5))
+                await reload()
+                try? await Task.sleep(for: .seconds(DirectMessageRules.pollSeconds))
             }
         }
     }
@@ -260,7 +265,30 @@ struct DirectMessageView: View {
         }
     }
 
+    /// 新しい 分だけ 読む(はじめは 7日分)。7日 すぎた 物は 落とす ・ 読んだ 印を つける ・ 友だちで なくなったら 閉じる
+    private func reload() async {
+        switch await DirectMessages.fetch(with: friendID, after: DirectMessages.cursor(messages)) {
+        case .messages(let new):
+            let merged = DirectMessages.merge(messages, new)
+            if merged != messages { messages = merged }
+            loaded = true
+            DirectMessageInbox.shared.markRead(friendID, stamp: DirectMessages.cursor(messages))
+        case .gone: close(gone: true)
+        case .failed: messages = DirectMessages.merge(messages, [])      // 電波が ない 間も 7日 すぎた 物は 消す
+        }
+    }
+
+    /// 友だちで なくなった(相手が やめた ・ ブロック):知らせて 閉じる(会話は サーバーで もう 消えて いる)
+    private func close(gone: Bool) {
+        guard gone else { dismiss(); return }
+        DirectMessageInbox.shared.forget(friendID)
+        Haptics.play(.warn)
+        LTToastAction.home(LTCopy.s81DmGone, kind: .error)
+        dismiss()
+    }
+
     private func openProfile() {
+        if fromProfile { focused = false; dismiss(); return }        // プロフィールから 来た 時は もどる(重ねない)
         // 手元の 名前 ・ 顔を 先に 入れて おく(読みこみ中も 名前が 出る ・ Friends の 行と 同じ)
         if person == nil { PeopleStoreV147.shared.upsert(PersonV147(id: friendID, name: friendName, avatar: friendAvatar, relation: .friend)) }
         focused = false
@@ -279,31 +307,44 @@ struct DirectMessageView: View {
         send()
     }
 
-    /// 段階51:送れて から 下書きを 消す。送れなかった 時は 下書きを のこし、知らせ(もう一度)を 出す(だまって 消さない)
+    /// 段階51:送れて から 下書きを 消す。送れなかった 時は 下書きを のこし、知らせ(もう一度)を 出す(だまって 消さない)。
+    /// 段階81:もう一度 は 同じ 印で 送る(前の 1通が じつは 届いて いても 2通に ならない)
     private func send() {
         guard !sending, let text = DirectMessages.clean(draft) else { return }
+        let clientID = DirectMessageRules.clientID(for: text, pending: pending)
+        pending = (text, clientID)
         sending = true
         Task { @MainActor in
-            let m = await DirectMessages.send(text, to: friendID)
+            let result: DirectMessages.Sent = injected != nil ? .failed : await DirectMessages.send(text, to: friendID, clientID: clientID)   // 見本は 送らない
             sending = false
+            let m: DirectMessages.Message? = if case .sent(let m) = result { m } else { nil }
             draft = DirectMessages.draftAfterSend(current: draft, sent: text, delivered: m != nil)
-            if let m {
+            switch result {
+            case .sent(let m):
+                pending = nil
                 LTHaptics.play(.sent)
-                messages.append(m)
-            } else {
+                messages = DirectMessages.merge(messages, [m])
+                DirectMessageInbox.shared.markRead(friendID, stamp: m.stamp)
+            case .gone:
+                close(gone: true)
+            case .limited:
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s81DmLimited, kind: .error)
+            case .failed:
                 Haptics.play(.warn)
                 toastCenter.show(LTCopy.s51DmSendFailed, kind: .error, button: LTToastButton(label: LTCopy.actionRetry) { send() })
             }
         }
     }
 
+    /// 段階81:ブロックは 1か所(BlockActionS50:API モードは サーバー)。サーバーが 2人の DM を 消す ので 閉じる
     private func block() {
         Task { @MainActor in
-            do {
-                _ = try await ModerationService.blockUser(cloudKitUserRecordName: friendID, displayName: friendName, modelContext: modelContext)
+            if await BlockActionS50.block(uid: friendID, name: friendName, modelContext: modelContext) {
+                DirectMessageInbox.shared.forget(friendID)
                 Haptics.play(.warn)
                 dismiss()
-            } catch {
+            } else {
                 toastCenter.show(LTCopy.s51DmBlockFailed, kind: .error)
             }
         }
@@ -318,6 +359,14 @@ enum DirectMessageRules {
     static let barHeight: CGFloat = 44
     /// 会話の 頭の 顔
     static let heroAvatar: CGFloat = 104
+    /// 新しい 分を 読む 間(秒)。押し通知が 来ない 時も 遅れは これ まで
+    static let pollSeconds: Double = 5
+
+    /// 段階81:送る 1通の 印。送れなかった 文と 同じ 文を 送り直す 時は 前の 印(2通に ならない)・ 文を 変えたら 新しい 印
+    static func clientID(for text: String, pending: (text: String, clientID: String)?, make: () -> String = DirectMessages.newClientID) -> String {
+        if let pending, pending.text == text { return pending.clientID }
+        return make()
+    }
 
     static func chatMessages(_ list: [DirectMessages.Message]) -> [ChatMessage] {
         DirectMessages.ordered(list).map {

@@ -615,5 +615,10 @@
   "s74_friends.more": "Show more",
   "s74_profile.friendsDot": "You have friend requests",
   "s78_friends.emptyGuide": "Find people you know by @ID or QR",
-  "s78_friends.scanQR": "Scan a QR"
+  "s78_friends.scanQR": "Scan a QR",
+  "s81_dm.entry": "Message",
+  "s81_dm.entry.a11y": "Message {name}",
+  "s81_dm.unread.a11y": "You have a new message",
+  "s81_dm.gone": "You can only message friends",
+  "s81_dm.limited": "Too many messages. Wait a moment and try again"
 }

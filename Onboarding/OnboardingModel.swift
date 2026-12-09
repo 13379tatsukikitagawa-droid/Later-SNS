@@ -218,27 +218,6 @@ enum OnboardingRules {
 
 // MARK: - 調整用の数値
 
-enum OnboardingTuning {
-    /// ボタンの触覚(くっきり軽く1回)
-    static let buttonHaptic: (intensity: Float, sharpness: Float) = (0.7, 0.8)
-    /// ⑤の長押し:だんだん強く(強さ0.15→0.85、鋭さ0.2→0.55)→ 満ちたら強く1回(1.0 / 0.9)
-    static let photoHoldIntensity: ClosedRange<Float> = 0.15...0.85
-    static let photoHoldSharpness: ClosedRange<Float> = 0.2...0.55
-    static let photoCaptureHaptic: (intensity: Float, sharpness: Float) = (1.0, 0.9)
-    /// ようこその吸い込み:連続でだんだん強く
-    static let welcomeRamp: (from: Float, to: Float, sharpFrom: Float, sharpTo: Float) = (0.15, 0.8, 0.2, 0.6)
-    /// ボタン(=パシャ)の触覚。ボタンとシャッターで2回鳴らさない。
-    static let shutterHaptic: (intensity: Float, sharpness: Float) = (0.7, 0.8)
-    static let tagHaptic: (intensity: Float, sharpness: Float) = (0.5, 0.6)
-    static let openingSettleHaptic: (intensity: Float, sharpness: Float) = (0.5, 0.6)
-    static let finishHaptic: (intensity: Float, sharpness: Float) = (1.0, 1.0)
-    static let finishTail: (intensity: Float, duration: TimeInterval) = (0.4, 0.3)
-    /// パシャの瞬間にシャッター音を鳴らすか(今は鳴らさない。将来、設定で選べるようにする)。
-    static let playsShutterSound = false
-    /// メールのリンクを再送できるまでの秒数
-    static let emailResendInterval = 30
-}
-
 // MARK: - 保存キー
 
 extension Notification.Name {

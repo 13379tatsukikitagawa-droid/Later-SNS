@@ -136,8 +136,8 @@ struct Stage57FriendsTests {
 
     @Test("行を 押すと プロフィール(V147)・ 長押しは カードの 早見 + メニュー")
     func tapOpensProfile() throws {
-        #expect(FriendsV68Rules.friendTap(dmEnabled: false) == .profile)
         let s = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
+        #expect(s.contains("onTap: { openFriend(f) }") && s.contains("openProfile(f)"))      // 段階81:DM が ひらいても 行は プロフィール
         #expect(s.contains(".friendProfileCoverV147(id: $profileID)"))
         #expect(s.contains("PeopleStoreV147.shared.upsert(PersonV147(id: f.id"))
         #expect(s.contains(".contextMenu {") && s.contains("} preview: {") && s.contains("FriendCardV82Sheet("))

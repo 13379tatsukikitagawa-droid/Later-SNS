@@ -14,6 +14,12 @@ struct Stage60CleanupTests {
         "struct MinimalSplashView", "struct PrivacyPolicyView", "isSplashActive",
         // 段階78:Friends の 画面は 1つ(FriendsV68View)。前の Home の Friends シートと そこへの 道
         "struct FriendsSheetV134", "FriendsSheetV134(", "openFriendsSheetV147", "showFriendsSheet", "friendsSeg",
+        // 段階81:呼ぶ 所が 0 の 画面 ・ 部品(テスト ・ Debug から しか 呼ばれて いなかった 物)
+        "struct LaterDayView", "struct DayRing", "struct OnboardingWelcomeView", "struct DevelopRevealRenderer", "struct OnboardingTagChips",
+        "struct OnboardingTagCount", "struct OnboardingTagInputField", "struct FirstGuideView", "struct ShootGuideReplayView", "struct DoubleRingIcon",
+        "struct FeedEndV106", "struct FilmCanArt", "struct FilmPips", "struct PendingBlurRowV153", "struct FriendFeedDebugV153",
+        "struct MarqueeFlow", "class MarqueeFlowMotion", "struct MarqueeFlowWidthKey", "enum InstaxShareFrame", "struct GlassCapsule", "struct GlassRect",
+        "enum OnboardingTuning", "enum TapConsumption", "struct V5Backdrop",
     ]
 
     @Test func 消した_画面は_もう_ない() {

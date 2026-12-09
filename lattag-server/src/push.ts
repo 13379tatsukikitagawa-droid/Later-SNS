@@ -32,7 +32,7 @@ export function setPushSink(f: typeof sink) { sink = f; }
 
 /**
  * 段階52:夜(受ける 人の 0:00〜9:00)は 鳴らさず ためて、9:00 すぎの cron で 1通に まとめる 種類。
- * DM は 会話 なので 今までどおり すぐ(入口は 閉じて いる)。
+ * DM は 会話 なので 今までどおり すぐ(段階81:アプリの 入口を ひらいた ・ 設定の「メッセージ」で 止まる)。
  */
 export const NIGHT_HOLD_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["request", "accepted", "invite_accepted", "follow", "trip_invite"]);
 /** テスト用:夜の ためを 止める(本物の 時計で 動く 古い テストが 夜中に 落ちない ように harness が 切る)。本番は いつも オン */

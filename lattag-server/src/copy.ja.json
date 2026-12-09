@@ -615,5 +615,10 @@
   "s74_friends.more": "もっと見る",
   "s74_profile.friendsDot": "申請が届いています",
   "s78_friends.emptyGuide": "知り合いは、@IDかQRで見つかります",
-  "s78_friends.scanQR": "QRを読む"
+  "s78_friends.scanQR": "QRを読む",
+  "s81_dm.entry": "メッセージ",
+  "s81_dm.entry.a11y": "{name}にメッセージ",
+  "s81_dm.unread.a11y": "新しいメッセージがあります",
+  "s81_dm.gone": "友だちではないので、メッセージは送れません",
+  "s81_dm.limited": "送りすぎました。少し待ってから送ってください"
 }

@@ -143,8 +143,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let userInfo = notification.request.content.userInfo
         // F-F-09:人の 通知は 裏で アプリを 起こさない(content-available なし)。画面に 出た 時に 取りなおす
         if SocialBackend.isAPI, FriendPushRouteV170.isPersonPush(userInfo) { Task { @MainActor in await FriendFeedStore.shared.refresh("通知が来た") } }
+        if SocialBackend.isAPI, userInfo["kind"] as? String == "dm" { Task { @MainActor in await DirectMessageInbox.shared.refresh() } }      // 段階81:吹き出しの 点
         DispatchQueue.main.async {
-            if TripChatPushRules.shouldPresentInForeground(userInfo: userInfo, openRoom: GroupChatStore.shared.openRoom) {
+            // 段階81:その 人との 1対1 を ひらいて いる 間の DM は 上に 出さない(画面に 5秒 以内に 出る)
+            if TripChatPushRules.shouldPresentInForeground(userInfo: userInfo, openRoom: GroupChatStore.shared.openRoom),
+               FriendPushRulesS81.presentsInForeground(userInfo: userInfo, openWith: DirectMessages.openWith) {
                 completionHandler([.banner, .sound, .badge])
             } else {
                 completionHandler([])

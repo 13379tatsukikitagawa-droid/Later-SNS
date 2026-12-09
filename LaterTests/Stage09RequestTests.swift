@@ -150,7 +150,8 @@ struct Stage09PushRouteTests {
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "request", "fromUid": "U1"]) == .inbox(fromUID: "U1"))
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "accepted", "fromUid": "U2"]) == .profile(uid: "U2"))
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "invite_accepted", "fromUid": "U3"]) == .profile(uid: "U3"))
-        #expect(FriendPushRouteV170.route(userInfo: ["kind": "dm", "fromUid": "U4"]) == nil)
+        #expect(FriendPushRouteV170.route(userInfo: ["kind": "dm", "fromUid": "U4"]) == .chat(uid: "U4"))     // 段階81:1対1 が 来た → その 人との 1対1
+        #expect(FriendPushRouteV170.route(userInfo: ["kind": "dm"]) == nil)
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "request"]) == nil)                 // 古い サーバー(uid なし)
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "request", "fromUid": ""]) == nil)
         #expect(FriendPushRouteV170.route(userInfo: ["tripId": "x"]) == nil)
