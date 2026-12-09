@@ -121,8 +121,8 @@ struct PinStageV147: View {
         center = c; selectTick += 1; LTHaptics.play(.select)
     }
     private func label(_ item: StageItemV147, _ s: StageSlotV147) -> String {
-        guard let p = item.pin else { return "ピンを足す" }
-        return s.kind == .center ? "\(PinFormatV147.day(p.takenAt))の写真。大きく見る" : "\(PinFormatV147.day(p.takenAt))の写真。前にする"
+        guard let p = item.pin else { return String(localized: "ピンを足す") }
+        return s.kind == .center ? String(localized: "\(PinFormatV147.day(p.takenAt))の写真。大きく見る") : String(localized: "\(PinFormatV147.day(p.takenAt))の写真。前にする")
     }
 }
 

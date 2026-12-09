@@ -65,8 +65,8 @@ enum CaptureMotion {
 
     /// ⑨の文言。長押しの途中だけ、進み具合で言い方を変える。
     static func holdCaption(progress p: Double, holding: Bool) -> String {
-        guard holding else { return "1日3こままで。長押しで撮る" }
-        return p < 0.35 ? "そのまま、持っていて" : "もうすぐ"
+        guard holding else { return String(localized: "1日3こままで。長押しで撮る") }
+        return p < 0.35 ? String(localized: "そのまま、持っていて") : String(localized: "もうすぐ")
     }
 }
 

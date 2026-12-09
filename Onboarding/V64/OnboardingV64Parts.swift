@@ -17,7 +17,7 @@ enum OB {
     /// 名前の ハッシュで 決まる 色(OBP)。緑は 外した
     static let palette: [(Color, Color)] = LTColor.avatarPairs
     /// タグの 候補(OBT)
-    static let tags = ["#ねむい", "#推し活", "#カフェ", "#部活", "#音楽", "#さんぽ", "#甘党", "#夜型", "#ゲーム", "#映画", "#ダンス"]
+    static let tags = [String(localized: "#ねむい"), String(localized: "#推し活"), String(localized: "#カフェ"), String(localized: "#部活"), String(localized: "#音楽"), String(localized: "#さんぽ"), String(localized: "#甘党"), String(localized: "#夜型"), String(localized: "#ゲーム"), String(localized: "#映画"), String(localized: "#ダンス")]
     /// チェキに はる タグの 色・字・かたむき(OBTC)
     static let tagStyle: [(bg: Color, fg: Color, rot: Double)] = [
         (LTColor.sticker[1], .white, -8), (LTColor.lime, LTColor.paperInk, 7), (LTColor.sticker[2], LTColor.paperInk, 5),
@@ -433,7 +433,7 @@ enum OBChekiPress: Equatable {
     static func of(_ s: OBStep) -> OBChekiPress? {
         switch s { case .name: return .icon; case .tag: return .photo; default: return nil }
     }
-    var label: String { self == .icon ? LTCopy.onboardingNameIconPick : "写真をえらぶ" }
+    var label: String { self == .icon ? LTCopy.onboardingNameIconPick : String(localized: "写真をえらぶ") }
 }
 
 /// チェキの 写真の 右下の 小さな 丸。まだ = ライムの ＋(主ボタンと ならぶ ライムは 前の 行と 同じ)・ある = 白の カメラ(えらびなおせる)
@@ -697,5 +697,5 @@ enum OnboardingInviteRulesV170 {
         }
     }
     /// 下の 字だけの ボタン:だれかと つながった(申請した)なら「つぎへ」、まだ なら「あとで」
-    static func skipTitle(connected: Bool) -> String { connected ? "つぎへ" : "あとで" }
+    static func skipTitle(connected: Bool) -> String { connected ? String(localized: "つぎへ") : String(localized: "あとで") }
 }

@@ -8,7 +8,7 @@ import CoreMotion
 
 struct HomeV64LowerData {
     struct Today { var thumbs: [UIImage?] = []; var times: [String] = []; var dates: [Date] = [] }
-    struct Hero { var photo: UIImage?; var tag: String = "#朝"; var tagColor: Color = Color(hex: "9ED8FF"); var dateLabel = "NOV 15"; var moments = 0; var people = 0; var daysLeft = 6 }
+    struct Hero { var photo: UIImage?; var tag: String = String(localized: "#朝"); var tagColor: Color = Color(hex: "9ED8FF"); var dateLabel = "NOV 15"; var moments = 0; var people = 0; var daysLeft = 6 }
     struct Tile: Identifiable { let id = UUID(); var photo: UIImage?; var name: String; var time: String?; var own = false; var kept = false }
     struct Album: Identifiable { let id = UUID(); var label: String; var left: String; var tiles: [UIImage?]; var more: Int; var hot = false }
     var today = Today()
@@ -27,14 +27,14 @@ enum HVL {
 
     /// v119 5章:アルバムの のこり(「あと 6日 ・ 金」/「あした 消える」)。2日 以下は ライム
     static func albumLeft(daysLeft: Int, date: Date) -> (text: String, hot: Bool) {
-        if daysLeft <= 1 { return ("あした消える", true) }
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "E"
-        return ("あと\(daysLeft)日・\(f.string(from: date))", daysLeft <= 2)
+        if daysLeft <= 1 { return (String(localized: "あした消える"), true) }
+        let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = "E"
+        return (String(localized: "あと\(daysLeft)日・\(f.string(from: date))"), daysLeft <= 2)
     }
 
     /// きのうの 曜日(「土曜日」)
     static func weekdayJA(_ date: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "EEEE"
+        let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = "EEEE"
         return f.string(from: date)
     }
 }

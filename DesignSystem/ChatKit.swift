@@ -72,7 +72,7 @@ enum ChatKit {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.locale = Locale(identifier: "ja_JP")
+        f.locale = LTLang.locale
         f.dateFormat = "MM.dd E"
         return f.string(from: date)
     }

@@ -98,8 +98,8 @@ struct HandleField: View {
     /// F-A-08:たしかめた 結果を VoiceOver で 1回 読む 文(入力の とちゅうの きまり違反は 読まない)
     static func resultSpoken(_ r: HandleService.Availability, text: String) -> String? {
         switch r {
-        case .ok, .mine: return "@\(text)はつかえます"
-        case .taken: return "@\(text)は、もうつかわれています"
+        case .ok, .mine: return String(localized: "@\(text)はつかえます")
+        case .taken: return String(localized: "@\(text)は、もうつかわれています")
         case .invalid: return nil
         case .unknown: return LTCopy.handleOffline
         }
@@ -107,18 +107,18 @@ struct HandleField: View {
 
     static func short(_ p: HandleRules.Problem) -> String {
         switch p {
-        case .tooShort: return "\(HandleRules.minLength)文字から"
-        case .dotEdge, .doubleDot: return "「.」は間だけ"
-        default: return "使えない"
+        case .tooShort: return String(localized: "\(HandleRules.minLength)文字から")
+        case .dotEdge, .doubleDot: return String(localized: "「.」は間だけ")
+        default: return String(localized: "使えない")
         }
     }
 
     /// F-G-08:先へ 進めない 時に 読み上げる 理由(ゆれ と 振動 だけに しない)
     static func blockedReason(_ state: HandleService.Availability, text: String) -> String {
         switch state {
-        case .ok, .mine: return "たしかめています"
-        case .taken: return "@\(text)は、もうつかわれています"
-        case .invalid(let p): return text.isEmpty ? "IDを入れてください" : p.message
+        case .ok, .mine: return String(localized: "たしかめています")
+        case .taken: return String(localized: "@\(text)は、もうつかわれています")
+        case .invalid(let p): return text.isEmpty ? String(localized: "IDを入れてください") : p.message
         case .unknown: return LTCopy.handleOffline
         }
     }

@@ -92,7 +92,7 @@ struct SelfQRChekiV92View: View {
     /// F-D-01:送る 文。友だちは `ShareCardRulesV164.friendText`(友だちの 文は そこ 1か所)、Trip は 今までの 文
     /// (前の shareText は 自分を 呼びつづけて、LINE・メッセージで 落ちた ので 使わない)
     static func inviteText(name: String, link: String, tripDest: String?) -> String {
-        if let tripDest { return "「\(tripDest)」のTripに参加しよう \(link)" }
+        if let tripDest { return String(localized: "「\(tripDest)」のTripに参加しよう \(link)") }
         guard let url = URL(string: link) else { return link }      // リンクに できない 時は そのまま(文を ここで 作らない)
         return ShareCardRulesV164.friendText(name: name, link: url)
     }
@@ -131,7 +131,7 @@ struct SelfQRChekiV92View: View {
                                 .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
                         }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードのメニュー")
                     }
-                    LTCircleButton(systemImage: "qrcode.viewfinder", label: trip == nil ? "QRを読む" : "QRで参加(読みとる)", style: .glass) { onScan() }
+                    LTCircleButton(systemImage: "qrcode.viewfinder", label: trip == nil ? String(localized: "QRを読む") : String(localized: "QRで参加(読みとる)"), style: .glass) { onScan() }
                 }.padding(.horizontal, 16).padding(.top, 8)      // 段階36:上は セーフエリアの 下 8pt(前の 54 は セーフエリアに 足されて カードを 押し出して いた)
                 // 段階36:まんなかの 高さから QR の 板(正方形)を 決める。SE では 板だけ 小さく
                 GeometryReader { g in
@@ -274,7 +274,7 @@ struct SelfQRChekiV92View: View {
                         .contentShape(Rectangle())
                         .onLongPressGesture(minimumDuration: 0.45) {
                             guard !t.code.isEmpty else { return }
-                            UIPasteboard.general.string = t.code; Haptics.play(.success); say("コードをコピーしました")
+                            UIPasteboard.general.string = t.code; Haptics.play(.success); say(String(localized: "コードをコピーしました"))
                         }
                         .accessibilityLabel("Tripのコード\(t.code)").accessibilityHint("長押しでコピー")
                 }.frame(height: 44).padding(.horizontal, 20).padding(.top, 44)
@@ -560,8 +560,8 @@ struct TripQRChekiHostV147: View {
         let range = (group.tripStart != nil && group.tripEnd != nil) ? "\(f.string(from: group.tripStart!)) → \(f.string(from: group.tripEnd!))" : ""
         let dates = TripV143Rules.days(start: group.tripStart, end: group.tripEnd, created: group.creationDate, now: Date(), cal: cal)
         return .init(dest: group.name, code: code, code3: TripV143Rules.destinationCode(group.name), range: range,
-                     members: group.members.map { .init(name: $0.id == me?.id ? "あなた" : $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) },
-                     days: dates.enumerated().map { "\($0.offset + 1)日目\(f.string(from: $0.element))" })
+                     members: group.members.map { .init(name: $0.id == me?.id ? String(localized: "あなた") : $0.name, avatar: $0.profileImageData.flatMap { UIImage(data: $0) }) },
+                     days: dates.enumerated().map { String(localized: "\($0.offset + 1)日目\(f.string(from: $0.element))") })
     }
 
     var body: some View {
@@ -610,9 +610,9 @@ struct TripQRChekiHostV147: View {
             })
         }
         if !code.isEmpty {
-            items.append(.init(title: "コードを止める", icon: "nosign", destructive: true) {
-                if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return "コードを止めました" }
-                return "止められませんでした"
+            items.append(.init(title: String(localized: "コードを止める"), icon: "nosign", destructive: true) {
+                if case .stopped = await TripCodeV148.manage("revoke", group: group, context: context) { code = ""; return String(localized: "コードを止めました") }
+                return String(localized: "止められませんでした")
             })
         }
         return items

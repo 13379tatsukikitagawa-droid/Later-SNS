@@ -20,7 +20,7 @@ enum InviteConfig {
         if english {
             return "You're invited to \"\(groupName)\". Open yesterday together on Lattag.\n\(url.absoluteString)"
         }
-        return "「\(groupName)」に招待されました。Lattagで、昨日をひらきあいましょう。\n\(url.absoluteString)"
+        return String(localized: "「\(groupName)」に招待されました。Lattagで、昨日をひらきあいましょう。\n\(url.absoluteString)")
     }
 
     /// CKShare の URL → 招待リンク(アプリを直接ひらく later://join)

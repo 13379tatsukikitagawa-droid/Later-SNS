@@ -71,8 +71,8 @@ struct LattagLockRectView: View {
             HStack(spacing: 4) { Image(systemName: "number.square.fill").font(WFont.system(size: 9)); Text("Lattag").font(WFont.inter(800, 10)) }.opacity(0.85)
             if model.part == .day, let y = model.yesterday, y.count > 0 {
                 // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
-                Text(model.unlocked ? "きのうがひらいた" : WidgetCopy.text(.shootToOpen)).font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
-                Text(LTCopy.s54WidgetYesterdayLine + (y.tag.map { "・#" + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
+                Text(model.unlocked ? String(localized: "きのうがひらいた") : WidgetCopy.text(.shootToOpen)).font(WFont.inter(900, 15)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(LTCopy.s54WidgetYesterdayLine + (y.tag.map { String(localized: "・#") + $0 } ?? "")).font(WFont.inter(700, 10)).opacity(0.8).lineLimit(1)
             } else {
                 HStack(spacing: 4) {
                     Text("24:00まで").font(WFont.inter(900, 14))

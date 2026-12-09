@@ -189,7 +189,7 @@ enum PinFormatV147 {
     static func waited(_ s: TimeInterval) -> String { HomeV134Rules.waitedText(seconds: s) }
     static func since(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month], from: d)
-        return "\(c.year ?? 0)年\(c.month ?? 0)月から"
+        return String(localized: "\(String(c.year ?? 0))年\(c.month ?? 0)月から")
     }
 }
 

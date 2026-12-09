@@ -8,7 +8,7 @@ enum Brand {
     /// 大文字の ラベル(LATTAG · FRIEND CARD など)
     static let caps = "LATTAG"
     /// 読み(Siri・VoiceOver)
-    static let spoken = "レイタグ"
+    static let spoken = String(localized: "レイタグ")
     /// `lattag://join?shareUrl=...`
     static let scheme = "lattag"
     /// 古い 招待リンク(`later://`)も 開く

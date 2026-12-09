@@ -214,7 +214,7 @@ struct HomeMoon: View {
         switch mode {
         case .dim(let title, _): return title
         case .tap(let title, _, _): return title
-        case .hold: return holdModel.isDone ? "ひらきます" : "昨日をひらく"
+        case .hold: return holdModel.isDone ? String(localized: "ひらきます") : String(localized: "昨日をひらく")
         }
     }
 
@@ -222,7 +222,7 @@ struct HomeMoon: View {
         switch mode {
         case .dim(_, let subtitle): return subtitle
         case .tap(_, let subtitle, _): return subtitle
-        case .hold: return holdModel.isDone ? nil : "長押し"
+        case .hold: return holdModel.isDone ? nil : String(localized: "長押し")
         }
     }
 
@@ -298,17 +298,17 @@ struct HomeMoon: View {
         switch mode {
         case .dim(let title, let subtitle): return "\(title)。\(subtitle)"
         case .tap(let title, _, _): return title
-        case .hold: return "昨日をひらく"
+        case .hold: return String(localized: "昨日をひらく")
         }
     }
 
     private var accessibilityHint: String {
         switch mode {
-        case .dim: return "押すと、いつひらくか知らせます"
+        case .dim: return String(localized: "押すと、いつひらくか知らせます")
         case .tap(let title, _, let tone):
-            if tone == .decide { return "タップで、昨日の1枚を投稿するか選びます" }
-            return title == "今日を撮る" ? "タップで、タグをつけて撮影へ進みます" : ""
-        case .hold: return "長押しでひらきます"
+            if tone == .decide { return String(localized: "タップで、昨日の1枚を投稿するか選びます") }
+            return title == String(localized: "今日を撮る") ? String(localized: "タップで、タグをつけて撮影へ進みます") : ""
+        case .hold: return String(localized: "長押しでひらきます")
         }
     }
 }

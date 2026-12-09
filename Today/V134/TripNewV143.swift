@@ -16,13 +16,13 @@ struct TripIssueFailureV21: Equatable {
 }
 
 enum TripNewV143Rules {
-    struct Rows { static let places = ["京都", "大阪", "沖縄", "北海道", "東京", "福岡", "名古屋", "金沢", "広島", "箱根", "横浜", "神戸", "仙台"]
-        static let school = ["修学旅行", "部活の合宿", "卒業旅行", "近所", "遠足", "文化祭", "オープンキャンパス"]
-        static let season = ["花火大会", "初詣", "海", "誕生日", "夏祭り", "お花見", "紅葉"]
-        static let holiday = ["テーマパーク", "スキー合宿", "ライブ遠征", "週末ドライブ", "キャンプ", "日帰り旅"]
+    struct Rows { static let places = [String(localized: "京都"), String(localized: "大阪"), String(localized: "沖縄"), String(localized: "北海道"), String(localized: "東京"), String(localized: "福岡"), String(localized: "名古屋"), String(localized: "金沢"), String(localized: "広島"), String(localized: "箱根"), String(localized: "横浜"), String(localized: "神戸"), String(localized: "仙台")]
+        static let school = [String(localized: "修学旅行"), String(localized: "部活の合宿"), String(localized: "卒業旅行"), String(localized: "近所"), String(localized: "遠足"), String(localized: "文化祭"), String(localized: "オープンキャンパス")]
+        static let season = [String(localized: "花火大会"), String(localized: "初詣"), String(localized: "海"), String(localized: "誕生日"), String(localized: "夏祭り"), String(localized: "お花見"), String(localized: "紅葉")]
+        static let holiday = [String(localized: "テーマパーク"), String(localized: "スキー合宿"), String(localized: "ライブ遠征"), String(localized: "週末ドライブ"), String(localized: "キャンプ"), String(localized: "日帰り旅")]
         /// 段階63:段ごとに 向きを かえて ゆっくり 流す(左 → 右 → 左 → 右)
         static let all: [(title: String, words: [String], seconds: Double, reverse: Bool)] = [
-            ("場所", places, 44, false), ("学校の行事", school, 40, true), ("季節やできごと", season, 36, false), ("休み", holiday, 48, true)]
+            (String(localized: "場所"), places, 44, false), (String(localized: "学校の行事"), school, 40, true), (String(localized: "季節やできごと"), season, 36, false), (String(localized: "休み"), holiday, 48, true)]
     }
 
     /// 段階58:上限は GroupNameRules.maxLength 1つ(設定 ・ 保存と 同じ)
@@ -88,7 +88,7 @@ struct TripNewV143View: View {
     private var canNext: Bool {
         switch step { case 0: return !cleanName.isEmpty; case 1: return start != nil; default: return true }
     }
-    private let titles = ["どこへ行く?", "いつ?", "だれと行く?", "これで発券する"]
+    private let titles = [String(localized: "どこへ行く?"), String(localized: "いつ?"), String(localized: "だれと行く?"), String(localized: "これで発券する")]
 
     var body: some View {
         ZStack {
@@ -129,7 +129,7 @@ struct TripNewV143View: View {
 
     private var nextButton: some View {
         Button {
-            if canNext { go(step + 1) } else { LTHaptics.play(.warning); toastCenter.show(step == 0 ? "行き先か、旅の名前を入れてください" : "日にちをえらんでください", kind: .error) }
+            if canNext { go(step + 1) } else { LTHaptics.play(.warning); toastCenter.show(step == 0 ? String(localized: "行き先か、旅の名前を入れてください") : String(localized: "日にちをえらんでください"), kind: .error) }
         } label: {
             Text("つぎへ")
         }.buttonStyle(PrimaryButtonStyle(kind: canNext ? .white : .gray, haptic: nil))
@@ -140,7 +140,7 @@ struct TripNewV143View: View {
         let f = TripRoomFormatS63.monthDay
         let code = TripV143Rules.destinationCode(cleanName)
         return TripPass(size: .small, code: cleanName.isEmpty ? "—" : code, name: cleanName.isEmpty ? nil : cleanName,
-                        status: "\(max(1, TripNewV143Rules.dayCount(start: start, end: end)))日間") {
+                        status: String(localized: "\(max(1, TripNewV143Rules.dayCount(start: start, end: end)))日間")) {
             HStack(spacing: 8) {
                 Text(start.map { f.string(from: $0) } ?? "—").font(LTFont.display(22))
                 Image(systemName: "airplane").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
@@ -149,7 +149,7 @@ struct TripNewV143View: View {
             }.foregroundStyle(LTColor.paperInk2)
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: cleanName)
-        .accessibilityElement(children: .ignore).accessibilityLabel("搭乗券。\(cleanName.isEmpty ? "行き先はまだ" : cleanName)。\(TripNewV143Rules.dayCount(start: start, end: end))日間。\(invited.count + 1)人")
+        .accessibilityElement(children: .ignore).accessibilityLabel("搭乗券。\(cleanName.isEmpty ? String(localized: "行き先はまだ") : cleanName)。\(TripNewV143Rules.dayCount(start: start, end: end))日間。\(invited.count + 1)人")
     }
 
     // 1 どこへ
@@ -185,7 +185,7 @@ struct TripNewV143View: View {
     // 2 いつ(5週のカレンダー)
     private var stepWhen: some View {
         let weeks = TripNewV143Rules.weeks(from: today)
-        let wd = ["月", "火", "水", "木", "金", "土", "日"]
+        let wd = [String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土"), String(localized: "日")]
         return VStack(spacing: 8) {
             HStack { ForEach(wd, id: \.self) { Text($0).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 12).padding(.top, 14)
             ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
@@ -249,10 +249,10 @@ struct TripNewV143View: View {
     private var stepRules: some View {
         VStack(spacing: 0) {
             VStack(spacing: 10) {
-                rule("camera.on.rectangle", "1日\(TripV143Rules.perDay)枚まで", "みんなで分けて撮る")
-                rule("sunrise", "次の朝9:00に、みんなでひらく", "撮った日は、だれも見られない")
-                rule("qrcode", "このTripだけのQR", "あとからでも、メンバーを追加できる")
-                rule("play.rectangle", "Recapが自動でできる", "ひらいた日ごとに、みんなの写真で")
+                rule("camera.on.rectangle", String(localized: "1日\(TripV143Rules.perDay)枚まで"), String(localized: "みんなで分けて撮る"))
+                rule("sunrise", String(localized: "次の朝9:00に、みんなでひらく"), String(localized: "撮った日は、だれも見られない"))
+                rule("qrcode", String(localized: "このTripだけのQR"), String(localized: "あとからでも、メンバーを追加できる"))
+                rule("play.rectangle", String(localized: "Recapが自動でできる"), String(localized: "ひらいた日ごとに、みんなの写真で"))
             }.padding(.horizontal, 16).padding(.top, 12)
             Spacer(minLength: 0)
             if let m = issueFail.message {                                                          // F-F-15:次に 押すまで のこす(時間で 消さない)
@@ -415,14 +415,14 @@ struct TripNewV143View: View {
         guard let img = LTExportImage.uiImage(scale: 3, { stub }) else { return }   // 段階26:字は 標準の 大きさ
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
         LTHaptics.play(.tap)
-        toastCenter.show("保存しました", kind: .success)
+        toastCenter.show(String(localized: "保存しました"), kind: .success)
     }
 }
 
 /// F-F-19:新しい Trip の「リンクで追加」の 文(v164 の tripText。リンクが なければ 文だけ)
 enum TripNewShareV143 {
     static func text(name: String, link: String?) -> String {
-        guard let link, let url = URL(string: link) else { return "「\(name)」の写真、みんなで撮ろう" }
+        guard let link, let url = URL(string: link) else { return String(localized: "「\(name)」の写真、みんなで撮ろう") }
         return ShareCardRulesV164.tripText(name: name, link: url)
     }
 }

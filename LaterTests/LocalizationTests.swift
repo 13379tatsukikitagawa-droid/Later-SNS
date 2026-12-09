@@ -10,10 +10,17 @@ struct LocalizationTests {
         return dict
     }
 
+    private func pluralKeys(_ lang: String) -> Set<String> {
+        guard let path = Bundle.main.path(forResource: "Localizable", ofType: "stringsdict", inDirectory: nil, forLocalization: lang),
+              let dict = NSDictionary(contentsOfFile: path) as? [String: Any] else { return [] }
+        return Set(dict.keys)
+    }
+
     @Test func 日本語と英語の両方にキーがある() {
         let en = table("en"), ja = table("ja")
         #expect(!en.isEmpty)
-        #expect(Set(en.keys) == Set(ja.keys))
+        // 数で 形が かわる 英語(1 day / 2 days)は .stringsdict に 入る
+        #expect(Set(en.keys).union(pluralKeys("en")) == Set(ja.keys).union(pluralKeys("ja")))
         for (key, value) in ja { #expect(!value.isEmpty, "ja が 空:\(key)") }
     }
 

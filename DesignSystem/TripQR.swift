@@ -67,6 +67,12 @@ enum TripShortCode {
         "修学旅行": "SCH", "部活の合宿": "CMP", "卒業旅行": "GRD", "近所": "NBR", "遠足": "EXC", "文化祭": "FES",
         "オープンキャンパス": "OPC", "花火大会": "HNB", "初詣": "HTM", "海": "SEA", "誕生日": "BDY",
         "テーマパーク": "PRK", "スキー合宿": "SKI", "ライブ遠征": "LIV",
+        // 英語の 行き先(Localizable.xcstrings の 英語と 同じ)
+        "Kyoto": "KYO", "Osaka": "OSA", "Okinawa": "OKA", "Hokkaido": "HKD", "Tokyo": "TYO", "Fukuoka": "FUK", "Nagoya": "NGO",
+        "Kanazawa": "KMQ", "Hiroshima": "HIJ", "Hakone": "HKN", "Yokohama": "YOK", "Kobe": "UKB", "Sendai": "SDJ",
+        "School trip": "SCH", "Club camp": "CMP", "Grad trip": "GRD", "Nearby": "NBR", "Field trip": "EXC", "School festival": "FES",
+        "Open campus": "OPC", "Fireworks": "HNB", "New Year visit": "HTM", "Beach": "SEA", "Birthday": "BDY",
+        "Theme park": "PRK", "Ski camp": "SKI", "Concert trip": "LIV",
     ]
 
     /// O・I・0・1 は 使わない(読みまちがえない ように)

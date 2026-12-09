@@ -81,7 +81,7 @@ struct InboxV108View: View {
             HStack(spacing: 4) {
                 DisplayTitle(text: "Notifications", size: 40).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
-                LTCircleButton(systemImage: "person.badge.plus", label: "友だちをさがす") { onOpenFriends() }
+                LTCircleButton(systemImage: "person.badge.plus", label: String(localized: "友だちをさがす")) { onOpenFriends() }
                 LTCloseButton { dismiss() }
             }.padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 14)
             ScrollViewReader { proxy in
@@ -250,12 +250,12 @@ struct InboxV108View: View {
                     .accessibilityLabel("消す")
                 if r.expired {
                     Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } } label: {
-                        PersonRowActionLabel(title: "KEYで入る", kind: kind)
+                        PersonRowActionLabel(title: String(localized: "KEYで入る"), kind: kind)
                     }.buttonStyle(.lt(.button))
                 } else {
                     // Trip:入る 画面へ わたす だけ。「参加しました」は 入れた あと(InboxTripJoinV108)
                     LTToastReader { toast in
-                        Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: "参加", kind: kind) }.buttonStyle(.lt(.button))
+                        Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: String(localized: "参加"), kind: kind) }.buttonStyle(.lt(.button))
                     }
                 }
             }
@@ -263,10 +263,20 @@ struct InboxV108View: View {
         .frame(minHeight: PersonRowRules.minHeight)
     }
 
+    /// 前の 知らせの 文は、出す 時に いまの 言語で 作りなおす(のこした 文は 作った 時の 言語の まま)
+    static func pastText(_ p: Past) -> String {
+        guard !p.name.isEmpty else { return p.text }
+        switch p.kind {
+        case "friend": return String(localized: "\(p.name)と友だちになりました")
+        case "trip": return InboxTripJoinV108.joinedText(p.name)
+        default: return p.text
+        }
+    }
+
     private func pastRow(_ p: Past) -> some View {
         HStack(spacing: 12) {
             Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 36, height: 36).background(LTColor.surface3, in: Circle())
-            Text(p.text).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(2)
+            Text(Self.pastText(p)).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(2)
             Spacer()
             if p.kind == "friend", !p.otherID.isEmpty, DirectMessages.isEnabled {      // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
                 Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("チャット")
@@ -296,11 +306,11 @@ struct InboxV108View: View {
             // F-F-19:/t/<KEY> の KEY で 探す。前の 版の later-social の トークンは 読むだけで KEY と Trip の 名前に する
             let w = await TripLinkV143.key(forToken: token)
             if let url = try? await GroupInviteService.resolve(passphrase: w.key, timeout: 10) {
-                let name = (w.groupName ?? "").isEmpty ? "Tripに招待されました" : "『\(w.groupName!)』に招待"
-                let from = (w.fromName ?? "").isEmpty ? "" : "\(w.fromName!)から・"
-                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + "参加のまえにたしかめてください", linkURL: url, pinned: true)
+                let name = (w.groupName ?? "").isEmpty ? String(localized: "Tripに招待されました") : String(localized: "『\(w.groupName!)』に招待")
+                let from = (w.fromName ?? "").isEmpty ? "" : String(localized: "\(w.fromName!)から・")
+                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + String(localized: "参加のまえにたしかめてください"), linkURL: url, pinned: true)
             } else {
-                linkRow = Row(id: "l-" + token, kind: .trip, title: "リンクの期限が切れました", sub: "もう一度送ってもらってください", pinned: true, expired: true)
+                linkRow = Row(id: "l-" + token, kind: .trip, title: String(localized: "リンクの期限が切れました"), sub: String(localized: "もう一度送ってもらってください"), pinned: true, expired: true)
             }
             TripLinkInbox.clear()
         }
@@ -323,7 +333,7 @@ struct InboxV108View: View {
     }
 
     static func row(card c: FriendInviteCard) -> Row {
-        Row(id: "t-" + c.id, kind: .trip, title: "『\(c.groupName)』に招待", sub: "\(c.fromName)から・\(c.memberCount)人", card: c)
+        Row(id: "t-" + c.id, kind: .trip, title: String(localized: "『\(c.groupName)』に招待"), sub: String(localized: "\(c.fromName)から・\(c.memberCount)人"), card: c)
     }
 
     /// F-D-02:承認の 返事を 待つ 間(FriendActionButtonV165 の onBusyChange)
@@ -338,7 +348,7 @@ struct InboxV108View: View {
     private func approved(_ r: Row) {
         guard Self.approvalLands(on: rows.first(where: { $0.id == r.id })?.state) else { return }
         mark(r, .done)
-        finish(r, text: "\(r.title)と友だちになりました", kind: "friend", other: r.request?.fromUserID ?? "")
+        finish(r, text: String(localized: "\(r.title)と友だちになりました"), kind: "friend", other: r.request?.fromUserID ?? "")
         onChanged()
     }
 
@@ -412,7 +422,7 @@ struct InboxV108View: View {
 @MainActor
 enum InboxTripJoinV108 {
     /// 招待カードに 入る ための リンクが ない 時の 1行(DESIGN_SPEC 7.5「使えないリンク」)
-    static let unusableText = "このリンクは使えません"
+    static let unusableText = String(localized: "このリンクは使えません")
 
     private(set) static var pending: [URL: String?] = [:]      // 入る 画面へ わたした 招待(リンク → カードの id)
     private static var observers: [NSObjectProtocol] = []
@@ -451,7 +461,7 @@ enum InboxTripJoinV108 {
         return true
     }
 
-    static func joinedText(_ name: String) -> String { name.isEmpty ? "Tripに参加しました" : "『\(name)』に参加しました" }
+    static func joinedText(_ name: String) -> String { name.isEmpty ? String(localized: "Tripに参加しました") : String(localized: "『\(name)』に参加しました") }
 
     #if DEBUG
     static func resetForTesting() { pending = [:] }

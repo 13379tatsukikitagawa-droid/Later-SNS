@@ -292,6 +292,7 @@
 		E4A000000000000000000042 /* Fonts/InstrumentSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000041 /* Fonts/InstrumentSerif-Regular.ttf */; };
 		E4A000000000000000000044 /* Fonts/InstrumentSerif-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000043 /* Fonts/InstrumentSerif-Italic.ttf */; };
 		E4A000000000000000000046 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000045 /* Localizable.xcstrings */; };
+		E4A0000000000000000000F0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000045 /* Localizable.xcstrings */; };
 		E4A000000000000000000048 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000047 /* InfoPlist.xcstrings */; };
 		E4A00000000000000000004A /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A000000000000000000049 /* AppLanguage.swift */; };
 		E5A000000000000000000003 /* V64/TripChatRulesV129.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000002 /* V64/TripChatRulesV129.swift */; };
@@ -1754,6 +1755,7 @@
 				F9604D53BE6964B061D9D199 /* Fonts/Inter-ExtraBold.ttf in Resources */,
 				F969E7CC4EACC1A8FF017581 /* Fonts/Inter-Bold.ttf in Resources */,
 				F96D951BA6178EF91C15CBF8 /* Fonts/Inter-Medium.ttf in Resources */,
+				E4A0000000000000000000F0 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

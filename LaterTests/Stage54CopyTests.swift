@@ -214,7 +214,8 @@ struct Stage54CopyTests {
         guard Stage03aSource.available else { return }
         let info = Stage54Scan.catalogJa("InfoPlist.xcstrings").filter { CopyScan.has(CopyScan.wakachi, $0.value) }.map(\.key)
         #expect(info.isEmpty, "\(info)")
-        let ja = Stage54Scan.catalogJa("Localizable.xcstrings").filter { CopyScan.has(CopyScan.wakachi, $0.value) }
+        // ja の 値が キー(コードの 文)と 同じ 物は、コードの 方の 見張り(wakachiOnlyInBaseline)で 数えて いる
+        let ja = Stage54Scan.catalogJa("Localizable.xcstrings").filter { $0.value != $0.key && CopyScan.has(CopyScan.wakachi, $0.value) }
         let used = Set(Stage54Scan.shownLiterals().map(\.text))
         let bad = ja.keys.filter { used.contains($0) }.sorted()
         #expect(bad.isEmpty, "\(bad)")

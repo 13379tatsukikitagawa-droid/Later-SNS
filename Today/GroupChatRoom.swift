@@ -44,7 +44,7 @@ enum GroupTogether {
     static func status(_ members: [Member]) -> String? {
         guard members.count >= 2 else { return nil }
         let left = remaining(members)
-        return left == 0 ? "そろった" : "あと\(left)人でそろう"
+        return left == 0 ? String(localized: "そろった") : String(localized: "あと\(left)人でそろう")
     }
 
     struct Dot: Identifiable, Equatable {
@@ -205,7 +205,7 @@ struct GroupChatRoomView: View {
         }
         .confirmationDialog("通報する理由", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
             ForEach(ChatReport.Reason.allCases) { reason in
-                Button(reason.rawValue) { if let message = reporting { report(message, reason: reason) } }
+                Button(reason.title) { if let message = reporting { report(message, reason: reason) } }
             }
             Button(LTCopy.s51DmCancel, role: .cancel) { reporting = nil }
         }
@@ -219,7 +219,7 @@ struct GroupChatRoomView: View {
 
     private var blockTitle: String {
         guard let blocking else { return "" }
-        return "\(name(of: blocking.senderId))をブロックする?"
+        return String(localized: "\(name(of: blocking.senderId))をブロックする?")
     }
 
     // MARK: ヘッダー
@@ -240,7 +240,7 @@ struct GroupChatRoomView: View {
                 Button("メンバー・グループの画面", systemImage: "person.2") { onOpenGroupSheet() }
                 Button(store.isMuted(group.id) ? "通知をオンにする" : "通知をオフにする", systemImage: store.isMuted(group.id) ? "bell" : "bell.slash") {
                     store.setMuted(group.id, !store.isMuted(group.id))
-                    show(store.isMuted(group.id) ? "この部屋の通知をオフにしました" : "この部屋の通知をオンにしました")
+                    show(store.isMuted(group.id) ? String(localized: "この部屋の通知をオフにしました") : String(localized: "この部屋の通知をオンにしました"))
                 }
                 Button("リンクでよぶ", systemImage: "link") { shareLink() }
                 Button("友だちから招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
@@ -280,7 +280,7 @@ struct GroupChatRoomView: View {
                 .frame(width: LTSpacing.minTap + 4, height: LTSpacing.minTap + 4).contentShape(Circle())
         }
         .buttonStyle(.lt(.icon, haptic: nil))
-        .accessibilityLabel("\(member.name)。\(member.shotToday ? "今日撮った" : "まだ")")
+        .accessibilityLabel("\(member.name)。\(member.shotToday ? String(localized: "今日撮った") : String(localized: "まだ"))")
         .accessibilityHint(member.isMe ? (member.shotToday ? "撮った写真を見ます" : "撮影へ") : "")
     }
 
@@ -297,7 +297,7 @@ struct GroupChatRoomView: View {
         }
         if member.shotToday {
             LTHaptics.play(.tap)
-            show("\(member.name)・今日撮った・9:00にひらく")
+            show(String(localized: "\(member.name)・今日撮った・9:00にひらく"))
             return
         }
     }
@@ -336,7 +336,7 @@ struct GroupChatRoomView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("きのうのみんな").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
             if photos.isEmpty {
-                LTEmptyLine(text: "きのうの写真はありません").frame(maxWidth: .infinity, minHeight: 60)
+                LTEmptyLine(text: String(localized: "きのうの写真はありません")).frame(maxWidth: .infinity, minHeight: 60)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -622,8 +622,8 @@ struct GroupChatRoomView: View {
         Task {   // 成功は 返事の あと(DESIGN_SPEC 0.4 の 1)
             do {
                 try await ChatReport.submit(messageID: message.id, senderId: message.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
-                show("通報しました。24時間以内に確認します", kind: .success)
-            } catch { show("通報を送れませんでした。電波のよい所でもう一度", kind: .error) }
+                show(String(localized: "通報しました。24時間以内に確認します"), kind: .success)
+            } catch { show(String(localized: "通報を送れませんでした。電波のよい所でもう一度"), kind: .error) }
         }
     }
 
@@ -635,8 +635,8 @@ struct GroupChatRoomView: View {
         Task {
             do {
                 _ = try await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
-                show("\(displayName)をブロックしました", kind: .success)
-            } catch { show("ブロックできませんでした。もう一度", kind: .error) }
+                show(String(localized: "\(displayName)をブロックしました"), kind: .success)
+            } catch { show(String(localized: "ブロックできませんでした。もう一度"), kind: .error) }
         }
     }
 
@@ -674,7 +674,7 @@ struct GroupChatRoomView: View {
         Haptics.play(.click)
         Task {
             guard let link = await TripCreator.makeLink(for: group, context: modelContext) else {
-                show("リンクをつくれませんでした")
+                show(String(localized: "リンクをつくれませんでした"))
                 return
             }
             let shareURL = InviteConfig.shareURL(from: link) ?? link
@@ -700,8 +700,8 @@ struct GroupChatRoomView: View {
     }
 
     private func name(of id: String) -> String {
-        if id == me { return "あなた" }
-        return profile(id)?.name ?? "だれか"
+        if id == me { return String(localized: "あなた") }
+        return profile(id)?.name ?? String(localized: "だれか")
     }
 
     private func avatar(for id: String) -> LTAvatar {
@@ -756,6 +756,15 @@ enum ChatReport {
         case personal = "個人情報"
         case other = "そのほか"
         var id: String { rawValue }
+        /// 画面の 字(rawValue は 運営へ 送る 値なので 日本語の まま)
+        var title: String {
+            switch self {
+            case .harassment: String(localized: "いやがらせ")
+            case .sexual: String(localized: "性的な内容")
+            case .personal: String(localized: "個人情報")
+            case .other: String(localized: "そのほか")
+            }
+        }
     }
 
     static func submit(messageID: String, senderId: String, groupName: String, reason: Reason, textCopy: String, reporter: String?) async throws {

@@ -30,7 +30,7 @@ enum TeaserKindV152: Int { case sealed, guess }
 
 /// F-C-07:予告カードの 字。ストーリーの 画像は 押せない ので「タップ」と 書かない。見た人が たどり着ける ように @ID と ストーリー用の 招待リンク(申請 → 承認)
 enum TeaserRulesV152 {
-    static let guessHint = "リンクから予想"
+    static let guessHint = String(localized: "リンクから予想")
     static var stickerNote: String { LTCopy.s56TeaserStickerNote }          // 段階56:言いきりの 形(「貼ってね」を やめた)
     /// 段階56:切りかえの 下の 1行(かくす / あてっこ が 何かを 書く)
     static func kindNote(_ k: TeaserKindV152) -> String { k == .sealed ? LTCopy.s56TeaserSealedNote : LTCopy.s56TeaserGuessNote }
@@ -161,7 +161,7 @@ struct TeaserScreenV152: View {
         ZStack {
             LTColor.bg.ignoresSafeArea()
             VStack(spacing: 0) {
-                LTNavBar(title: "予告する", leading: .close { onClose() }).padding(.top, 4)      // 段階56:上の バーは 1つの 部品
+                LTNavBar(title: String(localized: "予告する"), leading: .close { onClose() }).padding(.top, 4)      // 段階56:上の バーは 1つの 部品
 
                 card().frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .shadow(color: .black.opacity(0.5), radius: 18, y: 10).padding(.top, 18)
@@ -185,7 +185,7 @@ struct TeaserScreenV152: View {
                 Text(linkFailed ? FriendRules.linkFailedMessage : TeaserRulesV152.stickerNote)
                     .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, LTSpacing.gutter).padding(.bottom, 12)
-                PrimaryButton(title: "ストーリーで予告", systemImage: "square.and.arrow.up", haptic: nil) { post() }   // 振動は post() の 中で 1回
+                PrimaryButton(title: String(localized: "ストーリーで予告"), systemImage: "square.and.arrow.up", haptic: nil) { post() }   // 振動は post() の 中で 1回
                     .disabled(posting).opacity(posting ? 0.6 : 1)
                     .padding(.horizontal, LTSpacing.gutter).padding(.bottom, 24)
             }

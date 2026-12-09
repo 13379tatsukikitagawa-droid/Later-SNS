@@ -33,10 +33,10 @@ struct PlaceSheetV143: View {
                     }
                 }.padding(.top, 14).padding(.horizontal, 4)
                 VStack(spacing: 10) {
-                    option(title: provider.cityName ?? "いまいる場所", sub: cityKind, selected: choice == .city, enabled: provider.cityName != nil) { pick(.city) }
-                    option(title: provider.areaName ?? "もっと大まかに", sub: "もっと大まかに", selected: choice == .region, enabled: provider.areaName != nil) { pick(.region) }
+                    option(title: provider.cityName ?? String(localized: "いまいる場所"), sub: cityKind, selected: choice == .city, enabled: provider.cityName != nil) { pick(.city) }
+                    option(title: provider.areaName ?? String(localized: "もっと大まかに"), sub: String(localized: "もっと大まかに"), selected: choice == .region, enabled: provider.areaName != nil) { pick(.region) }
                     wordsOption
-                    option(title: "場所をつけない", sub: "だれにも出ない", selected: choice == .none, enabled: true) { pick(.none) }
+                    option(title: String(localized: "場所をつけない"), sub: String(localized: "だれにも出ない"), selected: choice == .none, enabled: true) { pick(.none) }
                 }.padding(.top, 18)
                 if provider.cityName == nil {
                     Text("位置情報がオフのときは、ことばで書くか、つけないを選べます。").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.horizontal, 4)
@@ -48,8 +48,8 @@ struct PlaceSheetV143: View {
     }
 
     private var cityKind: String {
-        guard let c = provider.cityName else { return "位置情報がオフです" }
-        return c.hasSuffix("区") ? "いまいる区" : "いまいる市・町・村"
+        guard let c = provider.cityName else { return String(localized: "位置情報がオフです") }
+        return c.hasSuffix("区") ? String(localized: "いまいる区") : String(localized: "いまいる市・町・村")
     }
 
     private var shownName: String {
@@ -57,7 +57,7 @@ struct PlaceSheetV143: View {
         case .city: return provider.cityName ?? "—"
         case .region: return provider.areaName ?? "—"
         case .words(let t): return t.isEmpty ? "—" : t
-        case .none: return "つけない"
+        case .none: return String(localized: "つけない")
         }
     }
 

@@ -46,7 +46,7 @@ struct GroupSheet: View {
                         .padding(.horizontal, 16).padding(.top, 14)
                         .modifier(SheetStagger(index: 1, appeared: appeared, reduceMotion: reduceMotion))
                     VStack(spacing: 10) {
-                        TripSendButton(sub: summary.isFull ? "満員です" : "あと\(summary.openSeats)席", action: sendInvite)
+                        TripSendButton(sub: summary.isFull ? String(localized: "満員です") : String(localized: "あと\(summary.openSeats)席"), action: sendInvite)
                         TripTwoButtons(key: tripKey, onQR: showPass)
                     }
                     .padding(.horizontal, 16).padding(.top, 14)
@@ -75,7 +75,7 @@ struct GroupSheet: View {
             appeared = true
             leftEvents = MemberEventStore.unseen(groupID: group.id)
             if let first = leftEvents.first {
-                UIAccessibility.post(notification: .announcement, argument: "\(first.memberName)さんが、抜けました")
+                UIAccessibility.post(notification: .announcement, argument: String(localized: "\(first.memberName)さんが、抜けました"))
             }
             MemberEventStore.markSeen(leftEvents.map(\.id))
             Task { await GroupLeaveService.pruneMemberEvents(context: modelContext) }
@@ -188,10 +188,10 @@ struct GroupSheet: View {
 
     private var note: String {
         switch state {
-        case .opened: return "きのうのTripの写真はひらいています"
-        case .ready: return "長押しで、きのうのTripをひらけます"
-        case .deciding: return "昨日の1枚を選ぶと、きのうのTripがひらく"
-        default: return "今日1枚撮ると、きのうのTripがひらく"
+        case .opened: return String(localized: "きのうのTripの写真はひらいています")
+        case .ready: return String(localized: "長押しで、きのうのTripをひらけます")
+        case .deciding: return String(localized: "昨日の1枚を選ぶと、きのうのTripがひらく")
+        default: return String(localized: "今日1枚撮ると、きのうのTripがひらく")
         }
     }
 
@@ -251,8 +251,8 @@ struct GroupSheet: View {
     }
 
     private var lockedTitle: String {
-        if case .deciding = state { return "先に、昨日の1枚を選ぼう" }
-        return "今日を撮ると、ひらけます"
+        if case .deciding = state { return String(localized: "先に、昨日の1枚を選ぼう") }
+        return String(localized: "今日を撮ると、ひらけます")
     }
 
     private var holdGesture: some Gesture {

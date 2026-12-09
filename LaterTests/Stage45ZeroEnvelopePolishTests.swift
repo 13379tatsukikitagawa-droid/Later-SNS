@@ -34,7 +34,7 @@ struct Stage45ZeroEnvelopeTypeTests {
     @Test("字組み:FROM / TO は 小さな ゴシック(等幅を 使わない)・ 名前は ふつうの ゴシック 太字(明朝に しない)・ 封蝋の 9:00 は セリフ ・ 新しい 書体なし")
     func typography() {
         guard let zero = Stage45Source.text("Today/V172/ZeroFriendsHomeV172.swift") else { return }
-        #expect(zero.contains("Text(name.isEmpty ? \"じぶん\" : name).font(LTFont.fixed(Self.nameSize(k), weight: .bold))"))   // 名前(ユーザーの 決定 2026-12-08)
+        #expect(zero.contains("Text(name.isEmpty ? String(localized: \"じぶん\") : name).font(LTFont.fixed(Self.nameSize(k), weight: .bold))"))   // 名前(ユーザーの 決定 2026-12-08)
         #expect(!zero.contains("LTFont.mincho("))
         #expect(zero.contains("Text(\"9:00\").font(LTFont.serif("))                         // 封蝋
         #expect(!zero.contains("Text(key).font(LTFont.stamp"))                             // FROM / TO の 等幅を やめた

@@ -131,7 +131,7 @@ struct CaptureScreenV21: View {
         .onChange(of: mode) { _, m in gesture.mode = m; camera.setVideoLook(m == .video) }   // v107:動画モードの 間だけ HDR オフ ・ sRGB ・ 手ぶれ補正 .standard
         .onChange(of: left) { _, _ in countFlick += 1 }
         .onChange(of: gesture.releasedEarlyToken) { _, _ in
-            hintOverride = "もう少し長く"
+            hintOverride = String(localized: "もう少し長く")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { hintOverride = nil }
         }
         .onChange(of: gesture.snapToken) { _, _ in
@@ -199,7 +199,7 @@ struct CaptureScreenV21: View {
             }
             .accessibilityElement(children: .ignore).accessibilityLabel("のこり\(max(0, left))枚")
             Spacer()
-            LTCircleButton(systemImage: flashAuto ? "bolt.fill" : "bolt.slash", label: "フラッシュ、\(flashAuto ? "オート" : "オフ")", style: .glass) { flashAuto.toggle() }
+            LTCircleButton(systemImage: flashAuto ? "bolt.fill" : "bolt.slash", label: String(localized: "フラッシュ、\(flashAuto ? String(localized: "オート") : String(localized: "オフ"))"), style: .glass) { flashAuto.toggle() }
                 .disabled(cameraOff).opacity(cameraOff ? CaptureOffRulesS56.dimmed : 1)
         }
         .padding(.horizontal, 8)
@@ -364,7 +364,7 @@ struct CaptureScreenV21: View {
                 .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
         .buttonStyle(.lt(.icon, haptic: nil)).disabled(gesture.isRecording || cameraOff)      // 振動は flipCamera の 中(sel)
-        .accessibilityLabel("カメラをきりかえる。いま\(front ? "インカメ" : "外カメ")")
+        .accessibilityLabel("カメラをきりかえる。いま\(front ? String(localized: "インカメ") : String(localized: "外カメ"))")
         .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
     }
 
@@ -417,7 +417,7 @@ struct CaptureScreenV21: View {
                     .onEnded { _ in pressedScreen = false; gesture.release(.screen) }
             )
             .accessibilityElement()
-            .accessibilityLabel(video || recording ? (recording ? LTCopy.captureShutterRecordingA11y : LTCopy.captureShutterVideoA11y) : "長押しで撮る。ピントが合うと撮れます")
+            .accessibilityLabel(video || recording ? (recording ? LTCopy.captureShutterRecordingA11y : LTCopy.captureShutterVideoA11y) : String(localized: "長押しで撮る。ピントが合うと撮れます"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { gesture.accessibilityActivate() }
         }
@@ -539,7 +539,7 @@ struct CaptureScreenV21: View {
                     // 録画が 止まった あとに 鳴らす(動画の 音に 振動の 音が 入らないように)
                     guard let video, !tooShort else {
                         Haptics.play(.warn)   // みじかすぎ:やわらかく 2回
-                        show("1秒よりみじかいと撮れません", .error)
+                        show(String(localized: "1秒よりみじかいと撮れません"), .error)
                         return
                     }
                     Haptics.play(.success)   // おわった:やさしく
@@ -579,7 +579,7 @@ struct CaptureScreenV21: View {
             micAsked = true
             AVCaptureDevice.requestAccess(for: .audio) { granted in
                 DispatchQueue.main.async {
-                    if granted { camera.enableAudio { ok in DispatchQueue.main.async { hasAudio = ok } } } else { show("音なし") }
+                    if granted { camera.enableAudio { ok in DispatchQueue.main.async { hasAudio = ok } } } else { show(String(localized: "音なし")) }
                 }
             }
         } else if status == .authorized {
@@ -674,11 +674,11 @@ enum CameraNoticeRulesV21 {
         case .idle, .ready: return nil
         }
     }
-    static func title(_ k: Kind) -> String { k == .denied ? "カメラがオフになっています" : "カメラをひらけませんでした" }
-    static func sub(_ k: Kind) -> String { k == .denied ? "設定でカメラをオンにすると撮れます" : "少し待ってから、もう一度ためしてください" }
-    static func button(_ k: Kind) -> String { k == .denied ? "設定をひらく" : "もう一度" }
+    static func title(_ k: Kind) -> String { k == .denied ? String(localized: "カメラがオフになっています") : String(localized: "カメラをひらけませんでした") }
+    static func sub(_ k: Kind) -> String { k == .denied ? String(localized: "設定でカメラをオンにすると撮れます") : String(localized: "少し待ってから、もう一度ためしてください") }
+    static func button(_ k: Kind) -> String { k == .denied ? String(localized: "設定をひらく") : String(localized: "もう一度") }
     /// 2つ目の ボタン(字だけ)。許可なしは 設定から もどった あとに もう一度 たしかめる
-    static func secondaryButton(_ k: Kind) -> String? { k == .denied ? "もう一度" : nil }
+    static func secondaryButton(_ k: Kind) -> String? { k == .denied ? String(localized: "もう一度") : nil }
     /// VoiceOver(シャッターを 押した 時も これを 読む)
     static func spoken(_ k: Kind) -> String { "\(title(k))。\(sub(k))" }
     /// 音量ボタンの 1回だけの 案内を 出せるか(カメラが 動いて いる 時 だけ)

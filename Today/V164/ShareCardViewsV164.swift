@@ -96,8 +96,8 @@ struct LockCardV164: View {
     }
 
     private var line: String {
-        if let name { return "\(ShareCardRulesV164.notificationName(name))との写真が ひらきました" }
-        return "きのうの写真が ひらきました"
+        if let name { return String(localized: "\(ShareCardRulesV164.notificationName(name))との写真が ひらきました") }
+        return String(localized: "きのうの写真が ひらきました")
     }
 
     private var notification: some View {

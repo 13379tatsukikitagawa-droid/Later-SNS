@@ -31,9 +31,9 @@ struct HandleChangeHost: View {
             if conflict { Text("@IDをかえてください。このIDはほかの人がすでにつかっています").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }
             HandleField(text: $text, ownerKey: me?.id.uuidString ?? "", suggestions: HandleRules.suggestions(fromName: me?.name ?? ""), autofocus: daysLeft == 0) { state = $0 }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 8) {
-                rule("英小文字・数字・ _・. がつかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)")
-                rule("かえられるのは\(HandleRules.changeIntervalDays)日に1回")
-                rule("前のIDは\(HandleRules.changeIntervalDays)日間だれもとれません")
+                rule(String(localized: "英小文字・数字・ _・. がつかえます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)"))
+                rule(String(localized: "かえられるのは\(HandleRules.changeIntervalDays)日に1回"))
+                rule(String(localized: "前のIDは\(HandleRules.changeIntervalDays)日間だれもとれません"))
             }.padding(.top, 16)
             if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 10) }
             Button { save() } label: {
@@ -62,7 +62,7 @@ struct HandleChangeHost: View {
         Task { @MainActor in
             // lattag-server:先に サーバーで 使えるか 見る(かぶって いたら ここで とめる)
             if LattagFriends.on, new != old || conflict, await LattagAccount.serverHandleAvailable(new) == false {
-                saving = false; Haptics.play(.warn); errorText = "このIDはほかの人がつかっています"; return
+                saving = false; Haptics.play(.warn); errorText = String(localized: "このIDはほかの人がつかっています"); return
             }
             let r = await HandleService.claim(new, ownerKey: me.id.uuidString, previous: (forced || old.isEmpty) ? nil : old)
             saving = false
@@ -70,16 +70,16 @@ struct HandleChangeHost: View {
                 if LattagFriends.on {                                   // サーバーにも そろえる(かぶったら もどす)
                     switch await LattagAccount.changeHandle(new, name: me.name, tags: me.selfTags) {
                     case .ok: break
-                    case .taken: Haptics.play(.warn); errorText = "このIDはほかの人がつかっています"; return
-                    case .tooSoon: Haptics.play(.warn); errorText = "IDは14日に1回かえられます"; return
-                    case .failed: Haptics.play(.warn); errorText = "保存できませんでした。つながってから、もう一度ためしてください"; return
+                    case .taken: Haptics.play(.warn); errorText = String(localized: "このIDはほかの人がつかっています"); return
+                    case .tooSoon: Haptics.play(.warn); errorText = String(localized: "IDは14日に1回かえられます"); return
+                    case .failed: Haptics.play(.warn); errorText = String(localized: "保存できませんでした。つながってから、もう一度ためしてください"); return
                     }
                 }
                 me.username = new; me.profileUpdatedAt = Date(); try? context.save()
                 await UserDirectoryService.publish(me)
                 Haptics.play(.success)
                 onDone(new)
-            } else { Haptics.play(.warn); errorText = r == .taken ? "もうつかわれています" : "保存できませんでした。もう一度ためしてください" }
+            } else { Haptics.play(.warn); errorText = r == .taken ? String(localized: "もうつかわれています") : String(localized: "保存できませんでした。もう一度ためしてください") }
         }
     }
 }

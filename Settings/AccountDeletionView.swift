@@ -42,13 +42,13 @@ struct AccountDeletionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // 段階66:頭は ほかの シートと 同じ 部品(題 20 heavy + 1行 ink2)。とじるは 下の［やめる］1つ
-            LTSheetHeader(title: "アカウントを、削除します", subtitle: "削除すると、もとにもどせません。")
+            LTSheetHeader(title: String(localized: "アカウントを、削除します"), subtitle: String(localized: "削除すると、もとにもどせません。"))
 
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
-                    bullet("あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます")
-                    bullet("入っているグループ(\(groupCount)つ)から、抜けます")
-                    bullet("同じApple IDでも、引きつげません")
+                    bullet(String(localized: "あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます"))
+                    bullet(String(localized: "入っているグループ(\(groupCount)つ)から、抜けます"))
+                    bullet(String(localized: "同じApple IDでも、引きつげません"))
                     bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
                 }
                 .padding(.top, 18)
@@ -64,7 +64,7 @@ struct AccountDeletionView: View {
                 holdButton
                     .padding(.top, 24)
 
-                PrimaryButton(title: "やめる", kind: .gray) { dismiss() }
+                PrimaryButton(title: String(localized: "やめる"), kind: .gray) { dismiss() }
                     .disabled(isDeleting)
                     .padding(.top, 10)
             }

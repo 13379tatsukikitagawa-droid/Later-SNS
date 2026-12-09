@@ -16,11 +16,11 @@ enum ShareCardRulesV164 {
     /// 友だち:「{名前}が Lattag で待ってる」+ 改行 1つ + リンク。空行・説明・?openExternalBrowser=1 は 入れない。日付・時刻も 書かない
     static func friendText(name: String, link: URL) -> String {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "\(n.isEmpty ? "Lattag で待ってる" : "\(n)が Lattag で待ってる")\n\(plain(link).absoluteString)"
+        return "\(n.isEmpty ? String(localized: "Lattag で待ってる") : String(localized: "\(n)が Lattag で待ってる"))\n\(plain(link).absoluteString)"
     }
     /// Trip:「「{Trip名}」の写真、みんなで撮ろう」+ 改行 1つ + リンク
     static func tripText(name: String, link: URL) -> String {
-        "「\(name)」の写真、みんなで撮ろう\n\(plain(link).absoluteString)"
+        String(localized: "「\(name)」の写真、みんなで撮ろう\n\(plain(link).absoluteString)")
     }
     /// `?openExternalBrowser=1` を とる(ほかの 引数は のこす)
     static func plain(_ url: URL) -> URL {
@@ -31,25 +31,25 @@ enum ShareCardRulesV164 {
     }
 
     // MARK: カードの 下の 字(1)= サーバーの og:title / og:description と 同じ
-    static func friendTitle(name: String) -> String { "\(name)から Lattag の招待" }
-    static let friendDescription = "撮った写真は、あしたの9:00 にいっしょにひらく。"
-    static func tripTitle(from name: String, trip: String) -> String { "\(name)から Trip「\(trip)」の招待" }
+    static func friendTitle(name: String) -> String { String(localized: "\(name)から Lattag の招待") }
+    static let friendDescription = String(localized: "撮った写真は、あしたの9:00 にいっしょにひらく。")
+    static func tripTitle(from name: String, trip: String) -> String { String(localized: "\(name)から Trip「\(trip)」の招待") }
     static func tripDescription(start: Date, end: Date, calendar: Calendar = .current) -> String {
         let n = days(start: start, end: end, calendar: calendar)
         let a = calendar.dateComponents([.month, .day], from: start), b = calendar.dateComponents([.month, .day], from: end)
-        if n <= 1 { return "\(a.month ?? 0)/\(a.day ?? 0) の1日だけ。撮った写真は次の日の9:00 にひらく。" }
-        return "\(a.month ?? 0)/\(a.day ?? 0)〜\(b.month ?? 0)/\(b.day ?? 0) の\(n)日間。撮った写真は次の日の9:00 にひらく。"
+        if n <= 1 { return String(localized: "\(a.month ?? 0)/\(a.day ?? 0) の1日だけ。撮った写真は次の日の9:00 にひらく。") }
+        return String(localized: "\(a.month ?? 0)/\(a.day ?? 0)〜\(b.month ?? 0)/\(b.day ?? 0) の\(n)日間。撮った写真は次の日の9:00 にひらく。")
     }
 
     // MARK: 日付
-    static let weekdayJA = ["日", "月", "火", "水", "木", "金", "土"]
+    static let weekdayJA = [String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")]
     static let weekdayEN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
 
     /// ロック画面の 日付の 行:シェアした 日の 次の 日「12月5日 土曜日」
     static func lockDateLine(shared now: Date, calendar: Calendar = .current) -> String {
         let t = calendar.date(byAdding: .day, value: 1, to: now) ?? now
         let c = calendar.dateComponents([.month, .day, .weekday], from: t)
-        return "\(c.month ?? 0)月\(c.day ?? 0)日 \(weekdayJA[((c.weekday ?? 1) - 1) % 7])曜日"
+        return String(localized: "\(c.month ?? 0)月\(c.day ?? 0)日 \(weekdayJA[((c.weekday ?? 1) - 1) % 7])曜日")
     }
     /// 「12.20」(月は ゼロなし・日は 2けた)
     static func md(_ d: Date, calendar: Calendar = .current) -> String {

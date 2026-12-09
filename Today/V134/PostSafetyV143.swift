@@ -27,14 +27,14 @@ extension HomeV134Rules {
     /// 「きのう」の 右の 一言。F-B-01(決まり3):人数も「まだ」の 人も 出さない。のせた 人の 名前を 2人まで、3人目からは「など」(数なし)。
     /// 段階55:「あやほか」が 名前に 読めた ので「など」に(「れな、あやなどがのせた」)。だれも のせて いない 時は 空
     static func feedCaption(postedNames: [String]) -> String {
-        let names = postedNames.map { $0.isEmpty ? "友だち" : $0 }
+        let names = postedNames.map { $0.isEmpty ? String(localized: "友だち") : $0 }
         guard !names.isEmpty else { return "" }
-        return names.prefix(2).joined(separator: "、") + (names.count > 2 ? LTCopy.s55FeedCaptionMore : "") + "がのせた"
+        return names.prefix(2).joined(separator: "、") + (names.count > 2 ? LTCopy.s55FeedCaptionMore : "") + String(localized: "がのせた")
     }
 
     /// 投稿の 一番 下の 文
-    static let endTitle = "きのうの投稿はここまで"
-    static let endSub = "次は、あしたの9:00"
+    static let endTitle = String(localized: "きのうの投稿はここまで")
+    static let endSub = String(localized: "次は、あしたの9:00")
 
     /// 丸の 並び:のせた 人(のせた 順)→ まだの 人。同じ グループの 中では 元の 順を 保つ
     static func orderedCircles<T>(_ items: [T], posted: (T) -> Bool) -> [T] {

@@ -134,7 +134,7 @@ extension AppleSignInView {
         switch result {
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
-                return "Apple認証に失敗しました"
+                return String(localized: "Apple認証に失敗しました")
             }
             let defaults = UserDefaults.standard
             let userID = credential.user

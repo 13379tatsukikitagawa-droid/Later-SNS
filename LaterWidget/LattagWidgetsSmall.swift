@@ -31,7 +31,7 @@ struct LattagLensView: View {
     private var capsule: some View {
         HStack(spacing: 5) {
             WBars(remaining: done ? 0 : model.remaining, h: 12, w: 5).widgetAccentable()
-            Text(done ? LTCopy.filmSubShotShort : "のこり\(model.remaining)").font(WFont.inter(900, 12)).foregroundStyle(.white).lineLimit(1).fixedSize().layoutPriority(2)
+            Text(done ? LTCopy.filmSubShotShort : String(localized: "のこり\(model.remaining)")).font(WFont.inter(900, 12)).foregroundStyle(.white).lineLimit(1).fixedSize().layoutPriority(2)
             Spacer(minLength: 0)
             // F-F-07:11pt ・ 白85%。撮り終えた 日は 24:00 までの 時間を 出さない(次は 9:00)
             if !done { WTimer(from: model.now, to: model.lightsOutAt).font(WFont.mono(11)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: 56, alignment: .trailing) }
@@ -89,7 +89,7 @@ struct LattagUntil9View: View {
                 }
             }
             Spacer(minLength: 4)
-            Text(night ? "24:00まで" : LTCopy.filmLeadShot).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.8))
+            Text(night ? String(localized: "24:00まで") : LTCopy.filmLeadShot).font(WFont.system(size: 12, weight: .heavy)).foregroundStyle(ink.opacity(0.8))
             WTimer(from: model.now, to: target)
                 .font(WFont.display(40)).foregroundStyle(ink).widgetAccentable()
             GeometryReader { g in

@@ -102,8 +102,8 @@ struct ExposureCameraView: View {
 
                 if camera.isAccessDenied {
                     ExposedNoticeView(
-                        title: "カメラを使えません",
-                        message: "設定アプリでカメラを許可すると、\n撮れるようになります。",
+                        title: String(localized: "カメラを使えません"),
+                        message: String(localized: "設定アプリでカメラを許可すると、\n撮れるようになります。"),
                         risesIntoOrb: false
                     )
                 }
@@ -123,7 +123,7 @@ struct ExposureCameraView: View {
 
                 if phase == .failed {
                     ExposedNoticeView(
-                        title: "預けられませんでした",
+                        title: String(localized: "預けられませんでした"),
                         message: failedMessage,
                         risesIntoOrb: false
                     )
@@ -665,8 +665,8 @@ struct ExposureCameraView: View {
     /// 撮ったあとの読み上げ(画面には出さない)
     private var announcement: String {
         switch purpose {
-        case .daily: return "今日の1枚を預けました。" + LTCopy.filmSubShot
-        case .profilePhoto: return "あなたの1枚は、次の9:00に入れかわります。"
+        case .daily: return String(localized: "今日の1枚を預けました。") + LTCopy.filmSubShot
+        case .profilePhoto: return String(localized: "あなたの1枚は、次の9:00に入れかわります。")
         }
     }
 
@@ -684,8 +684,8 @@ struct ExposureCameraView: View {
 
     private var failedMessage: String {
         purpose == .daily
-            ? "今日の1枚は、まだ撮れます。\n少し時間をおいて、もう一度。"
-            : "プロフィールの画像は、\nあとから撮り直せます。"
+            ? String(localized: "今日の1枚は、まだ撮れます。\n少し時間をおいて、もう一度。")
+            : String(localized: "プロフィールの画像は、\nあとから撮り直せます。")
     }
 
     // MARK: - 日付の表記

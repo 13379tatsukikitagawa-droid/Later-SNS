@@ -5,7 +5,7 @@ import SwiftData
 enum ShareTextV108 {
     static func friend(name: String, handle: String) -> String? {
         guard !handle.isEmpty, let url = AppLinks.friendURL(handle: handle) else { return nil }
-        return LTCopy.s54ShareFriend(name: name) + "\n\n↓ タップでひらく(アプリがひらきます)\n\(url.absoluteString)"
+        return LTCopy.s54ShareFriend(name: name) + String(localized: "\n\n↓ タップでひらく(アプリがひらきます)\n\(url.absoluteString)")
     }
 
     /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文(v164):「{名前}が Lattag で待ってる」+ 改行 1つ + リンク。
@@ -26,7 +26,7 @@ enum ShareTextV108 {
     static func trip(host: String, name: String, dates: String?, members: Int?, key: String) -> String {
         let k = key.hasPrefix("#") ? String(key.dropFirst()) : key
         _ = (host, dates, members)
-        guard let url = AppLinks.tripURL(token: k) else { return "「\(name)」の写真、みんなで撮ろう" }
+        guard let url = AppLinks.tripURL(token: k) else { return String(localized: "「\(name)」の写真、みんなで撮ろう") }
         return ShareCardRulesV164.tripText(name: name, link: url)
     }
 
@@ -78,7 +78,7 @@ extension FriendRules {
         guard SocialBackend.isAPI else { return shareLink(recordName: recordName) }
         return await LattagInvite.myLink(timeout: 5)
     }
-    static let linkFailedMessage = "リンクを作れませんでした。電波のよい所でもう一度"
+    static let linkFailedMessage = String(localized: "リンクを作れませんでした。電波のよい所でもう一度")
 
     /// 自分の Friendリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
     @MainActor static func shareLink(recordName: String) -> URL {
@@ -94,6 +94,6 @@ extension FriendRules {
     /// 送る 文(Friend)。ID が 無い 時だけ 名前 + リンクの 古い 文
     @MainActor static func shareText(myName: String, recordName: String) -> String {
         let me = ShareTextV108.me
-        return ShareTextV108.friend(name: myName.isEmpty ? me.name : myName, handle: me.handle) ?? "\(myName)とLattagでつながろう\n\(link(recordName: recordName).absoluteString)"
+        return ShareTextV108.friend(name: myName.isEmpty ? me.name : myName, handle: me.handle) ?? String(localized: "\(myName)とLattagでつながろう\n\(link(recordName: recordName).absoluteString)")
     }
 }

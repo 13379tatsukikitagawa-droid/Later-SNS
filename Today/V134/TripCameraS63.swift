@@ -286,7 +286,7 @@ struct TripCameraS63Host: View {
 
     private func topControls(day: Int) -> some View {
         HStack(spacing: 6) {
-            LTCircleButton(systemImage: "chevron.left", label: "もどる", style: .glass, size: TripCameraRulesS63.backSize) { onClose() }
+            LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: .glass, size: TripCameraRulesS63.backSize) { onClose() }
                 .accessibilityIdentifier("tripCamera.back")
             Spacer(minLength: 4)
             Button { select(.album) } label: {

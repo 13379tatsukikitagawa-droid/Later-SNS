@@ -108,7 +108,7 @@ struct TripChatV129View: View {
         let start = cal.startOfDay(for: group.tripStart ?? group.creationDate)
         let n = max(1, (cal.dateComponents([.day], from: start, to: cal.startOfDay(for: now)).day ?? 0) + 1)
         let total = group.tripEnd.map { max(n, (cal.dateComponents([.day], from: start, to: cal.startOfDay(for: $0)).day ?? 0) + 1) }
-        return total.map { "\(n)日目 / \($0)日間" } ?? "\(n)日目"
+        return total.map { String(localized: "\(n)日目 / \($0)日間") } ?? String(localized: "\(n)日目")
     }
 
     private var header: some View {
@@ -384,7 +384,7 @@ struct TripChatV129View: View {
             Text(TripChatRules.photoNote).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).padding(.top, 10)
             let photos = TripChatRules.sendable(group.photos.filter { $0.ckRecordName != nil }, takenAt: \.captureDate, now: now)
             if photos.isEmpty {
-                LTEmptyLine(text: "まだひらいた写真はありません").frame(maxWidth: .infinity, minHeight: 70)
+                LTEmptyLine(text: String(localized: "まだひらいた写真はありません")).frame(maxWidth: .infinity, minHeight: 70)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 8) {
@@ -426,7 +426,7 @@ struct TripChatV129View: View {
         if kind == .text, let refusal = ChatRules.check(text) { LayerHaptics.softDouble(); show(refusal); return }
         if kind == .photo {
             // きょうの 写真は 送れない(一覧に 出さない + ここでも 止める)
-            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show("きょうの写真は、あしたの9:00から送れます"); return }
+            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show(String(localized: "きょうの写真は、あしたの9:00から送れます")); return }
             tray = nil
         }
         if kind == .sticker { tray = nil }
@@ -445,7 +445,7 @@ struct TripChatV129View: View {
     private func person(_ senderId: String) -> UserProfile? {
         group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == senderId }
     }
-    private func name(of senderId: String) -> String { senderId == me ? "あなた" : (person(senderId)?.name ?? "だれか") }
+    private func name(of senderId: String) -> String { senderId == me ? String(localized: "あなた") : (person(senderId)?.name ?? String(localized: "だれか")) }
     private func image(of senderId: String) -> UIImage? {
         let data = person(senderId)?.profileImageData
         return V64Images.image(key: "tcf\(senderId)\(data?.count ?? 0)", data: data, maxPixel: 96)
@@ -471,12 +471,12 @@ struct TripChatV129View: View {
     private func report(_ m: ChatMessage, reason: ChatReport.Reason) {
         reporting = nil
         store.hide(m.id)
-        let copy = m.kind == .sticker ? "#" + (m.stickerId ?? "") : (m.kind == .photo ? "(写真)" : m.text)
+        let copy = m.kind == .sticker ? "#" + (m.stickerId ?? "") : (m.kind == .photo ? String(localized: "(写真)") : m.text)
         Task {   // 成功は 返事の あと(DESIGN_SPEC 0.4 の 1)
             do {
                 try await ChatReport.submit(messageID: m.id, senderId: m.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
-                show("通報しました。24時間以内に確認します", kind: .success)
-            } catch { show("通報を送れませんでした。電波のよい所でもう一度", kind: .error) }
+                show(String(localized: "通報しました。24時間以内に確認します"), kind: .success)
+            } catch { show(String(localized: "通報を送れませんでした。電波のよい所でもう一度"), kind: .error) }
         }
     }
 
@@ -487,8 +487,8 @@ struct TripChatV129View: View {
         Task {
             do {
                 _ = try await ModerationService.blockUser(cloudKitUserRecordName: target, displayName: displayName, modelContext: modelContext)
-                show("\(displayName)をブロックしました", kind: .success)
-            } catch { show("ブロックできませんでした。もう一度", kind: .error) }
+                show(String(localized: "\(displayName)をブロックしました"), kind: .success)
+            } catch { show(String(localized: "ブロックできませんでした。もう一度"), kind: .error) }
         }
     }
 }

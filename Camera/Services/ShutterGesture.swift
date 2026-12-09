@@ -32,9 +32,9 @@ enum ShutterRules {
     /// 写真のヒント(○ ○ ○ そのまま / ● ○ ○ もうすこし / ● ● ○ いま)
     static func photoHint(stage: Int) -> String {
         switch stage {
-        case 0: return "○ ○ ○  そのまま"
-        case 1: return "● ○ ○  もうすこし"
-        default: return "● ● ○  いま"
+        case 0: return String(localized: "○ ○ ○  そのまま")
+        case 1: return String(localized: "● ○ ○  もうすこし")
+        default: return String(localized: "● ● ○  いま")
         }
     }
 

@@ -46,8 +46,8 @@ struct HomeV64Host: View {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
         if SocialBackend.isAPI, let item = preparedShare { return [item] }   // F-D-03:行き先で 分ける(direct だけの 物は 作らない)
-        guard !SocialBackend.isAPI else { return [LattagShareItem(text: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)", title: "Lattag の Friend申請", url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
-        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: "Lattag の Friend申請", url: myLink)] }
+        guard !SocialBackend.isAPI else { return [LattagShareItem(text: String(localized: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)"), title: String(localized: "Lattag の Friend申請"), url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
+        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: String(localized: "Lattag の Friend申請"), url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
     }
     private var myShareText: String {
@@ -384,17 +384,17 @@ struct HomeV64Host: View {
             let name = f?.name ?? cs.first?.authorName ?? ""
             let last = cs.first?.captureDate
             return .init(id: key, name: name, avatar: f.flatMap { image($0.avatarData, "av\($0.id)", max: 96) ?? image($0.mosaicTiny, "mt\($0.id)", max: 96) },
-                         place: f?.city ?? "", when: last.map { "きのう \(df.string(from: $0))" } ?? "きのう", photos: cs.prefix(3).map(photo), caption: nil, reactors: [], published: true, friendID: f?.id ?? "")
+                         place: f?.city ?? "", when: last.map { String(localized: "きのう \(df.string(from: $0))") } ?? String(localized: "きのう"), photos: cs.prefix(3).map(photo), caption: nil, reactors: [], published: true, friendID: f?.id ?? "")
         } + others.filter { f in !order.contains(f.id) }.map { f in
             YesterdayV64Input.Post(id: f.id, name: f.name, avatar: image(f.avatarData, "av\(f.id)", max: 96) ?? image(f.mosaicTiny, "mt\(f.id)", max: 96), photos: [], caption: nil, published: false, friendID: f.id)
         }
         // 通知:来て いる Friend申請 + きのうが ひらいた 合図(リアクション ・ コメントの 通知は データが できたら 足す)
         y.notices = incoming.prefix(5).map { r in
             let secs = max(0, Int(now.timeIntervalSince(r.createdAt)))
-            let ago = secs >= 86400 ? "\(secs / 86400)日" : (secs >= 3600 ? "\(secs / 3600)時間" : "\(max(1, secs / 60))分")
+            let ago = secs >= 86400 ? String(localized: "\(secs / 86400)日") : (secs >= 3600 ? String(localized: "\(secs / 3600)時間") : String(localized: "\(max(1, secs / 60))分"))
             return .init(id: r.id, name: r.fromName.isEmpty ? LTCopy.wordFriend : r.fromName, avatar: nil, text: LTCopy.friendRequestReceived, time: ago, isNew: true, approveID: r.id)
         }
-        if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの \(y.mine.count)枚が ひらきました", time: "9:00")) }
+        if !L.yesterday.isEmpty { y.notices.append(.init(id: "opened", kind: .lattag, name: "Lattag", avatar: nil, text: String(localized: "きのうの \(y.mine.count)枚が ひらきました"), time: "9:00")) }
         y.requestCount = incoming.count
         // v134
         y.shotTimes = src.todayShots.map(\.takenAt)
@@ -462,7 +462,7 @@ struct HomeV64Host: View {
         var a = HomeV64Actions()
         a.shoot = {
             // 撮る:のこりが なければ ひらかない(触覚 + 「今日は、ここまで」)。あれば 撮影の 入口(これまでの 通知 / ウィジェットと 同じ)
-            if FilmCounter.shared.remaining == 0 { NotYetV171.touch(); src.layerActions.toast("今日は、ここまで") }     // F-Z-15:撮りきった 日は 叱らない(knock)
+            if FilmCounter.shared.remaining == 0 { NotYetV171.touch(); src.layerActions.toast(String(localized: "今日は、ここまで")) }     // F-Z-15:撮りきった 日は 叱らない(knock)
             else { CaptureRequestStore.shared.pendingRequestID = UUID() }
         }
         a.openFriends = src.layerActions.openFriends

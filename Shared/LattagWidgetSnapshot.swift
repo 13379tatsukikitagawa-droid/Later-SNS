@@ -296,8 +296,8 @@ enum WidgetCopy {
     static func text(_ line: OpenLine) -> String {
         switch line {
         case .beforeNine: return LTCopy.notYetDevelop
-        case .shootToOpen: return "1枚撮るとひらく"
-        case .shootToday: return "今日の1枚を撮ろう"
+        case .shootToOpen: return String(localized: "1枚撮るとひらく")
+        case .shootToday: return String(localized: "今日の1枚を撮ろう")
         case .tomorrow: return LTCopy.filmSubShot
         }
     }
@@ -305,21 +305,21 @@ enum WidgetCopy {
     /// 読み上げの 残り時間。タイムラインは 1時間ごと(ちょうどの 時)なので、時間は 切り上げ(うそに ならない)
     static func remaining(_ seconds: TimeInterval) -> String {
         let s = max(0, seconds)
-        if s < 3600 { return "あと\(max(1, Int((s / 60).rounded(.up))))分" }
-        return "あと\(Int((s / 3600).rounded(.up)))時間"
+        if s < 3600 { return String(localized: "あと\(max(1, Int((s / 60).rounded(.up))))分") }
+        return String(localized: "あと\(Int((s / 3600).rounded(.up)))時間")
     }
 
     /// S1 レンズ
     static func lensSpeech(_ m: WidgetModel) -> String {
-        guard m.isDone else { return "Lattag。撮る。今日のこり\(m.remaining)枚" }
+        guard m.isDone else { return String(localized: "Lattag。撮る。今日のこり\(m.remaining)枚") }
         // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
-        return "Lattag。今日は、ここまで。" + (m.beforeNine ? text(.beforeNine) : LTCopy.filmSubShot)
+        return String(localized: "Lattag。今日は、ここまで。") + (m.beforeNine ? text(.beforeNine) : LTCopy.filmSubShot)
     }
 
     /// S2 9:00 まで(夜は 24:00 まで)
     static func until9Speech(_ m: WidgetModel) -> String {
         switch m.part {
-        case .evening: return "Lattag。今日撮れるのは24:00まで。" + remaining(m.lightsOutAt.timeIntervalSince(m.now))
+        case .evening: return String(localized: "Lattag。今日撮れるのは24:00まで。") + remaining(m.lightsOutAt.timeIntervalSince(m.now))
         case .lightsOut: return "Lattag。" + LTCopy.s54LiveYesterdayA11y + "。" + remaining(m.opensAt.timeIntervalSince(m.now))
         case .day: return "Lattag。" + LTCopy.s54WidgetToday + "。" + remaining(m.opensAt.timeIntervalSince(m.now))
         }
@@ -327,12 +327,12 @@ enum WidgetCopy {
 
     /// S3 Friendの 1枚(ひらいた 時)
     static func friendOpenSpeech(name: String, time: String) -> String {
-        time.isEmpty ? "Lattag。\(name)のきのうの1枚" : "Lattag。\(name)のきのうの1枚。\(time)に撮った"
+        time.isEmpty ? String(localized: "Lattag。\(name)のきのうの1枚") : String(localized: "Lattag。\(name)のきのうの1枚。\(time)に撮った")
     }
 
     /// S3 Friendの 1枚(ロック中)。撮った 友だちが いても 数は 読まない
     static func friendLockedSpeech(_ m: WidgetModel) -> String {
-        "Lattag。" + text(openLine(m)) + (m.friendsShot > 0 ? "。今日撮った友だちがいる" : "")
+        "Lattag。" + text(openLine(m)) + (m.friendsShot > 0 ? String(localized: "。今日撮った友だちがいる") : "")
     }
 }
 

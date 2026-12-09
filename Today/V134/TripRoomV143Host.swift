@@ -61,7 +61,7 @@ struct TripRoomV143Host: View {
         let ready = d.days.contains { $0.state == .opened && $0.photos.contains(where: \.developed) }
         guard ready else {
             LTHaptics.play(.warning)
-            withAnimation { toast = "Recapは、1日目の写真がひらく朝にできます" }
+            withAnimation { toast = String(localized: "Recapは、1日目の写真がひらく朝にできます") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { withAnimation { toast = nil } }
             return
         }

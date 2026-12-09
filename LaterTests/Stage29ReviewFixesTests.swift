@@ -43,7 +43,7 @@ struct Stage29ReviewFixesTests {
               let join = Stage29Source.text("Today/GroupJoinFlow.swift"),
               let onboarding = Stage29Source.text("Onboarding/V64/OnboardingV64View.swift") else { return }
         #expect(qr.contains("becameFriend ? \"✓ \\(LTCopy.wordFriend)\""))
-        #expect(join.contains("sendOutcome == .friends ? LTCopy.wordFriend : \"申請中\""))
+        #expect(join.contains("sendOutcome == .friends ? LTCopy.wordFriend : String(localized: \"申請中\")"))
         #expect(onboarding.contains("FriendRequests.sendOutcome(to: rn"))
     }
 

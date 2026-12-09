@@ -245,7 +245,7 @@ extension LaterPhoto {
     }
 
     /// 匿名フェーズでの代替表示名。
-    static let anonymousAuthorLabel = "匿名メンバー"
+    static let anonymousAuthorLabel = String(localized: "匿名メンバー")
 }
 
 // MARK: - 投票記録

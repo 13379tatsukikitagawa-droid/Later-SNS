@@ -21,16 +21,16 @@ enum IntroKind: String, CaseIterable, Identifiable {
     var scenes: [Scene] {
         switch self {
         case .friends: return [
-            .init(label: "SHOOT", line: "友だちも、1日3枚", haptics: [(0.55, .tick), (1.05, .tick), (1.55, .tick), (2.05, .tick), (2.3, .shutter)]),
-            .init(label: "SLEEP", line: "夜は、ひみつ", night: true, haptics: [(0.3, .soft), (1.35, .click), (1.5, .click), (1.65, .click)]),
-            .init(label: "OPEN", line: "9:00に、みんなでひらく", haptics: [(0.7, .success), (1.3, .pop), (1.5, .pop), (1.7, .pop), (2.4, .heart)]),
-            .init(label: "CONNECT", line: "@IDでつながる", haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
+            .init(label: "SHOOT", line: String(localized: "友だちも、1日3枚"), haptics: [(0.55, .tick), (1.05, .tick), (1.55, .tick), (2.05, .tick), (2.3, .shutter)]),
+            .init(label: "SLEEP", line: String(localized: "夜は、ひみつ"), night: true, haptics: [(0.3, .soft), (1.35, .click), (1.5, .click), (1.65, .click)]),
+            .init(label: "OPEN", line: String(localized: "9:00に、みんなでひらく"), haptics: [(0.7, .success), (1.3, .pop), (1.5, .pop), (1.7, .pop), (2.4, .heart)]),
+            .init(label: "CONNECT", line: String(localized: "@IDでつながる"), haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
         ]
         case .trip: return [
-            .init(label: "PRINT", line: "旅のパスをつくる", haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
-            .init(label: "BOARD", line: "リンクで、\(LTCopy.wordFriend)を招待する", haptics: [(0.15, .pop), (1.0, .pop), (1.34, .pop), (1.68, .pop), (2.02, .pop), (2.36, .pop), (2.6, .success)]),
-            .init(label: "SHARE", line: "1日23枚を、みんなで", haptics: [(0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick), (2.9, .tick)]),
-            .init(label: "DEVELOP", line: "あしたの9:00に、まとめてひらく", haptics: [(0.2, .soft), (1.0, .land), (2.45, .thud), (2.6, .success)]),
+            .init(label: "PRINT", line: String(localized: "旅のパスをつくる"), haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
+            .init(label: "BOARD", line: String(localized: "リンクで、\(LTCopy.wordFriend)を招待する"), haptics: [(0.15, .pop), (1.0, .pop), (1.34, .pop), (1.68, .pop), (2.02, .pop), (2.36, .pop), (2.6, .success)]),
+            .init(label: "SHARE", line: String(localized: "1日23枚を、みんなで"), haptics: [(0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick), (2.9, .tick)]),
+            .init(label: "DEVELOP", line: String(localized: "あしたの9:00に、まとめてひらく"), haptics: [(0.2, .soft), (1.0, .land), (2.45, .thud), (2.6, .success)]),
         ]
         }
     }
@@ -253,8 +253,8 @@ struct IntroStoryView: View {
 
     private var actionTitle: String {
         switch kind {
-        case .friends: return "友だちをさがす"
-        case .trip: return "Tripをつくる"
+        case .friends: return String(localized: "友だちをさがす")
+        case .trip: return String(localized: "Tripをつくる")
         }
     }
 

@@ -359,7 +359,7 @@ struct OnboardingV64View: View {
             }
             .padding(.horizontal, 24)
         case .go:
-            heading([("ようこそ、\n\(name.isEmpty ? "あなた" : name)。", false)], size: 31)
+            heading([(String(localized: "ようこそ、\n\(name.isEmpty ? String(localized: "あなた") : name)。"), false)], size: 31)
         }
     }
 
@@ -619,7 +619,7 @@ struct OnboardingV64View: View {
             confirmHandle()
         case .tag:
             // v144 F1-4:TAG は 3つ そろうまで 進めない(押したら .warning)
-            guard tags.count == 3 else { LTHaptics.play(.warning); say("タグを3つえらんでください", .error); return }
+            guard tags.count == 3 else { LTHaptics.play(.warning); say(String(localized: "タグを3つえらんでください"), .error); return }
             confirmTags(); go(.fr)
         case .fr: sendFriendRequest(); go(.nt)
         default: break
@@ -958,7 +958,7 @@ struct OnboardingV64View: View {
 
     private func toggleTag(_ t: String) {
         if let i = tags.firstIndex(of: t) { tags.remove(at: i); Haptics.play(.tick); return }
-        guard tags.count < 3 else { Haptics.play(.warn); say("タグは3つまで"); return }
+        guard tags.count < 3 else { Haptics.play(.warn); say(String(localized: "タグは3つまで")); return }
         tags.append(t); Haptics.play(.pop)
     }
 
@@ -1051,7 +1051,7 @@ struct OnboardingV64View: View {
 
     private var shareItems: [Any] {
         if SocialBackend.isAPI { return preparedShare.map { [$0] } ?? [] }
-        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: "\(Brand.name)で\(LTCopy.wordFriend)になろう", title: "Lattagの招待")] }
+        guard let rn = CloudKitManager.current?.currentUserRecordName else { return [LattagShareItem(text: String(localized: "\(Brand.name)で\(LTCopy.wordFriend)になろう"), title: String(localized: "Lattagの招待"))] }
         return [FriendRules.shareItem(myName: "", recordName: rn)]
     }
 }

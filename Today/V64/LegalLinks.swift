@@ -12,7 +12,7 @@ enum LegalLink: String, CaseIterable, Identifiable {
     var url: URL {
         URL(string: Self.siteBase + (self == .terms ? "terms" : "privacy"))!
     }
-    var title: String { self == .terms ? "利用規約" : "プライバシー" }
+    var title: String { self == .terms ? String(localized: "利用規約") : String(localized: "プライバシー") }
 }
 
 /// アプリ内ブラウザ(SFSafariViewController)。色は ライム + 暗い バー。

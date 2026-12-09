@@ -68,7 +68,7 @@ struct Stage66SheetFamilyTests {
         #expect(!s.contains(".system(size:"))
         #expect(!s.contains(".offset("))
         #expect(s.contains("private static let red = LTColor.danger"))
-        #expect(s.contains("PrimaryButton(title: \"やめる\", kind: .gray)"))
+        #expect(s.contains("PrimaryButton(title: String(localized: \"やめる\"), kind: .gray)"))
         // 長押しの 仕組みは 変えない(1.5秒 ・ 読み上げは 2段の 確認)
         #expect(AccountDeletionView.holdDuration == 1.5)
         #expect(s.contains(".accessibilityAction { confirmStep = 1 }"))
@@ -92,7 +92,7 @@ struct Stage66ScanTests {
         #expect(!s.contains("Typo.ui(700, 11)") && !s.contains("Typo.ui(500, 12)"))
         #expect(s.contains("LTColor.ink2OnPhoto"))
         #expect(s.contains("HStack { LTCloseButton(style: .glass) { dismiss() }; Spacer() }"))
-        #expect(s.contains("PrimaryButton(title: \"設定をひらく\")"))
+        #expect(s.contains("PrimaryButton(title: String(localized: \"設定をひらく\"))"))
         #expect(!s.contains("func bigButton("))                                  // 使って いない 部品は 消した
     }
 }

@@ -256,7 +256,7 @@ struct TodayView: View {
     private func refuseIfFilmEmpty() -> Bool {
         guard FilmCounter.shared.remaining == 0 else { return false }
         NotYetV171.touch()
-        presentToast("今日は、ここまで")
+        presentToast(String(localized: "今日は、ここまで"))
         return true
     }
 
@@ -548,7 +548,7 @@ struct TodayView: View {
                         ShotMotionGate.shared.end()   // 焼く 物が ない
                         FilmCounter.shared.refundLast(reason: "noPhoto")   // 撮れなかった:数えない
                         FilmLanding.shared.pending = nil
-                        presentToast("撮れませんでした。もう一度", kind: .error)
+                        presentToast(String(localized: "撮れませんでした。もう一度"), kind: .error)
                     },
                     onFinishVideo: { video, tags, place, _ in saveCapturedVideo(video, tags: tags, place: place) }
                 )
@@ -949,7 +949,7 @@ struct TodayView: View {
                 },
                 myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
                 onCreated: { name in
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast("「\(name)」をつくりました", kind: .success) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast(String(localized: "「\(name)」をつくりました"), kind: .success) }
                 },
                 onOpenTrip: { id in openChat(id) },
                 onClose: { showingNewGroup = false }
@@ -1111,7 +1111,7 @@ struct TodayView: View {
             onDimTap: {
                 if FilmCounter.shared.remaining == 0 && !state.isNight {
                     Haptics.play(.warn)
-                    presentToast("今日は、ここまで")
+                    presentToast(String(localized: "今日は、ここまで"))
                 } else if case .locked(let title, _) = plan { presentLockedToast(title) }
             },
             launchGlowOpacity: launch.moonGlowOpacity,
@@ -1149,9 +1149,9 @@ struct TodayView: View {
             }
             // v14:0枚「今日を 撮る」/ 1〜2枚「もう 1枚 撮る ・ のこり Nこま」
             return .tap(title: TodayFilmRules.moonTitle(shots: filmUsed), subtitle: TodayFilmRules.moonSubtitle(shots: filmUsed), tone: .warm)
-        case .decide: return .tap(title: "昨日の1枚を選ぶ", subtitle: "タップ", tone: .decide)
+        case .decide: return .tap(title: String(localized: "昨日の1枚を選ぶ"), subtitle: String(localized: "タップ"), tone: .decide)
         case .open: return .hold
-        case .review: return .tap(title: "昨日をもう一度見る", subtitle: "タップ", tone: .cool)
+        case .review: return .tap(title: String(localized: "昨日をもう一度見る"), subtitle: String(localized: "タップ"), tone: .cool)
         }
     }
 
@@ -1360,9 +1360,9 @@ struct TodayView: View {
             if !ok, !wrote {
                 // 保存も、あとで保存する ための 書き置きも できなかった:数えない
                 FilmCounter.shared.refundLast(reason: "saveFailed")
-                presentToast("写真を、保存できませんでした", kind: .error)
+                presentToast(String(localized: "写真を、保存できませんでした"), kind: .error)
             } else if !ok {
-                presentToast("写真は、あとで保存します")   // ユーザーは止めない(次の起動で再試行)
+                presentToast(String(localized: "写真は、あとで保存します"))   // ユーザーは止めない(次の起動で再試行)
             }
             return ok
         }
@@ -1379,7 +1379,7 @@ struct TodayView: View {
             guard let name = try? LaterVideoStore.adopt(video.url, prefix: LaterVideoStore.rawPrefix) else {
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
                 saveBook.lastSaveOK = false
-                presentToast("動画を、保存できませんでした", kind: .error)
+                presentToast(String(localized: "動画を、保存できませんでした"), kind: .error)
                 FilmLanding.shared.pending = nil
                 return
             }
@@ -1411,7 +1411,7 @@ struct TodayView: View {
                 FilmLanding.shared.pending = nil
                 FilmCounter.shared.refundLast(reason: "videoSaveFailed")   // 保存できなかった:数えない
                 saveBook.lastSaveOK = false
-                presentToast("動画を、保存できませんでした", kind: .error)
+                presentToast(String(localized: "動画を、保存できませんでした"), kind: .error)
             }
         }
     }
@@ -1519,7 +1519,7 @@ struct TodayView: View {
         withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false }
         withAnimation(.easeOut(duration: 0.25)) { revealCover = false }
         revealWaitThumb = nil
-        AccessibilityNotification.Announcement(announce ?? "ホームにもどりました").post()
+        AccessibilityNotification.Announcement(announce ?? String(localized: "ホームにもどりました")).post()
         if let handOff = pendingHandOff { pendingHandOff = nil; startLanding(handOff) }
     }
 
@@ -1952,7 +1952,7 @@ struct TodayView: View {
                 onFinished: { outcome in
                     let summary = ProfileShot.shareSummary(groups: snapshot.groups)
                     let text = outcome == .posted
-                        ? (summary.isEmpty ? "投稿しました" : "投稿しました\n" + summary)
+                        ? (summary.isEmpty ? String(localized: "投稿しました") : String(localized: "投稿しました\n") + summary)
                         : LTCopy.s60UnlockKeptToast   // 段階60:「自分だけ」は 消さない(端末に のこし、共有の 写しだけ 外す = YesterdayPostStore.skip)
                     closeDecision(toast: text)
                 }
@@ -2202,8 +2202,8 @@ struct TodayView: View {
         let store = GroupChatStore.shared
         var last: TripRoomV143Data.LastChat?
         if let m = store.last(group.id, blocked: blocked), m.kind != .system {
-            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == m.senderId }?.name ?? "だれか"
-            last = .init(name: m.senderId == me ? "あなた" : who, text: m.kind == .sticker ? "ステッカー" : (m.kind == .photoReply ? "写真" : m.text))
+            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == m.senderId }?.name ?? String(localized: "だれか")
+            last = .init(name: m.senderId == me ? String(localized: "あなた") : who, text: m.kind == .sticker ? String(localized: "ステッカー") : (m.kind == .photoReply ? String(localized: "写真") : m.text))
         }
         // v129:Trip の 未読 = 自分の lastReadAt より 後の 相手の メッセージ(TripReadStore)
         let unread = TripReadStore.shared.unread(group.id, me: me, messages: store.visible(group.id, blocked: blocked))
@@ -2251,7 +2251,7 @@ struct TodayView: View {
         // とじた あと:ページの ? が 2回 ぷくっ + 1回目 だけ トースト
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             NotificationCenter.default.post(name: Notification.Name("introClosedPulse"), object: nil)
-            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast("?をおすと、もう一度見られます") }
+            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast(String(localized: "?をおすと、もう一度見られます")) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             if let then = req.then { then(); return }

@@ -28,7 +28,7 @@ struct GroupSummary: Identifiable, Equatable {
     /// ピルの 文字(「招待中」「招待中 3人」)
     var invitingText: String? {
         guard let inviting else { return nil }
-        return inviting > 0 ? "招待中\(inviting)人" : "招待中"
+        return inviting > 0 ? String(localized: "招待中\(inviting)人") : String(localized: "招待中")
     }
 
     var isFull: Bool { memberCount >= memberLimit }
@@ -37,7 +37,7 @@ struct GroupSummary: Identifiable, Equatable {
     var initial: String { showsInitial ? String(name.trimmingCharacters(in: .whitespaces).prefix(1)) : "" }
     /// 「3 / 8」
     var countText: String { "\(postedYesterday) / \(memberCount)" }
-    var spokenSummary: String { "\(name)、メンバー\(memberCount)人のうち\(postedYesterday)人が昨日投稿しました" }
+    var spokenSummary: String { String(localized: "\(name)、メンバー\(memberCount)人のうち\(postedYesterday)人が昨日投稿しました") }
 }
 
 enum GroupRingMath {
@@ -129,11 +129,11 @@ enum GroupRingMath {
     static func chatPreview(for group: LaterGroup, blocked: Set<String>) -> String? {
         guard let last = GroupChatStore.shared.last(group.id, blocked: blocked) else { return nil }
         let me = CloudKitManager.current?.currentUserRecordName
-        let who = last.senderId == me ? "あなた" : (group.members.first { $0.cloudKitUserRecordName == last.senderId }?.name ?? "なかま")
+        let who = last.senderId == me ? String(localized: "あなた") : (group.members.first { $0.cloudKitUserRecordName == last.senderId }?.name ?? String(localized: "なかま"))
         let body: String
         switch last.kind {
         case .sticker: body = "#" + (last.stickerId ?? "")
-        case .photoReply: body = last.text.isEmpty ? "写真に返信" : last.text
+        case .photoReply: body = last.text.isEmpty ? String(localized: "写真に返信") : last.text
         default: body = last.text
         }
         return "\(who): \(body)"

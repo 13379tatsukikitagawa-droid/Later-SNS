@@ -341,9 +341,9 @@ struct RootView: View {
                 let failureReason = await acceptSharedInvite(metadata: metadata)
                 withAnimation { isProcessingGroupJoin = false }
                 if let failureReason {
-                    presentGroupJoinAlert(title: "参加できませんでした", message: failureReason)
+                    presentGroupJoinAlert(title: String(localized: "参加できませんでした"), message: failureReason)
                 } else {
-                    presentGroupJoinAlert(title: "参加しました", message: "「\(lastJoinedGroupName)」に参加しました！")
+                    presentGroupJoinAlert(title: String(localized: "参加しました"), message: String(localized: "「\(lastJoinedGroupName)」に参加しました！"))
                 }
             }
         }
@@ -602,7 +602,7 @@ struct RootView: View {
     private func acceptSharedInvite(metadata: CKShare.Metadata) async -> String? {
         guard let cloudKitManager else {
             print("[CKShare Accept] acceptSharedInvite中断: cloudKitManagerが未初期化")
-            return "iCloudへの接続が完了していません。しばらくしてから再度お試しください。"
+            return String(localized: "iCloudへの接続が完了していません。しばらくしてから再度お試しください。")
         }
         let sharingService = GroupSharingService(container: cloudKitManager.container, modelContext: modelContext, cloudKitManager: cloudKitManager)
         do {
@@ -637,7 +637,7 @@ struct RootView: View {
         // 取れなかった等)。それでもタイムアウトアラートは出さず、成功として扱う
         // (バックグラウンドの同期が追いつき次第、画面には自動的に反映される)。
         print("[CKShare Accept] RootView.acceptSharedInvite: ローカルへの反映を確認できなかったが、成功として扱う(rootRecordName=\(rootRecordName ?? "nil"))")
-        lastJoinedGroupName = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? "グループ"
+        lastJoinedGroupName = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? String(localized: "グループ")
         return nil
     }
 

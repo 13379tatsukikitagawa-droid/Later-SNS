@@ -17,12 +17,12 @@ struct LaterDayView: View {
     }
 
     static let scenes: [Scene] = [
-        Scene(duration: 3.8, title: "Lattagとは", body: "4〜8人のグループで、1日1枚の写真を見せ合うアプリです。"),
-        Scene(duration: 4.3, title: "9:00、全員が同時にひらく", body: "毎朝9:00になると、グループ全員が同じ時刻に撮れるようになります。"),
-        Scene(duration: 4.5, title: "1日1枚、長押しで撮る", body: "タグを選んで、1.5秒の長押し。プレビューも撮り直しもありません。"),
-        Scene(duration: 4.0, title: "撮ると、昨日がひらく", body: "今日を撮った人だけが、みんなの昨日の写真を見られます。"),
-        Scene(duration: 3.8, title: "24:00で、締め切り", body: "今日の写真は、あなたにもまだ見えません。過ぎると、その日はもう撮れません。"),
-        Scene(duration: 4.8, title: "翌朝に現像、7日で消える", body: "写真は翌朝9:00に現像され、7日で消えます。"),
+        Scene(duration: 3.8, title: String(localized: "Lattagとは"), body: String(localized: "4〜8人のグループで、1日1枚の写真を見せ合うアプリです。")),
+        Scene(duration: 4.3, title: String(localized: "9:00、全員が同時にひらく"), body: String(localized: "毎朝9:00になると、グループ全員が同じ時刻に撮れるようになります。")),
+        Scene(duration: 4.5, title: String(localized: "1日1枚、長押しで撮る"), body: String(localized: "タグを選んで、1.5秒の長押し。プレビューも撮り直しもありません。")),
+        Scene(duration: 4.0, title: String(localized: "撮ると、昨日がひらく"), body: String(localized: "今日を撮った人だけが、みんなの昨日の写真を見られます。")),
+        Scene(duration: 3.8, title: String(localized: "24:00で、締め切り"), body: String(localized: "今日の写真は、あなたにもまだ見えません。過ぎると、その日はもう撮れません。")),
+        Scene(duration: 4.8, title: String(localized: "翌朝に現像、7日で消える"), body: String(localized: "写真は翌朝9:00に現像され、7日で消えます。")),
     ]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -238,7 +238,7 @@ struct DayRing: View {
     private func timeLabel(_ hand: Double) -> String {
         let h = Int(hand) % 24, m = Int((hand - Double(Int(hand))) * 60)
         let base = String(format: "%d:%02d", hand >= 24 ? 24 : h, m)
-        return scene == 5 ? "翌日\(base)" : base
+        return scene == 5 ? String(localized: "翌日\(base)") : base
     }
 
     // MARK: 輪の中の絵(直径 約150pt)
@@ -246,7 +246,7 @@ struct DayRing: View {
     @ViewBuilder
     private var inner: some View {
         switch scene {
-        case 0: seats(litBy: { k in t > 0.1 + 0.1 * Double(k) }, bounce: 0, label: "4〜8人")
+        case 0: seats(litBy: { k in t > 0.1 + 0.1 * Double(k) }, bounce: 0, label: String(localized: "4〜8人"))
         case 1:
             ZStack {
                 seats(litBy: { _ in t >= 0.55 }, bounce: S(0.55, 0.7), label: nil)
@@ -394,7 +394,7 @@ struct OnboardingWelcomeView: View {
     @State private var finished = false
     @State private var simpleFade = 1.0
 
-    private static let lines = ["ようこそ", "Lattagへ"]
+    private static let lines = [String(localized: "ようこそ"), String(localized: "Lattagへ")]
 
     var body: some View {
         GeometryReader { proxy in
@@ -419,7 +419,7 @@ struct OnboardingWelcomeView: View {
         .accessibilityElement()
         .accessibilityLabel("ようこそ、Lattagへ")
         .onAppear {
-            UIAccessibility.post(notification: .announcement, argument: "ようこそ、Lattagへ")
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "ようこそ、Lattagへ"))
             if reduceMotion || voiceOverEnabled {
                 // 全文を1.6秒見せて、0.4秒のクロスフェードで Home へ
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {

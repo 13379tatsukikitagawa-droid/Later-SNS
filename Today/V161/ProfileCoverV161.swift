@@ -352,7 +352,7 @@ struct AvatarRingV161: View {
         .buttonStyle(PressScaleV147(scale: 0.95))
         .frame(width: d, height: d)                                              // 場所を とるのは 写真(100pt)だけ。輪は まわりに はみ出す
         .disabled(!model.avatarEnabled)
-        .accessibilityLabel(model.isMe ? "アイコンを変える" : (model.ring == .new ? "\(model.name)のきのうのストーリーを見る" : model.name))
+        .accessibilityLabel(model.isMe ? String(localized: "アイコンを変える") : (model.ring == .new ? String(localized: "\(model.name)のきのうのストーリーを見る") : model.name))
     }
 
     private var ringStroke: (Color, CGFloat) {

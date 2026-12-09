@@ -93,7 +93,7 @@ struct RecapPlayer: View {
             line("LATTAG RECAP", 0, color: .white.opacity(0.6), mono: true)
             line("Your", 0.2).padding(.top, 12)
             line("week.", 0.4, italic: true, color: HV.lime).padding(.top, -12)
-            line("\(RecapPlayerFmt.range(recap))・\(recap.shots) SHOTS", 0.9, color: .white.opacity(0.6), mono: true).padding(.top, 14)
+            line(String(localized: "\(RecapPlayerFmt.range(recap))・\(recap.shots) SHOTS"), 0.9, color: .white.opacity(0.6), mono: true).padding(.top, 14)
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).padding(.horizontal, 28)
     }
 
@@ -135,13 +135,13 @@ struct RecapPlayer: View {
             Text("Your").font(Typo.title(64)).foregroundStyle(.white).frame(height: 56, alignment: .leading)
             Text("week.").font(Typo.title(64, italic: true)).foregroundStyle(HV.lime).frame(height: 60, alignment: .leading)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                cell("\(recap.shots)", "SHOTS"); cell("\(recap.days)", "DAYS"); cell("\(recap.kept)", "KEPT ★"); cell(recap.peakHour.map { "\($0):00" } ?? "—", "よく撮る時間")
+                cell("\(recap.shots)", "SHOTS"); cell("\(recap.days)", "DAYS"); cell("\(recap.kept)", "KEPT ★"); cell(recap.peakHour.map { "\($0):00" } ?? "—", String(localized: "よく撮る時間"))
             }.padding(.top, 22)
             if let tag = recap.topTag { HStack { Text("いちばん多いタグ").font(Typo.ui(700, 13)).foregroundStyle(HV.ink.opacity(0.7)); Spacer(); Text("#\(tag)").font(Typo.ui(900, 18)).foregroundStyle(HV.ink) }.padding(.horizontal, 18).frame(height: 56).background(HV.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 8) }
             Spacer()
             HStack(spacing: 8) {
-                endButton(exporting ? "作っています…" : "保存", white: false) { save() }
-                endButton("シェア", white: true) { share() }
+                endButton(exporting ? String(localized: "作っています…") : String(localized: "保存"), white: false) { save() }
+                endButton(String(localized: "シェア"), white: true) { share() }
                 Button { Haptics.play(.sel); elapsed = 0; ended = false } label: { Image(systemName: "arrow.counterclockwise").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(.white.opacity(0.12), in: Circle()) }.buttonStyle(HVPress(scale: 0.92))
             }.padding(.bottom, 48)
         }.padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -162,14 +162,14 @@ struct RecapPlayer: View {
         Task {
             let url = try? await RecapVideoExporter.export(recap: r, shots: imgs)
             exporting = false
-            if let url { exportURL = url; then(url) } else { flash("動画をつくれませんでした") }
+            if let url { exportURL = url; then(url) } else { flash(String(localized: "動画をつくれませんでした")) }
         }
     }
     private func save() {
         render { url in
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
-                guard st == .authorized || st == .limited else { DispatchQueue.main.async { flash("写真への追加を許可してください") }; return }
-                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url) }) { ok, _ in DispatchQueue.main.async { if ok { Haptics.play(.success) }; flash(ok ? "写真に保存しました" : "保存できませんでした") } }
+                guard st == .authorized || st == .limited else { DispatchQueue.main.async { flash(String(localized: "写真への追加を許可してください")) }; return }
+                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url) }) { ok, _ in DispatchQueue.main.async { if ok { Haptics.play(.success) }; flash(ok ? String(localized: "写真に保存しました") : String(localized: "保存できませんでした")) } }
             }
         }
     }
@@ -231,7 +231,7 @@ enum RecapVideoExporter {
         text("LATTAG RECAP", 34, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 700))
         text("Your", 220, UIColor.white.withAlphaComponent(a), at: CGPoint(x: 70, y: 760), bold: true)
         text("week.", 220, UIColor(red: 0.78, green: 0.95, blue: 0.35, alpha: a), at: CGPoint(x: 70, y: 980), bold: true)
-        text("\(MEV86View.range(r))・\(r.shots) SHOTS", 36, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 1260))
+        text(String(localized: "\(MEV86View.range(r))・\(r.shots) SHOTS"), 36, UIColor.white.withAlphaComponent(0.6 * a), at: CGPoint(x: 80, y: 1260))
     }
     private static func drawPhoto(_ c: CGContext, _ img: UIImage?, _ date: String, _ tag: String?, _ u: Double, _ w: Int, _ h: Int) {
         if let img {

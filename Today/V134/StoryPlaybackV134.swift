@@ -62,7 +62,7 @@ struct StoryPlaybackV134: Equatable {
     static func spokenValue(name: String? = nil, index: Int, captured: Date?, opened: Bool, note: String? = nil, calendar: Calendar = .current) -> String {
         var parts: [String] = []
         if let name, !name.isEmpty { parts.append(name) }
-        parts.append("\(index + 1)枚目")
+        parts.append(String(localized: "\(index + 1)枚目"))
         if opened, let c = captured { parts.append(HomeV134Rules.waitedSpoken(captured: c, calendar: calendar)) }
         if let note, !note.isEmpty { parts.append(note) }
         return parts.joined(separator: "。")
@@ -70,8 +70,8 @@ struct StoryPlaybackV134: Equatable {
 
     /// まだ ひらいて いない 人の 値(画面の「◯◯は、まだひらいていません」と 同じ。名前は 別の 人へ めくった 直後 だけ)
     static func pendingValue(name: String? = nil) -> String {
-        guard let name, !name.isEmpty else { return "まだひらいていません" }
-        return "\(name)は、まだひらいていません"
+        guard let name, !name.isEmpty else { return String(localized: "まだひらいていません") }
+        return String(localized: "\(name)は、まだひらいていません")
     }
 }
 

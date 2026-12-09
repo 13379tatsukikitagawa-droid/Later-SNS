@@ -33,7 +33,7 @@ enum TripV143Rules {
     static func chipSub(day: Date, now: Date, cal: Calendar = .current) -> String {
         let f = TripRoomFormatS63.monthDay
         let tail: String
-        switch state(of: day, now: now, cal: cal) { case .opened: tail = "ひらいた"; case .today: tail = "きょう"; case .tomorrow: tail = "あした"; case .future: tail = "まだ" }
+        switch state(of: day, now: now, cal: cal) { case .opened: tail = String(localized: "ひらいた"); case .today: tail = String(localized: "きょう"); case .tomorrow: tail = String(localized: "あした"); case .future: tail = String(localized: "まだ") }
         return f.string(from: day) + LTCopy.s54Sep + tail
     }
 
@@ -43,7 +43,7 @@ enum TripV143Rules {
     /// 待つ カードの 文言
     static func waitingLine(day: Date, now: Date, cal: Calendar = .current) -> String {
         let f = TripRoomFormatS63.monthDay
-        return state(of: day, now: now, cal: cal) == .tomorrow ? "あしたの9:00から撮れる" : "\(f.string(from: day))の9:00から撮れる"
+        return state(of: day, now: now, cal: cal) == .tomorrow ? String(localized: "あしたの9:00から撮れる") : String(localized: "\(f.string(from: day))の9:00から撮れる")
     }
 
     /// 見出しの 3文字 コード(行き先 → OSA など)
@@ -106,7 +106,7 @@ enum TripRoomV143Builder {
         var ordered = group.members.sorted { $0.name < $1.name }
         if let myID, let i = ordered.firstIndex(where: { $0.id == myID }) { let m = ordered.remove(at: i); ordered.insert(m, at: 0) }
         let members: [TripRoomV143Data.Member] = ordered.enumerated().map { i, m in
-            .init(id: m.id.uuidString, name: m.id == myID ? "あなた" : m.name, avatar: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, index: i,
+            .init(id: m.id.uuidString, name: m.id == myID ? String(localized: "あなた") : m.name, avatar: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, index: i,
                   profileID: m.cloudKitUserRecordName ?? "", isMe: m.id == myID)
         }
         let index = Dictionary(uniqueKeysWithValues: members.map { ($0.id, $0.index) })
@@ -123,7 +123,7 @@ enum TripRoomV143Builder {
                 let mine = TripCameraRulesS63.isMine(ownerID: owner?.id, authorRecord: p.authorCloudKitUserRecordName, photoID: p.id, myID: myID, myRecord: myRecord, ledger: ledger)
                 let who = owner.flatMap { index[$0.id.uuidString] } ?? p.authorCloudKitUserRecordName.flatMap { recordIndex[$0] }
                 // v147 S12:写真・サムネイルは 9:00 まで 読まない(ひらいた 写真だけ データを 持つ)
-                return .init(id: p.id.uuidString, captured: p.captureDate, author: mine ? "あなた" : (owner?.name ?? p.authorNameCache ?? "だれか"),
+                return .init(id: p.id.uuidString, captured: p.captureDate, author: mine ? String(localized: "あなた") : (owner?.name ?? p.authorNameCache ?? String(localized: "だれか")),
                              authorIndex: mine ? 0 : (who ?? 1), place: p.locationName, imageData: developed ? p.imageData : nil,
                              developed: developed, latentKey: LatentKey.of(p), isMine: mine,
                              video: developed ? ShotVideoSource.laterPhoto(p) : nil)
@@ -261,7 +261,7 @@ struct TripRoomV143View: View {
             chatBar
             if canShoot, let onShoot {
                 TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() },
-                                   onFull: { flash("きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる") })
+                                   onFull: { flash(String(localized: "きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる")) })
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -374,7 +374,7 @@ struct TripRoomV143View: View {
                     emptyPile
                 } else {
                     TripDevelopingPileV147(shots: list, dateStamp: PinFormatV147.stamp(day.date), now: now, opensAt: data.nextOpen, introOnAppear: !introDone,
-                                           onHint: { flash("長押しで、あなたの写真をのぞける") })
+                                           onHint: { flash(String(localized: "長押しで、あなたの写真をのぞける")) })
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
@@ -404,7 +404,7 @@ struct TripRoomV143View: View {
         let counts = shotCounts
         return data.members.compactMap { m in
             guard let n = counts[m.index], n > 0 else { return nil }
-            return .init(id: m.id, name: m.isMe ? "あなた" : m.name, count: n, color: TripFilmColorV147.of(m.index, isMe: m.isMe))
+            return .init(id: m.id, name: m.isMe ? String(localized: "あなた") : m.name, count: n, color: TripFilmColorV147.of(m.index, isMe: m.isMe))
         }
     }
 
@@ -437,10 +437,10 @@ struct TripRoomV143View: View {
                 }
                 .padding(.horizontal, 4)
                 if list.count > shown.count {
-                    PrimaryButton(title: "ぜんぶ見る(\(list.count)枚)", kind: .gray) { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showAll = true } }
+                    PrimaryButton(title: String(localized: "ぜんぶ見る(\(list.count)枚)"), kind: .gray) { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showAll = true } }
                 }
             } else {
-                emptyDay("この日の写真は、まだありません")
+                emptyDay(String(localized: "この日の写真は、まだありません"))
             }
         }
     }

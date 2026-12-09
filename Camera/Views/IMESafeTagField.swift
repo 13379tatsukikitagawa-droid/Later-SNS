@@ -11,7 +11,7 @@ import UIKit
 struct IMESafeTagField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
-    var placeholder: String = "じぶんで書く"
+    var placeholder: String = String(localized: "じぶんで書く")
     /// 段階68:空の 欄に うすい 字で 書いて 見せる 見本(1字ずつ 出て 消える)。placeholder が 空の 時 だけ
     var ghostWords: [String] = []
     /// 段階49:字の 大きさ(タグ画面の 大きな 箱では 大きく)
@@ -43,7 +43,7 @@ struct IMESafeTagField: UIViewRepresentable {
         f.setContentCompressionResistancePriority(.required, for: .vertical)
         f.setContentHuggingPriority(.defaultLow, for: .horizontal)
         f.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        f.accessibilityLabel = "ハッシュタグを書く"
+        f.accessibilityLabel = String(localized: "ハッシュタグを書く")
         f.accessibilityHint = a11yHint
         f.wantsFocus = focused
         f.ghostWords = placeholder.isEmpty ? ghostWords : []
@@ -162,7 +162,7 @@ final class IMESafeTagFieldHandle {
 /// 段階68:タグの 欄の うすい 見本(ユーザーの 決定 2026-12-08「元々 薄い 文字で 何か 書かれて いて、記入する アニメーションが わかる 形」)。
 /// 1字ずつ 書く(0.13秒)→ 1.6秒 止まる → はやく 消す(0.05秒)→ 0.5秒 空 → 次の ことば。ことばは タグの 候補から
 enum TagGhostRules {
-    static let words = ["帰り道", "エモい", "放課後", "雨上がり", "推し活", "ねむい"]
+    static let words = [String(localized: "帰り道"), String(localized: "エモい"), String(localized: "放課後"), String(localized: "雨上がり"), String(localized: "推し活"), String(localized: "ねむい")]
     static let alpha: CGFloat = 0.3
     static let typeStep: TimeInterval = 0.13
     static let hold: TimeInterval = 1.6

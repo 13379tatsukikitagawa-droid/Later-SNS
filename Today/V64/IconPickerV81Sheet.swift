@@ -234,7 +234,7 @@ struct IconPickerV81Sheet: View {
         let byID = Dictionary(photos.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { a, _ in a })
         return ProfileRevealRulesV170.iconPicks(photos.map { (id: $0.id.uuidString, takenAt: $0.captureDate) }, now: now).map { pick in
             guard !pick.locked, let p = byID[pick.id] else { return (id: pick.id, image: nil, label: pick.note, locked: true) }    // 鍵の 時の label = その 写真の 1行
-            return (id: pick.id, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? "きのう" : nil, locked: false)
+            return (id: pick.id, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? String(localized: "きのう") : nil, locked: false)
         }
     }
 

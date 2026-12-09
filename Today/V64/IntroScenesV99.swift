@@ -94,7 +94,7 @@ struct IntroSceneView: View {
 
 private struct FShoot: View {
     let t: Double
-    private let spots: [(CGFloat, CGFloat, String)] = [(-99, -99, "れな"), (99, -99, "そら"), (-99, 99, "みお"), (99, 99, "ここ")]
+    private let spots: [(CGFloat, CGFloat, String)] = [(-99, -99, String(localized: "れな")), (99, -99, String(localized: "そら")), (-99, 99, String(localized: "みお")), (99, 99, String(localized: "ここ"))]
     var body: some View {
         ZStack {
             ForEach(0..<2, id: \.self) { n in
@@ -108,7 +108,7 @@ private struct FShoot: View {
                 IAvatar(name: s.2, i: i, d: 58).scaleEffect(M.pop(t, 0.15 + 0.08 * Double(i))).offset(x: s.0, y: s.1)
                 shot(a, i, x: s.0, y: s.1, r: 29, up: s.1 > 0 ? -1 : -1)
             }
-            IAvatar(name: "ゆ", i: 0, d: 88, ring: true).scaleEffect(M.pop(t, 0.05))
+            IAvatar(name: String(localized: "ゆ"), i: 0, d: 88, ring: true).scaleEffect(M.pop(t, 0.05))
             shot(2.3, 4, x: 0, y: 0, r: 44, up: -1)
         }
         .position(x: 195, y: 220)
@@ -217,7 +217,7 @@ private struct FConnect: View {
             // 結果の カード
             let c = M.pop(t, 1.05, 0.4)
             HStack(spacing: 12) {
-                IAvatar(name: "ゆ", i: 1, d: 46)
+                IAvatar(name: String(localized: "ゆ"), i: 1, d: 46)
                 VStack(alignment: .leading, spacing: 2) { Text("ゆい").font(Typo.ui(800, 16)).foregroundStyle(.white); Text("@yui_k").font(Typo.label(12)).foregroundStyle(.white.opacity(0.55)) }
                 Spacer()
                 let ok = t >= 2.0
@@ -238,7 +238,7 @@ private struct FConnect: View {
                     let u = M.clamp((t - 2.7 - 0.25 * Double(n)) / 0.7)
                     Circle().stroke(lime.opacity(t >= 2.7 + 0.25 * Double(n) ? 0.8 * (1 - u) : 0), lineWidth: 3).frame(width: 88, height: 88).scaleEffect(1 + 0.9 * u)
                 }
-                IAvatar(name: "ゆ", i: 0, d: 88, ring: true)
+                IAvatar(name: String(localized: "ゆ"), i: 0, d: 88, ring: true)
             }.position(x: 195, y: 372)
         }
     }
@@ -300,7 +300,7 @@ private struct TPrint: View {
 
 private struct TBoard: View {
     let t: Double
-    private let names = ["ゆい", "れな", "そら", "みお", "ここ", "りく"]
+    private let names = [String(localized: "ゆい"), String(localized: "れな"), String(localized: "そら"), String(localized: "みお"), String(localized: "ここ"), String(localized: "りく")]
     // 座席の 中心(4列 × 2段 ・ 通路)
     private func seat(_ i: Int) -> CGPoint {
         let col = i % 4, row = i / 4
@@ -312,7 +312,7 @@ private struct TBoard: View {
         ZStack {
             // v148 S7:招待の バナー。左右 16pt の 中に 収める(はみ出さない)。長い リンクは 見せず「Tripの招待 · れなから」
             HStack(spacing: 10) {
-                IAvatar(name: "れ", i: 1, d: 38)
+                IAvatar(name: String(localized: "れ"), i: 1, d: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Tripの招待").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1)
                     Text("れなから").font(Typo.ui(600, 11)).foregroundStyle(Color(hex: "A3A3AB")).lineLimit(1)
@@ -351,7 +351,7 @@ private struct TShare: View {
     var body: some View {
         let drops = (0..<6).filter { t >= 0.5 + 0.4 * Double($0) + 0.4 }.count
         ZStack {
-            HStack(spacing: 10) { ForEach(0..<5, id: \.self) { i in IAvatar(name: ["ゆ", "れ", "そ", "み", "こ"][i], i: i, d: 44).scaleEffect(M.pop(t, 0.05 * Double(i))) } }.position(x: 195, y: 36)
+            HStack(spacing: 10) { ForEach(0..<5, id: \.self) { i in IAvatar(name: [String(localized: "ゆ"), String(localized: "れ"), String(localized: "そ"), String(localized: "み"), String(localized: "こ")][i], i: i, d: 44).scaleEffect(M.pop(t, 0.05 * Double(i))) } }.position(x: 195, y: 36)
             VStack(spacing: 0) {
                 Text("\(23 - drops)").font(Typo.title(128, italic: true)).foregroundStyle(lime).contentTransition(.numericText(countsDown: true)).frame(height: 130)
                 Text("LEFT TODAY").font(Typo.label(10)).tracking(3).foregroundStyle(.white.opacity(0.6))

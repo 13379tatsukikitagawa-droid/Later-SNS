@@ -11,10 +11,10 @@ enum HelpRulesV143 {
 
     /// よくある 質問(開くと 答え)。報告の 扱いの 「何時間以内」は まだ 決まって いない ので 書かない
     static let faq: [Item] = [
-        .init(id: 0, q: "どうして、すぐに見られないの?", a: LTCopy.faqWaitA),     // 段階7(F-Z-06):撮るとひらく ・ 24:00の 決まり
-        .init(id: 1, q: "のせた写真を消したい", a: "プロフィールのカレンダーで日をひらいて消せます。友だちがいる時は、Homeの「あなたのきのう」からも消せます。"),
-        .init(id: 2, q: "Tripに、あとから人を追加したい", a: "Tripの右上のQRを見せるか、「追加」からリンクを送ります。QRは、Tripごとにちがいます。"),
-        .init(id: 3, q: "いやな写真やメッセージがある", a: "投稿の「…」から報告できます。Lattagのチームが確認します。ブロックすると、おたがいの写真が見えなくなります。"),
+        .init(id: 0, q: String(localized: "どうして、すぐに見られないの?"), a: LTCopy.faqWaitA),     // 段階7(F-Z-06):撮るとひらく ・ 24:00の 決まり
+        .init(id: 1, q: String(localized: "のせた写真を消したい"), a: String(localized: "プロフィールのカレンダーで日をひらいて消せます。友だちがいる時は、Homeの「あなたのきのう」からも消せます。")),
+        .init(id: 2, q: String(localized: "Tripに、あとから人を追加したい"), a: String(localized: "Tripの右上のQRを見せるか、「追加」からリンクを送ります。QRは、Tripごとにちがいます。")),
+        .init(id: 3, q: String(localized: "いやな写真やメッセージがある"), a: String(localized: "投稿の「…」から報告できます。Lattagのチームが確認します。ブロックすると、おたがいの写真が見えなくなります。")),
     ]
 }
 
@@ -100,7 +100,7 @@ struct SettingsV143Sheet: View {
                     row(LTCopy.s59SettingsWidget, LTCopy.s59SettingsWidgetSub) { LTHaptics.play(.sheet); showsWidgets = true }
                         .accessibilityIdentifier("settings.widgets")
                     divider
-                    row("場所", "写真につける場所の、いつもの設定") { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
+                    row(String(localized: "場所"), String(localized: "写真につける場所の、いつもの設定")) { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
                 }.padding(.top, 14)
                 if SocialBackend.isAPI {
                     group {
@@ -119,18 +119,18 @@ struct SettingsV143Sheet: View {
                         .accessibilityIdentifier("settings.blocked")
                     divider
                     if SocialBackend.isAPI {                                   // F-G-03:すぐ友だちの リンクを 止めて 作りなおす(確かめて から)
-                        row(InviteRegenRulesV170.rowTitle, regenBusy ? InviteRegenRulesV170.busyNote : "前のリンクは使えなくなります") { guard !regenBusy else { return }; LTHaptics.play(.warning); confirmRegen = true }
+                        row(InviteRegenRulesV170.rowTitle, regenBusy ? InviteRegenRulesV170.busyNote : String(localized: "前のリンクは使えなくなります")) { guard !regenBusy else { return }; LTHaptics.play(.warning); confirmRegen = true }
                         divider
                     }
-                    row("困ったときは", "よくある質問") { LTHaptics.play(.sheet); showsHelp = true }
+                    row(String(localized: "困ったときは"), String(localized: "よくある質問")) { LTHaptics.play(.sheet); showsHelp = true }
                     divider
                     row(LTCopy.s50ContactRow, LTCopy.s50ContactRowSub) { LTHaptics.play(.sheet); showsContact = true }   // 段階50(審査 1.2):アプリの 中の 問い合わせ先
                         .accessibilityIdentifier("settings.contact")
                 }.padding(.top, 14)
                 group {
-                    row("利用規約", nil) { LTHaptics.play(.sheet); legal = .terms }
+                    row(String(localized: "利用規約"), nil) { LTHaptics.play(.sheet); legal = .terms }
                     divider
-                    row("プライバシー", nil) { LTHaptics.play(.sheet); legal = .privacy }
+                    row(String(localized: "プライバシー"), nil) { LTHaptics.play(.sheet); legal = .privacy }
                     divider
                     HStack {
                         Text("言語").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)

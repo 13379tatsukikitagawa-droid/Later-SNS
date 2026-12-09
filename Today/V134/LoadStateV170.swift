@@ -6,8 +6,8 @@ internal import Combine
 // ・失敗(nil)は「まだありません」と 言わない。前に 読めた 分を のこして 上に 小さく「読みこめませんでした」［もう一度］
 // ・電波なしは Home の いちばん 上に「オフライン・〇時〇分の分」(VoiceOver にも 1回 読む)。もどったら 自動で 取りなおす
 enum LoadStateRulesV170 {
-    static let failedTitle = "読みこめませんでした"
-    static let retry = "もう一度"
+    static let failedTitle = String(localized: "読みこめませんでした")
+    static let retry = String(localized: "もう一度")
 
     /// 失敗した 時は 前に 読めた 分を のこす(空で 上書きしない)。失敗の しるしは failed
     static func merge<T: Equatable>(previous: T?, result: T?) -> (value: T?, failed: Bool) {
@@ -23,9 +23,9 @@ enum LoadStateRulesV170 {
 
     /// 「オフライン・12:05時点」。時刻は 画面の 中身を 最後に 読めた 時刻(FriendFeedStore.lastUpdated)。分からなければ「オフライン」だけ
     static func offlineLine(asOf: Date?, calendar: Calendar = .current) -> String {
-        guard let asOf else { return "オフライン" }
+        guard let asOf else { return String(localized: "オフライン") }
         let c = calendar.dateComponents([.hour, .minute], from: asOf)
-        return "オフライン・\(c.hour ?? 0):\(String(format: "%02d", c.minute ?? 0))時点"
+        return String(localized: "オフライン・\(c.hour ?? 0):\(String(format: "%02d", c.minute ?? 0))時点")
     }
 }
 

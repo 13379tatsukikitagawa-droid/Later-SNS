@@ -4,17 +4,9 @@ import UIKit
 /// アプリの 言語(日本語 / English)。切りかえは iOS の「設定 > Later > 言語」で 行う(Apple 標準)。
 /// 日本語・英語 以外の 端末は 英語(開発言語 = English)。
 enum AppLanguage {
-    /// いま 使っている 言語が 英語か
-    /// v144 F1-5:画面の 文言は ほとんど 日本語。端末の 優先言語の 先頭が 英語でも、日本語が 一覧に 入って いる 人には 日本語で 出す
-    /// (英語が 先頭で 日本語が 一覧に ない 人だけ 英語)。お題や 場所が 英語の まま 出て 画面が まざる 問題の 直し
-    static var isEnglish: Bool {
-        isEnglish(preferred: Locale.preferredLanguages, bundle: Bundle.main.preferredLocalizations)
-    }
-
-    static func isEnglish(preferred: [String], bundle: [String]) -> Bool {
-        if preferred.contains(where: { $0.lowercased().hasPrefix("ja") }) { return false }
-        return (bundle.first ?? preferred.first ?? "en").lowercased().hasPrefix("en")
-    }
+    /// いま 使っている 言語が 英語か。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語)と 同じ(LTLang)。
+    /// Localizable.xcstrings の 文 ・ LTCopy の 表 ・ お題 ・ 場所の 名前が いつも 同じ 言語に なる(画面が まざらない)
+    static var isEnglish: Bool { LTLang.isEnglish }
 
     /// 設定の 行に 出す 名前(どちらの 言語でも 同じ 形)
     static var currentName: String { isEnglish ? "English" : "日本語" }

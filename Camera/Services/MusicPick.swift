@@ -138,7 +138,7 @@ nonisolated enum MusicLink {
         if let id = appleSongID(from: url), let song = await AppleMusicCatalog.song(id: id) {
             return song
         }
-        return MusicPick(title: "曲をきいてみる", artist: "Apple Music", artworkURL: nil, link: url.absoluteString, service: service)
+        return MusicPick(title: String(localized: "曲をきいてみる"), artist: "Apple Music", artworkURL: nil, link: url.absoluteString, service: service)
     }
 }
 

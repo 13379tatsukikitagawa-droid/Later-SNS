@@ -336,7 +336,7 @@ struct ZeroEnvelopeLayerV172: View {
     private func address(w: CGFloat, h: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8 * k) {
             line(LTCopy.zeroEnvelopeFrom) {
-                Text(name.isEmpty ? "じぶん" : name).font(LTFont.fixed(Self.nameSize(k), weight: .bold)).tracking(-0.2)
+                Text(name.isEmpty ? String(localized: "じぶん") : name).font(LTFont.fixed(Self.nameSize(k), weight: .bold)).tracking(-0.2)
                     .foregroundStyle(LTColor.chekiInkV169)
             }
             line(LTCopy.zeroEnvelopeTo) {

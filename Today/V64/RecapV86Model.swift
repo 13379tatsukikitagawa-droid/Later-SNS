@@ -129,7 +129,7 @@ enum RecapRules {
         let s = weekStart(of: now, cal)
         let n = (cal.dateComponents([.day], from: s, to: cal.startOfDay(for: now)).day ?? 0) + 1
         let left = 7 - n
-        return (n, left, left == 0 ? "あした9:00にできる" : "月曜9:00にできる")
+        return (n, left, left == 0 ? String(localized: "あした9:00にできる") : String(localized: "月曜9:00にできる"))
     }
 
     /// 次に つくる 時刻(ローカル通知の 予約 用):次の 月曜 9:00

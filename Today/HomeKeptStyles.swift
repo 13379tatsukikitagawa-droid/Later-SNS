@@ -168,8 +168,8 @@ struct GroupAddSheet: View {
     static func remainingText(groupCount: Int) -> String {
         let max = GroupMembershipPolicy.maxGroupsPerUser
         return groupCount >= max
-            ? "\(max)個まで入れます。どれかを退出すると、追加できます。"
-            : "あと\(max - groupCount)個、入れます"
+            ? String(localized: "\(max)個まで入れます。どれかを退出すると、追加できます。")
+            : String(localized: "あと\(max - groupCount)個、入れます")
     }
 
     var body: some View {
@@ -204,7 +204,7 @@ struct GroupAddSheet: View {
     /// つくる(主役・1番目):左に夕やけの丸と白い「+」
     private var createButton: some View {
         Button(action: onCreate) {
-            row(title: "つくる", note: "4〜8人のグループ", titleColor: colors.primaryText, noteColor: colors.primaryNote, chevron: colors.primaryText) {
+            row(title: String(localized: "つくる"), note: String(localized: "4〜8人のグループ"), titleColor: colors.primaryText, noteColor: colors.primaryNote, chevron: colors.primaryText) {
                 Circle()
                     .fill(LinearGradient(colors: GroupAddColors.sunset, startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay(Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(colors.plus))
@@ -220,7 +220,7 @@ struct GroupAddSheet: View {
     /// 参加する(脇役・2番目):白い面に 1.5pt のふち。左の丸は うすい灰色に QR
     private var joinButton: some View {
         Button(action: onJoin) {
-            row(title: "参加する", note: "パスワード・QR・リンクで入る", titleColor: colors.secondaryText, noteColor: colors.note, chevron: colors.note) {
+            row(title: String(localized: "参加する"), note: String(localized: "パスワード・QR・リンクで入る"), titleColor: colors.secondaryText, noteColor: colors.note, chevron: colors.note) {
                 Circle()
                     .fill(colors.secondaryIconBg)
                     .overlay(Image(systemName: "qrcode").font(.system(size: 18, weight: .medium)).foregroundStyle(colors.secondaryIcon))

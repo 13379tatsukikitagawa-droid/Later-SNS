@@ -13,12 +13,12 @@ internal import Combine
 
 enum TagDictionary {
     static let emotions = [
-        "ねむい", "わくわく", "ほっとした", "ぼんやり", "がんばった", "しあわせ",
-        "だるい", "そわそわ", "さみしい", "むねがいっぱい", "ごきげん", "もやもや",
-        "たのしい", "おだやか", "きんちょう", "めんどう", "ふわふわ", "じーん", "ときめき"
+        String(localized: "ねむい"), String(localized: "わくわく"), String(localized: "ほっとした"), String(localized: "ぼんやり"), String(localized: "がんばった"), String(localized: "しあわせ"),
+        String(localized: "だるい"), String(localized: "そわそわ"), String(localized: "さみしい"), String(localized: "むねがいっぱい"), String(localized: "ごきげん"), String(localized: "もやもや"),
+        String(localized: "たのしい"), String(localized: "おだやか"), String(localized: "きんちょう"), String(localized: "めんどう"), String(localized: "ふわふわ"), String(localized: "じーん"), String(localized: "ときめき")
     ]
     /// 場面ことば(5〜6こ。増やしすぎない)
-    static let scenes = ["朝", "散歩", "コーヒー", "電車", "ごはん", "夕方"]
+    static let scenes = [String(localized: "朝"), String(localized: "散歩"), String(localized: "コーヒー"), String(localized: "電車"), String(localized: "ごはん"), String(localized: "夕方")]
 
     static var all: [String] { emotions + scenes }
 
@@ -34,26 +34,26 @@ enum TagDictionary {
 /// (「きもい」ではなく「きもかわ」のように、やさしい形にする)。値には「#」を入れない(表示で つける)
 enum TagWords {
     static let row1 = [
-        "エモい", "空", "ぴえん", "優勝", "散歩", "雨の日", "きもかわ", "夕焼け", "やばい",
-        "放課後", "ごはん", "ねむい", "部活", "帰り道", "コーヒー", "テスト前", "いい匂い",
+        String(localized: "エモい"), String(localized: "空"), String(localized: "ぴえん"), String(localized: "優勝"), String(localized: "散歩"), String(localized: "雨の日"), String(localized: "きもかわ"), String(localized: "夕焼け"), String(localized: "やばい"),
+        String(localized: "放課後"), String(localized: "ごはん"), String(localized: "ねむい"), String(localized: "部活"), String(localized: "帰り道"), String(localized: "コーヒー"), String(localized: "テスト前"), String(localized: "いい匂い"),
     ]
     static let row2 = [
-        "チル", "尊い", "ガチ", "推ししか勝たん", "しんどい", "映え", "あざとい", "草", "まじむり",
-        "ちょうどいい", "神", "わかる", "ウケる", "沼", "いとおかし", "ハピ", "ばえ",
+        String(localized: "チル"), String(localized: "尊い"), String(localized: "ガチ"), String(localized: "推ししか勝たん"), String(localized: "しんどい"), String(localized: "映え"), String(localized: "あざとい"), String(localized: "草"), String(localized: "まじむり"),
+        String(localized: "ちょうどいい"), String(localized: "神"), String(localized: "わかる"), String(localized: "ウケる"), String(localized: "沼"), String(localized: "いとおかし"), String(localized: "ハピ"), String(localized: "ばえ"),
     ]
     static var all: Set<String> { Set(row1 + row2) }
 
     // v143:#設定の 3段(感情の ことば / 場面 / 時間や 場所)。値に「#」は 入れない・10文字まで
     static let feelings = [
-        "エモい", "しあわせ", "ぴえん", "最高", "つかれた", "ねむい", "わくわく", "ほっとした", "ぼんやり", "がんばった",
-        "チル", "尊い", "しんどい", "ごきげん", "そわそわ", "おだやか", "ときめき", "じーん",
+        String(localized: "エモい"), String(localized: "しあわせ"), String(localized: "ぴえん"), String(localized: "最高"), String(localized: "つかれた"), String(localized: "ねむい"), String(localized: "わくわく"), String(localized: "ほっとした"), String(localized: "ぼんやり"), String(localized: "がんばった"),
+        String(localized: "チル"), String(localized: "尊い"), String(localized: "しんどい"), String(localized: "ごきげん"), String(localized: "そわそわ"), String(localized: "おだやか"), String(localized: "ときめき"), String(localized: "じーん"),
     ]
     static let scenes = [
-        "帰り道", "放課後", "雨上がり", "電車", "教室", "コンビニ", "バイト", "推し活", "部活", "ごはん", "コーヒー",
-        "散歩", "テスト前", "ライブ", "ひとり時間", "おやつ",
+        String(localized: "帰り道"), String(localized: "放課後"), String(localized: "雨上がり"), String(localized: "電車"), String(localized: "教室"), String(localized: "コンビニ"), String(localized: "バイト"), String(localized: "推し活"), String(localized: "部活"), String(localized: "ごはん"), String(localized: "コーヒー"),
+        String(localized: "散歩"), String(localized: "テスト前"), String(localized: "ライブ"), String(localized: "ひとり時間"), String(localized: "おやつ"),
     ]
     static let whenWhere = [
-        "朝", "昼休み", "夕方", "夜", "深夜", "週末", "休みの日", "海", "公園", "駅", "家", "カフェ", "学校", "屋上", "雨の日", "夕焼け",
+        String(localized: "朝"), String(localized: "昼休み"), String(localized: "夕方"), String(localized: "夜"), String(localized: "深夜"), String(localized: "週末"), String(localized: "休みの日"), String(localized: "海"), String(localized: "公園"), String(localized: "駅"), String(localized: "家"), String(localized: "カフェ"), String(localized: "学校"), String(localized: "屋上"), String(localized: "雨の日"), String(localized: "夕焼け"),
     ]
 
     /// 3段を つくる(v143:感情の ことば / 場面 / 時間や 場所)。毎回 少し ならびを かえる。
@@ -219,7 +219,7 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
         guard let location = locations.last else { return }
         Task { @MainActor [weak self] in
             // v144 F1-5:日本語の 端末では 日本語で(「目黒区」)。英語の 端末では 英語。区・市・町・村までで、都道府県は 出さない
-            let locale = Locale(identifier: AppLanguage.isEnglish ? "en_US" : "ja_JP")
+            let locale = LTLang.locale
             self?.geocoder.reverseGeocodeLocation(location, preferredLocale: locale) { placemarks, error in
                 guard error == nil, let placemark = placemarks?.first else { return }
                 let name = CapturePlaceNaming.cityName(locality: placemark.locality, subLocality: placemark.subLocality,

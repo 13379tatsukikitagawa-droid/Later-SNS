@@ -96,20 +96,20 @@ enum EmailSignInFailure: Equatable {
 
     var title: String {
         switch self {
-        case .network, .tooManyRequests, .providerDisabled, .invalidEmail, .other: return "送れませんでした。"
-        case .expiredLink, .missingEmail: return "確かめられませんでした。"
+        case .network, .tooManyRequests, .providerDisabled, .invalidEmail, .other: return String(localized: "送れませんでした。")
+        case .expiredLink, .missingEmail: return String(localized: "確かめられませんでした。")
         }
     }
 
     var message: String {
         switch self {
-        case .network: return "通信を確かめて、\nもう一度ためしてください。"
-        case .expiredLink: return "リンクの期限が切れています。\nもう一度、送ってください。"
-        case .missingEmail: return "同じアドレスを、\nもう一度入れてください。"
-        case .tooManyRequests: return "しばらくしてから、\nもう一度ためしてください。"
-        case .providerDisabled: return "この方法は、今は使えません。\n開発者にお知らせください。"
-        case .invalidEmail: return "メールアドレスの形を、\n確かめてください。"
-        case .other: return "もう一度、\nためしてください。"
+        case .network: return String(localized: "通信を確かめて、\nもう一度ためしてください。")
+        case .expiredLink: return String(localized: "リンクの期限が切れています。\nもう一度、送ってください。")
+        case .missingEmail: return String(localized: "同じアドレスを、\nもう一度入れてください。")
+        case .tooManyRequests: return String(localized: "しばらくしてから、\nもう一度ためしてください。")
+        case .providerDisabled: return String(localized: "この方法は、今は使えません。\n開発者にお知らせください。")
+        case .invalidEmail: return String(localized: "メールアドレスの形を、\n確かめてください。")
+        case .other: return String(localized: "もう一度、\nためしてください。")
         }
     }
 
@@ -136,39 +136,39 @@ enum OnboardingCopy {
     /// 「自分を表すタグ」の候補(初回設定④とプロフィールの編集で使う)。一覧は SelfTagCatalog で差し替える
     static var selfTagCandidates: [String] { SelfTagCatalog.candidates }
     // ④
-    static let tagsTitle = "あなたを3つのタグで\n表すと、何ですか。"
-    static let tagsSub = "プロフィールに表示されます。\nあとから変えられます。"
-    static let tagAddTitle = "タグを\n追加してください。"
-    static let tagAddSub = "1〜12文字。空白は使えません。"
+    static let tagsTitle = String(localized: "あなたを3つのタグで\n表すと、何ですか。")
+    static let tagsSub = String(localized: "プロフィールに表示されます。\nあとから変えられます。")
+    static let tagAddTitle = String(localized: "タグを\n追加してください。")
+    static let tagAddSub = String(localized: "1〜12文字。空白は使えません。")
     // ①
-    static let accountTitle = "今日を撮ると、\nみんなの昨日がひらく。"
-    static let accountSub = "1日1枚。7日で消える、\n友だちとだけの写真アプリ。"
+    static let accountTitle = String(localized: "今日を撮ると、\nみんなの昨日がひらく。")
+    static let accountSub = String(localized: "1日1枚。7日で消える、\n友だちとだけの写真アプリ。")
     // ②
-    static let nameTitle = "ニックネームを\n決めてください。"
-    static let nameSub = "本名でなくて大丈夫です。\nあとから変えられます。"
+    static let nameTitle = String(localized: "ニックネームを\n決めてください。")
+    static let nameSub = String(localized: "本名でなくて大丈夫です。\nあとから変えられます。")
     // ③
-    static let dayTitle = "Lattagの一日"
-    static func daySub(name: String) -> String { "\(name)さんの一日は、こう流れます。" }
+    static let dayTitle = String(localized: "Lattagの一日")
+    static func daySub(name: String) -> String { String(localized: "\(name)さんの一日は、こう流れます。") }
     // ④(数字は出典から切り離さない。根拠が確認できる表現にだけ変える)
-    static let quietTitle = "比べてしまうのは、\n仕組みの問題です。"
-    static let quietStat = "約3人に1人"
-    static let quietStatBody = "体に悩んだことのある10代の女性が、\nInstagramによって悩みが悪化したと\n答えました。"
-    static let quietSource = "出典:Facebook社内調査(Instagram)2021年\nWSJ報道・米議会提出資料"
-    static let quietAnswer = "Lattagには、\nいいねもフォロワー数もありません。"
+    static let quietTitle = String(localized: "比べてしまうのは、\n仕組みの問題です。")
+    static let quietStat = String(localized: "約3人に1人")
+    static let quietStatBody = String(localized: "体に悩んだことのある10代の女性が、\nInstagramによって悩みが悪化したと\n答えました。")
+    static let quietSource = String(localized: "出典:Facebook社内調査(Instagram)2021年\nWSJ報道・米議会提出資料")
+    static let quietAnswer = String(localized: "Lattagには、\nいいねもフォロワー数もありません。")
     // ⑤
-    static let photoTitle = "あなたを表す1枚を\n撮ってください。"
-    static let photoSub = "景色でも、手元でも大丈夫です。\n翌朝9:00まで、あなたにも見えません。"
+    static let photoTitle = String(localized: "あなたを表す1枚を\n撮ってください。")
+    static let photoSub = String(localized: "景色でも、手元でも大丈夫です。\n翌朝9:00まで、あなたにも見えません。")
     // ⑥
-    static let notifyTitle = "預けました。"
-    static let notifySub = "写真は、明日の朝9:00に現像されます。"
-    static let notifySkippedTitle = "準備ができました。"
-    static let notifySkippedSub = "プロフィールの写真は、あとから撮れます。"
-    static let notifyNote = "毎朝9:00に、このようにお知らせします。"
+    static let notifyTitle = String(localized: "預けました。")
+    static let notifySub = String(localized: "写真は、明日の朝9:00に現像されます。")
+    static let notifySkippedTitle = String(localized: "準備ができました。")
+    static let notifySkippedSub = String(localized: "プロフィールの写真は、あとから撮れます。")
+    static let notifyNote = String(localized: "毎朝9:00に、このようにお知らせします。")
 
     /// 毎朝9:00の通知の本文(⑥の見本カードも、この定数を使う)
-    static let dailyNotificationBody = "9:00になりました。今日を撮れます。"
+    static let dailyNotificationBody = String(localized: "9:00になりました。今日を撮れます。")
 
-    static let appleSignInFailed = "Appleでのサインインができませんでした。もう一度ためしてください。"
+    static let appleSignInFailed = String(localized: "Appleでのサインインができませんでした。もう一度ためしてください。")
 }
 
 // MARK: - 入力ルール
@@ -383,5 +383,5 @@ enum ProfilePhotoDevelopment {
 /// 「自分を表すタグ」の候補の一覧。今は固定。あとでサーバーなどから差し替えられるよう、ここに分けておく。
 /// (撮影時のハッシュタグとは別物)
 enum SelfTagCatalog {
-    static let candidates = ["朝型", "夜型", "散歩", "コーヒー", "音楽", "本", "猫", "ひとり時間", "空", "映画", "料理", "運動"]
+    static let candidates = [String(localized: "朝型"), String(localized: "夜型"), String(localized: "散歩"), String(localized: "コーヒー"), String(localized: "音楽"), String(localized: "本"), String(localized: "猫"), String(localized: "ひとり時間"), String(localized: "空"), String(localized: "映画"), String(localized: "料理"), String(localized: "運動")]
 }

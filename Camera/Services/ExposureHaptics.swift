@@ -339,9 +339,9 @@ enum AppHapticsSetting {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .strong: return "しっかり"
-            case .normal: return "ひかえめ"
-            case .off: return "オフ"
+            case .strong: return String(localized: "しっかり")
+            case .normal: return String(localized: "ひかえめ")
+            case .off: return String(localized: "オフ")
             }
         }
         /// 強さの倍率

@@ -92,7 +92,7 @@ struct FriendProfileV147View: View {
                         }
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
-                        SectionHeadV148(title: "Pinned", note: "友だちだけ")
+                        SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
                         pinsArea(p)
                     }
                     .padding(.bottom, 84)
@@ -143,7 +143,7 @@ struct FriendProfileV147View: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topLeading) {
-            CoverGlassButtonV161(symbol: "chevron.left", label: "もどる") { Haptics.play(.tick); onClose() }
+            CoverGlassButtonV161(symbol: "chevron.left", label: String(localized: "もどる")) { Haptics.play(.tick); onClose() }
                 .padding(.horizontal, 16).padding(.top, 2)
         }
         .animation(.easeOut(duration: 0.25), value: loadFailed)
@@ -317,7 +317,7 @@ struct FriendProfileV147View: View {
             if scrolled {
                 Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
                     .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("もどる")
-            } else { CoverGlassButtonV161(symbol: "chevron.left", label: "もどる") { LTHaptics.play(.tap); onClose() } }
+            } else { CoverGlassButtonV161(symbol: "chevron.left", label: String(localized: "もどる")) { LTHaptics.play(.tap); onClose() } }
             Spacer()
             if scrolled {
                 if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
@@ -326,7 +326,7 @@ struct FriendProfileV147View: View {
             if scrolled {
                 Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
                     .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("そのほか")
-            } else { CoverGlassButtonV161(symbol: "ellipsis", label: "そのほか") { LTHaptics.play(.sheet); showMenu = true } }
+            } else { CoverGlassButtonV161(symbol: "ellipsis", label: String(localized: "そのほか")) { LTHaptics.play(.sheet); showMenu = true } }
         }
         .foregroundStyle(LTColor.ink)
         .padding(.horizontal, 16).padding(.top, 2)
@@ -394,11 +394,11 @@ struct FriendMenuSheetV147: View {
                 Spacer()
             }
             VStack(spacing: 0) {
-                if person.isFriend { row("person.badge.minus", "友だちをやめる", "相手には知らされません", red: false) { ask = .unfriend } }
+                if person.isFriend { row("person.badge.minus", String(localized: "友だちをやめる"), String(localized: "相手には知らされません"), red: false) { ask = .unfriend } }
                 if let onUnfollow { row("person.badge.minus", LTCopy.publicUnfollowButton, LTCopy.publicUnfollowNote, red: false) { dismiss(); onUnfollow() } }
-                if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? "ミュートをやめる" : "ミュート", "Homeに写真が出なくなります。相手には知らされません", red: false) { dismiss(); onMute() } }
-                row("flag", "報告する", "Lattagのチームが確認します", red: true) { dismiss(); onReport() }
-                row("nosign", "ブロック", "友だちから外れて、おたがいの写真が見えなくなります", red: true) { ask = .block }
+                if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? String(localized: "ミュートをやめる") : String(localized: "ミュート"), String(localized: "Homeに写真が出なくなります。相手には知らされません"), red: false) { dismiss(); onMute() } }
+                row("flag", String(localized: "報告する"), String(localized: "Lattagのチームが確認します"), red: true) { dismiss(); onReport() }
+                row("nosign", String(localized: "ブロック"), String(localized: "友だちから外れて、おたがいの写真が見えなくなります"), red: true) { ask = .block }
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
             Button("やめる") { dismiss() }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)

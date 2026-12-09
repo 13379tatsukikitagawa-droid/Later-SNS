@@ -29,9 +29,9 @@ struct EmptyYesterdayView: View {
     static func copy(_ kind: Kind) -> Copy {
         switch kind {
         case .everyone:
-            return Copy(kicker: "YESTERDAY・0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
+            return Copy(kicker: String(localized: "YESTERDAY・0 LIGHTS"), title: String(localized: "昨日の写真は\nありません。"), body: String(localized: "グループの誰も、撮っていない日でした。"))
         case .mine:
-            return Copy(kicker: "YOU・0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
+            return Copy(kicker: String(localized: "YOU・0 LIGHTS"), title: String(localized: "昨日は\n撮っていません。"), body: String(localized: "自分の写真は、ありませんでした。"))
         }
     }
 
@@ -114,7 +114,7 @@ struct EmptyYesterdayView: View {
     private var destinationButton: some View {
         switch kind {
         case .mine where everyoneHasPhotos:
-            pillButton("みんなの昨日を見る ›", enabled: true) {
+            pillButton(String(localized: "みんなの昨日を見る ›"), enabled: true) {
                 haptics.playTransient(intensity: 0.3, sharpness: 0.4)
                 onSeeEveryone()
             }

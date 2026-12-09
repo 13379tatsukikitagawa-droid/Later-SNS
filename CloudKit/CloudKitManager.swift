@@ -321,7 +321,7 @@ final class CloudKitManager: NSObject {
         guard fetchOne(LaterGroup.self, { $0.ckRecordName == recordName }) == nil else { return }
         guard let id = UUID(uuidString: recordName) else { return }
 
-        let name = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? "グループ"
+        let name = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? String(localized: "グループ")
         let placeholder = LaterGroup(name: name)
         placeholder.id = id
         placeholder.ckRecordName = recordName

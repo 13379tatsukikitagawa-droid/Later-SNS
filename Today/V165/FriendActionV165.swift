@@ -10,7 +10,7 @@ import SwiftUI
 
 enum FriendActionV165 {
     /// 送れなかった 時の 1行(DESIGN_SPEC 7.6「送れない」)
-    static let failedText = "送れませんでした"
+    static let failedText = String(localized: "送れませんでした")
 }
 
 /// 押してから 返事までの 動き。画面から 切りはなして テストする(LaterTests/Stage02FixesTests)

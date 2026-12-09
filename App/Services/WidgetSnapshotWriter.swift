@@ -68,7 +68,7 @@ enum WidgetSnapshotWriter {
             guard !list.isEmpty else { return nil }
             var names: [String] = []
             for p in list {
-                let n = p.authorNameCache ?? p.owner?.name ?? "だれか"
+                let n = p.authorNameCache ?? p.owner?.name ?? String(localized: "だれか")
                 if !names.contains(n) { names.append(n) }
             }
             let tags = Dictionary(grouping: list.compactMap(\.tags.first), by: { $0 }).max { $0.value.count < $1.value.count }?.key
@@ -99,7 +99,7 @@ enum WidgetSnapshotWriter {
             for p in prevPhotos.suffix(photoCap) where !p.imageData.isEmpty {
                 let name = "y_\(stableHash(p.dedupeKey)).jpg"
                 jobs.append(.init(name: name, data: p.imageData, kind: .thumb(300)))
-                yPhotos.append(YPhoto(uid: author(p) ?? "", name: p.authorNameCache ?? p.owner?.name ?? "だれか", time: df.string(from: p.captureDate), tag: p.tags.first, thumb: name))
+                yPhotos.append(YPhoto(uid: author(p) ?? "", name: p.authorNameCache ?? p.owner?.name ?? String(localized: "だれか"), time: df.string(from: p.captureDate), tag: p.tags.first, thumb: name))
             }
         }
 
@@ -137,7 +137,7 @@ enum WidgetSnapshotWriter {
                 cover = "t_\(stableHash(g.id.uuidString + "#\(data.count)")).jpg"
                 jobs.append(.init(name: cover!, data: data, kind: .thumb(240)))
             }
-            trip = TripSnap(id: g.id.uuidString, title: g.name, sub: "\(sd.string(from: now).uppercased())・\(g.members.count)人", day: day, count: min(total, todays.count), total: total, passNo: Self.passNumber(g.name), filled: Array(0..<min(total, todays.count)), cover: cover)
+            trip = TripSnap(id: g.id.uuidString, title: g.name, sub: String(localized: "\(sd.string(from: now).uppercased())・\(g.members.count)人"), day: day, count: min(total, todays.count), total: total, passNo: Self.passNumber(g.name), filled: Array(0..<min(total, todays.count)), cover: cover)
         }
 
         let snapshot = WidgetSnapshot(

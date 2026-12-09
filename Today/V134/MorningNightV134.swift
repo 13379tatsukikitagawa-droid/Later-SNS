@@ -142,12 +142,12 @@ extension GoodMorningV134 {
                         .padding(2.5).background(Circle().fill(Color.black))
                         .scaleEffect(on ? 1.08 : 1).padding(.trailing, -8)
                 }
-                Text(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: "・") + "がひらいた" : "")
+                Text(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: String(localized: "・")) + String(localized: "がひらいた") : "")
                     .font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 20)
                     .opacity(litWho > 0 ? 1 : 0).animation(.easeOut(duration: 0.3), value: litWho)
             }
             .frame(minHeight: 34).accessibilityElement(children: .ignore)
-            .accessibilityLabel(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: "・") + "がひらいた" : "")
+            .accessibilityLabel(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: String(localized: "・")) + String(localized: "がひらいた") : "")
         }
     }
 }

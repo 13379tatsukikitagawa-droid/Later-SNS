@@ -30,10 +30,15 @@ struct Phase6V143Tests {
 }
 
 struct F1V144Tests {
-    @Test func englishOnlyWhenNoJapaneseInPreferred() {
-        #expect(AppLanguage.isEnglish(preferred: ["en-JP", "ja-JP"], bundle: ["en"]) == false)      // 英語が 先頭でも 日本語が 入って いれば 日本語
-        #expect(AppLanguage.isEnglish(preferred: ["ja-JP"], bundle: ["ja"]) == false)
-        #expect(AppLanguage.isEnglish(preferred: ["en-US"], bundle: ["en"]) == true)
+    /// 英語の 対応が ぜんぶ そろったので、iOS が アプリに えらぶ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)に 合わせる。
+    /// Text の 文(Localizable.xcstrings)も LTCopy も 同じ 決め方なので 画面が まざらない
+    @Test func languageFollowsTheAppLanguageIOSPicks() {
+        #expect(LTLang.isEnglish(preferred: ["ja-JP"]) == false)
+        #expect(LTLang.isEnglish(preferred: ["ja-JP", "en-JP"]) == false)
+        #expect(LTLang.isEnglish(preferred: ["en-JP", "ja-JP"]) == true)        // 英語が 先 = iOS も 英語で 出す
+        #expect(LTLang.isEnglish(preferred: ["en-US"]) == true)
+        #expect(LTLang.isEnglish(preferred: ["fr-FR", "ja-JP"]) == false)       // 日本語と 英語の うち 先に 来る 方
+        #expect(LTLang.isEnglish(preferred: ["fr-FR"]) == true)                 // どちらも 無い = 開発言語(英語)
     }
 
     @Test func cityNameAvoidsPrefecture() {

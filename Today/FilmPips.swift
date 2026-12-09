@@ -18,9 +18,9 @@ struct FilmPips: View {
 
     /// 「のこり 2こま」などの文言(撮影数と夜から決める)
     static func caption(taken: Int, isNight: Bool) -> String {
-        if isNight { return "あしたの朝、あたらしい3こま" }
+        if isNight { return String(localized: "あしたの朝、あたらしい3こま") }
         let remaining = FilmRoll.shotsRemaining(shotsToday: taken)
-        return remaining == 0 ? "今日は、ここまで" : "のこり\(remaining)こま"
+        return remaining == 0 ? String(localized: "今日は、ここまで") : String(localized: "のこり\(remaining)こま")
     }
 
     var body: some View {

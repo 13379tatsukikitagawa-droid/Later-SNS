@@ -29,7 +29,7 @@ enum FriendRequestBridgeV108 {
         let db = container.publicCloudDatabase
 
         let reqInfo = CKSubscription.NotificationInfo()
-        reqInfo.alertBody = "友だち申請がとどきました"
+        reqInfo.alertBody = String(localized: "友だち申請がとどきました")
         reqInfo.soundName = "default"
         reqInfo.shouldSendContentAvailable = true
         let req = CKQuerySubscription(recordType: FriendRequests.requestType,
@@ -39,7 +39,7 @@ enum FriendRequestBridgeV108 {
         req.notificationInfo = reqInfo
 
         let okInfo = CKSubscription.NotificationInfo()
-        okInfo.alertBody = "友だち申請が承認されました"
+        okInfo.alertBody = String(localized: "友だち申請が承認されました")
         okInfo.soundName = "default"
         okInfo.shouldSendContentAvailable = true
         let ok = CKQuerySubscription(recordType: FriendRequests.responseType,

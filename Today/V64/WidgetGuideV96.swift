@@ -13,12 +13,12 @@ enum WidgetGuideV96 {
     /// 見本の データ(画像なし。写真は 灰色の 台紙)
     static func sample(now: Date = Date()) -> WidgetModel {
         let key = LaterDay.key(for: now)
-        let friends = [("れな", "れ", "C8F25A", 3), ("あや", "あ", "9ED8FF", 2), ("そら", "そ", "EE5E9C", 0), ("かい", "か", "F4B942", 1)].map { n, i, c, s in
+        let friends = [(String(localized: "れな"), String(localized: "れ"), "C8F25A", 3), (String(localized: "あや"), String(localized: "あ"), "9ED8FF", 2), (String(localized: "そら"), String(localized: "そ"), "EE5E9C", 0), (String(localized: "かい"), String(localized: "か"), "F4B942", 1)].map { n, i, c, s in
             FriendRing(uid: n, name: n, initial: i, colorHex: c, shotsToday: s, avatar: nil)
         }
         let snap = WidgetSnapshot(dayKey: key, writtenAt: now, shots: 1, limit: 3, shotTimes: [now.addingTimeInterval(-3600)], shotBlurs: [], friends: friends, today: nil,
-                                  yesterday: DaySummary(dayKey: key, people: 4, count: 11, tag: "夕焼け", names: ["れな", "あや", "そら", "かい"]),
-                                  yesterdayPhotos: [], lockedPreviews: [], trip: TripSnap(id: "sample", title: "京都2泊3日", sub: "11/19 THU・3人", day: 2, count: 12, total: 23, passNo: 4065, filled: Array(0..<12), cover: nil),
+                                  yesterday: DaySummary(dayKey: key, people: 4, count: 11, tag: String(localized: "夕焼け"), names: [String(localized: "れな"), String(localized: "あや"), String(localized: "そら"), String(localized: "かい")]),
+                                  yesterdayPhotos: [], lockedPreviews: [], trip: TripSnap(id: "sample", title: String(localized: "京都2泊3日"), sub: String(localized: "11/19 THU・3人"), day: 2, count: 12, total: 23, passNo: 4065, filled: Array(0..<12), cover: nil),
                                   next: nil, myRecordName: nil, myName: "")
         return WidgetModel.make(snap, now: now)
     }

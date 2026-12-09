@@ -75,32 +75,32 @@ enum GroupSharingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notSignedIn: return "iCloudアカウントの情報を取得できませんでした"
-        case .shareURLMissing: return "共有リンクの取得に失敗しました"
-        case .groupFull: return "このグループは満員です(最大\(GroupMembershipPolicy.maxMembersPerGroup)人までのため、これ以上参加できません)"
-        case .tooManyGroups: return "参加・作成できるグループ数の上限(\(GroupMembershipPolicy.maxGroupsPerUser)グループ)に達しています"
+        case .notSignedIn: return String(localized: "iCloudアカウントの情報を取得できませんでした")
+        case .shareURLMissing: return String(localized: "共有リンクの取得に失敗しました")
+        case .groupFull: return String(localized: "このグループは満員です(最大\(GroupMembershipPolicy.maxMembersPerGroup)人までのため、これ以上参加できません)")
+        case .tooManyGroups: return String(localized: "参加・作成できるグループ数の上限(\(GroupMembershipPolicy.maxGroupsPerUser)グループ)に達しています")
         case .acceptFailed(let underlying):
-            guard let underlying else { return "グループへの参加に失敗しました" }
-            return "グループへの参加に失敗しました(\(underlying.localizedDescription))"
-        case .zoneCreationFailed(let underlying): return "グループ領域の作成に失敗しました(\(underlying.localizedDescription))"
+            guard let underlying else { return String(localized: "グループへの参加に失敗しました") }
+            return String(localized: "グループへの参加に失敗しました(\(underlying.localizedDescription))")
+        case .zoneCreationFailed(let underlying): return String(localized: "グループ領域の作成に失敗しました(\(underlying.localizedDescription))")
         case .groupCreationFailed(let underlying, let detail):
-            return Self.describe("グループの作成に失敗しました", underlying: underlying, detail: detail)
+            return Self.describe(String(localized: "グループの作成に失敗しました"), underlying: underlying, detail: detail)
         case .shareCreationFailed(let underlying, let detail):
-            return Self.describe("共有リンクの作成に失敗しました", underlying: underlying, detail: detail)
+            return Self.describe(String(localized: "共有リンクの作成に失敗しました"), underlying: underlying, detail: detail)
         case .deleteFailed(let underlying):
-            return "グループの削除に失敗しました(\(underlying.localizedDescription))"
+            return String(localized: "グループの削除に失敗しました(\(underlying.localizedDescription))")
         case .notHost:
-            return "このTripをおわらせられるのは、作成者だけです"
+            return String(localized: "このTripをおわらせられるのは、作成者だけです")
         case .quotaExceeded(let groupCreatedWithoutImages):
-            let base = "iCloudの容量が不足しているため、画像を保存できません。設定アプリのiCloudストレージ管理から空き容量を確認するか、容量を追加してください。"
+            let base = String(localized: "iCloudの容量が不足しているため、画像を保存できません。設定アプリのiCloudストレージ管理から空き容量を確認するか、容量を追加してください。")
             guard groupCreatedWithoutImages else { return base }
-            return base + "グループ自体は画像なしで作成されました。空き容量を確保できたら、グループの設定から画像を設定し直してください。"
+            return base + String(localized: "グループ自体は画像なしで作成されました。空き容量を確保できたら、グループの設定から画像を設定し直してください。")
         }
     }
 
     private static func describe(_ base: String, underlying: Error, detail: String?) -> String {
         guard let detail else { return "\(base)(\(underlying.localizedDescription))" }
-        return "\(base)(\(underlying.localizedDescription)) — 真因: \(detail)"
+        return String(localized: "\(base)(\(underlying.localizedDescription)) — 真因: \(detail)")
     }
 }
 
@@ -118,7 +118,7 @@ extension GroupSharingError {
 
 /// グループを つくれなかったときの、利用者むけの 短い理由(日本語)。くわしい内容は 長押し(CloudDiagnostics)
 enum GroupCreateFailureText {
-    static let generic = "つくれませんでした。もういちど"
+    static let generic = String(localized: "つくれませんでした。もういちど")
 
     static func reason(for error: Error) -> String {
         if let sharing = error as? GroupSharingError {
@@ -126,7 +126,7 @@ enum GroupCreateFailureText {
             case .notSignedIn:
                 return notSignedIn
             case .tooManyGroups:
-                return "グループは、\(GroupMembershipPolicy.maxGroupsPerUser)個までです。"
+                return String(localized: "グループは、\(GroupMembershipPolicy.maxGroupsPerUser)個までです。")
             case .quotaExceeded:
                 return quota
             case .zoneCreationFailed(let underlying), .groupCreationFailed(let underlying, _), .shareCreationFailed(let underlying, _):
@@ -139,11 +139,11 @@ enum GroupCreateFailureText {
         return reason(forCloudKit: error) ?? generic
     }
 
-    static let notSignedIn = "iCloudにサインインしていません。設定アプリでサインインしてから、もういちど"
-    static let network = "通信できませんでした。つながりをたしかめて、もういちど"
-    static let schema = "サーバー側の設定が足りないため、つくれませんでした(開発者にお知らせください)"
-    static let quota = "iCloudの容量が足りません。空きをつくってから、もういちど"
-    static let busy = "iCloudが混みあっています。少しあとで、もういちど"
+    static let notSignedIn = String(localized: "iCloudにサインインしていません。設定アプリでサインインしてから、もういちど")
+    static let network = String(localized: "通信できませんでした。つながりをたしかめて、もういちど")
+    static let schema = String(localized: "サーバー側の設定が足りないため、つくれませんでした(開発者にお知らせください)")
+    static let quota = String(localized: "iCloudの容量が足りません。空きをつくってから、もういちど")
+    static let busy = String(localized: "iCloudが混みあっています。少しあとで、もういちど")
 
     /// CKError(部分的な失敗の 中身も)から 理由を えらぶ。わからなければ nil
     static func reason(forCloudKit error: Error) -> String? {
@@ -212,7 +212,7 @@ extension Error {
             // os.Loggerは既定で変数の補間内容を"<private>"に伏せてしまい、TestFlightで
             // 原因調査ができなくなるため、privacy: .publicを明示する。
             logger.error("\(details, privacy: .public)")
-            return "\(context)に失敗しました(CKError \(ckError.code.rawValue): \(ckError.localizedDescription))"
+            return String(localized: "\(context)に失敗しました(CKError \(ckError.code.rawValue): \(ckError.localizedDescription))")
         } else {
             logger.error("\(context, privacy: .public): failed with non-CKError: \(String(describing: self), privacy: .public)")
             return localizedDescription

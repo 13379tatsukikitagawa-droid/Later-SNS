@@ -40,7 +40,7 @@ struct TripStyledQR: View {
     var ink = LTColor.limeInk
     var a11yValue: String
 
-    init(text: String, correction: LattagQR.Correction = .h, a11yValue: String = "読みこむと、このTripに参加できる") {
+    init(text: String, correction: LattagQR.Correction = .h, a11yValue: String = String(localized: "読みこむと、このTripに参加できる")) {
         matrix = TripQRMatrix(text, correction: correction)
         self.a11yValue = a11yValue
     }

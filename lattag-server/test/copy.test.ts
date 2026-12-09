@@ -53,6 +53,8 @@ test("アプリの Shared/LTCopy.swift は この 表と 同じ(scripts/gen_copy
   const lit = (s: string) => JSON.stringify(s).slice(1, -1).replace(/\\u([0-9a-fA-F]{4})/g, (_, h: string) => `\\u{${h}}`);
   const missing = entries.filter(([k, v]) => !swift.includes(`"${lit(k)}": "${lit(v)}",`)).map(([k]) => k);
   assert.deepEqual(missing, []);
-  const count = (swift.match(/^ {8}"[^"]+": "/gm) ?? []).length;
+  // 日本語の 表 だけ 数える(あとに 英語の 表 tableEN が 同じ キーで 続く)
+  const jaPart = swift.split("static let tableEN")[0];
+  const count = (jaPart.match(/^ {8}"[^"]+": "/gm) ?? []).length;
   assert.equal(count, entries.length);
 });

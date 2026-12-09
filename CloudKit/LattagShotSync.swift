@@ -290,23 +290,23 @@ enum ShotUploadRules {
     static func waitCause(online: Bool) -> WaitCause { online ? .later : .offline }
 
     /// 今日の フィルムの バー:上の 行(何枚)。小さく なった バーは これ だけ
-    static func pendingTitle(_ n: Int) -> String? { n > 0 ? "\(n)枚、送る準備中" : nil }
+    static func pendingTitle(_ n: Int) -> String? { n > 0 ? String(localized: "\(n)枚、送る準備中") : nil }
     /// 今日の フィルムの バー:下の 行(いつ 送るか)。「電波がもどったら」は 電波が ない 時 だけ(ほかは 本当で ない)
-    static func pendingSub(_ cause: WaitCause) -> String { cause == .offline ? "電波がもどったら送ります" : "少ししたら、もう一度送ります" }
+    static func pendingSub(_ cause: WaitCause) -> String { cause == .offline ? String(localized: "電波がもどったら送ります") : String(localized: "少ししたら、もう一度送ります") }
     /// シート ・ VoiceOver は 1行に つなげる
-    static func pendingLine(_ n: Int, cause: WaitCause) -> String? { pendingTitle(n).map { "\($0)・\(pendingSub(cause))" } }
+    static func pendingLine(_ n: Int, cause: WaitCause) -> String? { pendingTitle(n).map { String(localized: "\($0)・\(pendingSub(cause))") } }
 
     /// 送れなかった 時の 短い 形(せまい バー ・ 理由が 入らない 時)
-    static func dropTitle(_ reasons: [DropReason]) -> String? { reasons.isEmpty ? nil : "\(reasons.count)枚、送れませんでした" }
+    static func dropTitle(_ reasons: [DropReason]) -> String? { reasons.isEmpty ? nil : String(localized: "\(reasons.count)枚、送れませんでした") }
 
     /// 送れなかった 時の 1行(何枚 ・ なぜ。理由が ちがう 時は 数だけ)
     static func dropLine(_ reasons: [DropReason]) -> String? {
         guard let first = reasons.first, let title = dropTitle(reasons) else { return nil }
         guard reasons.allSatisfy({ $0 == first }) else { return title }
         switch first {
-        case .stale: return "\(title)・日をまたいだため"
-        case .lightsOff: return "\(title)・撮れる時間の外だったため"
-        case .dailyLimit: return "\(title)・今日の3枚をこえたため"
+        case .stale: return String(localized: "\(title)・日をまたいだため")
+        case .lightsOff: return String(localized: "\(title)・撮れる時間の外だったため")
+        case .dailyLimit: return String(localized: "\(title)・今日の3枚をこえたため")
         case .rejected: return title
         }
     }

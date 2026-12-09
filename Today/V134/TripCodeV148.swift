@@ -116,17 +116,17 @@ extension Notification.Name {
 enum TripKeyRegenRules {
     enum Outcome: Equatable { case done(String), notOwner, limited, failed }
 
-    static let menuTitle = "コードを作り直す"
-    static let rowTitle = "招待コードを作り直す"
-    static let rowSub = "前のコード・リンク・QRは使えなくなります"
-    static let confirmTitle = "招待コードを作り直しますか?"
-    static let confirmMessage = "前のコード・リンク・QRは使えなくなります。いまのメンバーはそのまま"
-    static let confirmButton = "作り直す"
-    static let doneNote = "新しいコードにしました"
-    static let failedNote = "作り直せませんでした。電波のよい所でもう一度"
-    static let notOwnerNote = "作り直せるのは、Tripを作った人だけです"
-    static let limitedNote = "しばらくしてから、もう一度"
-    static let busyNote = "作り直しています"
+    static let menuTitle = String(localized: "コードを作り直す")
+    static let rowTitle = String(localized: "招待コードを作り直す")
+    static let rowSub = String(localized: "前のコード・リンク・QRは使えなくなります")
+    static let confirmTitle = String(localized: "招待コードを作り直しますか?")
+    static let confirmMessage = String(localized: "前のコード・リンク・QRは使えなくなります。いまのメンバーはそのまま")
+    static let confirmButton = String(localized: "作り直す")
+    static let doneNote = String(localized: "新しいコードにしました")
+    static let failedNote = String(localized: "作り直せませんでした。電波のよい所でもう一度")
+    static let notOwnerNote = String(localized: "作り直せるのは、Tripを作った人だけです")
+    static let limitedNote = String(localized: "しばらくしてから、もう一度")
+    static let busyNote = String(localized: "作り直しています")
 
     static func canRegenerate(apiEnabled: Bool, isMaker: Bool) -> Bool { apiEnabled && isMaker }
 

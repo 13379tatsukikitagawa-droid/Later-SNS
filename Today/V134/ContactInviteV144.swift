@@ -30,7 +30,7 @@ enum ContactInviteRulesV144 {
     }
 
     /// 説明の 1行目(A では「照らしあわせる」とは 書かない)
-    static let explainLines = ["連絡先は、招待を送るためだけに使います", "連絡先そのものは保存しません", "iPhoneの設定で、いつでもやめられます"]
+    static let explainLines = [String(localized: "連絡先は、招待を送るためだけに使います"), String(localized: "連絡先そのものは保存しません"), String(localized: "iPhoneの設定で、いつでもやめられます")]
 }
 
 @MainActor
@@ -161,9 +161,9 @@ struct ContactInviteV144View: View {
     private var explain: some View {
         VStack(spacing: 18) {
             ZStack {
-                circle("り", HomeV134Parts.color("りこ")).offset(x: -52, y: 10)
-                circle("さ", HomeV134Parts.color("さき")).offset(x: 52, y: 10)
-                circle("み", HomeV134Parts.color("みお")).offset(y: -8)
+                circle(String(localized: "り"), HomeV134Parts.color("りこ")).offset(x: -52, y: 10)
+                circle(String(localized: "さ"), HomeV134Parts.color("さき")).offset(x: 52, y: 10)
+                circle(String(localized: "み"), HomeV134Parts.color("みお")).offset(y: -8)
                 Image(systemName: "person.badge.plus").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 46, height: 46)
                     .background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4)).offset(x: 38, y: 34)
             }.frame(height: 130).padding(.top, 36).accessibilityHidden(true)
@@ -262,9 +262,9 @@ struct ContactInviteV144View: View {
             Text("連絡先が、ひらけません").font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
             Text("ID・QR・リンクでも、友だちを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
             VStack(spacing: 10) {
-                if let onSearchID { deniedButton("magnifyingglass", "IDでさがす") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
-                if let onShowQR { deniedButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
-                deniedButton("gearshape", "設定をひらく") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                if let onSearchID { deniedButton("magnifyingglass", String(localized: "IDでさがす")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
+                if let onShowQR { deniedButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
+                deniedButton("gearshape", String(localized: "設定をひらく")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
             }.padding(.top, 14)
             Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.plain)
         }

@@ -239,9 +239,9 @@ struct TripRecapV143View: View {
                 Text(name).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white)
                 Text("\(count)枚・\(people)人で撮った").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 HStack(spacing: 10) {
-                    endButton("arrow.counterclockwise", "もう一度") { LTHaptics.play(.tap); model.restart() }
-                    endButton("arrow.down.to.line", exporting ? "書き出し中…" : "保存") { exportVideo(save: true) }
-                    endButton("paperplane", exporting ? "書き出し中…" : "ストーリー") { exportVideo(save: false) }
+                    endButton("arrow.counterclockwise", String(localized: "もう一度")) { LTHaptics.play(.tap); model.restart() }
+                    endButton("arrow.down.to.line", exporting ? String(localized: "書き出し中…") : String(localized: "保存")) { exportVideo(save: true) }
+                    endButton("paperplane", exporting ? String(localized: "書き出し中…") : String(localized: "ストーリー")) { exportVideo(save: false) }
                 }.padding(.horizontal, 16).padding(.top, 14)
             }
         }
@@ -263,13 +263,13 @@ struct TripRecapV143View: View {
         Task { @MainActor in
             defer { exporting = false }
             guard let url = await RecapVideoExporterV143.export(scenes: model.scenes, destCode: destCode, name: name, range: range, people: people) else {
-                LTHaptics.play(.warning); withAnimation { toast = "書き出せませんでした" }
+                LTHaptics.play(.warning); withAnimation { toast = String(localized: "書き出せませんでした") }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { toast = nil } }
                 return
             }
             if save {
                 UISaveVideoAtPathToSavedPhotosAlbum(url.path, nil, nil, nil)
-                LTHaptics.play(.success); withAnimation { toast = "保存しました" }
+                LTHaptics.play(.success); withAnimation { toast = String(localized: "保存しました") }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
             } else { videoURL = url; showShare = true }
         }
@@ -292,7 +292,7 @@ struct TripRecapV143View: View {
         if save {
             UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
             LTHaptics.play(.success)
-            withAnimation { toast = "保存しました" }
+            withAnimation { toast = String(localized: "保存しました") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } }
         } else { shareImage = img; showShare = true }
     }

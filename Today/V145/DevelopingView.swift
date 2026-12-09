@@ -259,7 +259,7 @@ struct DevelopingPrint: View {
             .aspectRatio(3 / 4, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
-                Text(shot.tags.isEmpty ? "タグなし" : shot.tags.map { "#" + $0 }.joined(separator: " "))
+                Text(shot.tags.isEmpty ? String(localized: "タグなし") : shot.tags.map { "#" + $0 }.joined(separator: " "))
                     .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1)
                 Spacer(minLength: 8)
                 DateStamp(text: shot.stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない

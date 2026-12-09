@@ -298,7 +298,7 @@ struct HomeV134View: View {
             VStack(spacing: LTSpacing.s) {
                 HStack {
                     // 段階55:上の バーの 丸は ガラスの 丸(LTCircleButton ・ 見た目 40 ・ 押せる 所 48)。数の 丸は 1色(LTColor.badge)
-                    LTCircleButton(systemImage: "bell", label: input.inboxCount > 0 ? "通知。\(input.inboxCount)件" : "通知", style: .glass) { actions.openRequests() }
+                    LTCircleButton(systemImage: "bell", label: input.inboxCount > 0 ? String(localized: "通知。\(input.inboxCount)件") : String(localized: "通知"), style: .glass) { actions.openRequests() }
                         .accessibilityIdentifier("topBar.bell")
                         .overlay(alignment: .topTrailing) { if input.inboxCount > 0 { countBadge(input.inboxCount).allowsHitTesting(false).accessibilityHidden(true) } }
                     Spacer()
@@ -457,7 +457,7 @@ struct HomeV134View: View {
                 }
             Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel(on ? "\(p.name)の投稿" : LTCopy.s55PendingA11y(name: p.name))
+        .accessibilityElement(children: .ignore).accessibilityLabel(on ? String(localized: "\(p.name)の投稿") : LTCopy.s55PendingA11y(name: p.name))
     }
 
     private var feedHeader: some View {
@@ -472,7 +472,7 @@ struct HomeV134View: View {
     private func mute(_ p: YesterdayV64Input.Post) {
         LTHaptics.play(.tap)                  // メニューの 中の 行(Menu の Button)は 押した 形を 持たない ので ここで 1回
         MutedFriendsStore.mute(p.friendID); muted = MutedFriendsStore.ids
-        actions.toast("\(p.name)をミュートしました")
+        actions.toast(String(localized: "\(p.name)をミュートしました"))
     }
 
     /// ミュート中の 人が いる 時だけ、一番 下に「もどす」を 出す
@@ -494,11 +494,11 @@ struct HomeV134View: View {
             if LattagFriends.on {
                 guard await LattagFriends.block(uid: p.friendID) else { LTHaptics.play(.warning); actions.toast(FriendActionV165.failedText); return }
                 await FriendFeedStore.shared.refresh("ブロック")
-                LTHaptics.play(.success); actions.toast("\(p.name)をブロックしました"); return
+                LTHaptics.play(.success); actions.toast(String(localized: "\(p.name)をブロックしました")); return
             }
             _ = try? await ModerationService.blockUser(cloudKitUserRecordName: p.friendID, displayName: p.name, modelContext: modelContext)
             LTHaptics.play(.success)
-            actions.toast("\(p.name)をブロックしました")
+            actions.toast(String(localized: "\(p.name)をブロックしました"))
         }
     }
 
@@ -555,7 +555,7 @@ struct HomeV134View: View {
     // MARK: 下
 
     private func shoot() {
-        if status.lensLocked { NotYetV171.touch(); actions.toast(status.night ? "9:00から撮れます" : "今日は、ここまで"); return }
+        if status.lensLocked { NotYetV171.touch(); actions.toast(status.night ? String(localized: "9:00から撮れます") : String(localized: "今日は、ここまで")); return }
         LTHaptics.play(.tap); actions.shoot()
     }
 
@@ -609,7 +609,7 @@ struct HomeV134View: View {
             .foregroundStyle(tab == index ? LTColor.ink : LTColor.ink2).frame(width: 92, height: 56)
             .background(tab == index ? Color.white.opacity(0.1) : .clear, in: Capsule())
             .overlay(alignment: .topTrailing) { if badge > 0 { countBadge(badge).padding(.top, 2).padding(.trailing, 16).accessibilityHidden(true) } }
-        }.buttonStyle(.lt(.button, haptic: .select)).accessibilityLabel(badge > 0 ? "\(title)。\(badge)件" : title).accessibilityAddTraits(tab == index ? [.isSelected] : [])
+        }.buttonStyle(.lt(.button, haptic: .select)).accessibilityLabel(badge > 0 ? String(localized: "\(title)。\(badge)件") : title).accessibilityAddTraits(tab == index ? [.isSelected] : [])
     }
 
     private func accessory(compact: Bool) -> some View {
@@ -834,7 +834,7 @@ extension HomeV134Rules {
     static func filmBarShowsNumber(_ s: FilmStatus) -> Bool { !s.night }
 
     /// 段階68:帯の 1行(昼)。撮った あと = いつ ひらくか ・ 0枚 = いつまで 撮れるか。右の 数字は その 時刻までの 残り
-    static func filmBarSimpleLine(shots: Int) -> String { shots > 0 ? "9:00にひらく" : "24:00まで撮れる" }
+    static func filmBarSimpleLine(shots: Int) -> String { shots > 0 ? String(localized: "9:00にひらく") : String(localized: "24:00まで撮れる") }
 
     /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
     /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
@@ -855,7 +855,7 @@ extension HomeV134Rules {
 
     /// あなたのきのうの カードの 1行が 1行に 入らない 時の 短い 形(「1枚 / ひらく」で 折れない)
     static func yesterdayLineShort(_ line: String) -> String {
-        line == "今日1枚撮ると、1枚ひらく" ? LTCopy.s55CardShootShort : line
+        line == String(localized: "今日1枚撮ると、1枚ひらく") ? LTCopy.s55CardShootShort : line
     }
 }
 

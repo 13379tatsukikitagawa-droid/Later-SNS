@@ -229,16 +229,16 @@ enum TopPresentation {
 /// 撮った 直後に ひらけなかった(電波なし ・ 失敗 ・ 画像が とれない)時の 文
 nonisolated enum RevealPrepRules {
     /// 表の reveal.offline と 同じ 文(この enum は nonisolated なので LTCopy を 直接 読めない。Stage14 と 3b の テストが 同じかを 見る)
-    static let offlineNote = "電波がもどったらひらきます"
+    static let offlineNote = String(localized: "電波がもどったらひらきます")
     static let serverWait: TimeInterval = 8
     static let imageTimeout: TimeInterval = 5
 
     /// 今日の フィルムの バー:上の 行
-    static func title(_ n: Int) -> String? { n > 0 ? "\(n)枚、ひらく準備中" : nil }
+    static func title(_ n: Int) -> String? { n > 0 ? String(localized: "\(n)枚、ひらく準備中") : nil }
     /// 今日の フィルムの バー:下の 行(「電波がもどったら」は 電波が ない 時だけ)
-    static func sub(offline: Bool) -> String { offline ? offlineNote : "少ししたら、もう一度ひらきます" }
+    static func sub(offline: Bool) -> String { offline ? offlineNote : String(localized: "少ししたら、もう一度ひらきます") }
     /// VoiceOver は 1行に つなげる
-    static func line(_ n: Int, offline: Bool) -> String? { title(n).map { "\($0)・\(sub(offline: offline))" } }
+    static func line(_ n: Int, offline: Bool) -> String? { title(n).map { String(localized: "\($0)・\(sub(offline: offline))") } }
 
     /// 撮った 直後の 待ち方:端末の 保存の 結果を 見てから 決める(まだ わからない 間は「準備中」に しない)。
     /// 保存 できた + 電波が ない → すぐ あとで ひらく。届いた → ひらく。まだ → 待つ(8秒まで)

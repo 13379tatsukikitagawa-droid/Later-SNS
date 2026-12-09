@@ -9,9 +9,9 @@ import UIKit
 enum JoinNotice {
     /// 入る前の説明(3行固定)
     static let lines = [
-        "あなたの名前とアイコン(Lattag内のもの)が、メンバーに見えます。",
-        "撮ると、このグループの昨日もひらけます。",
-        "いつでも抜けられます。",
+        String(localized: "あなたの名前とアイコン(Lattag内のもの)が、メンバーに見えます。"),
+        String(localized: "撮ると、このグループの昨日もひらけます。"),
+        String(localized: "いつでも抜けられます。"),
     ]
 }
 
@@ -73,7 +73,7 @@ enum GroupJoinService {
             return .failure(.check(.unavailable))
         }
         let root = metadata.rootRecord
-        let name = root?["name"] as? String ?? (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? "グループ"
+        let name = root?["name"] as? String ?? (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? String(localized: "グループ")
         let limit = GroupPalette.clampLimit(root?["memberLimit"] as? Int ?? GroupMembershipPolicy.maxMembersPerGroup)
         let color = root?["colorIndex"] as? Int ?? -1
         let iconData = (root?["icon"] as? CKAsset)?.fileURL.flatMap { try? Data(contentsOf: $0) }
@@ -230,7 +230,7 @@ struct JoinFlowView: View {
                 InvitationView(prepared: prepared, haptics: haptics, onFailure: { failure in
                     withAnimation(.easeInOut(duration: 0.4)) { phase = .failure(failure, prepared) }
                 }, onDecline: {
-                    LTToastAction.home("入りませんでした")       // 自分で えらんだ(失敗では ない ・ ふつうの 知らせ)
+                    LTToastAction.home(String(localized: "入りませんでした"))       // 自分で えらんだ(失敗では ない ・ ふつうの 知らせ)
                     onFinish()
                 }, onHome: { group in
                     withAnimation(.easeInOut(duration: 0.25)) { phase = .boarding(group, prepared) }
@@ -244,7 +244,7 @@ struct JoinFlowView: View {
                     onDone: {
                         // F-D-02:どの 招待で 入れたか(お知らせの Trip の 行は ここで はじめて「参加しました」)
                         NotificationCenter.default.post(name: .groupJoined, object: group.id, userInfo: ["shareURL": prepared.invitation.shareURL, "name": group.name])
-                        LTToastAction.home("\(group.name)に入りました", kind: .success)
+                        LTToastAction.home(String(localized: "\(group.name)に入りました"), kind: .success)
                         NotifAskCenter.post(.trip)   // v111 §8-1
                         onFinish()
                     }
@@ -461,8 +461,8 @@ struct PassphraseEntryView: View {
         let locked = remaining > 0
         let enabled = canSearch && !locked
         let title: String = {
-            if locked { return String(format: "%d:%02d後に、もう一度", remaining / 60, remaining % 60) }
-            return isChecking ? "さがしています…" : "グループをさがす"
+            if locked { return String(format: String(localized: "%d:%02d後に、もう一度"), remaining / 60, remaining % 60) }
+            return isChecking ? String(localized: "さがしています…") : String(localized: "グループをさがす")
         }()
         return Button(action: search) {
             HStack(spacing: 8) {
@@ -485,11 +485,11 @@ struct PassphraseEntryView: View {
 
     private var passphraseNote: String {
         switch passphraseFeedback {
-        case .none: return "ひらがなでも、カタカナでも大丈夫です。Tripのコードは、小文字でも、ハイフンなしでも通ります。"
-        case .notFound: return "見つかりません。\nもう一度、確かめてください。"
-        case .network: return "通信できませんでした。もう一度お試しください。"
-        case .rateLimited: return "少し待ってから、もう一度。"
-        case .locked: return "続けて見つからなかったので、\n少し待ってから、もう一度お試しください。"
+        case .none: return String(localized: "ひらがなでも、カタカナでも大丈夫です。Tripのコードは、小文字でも、ハイフンなしでも通ります。")
+        case .notFound: return String(localized: "見つかりません。\nもう一度、確かめてください。")
+        case .network: return String(localized: "通信できませんでした。もう一度お試しください。")
+        case .rateLimited: return String(localized: "少し待ってから、もう一度。")
+        case .locked: return String(localized: "続けて見つからなかったので、\n少し待ってから、もう一度お試しください。")
         }
     }
 
@@ -780,7 +780,7 @@ struct InvitationView: View {
     }
 
     private var metaLine: String {
-        "\(prepared.memberCount) / \(invitation.memberLimit)人"
+        String(localized: "\(prepared.memberCount) / \(invitation.memberLimit)人")
     }
 
     /// メンバーの顔(最大4つ)。名前は、入る前には見えないので出さない
@@ -991,7 +991,7 @@ struct InvitationView: View {
     private func homeButton(local: Double) -> some View {
         let p = reduceMotion ? min(1, max(0, (local - 1.35) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 1.35) / 0.7)))
         let enabled = local >= 1.95
-        return PrimaryButton(title: "ホームで、見る", kind: .white) {
+        return PrimaryButton(title: String(localized: "ホームで、見る"), kind: .white) {
             if let joinedGroup { onHome(joinedGroup) }
         }
         .disabled(!enabled)
@@ -1041,11 +1041,11 @@ struct JoinErrorView: View {
 
     private var texts: (String, String) {
         switch failure {
-        case .check(.full): return ("このグループは、\nいっぱいです。", "\(limit)人のメンバーがそろっています。だれかが抜けると、また入れます。")
-        case .check(.unavailable): return ("この招待は、\nもう使えません。", "リンクが古くなったか、作った人が止めました。新しいリンクを、送ってもらってください。")
-        case .check(.alreadyMember): return ("もう、\n入っています。", "このグループには、すでに参加しています。")
-        case .check(.tooManyGroups): return ("グループは、\n10個までです。", "いまのグループを1つ抜けると、新しく入れます。")
-        default: return ("つながりませんでした。", "電波のよいところで、もういちど。")
+        case .check(.full): return (String(localized: "このグループは、\nいっぱいです。"), String(localized: "\(limit)人のメンバーがそろっています。だれかが抜けると、また入れます。"))
+        case .check(.unavailable): return (String(localized: "この招待は、\nもう使えません。"), String(localized: "リンクが古くなったか、作った人が止めました。新しいリンクを、送ってもらってください。"))
+        case .check(.alreadyMember): return (String(localized: "もう、\n入っています。"), String(localized: "このグループには、すでに参加しています。"))
+        case .check(.tooManyGroups): return (String(localized: "グループは、\n10個までです。"), String(localized: "いまのグループを1つ抜けると、新しく入れます。"))
+        default: return (String(localized: "つながりませんでした。"), String(localized: "電波のよいところで、もういちど。"))
         }
     }
 
@@ -1086,17 +1086,17 @@ struct JoinErrorView: View {
             VStack(spacing: 10) {
                 switch failure {
                 case .check(.unavailable):
-                    secondary("パスワードで入る", action: onPassphrase)
-                    primary("Homeにもどる", action: onHome)
+                    secondary(String(localized: "パスワードで入る"), action: onPassphrase)
+                    primary(String(localized: "Homeにもどる"), action: onHome)
                 case .check(.alreadyMember):
-                    primary("グループをひらく", action: onOpenGroup)
+                    primary(String(localized: "グループをひらく"), action: onOpenGroup)
                 case .check(.tooManyGroups):
-                    primary("グループの一覧へ", action: onHome)
+                    primary(String(localized: "グループの一覧へ"), action: onHome)
                 case .network:
-                    primary("もういちど", action: onRetry)
-                    secondary("Homeにもどる", action: onHome)
+                    primary(String(localized: "もういちど"), action: onRetry)
+                    secondary(String(localized: "Homeにもどる"), action: onHome)
                 default:
-                    primary("Homeにもどる", action: onHome)
+                    primary(String(localized: "Homeにもどる"), action: onHome)
                 }
             }
         }
@@ -1149,22 +1149,22 @@ struct InvitePasteSheet: View {
             Text("入り方をえらんでください。ひとつだけひらきます。")
                 .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).padding(.top, 8)
             VStack(spacing: 10) {
-                route(0, "link", "招待リンクを貼りつける") {
+                route(0, "link", String(localized: "招待リンクを貼りつける")) {
                     PasteButton(payloadType: String.self) { texts in
                         let tokens = texts.flatMap { $0.split(whereSeparator: { $0.isWhitespace }).compactMap { URL(string: String($0)) } }
                         if let shareURL = tokens.lazy.compactMap(InviteConfig.shareURL(from:)).first { onLink(shareURL) }
                         else if let link = tokens.lazy.compactMap({ AppLinks.parse($0) }).first { onWebLink(link) }
-                        else { message = "Lattagの招待ではありません" }
+                        else { message = String(localized: "Lattagの招待ではありません") }
                     }
                     .buttonBorderShape(.capsule).controlSize(.large).tint(LTColor.lime)
                     .accessibilityIdentifier("invitePaste")
                     if let message { Text(message).font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.danger) }
                 }
-                route(1, "airplane", "Tripのコード") {
+                route(1, "airplane", String(localized: "Tripのコード")) {
                     Text("Tripのパスワード(例peach408)を入れて入ります。").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
-                    PrimaryButton(title: "コードを入れる", kind: .lime, action: onTripCode)
+                    PrimaryButton(title: String(localized: "コードを入れる"), kind: .lime, action: onTripCode)
                 }
-                route(2, "at", "友だちの@ID") {
+                route(2, "at", String(localized: "友だちの@ID")) {
                     HStack(spacing: 8) {
                         Text("@").font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink2)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
@@ -1183,10 +1183,10 @@ struct InvitePasteSheet: View {
                             Spacer()
                             // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
                             // 振動は 前の まま(押した 時は なし ・ 成功は Haptics .success)。形は PopButton の 小さい ライム
-                            let doneTitle = sendOutcome == .friends ? LTCopy.wordFriend : "申請中"
-                            FriendActionButtonV165(title: requested ? doneTitle : "申請", perform: { await sendRequest(hit) }, onSuccess: { requested = true },
+                            let doneTitle = sendOutcome == .friends ? LTCopy.wordFriend : String(localized: "申請中")
+                            FriendActionButtonV165(title: requested ? doneTitle : String(localized: "申請"), perform: { await sendRequest(hit) }, onSuccess: { requested = true },
                                                    successHaptic: { if sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in
-                                PopButtonLabel(title: requested ? "✓ \(doneTitle)" : "申請", small: true, busy: busy).opacity(requested ? 0.5 : 1)
+                                PopButtonLabel(title: requested ? "✓ \(doneTitle)" : String(localized: "申請"), small: true, busy: busy).opacity(requested ? 0.5 : 1)
                             }
                             .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }

@@ -49,6 +49,6 @@ enum ProfileArchiveRules {
     /// 「2026年11月 から」
     static func sinceLabel(_ first: Date?, now: Date, cal: Calendar = .current) -> String {
         let d = first ?? now
-        return "\(cal.component(.year, from: d))年\(cal.component(.month, from: d))月から"
+        return String(localized: "\(String(cal.component(.year, from: d)))年\(cal.component(.month, from: d))月から")
     }
 }

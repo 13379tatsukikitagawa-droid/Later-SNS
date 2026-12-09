@@ -221,7 +221,7 @@ struct TripDevelopingPileV147: View {
     private func showForVoiceOver() {
         withAnimation { peeking = mine.count }
         doneTick += 1
-        UIAccessibility.post(notification: .announcement, argument: mine.map { "\($0.takenAt.formatted(.dateTime.hour().minute()))、\($0.place ?? "場所なし")" }.joined(separator: "。"))
+        UIAccessibility.post(notification: .announcement, argument: mine.map { "\($0.takenAt.formatted(.dateTime.hour().minute()))、\($0.place ?? String(localized: "場所なし"))" }.joined(separator: "。"))
         Task { try? await Task.sleep(for: .seconds(2.6)); withAnimation { peeking = 0 } }
     }
 }
@@ -247,7 +247,7 @@ struct TripFilmBarV147: View {
         .frame(height: 8)
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .accessibilityElement()
-        .accessibilityLabel((parts.map { "\($0.name)\($0.count)枚" } + ["あと\(left)枚"]).joined(separator: "・"))
+        .accessibilityLabel((parts.map { String(localized: "\($0.name)\($0.count)枚") } + [String(localized: "あと\(left)枚")]).joined(separator: String(localized: "・")))
     }
 }
 
@@ -323,7 +323,7 @@ struct TripMemberRowV147: View {
     private func face(_ m: TripMemberV147) -> some View {
         let color = TripFilmColorV147.of(m.colorIndex, isMe: m.isMe)
         let n = shotsToday?[m.colorIndex] ?? 0
-        let name = m.isMe ? "あなた" : m.name
+        let name = m.isMe ? String(localized: "あなた") : m.name
         return Button { if m.isMe { onOpenMe() } else { onOpenPerson(m) } } label: {
             VStack(spacing: 12) {
                 LTAvatar(name: m.name, id: m.id, image: m.avatar, size: 48)
@@ -370,7 +370,7 @@ struct TripDayChipV147: View {
     let selected: Bool
     let action: () -> Void
 
-    private var word: String { switch state { case .opened: "ひらいた"; case .today: "きょう"; case .tomorrow: "あした"; case .later: "まだ" } }
+    private var word: String { switch state { case .opened: String(localized: "ひらいた"); case .today: String(localized: "きょう"); case .tomorrow: String(localized: "あした"); case .later: String(localized: "まだ") } }
 
     var body: some View {
         Button(action: action) {

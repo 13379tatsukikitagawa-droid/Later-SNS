@@ -312,12 +312,12 @@ nonisolated enum FeedBuilder {
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl),     // 段階40:full は ポスター
                              place: s.place.flatMap { $0.isEmpty ? nil : $0 })     // 段階70:場所 ・ 音楽も 友だちに 見せる
             }
-            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: "きのう", photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
+            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
         var seen = Set(order)
         for s in f.pending ?? [] {
             guard let o = s.owner, seen.insert(o.uid).inserted else { continue }
-            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: s.place ?? "", when: "きのう", photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
+            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: s.place ?? "", when: String(localized: "きのう"), photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
             post.blur = image(blurKey(s.id))
             out.append(post)
         }
@@ -344,7 +344,7 @@ nonisolated enum FeedBuilder {
                 return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: music(s.song), captured: d, opened: true, imageKey: key, imageReady: stored(key),
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))
             }
-            var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: "きのう",
+            var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: String(localized: "きのう"),
                                               photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid)
             post.followed = true
             return post

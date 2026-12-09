@@ -106,7 +106,7 @@ struct LiveLastCallView: View {
                     .font(WFont.inter(900, 64)).foregroundStyle(.black).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).padding(.top, 6)
                 Spacer(minLength: 0)
                 // F-F-08:「あと N分」は 描いた 時の 数で 止まる ので 出さない(上の 時計が 動く)
-                Text("24:00まで・" + LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken)).font(WFont.inter(900, 13)).foregroundStyle(.black)
+                Text(String(localized: "24:00まで・") + LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken)).font(WFont.inter(900, 13)).foregroundStyle(.black)
             }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(LattagLiveCopy.speech(s, stale: false))          // F-F-07:1つの 読み上げ
@@ -157,7 +157,7 @@ struct LiveOpeningView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(s.phase == .opened ? "きのうがひらいた" : LTCopy.s54LiveYesterday).font(WFont.inter(900, 13)).foregroundStyle(.white)
+                Text(s.phase == .opened ? String(localized: "きのうがひらいた") : LTCopy.s54LiveYesterday).font(WFont.inter(900, 13)).foregroundStyle(.white)
             }.padding(14)
         }
         .accessibilityElement(children: .ignore)
@@ -191,7 +191,7 @@ struct LiveWaitingView: View {
             HStack(spacing: 12) {
                 WLiveLens(size: 46)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(stale ? LattagLiveCopy.openedTitle : "9:00まで").font(WFont.system(size: 17, weight: .heavy)).foregroundStyle(.white)
+                    Text(stale ? LattagLiveCopy.openedTitle : String(localized: "9:00まで")).font(WFont.system(size: 17, weight: .heavy)).foregroundStyle(.white)
                     if stale {
                         Text(LattagLiveCopy.openedSub).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                     } else {
@@ -295,7 +295,7 @@ struct LattagLiveWidget: Widget {
                     if opened { LiveIslandOpenedBottom() }
                     else {
                         HStack {
-                            Text(s.phase == .waiting ? "9:00まで" : (s.phase == .opening || s.phase == .opened ? LTCopy.notYetDevelop : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
+                            Text(s.phase == .waiting ? String(localized: "9:00まで") : (s.phase == .opening || s.phase == .opened ? LTCopy.notYetDevelop : LattagLiveCopy.remainingText(shotsTaken: s.shotsTaken))).font(WFont.inter(800, 13)).foregroundStyle(.white)
                             Spacer()
                             if s.phase != .opening && s.phase != .opened && s.phase != .waiting {
                                 Button(intent: OpenCameraIntent()) { Text("撮る").font(WFont.inter(900, 14)).foregroundStyle(Color(hex6: 0x0B0B0C)).padding(.horizontal, 18).frame(height: 32).background(WColor.lime, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain)

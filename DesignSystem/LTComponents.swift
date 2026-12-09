@@ -267,12 +267,12 @@ struct MutualFriendsV152: View {
                     }
                 }
                 if !facesOnly {
-                    Text(faces.prefix(3).map(\.name).joined(separator: "・") + "も" + LTCopy.wordFriend)      // 質問11 の 答えまで「友だち」
+                    Text(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "・"))も友だち"))      // 質問11 の 答えまで「友だち」
                         .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(faces.prefix(3).map(\.name).joined(separator: "、") + "も" + LTCopy.wordFriend)
+            .accessibilityLabel(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "、"))も友だち"))
         }
     }
 }

@@ -184,7 +184,7 @@ struct MusicSheet: View {
     @Namespace private var tabNS
 
     private let bg = Color(hex: "0F1011"), grey = Color.white.opacity(0.5)
-    private let tabs = ["おすすめ", "最近", "ライブラリ"]
+    private let tabs = [String(localized: "おすすめ"), String(localized: "最近"), String(localized: "ライブラリ")]
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -209,8 +209,8 @@ struct MusicSheet: View {
         switch access {
         case .ready: readyBody
         case .notDetermined: connectBody
-        case .denied: fallback("Apple Musicの許可がありません。設定アプリの「Lattag」で「メディアとApple Music」をオンにしてください。")
-        case .unavailable: fallback("この端末では、Apple Musicを使えません。")
+        case .denied: fallback(String(localized: "Apple Musicの許可がありません。設定アプリの「Lattag」で「メディアとApple Music」をオンにしてください。"))
+        case .unavailable: fallback(String(localized: "この端末では、Apple Musicを使えません。"))
         }
     }
 
@@ -259,15 +259,15 @@ struct MusicSheet: View {
                         if searching && results.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(.top, 30) }
                         else if results.isEmpty && libraryHits.isEmpty { Text("見つかりませんでした").font(Typo.ui(600, 13)).foregroundStyle(grey).padding(20) }
                         list(results)
-                        if !libraryHits.isEmpty { head("ライブラリ"); list(libraryHits) }
+                        if !libraryHits.isEmpty { head(String(localized: "ライブラリ")); list(libraryHits) }
                     } else if tab == 0 {
-                        if !recs.isEmpty { head("あなたへのおすすめ"); recsRow }
-                        if !charts.isEmpty { head("いま人気"); list(charts) }
+                        if !recs.isEmpty { head(String(localized: "あなたへのおすすめ")); recsRow }
+                        if !charts.isEmpty { head(String(localized: "いま人気")); list(charts) }
                         if recs.isEmpty && charts.isEmpty { empty }
                     } else if tab == 1 {
-                        head("最近聴いた曲"); if recent.isEmpty { empty } else { list(recent) }
+                        head(String(localized: "最近聴いた曲")); if recent.isEmpty { empty } else { list(recent) }
                     } else {
-                        head("ライブラリ・曲"); if library.isEmpty { empty } else { list(library) }
+                        head(String(localized: "ライブラリ・曲")); if library.isEmpty { empty } else { list(library) }
                     }
                     Color.clear.frame(height: 130)
                 }
@@ -344,7 +344,7 @@ struct MusicSheet: View {
                     .background(playing ? HV.lime : .white.opacity(0.1), in: Circle())
             }.padding(.horizontal, 20).padding(.vertical, 6).contentShape(Rectangle())
         }.buttonStyle(.plain)
-        .accessibilityLabel("\(p.title)、\(p.artist)\(on ? "、選択中" : "")")
+        .accessibilityLabel("\(p.title)、\(p.artist)\(on ? String(localized: "、選択中") : "")")
     }
 
     private var linkField: some View {

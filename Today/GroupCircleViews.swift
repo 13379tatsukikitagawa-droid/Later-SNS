@@ -173,10 +173,10 @@ enum FaceTone: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .original: return "そのまま"
-        case .warm: return "あたたか"
-        case .calm: return "しずか"
-        case .mono: return "モノクロ"
+        case .original: return String(localized: "そのまま")
+        case .warm: return String(localized: "あたたか")
+        case .calm: return String(localized: "しずか")
+        case .mono: return String(localized: "モノクロ")
         }
     }
 }

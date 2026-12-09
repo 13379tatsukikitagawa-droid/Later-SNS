@@ -289,7 +289,7 @@ struct TagScreenV134: View {
     }
 
     /// 読み上げの 数(欄の 補足 ・ 左下の 数 と 同じ)
-    private var countSpoken: String { "タグ\(tags.count)個。\(TagRules.maxCount)個まで" }
+    private var countSpoken: String { String(localized: "タグ\(tags.count)個。\(TagRules.maxCount)個まで") }
 
     /// 左下の「3 / 3」(段階69 で もどした)
     private var tagCounter: some View {
@@ -337,9 +337,9 @@ struct TagScreenV134: View {
     private var shootButton: some View {
         // 段階49:タグ(書きかけ も)が ない 時 = 灰色の「つけずに撮る」・ ある 時 = 白い［Shoot］(読み上げは「撮る」)。撮影と 同じ 振動は ボタンの 中
         let words = !tags.isEmpty || !trimmed.isEmpty || !rawEmpty
-        return ShotButton(title: canShoot ? (words ? LTCopy.tagShoot : LTCopy.tagShootBare) : "今日は、ここまで",
+        return ShotButton(title: canShoot ? (words ? LTCopy.tagShoot : LTCopy.tagShootBare) : String(localized: "今日は、ここまで"),
                           bare: !words || !canShoot, dim: !canShoot, haptic: canShoot) { start() }
-            .accessibilityLabel(canShoot ? (words ? LTCopy.tagShootA11y : LTCopy.tagShootBareA11y) : "今日は、ここまで")
+            .accessibilityLabel(canShoot ? (words ? LTCopy.tagShootA11y : LTCopy.tagShootBareA11y) : String(localized: "今日は、ここまで"))
             .accessibilityIdentifier("tag.shoot")
             .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: words)
     }
@@ -366,7 +366,7 @@ struct TagScreenV134: View {
 
     private func refuse(_ word: String?) {
         LTHaptics.play(.warning)
-        flash("タグは\(TagRules.maxCount)つまで")
+        flash(String(localized: "タグは\(TagRules.maxCount)つまで"))
         if let word { shakeCounts[word, default: 0] += 1 }
         fieldShake += 1                                                            // 欄が 横に ゆれる
     }
@@ -399,7 +399,7 @@ struct TagScreenV134: View {
     }
 
     private func start() {
-        guard canShoot else { NotYetV171.touch(); fieldShake += 1; flash("今日は、ここまで"); return }     // F-Z-15:撮りきった 日は 叱らない(knock)
+        guard canShoot else { NotYetV171.touch(); fieldShake += 1; flash(String(localized: "今日は、ここまで")); return }     // F-Z-15:撮りきった 日は 叱らない(knock)
         // 書きかけの まま「撮る」を 押したら、そのタグも つけて 撮る(段階64:変換中の 字も 確定して つける)
         let typed = typedText()
         focused = false
@@ -451,7 +451,7 @@ enum TagLayoutRules {
     static let hash: CGFloat = 48
     static let hashCompact: CGFloat = 34
     /// 3つ えらんだ 時に 欄に うすく 出す 字(段階69 見本)
-    static let fullPlaceholder = "3つえらびました"
+    static let fullPlaceholder = String(localized: "3つえらびました")
     static let fieldCompact: CGFloat = 76      // 1行(# ・ 欄 ・ 撮る)
     static let chipsRow: CGFloat = 44 + 4     // えらんだ タグの 行が 出た とき 箱が のびる ぶん
     /// いま人気 + 追加 の 行(上の あき + 44)

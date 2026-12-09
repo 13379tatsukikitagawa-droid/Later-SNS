@@ -340,9 +340,9 @@ struct RecapV152View: View {
         guard let img = renderCard() else { return }
         LTHaptics.tap()
         Task {
-            guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) != .denied else { toast = "写真への保存が許可されていません"; return }
+            guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) != .denied else { toast = String(localized: "写真への保存が許可されていません"); return }
             try? await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.creationRequestForAsset(from: img) }
-            toast = "保存しました"; DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil }
+            toast = String(localized: "保存しました"); DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { toast = nil }
         }
     }
 }
@@ -380,7 +380,7 @@ struct RecapCardV152: View {
                             }.frame(maxWidth: .infinity).aspectRatio(3 / 4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6 * k))
                         }
                     }
-                    row("見ないで待った", "\(stats.hours.formatted(.number.grouping(.automatic)))H", k)
+                    row(String(localized: "見ないで待った"), "\(stats.hours.formatted(.number.grouping(.automatic)))H", k)
                     row("TOP #", stats.topTags.first.map { "#" + $0 } ?? "—", k)
                     row("TYPE", stats.typeLine, k)
                     Spacer()

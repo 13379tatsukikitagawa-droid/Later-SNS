@@ -30,8 +30,8 @@ struct FriendsSheetV134: View {
                 }.padding(.top, 22)
                 segment.padding(.top, 16)
                 HStack(spacing: 12) {
-                    bigButton("qrcode", "QRを見せる") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.showQR() } }
-                    bigButton("link", "リンクで追加") { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
+                    bigButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.showQR() } }
+                    bigButton("link", String(localized: "リンクで追加")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { actions.shareLink() } }
                 }.padding(.top, 16)
                 // v144 F6 A:連絡先から 招待する(説明 → 許可 → 招待)。閉じたら この シートに もどる
                 Button { LTHaptics.play(.sheet); showContacts = true } label: { ContactsRowV147() }
@@ -61,7 +61,7 @@ struct FriendsSheetV134: View {
 
     private var segment: some View {
         HStack(spacing: 0) {
-            ForEach(Array([LTCopy.friendRequests, LTCopy.wordFriend, "さがす"].enumerated()), id: \.offset) { i, t in
+            ForEach(Array([LTCopy.friendRequests, LTCopy.wordFriend, String(localized: "さがす")].enumerated()), id: \.offset) { i, t in
                 Button { if seg != i { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.18)) { seg = i } } } label: {
                     HStack(spacing: 6) {
                         Text(t).font(LTFont.ui(16, weight: .heavy))

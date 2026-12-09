@@ -128,11 +128,11 @@ struct FriendQRScanView: View {
         VStack(spacing: 18) {
             Text("画面でも紙でも読めます・暗い時はライト").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
             HStack(alignment: .center) {
-                PhotosPicker(selection: $photoItem, matching: .images) { roundLabel("photo", "写真から") }
+                PhotosPicker(selection: $photoItem, matching: .images) { roundLabel("photo", String(localized: "写真から")) }
                 Spacer()
                 Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分のQR")
                 Spacer()
-                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show("Friendsのさがすで@IDを入れてください") } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
+                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show(String(localized: "Friendsのさがすで@IDを入れてください")) } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
             }
             .padding(.horizontal, 24)
         }
@@ -171,7 +171,7 @@ struct FriendQRScanView: View {
             Image(systemName: "video.slash").font(LTFont.fixed(30, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             Text("カメラがつかえません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
             Text("友だちのQRを読むには、カメラの許可がいります").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 30)
-            PrimaryButton(title: "設定をひらく") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+            PrimaryButton(title: String(localized: "設定をひらく")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
                 .padding(.horizontal, 40).padding(.top, 8)
             Spacer()
         }
@@ -259,7 +259,7 @@ struct FriendQRScanView: View {
     private func present(_ p: UserDirectoryService.DirectoryProfile?, record: String?) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
             if let p { found = p; sent = false; showsCard = true }
-            else { locked = false; camera.isPaused = false; Haptics.play(.warn); toastCenter.show("プロフィールを読めませんでした", kind: .error) }
+            else { locked = false; camera.isPaused = false; Haptics.play(.warn); toastCenter.show(String(localized: "プロフィールを読めませんでした"), kind: .error) }
         }
     }
     private func reject(_ code: String) {

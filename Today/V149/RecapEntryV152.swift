@@ -38,7 +38,7 @@ struct RecapEntryV152: View {
         Button {
             if open { LTHaptics.tap(); onOpen() }
             else {
-                NotYetV171.touch(condition: "12.31 9:00にひらく"); nudge += 1
+                NotYetV171.touch(condition: String(localized: "12.31 9:00にひらく")); nudge += 1
             }
         } label: {
             HStack(spacing: 14) {

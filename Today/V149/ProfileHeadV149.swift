@@ -52,6 +52,6 @@ private struct TileV149: View {
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(lime ? Color.clear : LTColor.hairline))
         }
         .buttonStyle(.lt(.card, haptic: nil))      // 振動は 呼ぶ 側(前と 同じ)
-        .accessibilityLabel(["QR": "QRを見せる", LTCopy.s54ProfileEdit: "プロフィールを編集", LTCopy.s54ProfileShare: "プロフィールを送る", LTCopy.s54ProfileScan: "QRを読む"][title] ?? title)      // 段階54:四角の 字が 日本語に なった ので 引く 名前も 合わせる
+        .accessibilityLabel(["QR": String(localized: "QRを見せる"), LTCopy.s54ProfileEdit: String(localized: "プロフィールを編集"), LTCopy.s54ProfileShare: String(localized: "プロフィールを送る"), LTCopy.s54ProfileScan: String(localized: "QRを読む")][title] ?? title)      // 段階54:四角の 字が 日本語に なった ので 引く 名前も 合わせる
     }
 }

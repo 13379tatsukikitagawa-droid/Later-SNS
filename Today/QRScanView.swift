@@ -489,7 +489,7 @@ struct QRScanView: View {
                     hasClipboardURL = false
                     lock(shareURL, haptic: true)
                 } else {
-                    showNotice("Lattagの招待ではありません")
+                    showNotice(String(localized: "Lattagの招待ではありません"))
                 }
             }
             .buttonBorderShape(.capsule)
@@ -511,7 +511,7 @@ struct QRScanView: View {
             ? 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 1.8)
             : 0
         return HStack(spacing: 6) {
-            dockButton(icon: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", title: "ライト", filled: camera.isTorchOn, glow: hint, iconOnly: iconOnly) {
+            dockButton(icon: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", title: String(localized: "ライト"), filled: camera.isTorchOn, glow: hint, iconOnly: iconOnly) {
                 choose()
                 camera.setTorch(!camera.isTorchOn)
             }
@@ -520,12 +520,12 @@ struct QRScanView: View {
             .accessibilityValue(camera.isTorchOn ? "オン" : "オフ")
 
             PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                dockLabel(icon: "photo", title: "写真から", filled: false, glow: 0, iconOnly: iconOnly)
+                dockLabel(icon: "photo", title: String(localized: "写真から"), filled: false, glow: 0, iconOnly: iconOnly)
             }
             .simultaneousGesture(TapGesture().onEnded { choose() })
             .accessibilityLabel("写真から")
 
-            dockButton(icon: "character.cursor.ibeam", title: "パスワード", filled: false, glow: 0, iconOnly: iconOnly) {
+            dockButton(icon: "character.cursor.ibeam", title: String(localized: "パスワード"), filled: false, glow: 0, iconOnly: iconOnly) {
                 choose()
                 showingPassphrase = true
             }
@@ -724,12 +724,12 @@ struct QRScanView: View {
                 // F-F-19:/t/<KEY> の KEY → 参加。前の 版の later-social の トークンは 読むだけで KEY に する
                 let resolved = await TripLinkV143.key(forToken: key).key
                 if let shareURL = try? await GroupInviteService.resolve(passphrase: resolved, timeout: 10) { lock(shareURL, haptic: true) }
-                else { showNotice("リンクの期限が切れたか、Tripが見つかりません") }
+                else { showNotice(String(localized: "リンクの期限が切れたか、Tripが見つかりません")) }
             }
         } else if ignoredCode != code {
             // 触覚なし・音なし・揺れなし・リンクも開かない。同じQRで何度も出さない
             ignoredCode = code
-            showNotice("Lattagの招待ではありません")
+            showNotice(String(localized: "Lattagの招待ではありません"))
         }
     }
 
@@ -737,7 +737,7 @@ struct QRScanView: View {
         guard lockStart == nil else { return }
         camera.isPaused = true
         if haptic { haptics.playTransient(intensity: 1.0, sharpness: 0.7) }
-        UIAccessibility.post(notification: .announcement, argument: "招待を見つけました")
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "招待を見つけました"))
         noticeTask?.cancel()
         notice = nil
         hasClipboardURL = false
@@ -781,14 +781,14 @@ struct QRScanView: View {
         defer { photoItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self) else { return }
         guard let string = await QRScanCamera.detectQR(in: data) else {
-            showNotice("QRコードが見つかりません")
+            showNotice(String(localized: "QRコードが見つかりません"))
             return
         }
         var found: URL?
         if let url = URL(string: string), let shareURL = InviteConfig.shareURL(from: url) { found = shareURL }
         else { found = await TripLinkV143.shareURL(fromScanned: string) }      // v143:Trip の 短い リンクの QR
         guard let shareURL = found else {
-            showNotice("Lattagの招待ではありません")
+            showNotice(String(localized: "Lattagの招待ではありません"))
             return
         }
         // 窓の中に、選んだ写真を出して、同じ流れへ

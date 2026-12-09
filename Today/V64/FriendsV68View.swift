@@ -13,7 +13,7 @@ enum FriendsV68Rules {
     static func tookLine(names: [String]) -> String? {
         let n = names.map { $0.isEmpty ? LTCopy.wordFriend : $0 }
         guard !n.isEmpty else { return nil }
-        return LTCopy.s51FriendsTook(names: n.prefix(2).joined(separator: "、") + (n.count > 2 ? "ほか" : ""))
+        return LTCopy.s51FriendsTook(names: n.prefix(2).joined(separator: "、") + (n.count > 2 ? String(localized: "ほか") : ""))
     }
 
     /// 友だちを 押した 時に ひらく 所:DM が 閉じて いる 間は プロフィール(段階57:カードは 長押しの 早見)
@@ -335,7 +335,7 @@ struct FriendsV68View: View {
                 PersonRowActionLabel(title: SearchRelationV165.label(rel), kind: kind, busy: busy)
             }
             .buttonStyle(.lt(.button, haptic: nil)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
-            .accessibilityLabel(busy ? "送っています" : SearchRelationV165.label(rel))
+            .accessibilityLabel(busy ? String(localized: "送っています") : SearchRelationV165.label(rel))
         }
         .padding(.top, h.kind == .exact ? 6 : 0)
     }
@@ -538,7 +538,7 @@ struct FriendsV68View: View {
                   onTap: { openFriend(f) }) {
             if f.hasShot { lockedWindows(f) }
             if FriendsV68Rules.showsChatButton() {          // 段階51:DM が 閉じて いる 間は 吹き出しを 出さない
-                LTCircleButton(systemImage: "bubble.left", label: "チャット") { chat = f }
+                LTCircleButton(systemImage: "bubble.left", label: String(localized: "チャット")) { chat = f }
             }
         }
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
@@ -595,14 +595,14 @@ struct FriendsV68View: View {
 enum FriendSearchV170 {
     enum Phase: Equatable { case idle, typing, searching, found, notFound, mine, failed, notID }
 
-    static let placeholder = "@IDでさがす"
-    static let exactNote = "IDをぜんぶ入れた人だけ出ます"
-    static let notFoundTitle = "このIDの人はいません"
-    static let notFoundSub = "招待リンクを送りましょう"
-    static let mineTitle = "これはあなたのIDです"
-    static let failedTitle = "つながりませんでした"
-    static let failedSub = "電波をたしかめて、もう一度"
-    static let notIDTitle = "@IDでさがしてください"
+    static let placeholder = String(localized: "@IDでさがす")
+    static let exactNote = String(localized: "IDをぜんぶ入れた人だけ出ます")
+    static let notFoundTitle = String(localized: "このIDの人はいません")
+    static let notFoundSub = String(localized: "招待リンクを送りましょう")
+    static let mineTitle = String(localized: "これはあなたのIDです")
+    static let failedTitle = String(localized: "つながりませんでした")
+    static let failedSub = String(localized: "電波をたしかめて、もう一度")
+    static let notIDTitle = String(localized: "@IDでさがしてください")
 
     struct State {
         private(set) var phase: Phase = .idle
@@ -644,7 +644,7 @@ enum FriendSearchV170 {
     /// VoiceOver で 1回 読む 文
     static func announcement(_ phase: Phase, hits: [UserDirectoryService.Hit]) -> String? {
         switch phase {
-        case .found: hits.first.map { "\($0.profile.name)、@\($0.profile.username)が見つかりました" }
+        case .found: hits.first.map { String(localized: "\($0.profile.name)、@\($0.profile.username)が見つかりました") }
         case .notFound: "\(notFoundTitle)。\(notFoundSub)"
         case .mine: mineTitle
         case .failed: "\(failedTitle)。\(failedSub)"

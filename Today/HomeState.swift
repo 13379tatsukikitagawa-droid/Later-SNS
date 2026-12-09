@@ -189,7 +189,7 @@ enum DailyWindow {
     static func capsuleParts(now: Date, calendar: Calendar = .current) -> (label: String, time: String) {
         let c = capsule(now: now, calendar: calendar)
         let time = String(format: "%02d:%02d", c.minutes / 60, c.minutes % 60)
-        return (c.isNight ? "ひらくまで" : "24:00まで", time)
+        return (c.isNight ? String(localized: "ひらくまで") : String(localized: "24:00まで"), time)
     }
 }
 
@@ -223,14 +223,14 @@ extension HomeState {
     func moonPlan(yesterday: YesterdayLight) -> MoonPlan {
         switch self {
         case .night, .rest:
-            return .locked(title: LTCopy.notYetDevelop, subtitle: "いまは、おやすみの時間")      // 段階54:9:00 に ひとりでに ひらかない(撮ると ひらく)
+            return .locked(title: LTCopy.notYetDevelop, subtitle: String(localized: "いまは、おやすみの時間"))      // 段階54:9:00 に ひとりでに ひらかない(撮ると ひらく)
         case .dawn, .first, .more:
             return .shoot
         case .deciding:
             return .decide
         case .ready:
             if yesterday == .count(0) {
-                return .locked(title: LTCopy.filmSubShot, subtitle: "今日の1枚が、最初の昨日になる")
+                return .locked(title: LTCopy.filmSubShot, subtitle: String(localized: "今日の1枚が、最初の昨日になる"))
             }
             return .open
         case .opened:
@@ -341,7 +341,7 @@ enum TodayFilmRules {
 
     static func remainingText(now: Date, calendar: Calendar = .current) -> String {
         let r = remaining(now: now, calendar: calendar)
-        return r.hours > 0 ? "あと\(r.hours)時間\(r.minutes)分" : "あと\(r.minutes)分"
+        return r.hours > 0 ? String(localized: "あと\(r.hours)時間\(r.minutes)分") : String(localized: "あと\(r.minutes)分")
     }
 
     /// 朝焼けアーチの太陽:最初に撮った時刻 → つぎの 9:00 までの進み(0〜1)。撮っていなければ nil
@@ -357,9 +357,9 @@ enum TodayFilmRules {
     /// v22:0こま「今日を撮る」/ 1〜2こま「もう1枚 撮る」/ 3こま「9:00に、ひらきます」
     static func moonTitle(shots: Int) -> String {
         switch shots {
-        case ..<1: return "今日を撮る"
+        case ..<1: return String(localized: "今日を撮る")
         case frameCount...: return LTCopy.filmSubShot
-        default: return "もう1枚撮る"
+        default: return String(localized: "もう1枚撮る")
         }
     }
 
@@ -367,8 +367,8 @@ enum TodayFilmRules {
     static func moonSubtitle(shots: Int) -> String {
         let used = min(frameCount, max(0, shots))
         let left = frameCount - used
-        guard left > 0 else { return "今日は、ここまで" }
-        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + "  のこり\(left)枚"
+        guard left > 0 else { return String(localized: "今日は、ここまで") }
+        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + String(localized: "  のこり\(left)枚")
     }
 
     /// 撮った時刻「23:41」

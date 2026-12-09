@@ -15,7 +15,7 @@ enum FriendAnnounceRulesV165 {
     /// 「〇〇と友だちになりました」(何人か いっしょなら「A、Bと…」。3人目からは「ほか」・数は 出さない F-B-01)
     static func message(names: [String]) -> String? {
         guard !names.isEmpty else { return nil }
-        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? "ほか" : "")     // F-B-01:数は 出さない
+        let shown = names.prefix(2).joined(separator: "、") + (names.count > 2 ? String(localized: "ほか") : "")     // F-B-01:数は 出さない
         return LTCopy.friendBecame(name: shown)       // 文は 表から(F-Z-05)
     }
 }

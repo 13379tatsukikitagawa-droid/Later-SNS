@@ -43,7 +43,7 @@ enum HomeV134Rules {
     static func filmAccessibilityLabel(_ s: FilmStatus, waiting: Int, cause: ShotUploadRules.WaitCause, dropLine: String?, revealLine: String? = nil) -> String {
         "\(filmTitle)。\(ShotUploadRules.pendingLine(waiting, cause: cause) ?? revealLine ?? dropLine ?? s.sub)"
     }
-    static let filmTitle = "今日のフィルム"
+    static let filmTitle = String(localized: "今日のフィルム")
 
     /// 段階20(F-C-10):バーの 題。3枚 撮りきって 着いた すぐ あと(数秒)だけ「今日のフィルム、ぜんぶ撮った」。それ 以外は いつもの 題(送る 準備中 など)
     static func filmBarTitle(fallback: String, filmDone: Bool, shots: Int) -> String {
@@ -63,8 +63,8 @@ enum HomeV134Rules {
         let total = max(0, Int(secs))
         let m = total > 0 ? max(1, total / 60) : 0
         let h = m / 60, mm = m % 60
-        if h == 0 { return "\(mm)分" }
-        return mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分"
+        if h == 0 { return String(localized: "\(mm)分") }
+        return mm == 0 ? String(localized: "\(h)時間") : String(localized: "\(h)時間\(mm)分")
     }
 
     /// 読み上げの 進み「3枚中2枚」(F-Z-24。index は 0から)
@@ -77,7 +77,7 @@ enum HomeV134Rules {
     /// ページ「5ページのうち1ページ目」(index は 0から)
     static func spokenPage(_ index: Int, of count: Int) -> String { LTCopy.a11yPage(total: "\(count)", n: "\(index + 1)") }
     /// Trip の 席「5人中3人」(n は 数 そのもの)。Trip の 人数は 友だちの 数 では ない(質問3)ので Trip の 席 だけに 使う。友だちの 数には 使わない
-    static func spokenTripSeats(_ n: Int, of count: Int) -> String { "\(count)人中\(n)人" }
+    static func spokenTripSeats(_ n: Int, of count: Int) -> String { String(localized: "\(count)人中\(n)人") }
 
     /// F-B-10:友だちの カードの 写真の 値「16時間20分待った。3枚中2枚」(名前は ラベル)。まだの 写真は「まだひらいていません」。1枚 だけの 時は 進みを 言わない
     static func cardSpokenValue(index: Int, count: Int, captured: Date?, opened: Bool, calendar: Calendar = .current) -> String {
@@ -95,17 +95,17 @@ enum HomeV134Rules {
         let tomorrowNine = calendar.date(byAdding: .day, value: 1, to: todayNine) ?? now.addingTimeInterval(86400)
         let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
         if isNight(now, calendar: calendar) {
-            return .init(title: "今日のフィルム", sub: LTCopy.filmSubNight, shortLabel: LTCopy.filmLeadNight, target: todayNine, lensLocked: true, night: true, lead: LTCopy.filmLeadNight, endLabel: "9:00")
+            return .init(title: String(localized: "今日のフィルム"), sub: LTCopy.filmSubNight, shortLabel: LTCopy.filmLeadNight, target: todayNine, lensLocked: true, night: true, lead: LTCopy.filmLeadNight, endLabel: "9:00")
         }
         if shots <= 0 {
             if yesterdayWaiting > 0 {
-                return .init(title: "今日のフィルム", sub: LTCopy.filmSubWaitingCount(count: "\(yesterdayWaiting)"), shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false,
+                return .init(title: String(localized: "今日のフィルム"), sub: LTCopy.filmSubWaitingCount(count: "\(yesterdayWaiting)"), shortLabel: String(localized: "24:00まで"), target: midnight, lensLocked: false, night: false,
                              subShort: LTCopy.filmSubWaiting, lead: LTCopy.filmLeadZero, endLabel: "24:00")
             }
-            return .init(title: "今日のフィルム", sub: LTCopy.filmSubZero, shortLabel: "24:00まで", target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
+            return .init(title: String(localized: "今日のフィルム"), sub: LTCopy.filmSubZero, shortLabel: String(localized: "24:00まで"), target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
         }
         let n = min(3, shots)
-        return .init(title: "今日のフィルム・\(n)/3", sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: "あしたの9:00")
+        return .init(title: String(localized: "今日のフィルム・\(n)/3"), sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: String(localized: "あしたの9:00"))
     }
 
     /// シートの 進みの 線(0〜1)。撮って いない 日は 0(ライムの 点を 出さない)
@@ -147,7 +147,7 @@ enum HomeV134Rules {
         let total = max(0, Int(remaining))
         let m = max(1, total / 60)
         let h = m / 60, mm = m % 60
-        let t = h == 0 ? "\(mm)分" : (mm == 0 ? "\(h)時間" : "\(h)時間\(mm)分")
+        let t = h == 0 ? String(localized: "\(mm)分") : (mm == 0 ? String(localized: "\(h)時間") : String(localized: "\(h)時間\(mm)分"))
         return LTCopy.timeLeft(time: t)
     }
 
@@ -213,13 +213,13 @@ enum HomeV134Rules {
     static func yesterdayCard(opened: Int, total: Int, shots: Int, night: Bool) -> YesterdayCard {
         let button: CardButton = shots >= 3 ? .tomorrow : (night ? .from9 : .shoot)
         if total <= 0 {
-            return .init(line1: "はじめての1枚を撮ろう", line2: night ? "9:00から撮れます" : nil, button: button)
+            return .init(line1: String(localized: "はじめての1枚を撮ろう"), line2: night ? String(localized: "9:00から撮れます") : nil, button: button)
         }
-        if opened >= total { return .init(line1: "きのうは、ぜんぶひらいた", line2: nil, button: button) }
+        if opened >= total { return .init(line1: String(localized: "きのうは、ぜんぶひらいた"), line2: nil, button: button) }
         if opened <= 0 {
-            return .init(line1: night ? "9:00から撮れます" : "今日1枚撮ると、1枚ひらく", line2: nil, button: button)
+            return .init(line1: night ? String(localized: "9:00から撮れます") : String(localized: "今日1枚撮ると、1枚ひらく"), line2: nil, button: button)
         }
-        return .init(line1: "\(opened)枚ひらいた", line2: "あと\(total - opened)枚は、撮るたびにひらく", button: button)
+        return .init(line1: String(localized: "\(opened)枚ひらいた"), line2: String(localized: "あと\(total - opened)枚は、撮るたびにひらく"), button: button)
     }
 
     // MARK: 待った時間(unlockDate − captureDate の 近似 = 翌朝 9:00 − 撮った 時刻)
@@ -233,8 +233,8 @@ enum HomeV134Rules {
     static func waitedText(seconds: TimeInterval) -> String {
         let secs = max(0, Int(seconds))
         let h = secs / 3600, m = (secs % 3600) / 60
-        if h == 0 { return "\(m)分待った" }
-        return m == 0 ? "\(h)時間待った" : "\(h)時間\(m)分待った"
+        if h == 0 { return String(localized: "\(m)分待った") }
+        return m == 0 ? String(localized: "\(h)時間待った") : String(localized: "\(h)時間\(m)分待った")
     }
 
     /// 撮った 時刻から(翌朝 9:00 まで)。例 "16時間20分待った"

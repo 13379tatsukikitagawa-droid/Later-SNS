@@ -143,7 +143,7 @@ enum FriendCloud {
     /// 招待カードを送る(友達だけ。グループにはまだ入らない)
     /// 招待カード(公開DB・CloudKit の ID あて)は サーバーの Friend(uid)には とどかない。API モードでは 送らない(合言葉・QR・リンクで 招待)
     static var cardsAvailable: Bool { !LattagFriends.on }
-    static let cardsUnavailableNote = "合言葉かQRで招待してください"
+    static let cardsUnavailableNote = String(localized: "合言葉かQRで招待してください")
 
     static func sendInvites(to friends: [String], groupName: String, memberCount: Int, shareURL: URL?, myName: String) async -> Bool {
         if !cardsAvailable { return false }
@@ -188,8 +188,8 @@ enum FriendError: Error, Equatable {
     var message: String {
         switch self {
         case .full: return FriendRules.fullMessage
-        case .notReady: return "iCloudにつながってから、もう一度"
-        case .network: return "送れませんでした。つながってから、もう一度"
+        case .notReady: return String(localized: "iCloudにつながってから、もう一度")
+        case .network: return String(localized: "送れませんでした。つながってから、もう一度")
         }
     }
 }

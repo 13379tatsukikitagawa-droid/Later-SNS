@@ -56,7 +56,7 @@ enum ProfileCalendarRulesV143 {
     }
 
     static func dayTitle(_ day: Date) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "M月d日(E)"
+        let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = LTLang.isEnglish ? "EEE, MMM d" : "M月d日(E)"
         return f.string(from: day)
     }
 }
@@ -97,7 +97,7 @@ struct ProfileV143View: View {
     @Query private var profiles: [UserProfile]
 
     private var cal: Calendar { .current }
-    private let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
+    private let weekdays = [String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")]
     /// v144 F3:まん中の @ID は 210pt スクロールした 時だけ(名前の 下と 二重に しない)
     /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
     /// v149 P1:@ID は ページに 出さず、上の バーの まん中に いつも 出す(v148 の「バーに 入ってから」は やめた)
@@ -128,8 +128,8 @@ struct ProfileV143View: View {
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() }).padding(.top, 14) }
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
                     MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
-                    SectionHeadV148(title: "Memories", note: "自分だけ")
-                    MemoriesStripV148(dayInfo: dayInfo, monthWord: "\(data.waitedMonth)月、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))", onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
+                    SectionHeadV148(title: "Memories", note: String(localized: "自分だけ"))
+                    MemoriesStripV148(dayInfo: dayInfo, monthWord: String(localized: "\(Self.monthWord(data.waitedMonth))、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))"), onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
                                       onLocked: { flash($0.lockedLine) })
                     Color.clear.frame(height: 50)
                 }
@@ -178,11 +178,11 @@ struct ProfileV143View: View {
     private var topBar: some View {
         ZStack {
             HStack(spacing: 12) {
-                circle("chevron.down", "とじる") { LTHaptics.play(.sheet); onBack() }
+                circle("chevron.down", String(localized: "とじる")) { LTHaptics.play(.sheet); onBack() }
                 Spacer(minLength: 0)
                 // F-E-04:「カバー」は 歯車と 同じ 列(間 12pt)。カバーを すぎたら 消す(帯の まんなかは @ID)
                 if !barShown { CoverChipV161(action: onEdit).transition(.opacity) }
-                circle("gearshape", "設定") { LTHaptics.play(.sheet); onSettings() }
+                circle("gearshape", String(localized: "設定")) { LTHaptics.play(.sheet); onSettings() }
             }
             if showsHandleInBar && barShown {
                 // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
@@ -212,10 +212,18 @@ struct ProfileV143View: View {
         } else { CoverGlassButtonV161(symbol: icon, label: label, action: action) }
     }
 
+    /// 月の 名前(日本語 =「12月」・ 英語 = "December")
+    static func monthWord(_ m: Int) -> String {
+        guard LTLang.isEnglish else { return "\(m)月" }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US")
+        let names = f.standaloneMonthSymbols ?? []
+        return names.indices.contains(m - 1) ? names[m - 1] : "\(m)"
+    }
+
     // 「見ないで待った」(自分だけに 見える 数字)+ 直近7日の 棒
     private var waited: some View {
         let week = WaitWeekRulesV144.days(perDay: data.waitedPerDay, todayIndex: data.todayIndex, now: Date())
-        return WaitWeekCardV144(monthLabel: "\(data.waitedMonth)月に待った", totalHours: data.waitedHours, days: week, shown: shown)
+        return WaitWeekCardV144(monthLabel: String(localized: "\(Self.monthWord(data.waitedMonth))に待った"), totalHours: data.waitedHours, days: week, shown: shown)
     }
 
     // MARK: 月の カレンダー
@@ -248,8 +256,8 @@ struct ProfileV143View: View {
             if monthHasData(next) || cal.isDate(next, equalTo: Date(), toGranularity: .month) {
                 LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { month = next }
             } else {
-                if n < 0 { LTHaptics.play(.warning); flash("これより前の写真は、ありません") }
-                else { NotYetV171.touch(condition: "まだ、あしたのことです"); flash("まだ、あしたのことです") }     // F-Z-15:先の 月は 叱らない(knock)
+                if n < 0 { LTHaptics.play(.warning); flash(String(localized: "これより前の写真は、ありません")) }
+                else { NotYetV171.touch(condition: String(localized: "まだ、あしたのことです")); flash(String(localized: "まだ、あしたのことです")) }     // F-Z-15:先の 月は 叱らない(knock)
             }
         } label: { Image(systemName: symbol).font(LTFont.fixed(14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
             .buttonStyle(PressShrinkStyle()).accessibilityLabel(n < 0 ? "前の月" : "次の月")
@@ -291,7 +299,7 @@ struct ProfileV143View: View {
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
         }.buttonStyle(.plain)
-        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日" + (info.kind == .photo ? "。写真\(info.count)枚" : info.kind == .locked ? "。\(info.lockedLine)" : ""))
+        .accessibilityLabel(String(localized: "\(cal.component(.month, from: d))月\(n)日") + (info.kind == .photo ? String(localized: "。写真\(info.count)枚") : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 
     // MARK: 7 DAYS(見出しの 下の 行に 説明)
@@ -339,7 +347,7 @@ struct ProfileV143View: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }.buttonStyle(PressShrinkStyle())
-        .accessibilityLabel(isToday ? "今日。" + LTCopy.filmSubShot : "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。" + (info.kind == .locked ? info.lockedLine : (left.map { "あと\($0)日で消えます" } ?? "")))
+        .accessibilityLabel(isToday ? String(localized: "今日。") + LTCopy.filmSubShot : String(localized: "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。") + (info.kind == .locked ? info.lockedLine : (left.map { String(localized: "あと\($0)日で消えます") } ?? "")))
     }
 }
 
@@ -403,10 +411,10 @@ enum WaitWeekRulesV144 {
 
     /// 直近7日(最後が きょう)。月の はじめより 前の 日と、まだ 撮って いない 日は hours = nil(低い 点)
     static func days(perDay: [Double], todayIndex: Int, now: Date, calendar: Calendar = .current) -> [Day] {
-        let names = ["日", "月", "火", "水", "木", "金", "土"]
+        let names = [String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")]
         return (0..<7).reversed().map { back in
             let d = calendar.date(byAdding: .day, value: -back, to: now) ?? now
-            let label = back == 0 ? "今日" : names[calendar.component(.weekday, from: d) - 1]
+            let label = back == 0 ? String(localized: "今日") : names[calendar.component(.weekday, from: d) - 1]
             let idx = todayIndex - back
             let h: Int? = (idx >= 0 && idx < perDay.count && perDay[idx] > 0) ? Int(perDay[idx].rounded()) : nil
             return Day(label: label, hours: h)
@@ -548,7 +556,7 @@ struct ProfileDaySheetV143: View {
         .contentShape(Rectangle())
         .onTapGesture { guard canPick else { return }; LTHaptics.play(.select); selected = on ? nil : it.id }
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityLabel("\(HomeV134Rules.clock(it.captured))の写真" + (it.kept ? "。1年のこしています" : ""))
+        .accessibilityLabel(String(localized: "\(HomeV134Rules.clock(it.captured))の写真") + (it.kept ? String(localized: "。1年のこしています") : ""))
     }
 
     private func load() {
@@ -619,11 +627,11 @@ struct ProfileDaySheetV143: View {
 
 /// F-E-06:1年のこす の 返事(成功は サーバーの 返事の あと)
 enum ProfileKeepCopyV143 {
-    static let kept = "1年のこしました"
+    static let kept = String(localized: "1年のこしました")
     /// サーバーに ない 1枚(動画 ・ 送れなかった 1枚)。入れなおすと 消える ことを うそに しない
-    static let deviceOnly = "このiPhoneにだけ、1年のこしました"
-    static let failed = "のこせませんでした"
-    static let deleteFailed = "消せませんでした"
+    static let deviceOnly = String(localized: "このiPhoneにだけ、1年のこしました")
+    static let failed = String(localized: "のこせませんでした")
+    static let deleteFailed = String(localized: "消せませんでした")
     static func toast(for r: LattagKeep.Result) -> String {
         switch r { case .server: return kept; case .deviceOnly: return deviceOnly; case .failed: return failed }
     }
@@ -741,7 +749,7 @@ struct ProfileEditSheetV143: View {
                             .frame(maxWidth: .infinity).frame(height: 44)
                             .background(on ? LTColor.lime : LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? .clear : LTColor.hair))
-                    }.buttonStyle(.plain).accessibilityLabel(e.isEmpty ? "なし" : e).accessibilityAddTraits(on ? .isSelected : [])
+                    }.buttonStyle(.plain).accessibilityLabel(e.isEmpty ? String(localized: "なし") : e).accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
         }
@@ -781,15 +789,15 @@ struct SelfQRSheetV143: View {
                     Spacer()
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
-                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: "読みこむと、友だち申請が届く")
+                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読みこむと、友だち申請が届く"))
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
             HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、友だち申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
-                pill("link", "コピー") { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash("コピーしました") }
-                pill("paperplane", "送る") { LTHaptics.play(.tap); showShare = true }
-                pill("viewfinder", "読む") { LTHaptics.play(.tap); onScan() }
+                pill("link", String(localized: "コピー")) { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash(String(localized: "コピーしました")) }
+                pill("paperplane", String(localized: "送る")) { LTHaptics.play(.tap); showShare = true }
+                pill("viewfinder", String(localized: "読む")) { LTHaptics.play(.tap); onScan() }
             }.padding(.horizontal, 16)
             Spacer(minLength: 0)
         }

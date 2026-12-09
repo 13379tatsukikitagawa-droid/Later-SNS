@@ -43,8 +43,8 @@ struct FirstGuideView: View {
         VStack(spacing: 0) {
             row(
                 icon: AnyView(DoubleRingIcon()),
-                title: "アイコンを、2回タップ",
-                subtitle: "今日 ⇄ 昨日のホームを切りかえ"
+                title: String(localized: "アイコンを、2回タップ"),
+                subtitle: String(localized: "今日 ⇄ 昨日のホームを切りかえ")
             )
             Button(action: onDismiss) {
                 Text("わかった")

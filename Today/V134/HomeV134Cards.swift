@@ -76,8 +76,8 @@ struct YesterdayCardV134: View {
             Button(action: onShoot) { Text("撮る") }
                 .buttonStyle(PrimaryButtonStyle(kind: .lime, size: .regular, haptic: nil))
                 .frame(width: 84)
-        case .tomorrow: grayButton("また明日")
-        case .from9: grayButton("9:00から")
+        case .tomorrow: grayButton(String(localized: "また明日"))
+        case .from9: grayButton(String(localized: "9:00から"))
         }
     }
 
@@ -108,7 +108,7 @@ struct PostV134: View {
     /// 段階70:「14:05に撮った · 渋谷」(どちらか 無ければ ある 方 だけ ・ 両方 無ければ nil)
     private var shotLine: String? {
         let place = photo.place ?? (post.place.isEmpty ? nil : post.place)
-        let parts = [photo.captured.map { "\(HomeV134Rules.clock($0))に撮った" }, place].compactMap { $0 }
+        let parts = [photo.captured.map { String(localized: "\(HomeV134Rules.clock($0))に撮った") }, place].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

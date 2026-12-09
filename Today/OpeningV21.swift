@@ -8,9 +8,9 @@ enum OpeningMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .on: return "オン"
-        case .short: return "短く"
-        case .off: return "オフ"
+        case .on: return String(localized: "オン")
+        case .short: return String(localized: "短く")
+        case .off: return String(localized: "オフ")
         }
     }
 }

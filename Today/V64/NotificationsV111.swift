@@ -56,8 +56,8 @@ enum NotifSwitchRulesV170 {
     }
     /// 設定 › 通知 の 行の 説明。出す スイッチと そろえる(DM が 閉じて いる 間は「メッセージ」と 言わない)
     static func settingsSubtitle(isAPI: Bool, dmEnabled: Bool = DirectMessages.isEnabled) -> String {
-        guard isAPI else { return "9:00と、ラストコール" }
-        return dmEnabled ? "9:00と、申請・メッセージ" : LTCopy.s51SettingsNotifSub
+        guard isAPI else { return String(localized: "9:00と、ラストコール") }
+        return dmEnabled ? String(localized: "9:00と、申請・メッセージ") : LTCopy.s51SettingsNotifSub
     }
     /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
     /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)
@@ -143,16 +143,16 @@ extension SocialClient {
     /// テスト通知。lattag-server には テストの 送信が ない ので、API の 時は 端末の 通知(今 ある 道)。古い Worker の 時だけ APNs。戻り値は 画面に 出す ひとこと。
     static func sendTestPush() async -> String {
         if SocialFlag.useWorker && !SocialBackend.isAPI {
-            guard let d = try? await call("POST", "/v1/push/test"), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return "送れませんでした・もう一度" }
-            if (o["sent"] as? Int ?? 0) > 0 { return "送りました・すぐ届きます" }
+            guard let d = try? await call("POST", "/v1/push/test"), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return String(localized: "送れませんでした・もう一度") }
+            if (o["sent"] as? Int ?? 0) > 0 { return String(localized: "送りました・すぐ届きます") }
             let reason = (o["reasons"] as? [String])?.first ?? (o["reason"] as? String) ?? ""
-            return reason == "no_device" ? "このiPhoneがまだ登録されていません" : "届きませんでした(\(reason))"
+            return reason == "no_device" ? String(localized: "このiPhoneがまだ登録されていません") : String(localized: "届きませんでした(\(reason))")
         }
         let content = UNMutableNotificationContent()
-        content.title = "Lattag"; content.body = "テスト通知です。届いています"; content.sound = .default
+        content.title = "Lattag"; content.body = String(localized: "テスト通知です。届いています"); content.sound = .default
         let req = UNNotificationRequest(identifier: "later.test.local", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))
         try? await UNUserNotificationCenter.current().add(req)
-        return "このiPhoneに送りました"
+        return String(localized: "このiPhoneに送りました")
     }
 }
 
@@ -274,7 +274,7 @@ struct NotifAskSheetV111: View {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Lattag").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                    Text(LTCopy.friendBecame(name: "ようこ")).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)   // 見本:本物の 通知と 同じ 文
+                    Text(LTCopy.friendBecame(name: String(localized: "ようこ"))).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)   // 見本:本物の 通知と 同じ 文
                 }
                 Spacer(minLength: 0)
                 Text("いま").font(.system(size: 12, weight: .medium)).foregroundStyle(LTColor.ink2)
@@ -284,7 +284,7 @@ struct NotifAskSheetV111: View {
             Text(why.line).font(.system(size: 24, weight: .black)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.top, 4)
             Text(why.sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .padding(.bottom, 6)   // F-A-11:シートは 中身の 高さ(Spacer で のばさない)
-            PopButton(title: "オンにする", kind: .lime) { onOK() }.padding(.horizontal, 20)
+            PopButton(title: String(localized: "オンにする"), kind: .lime) { onOK() }.padding(.horizontal, 20)
             Button { Haptics.play(.tick); onLater() } label: {
                 Text("あとで").font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity).frame(height: 44)
             }.buttonStyle(.plain).padding(.bottom, 10)
@@ -313,12 +313,12 @@ struct NotifSettingsV111View: View {
     private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
         NotifSwitchRulesV170.visibleRows(isAPI: SocialBackend.isAPI).map { r in
             switch r {
-            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, "だれかが申請した時")
-            case .friendAccepted: return (\.friend_accepted, "\(LTCopy.wordFriend)になった", "相手が承認した時")
-            case .dm: return (\.dm, "メッセージ", "友だちから届いた時")
+            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, String(localized: "だれかが申請した時"))
+            case .friendAccepted: return (\.friend_accepted, String(localized: "\(LTCopy.wordFriend)になった"), String(localized: "相手が承認した時"))
+            case .dm: return (\.dm, String(localized: "メッセージ"), String(localized: "友だちから届いた時"))
             case .newFollower: return (\.new_follower, LTCopy.publicPrefNewFollower, LTCopy.publicPrefNewFollowerSub)      // 段階47
-            case .tripInvite: return (\.trip_invite, "Tripの招待", "Tripによばれた時")
-            case .tripChat: return (\.trip_chat, "Tripのチャット", "みんなが書いた時")
+            case .tripInvite: return (\.trip_invite, String(localized: "Tripの招待"), String(localized: "Tripによばれた時"))
+            case .tripChat: return (\.trip_chat, String(localized: "Tripのチャット"), String(localized: "みんなが書いた時"))
             case .opened: return (\.opened, LTCopy.notifSettingMorningTitle, LTCopy.notifSettingMorningSub)     // 段階7:本当の 送り方(きのう 撮った 日だけ)
             case .lastcall: return (\.lastcall, LTCopy.notifLastCallTitle, LTCopy.notifSettingLastCallSub)
             }

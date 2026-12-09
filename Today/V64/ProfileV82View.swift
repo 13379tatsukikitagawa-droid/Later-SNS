@@ -56,7 +56,7 @@ struct ProfileV82Host: View {
     var body: some View {
         // 段階65:日の マスごとに 全部の 写真を 見て いたので、日ごとの 写真を 先に 1回 まとめる
         let days = ProfileDayIndexS65(photos: me?.photos ?? [])
-        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show("IDをコピーしました", kind: .success) }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
+        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay = $0 }, onFriends: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openFriendsSheetV147, object: nil) } }, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
             .ltToastHost(.aboveBars(LTToastRules.homeBottom), center: toasts)
             .sheet(isPresented: $showsSettings) {
                 SettingsV143Sheet(name: me?.name ?? "", username: me?.username ?? "", avatar: me?.profileImageData.flatMap { UIImage(data: $0) }, blockedCount: blocked.count, groupCount: me?.groups.count ?? 0, onEdit: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editing = true } }, onPhoto: { showsSettings = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showsIcon = true } }, onClose: { showsSettings = false }, onLoggedOut: { showsSettings = false })
@@ -117,7 +117,7 @@ struct ProfileV82Host: View {
 
     private var data: ProfileV82Data {
         var d = ProfileV82Data()
-        guard let me else { d.name = "ゲスト"; d.cells = ProfileArchiveRules.cells([], now: Date()); return d }
+        guard let me else { d.name = String(localized: "ゲスト"); d.cells = ProfileArchiveRules.cells([], now: Date()); return d }
         d.name = me.name; d.username = me.username; d.avatar = AvatarImageCacheS65.image(me.profileImageData); d.tags = me.selfTags      // 段階65:同じ データの 間は 前の 絵
         let now = Date()
         let photos = me.photos
@@ -218,7 +218,7 @@ struct ProfileV82Host: View {
         if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
         Task { await UserDirectoryService.publish(p) }
         withAnimation(.easeOut(duration: 0.25)) { editing = false }
-        toasts.show("プロフィールを保存しました", kind: .success)
+        toasts.show(String(localized: "プロフィールを保存しました"), kind: .success)
     }
 
     private func saveIcon(_ data: Data?) {

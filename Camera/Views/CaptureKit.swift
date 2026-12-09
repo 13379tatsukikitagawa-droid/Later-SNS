@@ -110,6 +110,13 @@ nonisolated enum TapeStyle {
         "ほっとした": .t5, "おだやか": .t5, "散歩": .t5,
         "しあわせ": .t6, "むねがいっぱい": .t6, "ごはん": .t6,
         "だるい": .t1, "もやもや": .t1, "めんどう": .t1, "コーヒー": .t1, "仕事": .t1,
+        // 英語の ことば(Localizable.xcstrings の 英語と 同じ)
+        "didmybest": .t4, "goodvibes": .t4, "fun": .t4, "morning": .t4,
+        "excited": .t2, "restless": .t2, "nervous": .t2, "train": .t2, "evening": .t2,
+        "sleepy": .t3, "dazed": .t3, "lonely": .t3, "sky": .t3,
+        "relieved": .t5, "calm": .t5, "walk": .t5,
+        "happy": .t6, "touched": .t6, "food": .t6,
+        "sluggish": .t1, "uneasy": .t1, "meh": .t1, "coffee": .t1, "work": .t1,
     ]
 
     static func color(for word: String) -> TapeColor {

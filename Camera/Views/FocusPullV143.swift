@@ -123,5 +123,5 @@ enum CameraFocus {
 enum CaptureZoom: Int, CaseIterable, Equatable {
     case half, one, two
     var label: String { switch self { case .half: ".5"; case .one: "1×"; case .two: "2" } }
-    var accessibility: String { switch self { case .half: "0.5倍"; case .one: "1倍"; case .two: "2倍" } }
+    var accessibility: String { switch self { case .half: String(localized: "0.5倍"); case .one: String(localized: "1倍"); case .two: String(localized: "2倍") } }
 }

@@ -23,8 +23,8 @@ enum TripCreator {
     enum Result { case success(Made), failure(String) }
 
     @MainActor static func create(draft: TripDraft, cover: UIImage?, friends: [GroupCreateFriend], context: ModelContext, user: UserProfile?) async -> Result {
-        guard let user else { return .failure("自分のプロフィールがまだ読めていません") }
-        guard let cloud = CloudKitManager.current else { return .failure("iCloudにまだつながっていません") }
+        guard let user else { return .failure(String(localized: "自分のプロフィールがまだ読めていません")) }
+        guard let cloud = CloudKitManager.current else { return .failure(String(localized: "iCloudにまだつながっていません")) }
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let group = LaterGroup(name: name, host: user, autoGenerateMission: false, isPrivate: true)
         group.memberLimit = GroupMembershipPolicy.maxMembersPerGroup
@@ -49,7 +49,7 @@ enum TripCreator {
         }
         var link = await makeLink(for: group, context: context)
         if link == nil { try? await Task.sleep(for: .seconds(1)); link = await makeLink(for: group, context: context) }
-        guard let link else { return .failure(lastLinkFailureReason ?? "リンクをつくれませんでした") }
+        guard let link else { return .failure(lastLinkFailureReason ?? String(localized: "リンクをつくれませんでした")) }
         let share = InviteConfig.shareURL(from: link) ?? link
         let key = (try? await GroupInviteService.passphrase(for: group, context: context)) ?? ""
         if !draft.invited.isEmpty, FriendCloud.cardsAvailable {

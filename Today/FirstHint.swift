@@ -15,12 +15,12 @@ enum FirstHintKey: String, CaseIterable, Sendable {
 
     var text: String {
         switch self {
-        case .first: "ここから、1枚目"
-        case .unlock: "撮ると、きのうが1枚ひらく"
-        case .tag: "ひとことタグ。なくてもOK"
-        case .orb: "まんなかは、いまいちばんのこと"
-        case .keep: "長押しで、1年のこす"
-        case .grp: "友だちと、見せあう"
+        case .first: String(localized: "ここから、1枚目")
+        case .unlock: String(localized: "撮ると、きのうが1枚ひらく")
+        case .tag: String(localized: "ひとことタグ。なくてもOK")
+        case .orb: String(localized: "まんなかは、いまいちばんのこと")
+        case .keep: String(localized: "長押しで、1年のこす")
+        case .grp: String(localized: "友だちと、見せあう")
         }
     }
 

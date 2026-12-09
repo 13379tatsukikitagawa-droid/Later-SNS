@@ -331,7 +331,7 @@ struct FollowListS47: View {
                 PersonRowActionLabel(title: mode == .followers ? LTCopy.publicListRemove : LTCopy.publicListUnfollow, kind: .gray, busy: busyIDs.contains(p.uid))
             }
             .buttonStyle(.lt(.button, haptic: nil)).disabled(busyIDs.contains(p.uid))
-            .accessibilityLabel(mode == .followers ? "\(p.displayName)を\(LTCopy.publicListRemove)" : LTCopy.publicUnfollowButton)
+            .accessibilityLabel(mode == .followers ? String(localized: "\(p.displayName)を\(LTCopy.publicListRemove)") : LTCopy.publicUnfollowButton)
         }
         .task(id: p.avatarUrl ?? "") { await loadAvatar(p) }
     }
@@ -493,9 +493,9 @@ struct PublicShotsSectionS47: View {
 enum PublicShotsRulesS47 {
     static func taken(_ s: LattagFollowsS47.Recent) -> Date? { s.takenAt.flatMap { ISO8601DateFormatter.lattag.date(from: $0) ?? ISO8601DateFormatter().date(from: $0) } }
     static func spoken(_ s: LattagFollowsS47.Recent) -> String {
-        let kind = s.kind == "video" ? "動画" : "写真"
+        let kind = s.kind == "video" ? String(localized: "動画") : String(localized: "写真")
         guard let d = taken(s) else { return kind }
-        return "\(HomeV134Rules.stamp(d))の\(kind)"
+        return String(localized: "\(HomeV134Rules.stamp(d))の\(kind)")
     }
     static func photoKey(_ s: LattagFollowsS47.Recent) -> String { FeedBuilder.photoKey(s.id) }
 }

@@ -96,7 +96,7 @@ struct TripPhotoViewerV143: View {
         guard let photo, let data = photo.imageData, let img = UIImage(data: data) else { return }
         UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
         LTHaptics.play(.success)
-        withAnimation { toast = "保存しました" }
+        withAnimation { toast = String(localized: "保存しました") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { withAnimation { toast = nil } }
     }
 }

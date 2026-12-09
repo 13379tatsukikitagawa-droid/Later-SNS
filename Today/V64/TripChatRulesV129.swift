@@ -5,12 +5,12 @@ import SwiftUI
 enum TripChatRules {
     /// よく使う ことば(入力の 上の 横スクロール ・ 押すと すぐ 送る)
     /// F-F-14:急かす 言葉(「はよ撮って」)は 入れない → 責めない さそい「いっしょに撮ろ」
-    static let quickPhrases = ["いっしょに撮ろ", "いまどこ?", "撮った!", "9:00たのしみ", "おつかれ"]
+    static let quickPhrases = [String(localized: "いっしょに撮ろ"), String(localized: "いまどこ?"), String(localized: "撮った!"), String(localized: "9:00たのしみ"), String(localized: "おつかれ")]
     /// 段階61(決定2 ・ F-F-14 を 上書き):自分の 吹き出しは ミルク(paper)+ 墨の 字。相手は surface3 + 白。ライムは 送る ボタン だけ
     static let mineBubble = ChatKit.mineFace
     static let mineBubbleIsLime = false
 
-    static let photoNote = "ひらいた写真だけ送れる(きょうの分はあした9:00から)"
+    static let photoNote = String(localized: "ひらいた写真だけ送れる(きょうの分はあした9:00から)")
 
     /// ステッカー 8つ(形と 色 だけ ・ 顔は 作らない)。`ChatMessage.stickerId` に `id` を 入れる。表は ChatKit に 1つ
     typealias Art = ChatStickerArt

@@ -270,7 +270,7 @@ struct DevelopSheet: View {
                     .font(.system(size: 15).italic())
                     .foregroundStyle(Color(hex: "8A867B"))
             }
-            Text("\(Self.filmDate(capturedAt))・\(developed ? "現像ずみ" : "9:00 まで")")
+            Text("\(Self.filmDate(capturedAt))・\(developed ? String(localized: "現像ずみ") : String(localized: "9:00 まで"))")
                 .font(.system(size: 9, design: .monospaced))
                 .tracking(0.14 * 9)
                 .foregroundStyle(Color(hex: "A09C91"))
@@ -363,9 +363,9 @@ struct DevelopSheet: View {
     // MARK: - 表記・読み上げ
 
     private var accessibilityText: String {
-        if isDeveloped { return "昨日の1枚、現像ずみ。今日を撮ると、ひらきます" }
+        if isDeveloped { return String(localized: "昨日の1枚、現像ずみ。今日を撮ると、ひらきます") }
         let minutes = max(0, Int(DevelopProgress.finishDate(capturedAt: capturedAt).timeIntervalSince(now) / 60))
-        return "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で見られます"
+        return String(localized: "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で見られます")
     }
 
     private static func clock(_ date: Date) -> String {

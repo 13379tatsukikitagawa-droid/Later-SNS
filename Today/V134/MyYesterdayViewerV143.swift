@@ -133,11 +133,11 @@ struct MyYesterdayViewerV143: View {
                 }
             }.padding(.horizontal, 10).padding(.top, 8)
             HStack(spacing: 10) {
-                LTAvatar(name: user?.name ?? "あなた", size: 38)      // 段階56:人の 丸は 1つの 部品
+                LTAvatar(name: user?.name ?? String(localized: "あなた"), size: 38)      // 段階56:人の 丸は 1つの 部品
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     if let c = current, !noPhoto {
-                        Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : "自分だけ・友だちには出ていない")
+                        Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : String(localized: "自分だけ・友だちには出ていない"))
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
@@ -166,13 +166,13 @@ struct MyYesterdayViewerV143: View {
 
     /// F-B-02:ストーリーと 同じ 部品(左 40% = 前 ・ 右 60% = 次・おさえて いる 間は 止まる・読み上げでは 上下スワイプで めくる)
     private var tapZones: some View {
-        StoryTapZonesV134(playback: $playback, label: "あなた", value: spokenValue, onBack: { back() }, onNext: { next() })
+        StoryTapZonesV134(playback: $playback, label: String(localized: "あなた"), value: spokenValue, onBack: { back() }, onNext: { next() })
     }
 
     /// 読み上げの 値「2枚目。16時間20分待った」(名前「あなた」は ラベル ・ のせて いない 写真は「自分だけ」)
     private var spokenValue: String {
         guard let c = current else { return "" }
-        return StoryPlaybackV134.spokenValue(index: index, captured: c.captured, opened: c.posted, note: c.posted ? nil : "自分だけ")
+        return StoryPlaybackV134.spokenValue(index: index, captured: c.captured, opened: c.posted, note: c.posted ? nil : String(localized: "自分だけ"))
     }
 
     private var caption: some View {
@@ -185,10 +185,10 @@ struct MyYesterdayViewerV143: View {
     private var actions: some View {
         HStack(spacing: 10) {
             if current?.posted == true {
-                PrimaryButton(title: "のせるのをやめる", kind: .gray, haptic: nil) { unpostCurrent() }      // 振動は unpost の 中で 1回
-                LTCircleButton(systemImage: "square.and.arrow.up", label: "ストーリー", size: 56) { if let c = current { task?.cancel(); onStory(c) } }
+                PrimaryButton(title: String(localized: "のせるのをやめる"), kind: .gray, haptic: nil) { unpostCurrent() }      // 振動は unpost の 中で 1回
+                LTCircleButton(systemImage: "square.and.arrow.up", label: String(localized: "ストーリー"), size: 56) { if let c = current { task?.cancel(); onStory(c) } }
             } else {
-                PrimaryButton(title: "のせる", haptic: nil) { postCurrent() }                                 // 振動は post の 中で 1回(.success)
+                PrimaryButton(title: String(localized: "のせる"), haptic: nil) { postCurrent() }                                 // 振動は post の 中で 1回(.success)
             }
         }
         .frame(minHeight: 56)
@@ -200,7 +200,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current else { return }
         YesterdayPostStore.unpost(ownCopies(at: c.id), context: context)
         LTHaptics.play(.tap)
-        onToast("\(LTCopy.wordFriend)のHomeから外しました")
+        onToast(String(localized: "\(LTCopy.wordFriend)のHomeから外しました"))
         reload()
     }
 
@@ -208,7 +208,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current, let user else { return }
         YesterdayPostStore.post(ownCopies(at: c.id), user: user, context: context)
         LTHaptics.play(.success)
-        onToast("\(LTCopy.wordFriend)のHomeにのせました")
+        onToast(String(localized: "\(LTCopy.wordFriend)のHomeにのせました"))
         reload()
     }
 

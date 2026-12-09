@@ -89,7 +89,7 @@ struct ReleaseRevealV89View: View {
                         Text(Self.ordinalText(ordinal: ordinal, count: count)).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
                             .accessibilityLabel(HomeV134Rules.spokenProgress(max(1, ordinal) - 1, of: max(1, count)))
                         // 段階56:ひらいた あとは 同じ 場所に「あと1枚は、今日撮るたびにひらく」(下の 段は ボタンと 1行 だけ)
-                        Text(opened ? restLine : "長押しで、あたためる").font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        Text(opened ? restLine : String(localized: "長押しで、あたためる")).font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
                             .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16)
                             .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
                     }.padding(.top, 14)
@@ -156,7 +156,7 @@ struct ReleaseRevealV89View: View {
             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })
-            .accessibilityLabel(opened ? "きのうの写真" : "きのうの写真。" + LTCopy.a11yPhotoLocked)
+            .accessibilityLabel(opened ? String(localized: "きのうの写真") : String(localized: "きのうの写真。") + LTCopy.a11yPhotoLocked)
             .accessibilityAction(named: "あたためる") { setWarming(true) }
             HStack {
                 if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1) }
@@ -183,8 +183,8 @@ struct ReleaseRevealV89View: View {
     private var bottom: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                PrimaryButton(title: "のせる", haptic: nil) { publish(true) }                       // 振動は publish の 中で 1回(.posted)
-                PrimaryButton(title: "自分だけ", kind: .gray, haptic: nil) { publish(false) }
+                PrimaryButton(title: String(localized: "のせる"), haptic: nil) { publish(true) }                       // 振動は publish の 中で 1回(.posted)
+                PrimaryButton(title: String(localized: "自分だけ"), kind: .gray, haptic: nil) { publish(false) }
                     .frame(width: 130)
             }
             // 段階56:「のせると…」は いつも(友だちが いる 時)・ 24:00 の きまりは はじめて ひらいた 時 だけ 下に そえる

@@ -123,7 +123,7 @@ struct TripInvitePreview: View {
 
 /// ライムの 大きな 「招待リンクを 送る」
 struct TripSendButton: View {
-    var sub = "LINE・メッセージ・AirDrop"
+    var sub = String(localized: "LINE・メッセージ・AirDrop")
     let action: () -> Void
     var body: some View {
         Button(action: action) {

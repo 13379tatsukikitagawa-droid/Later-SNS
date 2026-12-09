@@ -23,7 +23,7 @@ enum PhotoDevelop {
     }
 
     /// まだ開けないものを押したときの、短い一言
-    static let lockedNote = "あしたの朝、見られます"
+    static let lockedNote = String(localized: "あしたの朝、見られます")
 }
 
 /// 【B】前日の 自分の写真が ひらいているか(ただ1つの 判定)。
@@ -44,8 +44,8 @@ enum OwnReveal {
         var lockedText: String? {
             switch self {
             case .open: return nil
-            case .developing: return "9:00にひらく"
-            case .waiting(let n): return "あと\(n)枚"
+            case .developing: return String(localized: "9:00にひらく")
+            case .waiting(let n): return String(localized: "あと\(n)枚")
             }
         }
     }
@@ -182,7 +182,7 @@ enum DailyExposureRules {
     }
 
     /// 撮影時に選べる「みんながよく使うタグ」。集計の仕組みができるまでは固定の候補を出す。
-    static let suggestedTags = ["朝ごはん", "空", "散歩", "仕事", "カフェ", "夜", "家", "通学", "ひとり", "Friend"]
+    static let suggestedTags = [String(localized: "朝ごはん"), String(localized: "空"), String(localized: "散歩"), String(localized: "仕事"), String(localized: "カフェ"), String(localized: "夜"), String(localized: "家"), String(localized: "通学"), String(localized: "ひとり"), "Friend"]
 
     // MARK: - 写真の寿命(撮ってから7日)
 

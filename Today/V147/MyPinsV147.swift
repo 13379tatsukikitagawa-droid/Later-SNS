@@ -75,7 +75,7 @@ struct MyPinsSectionV147: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeadV148(title: "Pinned", note: "友だちだけ")
+            SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
             PinRowV147(owner: me, pins: pins, editable: true, liftedPinID: viewerIndex.map { pins[$0].id }, namespace: ns,
                        onOpen: { i in withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i } }, onAdd: { picking = true })
         }
@@ -159,7 +159,7 @@ struct PinPickerSheetV147: View {
                     }
                     .buttonStyle(PressScaleV147(scale: 0.94))
                     .disabled(on)
-                    .accessibilityLabel("\(PinFormatV147.day(p.takenAt))の写真" + (on ? "（ピンしている）" : "をピンする"))
+                    .accessibilityLabel(String(localized: "\(PinFormatV147.day(p.takenAt))の写真") + (on ? String(localized: "（ピンしている）") : String(localized: "をピンする")))
                 }
             }
             Text("ピンしている間は、7日たっても消えません").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 14)

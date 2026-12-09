@@ -25,7 +25,7 @@ struct YesterdayV64Input {
         var name: String
         var avatar: UIImage?
         var place: String = ""
-        var when: String = "きのう"
+        var when: String = String(localized: "きのう")
         var photos: [Photo] = []
         var caption: String?
         var reactors: [UIImage?] = []

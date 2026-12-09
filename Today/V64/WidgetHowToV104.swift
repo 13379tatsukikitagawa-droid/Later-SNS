@@ -6,11 +6,11 @@ import SwiftUI
 enum WidgetHowTo {
     static let sceneLen = 2.2
     static let scenes: [(String, String)] = [
-        ("下から上へスワイプ", "ホーム画面にもどります"),
-        ("空いている所を長押し", "アイコンがゆれたらできている"),
-        ("左上の「+」を押す", "iOS 18では「編集」→「ウィジェットを追加」"),
-        ("「Lattag」をさがす", "検索欄にLattag。えらんだウィジェットが出ます"),
-        ("「ウィジェットを追加」", "ホームの左上にのります"),
+        (String(localized: "下から上へスワイプ"), String(localized: "ホーム画面にもどります")),
+        (String(localized: "空いている所を長押し"), String(localized: "アイコンがゆれたらできている")),
+        (String(localized: "左上の「+」を押す"), String(localized: "iOS 18では「編集」→「ウィジェットを追加」")),
+        (String(localized: "「Lattag」をさがす"), String(localized: "検索欄にLattag。えらんだウィジェットが出ます")),
+        (String(localized: "「ウィジェットを追加」"), String(localized: "ホームの左上にのります")),
     ]
     static func scene(at t: Double) -> Int { min(scenes.count - 1, max(0, Int(t / sceneLen))) }
     static func progress(at t: Double) -> Double { scene(at: t) == scenes.count - 1 ? min(1, (t - Double(scenes.count - 1) * sceneLen) / sceneLen) : (t / sceneLen).truncatingRemainder(dividingBy: 1) }
@@ -181,7 +181,7 @@ struct WidgetHowToV104: View {
             Capsule().fill(.white.opacity(0.25)).frame(width: 36, height: 4).padding(.top, 8)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
-                Text(typed.isEmpty ? "ウィジェットを検索" : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
+                Text(typed.isEmpty ? String(localized: "ウィジェットを検索") : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {

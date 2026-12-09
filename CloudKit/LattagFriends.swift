@@ -95,7 +95,7 @@ enum LattagFriends {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return !q.isEmpty && (q.hasPrefix("@") || q.unicodeScalars.allSatisfy { $0.isASCII })
     }
-    static let nameSearchNote = "@ID で さがして ください"
+    static let nameSearchNote = String(localized: "@ID で さがして ください")
 
     // MARK: プロフィール・ピン
 

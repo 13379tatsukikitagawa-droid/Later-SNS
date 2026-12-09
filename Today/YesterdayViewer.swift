@@ -58,7 +58,7 @@ extension YesterdayItem {
             id: key,
             imageData: photo.imageData.isEmpty ? nil : photo.imageData,
             cacheKey: photo.imageCacheKey,
-            authorName: isMine ? "あなた" : (photo.authorNameCache ?? photo.owner?.name ?? "だれか"),
+            authorName: isMine ? String(localized: "あなた") : (photo.authorNameCache ?? photo.owner?.name ?? String(localized: "だれか")),
             authorSeed: photo.owner?.id ?? photo.id,
             locationName: photo.locationName,
             tags: photo.tags,
@@ -284,7 +284,7 @@ struct YesterdayViewer: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
             }
-            Text([item.locationName, "昨日"].compactMap { $0 }.joined(separator: " ・ "))
+            Text([item.locationName, String(localized: "昨日")].compactMap { $0 }.joined(separator: String(localized: " ・ ")))
                 .font(.system(size: 11, design: .monospaced))
                 .tracking(0.1 * 11)
                 .foregroundStyle(.white.opacity(0.7))
@@ -415,9 +415,9 @@ struct YesterdayViewer: View {
 
     private var scopeTitle: String {
         switch scope {
-        case .everyone: return "みんな"
-        case .mine: return "自分"
-        case .group(let id): return groups.first { $0.id == id }?.name ?? "グループ"
+        case .everyone: return String(localized: "みんな")
+        case .mine: return String(localized: "自分")
+        case .group(let id): return groups.first { $0.id == id }?.name ?? String(localized: "グループ")
         }
     }
 
@@ -445,7 +445,7 @@ struct YesterdayViewer: View {
     }
 
     private var scopeOptions: [(YesterdayScope, String)] {
-        var options: [(YesterdayScope, String)] = [(.everyone, "みんな"), (.mine, "自分")]
+        var options: [(YesterdayScope, String)] = [(.everyone, String(localized: "みんな")), (.mine, String(localized: "自分"))]
         options += groups.map { (.group($0.id), $0.name) }
         return options
     }

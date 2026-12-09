@@ -42,17 +42,17 @@ enum ChatRules {
         let t = text.lowercased()
         // 電話番号っぽい(数字 10〜11けた。ハイフン・空白は 無視)
         let digits = t.filter { $0.isNumber || "０１２３４５６７８９".contains($0) }
-        if digits.count >= 10 { return "電話番号は、ここでは送れません" }
+        if digits.count >= 10 { return String(localized: "電話番号は、ここでは送れません") }
         // 住所っぽい(丁目・番地・号 と 数字)
         if t.range(of: #"[0-9０-９]+\s*(丁目|番地|番|号)"#, options: .regularExpression) != nil || t.contains("〒") {
-            return "住所は、ここでは送れません"
+            return String(localized: "住所は、ここでは送れません")
         }
         // メール・外の SNS の ID
         if t.range(of: #"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"#, options: .regularExpression) != nil {
-            return "メールアドレスは、ここでは送れません"
+            return String(localized: "メールアドレスは、ここでは送れません")
         }
         for word in banned where t.contains(word) {
-            return "そのことばは、ここでは送れません"
+            return String(localized: "そのことばは、ここでは送れません")
         }
         return nil
     }
@@ -287,7 +287,7 @@ final class GroupChatStore {
         markSeen(group.id, at: now)
         upload(message, group: group)
         let preview: String
-        switch kind { case .text: preview = text; case .sticker: preview = "ステッカー"; default: preview = "写真" }
+        switch kind { case .text: preview = text; case .sticker: preview = String(localized: "ステッカー"); default: preview = String(localized: "写真") }
         Task { await SocialClient.tripChatPush(group: group, preview: preview) }
         return message
     }

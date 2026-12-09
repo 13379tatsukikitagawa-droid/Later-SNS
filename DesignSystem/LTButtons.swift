@@ -177,7 +177,7 @@ struct LTBackButton: View {
     var style: LTCircleButton.Style = .solid
     var action: () -> Void
     var body: some View {
-        LTCircleButton(systemImage: "chevron.left", label: "もどる", style: style, action: action)
+        LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: style, action: action)
     }
 }
 

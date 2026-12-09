@@ -49,27 +49,27 @@ struct OpenCameraIntent: AppIntent {
 /// F-F-03:9:00 を すぎた 時の 形(ロック画面 ・ Dynamic Island ・ 朝の 部で 同じ)。
 /// 待つ形(.waiting)と 朝の 部(.opening)は 9:00(endsAt = staleDate)で stale に なる。stale の 時に「0:00」「9:00まで」を 出さない
 enum LattagLiveCopy {
-    static let openedTitle = "9:00になりました"
-    static let openedSub = "1枚撮るとひらく"
+    static let openedTitle = String(localized: "9:00になりました")
+    static let openedSub = String(localized: "1枚撮るとひらく")
 
     /// F-F-05:ライブ アクティビティに 入れるのは 友だちが いるか だけ(人数は 端末の 外へも 出さない)
     static func friendFlag(_ people: Int) -> Int { people > 0 ? 1 : 0 }
 
     /// F-F-08:のこりの 枚数(単位は 枚)
-    static func remainingText(shotsTaken: Int) -> String { "のこり\(max(0, 3 - shotsTaken))枚" }
+    static func remainingText(shotsTaken: Int) -> String { String(localized: "のこり\(max(0, 3 - shotsTaken))枚") }
 
     /// F-F-07:1つの 形を 1つの 読み上げに(数は 枚数 だけ ・ 人の 数は 読まない)
     static func speech(_ s: LattagLiveAttributes.ContentState, stale: Bool) -> String {
         let left = max(0, 3 - s.shotsTaken)
         switch s.phase {
-        case .lastCall: return "Lattag。ラストコール。24:00まで。のこり\(left)枚"
+        case .lastCall: return String(localized: "Lattag。ラストコール。24:00まで。のこり\(left)枚")
         case .waiting, .opening, .opened:
             if showsOpened(phase: s.phase, isStale: stale) { return "Lattag。\(openedTitle)。\(openedSub)" }
-            if s.phase == .opened { return "Lattag。きのうの写真がひらいた" }
-            if s.phase == .opening { return "Lattag。" + LTCopy.s54LiveYesterdayA11y + (s.friendCount > 0 ? "。友だちのきのうも" : "") }
-            guard let at = s.shotAt else { return "Lattag。9:00まで" }
-            return "Lattag。9:00まで。" + LTCopy.s54ShotAt(time: LTCopy.clock(at))
-        default: return "Lattag。今日のフィルム。24:00まで。のこり\(left)枚"
+            if s.phase == .opened { return String(localized: "Lattag。きのうの写真がひらいた") }
+            if s.phase == .opening { return "Lattag。" + LTCopy.s54LiveYesterdayA11y + (s.friendCount > 0 ? String(localized: "。友だちのきのうも") : "") }
+            guard let at = s.shotAt else { return String(localized: "Lattag。9:00まで") }
+            return String(localized: "Lattag。9:00まで。") + LTCopy.s54ShotAt(time: LTCopy.clock(at))
+        default: return String(localized: "Lattag。今日のフィルム。24:00まで。のこり\(left)枚")
         }
     }
 

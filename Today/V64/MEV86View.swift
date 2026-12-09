@@ -280,7 +280,7 @@ struct MEV86View: View {
                 Text(f.string(from: first).uppercased()).font(Typo.label(12)).tracking(2).foregroundStyle(.white.opacity(0.7)).frame(width: 110)
                 monthButton("chevron.right", 1)
             }.padding(.horizontal, 16).padding(.top, 34)
-            HStack(spacing: 4) { ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { Text($0).font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 16).padding(.top, 20)
+            HStack(spacing: 4) { ForEach([String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")], id: \.self) { Text($0).font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 16).padding(.top, 20)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
                 ForEach(0..<lead, id: \.self) { _ in Color.clear.aspectRatio(3 / 4, contentMode: .fit) }
                 ForEach(1...count, id: \.self) { n in
@@ -337,7 +337,7 @@ private struct DaySection: ViewModifier {
     let open: (Date) -> Void
     func body(content: Content) -> some View {
         let list = data.shots(on: day)
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "E M/d"
+        let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = "E M/d"
         let g = DateFormatter(); g.locale = Locale(identifier: "en_US"); g.dateFormat = "EEE・MMM d"
         return VStack(alignment: .leading, spacing: 0) {
             content
@@ -414,7 +414,7 @@ struct MEDayFull: View {
     @State private var page = 0
     @State private var kept: Set<String> = []
     var body: some View {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "日M/d"
+        let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = LTLang.isEnglish ? "EEE M/d" : "日M/d"
         let g = DateFormatter(); g.locale = Locale(identifier: "en_US"); g.dateFormat = "EEE"
         let cur = shots.indices.contains(page) ? shots[page] : nil
         return ZStack(alignment: .top) {

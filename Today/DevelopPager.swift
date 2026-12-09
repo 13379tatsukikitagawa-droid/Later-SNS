@@ -43,7 +43,7 @@ enum DevelopPagerRules {
         return min(1, max(0, now.timeIntervalSince(takenAt) / total))
     }
 
-    static let notes = ["9:00に色がひらくよ", "となりもまだねむってる", "さいごの1まい"]
+    static let notes = [String(localized: "9:00に色がひらくよ"), String(localized: "となりもまだねむってる"), String(localized: "さいごの1まい")]
 }
 
 struct DevelopPager: View {

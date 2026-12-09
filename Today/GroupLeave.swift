@@ -89,17 +89,17 @@ struct GroupLeaveOverlay: View {
 
     private var v106Texts: (title: String, bullets: [String], word: String) {
         if isEndingTrip {
-            return ("『\(snapshot.name)』を\nおわりますか?", [
-                "みんなが入れなくなる",
-                "招待のリンク・QR・KEYが使えなくなる",
-                "このTripの写真もみんなから消える",
-            ], "おわる")
+            return (String(localized: "『\(snapshot.name)』を\nおわりますか?"), [
+                String(localized: "みんなが入れなくなる"),
+                String(localized: "招待のリンク・QR・KEYが使えなくなる"),
+                String(localized: "このTripの写真もみんなから消える"),
+            ], String(localized: "おわる"))
         }
-        return ("『\(snapshot.name)』を\nぬけますか?", [
-            "あなただけ外れる(みんなはつづける)",
-            "もう一度入るには招待をもらいなおす",
-            "あなたが撮った写真はのこる(7日で消える)",
-        ], "ぬける")
+        return (String(localized: "『\(snapshot.name)』を\nぬけますか?"), [
+            String(localized: "あなただけ外れる(みんなはつづける)"),
+            String(localized: "もう一度入るには招待をもらいなおす"),
+            String(localized: "あなたが撮った写真はのこる(7日で消える)"),
+        ], String(localized: "ぬける"))
     }
 
     /// 段階58:パスの 小さな 見本 = 共通の TripPass small(幅 200 ・ 高さは 中身から)
@@ -157,7 +157,7 @@ struct GroupLeaveOverlay: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
                         guard pressStart == nil, leaveStart == nil else { return }
-                        guard ConnectivityMonitor.shared.isOnline else { message = "つながったら、できます"; return }
+                        guard ConnectivityMonitor.shared.isOnline else { message = String(localized: "つながったら、できます"); return }
                         message = nil; pressStart = Date(); nextTickAt = Date(); buzzed = false
                     }
                     .onEnded { _ in
@@ -227,7 +227,7 @@ struct GroupLeaveOverlay: View {
     private func startLeave() {
         pressStart = nil
         guard ConnectivityMonitor.shared.isOnline else {
-            message = "つながったら、抜けられます"
+            message = String(localized: "つながったら、抜けられます")
             return
         }
         withAnimation(.easeOut(duration: 0.25)) { leaveStart = Date() }

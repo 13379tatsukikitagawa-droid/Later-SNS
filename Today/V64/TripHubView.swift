@@ -108,8 +108,8 @@ struct TripHubView: View {
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 4)
-                weekButton("chevron.left", "前の週") { shownWeek = TripHubRules.shiftWeek(week, by: -1, cal: cal) }
-                weekButton("chevron.right", "次の週") { shownWeek = TripHubRules.shiftWeek(week, by: 1, cal: cal) }
+                weekButton("chevron.left", String(localized: "前の週")) { shownWeek = TripHubRules.shiftWeek(week, by: -1, cal: cal) }
+                weekButton("chevron.right", String(localized: "次の週")) { shownWeek = TripHubRules.shiftWeek(week, by: 1, cal: cal) }
             }
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 0) {
@@ -161,7 +161,7 @@ struct TripHubView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日 \(TripWeekBandFormat.weekdays[i])曜\(today ? "、きょう" : "")")
+        .accessibilityLabel("\(cal.component(.month, from: d))月\(n)日 \(TripWeekBandFormat.weekdays[i])曜\(today ? String(localized: "、きょう") : "")")
     }
 
     /// Trip の 線(その Trip の 色 ・ 週を はみ出す 端は 角を 切る)+ 始まりの 下に 名前。押すと その Trip(券を 押すのと 同じ)
@@ -420,7 +420,7 @@ enum TripWeekBandFormat {
     static let month: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MMMM"; return f }()
     static let monthDay: DateFormatter = { let f = DateFormatter(); f.dateFormat = "M/d"; return f }()
     /// 月曜 はじまり
-    static let weekdays = ["月", "火", "水", "木", "金", "土", "日"]
+    static let weekdays = [String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土"), String(localized: "日")]
 }
 
 /// v173:Trip 0件の 置き方(0人 Home の ZeroFriendsLayoutV172 と 同じ はかり方 ・ SE 〜 Pro Max)。
