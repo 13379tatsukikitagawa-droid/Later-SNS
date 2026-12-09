@@ -158,7 +158,7 @@ struct Stage55HomeTests {
             #expect(!src.contains("HomeV134Parts.color("))
             #expect(!src.contains(".padding(.horizontal, 18)") && !src.contains(".padding(.horizontal, 20)"))       // 画面の 端は LTSpacing.gutter
         }
-        #expect(home.contains("LTCircleButton(systemImage: \"bell\""))
+        #expect(home.contains("LTCircleButton(systemImage: \"bell.fill\""))     // 段階76:ぬりの ベル
         #expect(cards.contains("PrimaryButtonStyle(kind: .lime"))
         #expect(home.contains(".padding(.horizontal, LTSpacing.gutter)") && cards.contains("padding(.horizontal, LTSpacing.feedPhotoInset)"))
         #expect(!cards.contains("background(LTColor.lime, in: Capsule())"))

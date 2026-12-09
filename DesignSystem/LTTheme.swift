@@ -38,7 +38,7 @@ enum LTColor {
     static let limeHi    = Color(hex6: 0xE9FFB0)       // ライムの 光った 所(#レンズの ハイライト)
     static let limeLo    = Color(hex6: 0x9DC93A)       // ライムの 影
     static let limeInk   = Color(hex6: 0x0B0D06)       // ライムの 上の 文字 ・ # ・ QR の 点
-    static let badge     = Color(hex6: 0xFF4F98)       // 通知の 数だけ
+    static let badge     = Color(hex6: 0xFF5A5A)       // 通知の 数だけ(段階76:見本の 赤 ・ danger と 同じ 値)
     static let stamp     = Color(hex6: 0xFF9A3C)       // 写真の 日付スタンプ ・ 見るだけの タグの「#」・ 24時間ダイヤルの「9」だけ(段階20 F-C-11)
 
     static let tagPink   = Color(hex6: 0xFF7EB6)

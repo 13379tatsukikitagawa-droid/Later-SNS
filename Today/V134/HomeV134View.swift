@@ -298,22 +298,23 @@ struct HomeV134View: View {
             VStack(spacing: LTSpacing.s) {
                 HStack {
                     // 段階55:上の バーの 丸は ガラスの 丸(LTCircleButton ・ 見た目 40 ・ 押せる 所 48)。数の 丸は 1色(LTColor.badge)
-                    LTCircleButton(systemImage: "bell", label: input.inboxCount > 0 ? String(localized: "通知。\(input.inboxCount)件") : String(localized: "通知"), style: .glass) { actions.openRequests() }
+                    LTCircleButton(systemImage: "bell.fill", label: input.inboxCount > 0 ? String(localized: "通知。\(input.inboxCount)件") : String(localized: "通知"), style: .glass, size: HomeV134Rules.topBarButton) { actions.openRequests() }   // 段階76:ぬりの ベル ・ 少し 大きく
+                        .frame(width: HomeV134Rules.topBarHit, height: HomeV134Rules.topBarHit)
                         .accessibilityIdentifier("topBar.bell")
                         .overlay(alignment: .topTrailing) { if input.inboxCount > 0 { countBadge(input.inboxCount).allowsHitTesting(false).accessibilityHidden(true) } }
                     Spacer()
                     Button { actions.openProfile() } label: {
-                        LTAvatar(name: input.avatarName, image: input.avatar, size: 40)
+                        LTAvatar(name: input.avatarName, image: input.avatar, size: HomeV134Rules.topBarButton)   // 段階76:ベルと 同じ 大きさ
                             .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1.5))
-                            .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
+                            .frame(width: HomeV134Rules.topBarHit, height: HomeV134Rules.topBarHit).contentShape(Circle())
                     }.buttonStyle(.lt(.icon)).accessibilityLabel("プロフィール").accessibilityIdentifier("topBar.profile")
                 }
-                .padding(.horizontal, LTSpacing.gutter - 4)       // 丸の 見た目の 端が 画面の 端から 16
+                .padding(.horizontal, LTSpacing.gutter - (HomeV134Rules.topBarHit - HomeV134Rules.topBarButton) / 2)       // 丸の 見た目の 端が 画面の 端から 16
                 .overlay {
                     // 段階55:電波が ない 間は ロゴの 場所に「オフライン・〇:〇〇時点」(入れかえ)。バーも 中身も 動かさず、何も かくさない
                     if net.offline {
                         OfflineBandV170(asOf: feedStore.lastUpdated).allowsHitTesting(false)
-                            .padding(.horizontal, LTCircleButton.hitSize + LTSpacing.s)
+                            .padding(.horizontal, HomeV134Rules.topBarHit + LTSpacing.s)
                             .transition(.opacity)
                     } else {
                         Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 25).foregroundStyle(.white)
@@ -330,9 +331,11 @@ struct HomeV134View: View {
 
     private func countBadge(_ n: Int) -> some View {
         // 小さな 丸の 数(大きく しない)。ベル ・ タブで 同じ 色(LTColor.badge)
-        Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(.white)
-            .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(LTColor.badge, in: Capsule())
+        // 段階76:見本(赤い 丸に 白い 数字)に あわせて 少し 大きく ・ ベルの 右上に 半分 かかる
+        Text(n > 9 ? "9+" : "\(n)").font(LTFont.fixed(13, weight: .heavy)).foregroundStyle(.white).monospacedDigit()
+            .padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22).background(LTColor.badge, in: Capsule())
             .overlay(Capsule().strokeBorder(.black, lineWidth: 2))
+            .offset(x: 4, y: -2)
     }
 
     // MARK: Friends

@@ -35,6 +35,9 @@ enum HomeV134Rules {
         return (s.sub, s.subShort ?? s.sub)
     }
 
+    /// 段階76:上の バーの ベル ・ プロフィールの 丸(見た目 46 ・ 押せる 所 52)。ユーザーの 決定 2026-12-09「もう少し 大きく」
+    static let topBarButton: CGFloat = 46
+    static let topBarHit: CGFloat = 52
     static func isNight(_ now: Date, calendar: Calendar = .current) -> Bool { calendar.component(.hour, from: now) < 9 }
 
     /// 今日の フィルムの バーの VoiceOver。下の 行の かわりに、送れずに のこって いる 写真の 1行 →
