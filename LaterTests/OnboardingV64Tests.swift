@@ -52,9 +52,12 @@ struct OnboardingV64Tests {
     @Test("初回設定:縦の あきは 画面の 高さから")
     func onboardingLayoutFromHeight() {
         let ref = OBLayout.metrics(step: .signin, height: 844, mode: .full)
-        #expect(ref.top == 30 && ref.mid == 44 && ref.chekiSlot == 216 && ref.headerTop == 52 && ref.headingScale == 1)
-        let tall = OBLayout.metrics(step: .signin, height: 956, mode: .full)        // Pro Max:見出しと Apple の 丸の 間が 空きすぎない(のびた 分の 8割は 上と まんなか)
-        #expect(tall.top - ref.top > tall.mid - ref.mid && tall.top + tall.mid - ref.top - ref.mid >= 0.75 * 112)
+        #expect(ref.top == 30 && ref.mid == 30 && ref.chekiSlot == 216 && ref.headerTop == 52 && ref.headingScale == 1)
+        // 2026-12-09:サインインは チェキ + 見出しを 1つの かたまりに して まんなかへ(上の あきと 見出しの 下の あきを 同じに 分ける)。
+        // Pro Max でも チェキと 見出しは はなれない(のびた 分は かたまりの 上と 下へ)
+        #expect(OBLayout.centersHero(.signin) && !OBLayout.centersHero(.name))
+        let tall = OBLayout.metrics(step: .signin, height: 956, mode: .full)
+        #expect(tall.mid - ref.mid <= 10)
         let low = OBLayout.metrics(step: .name, height: 667, mode: .full)           // SE:1段 小さく
         #expect(low.chekiSlot < 216 && low.headingScale < 1 && low.top >= low.minTop && low.mid >= low.minMid)
         let typing = OBLayout.metrics(step: .name, height: 500, mode: .small)

@@ -104,10 +104,13 @@ struct OnboardingV64View: View {
     private var chekiMode: OBLayout.ChekiMode { editing ? .small : (kbShown ? .hidden : .full) }
     private var validName: Bool { OnboardingRules.validateName(name).problem == nil }
 
+    /// 最後の 演出で # の レンズを ぬける 間:この 画面の 地と 中身を 消して、うしろの Home を レンズの 穴から 見せる
+    private var lensOpen: Bool { finishStart != nil && OnboardingRuntime.shared.throughLens }
+
     var body: some View {
         ZStack {
-            stage
-            if step == .go { v134Layer.transition(.opacity) }
+            stage.opacity(lensOpen ? 0 : 1)
+            if step == .go { v134Layer.opacity(lensOpen ? 0 : 1).transition(.opacity) }
             if let introStart {
                 OBIntroView(start: introStart) { finishIntro() }.transition(.opacity)
             }
@@ -122,7 +125,7 @@ struct OnboardingV64View: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
-        .background(OB.bg.ignoresSafeArea())
+        .background(OB.bg.opacity(lensOpen ? 0 : 1).ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in kbShown = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in kbShown = false }
         .statusBarHidden()
@@ -181,17 +184,21 @@ struct OnboardingV64View: View {
                     header.padding(.top, m.headerTop)
                     // 段階68(ユーザーの 指摘 2026-12-08):キーボードが 出て いる 間(Name ・ ID)は、あまった 高さを 上に 回し、
                     // 中身を ボタンの すぐ 上へ 寄せる(説明と［つぎへ］の 間が 大きく 空いて いた)
-                    Color.clear.frame(minHeight: m.minTop, maxHeight: editing ? .infinity : m.top)
+                    // 2026-12-09:サインインは チェキ + 見出しを ロゴと Apple の かたまりの まんなかへ(上の あき = 見出しの 下の あき)
+                    Color.clear.frame(minHeight: m.minTop, maxHeight: editing || OBLayout.centersHero(step) ? .infinity : m.top)
                     cheki(scale: m.chekiScale).frame(height: m.chekiSlot)
                     Color.clear.frame(minHeight: m.minMid, maxHeight: m.mid)
                     content(step, headingScale: m.headingScale)
                         .frame(maxWidth: .infinity)
                         .offset(y: slideY).opacity(slideOpacity)       // 場面の 入れかわり(動きだけ)
-                    if editing { Color.clear.frame(height: OBLayout.editingButtonGap) } else { Spacer(minLength: 12) }
+                    if editing { Color.clear.frame(height: OBLayout.editingButtonGap) }
+                    else if OBLayout.centersHero(step) { Color.clear.frame(minHeight: 12, maxHeight: .infinity) }   // 上の あきと 同じ 形(Spacer だと 上に ぜんぶ 取られる)
+                    else { Spacer(minLength: 12) }
                     bottomButtons
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .top)
                 .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: chekiMode)
+                .animation(reduceMotion ? nil : .timingCurve(0.3, 1.1, 0.4, 1, duration: 0.6), value: OBLayout.centersHero(step))   // サインイン → 名前:チェキが 上へ すべる
             }
             .ignoresSafeArea(.container)
         }
@@ -498,22 +505,24 @@ struct OnboardingV64View: View {
                 case .signin:
                     VStack(spacing: 0) {
                         OBAppleCircle(busy: busy, glow: appleGlow, reduceMotion: reduceMotion) { startApple() }
-                        Text("Appleでつづける").font(Typo.ui(800, 16)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 10)
+                        // 2026-12-09:下の かたまり = 丸 → 字 → スイッチ → 説明 → 規約(あきは 4 / 22 / 8 / 4 ・ ライムは 丸の 輪と スイッチ だけ)
+                        Text("Appleでつづける").font(Typo.ui(800, 15)).tracking(0.3).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 4)
                         HStack(spacing: 10) {
-                            Image(systemName: "eye.slash").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(HV.lime)
+                            Image(systemName: hideEmail ? "eye.slash" : "eye").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                                .contentTransition(.symbolEffect(.replace)).frame(width: 20)
                             Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
                             Toggle("メールはかくす", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
-                        .padding(.leading, 16).padding(.trailing, 8).frame(minHeight: 44)
-                        .background(HV.lime.opacity(0.08), in: Capsule())
-                        .overlay(Capsule().strokeBorder(HV.lime.opacity(0.3), lineWidth: 1))
-                        .padding(.top, 14)
+                        .padding(.leading, 16).padding(.trailing, 6).frame(minHeight: 44)
+                        .background(.white.opacity(0.06), in: Capsule())
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
+                        .padding(.top, 22)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("メールはかくす").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
                         Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスをうけとりません" : "Appleの画面でメールのあつかいをえらべます"))
-                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 4).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
+                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 8).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
                         // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
                         ViewThatFits(in: .horizontal) {
@@ -525,7 +534,7 @@ struct OnboardingV64View: View {
                     // F-Z-03:規約の 行が 44pt に なった(前は マイナスの padding で 24pt ぶん)。ふえた 20pt は 上の 説明の すきま(10 → 4)と
                     // 下の 余白(28 → 14)で 吸う。Apple の 丸と その上は どの 画面でも 前と 同じ 位置。規約の 字は 前より 4pt 下だけで、
                     // ホームバーの 帯(下 34pt)には 入らない(画面の 高さは 読まない ・ F-Z-10)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 12)
                 case .mail, .sent, .q, .why: EmptyView()
                 case .name:
                     Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 34)
@@ -632,7 +641,7 @@ struct OnboardingV64View: View {
             if let n = UserDefaults.standard.string(forKey: "debugName") { name = n }
             if UserDefaults.standard.object(forKey: "debugT") != nil { OnboardingDebug.introT = UserDefaults.standard.double(forKey: "debugT") }
             if raw == "intro" { entered = false; introStart = Date(); return }
-            if raw == "finish" { if UserDefaults.standard.object(forKey: "debugT") != nil { OnboardingDebug.finishT = UserDefaults.standard.double(forKey: "debugT") }; finishStart = Date(); return }
+            if raw == "finish" { if UserDefaults.standard.object(forKey: "debugT") != nil { OnboardingDebug.finishT = UserDefaults.standard.double(forKey: "debugT") }; beginFinish(); return }   // うしろに Home も 用意する(レンズの 穴から 見える)
             if let s = OBStep(rawValue: raw) { step = s; arrive(s); return }
         }
         #endif
@@ -990,7 +999,7 @@ struct OnboardingV64View: View {
 
     private func beginFinish() {
         // v106:完了の 印は ながおしの 演出が 終わった 時に だけ(ここでは 立てない)。うしろの Home だけ 用意する
-        OnboardingRuntime.shared.finishing = true
+        OnboardingRuntime.shared.beginFinish()
         finishStart = Date()
     }
 
@@ -1206,30 +1215,34 @@ struct OBAppleCircle: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                // 丸の 外:点線の 輪 ・ 波紋(`transform` と `opacity` だけ)
+                // 2026-12-09:丸の 外 = うしろの うすい 光だまり(動かない 1枚)+ カメラの ダイヤルの 目盛り(回る)+ 外の 細い 線 + 波紋
+                RadialGradient(colors: [HV.lime.opacity(0.16), HV.lime.opacity(0.05), .clear], center: .center, startRadius: 40, endRadius: 92)
+                    .frame(width: 184, height: 184).allowsHitTesting(false)
+                Circle().strokeBorder(.white.opacity(0.1), lineWidth: 1).frame(width: 128, height: 128)
+                // 丸の 外:目盛りの 輪 ・ 波紋(`transform` と `opacity` だけ)
                 PausableTimeline(minimumInterval: 1.0 / 60.0, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
                     ZStack {
                         if !reduceMotion {
                             ForEach(0..<2, id: \.self) { k in
                                 let q = (t / 2.8 + Double(k) * 0.5).truncatingRemainder(dividingBy: 1)
-                                Circle().strokeBorder(HV.lime.opacity(0.55 * (1 - q)), lineWidth: 1.5).frame(width: 88, height: 88).scaleEffect(1 + 0.62 * q)
+                                Circle().strokeBorder(HV.lime.opacity(0.4 * (1 - q)), lineWidth: 1.2).frame(width: 108, height: 108).scaleEffect(1 + 0.42 * q)
                             }
                         }
-                        Circle().strokeBorder(HV.lime.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4])).frame(width: 106, height: 106)
+                        Circle().strokeBorder(HV.lime.opacity(0.8), style: StrokeStyle(lineWidth: 5, dash: [1.1, 4.4])).frame(width: 110, height: 110)
                             .rotationEffect(.degrees(reduceMotion ? 0 : t / (busy ? 1.1 : 14) * 360))
                         if busy {
-                            Circle().trim(from: 0, to: 0.22).stroke(HV.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round)).frame(width: 106, height: 106)
+                            Circle().trim(from: 0, to: 0.22).stroke(HV.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round)).frame(width: 110, height: 110)
                                 .rotationEffect(.degrees(t / 0.9 * 360))
                         }
                     }
                 }
                 if glow { Circle().strokeBorder(HV.lime, lineWidth: 4).frame(width: 96, height: 96).blur(radius: 3).transition(.opacity) }
-                // 丸の 中:白い 面 + 黒い ロゴ(かえない)
-                Circle().fill(Color.white).frame(width: 88, height: 88)
+                // 丸の 中:白い 面 + 黒い ロゴ(かえない)。影は 丸の 外に 落ちる だけ
+                Circle().fill(Color.white).frame(width: 88, height: 88).shadow(color: .black.opacity(0.5), radius: 12, y: 6)
                 Image(systemName: "apple.logo").font(LTFont.fixed(42)).foregroundStyle(Color.black).opacity(busy ? 0.35 : 1)
             }
-            .frame(width: 112, height: 112)
+            .frame(width: 128, height: 128)
             .scaleEffect(entered || reduceMotion ? 1 : 0.6).opacity(entered || reduceMotion ? 1 : 0)
         }
         .buttonStyle(OBApplePress())

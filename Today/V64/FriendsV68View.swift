@@ -61,6 +61,7 @@ struct FriendsV68View: View {
     @State private var sentTo: Set<UUID> = []
     @State private var busyIDs: Set<UUID> = []                  // F-D-06:送っている 間は 押せない
     @State private var showsHandle = false
+    @ObservedObject private var suggest = FriendSuggestStoreS73.shared      // 知り合いかも(0人なら 何も 出さない)
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -81,6 +82,7 @@ struct FriendsV68View: View {
                 if isSearching { resultsBlock } else {
                     idCard.rise(on, 0)
                     if !requests.isEmpty { requestsBlock.rise(on, 1) }
+                    if !suggestions.isEmpty { suggestBlock.rise(on, 1) }
                     if empty {
                         emptyBlock.rise(on, 2)
                     } else {
@@ -101,6 +103,7 @@ struct FriendsV68View: View {
         .ltToastHost(.aboveBars(12), center: toastCenter)       // F-G-08:Home から ひらく 全画面は 下(下に 押す 物が ない 側 ・ 安全な 領域の 上から 12)
         .task { blockedIDs = Set(((try? modelContext.fetch(FetchDescriptor<BlockedUser>())) ?? []).map(\.blockedCloudKitUserRecordName)) }
         .task { if let inj = injectedRequests { incoming = inj } else { incoming = await FriendRequests.incoming() } }
+        .task { await suggest.refresh(force: true) }
         // 段階57:開いた だけでは 鳴らさない(押した 側の 1回 だけ ・ スクロールでも 鳴らさない)
         .onAppear { guard !appeared else { return }; withAnimation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion)) { appeared = true } }
         .fullScreenCover(isPresented: $showsMyQR) { SelfQRChekiHost(onScan: { showsMyQR = false; LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsMyQR = false; NotifAskCenter.inviteSent() }) }   // F-A-12 ・ F-A-10
@@ -450,6 +453,68 @@ struct FriendsV68View: View {
                                     }, primary: primary)
             .padding(.vertical, 4)
             .transition(.opacity)
+    }
+
+    // MARK: 知り合いかも(友だちの 友だち ・ 2026-12-09)
+
+    /// 友だちに なった 人は 出さない(サーバーの 一覧が 古い 間も)
+    private var suggestions: [FriendSuggestionS73] {
+        let known = Set(list.map(\.id))
+        return suggest.items.filter { !known.contains($0.uid) }
+    }
+
+    /// 申請が 来て いる 時は ライムを 申請の［承認する］に ゆずる(1画面の ライムを ふやさない)。それ 以外は まだ 送って いない いちばん 上の 人
+    private var limeSuggestID: String? {
+        requests.isEmpty ? PersonRowRules.limeID(suggestions.filter { !suggest.sent.contains($0.uid) }.map(\.uid)) : nil
+    }
+
+    private var suggestBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionLabel(LTCopy.s73SuggestHeader).padding(.top, 28)
+            VStack(spacing: 0) {
+                ForEach(Array(suggestions.enumerated()), id: \.element.id) { i, s in
+                    suggestRow(s)
+                    if i < suggestions.count - 1 { divider }
+                }
+            }.padding(.horizontal, LTSpacing.gutter).padding(.top, 4)
+        }
+        .animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: suggestions.map(\.uid))
+        .accessibilityIdentifier("friends.suggest")
+    }
+
+    /// 1人の 行:顔 ・ 名前 ・ @ID(理由は 見出しに 1回 ・ 数は 出さない)・［申請する］→［申請中］・ ×(もう 出さない)
+    private func suggestRow(_ s: FriendSuggestionS73) -> some View {
+        let sent = suggest.sent.contains(s.uid), busy = suggest.busy.contains(s.uid)
+        let kind: PersonRowActionLabel.Kind = sent ? .outline : (s.uid == limeSuggestID ? .lime : .gray)
+        return PersonRow(name: s.name, id: s.uid, image: suggest.images[s.uid], sub: FriendSuggestRulesS73.sub(s), onTap: {
+            PeopleStoreV147.shared.upsert(PersonV147(id: s.uid, name: s.name, handle: s.handle.isEmpty ? nil : s.handle, avatar: suggest.images[s.uid], relation: sent ? .requested : .none))
+            searching = false; profileID = s.uid
+        }) {
+            Button { requestSuggested(s) } label: {
+                PersonRowActionLabel(title: sent ? LTCopy.actionRequested : LTCopy.actionRequest, kind: kind, busy: busy)
+            }
+            .buttonStyle(.lt(.button, haptic: nil)).disabled(busy || sent)
+            .accessibilityLabel(busy ? LTCopy.actionRequest : (sent ? LTCopy.actionRequested : LTCopy.actionRequest))
+            .accessibilityIdentifier("friends.suggest.request")
+            if !sent {
+                LTCircleButton(systemImage: "xmark", label: LTCopy.s73SuggestDismissA11y(name: s.name), size: 30, haptic: .tap) {
+                    withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { suggest.dismiss(s) }
+                }
+                .accessibilityIdentifier("friends.suggest.dismiss")
+            }
+        }
+        .transition(.opacity)
+    }
+
+    private func requestSuggested(_ s: FriendSuggestionS73) {
+        Haptics.play(.click)
+        Task { @MainActor in
+            switch await suggest.request(s, myName: myName, myUsername: me?.username ?? "") {
+            case .requested: Haptics.play(.success)
+            case .remove: LTHaptics.play(.friend)
+            case .failed: Haptics.play(.warn); show(FriendActionV165.failedText, .error)
+            }
+        }
     }
 
     // MARK: Friends 一覧(撮った 人が 上)

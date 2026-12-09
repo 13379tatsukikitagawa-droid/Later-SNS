@@ -12,6 +12,7 @@ import { tripRoutes } from "./routes/trips.ts";
 import { followRoutes } from "./routes/follows.ts";
 import { inviteWeb } from "./routes/invites.ts";
 import { supportRoutes } from "./routes/support.ts";
+import { suggestRoutes } from "./routes/suggest.ts";
 
 /** `Range: bytes=a-b` / `bytes=a-` / `bytes=-n` を 1つ だけ 読む。無い ・ 読めない ・ 2つ以上 は null(ぜんぶ 返す)。範囲の 外は "unsatisfiable" */
 export function parseRange(h: string | undefined, size: number): { offset: number; length: number } | "unsatisfiable" | null {
@@ -106,6 +107,7 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
   app.route("/v1", tripRoutes);
   app.route("/v1", followRoutes);
   app.route("/v1", supportRoutes);                          // 段階52:問い合わせ
+  app.route("/v1", suggestRoutes);                          // おすすめの 友だち(0011)
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((e, c) => {

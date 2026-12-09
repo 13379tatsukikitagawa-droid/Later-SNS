@@ -274,8 +274,8 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
         else { return false }
         session.addInput(input)
         session.addOutput(photoOutput)
-        CameraZoomV144.resetToBase(device)   // v144 F1-2:仮想デバイスは はじめ 超広角。ふつうの「1×」に そろえる
-        publishZoomStops(for: device)
+        if position == .back { CameraZoomV144.resetToBase(device) }   // v144 F1-2:仮想デバイスは はじめ 超広角。ふつうの「1×」に そろえる
+        publishZoomStops(for: device, front: position == .front)
         // v107:処理を 強く しすぎない(.balanced)。撮る 時の 指定より 上限が 低いと 落ちるので 上限も そろえる
         if photoOutput.maxPhotoQualityPrioritization.rawValue < AVCapturePhotoOutput.QualityPrioritization.balanced.rawValue { photoOutput.maxPhotoQualityPrioritization = .balanced }
         if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
@@ -289,6 +289,12 @@ nonisolated final class CaptureCameraModel: NSObject, ObservableObject, @uncheck
             session.addOutput(videoOutput)
             if let connection = videoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
                 connection.videoRotationAngle = 90   // 写真と同じ向き
+            }
+        }
+        // アイコンの カメラ(IconCameraView)は 内カメで 組み立てる:見えた とおり(鏡)に 撮る。setCameraPosition と 同じ 決まり
+        if position == .front {
+            for out in [photoOutput as AVCaptureOutput, videoOutput] {
+                if let c = out.connection(with: .video), c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = true }
             }
         }
         return true

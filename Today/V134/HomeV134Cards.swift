@@ -409,3 +409,45 @@ struct WaitedBadgeV171: View {
             .accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
 }
+
+// MARK: - 知り合いかも(2026-12-09 の 決定 ・ Home の 小さな 入口)
+
+/// 顔 3つまで + 「知り合いかも」+ 名前の 1行 + 右に 丸い →。カード 全体を 押すと Friends の 画面(知り合いかもの 段)。
+/// 0人なら 何も 出さない。ライムは 使わない(Home の ライムは 撮る / 切手)。人の 数は 出さない
+struct FriendSuggestCardS73: View {
+    var people: [FriendSuggestionS73]
+    var images: [String: UIImage] = [:]
+    var onOpen: () -> Void
+
+    var body: some View {
+        if let line = FriendSuggestRulesS73.homeLine(names: people.map(\.name)) {
+            Button(action: onOpen) {
+                HStack(spacing: 14) {
+                    HStack(spacing: -12) {
+                        ForEach(people.prefix(FriendSuggestRulesS73.homeMax)) { p in
+                            LTAvatar(name: p.name, id: p.uid, image: images[p.uid], size: 40)
+                                .overlay(Circle().strokeBorder(LTColor.surface1, lineWidth: 2.5))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(LTCopy.s73SuggestTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                        Text(line).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.right").font(LTFont.fixed(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                        .frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
+                        .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                }
+                .padding(.horizontal, LTSpacing.m).padding(.vertical, 14).frame(minHeight: 76)
+                .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
+            }
+            .buttonStyle(.lt(.card))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(LTCopy.s73SuggestHomeA11y(names: line))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home.suggest")
+        }
+    }
+}

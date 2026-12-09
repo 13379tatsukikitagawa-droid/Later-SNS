@@ -26,6 +26,9 @@ export const LIMITS = {
   profileEdit: { max: 20, windowMs: 86_400_000 },          // 名前 ・ タグを 変える 20回/日(同じ 値の 送りなおしは 数えない)
   reply: { max: 60, windowMs: 3_600_000 },                 // #返し 60回/時
   support: { max: 5, windowMs: 86_400_000 },               // 問い合わせ 5通/日
+  // おすすめの 友だち(0011)
+  suggest: { max: 60, windowMs: 3_600_000 },               // 一覧を 読む 60回/時
+  suggestDismiss: { max: 200, windowMs: 86_400_000 },      // ×で 消す 200回/日
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

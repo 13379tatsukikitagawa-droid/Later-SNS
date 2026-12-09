@@ -45,6 +45,7 @@ struct HomeV134View: View {
     @State private var morningCheckedNight: Bool?
     @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
     @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
+    @ObservedObject private var suggest = FriendSuggestStoreS73.shared  // 知り合いかも(0人なら 出さない)
 
     /// 読めなかった(電波なしは 上の 帯で 知らせるので ここでは 出さない)
     private var feedFailed: Bool {
@@ -345,6 +346,7 @@ struct HomeV134View: View {
                 if noFriends {
                     // v172:Friend 0人は「ふたりの枠」。「あなたのきのう」カードも 出さない
                     zeroFriendsContent(safeTop: safeTop)
+                    suggestCard.padding(.top, LTSpacing.m)
                     Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 // F-G-04:電波は あるのに 読めなかった(5xx ・ 401 ・ 時間切れ)時は、前の 分の 上に「読みこめませんでした」［もう一度］
@@ -372,6 +374,7 @@ struct HomeV134View: View {
                     }
                 }
                 if !muted.isEmpty { mutedRow.padding(.top, 24) }
+                suggestCard.padding(.top, 34)
                 endMark.padding(.top, 40)
                 Color.clear.frame(height: modern ? 30 : BarEdgeFadeV136.trailingSpace)
                 }
@@ -384,6 +387,15 @@ struct HomeV134View: View {
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { setCompact(scrollY: v) } }
         .ignoresSafeArea(edges: .top)
+    }
+
+    /// 知り合いかも:顔 3つ + 1行(0人なら 何も 出さない)。押すと Friends の 画面
+    @ViewBuilder private var suggestCard: some View {
+        let people = suggest.homeItems
+        if !people.isEmpty {
+            FriendSuggestCardS73(people: people, images: suggest.images) { actions.openFriends() }
+                .padding(.horizontal, LTSpacing.gutter)
+        }
     }
 
     /// 段階65:位置が 80pt を こえた / もどった 時 だけ 書く(同じ 値は 書かない)

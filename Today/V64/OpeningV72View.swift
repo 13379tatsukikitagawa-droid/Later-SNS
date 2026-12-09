@@ -99,9 +99,23 @@ enum OPImages {
 struct OPIcon: View {
     var size: CGFloat
     var lensScale: CGFloat = 1
+    /// はじめての 設定の 最後(レンズを ぬけて Home へ):`.frame` = レンズの ガラスを 穴に した 絵 ・ `.glass` = ガラス だけ
+    enum Part { case whole, frame, glass }
+    var part: Part = .whole
+    /// ガラスの 半径(1024 の 絵の 上)
+    static let glassRadius: CGFloat = 80
     var body: some View {
         Canvas { ctx, sz in
             let k = sz.width / 1024
+            if part == .glass { Self.drawGlass(ctx, k: k); return }
+            var ctx = ctx
+            if part == .frame {
+                // ガラスの 円を 切りぬく(外の 四角 + 円 を 偶奇で)
+                let r = Self.glassRadius * lensScale * k
+                var hole = Path(CGRect(origin: .zero, size: sz))
+                hole.addEllipse(in: CGRect(x: 512 * k - r, y: 512 * k - r, width: 2 * r, height: 2 * r))
+                ctx.clip(to: hole, style: FillStyle(eoFill: true))
+            }
             ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .linearGradient(Gradient(colors: [Color(hex: "D6F76E"), LattagPalette.lime]), startPoint: .zero, endPoint: CGPoint(x: 0, y: sz.height)))
             let ink = Color(hex: "0B0C0D")
             for r in [CGRect(x: 196, y: 320, width: 632, height: 104), CGRect(x: 196, y: 600, width: 632, height: 104),
@@ -114,16 +128,23 @@ struct OPIcon: View {
             disc(116, .color(LattagPalette.lime))
             disc(104, .color(ink))
             disc(92, .color(Color(hex: "3A3A40")))
-            disc(80, .radialGradient(Gradient(stops: [.init(color: Color(hex: "2A3A5A"), location: 0), .init(color: Color(hex: "05070A"), location: 0.6), .init(color: .black, location: 1)]),
-                                     center: CGPoint(x: (512 - 80 + 160 * 0.4) * k, y: (512 - 80 + 160 * 0.35) * k), startRadius: 0, endRadius: 160 * 0.72 * k))
-            c.stroke(Path(ellipseIn: CGRect(x: (512 - 44) * k, y: (512 - 44) * k, width: 88 * k, height: 88 * k)), with: .color(Color(red: 140 / 255, green: 170 / 255, blue: 1).opacity(0.35)), lineWidth: 3 * k)
-            var g = c
-            g.translateBy(x: 484 * k, y: 482 * k); g.rotate(by: .degrees(-30))
-            g.fill(Path(ellipseIn: CGRect(x: -28 * k, y: -18 * k, width: 56 * k, height: 36 * k)), with: .color(.white.opacity(0.85)))
-            c.fill(Path(ellipseIn: CGRect(x: (542 - 9) * k, y: (542 - 9) * k, width: 18 * k, height: 18 * k)), with: .color(LattagPalette.lime.opacity(0.8)))
+            if part == .whole { Self.drawGlass(c, k: k) }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.224, style: .continuous))
+    }
+
+    /// レンズの ガラス(半径 80 の 円 ・ 青い 輪 ・ 光 ・ ライムの 点)
+    private static func drawGlass(_ c: GraphicsContext, k: CGFloat) {
+        let r = glassRadius
+        c.fill(Path(ellipseIn: CGRect(x: (512 - r) * k, y: (512 - r) * k, width: 2 * r * k, height: 2 * r * k)),
+               with: .radialGradient(Gradient(stops: [.init(color: Color(hex: "2A3A5A"), location: 0), .init(color: Color(hex: "05070A"), location: 0.6), .init(color: .black, location: 1)]),
+                                     center: CGPoint(x: (512 - 80 + 160 * 0.4) * k, y: (512 - 80 + 160 * 0.35) * k), startRadius: 0, endRadius: 160 * 0.72 * k))
+        c.stroke(Path(ellipseIn: CGRect(x: (512 - 44) * k, y: (512 - 44) * k, width: 88 * k, height: 88 * k)), with: .color(Color(red: 140 / 255, green: 170 / 255, blue: 1).opacity(0.35)), lineWidth: 3 * k)
+        var g = c
+        g.translateBy(x: 484 * k, y: 482 * k); g.rotate(by: .degrees(-30))
+        g.fill(Path(ellipseIn: CGRect(x: -28 * k, y: -18 * k, width: 56 * k, height: 36 * k)), with: .color(.white.opacity(0.85)))
+        c.fill(Path(ellipseIn: CGRect(x: (542 - 9) * k, y: (542 - 9) * k, width: 18 * k, height: 18 * k)), with: .color(LattagPalette.lime.opacity(0.8)))
     }
 }
 

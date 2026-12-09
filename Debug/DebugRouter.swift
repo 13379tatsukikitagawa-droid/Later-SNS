@@ -47,10 +47,12 @@ enum DebugRouter {
         case "boarding": showRaw(BoardingGateV111(tripName: "修学旅行", colorIndex: 1, seatIndex: 1, memberLimit: 8, occupied: 1, myName: "たつき", myAvatar: SampleData.photo("f"), onDone: {}))
         case "notifask": showRaw(NotifAskSheetV111(why: .friend, onOK: {}, onLater: {}).frame(maxHeight: 500).frame(maxHeight: .infinity, alignment: .bottom).background(Color.black))
         case "notifsettings": showRaw(NotifSettingsV111View(onClose: {}))
-        case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.photo("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
+        case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.iconSample("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
                                                        recent: [(id: "t0", image: nil, label: ProfileRevealRulesV170.developingNote, locked: true), (id: "t1", image: nil, label: ProfileRevealRulesV170.lockedNote, locked: true)]
-                                                           + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.photo($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },
+                                                           + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.iconSample($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },
                                                        onSave: { _ in }, onClose: {}))
+        // アイコンを 撮る カメラ(シミュレータには 映像が ない ので 見本の 写真を 出す ・ `-debugCameraStatus denied|failed` = 案内)
+        case "iconcamera": showRaw(IconCameraView(debugStill: UserDefaults.standard.string(forKey: "debugCameraStatus") == nil ? SampleData.iconSample("f") : nil, done: { _ in }))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, captured: Calendar.current.date(byAdding: .minute, value: -(15 * 60 + 18), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))
         case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
@@ -220,6 +222,8 @@ enum OpeningDebug {
 extension SampleData {
     /// DEBUG(シミュレータ)だけ:モックから 取り出した 見本写真(`/tmp/lattag_ph/<a-f>.jpg`)。無ければ nil
     static func photo(_ key: String) -> UIImage? { UIImage(contentsOfFile: "/tmp/lattag_ph/\(key).jpg") }
+    /// アイコンの 見本:/tmp の 写真が 無い 時は アプリに 入って いる 見本の 景色(SampleScene_<a-f>)
+    static func iconSample(_ key: String) -> UIImage? { photo(key) ?? UIImage(named: "SampleScene_\(key)") }
 
     static func faces(count: Int) -> [HomeV64Face] {
         let colors = [Color(hex: "EE5E9C"), Color(hex: "9ED8FF"), LattagPalette.lime]

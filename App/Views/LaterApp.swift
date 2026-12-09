@@ -205,9 +205,11 @@ struct RootView: View {
             // メインコンテンツ
             ZStack {
                 // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
-                // 最後に玉の位置から円がひらいて、本物の Home が見える(同じ位置なので作りなおされない)。
+                // 最後に # の レンズの 穴を ぬけて、本物の Home が 見える(同じ位置なので作りなおされない)。
                 if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
                     MainNavigationView().launchPromptHostV170()   // F-A-10:起動の 時の お願いは 1つの 順番待ち
+                        // レンズを ぬける 間は 1.08 → 1 で 落ち着く(OBEnterRulesV143。完了の 後は 1 の まま)
+                        .scaleEffect(OBEnterRulesV143.homeZoom(finishing: OnboardingRuntime.shared.finishing, settled: OnboardingRuntime.shared.homeSettled))
                 }
                 if !isSetupCompleted && (opening == nil || openingRevealed) {
                     // 新規ユーザーの初回設定 v2(開幕・はじめる・ニックネーム・Laterの一日・

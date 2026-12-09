@@ -99,6 +99,7 @@ struct OBWall: View {
                     let p = (t.truncatingRemainder(dividingBy: dur)) / dur
                     column(c).offset(y: CGFloat(reverse ? (p - 1) : -p) * columnHeight)
                         .padding(.top, c == 1 ? -60 : 0)
+                        .opacity(c == 0 || c == 3 ? 0.62 : 1)          // 2026-12-09:外の 列は うすく(おくゆき)
                 }
             }
             .frame(width: 390 + 60, height: 844 + 80, alignment: .top)
@@ -107,7 +108,9 @@ struct OBWall: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)       // F-A-01:置かれた 大きさ いっぱい(390×844 に 決めうちしない。マスクも 画面の 高さの 割合)
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.04), .init(color: .black, location: 0.20), .init(color: .black, location: 0.40), .init(color: .clear, location: 0.60)], startPoint: .top, endPoint: .bottom))
+        // 2026-12-09:まわりを 暗く(チェキの うしろは 明るい まま ・ 動かない 1枚の グラデーション)
+        .overlay(RadialGradient(colors: [.clear, OB.bg.opacity(0.55), OB.bg.opacity(0.92)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 90, endRadius: 360))
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.03), .init(color: .black, location: 0.18), .init(color: .black, location: 0.44), .init(color: .clear, location: 0.66)], startPoint: .top, endPoint: .bottom))
         .opacity(opacity)
         .animation(.easeInOut(duration: 1.2), value: opacity)
         .allowsHitTesting(false)
@@ -241,6 +244,52 @@ enum OBFilmPanel {
         return image(pixels: px, width: n, height: n)
     }()
 
+    /// 2026-12-09:サインインの チェキに うっすら 浮かぶ「きのうの 光」(現像の とちゅう)。人 ・ 顔 ・ 見本の 写真は 使わない。
+    /// 空(上)→ 地平の あたたかい 光 → 暗い 地面(下)+ 右の ふちの 光もれ。色は 壁の 板と スタンプの 色から 作る。1回だけ 焼く
+    nonisolated static let latent: UIImage = {
+        let n = 160 * pixelScale
+        let sky = mix(tints[2], RGB(r: 1, g: 1, b: 1), 0.5), dusk = mix(rgb(0xFF9A3C), RGB(r: 1, g: 0.96, b: 0.9), 0.45)
+        let ground = mix(tints[2], tints[1], 0.5), leak = rgb(0xFF9A3C)
+        var rgbs = [Double](repeating: 0, count: n * n * 3)
+        for y in 0..<n {
+            let v = Double(y) / Double(n - 1)
+            for x in 0..<n {
+                let u = Double(x) / Double(n - 1)
+                let horizon = 0.66 + 0.03 * sin(u * 5.2)                                   // ゆるい 地平
+                var c: RGB
+                if v < horizon {
+                    let k = pow(v / horizon, 1.6); c = mix(sky, dusk, k)
+                } else {
+                    c = mix(ground, mix(ground, RGB(r: 0, g: 0, b: 0), 0.4), min(1, (v - horizon) / (1 - horizon)))
+                }
+                let dx = u - 0.64, dy = (v - horizon + 0.04) * 1.3                       // 地平の 上の 光(太陽 では なく ぼんやり)
+                let glow = exp(-(dx * dx + dy * dy) / 0.02)
+                c = mix(c, RGB(r: 1, g: 0.97, b: 0.9), 0.85 * glow)
+                let l = max(0, (u - 0.8) / 0.2); c = mix(c, leak, 0.55 * l * l)            // 右の ふちの 光もれ
+                let o = (y * n + x) * 3
+                rgbs[o] = c.r; rgbs[o + 1] = c.g; rgbs[o + 2] = c.b
+            }
+        }
+        rgbs = boxBlur(rgbs, w: n, h: n, r: 4)
+        var rng: UInt64 = 0x1A7E57
+        var out = [UInt8](repeating: 255, count: n * n * 4)
+        for y in 0..<n {
+            for x in 0..<n {
+                rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17
+                let g = 0.05 * (Double(rng % 20001) / 10000 - 1)
+                let dx = (Double(x) + 0.5) / Double(n) * 2 - 1, dy = (Double(y) + 0.5) / Double(n) * 2 - 1
+                let vig = 1 - 0.35 * min(1, (dx * dx + dy * dy) / 2)
+                let o = (y * n + x) * 3, q = (y * n + x) * 4
+                for i in 0..<3 { out[q + i] = UInt8(max(0, min(255, ((rgbs[o + i] * vig + g) * 255).rounded()))) }
+            }
+        }
+        return image(pixels: out, width: n, height: n)
+    }()
+
+    nonisolated static func mix(_ a: RGB, _ b: RGB, _ t: Double) -> RGB {
+        RGB(r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t)
+    }
+
     /// 段階26:はじめての 設定に 入る 起動では 裏で 先に 焼いて おく(最初の 表示で メインを 止めない)。
     /// 焼けて いない うちに 画面が 使うと、今の 形(その 場で 1回)で 焼き おわりを 待つ(2回は 焼かない)
     @discardableResult
@@ -248,6 +297,7 @@ enum OBFilmPanel {
         Task.detached(priority: .utility) {
             _ = OBFilmPanel.baked
             _ = OBFilmPanel.milkWindow
+            _ = OBFilmPanel.latent
         }
     }
 
@@ -308,6 +358,10 @@ struct OBCheki: View {
                 .opacity(OB.milk(step, developed: developed))
                 .animation(.timingCurve(0.3, 0.1, 0.3, 1, duration: 1.1), value: step)
                 .animation(.timingCurve(0.3, 0.1, 0.3, 1, duration: reduceMotion ? 0.3 : 1.4), value: developed)
+                // 2026-12-09:サインインでは 膜の 下から「きのうの 光」が うっすら 浮かぶ(現像の とちゅう ・ 不透明度 だけ)
+                if step == .signin && photo == nil {
+                    OBLatentPrint().transition(.opacity.animation(.easeOut(duration: 0.6)))
+                }
             }
             .frame(width: 160, height: 160)
             .clipShape(RoundedRectangle(cornerRadius: 2))
@@ -412,6 +466,29 @@ private struct OBShine: View {
                     .position(x: -g.size.width * 0.3 + CGFloat(k) * g.size.width * 1.6, y: g.size.height / 2)
             }
         }
+    }
+}
+
+/// 2026-12-09:サインインの チェキの「現像の とちゅう」。焼いた 絵(OBFilmPanel.latent)を 膜の 上に かけ、
+/// 見て いる 間に 3秒 かけて うっすら 浮かび、そのあと ゆっくり 息を する(不透明度 だけ ・ 毎コマ ぼかさない ・ 視差効果を 減らす では 止める)
+struct OBLatentPrint: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var start = Date()
+
+    /// 見えて いる 濃さ(t = 出てからの 秒)。0 → 0.46 に 浮かび、そのあと 0.40〜0.52 で ゆれる
+    static func opacity(at t: Double) -> Double {
+        let p = min(1, max(0, t / 3)), rise = 1 - pow(1 - p, 3)
+        return rise * (0.46 + 0.06 * sin(max(0, t - 3) / 7 * 2 * .pi))
+    }
+
+    var body: some View {
+        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
+            Image(uiImage: OBFilmPanel.latent).resizable()
+                .blendMode(.multiply)
+                .opacity(Self.opacity(at: reduceMotion ? 3 : ctx.date.timeIntervalSince(start)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -537,7 +614,7 @@ enum OBLayout {
         switch s {
         case .nt: return (108, 70)
         case .go: return (52, 121)
-        case .signin: return (30, 44)          // 2026-12-08:見出しの 上の 1行を 消した ぶん、チェキと 見出しの 間を 少し あける(Apple の 丸は 下の まま)
+        case .signin: return (30, 30)          // 2026-12-09:チェキ + 見出しは 1つの かたまり(間は 30 ・ 上と 下の あまりは centersHero で 同じに 分ける)
         case .mail, .sent: return (30, 28)
         case .name: return (30, 60)
         case .id: return (30, 80)
@@ -545,6 +622,10 @@ enum OBLayout {
         case .q, .why: return (30, 80)
         }
     }
+
+    /// 2026-12-09:サインインは チェキ + 見出しを 1つの かたまりに して、ロゴと 下の Apple の かたまりの まんなかに 置く
+    /// (チェキの 上の あきと 見出しの 下の あきが 同じ ・ どの 高さの 画面でも 見出しの 下だけ 空かない)
+    static func centersHero(_ s: OBStep) -> Bool { s == .signin }
 
     /// height = 列の 高さ(キーボードが 出て いれば その 上まで)。のびた 分は 上 5 : まんなか 3(のこりは 下の ボタンの 上)
     /// largeText(段階6):文字サイズが 大きい(アクセシビリティの 大きさ)時は 字の 場所を あける。
@@ -568,7 +649,7 @@ enum OBLayout {
             let i = ideal(step), extra = height - referenceHeight
             return Metrics(headerTop: compact ? compactHeaderTop : headerTop,
                            top: max(8, i.top + extra * 0.5), minTop: 8,
-                           mid: max(12, i.mid + extra * 0.3), minMid: 12,
+                           mid: max(12, i.mid + extra * (centersHero(step) ? 0.08 : 0.3)), minMid: 12,
                            chekiSlot: chekiHeight * k, chekiScale: step.chekiScale * k, headingScale: compact ? 0.83 : 1)
         }
     }

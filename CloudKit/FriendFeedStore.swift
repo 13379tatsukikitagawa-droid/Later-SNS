@@ -425,7 +425,7 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = [] }
+    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = []; FriendSuggestStoreS73.shared.reset() }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
@@ -509,6 +509,8 @@ final class FriendFeedStore: ObservableObject {
         let changed = roster != disk
         roster = disk; RosterCache.save(disk)
         if changed { NotificationCenter.default.post(name: .lattagFriendsChanged, object: nil) }
+        let friendIDs = Set(friends.map(\.uid))
+        Task { await FriendSuggestStoreS73.shared.refresh(friends: friendIDs) }      // 知り合いかも(友だちが かわったら すぐ ・ それ以外は 10分に 1回)
         var jobs: [(String, URL)] = []
         var people = disk.friends + disk.requests.map(\.person) + disk.requests.flatMap(\.mutual)
         people = people.filter { $0.avatarUrl != nil }

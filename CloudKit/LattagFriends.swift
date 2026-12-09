@@ -1,4 +1,5 @@
 import UIKit
+internal import Combine
 
 /// Friend・申請・プロフィール・ブロック・ミュート・通報を lattag-server につなぐ(DEBUG の API モードだけ。Release は 何も しない)。
 /// この モードでは 人の ID は **サーバーの uid**(CloudKit の 記録名では ない)。
@@ -209,5 +210,187 @@ enum MeSyncV25 {
         }
         guard let avatarJPEG, avatarJPEG.count < avatarMaxBytes else { return .init(syncedFor: mark, avatarSent: false) }
         return .init(syncedFor: mark, avatarSent: await put(avatarJPEG))
+    }
+}
+
+// MARK: - おすすめの 友だち(知り合いかも ・ 2026-12-09 の 決定)
+
+/// サーバーの 1人(`GET /v1/friends/suggestions`)。共通の 友だちが だれかは 来ない(数 だけ)。数は 画面に 出さない(人の 数を 出さない)
+struct FriendSuggestionS73: Decodable, Equatable, Identifiable {
+    let uid: String
+    let handle: String
+    let name: String
+    var avatarUrl: String? = nil
+    var mutualCount: Int = 0
+    var id: String { uid }
+
+    private enum K: String, CodingKey { case uid, handle, name, avatarUrl, mutualCount }
+    init(uid: String, handle: String, name: String, avatarUrl: String? = nil, mutualCount: Int = 0) {
+        self.uid = uid; self.handle = handle; self.name = name; self.avatarUrl = avatarUrl; self.mutualCount = mutualCount
+    }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        uid = try c.decode(String.self, forKey: .uid)
+        handle = (try? c.decode(String.self, forKey: .handle)) ?? ""
+        name = (try? c.decode(String.self, forKey: .name)) ?? ""
+        avatarUrl = try? c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        mutualCount = (try? c.decodeIfPresent(Int.self, forKey: .mutualCount)) ?? 0
+    }
+}
+
+/// 知り合いかもの 決まり(テストできる 形)。0人の 時は どこにも 何も 出さない
+enum FriendSuggestRulesS73 {
+    /// Home の カードの 顔(3人まで)
+    static let homeMax = 3
+    /// 取りなおす 間(友だちが かわった 時 ・ 画面から 頼まれた 時は 待たない)
+    static let minInterval: TimeInterval = 600
+
+    /// 返事を 読む。形が ちがう ・ 空の uid は 落とす(読めない 時は nil = 前の 分を のこす)
+    static func decode(_ data: Data) -> [FriendSuggestionS73]? {
+        struct R: Decodable { let suggestions: [FriendSuggestionS73] }
+        guard let r = try? JSONDecoder().decode(R.self, from: data) else { return nil }
+        var seen = Set<String>()
+        return r.suggestions.filter { !$0.uid.isEmpty && seen.insert($0.uid).inserted }
+    }
+
+    /// 出す 人:×で 消した 人 ・ もう 友だちの 人を 除く(サーバーの 順の まま)
+    static func visible(_ items: [FriendSuggestionS73], dismissed: Set<String>, friends: Set<String>) -> [FriendSuggestionS73] {
+        items.filter { !dismissed.contains($0.uid) && !friends.contains($0.uid) }
+    }
+
+    /// Home の カード:申請を 送った 人は 出さない ・ 上から 3人。空なら カードごと 出さない
+    static func home(_ items: [FriendSuggestionS73], sent: Set<String>) -> [FriendSuggestionS73] {
+        Array(items.filter { !sent.contains($0.uid) }.prefix(homeMax))
+    }
+
+    /// Home の カードの 1行:名前は 2人まで、3人目からは「ほか」(数は 出さない)。だれも いない 時は nil
+    static func homeLine(names: [String]) -> String? {
+        let n = names.map { $0.isEmpty ? LTCopy.wordFriend : $0 }
+        guard !n.isEmpty else { return nil }
+        let two = n.prefix(2).joined(separator: "、")
+        return n.count > 2 ? LTCopy.s73SuggestMore(names: two) : two
+    }
+
+    /// 行の 下の 1行は @ID(理由「共通の友だちがいる人」は 段の 見出しに 1回 だけ ・ 行が 切れない ように)。数は 出さない
+    static func sub(_ s: FriendSuggestionS73) -> String { s.handle.isEmpty ? "" : "@" + s.handle }
+
+    /// 取りなおすか(はじめて ・ 頼まれた ・ 間が あいた)
+    static func shouldRefresh(last: Date?, now: Date, force: Bool) -> Bool {
+        guard let last, !force else { return true }
+        return now.timeIntervalSince(last) >= minInterval
+    }
+
+    /// 送った 結果 → 行の 形。friends = もう 友だち(行を 消す)・ requested = 申請中 ・ nil = 送れなかった(知らせる)
+    enum After: Equatable { case remove, requested, failed }
+    static func after(_ o: FriendRequests.SendOutcome?) -> After {
+        switch o { case .friends?: .remove; case .requested?: .requested; case nil: .failed }
+    }
+
+    #if DEBUG
+    /// DEBUG `-debugSuggestions N`:サーバー なしで 見本の N人(スクショ 用 ・ 0 = 出さない)
+    static func debugSeed(_ n: Int) -> [FriendSuggestionS73] {
+        let base: [(String, String, String, Int)] = [("riko", "りこ", "riko_6982", 4), ("saki", "さき", "saki_6611", 2), ("haruto", "はると", "haruto_11", 1), ("mio", "みお", "mio.photo", 1), ("sora", "そら", "sora_k", 1)]
+        return base.prefix(max(0, min(base.count, n))).map { .init(uid: "dbg_\($0.0)", handle: $0.2, name: $0.1, mutualCount: $0.3) }
+    }
+    #endif
+}
+
+/// 知り合いかもの 置き場(Friends の 画面と Home で 同じ 1つ)。API モードの 時 だけ サーバーに 聞く
+@MainActor
+final class FriendSuggestStoreS73: ObservableObject {
+    static let shared = FriendSuggestStoreS73()
+
+    @Published private(set) var items: [FriendSuggestionS73] = []
+    /// 申請を 送った 人(この 起動の 間 ・ 行は「申請中」で のこす)
+    @Published private(set) var sent: Set<String> = []
+    @Published private(set) var busy: Set<String> = []
+    /// アイコン(uid → 絵)
+    @Published private(set) var images: [String: UIImage] = [:]
+    private var dismissed: Set<String> = []
+    private var lastLoaded: Date?
+    private var lastFriends: Set<String> = []
+    private var loading = false
+    #if DEBUG
+    private var seeded = false
+    #endif
+
+    /// Home の カードに 出す 人(空なら 出さない)
+    var homeItems: [FriendSuggestionS73] { FriendSuggestRulesS73.home(items, sent: sent) }
+
+    init() {
+        #if DEBUG
+        let n = UserDefaults.standard.integer(forKey: "debugSuggestions")
+        if n > 0 {
+            seeded = true
+            items = FriendSuggestRulesS73.debugSeed(n)
+            for (i, s) in items.enumerated() where i % 2 == 0 { if let img = SampleData.photo(["f", "d", "b"][i / 2 % 3]) { images[s.uid] = img } }
+        }
+        #endif
+    }
+
+    /// ログアウト ・ 退会
+    func reset() { items = []; sent = []; busy = []; images = [:]; dismissed = []; lastLoaded = nil; lastFriends = [] }
+
+    /// サーバーから 取りなおす。friends = 今の 友だち(かわったら すぐ 取りなおす)。読めない 時は 前の 分を のこす
+    func refresh(friends: Set<String>? = nil, force: Bool = false) async {
+        #if DEBUG
+        if seeded { return }
+        #endif
+        guard LattagFriends.on, !loading else { return }
+        let changed = friends.map { $0 != lastFriends } ?? false
+        if let friends { lastFriends = friends }
+        guard FriendSuggestRulesS73.shouldRefresh(last: lastLoaded, now: Date(), force: force || changed) else { return }
+        loading = true; defer { loading = false }
+        guard let d = try? await LattagAPI.call("GET", "/v1/friends/suggestions"), let fresh = FriendSuggestRulesS73.decode(d) else { return }
+        lastLoaded = Date()
+        // 申請を 送った 人は サーバーの 一覧から 外れるが、この 起動の 間は「申請中」で のこす(友だちに なった 人は 消す)
+        let kept = items.filter { k in sent.contains(k.uid) && !fresh.contains { $0.uid == k.uid } }
+        items = FriendSuggestRulesS73.visible(fresh + kept, dismissed: dismissed, friends: lastFriends)
+        await loadImages()
+    }
+
+    private func loadImages() async {
+        let todo = items.filter { images[$0.uid] == nil && $0.avatarUrl != nil }
+        guard !todo.isEmpty else { return }
+        await withTaskGroup(of: (String, UIImage?).self) { g in
+            for s in todo {
+                guard let u = s.avatarUrl.flatMap(URL.init(string:)) else { continue }
+                let key = FriendFeedStore.avatarKey(.init(uid: s.uid, handle: s.handle, name: s.name, avatarUrl: s.avatarUrl))
+                g.addTask { (s.uid, await FeedImageCache.fetch(key: key, url: u)) }
+            }
+            for await (uid, img) in g { if let img { images[uid] = img } }
+        }
+    }
+
+    /// ×:すぐ 消す(サーバーへは 裏で。失敗しても この 起動の 間は 出さない)
+    func dismiss(_ s: FriendSuggestionS73) {
+        dismissed.insert(s.uid)
+        items.removeAll { $0.uid == s.uid }
+        #if DEBUG
+        if seeded { return }
+        #endif
+        Task { _ = try? await LattagAPI.call("POST", "/v1/friends/suggestions/\(s.uid)/dismiss", json: [:]) }
+    }
+
+    /// 申請する(今の 申請の 道 FriendRequests.sendOutcome を そのまま 使う)。結果は 行の 形
+    @discardableResult
+    func request(_ s: FriendSuggestionS73, myName: String, myUsername: String) async -> FriendSuggestRulesS73.After {
+        guard !busy.contains(s.uid), !sent.contains(s.uid) else { return .requested }
+        busy.insert(s.uid); defer { busy.remove(s.uid) }
+        let outcome: FriendRequests.SendOutcome?
+        #if DEBUG
+        if seeded { try? await Task.sleep(for: .seconds(0.5)); outcome = .requested } else {
+            outcome = await FriendRequests.sendOutcome(to: s.uid, toName: s.name, myName: myName, myUsername: myUsername)
+        }
+        #else
+        outcome = await FriendRequests.sendOutcome(to: s.uid, toName: s.name, myName: myName, myUsername: myUsername)
+        #endif
+        let a = FriendSuggestRulesS73.after(outcome)
+        switch a {
+        case .remove: items.removeAll { $0.uid == s.uid }
+        case .requested: sent.insert(s.uid)
+        case .failed: break
+        }
+        return a
     }
 }

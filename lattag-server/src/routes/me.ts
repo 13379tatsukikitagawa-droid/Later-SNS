@@ -201,6 +201,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM reports WHERE reporter_uid = ?1");
   await run("DELETE FROM support_messages WHERE uid = ?1");                            // 段階52:問い合わせ
   await run("DELETE FROM push_queue WHERE to_uid = ?1 OR from_uid = ?1");               // 段階52:夜に ためた 通知
+  await run("DELETE FROM suggestion_dismissals WHERE uid = ?1 OR other = ?1").catch(() => {});   // おすすめを ×で 消した 記録(0011 の まえの DB でも 退会を 止めない)
   await run("DELETE FROM ck_links WHERE uid = ?1");
   await run("DELETE FROM ck_friend_claims WHERE uid = ?1");
   await run("DELETE FROM users WHERE uid = ?1");

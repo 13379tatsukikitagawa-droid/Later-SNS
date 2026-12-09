@@ -565,6 +565,10 @@
   "s59_icon.recent": "最近の写真",
   "s59_icon.pinch": "ピンチで大きさを変えられます",
   "s59_icon.save": "これにする",
+  "s59_iconCam.guide": "まるの中に顔をあわせて",
+  "s59_iconCam.hint": "タップで撮る",
+  "s59_iconCam.retake": "撮りなおす",
+  "s59_iconCam.use": "この写真にする",
   "s59_onb.progress": "{total}段のうち{n}段目",
   "s59_onb.tagPick": "3つえらぶ",
   "s59_onb.tagCount": "{need}つのうち{n}つえらんだ",
@@ -596,5 +600,10 @@
   "s63_camera.night": "9:00から撮れる",
   "s63_camera.full": "きょうの{n}枚は、撮りきりました。あしたの9:00から、また撮れる",
   "s63_camera.failed": "撮れませんでした。もう一度どうぞ",
-  "s63_camera.timerCancel": "タイマーを止めました"
+  "s63_camera.timerCancel": "タイマーを止めました",
+  "s73_suggest.title": "知り合いかも",
+  "s73_suggest.header": "知り合いかも・共通の友だちがいる人",
+  "s73_suggest.more": "{names}ほか",
+  "s73_suggest.dismissA11y": "{name}を知り合いかもから外す",
+  "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る"
 }

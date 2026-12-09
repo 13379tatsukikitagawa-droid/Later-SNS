@@ -4,7 +4,8 @@ import SwiftUI
 // 長押しで、あしたへ:#レンズの まわりに 24時間ダイヤル(上の 三角が「いま」・数字は 行き先の「9」だけ オレンジ)。
 // 長押しで いま → あしたの 9:00 まで 2.4秒で 回る(はじめと 終わりが ゆっくり)。1時間ごとに カチ(だんだん 強く)。
 // 9:00 の 手前(進み 55%)から プリントが 小さく ふるえる。途中で はなすと 巻きもどる(0.48秒)。
-// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)→ Home。
+// 9:00 で 止まる → 9:00 の 振動 →「おはよう、〇〇」→ 2秒後に 白く 光って「ブイッ」→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)
+// → # の レンズが 奥から 来て ガラスが すけ(カチッ)、レンズの 穴を ぬけて Home へ(1.48秒 ・ トン)。視差効果を減らす では 0.45秒の フェード。
 // F-A-13:1行は「きょう1枚撮ると、あしたの9:00にひらく」(0:00〜9:00 は Home の 帯と 同じ「9:00から撮れる」)。自動で カメラは ひらかない。
 // VoiceOver では「あしたへ進む」の アクションで 長押し なしに 進める。「視差効果を減らす」の 時は 光らせない。
 
@@ -153,7 +154,7 @@ struct OBDialGoV143: View {
     }
 }
 
-/// 9:00 で 止まった あと:「おはよう、〇〇」→ 白く 光る → 黒に 白い「Lattag」→ Home
+/// 9:00 で 止まった あと:「おはよう、〇〇」→ 白く 光る → 黒に 白い「Lattag」→ # の レンズを ぬけて Home(`OBEnterRulesV143`)
 struct OBMorningV143: View {
     var name: String
     var start = Date()
@@ -162,14 +163,19 @@ struct OBMorningV143: View {
     @State private var fired = Set<Int>()
 
     static let hello = 2.0, flash = 0.3, wordmark = 2.4
+    /// レンズへ 入る 時刻(「Lattag」の 終わり)
+    static var enterAt: Double { hello + wordmark }
 
     var body: some View {
-        PausableTimeline(minimumInterval: 1.0 / 60, stopsForReduceMotion: false) { ctx in
-            let t = ctx.date.timeIntervalSince(start)
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { ctx in
+            let t = OBEnterRulesV143.debugTime(ctx.date.timeIntervalSince(start), enterAt: Self.enterAt)
             let hello = t < Self.hello
             let flashK: Double = reduceMotion ? 0 : (t >= Self.hello && t < Self.hello + Self.flash ? 1 - (t - Self.hello) / Self.flash : (t >= Self.hello ? 0 : 0))
+            let u = t - Self.enterAt          // レンズへ 入る 演出の 時間(負 = まだ)
+            let R = OBEnterRulesV143.self
             ZStack {
-                Color.black.ignoresSafeArea()
+                Color.black.opacity(u < 0 || reduceMotion ? 1 : R.baseBlackOpacity(u)).ignoresSafeArea()
+                if u >= 0 && !reduceMotion { OBLensGateV143(u: u) }
                 if hello {
                     Text("おはよう、\(name)").font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 24)
                         .opacity(min(1, t / 0.5))
@@ -181,17 +187,132 @@ struct OBMorningV143: View {
                             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24)
                             .opacity(min(1, max(0, (t - Self.hello - 0.35) / 0.3)))
                     }
+                    // 手前へ ぬける(大きく なって 消える)。視差効果を減らす では 大きさは 変えない
+                    .scaleEffect(u < 0 || reduceMotion ? 1 : R.wordScale(u))
+                    .opacity(u < 0 || reduceMotion ? 1 : R.wordOpacity(u))
                 }
                 Color.white.opacity(flashK).ignoresSafeArea().allowsHitTesting(false)
             }
-            .onChange(of: Int(t * 10)) { _, _ in tick(t) }
+            .opacity(u < 0 ? 1 : R.overlayOpacity(u, reduceMotion: reduceMotion))
+            .onChange(of: Int(t * 60)) { _, _ in tick(t) }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("おはよう、\(name)。\(OnboardingFinishRulesV170.line(now: start))")
     }
 
     private func tick(_ t: Double) {
+        let u = t - Self.enterAt
+        let rt = OnboardingRuntime.shared
         if t >= Self.hello, fired.insert(1).inserted { LTHaptics.play(.enter) }                     // 白く 光る 瞬間に「ブイッ」
-        if t >= Self.hello + Self.wordmark + 0.3, fired.insert(2).inserted { onDone() }
+        if u >= 0, fired.insert(3).inserted {
+            rt.throughLens = true                                   // うしろの 設定の 画面を 消す(まだ 黒で おおって いる)
+            if reduceMotion { rt.homeSettled = true }               // 視差効果を減らす:Home は 寄らない(フェード だけ)
+        }
+        if !reduceMotion {
+            if u >= OBEnterRulesV143.clearAt, fired.insert(4).inserted { Haptics.play(.click) }      // ガラスが すける:カチッ(オープニングの まばたきと 同じ)
+            if u >= OBEnterRulesV143.homeSettleAt, fired.insert(5).inserted {
+                // Home は 1.08 → 1 で 落ち着く(根もとの 状態は 1回だけ 書き、あとは アニメーションに まかせる)
+                withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: OBEnterRulesV143.homeSettleDur * OBEnterRulesV143.slow)) { rt.homeSettled = true }
+            }
+            if u >= OBEnterRulesV143.landAt, fired.insert(6).inserted { Haptics.play(.land) }        // 輪を ぬけた:トン(オープニングの 着地と 同じ)
+        }
+        if u >= OBEnterRulesV143.doneAt(reduceMotion: reduceMotion), fired.insert(2).inserted { onDone() }
+    }
+}
+
+/// 「Lattag」の あと:アプリの 印(# の レンズ)が 奥から 来て、ガラスが すけて Home が 見え、レンズの 穴を ぬけて Home へ。
+/// 動かすのは 大きさ ・ 透明度 だけ(ぼかし ・ 影 なし)。Home は うしろで 用意 済み(この 間に 読みこみは しない)。
+/// u = 「Lattag」の 終わり(`OBMorningV143.enterAt`)から の 秒。
+enum OBEnterRulesV143 {
+    /// 「Lattag」と 1行が 手前へ ぬける(1 → 1.3 ・ 消える)
+    static let wordOut = 0.32
+    /// 印が 奥から 来る(0.55 → 1)
+    static let iconIn = 0.14, iconDur = 0.40
+    /// ガラスが すけて、穴の 向こうに Home(カチッ)
+    static let clearAt = 0.56, clearDur = 0.24
+    /// 寄って → ぬける。大きさは 指数(見た目の 速さが そろう)で、だんだん 速く
+    static let diveStart = 0.45, diveDur = 1.0, diveEase = 1.8
+    static let maxScale = 56.0
+    /// Home が 1.08 → 1 で 落ち着く
+    static let homeFrom: CGFloat = 1.08
+    static let homeSettleAt = 0.95, homeSettleDur = 0.8
+    /// 輪が 画面の 外へ ぬけた(トン)
+    static let landAt = 1.36
+    /// のこりを 消す → 完了(Home へ)
+    static let fadeStart = 1.36, fadeDur = 0.10
+    static let total = 1.48
+    /// 視差効果を減らす:大きさは 変えず、フェード だけ
+    static let reducedTotal = 0.45
+    /// 印の 大きさ(オープニングと 同じ 132)
+    static let iconSize: CGFloat = 132
+    /// 印を 絵に する 倍率(寄った 時の ふちを なめらかに)
+    static let iconRaster: CGFloat = 4
+
+    static func doneAt(reduceMotion: Bool) -> Double { reduceMotion ? reducedTotal : total }
+
+    private static func clamp(_ x: Double) -> Double { min(1, max(0, x)) }
+
+    static func diveScale(_ u: Double) -> Double {
+        let x = clamp((u - diveStart) / diveDur)
+        return exp(log(maxScale) * pow(x, diveEase))
+    }
+    static func iconScale(_ u: Double) -> Double { 0.55 + 0.45 * OPBez(0.2, 0.9, 0.3, 1).at(clamp((u - iconIn) / iconDur)) }
+    static func iconOpacity(_ u: Double) -> Double { clamp((u - iconIn) / (iconDur * 0.4)) }
+    static func glassOpacity(_ u: Double) -> Double { 1 - OPBez(0.3, 0, 0.3, 1).at(clamp((u - clearAt) / clearDur)) }
+    static func wordScale(_ u: Double) -> Double { 1 + 0.3 * OPBez(0.45, 0, 0.75, 0.4).at(clamp(u / wordOut)) }
+    static func wordOpacity(_ u: Double) -> Double { 1 - OPBez(0.3, 0, 0.5, 1).at(clamp(u / wordOut)) }
+    /// 下の 黒:ガラスが すけ はじめたら 消す(外の 黒は 穴あきの 黒 `OBLensGateV143` が 受けもつ)
+    static func baseBlackOpacity(_ u: Double) -> Double { u < clearAt ? 1 : 0 }
+    static func overlayOpacity(_ u: Double, reduceMotion: Bool) -> Double {
+        if reduceMotion { return 1 - OPBez(0.3, 0, 0.3, 1).at(clamp(u / reducedTotal)) }
+        return 1 - clamp((u - fadeStart) / fadeDur)
+    }
+    /// Home の 大きさ:最後の 演出の 間は 1.08(レンズを ぬけた あと 1 へ)
+    static func homeZoom(finishing: Bool, settled: Bool) -> CGFloat { finishing && !settled ? homeFrom : 1 }
+
+    /// DEBUG:`-debugFinaleSlow 8` で レンズを ぬける 所 だけ ゆっくり(見本どり 用)。Release は そのまま
+    static func debugTime(_ real: Double, enterAt: Double) -> Double { real < enterAt ? real : enterAt + (real - enterAt) / slow }
+    static var slow: Double {
+        #if DEBUG
+        let v = UserDefaults.standard.double(forKey: "debugFinaleSlow")
+        return v >= 1 ? v : 1
+        #else
+        return 1
+        #endif
+    }
+}
+
+/// 穴の あいた 黒(穴の 外を おおう)と アプリの 印(ガラスは 別の 層で すける)。画面の まんなか 中心に 大きく する
+struct OBLensGateV143: View {
+    var u: Double
+
+    var body: some View {
+        let R = OBEnterRulesV143.self
+        let s = R.diveScale(u)
+        let icon = R.iconScale(u) * s
+        // 黒の 穴は 印の 内側の 輪(半径 100 / 1024)まで。ガラスの ふちは 印の 絵が 受けもつ(継ぎ目を 見せない)
+        let hole = R.iconSize * 100 / 1024
+        // 印は 一度 4倍の 大きさで 絵に して 縮めて 置く(大きく 寄った 時も ふちが ぎざぎざに ならない)
+        let base = R.iconRaster
+        ZStack {
+            OBHoleShapeV143(radius: hole).fill(Color.black, style: FillStyle(eoFill: true)).ignoresSafeArea()
+                .scaleEffect(s)
+            OPIcon(size: R.iconSize * base, part: .frame)
+                .scaleEffect(icon / Double(base)).frame(width: R.iconSize, height: R.iconSize).opacity(R.iconOpacity(u))
+            OPIcon(size: R.iconSize * base, part: .glass)
+                .scaleEffect(icon / Double(base)).frame(width: R.iconSize, height: R.iconSize).opacity(R.iconOpacity(u) * R.glassOpacity(u))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 四角 から まんなかの 円を ぬいた 形(偶奇で ぬる)
+struct OBHoleShapeV143: Shape {
+    var radius: CGFloat
+    func path(in rect: CGRect) -> Path {
+        var p = Path(rect)
+        p.addEllipse(in: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
+        return p
     }
 }
 

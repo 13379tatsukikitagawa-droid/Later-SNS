@@ -38,4 +38,15 @@ enum OnboardingRouter {
 final class OnboardingRuntime {
     static let shared = OnboardingRuntime()
     var finishing = false
+    /// 「Lattag」の あと、# の レンズを ぬける 間:うしろの 設定の 画面を 消し、レンズの 穴から Home を 見せる
+    var throughLens = false
+    /// Home が 寄り おわった(1.08 → 1 ・ `OBEnterRulesV143.homeZoom`)
+    var homeSettled = false
+
+    /// 最後の 演出を はじめる:Home を うしろに 用意する(前の 演出の 印は 消す)
+    func beginFinish() {
+        throughLens = false
+        homeSettled = false
+        finishing = true
+    }
 }

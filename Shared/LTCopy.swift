@@ -570,6 +570,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_icon.recent": "最近の写真",
         "s59_icon.pinch": "ピンチで大きさを変えられます",
         "s59_icon.save": "これにする",
+        "s59_iconCam.guide": "まるの中に顔をあわせて",
+        "s59_iconCam.hint": "タップで撮る",
+        "s59_iconCam.retake": "撮りなおす",
+        "s59_iconCam.use": "この写真にする",
         "s59_onb.progress": "{total}段のうち{n}段目",
         "s59_onb.tagPick": "3つえらぶ",
         "s59_onb.tagCount": "{need}つのうち{n}つえらんだ",
@@ -602,6 +606,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s63_camera.full": "きょうの{n}枚は、撮りきりました。あしたの9:00から、また撮れる",
         "s63_camera.failed": "撮れませんでした。もう一度どうぞ",
         "s63_camera.timerCancel": "タイマーを止めました",
+        "s73_suggest.title": "知り合いかも",
+        "s73_suggest.header": "知り合いかも・共通の友だちがいる人",
+        "s73_suggest.more": "{names}ほか",
+        "s73_suggest.dismissA11y": "{name}を知り合いかもから外す",
+        "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る",
     ]
 
     /// 表の 文に 値を 1回で 差しこむ(値の 中の {…} は そのまま)
@@ -1769,6 +1778,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59IconPinch: String { text("s59_icon.pinch") }
     /// これにする
     static var s59IconSave: String { text("s59_icon.save") }
+    /// まるの中に顔をあわせて
+    static var s59IconCamGuide: String { text("s59_iconCam.guide") }
+    /// タップで撮る
+    static var s59IconCamHint: String { text("s59_iconCam.hint") }
+    /// 撮りなおす
+    static var s59IconCamRetake: String { text("s59_iconCam.retake") }
+    /// この写真にする
+    static var s59IconCamUse: String { text("s59_iconCam.use") }
     /// {total}段のうち{n}段目
     static func s59OnbProgress(total: String, n: String) -> String { text("s59_onb.progress", ["total": total, "n": n]) }
     /// 3つえらぶ
@@ -1833,4 +1850,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s63CameraFailed: String { text("s63_camera.failed") }
     /// タイマーを止めました
     static var s63CameraTimerCancel: String { text("s63_camera.timerCancel") }
+    /// 知り合いかも
+    static var s73SuggestTitle: String { text("s73_suggest.title") }
+    /// 知り合いかも・共通の友だちがいる人
+    static var s73SuggestHeader: String { text("s73_suggest.header") }
+    /// {names}ほか
+    static func s73SuggestMore(names: String) -> String { text("s73_suggest.more", ["names": names]) }
+    /// {name}を知り合いかもから外す
+    static func s73SuggestDismissA11y(name: String) -> String { text("s73_suggest.dismissA11y", ["name": name]) }
+    /// 知り合いかも。{names}。Friendsで見る
+    static func s73SuggestHomeA11y(names: String) -> String { text("s73_suggest.homeA11y", ["names": names]) }
 }

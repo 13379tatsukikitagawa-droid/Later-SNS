@@ -174,6 +174,11 @@ private enum Stage19Source {
             }
         }
         #expect(OBFilmPanel.milkWindow.size == CGSize(width: 160, height: 160))
+        // 2026-12-09:サインインの チェキの「現像の とちゅう」:焼いた 1枚 ・ 0 から うっすら 浮かび、濃く なりすぎない
+        #expect(OBFilmPanel.latent.size == CGSize(width: 160, height: 160))
+        #expect(OBLatentPrint.opacity(at: 0) == 0)
+        for t in stride(from: 0.0, through: 30, by: 0.5) { #expect(OBLatentPrint.opacity(at: t) <= 0.52 + 1e-9) }
+        #expect(OBLatentPrint.opacity(at: 3) > 0.4)
         guard let src = Stage19Source.text("Onboarding/V64/OnboardingV64Parts.swift"),
               let a = src.range(of: "struct OBWall"), let b = src.range(of: "// MARK: - 壁の 板", range: a.upperBound..<src.endIndex) else { return }
         let wall = String(src[a.lowerBound..<b.lowerBound])
