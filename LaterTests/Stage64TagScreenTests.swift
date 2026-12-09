@@ -275,3 +275,21 @@ struct Stage69NightEnvelopeTests {
         #expect(LTCopy.s54UnitH == "h" && LTCopy.s54UnitM == "m")
     }
 }
+
+/// 段階70:友だちの 写真に 撮った 場所と 曲が 出る(サーバーの place ・ song を 読む)
+@MainActor struct Stage70FeedPlaceSongTests {
+    @Test func placeAndSongReachThePost() throws {
+        let json = """
+        {"posted":[{"id":"s1","owner":{"uid":"u1","name":"Aoi"},"url":"https://x/a","takenAt":"2026-12-08T05:05:00.000Z","tags":["#海"],"place":"渋谷","song":{"id":"123","title":"Lemon","artist":"米津玄師"}},
+                   {"id":"s2","owner":{"uid":"u1","name":"Aoi"},"url":"https://x/b","takenAt":"2026-12-08T04:00:00.000Z","place":"","song":null}]}
+        """
+        let dto = try JSONDecoder().decode(FeedDTO.self, from: Data(json.utf8))
+        let posts = FeedBuilder.posts(from: dto, image: { _ in nil })
+        let photos = try #require(posts.first).photos
+        #expect(photos[0].place == "渋谷")
+        #expect(photos[0].music?.title == "Lemon")
+        #expect(photos[0].music?.artist == "米津玄師")
+        #expect(photos[1].place == nil)
+        #expect(photos[1].music == nil)
+    }
+}

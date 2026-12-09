@@ -105,6 +105,12 @@ struct PostV134: View {
     @State private var cardWidth: CGFloat = 0
 
     private var photo: YesterdayV64Input.Photo { post.photos[min(index, post.photos.count - 1)] }
+    /// 段階70:「14:05に撮った · 渋谷」(どちらか 無ければ ある 方 だけ ・ 両方 無ければ nil)
+    private var shotLine: String? {
+        let place = photo.place ?? (post.place.isEmpty ? nil : post.place)
+        let parts = [photo.captured.map { "\(HomeV134Rules.clock($0))に撮った" }, place].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -116,7 +122,10 @@ struct PostV134: View {
                         Text(post.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
                         if post.followed { FollowingTagS47() }                           // 段階47:友だちでは ない(フォロー中)
                     }
-                    if let c = photo.captured { Text("\(HomeV134Rules.clock(c))に撮った").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2) }
+                    // 段階70:撮った 時刻の 横に 場所(写真ごと ・ 無ければ 投稿の 場所)
+                    if let line = shotLine {
+                        Text(line).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    }
                 }.opensProfile(post.friendID)
                 Spacer()
                 PostMenuV143(name: post.name, onMute: post.followed ? nil : onMute, onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)

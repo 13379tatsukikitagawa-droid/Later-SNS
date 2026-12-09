@@ -16,7 +16,9 @@ struct YesterdayV64Input {
         /// 段階25:キーの 絵が ディスク か メモリに ある(読みに 行く 合図)
         var imageReady = false
         /// 段階40:動画(サーバーの videoUrl ・ 端末の ファイル ・ CloudKit)。nil = 写真。絵(image / imageKey)は ポスター
-        var video: ShotVideoSource? = nil }
+        var video: ShotVideoSource? = nil
+        /// 段階70:撮った 場所(友だちの 写真は サーバーの place ・ 公開垢は いつも nil)
+        var place: String? = nil }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String

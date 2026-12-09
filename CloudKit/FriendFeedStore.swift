@@ -259,7 +259,10 @@ nonisolated struct FeedDTO: Codable, Sendable {
     struct Owner: Codable, Sendable { let uid: String; let handle: String?; let name: String?; let avatarUrl: String? }
     struct Posted: Codable, Sendable { let id: String; let owner: Owner?; let url: String?; let takenAt: String?; let postedAt: String?; let tags: [String]?; let place: String?
         /// 段階40:動画(video_contract)。古い サーバーは 送らない → nil = 写真 として 出す
-        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil
+        /// 段階70:撮った 時に えらんだ 1曲(サーバーの song ・ 無ければ nil)
+        var song: Song? = nil }
+    struct Song: Codable, Sendable { let id: String?; let title: String?; let artist: String? }
     /// まだ のせて いない 友だち:ぼかしと 場所だけ(F-C-05:タグは サーバーが 送らない)
     struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
         /// 段階40:動画か(videoUrl は ぼかしの 間 いつも null ・ 古い サーバーは 送らない)
@@ -284,6 +287,11 @@ nonisolated enum FeedBuilder {
         guard let u = o.avatarUrl, let path = URL(string: u)?.path else { return nil }
         return "a-\(o.uid)-\(String(path.utf8.reduce(5381 as UInt64) { ($0 << 5) &+ $0 &+ UInt64($1) }, radix: 36))"
     }
+    /// 段階70:サーバーの 1曲 → 表示用の MusicPick(題が 無ければ nil)
+    static func music(_ s: FeedDTO.Song?) -> MusicPick? {
+        guard let s, let title = s.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return nil }
+        return MusicPick(title: title, artist: s.artist ?? "", artworkURL: nil, link: nil, service: .apple, songID: s.id)
+    }
     static func photoKey(_ id: String) -> String { "p-\(id)" }
     static func blurKey(_ id: String) -> String { "b-\(id)" }
 
@@ -300,8 +308,9 @@ nonisolated enum FeedBuilder {
             let photos = list.prefix(3).map { s -> YesterdayV64Input.Photo in
                 let (d, t) = jst(s.takenAt)
                 let key = photoKey(s.id)
-                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key),
-                             video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))     // 段階40:full は ポスター
+                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: music(s.song), captured: d, opened: true, imageKey: key, imageReady: stored(key),
+                             video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl),     // 段階40:full は ポスター
+                             place: s.place.flatMap { $0.isEmpty ? nil : $0 })     // 段階70:場所 ・ 音楽も 友だちに 見せる
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: "きのう", photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
@@ -332,7 +341,7 @@ nonisolated enum FeedBuilder {
             let photos = list.prefix(3).map { s -> YesterdayV64Input.Photo in
                 let (d, t) = jst(s.takenAt)
                 let key = photoKey(s.id)
-                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: nil, captured: d, opened: true, imageKey: key, imageReady: stored(key),
+                return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: music(s.song), captured: d, opened: true, imageKey: key, imageReady: stored(key),
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl))
             }
             var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: "きのう",
