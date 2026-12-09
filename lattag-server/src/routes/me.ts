@@ -5,7 +5,7 @@ import { HANDLE_RE, RESERVED_HANDLES, iso } from "../types.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
 import { deleteCards } from "../invite_card.ts";
 import { COVER_STATE_SQL, coverOf, deletePrefix, isNameEmoji, userCard, userRow } from "../profile.ts";
-import { hasExif, isJpeg } from "../exif.ts";
+import { hasExif, isJpeg, stripJpegMetadata } from "../exif.ts";
 import { hit } from "../limits.ts";
 import { signedUrl } from "../signing.ts";
 import { sendPushDetailed } from "../apns.ts";
@@ -59,7 +59,8 @@ meRoutes.get("/me", async (c) => {
   // アプリは 鍵と 出し、公開に する 時に 生まれ年を 聞く(PUT /me/visibility が 403 age ・ needsBirthYear)
   const pub = extra?.visibility === "public" && isAdultBirthYear(extra.birth_year, now) ? { visibility: "public" as const } : {};
   const by = extra?.birth_year != null ? { birthYear: extra.birth_year } : {};            // 段階52:入れた 人 だけ(本人に だけ 返す ・ 公開の 切りかえで 聞くか 決める)
-  return c.json({ ...(await userCard(c.env, u, now)), nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub, ...by });
+  // 段階79:アイコンの 元の 印(アプリが 送った X-Avatar-Src)と、運営が 消した か(avatarCleared)。アプリは これで「サーバーに 無い ・ 古い」を 見て 送りなおす
+  return c.json({ ...(await userCard(c.env, u, now)), avatarSrc: avatarSrcOf(u.avatar_key), avatarCleared: !u.avatar_key && !!u.avatar_updated_at, nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub, ...by });
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
@@ -131,18 +132,29 @@ meRoutes.put("/me/avatar", async (c) => {
   const uid = c.get("uid"), now = c.get("now");
   if (!(await hit(c.env, "upload", uid, now))) return err(c, 429, "rate_limited");
   if (!(c.req.header("content-type") ?? "").startsWith("image/jpeg")) return err(c, 400, "bad_type");
-  const buf = new Uint8Array(await c.req.arrayBuffer());
-  if (buf.length > 2_000_000) return err(c, 413, "too_large");
-  if (!isJpeg(buf)) return err(c, 400, "bad_type");
-  if (hasExif(buf)) return err(c, 400, "exif_not_allowed");
+  const raw = new Uint8Array(await c.req.arrayBuffer());
+  if (raw.length > 2_000_000) return err(c, 413, "too_large");
+  if (!isJpeg(raw)) return err(c, 400, "bad_type");
+  // 段階79:アイコンは Exif を 断らずに 取りのぞく(iOS の JPEG には いつも 小さな Exif が 入る → 前は 400 で 1枚も のらなかった)
+  const buf = hasExif(raw) ? stripJpegMetadata(raw) : raw;
+  if (!buf || hasExif(buf)) return err(c, 400, "exif_not_allowed");
   const u = await userRow(c.env, uid);
   const version = now.getTime();
-  const key = `avatars/${uid}/${version}.jpg`;
+  const src = avatarSrcHeader(c.req.header("x-avatar-src"));
+  const key = `avatars/${uid}/${version}${src ? `-${src}` : ""}.jpg`;
   await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
-  if (u?.avatar_key) await c.env.MEDIA.delete(u.avatar_key);                  // 古い ものは 消す
+  if (u?.avatar_key && u.avatar_key !== key) await c.env.MEDIA.delete(u.avatar_key);   // 古い ものは 消す
   await c.env.DB.prepare("UPDATE users SET avatar_key = ?2, avatar_updated_at = ?3 WHERE uid = ?1").bind(uid, key, iso(now)).run();
-  return c.json({ ok: true });
+  return c.json({ ok: true, avatarSrc: src });
 });
+
+/** 段階79:アプリが 送る アイコンの 元の 印(元の 写真の SHA-256 の 頭 32字 ・ 16進)。形が ちがえば 無し */
+export const avatarSrcHeader = (h: string | undefined): string | null => {
+  const s = (h ?? "").trim().toLowerCase();
+  return /^[0-9a-f]{16,64}$/.test(s) ? s.slice(0, 32) : null;
+};
+/** R2 の キー(avatars/<uid>/<時刻>-<印>.jpg)から 印を 読む。古い キー(印 なし)は null */
+export const avatarSrcOf = (key: string | null): string | null => (key ? /\/\d+-([0-9a-f]{16,32})\.jpg$/.exec(key)?.[1] ?? null : null);
 
 meRoutes.delete("/devices", async (c) => {                                  // ログアウトで この 端末への 通知を 止める
   const b = await body(c, z.object({ token: z.string().min(16).max(200) }));

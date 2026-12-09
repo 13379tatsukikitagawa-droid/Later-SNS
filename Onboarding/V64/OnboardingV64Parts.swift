@@ -669,11 +669,11 @@ enum OnboardingInviteRulesV170 {
         let code: String
         let name: String
         let handle: String
-        /// story = ストーリーの リンク(申請 → 承認)。direct = LINE ・ QR(すぐ友だち)
+        /// story = ストーリーの リンク ・ direct = LINE ・ QR(段階79:どちらも 申請 → 承認)
         let story: Bool
         var state: State = .ready
         var done: Bool { state == .friends || state == .requested }
-        /// 行の ボタンの 字:受ける 前 = 友だちになる / 申請する ・ 受けた あと = 友だちになりました / 申請中
+        /// 行の ボタンの 字:受ける 前 = 申請する ・ 受けた あと = 友だちになりました / 申請中
         var buttonTitle: String {
             switch state {
             case .ready, .busy: return InviteLinkRulesV170.button(story: story)

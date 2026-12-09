@@ -2,8 +2,8 @@ import SwiftUI
 import SwiftData
 
 // 招待リンク(/i/<コード>)を ひらいた 時の シート(段階9:F-D-10 ・ F-D-11 ・ F-G-05)。
-//  受ける 前:頭文字の 丸(アイコンは 決めてほしいこと 2 の 答えまで 出さない)・ 名前 ・ @ID ・ 押すと どう なるかの 1行(v170)・ ライムの ボタン。
-//   LINE ・ QR の リンク =「押すと、すぐ友だちになります」/ ストーリーの リンク =「申請すると、〇〇に届きます。〇〇が承認したら友だちです」。
+//  受ける 前:アイコン(段階79:かならず 出す ・ 無ければ 頭文字)・ 名前 ・ @ID ・ 押すと どう なるかの 1行(v170)・ ライムの ボタン。
+//   段階79:LINE ・ QR の リンクも ストーリーの リンクも「申請すると、〇〇に届きます。〇〇が承認したら友だちです」(承認で 友だち)。
 //  申請だけ =「〇〇に申請を送りました」(軽い tap)。友だちに なった = v170 の joined(2人の 顔 ・「あしたの9:00、〇〇の写真もひらきます」・［はじめる］)を
 //   1回 だけ 全画面で(振動は 今の .friend = success ・ 2人の 顔が 寄る 動きは 決めてほしいこと 18 の ④ の あと)。
 //  ［はじめる］:9:00〜24:00 は カメラ、夜は「9:00から撮れる」を 出して 閉じる。
@@ -26,10 +26,16 @@ enum InviteLinkRulesV170 {
         let a = HandleRules.normalize(previewHandle), b = HandleRules.normalize(myHandle)
         return !a.isEmpty && a == b
     }
-    /// 押すと どう なるかの 1行(v170)
-    static func how(story: Bool, name: String) -> String { story ? LTCopy.inviteLinkHowStory(name: name) : LTCopy.inviteLinkHowDirect }
-    /// 主ボタンの 字
-    static func button(story: Bool) -> String { story ? LTCopy.actionRequest : LTCopy.inviteLinkJoin }
+    /// 押すと どう なるかの 1行(v170)。段階79:LINE ・ QR の リンクも 申請制 → 種類に かかわらず 申請の 文(「すぐ友だち」と 言わない)
+    static func how(story: Bool, name: String) -> String { LTCopy.inviteLinkHowStory(name: name) }
+    /// 主ボタンの 字(段階79:どちらも「申請する」)
+    static func button(story: Bool) -> String { LTCopy.actionRequest }
+
+    /// 段階79:リンクの カードの 顔(プレビューの アイコン ・ 絵が かわれば キーも かわる)。無い ・ 取れない 時は nil(頭文字)
+    static func avatar(code: String, handle: String) async -> UIImage? {
+        guard let u = LattagInvite.previewAvatarURL(code: code) else { return nil }
+        return await FeedImageCache.fetch(key: FriendFeedStore.avatarKey(.init(uid: "i\(handle)", handle: handle, name: "", avatarUrl: u.absoluteString)), url: u)
+    }
 
     enum Start: Equatable { case camera, night }
     /// ［はじめる］の 行き先:9:00〜24:00 = カメラ ・ 夜 =「9:00から撮れる」
@@ -63,6 +69,7 @@ struct InviteLinkSheetV153: View {
     @Query private var profiles: [UserProfile]
     @State private var phase: Phase = .loading
     @State private var busy = false
+    @State private var face: UIImage?                   // 段階79:招待した 人の アイコン(無ければ 頭文字)
     @State private var after: After = .none
     enum Phase: Equatable { case loading, ready(name: String, handle: String, story: Bool), own(name: String, handle: String), joined(name: String), friends(name: String), requested(name: String), unusable, limited, failed }
     /// 閉じた あとに する こと(閉じてから 次を ひらく)
@@ -104,7 +111,7 @@ struct InviteLinkSheetV153: View {
             case .loading:
                 LTSpinner().frame(height: 120)
             case .ready(let name, let handle, let story):
-                LinkPersonCardV153(name: name, handle: handle, line: InviteLinkRulesV170.how(story: story, name: name)) {
+                LinkPersonCardV153(name: name, handle: handle, image: face, line: InviteLinkRulesV170.how(story: story, name: name)) {
                     Button { Task { await accept(name: name) } } label: {
                         Text(InviteLinkRulesV170.button(story: story)).opacity(busy ? 0 : 1)
                             .overlay { if busy { ProgressView().tint(LTColor.limeInk).accessibilityHidden(true) } }
@@ -113,11 +120,11 @@ struct InviteLinkSheetV153: View {
                     .accessibilityLabel(InviteLinkRulesV170.button(story: story))
                 }
             case .own(let name, let handle):
-                LinkPersonCardV153(name: name, handle: handle, line: LTCopy.inviteLinkOwn) { EmptyView() }
+                LinkPersonCardV153(name: name, handle: handle, image: face, line: LTCopy.inviteLinkOwn) { EmptyView() }
             case .friends(let name):                                          // もう joined を 見た リンク
-                LinkPersonCardV153(name: name, title: LTCopy.friendBecame(name: name)) { EmptyView() }
+                LinkPersonCardV153(name: name, image: face, title: LTCopy.friendBecame(name: name)) { EmptyView() }
             case .requested(let name):
-                LinkPersonCardV153(name: name, title: LTCopy.inviteLinkRequested(name: name), line: LTCopy.inviteLinkRequestedSub) { EmptyView() }
+                LinkPersonCardV153(name: name, image: face, title: LTCopy.inviteLinkRequested(name: name), line: LTCopy.inviteLinkRequestedSub) { EmptyView() }
             case .unusable:
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: 64 * 0.224, style: .continuous)).accessibilityHidden(true)
@@ -144,7 +151,7 @@ struct InviteLinkSheetV153: View {
             Spacer(minLength: 24)
             HStack(spacing: -18) {                                            // 2人の 顔(寄る 動きは 決めてほしいこと 18 の ④ の あと)
                 ringed(LTAvatar(name: myName, id: "me", image: me?.profileImageData.flatMap { UIImage(data: $0) }, size: 96))
-                ringed(LTAvatar(name: name, id: name, size: 96))
+                ringed(LTAvatar(name: name, id: name, image: face, size: 96))
             }
             .accessibilityHidden(true)
             Text(LTCopy.friendBecame(name: name)).font(LTFont.ui(24, weight: .black)).foregroundStyle(LTColor.ink)
@@ -183,6 +190,7 @@ struct InviteLinkSheetV153: View {
             // LOCKED 5:種類は 同じ 返事から。わからない 時は「すぐ友だち」と 書かず［もう一度］
             guard let kind else { phase = .failed; return }
             phase = .ready(name: n, handle: h, story: kind == .story)
+            Task { let img = await InviteLinkRulesV170.avatar(code: code, handle: h); withAnimation(.easeOut(duration: 0.25)) { face = img } }   // 段階79:顔は あとから
             #if DEBUG
             if UserDefaults.standard.bool(forKey: "debugAutoAcceptInvite") { await accept(name: n) }        // 確認用:起動引数 -debugAutoAcceptInvite YES
             #endif

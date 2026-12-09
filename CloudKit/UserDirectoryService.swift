@@ -128,7 +128,7 @@ enum UserDirectoryService {
         case .found(let u):
             if u.relation == "me" { return .mine }
             var data: Data?
-            if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: "a-\(u.uid)-search", url: url) { data = img.jpegData(compressionQuality: 0.7) }
+            if let s = u.avatarUrl, let url = URL(string: s), let img = await FeedImageCache.fetch(key: FriendFeedStore.avatarKey(.init(uid: u.uid, handle: u.handle, name: u.name, avatarUrl: s)), url: url) { data = img.jpegData(compressionQuality: 0.7) }
             var p = DirectoryProfile(id: LattagFriends.uuid(for: u.uid), name: u.name, username: u.handle, bio: "", avatarData: data, cloudKitUserRecordName: u.uid)
             p.relation = u.relation
             return .hits([Hit(profile: p, kind: .exact)])

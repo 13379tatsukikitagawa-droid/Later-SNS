@@ -77,10 +77,10 @@ struct Stage09CopyTests {
 
     @Test("招待リンクの 言葉は v170 どおり")
     func inviteCopy() {
-        #expect(InviteLinkRulesV170.how(story: false, name: "たつき") == "押すと、すぐ友だちになります")
+        #expect(InviteLinkRulesV170.how(story: false, name: "たつき") == "申請すると、たつきに届きます。\nたつきが承認したら友だちです")   // 段階79:LINE ・ QR も 申請
         #expect(InviteLinkRulesV170.how(story: true, name: "たつき") == "申請すると、たつきに届きます。\nたつきが承認したら友だちです")
         #expect(InviteLinkRulesV170.button(story: true) == "申請する")
-        #expect(InviteLinkRulesV170.button(story: false) == "友だちになる")
+        #expect(InviteLinkRulesV170.button(story: false) == "申請する")
         #expect(LTCopy.inviteLinkRequested(name: "たつき") == "たつきに申請を送りました")
         #expect(LTCopy.joinedLine(name: "たつき") == "たつきの写真は、のせた時から見られる")
         #expect(LTCopy.friendBecame(name: "たつき") == "たつきと友だちになりました")

@@ -32,7 +32,7 @@ test("友だちに 動画が 動画で 届く まで(ローカルの 本物の W
       await w.json(uid, "POST", "/v1/me", { now: T(D, "12:00"), json: { handle: uid, display_name: name, tags: [], terms_version: "2026-12-01" } }, 201);
     }
     const inv = await w.json(A, "POST", "/v1/invites", { now: T(D, "12:01"), json: {} }, 201);
-    assert.deepEqual(await w.json(B, "POST", `/v1/invites/${inv.code}/accept`, { now: T(D, "12:05"), json: {} }), { status: "friends" });
+    await w.inviteFriend(A, B, inv.code, T(D, "12:05"));                     // 段階79:リンクも 申請 → 承認
   });
 
   await t.test("1. A が きのうの 20:00 に 動画(アプリと 同じ 道:create kind=video → full → blur → video)", async () => {

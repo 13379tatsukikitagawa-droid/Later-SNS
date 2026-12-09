@@ -14,3 +14,28 @@ export function hasExif(b: Uint8Array): boolean {
   }
   return false;
 }
+
+/**
+ * 段階79:JPEG の APP1(Exif ・ XMP)と APP13(IPTC)を 取りのぞく(アイコン 用)。画像の 中身(DQT ・ SOF ・ SOS …)・ JFIF ・ ICC は そのまま。
+ * iOS の ImageIO / UIImage.jpegData は 何も わたさなくても 小さな Exif(寸法など)を 足す ので、アイコンは 断らずに ここで 取る
+ * (写真 ・ shots は 今までどおり Exif つきを 断る)。形が こわれて いて 読めない 時は null
+ */
+export function stripJpegMetadata(b: Uint8Array): Uint8Array | null {
+  if (!isJpeg(b)) return null;
+  const out: number[] = [0xff, 0xd8];
+  let i = 2;
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; }
+    if (m === 0xda || m === 0xd9) break;                            // ここから あとは 画像データ
+    const len = (b[i + 2] << 8) | b[i + 3];
+    if (len < 2 || i + 2 + len > b.length) return null;
+    if (m !== 0xe1 && m !== 0xed) for (let k = i; k < i + 2 + len; k++) out.push(b[k]);
+    i += 2 + len;
+  }
+  const head = Uint8Array.from(out), rest = b.subarray(i);
+  const r = new Uint8Array(head.length + rest.length);
+  r.set(head, 0); r.set(rest, head.length);
+  return r;
+}

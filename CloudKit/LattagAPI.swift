@@ -116,8 +116,9 @@ enum LattagAPI {
     }
 
     @discardableResult
-    static func call(_ method: String, _ path: String, query: [String: String] = [:], json: [String: Any]? = nil, raw: Data? = nil, contentType: String = "application/json") async throws -> Data {
+    static func call(_ method: String, _ path: String, query: [String: String] = [:], json: [String: Any]? = nil, raw: Data? = nil, contentType: String = "application/json", headers: [String: String] = [:]) async throws -> Data {
         var req = try await request(method, path, query: query, contentType: json != nil ? "application/json" : (raw != nil ? contentType : nil), timeout: raw == nil ? 15 : ((raw?.count ?? 0) > 1_000_000 ? 120 : 40))   // 段階41:動画(数MB)は 長めに
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }      // 段階79:アイコンの 元の 印(X-Avatar-Src)など
         if let json { req.httpBody = try JSONSerialization.data(withJSONObject: json) }
         else if let raw { req.httpBody = raw }
         let data: Data, resp: URLResponse

@@ -18,13 +18,18 @@ struct FriendLinkSheetV108: View {
     @State private var toastCenter = LTToastCenter()
     @State private var state: Phase = .loading
     @State private var sendOutcome: FriendRequests.SendOutcome?   // 申請の 返事(おたがいに 申請 → すぐ 友だち)
-    enum Phase { case loading, ready, sent, connected, missing, mine }
+    enum Phase { case loading, ready, sent, connected, missing, mine, failed }
+    /// 段階79:相手から もう 申請が 来て いる(一覧を 読めなくても サーバーの 関係で わかる)→ ボタンは「承認」
+    private var approves: Bool { incoming != nil || profile?.relation == "incoming" }
 
     /// 段階57:中身は /i/<コード> の シート(InviteLinkSheetV153)と 同じ LinkPersonCardV153(顔 ・ 名前 ・ @ID ・ 1行 ・ ライム 1つ ・ とじる)
     var body: some View {
         VStack(spacing: 10) {
             switch state {
             case .loading: LTSpinner().frame(height: 120)
+            case .failed:                                                     // 段階79:つながらない 時は「見つからない」に しない(リンクを なくさない ・ もう一度)
+                LinkSheetTextV153.title(LTCopy.inviteLinkFailed).padding(.top, 12)
+                PrimaryButton(title: LTCopy.actionRetry) { Task { state = .loading; await load() } }.padding(.top, 14)
             case .missing:
                 Image(systemName: "person.crop.circle.badge.questionmark").font(LTFont.fixed(40, weight: .regular)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
                 LinkSheetTextV153.title(LTCopy.s57LinkMissing).padding(.top, 6)
@@ -46,7 +51,7 @@ struct FriendLinkSheetV108: View {
     /// 押すと どう なるか(/i/ と 同じ 1行)。自分 ・ 申請中 ・ 友だち は 出さない
     private var howLine: String? {
         switch state {
-        case .ready: return incoming != nil ? LTCopy.friendRequestReceived : InviteLinkRulesV170.how(story: true, name: profile?.name ?? handle)
+        case .ready: return approves ? LTCopy.friendRequestReceived : InviteLinkRulesV170.how(story: true, name: profile?.name ?? handle)
         default: return nil
         }
     }
@@ -59,7 +64,7 @@ struct FriendLinkSheetV108: View {
         case .connected: PrimaryButton(title: LTCopy.wordFriend, kind: .gray, haptic: nil) {}.disabled(true)
         default:
             // 振動は 前の まま(押した 時 .pop ・ 成功は Haptics .success)。前に 2つめに 鳴って いた .click は なくした(2重に 鳴らさない)
-            let title = incoming != nil ? LTCopy.actionApprove : LTCopy.actionRequest
+            let title = approves ? LTCopy.actionApprove : LTCopy.actionRequest
             FriendActionButtonV165(title: title, pressHaptic: .pop, perform: { await send() },
                                    onSuccess: { state = FriendLinkSheetV108.phase(approved: incoming != nil, outcome: sendOutcome) },
                                    successHaptic: { if incoming == nil, sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in
@@ -78,7 +83,17 @@ struct FriendLinkSheetV108: View {
         }
         #endif
         if HandleRules.normalize(myUsername) == handle { state = .mine; return }
-        let hit = await UserDirectoryService.searchUsers(handle).first { $0.kind == .exact }?.profile
+        let hit: UserDirectoryService.DirectoryProfile?
+        if LattagFriends.on {                                               // 段階79:つながらない ・ 回数の 上限は「見つからない」と 分ける(もう一度 で 読みなおす)
+            switch await UserDirectoryService.searchOutcome(handle, myHandle: myUsername) {
+            case .hits(let hits): hit = hits.first { $0.kind == .exact }?.profile
+            case .mine: state = .mine; return
+            case .failed: state = .failed; return
+            case .notFound, .notID: hit = nil
+            }
+        } else {
+            hit = await UserDirectoryService.searchUsers(handle).first { $0.kind == .exact }?.profile
+        }
         guard let hit, let rn = hit.cloudKitUserRecordName else { state = .missing; return }
         profile = hit
         if hit.relation == "friend" { state = .connected; return }          // lattag-server:もう Friend

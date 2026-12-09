@@ -61,7 +61,7 @@ test("友だちの 写真が 共有されて 見られる まで(ローカルの
     }
     const inv = await json(A, "POST", "/v1/invites", { now: T(D, "12:01"), json: {} }, 201);
     assert.equal(inv.kind, "direct");
-    assert.deepEqual(await json(E, "POST", `/v1/invites/${inv.code}/accept`, { now: T(D, "12:05"), json: {} }), { status: "friends" });
+    await w.inviteFriend(A, E, inv.code, T(D, "12:05"));                     // 段階79:リンクも 申請 → 承認
   });
 
   await t.test("1. A が きのうの 20:00 に 撮る(アプリと 同じ 道 ・ EXIF つきは 断られる)", async () => {
@@ -108,10 +108,10 @@ test("友だちの 写真が 共有されて 見られる まで(ローカルの
     assert.equal((await api(B, "POST", `/v1/shots/${aShot}/replies`, { now: T(D1, "09:06"), json: { tag: "いいね" } })).status, 404);
   });
 
-  await t.test("2b. B が A の 招待リンク(direct)を 受けて 友だち → ぼかし だけ 見える ・ C は 何も 見えない", async () => {
+  await t.test("2b. B が A の 招待リンク(direct)で 申請 → A が 承認して 友だち → ぼかし だけ 見える ・ C は 何も 見えない", async () => {
     const inv = await json(A, "POST", "/v1/invites", { now: T(D1, "09:08"), json: {} });
     assert.equal(inv.kind, "direct");
-    assert.deepEqual(await json(B, "POST", `/v1/invites/${inv.code}/accept`, { now: T(D1, "09:10"), json: {} }), { status: "friends" });
+    await w.inviteFriend(A, B, inv.code, T(D1, "09:10"));                    // 段階79:リンクも 申請 → 承認
     const friends = await json(B, "GET", "/v1/friends", { now: T(D1, "09:11") });
     assert.deepEqual(friends.friends.map((u: any) => u.uid), [A]);
     fixture("friends", friends);
@@ -218,7 +218,7 @@ test("友だちの 写真が 共有されて 見られる まで(ローカルの
     const old = await json(A, "POST", "/v1/invites", { now: T(D1, "11:02"), json: {} });
     assert.equal((await api(B, "POST", `/v1/invites/${old.code}/accept`, { now: T(D1, "11:03"), json: {} })).status, 404);
     const fresh = await json(A, "POST", "/v1/invites", { now: T(D1, "11:04"), json: { regenerate: true } }, 201);
-    assert.deepEqual(await json(B, "POST", `/v1/invites/${fresh.code}/accept`, { now: T(D1, "11:05"), json: {} }), { status: "friends" });
+    await w.inviteFriend(A, B, fresh.code, T(D1, "11:05"));
     f = await json(B, "GET", "/v1/feed", { now: T(D1, "11:06") });
     assert.deepEqual(f.posted.map((x: any) => x.id), [aShot]);
 

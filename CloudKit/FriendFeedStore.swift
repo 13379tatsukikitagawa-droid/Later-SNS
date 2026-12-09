@@ -245,13 +245,81 @@ nonisolated enum AvatarSyncMarkV12 {
     }
     static func needsUpload(_ mark: String, defaults: UserDefaults = .standard) -> Bool { defaults.string(forKey: defaultsKey) != mark }
     static func remember(_ mark: String, defaults: UserDefaults = .standard) { defaults.set(mark, forKey: defaultsKey) }
-    /// いま の アカウント(DEBUG の dev ユーザー か Firebase の uid)
+    /// いま の アカウント(DEBUG の dev ユーザー か Firebase の uid)。段階79:つなぐ 先の サーバーも ふくめる
+    /// (dev の Worker に 送った 印の まま 本番に 切りかえると、本番に 1回も 送らない ままに なって いた)
     static var account: String {
+        let host = LattagAPI.baseURL?.host ?? ""
         #if DEBUG
-        if let dev = LattagAPI.devUID { return dev }      // devUID は DEBUG だけ(Release で ビルドが 落ちて いた)
+        if let dev = LattagAPI.devUID { return "\(host)|\(dev)" }      // devUID は DEBUG だけ(Release で ビルドが 落ちて いた)
         #endif
-        return UserDefaults.standard.string(forKey: "firebaseUID") ?? ""
+        return "\(host)|" + (UserDefaults.standard.string(forKey: "firebaseUID") ?? "")
     }
+}
+
+/// 段階79:自分の アイコンを サーバーに かならず のせる 仕組み。
+/// ・原因だった こと:UIImage.jpegData / ImageIO は 何も わたさなくても 小さな Exif(寸法)を 入れる → サーバーが「Exif つき」で 400 → 1枚も のらず、
+///   友だちには いつも 頭文字だった(送れなかった ことも 画面に 出ない)。→ 送る 前に Exif を 取り、大きければ 小さく して 上限に おさめる
+/// ・端末の 印(AvatarSyncMarkV12)だけを 信じない:ときどき GET /v1/me で サーバーの 絵の 有無と 元の 印(avatarSrc)を 見て、無い ・ ちがえば 送りなおす
+/// ・運営が 消した(avatarCleared)絵は、同じ 絵を 自動では 送りなおさない(新しい 絵に かえた 時は 送る)
+nonisolated enum AvatarSyncS79 {
+    /// サーバーの 様子を 見に 行く 間(同じ 絵 ・ 同じ アカウントの 間)
+    static let checkInterval: TimeInterval = 600
+    /// 送る 形:長い 辺(px)と 品質を 順に ためす(上限 `maxBytes` に 入る まで)
+    static let steps: [(px: Int, q: Double)] = [(512, 0.8), (512, 0.65), (384, 0.65), (320, 0.55), (256, 0.5)]
+    /// 送る 上限(MeSyncV25.avatarMaxBytes と 同じ ・ それ 以上は MeSyncV25 が 送らない)
+    static let maxBytes = 200_000
+
+    /// 元の 写真の 印(SHA-256 の 頭 32字 ・ 16進)。サーバーは R2 の キーに 入れて GET /v1/me で 返す
+    static func src(_ imageData: Data) -> String {
+        String(SHA256.hash(data: imageData).map { String(format: "%02x", $0) }.joined().prefix(32))
+    }
+
+    /// 送る JPEG:向きを ピクセルに 入れ、Exif ・ XMP ・ IPTC なし、`maxBytes` 未満。作れなければ nil
+    static func uploadJPEG(_ data: Data, maxBytes: Int = AvatarSyncS79.maxBytes) -> Data? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        for s in steps {
+            let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: s.px] as CFDictionary
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts) else { return nil }
+            let out = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: s.q] as CFDictionary)
+            guard CGImageDestinationFinalize(dest) else { return nil }
+            let jpeg = ShotImagePrep.stripMetadata(out as Data)
+            if jpeg.count < maxBytes, !ShotImagePrep.hasExif(jpeg) { return jpeg }
+        }
+        return nil
+    }
+
+    /// サーバーの 自分の アイコン(GET /v1/me の 一部)
+    struct Server: Equatable { var hasAvatar: Bool; var src: String?; var cleared: Bool }
+    static func server(from data: Data) -> Server? {
+        struct R: Decodable { let avatarUrl: String?; let avatarSrc: String?; let avatarCleared: Bool? }
+        guard let r = try? JSONDecoder().decode(R.self, from: data) else { return nil }
+        return .init(hasAvatar: r.avatarUrl != nil, src: r.avatarSrc, cleared: r.avatarCleared ?? false)
+    }
+
+    /// 送るか。local = 端末の 絵の 印(無い = 送らない)・ server = サーバーの 様子(見て いない ・ 読めない = nil)・ markSaysSent = この 絵を この アカウントで 送れた 印が ある
+    static func needsUpload(local: String?, server: Server?, markSaysSent: Bool) -> Bool {
+        guard let local else { return false }
+        guard let server else { return !markSaysSent }                       // サーバーを 見て いない 時は 前の 印 どおり
+        if let s = server.src { return s != local }                         // 印が ある:ちがう 絵なら 送る
+        if server.hasAvatar { return !markSaysSent }                        // 印の ない 古い 絵:前の 印 どおり
+        if server.cleared && markSaysSent { return false }                  // 運営が 消した 同じ 絵は 送りなおさない
+        return true                                                         // サーバーに 絵が 無い → 送る
+    }
+
+    /// サーバーを 見に 行く 時か(同じ 印は checkInterval に 1回)。見に 行くと 決めたら 時刻を 入れる
+    private static let checked = OSAllocatedUnfairLock(initialState: [String: Date]())
+    static func due(_ key: String, now: Date = Date()) -> Bool {
+        checked.withLock { m in
+            if let t = m[key], now.timeIntervalSince(t) < checkInterval { return false }
+            m[key] = now; return true
+        }
+    }
+    static func forget(_ key: String) { checked.withLock { _ = $0.removeValue(forKey: key) } }
+
+    static func log(_ s: String) { print("[AvatarSync] \(s)") }
 }
 
 /// サーバーの feed の 形(必要な 所だけ)
@@ -477,23 +545,42 @@ final class FriendFeedStore: ObservableObject {
         }
     }
 
-    /// 自分の 名前・タグ・アイコンを サーバーに そろえる(Friend に 見える 名前と アバター)
-    private func syncMeFromProfile() async {
-        let ctx = LaterApp.sharedModelContainer.mainContext
-        guard let p = UserProfile.current(from: (try? ctx.fetch(FetchDescriptor<UserProfile>())) ?? []) else { return }
-        // F-Z-09:アイコンは 前に 送った 物と ちがう 時だけ 縮めて 送る(送れたら 印を のこす)
-        let mark = p.profileImageData.map { AvatarSyncMarkV12.mark(account: AvatarSyncMarkV12.account, imageData: $0) }
-        var jpeg: Data?
-        if let mark, AvatarSyncMarkV12.needsUpload(mark), let d = p.profileImageData {
-            jpeg = await Self.avatarJPEG(d)
-        }
-        let sent = await LattagFriends.syncMe(name: p.name, tags: p.selfTags, avatarJPEG: jpeg)
-        if sent, let mark { AvatarSyncMarkV12.remember(mark) }
+    private var syncingMe = false
+    /// 段階79:アイコンを かえた ・ 登録が すんだ 時に すぐ そろえる(Home の 取りなおしを 待たない)。サーバーの 様子も 見なおす
+    func syncMyAvatarNow() async {
+        guard SocialBackend.isAPI else { return }
+        await LattagAPI.ensureMe()
+        await syncMeFromProfile(forceCheck: true)
     }
 
-    /// アイコンを 長い 辺 512px の JPEG に(裏で)
+    /// 自分の 名前・タグ・アイコンを サーバーに そろえる(Friend に 見える 名前と アバター)
+    /// 段階79:アイコンは 端末の 印だけで なく サーバーの 様子(GET /v1/me の avatarUrl ・ avatarSrc ・ avatarCleared)を 10分に 1回 見て、無い ・ ちがえば 送る
+    private func syncMeFromProfile(forceCheck: Bool = false) async {
+        guard !syncingMe else { return }
+        syncingMe = true; defer { syncingMe = false }
+        let ctx = LaterApp.sharedModelContainer.mainContext
+        guard let p = UserProfile.current(from: (try? ctx.fetch(FetchDescriptor<UserProfile>())) ?? []) else { return }
+        let data = p.profileImageData
+        let mark = data.map { AvatarSyncMarkV12.mark(account: AvatarSyncMarkV12.account, imageData: $0) }
+        let src = data.map(AvatarSyncS79.src)
+        var server: AvatarSyncS79.Server?
+        if let mark {
+            if forceCheck { AvatarSyncS79.forget(mark) }
+            if AvatarSyncS79.due(mark), let d = try? await LattagAPI.call("GET", "/v1/me") { server = AvatarSyncS79.server(from: d) }
+        }
+        var jpeg: Data?
+        if let data, AvatarSyncS79.needsUpload(local: src, server: server, markSaysSent: mark.map { !AvatarSyncMarkV12.needsUpload($0) } ?? false) {
+            jpeg = await Self.avatarJPEG(data)
+            if jpeg == nil { AvatarSyncS79.log("アイコンを送る形にできなかった") }
+        }
+        let sent = await LattagFriends.syncMe(name: p.name, tags: p.selfTags, avatarJPEG: jpeg, avatarSrc: src)
+        if sent, let mark { AvatarSyncMarkV12.remember(mark); AvatarSyncS79.log("アイコンをのせた") }
+        else if jpeg != nil, let mark { AvatarSyncS79.forget(mark) }      // 送れなかった:次の 取りなおしで もう一度 見る
+    }
+
+    /// アイコンを 送る JPEG に(裏で)。段階79:Exif なし ・ 上限 未満(AvatarSyncS79.uploadJPEG)
     @concurrent nonisolated static func avatarJPEG(_ data: Data) async -> Data? {
-        FeedImageCache.decode(data, maxPixel: 512)?.jpegData(compressionQuality: 0.8)
+        AvatarSyncS79.uploadJPEG(data)
     }
 
     /// Friend の 一覧と 来た 申請を 取る(つながらない 時は 前の 控え)

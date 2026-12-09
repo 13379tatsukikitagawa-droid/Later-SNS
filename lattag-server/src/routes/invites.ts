@@ -113,7 +113,7 @@ inviteWeb.get("/i/:code", async (c) => {
   const store = storeButtons(c.env.APP_STORE_URL, `${origin}${path}`);
   const hint = c.env.APP_STORE_URL ? `<small>${esc(copy("invite.page.storeHint"))}</small>` : "";
   const av = p.avatarUrl ? `<img class="av" src="${esc(p.avatarUrl)}" alt="">` : `<div class="av">${esc(Array.from(p.name)[0] ?? "L")}</div>`;
-  const how = p.kind === "story" ? copy("invite.link.how.story", { name: p.name }) : copy("invite.page.direct", { name: p.name });
+  const how = copy("invite.link.how.story", { name: p.name });          // 段階79:LINE ・ QR の リンクも 申請制(どちらも「申請すると届く ・ 承認で 友だち」)
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)}</p><p class="how">${lines(how)}</p>
 ${store}<a class="btn g" href="lattag://i/${esc(code)}">${esc(copy("invite.page.open"))}</a>${hint}<small>${esc(copy("invite.page.about"))}</small></div>`;
   const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));

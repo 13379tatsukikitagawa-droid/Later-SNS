@@ -216,7 +216,7 @@ test("友だちの 申請 → 承認 → 一覧 → 外す(ローカルの 本�
     assert.deepEqual(uids((await json(B, "GET", "/v1/friends", { now: T(D1, "11:07") })).friends), [C]);
   });
 
-  await t.test("8. story の リンク:C が 開く → 申請(すぐ 友だちに ならない)→ 取り消し → 同じ リンクで もう一度 → 断られた あとは 使えない ・ direct は すぐ 友だち", async () => {
+  await t.test("8. story の リンク:C が 開く → 申請(すぐ 友だちに ならない)→ 取り消し → 同じ リンクで もう一度 → 断られた あとは 使えない ・ direct(LINE ・ QR)も 申請 → 承認で 友だち", async () => {
     const story = await json(A, "POST", "/v1/invites", { now: T(D1, "12:00"), json: { kind: "story" } }, 201);
     assert.equal(story.kind, "story");
     const page = await json(C, "GET", `/v1/invites/${story.code}`, { now: T(D1, "12:01") });
@@ -244,12 +244,16 @@ test("友だちの 申請 → 承認 → 一覧 → 外す(ローカルの 本�
     assert.equal((await api(C, "POST", `/v1/invites/${story.code}/accept`, { now: T(D1, "12:08"), json: {} })).status, 404);
     assert.deepEqual((await json(A, "GET", "/v1/friend-requests?box=in", { now: T(D1, "12:08") })).requests, []);
 
-    // direct(LINE / QR)の リンクは すぐ 友だち(決まり5)
+    // 段階79:direct(LINE / QR)の リンクも 申請(すぐ 友だちに ならない)→ A が 承認して 友だち
     const direct = await json(A, "POST", "/v1/invites", { now: T(D1, "12:10"), json: {} }, 201);
     assert.equal(direct.kind, "direct");
     const r2 = await json(C, "POST", `/v1/invites/${direct.code}/accept`, { now: T(D1, "12:11"), json: {} });
-    assert.deepEqual(r2, { status: "friends" });
-    fixture("friends_invite_direct_friends", r2);
+    assert.deepEqual(r2, { status: "requested" });
+    fixture("friends_invite_direct_requested", r2);
+    assert.deepEqual(uids((await json(C, "GET", "/v1/friends", { now: T(D1, "12:11") })).friends), [B], "承認 まで 友だちに ならない");
+    const inbox2 = await json(A, "GET", "/v1/friend-requests?box=in", { now: T(D1, "12:11") });
+    assert.deepEqual(uids(inbox2.requests), [C]);
+    assert.deepEqual(await json(A, "POST", `/v1/friend-requests/${inbox2.requests[0].id}/accept`, { now: T(D1, "12:11"), json: {} }), { status: "friends" });
     assert.deepEqual(uids((await json(C, "GET", "/v1/friends", { now: T(D1, "12:12") })).friends), [A, B].sort());
     const fa = await json(A, "GET", "/v1/friends", { now: T(D1, "12:12") });
     assert.deepEqual(uids(fa.friends), [C]);
@@ -258,7 +262,7 @@ test("友だちの 申請 → 承認 → 一覧 → 外す(ローカルの 本�
   });
 
   // 書き出した 物の 一覧(アプリ側の テストが 読む)
-  assert.deepEqual([...w.written].sort(), ["friends_accept", "friends_cancel", "friends_invite_direct_friends", "friends_invite_story_requested",
+  assert.deepEqual([...w.written].sort(), ["friends_accept", "friends_cancel", "friends_invite_direct_requested", "friends_invite_story_requested",
     "friends_list_a", "friends_list_after_unfriend", "friends_list_b", "friends_lookup_after_decline", "friends_lookup_friend", "friends_lookup_incoming",
     "friends_lookup_none", "friends_lookup_requested", "friends_profile_none", "friends_requests_in", "friends_requests_out", "friends_send_mutual", "friends_send_requested"]);
 });

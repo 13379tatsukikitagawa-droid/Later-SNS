@@ -1,8 +1,9 @@
 import Foundation
+import os
 
 /// 招待リンク(https://<サーバー>/i/<コード>):Friend に なって もらう リンクを 作る / 開く / 受ける。
 /// API の 版(Debug = dev の Worker・Release = 本番の api.lattag.app。`LattagAPI.enabled`)で 使う。
-/// direct の リンクは 受けると その場で 友だち(招待した 本人に 通知)・story の リンクは 申請(承認で 友だち)。
+/// 段階79:direct(LINE ・ QR)も story(ストーリー)も 受けると 申請(招待した 本人が 承認で 友だち。相手が もう 申請して いれば すぐ 友だち)。
 enum LattagInvite {
     static func isValid(code: String) -> Bool { code.count == 12 && code.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } }
 
@@ -10,7 +11,7 @@ enum LattagInvite {
     /// kind = リンクの 種類(読めない / 知らない 種類は nil。nil の 時は「すぐ友だち」と 書かない)
     enum PreviewResult: Equatable { case found(name: String, handle: String, kind: Kind?), notFound, failed }
     enum AcceptResult: Equatable { case friends, requested, notFound, rateLimited, failed }
-    /// v165b:リンクの 種類。direct = LINE などで 送る・QR(ひらいて 即 Friend)/ story = ストーリーに 貼る(申請制)
+    /// v165b:リンクの 種類。direct = LINE などで 送る・QR / story = ストーリーに 貼る(段階79:どちらも 申請制)
     enum Kind: String { case direct, story }
 
     // MARK: 自分の 招待リンク(v162:共有・QR・ストーリー・コピーは ぜんぶ ここから 読む。古い /u/<handle>(firebaseapp.com)は 作らない)
@@ -153,10 +154,15 @@ enum LattagInvite {
         return u
     }
 
+    /// 段階79:プレビューで 来た アイコンの URL(コードごと ・ 10分で 切れる 署名つき)。カードが 顔を 出す ために 読む
+    private static let avatarURLs = OSAllocatedUnfairLock(initialState: [String: URL]())
+    static func previewAvatarURL(code: String) -> URL? { avatarURLs.withLock { $0[code] } }
+
     static func preview(code: String) async -> PreviewResult {
         guard isValid(code: code) else { return .notFound }
         do {
             let p: Preview = try await LattagAPI.get("/v1/invites/\(code)")
+            avatarURLs.withLock { $0[code] = p.avatarUrl.flatMap(URL.init(string:)) }
             return .found(name: p.name, handle: p.handle, kind: kind(p.kind))
         } catch let f as LattagAPI.Failure { return f.status == 404 ? .notFound : .failed }
         catch { return .failed }
@@ -191,6 +197,30 @@ enum LattagInvitePending {
         NotificationCenter.default.post(name: .lattagInvitePending, object: c)
     }
     static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+}
+
+/// 段階79:サインイン ・ はじめての 設定の 前に ひらいた `/u/<ID>` の リンク(LINE から など)を 控える。
+/// 前は CloudKit の 名簿で さがして いて、サーバーの 友だち(API の 版)では 設定の あとに カードが 出ず リンクが なくなって いた。
+/// 設定が すんだら LaterApp が その 人の カード(FriendLinkSheetV108:申請 / 承認)を 出す
+enum FriendLinkPendingS79 {
+    static let key = "pendingFriendLinkHandle"
+    static func handle(defaults: UserDefaults = .standard) -> String? {
+        let h = defaults.string(forKey: key) ?? ""
+        return h.isEmpty ? nil : h
+    }
+    static func set(_ handle: String, defaults: UserDefaults = .standard) {
+        let h = HandleRules.normalize(handle)
+        guard HandleRules.validate(h) == nil else { return }
+        defaults.set(h, forKey: key)
+        defaults.set(true, forKey: LattagInvitePending.pastePromptKey)          // リンクで もう 来て いる(貼りつけの お願いは 出さない)
+    }
+    /// 出す 時に 1回 だけ 取りだす(2回 出さない)
+    static func take(defaults: UserDefaults = .standard) -> String? {
+        guard let h = handle(defaults: defaults) else { return nil }
+        defaults.removeObject(forKey: key)
+        return h
+    }
+    static func clear(defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
 }
 
 extension Notification.Name {

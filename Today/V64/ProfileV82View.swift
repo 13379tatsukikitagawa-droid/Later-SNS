@@ -246,6 +246,7 @@ struct ProfileV82Host: View {
         // v161:アイコンは 小さな 丸に なった ので、前の ななめの チェキの 現像は 出さない(段階60 で 関数も 消した)。現像は カバーを かえた 時に 出す
         if let cloud = CloudKitManager.current { for g in user.groups { cloud.markForUpload(userProfile: user, in: g) } }
         Task { await UserDirectoryService.publish(user) }
+        if changed { Task { await FriendFeedStore.shared.syncMyAvatarNow() } }     // 段階79:友だちに 見える アイコンを すぐ サーバーへ(Home の 取りなおしを 待たない)
     }
 }
 

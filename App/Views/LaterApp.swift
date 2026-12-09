@@ -414,7 +414,7 @@ struct RootView: View {
                 handleWebLink(link)
             }
         }
-        .sheet(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil } })) {
+        .sheet(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showPendingFriendLinkIfReady() } } })) {
             if let c = inviteCode { InviteLinkSheetV153(code: c).accessibilityElement(children: .contain).accessibilityIdentifier("inviteLinkSheet") }   // F-Z-13:UI テストで 着いたかを 見る
         }
         .onChange(of: isSetupCompleted) { _, done in if done { showPendingInviteIfReady() } }
@@ -424,6 +424,7 @@ struct RootView: View {
             await LattagAccount.ensureRegistered()
             await LattagAccount.registerDevice()
             if LattagAccount.handleConflict { presentHandleConflict() }
+            await FriendFeedStore.shared.syncMyAvatarNow()          // 段階79:登録が すんだら アイコンを すぐ のせる(サーバーに 無い ・ 古ければ 送る)
         }
         .onReceive(NotificationCenter.default.publisher(for: .lattagHandleConflict)) { _ in presentHandleConflict() }
         .onReceive(NotificationCenter.default.publisher(for: .lattagInviteScanned)) { n in if let c = n.object as? String { handleInviteCode(c) } }     // v162:アプリ内の QR 読み取りで 招待リンクを 読んだ
@@ -527,8 +528,14 @@ struct RootView: View {
         LattagInvitePending.set(code)
         showPendingInviteIfReady()
     }
+    /// 段階79:控えた `/u/<ID>` の カードを 出す(招待コードの シートと かさねない ・ お願いの シートの あと)
+    private func showPendingFriendLinkIfReady() {
+        guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, inviteCode == nil, friendLinkHandle == nil, let h = FriendLinkPendingS79.take() else { return }
+        LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)
+        LaunchPromptQueueV170.shared.presentAfterPrompt { friendLinkHandle = h }
+    }
     private func showPendingInviteIfReady() {
-        guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, let code = LattagInvitePending.code else { return }
+        guard isSignedIn, isSetupCompleted, SocialBackend.isAPI, let code = LattagInvitePending.code else { showPendingFriendLinkIfReady(); return }
         LattagInvitePending.clear()
         LaunchPromptQueueV170.shared.hold(seconds: LaunchPromptRulesV170.handOffHold)       // 段階8(F-A-05):招待の シートを お願いより 先に
         LaunchPromptQueueV170.shared.presentAfterPrompt { inviteCode = code }                // お願いの シートが 出て いる 間は 閉じた あとで
@@ -550,6 +557,8 @@ struct RootView: View {
 
     private func handleFriendLink(handle: String) {
         guard isSignedIn, isSetupCompleted else {
+            // 段階79:サーバーの 友だち(API)は @ID を 控えて、設定が すんだら カードを 出す(申請 → 承認。リンクを なくさない)
+            if SocialBackend.isAPI { FriendLinkPendingS79.set(handle); return }
             Task {
                 if let rn = await UserDirectoryService.searchUsers(handle).first(where: { $0.kind == .exact })?.profile.cloudKitUserRecordName {
                     UserDefaults.standard.set(rn, forKey: "pendingFriendRecordName")

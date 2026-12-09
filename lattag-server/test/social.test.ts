@@ -48,15 +48,15 @@ test("by-handle is exact match only", async () => {
   assert.equal((await call(h, "GET", "/v1/users/by-handle/yoko_111", { uid: "a" })).status, 404);
 });
 
-test("invites: link works without login (name, handle, avatar, kind only), accepting makes friends; expired/revoked/self fail", async () => {
+test("invites: link works without login (name, handle, avatar, kind only), accepting sends a request (stage 79); expired/revoked/self fail", async () => {
   const h = makeEnv(); await signup(h, "a"); await signup(h, "b");
   const inv = await J(await call(h, "POST", "/v1/invites", { uid: "a", now: jst(D1, "10:00") }));
   assert.match(inv.url, /^https:\/\/lattag\.test\/i\/[A-Za-z0-9]{12}$/);
   const page = await J(await call(h, "GET", `/v1/invites/${inv.code}`, { now: jst(D1, "10:01") }));
   assert.deepEqual(Object.keys(page).sort(), ["avatarUrl", "handle", "kind", "name"]);                                  // タグは 友だち前に 見せない
   assert.equal((await call(h, "POST", `/v1/invites/${inv.code}/accept`, { uid: "a", now: jst(D1, "10:02") })).status, 404);     // 自分自身
-  assert.equal((await call(h, "POST", `/v1/invites/${inv.code}/accept`, { uid: "b", now: jst(D1, "10:02") })).status, 200);
-  assert.equal(h.pushes.at(-1)?.kind, "invite_accepted");
+  assert.deepEqual(await J(await call(h, "POST", `/v1/invites/${inv.code}/accept`, { uid: "b", now: jst(D1, "10:02") })), { status: "requested" });
+  assert.equal(h.pushes.at(-1)?.kind, "request");                                                                         // 段階79:リンクも 申請(招待した 人が 承認)
   assert.equal((await call(h, "GET", `/v1/invites/${inv.code}`, { now: jst("2026-12-09", "10:00") })).status, 404);         // 7日で 切れる
 });
 

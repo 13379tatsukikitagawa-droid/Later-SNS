@@ -181,7 +181,7 @@ struct FriendQRScanView: View {
 
     private var card: some View {
         let p = found
-        let isFriend = p.flatMap { $0.cloudKitUserRecordName }.map { friendIDs.contains($0) } ?? false
+        let isFriend = p?.relation == "friend" || (p.flatMap { $0.cloudKitUserRecordName }.map { friendIDs.contains($0) } ?? false)   // 段階79:サーバーの 関係も 見る
         let ink = Color(hex: "0B0C0D")
         return VStack(spacing: 0) {
             ZStack {
@@ -258,7 +258,7 @@ struct FriendQRScanView: View {
     private func lock() { camera.isPaused = true; locked = true; notLattag = false; Haptics.play(.success) }
     private func present(_ p: UserDirectoryService.DirectoryProfile?, record: String?) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-            if let p { found = p; sent = false; showsCard = true }
+            if let p { found = p; sent = p.relation == "requested"; showsCard = true }          // 段階79:申請ずみの 人は「申請しました」から(2重に 送らない)
             else { locked = false; camera.isPaused = false; Haptics.play(.warn); toastCenter.show(String(localized: "プロフィールを読めませんでした"), kind: .error) }
         }
     }

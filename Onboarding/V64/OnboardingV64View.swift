@@ -89,6 +89,7 @@ struct OnboardingV64View: View {
     /// 段階8(F-A-05):/i/<コード> で 来た 人の 招待(サインインの 直後に 名前で 出し、友だちの 段で 1タップ)
     @State private var codeInvite: OnboardingInviteRulesV170.CodeInvite?
     @State private var codeInviteLoading: String?
+    @State private var codeInviteFace: UIImage?            // 段階79:招待した 人の アイコン(無ければ 頭文字)
     @State private var isCheckingAccount = false
     @State private var finishStart: Date?
     /// F-A-07:通知の 許可の 結果(nil = まだ 聞いて いない ・「あとで」)
@@ -918,10 +919,11 @@ struct OnboardingV64View: View {
             guard let inv = OnboardingInviteRulesV170.codeInvite(code: code, preview: await LattagInvite.preview(code: code)) else { return }
             codeInvite = inv
             if announce { say(LTCopy.onboardingInviteFrom(name: inv.name)) }
+            codeInviteFace = await InviteLinkRulesV170.avatar(code: code, handle: inv.handle)
         }
     }
 
-    /// F-A-05:1タップで つながる(direct = すぐ友だち ・ story = 申請)。受けたら 設定の あとの シートと 貼りつけシートは 出さない
+    /// F-A-05:1タップで つながる(段階79:direct も story も 申請 ・ 相手が もう 申請して いれば すぐ 友だち)。受けたら 設定の あとの シートと 貼りつけシートは 出さない
     private func acceptCodeInvite() {
         guard var inv = codeInvite, inv.state == .ready else { return }
         inv.state = .busy; codeInvite = inv
@@ -945,10 +947,10 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// /i/ の コードで 来た 人の 行(頭文字の 丸 ・ 名前 ・ @ID ・ 1タップの ボタン)。アイコンは 決めてほしいこと 2 の 答えまで 出さない
+    /// /i/ の コードで 来た 人の 行(アイコン ・ 名前 ・ @ID ・ 1タップの ボタン)。段階79:アイコンは かならず 出す(無ければ 頭文字)
     private func codeInviteRow(_ inv: OnboardingInviteRulesV170.CodeInvite) -> some View {
         HStack(spacing: 12) {
-            AvatarViewV147(name: inv.name, id: inv.handle, image: nil, size: 40).accessibilityHidden(true)
+            AvatarViewV147(name: inv.name, id: inv.handle, image: codeInviteFace, size: 40).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(inv.name).font(Typo.ui(800, 15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                 Text(inv.handle.isEmpty ? "招待してくれた" : "@\(inv.handle)").font(Typo.ui(500, 12)).foregroundStyle(OB.sub).lineLimit(1)

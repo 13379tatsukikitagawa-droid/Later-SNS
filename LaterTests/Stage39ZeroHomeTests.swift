@@ -30,7 +30,7 @@ struct Stage39ZeroStateTests {
         #expect(S.sub(.sealed) == "撮った分は、あしたの9:00から、撮るとひらく。" && S.sub(.full) == S.sub(.sealed))    // 段階77:枚数を 言わない
         #expect(S.sub(.yesterday) == "1枚撮ると、きのうの1枚がひらく。")
         #expect(S.cta(inbox: false) == "友だちをよぶ" && S.cta(inbox: true) == "お知らせを見る")      // 封筒の 読み上げ
-        #expect(S.hint(inbox: false) == "LINEかQRなら、すぐつながる")
+        #expect(S.hint(inbox: false) == "LINEかQRで、かんたんにつながる")          // 段階79:リンクも 申請制(すぐ と 言わない)
         #expect(S.toLine(inbox: false) == "だれに送る？" && S.toLine(inbox: true) == "だれか来ています")
         #expect(S.tapHint(inbox: false) == "タップして送る" && S.tapHint(inbox: true) == "タップして、お知らせを見る")
         #expect(LTCopy.zeroEnvelopeFrom == "FROM" && LTCopy.zeroEnvelopeTo == "TO")
@@ -118,11 +118,11 @@ struct Stage39ZeroSourceTests {
         #expect(!home.contains("IDでさがす"))
     }
 
-    @Test("よぶ シート:4行(LINE ・ QR ・ リンク = すぐ友だち ・ ストーリー = 承認してから)+ あとで(決まり5)")
+    @Test("よぶ シート:4行(LINE ・ QR ・ リンク = 申請が届く ・ ストーリー = 承認してから)+ あとで(段階79:どれも 申請制)")
     func inviteSheet() {
         #expect(LTCopy.inviteSheetTitle == "友だちをよぶ")
         #expect([LTCopy.inviteSheetLine, LTCopy.inviteSheetQr, LTCopy.inviteSheetLink, LTCopy.inviteSheetStory] == ["LINEで送る", "QRを見せる", "リンクをコピー", "ストーリーに貼る"])
-        #expect(LTCopy.inviteSheetDirect == "すぐ友だち" && LTCopy.inviteSheetApprove == "承認してから")
+        #expect(LTCopy.inviteSheetDirect == "申請が届く" && LTCopy.inviteSheetApprove == "承認してから")
         guard let sheet = Stage39Source.text("Today/V134/InviteCardSheetV136.swift"), let host = Stage39Source.text("Today/V64/HomeV64Host.swift") else { return }
         #expect(sheet.contains("ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove"))   // 段階59:共有先の 部品
         #expect(sheet.contains("UIPasteboard.general.string = text"))                                         // リンク = direct の 文

@@ -37,26 +37,25 @@ test("F-D-04:APP_STORE_URL が ない 間は 押せない「準備中」(本番�
   assert.ok(html.includes(`lattag://i/${code}`));
 });
 
-test("F-D-09:story の ページは 申請の 文・direct の ページは すぐ友だちの 文・どちらも タグを 出さない", async () => {
+test("F-D-09 ・ 段階79:story も direct も ページは 申請の 文(すぐ友だちと 書かない)・どちらも タグを 出さない", async () => {
   const h = makeEnv(); await signup(h, "A", "a_user", "あい");
   h.db.prepare("UPDATE users SET tags_json = ? WHERE uid = ?").run(JSON.stringify([{ t: "ひみつ" }, { t: "カフェ" }]), "A");
   const d = await mk(h, "A"), s = await mk(h, "A", { kind: "story" });
   assert.notEqual(d.code, s.code);
   const sh = (await page(h, s.code)).html, dh = (await page(h, d.code)).html;
   assert.ok(sh.includes("申請すると、あいに届きます。<br>あいが承認したら友だちです"));
-  assert.ok(!sh.includes(copy("invite.page.direct", { name: "あい" })) && !sh.includes("すぐ友だち"));
-  assert.ok(dh.includes(copy("invite.page.direct", { name: "あい" })));
-  assert.ok(!dh.includes("申請すると"));
+  assert.ok(dh.includes("申請すると、あいに届きます。<br>あいが承認したら友だちです"));
+  for (const html of [sh, dh]) assert.ok(!html.includes("すぐ友だち"));
   for (const html of [sh, dh]) { assert.ok(!html.includes("ひみつ") && !html.includes("カフェ") && !html.includes('class="tag"')); assert.ok(html.includes("@a_user")); }
 });
 
-test("direct と 申請(story)の リンクは べつ:direct は 受けると 友だち・story は 申請", async () => {
+test("direct と story の リンクは べつ(種類は のこる)・段階79:どちらも 受けると 申請", async () => {
   const h = makeEnv(); await signup(h, "A"); await signup(h, "B"); await signup(h, "C");
   const d = await mk(h, "A"), s = await mk(h, "A", { kind: "story" });
   assert.equal(d.kind, "direct"); assert.equal(s.kind, "story");
   assert.equal((await J(await call(h, "GET", `/v1/invites/${d.code}`))).kind, "direct");
   assert.equal((await J(await call(h, "GET", `/v1/invites/${s.code}`))).kind, "story");
-  assert.equal((await J(await call(h, "POST", `/v1/invites/${d.code}/accept`, { uid: "B" }))).status, "friends");
+  assert.equal((await J(await call(h, "POST", `/v1/invites/${d.code}/accept`, { uid: "B" }))).status, "requested");
   assert.equal((await J(await call(h, "POST", `/v1/invites/${s.code}/accept`, { uid: "C" }))).status, "requested");
 });
 

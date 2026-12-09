@@ -17,22 +17,49 @@ test("リンクを 作る:12文字・同じ 人は 使える リンクを つか
   assert.equal((await acc(h, "B", b.code)).status, 200);
 });
 
-test("リンクで その場で Friend・招待した 本人に 通知・回数が へる", async () => {
+/** 段階79:招待した 人が 来た 申請を 承認する */
+const approve = async (h: any, owner: string, from: string) => {
+  const inc = (await J(await call(h, "GET", "/v1/friend-requests?box=in", { uid: owner }))).requests;
+  const r = inc.find((x: any) => x.user.uid === from);
+  return J(await call(h, "POST", `/v1/friend-requests/${r.id}/accept`, { uid: owner }));
+};
+
+test("段階79:LINE ・ QR の リンク(direct)も 申請:招待した 本人に 申請の 通知 → 承認で Friend(両方に 出る)・回数が へる", async () => {
   const h = makeEnv(); await signup(h, "A", "a_user", "あかり"); await signup(h, "B", "b_user", "ぼたん");
   const { code } = await mk(h, "A");
   const r = await acc(h, "B", code);
-  assert.deepEqual(await J(r), { status: "friends" });
+  assert.deepEqual(await J(r), { status: "requested" });
+  assert.ok(!areF(h, "A", "B"), "承認 まで 友だちに ならない");
+  assert.deepEqual(h.pushes, [{ to: "A", kind: "request", name: "ぼたん" }]);                // 申請の 通知は 招待した 本人へ
+  assert.equal((await J(await call(h, "GET", "/v1/users/A", { uid: "B" }))).relation, "requested");
+  assert.equal((await J(await call(h, "GET", "/v1/users/B", { uid: "A" }))).relation, "incoming");
+  assert.equal((await mk(h, "A")).remaining, 9);
+  assert.deepEqual(await J(await acc(h, "B", code)), { status: "requested" }); assert.equal(h.pushes.length, 1);   // もう一度 ひらいても 申請は 1つ・通知も 1回・回数も へらない
+  assert.equal((await mk(h, "A")).remaining, 9);
+  assert.deepEqual(await approve(h, "A", "B"), { status: "friends" });
   assert.ok(areF(h, "A", "B"));
-  assert.deepEqual(h.pushes, [{ to: "A", kind: "invite_accepted", name: "ぼたん" }]);         // 通知は 招待した 本人へ
-  assert.equal((await mk(h, "A")).remaining, 9);
-  assert.equal((await acc(h, "B", code)).status, 200); assert.equal(h.pushes.length, 1);        // もう Friend:何度 押しても 通知は 1回・回数も へらない
-  assert.equal((await mk(h, "A")).remaining, 9);
+  assert.deepEqual(h.pushes.at(-1), { to: "B", kind: "accepted", name: "あかり" });             // 申請した 人に「友だちに なった」
+  for (const [me, other] of [["A", "B"], ["B", "A"]]) {
+    assert.deepEqual((await J(await call(h, "GET", "/v1/friends", { uid: me }))).friends.map((u: any) => u.uid), [other]);
+    assert.equal((await J(await call(h, "GET", `/v1/users/${other}`, { uid: me }))).relation, "friend");
+  }
+  assert.deepEqual(await J(await acc(h, "B", code)), { status: "friends" }); assert.equal(h.pushes.length, 2);    // 友だちの あとは 何度 押しても 友だち
+});
+
+test("段階79:相手が もう 申請して いた 時は リンク(direct)で すぐ Friend(おたがいに 申請)", async () => {
+  const h = makeEnv(); await signup(h, "A", "a_user", "あかり"); await signup(h, "B", "b_user", "ぼたん");
+  await call(h, "POST", "/v1/friend-requests", { uid: "A", json: { to_uid: "B" } });              // リンクの 持ち主 A が 先に B へ 申請
+  const { code } = await mk(h, "A");
+  assert.deepEqual(await J(await acc(h, "B", code)), { status: "friends" });
+  assert.ok(areF(h, "A", "B"));
+  assert.deepEqual(h.pushes.at(-1), { to: "A", kind: "accepted", name: "ぼたん" });
 });
 
 test("招待した 本人は あとから Friend を 外せる・外された 人は 同じ リンクで もどれない", async () => {
   const h = makeEnv(); await signup(h, "A"); await signup(h, "B");
   const { code } = await mk(h, "A");
-  await acc(h, "B", code);
+  await acc(h, "B", code); await approve(h, "A", "B");
+  assert.ok(areF(h, "A", "B"));
   assert.equal((await call(h, "DELETE", "/v1/friends/B", { uid: "A" })).status, 204);         // 今ある Friend 解除で 足りる
   assert.ok(!areF(h, "A", "B"));
   assert.equal((await acc(h, "B", code)).status, 404);                                        // 同じ 人は 1回だけ
@@ -174,9 +201,9 @@ test("story の リンク:ひらいても 友だちに ならず 申請に な�
   assert.ok(areF(h, "A", "B")); assert.equal(h.pushes.at(-1)?.kind, "accepted");                                          // 承認 → Friend・申請した 人に 通知
 });
 
-test("direct の リンクは 今までどおり 即 Friend・story で 相手が すでに 申請して いたら すぐ Friend", async () => {
+test("段階79:direct の リンクも 申請(承認 まで つながらない)・story で 相手が すでに 申請して いたら すぐ Friend", async () => {
   const h = makeEnv(); await signup(h, "A"); await signup(h, "B"); await signup(h, "C");
-  const d = await mk(h, "A"); assert.deepEqual(await J(await acc(h, "B", d.code)), { status: "friends" }); assert.ok(areF(h, "A", "B"));
+  const d = await mk(h, "A"); assert.deepEqual(await J(await acc(h, "B", d.code)), { status: "requested" }); assert.ok(!areF(h, "A", "B"));
   await call(h, "POST", "/v1/friend-requests", { uid: "C", json: { to_uid: "A" } });                                      // C(リンクの 持ち主)が 先に A へ 申請 していた
   const s = await mk(h, "C", { kind: "story" });
   assert.deepEqual(await J(await acc(h, "A", s.code)), { status: "friends" }); assert.ok(areF(h, "A", "C"));

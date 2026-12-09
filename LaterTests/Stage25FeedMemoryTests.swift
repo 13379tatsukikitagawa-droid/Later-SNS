@@ -165,7 +165,7 @@ struct Stage25AvatarResendTests {
     @Test("アイコンの 印は PUT が 通った あと だけ(FriendFeedStore)")
     func markAfterPut() {
         guard let src = Stage25Source.text("CloudKit/FriendFeedStore.swift"), let f = Stage25Source.text("CloudKit/LattagFriends.swift") else { return }
-        #expect(src.contains("if sent, let mark { AvatarSyncMarkV12.remember(mark) }"))
+        #expect(src.contains("if sent, let mark { AvatarSyncMarkV12.remember(mark)"))
         #expect(f.contains("MeSyncV25.run("))
         #expect(!f.contains("avatarJPEG?.count ?? 0)\""))          // アイコンの 大きさを 名前の 印に 入れない
     }

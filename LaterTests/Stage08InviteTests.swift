@@ -58,11 +58,11 @@ struct Stage08OnboardingLineTests {
 /// F-A-05:/i/ の コードで 来た 人
 @MainActor
 struct Stage08CodeInviteTests {
-    @Test("プレビューから 行を 作る:direct =「友だちになる」・story =「申請する」・種類が わからない ・ 使えない 時は 行を 出さない")
+    @Test("プレビューから 行を 作る:direct も story も「申請する」(段階79)・種類が わからない ・ 使えない 時は 行を 出さない")
     func rowFromPreview() {
         let d = OnboardingInviteRulesV170.codeInvite(code: "AAAAAAAAAAAA", preview: .found(name: "ゆい", handle: "yui", kind: .direct))
         #expect(d?.story == false)
-        #expect(d?.buttonTitle == LTCopy.inviteLinkJoin)
+        #expect(d?.buttonTitle == LTCopy.actionRequest)          // 段階79:direct も 申請
         let s = OnboardingInviteRulesV170.codeInvite(code: "BBBBBBBBBBBB", preview: .found(name: "ゆい", handle: "yui", kind: .story))
         #expect(s?.story == true)
         #expect(s?.buttonTitle == LTCopy.actionRequest)

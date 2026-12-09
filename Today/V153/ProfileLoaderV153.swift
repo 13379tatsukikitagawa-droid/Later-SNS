@@ -50,11 +50,13 @@ enum ProfileLoaderV153 {
         PeopleStoreV147.shared.setMutual(uid, person.mutual)
         // 関係が かわった(申請 → Friend など)時は ピンを 入れかえる
         PeopleStoreV147.shared.setRelationKeepingData(uid, person.relation, pins: pins)
-        // 2) 画像は あとから(2つ いっしょに 読む)
-        async let avatar = image(avatarURL, key: "a-\(uid)-profile")
+        // 2) 画像は あとから(2つ いっしょに 読む)。段階79:アイコンの キーは 絵ごと(URL の パス = サーバーの 版)。前は 人ごとの 1つの キーで、
+        //    1回 読むと 相手が 絵を かえても 7日 古い 絵の まま だった
+        let avatarKey = avatarURL.map { FriendFeedStore.avatarKey(.init(uid: uid, handle: p.handle, name: p.name, avatarUrl: $0.absoluteString)) } ?? ""
+        async let avatar = image(avatarURL, key: avatarKey)
         async let cover = image(coverURL, key: coverURL.map { "c-\(uid)-\($0.path)" } ?? "")
         let (a, c) = await (avatar, cover)
-        withAnimation(.easeOut(duration: 0.35)) { PeopleStoreV147.shared.setImages(uid, avatar: a, cover: c, hasCover: coverURL != nil) }
+        withAnimation(.easeOut(duration: 0.35)) { PeopleStoreV147.shared.setImages(uid, avatar: a, cover: c, hasCover: coverURL != nil, hasAvatar: avatarURL != nil) }
         return true
     }
 

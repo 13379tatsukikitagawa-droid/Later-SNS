@@ -234,7 +234,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "friend.request.decline.note": "相手には知らされません",
         "friend.request.decline.undo.a11y": "{name}の申請を断りました。相手には知らされません",
         "invite.link.join": "友だちになる",
-        "invite.link.how.direct": "押すと、すぐ友だちになります",
+        "invite.link.how.direct": "申請すると相手に届きます。承認されたら友だちです",
         "invite.link.how.story": "申請すると、{name}に届きます。\n{name}が承認したら友だちです",
         "invite.link.requested": "{name}に申請を送りました",
         "invite.link.requested.sub": "承認されると友だちになります",
@@ -244,7 +244,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.link.failed": "つながりませんでした",
         "joined.line": "{name}の写真は、のせた時から見られる",
         "friend.became.short": "友だちになりました",
-        "invite.page.direct": "{name}からの招待です。アプリで開くと、すぐ友だちになります",
+        "invite.page.direct": "{name}からの招待です。アプリで申請すると、{name}が承認したら友だちです",
         "invite.page.get": "App Storeで入手",
         "invite.page.getSoon": "App Storeで入手(準備中)",
         "invite.page.open": "アプリで開く",
@@ -349,7 +349,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.sub.yesterday": "1枚撮ると、きのうの1枚がひらく。",
         "zero.cta": "友だちをよぶ",
         "zero.cta.inbox": "お知らせを見る",
-        "zero.hint": "LINEかQRなら、すぐつながる",
+        "zero.hint": "LINEかQRで、かんたんにつながる",
         "zero.hint.inbox": "承認すると、友だちに",
         "invite.sheet.heading": "Bring someone.",
         "zero.envelope.from": "FROM",
@@ -359,12 +359,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.envelope.tap": "タップして送る",
         "zero.envelope.tap.inbox": "タップして、お知らせを見る",
         "invite.sheet.title": "友だちをよぶ",
-        "invite.sheet.sub": "LINE・QR・リンクは、来たらすぐ友だち。\nストーリーから来た人は、あなたが承認してから。",
+        "invite.sheet.sub": "LINE・QR・リンク・ストーリー、どれから来ても申請が届きます。\nあなたが承認したら友だちです。",
         "invite.sheet.line": "LINEで送る",
         "invite.sheet.qr": "QRを見せる",
         "invite.sheet.link": "リンクをコピー",
         "invite.sheet.story": "ストーリーに貼る",
-        "invite.sheet.direct": "すぐ友だち",
+        "invite.sheet.direct": "申請が届く",
         "invite.sheet.approve": "承認してから",
         "invite.sheet.copied": "コピーしました",
         "invite.sheet.later": "あとで",
@@ -852,7 +852,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "friend.request.decline.note": "They won't be notified",
         "friend.request.decline.undo.a11y": "Declined {name}'s request. They won't be notified",
         "invite.link.join": "Become friends",
-        "invite.link.how.direct": "Tap to become friends right away",
+        "invite.link.how.direct": "Send a request. You're friends once they accept",
         "invite.link.how.story": "Your request goes to {name}.\nOnce {name} accepts, you're friends",
         "invite.link.requested": "Request sent to {name}",
         "invite.link.requested.sub": "You'll be friends once they accept",
@@ -862,7 +862,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.link.failed": "Couldn't connect",
         "joined.line": "{name}'s photos are visible as soon as they post",
         "friend.became.short": "You're now friends",
-        "invite.page.direct": "{name} invited you. Open in the app to become friends right away",
+        "invite.page.direct": "{name} invited you. Send a request in the app. You're friends once {name} accepts",
         "invite.page.get": "Get it on the App Store",
         "invite.page.getSoon": "Get it on the App Store (coming soon)",
         "invite.page.open": "Open in the app",
@@ -967,7 +967,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.sub.yesterday": "Take a shot to open one from yesterday.",
         "zero.cta": "Invite friends",
         "zero.cta.inbox": "See notifications",
-        "zero.hint": "LINE or QR connects you right away",
+        "zero.hint": "LINE or QR is the easy way to connect",
         "zero.hint.inbox": "Accept to become friends",
         "invite.sheet.heading": "Bring someone.",
         "zero.envelope.from": "FROM",
@@ -977,12 +977,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.envelope.tap": "Tap to send",
         "zero.envelope.tap.inbox": "Tap to see notifications",
         "invite.sheet.title": "Invite friends",
-        "invite.sheet.sub": "LINE, QR and links make you friends right away.\nPeople from your story join after you accept.",
+        "invite.sheet.sub": "From LINE, QR, a link or your story, they send you a request.\nYou're friends once you accept.",
         "invite.sheet.line": "Send via LINE",
         "invite.sheet.qr": "Show QR",
         "invite.sheet.link": "Copy link",
         "invite.sheet.story": "Add to story",
-        "invite.sheet.direct": "Friends right away",
+        "invite.sheet.direct": "They send a request",
         "invite.sheet.approve": "After you accept",
         "invite.sheet.copied": "Copied",
         "invite.sheet.later": "Later",
@@ -1737,7 +1737,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func friendRequestDeclineUndoA11y(name: String) -> String { text("friend.request.decline.undo.a11y", ["name": name]) }
     /// 友だちになる
     static var inviteLinkJoin: String { text("invite.link.join") }
-    /// 押すと、すぐ友だちになります
+    /// 申請すると相手に届きます。承認されたら友だちです
     static var inviteLinkHowDirect: String { text("invite.link.how.direct") }
     /// 申請すると、{name}に届きます。⏎{name}が承認したら友だちです
     static func inviteLinkHowStory(name: String) -> String { text("invite.link.how.story", ["name": name]) }
@@ -1757,7 +1757,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
     /// 友だちになりました
     static var friendBecameShort: String { text("friend.became.short") }
-    /// {name}からの招待です。アプリで開くと、すぐ友だちになります
+    /// {name}からの招待です。アプリで申請すると、{name}が承認したら友だちです
     static func invitePageDirect(name: String) -> String { text("invite.page.direct", ["name": name]) }
     /// App Storeで入手
     static var invitePageGet: String { text("invite.page.get") }
@@ -1967,7 +1967,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroCta: String { text("zero.cta") }
     /// お知らせを見る
     static var zeroCtaInbox: String { text("zero.cta.inbox") }
-    /// LINEかQRなら、すぐつながる
+    /// LINEかQRで、かんたんにつながる
     static var zeroHint: String { text("zero.hint") }
     /// 承認すると、友だちに
     static var zeroHintInbox: String { text("zero.hint.inbox") }
@@ -1987,7 +1987,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroEnvelopeTapInbox: String { text("zero.envelope.tap.inbox") }
     /// 友だちをよぶ
     static var inviteSheetTitle: String { text("invite.sheet.title") }
-    /// LINE・QR・リンクは、来たらすぐ友だち。⏎ストーリーから来た人は、あなたが承認してから。
+    /// LINE・QR・リンク・ストーリー、どれから来ても申請が届きます。⏎あなたが承認したら友だちです。
     static var inviteSheetSub: String { text("invite.sheet.sub") }
     /// LINEで送る
     static var inviteSheetLine: String { text("invite.sheet.line") }
@@ -1997,7 +1997,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var inviteSheetLink: String { text("invite.sheet.link") }
     /// ストーリーに貼る
     static var inviteSheetStory: String { text("invite.sheet.story") }
-    /// すぐ友だち
+    /// 申請が届く
     static var inviteSheetDirect: String { text("invite.sheet.direct") }
     /// 承認してから
     static var inviteSheetApprove: String { text("invite.sheet.approve") }

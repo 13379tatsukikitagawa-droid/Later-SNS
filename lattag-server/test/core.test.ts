@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { befriend, call, J, JPEG, JPEG_EXIF, jst, makeEnv, shoot, signup } from "./harness.ts";
 import { dayOf, addDays, at } from "../src/clock.ts";
+import { hasExif } from "../src/exif.ts";
 import { runCron } from "../src/cron.ts";
 
 const D1 = "2026-12-01", D2 = "2026-12-02";
@@ -145,14 +146,17 @@ test("signed urls: expired 403, tampered 403, deleted photo 404", async () => {
   void s;
 });
 
-test("exif jpeg is refused (shots and avatar); plain jpeg ok", async () => {
+test("exif jpeg is refused for shots; avatar exif is stripped (stage 79: iOS always adds a small Exif); plain jpeg ok", async () => {
   const h = makeEnv(); await signup(h, "a");
   const r = await call(h, "POST", "/v1/shots", { uid: "a", now: jst(D1, "10:00"), json: { client_shot_id: "shot-exif-1", tags: [] } });
   const id = (await J(r)).shot_id;
   assert.equal((await call(h, "PUT", `/v1/shots/${id}/full`, { uid: "a", now: jst(D1, "10:00"), raw: JPEG_EXIF })).status, 400);
   assert.equal((await call(h, "PUT", `/v1/shots/${id}/full`, { uid: "a", now: jst(D1, "10:00"), raw: JPEG })).status, 200);
-  assert.equal((await call(h, "PUT", "/v1/me/avatar", { uid: "a", raw: JPEG_EXIF })).status, 400);
+  assert.equal((await call(h, "PUT", "/v1/me/avatar", { uid: "a", raw: JPEG_EXIF })).status, 200);
+  const key = (h.db.prepare("SELECT avatar_key FROM users WHERE uid = 'a'").get() as any).avatar_key;
+  assert.ok(key && !hasExif(h.store.get(key)!), "のせた アイコンに Exif は のこらない");
   assert.equal((await call(h, "PUT", "/v1/me/avatar", { uid: "a", raw: JPEG })).status, 200);
+  assert.equal((await call(h, "PUT", "/v1/me/avatar", { uid: "a", raw: new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x40, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00]) })).status, 400);   // Exif の 長さが こわれた JPEG
 });
 
 test("X-Debug-Now works in dev/test but is ignored in production", async () => {

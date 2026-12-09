@@ -120,9 +120,10 @@ final class PeopleStoreV147 {
         people[id]?.pins = r == .friend ? pins : []
     }
     /// F-E-03:名前の あとから 届いた アイコン ・ カバー。アイコンは 読めた 時だけ 入れかえ、カバーは カバーの ない 人なら 外す
-    func setImages(_ id: String, avatar: UIImage?, cover: UIImage?, hasCover: Bool) {
+    /// hasAvatar = サーバーに アイコンが ある(段階79:無く なった ・ 消された 時は 前の 絵を のこさない。取れなかった だけ なら のこす)
+    func setImages(_ id: String, avatar: UIImage?, cover: UIImage?, hasCover: Bool, hasAvatar: Bool = true) {
         guard people[id] != nil else { return }
-        if let avatar { people[id]?.avatar = avatar }
+        if let avatar { people[id]?.avatar = avatar } else if !hasAvatar { people[id]?.avatar = nil }
         if let cover { people[id]?.cover = cover } else if !hasCover { people[id]?.cover = nil }
     }
     /// 段階47:フォロー / フォローを やめた(返事の あと)

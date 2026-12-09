@@ -41,7 +41,7 @@ test("公開垢:承認なしの フォロー → 9:00 後に 公開の 1枚 だ�
     }
     for (const [owner, guest] of [[A, B], [P, Q]]) {
       const inv = await json(owner, "POST", "/v1/invites", { now: T(D, "12:01"), json: {} }, 201);
-      assert.deepEqual(await json(guest, "POST", `/v1/invites/${inv.code}/accept`, { now: T(D, "12:02"), json: {} }), { status: "friends" });
+      await w.inviteFriend(owner, guest, inv.code, T(D, "12:02"));             // 段階79:リンクも 申請 → 承認
     }
     const me0 = await json(A, "GET", "/v1/me", { now: T(D, "12:03") });
     assert.equal("visibility" in me0, false, "初期は 鍵(キーなし)");

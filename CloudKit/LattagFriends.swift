@@ -122,13 +122,18 @@ enum LattagFriends {
     /// F-Z-09:アイコンは 変えた 時だけ わたす(avatarJPEG = nil は 送らない)。戻り値 = アイコンを 送れた
     /// 段階25:名前 ・ タグの 印(syncedFor)は PATCH が 通った 時 だけ。アイコンの 印は 入れない(AvatarSyncMarkV12 が PUT の 成功の あとで 入れる)。
     /// PUT が 失敗したら 次も わたされて 送りなおす
+    /// 段階79:avatarSrc = 元の 写真の 印(AvatarSyncS79.src)。サーバーが おぼえて GET /v1/me で 返す(サーバーの 絵が 古いかを 見る ため)
     @discardableResult
-    static func syncMe(name: String, tags: [String], avatarJPEG: Data?) async -> Bool {
+    static func syncMe(name: String, tags: [String], avatarJPEG: Data?, avatarSrc: String? = nil) async -> Bool {
         guard on else { return false }
         await LattagAPI.ensureMe()
+        let headers = avatarSrc.map { ["X-Avatar-Src": $0] } ?? [:]
         let r = await MeSyncV25.run(name: name, tags: tags, avatarJPEG: avatarJPEG, syncedFor: syncedFor,
                                     patch: { body in (try? await LattagAPI.call("PATCH", "/v1/me", json: body)) != nil },
-                                    put: { jpeg in (try? await LattagAPI.call("PUT", "/v1/me/avatar", raw: jpeg, contentType: "image/jpeg")) != nil })
+                                    put: { jpeg in
+                                        do { _ = try await LattagAPI.call("PUT", "/v1/me/avatar", raw: jpeg, contentType: "image/jpeg", headers: headers); return true }
+                                        catch { AvatarSyncS79.log("アイコンを送れなかった \((error as? LattagAPI.Failure).map { "\($0.status) \($0.code)" } ?? "\(error)")"); return false }
+                                    })
         syncedFor = r.syncedFor
         return r.avatarSent
     }

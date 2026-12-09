@@ -153,10 +153,10 @@ struct StageE2EFriendsContractTests {
         #expect(disk.friends.map(\.uid) == [FriendsFixture.c])
     }
 
-    @Test("8. リンク:story は 申請中(すぐ 友だちに しない ・ 決まり5)・ direct は すぐ 友だち")
+    @Test("8. リンク:story も direct(段階79)も 申請中(すぐ 友だちに しない)・ 承認の あとで 友だち")
     func inviteLinks() throws {
         #expect(LattagInvite.acceptResult(status: try FriendsFixture.decode(StatusReply.self, "invite_story_requested").status) == .requested)
-        #expect(LattagInvite.acceptResult(status: try FriendsFixture.decode(StatusReply.self, "invite_direct_friends").status) == .friends)
+        #expect(LattagInvite.acceptResult(status: try FriendsFixture.decode(StatusReply.self, "invite_direct_requested").status) == .requested)
         #expect(LattagInvite.acceptResult(status: "mutual") == .failed, "知らない 値で 友だちと 言わない")
         let reply = try FriendsFixture.decode(FriendsReply.self, "list_a")
         #expect(reply.friends.map(\.uid) == [FriendsFixture.c])

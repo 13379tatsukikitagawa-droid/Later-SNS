@@ -104,6 +104,14 @@ export class LocalWorker {
     assert.equal(r.status, status, `${method} ${path} → ${r.status} ${text.slice(0, 200)}`);
     return text ? JSON.parse(text) : null;
   }
+  /** 段階79:招待リンクで つながる(リンクも 申請制):guest が ひらいて 申請 → owner が 承認 → Friend */
+  async inviteFriend(owner: string, guest: string, code: string, now: Date): Promise<void> {
+    assert.deepEqual(await this.json(guest, "POST", `/v1/invites/${code}/accept`, { now, json: {} }), { status: "requested" }, "リンクは 申請");
+    const inbox = await this.json(owner, "GET", "/v1/friend-requests?box=in", { now });
+    const req = inbox.requests.find((r: any) => r.user.uid === guest);
+    assert.ok(req, "招待した 人の 申請の 一覧に 出る");
+    assert.deepEqual(await this.json(owner, "POST", `/v1/friend-requests/${req.id}/accept`, { now, json: {} }), { status: "friends" });
+  }
   /** 署名つき URL の 画像(ログイン なし ・ 時刻は その時点)。ローカルの Worker 以外は 取りに 行かない */
   async media(url: string, now: Date): Promise<{ status: number; bytes: Uint8Array }> {
     assert.ok(url.startsWith(this.base + "/m/"), `ローカル 以外の URL: ${url.slice(0, 40)}`);
