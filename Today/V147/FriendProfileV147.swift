@@ -62,7 +62,8 @@ struct FriendProfileV147View: View {
     @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
     @State private var cancelFlow = RequestCancelFlowV21()   // F-E-10:申請中を 押したら 確認 → 返事を 待って から 表示を 変える
     @ObservedObject private var feed = FriendFeedStore.shared        // 段階92:今日の 写真
-    @State private var chatting = false                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
+    @State private var chatting = false
+    @State private var nudgeRequest = 0                      // 段階93:「友だちになると見られる」を 押した 回数(［申請する］が はねる)                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
@@ -92,9 +93,14 @@ struct FriendProfileV147View: View {
                         if !p.isFriend, !p.mutual.isEmpty {
                             MutualFriendsV152(faces: p.mutual).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 10)
                         }
-                        if !p.isFriend { requestButton(p).padding(.top, 18) }
+                        if !p.isFriend { requestButton(p).padding(.top, 18).modifier(NudgeS93(trigger: nudgeRequest)) }
                         if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p).padding(.top, 18) }     // 段階81:友だち だけ
                         // 段階92:今日の 写真(BeReal の「今日のBeReal」)。友だち だけ ・ まだの 1枚は ぼかし + 鍵
+                        // 段階93:友だち前は サーバーの ぼかし(32px)+ 鍵の 札。札を 押すと 上の［申請する］が はねる
+                        if !p.isFriend, mode(p) == .privateStranger {
+                            StrangerTodayCardS93(personID: p.id, name: p.name, onSealed: { nudgeRequest += 1 })
+                                .padding(.horizontal, LTSpacing.l).padding(.top, 14)
+                        }
                         if p.isFriend {
                             FriendTodayCardS92(name: p.name, state: FriendTodayRulesS92.state(friendID: p.id, posts: todayPosts(p)), onOpen: { actions.openStory(p.id) })
                                 .padding(.horizontal, LTSpacing.l).padding(.top, 14)

@@ -373,6 +373,7 @@
 		E7BD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */; };
 		E7BE9043683F3CD16F0DB033 /* V145/LatentImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AE9043683F3CD16F0DB033 /* V145/LatentImage.swift */; };
 		E7BF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7AF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift */; };
+		93A000000000000000000002 /* V147/StrangerTodayS93.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A000000000000000000001 /* V147/StrangerTodayS93.swift */; };
 		92A000000000000000000004 /* V147/ProfileCTAS92.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A000000000000000000003 /* V147/ProfileCTAS92.swift */; };
 		92A000000000000000000006 /* V147/FriendTodayCardS92.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A000000000000000000005 /* V147/FriendTodayCardS92.swift */; };
 		92A000000000000000000008 /* V147/OwnTodayCardS92.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A000000000000000000007 /* V147/OwnTodayCardS92.swift */; };
@@ -814,6 +815,7 @@
 		E7AD3D9BFA81BCC5BF627355 /* ../Debug/CKShareLabV152.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/CKShareLabV152.swift; sourceTree = "<group>"; };
 		E7AE9043683F3CD16F0DB033 /* V145/LatentImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V145/LatentImage.swift; sourceTree = "<group>"; };
 		E7AF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/FriendProfileV147.swift; sourceTree = "<group>"; };
+		93A000000000000000000001 /* V147/StrangerTodayS93.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/StrangerTodayS93.swift; sourceTree = "<group>"; };
 		92A000000000000000000003 /* V147/ProfileCTAS92.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/ProfileCTAS92.swift; sourceTree = "<group>"; };
 		92A000000000000000000005 /* V147/FriendTodayCardS92.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/FriendTodayCardS92.swift; sourceTree = "<group>"; };
 		92A000000000000000000007 /* V147/OwnTodayCardS92.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V147/OwnTodayCardS92.swift; sourceTree = "<group>"; };
@@ -1254,6 +1256,7 @@
 				E7A482BCED8E8DB3D7C8989D /* V147/PinStageV147.swift */,
 				E7A4486606E1BF9226BD5F46 /* V147/PinViewerV147.swift */,
 				E7AF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift */,
+				93A000000000000000000001 /* V147/StrangerTodayS93.swift */,
 				92A000000000000000000007 /* V147/OwnTodayCardS92.swift */,
 				92A000000000000000000005 /* V147/FriendTodayCardS92.swift */,
 				92A000000000000000000003 /* V147/ProfileCTAS92.swift */,
@@ -1979,6 +1982,7 @@
 				E7B482BCED8E8DB3D7C8989D /* V147/PinStageV147.swift in Sources */,
 				E7B4486606E1BF9226BD5F46 /* V147/PinViewerV147.swift in Sources */,
 				E7BF7F23F0B7F8153E44DE91 /* V147/FriendProfileV147.swift in Sources */,
+				93A000000000000000000002 /* V147/StrangerTodayS93.swift in Sources */,
 				92A000000000000000000008 /* V147/OwnTodayCardS92.swift in Sources */,
 				92A000000000000000000006 /* V147/FriendTodayCardS92.swift in Sources */,
 				92A000000000000000000004 /* V147/ProfileCTAS92.swift in Sources */,

@@ -66,6 +66,8 @@ struct FriendTodayCardS92: View {
     let name: String
     let state: FriendTodayRulesS92.State
     var onOpen: () -> Void
+    /// 段階93:友だち前(ぼかしに 鍵の 札「友だちになると見られる」)。押すと 呼ぶ(上の［申請する］が はねる)
+    var onSealed: (() -> Void)? = nil
     @Environment(\.ltToast) private var toast
     @State private var lift = 0
 
@@ -80,11 +82,12 @@ struct FriendTodayCardS92: View {
         case .locked(let p):
             Button {
                 lift += 1
+                if let onSealed { LTHaptics.play(.tap); onSealed(); return }
                 let line = LTCopy.s86LockedToast(name: name)
                 NotYetV171.touch(condition: line); toast(line)
-            } label: { row { lockedThumb(p) } text: { lockedText(p) } }
+            } label: { row { lockedThumb(p) } text: { if onSealed != nil { sealedText(p) } else { lockedText(p) } } }
                 .buttonStyle(.lt(.card, haptic: nil))
-                .accessibilityLabel(LTCopy.s86LockedA11y(name: name))
+                .accessibilityLabel(onSealed != nil ? LTCopy.s57ProfileSealed : LTCopy.s86LockedA11y(name: name))
                 .accessibilityValue(LockedPostV86.spokenValue(FriendTodayRulesS92.lockedPhoto(p), post: p))
                 .accessibilityIdentifier("profile.today.locked")
         case .none:
@@ -142,6 +145,26 @@ struct FriendTodayCardS92: View {
             Color.black.opacity(0.22)
             Image(systemName: "lock.fill").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).notYetLift(trigger: lift)
         }
+    }
+
+    /// 段階93:友だち前:撮った 時刻(大きく)+ 枚数 + ガラスの 札(鍵 +「友だちになると見られる」)
+    @ViewBuilder private func sealedText(_ p: YesterdayV64Input.Post) -> some View {
+        let ph = FriendTodayRulesS92.lockedPhoto(p)
+        if let t = ph?.time, !t.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(t).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit().lineLimit(1)
+                if p.locked.count > 1 { Text(LTCopy.s92GridShotsA11y(count: "\(p.locked.count)")).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2) }
+            }
+        }
+        HStack(spacing: 6) {
+            Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold))
+            Text(LTCopy.s57ProfileSealed).font(LTFont.ui(12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+        }
+        .foregroundStyle(LTColor.ink)
+        .padding(.horizontal, 11).frame(height: 30)
+        .background(Color.white.opacity(0.1), in: Capsule())
+        .overlay(Capsule().strokeBorder(LTColor.hairline2))
+        .accessibilityIdentifier("profile.sealed")
     }
 
     @ViewBuilder private func lockedText(_ p: YesterdayV64Input.Post) -> some View {

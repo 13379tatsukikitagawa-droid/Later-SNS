@@ -335,15 +335,15 @@ final class LayoutFitUITests: XCTestCase {
     /// 段階57 の レビュー:鍵垢の 友だち前(申請 なし ・ 申請が 来た)。封を した チェキが ガラスの 輪に 重ならない
     func testSealedChekiClearsProfileRing() throws {
         for rel in ["none", "incoming"] {
-            let app = launch(Self.signedIn + ["-debugRoute", "friendprofile", "-debugRel", rel])
+            let app = launch(Self.signedIn + ["-debugRoute", "friendprofile", "-debugRel", rel, "-debugStrangerToday", "photo"])
             let ring = app.descendants(matching: .any)["profileRing"].firstMatch
             XCTAssertTrue(ring.waitForExistence(timeout: 20), "輪が ない(\(rel))")
             sleep(1)
             let sealed = app.descendants(matching: .any)["profile.sealed"].firstMatch
             XCTAssertTrue(sealed.exists, "封を した チェキが ない(\(rel))")
             XCTAssertGreaterThanOrEqual(ring.frame.width, 120, "profileRing が ガラスの 輪を 測って いない")
-            assertApart(sealed, ring, "封を した チェキと ガラスの 輪(\(rel))")
-            XCTAssertGreaterThanOrEqual(ring.frame.minY - sealed.frame.maxY, 8, "チェキと 輪が 近すぎる(\(rel))")
+            // 段階93:札は カバーの 上では なく 下の「今日の写真」の ぼかしの 上(輪より 下)
+            XCTAssertGreaterThan(sealed.frame.minY, ring.frame.maxY, "札が 輪より 上に ある(\(rel))")
             app.terminate()
         }
     }

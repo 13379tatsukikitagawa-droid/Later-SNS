@@ -164,14 +164,14 @@ struct Stage57FriendsTests {
         #expect(CoverRulesV161.myStats(shots: 1, kept: 2, waitedHours: 3).map(\.label) == ["撮った", "のこした", "待った"])
     }
 
-    @Test("友だち前の 頭は 封を した チェキ(写真なし ・ 鍵 + 1行 ・ 封蝋)")
+    @Test("段階93:友だち前の 頭に 封を した チェキを 置かない ・「友だちになると見られる」は 今日の 写真の ぼかしの 札")
     func sealedCheki() throws {
         #expect(LTCopy.s57ProfileSealed == "友だちになると見られる")
         let s = try #require(Stage57Source.code("Today/V161/ProfileCoverV161.swift"), "ソースが 読めない")
-        let veiled = s.components(separatedBy: "struct VeiledChekiV170").last.map { String($0.prefix(1400)) } ?? ""
-        #expect(veiled.contains("ZeroSealV172") && veiled.contains("LTCopy.s57ProfileSealed") && veiled.contains("lock.fill"))
-        #expect(!veiled.contains("Image(uiImage") && !veiled.contains(".offset("))
+        #expect(!s.contains("VeiledChekiV170") && !s.contains("ZeroSealV172"))
         #expect(s.contains("LTAvatar(name: model.name, id: model.avatarKey"))
+        let card = try #require(Stage57Source.code("Today/V147/FriendTodayCardS92.swift"), "ソースが 読めない")
+        #expect(card.contains("Text(LTCopy.s57ProfileSealed)") && card.contains("lock.fill") && card.contains(".accessibilityIdentifier(\"profile.sealed\")"))
     }
 
     @Test("プロフィールの 四角は 編集 ・ 送る(ライム)・ QR ・ 読む の 順")
@@ -232,13 +232,13 @@ struct Stage57FriendsTests {
         let keys = ["s57AgoNow", "s57AgoM", "s57AgoH", "s57AgoD", "s57FriendsMyID", "s57FriendsSetID", "s57FriendsCopyID", "s57FriendsEditID",
                     "s57FriendsMyQRA11y", "s57FriendsSendLink", "s57FriendsNoneToday", "s57FriendsTook", "s57FriendsNotYet",
                     "s57FriendsMenuProfile", "s57FriendsMenuTrip", "s57FriendsRowHint", "s57CardToday", "s57CardCount",
-                    "s57InboxBand", "s57InboxBandOff", "s57ProfileSealedTop", "s57ProfileSealedBottom", "s57InboxTrips", "s57InboxJoined", "s57ProfileSealed", "s57StatShots", "s57StatKept", "s57StatWaited",
+                    "s57InboxBand", "s57InboxBandOff", "s57InboxTrips", "s57InboxJoined", "s57ProfileSealed", "s57StatShots", "s57StatKept", "s57StatWaited",
                     "s57PublicRequestNote", "s57PublicFollowNote", "s57LinkMissing", "s57LinkMissingSub", "s57LinkShowMine"]
         let texts = [LTCopy.s57AgoNow, LTCopy.s57AgoM(n: "5"), LTCopy.s57AgoH(n: "2"), LTCopy.s57AgoD(n: "3"), LTCopy.s57FriendsMyID, LTCopy.s57FriendsSetID,
                      LTCopy.s57FriendsCopyID, LTCopy.s57FriendsEditID, LTCopy.s57FriendsMyQRA11y, LTCopy.s57FriendsSendLink,
                      LTCopy.s57FriendsNoneToday, LTCopy.s57FriendsTook, LTCopy.s57FriendsNotYet,
                      LTCopy.s57FriendsMenuProfile, LTCopy.s57FriendsMenuTrip, LTCopy.s57FriendsRowHint, LTCopy.s57CardToday, LTCopy.s57CardCount(n: "1"),
-                     LTCopy.s57InboxBand, LTCopy.s57InboxBandOff, LTCopy.s57ProfileSealedTop, LTCopy.s57ProfileSealedBottom, LTCopy.s57InboxTrips, LTCopy.s57InboxJoined, LTCopy.s57ProfileSealed, LTCopy.s57StatShots, LTCopy.s57StatKept,
+                     LTCopy.s57InboxBand, LTCopy.s57InboxBandOff, LTCopy.s57InboxTrips, LTCopy.s57InboxJoined, LTCopy.s57ProfileSealed, LTCopy.s57StatShots, LTCopy.s57StatKept,
                      LTCopy.s57StatWaited, LTCopy.s57PublicRequestNote, LTCopy.s57PublicFollowNote, LTCopy.s57LinkMissing, LTCopy.s57LinkMissingSub,
                      LTCopy.s57LinkShowMine]
         #expect(texts.count == keys.count)
@@ -253,28 +253,6 @@ struct Stage57FriendsTests {
     }
 
     // MARK: レビューの 直し(段階57 の あと)
-
-    @Test("封を した チェキは 輪に 重ならない(式 ・ 本当の 大きさ)。前の 幅 168 は 重なる")
-    func sealedChekiClearsRing() throws {
-        for d in stride(from: CGFloat(128), through: CoverRulesV161.ringSize, by: 4) {
-            #expect(CoverRulesV161.veiledChekiClearsRing(ringDiameter: d), "輪 \(d)pt で 重なる")
-        }
-        // 輪の 上はし:k = 1 で 540 − 204 − 24 − 30 = 282(いちばん 上)
-        #expect(CoverRulesV161.ringTop(ringDiameter: 160) == 282)
-        #expect(CoverRulesV161.ringTop(ringDiameter: 128) > CoverRulesV161.ringTop(ringDiameter: 160))
-        // 前の 幅 168 は 下はしが 64 + 241 = 305 で 輪の 上(282)より 下 = 重なって いた
-        #expect(CoverRulesV161.veiledChekiTop + CoverRulesV161.chekiHeight(width: 168) > CoverRulesV161.ringTop(ringDiameter: 160))
-        // 式が 本当の 大きさと 合って いるか(置いて 測る)
-        let host = UIHostingController(rootView: VeiledChekiV170())
-        let size = host.sizeThatFits(in: CGSize(width: 390, height: 1000))
-        #expect(abs(size.width - CoverRulesV161.veiledChekiWidth) < 1, "\(size)")
-        #expect(abs(size.height - CoverRulesV161.chekiHeight(width: CoverRulesV161.veiledChekiWidth)) < 1.5, "\(size)")
-    }
-
-    @Test("封を した チェキの 字は 2行で 1文(語の 途中で 折らない)")
-    func sealedChekiLines() {
-        #expect(LTCopy.s57ProfileSealedTop + LTCopy.s57ProfileSealedBottom == LTCopy.s57ProfileSealed)
-    }
 
     @Test("「友だちになると見られる」は 鍵垢の 友だち前 だけ(公開垢は 公開の 写真が 見える ので 言わない)")
     func veilOnlyPrivateStrangers() throws {
