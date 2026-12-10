@@ -61,6 +61,7 @@ struct FriendProfileV147View: View {
     @State private var declineUndo = DeclineUndoV170()   // F-D-08:断るは 4秒 もどせる(そのあとで 送る)
     @State private var shownID = ""                      // 今 出して いる 人(おそく 届いた 断るの 返事で べつの 人の プロフィールを 閉じない)
     @State private var cancelFlow = RequestCancelFlowV21()   // F-E-10:申請中を 押したら 確認 → 返事を 待って から 表示を 変える
+    @ObservedObject private var feed = FriendFeedStore.shared        // 段階92:今日の 写真
     @State private var chatting = false                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
@@ -93,6 +94,11 @@ struct FriendProfileV147View: View {
                         }
                         if !p.isFriend { requestButton(p).padding(.top, 18) }
                         if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p).padding(.top, 18) }     // 段階81:友だち だけ
+                        // 段階92:今日の 写真(BeReal の「今日のBeReal」)。友だち だけ ・ まだの 1枚は ぼかし + 鍵
+                        if p.isFriend {
+                            FriendTodayCardS92(name: p.name, state: FriendTodayRulesS92.state(friendID: p.id, posts: todayPosts(p)), onOpen: { actions.openStory(p.id) })
+                                .padding(.horizontal, LTSpacing.l).padding(.top, 14)
+                        }
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
                         pinsArea(p)
@@ -214,6 +220,14 @@ struct FriendProfileV147View: View {
         }
         .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)   // F-E-08:札は 名前と 同じ 左に そろえる
+    }
+
+    /// 段階92:今日の 写真の 元(FriendFeedStore の 投稿。DEBUG は `-debugTodayCard` の 見本)
+    private func todayPosts(_ p: PersonV147) -> [YesterdayV64Input.Post] {
+        #if DEBUG
+        if let d = FriendTodayRulesS92.debugPost(id: p.id, name: p.name) { return d }
+        #endif
+        return feed.posts
     }
 
     private func mode(_ p: PersonV147) -> PublicRulesS47.ProfileMode { PublicRulesS47.profileMode(isFriend: p.isFriend, visibility: p.visibility ?? .private) }

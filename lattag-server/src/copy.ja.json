@@ -711,5 +711,8 @@
   "s92_grid.nomatch": "見つかりません",
   "s92_grid.open.a11y": "みんなの投稿を一覧で見る",
   "s92_grid.close": "とじる",
-  "s92_grid.shots.a11y": "{count}枚"
+  "s92_grid.shots.a11y": "{count}枚",
+  "s92_today.title": "今日の写真",
+  "s92_today.none": "今日はまだ撮っていない",
+  "s92_today.open.a11y": "{name}の今日の写真を見る"
 }

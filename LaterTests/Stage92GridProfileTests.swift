@@ -83,4 +83,19 @@ struct Stage92GridProfileTests {
         #expect(!s.contains("PrimaryButtonStyle(kind: .gray"))
         #expect(s.contains("CoverGlassButtonV161(symbol: \"chevron.down\"") && !s.contains("\"chevron.left\""))
     }
+
+    // MARK: 今日の 写真
+
+    @Test("友だちの 今日:ひらいた 投稿 / まだ(ぼかし)/ なし。公開垢の フォロー分は 見ない")
+    func friendToday() {
+        let posts = [opened("a", "あき", n: 2), locked("b", "ベン")]
+        if case .opened(let p) = FriendTodayRulesS92.state(friendID: "a", posts: posts) { #expect(p.photos.count == 2) } else { Issue.record("a") }
+        if case .locked = FriendTodayRulesS92.state(friendID: "b", posts: posts) {} else { Issue.record("b") }
+        if case .none = FriendTodayRulesS92.state(friendID: "c", posts: posts) {} else { Issue.record("c") }
+        var f = opened("d", "でん"); f.followed = true
+        if case .none = FriendTodayRulesS92.state(friendID: "d", posts: [f]) {} else { Issue.record("d") }
+        var ph = Photo(id: "x", image: nil, time: "1", tag: "ひる", music: MusicPick(title: "曲", artist: "人", artworkURL: nil, link: nil, service: .apple, songID: nil), opened: false)
+        ph.tags = ["ひる", "代々木"]
+        #expect(FriendTodayRulesS92.lockedExtras(ph) == "#ひる #代々木 ♪ 曲 — 人")
+    }
 }
