@@ -137,3 +137,5 @@ Today/V64/WidgetHowToV104.swift	4
 Today/V64/WidgetOfferV104.swift	1
 Today/V64/YesterdayV64View.swift	31
 Today/YesterdayViewer.swift	2
+# 段階91:通知の 拡張は LTColor を 持てない ので 頭文字の 色(LTColor.frameInitials と 同じ 6色)を 1か所 だけ 書く。同じ 値かは Stage91FriendNotificationTests が 見る
+Shared/DMNotificationContent.swift	1

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import UIKit
+import SwiftUI
 import Intents
 @testable import Later_再度
 
@@ -55,6 +56,13 @@ struct Stage91FriendNotificationTests {
             #expect(FriendNotificationContent.initialsColorIndex(for: key) == LTAvatarRules.colorIndex(for: key), "\(key)")
         }
         #expect(FriendNotificationContent.initialsPalette.count == LTColor.frameInitials.count)
+        // 拡張の 色は LTColor.frameInitials と 同じ 値(拡張は LTColor を 持てない ので 数で 書く)
+        for (hex, c) in zip(FriendNotificationContent.initialsPalette, LTColor.frameInitials) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
+            let got = (UInt32((r * 255).rounded()) << 16) | (UInt32((g * 255).rounded()) << 8) | UInt32((b * 255).rounded())
+            #expect(got == hex, "\(String(hex, radix: 16))")
+        }
     }
 
     @Test("顔:URL も 前の 物も 無い → 頭文字の 丸(人に 見える)")
