@@ -224,8 +224,8 @@ struct Stage67IntegrationTests {
         guard let home = Stage67Source.code("Today/V134/HomeV134View.swift"),
               let hub = Stage67Source.code("Today/V64/TripHubView.swift") else { return }
         #expect(hub.contains("visible: visible,"), "0件の 画面に 見えて いるかを わたす")
-        #expect(hub.contains("guard visible, !landed else { return }"), "見えない 間は 待つ ・ 1回 だけ")
-        #expect(hub.contains("if reduceMotion { landed = true }"), "視差効果を減らす では 動かさない")
+        #expect(hub.contains("guard visible else { tilt.stop(); return }") && hub.contains("if !introDone {"), "見えない 間は 待つ ・ 入る 流れは 1回 だけ(段階88)")
+        #expect(hub.contains("guard !reduceMotion else {"), "視差効果を減らす では 動かさない")
         #expect(!hub.contains("repeatForever"), "くり返しの 動きは ない")
         // 2つの 根(iOS 26 の TabView ・ 18〜25 の 重ね)の どちらも Trip の タブを えらんで いる 時 だけ true
         #expect(home.components(separatedBy: "visible: tab == 1, onRefresh: refreshTrips)").count - 1 == 2)   // 段階78:引っぱって 読みなおすも 同じ 2か所
