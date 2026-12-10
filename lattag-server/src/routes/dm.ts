@@ -37,7 +37,7 @@ const sendBody = z.object({ client_msg_id: z.string().min(8).max(64), body: z.st
 dmRoutes.get("/dm", async (c) => {
   const me = c.get("uid"), now = c.get("now");
   const rows = (await c.env.DB.prepare(
-    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.image_key, m.post_shot_id, m.created_at FROM messages m
+    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.image_key, m.post_shot_id, m.unsent_at, m.created_at FROM messages m
        JOIN (SELECT conv_id, MAX(created_at) AS t FROM messages WHERE (sender_uid = ?1 OR receiver_uid = ?1) AND expires_at > ?2 GROUP BY conv_id) l ON l.conv_id = m.conv_id AND l.t = m.created_at
        WHERE m.expires_at > ?2 ORDER BY m.created_at DESC LIMIT 100`).bind(me, iso(now)).all<any>()).results ?? [];
   const out = [];
@@ -47,7 +47,7 @@ dmRoutes.get("/dm", async (c) => {
     if (!u || !(await canSeeProfile(c.env, me, other))) continue;
     // 段階82:お知らせの「メッセージ」の 行(顔 ・ 最後の 1行 ・ 最後が 相手か ・ 写真か)
     out.push({ uid: other, name: u.display_name, handle: u.handle, lastAt: r.created_at, preview: Array.from(r.body as string).slice(0, 40).join(""),
-      from: r.sender_uid === me ? "me" : "them", image: !!r.image_key, ...(r.post_shot_id ? { post: true } : {}), avatarUrl: u.avatar_key ? await imageUrl(c.env, u.avatar_key, now) : null });
+      from: r.sender_uid === me ? "me" : "them", image: !!r.image_key, ...(r.post_shot_id ? { post: true } : {}), ...(r.unsent_at ? { unsent: true } : {}), avatarUrl: u.avatar_key ? await imageUrl(c.env, u.avatar_key, now) : null });
   }
   return c.json({ conversations: out });
 });
@@ -58,9 +58,13 @@ dmRoutes.get("/dm/:uid", async (c) => {
   if (!canReadConversation(me, other) || !(await canSeeProfile(c.env, me, other)) || !(await areFriends(c.env, me, other))) return err(c, 404, "not_found");
   const after = c.req.query("after") ?? "";
   const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 50) || 50));
-  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, image_key, image_w, image_h, post_shot_id, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
+  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, image_key, image_w, image_h, post_shot_id, unsent_at, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
     .bind(convId(me, other), iso(now), after, limit).all<any>()).results ?? [];
-  return c.json({ messages: await Promise.all(rows.map(async (r) => ({ id: r.id, from: r.sender_uid === me ? "me" : "them", body: r.body, createdAt: r.created_at,
+  // 段階91:取り消した 1通(after より 前の 分も)。端末は この id を 消して「取り消しました」の 行に する
+  const unsent = (await c.env.DB.prepare("SELECT id, sender_uid, unsent_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND unsent_at IS NOT NULL ORDER BY unsent_at ASC LIMIT 500")
+    .bind(convId(me, other), iso(now)).all<any>()).results ?? [];
+  return c.json({ unsent: unsent.map((r) => ({ id: r.id, from: r.sender_uid === me ? "me" : "them", unsentAt: r.unsent_at })),
+    messages: await Promise.all(rows.map(async (r) => r.unsent_at ? { id: r.id, from: r.sender_uid === me ? "me" : "them", body: "", createdAt: r.created_at, unsent: true } : ({ id: r.id, from: r.sender_uid === me ? "me" : "them", body: r.body, createdAt: r.created_at,
     ...(r.image_key ? { image: { url: await imageUrl(c.env, r.image_key, now), w: r.image_w ?? 0, h: r.image_h ?? 0 } } : {}),
     ...(r.post_shot_id ? { post: await postRefJson(c.env, me, r.post_shot_id, now) } : {}) }))) });     // 段階91:見られない 投稿は unavailable(URL なし)
 });
@@ -123,8 +127,12 @@ dmRoutes.post("/dm/:uid/image", async (c) => {
   return c.json({ id, createdAt: created, image: { url: await imageUrl(c.env, key, now), w: size.w, h: size.h } }, 201);
 });
 
+// 段階91:送信取り消し(送った 人 だけ ・ 時間の 制限なし)。本文 ・ 写真(R2)・ 送った 投稿を 消し、行は 取り消しの 印 として 7日 のこす。
+// 届いた 通知は 取り消さない(APNs に 消す 道が なく、裏の 通知で 消す には アプリの 起こし方を 変える 必要が ある)
 dmRoutes.delete("/dm/messages/:id", async (c) => {
-  await deleteDmImages(c.env, "id = ?1 AND sender_uid = ?2", c.req.param("id"), c.get("uid"));   // 段階82:写真も
-  const r = await c.env.DB.prepare("DELETE FROM messages WHERE id = ?1 AND sender_uid = ?2").bind(c.req.param("id"), c.get("uid")).run();
+  const me = c.get("uid"), id = c.req.param("id");
+  await deleteDmImages(c.env, "id = ?1 AND sender_uid = ?2", id, me);   // 段階82:写真も
+  const r = await c.env.DB.prepare("UPDATE messages SET body = '', image_key = NULL, image_w = NULL, image_h = NULL, post_shot_id = NULL, post_owner_uid = NULL, unsent_at = ?3 WHERE id = ?1 AND sender_uid = ?2 AND unsent_at IS NULL")
+    .bind(id, me, iso(c.get("now"))).run();
   return (r.meta?.changes ?? 0) ? new Response(null, { status: 204 }) : err(c, 404, "not_found");
 });

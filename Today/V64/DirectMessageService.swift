@@ -31,6 +31,11 @@ enum DirectMessages {
         var photo: Photo? = nil
         /// 段階91:チャットで 送った 投稿(text は 空)。見られない 投稿は unavailable
         var post: PostRef? = nil
+        /// 段階91:送信取り消し(中身は 消えて「取り消しました」の 行)
+        var unsent = false
+
+        /// 取り消しの 形(時刻 ・ 送った 人は のこす)
+        func unsentCopy() -> Message { Message(id: id, senderID: senderID, text: "", createdAt: createdAt, stamp: stamp, unsent: true) }
     }
 
     /// 2人で 同じ 部屋の ID(順番に よらない ・ サーバーの convId と 同じ 形)
@@ -79,10 +84,10 @@ enum DirectMessages {
 
     // MARK: サーバーの 形
 
-    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String; var image: WireImage? = nil; var post: PostRef? = nil }
+    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String; var image: WireImage? = nil; var post: PostRef? = nil; var unsent: Bool? = nil }
 
     static func message(_ w: Wire, other: String) -> Message {
-        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt, photo: photo(w.image), post: w.post)
+        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt, photo: w.unsent == true ? nil : photo(w.image), post: w.unsent == true ? nil : w.post, unsent: w.unsent == true)
     }
 
     /// サーバーの 時刻(`toISOString()` = 小数 3けた + Z)
@@ -97,7 +102,13 @@ enum DirectMessages {
     /// 前の 分に 新しい 分を 足す(同じ id は 1つ ・ 7日 すぎた 物は 落とす ・ 古い 順)
     static func merge(_ old: [Message], _ new: [Message], now: Date = Date()) -> [Message] {
         var byID: [String: Message] = [:]
-        for m in old + new { byID[m.id] = m }
+        for m in old { byID[m.id] = m }
+        for m in new {
+            // 段階91:取り消しの 印(時刻の 無い 印は 前に 読んだ 1通 だけに あてる)
+            if m.unsent, let prev = byID[m.id] { byID[m.id] = prev.unsentCopy(); continue }
+            if m.unsent, m.createdAt == .distantPast { continue }
+            byID[m.id] = m
+        }
         return ordered(byID.values.filter { !isExpired(createdAt: $0.createdAt, now: now) })
     }
 
@@ -129,12 +140,15 @@ enum DirectMessages {
 
     @MainActor static func fetch(with other: String, after: String = "") async -> Load {
         guard isEnabled, !other.isEmpty else { return .failed }
-        struct R: Decodable { let messages: [Wire] }
+        struct Unsent: Decodable { let id: String; let from: String }
+        struct R: Decodable { let messages: [Wire]; var unsent: [Unsent]? = nil }
         var out: [Message] = [], cursor = after
         for _ in 0..<20 {
             do {
                 let r = try await LattagAPI.get(path(other), query: ["after": cursor, "limit": "\(pageSize)"], as: R.self)
                 out += r.messages.map { message($0, other: other) }
+                // 段階91:前に 読んだ 分の 取り消し(after より 前でも 来る)
+                out += (r.unsent ?? []).map { Message(id: $0.id, senderID: $0.from == "me" ? selfID : other, text: "", createdAt: .distantPast, unsent: true) }
                 guard r.messages.count >= pageSize, let last = r.messages.last?.createdAt, last > cursor else { break }
                 cursor = last
             } catch { return out.isEmpty ? load(error: error) : .messages(out) }
@@ -150,6 +164,13 @@ enum DirectMessages {
             guard let id = r.id, let at = r.createdAt else { return .failed }
             return .sent(Message(id: id, senderID: selfID, text: t, createdAt: date(at) ?? Date(), stamp: at))
         } catch { return sent(error: error) }
+    }
+
+    /// 段階91:送信取り消し(自分の 1通 だけ ・ 時間の 制限なし)。もう 取り消して あった(404)も 取り消せた あつかい
+    @MainActor static func unsend(_ id: String) async -> Bool {
+        guard isEnabled, !id.isEmpty, !isLocal(id) else { return false }
+        do { _ = try await LattagAPI.call("DELETE", "/v1/dm/messages/\(id)"); return true }
+        catch { return (error as? LattagAPI.Failure)?.status == 404 }
     }
 
     /// 起動時:前の 版が CloudKit の 公開DB に 書いた **自分の** 7日より 古い DM を 消す(作った 本人しか 消せない)。
@@ -200,14 +221,16 @@ final class DirectMessageInbox {
         /// "me" | "them"(古い サーバーは nil = 相手 と みなす)
         var from: String? = nil
         var image: Bool? = nil
-        /// 段階91:最後が チャットで 送った 投稿
+        /// 段階91:最後が チャットで 送った 投稿 ・ 取り消した 1通
         var post: Bool? = nil
+        var unsent: Bool? = nil
         var avatarUrl: String? = nil
 
         /// 最後の 1行(写真 だけ =「写真」)
         var previewText: String {
             if image == true, (preview ?? "").isEmpty { return LTCopy.s82ChatPhoto }
             if post == true, (preview ?? "").isEmpty { return LTCopy.s91PostChatPreview }
+            if unsent == true { return from == "me" ? LTCopy.s91DmUnsentMe : LTCopy.s91DmUnsentThem(name: name ?? LTCopy.wordFriend) }
             return preview ?? ""
         }
     }

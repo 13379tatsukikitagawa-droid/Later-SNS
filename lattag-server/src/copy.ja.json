@@ -715,5 +715,10 @@
   "s92_today.title": "今日の写真",
   "s92_today.none": "今日はまだ撮っていない",
   "s92_today.open.a11y": "{name}の今日の写真を見る",
-  "s92_today.shoot": "撮る"
+  "s92_today.shoot": "撮る",
+  "s91_dm.unsend": "送信を取り消す",
+  "s91_dm.copy": "コピー",
+  "s91_dm.unsent.me": "送信を取り消しました",
+  "s91_dm.unsent.them": "{name}が送信を取り消しました",
+  "s91_dm.unsend.failed": "取り消せませんでした"
 }

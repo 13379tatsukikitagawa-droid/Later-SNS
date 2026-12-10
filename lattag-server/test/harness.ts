@@ -7,7 +7,7 @@ import type { Env } from "../src/types.ts";
 
 export function makeEnv(envName: "test" | "production" | "unset" = "test") {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql", "0008_shot_video.sql", "0009_public_accounts.sql", "0010_safety_support.sql", "0011_suggestion_dismiss.sql", "0012_trip_friend_invites.sql", "0013_dm_images.sql", "0014_name_search.sql", "0016_friend_post_pref.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
+  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql", "0008_shot_video.sql", "0009_public_accounts.sql", "0010_safety_support.sql", "0011_suggestion_dismiss.sql", "0012_trip_friend_invites.sql", "0013_dm_images.sql", "0014_name_search.sql", "0015_post_social.sql", "0016_friend_post_pref.sql", "0017_dm_unsend.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
   const prep = (sql: string) => {
     let args: any[] = [];
     const o: any = {

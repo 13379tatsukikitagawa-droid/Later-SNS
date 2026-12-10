@@ -40,6 +40,8 @@ struct DirectMessageView: View {
     @State private var photos: [String: UIImage] = [:]
     /// 段階82:全画面で 見て いる 写真
     @State private var viewing: ViewedPhoto?
+    /// 段階91:取り消して いる 1通(ちぢんで 消える 間)
+    @State private var unsending: Set<String> = []
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -47,7 +49,7 @@ struct DirectMessageView: View {
 
     private var me: String? { debugMe ?? DirectMessages.selfID }
     /// ChatKit の 並べ方(区切り ・ 15分の 時刻 ・ かたまり)に わたす 形
-    private var chat: [ChatMessage] { DirectMessageRules.chatMessages(messages) }
+    private var chat: [ChatMessage] { DirectMessageRules.chatMessages(messages, friendName: friendName) }
     private var items: [TripChatRules.Item] { TripChatRules.items(chat, me: me, tripStart: nil) }
     private var person: PersonV147? { PeopleStoreV147.shared.person(friendID) }
     private var avatar: UIImage? { friendAvatar ?? person?.avatar }
@@ -276,6 +278,17 @@ struct DirectMessageView: View {
             // 相手は 1人 なので 顔と 名前は 出さない(上の バーに ある)
             ChatMessageRow(mine: mine, first: first, last: last, showsFace: false) {
                 bubble(m, mine: mine, first: first, last: last)
+                    // 段階91:長押し =［送信を取り消す］(自分の 1通)・［コピー］(字)。取り消すと ちぢんで 消え、「取り消しました」の 行に なる
+                    .scaleEffect(unsending.contains(m.id) && !reduceMotion ? 0.6 : 1)
+                    .opacity(unsending.contains(m.id) ? 0 : 1)
+                    .contextMenu {
+                        if m.kind == .text, !m.text.isEmpty {
+                            Button(LTCopy.s91DmCopy, systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
+                        }
+                        if mine, !DirectMessages.isLocal(m.id) {
+                            Button(LTCopy.s91DmUnsend, systemImage: "arrow.uturn.backward", role: .destructive) { unsend(m.id) }
+                        }
+                    }
             }
         }
     }
@@ -287,6 +300,23 @@ struct DirectMessageView: View {
             photoBubble(dm, mine: mine, first: first, last: last)
         } else {
             ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
+        }
+    }
+
+    /// 段階91:送信取り消し。ちぢんで 消える(soft)→ サーバー → 「取り消しました」の 行。取り消せなければ もどす
+    private func unsend(_ id: String) {
+        Haptics.play(.soft)
+        withAnimation(.easeIn(duration: 0.22)) { _ = unsending.insert(id) }
+        Task { @MainActor in
+            let ok = injected != nil ? true : await DirectMessages.unsend(id)
+            try? await Task.sleep(for: .milliseconds(220))
+            if ok, let m = messages.first(where: { $0.id == id }) {
+                messages = DirectMessages.merge(messages, [m.unsentCopy()])
+            } else if !ok {
+                Haptics.play(.warn)
+                toastCenter.show(LTCopy.s91DmUnsendFailed, kind: .error)
+            }
+            withAnimation(.easeOut(duration: 0.2)) { _ = unsending.remove(id) }
         }
     }
 
@@ -464,7 +494,7 @@ struct DirectMessageView: View {
     /// 見本の 写真(`-debugChatPhotos YES`):送った 1枚 ・ 送って いる 1枚 ・ 送れなかった 1枚 ・ 届いた 1枚
     private func debugPhotos() {
         #if DEBUG
-        guard ["debugChatPhotos", "debugChatPost"].contains(where: { UserDefaults.standard.bool(forKey: $0) }) else { return }
+        guard ["debugChatPhotos", "debugChatPost", "debugChatUnsent"].contains(where: { UserDefaults.standard.bool(forKey: $0) }) else { return }
         let now = debugNow.addingTimeInterval(600)
         func add(_ id: String, _ key: String, mine: Bool, ago: Double, upload: PhotoUpload? = nil) {
             guard let img = SampleData.iconSample(key), let data = img.jpegData(compressionQuality: 0.7) else { return }
@@ -472,6 +502,14 @@ struct DirectMessageView: View {
             messages = DirectMessages.merge(messages, [.init(id: id, senderID: mine ? DirectMessages.selfID : friendID, text: "", createdAt: now.addingTimeInterval(-ago), photo: .init(url: nil, w: w, h: h))])
             photos[id] = img
             if var u = upload { u = PhotoUpload(clientID: u.clientID, prepared: .init(jpeg: data, w: w, h: h), progress: u.progress, failed: u.failed); uploads[id] = u }
+        }
+        if UserDefaults.standard.bool(forKey: "debugChatUnsent") {   // 段階91:取り消した 1通(相手 ・ 自分)
+            messages = DirectMessages.merge(messages, [
+                .init(id: "dbg-uns-1", senderID: friendID, text: "", createdAt: now.addingTimeInterval(-500), unsent: true),
+                .init(id: "dbg-uns-2", senderID: DirectMessages.selfID, text: "まちがえて送った", createdAt: now.addingTimeInterval(-420)),
+                .init(id: "dbg-uns-3", senderID: DirectMessages.selfID, text: "", createdAt: now.addingTimeInterval(-400), unsent: true),
+            ])
+            return
         }
         if UserDefaults.standard.bool(forKey: "debugChatPost") {     // 段階91:送られた 投稿(見られる 1通 ・ 見られない 1通)
             messages = DirectMessages.merge(messages, [
@@ -518,8 +556,12 @@ enum DirectMessageRules {
         return make()
     }
 
-    static func chatMessages(_ list: [DirectMessages.Message]) -> [ChatMessage] {
+    static func chatMessages(_ list: [DirectMessages.Message], friendName: String = "") -> [ChatMessage] {
         DirectMessages.ordered(list).map {
+            // 段階91:取り消した 1通は 灰色の 行(自分 =「送信を取り消しました」・ 相手 =「◯◯が送信を取り消しました」)
+            $0.unsent ? ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: .system,
+                                    text: $0.senderID == DirectMessages.selfID ? LTCopy.s91DmUnsentMe : LTCopy.s91DmUnsentThem(name: friendName.isEmpty ? LTCopy.wordFriend : friendName),
+                                    sentAt: $0.createdAt, expiresAt: $0.createdAt.addingTimeInterval(DirectMessages.lifetime)) :
             ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: $0.photo == nil && $0.post == nil ? .text : .photo, text: $0.text,
                         sentAt: $0.createdAt, expiresAt: $0.createdAt.addingTimeInterval(DirectMessages.lifetime))
         }

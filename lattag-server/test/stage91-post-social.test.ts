@@ -169,3 +169,24 @@ test("チャットで 送る:両方に 見える 投稿 だけ ・ 受けた 人
   assert.equal((await call(h, "POST", "/v1/dm/C", { uid: "B", now: NOON, json: { client_msg_id: "extra-0000-aaaa", body: "", post: { shotId: s, ownerUid: "A" } } })).status, 400);   // strict
 });
 
+test("送信取り消し:送った 人 だけ ・ 本文 ・ 写真 ・ 投稿を 消して 印を のこす ・ 前に 読んだ 端末にも unsent で 伝わる ・ 一覧は 取り消しの 行", async () => {
+  const h = await world();
+  const m1 = (await J(await call(h, "POST", "/v1/dm/B", { uid: "A", now: NOON, json: { client_msg_id: "uns-0001-aaaa", body: "まちがえた" } }))).id;
+  const first = await J(await call(h, "GET", "/v1/dm/A", { uid: "B", now: NOON }));
+  assert.equal(first.messages[0].body, "まちがえた");
+  const cursor = first.messages.at(-1).createdAt;
+  assert.equal((await call(h, "DELETE", `/v1/dm/messages/${m1}`, { uid: "B", now: NOON })).status, 404);      // 受けた 人は 取り消せない
+  assert.equal((await call(h, "DELETE", `/v1/dm/messages/${m1}`, { uid: "A", now: NOON })).status, 204);
+  assert.equal((await call(h, "DELETE", `/v1/dm/messages/${m1}`, { uid: "A", now: NOON })).status, 404);      // 2回目
+  const row = h.db.prepare("SELECT body, unsent_at FROM messages WHERE id = ?").get(m1) as any;
+  assert.equal(row.body, ""); assert.ok(row.unsent_at);
+  // 前に 読んだ 所から(after)でも 取り消しが 来る
+  const inc = await J(await call(h, "GET", "/v1/dm/A", { uid: "B", now: NOON, }).then(async (r) => r) );
+  assert.deepEqual(inc.unsent.map((u: any) => [u.id, u.from]), [[m1, "them"]]);
+  const inc2 = await J(await call(h, "GET", `/v1/dm/A?after=${encodeURIComponent(cursor)}`, { uid: "B", now: NOON }));
+  assert.equal(inc2.messages.length, 0); assert.equal(inc2.unsent[0].id, m1);
+  const full = await J(await call(h, "GET", "/v1/dm/B", { uid: "A", now: NOON }));
+  assert.deepEqual([full.messages[0].unsent, full.messages[0].body, full.messages[0].from], [true, "", "me"]);
+  const list = await J(await call(h, "GET", "/v1/dm", { uid: "B", now: NOON }));
+  assert.equal(list.conversations[0].unsent, true); assert.equal(list.conversations[0].preview, "");
+});

@@ -715,5 +715,10 @@
   "s92_today.title": "Today's photo",
   "s92_today.none": "No photo yet today",
   "s92_today.open.a11y": "See {name}'s photo today",
-  "s92_today.shoot": "Shoot"
+  "s92_today.shoot": "Shoot",
+  "s91_dm.unsend": "Unsend",
+  "s91_dm.copy": "Copy",
+  "s91_dm.unsent.me": "You unsent a message",
+  "s91_dm.unsent.them": "{name} unsent a message",
+  "s91_dm.unsend.failed": "Couldn't unsend"
 }

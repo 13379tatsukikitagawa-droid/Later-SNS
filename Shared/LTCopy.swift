@@ -721,6 +721,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s92_today.none": "今日はまだ撮っていない",
         "s92_today.open.a11y": "{name}の今日の写真を見る",
         "s92_today.shoot": "撮る",
+        "s91_dm.unsend": "送信を取り消す",
+        "s91_dm.copy": "コピー",
+        "s91_dm.unsent.me": "送信を取り消しました",
+        "s91_dm.unsent.them": "{name}が送信を取り消しました",
+        "s91_dm.unsend.failed": "取り消せませんでした",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1441,6 +1446,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s92_today.none": "No photo yet today",
         "s92_today.open.a11y": "See {name}'s photo today",
         "s92_today.shoot": "Shoot",
+        "s91_dm.unsend": "Unsend",
+        "s91_dm.copy": "Copy",
+        "s91_dm.unsent.me": "You unsent a message",
+        "s91_dm.unsent.them": "{name} unsent a message",
+        "s91_dm.unsend.failed": "Couldn't unsend",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2915,6 +2925,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s92TodayOpenA11y(name: String) -> String { text("s92_today.open.a11y", ["name": name]) }
     /// 撮る
     static var s92TodayShoot: String { text("s92_today.shoot") }
+    /// 送信を取り消す
+    static var s91DmUnsend: String { text("s91_dm.unsend") }
+    /// コピー
+    static var s91DmCopy: String { text("s91_dm.copy") }
+    /// 送信を取り消しました
+    static var s91DmUnsentMe: String { text("s91_dm.unsent.me") }
+    /// {name}が送信を取り消しました
+    static func s91DmUnsentThem(name: String) -> String { text("s91_dm.unsent.them", ["name": name]) }
+    /// 取り消せませんでした
+    static var s91DmUnsendFailed: String { text("s91_dm.unsend.failed") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

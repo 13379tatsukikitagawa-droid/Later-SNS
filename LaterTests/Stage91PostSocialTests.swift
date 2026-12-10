@@ -8,7 +8,7 @@ private enum Stage91Source {
     static func text(_ path: String) -> String { (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? "" }
 }
 
-/// 段階91:投稿の 右下の 列(チャットで送る ・ コメント ・ シール)・ レコード ・ 長押しで 大きく ・ スクロールの 直し ・ 動画の 音
+/// 段階91:投稿の 右下の 列(チャットで送る ・ コメント ・ シール)・ レコード ・ 長押しで 大きく ・ スクロールの 直し ・ 動画の 音 ・ 送信取り消し
 @MainActor
 struct Stage91PostSocialTests {
     // MARK: シール
@@ -48,13 +48,36 @@ struct Stage91PostSocialTests {
         #expect(PostSocialRulesV91.clean(String(repeating: "あ", count: 301)) == nil)
     }
 
-    // MARK: チャットで 送った 投稿
+    // MARK: チャットで 送った 投稿 ・ 取り消し
 
     @Test func dmPostRefDecodesVisibleAndUnavailable() throws {
         let ok = try JSONDecoder().decode(DirectMessages.PostRef.self, from: Data(#"{"shotId":"s1","ownerUid":"u","ownerName":"れな","url":"https://x/y","kind":"photo"}"#.utf8))
         #expect(ok.visible)
         let gone = try JSONDecoder().decode(DirectMessages.PostRef.self, from: Data(#"{"shotId":"s1","unavailable":true}"#.utf8))
         #expect(!gone.visible)
+    }
+
+    @Test func unsentMarkerReplacesTheMessageAndBecomesASystemLine() {
+        let t = Date(timeIntervalSinceNow: -60)
+        let old: [DirectMessages.Message] = [.init(id: "m1", senderID: "rena", text: "まちがい", createdAt: t),
+                                             .init(id: "m2", senderID: DirectMessages.selfID, text: "ok", createdAt: t.addingTimeInterval(5))]
+        // 前に 読んだ 1通の 取り消し(時刻 なしの 印)
+        let merged = DirectMessages.merge(old, [.init(id: "m1", senderID: "rena", text: "", createdAt: .distantPast, unsent: true),
+                                                .init(id: "zz", senderID: "rena", text: "", createdAt: .distantPast, unsent: true)])
+        #expect(merged.count == 2, "知らない id の 印は 足さない")
+        let m1 = try! #require(merged.first { $0.id == "m1" })
+        #expect(m1.unsent && m1.text.isEmpty && m1.createdAt == t, "時刻は のこし 中身は 消す")
+        let chat = DirectMessageRules.chatMessages(merged + [old[1].unsentCopy().with(id: "m3")], friendName: "れな")
+        #expect(chat.first { $0.id == "m1" }?.kind == .system)
+        #expect(chat.first { $0.id == "m1" }?.text == LTCopy.s91DmUnsentThem(name: "れな"))
+        #expect(chat.first { $0.id == "m3" }?.text == LTCopy.s91DmUnsentMe)
+        #expect(chat.first { $0.id == "m2" }?.kind == .text)
+    }
+
+    @Test func unsendCopyIsPlain() {
+        #expect(LTCopy.s91DmUnsend == "送信を取り消す")
+        #expect(LTCopy.s91DmUnsentMe == "送信を取り消しました")
+        #expect(LTCopy.s91DmUnsentThem(name: "あや") == "あやが送信を取り消しました")
     }
 
     // MARK: 元の 不具合(コードで 確かめる)
@@ -87,3 +110,6 @@ struct Stage91PostSocialTests {
     }
 }
 
+private extension DirectMessages.Message {
+    func with(id: String) -> DirectMessages.Message { .init(id: id, senderID: senderID, text: text, createdAt: createdAt, stamp: stamp, unsent: unsent) }
+}
