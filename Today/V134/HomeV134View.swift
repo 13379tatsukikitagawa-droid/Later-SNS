@@ -363,8 +363,8 @@ struct HomeV134View: View {
                                  onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p }).padding(.top, 14)
                     }
                 }
-                // 段階55:まだの 人は 大きな ぼかしの 板を 並べず、顔の 1列に たたむ
-                if !pending.isEmpty { pendingRow.padding(.top, 28) }
+                // 段階86:まだの 人は 写真だけ かくした カード(時刻 ・ タグ ・ 場所 ・ 曲は 見える)
+                if !pending.isEmpty { pendingSection.padding(.top, 28) }
                 // 段階47:友だちの 下に フォロー中の 公開垢の 写真(返信 ・ #で返す なし ・ 長押し / … で 報告 ・ ブロック ・ フォローをやめる)
                 if !followedVisible.isEmpty {
                     FollowedSectionHeadS47().padding(.horizontal, LTSpacing.gutter).padding(.top, 34)
@@ -515,44 +515,25 @@ struct HomeV134View: View {
 
     private var firstDate: Date? { published.first?.photos.first?.captured ?? input.mine.first?.captured }
 
-    /// 段階55:まだ ひらいて いない 人は 顔の 1列(鍵の 印)。押すと その 人の プロフィール。
-    /// ミュート ・ 報告 ・ ブロックは 長押し(と 読み上げの 操作)で 前と 同じ ように 使える
-    private var pendingRow: some View {
-        VStack(alignment: .leading, spacing: LTSpacing.m) {
+    /// 段階86(段階55 の 顔の 1列を 上書き):まだ ひらいて いない 人は のせた 投稿と 同じ 形の カード。
+    /// 写真だけ ぼかし + 鍵、時刻 ・ タグ ・ 場所 ・ 曲は 見せる。ミュート ・ 報告 ・ ブロックは 「…」と 読み上げの 操作
+    private var pendingSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(LTCopy.s55PendingTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, LTSpacing.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    ForEach(pending) { p in pendingFace(p) }
-                }.padding(.horizontal, LTSpacing.gutter)
+            ForEach(pending) { p in
+                LockedPostV86(post: p, onLockedTap: { lockedTap(p) }, onMute: { mute(p) }, onReport: { reporting = p }, onBlock: { blocking = p })
+                    .padding(.top, 14)
             }
         }
     }
 
-    private func pendingFace(_ p: YesterdayV64Input.Post) -> some View {
-        Button { openProfile(p.friendID) } label: {
-            VStack(spacing: 6) {
-                LTAvatar(name: p.name, id: p.friendID, image: p.avatar, size: 48, ring: .pending)
-                    .saturation(0.6)
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "lock.fill").font(LTFont.fixed(9, weight: .bold)).foregroundStyle(LTColor.ink)
-                            .frame(width: 20, height: 20).background(LTColor.bg, in: Circle())
-                            .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
-                    }
-                Text(p.name).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(1).frame(width: 60)
-            }
-        }
-        .buttonStyle(.lt(.icon))
-        .disabled(p.friendID.isEmpty)
-        .contextMenu {
-            Button { mute(p) } label: { Label("ミュート", systemImage: "speaker.slash") }
-            PostMenuItemsS47(onReport: { reporting = p }, onBlock: { blocking = p }, onUnfollow: nil)
-        }
-        .accessibilityLabel(LTCopy.s55PendingA11y(name: p.name))
-        .accessibilityAction(named: "ミュート") { mute(p) }
-        .accessibilityAction(named: "この投稿を報告") { reporting = p }
-        .accessibilityAction(named: "ブロック") { blocking = p }
+    /// まだの 写真を 押した:叱らない(knock 1回)+ ひらく 条件の 1行
+    private func lockedTap(_ p: YesterdayV64Input.Post) {
+        let line = LTCopy.s86LockedToast(name: p.name)
+        NotYetV171.touch(condition: line)
+        actions.toast(line)
     }
 
     private var endMark: some View {

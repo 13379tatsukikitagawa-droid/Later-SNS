@@ -4,11 +4,11 @@ import type { AppEnv, Env } from "../types.ts";
 import { iso, uuid } from "../types.ts";
 import { addDays, at, dayOf, isShootingWindow } from "../clock.ts";
 import { body, clean, err, tagsSchema } from "../util.ts";
-import { canSeeShotBlur, canSeeShotFull, canSeeShotPublic, areFriends, isPublicAccount, publicAccountSql, type ShotRow } from "../policy.ts";
+import { canSeeShotLocked, canSeeShotFull, canSeeShotPublic, areFriends, isPublicAccount, publicAccountSql, type ShotRow } from "../policy.ts";
 import { hit } from "../limits.ts";
 import { maxAdultBirthYear } from "../safety.ts";
 import { signedUrl } from "../signing.ts";
-import { hasExif, isJpeg } from "../exif.ts";
+import { hasExif, isJpeg, jpegSize } from "../exif.ts";
 import { hasMp4Location, isMp4 } from "../mp4.ts";
 import { userCard, userCardFor, userRow } from "../profile.ts";
 import { publicShotJson } from "../public.ts";
@@ -17,6 +17,8 @@ export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
 const DAILY_MAX = 3;
 const KEEP_MS = 365 * 86_400_000;
+/** 段階86:「まだ」の ぼかしの 絵の 一番 長い 辺(アプリは 24×32 を 送る)。これより 大きい 絵は 受けとらない(写真が もれない ように) */
+export const BLUR_MAX_SIDE = 32;
 /** 動画の 上限(720×960 ・ 約3.5Mbps ・ 10秒 約4.5MB に 余裕) */
 export const VIDEO_MAX_BYTES = 6_000_000;
 
@@ -77,6 +79,7 @@ async function upload(c: any, which: "full" | "blur") {
   if (buf.length > (which === "full" ? 4_000_000 : 16_000)) return err(c, 413, "too_large");
   if (!isJpeg(buf)) return err(c, 400, "bad_type");
   if (hasExif(buf)) return err(c, 400, "exif_not_allowed");                      // 位置情報が まざらない ように
+  if (which === "blur") { const d = jpegSize(buf); if (d && Math.max(d.w, d.h) > BLUR_MAX_SIDE) return err(c, 413, "too_large"); }   // 段階86:友だちに 先に 見せる 絵は 小さい ものだけ
   const key = `shots/${me}/${s.id}/${which}.jpg`;
   await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
   await c.env.DB.prepare(`UPDATE shots SET ${which}_key = ?2 WHERE id = ?1`).bind(s.id, key).run();
@@ -247,7 +250,7 @@ shotRoutes.get("/feed", async (c) => {
   const mine = (await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, yday).all<any>()).results ?? [];
   const posted = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state = 'posted' AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC LIMIT 31 OFFSET ?4`)
     .bind(me, yday, iso(at(today, "00:00", tz)), offset).all<any>()).results ?? [];
-  const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') AND s.blur_key IS NOT NULL ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
+  const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
     .bind(me, yday, offset).all<any>()).results ?? [];
 
   const owners = new Map<string, any>();
@@ -260,11 +263,12 @@ shotRoutes.get("/feed", async (c) => {
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
-    if (!(await canSeeShotBlur(c.env, me, s, now))) continue;
-    // まだの 人:場所・ぼかしだけ。撮った 時刻は 返さない。
-    // F-C-05:タグは 画面に 出さない(「まだ」の 板は 名前と 場所 ・ きのうの 画面は ぼかしと 場所)ので 送らない
-    // 動画でも ぼかしの 間は 動画の URL を 出さない(▶ の 印の ため kind ・ 秒数 だけ)
-    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: await url(c.env, s.blur_key, now), place: s.place_label, ...(await videoFields(c.env, s, false, now)) });
+    if (!(await canSeeShotLocked(c.env, me, s, now))) continue;
+    // 段階86(F-C-05 を 上書き):まだの 1枚は BeReal の ように 写真だけ かくし、撮った 時刻 ・ タグ ・ 場所 ・ 曲は 先に 見せる。
+    // 写真は 32px 以下の ぼかしの 絵(blurUrl)だけ。本物の url ・ 動画の URL は ひらく まで 出さない(▶ の 印の ため kind ・ 秒数 だけ)。
+    // ぼかしが まだ 無い 1枚は blurUrl = null(アプリは 色の グラデーション)
+    pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: s.blur_key ? await url(c.env, s.blur_key, now) : null, takenAt: s.taken_at,
+      tags: JSON.parse(s.tags_json ?? "[]"), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null, ...(await videoFields(c.env, s, false, now)) });
   }
   const more = posted.length > 30 || pending.length > 30;
   const out: Record<string, unknown> = { me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };

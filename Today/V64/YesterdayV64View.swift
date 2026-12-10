@@ -18,7 +18,9 @@ struct YesterdayV64Input {
         /// 段階40:動画(サーバーの videoUrl ・ 端末の ファイル ・ CloudKit)。nil = 写真。絵(image / imageKey)は ポスター
         var video: ShotVideoSource? = nil
         /// 段階70:撮った 場所(友だちの 写真は サーバーの place ・ 公開垢は いつも nil)
-        var place: String? = nil }
+        var place: String? = nil
+        /// 段階86:まだの 1枚の タグ(全部 ・ かくした カードに 出す)
+        var tags: [String] = [] }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
@@ -35,6 +37,9 @@ struct YesterdayV64Input {
         var blur: UIImage? = nil
         /// 段階47:フォロー中の 公開垢の 投稿(友だちでは ない ・ #で返す ・ 返信は 出さない)
         var followed = false
+        /// 段階86:まだ ひらいて いない 1枚(新しい 順 ・ 3枚まで)。写真は 32px の ぼかし(image)か なし(色の グラデーション)。
+        /// 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(BeReal の ように 写真だけ かくす)。photos には 入れない(のせた 写真 だけ)
+        var locked: [Photo] = []
     }
     struct Notice: Identifiable {
         enum Kind { case person, lattag }

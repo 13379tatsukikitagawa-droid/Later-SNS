@@ -331,10 +331,11 @@ nonisolated struct FeedDTO: Codable, Sendable {
         /// 段階70:撮った 時に えらんだ 1曲(サーバーの song ・ 無ければ nil)
         var song: Song? = nil }
     struct Song: Codable, Sendable { let id: String?; let title: String?; let artist: String? }
-    /// まだ のせて いない 友だち:ぼかしと 場所だけ(F-C-05:タグは サーバーが 送らない)
+    /// まだ のせて いない 友だち:写真は ぼかし(32px 以下)だけ。段階86:撮った 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(古い サーバーは 送らない → nil)
     struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
         /// 段階40:動画か(videoUrl は ぼかしの 間 いつも null ・ 古い サーバーは 送らない)
-        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil }
+        var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil
+        var takenAt: String? = nil; var tags: [String]? = nil; var song: Song? = nil }
     var lights_off: Bool?
     var posted: [Posted]?
     var pending: [Pending]?
@@ -382,11 +383,28 @@ nonisolated enum FeedBuilder {
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
-        var seen = Set(order)
+        // 段階86:まだの 人も 1人 = 1つの カード(新しい 順に 3枚まで)。写真は ぼかし だけ、時刻 ・ タグ ・ 場所 ・ 曲は 見せる
+        let posted = Set(order)
+        var pendingOrder: [String] = []
+        var pendingBy: [String: [FeedDTO.Pending]] = [:]
         for s in f.pending ?? [] {
-            guard let o = s.owner, seen.insert(o.uid).inserted else { continue }
-            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: s.place ?? "", when: String(localized: "きのう"), photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
-            post.blur = image(blurKey(s.id))
+            guard let o = s.owner, !posted.contains(o.uid) else { continue }
+            if pendingBy[o.uid] == nil { pendingOrder.append(o.uid) }
+            pendingBy[o.uid, default: []].append(s)
+        }
+        for uid in pendingOrder {
+            let list = (pendingBy[uid] ?? []).sorted { (jst($0.takenAt).0 ?? .distantPast) > (jst($1.takenAt).0 ?? .distantPast) }
+            guard let first = list.first, let o = first.owner else { continue }
+            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: first.place ?? "", when: String(localized: "きのう"), photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
+            post.blur = image(blurKey(first.id))
+            post.locked = list.prefix(3).map { s in
+                let (d, t) = jst(s.takenAt)
+                let tags = (s.tags ?? []).filter { !$0.isEmpty }
+                var p = YesterdayV64Input.Photo(id: s.id, image: image(blurKey(s.id)), time: t, tag: tags.first, music: music(s.song), captured: d, opened: false,
+                                               place: s.place.flatMap { $0.isEmpty ? nil : $0 })
+                p.tags = tags
+                return p
+            }
             out.append(post)
         }
         return out

@@ -85,11 +85,11 @@ test("permissions: friend sees posted url; non-friend and blocked do not; pendin
   const s = await shoot(h, "a", 1, jst(D1, "10:00")); await shoot(h, "a", 2, jst(D1, "11:00"));
   // 9:00 前は ぼかしも 出ない(Friend の フィードは 消灯)
   assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "b", now: jst(D2, "08:00") }))).lights_off, true);
-  // 9:00 以降・まだ のせて いない → pending(ぼかしだけ・撮った 時刻なし)
+  // 9:00 以降・まだ のせて いない → pending(写真は ぼかしだけ)
   const f1 = await J(await call(h, "GET", "/v1/feed", { uid: "b", now: jst(D2, "09:30") }));
   assert.equal(f1.pending.length, 2); assert.equal(f1.posted.length, 0);
-  assert.equal("takenAt" in f1.pending[0], false);
-  assert.ok(f1.pending[0].blurUrl); assert.equal("tags" in f1.pending[0], false); assert.equal(f1.pending[0].place, "目黒区");   // F-C-05:タグは 送らない
+  assert.equal(f1.pending[0].takenAt, jst(D1, "10:00").toISOString());              // 段階86:時刻 ・ タグは 先に 見せる(写真は ぼかし だけ)
+  assert.ok(f1.pending[0].blurUrl); assert.ok(Array.isArray(f1.pending[0].tags)); assert.equal("url" in f1.pending[0], false); assert.equal(f1.pending[0].place, "目黒区");
   // a が ひらいて のせる
   await shoot(h, "a", 3, jst(D2, "10:00"));
   const op = await J(await call(h, "POST", "/v1/shots/open", { uid: "a", now: jst(D2, "10:01") }));

@@ -12,7 +12,12 @@
         "tags": []
       },
       "blurUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvYmx1ci5qcGc?e=1796170800&s=signature",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "tags": [
+        "夜"
+      ],
       "place": "目黒区",
+      "song": null,
       "kind": "video",
       "durationMs": 7000,
       "videoUrl": null

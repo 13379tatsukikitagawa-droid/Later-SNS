@@ -33,7 +33,12 @@
         ]
       },
       "blurUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX2UyZV9hLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMS9ibHVyLmpwZw?e=1796171100&s=signature",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "tags": [
+        "夕焼け"
+      ],
       "place": "目黒区",
+      "song": null,
       "kind": "photo",
       "durationMs": null,
       "videoUrl": null

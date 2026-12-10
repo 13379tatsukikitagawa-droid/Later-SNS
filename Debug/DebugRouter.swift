@@ -240,6 +240,20 @@ extension SampleData {
         return (0..<min(3, count)).map { HomeV64Face(id: "f\($0)", initial: ["あ", "ケ", "ゆ"][$0], color: colors[$0], image: photo(["d", "c", "b"][$0])) }
     }
 
+    /// 段階86:まだ ひらいて いない 人の 見本(写真は ぼかしの 絵 だけ ・ nil = 色の グラデーション)。時刻は きのうの hour 時
+    static func lockedSample(id: String, name: String, avatar: UIImage?, shots: [(String, UIImage?, Int, [String], MusicPick?, String?)]) -> YesterdayV64Input.Post {
+        var post = YesterdayV64Input.Post(id: id, name: name, avatar: avatar, photos: [], caption: nil, published: false, friendID: id)
+        let yday = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        post.locked = shots.map { s in
+            let small = s.1.map { img in UIGraphicsImageRenderer(size: CGSize(width: 24, height: 32)).image { _ in img.draw(in: CGRect(x: 0, y: 0, width: 24, height: 32)) } }   // 本番と 同じ 24×32
+            var p = YesterdayV64Input.Photo(id: "\(id)-\(s.0)", image: small, time: "", tag: s.3.first, music: s.4,
+                                           captured: Calendar.current.date(bySettingHour: s.2, minute: 5, second: 0, of: yday), opened: false, place: s.5)
+            p.tags = s.3
+            return p
+        }
+        return post
+    }
+
     /// 見本の 写真の かわり(ぼかして 使う 色の 面)
     static func blurryPhoto(seed: Int) -> UIImage {
         let size = CGSize(width: 260, height: 356)
@@ -287,9 +301,10 @@ struct YesterdayV64Preview: View {
         y.posts = [
             .init(id: "rena", name: "れな", avatar: ph("d"), place: "鎌倉市", when: "きのう 17:00", photos: [.init(id: "r1", image: ph("a"), time: "17:00", tag: "夕焼け"), .init(id: "r2", image: ph("b"), time: "13:10", tag: "おやつ"), .init(id: "r3", image: ph("c"), time: "09:30", tag: "電車")], caption: nil, reactors: rx, friendID: "rena"),
             .init(id: "aya", name: "あや", avatar: ph("a"), place: "横浜市", when: "きのう 18:05", photos: [.init(id: "a1", image: ph("e"), time: "18:05", tag: "おやつ"), .init(id: "a2", image: ph("f"), time: "12:40", tag: "教室"), .init(id: "a3", image: ph("a"), time: "17:30", tag: "夕焼け")], caption: "この 自販機 すき", reactors: [ph("d"), ph("a"), ph("e")], friendID: "aya"),
-            .init(id: "hina", name: "ひなた", avatar: ph("b"), photos: [.init(id: "h1", image: ph("f"), time: "", tag: nil)], caption: nil, published: false, friendID: "hina"),
+            SampleData.lockedSample(id: "hina", name: "ひなた", avatar: ph("b"), shots: [("h1", ph("f") ?? SampleData.blurryPhoto(seed: 1), 21, ["夜のさんぽ", "月"], MusicPick(title: "Lemon", artist: "米津玄師", artworkURL: nil, link: nil, service: .apple, songID: nil), "目黒区"),
+                                                                     ("h2", ph("c") ?? SampleData.blurryPhoto(seed: 0), 13, ["おやつ"], nil, nil)]),
             .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "きのう 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
-            .init(id: "yui", name: "ゆい", avatar: ph("e"), photos: [.init(id: "y1", image: ph("a"), time: "", tag: nil)], caption: nil, published: false, friendID: "yui"),
+            SampleData.lockedSample(id: "yui", name: "ゆい", avatar: ph("e"), shots: [("y1", nil, 18, ["帰り道"], MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil), "渋谷区")]),
         ]
         // 段階56:ストーリーの 読みこみの 確認(`-debugStoryPhotos keyOnly` = キー だけで 絵が 来ない ・ `none` = 絵も キーも ない)
         switch d.string(forKey: "debugStoryPhotos") ?? "" {

@@ -85,9 +85,12 @@ export async function dropFollowsBetween(env: Env, a: string, b: string): Promis
   await env.DB.prepare("DELETE FROM follows WHERE (follower = ?1 AND followee = ?2) OR (follower = ?2 AND followee = ?1)").bind(a, b).run();
 }
 
-/** ぼかし(Friend の「まだ」表示)。Friend かつ sealed / opened かつ 9:00 以降 かつ 24:00 まえ */
-export async function canSeeShotBlur(env: Env, viewer: string, s: ShotRow, now: Date): Promise<boolean> {
-  if (!s.blur_key || viewer === s.owner_uid) return false;
+/**
+ * 段階86:まだ ひらいて いない 友だちの 1枚を「かくした カード」(時刻 ・ タグ ・ 場所 ・ 曲 + 32px 以下の ぼかし)と して 見せて よいか。
+ * Friend かつ sealed / opened かつ 9:00 以降 かつ 24:00 まえ。ぼかしの 絵が まだ 無くても よい(本物の 写真は ひらく まで 出さない)
+ */
+export async function canSeeShotLocked(env: Env, viewer: string, s: ShotRow, now: Date): Promise<boolean> {
+  if (viewer === s.owner_uid) return false;
   if (s.state !== "sealed" && s.state !== "opened") return false;
   if (!(now >= new Date(s.unlock_at) && now < new Date(s.open_until))) return false;
   return (await areFriends(env, viewer, s.owner_uid)) && !(await isBlockedEither(env, viewer, s.owner_uid));

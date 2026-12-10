@@ -1,6 +1,26 @@
 // JPEG の 中の Exif(APP1 "Exif")を 見つける。位置情報が まざらない ように、あったら 断る。
 export function isJpeg(b: Uint8Array): boolean { return b.length > 4 && b[0] === 0xff && b[1] === 0xd8; }
 
+/**
+ * 段階86:JPEG の 縦横(SOF の 値)。見つからなければ null(SOF の ない JPEG は 絵に ならない)。
+ * 「まだ」の ぼかしの 絵が 小さい(32px 以下)ことを サーバーで 確かめる ため
+ */
+export function jpegSize(b: Uint8Array): { w: number; h: number } | null {
+  if (!isJpeg(b)) return null;
+  let i = 2;
+  while (i + 8 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; }
+    if (m === 0xda || m === 0xd9) return null;
+    const len = (b[i + 2] << 8) | b[i + 3];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+    if (len < 2) return null;
+    i += 2 + len;
+  }
+  return null;
+}
+
 export function hasExif(b: Uint8Array): boolean {
   let i = 2;
   while (i + 4 < b.length) {

@@ -33,7 +33,7 @@ test("testbot を 作る → Friend に なる → 写真を のせる → feed 
   const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: day }));
   assert.equal(f.posted.length, 1); assert.equal(f.posted[0].owner.handle, "testbot"); assert.deepEqual(f.posted[0].tags, ["雨"]);
   assert.match(f.posted[0].url, /\/m\//);
-  assert.equal(f.pending.length, 1); assert.equal(f.pending[0].takenAt, undefined);   // まだの人は 撮った 時刻を 返さない
+  assert.equal(f.pending.length, 1); assert.ok(f.pending[0].takenAt); assert.equal(f.pending[0].url, undefined);   // 段階86:時刻は 見せる ・ 写真の url は 出さない
   const img = await call(h, "GET", new URL(f.posted[0].url).pathname + new URL(f.posted[0].url).search);
   assert.equal(img.status, 200);
 });

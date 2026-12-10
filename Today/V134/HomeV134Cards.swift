@@ -238,18 +238,152 @@ struct PostV134: View {
         return V64Images.blurred(key: "postLocked-\(id)", source: img, maxPixel: 96, radius: side * 0.049 * pixelScale, saturation: 0.6)
     }
 
-    private var chips: some View {
+    private var chips: some View { PostChipsV134(tags: photo.tag.map { [$0] } ?? [], music: photo.music) }
+}
+
+/// 写真の 下の タグ ・ 曲(のせた 投稿 と 段階86 の かくした カード で 同じ 形)
+struct PostChipsV134: View {
+    var tags: [String]
+    var music: MusicPick?
+
+    var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                if let t = photo.tag { TagChip(text: t) }
-                if let m = photo.music {
+                ForEach(Array(tags.enumerated()), id: \.offset) { _, t in TagChip(text: t) }
+                if let m = music {
                     HStack(spacing: 7) {
                         RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.tagPink, Color(hex6: 0x7F5BFF)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 22, height: 22)
-                        Text(m.artist.isEmpty ? m.title : "\(m.title) — \(m.artist)").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                        Text(Self.musicLine(m)).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
                     }.padding(.horizontal, 8).frame(minHeight: 32).background(Color.white.opacity(0.07), in: Capsule())
                 }
             }
         }
+    }
+
+    static func musicLine(_ m: MusicPick) -> String { m.artist.isEmpty ? m.title : "\(m.title) — \(m.artist)" }
+}
+
+/// 段階86:まだ ひらいて いない 友だちの 1枚(BeReal の ように 写真だけ かくす)。
+/// 形は のせた 投稿(PostV134)と 同じ:アイコン + 名前 + 「14:05に撮った · 目黒区」/ 3:4 の 写真の 枠 / タグ ・ 曲。
+/// 写真は サーバーの 32px の ぼかしを 1回 だけ もっと ぼかして 引きのばす(毎コマ ぼかさない ・ 半径を 動かさない)。
+/// ぼかしが 無い 1枚は 人の 色の グラデーション。写真の 上に 鍵 +「◯◯が撮るとひらく」。返信 ・ #で返す は 出さない
+struct LockedPostV86: View {
+    var post: YesterdayV64Input.Post
+    /// 写真を 押した(めくれない 時):ひらく 条件を 知らせる
+    var onLockedTap: () -> Void
+    var onMute: () -> Void = {}
+    var onReport: () -> Void = {}
+    var onBlock: () -> Void = {}
+    @State private var index = 0
+    @State private var cardWidth: CGFloat = 0
+    @State private var lift = 0
+
+    private var photo: YesterdayV64Input.Photo? { post.locked.isEmpty ? nil : post.locked[min(index, post.locked.count - 1)] }
+
+    /// 「14:05に撮った · 目黒区」(どちらか 無ければ ある 方 だけ)
+    static func shotLine(_ p: YesterdayV64Input.Photo?, postPlace: String) -> String? {
+        let place = p?.place ?? (postPlace.isEmpty ? nil : postPlace)
+        let parts = [p?.captured.map { String(localized: "\(HomeV134Rules.clock($0))に撮った") }, place].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// 読み上げの 値:時刻 ・ 場所 、タグ 、曲 、ひらく 条件
+    static func spokenValue(_ p: YesterdayV64Input.Photo?, post: YesterdayV64Input.Post) -> String {
+        var parts: [String] = []
+        if let l = shotLine(p, postPlace: post.place) { parts.append(l) }
+        if let p, !p.tags.isEmpty { parts.append(p.tags.map { "#\($0)" }.joined(separator: " ")) }
+        if let m = p?.music { parts.append(PostChipsV134.musicLine(m)) }
+        parts.append(LTCopy.s86LockedBadge(name: post.name))
+        return parts.joined(separator: "。")
+    }
+
+    /// 32px の ぼかしを 1回 だけ 強く ぼかした 絵(キャッシュ)。長い辺の 12% の 半径 + 彩度 0.7(顔 ・ 字が 読めない)
+    static func plate(id: String, _ img: UIImage) -> UIImage {
+        let side = max(1, max(img.size.width, img.size.height))
+        let pixelScale = UIGraphicsImageRendererFormat.preferred().scale
+        return V64Images.blurred(key: "lockedCard-\(id)", source: img, maxPixel: 96, radius: side * 0.12 * pixelScale, saturation: 0.7)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                LTAvatar(name: post.name, id: post.friendID, image: post.avatar, size: 36)
+                    .frame(width: 44, height: 44).opensProfile(post.friendID)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(post.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    if let line = Self.shotLine(photo, postPlace: post.place) {
+                        Text(line).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    }
+                }.opensProfile(post.friendID)
+                Spacer()
+                PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
+            }.padding(.leading, LTSpacing.gutter - 4).padding(.trailing, 2)
+            photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
+            if let p = photo, !p.tags.isEmpty || p.music != nil {
+                PostChipsV134(tags: p.tags, music: p.music).padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
+            }
+        }
+        .id("locked-\(post.id)")
+        .padding(.bottom, 8)
+    }
+
+    private var photoView: some View {
+        ZStack {
+            LTColor.surface2
+            if let p = photo, let img = p.image {
+                Image(uiImage: Self.plate(id: p.id, img)).resizable().scaledToFill()
+            } else {
+                // ぼかしが まだ 無い 1枚:人の 色の グラデーション(写真の 中身は 何も 出さない)
+                LinearGradient(colors: [LTAvatarRules.color(for: LTAvatarRules.key(name: post.name, id: post.friendID)).opacity(0.55), LTColor.surface2],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+            Color.black.opacity(0.22)
+            VStack(spacing: 10) {
+                Image(systemName: "lock.fill").font(LTFont.fixed(24, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 14).frame(minHeight: 32).background(Color.black.opacity(0.35), in: Capsule())
+            }
+            .padding(.horizontal, LTSpacing.m)
+            .notYetLift(trigger: lift)
+        }
+        .aspectRatio(3.0 / 4.0, contentMode: .fit)
+        .overlay(alignment: .top) {
+            if post.locked.count > 1 {
+                HStack(spacing: 5) {
+                    ForEach(0..<post.locked.count, id: \.self) { i in Capsule().fill(i <= index ? Color.white : Color.white.opacity(0.35)).frame(height: 3) }
+                }.padding(.horizontal, 12).padding(.top, 10)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
+        .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
+        .onTapGesture { location in
+            // 2枚 以上は 左 40% ・ 右 60% で めくる(PostV134 と 同じ)。めくれない 時は ひらく 条件を 知らせる
+            if !step(location.x < cardWidth * 0.4 ? -1 : 1) { lift += 1; onLockedTap() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("post.locked")
+        .accessibilityLabel(LTCopy.s86LockedA11y(name: post.name))
+        .accessibilityValue(Self.spokenValue(photo, post: post))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { lift += 1; onLockedTap() }
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: _ = step(1)
+            case .decrement: _ = step(-1)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// 前後に めくる(はしでは 止まる)。めくれたら true
+    private func step(_ d: Int) -> Bool {
+        guard post.locked.count > 1 else { return false }
+        let next = min(post.locked.count - 1, max(0, index + d))
+        guard next != index else { return false }
+        LTHaptics.play(.select); index = next
+        return true
     }
 }
 

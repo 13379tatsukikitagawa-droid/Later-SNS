@@ -125,8 +125,8 @@ test("友だちの 写真が 共有されて 見られる まで(ローカルの
     assert.equal(p.owner.uid, A);
     assert.equal(p.place, "目黒区");
     assert.equal(p.url, undefined, "フルの URL は ない");
-    assert.equal(p.tags, undefined, "「まだ」には タグを 送らない(F-C-05)");
-    assert.equal(p.takenAt, undefined, "撮った 時刻も 送らない");
+    assert.deepEqual(p.tags, ["夕焼け"], "段階86:「まだ」の カードにも タグは 見せる(写真だけ かくす)");
+    assert.ok(p.takenAt, "段階86:撮った 時刻も 見せる");
     assert.ok(!JSON.stringify(f).includes(b64u(`shots/${A}/${aShot}/full.jpg`)), "フルの 画像の 鍵が どこにも ない");
     const blur = await media(p.blurUrl, now);
     assert.equal(blur.status, 200);
