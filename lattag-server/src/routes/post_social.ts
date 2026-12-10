@@ -6,7 +6,7 @@ import { body, clean, err } from "../util.ts";
 import type { Ctx } from "../util.ts";
 import { areFriends, canSeeShotFull, viewerInDaylight, type ShotRow } from "../policy.ts";
 import { hit } from "../limits.ts";
-import { notify, type PushKind } from "../push.ts";
+import { sendFriendPush, type PushKind } from "../push.ts";
 import { copy } from "../copy.ts";
 import { userRow } from "../profile.ts";
 import { signedUrl } from "../signing.ts";
@@ -84,23 +84,10 @@ export async function deletePostSocial(env: Env, shotWhere: string, ...args: unk
  */
 export async function notifyPostOwner(c: Ctx, s: ShotRow, kind: Extract<PushKind, "comment" | "sticker">, fromUid: string, text: string | null): Promise<void> {
   if (s.owner_uid === fromUid) return;
-  const job = (async () => {
-    try {
-      const now = new Date(), from = await userRow(c.env, fromUid);
-      const name = from?.display_name ?? copy("word.friend");
-      const avatar = from?.avatar_key ? await signedUrl(c.env.API_ORIGIN, c.env.MEDIA_SIGNING_SECRET, from.avatar_key, now) : null;
-      const t = Array.from((text ?? "").trim());
-      const bodyText = kind === "comment" ? copy("push.comment", { text: t.length > 120 ? t.slice(0, 119).join("") + "…" : t.join("") }) : copy("push.sticker");
-      const thread = `post.${s.id}`;
-      // 拡張が 読む 値:今の DM と 同じ senderName ・ senderAvatar と、共通の 形の lt.*(段階91 の 人の 通知)
-      await notify(c.env, s.owner_uid, kind, name, fromUid, now, { text: { title: name, body: bodyText }, threadId: thread, mutable: true,
-        data: { senderName: name, shotId: s.id, "lt.kind": kind, "lt.from": fromUid, "lt.name": name, "lt.thread": thread,
-          ...(avatar ? { senderAvatar: avatar, "lt.avatar": avatar } : {}) } });
-    } catch (e) { console.error(JSON.stringify({ r: "push_err", kind, msg: String((e as any)?.message ?? e).slice(0, 120) })); }
-  })();
-  let ctx: { waitUntil(p: Promise<unknown>): void } | null = null;
-  try { ctx = c.executionCtx; } catch { ctx = null; }
-  if (ctx) ctx.waitUntil(job); else await job;
+  const t = Array.from((text ?? "").trim());
+  const body = kind === "comment" ? copy("push.comment", { text: t.length > 120 ? t.slice(0, 119).join("") + "…" : t.join("") }) : copy("push.sticker");
+  // 共通の 人の 通知(顔 ・ 名前 ・ ブロック ・ ミュート ・ 設定の friend_post ・ 夜は sendFriendPush が 見る)。投稿ごとに まとめる
+  await sendFriendPush(c, s.owner_uid, { kind, fromUid, body, threadId: `post.${s.id}`, data: { shotId: s.id } });
 }
 
 // ---- コメント ----

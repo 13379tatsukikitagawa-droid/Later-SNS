@@ -52,7 +52,7 @@ test("コメント:友だちが 書ける ・ 見える 人 みんなに 見え�
   assert.equal(n.to, "A"); assert.equal(n.kind, "comment"); assert.equal(n.from, "B");
   assert.equal(n.note?.title, "Bさん"); assert.equal(n.note?.body, "コメント「この空すき」");
   assert.equal(n.note?.threadId, `post.${s}`); assert.equal(n.note?.mutable, true);
-  assert.equal(n.note?.data?.senderName, "Bさん"); assert.equal(n.note?.data?.shotId, s); assert.equal(n.note?.data?.["lt.kind"], "comment");
+  assert.equal(n.note?.data?.["lt.name"], "Bさん"); assert.equal(n.note?.data?.shotId, s); assert.equal(n.note?.data?.["lt.kind"], "comment");
   // C(A の 友だち)にも 見える ・ 持ち主も 見える
   const lc = await J(await call(h, "GET", `/v1/shots/${s}/comments`, { uid: "C", now: NOON }));
   assert.equal(lc.count, 1); assert.equal(lc.comments[0].mine, false); assert.equal(lc.comments[0].canDelete, false);
