@@ -652,5 +652,8 @@
   "s87_chat.empty.find": "友だちをさがす",
   "s87_chat.off": "チャットは今使えません",
   "s87_memories.open": "メモリーズ",
-  "s87_memories.months.a11y": "{month}の写真"
+  "s87_memories.months.a11y": "{month}の写真",
+  "s90_menu.a11y": "メニュー",
+  "s90_menu.open": "ひらいています",
+  "s90_menu.closed": "とじています"
 }

@@ -652,5 +652,8 @@
   "s87_chat.empty.find": "Find friends",
   "s87_chat.off": "Chat isn't available right now",
   "s87_memories.open": "Memories",
-  "s87_memories.months.a11y": "Photos from {month}"
+  "s87_memories.months.a11y": "Photos from {month}",
+  "s90_menu.a11y": "Menu",
+  "s90_menu.open": "Expanded",
+  "s90_menu.closed": "Collapsed"
 }

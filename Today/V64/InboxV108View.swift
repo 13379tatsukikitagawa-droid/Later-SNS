@@ -91,26 +91,32 @@ struct InboxV108View: View {
     }
     @State private var showChats = false
     @State private var showMemories = false
+    /// 段階90:右上の メニューが ひらいて いるか(`-debugInboxMenuOpen YES` で ひらいた まま 出す ・ 見本どり 用)
+    @State private var menuOpen: Bool = {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "debugInboxMenuOpen")
+        #else
+        return false
+        #endif
+    }()
 
     private var content: some View {
         VStack(spacing: 0) {
             // F-D-08:頭は Friends と 同じ 形(左に 大きな 題 ・ 右に 丸い ボタン)。段階57:丸は 共通の 部品(LTCircleButton ・ LTCloseButton)
-            // 段階87(BeReal / Apple の 形):上の 列 = 右に ガラスの カプセル［友だちをさがす | チャット | カレンダー］+ ×。題は その 下に 大きく(字と 重ねない)
+            // 段階90:右上は ガラスの 丸 1つ(LTGlassExpandMenu)+ ×。押すと 下へ［友だちをさがす ・ チャット ・ メモリーズ］が ひらく。題は 同じ 列に もどす
             HStack(spacing: 6) {
-                Spacer(minLength: 0)
-                // 段階82:Home の 上の バーと 同じ 大きさ(見た目 46 ・ 押せる 所 48)
-                LTGlassCapsuleIcons(items: [
-                    .init(id: "find", systemImage: "person.badge.plus", label: String(localized: "友だちをさがす")) { onOpenFriends() },
+                DisplayTitle(text: "Notifications", size: InboxRulesS90.titleSize).lineLimit(1).minimumScaleFactor(InboxRulesS90.titleMinScale)
+                Spacer(minLength: 8)
+                LTGlassExpandMenu(items: [
+                    .init(id: "find", systemImage: "person.badge.plus", label: LTCopy.s87ChatEmptyFind) { onOpenFriends() },
                     .init(id: "chats", systemImage: "bubble.left", label: LTCopy.s87ChatTitle, dot: DirectMessageInbox.shared.unreadCount > 0 || injectedChats?.isEmpty == false) { showChats = true },
                     .init(id: "memories", systemImage: "calendar", label: LTCopy.s87MemoriesOpen) { showMemories = true },
-                ], size: InboxRulesS82.topButton)
+                ], expanded: $menuOpen)
                 LTCloseButton(size: InboxRulesS82.topButton) { dismiss() }
                     .accessibilityIdentifier("inbox.close")
-            }.padding(.trailing, LTSpacing.gutter - 4).padding(.top, 8)
-            HStack {
-                DisplayTitle(text: "Notifications", size: 40).lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 0)
-            }.padding(.horizontal, LTSpacing.gutter).padding(.top, 2)
+            }
+            .padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 8)
+            .zIndex(2)                                             // 段階90:ひらいた 帯は 下の 一覧の 上に 重なる
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
@@ -157,14 +163,36 @@ struct InboxV108View: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) } }
             }
             }
+            // 段階90:メニューが ひらいて いる 間は 一覧に うすい 幕(不透明度 だけ ・ ぼかさない)。押すと とじる
+            .overlay { menuScrim }
         }
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
         .task { perm = await NotifPermission.current(); await load() }
+        #if DEBUG
+        .task {   // 段階90:`-debugInboxMenuOpen auto` = 1.5秒 あとに ひらく(動きの 見本どり 用)
+            guard UserDefaults.standard.string(forKey: "debugInboxMenuOpen") == "auto" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation(LTGlassExpandRules.animation(reduceMotion: reduceMotionS90)) { menuOpen = true }
+        }
+        #endif
         .onChange(of: scenePhase) { _, p in if p == .active { Task { perm = await NotifPermission.current() } } }
         .onReceive(NotificationCenter.default.publisher(for: ConnectivityMonitor.changed)) { n in     // F-G-04:電波が もどったら 取りなおす
             if loadFailed, n.userInfo?["online"] as? Bool ?? false { Task { await load() } }
         }
     }
+
+    private var menuScrim: some View {
+        LTColor.bg.opacity(menuOpen ? LTGlassExpandRules.scrim : 0)
+            .ignoresSafeArea(edges: .bottom)
+            .contentShape(Rectangle())
+            .allowsHitTesting(menuOpen)
+            .onTapGesture {
+                LTHaptics.play(.select)
+                withAnimation(LTGlassExpandRules.animation(reduceMotion: reduceMotionS90)) { menuOpen = false }
+            }
+            .accessibilityHidden(true)
+    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotionS90
 
     /// F-F-09:通知から 来た 相手の 申請の 行
     private var highlightID: String? {
@@ -631,5 +659,18 @@ enum InboxRulesS82 {
         let p = url.map { RosterCache.Person(uid: uid, handle: person.handle, name: person.name, avatarUrl: $0) } ?? person
         guard let raw = p.avatarUrl, let u = URL(string: raw) else { return nil }
         return await FeedImageCache.fetch(key: FriendFeedStore.avatarKey(p), url: u)
+    }
+}
+
+// MARK: - 段階90:お知らせの 頭(題 + ひらく メニュー + ×)
+
+/// 題は メニュー ・ × と 同じ 列。390pt の 画面で 0.85 より 小さく しない(テストで 幅を 見る)
+@MainActor
+enum InboxRulesS90 {
+    static let titleSize: CGFloat = 40
+    static let titleMinScale: CGFloat = 0.85
+    /// 題に 使える 幅(左の あき + 右の あき + 間 + メニューの 丸 + ×)
+    static func titleRoom(screenWidth: CGFloat) -> CGFloat {
+        screenWidth - LTSpacing.gutter - (LTSpacing.gutter - 4) - 8 - 6 * 2 - LTGlassExpandRules.hit - max(LTCircleButton.hitSize, InboxRulesS82.topButton)
     }
 }

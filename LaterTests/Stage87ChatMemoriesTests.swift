@@ -64,10 +64,10 @@ struct Stage87ChatMemoriesTests {
         #expect(LTGlassCapsuleRules.width(count: 1, size: 30) == LTSpacing.minTap + LTGlassCapsuleRules.inset * 2)
     }
 
-    @Test("入口:お知らせ = カプセル［さがす | チャット | カレンダー］+ × ・ プロフィール = カレンダー ・ Friends = 吹き出し ・ Memories は 1つの 画面")
+    @Test("入口:お知らせ = ひらく メニュー［さがす | チャット | メモリーズ］+ ×(段階90) ・ プロフィール = カレンダー ・ Friends = 吹き出し ・ Memories は 1つの 画面")
     func entries() throws {
         let inbox = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"))
-        #expect(inbox.contains("LTGlassCapsuleIcons(items:") && inbox.contains("ChatListS87View(") && inbox.contains("MemoriesS87Host()"))
+        #expect(inbox.contains("LTGlassExpandMenu(items:") && inbox.contains("ChatListS87View(") && inbox.contains("MemoriesS87Host()"))
         let profile = try #require(Stage57Source.code("Today/V134/ProfileV143.swift"))
         #expect(profile.contains("capsuleIcon(\"calendar\", LTCopy.s87MemoriesOpen") && profile.contains("MemoriesS87Host()"))
         #expect(!profile.contains("private var calendar: some View") && !profile.contains("private var sevenDays"))   // 前の Memories シートの 中身は のこさない

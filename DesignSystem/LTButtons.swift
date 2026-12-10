@@ -351,3 +351,181 @@ enum LTGlassCapsuleRules {
     /// カプセルの 幅(並べる 側が 字と 重ならない ように 見る)
     static func width(count: Int, size: CGFloat = size) -> CGFloat { CGFloat(count) * max(size, LTSpacing.minTap) + inset * 2 }
 }
+
+
+// MARK: - ひらく ガラスの メニュー(段階90)
+
+/// 段階90:右上の ガラスの 丸 1つ。押すと 下へ 名前つきの ガラスの 帯(アイコン + 短い 名前)が ひらく。
+/// iOS 26 = `GlassEffectContainer` + `.glassEffectID` で 丸から ガラスが 分かれて 出る(Liquid Glass の 形の 変化)。
+/// それ より 前 = `.ltGlass` の 帯が 丸の 下から 1つずつ 出る(scale ・ offset ・ opacity だけ)。
+/// 視差効果を減らす = うすく 出る だけ。ひらく / とじる = `select`(コツ)・ えらんだ 帯は ふつうの カチ(LTPressStyle)。
+/// ひらいた 帯は 下の 一覧に 重なって 出る(一覧を 押し下げない)。外を 押す ための 幕は 置く 側(LTGlassExpandRules.scrim)
+struct LTGlassExpandMenu: View {
+    struct Item: Identifiable {
+        let id: String
+        let systemImage: String
+        /// 帯の 字 ・ 読み上げの 名前(かならず)
+        let label: String
+        /// 赤い 点(未読 など)。とじて いる 時は 丸に 1つ 出す
+        var dot = false
+        var action: () -> Void
+    }
+
+    let items: [Item]
+    @Binding var expanded: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glassSpace
+
+    private typealias R = LTGlassExpandRules
+
+    var body: some View {
+        // 列の 中で 場所を とるのは 丸 1つ ぶん だけ。帯は その 下に はみ出して 重なる
+        Color.clear
+            .frame(width: R.hit, height: R.hit)
+            .overlay(alignment: .topTrailing) { menu.fixedSize() }
+            // 赤い 点は ガラスの 外に 置く(iOS 26 の ガラスの 下に かくれない ように)。丸の ふちに かかる 所
+            .overlay(alignment: .topTrailing) {
+                if R.showsToggleDot(items: items, expanded: expanded) {
+                    dot.padding(.top, R.dotInset).padding(.trailing, R.dotInset).allowsHitTesting(false).transition(.opacity)
+                }
+            }
+    }
+
+    @ViewBuilder private var menu: some View {
+        if #available(iOS 26.0, *), LGGlassMode.native {
+            GlassEffectContainer(spacing: R.gap) {
+                VStack(alignment: .trailing, spacing: R.gap) {
+                    toggle { face in
+                        face.glassEffect(.regular.interactive(), in: Circle()).glassEffectID("toggle", in: glassSpace)
+                    }
+                    if expanded {
+                        ForEach(items) { it in
+                            option(it) { pill in
+                                pill.glassEffect(.regular.interactive(), in: Capsule())
+                                    .glassEffectID(it.id, in: glassSpace)
+                                    .glassEffectTransition(reduceMotion ? .materialize : .matchedGeometry)
+                            }
+                        }
+                    }
+                }
+            }
+            .accessibilityAction(.escape) { close() }
+        } else {
+            VStack(alignment: .trailing, spacing: R.gap) {
+                toggle { face in face.ltGlass(in: Circle(), interactive: true) }
+                if expanded {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                        option(it) { pill in pill.ltGlass(in: Capsule(), interactive: true) }
+                            .transition(R.legacyTransition(index: i, reduceMotion: reduceMotion))
+                    }
+                }
+            }
+            .accessibilityAction(.escape) { close() }
+        }
+    }
+
+    // MARK: 丸(ひらく / とじる)
+
+    private func toggle<F: View>(@ViewBuilder glass: (AnyView) -> F) -> some View {
+        Button {
+            LTHaptics.play(.select)
+            withAnimation(R.animation(reduceMotion: reduceMotion)) { expanded.toggle() }
+        } label: {
+            glass(AnyView(
+                Image(systemName: "ellipsis")
+                    .font(LTFont.fixed(LTGlassCapsuleRules.icon(R.size), weight: .bold))
+                    .foregroundStyle(LTColor.ink)
+                    .rotationEffect(.degrees(expanded && !reduceMotion ? 90 : 0))
+                    .frame(width: R.size, height: R.size)
+            ))
+            .frame(width: R.hit, height: R.hit)
+            .contentShape(Circle())
+        }
+        .buttonStyle(LTPressStyle(.icon, haptic: nil))
+        .accessibilityLabel(LTCopy.s90MenuA11y)
+        .accessibilityValue(expanded ? LTCopy.s90MenuOpen : LTCopy.s90MenuClosed)
+        .accessibilityIdentifier("menu.toggle")
+    }
+
+    // MARK: 帯(アイコン + 名前)
+
+    private func option<F: View>(_ it: Item, @ViewBuilder glass: (AnyView) -> F) -> some View {
+        Button {
+            close()
+            it.action()
+        } label: {
+            glass(AnyView(
+                HStack(spacing: 10) {
+                    Text(it.label)
+                        .font(LTFont.fixed(R.labelSize, weight: .bold))
+                        .foregroundStyle(LTColor.ink)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                    Image(systemName: it.systemImage)
+                        .font(LTFont.fixed(R.iconSize, weight: .semibold))
+                        .foregroundStyle(LTColor.ink)
+                        .frame(width: R.iconBox, height: R.iconBox)
+                        .overlay(alignment: .topTrailing) { if it.dot { dot } }
+                }
+                .padding(.leading, 18).padding(.trailing, R.pillTrailing)
+                .frame(height: R.pillHeight)
+            ))
+            .contentShape(Capsule())
+            .padding(.trailing, (R.hit - R.size) / 2)          // 帯の 右の ふち = 丸の 右の ふち(アイコンの まんなかも 丸と そろう)
+        }
+        .buttonStyle(.lt(.icon))
+        .accessibilityLabel(it.label)
+        .accessibilityValue(it.dot ? LTCopy.s87ChatUnread : "")
+        .accessibilityIdentifier("menu.\(it.id)")
+    }
+
+    private var dot: some View {
+        Circle().fill(LTColor.badge).frame(width: 9, height: 9)
+            .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
+            .accessibilityHidden(true)
+    }
+
+    private func close() {
+        guard expanded else { return }
+        withAnimation(R.animation(reduceMotion: reduceMotion)) { expanded = false }
+    }
+}
+
+/// 段階90:ひらく メニューの 大きさ ・ 動き(テストで 見る)
+enum LTGlassExpandRules {
+    /// 丸の 見た目(Home の 上の バーの 丸と 同じ 46)
+    static let size: CGFloat = 46
+    /// 丸の 押せる 所
+    static let hit: CGFloat = 52
+    /// 帯の 高さ(押せる 所 44 以上)
+    static let pillHeight: CGFloat = 48
+    static let gap: CGFloat = 8
+    static let labelSize: CGFloat = 15
+    static let iconSize: CGFloat = 17
+    static let iconBox: CGFloat = 24
+    /// 帯の 右の あき(アイコンの まんなか = 丸の まんなか:3 + 11 + 12 = 52 / 2)
+    static let pillTrailing: CGFloat = 11
+    /// 丸の 赤い 点の 位置(押せる 所の 角から)
+    static let dotInset: CGFloat = 6
+    /// 外の 幕(不透明度 だけ ・ ぼかさない)
+    static let scrim: Double = 0.55
+    /// 帯が 1つずつ 出る 間(iOS 26 より 前)
+    static let stagger: Double = 0.035
+
+    static func animation(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.16) : .spring(response: 0.42, dampingFraction: 0.78)
+    }
+
+    /// とじて いる 時だけ 丸に 赤い 点(ひらいた 時は 帯の 方に 出す)
+    static func showsToggleDot(items: [LTGlassExpandMenu.Item], expanded: Bool) -> Bool {
+        !expanded && items.contains { $0.dot }
+    }
+
+    /// iOS 26 より 前:丸の 下から 小さく → 大きく(上の 帯から 順に)。視差効果を減らす = うすく 出る だけ
+    static func legacyTransition(index: Int, reduceMotion: Bool) -> AnyTransition {
+        if reduceMotion { return .opacity.animation(animation(reduceMotion: true)) }
+        return AnyTransition.scale(scale: 0.5, anchor: .topTrailing)
+            .combined(with: .offset(y: -CGFloat(index + 1) * 14))
+            .combined(with: .opacity)
+            .animation(animation(reduceMotion: false).delay(stagger * Double(index)))
+    }
+}

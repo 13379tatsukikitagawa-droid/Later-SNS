@@ -658,6 +658,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s87_chat.off": "チャットは今使えません",
         "s87_memories.open": "メモリーズ",
         "s87_memories.months.a11y": "{month}の写真",
+        "s90_menu.a11y": "メニュー",
+        "s90_menu.open": "ひらいています",
+        "s90_menu.closed": "とじています",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1315,6 +1318,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s87_chat.off": "Chat isn't available right now",
         "s87_memories.open": "Memories",
         "s87_memories.months.a11y": "Photos from {month}",
+        "s90_menu.a11y": "Menu",
+        "s90_menu.open": "Expanded",
+        "s90_menu.closed": "Collapsed",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2663,6 +2669,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s87MemoriesOpen: String { text("s87_memories.open") }
     /// {month}の写真
     static func s87MemoriesMonthsA11y(month: String) -> String { text("s87_memories.months.a11y", ["month": month]) }
+    /// メニュー
+    static var s90MenuA11y: String { text("s90_menu.a11y") }
+    /// ひらいています
+    static var s90MenuOpen: String { text("s90_menu.open") }
+    /// とじています
+    static var s90MenuClosed: String { text("s90_menu.closed") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。
