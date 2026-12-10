@@ -39,35 +39,37 @@ struct MediaLongPressV91: UIGestureRecognizerRepresentable {
 
 // MARK: - 右下の 列
 
+/// 右下の 列 ・ 右上の レコードの 大きさ(BeReal と 同じ くらい:絵 30pt ・ 押せる 所 52pt ・ レコード 44pt)
+enum PostRailRulesV91 {
+    static let icon: CGFloat = 30
+    static let hit: CGFloat = 52
+    static let spacing: CGFloat = 10
+    static let disc: CGFloat = 44
+}
+
 struct PostRailV91: View {
     var commentCount: Int
     var onShare: () -> Void
     var onComments: () -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
+        // BeReal と 同じ:白い ぬりの 絵 だけ(数は 出さない ・ 数は 読み上げ だけ)
+        VStack(spacing: PostRailRulesV91.spacing) {
             button(LTCopy.s91PostShare, id: "post.rail.share", action: onShare) {
-                Image(systemName: "paperplane").font(LTFont.fixed(23, weight: .semibold))
+                Image(systemName: "paperplane.fill").font(LTFont.fixed(PostRailRulesV91.icon, weight: .semibold))
             }
             button(commentCount > 0 ? LTCopy.s91PostCommentsA11y(count: "\(commentCount)") : LTCopy.s91PostComments, id: "post.rail.comments", action: onComments) {
-                VStack(spacing: 1) {
-                    Image(systemName: "bubble.right").font(LTFont.fixed(23, weight: .semibold))
-                    if commentCount > 0 {
-                        Text("\(commentCount)").font(LTFont.fixed(12, weight: .heavy)).monospacedDigit()
-                            .contentTransition(.numericText())
-                    }
-                }
+                Image(systemName: "bubble.left.fill").font(LTFont.fixed(PostRailRulesV91.icon, weight: .semibold))
             }
         }
-        .animation(LTMotion.tap, value: commentCount)
     }
 
     private func button<L: View>(_ label: String, id: String, action: @escaping () -> Void, @ViewBuilder content: () -> L) -> some View {
         Button(action: action) {
             content()
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
-                .frame(minWidth: 44, minHeight: 44)
+                .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
+                .frame(minWidth: PostRailRulesV91.hit, minHeight: PostRailRulesV91.hit)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.lt(.button))
@@ -99,7 +101,7 @@ struct VinylButtonV91: View {
                     .frame(maxWidth: 200, alignment: .trailing)
                     .transition(.opacity.combined(with: .offset(x: 8)))
             }
-            Button(action: toggle) { disc.frame(width: 44, height: 44).contentShape(Circle()) }
+            Button(action: toggle) { disc.frame(width: PostRailRulesV91.hit, height: PostRailRulesV91.hit).contentShape(Circle()) }
                 .buttonStyle(.lt(.button))
                 .accessibilityLabel(playing ? LTCopy.s91PostMusicStopA11y(song: song) : LTCopy.s91PostMusicPlayA11y(song: song))
                 .accessibilityIdentifier("post.vinyl")
@@ -114,16 +116,16 @@ struct VinylButtonV91: View {
             let angle = playing && !reduceMotion ? ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) * 90 : 0
             ZStack {
                 Circle().fill(Color.black)
-                ForEach([4.0, 7.0, 10.0], id: \.self) { inset in
+                ForEach([5.0, 9.0, 13.0], id: \.self) { inset in
                     Circle().inset(by: inset).stroke(.white.opacity(0.12), lineWidth: 0.8)
                 }
-                label.frame(width: 14, height: 14).clipShape(Circle())
-                Circle().fill(Color.black).frame(width: 3, height: 3)
+                label.frame(width: 18, height: 18).clipShape(Circle())
+                Circle().fill(Color.black).frame(width: 4, height: 4)
                 // 光の すじ(回ると 動いて 見える)
-                Capsule().fill(.white.opacity(0.18)).frame(width: 2, height: 9).offset(y: -11)
+                Capsule().fill(.white.opacity(0.18)).frame(width: 2, height: 11).offset(y: -14)
             }
             .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1))
-            .frame(width: 34, height: 34)
+            .frame(width: PostRailRulesV91.disc, height: PostRailRulesV91.disc)
             .rotationEffect(.degrees(angle))
             .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
             .overlay(alignment: .bottomTrailing) {
