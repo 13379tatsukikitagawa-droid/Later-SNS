@@ -116,3 +116,41 @@ struct DevelopEffect: ViewModifier, Animatable {
         }
     }
 }
+
+// MARK: - 段階95:現像中の プリントが 時間で 濃くなる(不透明度 だけ)
+
+/// 前は シェーダーの t を 0〜0.34(latentMax)で 動かして いた。浮かび方(emerge)は t ≒ 0.15〜0.25 から 始まる ので、
+/// 撮って 10時間(進み 40%)でも t ≒ 0.20 → 像は 1〜3% しか 出ず、9:00 の 直前でも 中間の 色で 3割 弱。ずっと うすい 灰色の ままだった。
+/// 今は できあがりの 色の 気配(6×8 → 60×80 の 1回 だけ 作る ぼやけた 絵)を 膜の 上に 重ね、不透明度 だけを 時間(9:00 まで の 進み)で 上げる。
+/// 9:00 まえは 0.85 で 止める(自分にも はっきりは 見せない ・ 形は 6×8 なので もともと 出ない)
+enum DevelopProgressV175 {
+    /// 9:00 まえの いちばん 濃い 所
+    static let maxOpacity: Double = 0.85
+    /// 撮った 時 でも 少しだけ 色を 出す(撮った ばかりでも 「現像が 始まった」と わかる)
+    static let minOpacity: Double = 0.06
+
+    /// 撮った 時刻 → ひらく 時刻(次の 9:00)の うち、いま どこまで 来たか(0〜1)
+    static func progress(shotAt: Date, opensAt: Date, now: Date) -> Double {
+        let total = opensAt.timeIntervalSince(shotAt)
+        guard total > 0 else { return 1 }
+        return min(1, max(0, now.timeIntervalSince(shotAt) / total))
+    }
+
+    /// 進み → 像の 不透明度。はじめは 早く 濃くなり(チェキと 同じ)、9:00 の 手前で 0.85 に 近づく
+    static func opacity(progress p: Double) -> Double {
+        let q = min(1, max(0, p))
+        return minOpacity + (maxOpacity - minOpacity) * (1 - pow(1 - q, 1.6))
+    }
+}
+
+extension LatentGrid {
+    /// できあがりの 色(Develop.develop t = 1)に した 気配を 60×80 に のばした 絵。1回 だけ 作って 不透明度 だけで 見せる
+    func developedImage() -> CGImage? {
+        var out = rgb
+        for i in 0..<(Self.cols * Self.rows) where rgb.indices.contains(i * 3 + 2) {
+            let c = Develop.develop(SIMD3(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]), t: 1)
+            out[i * 3] = c.x; out[i * 3 + 1] = c.y; out[i * 3 + 2] = c.z
+        }
+        return LatentGrid(rgb: out).smoothImage()
+    }
+}

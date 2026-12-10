@@ -707,5 +707,15 @@
   "s91_dm.copy": "コピー",
   "s91_dm.unsent.me": "送信を取り消しました",
   "s91_dm.unsent.them": "{name}が送信を取り消しました",
-  "s91_dm.unsend.failed": "取り消せませんでした"
+  "s91_dm.unsend.failed": "取り消せませんでした",
+  "s95_teaser.post": "ストーリーにのせる",
+  "s95_teaser.posted": "のせました",
+  "s95_teaser.undo": "取り消す",
+  "s95_teaser.note": "友だちのHomeの丸に出て、9:00に消えます",
+  "s95_teaser.failed": "のせられませんでした。もう一度",
+  "s95_teaser.notReady": "写真を送り終わったら、のせられます",
+  "s95_teaser.copyLink": "リンクをコピー",
+  "s95_teaser.copied": "リンクをコピーしました",
+  "s95_story.me": "自分",
+  "s95_story.teaser.a11y": "{name}の予告。ひらくのは9:00"
 }

@@ -42,6 +42,9 @@ struct YesterdayV64Input {
         /// 段階86:まだ ひらいて いない 1枚(新しい 順 ・ 3枚まで)。写真は 32px の ぼかし(image)か なし(色の グラデーション)。
         /// 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(BeReal の ように 写真だけ かくす)。photos には 入れない(のせた 写真 だけ)
         var locked: [Photo] = []
+        /// 段階95:予告(ストーリーの 最後の 1枚 ・ 丸は 白い 輪)。teaserOnly = 予告 だけの 丸(フィードには 出さない ・ HomeV134View が 作る)
+        var teaser: TeaserV175? = nil
+        var teaserOnly = false
     }
     struct Notice: Identifiable {
         enum Kind { case person, lattag }
@@ -78,6 +81,8 @@ struct YesterdayV64Input {
     var posts: [Post] = []
     /// 段階47:フォロー中の 公開垢の 投稿(友だちの 下の「Following」。人数 ・ 丸 ・ ストーリーには 入れない)
     var followed: [Post] = []
+    /// 段階95:友だちの 予告(9:00 で 切れる ・ 友だち だけ)。自分の 分は TeaserPostStoreV175
+    var teasers: [TeaserV175] = []
     var notices: [Notice] = []
     var openNotices = false
     var openMine = false

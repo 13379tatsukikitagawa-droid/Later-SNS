@@ -707,5 +707,15 @@
   "s91_dm.copy": "Copy",
   "s91_dm.unsent.me": "You unsent a message",
   "s91_dm.unsent.them": "{name} unsent a message",
-  "s91_dm.unsend.failed": "Couldn't unsend"
+  "s91_dm.unsend.failed": "Couldn't unsend",
+  "s95_teaser.post": "Post to story",
+  "s95_teaser.posted": "Posted",
+  "s95_teaser.undo": "Remove",
+  "s95_teaser.note": "Shows in your friends' row. Gone at 9:00",
+  "s95_teaser.failed": "Couldn't post. Try again",
+  "s95_teaser.notReady": "You can post once the photo is sent",
+  "s95_teaser.copyLink": "Copy link",
+  "s95_teaser.copied": "Link copied",
+  "s95_story.me": "You",
+  "s95_story.teaser.a11y": "{name}'s teaser. Opens at 9:00"
 }

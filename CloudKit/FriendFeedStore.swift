@@ -345,6 +345,12 @@ nonisolated struct FeedDTO: Codable, Sendable {
     /// posted には まぜない(古い アプリは この キーを 知らない ので 友だちの 写真と して 出さない)
     var followed: [Posted]? = nil
     var followedNext: String? = nil
+    /// 段階95:友だちの 予告(写真は 32px の ぼかし だけ ・ 無い 時は キーごと 来ない)と 自分の 予告(無ければ 来ない)
+    struct Teaser: Codable, Sendable { let id: String; let owner: Owner?; let kind: String?; let takenAt: String?; let opensAt: String?; let blurUrl: String?
+        var tags: [String]? = nil; var place: String? = nil }
+    struct MyTeaser: Codable, Sendable { let shotId: String; var clientShotId: String? = nil; var kind: String? = nil; var opensAt: String? = nil }
+    var teasers: [Teaser]? = nil
+    var myTeaser: MyTeaser? = nil
 }
 
 nonisolated enum FeedBuilder {
@@ -413,6 +419,16 @@ nonisolated enum FeedBuilder {
         return out
     }
 
+    /// 段階95:友だちの 予告 → 丸 ・ ストーリーの 1枚。ぼかしは フィードの「まだ」と 同じ 置き場(blurKey)
+    static func teasers(from f: FeedDTO, image: (String) -> UIImage?) -> [TeaserV175] {
+        (f.teasers ?? []).compactMap { t in
+            guard let o = t.owner, let taken = jst(t.takenAt).0, let opens = jst(t.opensAt).0 else { return nil }
+            return TeaserV175(id: t.id, ownerID: o.uid, name: o.name ?? (o.handle.map { "@\($0)" } ?? "Friend"), avatar: avatarKey(o).flatMap(image),
+                              kind: TeaserRulesV175.kind(t.kind), takenAt: taken, opensAt: opens, tags: (t.tags ?? []).filter { !$0.isEmpty },
+                              place: t.place.flatMap { $0.isEmpty ? nil : $0 }, plate: image(blurKey(t.id)))
+        }
+    }
+
     /// 段階47:フォロー中の 公開の 写真 → 1人 = 1つの 投稿(新しい 順に 3枚まで)。友だち(posted ・ pending に いる 人)は のぞく(重ねない)。
     /// 場所は 出さない(サーバーも null)。写真は キー だけ(友だちの 写真と 同じ キャッシュ)
     static func followedPosts(from f: FeedDTO, image: (String) -> UIImage?, stored: (String) -> Bool = { _ in false }) -> [YesterdayV64Input.Post] {
@@ -448,6 +464,8 @@ final class FriendFeedStore: ObservableObject {
     @Published private(set) var posts: [YesterdayV64Input.Post] = []
     /// 段階47:フォロー中の 公開垢の 投稿(友だちの 投稿とは 別)
     @Published private(set) var followedPosts: [YesterdayV64Input.Post] = []
+    /// 段階95:友だちの 予告
+    @Published private(set) var teasers: [TeaserV175] = []
     @Published private(set) var lightsOff = false
     @Published private(set) var lastUpdated: Date?
     @Published private(set) var failed = false          // F-G-04:さいごの 読みこみが 失敗(電波なし・5xx・401・時間切れ)。前の 分は のこす
@@ -490,10 +508,11 @@ final class FriendFeedStore: ObservableObject {
         cacheDay = day
     }
     private func rebuild() {
-        guard let dto else { posts = []; followedPosts = []; return }
+        guard let dto else { posts = []; followedPosts = []; teasers = []; return }
         // F-Z-09:組み立ては メモリ だけ(ディスクは 裏で 読む)。段階25:写真は キー だけ(絵は 表示する 部品が にぎる)
         posts = FeedBuilder.posts(from: dto, image: { FeedImageCache.memory($0) }, stored: FeedImageCache.isStored)
         followedPosts = FeedBuilder.followedPosts(from: dto, image: { FeedImageCache.memory($0) }, stored: FeedImageCache.isStored)
+        teasers = FeedBuilder.teasers(from: dto, image: { FeedImageCache.memory($0) })
     }
 
     /// F-Z-09:前に とった 画像を ディスクから 裏で 読む(縮めて ひらく)。読めたら 画面を 組みなおす
@@ -503,6 +522,7 @@ final class FriendFeedStore: ObservableObject {
         if let f = dto {
             for p in (f.posted ?? []) + (f.followed ?? []) { photoKeys.append(FeedBuilder.photoKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
             for p in f.pending ?? [] { keys.append(FeedBuilder.blurKey(p.id)); if let o = p.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }
+            for t in f.teasers ?? [] { keys.append(FeedBuilder.blurKey(t.id)); if let o = t.owner, let k = FeedBuilder.avatarKey(o) { keys.append(k) } }      // 段階95
         }
         if let r = roster {
             for p in r.friends + r.requests.map(\.person) + r.requests.flatMap(\.mutual) where p.avatarUrl != nil { keys.append(Self.avatarKey(p)) }
@@ -514,7 +534,7 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; followedPosts = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = []; FriendSuggestStoreS73.shared.reset() }
+    func reset() { dto = nil; posts = []; followedPosts = []; teasers = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = []; FriendSuggestStoreS73.shared.reset() }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {
@@ -522,6 +542,7 @@ final class FriendFeedStore: ObservableObject {
         var m = base
         m.posts = posts
         m.followed = followedPosts          // 段階47:人数 ・ 撮った 人数には 数えない
+        m.teasers = teasers                 // 段階95:予告(人数には 数えない)
         m.friendCount = Self.friendCount(base: base.friendCount, posts: posts.count, rosterFriends: roster?.friends.count)
         m.shotFriends = posts.filter(\.published).count
         if let r = roster {                 // Friend の 一覧・来た 申請(アバター・共通の Friend)
@@ -553,9 +574,11 @@ final class FriendFeedStore: ObservableObject {
         await syncMeFromProfile()
         await refreshRoster()
         do {
+            let started = Date()
             let f: FeedDTO = try await LattagAPI.get("/v1/feed")
             failed = false; lastUpdated = Date()
-            if f.lights_off == true { lightsOff = true; dto = nil; posts = []; followedPosts = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
+            if f.lights_off == true { lightsOff = true; dto = nil; posts = []; followedPosts = []; teasers = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
+            TeaserPostStoreV175.shared.reconcile(serverHas: f.myTeaser != nil, serverKind: f.myTeaser?.kind, fetchStartedAt: started)      // 段階95:サーバーが 正
             lightsOff = false
             PostSocialStoreV91.shared.feedRefreshed()          // 段階91:自分が 書いた / 貼った 分の 重ねは サーバーの 値に もどす
             dto = f; saveDisk(f); rebuild()
@@ -642,6 +665,10 @@ final class FriendFeedStore: ObservableObject {
         for p in f.pending ?? [] {
             if let u = p.blurUrl.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.blurKey(p.id), u)) }
             if let o = p.owner, let k = FeedBuilder.avatarKey(o), let u = o.avatarUrl.flatMap(URL.init(string:)) { jobs.append((k, u)) }
+        }
+        for t in f.teasers ?? [] {                                  // 段階95:予告の ぼかし(32px)・ アイコン
+            if let u = t.blurUrl.flatMap(URL.init(string:)) { jobs.append((FeedBuilder.blurKey(t.id), u)) }
+            if let o = t.owner, let k = FeedBuilder.avatarKey(o), let u = o.avatarUrl.flatMap(URL.init(string:)) { jobs.append((k, u)) }
         }
         // 写真:ディスクに ある 分は 表示する 側が 裏で 読む ・ アイコン ・ ぼかし:メモリに 無ければ fetch(ディスクに ある 分は 裏で 読む)
         let todo = jobs.filter { FeedImageCache.isPhoto($0.0) ? !FeedImageCache.isStored($0.0) : FeedImageCache.memory($0.0) == nil }

@@ -361,6 +361,17 @@ struct YesterdayV64Preview: View {
             y.followed = [aoi]
         }
         if d.object(forKey: "debugHour") != nil { y.now = cal0.date(bySettingHour: d.integer(forKey: "debugHour"), minute: 30, second: 0, of: y.now) ?? y.now }
+        // 段階95:`-debugTeaser YES`:自分の 予告(丸の 先頭)と ようこの 予告(予告 だけの 丸)。`-debugSheet story` = 自分 ・ `storyt` = ようこ
+        if d.bool(forKey: "debugTeaser") {
+            let shotAt = cal0.date(bySettingHour: 9, minute: 38, second: 0, of: y.now) ?? y.now
+            let opens = DevelopingRulesV143.nextOpen(after: Date())
+            try? LatentStore.save(DevelopingDebugV145.grid(2), id: "dbg-teaser-me")
+            TeaserPostStoreV175.shared.set(MyTeaserV175(clientShotID: "ls-dbg-teaser", latentKey: "dbg-teaser-me", kind: 0, shotAt: shotAt, opensAt: opens,
+                                                        tags: ["散歩", "朝型"], place: "武蔵野市", postedAt: Date()))
+            let small = ph("e")          // 表示の 時に PostV134.lockedImage で 1回 だけ 強く ぼかす(本番は 32px の ぼかし)
+            y.teasers = [TeaserV175(id: "dbg-yoko", ownerID: "yoko", name: "ようこ", avatar: ph("a"), kind: .guess, takenAt: cal0.date(bySettingHour: 11, minute: 20, second: 0, of: y.now) ?? y.now,
+                                    opensAt: opens, tags: ["カフェ"], place: "吉祥寺", plate: small)]
+        } else if d.object(forKey: "debugTeaser") != nil { TeaserPostStoreV175.shared.set(nil) }
         return y
     }
 }
@@ -662,6 +673,14 @@ enum DevelopingDebugV145 {
         let hour = d.object(forKey: "debugHour") != nil ? d.integer(forKey: "debugHour") : 12
         let n = d.object(forKey: "debugShots") != nil ? d.integer(forKey: "debugShots") : 3
         let cal = Calendar.current
+        // 段階95:`-debugDevelopPct 10|40|90`:9:38 に 撮った 1枚が 9:00 まで の 何% まで 来たか(濃さの 見本)
+        if d.object(forKey: "debugDevelopPct") != nil {
+            let shotAt = cal.date(bySettingHour: 9, minute: 38, second: 0, of: Date()) ?? Date()
+            let opens = DevelopingRulesV143.nextOpen(after: shotAt)
+            let now = shotAt.addingTimeInterval(opens.timeIntervalSince(shotAt) * Double(d.integer(forKey: "debugDevelopPct")) / 100)
+            let shot = DevelopingShot(id: "dbgpct", shotAt: shotAt, opensAt: opens, tags: ["散歩", "朝型"], place: "武蔵野市", stamp: HomeV134Rules.stamp(shotAt), latent: grid(2))
+            return DevelopingView(shots: [shot], remaining: 2, nowOverride: now)
+        }
         let now = cal.date(bySettingHour: hour, minute: 12, second: 0, of: Date()) ?? Date()
         let base = hour < 9 ? (cal.date(byAdding: .day, value: -1, to: now) ?? now) : now
         let shots = (0..<n).map { i -> DevelopingShot in
@@ -755,6 +774,10 @@ enum TeaserDebugV152 {
         var rgb: [Float] = []
         for i in 0..<48 { rgb += [0.8 - 0.01 * Float(i % 6), 0.5 + 0.005 * Float(i), 0.35] }
         let shot = DevelopingShot(id: "t", shotAt: Date().addingTimeInterval(-3 * 3600), opensAt: Date().addingTimeInterval(20 * 3600), tags: ["帰り道", "エモい"], place: "目黒区", stamp: "'26 12 01", latent: LatentGrid(rgb: rgb))
+        // 段階95:`-debugTeaserPosted YES`:のせた あと(「のせました」+「取り消す」)。サーバーには 送らない
+        let posted = UserDefaults.standard.bool(forKey: "debugTeaserPosted")
+        TeaserPostStoreV175.shared.set(posted ? MyTeaserV175(clientShotID: TeaserRulesV175.clientID(shot), latentKey: shot.id, kind: 0, shotAt: shot.shotAt, opensAt: shot.opensAt,
+                                                              tags: shot.tags, place: shot.place, postedAt: Date()) : nil)
         return TeaserScreenV152(shot: shot, handle: "tatsuki", startKind: UserDefaults.standard.string(forKey: "debugTeaserKind") == "guess" ? .guess : .sealed, onClose: {})   // F-C-07:`-debugTeaserKind guess`
     }
 }

@@ -127,9 +127,10 @@ struct Stage15TeaserTests {
     func teaserUsesStoryLink() throws {
         guard let t = Stage15Source.text("Today/V152/TeaserV152.swift") else { return }
         #expect(!t.contains("タップして予想"))
-        // 段階4の 直しで、予告も 行き先で わける(直接 + 申請の 2本を そろえて から 共有)
+        // 段階95:予告は Lattag の ストーリーへ(画像は 作らない)。ほかの アプリへは「リンクをコピー」で ストーリー用の 招待リンク だけ
         #expect(t.contains("splitLinks"))
-        #expect(t.contains("UIPasteboard.general.string = link.absoluteString"))
+        #expect(t.contains("UIPasteboard.general.string = links.story.absoluteString"))
+        #expect(!t.contains("ShareSheet(") && !t.contains("LTExportImage"))
     }
 }
 
@@ -209,6 +210,6 @@ struct Stage15LinkHostTests {
         #expect(item.text(for: .message).contains(direct.absoluteString))
         #expect(item.text(for: .copyToPasteboard).contains(direct.absoluteString))
         #expect(item.text(for: UIActivity.ActivityType("com.burbn.instagram.shareextension")).contains(story.absoluteString))
-        if let t = Stage15Source.text("Today/V152/TeaserV152.swift") { #expect(t.contains(".friendInvite(name: \"\", direct: direct, story: link)")) }
+        if let t = Stage15Source.text("Today/V152/TeaserV152.swift") { #expect(t.contains("\"/v1/teasers\"")) }      // 段階95:予告は Lattag の ストーリー
     }
 }

@@ -43,8 +43,12 @@ struct StoryV134View: View {
 
     private var current: YesterdayV64Input.Post { people[max(0, min(person, people.count - 1))] }
     private var pending: Bool { !current.published || current.photos.isEmpty }
-    private var shown: YesterdayV64Input.Photo? { pending ? nil : current.photos[min(photo, current.photos.count - 1)] }
-    private var count: Int { pending ? 1 : current.photos.count }
+    /// 段階95:予告の 前の 枚数(予告 だけの 丸は 0 ・ まだの 人は 鍵の 1枚)
+    private var basePages: Int { current.teaserOnly ? 0 : (pending ? 1 : current.photos.count) }
+    /// 段階95:いま 予告の 1枚(その 人の 最後)を 見て いる
+    private var onTeaser: Bool { current.teaser != nil && photo >= basePages }
+    private var shown: YesterdayV64Input.Photo? { (pending || onTeaser) ? nil : current.photos[min(photo, current.photos.count - 1)] }
+    private var count: Int { basePages + (current.teaser == nil ? 0 : 1) }
     /// 段階56:いま 出す 写真の キー(人 ・ 何枚目 ・ もう一度)
     private var photoKey: String { load.key(person: person, photo: photo) }
     /// 段階56:読みこむ 物が ある 写真(絵 か キーが ある ・ 動画では ない)。何も ない 写真は 待たない(待っても 来ない)
@@ -89,7 +93,7 @@ struct StoryV134View: View {
         .onAppear { person = min(startIndex, max(0, people.count - 1)); start() }
         .onDisappear { task?.cancel() }
         .confirmationDialog(current.name, isPresented: $menuOpen, titleVisibility: .hidden) {
-            Button(pending ? LTCopy.s50MenuReportUser(name: current.name) : LTCopy.s50MenuReportPhoto) { let subject = ReportSubjectS50(post: current, index: photo); DispatchQueue.main.async { reporting = subject } }
+            Button((pending || onTeaser) ? LTCopy.s50MenuReportUser(name: current.name) : LTCopy.s50MenuReportPhoto) { let subject = ReportSubjectS50(post: current, index: photo); DispatchQueue.main.async { reporting = subject } }
             Button(LTCopy.s50MenuBlock, role: .destructive) { DispatchQueue.main.async { blockConfirm = true } }
             Button("やめる", role: .cancel) {}
         }
@@ -182,7 +186,11 @@ struct StoryV134View: View {
         let key = photoKey
         ZStack {
             LTColor.surface2
-            if pending {
+            if onTeaser, let t = current.teaser {
+                // 段階95:予告(本物の 写真は 使わない ・ ぼかし ・ ひらくのは 9:00 ・ のこり時間)
+                Color.black
+                TeaserStoryCardV175(teaser: t).padding(.top, 70).padding(.bottom, 40)
+            } else if pending {
                 // 段階56:色の 板(グラデは もともと なめらか ・ 毎回 .blur を かけない)
                 LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom)
                 VStack(spacing: 12) {
@@ -253,7 +261,10 @@ struct StoryV134View: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(current.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).onTapGesture { openProfile() }
                     // 段階56:「待った」は 写真が 出てから(黒い 板の 上に 出さない)。区切りは「・」
-                    if let p = shown, let c = p.captured, p.opened, !waitingPhoto {
+                    if onTeaser, let t = current.teaser {      // 段階95:予告は 撮った 時刻 ・ 場所
+                        Text(DevelopingView.shotLine(time: LTCopy.clock(t.takenAt), place: t.place))
+                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                    } else if let p = shown, let c = p.captured, p.opened, !waitingPhoto {
                         Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c))
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                             .transition(.opacity)
@@ -288,6 +299,7 @@ struct StoryV134View: View {
     /// 読み上げの 値「2枚目。16時間20分待った」(名前は ラベル。別の 人へ めくった 直後 だけ 頭に 名前 ・ まだの 人は 画面と 同じ 文)
     private var spokenValue: String {
         let name = nameInValue ? current.name : nil
+        if onTeaser { return LTCopy.s95StoryTeaserA11y(name: name ?? current.name) }      // 段階95
         if pending { return StoryPlaybackV134.pendingValue(name: name) }
         return StoryPlaybackV134.spokenValue(name: name, index: photo, captured: shown?.captured, opened: shown?.opened ?? false)
     }

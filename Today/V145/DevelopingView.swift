@@ -84,8 +84,9 @@ struct DevelopingView: View {
                             Text(LTCopy.s54DevelopingEnd)
                         }
                         .font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)      // 段階56:12pt 以上
+                        teaserButton.padding(.top, 16)      // 段階95:右上から まんなかへ(線と カウントダウンの 間)
                     }
-                    .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
+                    .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil).allowsHitTesting(current != nil)
                 }
                 Spacer(minLength: 0)
                 }
@@ -119,7 +120,14 @@ struct DevelopingView: View {
         #endif
         .onDisappear { tilt.stop() }
         .onChange(of: page) { startReplay(); LTHaptics.play(.select) }
-        .onChange(of: scenePhase) { _, p in if p == .active { tilt.start(enabled: !reduceMotion) } else { tilt.stop() } }      // 裏に 行ったら 止める
+        .onChange(of: scenePhase) { _, p in
+            if p == .active { LTMinuteClock.shared.refresh(); tilt.start(enabled: !reduceMotion) } else { tilt.stop() }      // 裏に 行ったら 止める ・ もどったら 時計を すぐ 読みなおす(段階95:濃さも)
+        }
+        .fullScreenCover(isPresented: $showTeaser) {
+            if !shots.isEmpty {
+                TeaserScreenV152(shot: shots.indices.contains(page ?? 0) ? shots[page ?? 0] : shots[0], handle: handle, onClose: { showTeaser = false })
+            }
+        }
         .background(Color.black.ignoresSafeArea()).environment(\.colorScheme, .dark).preferredColorScheme(.dark)
     }
 
@@ -161,18 +169,22 @@ struct DevelopingView: View {
             if shots.isEmpty {
                 Text("\(shots.count)/3").font(LTFont.display(20)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
             } else {
-                Button { showTeaser = true } label: {
-                    Text("予告する").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 36).ltGlass(in: Capsule(), interactive: true)
-                        .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.lt(.button, haptic: .sheet))           // 段階56:押した 形と 振動は 部品(シートを 出す ボタンは sheet)
-                .accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
-                .fullScreenCover(isPresented: $showTeaser) {
-                    TeaserScreenV152(shot: shots.indices.contains(page ?? 0) ? shots[page ?? 0] : shots[0], handle: handle, onClose: { showTeaser = false })
-                }
+                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)      // 段階95:題を まんなかに 保つ(予告は 画面の まんなかへ 移した)
             }
         }
         .padding(.horizontal, 16).frame(height: 56)
+    }
+
+    /// 段階95:「予告する」。線(9:38 → あしたの9:00)と カウントダウンの 間 ・ まんなか。ガラスの カプセル(ライムは 使わない)
+    private var teaserButton: some View {
+        Button { showTeaser = true } label: {
+            Text("予告する").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white)
+                .padding(.horizontal, 18).frame(height: 40).ltGlass(in: Capsule(), interactive: true)
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.button, haptic: .sheet))           // 段階56:押した 形と 振動は 部品(シートを 出す ボタンは sheet)
+        .accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
+        .accessibilityIdentifier("developing.teaser")
     }
 
     // MARK: プリントのページ送り（となりは小さく・暗く）
@@ -182,8 +194,9 @@ struct DevelopingView: View {
         return ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(Array(shots.enumerated()), id: \.element.id) { i, s in
-                    let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
-                    DevelopingPrint(shot: s, t: step.latentT * (i == (page ?? 0) ? replay : 1), tilt: tilt, width: w)
+                    // 段階95:濃さ = 9:00 まで の 進み(分の 時計)。開いた 時の 早送りも 不透明度 だけ
+                    let level = DevelopProgressV175.opacity(progress: DevelopProgressV175.progress(shotAt: s.shotAt, opensAt: s.opensAt, now: now))
+                    DevelopingPrint(shot: s, opacity: level * (i == (page ?? 0) ? replay : 1), tilt: tilt, width: w)
                         .notYetLift(trigger: nudges[i, default: 0])
                         .onTapGesture { tapNotYet(i) }
                         .containerRelativeFrame(.horizontal)
@@ -240,7 +253,8 @@ struct DevelopingView: View {
 
 struct DevelopingPrint: View {
     let shot: DevelopingShot
-    let t: Double
+    /// 段階95:像の 不透明度(0〜0.85)。膜の 上に 重ねる ぼやけた 絵は 1回 だけ 作る(ぼかしの 半径 ・ シェーダーは 毎コマ 変えない)
+    let opacity: Double
     let tilt: TiltModel
     /// F-C-03:プリントの 幅(列の 高さから。ふつうは 264)
     var width: CGFloat = DevelopingLayoutV145.fullPrintWidth
@@ -249,10 +263,8 @@ struct DevelopingPrint: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                if let latent {
-                    latent.resizable().interpolation(.high)
-                        .modifier(DevelopEffect(t: t, eCap: Develop.latentECap, satK: Develop.latentSatK))
-                } else { Develop.veilColor }
+                Develop.veilColor
+                if let latent { latent.resizable().interpolation(.high).opacity(opacity) }
                 FilmGrain(opacity: 0.5)                                   // 粒子は別の層
                 Gloss(x: tilt.x, y: tilt.y)                               // ツヤの帯（かたむきで動く）
             }
@@ -272,7 +284,7 @@ struct DevelopingPrint: View {
         .rotation3DEffect(.degrees(tilt.y * -3.5), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
         .rotation3DEffect(.degrees(tilt.x * 4.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         .task(id: shot.id) {
-            if let cg = shot.latent?.smoothImage() { latent = Image(decorative: cg, scale: 1) }
+            if let cg = shot.latent?.developedImage() { latent = Image(decorative: cg, scale: 1) }
         }
         .accessibilityElement()
         .accessibilityLabel(LTCopy.s54DevelopingA11y(time: LTCopy.clock(shot.shotAt)))

@@ -713,6 +713,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_dm.unsent.me": "送信を取り消しました",
         "s91_dm.unsent.them": "{name}が送信を取り消しました",
         "s91_dm.unsend.failed": "取り消せませんでした",
+        "s95_teaser.post": "ストーリーにのせる",
+        "s95_teaser.posted": "のせました",
+        "s95_teaser.undo": "取り消す",
+        "s95_teaser.note": "友だちのHomeの丸に出て、9:00に消えます",
+        "s95_teaser.failed": "のせられませんでした。もう一度",
+        "s95_teaser.notReady": "写真を送り終わったら、のせられます",
+        "s95_teaser.copyLink": "リンクをコピー",
+        "s95_teaser.copied": "リンクをコピーしました",
+        "s95_story.me": "自分",
+        "s95_story.teaser.a11y": "{name}の予告。ひらくのは9:00",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1425,6 +1435,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_dm.unsent.me": "You unsent a message",
         "s91_dm.unsent.them": "{name} unsent a message",
         "s91_dm.unsend.failed": "Couldn't unsend",
+        "s95_teaser.post": "Post to story",
+        "s95_teaser.posted": "Posted",
+        "s95_teaser.undo": "Remove",
+        "s95_teaser.note": "Shows in your friends' row. Gone at 9:00",
+        "s95_teaser.failed": "Couldn't post. Try again",
+        "s95_teaser.notReady": "You can post once the photo is sent",
+        "s95_teaser.copyLink": "Copy link",
+        "s95_teaser.copied": "Link copied",
+        "s95_story.me": "You",
+        "s95_story.teaser.a11y": "{name}'s teaser. Opens at 9:00",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2883,6 +2903,26 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s91DmUnsentThem(name: String) -> String { text("s91_dm.unsent.them", ["name": name]) }
     /// 取り消せませんでした
     static var s91DmUnsendFailed: String { text("s91_dm.unsend.failed") }
+    /// ストーリーにのせる
+    static var s95TeaserPost: String { text("s95_teaser.post") }
+    /// のせました
+    static var s95TeaserPosted: String { text("s95_teaser.posted") }
+    /// 取り消す
+    static var s95TeaserUndo: String { text("s95_teaser.undo") }
+    /// 友だちのHomeの丸に出て、9:00に消えます
+    static var s95TeaserNote: String { text("s95_teaser.note") }
+    /// のせられませんでした。もう一度
+    static var s95TeaserFailed: String { text("s95_teaser.failed") }
+    /// 写真を送り終わったら、のせられます
+    static var s95TeaserNotReady: String { text("s95_teaser.notReady") }
+    /// リンクをコピー
+    static var s95TeaserCopyLink: String { text("s95_teaser.copyLink") }
+    /// リンクをコピーしました
+    static var s95TeaserCopied: String { text("s95_teaser.copied") }
+    /// 自分
+    static var s95StoryMe: String { text("s95_story.me") }
+    /// {name}の予告。ひらくのは9:00
+    static func s95StoryTeaserA11y(name: String) -> String { text("s95_story.teaser.a11y", ["name": name]) }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

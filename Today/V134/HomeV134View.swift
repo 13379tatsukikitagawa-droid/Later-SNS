@@ -79,7 +79,9 @@ struct HomeV134View: View {
             tab = startTab
             veilNight = night
             #if DEBUG
-            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "grid": showGrid = true; case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
+            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "grid": showGrid = true; case "story": if !storyPeople.isEmpty { story = 0 }; case "storyp": if !storyPeople.isEmpty { story = storyPeople.firstIndex { $0.teaser == nil && (!$0.published || $0.photos.isEmpty) } ?? 0 }
+            case "storyt": story = storyPeople.firstIndex { $0.teaserOnly && !$0.friendID.isEmpty }      // 段階95:友だちの 予告
+            default: break }
             if debugPull > 0 { pull.debugPinned = debugPull; pull.update(debugPull, enabled: true) }
             #endif
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
@@ -102,10 +104,10 @@ struct HomeV134View: View {
             // 9:00 の 振動は ここでは 鳴らさない。checkGoodMorning が「出さない」と 決めた 時 だけ 鳴らす(出す 時は GOOD MORNING が 1回 鳴らす)
         }
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
-            if let id = n.object as? String, let i = input.posts.firstIndex(where: { $0.friendID == id }) { story = i }
+            if let id = n.object as? String, let i = storyPeople.firstIndex(where: { $0.friendID == id }) { story = i }
         }
-        .fullScreenCover(isPresented: Binding(get: { story != nil && !input.posts.isEmpty }, set: { if !$0 { story = nil } })) {
-            StoryV134View(people: input.posts, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
+        .fullScreenCover(isPresented: Binding(get: { story != nil && !storyPeople.isEmpty }, set: { if !$0 { story = nil } })) {
+            StoryV134View(people: storyPeople, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
         .fullScreenCover(isPresented: $showMorning) {
             // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
@@ -468,14 +470,19 @@ struct HomeV134View: View {
         }
     }
     private var pending: [YesterdayV64Input.Post] { visiblePosts.filter { !$0.published || $0.photos.isEmpty } }
+    /// 段階95:ストーリーの 丸の 並び(自分の 予告 → のせた 人 → 予告 だけの 人 → まだの 人)。ミュートした 人の 予告は 出さない
+    private var storyPeople: [YesterdayV64Input.Post] {
+        TeaserRulesV175.storyPeople(posts: visiblePosts, teasers: input.teasers.filter { !muted.contains($0.ownerID) },
+                                    mine: TeaserPostStoreV175.shared.story(now: input.now, name: LTCopy.s95StoryMe, avatar: input.avatar), now: input.now)
+    }
 
     private var circles: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
-                ForEach(visiblePosts) { p in
-                    Button {
-                        if let i = input.posts.firstIndex(where: { $0.id == p.id }) { story = i }
-                    } label: { circle(p) }.buttonStyle(.lt(.icon, haptic: .select))
+                let people = storyPeople
+                ForEach(Array(people.enumerated()), id: \.element.id) { i, p in
+                    Button { story = i } label: { circle(p) }.buttonStyle(.lt(.icon, haptic: .select))
+                        .accessibilityIdentifier(p.teaser?.isMine == true ? "story.circle.me" : "story.circle")
                 }
                 Button { actions.openFriends() } label: {      // 段階78:Friends の 画面は 1つ(はじめての 説明の 門も 通る)
                     VStack(spacing: 7) {
@@ -491,7 +498,7 @@ struct HomeV134View: View {
 
     /// 段階55:人の 丸は LTAvatar(色の 決め方は 1つ)。のせた 人は 白い 輪(見て いない 印 ・ ライムは「撮る」1つ)、まだの 人は 点線
     private func circle(_ p: YesterdayV64Input.Post) -> some View {
-        let on = p.published && !p.photos.isEmpty
+        let on = (p.published && !p.photos.isEmpty) || p.teaser != nil      // 段階95:予告も 白い 輪
         return VStack(spacing: 7) {
             LTAvatar(name: p.name, id: p.friendID, image: p.avatar, size: 56)
                 .opacity(on ? 1 : 0.5)
@@ -502,7 +509,8 @@ struct HomeV134View: View {
                 }
             Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel(on ? String(localized: "\(p.name)の投稿") : LTCopy.s55PendingA11y(name: p.name))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(p.teaserOnly ? LTCopy.s95StoryTeaserA11y(name: p.name) : (on ? String(localized: "\(p.name)の投稿") : LTCopy.s55PendingA11y(name: p.name)))
     }
 
     private var feedHeader: some View {
