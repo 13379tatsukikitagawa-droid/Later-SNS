@@ -39,12 +39,12 @@ struct MediaLongPressV91: UIGestureRecognizerRepresentable {
 
 // MARK: - 右下の 列
 
-/// 右下の 列 ・ 右上の レコードの 大きさ(BeReal と 同じ くらい:絵 30pt ・ 押せる 所 52pt ・ レコード 44pt)
+/// 右下の 列 ・ 右上の レコードの 大きさ(BeReal と 同じ くらい:絵 26pt ・ 押せる 所 52pt ・ レコード 40pt)
 enum PostRailRulesV91 {
-    static let icon: CGFloat = 30
+    static let icon: CGFloat = 26
     static let hit: CGFloat = 52
     static let spacing: CGFloat = 10
-    static let disc: CGFloat = 44
+    static let disc: CGFloat = 40
 }
 
 struct PostRailV91: View {
