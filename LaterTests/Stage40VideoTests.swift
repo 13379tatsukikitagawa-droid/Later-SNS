@@ -214,7 +214,7 @@ struct Stage40VideoTests {
             ("Today/YesterdayViewer.swift", "ShotVideoView("),
             ("Today/V134/MorningNightV134.swift", "VideoBadge("),
             ("Today/V134/ProfileV143.swift", "ShotVideoView("),
-            ("Today/V134/ProfileV143.swift", "VideoBadge("),
+            ("Today/V64/MemoriesS87View.swift", "VideoBadge("),            // 段階87:Memories の 月の マス ・ 7 Days
             ("Today/V134/HomeV134Cards.swift", "ShotVideoView("),
             ("Today/V134/StoryV134.swift", "ShotVideoView("),
             ("Today/V134/TripPhotoViewerV143.swift", "ShotVideoView("),

@@ -79,19 +79,38 @@ struct InboxV108View: View {
         (defaults.data(forKey: pastKey)).flatMap { try? JSONDecoder().decode([Past].self, from: $0) } ?? []
     }
 
-    var body: some View { content.friendActionNoticeHostV165().friendProfileCoverV147(id: $profileID) }
+    var body: some View {
+        content.friendActionNoticeHostV165().friendProfileCoverV147(id: $profileID)
+            // 段階87:右上の カプセルから チャットの 一覧 ・ Memories(どちらも この 画面の 上に シート)
+            .sheet(isPresented: $showChats) {
+                ChatListS87View(onFindFriends: { onOpenFriends() }).presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+            }
+            .sheet(isPresented: $showMemories) {
+                MemoriesS87Host().presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+            }
+    }
+    @State private var showChats = false
+    @State private var showMemories = false
 
     private var content: some View {
         VStack(spacing: 0) {
             // F-D-08:頭は Friends と 同じ 形(左に 大きな 題 ・ 右に 丸い ボタン)。段階57:丸は 共通の 部品(LTCircleButton ・ LTCloseButton)
-            HStack(spacing: 4) {
-                DisplayTitle(text: "Notifications", size: 40).lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: 8)
+            // 段階87(BeReal / Apple の 形):上の 列 = 右に ガラスの カプセル［友だちをさがす | チャット | カレンダー］+ ×。題は その 下に 大きく(字と 重ねない)
+            HStack(spacing: 6) {
+                Spacer(minLength: 0)
                 // 段階82:Home の 上の バーと 同じ 大きさ(見た目 46 ・ 押せる 所 48)
-                LTCircleButton(systemImage: "person.badge.plus", label: String(localized: "友だちをさがす"), size: InboxRulesS82.topButton) { onOpenFriends() }
+                LTGlassCapsuleIcons(items: [
+                    .init(id: "find", systemImage: "person.badge.plus", label: String(localized: "友だちをさがす")) { onOpenFriends() },
+                    .init(id: "chats", systemImage: "bubble.left", label: LTCopy.s87ChatTitle, dot: DirectMessageInbox.shared.unreadCount > 0 || injectedChats?.isEmpty == false) { showChats = true },
+                    .init(id: "memories", systemImage: "calendar", label: LTCopy.s87MemoriesOpen) { showMemories = true },
+                ], size: InboxRulesS82.topButton)
                 LTCloseButton(size: InboxRulesS82.topButton) { dismiss() }
                     .accessibilityIdentifier("inbox.close")
-            }.padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 14)
+            }.padding(.trailing, LTSpacing.gutter - 4).padding(.top, 8)
+            HStack {
+                DisplayTitle(text: "Notifications", size: 40).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+            }.padding(.horizontal, LTSpacing.gutter).padding(.top, 2)
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {

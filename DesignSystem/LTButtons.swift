@@ -294,3 +294,60 @@ extension View {
         modifier(LTSheetModifier(fit: fit, allowsLarge: allowsLarge, extra: extra))
     }
 }
+
+// MARK: - ガラスの カプセル(段階87 ・ BeReal / Apple の 右上の 形)
+
+/// 段階87:右上の ガラスの カプセルに 入れた アイコンの ボタン(チャット ・ カレンダー など)。1つの 部品で どの 画面も 同じ 形。
+/// iOS 26 = `.glassEffect(.regular.interactive(), in: Capsule())`、それ より 前 = マテリアル + 白 12% + ふちの 光(`ltGlass`)。
+/// 1つぶんの 幅 ・ 高さ = size(44 以上)。カプセル 1つ = ガラス 1枚(1画面 8枚まで)。押すと LTPressStyle(.icon)の カチ 1回
+struct LTGlassCapsuleIcons: View {
+    struct Item: Identifiable {
+        let id: String
+        let systemImage: String
+        /// 読み上げの 名前(かならず)
+        let label: String
+        /// 赤い 点(未読 など)
+        var dot = false
+        var action: () -> Void
+    }
+
+    let items: [Item]
+    var size: CGFloat = LTGlassCapsuleRules.size
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(items) { it in
+                Button(action: it.action) {
+                    Image(systemName: it.systemImage)
+                        .font(LTFont.fixed(LTGlassCapsuleRules.icon(size), weight: .semibold))
+                        .foregroundStyle(LTColor.ink)
+                        .frame(width: max(size, LTSpacing.minTap), height: max(size, LTSpacing.minTap))
+                        .overlay(alignment: .topTrailing) {
+                            if it.dot {
+                                Circle().fill(LTColor.badge).frame(width: 9, height: 9)
+                                    .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 1.5))
+                                    .padding(.top, size * 0.2).padding(.trailing, size * 0.17).accessibilityHidden(true)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.lt(.icon))
+                .accessibilityLabel(it.label)
+                .accessibilityValue(it.dot ? LTCopy.s87ChatUnread : "")
+                .accessibilityIdentifier("capsule.\(it.id)")
+            }
+        }
+        .padding(.horizontal, LTGlassCapsuleRules.inset)
+        .ltGlass(in: Capsule(), interactive: true)
+    }
+}
+
+enum LTGlassCapsuleRules {
+    /// 1つぶん(Home の 上の バーの 丸と 同じ 46 ・ 押せる 所は 44 以上)
+    static let size: CGFloat = 46
+    /// カプセルの 左右の あき
+    static let inset: CGFloat = 3
+    static func icon(_ size: CGFloat) -> CGFloat { (size * 0.41).rounded() }
+    /// カプセルの 幅(並べる 側が 字と 重ならない ように 見る)
+    static func width(count: Int, size: CGFloat = size) -> CGFloat { CGFloat(count) * max(size, LTSpacing.minTap) + inset * 2 }
+}

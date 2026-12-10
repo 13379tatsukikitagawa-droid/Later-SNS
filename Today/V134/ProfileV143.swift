@@ -89,7 +89,6 @@ struct ProfileV143View: View {
     var debugScrollY: CGFloat? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var shown = false
     @State private var note: String?
     @State private var scrollY: CGFloat = 0
@@ -100,7 +99,6 @@ struct ProfileV143View: View {
     @Query private var profiles: [UserProfile]
 
     private var cal: Calendar { .current }
-    private let weekdays = [String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")]
     /// v144 F3:まん中の @ID は 210pt スクロールした 時だけ(名前の 下と 二重に しない)
     /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
     /// v149 P1:@ID は ページに 出さず、上の バーの まん中に いつも 出す(v148 の「バーに 入ってから」は やめた)
@@ -151,22 +149,8 @@ struct ProfileV143View: View {
         .sheet(isPresented: $showMemories) { memoriesSheet.presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet) }
     }
 
-    /// 「Memories」シート:月の カレンダー・見ないで 待った 時間・7 Days(前の プロフィールの 下半分を そのまま 移した)
-    private var memoriesSheet: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                HStack { DisplayTitle(text: "Memories", size: 44); Spacer() }.padding(.horizontal, 20).padding(.top, 24)
-                waited.padding(.horizontal, 16).padding(.top, 18)
-                calendar.padding(.horizontal, 12).padding(.top, 30)
-                sevenDays.padding(.top, 30)
-                Color.clear.frame(height: 40)
-            }
-        }
-        .overlay(alignment: .top) {                                          // シートの 中でも 1行を 見せる(F-E-05 の「1枚撮るとひらく」など)
-            if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
-        }
-        .preferredColorScheme(.dark)
-    }
+    /// 「Memories」:段階87 で 1つの 画面(MemoriesS87Host)に した。右上の カレンダー ・ Memories の［すべて］から ひらく
+    private var memoriesSheet: some View { MemoriesS87Host() }
 
     /// v161:カバーに わたす 中身。写真は 「カバー → なければ アイコンの 写真 → なければ 色」
     private var coverModel: ProfileCoverModelV161 {
@@ -179,18 +163,18 @@ struct ProfileV143View: View {
     // MARK: 上(丸 40・押せる 範囲 44)
 
     private var topBar: some View {
-        ZStack {
-            HStack(spacing: 12) {
-                circle("chevron.down", String(localized: "とじる")) { LTHaptics.play(.sheet); onBack() }
-                Spacer(minLength: 0)
-                // 2026-12-09(BeReal と 同じ):右上は［友だち］と 歯車の 1つの カプセル。カバーを かえるのは［編集］の 中(カバーの 列)
-                topActions
-            }
-            if showsHandleInBar && barShown {
-                // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
-                Button { onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).frame(minHeight: 44) }
-                    .buttonStyle(.ltPlain).transition(.opacity).accessibilityLabel("IDをコピー")
-            }
+        // 段階87:右の カプセルが 3つに なった ので、@ID は 左の 丸と カプセルの 間に 並べる(重ねない ・ 長い ID は 小さく)
+        HStack(spacing: 8) {
+            circle("chevron.down", String(localized: "とじる")) { LTHaptics.play(.sheet); onBack() }
+            ZStack {
+                if showsHandleInBar && barShown {
+                    // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
+                    Button { onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44) }
+                        .buttonStyle(.ltPlain).transition(.opacity).accessibilityLabel("IDをコピー")
+                }
+            }.frame(maxWidth: .infinity)
+            // 2026-12-09(BeReal と 同じ):右上は［友だち］・ 段階87 の カレンダー(Memories)・ 歯車の 1つの カプセル。カバーを かえるのは［編集］の 中(カバーの 列)
+            topActions
         }
         .padding(.horizontal, 12).padding(.top, 6).frame(height: ProfileTopBarRulesV179.barHeight)
         // v148 S5:少しでも スクロールしたら、時計の 下(104pt)を 黒で ふさぐ(下に 22pt の フェード)
@@ -204,12 +188,14 @@ struct ProfileV143View: View {
         .animation(.easeOut(duration: 0.15), value: barShown)
     }
 
-    /// 右上の カプセル:［友だち］(来た 申請が あれば 赤い 点)+ 歯車。写真の 上は 止まった ガラスの 板 ・ カバーを すぎたら 黒い 帯の 上の 板
+    /// 右上の カプセル:［友だち］(来た 申請が あれば 赤い 点)+ カレンダー(段階87)+ 歯車。写真の 上は 止まった ガラスの 板 ・ カバーを すぎたら 黒い 帯の 上の 板
     private var topActions: some View {
         HStack(spacing: 0) {
             capsuleIcon("person.badge.plus", LTCopy.wordFriend, dot: friendsDot) { LTHaptics.play(.sheet); onOpenFriends() }
                 .accessibilityValue(friendsDot ? LTCopy.s74ProfileFriendsDot : "")
                 .accessibilityIdentifier("profile.friends")
+            capsuleIcon("calendar", LTCopy.s87MemoriesOpen, dot: false) { LTHaptics.play(.sheet); showMemories = true }
+                .accessibilityIdentifier("profile.memories")
             capsuleIcon("gearshape", String(localized: "設定"), dot: false) { LTHaptics.play(.sheet); onSettings() }
         }
         .padding(.horizontal, 3)
@@ -253,135 +239,11 @@ struct ProfileV143View: View {
         return names.indices.contains(m - 1) ? names[m - 1] : "\(m)"
     }
 
-    // 「見ないで待った」(自分だけに 見える 数字)+ 直近7日の 棒
-    private var waited: some View {
-        let week = WaitWeekRulesV144.days(perDay: data.waitedPerDay, todayIndex: data.todayIndex, now: Date())
-        return WaitWeekCardV144(monthLabel: String(localized: "\(Self.monthWord(data.waitedMonth))に待った"), totalHours: data.waitedHours, days: week, shown: shown)
-    }
-
-    // MARK: 月の カレンダー
-
-    private var calendar: some View {
-        let cells = ProfileCalendarRulesV143.cells(of: month, cal: cal)
-        let today = cal.startOfDay(for: Date())
-        let year = cal.component(.year, from: month)
-        return VStack(spacing: 8) {
-            HStack(alignment: .lastTextBaseline) {
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(ProfileCalendarRulesV143.title(month)).font(LTFont.display(30)).foregroundStyle(LinearGradient(colors: [.white, LTColor.tagGray], startPoint: .top, endPoint: .bottom)).lineLimit(1)
-                    Text(String(year)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
-                }.padding(.leading, 8).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-                Spacer()
-                arrow("chevron.left", -1); arrow("chevron.right", 1)
-            }
-            HStack(spacing: 5) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(11, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.top, 6)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, d in
-                    if let d { cell(d, today: today) } else { Color.clear.aspectRatio(3.0 / 4.0, contentMode: .fit) }
-                }
-            }
-        }
-    }
-
-    private func arrow(_ symbol: String, _ n: Int) -> some View {
-        Button {
-            let next = ProfileCalendarRulesV143.shift(month, by: n)
-            if monthHasData(next) || cal.isDate(next, equalTo: Date(), toGranularity: .month) {
-                LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { month = next }
-            } else {
-                if n < 0 { LTHaptics.play(.warning); flash(String(localized: "これより前の写真は、ありません")) }
-                else { NotYetV171.touch(condition: String(localized: "まだ、あしたのことです")); flash(String(localized: "まだ、あしたのことです")) }     // F-Z-15:先の 月は 叱らない(knock)
-            }
-        } label: { Image(systemName: symbol).font(LTFont.fixed(14, weight: .bold)).foregroundStyle(.white).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle()).frame(width: 44, height: 44).contentShape(Rectangle()) }
-            .buttonStyle(PressShrinkStyle()).accessibilityLabel(n < 0 ? "前の月" : "次の月")
-    }
-
-    /// その 月に 見せる 写真が あるか(なければ「できない」)。未来の 月は なし
-    private func monthHasData(_ m: Date) -> Bool {
-        if m > Date() { return false }
-        return ProfileCalendarRulesV143.cells(of: m, cal: cal).contains { d in
-            guard let d else { return false }
-            return dayInfo(d).kind == .photo
-        }
-    }
-
     private func flash(_ t: String) {
         withAnimation { note = t }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { note = nil } }
     }
 
-    @ViewBuilder private func cell(_ d: Date, today: Date) -> some View {
-        let info = dayInfo(d)
-        let n = cal.component(.day, from: d)
-        let isToday = cal.startOfDay(for: d) == today
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-        Button {
-            if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
-            else if info.kind == .locked { LTHaptics.play(.warning); flash(info.lockedLine) }      // F-E-05
-            else if info.kind != .today { LTHaptics.play(.warning) }
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                Group {
-                    if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
-                    else if info.kind == .locked { LockedDayFaceV170() }
-                    else { Color(hex6: info.kind == .future ? 0x070708 : 0x0E0E10) }
-                }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2).shadow(color: .black.opacity(info.kind == .photo ? 0.6 : 0), radius: 2).padding(6)
-                if info.kept { Circle().fill(LTColor.lime).frame(width: 6, height: 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5) }
-                if info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
-            }
-            .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
-        }.buttonStyle(.ltPlain)
-        .accessibilityLabel(String(localized: "\(cal.component(.month, from: d))月\(n)日") + (info.kind == .photo ? String(localized: "。写真\(info.count)枚") : info.kind == .locked ? "。\(info.lockedLine)" : ""))
-    }
-
-    // MARK: 7 DAYS(見出しの 下の 行に 説明)
-
-    private var sevenDays: some View {
-        let today = cal.startOfDay(for: Date())
-        let days = (0..<7).compactMap { cal.date(byAdding: .day, value: -$0, to: today) }
-        return VStack(alignment: .leading, spacing: 6) {
-            DisplayTitle(text: "7 Days", size: 40).padding(.horizontal, 20)
-            Text("写真は7日で消えます。えらんだ1枚は1年のこります").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(days, id: \.self) { d in
-                        let info = dayInfo(d)
-                        if info.kind == .photo || info.kind == .today || info.kind == .locked { weekCard(d, info) }
-                    }
-                }.padding(.horizontal, 16)
-            }.padding(.top, 12)
-        }
-    }
-
-    private func weekCard(_ d: Date, _ info: ProfileDayInfoV143) -> some View {
-        let isToday = info.kind == .today
-        let veiled = isToday || info.kind == .locked                         // F-E-05:まだ ひらいて いない 日は 今日と 同じ 鍵の 見た目
-        let left = ProfileCalendarRulesV143.daysLeft(day: d, now: Date(), cal: cal)
-        let f = DateFormatter(); f.dateFormat = "M.dd"
-        return Button {
-            if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
-            else if info.kind == .locked { LTHaptics.play(.warning); flash(info.lockedLine) }
-            else { LTHaptics.play(.warning) }
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                Group {
-                    if let c = info.cover, !veiled { Image(uiImage: c).resizable().scaledToFill() }
-                    else { LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom) }
-                }.frame(width: 184, height: 245).clipped()
-                if veiled { Image(systemName: "lock.fill").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.paperInk2).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                LinearGradient(colors: [.clear, .black.opacity(veiled ? 0 : 0.45)], startPoint: .center, endPoint: .bottom)
-                Text(f.string(from: d)).font(LTFont.display(24)).foregroundStyle(veiled ? LTColor.paperInk : .white).padding(12)
-                if !veiled, info.isVideo { VideoBadge(durationMs: info.videoMs).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(12) }   // 段階40
-            }
-            .overlay(alignment: .topTrailing) {
-                Text(isToday ? "今日" : (left.map { "あと\($0)日" } ?? "")).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 10).frame(height: 26).background(Color.black.opacity(0.55), in: Capsule()).padding(10)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        }.buttonStyle(PressShrinkStyle())
-        .accessibilityLabel(isToday ? String(localized: "今日。") + LTCopy.filmSubShot : String(localized: "\(cal.component(.month, from: d))月\(cal.component(.day, from: d))日。") + (info.kind == .locked ? info.lockedLine : (left.map { String(localized: "あと\($0)日で消えます") } ?? "")))
-    }
 }
 
 /// v144 F3:Profile の 上半分。まん中ぞろえ・数字を 固定・文字は 1行(長い 名前は 小さく して、それでも 入らなければ …)

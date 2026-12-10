@@ -119,6 +119,8 @@ enum DebugRouter {
         case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBDialGoV143(name: "ゆい", onFinish: {}).padding(.top, 56); OBProgressV134(filled: OBProgressRulesS59.total, onBack: {}).padding(.top, 4) }.preferredColorScheme(.dark))   // 段階59:質問 ・ 理由は 消した
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
+        case "chats": showRaw(ChatListDebugS87.view())              // 段階87:チャットの 一覧(`-debugChatsEmpty YES` = 0人)
+        case "memories": showRaw(MemoriesDebugS87.view())           // 段階87:Memories(月の カレンダー ・ 見本の 写真)
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
         case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
@@ -833,6 +835,45 @@ enum TripNewWhoDebugS80 {
     static func avatar(_ p: RosterCache.Person) -> UIImage? {
         guard p.avatarUrl != nil, let i = Int(p.uid.dropFirst("debug-u".count)) else { return nil }
         return SampleData.iconSample(["f", "c", "a", "b", "e", "d"][i % 6])
+    }
+}
+#endif
+
+#if DEBUG
+/// 段階87:チャットの 一覧の 見本(`-debugRoute chats`)。話した 2人(1人は 未読)+ まだの 2人。`-debugChatsEmpty YES` = 0人
+enum ChatListDebugS87 {
+    @MainActor static func view() -> some View {
+        let iso = { (ago: Double) in ISO8601DateFormatter().string(from: Date().addingTimeInterval(-ago)) }
+        let empty = UserDefaults.standard.bool(forKey: "debugChatsEmpty")
+        let friends: [RosterCache.Person] = empty ? [] : [
+            .init(uid: "u3", handle: "rena_0612", name: "れな", avatarUrl: nil), .init(uid: "u4", handle: "yoko_22", name: "ようこ", avatarUrl: nil),
+            .init(uid: "u5", handle: "kai.k", name: "かい", avatarUrl: nil), .init(uid: "u6", handle: "aya_1", name: "あや", avatarUrl: nil),
+        ]
+        let chats: [DirectMessageInbox.Conversation] = empty ? [] : [
+            .init(uid: "u3", lastAt: iso(120), name: "れな", preview: "あした何時にする?", from: "them"),
+            .init(uid: "u4", lastAt: iso(5 * 3600), name: "ようこ", preview: "", from: "me", image: true),
+        ]
+        let faces: [String: UIImage] = ["u3": SampleData.iconSample("f"), "u4": SampleData.iconSample("d"), "u5": SampleData.iconSample("a")].compactMapValues { $0 }
+        return ChatListS87View(injectedFriends: friends, injectedChats: chats, injectedAvatars: faces)
+    }
+}
+
+/// 段階87:Memories の 見本(`-debugRoute memories`)。3日に 1回 写真 ・ きのうは 鍵 ・ きょうは 写真なし
+enum MemoriesDebugS87 {
+    @MainActor static func view() -> some View {
+        let cal = Calendar.current, now = Date()
+        let pics = ["a", "b", "c", "d", "e", "f"].compactMap { SampleData.iconSample($0) }
+        let info: (Date) -> ProfileDayInfoV143 = { d in
+            let d0 = cal.startOfDay(for: d), t0 = cal.startOfDay(for: now)
+            if d0 > t0 { return .init(kind: .future) }
+            if d0 == t0 { return .init(kind: .today) }
+            if cal.isDateInYesterday(d) { return .init(kind: .locked) }
+            let n = cal.component(.day, from: d)
+            guard n % 3 != 1, !pics.isEmpty else { return .init(kind: .empty) }
+            return .init(kind: .photo, cover: pics[n % pics.count], count: 1, kept: n % 7 == 0)
+        }
+        let months = MemoriesRulesS87.months(first: cal.date(byAdding: .month, value: -2, to: now), now: now)
+        return MemoriesS87View(dayInfo: info, months: months, waited: .init(month: cal.component(.month, from: now), hours: 46, perDay: [3, 5, 0, 8, 6, 2, 9], todayIndex: cal.component(.day, from: now) - 1), onClose: {})
     }
 }
 #endif

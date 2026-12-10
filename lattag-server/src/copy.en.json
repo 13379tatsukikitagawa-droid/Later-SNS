@@ -639,5 +639,15 @@
   "s82_chat.photo.rejected": "This photo can't be sent",
   "s82_inbox.messages": "Messages",
   "s82_inbox.profile.a11y": "{name}'s profile",
-  "s82_inbox.chat.a11y": "Message from {name}"
+  "s82_inbox.chat.a11y": "Message from {name}",
+  "s87_chat.title": "Chats",
+  "s87_chat.tap": "Tap to chat",
+  "s87_chat.unread": "Unread",
+  "s87_chat.row.a11y": "Chat with {name}",
+  "s87_chat.empty.title": "No friends yet",
+  "s87_chat.empty.body": "Once you're friends, you can chat here",
+  "s87_chat.empty.find": "Find friends",
+  "s87_chat.off": "Chat isn't available right now",
+  "s87_memories.open": "Memories",
+  "s87_memories.months.a11y": "Photos from {month}"
 }

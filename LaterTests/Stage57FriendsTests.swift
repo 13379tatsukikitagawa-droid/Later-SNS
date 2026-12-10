@@ -206,7 +206,7 @@ struct Stage57FriendsTests {
         let s = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
         #expect(s.contains("permissionBand(card)") && !s.contains("permissionCardView"))
         #expect(!s.contains("strokeBorder(LTColor.lime") && !s.contains("PopButton"))
-        #expect(s.contains("LTCloseButton") && s.contains("LTCircleButton"))
+        #expect(s.contains("LTCloseButton") && s.contains("LTGlassCapsuleIcons("))      // 段階87:右上は ガラスの カプセル + ×
         let req = try #require(s.range(of: "sectionTitle(LTCopy.friendRequests)"))
         let band = try #require(s.range(of: "permissionBand(card)"))
         #expect(req.lowerBound < band.lowerBound)

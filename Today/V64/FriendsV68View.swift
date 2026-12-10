@@ -126,6 +126,7 @@ struct FriendsV68View: View {
     @ObservedObject private var suggest = FriendSuggestStoreS73.shared      // 知り合いかも(0人なら 何も 出さない)
     @ObservedObject private var feed = FriendFeedStore.shared                // API モードの 友だちの 一覧(サーバー)
     @State private var showsAllRecommended = false
+    @State private var showsChats = false                     // 段階87:右上の 吹き出し → チャットの 一覧
     private var me: UserProfile? { UserProfile.current(from: profiles) }
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -172,6 +173,9 @@ struct FriendsV68View: View {
             Button(LTCopy.s51DmCancel, role: .cancel) {}
         }
         .sheet(item: $reportingFriend) { f in ReportSheet(targetType: .user, targetID: f.id) }
+        .sheet(isPresented: $showsChats) {
+            ChatListS87View(onFindFriends: { searching = true }).presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+        }
     }
 
     /// 一覧(段階78:body の 型チェックを 軽く する ため 分けた)
@@ -232,6 +236,12 @@ struct FriendsV68View: View {
                 HStack(spacing: 0) {
                     LTCloseButton { onClose() }.accessibilityIdentifier("friends.back")
                     Spacer(minLength: 0)
+                    // 段階87:右上は チャットの 一覧(ガラスの 丸 ・ 読んで いない 会話が あれば 赤い 点)。左の × と 同じ 高さ
+                    if DirectMessages.isEnabled || debugMutualIDs != nil {
+                        LTGlassCapsuleIcons(items: [
+                            .init(id: "chats", systemImage: "bubble.left", label: LTCopy.s87ChatTitle, dot: DirectMessageInbox.shared.unreadCount > 0) { showsChats = true },
+                        ], size: LTSpacing.minTap)
+                    }
                 }
             }
             .padding(.horizontal, LTSpacing.gutter - 4)

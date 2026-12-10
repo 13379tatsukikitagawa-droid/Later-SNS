@@ -645,6 +645,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s82_inbox.messages": "メッセージ",
         "s82_inbox.profile.a11y": "{name}のプロフィール",
         "s82_inbox.chat.a11y": "{name}からのメッセージ",
+        "s87_chat.title": "チャット",
+        "s87_chat.tap": "タップしてチャット",
+        "s87_chat.unread": "未読あり",
+        "s87_chat.row.a11y": "{name}とのチャット",
+        "s87_chat.empty.title": "まだ友だちがいません",
+        "s87_chat.empty.body": "友だちになると、ここでチャットできます",
+        "s87_chat.empty.find": "友だちをさがす",
+        "s87_chat.off": "チャットは今使えません",
+        "s87_memories.open": "メモリーズ",
+        "s87_memories.months.a11y": "{month}の写真",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1289,6 +1299,16 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s82_inbox.messages": "Messages",
         "s82_inbox.profile.a11y": "{name}'s profile",
         "s82_inbox.chat.a11y": "Message from {name}",
+        "s87_chat.title": "Chats",
+        "s87_chat.tap": "Tap to chat",
+        "s87_chat.unread": "Unread",
+        "s87_chat.row.a11y": "Chat with {name}",
+        "s87_chat.empty.title": "No friends yet",
+        "s87_chat.empty.body": "Once you're friends, you can chat here",
+        "s87_chat.empty.find": "Find friends",
+        "s87_chat.off": "Chat isn't available right now",
+        "s87_memories.open": "Memories",
+        "s87_memories.months.a11y": "Photos from {month}",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2611,6 +2631,26 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s82InboxProfileA11y(name: String) -> String { text("s82_inbox.profile.a11y", ["name": name]) }
     /// {name}からのメッセージ
     static func s82InboxChatA11y(name: String) -> String { text("s82_inbox.chat.a11y", ["name": name]) }
+    /// チャット
+    static var s87ChatTitle: String { text("s87_chat.title") }
+    /// タップしてチャット
+    static var s87ChatTap: String { text("s87_chat.tap") }
+    /// 未読あり
+    static var s87ChatUnread: String { text("s87_chat.unread") }
+    /// {name}とのチャット
+    static func s87ChatRowA11y(name: String) -> String { text("s87_chat.row.a11y", ["name": name]) }
+    /// まだ友だちがいません
+    static var s87ChatEmptyTitle: String { text("s87_chat.empty.title") }
+    /// 友だちになると、ここでチャットできます
+    static var s87ChatEmptyBody: String { text("s87_chat.empty.body") }
+    /// 友だちをさがす
+    static var s87ChatEmptyFind: String { text("s87_chat.empty.find") }
+    /// チャットは今使えません
+    static var s87ChatOff: String { text("s87_chat.off") }
+    /// メモリーズ
+    static var s87MemoriesOpen: String { text("s87_memories.open") }
+    /// {month}の写真
+    static func s87MemoriesMonthsA11y(month: String) -> String { text("s87_memories.months.a11y", ["month": month]) }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

@@ -110,28 +110,8 @@ struct ProfileV82Host: View {
         if let list = await FriendRequests.incomingResult() { friendsDot = !list.isEmpty }
     }
 
-    /// 月の カレンダーの 1マス(7日以内の ひらいた 写真 か、のこした 1枚)
-    private func dayInfo(_ day: Date, days: ProfileDayIndexS65) -> ProfileDayInfoV143 {
-        let cal = Calendar.current, now = Date()
-        let d0 = cal.startOfDay(for: day), t0 = cal.startOfDay(for: now)
-        if d0 > t0 { return .init(kind: .future) }
-        if d0 == t0 { return .init(kind: .today) }
-        let key = ExposureDayStore.dayKey(for: day, calendar: cal)
-        let keptID = MEPickStore.pick(day: key)
-        // F-E-05:「ひらいた」は Home と 同じ OwnReveal(1枚 撮ると 1枚 ひらく)。時計だけで 決めない
-        // 段階65:その 日の 写真は まとめた 表から(同じ 日 = 同じ startOfDay)。前は マスごとに 全部の 写真を 見て いた
-        let all = days.photos(on: d0)
-        let ps = all.filter { OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }
-        if let first = ps.first {
-            let distinct = Set(ps.map { Int($0.captureDate.timeIntervalSince1970) }).count
-            let cover = keptID.flatMap { id in ps.first { $0.id.uuidString == id } } ?? first
-            return .init(kind: .photo, cover: V64Images.image(key: "pc\(cover.id)", data: cover.imageData, maxPixel: 300), count: distinct, kept: keptID != nil,
-                         isVideo: cover.isVideo, videoMs: ShotVideoRules.ms(seconds: cover.durationSeconds))      // 段階40
-        }
-        if let img = MEPickStore.thumbnail(day: key) { return .init(kind: .photo, cover: img, count: 1, kept: true, isVideo: MEPickStore.video(day: key) != nil) }     // 段階68:おぼえた 小さな 1枚
-        if !all.isEmpty { return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal)) }                       // 撮った けれど まだ ひらいて いない(鍵・押すと「1枚撮るとひらく」)
-        return .init(kind: .empty)
-    }
+    /// 月の カレンダーの 1マス(段階87:決まりは Memories と 1か所 = MemoriesRulesS87.dayInfo)
+    private func dayInfo(_ day: Date, days: ProfileDayIndexS65) -> ProfileDayInfoV143 { MemoriesRulesS87.dayInfo(day, days: days) }
 
     private var data: ProfileV82Data {
         var d = ProfileV82Data()

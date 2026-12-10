@@ -639,5 +639,15 @@
   "s82_chat.photo.rejected": "この写真は送れません",
   "s82_inbox.messages": "メッセージ",
   "s82_inbox.profile.a11y": "{name}のプロフィール",
-  "s82_inbox.chat.a11y": "{name}からのメッセージ"
+  "s82_inbox.chat.a11y": "{name}からのメッセージ",
+  "s87_chat.title": "チャット",
+  "s87_chat.tap": "タップしてチャット",
+  "s87_chat.unread": "未読あり",
+  "s87_chat.row.a11y": "{name}とのチャット",
+  "s87_chat.empty.title": "まだ友だちがいません",
+  "s87_chat.empty.body": "友だちになると、ここでチャットできます",
+  "s87_chat.empty.find": "友だちをさがす",
+  "s87_chat.off": "チャットは今使えません",
+  "s87_memories.open": "メモリーズ",
+  "s87_memories.months.a11y": "{month}の写真"
 }

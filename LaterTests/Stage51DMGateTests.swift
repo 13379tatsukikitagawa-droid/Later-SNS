@@ -56,7 +56,7 @@ struct Stage51DMGateTests {
                 #expect(c.contains("DirectMessages.isEnabled") || c.contains("DirectMessages.canChat("), "\(f.path): ゲート なしで DM を ひらく")
             }
         }
-        #expect(Set(opens) == ["Today/V64/FriendsV68View.swift", "Today/V64/HomeV64Host.swift", "Today/V147/FriendProfileV147.swift"], "\(opens)")
+        #expect(Set(opens) == ["Today/V64/FriendsV68View.swift", "Today/V64/HomeV64Host.swift", "Today/V147/FriendProfileV147.swift", "Today/V64/ChatListS87View.swift"], "\(opens)")   // 段階87:チャットの 一覧
     }
 
     @Test("段階81:DM の 入口(行の 吹き出し ・ 長押し ・ プロフィール ・ お知らせ ・ 返信 ・ 通知)は 相互の 友だち だけ")
