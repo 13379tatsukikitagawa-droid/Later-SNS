@@ -24,7 +24,9 @@
       "song": null,
       "kind": "photo",
       "durationMs": null,
-      "videoUrl": null
+      "videoUrl": null,
+      "comments": 0,
+      "stickers": []
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
@@ -49,7 +51,9 @@
       "song": null,
       "kind": "photo",
       "durationMs": null,
-      "videoUrl": null
+      "videoUrl": null,
+      "comments": 0,
+      "stickers": []
     }
   ],
   "pending": [],

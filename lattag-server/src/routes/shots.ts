@@ -12,6 +12,7 @@ import { hasExif, isJpeg, jpegSize } from "../exif.ts";
 import { hasMp4Location, isMp4 } from "../mp4.ts";
 import { userCard, userCardFor, userRow } from "../profile.ts";
 import { publicShotJson } from "../public.ts";
+import { deletePostSocial, socialSummary } from "./post_social.ts";
 import { notifyFriendsPosted } from "../push.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
@@ -192,6 +193,7 @@ shotRoutes.delete("/shots/:id", async (c) => {
   const keys = [s.full_key, s.blur_key, s.video_key].filter((k: string | null): k is string => !!k);
   if (keys.length) await c.env.MEDIA.delete(keys);
   await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
+  await deletePostSocial(c.env, "id = ?1", s.id);                                   // 段階91:コメント ・ シールも
   return new Response(null, { status: 204 });
 });
 
@@ -260,7 +262,7 @@ shotRoutes.get("/feed", async (c) => {
   for (const s of posted.slice(0, 30)) {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
     postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
-      ...(await videoFields(c.env, s, true, now)) });
+      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)) });     // 段階91:コメントの 数 ・ シール
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
@@ -290,7 +292,7 @@ shotRoutes.get("/feed", async (c) => {
       const owner = await pubCard(s.owner_uid);
       if (!owner) continue;
       const { id, ...rest } = await publicShotJson(c.env, s, now);                                       // place は null
-      followedOut.push({ id, owner, ...rest });                                                           // キーの 並びは posted と 同じ
+      followedOut.push({ id, owner, ...rest, comments: 0, stickers: [] });                                // キーの 並びは posted と 同じ(段階91:フォロー中は コメント ・ シールを 出さない)
     }
     out.followed = followedOut;
     out.followedNext = followed.length > 30 ? String(fOffset + 30) : null;

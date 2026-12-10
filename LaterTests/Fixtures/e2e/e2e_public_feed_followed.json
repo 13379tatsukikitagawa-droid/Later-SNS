@@ -23,7 +23,9 @@
       "song": null,
       "kind": "photo",
       "durationMs": null,
-      "videoUrl": null
+      "videoUrl": null,
+      "comments": 0,
+      "stickers": []
     }
   ],
   "followedNext": null

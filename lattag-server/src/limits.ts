@@ -31,6 +31,10 @@ export const LIMITS = {
   // おすすめの 友だち(0011)
   suggest: { max: 60, windowMs: 3_600_000 },               // 一覧を 読む 60回/時
   suggestDismiss: { max: 200, windowMs: 86_400_000 },      // ×で 消す 200回/日
+  // 段階91:投稿の コメント ・ シール
+  comment: { max: 120, windowMs: 3_600_000 },              // コメント 120/時
+  commentMinute: { max: 10, windowMs: 60_000 },            // 10/分(送りつけを 止める)
+  sticker: { max: 120, windowMs: 3_600_000 },              // シールを 貼る ・ 貼りかえ 120/時
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

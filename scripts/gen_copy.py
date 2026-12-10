@@ -102,7 +102,8 @@ def render(table: dict, table_en: dict) -> str:
         if names:
             params = ", ".join(f"{n}: String" for n in names)
             values = ", ".join(f"{swift_lit(n)}: {n}" for n in names)
-            out.append(f"    static func {swift_name(k)}({params}) -> String {{ text({swift_lit(k)}, [{values}]) }}")
+            call = "Self.text" if "text" in names else "text"      # 差しこむ 所が {text} の 時は 引数と 名前が かさなる
+            out.append(f"    static func {swift_name(k)}({params}) -> String {{ {call}({swift_lit(k)}, [{values}]) }}")
         else:
             out.append(f"    static var {swift_name(k)}: String {{ text({swift_lit(k)}) }}")
     out += ["}", ""]

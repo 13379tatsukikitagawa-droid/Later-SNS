@@ -200,6 +200,8 @@ meRoutes.delete("/me", async (c) => {
   const run = (sql: string) => db.prepare(sql).bind(uid).run();
   await run("DELETE FROM tag_replies WHERE shot_id IN (SELECT id FROM shots WHERE owner_uid = ?1)");
   await run("DELETE FROM tag_replies WHERE from_uid = ?1");
+  await run("DELETE FROM post_comments WHERE owner_uid = ?1 OR author_uid = ?1");     // 段階91
+  await run("DELETE FROM post_stickers WHERE owner_uid = ?1 OR author_uid = ?1");
   await run("DELETE FROM shots WHERE owner_uid = ?1");
   await run("DELETE FROM friendships WHERE uid_a = ?1 OR uid_b = ?1");
   await run("DELETE FROM friend_requests WHERE from_uid = ?1 OR to_uid = ?1");

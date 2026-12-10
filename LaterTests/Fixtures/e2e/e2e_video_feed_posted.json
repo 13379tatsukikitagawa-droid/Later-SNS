@@ -20,7 +20,9 @@
       "song": null,
       "kind": "video",
       "durationMs": 7000,
-      "videoUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvdmlkZW8ubXA0?e=1796174700&s=signature"
+      "videoUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvdmlkZW8ubXA0?e=1796174700&s=signature",
+      "comments": 0,
+      "stickers": []
     }
   ],
   "pending": [],

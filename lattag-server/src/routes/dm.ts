@@ -11,6 +11,8 @@ import { isJpeg, stripJpegMetadata } from "../exif.ts";
 import { jpegSize } from "../invite_card.ts";
 import { signedUrl } from "../signing.ts";
 import type { Env } from "../types.ts";
+import { canSeePostSocial, postRefJson, shotRow } from "./post_social.ts";
+import { copy } from "../copy.ts";
 
 // 1対1の DM。Friend どうしだけ・読めるのは 送った 人と 受けとった 人だけ・送ってから 7日で 本当に 消える。
 // 送り主は サーバーが ログインから 決める(端末から sender は 受けとらない=送ってきたら 400)。既読・入力中は 作らない。
@@ -29,12 +31,13 @@ export async function deleteDmImages(env: Env, where: string, ...args: unknown[]
   return keys.length;
 }
 
-const sendBody = z.object({ client_msg_id: z.string().min(8).max(64), body: z.string() }).strict();      // strict:sender などの よけいな 項目は 400
+// 段階91:post = チャットで 送る 投稿(本文は 空 で よい)。送る 人と 受ける 人の 両方が 見られる 投稿 だけ
+const sendBody = z.object({ client_msg_id: z.string().min(8).max(64), body: z.string(), post: z.object({ shotId: z.string().min(1).max(64) }).strict().optional() }).strict();      // strict:sender などの よけいな 項目は 400
 
 dmRoutes.get("/dm", async (c) => {
   const me = c.get("uid"), now = c.get("now");
   const rows = (await c.env.DB.prepare(
-    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.image_key, m.created_at FROM messages m
+    `SELECT m.conv_id, m.sender_uid, m.receiver_uid, m.body, m.image_key, m.post_shot_id, m.created_at FROM messages m
        JOIN (SELECT conv_id, MAX(created_at) AS t FROM messages WHERE (sender_uid = ?1 OR receiver_uid = ?1) AND expires_at > ?2 GROUP BY conv_id) l ON l.conv_id = m.conv_id AND l.t = m.created_at
        WHERE m.expires_at > ?2 ORDER BY m.created_at DESC LIMIT 100`).bind(me, iso(now)).all<any>()).results ?? [];
   const out = [];
@@ -44,7 +47,7 @@ dmRoutes.get("/dm", async (c) => {
     if (!u || !(await canSeeProfile(c.env, me, other))) continue;
     // 段階82:お知らせの「メッセージ」の 行(顔 ・ 最後の 1行 ・ 最後が 相手か ・ 写真か)
     out.push({ uid: other, name: u.display_name, handle: u.handle, lastAt: r.created_at, preview: Array.from(r.body as string).slice(0, 40).join(""),
-      from: r.sender_uid === me ? "me" : "them", image: !!r.image_key, avatarUrl: u.avatar_key ? await imageUrl(c.env, u.avatar_key, now) : null });
+      from: r.sender_uid === me ? "me" : "them", image: !!r.image_key, ...(r.post_shot_id ? { post: true } : {}), avatarUrl: u.avatar_key ? await imageUrl(c.env, u.avatar_key, now) : null });
   }
   return c.json({ conversations: out });
 });
@@ -55,10 +58,11 @@ dmRoutes.get("/dm/:uid", async (c) => {
   if (!canReadConversation(me, other) || !(await canSeeProfile(c.env, me, other)) || !(await areFriends(c.env, me, other))) return err(c, 404, "not_found");
   const after = c.req.query("after") ?? "";
   const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 50) || 50));
-  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, image_key, image_w, image_h, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
+  const rows = (await c.env.DB.prepare("SELECT id, sender_uid, body, image_key, image_w, image_h, post_shot_id, created_at FROM messages WHERE conv_id = ?1 AND expires_at > ?2 AND created_at > ?3 ORDER BY created_at ASC LIMIT ?4")
     .bind(convId(me, other), iso(now), after, limit).all<any>()).results ?? [];
   return c.json({ messages: await Promise.all(rows.map(async (r) => ({ id: r.id, from: r.sender_uid === me ? "me" : "them", body: r.body, createdAt: r.created_at,
-    ...(r.image_key ? { image: { url: await imageUrl(c.env, r.image_key, now), w: r.image_w ?? 0, h: r.image_h ?? 0 } } : {}) }))) });
+    ...(r.image_key ? { image: { url: await imageUrl(c.env, r.image_key, now), w: r.image_w ?? 0, h: r.image_h ?? 0 } } : {}),
+    ...(r.post_shot_id ? { post: await postRefJson(c.env, me, r.post_shot_id, now) } : {}) }))) });     // 段階91:見られない 投稿は unavailable(URL なし)
 });
 
 dmRoutes.post("/dm/:uid", async (c) => {
@@ -66,20 +70,24 @@ dmRoutes.post("/dm/:uid", async (c) => {
   const b = await body(c, sendBody);
   if (!b) return err(c, 400, "bad_input");
   const text = clean(b.body);
-  if (!text.trim() || Array.from(text).length > 500) return err(c, 400, "bad_input");
+  if ((!text.trim() && !b.post) || Array.from(text).length > 500) return err(c, 400, "bad_input");
   if (!(await canSendDM(c.env, me, other))) return err(c, 404, "not_found");
+  // 段階91:送る 投稿は 送る 人に 見えて いて、受ける 人にも 見える 時 だけ(持ち主の 友だち でない 人には 送れない)
+  const post = b.post ? await shotRow(c.env, b.post.shotId) : null;
+  if (b.post && !(await canSeePostSocial(c.env, me, post, now))) return err(c, 404, "post_not_found");
+  if (b.post && !(await canSeePostSocial(c.env, other, post, now))) return err(c, 409, "post_not_visible");
   if (!(await hit(c.env, "dmDay", me, now)) || !(await hit(c.env, "dmMinute", me, now))) return err(c, 429, "rate_limited");
   const id = uuid();
   const created = iso(now), expires = iso(new Date(now.getTime() + DM_TTL_MS));
   try {
-    await c.env.DB.prepare("INSERT INTO messages (id, conv_id, sender_uid, receiver_uid, client_msg_id, body, created_at, expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
-      .bind(id, convId(me, other), me, other, b.client_msg_id, text, created, expires).run();
+    await c.env.DB.prepare("INSERT INTO messages (id, conv_id, sender_uid, receiver_uid, client_msg_id, body, created_at, expires_at, post_shot_id, post_owner_uid) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)")
+      .bind(id, convId(me, other), me, other, b.client_msg_id, text, created, expires, post?.id ?? null, post?.owner_uid ?? null).run();
   } catch {                                                                    // 二重送信:前に 作った 1通を 返す
     const prev = await c.env.DB.prepare("SELECT id, created_at FROM messages WHERE sender_uid = ?1 AND client_msg_id = ?2").bind(me, b.client_msg_id).first<{ id: string; created_at: string }>();
     return c.json({ id: prev?.id, createdAt: prev?.created_at });
   }
-  await notifyLater(c, other, "dm", me, { dmText: text });      // 段階82:本文を 入れる(200字まで)
-  return c.json({ id, createdAt: created }, 201);
+  await notifyLater(c, other, "dm", me, { dmText: text.trim() ? text : copy("push.dmPost") });      // 段階82:本文を 入れる(200字まで)・ 段階91:投稿 だけ =「投稿を送りました」
+  return c.json({ id, createdAt: created, ...(post ? { post: await postRefJson(c.env, me, post.id, now) } : {}) }, 201);
 });
 
 // 段階82:写真 1枚を 送る。本文は JPEG そのもの(Content-Type: image/jpeg)・ 送る 1通の 印は X-Client-Msg-Id(同じ 印は 2通に しない)。
