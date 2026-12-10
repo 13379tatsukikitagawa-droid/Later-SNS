@@ -805,7 +805,7 @@ final class CloudKitManager: NSObject {
         case ChatRecordType.message, ChatRecordType.sticker:
             // v23 グループの 部屋:端末の JSON に 入れる(SwiftData には 入れない)
             if let group = fetchOne(LaterGroup.self, { $0.cachedZoneID == record.recordID.zoneID }) {
-                GroupChatStore.shared.receive(record: record, groupID: group.id, myRecordName: currentUserRecordName)
+                GroupChatStore.shared.receive(record: record, groupID: group.id, myRecordName: currentUserRecordName, group: group)
             }
             return
         case TripReadRecordType.state:

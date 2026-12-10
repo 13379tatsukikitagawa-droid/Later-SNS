@@ -107,7 +107,7 @@ struct PromiseRulesV170Tests {
 
     @Test("効く スイッチだけ 出す:Trip の 招待・チャットは 出さない")
     func onlyWorkingSwitchesAreShown() {
-        #expect(NotifSwitchRulesV170.visibleRows(isAPI: true, dmEnabled: true) == [.friendRequest, .friendAccepted, .dm, .newFollower, .opened, .lastcall])
+        #expect(NotifSwitchRulesV170.visibleRows(isAPI: true, dmEnabled: true) == [.friendRequest, .friendAccepted, .dm, .newFollower, .friendPost, .opened, .lastcall])
         #expect(NotifSwitchRulesV170.visibleRows(isAPI: false) == [.opened, .lastcall])
         #expect(NotifSwitchRulesV170.merge(remoteUpdatedAt: nil) == .pushLocal)          // サーバーが まだ 知らない → 端末の 値を 上げる
         #expect(NotifSwitchRulesV170.merge(remoteUpdatedAt: "2026-12-01T00:00:00.000Z") == .adoptRemote)
@@ -120,7 +120,7 @@ struct PromiseRulesV170Tests {
         let server = try JSONDecoder().decode(NotifPrefs.self, from: Data(#"{"friend_request":true,"friend_accepted":false,"dm":false,"trip_invite":true,"trip_chat":true,"opened":true,"lastcall":false,"updatedAt":null}"#.utf8))
         #expect(server.dm == false && server.friend_accepted == false)
         let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(server)) as? [String: Any]
-        #expect(Set(body?.keys.map { $0 } ?? []) == ["friend_request", "friend_accepted", "dm", "new_follower", "trip_invite", "trip_chat", "opened", "lastcall"])   // 段階47:new_follower
+        #expect(Set(body?.keys.map { $0 } ?? []) == ["friend_request", "friend_accepted", "dm", "new_follower", "trip_invite", "trip_chat", "opened", "lastcall", "friend_post"])   // 段階47:new_follower ・ 段階91:friend_post
     }
 
     @Test("story が direct と 同じ(kind を 知らない サーバー)なら 分けない = 共有しない")

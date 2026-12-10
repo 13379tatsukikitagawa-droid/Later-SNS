@@ -661,6 +661,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s90_menu.a11y": "メニュー",
         "s90_menu.open": "ひらいています",
         "s90_menu.closed": "とじています",
+        "push.f.request": "友だち申請が届きました",
+        "push.f.accepted": "友だちになりました",
+        "push.f.inviteAccepted": "Lattagに来て、友だちになりました",
+        "push.f.dm": "メッセージが届きました",
+        "push.f.follow": "あなたをフォローしました",
+        "push.f.tripInvite": "Tripに招待しました",
+        "push.f.post": "写真をのせました",
+        "push.f.postVideo": "動画をのせました",
+        "push.f.comment": "コメントしました",
+        "push.f.sticker": "ステッカーを送りました",
+        "s91_notif.friendPost": "友だちの投稿",
+        "s91_notif.friendPost.sub": "友だちがのせた時・コメントとステッカー",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1321,6 +1333,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s90_menu.a11y": "Menu",
         "s90_menu.open": "Expanded",
         "s90_menu.closed": "Collapsed",
+        "push.f.request": "Sent you a friend request",
+        "push.f.accepted": "You're now friends",
+        "push.f.inviteAccepted": "Joined Lattag. You're now friends",
+        "push.f.dm": "Sent you a message",
+        "push.f.follow": "Started following you",
+        "push.f.tripInvite": "Invited you to a Trip",
+        "push.f.post": "Posted a photo",
+        "push.f.postVideo": "Posted a video",
+        "push.f.comment": "Commented",
+        "push.f.sticker": "Sent a sticker",
+        "s91_notif.friendPost": "Friends' posts",
+        "s91_notif.friendPost.sub": "When friends post, comments and stickers",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2675,6 +2699,30 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s90MenuOpen: String { text("s90_menu.open") }
     /// とじています
     static var s90MenuClosed: String { text("s90_menu.closed") }
+    /// 友だち申請が届きました
+    static var pushFRequest: String { text("push.f.request") }
+    /// 友だちになりました
+    static var pushFAccepted: String { text("push.f.accepted") }
+    /// Lattagに来て、友だちになりました
+    static var pushFInviteAccepted: String { text("push.f.inviteAccepted") }
+    /// メッセージが届きました
+    static var pushFDm: String { text("push.f.dm") }
+    /// あなたをフォローしました
+    static var pushFFollow: String { text("push.f.follow") }
+    /// Tripに招待しました
+    static var pushFTripInvite: String { text("push.f.tripInvite") }
+    /// 写真をのせました
+    static var pushFPost: String { text("push.f.post") }
+    /// 動画をのせました
+    static var pushFPostVideo: String { text("push.f.postVideo") }
+    /// コメントしました
+    static var pushFComment: String { text("push.f.comment") }
+    /// ステッカーを送りました
+    static var pushFSticker: String { text("push.f.sticker") }
+    /// 友だちの投稿
+    static var s91NotifFriendPost: String { text("s91_notif.friendPost") }
+    /// 友だちがのせた時・コメントとステッカー
+    static var s91NotifFriendPostSub: String { text("s91_notif.friendPost.sub") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

@@ -655,5 +655,17 @@
   "s87_memories.months.a11y": "{month}の写真",
   "s90_menu.a11y": "メニュー",
   "s90_menu.open": "ひらいています",
-  "s90_menu.closed": "とじています"
+  "s90_menu.closed": "とじています",
+  "push.f.request": "友だち申請が届きました",
+  "push.f.accepted": "友だちになりました",
+  "push.f.inviteAccepted": "Lattagに来て、友だちになりました",
+  "push.f.dm": "メッセージが届きました",
+  "push.f.follow": "あなたをフォローしました",
+  "push.f.tripInvite": "Tripに招待しました",
+  "push.f.post": "写真をのせました",
+  "push.f.postVideo": "動画をのせました",
+  "push.f.comment": "コメントしました",
+  "push.f.sticker": "ステッカーを送りました",
+  "s91_notif.friendPost": "友だちの投稿",
+  "s91_notif.friendPost.sub": "友だちがのせた時・コメントとステッカー"
 }

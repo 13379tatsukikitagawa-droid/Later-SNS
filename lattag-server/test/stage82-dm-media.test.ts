@@ -54,7 +54,7 @@ test("段階82:DM の 通知は 題 = 相手の 名前 ・ 本文 = メッセー
   assert.equal(got.at(-1)!.note?.data?.senderAvatar, undefined);
 });
 
-test("段階82:長い 本文は 200字で 切る ・ 写真 だけは「写真」・ 申請などは 今までどおり(題 Lattag ・ mutable なし)", async () => {
+test("段階82:長い 本文は 200字で 切る ・ 写真 だけは「写真」・ 段階91 から 申請も 人の 通知の 形(題 = 名前 ・ mutable ・ 相手ごと)", async () => {
   assert.equal(dmPushText("ゆい", "あ".repeat(DM_PUSH_MAX)).body.length, DM_PUSH_MAX);
   const long = dmPushText("ゆい", "😀".repeat(500)).body;
   assert.equal(Array.from(long).length, DM_PUSH_MAX);
@@ -64,9 +64,9 @@ test("段階82:長い 本文は 200字で 切る ・ 写真 だけは「写真�
   const got = capture();
   await call(h, "POST", "/v1/friend-requests", { uid: "a", json: { to_uid: "b" } });
   const r = got.at(-1)!;
-  assert.equal(r.note?.title, "Lattag"); assert.equal(r.note?.mutable, undefined);
-  assert.equal((apnsPayload(r.note!) as any).aps["mutable-content"], undefined);
-  assert.equal((apnsPayload(r.note!) as any).aps["thread-id"], "request");
+  assert.equal(r.note?.title, "a"); assert.equal(r.note?.body, "友だち申請が届きました"); assert.equal(r.note?.mutable, true);
+  assert.equal((apnsPayload(r.note!) as any).aps["mutable-content"], 1);
+  assert.equal((apnsPayload(r.note!) as any).aps["thread-id"], "p.a");
 });
 
 test("段階82:設定で DM の 通知を 切った 人には 送らない ・ ブロック関係は 送れない", async () => {

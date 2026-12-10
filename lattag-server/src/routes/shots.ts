@@ -12,6 +12,7 @@ import { hasExif, isJpeg, jpegSize } from "../exif.ts";
 import { hasMp4Location, isMp4 } from "../mp4.ts";
 import { userCard, userCardFor, userRow } from "../profile.ts";
 import { publicShotJson } from "../public.ts";
+import { notifyFriendsPosted } from "../push.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
@@ -161,8 +162,8 @@ function stateRoute(path: string, from: string[], to: string, extra: (c: any, s:
 stateRoute("/shots/:id/post", ["opened", "private"], "posted", async (c, s) => {
   const raw = await c.req.json().catch(() => null);
   const asked = audienceSchema.safeParse(raw?.audience);
-  if (!asked.success) return;                                                                              // 省略 ・ {} ・ 本文なし は 今の 値の まま
-  await c.env.DB.prepare("UPDATE shots SET audience = ?2 WHERE id = ?1").bind(s.id, await audienceFor(c.env, s.owner_uid, asked.data, c.get("now"))).run();
+  if (asked.success) await c.env.DB.prepare("UPDATE shots SET audience = ?2 WHERE id = ?1").bind(s.id, await audienceFor(c.env, s.owner_uid, asked.data, c.get("now"))).run();   // 省略 ・ {} ・ 本文なし は 今の 値の まま
+  if (!s.posted_at) await notifyFriendsPosted(c, s.owner_uid, s);            // 段階91:はじめて のせた 時 だけ 友だちへ(写真は 入れない)
 });
 stateRoute("/shots/:id/unpost", ["posted"], "private");
 shotRoutes.post("/shots/:id/private", async (c) => {                                                       // 自分だけ:ぼかしも すぐ 消す

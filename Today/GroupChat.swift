@@ -218,7 +218,7 @@ final class GroupChatStore {
     // MARK: 同期から(CloudKitManager.apply)
 
     /// 受けとった レコード。自分の 送った ものの 返りは「送れた」に
-    func receive(record: CKRecord, groupID: UUID, myRecordName: String?) {
+    func receive(record: CKRecord, groupID: UUID, myRecordName: String?, group: LaterGroup? = nil) {
         switch record.recordType {
         case ChatRecordType.message:
             guard let message = Self.message(from: record, groupID: groupID), !unsending.contains(message.id) else { return }
@@ -228,7 +228,7 @@ final class GroupChatStore {
             list.append(message)
             messages[groupID] = list
             persist()
-            if isNew, message.senderId != myRecordName { didReceive(message) }
+            if isNew, message.senderId != myRecordName { didReceive(message, group: group) }
         case ChatRecordType.sticker:
             guard let sticker = Self.sticker(from: record, groupID: groupID) else { return }
             var list = stickers[groupID] ?? []
@@ -460,9 +460,9 @@ final class GroupChatStore {
         }
     }
 
-    // MARK: 通知((b)「新しいメッセージが あります」だけ。名前・本文・グループ名は 出さない)
+    // MARK: 通知(段階91:書いた 人の 顔 + 名前 ・ 本文 ・ Trip の 名前。前は (b)「新しいメッセージが あります」だけ)
 
-    private func didReceive(_ message: ChatMessage) {
+    private func didReceive(_ message: ChatMessage, group: LaterGroup? = nil) {
         guard message.kind != .system, !message.isExpired() else { return }
         // 起動して 最初の 取りこみ(古い ものの まとめ取り)では 鳴らさない
         guard message.sentAt > launchedAt.addingTimeInterval(-120) else { return }
@@ -480,7 +480,50 @@ final class GroupChatStore {
         content.sound = .default
         content.threadIdentifier = "chat"
         content.userInfo = ["chatGroup": message.groupID.uuidString]
-        let request = UNNotificationRequest(identifier: "chat_\(message.groupID.uuidString)", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
+        let identifier = "chat_\(message.groupID.uuidString)"
+        // 段階91:書いた 人の 顔 + 名前 ・ 本文 ・ Trip の 名前の グループの 通信通知(DM と 同じ 形)。人が わからない 時は 今までの 1行
+        guard let group, let person = group.members.first(where: { $0.cloudKitUserRecordName == message.senderId }) else {
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+            return
+        }
+        let face = TripChatNotificationS91.face(person.profileImageData)
+        content.title = person.name
+        content.body = TripChatNotificationS91.body(message)
+        content.threadIdentifier = TripChatNotificationS91.conversationID(message.groupID)
+        let info = TripChatNotificationS91.info(message: message, senderName: person.name, tripName: group.name)
+        Task {
+            let final = await FriendNotificationContent.communicationContent(content, info: info,
+                                                                               avatar: face ?? FriendNotificationContent.initialsImage(name: person.name, key: message.senderId))
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: final, trigger: nil))
+        }
+    }
+}
+
+/// 段階91:Trip の チャットの 端末の 通知(画面を 持たない ・ テストする)
+enum TripChatNotificationS91 {
+    /// 会話の 印(Trip ごと)
+    static func conversationID(_ groupID: UUID) -> String { "trip." + groupID.uuidString.lowercased() }
+
+    /// 本文:字は そのまま(200字まで)・ ステッカー ・ 写真は ことばで(写真の 中身は 入れない)
+    static func body(_ m: ChatMessage) -> String {
+        switch m.kind {
+        case .text:
+            let t = Array(m.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            return t.count > 200 ? String(t.prefix(199)) + "…" : String(t)
+        case .sticker: return String(localized: "ステッカー")
+        default: return String(localized: "写真")
+        }
+    }
+
+    static func info(message: ChatMessage, senderName: String, tripName: String) -> FriendNotificationContent.Info {
+        let name = tripName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .init(kind: "trip_chat", sender: .init(uid: message.senderId, name: senderName, avatarURL: nil),
+                     conversationID: conversationID(message.groupID), groupName: name.isEmpty ? "Trip" : name)
+    }
+
+    /// 顔:メンバーの 写真を 小さく(大きい まま 通知に わたさない)。無ければ nil(頭文字の 丸)
+    static func face(_ data: Data?) -> Data? {
+        guard let data, let image = UIImage(data: data) else { return nil }
+        return image.preparingThumbnail(of: CGSize(width: 160, height: 160))?.jpegData(compressionQuality: 0.85)
     }
 }

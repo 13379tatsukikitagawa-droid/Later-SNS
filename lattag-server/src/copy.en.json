@@ -655,5 +655,17 @@
   "s87_memories.months.a11y": "Photos from {month}",
   "s90_menu.a11y": "Menu",
   "s90_menu.open": "Expanded",
-  "s90_menu.closed": "Collapsed"
+  "s90_menu.closed": "Collapsed",
+  "push.f.request": "Sent you a friend request",
+  "push.f.accepted": "You're now friends",
+  "push.f.inviteAccepted": "Joined Lattag. You're now friends",
+  "push.f.dm": "Sent you a message",
+  "push.f.follow": "Started following you",
+  "push.f.tripInvite": "Invited you to a Trip",
+  "push.f.post": "Posted a photo",
+  "push.f.postVideo": "Posted a video",
+  "push.f.comment": "Commented",
+  "push.f.sticker": "Sent a sticker",
+  "s91_notif.friendPost": "Friends' posts",
+  "s91_notif.friendPost.sub": "When friends post, comments and stickers"
 }
