@@ -714,5 +714,6 @@
   "s92_grid.shots.a11y": "{count}枚",
   "s92_today.title": "今日の写真",
   "s92_today.none": "今日はまだ撮っていない",
-  "s92_today.open.a11y": "{name}の今日の写真を見る"
+  "s92_today.open.a11y": "{name}の今日の写真を見る",
+  "s92_today.shoot": "撮る"
 }

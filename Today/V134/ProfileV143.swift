@@ -125,6 +125,9 @@ struct ProfileV143View: View {
                         .buttonStyle(.ltPlain).padding(.top, 6)
                         .accessibilityLabel("IDを決めよう。友だちがさがす時に使うIDです")
                     }
+                    // 段階92:今日の 写真(友だちの プロフィールと 同じ 形 ・ 9:00 までは 現像中の ぼかし)。押すと 現像中 / 0枚は 撮影
+                    OwnTodayCardS92(shots: OwnTodayRulesS92.shots(UserProfile.current(from: profiles)?.photos ?? [], now: Date()), onDevelop: onDevelop)
+                        .padding(.horizontal, 20).padding(.top, 16)
                     let friends = PeopleStoreV147.shared.friends
                     if !friends.isEmpty { FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() }).padding(.top, 14) }
                     RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている

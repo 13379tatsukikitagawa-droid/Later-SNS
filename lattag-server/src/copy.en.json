@@ -714,5 +714,6 @@
   "s92_grid.shots.a11y": "{count} shots",
   "s92_today.title": "Today's photo",
   "s92_today.none": "No photo yet today",
-  "s92_today.open.a11y": "See {name}'s photo today"
+  "s92_today.open.a11y": "See {name}'s photo today",
+  "s92_today.shoot": "Shoot"
 }

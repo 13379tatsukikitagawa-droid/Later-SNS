@@ -720,6 +720,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s92_today.title": "今日の写真",
         "s92_today.none": "今日はまだ撮っていない",
         "s92_today.open.a11y": "{name}の今日の写真を見る",
+        "s92_today.shoot": "撮る",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1439,6 +1440,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s92_today.title": "Today's photo",
         "s92_today.none": "No photo yet today",
         "s92_today.open.a11y": "See {name}'s photo today",
+        "s92_today.shoot": "Shoot",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2911,6 +2913,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s92TodayNone: String { text("s92_today.none") }
     /// {name}の今日の写真を見る
     static func s92TodayOpenA11y(name: String) -> String { text("s92_today.open.a11y", ["name": name]) }
+    /// 撮る
+    static var s92TodayShoot: String { text("s92_today.shoot") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

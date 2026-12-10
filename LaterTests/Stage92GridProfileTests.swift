@@ -98,4 +98,20 @@ struct Stage92GridProfileTests {
         ph.tags = ["ひる", "代々木"]
         #expect(FriendTodayRulesS92.lockedExtras(ph) == "#ひる #代々木 ♪ 曲 — 人")
     }
+
+    @Test("自分の 今日:今の 窓の 写真 だけ(新しい 順 ・ 3枚)・ 9:00 に ひらく ・ 夜は［撮る］を 出さない ・ 現像中の 決まりを 守る")
+    func ownToday() {
+        var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        func at(_ d: Int, _ h: Int, _ m: Int = 0) -> Date { c.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))! }
+        let now = at(10, 15)
+        let photos = [at(9, 22), at(10, 9, 30), at(10, 11), at(10, 12), at(10, 14), at(10, 16)].map { LaterPhoto(imageData: Data(), captureDate: $0, unlockDate: $0) }
+        let shots = OwnTodayRulesS92.todayShots(photos, now: now, calendar: c)
+        #expect(shots.map(\.captureDate) == [at(10, 14), at(10, 12), at(10, 11)])
+        #expect(OwnTodayRulesS92.revealAt(now: now, calendar: c) == at(11, 9))
+        #expect(OwnTodayRulesS92.showsShoot(now: now, calendar: c) && !OwnTodayRulesS92.showsShoot(now: at(11, 7), calendar: c))
+        #expect(OwnTodayRulesS92.showsUnblurred == false)
+        #expect(OwnTodayRulesS92.detail(.init(id: "1", captured: now, caption: " ひるやすみ ", place: "代々木")) == "ひるやすみ ・ 代々木")
+        guard let s = Stage53Source.text("Today/V134/ProfileV143.swift") else { return }
+        #expect(s.contains("OwnTodayCardS92(shots: OwnTodayRulesS92.shots(") && s.contains("onDevelop: onDevelop)"))
+    }
 }
