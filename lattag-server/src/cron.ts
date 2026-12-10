@@ -30,6 +30,8 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   // 7日を すぎた 写真(ピン・のこしている 間・カバーに して いる 写真は 除く)
   // 質問2 の 答え待ち:のせて いない(自分だけ・ひらいただけ)カバーも 今は 消さない(データを 失わない)。だれにも 見せないのは coverOf / coverForViewer が 守る
   out.expired = await del(((await env.DB.prepare("SELECT id, full_key, blur_key, video_key FROM shots WHERE state != 'deleted' AND expires_at <= ?1 AND pinned_at IS NULL AND (kept_until IS NULL OR kept_until <= ?1) AND id NOT IN (SELECT cover_shot_id FROM users WHERE cover_shot_id IS NOT NULL)").bind(t).all<any>()).results ?? []));
+  // 段階95:切れた(9:00 を すぎた)・ ひらいた ・ 消えた 1枚の 予告
+  out.teasers = Number((await env.DB.prepare("DELETE FROM teasers WHERE expires_at <= ?1 OR shot_id NOT IN (SELECT id FROM shots WHERE state = 'sealed')").bind(t).run()).meta?.changes ?? 0);
   // 段階91:消えた 投稿の コメント ・ シール
   await deletePostSocial(env, "state = 'deleted'");
   // 7日を すぎた DM は D1 から 消す(段階82:写真は 先に R2 から)

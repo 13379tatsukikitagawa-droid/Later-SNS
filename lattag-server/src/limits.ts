@@ -34,6 +34,7 @@ export const LIMITS = {
   // 段階91:投稿の コメント
   comment: { max: 120, windowMs: 3_600_000 },              // コメント 120/時
   commentMinute: { max: 10, windowMs: 60_000 },            // 10/分(送りつけを 止める)
+  teaser: { max: 30, windowMs: 86_400_000 },               // 段階95:予告を のせる 30回/日
 } as const;
 export type LimitName = keyof typeof LIMITS;
 

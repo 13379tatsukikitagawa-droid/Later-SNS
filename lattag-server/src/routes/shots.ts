@@ -14,6 +14,7 @@ import { userCard, userCardFor, userRow } from "../profile.ts";
 import { publicShotJson } from "../public.ts";
 import { deletePostSocial, socialSummary } from "./post_social.ts";
 import { notifyFriendsPosted } from "../push.ts";
+import { friendTeasers, myTeaser } from "./teasers.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
@@ -194,6 +195,7 @@ shotRoutes.delete("/shots/:id", async (c) => {
   if (keys.length) await c.env.MEDIA.delete(keys);
   await c.env.DB.prepare("UPDATE shots SET state = 'deleted', full_key = NULL, blur_key = NULL, video_key = NULL, pinned_at = NULL, deleted_at = ?2 WHERE id = ?1").bind(s.id, iso(c.get("now"))).run();
   await deletePostSocial(c.env, "id = ?1", s.id);                                   // 段階91:コメント ・ シールも
+  await c.env.DB.prepare("DELETE FROM teasers WHERE shot_id = ?1").bind(s.id).run();    // 段階95:予告も
   return new Response(null, { status: 204 });
 });
 
@@ -275,6 +277,12 @@ shotRoutes.get("/feed", async (c) => {
   }
   const more = posted.length > 30 || pending.length > 30;
   const out: Record<string, unknown> = { me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };
+  // 段階95:予告(Home の 丸)。友だちの 分と 自分の 分(写真は 32px の ぼかし だけ ・ 1ページ目 だけ)。無い 時は キーを 付けない(今の 返事を 変えない)
+  if (offset === 0) {
+    const teasers = await friendTeasers(c.env, me, now, ownerCard), mineT = await myTeaser(c.env, me, now);
+    if (teasers.length) out.teasers = teasers;
+    if (mineT) out.myTeaser = mineT;
+  }
 
   // 公開垢(0009):フォロー中で 友だちで ない 公開垢の、きのう 撮って 今日 のせた 公開の 写真(別の 配列 ・ 友だちの posted に まぜない)。
   // だれも フォローして いない 人には キーを 付けない(鍵垢の 返事を 変えない)
