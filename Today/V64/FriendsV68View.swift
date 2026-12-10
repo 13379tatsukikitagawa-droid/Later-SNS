@@ -9,6 +9,10 @@ extension Notification.Name { static let friendsSearchFocus = Notification.Name(
 
 /// 段階51:Friends の 一覧の 決まり(友だちの 数を 出さない)。段階81:DM は 相互の 友だち だけ(行の 吹き出し ・ 長押しの メニュー)
 enum FriendsV68Rules {
+    /// 検索の 関係 → プロフィールの 関係(友だちで なくても ひらける)
+    static func personRelation(_ k: SearchRelationV165.Kind) -> RelationV147 {
+        switch k { case .friend: .friend; case .requested: .requested; case .incoming: .incoming; case .add: .none }
+    }
     /// 「あや、れなが撮った」。名前は 2人まで、3人目からは「ほか」(数は 出さない ・ LOCKED 3)。だれも いない 時は nil
     static func tookLine(names: [String]) -> String? {
         let n = names.map { $0.isEmpty ? LTCopy.wordFriend : $0 }
@@ -467,7 +471,7 @@ struct FriendsV68View: View {
         let busy = busyIDs.contains(p.id)
         let kind: PersonRowActionLabel.Kind = isFriend ? .gray : (sentAlready ? .outline : PersonRowRules.actionKind(isFirst: p.id == limeHitID))
         return PersonRow(name: p.name, id: p.cloudKitUserRecordName ?? p.username, image: p.avatarData.flatMap(UIImage.init(data:)),
-                         nameText: highlighted(p.name, query), sub: "@" + p.username) {
+                         nameText: highlighted(p.name, query), sub: "@" + p.username, onTap: { openHitProfile(h, rel) }) {
             Button { if isFriend { openFriend(list.first { $0.id == p.cloudKitUserRecordName }) } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
                 PersonRowActionLabel(title: SearchRelationV165.label(rel), kind: kind, busy: busy)
             }
@@ -475,6 +479,15 @@ struct FriendsV68View: View {
             .accessibilityLabel(busy ? String(localized: "送っています") : SearchRelationV165.label(rel))
         }
         .padding(.top, 6)
+    }
+
+    /// 2026-12-10(ユーザーの 依頼):さがした 結果は 友だちで なくても 顔 ・ 名前を 押すと その 人の プロフィール
+    private func openHitProfile(_ h: UserDirectoryService.Hit, _ rel: SearchRelationV165.Kind) {
+        let p = h.profile
+        guard let uid = p.cloudKitUserRecordName, !uid.isEmpty else { return }
+        PeopleStoreV147.shared.upsert(PersonV147(id: uid, name: p.name, handle: p.username.isEmpty ? nil : p.username,
+                                                 avatar: p.avatarData.flatMap(UIImage.init(data:)), relation: FriendsV68Rules.personRelation(rel)))
+        searching = false; profileID = uid
     }
 
     /// 一致した 部分は 白(のこりは ink2)。ライムは 押せる 物 だけ
