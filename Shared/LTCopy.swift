@@ -708,6 +708,15 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.music.unavailable": "この曲は再生できません",
         "s91_post.zoom.a11y": "拡大",
         "s91_post.viewer.close": "とじる",
+        "s92_grid.title": "みんなの投稿",
+        "s92_grid.pull": "引っぱってみんなの投稿",
+        "s92_grid.release": "はなすとひらく",
+        "s92_grid.search": "名前・@IDでさがす",
+        "s92_grid.empty": "まだ投稿がありません",
+        "s92_grid.nomatch": "見つかりません",
+        "s92_grid.open.a11y": "みんなの投稿を一覧で見る",
+        "s92_grid.close": "とじる",
+        "s92_grid.shots.a11y": "{count}枚",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1415,6 +1424,15 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.music.unavailable": "Can't play this song",
         "s91_post.zoom.a11y": "Enlarge",
         "s91_post.viewer.close": "Close",
+        "s92_grid.title": "Everyone's posts",
+        "s92_grid.pull": "Pull for everyone's posts",
+        "s92_grid.release": "Release to open",
+        "s92_grid.search": "Search name or @ID",
+        "s92_grid.empty": "No posts yet",
+        "s92_grid.nomatch": "No matches",
+        "s92_grid.open.a11y": "See everyone's posts",
+        "s92_grid.close": "Close",
+        "s92_grid.shots.a11y": "{count} shots",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2863,6 +2881,24 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s91PostZoomA11y: String { text("s91_post.zoom.a11y") }
     /// とじる
     static var s91PostViewerClose: String { text("s91_post.viewer.close") }
+    /// みんなの投稿
+    static var s92GridTitle: String { text("s92_grid.title") }
+    /// 引っぱってみんなの投稿
+    static var s92GridPull: String { text("s92_grid.pull") }
+    /// はなすとひらく
+    static var s92GridRelease: String { text("s92_grid.release") }
+    /// 名前・@IDでさがす
+    static var s92GridSearch: String { text("s92_grid.search") }
+    /// まだ投稿がありません
+    static var s92GridEmpty: String { text("s92_grid.empty") }
+    /// 見つかりません
+    static var s92GridNomatch: String { text("s92_grid.nomatch") }
+    /// みんなの投稿を一覧で見る
+    static var s92GridOpenA11y: String { text("s92_grid.open.a11y") }
+    /// とじる
+    static var s92GridClose: String { text("s92_grid.close") }
+    /// {count}枚
+    static func s92GridShotsA11y(count: String) -> String { text("s92_grid.shots.a11y", ["count": count]) }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

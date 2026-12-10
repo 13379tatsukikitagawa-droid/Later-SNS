@@ -702,5 +702,14 @@
   "s91_post.music.stop.a11y": "Stop {song}",
   "s91_post.music.unavailable": "Can't play this song",
   "s91_post.zoom.a11y": "Enlarge",
-  "s91_post.viewer.close": "Close"
+  "s91_post.viewer.close": "Close",
+  "s92_grid.title": "Everyone's posts",
+  "s92_grid.pull": "Pull for everyone's posts",
+  "s92_grid.release": "Release to open",
+  "s92_grid.search": "Search name or @ID",
+  "s92_grid.empty": "No posts yet",
+  "s92_grid.nomatch": "No matches",
+  "s92_grid.open.a11y": "See everyone's posts",
+  "s92_grid.close": "Close",
+  "s92_grid.shots.a11y": "{count} shots"
 }

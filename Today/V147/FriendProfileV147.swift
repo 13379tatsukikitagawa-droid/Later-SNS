@@ -146,7 +146,7 @@ struct FriendProfileV147View: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topLeading) {
-            CoverGlassButtonV161(symbol: "chevron.left", label: String(localized: "もどる")) { Haptics.play(.tick); onClose() }
+            CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる")) { Haptics.play(.tick); onClose() }
                 .padding(.horizontal, 16).padding(.top, 2)
         }
         .animation(.easeOut(duration: 0.25), value: loadFailed)
@@ -227,16 +227,17 @@ struct FriendProfileV147View: View {
             if incoming, declineUndo.isDeclining(p.id) {
                 // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
                 Text(LTCopy.friendRequestDeclineNote).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-                Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: { Text(LTCopy.actionUndo) }
-                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(!declineUndo.canUndo(p.id))
+                Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: { Text(LTCopy.actionUndo).profileCTA(.outline) }
+                    .buttonStyle(.lt(.button, haptic: nil)).disabled(!declineUndo.canUndo(p.id))
             } else if sent {
                 // F-E-10:押しただけでは 取り消さない。「申請を取り消しますか」の 確認 → サーバーの 返事を 待って から「申請する」に もどす(soft を 1回)
                 LTToastReader { toast in
                     Button { LTHaptics.play(.tap); cancelFlow.tap(p.id) } label: {
                         Text(LTCopy.actionRequested).opacity(cancelFlow.busy ? 0 : 1)
                             .overlay { if cancelFlow.busy { LTSpinner() } }
+                            .profileCTA(.outline)
                     }
-                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
+                    .buttonStyle(.lt(.button, haptic: nil)).disabled(cancelFlow.busy).accessibilityValue(LTCopy.actionRequested)
                     .confirmationDialog(LTCopy.friendRequestCancelTitle, isPresented: Binding(get: { cancelFlow.confirming == p.id }, set: { if !$0 { cancelFlow.dismiss() } }),
                                         titleVisibility: .visible) {
                         Button(LTCopy.friendRequestCancelButton, role: .destructive) {
@@ -261,15 +262,15 @@ struct FriendProfileV147View: View {
                             if ok { store.setRelation(p.id, .none); if FriendProfileRulesV170.closesAfterDecline(declined: p.id, shown: shownID) { onClose() } }
                             else { Haptics.play(.warn); toast(FriendActionV165.failedText, kind: .error) }
                         }
-                    } label: { Text(LTCopy.actionDecline) }
-                    .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil)).disabled(accepting)
+                    } label: { Text(LTCopy.actionDecline).profileCTA(.outline) }
+                    .buttonStyle(.lt(.button, haptic: nil)).disabled(accepting)
                     .accessibilityLabel(LTCopy.friendRequestDeclineA11y(name: p.name)).accessibilityHint(LTCopy.friendRequestDeclineNote) }
                     .frame(maxWidth: 120)
                     // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)。成功は .friend(1回)
                     FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
                                            onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
-                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in Text(LTCopy.actionApprove).opacity(busy ? 0 : 1) }
-                        .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil))
+                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in Text(LTCopy.actionApprove).opacity(busy ? 0 : 1).profileCTA(.lime) }
+                        .buttonStyle(.lt(.button, haptic: nil))
                 }
             } else {
                 let title = followMode ? LTCopy.publicRequestFriend : LTCopy.actionRequest
@@ -280,9 +281,9 @@ struct FriendProfileV147View: View {
                                            if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
                                        },
                                        successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in
-                    Text(title).opacity(busy ? 0 : 1)
+                    Text(title).opacity(busy ? 0 : 1).profileCTA(.lime)
                 }
-                .buttonStyle(PrimaryButtonStyle(kind: .lime, haptic: nil))
+                .buttonStyle(.lt(.button, haptic: nil))
             }
             if followMode {
                 Text(LTCopy.s57PublicRequestNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
@@ -299,17 +300,12 @@ struct FriendProfileV147View: View {
         .padding(.horizontal, LTSpacing.l)
     }
 
-    /// 段階81:友だちの［メッセージ］(1対1)。ライムは 使わない(申請の ボタンと 同じ 場所 ・ 灰色)
+    /// 段階81:友だちの［メッセージ］(1対1)。段階92:BeReal の 形 = 横いっぱいの 白い カプセル + 紙ひこうき(ライムは 使わない)
     private func messageButton(_ p: PersonV147) -> some View {
         Button { LTHaptics.play(.sheet); chatting = true } label: {
-            Label(LTCopy.s81DmEntry, systemImage: "bubble.left").labelStyle(.titleAndIcon)
-                .overlay(alignment: .topTrailing) {
-                    if DirectMessageInbox.shared.isUnread(p.id) {
-                        Circle().fill(LTColor.badge).frame(width: 8, height: 8).alignmentGuide(.trailing) { $0[.leading] - 4 }.accessibilityHidden(true)
-                    }
-                }
+            ProfileMessageLabelS92(unread: DirectMessageInbox.shared.isUnread(p.id)).profileCTA(.white)
         }
-        .buttonStyle(PrimaryButtonStyle(kind: .gray, haptic: nil))
+        .buttonStyle(.lt(.button, haptic: nil))
         .accessibilityLabel(LTCopy.s81DmEntryA11y(name: p.name))
         .accessibilityValue(DirectMessageInbox.shared.isUnread(p.id) ? LTCopy.s81DmUnreadA11y : "")
         .accessibilityIdentifier("profile.message")
@@ -336,16 +332,16 @@ struct FriendProfileV147View: View {
     private func topBar(_ p: PersonV147) -> some View {
         HStack {
             if scrolled {
-                Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
-                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("もどる")
-            } else { CoverGlassButtonV161(symbol: "chevron.left", label: String(localized: "もどる")) { LTHaptics.play(.tap); onClose() } }
+                Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.down").font(LTFont.fixed(16, weight: .semibold)).frame(width: 44, height: 44) }
+                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("とじる")
+            } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる")) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
             Spacer()
             if scrolled {
                 if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
             }
             Spacer()
             if scrolled {
-                Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
+                Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").font(LTFont.fixed(16, weight: .semibold)).frame(width: 44, height: 44) }
                     .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("そのほか")
             } else { CoverGlassButtonV161(symbol: "ellipsis", label: String(localized: "そのほか")) { LTHaptics.play(.sheet); showMenu = true } }
         }

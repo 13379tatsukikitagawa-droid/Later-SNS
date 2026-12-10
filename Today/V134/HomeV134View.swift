@@ -20,6 +20,9 @@ struct HomeV134View: View {
     @State private var showFilm = false
     @State private var showMorning = false
     @State private var story: Int?
+    /// 段階92:みんなの 投稿(上に 引っぱる 一覧)。引っぱった 長さは 印 だけが 読む(本体を 1コマごとに 組みなおさない)
+    @State private var showGrid = false
+    @State private var pull = FeedPullS92()
     // v143:投稿の「…」
     @Environment(\.modelContext) private var modelContext
     @State private var muted: Set<String> = MutedFriendsStore.ids
@@ -53,7 +56,7 @@ struct HomeV134View: View {
         return LoadStateRulesV170.showsFeedFailure(isAPI: SocialBackend.isAPI, failed: feedStore.failed, offline: net.offline)
     }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
-    private var sheetOpen: Bool { showFilm || showMorning || story != nil || reporting != nil || blocking != nil }
+    private var sheetOpen: Bool { showFilm || showMorning || showGrid || story != nil || reporting != nil || blocking != nil }
     private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now, yesterdayWaiting: yesterdayWaiting) }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
     /// 自分の きのうの 写真(撮った 時刻)。`mine` が 空なら Host が 読んだ 時刻(段階7)
@@ -76,7 +79,8 @@ struct HomeV134View: View {
             tab = startTab
             veilNight = night
             #if DEBUG
-            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
+            switch UserDefaults.standard.string(forKey: "debugSheet") { case "film": showFilm = true; case "inbox": actions.openRequests(); case "invitecard": actions.openInviteCard(); case "grid": showGrid = true; case "story": if !input.posts.isEmpty { story = 0 }; case "storyp": if !input.posts.isEmpty { story = input.posts.firstIndex { !$0.published || $0.photos.isEmpty } ?? 0 }; default: break }
+            if debugPull > 0 { pull.debugPinned = debugPull; pull.update(debugPull, enabled: true) }
             #endif
             if let y = input.debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { if tab == 0 { feedPos.scrollTo(y: y) } else { tripPos.scrollTo(y: y) } } }
         }
@@ -106,6 +110,10 @@ struct HomeV134View: View {
         .fullScreenCover(isPresented: $showMorning) {
             // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
             GoodMorningV134(times: yesterdayTimes, videoMs: input.myYesterdayVideoMs, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
+        }
+        .fullScreenCover(isPresented: $showGrid) {
+            FeedGridS92View(posts: visiblePosts, onOpen: { p in openFromGrid(p) }, onLocked: { p in NotYetV171.touch(condition: LTCopy.s86LockedToast(name: p.name)) },
+                            onRefresh: feedRefresh, onClose: { showGrid = false })
         }
         .sheet(isPresented: $showFilm) {
             TodaysFilmSheetV134(status: status, onShoot: { shoot() })
@@ -380,14 +388,16 @@ struct HomeV134View: View {
             }
         }
         .scrollPosition($feedPos)
-        .contentMargins(.top, noFriends ? 0 : top, for: .scrollContent)      // 0人の Home は 中で 上の 余白を とる(ZeroFriendsHomeV172)
+        .contentMargins(.top, noFriends ? 0 : top + debugPull, for: .scrollContent)      // 0人の Home は 中で 上の 余白を とる(ZeroFriendsHomeV172)
         .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
         .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { setCompact(scrollY: v) } }
-        // 段階78:引っぱって 読みなおす(夜 ・ 友だち 0人は 付けない:読む 物が ない)
-        .ltRefreshable(feedRefresh)
+        // 段階92:いちばん 上で 80pt 引っぱって はなす = みんなの 投稿(段階78 の 引っぱって 読みなおすは かさなる ので やめ、ひらく 時に 読みなおす)
+        .onScrollGeometryChange(for: CGFloat.self) { FeedGridRulesS92.pull(offsetY: $0.contentOffset.y + $0.contentInsets.top) } action: { _, d in pull.update(d, enabled: gridEnabled) }
+        .onScrollPhaseChange { old, new in if old == .interacting, new != .interacting, pull.release() { openGrid() } }
+        .overlay(alignment: .top) { if gridEnabled { FeedPullHintS92(pull: pull).padding(.top, top) } }
         .ignoresSafeArea(edges: .top)
     }
 
@@ -395,6 +405,30 @@ struct HomeV134View: View {
     private var feedRefresh: (() async -> Void)? {
         guard !night && !noFriends else { return nil }
         return { await FriendFeedStore.shared.refresh("もう一度") }
+    }
+
+    /// 段階92:みんなの 投稿を 出せるか(夜 ・ 友だち 0人は 出さない)
+    private var gridEnabled: Bool { FeedGridRulesS92.enabled(night: night, noFriends: noFriends) }
+    /// 段階92:一覧を ひらく(ひらく 時に 読みなおす ・ 一覧の 中でも 引っぱって 読みなおせる)
+    private func openGrid() {
+        guard gridEnabled, !showGrid else { return }
+        LTHaptics.play(.sheet)
+        showGrid = true
+        if let r = feedRefresh { Task { await r() } }
+    }
+    /// 段階92:一覧の 1枚 → 一覧を とじて その 人の 投稿を 全画面で(ストーリー)
+    private func openFromGrid(_ p: YesterdayV64Input.Post) {
+        showGrid = false
+        guard let i = input.posts.firstIndex(where: { $0.id == p.id }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { story = i }
+    }
+    /// 見本どり 用:`-debugPullHint 70` で 引っぱった 形(中身を その ぶん 下げて 印を 出す)
+    private var debugPull: CGFloat {
+        #if DEBUG
+        return CGFloat(UserDefaults.standard.double(forKey: "debugPullHint"))
+        #else
+        return 0
+        #endif
     }
 
     /// 段階78:Trip の 一覧を 引っぱって 読みなおす(CloudKit の 差分 だけ)
@@ -477,6 +511,13 @@ struct HomeV134View: View {
             if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Text(HomeV134Rules.feedCaption(postedNames: published.map(\.name))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+            // 段階92:みんなの 投稿の 入口(引っぱる の ほかに 見つけられる ように)
+            Button { openGrid() } label: {
+                Image(systemName: "square.grid.3x3").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.lt(.icon, haptic: nil)).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            .accessibilityLabel(LTCopy.s92GridOpenA11y).accessibilityIdentifier("feed.grid.open")
         }
     }
 

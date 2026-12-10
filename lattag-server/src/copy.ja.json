@@ -702,5 +702,14 @@
   "s91_post.music.stop.a11y": "{song}を止める",
   "s91_post.music.unavailable": "この曲は再生できません",
   "s91_post.zoom.a11y": "拡大",
-  "s91_post.viewer.close": "とじる"
+  "s91_post.viewer.close": "とじる",
+  "s92_grid.title": "みんなの投稿",
+  "s92_grid.pull": "引っぱってみんなの投稿",
+  "s92_grid.release": "はなすとひらく",
+  "s92_grid.search": "名前・@IDでさがす",
+  "s92_grid.empty": "まだ投稿がありません",
+  "s92_grid.nomatch": "見つかりません",
+  "s92_grid.open.a11y": "みんなの投稿を一覧で見る",
+  "s92_grid.close": "とじる",
+  "s92_grid.shots.a11y": "{count}枚"
 }

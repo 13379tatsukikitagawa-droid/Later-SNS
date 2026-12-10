@@ -256,8 +256,8 @@ struct Stage78HomeAuditTests {
         // 夜
         #expect(!home.contains("LTCopy.nightInviteLine") && home.contains("if invite && noFriends { LTColor.bg"))
         #expect(home.contains("HomeV134Rules.filmBarShowsSubLine(status, pending: pending != nil)"))
-        // 引っぱって 読みなおす(Home は 夜 ・ 0人では 付けない)
-        #expect(home.contains(".ltRefreshable(feedRefresh)") && home.contains("guard !night && !noFriends else { return nil }"))
+        // 引っぱって 読みなおす(Home は 夜 ・ 0人では 付けない)。段階92:Home の 引っぱりは みんなの 投稿(ひらく 時と 一覧の 中で 読みなおす)
+        #expect(!home.contains(".ltRefreshable(feedRefresh)") && home.contains("onRefresh: feedRefresh") && home.contains("guard !night && !noFriends else { return nil }"))
         #expect(friends.contains(".ltRefreshable(") && hub.contains(".ltRefreshable(onRefresh)") && inbox.contains(".ltRefreshable("))
         // Trip の 一覧に 大きな 題を 出さない
         #expect(!hub.contains("DisplayTitle(") && !home.contains("title: \"Trip\""))
