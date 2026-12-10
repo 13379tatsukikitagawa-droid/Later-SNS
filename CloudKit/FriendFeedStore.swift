@@ -329,7 +329,9 @@ nonisolated struct FeedDTO: Codable, Sendable {
         /// 段階40:動画(video_contract)。古い サーバーは 送らない → nil = 写真 として 出す
         var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil
         /// 段階70:撮った 時に えらんだ 1曲(サーバーの song ・ 無ければ nil)
-        var song: Song? = nil }
+        var song: Song? = nil
+        /// 段階91:コメントの 数 ・ シール(古い サーバーは 送らない)
+        var comments: Int? = nil; var stickers: [PostSocialWireV91.Sticker]? = nil }
     struct Song: Codable, Sendable { let id: String?; let title: String?; let artist: String? }
     /// まだ のせて いない 友だち:写真は ぼかし(32px 以下)だけ。段階86:撮った 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(古い サーバーは 送らない → nil)
     struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
@@ -379,7 +381,8 @@ nonisolated enum FeedBuilder {
                 let key = photoKey(s.id)
                 return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: music(s.song), captured: d, opened: true, imageKey: key, imageReady: stored(key),
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl),     // 段階40:full は ポスター
-                             place: s.place.flatMap { $0.isEmpty ? nil : $0 })     // 段階70:場所 ・ 音楽も 友だちに 見せる
+                             place: s.place.flatMap { $0.isEmpty ? nil : $0 },     // 段階70:場所 ・ 音楽も 友だちに 見せる
+                             commentCount: s.comments ?? 0, stickers: (s.stickers ?? []).compactMap(PostSocialRulesV91.sticker))   // 段階91
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
@@ -554,6 +557,7 @@ final class FriendFeedStore: ObservableObject {
             failed = false; lastUpdated = Date()
             if f.lights_off == true { lightsOff = true; dto = nil; posts = []; followedPosts = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
             lightsOff = false
+            PostSocialStoreV91.shared.feedRefreshed()          // 段階91:自分が 書いた / 貼った 分の 重ねは サーバーの 値に もどす
             dto = f; saveDisk(f); rebuild()
             await loadImages(f)
             print("[FriendFeed] \(why):のせた \(f.posted?.count ?? 0) ・ まだ \(f.pending?.count ?? 0) → 投稿 \(posts.count)")

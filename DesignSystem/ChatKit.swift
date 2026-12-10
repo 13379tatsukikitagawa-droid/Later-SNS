@@ -728,6 +728,8 @@ struct ChatInputBar: View {
     var sticker: ChatInputButton? = nil
     /// 段階82:写真を 送る(nil = 丸を 出さない)
     var photo: ((Data) -> Void)? = nil
+    /// 段階91:入力の 中の うすい 字(nil = 「メッセージ」)
+    var placeholder: String? = nil
     let onSend: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.chatInputStyle) private var style
@@ -798,7 +800,7 @@ struct ChatInputBar: View {
 
     private var capsule: some View {
             HStack(spacing: 2) {
-                TextField("", text: $text, prompt: Text(LTCopy.s61ChatPlaceholder).foregroundColor(LTColor.ink2))
+                TextField("", text: $text, prompt: Text(placeholder ?? LTCopy.s61ChatPlaceholder).foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(ChatKit.bodySize, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                     .focused(focused).submitLabel(.send).onSubmit(send)
                     .padding(.leading, 16).frame(maxWidth: .infinity, minHeight: ChatKit.inputHeight)

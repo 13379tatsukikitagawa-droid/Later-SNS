@@ -191,7 +191,7 @@ struct Stage55HomeTests {
     func photoLoadingState() {
         guard let cards = Stage53Source.text("Today/V134/HomeV134Cards.swift"), let store = Stage53Source.text("CloudKit/FriendFeedStore.swift") else { return }
         #expect(cards.contains("FeedPhotoPendingV55(locked: !p.opened, key: p.id, imageKey: p.imageKey)\n                        .id(p.id)"))
-        #expect(cards.contains("if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured {\n                    WaitedBadgeV171"))
+        #expect(cards.contains("if p.opened, shownImage != nil || p.video != nil, let c = p.captured {\n                    WaitedBadgeV171"))
         #expect(cards.contains("FeedPhotoLoadRulesV55.state(") && cards.contains("LTErrorRow {") && cards.contains("LTSpinner()"))
         #expect(cards.contains("store.retryPhoto(imageKey)"))
         #expect(!cards.contains("refresh(\"写真をもう一度\")"))          // ［もう一度］は 取得中に 捨てられる refresh を 直に 呼ばない

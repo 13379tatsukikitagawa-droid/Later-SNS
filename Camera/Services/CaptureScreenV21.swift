@@ -562,6 +562,9 @@ struct CaptureScreenV21: View {
         gesture.onPhoto = { source in onPhoto(source) }
         gesture.onStartRecording = {
             camera.recorder.setActive(true)
+            // 段階91:えらんだ 曲の 試聴(MusicPlayback)が スピーカーから 流れた まま だと マイクが 曲を 録って しまい、
+            // 友だちが 音を 出すと「その時の 音」では なく 曲が 聞こえた。録る 前に 止める(曲は 投稿の レコードで 流す)
+            MusicPlayback.shared.stop()
             // 準備は メインの外。段階43:「ピッ」は 押した 瞬間に ShutterGesture が 鳴らす(ここでは 鳴らさない ・ 動画の 音に 入れない)
             camera.recorder.startRecordingAsync(audio: hasAudio) {}
         }

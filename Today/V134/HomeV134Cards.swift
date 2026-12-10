@@ -87,9 +87,12 @@ struct YesterdayCardV134: View {
     }
 }
 
-/// 投稿 1つ:アバター + 名前 + 「16:42に撮った」/ 写真(3:4 ・ 角丸 24)/ タグ / 返信
+/// 投稿 1つ:アバター + 名前 + 「16:42に撮った」/ 写真(3:4 ・ 角丸 24)/ タグ。
+/// 段階91:写真の 右下に 縦の 列(チャットで送る ・ コメント ・ シール)・ 右上に レコード(曲)・ 貼られた シール ・ 長押しで 大きく ひらく。
+/// 前の 下の「◯◯に返信」の 帯は なくした(こっそりの 返信 = 紙ひこうきで 投稿した 人に 送る ・ みんなに = コメント)
 struct PostV134: View {
     var post: YesterdayV64Input.Post
+    /// 段階91:使わない(返信の 帯は なくした ・ 呼ぶ 側の 形は のこす)
     var onReply: () -> Void
     /// v143:「…」(ミュート / 報告 / ブロック)
     var onMute: () -> Void = {}
@@ -99,12 +102,30 @@ struct PostV134: View {
     var onUnfollow: (() -> Void)? = nil
     @State private var index = 0
     @State private var pressed = false
-    /// v143:長押しの 間は 時間や 日付が 消えて 写真だけ。F-B-10:指が はなれたら(とちゅうで 消えても)かならず もどる
-    @GestureState private var peeking = false
     /// F-B-10:左右の 判定は カードの 幅(画面の 幅では ない)
-    @State private var cardWidth: CGFloat = 0
+    @State private var mediaSize: CGSize = .zero
+    /// 段階91:シールの 箱 ・ ドラッグ中の シール ・ シート ・ 大きく ひらく
+    @State private var trayOpen = false
+    @State private var dragging: (kind: PostStickerKindV91, at: CGPoint)?
+    @State private var sheet: SheetKind?
+    @State private var zoomed = false
+    @State private var zoomSound: String?
+    @State private var suppressTap = false
+    @Namespace private var zoomNS
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum SheetKind: String, Identifiable { case comments, share; var id: String { rawValue } }
 
     private var photo: YesterdayV64Input.Photo { post.photos[min(index, post.photos.count - 1)] }
+    /// 段階91:縦の 列を 出す(友だちの のせた 1枚 だけ ・ フォロー中の 公開垢 には 出さない)
+    private var social: Bool {
+        if DirectMessages.canChat(with: post.friendID, isFriend: !post.followed) { return true }
+        return PostSocialStoreV91.shared.sample && !post.followed
+    }
+    private var store: PostSocialStoreV91 { PostSocialStoreV91.shared }
+    private var seed: PostSocialStoreV91.Entry { .init(comments: photo.commentCount, stickers: photo.stickers) }
+    private var entry: PostSocialStoreV91.Entry { store.entry(photo.id, seed: seed) }
+    private var space: String { "postMedia-\(post.id)" }
     /// 段階70:「14:05に撮った · 渋谷」(どちらか 無ければ ある 方 だけ ・ 両方 無ければ nil)
     private var shotLine: String? {
         let place = photo.place ?? (post.place.isEmpty ? nil : post.place)
@@ -130,24 +151,37 @@ struct PostV134: View {
                 Spacer()
                 PostMenuV143(name: post.name, onMute: post.followed ? nil : onMute, onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)
             }.padding(.leading, LTSpacing.gutter - 4).padding(.trailing, 2)      // 段階55:丸の 見た目の 端が 16(44 の 枠の 中に 36)
-            // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 写真だけを 見る)
+            // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 大きく ひらく)
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
             chips.padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
-            if DirectMessages.canChat(with: post.friendID, isFriend: !post.followed) {                // 段階47:フォロー中の 写真には 返信 ・ #で返す を 出さない(友だち だけ)・段階81:返信は DM(相互の 友だち だけ)
-                Button { onReply() } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "bubble.left").font(LTFont.fixed(13, weight: .semibold))
-                        Text("\(post.name)に返信").font(LTFont.ui(15))
-                        Spacer()
-                    }.foregroundStyle(LTColor.ink2).padding(.horizontal, 16).frame(height: 48)
-                    .background(LTColor.surface2, in: Capsule())
-                }.buttonStyle(.lt(.button)).padding(.horizontal, LTSpacing.gutter).padding(.top, 10)
-                    .accessibilityLabel("\(post.name)に返信")
-            }
         }
         .id("post-\(post.id)")
         .padding(.bottom, 8)
+        .sheet(item: $sheet) { k in
+            switch k {
+            case .comments:
+                PostCommentsSheetV91(shotID: photo.id, ownerName: post.name, seed: seed)
+                    .presentationDetents([.medium, .large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+            case .share:
+                PostShareSheetV91(shotID: photo.id, ownerID: post.friendID, ownerName: post.name, thumb: shownImage(photo))
+                    .presentationDetents([.medium, .large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+            }
+        }
+        .fullScreenCover(isPresented: $zoomed) {
+            Group {
+                if reduceMotion {
+                    PostMediaViewerV91(photos: post.photos, index: index, soundSourceID: zoomSound) { closeViewer() }
+                } else {
+                    PostMediaViewerV91(photos: post.photos, index: index, soundSourceID: zoomSound) { closeViewer() }
+                        .navigationTransition(.zoom(sourceID: "media-\(post.id)", in: zoomNS))
+                }
+            }
+            .presentationBackground(.clear)
+        }
+        #if DEBUG
+        .task { await debugOpen() }
+        #endif
     }
 
     private var photoView: some View {
@@ -167,17 +201,18 @@ struct PostV134: View {
                 }
                 if !p.opened, shownImage != nil { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
                 // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
-                if p.opened, let v = p.video { ShotVideoView(source: v) }
+                // 段階91:スピーカーは 右下の 列の 下(列と 重ねない)
+                if p.opened, let v = p.video { ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
             }
             .overlay(alignment: .topLeading) {
-                if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured {
+                if p.opened, shownImage != nil || p.video != nil, let c = p.captured {
                     WaitedBadgeV171(captured: c)
                         .padding(.leading, LTSpacing.m).padding(.top, post.photos.count > 1 ? 26 : 14)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                // 段階40:動画は 右下に スピーカー(44pt)が 来る ので 日付は その 左へ(重ねない)
-                if p.opened, shownImage != nil || p.video != nil, !peeking, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 16 : 56).padding(.bottom, 14) }
+            .overlay(alignment: .bottomLeading) {
+                // 段階91:右下は 列 なので 日付は 左下へ
+                if p.opened, shownImage != nil || p.video != nil, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.leading, 16).padding(.bottom, 14) }
             }
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)
@@ -190,29 +225,25 @@ struct PostV134: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
-        .scaleEffect(pressed ? 0.97 : 1)
-        .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { mediaSize = $0 }
+        .matchedTransitionSource(id: "media-\(post.id)", in: zoomNS)
         .onTapGesture { location in
+            if suppressTap { suppressTap = false; return }          // 長押しで ひらいた あとの はなしは めくらない
+            if trayOpen { withAnimation { trayOpen = false }; return }
             // 押すと 少し ちぢむ(振動は なし)
             pressed = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { pressed = false }
             // 左 40% ・ 右 60% の タップで 前後の 写真(カードの 幅で 分ける ・ F-Z-10:UIScreen は 読まない)
-            step(location.x < cardWidth * 0.4 ? -1 : 1)
+            step(location.x < mediaSize.width * 0.4 ? -1 : 1)
         }
-        // v143:長押しの 間は 時間や 日付を 消して 写真だけ(ふっ)。指を はなすと 戻る(@GestureState なので 取り消しでも もどる)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.25)
-                .sequenced(before: DragGesture(minimumDistance: 0))
-                .updating($peeking) { value, state, _ in
-                    if case .second(true, _) = value, !state { state = true; LTHaptics.play(.peek) }
-                }
-        )
+        // 段階91:長押し(0.35秒)で 大きく ひらく。UIKit の 長押し(10pt 動いたら やめる)なので たての スクロールを とめない
+        .gesture(MediaLongPressV91 { openViewer() })
         // F-B-10:読み上げは 1つの「調整できる」要素。名前 = 見えて いる 名前・値「16時間20分待った。3枚中2枚」。上下スワイプで 前後に めくる
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("post.photo")
         .accessibilityLabel(post.name)
         .accessibilityValue(HomeV134Rules.cardSpokenValue(index: min(index, post.photos.count - 1), count: post.photos.count, captured: p.captured, opened: p.opened))
+        .accessibilityAction(named: LTCopy.s91PostZoomA11y) { openViewer() }
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: step(1)
@@ -220,6 +251,89 @@ struct PostV134: View {
             @unknown default: break
             }
         }
+        // 段階91:写真の 上の 部品(読み上げでは 写真と 別の 要素 ・ 写真の タップ ・ 長押しの 外)
+        .overlay {
+            // 貼られた シール(自分の 1枚 だけ 長押しで はがせる ・ ほかは 押せない)
+            if photo.opened, mediaSize.width > 0 {
+                PostStickerLayerV91(stickers: entry.stickers, size: mediaSize) { peel() }
+                    .animation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion), value: entry.stickers)
+                    .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if photo.opened, let m = photo.music {
+                VinylButtonV91(music: m, key: "post-\(photo.id)").padding(.trailing, 6).padding(.top, post.photos.count > 1 ? 18 : 6)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if photo.opened, social {
+                PostRailV91(commentCount: entry.comments, trayOpen: trayOpen,
+                            onShare: { LTHaptics.play(.sheet); trayOpen = false; sheet = .share },
+                            onComments: { LTHaptics.play(.sheet); trayOpen = false; sheet = .comments },
+                            onSticker: { Haptics.play(.pop); withAnimation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion)) { trayOpen.toggle() } })
+                    .padding(.trailing, 4).padding(.bottom, photo.video != nil ? 54 : 8)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if trayOpen {
+                StickerTrayV91(space: space,
+                               onPick: { k, at in place(k, at: at) },
+                               onDrag: { k, at in dragging = at.map { (k, $0) } },
+                               onClose: { withAnimation { trayOpen = false } })
+                    .padding(.leading, 8).padding(.trailing, 52).padding(.bottom, 10)        // 右の 列と 重ねない
+                    .transition(.opacity.combined(with: .offset(y: 16)))
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if let d = dragging {
+                PostStickerFaceV91(kind: d.kind).scaleEffect(1.15).position(d.at).allowsHitTesting(false)
+            }
+        }
+        .coordinateSpace(.named(space))
+        .scaleEffect(pressed ? 0.97 : 1)
+        .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
+        .onChange(of: index) { _, _ in trayOpen = false }
+    }
+
+    private func shownImage(_ p: YesterdayV64Input.Photo) -> UIImage? { p.image ?? p.imageKey.flatMap { FeedImageCache.memory($0) } }
+
+    /// 段階91:大きく ひらく(まだの 写真 ・ ぼかしは ひらかない)
+    private func openViewer() {
+        guard photo.opened, !zoomed else { return }
+        suppressTap = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { suppressTap = false }
+        Haptics.play(.pop)
+        trayOpen = false
+        zoomSound = ShotVideoCenter.shared.soundSourceID
+        if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { zoomed = true } }   // 拡大の 代わりに 中で ふわっと 出す
+        else { zoomed = true }
+    }
+
+    private func closeViewer() {
+        if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { zoomed = false } }
+        else { zoomed = false }
+    }
+
+    /// 段階91:シールを 貼る(at = 写真の 中の 位置 ・ nil = まんなか 寄りの どこか)。1人 1枚(前の 1枚は 貼りかえ)
+    private func place(_ k: PostStickerKindV91, at: CGPoint?) {
+        var spot = PostSocialRulesV91.randomSpot()
+        if let at {
+            guard let s = PostSocialRulesV91.spot(at, in: mediaSize) else { Haptics.play(.tick); return }      // 写真の 外で はなした
+            spot.x = s.x; spot.y = s.y
+        }
+        withAnimation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion)) { trayOpen = false }
+        Haptics.play(.land)
+        let id = photo.id, sd = seed
+        let me = UserDefaults.standard.string(forKey: "userName") ?? LTCopy.wordFriend
+        Task { @MainActor in
+            let r = await store.stick(id, kind: k, x: spot.x, y: spot.y, rot: spot.rot, seed: sd, myName: me)
+            if r != .ok { Haptics.play(.warn) }
+        }
+    }
+
+    private func peel() {
+        let id = photo.id, sd = seed
+        Task { @MainActor in if await store.peel(id, seed: sd) != .ok { Haptics.play(.warn) } }
     }
 
     /// 前後に めくる(はしでは 止まる)
@@ -228,6 +342,21 @@ struct PostV134: View {
         let next = min(post.photos.count - 1, max(0, index + d))
         if next != index { LTHaptics.play(.select); index = next }
     }
+
+    #if DEBUG
+    /// 見本どり:`-debugPostSheet comments|share|tray|zoom`(`-debugPostID` の 投稿 ・ 省略 = れな)
+    private func debugOpen() async {
+        guard store.sample, post.id == (UserDefaults.standard.string(forKey: "debugPostID") ?? "rena"), let k = UserDefaults.standard.string(forKey: "debugPostSheet") else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        switch k {
+        case "comments": sheet = .comments
+        case "share": sheet = .share
+        case "tray": trayOpen = true
+        case "zoom": openViewer()
+        default: break
+        }
+    }
+    #endif
 
     /// まだの 写真の ぼかし:受けとった 写真ごとに 1回 だけ 作る 小さい 絵(V64Images の キャッシュ)。見た目は 前の blur(24)+ 彩度 0.6 に あわせる
     /// (写真の 長い辺 ≒ 490pt に 24pt の ぼかし = 長い辺の 約 4.9%)。

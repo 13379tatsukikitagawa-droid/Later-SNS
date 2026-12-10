@@ -92,3 +92,50 @@ final class Stage65ProfileOpenUITests: XCTestCase {
         openAndClose(app)
     }
 }
+
+/// 段階91:友だちの 投稿の 写真 / 動画の 上から なぞっても フィードが たてに スクロール する(前は 写真の 外の 黒い 所 だけ 動いた)。
+/// 原因:写真に 付けた `LongPressGesture.sequenced(before: DragGesture(minimumDistance: 0))` の simultaneousGesture が
+/// iOS 18 以降 ScrollView の パンより 先に 指を とって いた。長押しは UIKit の 認識(10pt 動いたら 失敗 ・ 同時に 認識)に かえた。
+/// 見本の データ(`-debugRoute yesterday`)。この クラス だけ:`-only-testing:LaterUITests/PostMediaScrollUITests`
+final class PostMediaScrollUITests: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += extra
+        app.launchArguments += ["-debugRoute", "yesterday", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+                                "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
+                                "-appleUserID", "simapple", "-firebaseUID", "sim", "-userName", "シム", "-userID", "sim_user", "-debugNoHandle",
+                                "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
+        app.launch()
+        return app
+    }
+
+    /// 写真の まんなかを おさえて 上へ なぞる → 写真が 上へ 動く(フィードが スクロールした)
+    func testDragStartingOnPhotoScrollsFeed() {
+        let app = launch()
+        let photo = app.descendants(matching: .any)["post.photo"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 25), "投稿の 写真が ない")
+        sleep(3)
+        let before = photo.frame.minY
+        let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -240)), withVelocity: .fast, thenHoldForDuration: 0.2)
+        sleep(1)
+        let a = XCTAttachment(screenshot: app.screenshot()); a.lifetime = .keepAlways; add(a)
+        XCTAssertLessThan(photo.frame.minY, before - 60, "写真の 上から なぞっても スクロール しなかった(\(before) → \(photo.frame.minY))")
+    }
+
+    /// 長押し(0.35秒)で 大きく ひらく → × で とじる。ひらいた あとも なぞれば スクロール する
+    func testLongPressOpensViewer() {
+        let app = launch()
+        let photo = app.descendants(matching: .any)["post.photo"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 25))
+        sleep(3)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.8)
+        let close = app.buttons["postViewer.close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "長押しで 大きく ひらかない")
+        close.tap()
+        sleep(1)
+        XCTAssertFalse(close.exists)
+    }
+}

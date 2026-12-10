@@ -25,10 +25,12 @@ struct ShotVideoView: View {
     var showsSoundButton = true
     /// スピーカーの 位置(右下から)。ほかの 部品と 重ねない ために ずらす
     var controlPadding = EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 6)
+    /// 段階91:音あり で はじめる(大きく ひらいた 時に フィードの 音の 状態を 引きつぐ)
+    var startsWithSound = false
     var onEnded: (() -> Void)? = nil
 
     var body: some View {
-        ShotVideoPlayerView(source: source, loops: loops, paused: paused, showsSoundButton: showsSoundButton, controlPadding: controlPadding, onEnded: onEnded)
+        ShotVideoPlayerView(source: source, loops: loops, paused: paused, showsSoundButton: showsSoundButton, controlPadding: controlPadding, startsWithSound: startsWithSound, onEnded: onEnded)
             .id(source.identity)          // 1本 ごとに 作りなおす(前の 動画の 絵を のこさない)
     }
 }
@@ -39,6 +41,7 @@ private struct ShotVideoPlayerView: View {
     let paused: Bool
     let showsSoundButton: Bool
     let controlPadding: EdgeInsets
+    let startsWithSound: Bool
     let onEnded: (() -> Void)?
 
     @StateObject private var model = ShotVideoPlayerModel()
@@ -82,6 +85,7 @@ private struct ShotVideoPlayerView: View {
             }
             .onAppear {
                 model.configure(source: source, loops: loops, onEnded: onEnded)
+                if startsWithSound { model.wantsSound = true }
                 sync()
                 model.appear()
             }
@@ -155,6 +159,8 @@ final class ShotVideoPlayerModel: ObservableObject {
     @Published private(set) var recording = false
     var gate = ShotVideoRules.Gate(visibleFraction: 0, sceneActive: true, covered: false, reduceMotion: false, userStarted: false)
     weak var host: ShotVideoHostView?
+    /// 段階91:流れ はじめたら 音を 出す(大きく ひらいた 時)
+    var wantsSound = false
 
     private var source: ShotVideoSource?
     private var loops = true
@@ -211,7 +217,9 @@ final class ShotVideoPlayerModel: ObservableObject {
     func toggleSound() {
         guard active, ShotVideoRules.soundAllowed(recording: ShotVideoAudio.recording) else { return }
         soundOn.toggle()
+        ShotVideoCenter.shared.soundSourceID = soundOn ? source?.id : nil
         if soundOn {
+            MusicPlayback.shared.stop()          // 段階91:動画の 音と 曲(レコード)は 同時に 流さない
             ShotVideoAudio.apply(soundOn: true)
             player?.isMuted = false
             player?.preventsDisplaySleepDuringVideoPlayback = true
@@ -225,7 +233,7 @@ final class ShotVideoPlayerModel: ObservableObject {
     }
 
     private func start() {
-        if let player { ShotVideoAudio.apply(soundOn: soundOn); player.play(); return }
+        if let player { ShotVideoAudio.apply(soundOn: soundOn); player.play(); applyWantedSound(); return }
         guard loadTask == nil, let source else { return }
         loadTask = Task { [weak self] in
             let url = await source.resolve()
@@ -233,8 +241,23 @@ final class ShotVideoPlayerModel: ObservableObject {
             self.loadTask = nil
             guard let url, self.source == source, self.player == nil else { return }
             self.makePlayer(url)
-            if self.active { self.player?.play() }
+            if self.active { self.player?.play(); self.applyWantedSound() }
         }
+    }
+
+    private func applyWantedSound() {
+        guard wantsSound, !soundOn else { return }
+        wantsSound = false
+        toggleSound()
+    }
+
+    /// 段階91:曲(レコード)を 流す 時:音を 出して いる 動画を 消音に もどす(流す の は そのまま)
+    func muteForMusic() {
+        guard soundOn else { return }
+        soundOn = false
+        ShotVideoCenter.shared.soundSourceID = nil
+        player?.isMuted = true
+        player?.preventsDisplaySleepDuringVideoPlayback = false
     }
 
     private func makePlayer(_ url: URL) {
@@ -289,6 +312,8 @@ final class ShotVideoCenter {
     private var boxes: [Int: Box] = [:]
     private var order = 0
     private(set) var activeID: Int?
+    /// 段階91:いま 音を 出して いる 動画(ShotVideoSource.id)。大きく ひらく 時に 引きつぐ
+    var soundSourceID: String?
     private var scheduled = false
     private var ticker: Task<Void, Never>?
 
@@ -298,6 +323,12 @@ final class ShotVideoCenter {
                 MainActor.assumeIsolated { ShotVideoCenter.shared.evaluate() }
             }
         }
+    }
+
+    /// 段階91:曲を 流す 前に、音を 出して いる 動画を 消音に(セッションは 曲の 側が .playback に する)
+    func muteAll() {
+        for b in boxes.values { b.model?.muteForMusic() }
+        soundSourceID = nil
     }
 
     /// テスト 用:いま 見て いる 数

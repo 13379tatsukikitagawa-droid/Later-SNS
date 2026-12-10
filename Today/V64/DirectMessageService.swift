@@ -29,6 +29,8 @@ enum DirectMessages {
         var stamp: String = ""
         /// 段階82:写真の 1通(text は 空)。nil = 字 だけ
         var photo: Photo? = nil
+        /// 段階91:チャットで 送った 投稿(text は 空)。見られない 投稿は unavailable
+        var post: PostRef? = nil
     }
 
     /// 2人で 同じ 部屋の ID(順番に よらない ・ サーバーの convId と 同じ 形)
@@ -77,10 +79,10 @@ enum DirectMessages {
 
     // MARK: サーバーの 形
 
-    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String; var image: WireImage? = nil }
+    struct Wire: Decodable, Equatable { let id: String; let from: String; let body: String; let createdAt: String; var image: WireImage? = nil; var post: PostRef? = nil }
 
     static func message(_ w: Wire, other: String) -> Message {
-        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt, photo: photo(w.image))
+        Message(id: w.id, senderID: w.from == "me" ? selfID : other, text: w.body, createdAt: date(w.createdAt) ?? .distantPast, stamp: w.createdAt, photo: photo(w.image), post: w.post)
     }
 
     /// サーバーの 時刻(`toISOString()` = 小数 3けた + Z)
@@ -198,11 +200,14 @@ final class DirectMessageInbox {
         /// "me" | "them"(古い サーバーは nil = 相手 と みなす)
         var from: String? = nil
         var image: Bool? = nil
+        /// 段階91:最後が チャットで 送った 投稿
+        var post: Bool? = nil
         var avatarUrl: String? = nil
 
         /// 最後の 1行(写真 だけ =「写真」)
         var previewText: String {
             if image == true, (preview ?? "").isEmpty { return LTCopy.s82ChatPhoto }
+            if post == true, (preview ?? "").isEmpty { return LTCopy.s91PostChatPreview }
             return preview ?? ""
         }
     }

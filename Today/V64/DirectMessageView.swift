@@ -275,12 +275,18 @@ struct DirectMessageView: View {
         case .bubble(let m, let first, let last, let mine):
             // 相手は 1人 なので 顔と 名前は 出さない(上の バーに ある)
             ChatMessageRow(mine: mine, first: first, last: last, showsFace: false) {
-                if m.kind == .photo, let dm = messages.first(where: { $0.id == m.id }) {
-                    photoBubble(dm, mine: mine, first: first, last: last)
-                } else {
-                    ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
-                }
+                bubble(m, mine: mine, first: first, last: last)
             }
+        }
+    }
+
+    @ViewBuilder private func bubble(_ m: ChatMessage, mine: Bool, first: Bool, last: Bool) -> some View {
+        if m.kind == .photo, let dm = messages.first(where: { $0.id == m.id }), let post = dm.post {
+            ChatPostBubbleV91(post: post, mine: mine) { img in focused = false; viewing = ViewedPhoto(id: m.id, image: img) }     // 段階91:送られた 投稿
+        } else if m.kind == .photo, let dm = messages.first(where: { $0.id == m.id }) {
+            photoBubble(dm, mine: mine, first: first, last: last)
+        } else {
+            ChatTextBubble(text: m.text, mine: mine, first: first, last: last)
         }
     }
 
@@ -458,7 +464,7 @@ struct DirectMessageView: View {
     /// 見本の 写真(`-debugChatPhotos YES`):送った 1枚 ・ 送って いる 1枚 ・ 送れなかった 1枚 ・ 届いた 1枚
     private func debugPhotos() {
         #if DEBUG
-        guard UserDefaults.standard.bool(forKey: "debugChatPhotos") else { return }
+        guard ["debugChatPhotos", "debugChatPost"].contains(where: { UserDefaults.standard.bool(forKey: $0) }) else { return }
         let now = debugNow.addingTimeInterval(600)
         func add(_ id: String, _ key: String, mine: Bool, ago: Double, upload: PhotoUpload? = nil) {
             guard let img = SampleData.iconSample(key), let data = img.jpegData(compressionQuality: 0.7) else { return }
@@ -466,6 +472,13 @@ struct DirectMessageView: View {
             messages = DirectMessages.merge(messages, [.init(id: id, senderID: mine ? DirectMessages.selfID : friendID, text: "", createdAt: now.addingTimeInterval(-ago), photo: .init(url: nil, w: w, h: h))])
             photos[id] = img
             if var u = upload { u = PhotoUpload(clientID: u.clientID, prepared: .init(jpeg: data, w: w, h: h), progress: u.progress, failed: u.failed); uploads[id] = u }
+        }
+        if UserDefaults.standard.bool(forKey: "debugChatPost") {     // 段階91:送られた 投稿(見られる 1通 ・ 見られない 1通)
+            messages = DirectMessages.merge(messages, [
+                .init(id: "dbg-post-1", senderID: friendID, text: "", createdAt: now.addingTimeInterval(-500), post: .init(shotId: "r1", ownerUid: "rena", ownerName: "れな", url: "sample:a", kind: "photo")),
+                .init(id: "dbg-post-2", senderID: DirectMessages.selfID, text: "", createdAt: now.addingTimeInterval(-400), post: .init(shotId: "x1", unavailable: true)),
+            ])
+            return
         }
         add("dbg-photo-1", "e", mine: false, ago: 300)
         add("dbg-photo-2", "a", mine: true, ago: 120)
@@ -507,7 +520,7 @@ enum DirectMessageRules {
 
     static func chatMessages(_ list: [DirectMessages.Message]) -> [ChatMessage] {
         DirectMessages.ordered(list).map {
-            ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: $0.photo == nil ? .text : .photo, text: $0.text,
+            ChatMessage(id: $0.id, groupID: roomID, senderId: $0.senderID, kind: $0.photo == nil && $0.post == nil ? .text : .photo, text: $0.text,
                         sentAt: $0.createdAt, expiresAt: $0.createdAt.addingTimeInterval(DirectMessages.lifetime))
         }
     }

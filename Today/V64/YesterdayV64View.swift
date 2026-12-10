@@ -20,7 +20,10 @@ struct YesterdayV64Input {
         /// 段階70:撮った 場所(友だちの 写真は サーバーの place ・ 公開垢は いつも nil)
         var place: String? = nil
         /// 段階86:まだの 1枚の タグ(全部 ・ かくした カードに 出す)
-        var tags: [String] = [] }
+        var tags: [String] = []
+        /// 段階91:コメントの 数 ・ 貼られた シール(友だちの のせた 1枚 だけ)
+        var commentCount = 0
+        var stickers: [PostStickerV91] = [] }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String
