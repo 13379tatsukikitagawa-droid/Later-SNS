@@ -24,7 +24,7 @@ struct NotifPrefs: Codable, Equatable {
     var dm = true
     /// 段階47:新しい フォロワー(公開垢 ・ push の follow)。古い サーバーは 返さない(初期 true)
     var new_follower = true
-    /// 段階91:友だちの 投稿 ・ コメント ・ ステッカー(push の post / comment / sticker)。古い サーバーは 返さない(初期 true)
+    /// 段階91:友だちの 投稿 ・ コメント(push の post / comment)。古い サーバーは 返さない(初期 true)
     var friend_post = true
     var trip_invite = true
     var trip_chat = true

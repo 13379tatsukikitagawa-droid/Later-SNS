@@ -19,8 +19,6 @@ import { signedUrl } from "../signing.ts";
 export const postSocialRoutes = new Hono<AppEnv>();
 
 export const COMMENT_MAX = 300;
-/** シールの 種類(アプリの PostStickerKindV91 と 同じ 名前) */
-export const STICKER_KINDS = ["suki", "saiko", "tensai", "emoi", "wakaru", "matteta"] as const;
 
 const avatarUrl = (env: Env, key: string | null | undefined, now: Date) => (key ? signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now) : Promise.resolve(null));
 
@@ -61,18 +59,12 @@ export async function commentCount(env: Env, viewer: string, shotId: string): Pr
   return (await env.DB.prepare(`SELECT COUNT(*) n FROM post_comments WHERE shot_id = ?1 AND ${VISIBLE_AUTHOR}`).bind(shotId, viewer).first<{ n: number }>())?.n ?? 0;
 }
 
-export async function stickersOf(env: Env, viewer: string, shotId: string, now: Date) {
-  const rows = (await env.DB.prepare(`SELECT author_uid, kind, x, y, rot, created_at FROM post_stickers WHERE shot_id = ?1 AND ${VISIBLE_AUTHOR} ORDER BY created_at ASC LIMIT 100`)
-    .bind(shotId, viewer).all<any>()).results ?? [];
-  return await Promise.all(rows.map(async (r) => ({ author: await author(env, r.author_uid, now), kind: r.kind, x: r.x, y: r.y, rot: r.rot, createdAt: r.created_at, mine: r.author_uid === viewer })));
+/** フィードの 1枚に 足す(コメントの 数) */
+export async function socialSummary(env: Env, viewer: string, shotId: string, _now: Date) {
+  return { comments: await commentCount(env, viewer, shotId) };
 }
 
-/** フィードの 1枚に 足す(コメントの 数 ・ シール) */
-export async function socialSummary(env: Env, viewer: string, shotId: string, now: Date) {
-  return { comments: await commentCount(env, viewer, shotId), stickers: await stickersOf(env, viewer, shotId, now) };
-}
-
-/** 投稿が 消えた:コメント ・ シールも 消す(where は shots の 条件 ・ 例「state = 'deleted'」) */
+/** 投稿が 消えた:コメントも 消す(where は shots の 条件 ・ 例「state = 'deleted'」)。シール(post_stickers)は 段階91 で やめた が、のこった 行も ここで 消す */
 export async function deletePostSocial(env: Env, shotWhere: string, ...args: unknown[]): Promise<void> {
   await env.DB.prepare(`DELETE FROM post_comments WHERE shot_id IN (SELECT id FROM shots WHERE ${shotWhere})`).bind(...args).run();
   await env.DB.prepare(`DELETE FROM post_stickers WHERE shot_id IN (SELECT id FROM shots WHERE ${shotWhere})`).bind(...args).run();
@@ -82,10 +74,10 @@ export async function deletePostSocial(env: Env, shotWhere: string, ...args: unk
  * 段階91:持ち主への 通知(コメント ・ シール)。DM と 同じ 形:題 = 送った 人の 名前 ・ 本文 = 中身 ・ 投稿ごとに まとめる ・
  * mutable-content で 端末の 拡張が 顔を つける(senderName ・ senderAvatar)。あとで 共通の 通知の 道に かえる 時は ここ 1か所。
  */
-export async function notifyPostOwner(c: Ctx, s: ShotRow, kind: Extract<PushKind, "comment" | "sticker">, fromUid: string, text: string | null): Promise<void> {
+export async function notifyPostOwner(c: Ctx, s: ShotRow, kind: Extract<PushKind, "comment">, fromUid: string, text: string | null): Promise<void> {
   if (s.owner_uid === fromUid) return;
   const t = Array.from((text ?? "").trim());
-  const body = kind === "comment" ? copy("push.comment", { text: t.length > 120 ? t.slice(0, 119).join("") + "…" : t.join("") }) : copy("push.sticker");
+  const body = copy("push.comment", { text: t.length > 120 ? t.slice(0, 119).join("") + "…" : t.join("") });
   // 共通の 人の 通知(顔 ・ 名前 ・ ブロック ・ ミュート ・ 設定の friend_post ・ 夜は sendFriendPush が 見る)。投稿ごとに まとめる
   await sendFriendPush(c, s.owner_uid, { kind, fromUid, body, threadId: `post.${s.id}`, data: { shotId: s.id } });
 }
@@ -128,38 +120,6 @@ postSocialRoutes.post("/shots/:id/comments", async (c) => {
 postSocialRoutes.delete("/shots/:id/comments/:cid", async (c) => {
   const me = c.get("uid");
   const r = await c.env.DB.prepare("DELETE FROM post_comments WHERE id = ?1 AND shot_id = ?2 AND (author_uid = ?3 OR owner_uid = ?3)").bind(c.req.param("cid"), c.req.param("id"), me).run();
-  return (r.meta?.changes ?? 0) ? new Response(null, { status: 204 }) : err(c, 404, "not_found");
-});
-
-// ---- シール ----
-
-postSocialRoutes.get("/shots/:id/stickers", async (c) => {
-  const me = c.get("uid"), now = c.get("now");
-  const s = await shotRow(c.env, c.req.param("id"));
-  if (!s || !(await canSeePostSocial(c.env, me, s, now))) return err(c, 404, "not_found");
-  return c.json({ stickers: await stickersOf(c.env, me, s.id, now) });
-});
-
-const stickerBody = z.object({ kind: z.enum(STICKER_KINDS), x: z.number().min(0).max(1), y: z.number().min(0).max(1), rot: z.number().min(-20).max(20) }).strict();
-
-postSocialRoutes.put("/shots/:id/stickers/mine", async (c) => {
-  const me = c.get("uid"), now = c.get("now");
-  const b = await body(c, stickerBody);
-  if (!b) return err(c, 400, "bad_input");
-  const s = await shotRow(c.env, c.req.param("id"));
-  if (!s || !(await canSeePostSocial(c.env, me, s, now))) return err(c, 404, "not_found");
-  if (!(await hit(c.env, "sticker", me, now))) return err(c, 429, "rate_limited");
-  const had = await c.env.DB.prepare("SELECT 1 x FROM post_stickers WHERE shot_id = ?1 AND author_uid = ?2").bind(s.id, me).first();
-  // 1人 1枚:前の 1枚は 貼りかえ(通知は はじめて 貼った 時 だけ)
-  await c.env.DB.prepare(`INSERT INTO post_stickers (shot_id, owner_uid, author_uid, kind, x, y, rot, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)
-      ON CONFLICT (shot_id, author_uid) DO UPDATE SET kind = excluded.kind, x = excluded.x, y = excluded.y, rot = excluded.rot`)
-    .bind(s.id, s.owner_uid, me, b.kind, b.x, b.y, b.rot, iso(now)).run();
-  if (!had) await notifyPostOwner(c, s, "sticker", me, null);
-  return c.json({ sticker: { author: await author(c.env, me, now), kind: b.kind, x: b.x, y: b.y, rot: b.rot, createdAt: iso(now), mine: true } }, had ? 200 : 201);
-});
-
-postSocialRoutes.delete("/shots/:id/stickers/mine", async (c) => {
-  const r = await c.env.DB.prepare("DELETE FROM post_stickers WHERE shot_id = ?1 AND author_uid = ?2").bind(c.req.param("id"), c.get("uid")).run();
   return (r.meta?.changes ?? 0) ? new Response(null, { status: 204 }) : err(c, 404, "not_found");
 });
 

@@ -341,14 +341,11 @@ struct YesterdayV64Preview: View {
         let hrs = [(9, 12), (13, 40), (18, 5)]
         for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < d.integer(forKey: "debugOpened") }
         for pi in y.posts.indices { for k in y.posts[pi].photos.indices { y.posts[pi].photos[k].captured = yd(16 + k, 42 - k * 7) } }
-        // 段階91:右下の 列 ・ レコード ・ シールの 見本(サーバーに 送らない)。れなの 1枚目 = 曲 + コメント 3 + シール 2 ・ あやの 1枚目 = 動画
+        // 段階91:右下の 列 ・ レコードの 見本(サーバーに 送らない)。れなの 1枚目 = 曲 + コメント 3 ・ あやの 1枚目 = 動画
         PostSocialStoreV91.shared.sample = true
         if let ri = y.posts.firstIndex(where: { $0.id == "rena" }), !y.posts[ri].photos.isEmpty {
             y.posts[ri].photos[0].music = MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil)
             y.posts[ri].photos[0].commentCount = 3
-            y.posts[ri].photos[0].stickers = [.init(authorID: "aya", authorName: "あや", kind: .suki, x: 0.28, y: 0.36, rot: -10),
-                                              .init(authorID: "sora", authorName: "そら", kind: .tensai, x: 0.62, y: 0.58, rot: 8)]
-            if d.bool(forKey: "debugMySticker") { y.posts[ri].photos[0].stickers.append(.init(authorID: "me", authorName: "you", kind: .matteta, x: 0.4, y: 0.74, rot: -6, mine: true)) }
         }
         if let ai = y.posts.firstIndex(where: { $0.id == "aya" }), !y.posts[ai].photos.isEmpty {
             y.posts[ai].photos[0].video = ShotVideoSource(id: "dbg-video-aya", durationMs: 3200, origin: .fetch({ await VideoShotDebugV40.makeSample()?.url }))

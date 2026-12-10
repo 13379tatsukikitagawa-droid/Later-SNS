@@ -25,8 +25,7 @@
       "kind": "photo",
       "durationMs": null,
       "videoUrl": null,
-      "comments": 0,
-      "stickers": []
+      "comments": 0
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
@@ -52,8 +51,7 @@
       "kind": "photo",
       "durationMs": null,
       "videoUrl": null,
-      "comments": 0,
-      "stickers": []
+      "comments": 0
     }
   ],
   "pending": [],

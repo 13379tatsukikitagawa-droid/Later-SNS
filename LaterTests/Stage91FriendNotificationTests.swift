@@ -12,7 +12,7 @@ struct Stage91FriendNotificationTests {
 
     @Test("lt.* の 通知:種類 ・ 送り主 ・ 会話の 印 ・ グループ名。https で ない 顔は 使わない ・ 人で ない 通知は nil")
     func parseLT() {
-        for kind in ["request", "accepted", "invite_accepted", "follow", "trip_invite", "dm", "post", "comment", "sticker"] {
+        for kind in ["request", "accepted", "invite_accepted", "follow", "trip_invite", "dm", "post", "comment"] {
             let i = FriendNotificationContent.info(from: ["kind": kind, "fromUid": "U1", "lt.kind": kind, "lt.from": "U1", "lt.name": " あおい ", "lt.avatar": avatar, "lt.thread": "p.U1"])
             #expect(i == .init(kind: kind, sender: .init(uid: "U1", name: "あおい", avatarURL: URL(string: avatar)), conversationID: "p.U1", groupName: nil), "\(kind)")
         }
@@ -79,8 +79,8 @@ struct Stage91FriendNotificationTests {
     func routes() {
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "post", "fromUid": "U1"]) == .profile(uid: "U1"))
         #expect(FriendPushRouteV170.route(userInfo: ["kind": "comment", "fromUid": "U1"]) == .inbox(fromUID: "U1"))
-        #expect(FriendPushRouteV170.route(userInfo: ["kind": "sticker", "fromUid": "U1"]) == .inbox(fromUID: "U1"))
-        for k in ["post", "comment", "sticker", "trip_invite"] { #expect(FriendPushRouteV170.isPersonPush(["kind": k]), "\(k)") }
+        #expect(!FriendPushRouteV170.isPersonPush(["kind": "sticker"]), "段階91:シールは やめた")
+        for k in ["post", "comment", "trip_invite"] { #expect(FriendPushRouteV170.isPersonPush(["kind": k]), "\(k)") }
     }
 
     @Test("Trip の チャットの 端末の 通知:本文は 字(200字まで)・ ステッカー ・ 写真は ことば ・ Trip ごとの 会話 ・ グループ名")

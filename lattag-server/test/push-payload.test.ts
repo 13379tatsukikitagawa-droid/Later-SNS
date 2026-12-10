@@ -77,7 +77,7 @@ test("段階91:人の 通知(9種)は 題 = 名前 ・ mutable-content ・ threa
   const h = makeEnv(); await signup(h, "a", "a_user", "あおい"); await signup(h, "b");
   h.db.prepare("UPDATE users SET avatar_key = 'avatars/a/1.jpg' WHERE uid = 'a'").run();
   const now = new Date("2026-09-02T03:00:00.000Z");
-  const kinds: PK[] = ["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment", "sticker"];
+  const kinds: PK[] = ["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment"];
   for (const kind of kinds) {
     const from = { uid: "a", display_name: "あおい", avatar_key: "avatars/a/1.jpg" } as any;
     const ex = await friendPushExtra(h.env, from, { kind, fromUid: "a", ...(kind === "comment" ? { body: "いいね", data: { shotId: "S1" } } : {}) }, now);
@@ -112,8 +112,8 @@ test("段階91:sendFriendPush は ブロック ・ ミュート(投稿 系)・ �
   await sendFriendPush(c, "a", { kind: "comment", fromUid: "a" });
   assert.equal(got.length, 1, "自分には 送らない");
   h.db.prepare("INSERT INTO mutes (muter, muted, created_at) VALUES ('b','a','x')").run();
-  await sendFriendPush(c, "b", { kind: "sticker", fromUid: "a" });
-  assert.equal(got.length, 1, "ミュートした 相手の ステッカーは 送らない");
+  await sendFriendPush(c, "b", { kind: "comment", fromUid: "a" });
+  assert.equal(got.length, 1, "ミュートした 相手の コメントは 送らない");
   await sendFriendPush(c, "b", { kind: "dm", fromUid: "a", body: "やあ" });
   assert.equal(got.length, 2, "DM は ミュートで 止めない");
   h.db.prepare("DELETE FROM mutes").run();
@@ -122,7 +122,7 @@ test("段階91:sendFriendPush は ブロック ・ ミュート(投稿 系)・ �
   assert.equal(got.length, 2, "ブロック");
   h.db.prepare("DELETE FROM blocks").run();
   await call(h, "PUT", "/v1/prefs", { uid: "b", json: { friend_post: false } });
-  await sendFriendPush(c, "b", { kind: "sticker", fromUid: "a" });
+  await sendFriendPush(c, "b", { kind: "comment", fromUid: "a" });
   assert.equal(got.length, 2, "設定の「友だちの投稿」オフ");
 });
 

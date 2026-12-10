@@ -670,15 +670,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.post": "写真をのせました",
         "push.f.postVideo": "動画をのせました",
         "push.f.comment": "コメントしました",
-        "push.f.sticker": "ステッカーを送りました",
         "s91_notif.friendPost": "友だちの投稿",
-        "s91_notif.friendPost.sub": "友だちがのせた時・コメントとステッカー",
+        "s91_notif.friendPost.sub": "友だちがのせた時・コメント",
         "push.comment": "コメント「{text}」",
-        "push.sticker": "あなたの写真にシールを貼りました",
         "push.dmPost": "投稿を送りました",
         "s91_post.share": "チャットで送る",
         "s91_post.comments": "コメント",
-        "s91_post.sticker": "シールを貼る",
         "s91_post.comments.a11y": "コメント{count}件",
         "s91_post.comments.empty": "まだコメントはありません",
         "s91_post.comment.placeholder": "{name}の投稿にコメント",
@@ -693,16 +690,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.unavailable": "見られない投稿",
         "s91_post.chat.preview": "投稿",
         "s91_post.from": "{name}の投稿",
-        "s91_post.tray.close.a11y": "シールをとじる",
-        "s91_post.tray.hint": "えらぶか、写真にドラッグして貼る",
-        "s91_post.peel.a11y": "シールをはがす",
-        "s91_post.sticker.a11y": "{name}のシール「{word}」",
-        "s91_post.word.suki": "すき",
-        "s91_post.word.saiko": "最高",
-        "s91_post.word.tensai": "天才",
-        "s91_post.word.emoi": "えもい",
-        "s91_post.word.wakaru": "わかる",
-        "s91_post.word.matteta": "待ってた",
         "s91_post.music.play.a11y": "{song}を再生",
         "s91_post.music.stop.a11y": "{song}を止める",
         "s91_post.music.unavailable": "この曲は再生できません",
@@ -1395,15 +1382,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.post": "Posted a photo",
         "push.f.postVideo": "Posted a video",
         "push.f.comment": "Commented",
-        "push.f.sticker": "Sent a sticker",
         "s91_notif.friendPost": "Friends' posts",
-        "s91_notif.friendPost.sub": "When friends post, comments and stickers",
+        "s91_notif.friendPost.sub": "When friends post, and comments",
         "push.comment": "Comment: “{text}”",
-        "push.sticker": "Put a sticker on your photo",
         "push.dmPost": "Sent a post",
         "s91_post.share": "Send in chat",
         "s91_post.comments": "Comments",
-        "s91_post.sticker": "Add a sticker",
         "s91_post.comments.a11y": "{count} comments",
         "s91_post.comments.empty": "No comments yet",
         "s91_post.comment.placeholder": "Comment on {name}'s post",
@@ -1418,16 +1402,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.unavailable": "Post unavailable",
         "s91_post.chat.preview": "Post",
         "s91_post.from": "{name}'s post",
-        "s91_post.tray.close.a11y": "Close stickers",
-        "s91_post.tray.hint": "Tap one, or drag it onto the photo",
-        "s91_post.peel.a11y": "Peel off sticker",
-        "s91_post.sticker.a11y": "{name}'s sticker “{word}”",
-        "s91_post.word.suki": "Love",
-        "s91_post.word.saiko": "Best",
-        "s91_post.word.tensai": "Genius",
-        "s91_post.word.emoi": "Mood",
-        "s91_post.word.wakaru": "Same",
-        "s91_post.word.matteta": "Waited",
         "s91_post.music.play.a11y": "Play {song}",
         "s91_post.music.stop.a11y": "Stop {song}",
         "s91_post.music.unavailable": "Can't play this song",
@@ -2823,24 +2797,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var pushFPostVideo: String { text("push.f.postVideo") }
     /// コメントしました
     static var pushFComment: String { text("push.f.comment") }
-    /// ステッカーを送りました
-    static var pushFSticker: String { text("push.f.sticker") }
     /// 友だちの投稿
     static var s91NotifFriendPost: String { text("s91_notif.friendPost") }
-    /// 友だちがのせた時・コメントとステッカー
+    /// 友だちがのせた時・コメント
     static var s91NotifFriendPostSub: String { text("s91_notif.friendPost.sub") }
     /// コメント「{text}」
     static func pushComment(text: String) -> String { Self.text("push.comment", ["text": text]) }
-    /// あなたの写真にシールを貼りました
-    static var pushSticker: String { text("push.sticker") }
     /// 投稿を送りました
     static var pushDmPost: String { text("push.dmPost") }
     /// チャットで送る
     static var s91PostShare: String { text("s91_post.share") }
     /// コメント
     static var s91PostComments: String { text("s91_post.comments") }
-    /// シールを貼る
-    static var s91PostSticker: String { text("s91_post.sticker") }
     /// コメント{count}件
     static func s91PostCommentsA11y(count: String) -> String { text("s91_post.comments.a11y", ["count": count]) }
     /// まだコメントはありません
@@ -2869,26 +2837,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s91PostChatPreview: String { text("s91_post.chat.preview") }
     /// {name}の投稿
     static func s91PostFrom(name: String) -> String { text("s91_post.from", ["name": name]) }
-    /// シールをとじる
-    static var s91PostTrayCloseA11y: String { text("s91_post.tray.close.a11y") }
-    /// えらぶか、写真にドラッグして貼る
-    static var s91PostTrayHint: String { text("s91_post.tray.hint") }
-    /// シールをはがす
-    static var s91PostPeelA11y: String { text("s91_post.peel.a11y") }
-    /// {name}のシール「{word}」
-    static func s91PostStickerA11y(name: String, word: String) -> String { text("s91_post.sticker.a11y", ["name": name, "word": word]) }
-    /// すき
-    static var s91PostWordSuki: String { text("s91_post.word.suki") }
-    /// 最高
-    static var s91PostWordSaiko: String { text("s91_post.word.saiko") }
-    /// 天才
-    static var s91PostWordTensai: String { text("s91_post.word.tensai") }
-    /// えもい
-    static var s91PostWordEmoi: String { text("s91_post.word.emoi") }
-    /// わかる
-    static var s91PostWordWakaru: String { text("s91_post.word.wakaru") }
-    /// 待ってた
-    static var s91PostWordMatteta: String { text("s91_post.word.matteta") }
     /// {song}を再生
     static func s91PostMusicPlayA11y(song: String) -> String { text("s91_post.music.play.a11y", ["song": song]) }
     /// {song}を止める

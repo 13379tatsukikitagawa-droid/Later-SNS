@@ -100,37 +100,20 @@ test("コメント:消せるのは 書いた 人 と 持ち主 だけ", async ()
   assert.equal((await J(await call(h, "GET", `/v1/shots/${s}/comments`, { uid: "A", now: NOON }))).count, 0);
 });
 
-test("シール:1人 1枚(貼りかえ)・ 位置と 角度の 範囲 ・ はじめて 貼った 時 だけ 持ち主に 通知 ・ はがせる ・ フィードに のる", async () => {
-  const h = await world(); const got = capture();
+test("シール(段階91 で やめた):道は ない ・ フィードに stickers を 出さない ・ コメントの 数は のる", async () => {
+  const h = await world();
   const s = postedShot(h, "A");
-  const put = (uid: string, j: any) => call(h, "PUT", `/v1/shots/${s}/stickers/mine`, { uid, now: NOON, json: j });
-  assert.equal((await put("B", { kind: "suki", x: 0.3, y: 0.4, rot: -8 })).status, 201);
-  assert.equal(got.at(-1)!.kind, "sticker"); assert.equal(got.at(-1)!.note?.body, "あなたの写真にシールを貼りました");
-  const n = got.length;
-  assert.equal((await put("B", { kind: "tensai", x: 0.6, y: 0.7, rot: 10 })).status, 200);   // 貼りかえ:通知しない
-  assert.equal(got.length, n);
-  assert.equal((await put("B", { kind: "smile", x: 0.5, y: 0.5, rot: 0 })).status, 400);       // 顔などの 知らない 種類
-  assert.equal((await put("B", { kind: "suki", x: 1.5, y: 0.5, rot: 0 })).status, 400);
-  assert.equal((await put("B", { kind: "suki", x: 0.5, y: 0.5, rot: 45 })).status, 400);
-  assert.equal((await put("X", { kind: "suki", x: 0.5, y: 0.5, rot: 0 })).status, 404);
-  const l = await J(await call(h, "GET", `/v1/shots/${s}/stickers`, { uid: "C", now: NOON }));
-  assert.equal(l.stickers.length, 1);
-  assert.deepEqual([l.stickers[0].kind, l.stickers[0].x, l.stickers[0].y, l.stickers[0].rot, l.stickers[0].author.uid, l.stickers[0].mine], ["tensai", 0.6, 0.7, 10, "B", false]);
-  // フィード:コメントの 数 と シール
+  assert.equal((await call(h, "PUT", `/v1/shots/${s}/stickers/mine`, { uid: "B", now: NOON, json: { kind: "suki", x: 0.5, y: 0.5, rot: 0 } })).status, 404);
+  assert.equal((await call(h, "GET", `/v1/shots/${s}/stickers`, { uid: "B", now: NOON })).status, 404);
   await comment(h, "C", s, "いいね");
-  const f = await J(await call(h, "GET", "/v1/feed", { uid: "C", now: NOON }));
-  const p = f.posted.find((x: any) => x.id === s);
-  assert.equal(p.comments, 1); assert.equal(p.stickers.length, 1); assert.equal(p.stickers[0].kind, "tensai");
-  // はがす(自分の 1枚 だけ)
-  assert.equal((await call(h, "DELETE", `/v1/shots/${s}/stickers/mine`, { uid: "C", now: NOON })).status, 404);
-  assert.equal((await call(h, "DELETE", `/v1/shots/${s}/stickers/mine`, { uid: "B", now: NOON })).status, 204);
-  assert.equal((await J(await call(h, "GET", `/v1/shots/${s}/stickers`, { uid: "A", now: NOON }))).stickers.length, 0);
+  const p = (await J(await call(h, "GET", "/v1/feed", { uid: "C", now: NOON }))).posted.find((x: any) => x.id === s);
+  assert.equal(p.comments, 1); assert.equal("stickers" in p, false);
 });
 
-test("投稿が 消えたら コメント ・ シールも 消える(本人が 消す ・ 7日の cron ・ 退会)", async () => {
+test("投稿が 消えたら コメント ・ のこった シールの 行も 消える(本人が 消す ・ 7日の cron ・ 退会)", async () => {
   const h = await world();
   const s = postedShot(h, "A"), s2 = postedShot(h, "A", { expiresAt: jst(D1, "11:00") });
-  for (const id of [s, s2]) { await comment(h, "B", id, "x", id === s ? 1 : 2); await call(h, "PUT", `/v1/shots/${id}/stickers/mine`, { uid: "B", now: jst(D1, "10:30"), json: { kind: "emoi", x: 0.5, y: 0.5, rot: 0 } }); }
+  for (const id of [s, s2]) { await comment(h, "B", id, "x", id === s ? 1 : 2); h.db.prepare("INSERT INTO post_stickers (shot_id, owner_uid, author_uid, kind, x, y, rot, created_at) VALUES (?, 'A', 'B', 'emoi', 0.5, 0.5, 0, 'x')").run(id); }   // 前の 版の のこり
   const count = (t: string) => (h.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as any).n;
   assert.equal(count("post_comments"), 1);                // s2 は 10:30 の コメントの 前(12:00)に 期限 → コメントは 404
   assert.equal(count("post_stickers"), 2);
@@ -140,8 +123,9 @@ test("投稿が 消えたら コメント ・ シールも 消える(本人が �
   assert.equal(count("post_comments"), 0); assert.equal(count("post_stickers"), 0);
   const s3 = postedShot(h, "A");
   await comment(h, "B", s3, "y", 5);
+  h.db.prepare("INSERT INTO post_stickers (shot_id, owner_uid, author_uid, kind, x, y, rot, created_at) VALUES (?, 'A', 'B', 'emoi', 0.5, 0.5, 0, 'x')").run(s3);
   assert.equal((await call(h, "DELETE", "/v1/me", { uid: "B", now: NOON })).status < 300, true);
-  assert.equal(count("post_comments"), 0);
+  assert.equal(count("post_comments"), 0); assert.equal(count("post_stickers"), 0);
 });
 
 test("チャットで 送る:両方に 見える 投稿 だけ ・ 受けた 人が 見られなく なったら URL を 出さない(unavailable)", async () => {

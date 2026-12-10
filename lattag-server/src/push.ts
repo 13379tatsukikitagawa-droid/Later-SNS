@@ -12,9 +12,9 @@ import { areFriends, isBlockedEither } from "./policy.ts";
 // 通知は 6つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた / Trip に 招待された(段階80)。
 // 文面に 写真・場所を 入れない。DM だけは 段階82 から 本文を 入れる(ほかの メッセージアプリと 同じ ・ 本人の 希望 ・ v103 の「本文なし」を 上書き)。
 // DM の 通知は 題 = 相手の 名前 ・ 本文 = メッセージ(200字まで ・ 写真は「写真」)・ 相手ごとに まとめる ・ mutable-content で 端末の 拡張が 相手の 顔を つける。
-// 段階91:友だちの 投稿(post)・ 自分の 投稿への コメント(comment)・ ステッカー(sticker)を 足した。
+// 段階91:友だちの 投稿(post)・ 自分の 投稿への コメント(comment)を 足した。
 // 人から 来る 通知は ぜんぶ 同じ 形(sendFriendPush):題 = 相手の 名前 ・ 本文 = 中身 ・ mutable-content で 端末の 拡張が 相手の 顔を つける(通信通知)。
-export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite" | "post" | "comment" | "sticker";
+export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite" | "post" | "comment";
 
 // 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
@@ -26,7 +26,6 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
   trip_invite: (n) => ({ title: copy("push.title"), body: copy("push.tripInvite", { name: n }) }),      // Trip の 名前は 入れない
   post: (n) => ({ title: n, body: copy("push.f.post") }),
   comment: (n) => ({ title: n, body: copy("push.f.comment") }),
-  sticker: (n) => ({ title: n, body: copy("push.f.sticker") }),
 };
 
 /** 段階91:人の 通知の 本文(題は 相手の 名前)。写真 ・ 場所は 入れない */
@@ -39,7 +38,6 @@ export const FRIEND_PUSH_BODY: Record<PushKind, () => string> = {
   trip_invite: () => copy("push.f.tripInvite"),
   post: () => copy("push.f.post"),
   comment: () => copy("push.f.comment"),
-  sticker: () => copy("push.f.sticker"),
 };
 
 /** 夜の まとめ(段階52)。押すと アプリが ひらく だけ(fromUid なし) */
@@ -58,7 +56,7 @@ export const NIGHT_HOLD_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["reque
 /** 段階91:夜(受ける 人の 0:00〜9:00)は 送らない 種類(朝に まとめても もう 古い = ためない)。友だちの 投稿 */
 export const NIGHT_DROP_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post"]);
 /** 段階91:受ける 人が ミュートした 相手からは 送らない 種類(ミュート = その 人の 投稿が 見えない) */
-export const MUTE_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post", "comment", "sticker"]);
+export const MUTE_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post", "comment"]);
 /** 段階91:端末の 拡張が 顔を とる URL の 期限(APNs が 少し おくれて 届いても とれる ように 1時間。中身は 友だちに 見える アイコン だけ) */
 export const PUSH_AVATAR_TTL_MS = 60 * 60_000;
 

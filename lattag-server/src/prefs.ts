@@ -11,7 +11,7 @@ export const DEFAULT_PREFS: Prefs = { friend_request: true, friend_accepted: tru
 
 /** サーバーが 送る 4種類 → どの スイッチで 止まるか */
 export const PUSH_PREF: Record<PushKind, PrefKey> = { request: "friend_request", accepted: "friend_accepted", invite_accepted: "friend_accepted", dm: "dm", follow: "new_follower", trip_invite: "trip_invite",
-  post: "friend_post", comment: "friend_post", sticker: "friend_post" };      // 段階91:友だちの 投稿 ・ コメント ・ ステッカー(0016)
+  post: "friend_post", comment: "friend_post" };      // 段階91:友だちの 投稿 ・ コメント(0016)
 
 export async function readPrefs(env: Env, uid: string): Promise<Prefs> {
   const r = await env.DB.prepare(`SELECT ${PREF_KEYS.join(", ")} FROM notif_prefs WHERE uid = ?1`).bind(uid).first<Record<PrefKey, number>>();

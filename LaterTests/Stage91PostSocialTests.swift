@@ -8,37 +8,22 @@ private enum Stage91Source {
     static func text(_ path: String) -> String { (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? "" }
 }
 
-/// 段階91:投稿の 右下の 列(チャットで送る ・ コメント ・ シール)・ レコード ・ 長押しで 大きく ・ スクロールの 直し ・ 動画の 音 ・ 送信取り消し
+/// 段階91:投稿の 右下の 列(チャットで送る ・ コメント)・ レコード ・ 長押しで 大きく ・ スクロールの 直し ・ 動画の 音 ・ 送信取り消し
 @MainActor
 struct Stage91PostSocialTests {
-    // MARK: シール
+    // MARK: シール(段階91 で やめた)
 
-    @Test func randomSpotStaysInsideTheMiddle() {
-        for seed in UInt64(0)..<200 {
-            let s = PostSocialRulesV91.randomSpot(seed: seed &* 7_919)
-            #expect(s.x >= 0.16 && s.x <= 0.72)
-            #expect(s.y >= 0.18 && s.y <= 0.74)
-            #expect(s.rot >= -14 && s.rot <= 14)
+    /// 列は 紙ひこうき ・ コメントの 2つ。シールの 箱 ・ 貼る ・ はがす は 残さない(古い 画面は 消す)
+    @Test func railHasTwoButtonsAndNoStickers() {
+        let rail = Stage91Source.text("Today/V134/PostRailV91.swift")
+        #expect(rail.contains("\"post.rail.share\"") && rail.contains("\"post.rail.comments\""))
+        #expect(!rail.contains("post.rail.sticker"))
+        for path in ["Today/V134/PostRailV91.swift", "Today/V134/PostSocialV91.swift", "Today/V134/HomeV134Cards.swift", "CloudKit/FriendFeedStore.swift", "Debug/DebugRouter.swift"] {
+            let code = Stage91Source.text(path)
+            for gone in ["PostStickerKindV91", "PostStickerV91", "StickerTrayV91", "PostStickerLayerV91", "PeelGlyphV91", "stickers/mine", "trayOpen"] {
+                #expect(!code.contains(gone), "\(path) に \(gone) が のこって いる")
+            }
         }
-        #expect(PostSocialRulesV91.randomSpot(seed: 42) == PostSocialRulesV91.randomSpot(seed: 42), "同じ 種で 同じ 位置")
-    }
-
-    @Test func dropSpotIsRelativeAndRejectsOutside() {
-        let size = CGSize(width: 300, height: 400)
-        let s = try! #require(PostSocialRulesV91.spot(CGPoint(x: 150, y: 100), in: size))
-        #expect(s.x == 0.5 && s.y == 0.25)
-        #expect(PostSocialRulesV91.spot(CGPoint(x: -1, y: 10), in: size) == nil)
-        #expect(PostSocialRulesV91.spot(CGPoint(x: 10, y: 401), in: size) == nil)
-        #expect(PostSocialRulesV91.spot(CGPoint(x: 1, y: 1), in: .zero) == nil)
-    }
-
-    @Test func wireStickerIsClampedAndUnknownKindsDropped() throws {
-        let a = PostSocialWireV91.Author(uid: "u1", name: "れな", avatarUrl: nil)
-        let s = try #require(PostSocialRulesV91.sticker(.init(author: a, kind: "suki", x: 1.4, y: -0.2, rot: 40, mine: true)))
-        #expect(s.kind == .suki && s.x == 1 && s.y == 0 && s.rot == 20 && s.mine)
-        #expect(PostSocialRulesV91.sticker(.init(author: a, kind: "smile", x: 0.5, y: 0.5, rot: 0)) == nil, "知らない 種類(顔 など)は 出さない")
-        #expect(PostStickerKindV91.allCases.count == 6)
-        #expect(Set(PostStickerKindV91.allCases.map(\.rawValue)) == ["suki", "saiko", "tensai", "emoi", "wakaru", "matteta"], "サーバーの STICKER_KINDS と 同じ")
     }
 
     @Test func commentCleaning() {
@@ -104,7 +89,7 @@ struct Stage91PostSocialTests {
         #expect(vinyl.contains("ShotVideoCenter.shared.muteAll()"), "曲を 流したら 動画は 消音")
     }
 
-    @Test func noFaceIconsInRailOrStickers() {
+    @Test func noFaceIconsInRail() {
         let rail = Stage91Source.text("Today/V134/PostRailV91.swift") + Stage91Source.text("Today/V134/PostSocialV91.swift")
         for bad in ["face.smiling", "smiley", "😀", "person.crop.circle.fill"] { #expect(!rail.contains(bad), "\(bad) を 使わない") }
     }

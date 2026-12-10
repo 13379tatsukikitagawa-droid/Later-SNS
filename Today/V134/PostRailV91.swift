@@ -2,9 +2,8 @@ import SwiftUI
 import UIKit
 
 // 段階91:友だちの 投稿の 写真 / 動画の 上の 部品。
-//  ・右下の 縦の 列(BeReal の 形):紙ひこうき「チャットで送る」→ 吹き出し「コメント」→ はがれた 角の 四角「シールを貼る」
+//  ・右下の 縦の 列(BeReal の 形):紙ひこうき「チャットで送る」→ 吹き出し「コメント」
 //  ・右上の レコード:撮った 時に えらんだ 曲(押すと 試聴 ・ もう一度で 止める ・ 流して いる 間 だけ ゆっくり 回る)
-//  ・シール(Lattag の リアクション):ポップの 形 + 短い ことば。好きな 位置に 貼る(1人 1枚)・ 自分の 1枚は 長押しで はがす
 //  ・長押しで 大きく ひらく(0.35秒 ・ 指が 10pt 動いたら やめる = たての スクロールを とめない)
 // 押せる 所は 44pt 以上 ・ 色は ポップの 4色 と トークン だけ ・ 動きは scale / offset / opacity / rotation だけ。
 
@@ -40,34 +39,10 @@ struct MediaLongPressV91: UIGestureRecognizerRepresentable {
 
 // MARK: - 右下の 列
 
-/// はがれた 角の 四角(シールを 貼る の 印。顔では ない)
-struct PeelGlyphV91: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let k = r.width * 0.36, rad = r.width * 0.18
-        p.move(to: CGPoint(x: r.minX + rad, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - rad, y: r.minY))
-        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + rad), control: CGPoint(x: r.maxX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - k))
-        p.addLine(to: CGPoint(x: r.maxX - k, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX + rad, y: r.maxY))
-        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - rad), control: CGPoint(x: r.minX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + rad))
-        p.addQuadCurve(to: CGPoint(x: r.minX + rad, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
-        // めくれた 角
-        p.move(to: CGPoint(x: r.maxX, y: r.maxY - k))
-        p.addLine(to: CGPoint(x: r.maxX - k, y: r.maxY - k))
-        p.addLine(to: CGPoint(x: r.maxX - k, y: r.maxY))
-        return p
-    }
-}
-
 struct PostRailV91: View {
     var commentCount: Int
-    var trayOpen = false
     var onShare: () -> Void
     var onComments: () -> Void
-    var onSticker: () -> Void
 
     var body: some View {
         VStack(spacing: 6) {
@@ -82,11 +57,6 @@ struct PostRailV91: View {
                             .contentTransition(.numericText())
                     }
                 }
-            }
-            button(LTCopy.s91PostSticker, id: "post.rail.sticker", action: onSticker) {
-                PeelGlyphV91().stroke(.white, style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
-                    .frame(width: 22, height: 22)
-                    .scaleEffect(trayOpen ? 1.12 : 1)
             }
         }
         .animation(LTMotion.tap, value: commentCount)
@@ -202,127 +172,6 @@ struct VinylButtonV91: View {
         guard let id = m.songID, !id.isEmpty else { return nil }
         if AppleMusicCatalog.access != .ready { _ = await AppleMusicCatalog.requestAccess() }
         return await AppleMusicCatalog.previewURL(songID: id)
-    }
-}
-
-// MARK: - シール
-
-/// シール 1枚:ポップの 形(または まるい 札)+ 白い 紙の ことば
-struct PostStickerFaceV91: View {
-    let kind: PostStickerKindV91
-    var size: CGFloat = 44
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            if let shape = kind.shape {
-                PopSticker(shape: shape, color: kind.color, size: size, tilt: 0)
-            } else {
-                Circle().fill(kind.color).overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                    .overlay(Text("9:00").font(LTFont.fixed(size * 0.28, weight: .heavy)).foregroundStyle(LTColor.paperInk).monospacedDigit())
-                    .frame(width: size, height: size).padding(3)
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
-            }
-            Text(kind.word).font(LTFont.fixed(max(10, size * 0.25), weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).fixedSize()
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(LTColor.paper, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                .offset(y: size * 0.18)
-        }
-        .padding(.bottom, size * 0.18)
-        .accessibilityHidden(true)
-    }
-}
-
-/// 写真の 上の シール(位置は 0〜1)。自分の 1枚 だけ 押せる(長押しで はがす)・ ほかは 押せない(写真の タップを じゃま しない)
-struct PostStickerLayerV91: View {
-    let stickers: [PostStickerV91]
-    let size: CGSize
-    var onPeel: () -> Void
-    @State private var peeling = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var store: PostSocialStoreV91 { PostSocialStoreV91.shared }
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(stickers) { s in
-                one(s)
-                    .position(x: CGFloat(s.x) * size.width, y: CGFloat(s.y) * size.height)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 1.7).combined(with: .opacity))
-            }
-        }
-        .frame(width: size.width, height: size.height)
-        .task(id: stickers.map(\.authorID)) { for s in stickers where !s.mine { await store.face(s.authorID, url: s.avatarUrl) } }
-    }
-
-    @ViewBuilder private func one(_ s: PostStickerV91) -> some View {
-        let face = PostStickerFaceV91(kind: s.kind)
-            .overlay(alignment: .topTrailing) {
-                LTAvatar(name: s.authorName, id: s.authorID, image: store.faces[s.authorID], size: 18)
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5)).offset(x: 6, y: -4)
-            }
-            .rotationEffect(.degrees(s.rot))
-        if s.mine {
-            face
-                .rotationEffect(.degrees(peeling && !reduceMotion ? 26 : 0), anchor: .topLeading)
-                .offset(y: peeling && !reduceMotion ? -34 : 0)
-                .scaleEffect(peeling && !reduceMotion ? 1.12 : 1)
-                .opacity(peeling ? 0 : 1)
-                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                .onLongPressGesture(minimumDuration: 0.45) { peel() }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(LTCopy.s91PostStickerA11y(name: s.authorName, word: s.kind.word))
-                .accessibilityAction(named: LTCopy.s91PostPeelA11y) { peel() }
-                .accessibilityIdentifier("post.sticker.mine")
-        } else {
-            face.allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(LTCopy.s91PostStickerA11y(name: s.authorName, word: s.kind.word))
-        }
-    }
-
-    private func peel() {
-        guard !peeling else { return }
-        Haptics.play(.knock)
-        withAnimation(.easeIn(duration: 0.32)) { peeling = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) { onPeel(); peeling = false }
-    }
-}
-
-/// シールの 箱(写真の 下の はしに 出る)。押す = 写真の まんなか 寄りに 落ちる ・ 写真の 上へ ドラッグ = そこに 貼る
-struct StickerTrayV91: View {
-    /// 写真の 座標の 名前(ドロップ 位置を 写真の 中で 読む)
-    let space: String
-    var onPick: (PostStickerKindV91, CGPoint?) -> Void
-    var onDrag: (PostStickerKindV91, CGPoint?) -> Void
-    var onClose: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(LTCopy.s91PostTrayHint).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.leading, 6)
-            HStack(spacing: 2) {
-                ForEach(PostStickerKindV91.allCases, id: \.self) { k in
-                    PostStickerFaceV91(kind: k, size: 30)
-                        .frame(width: 40, height: 50).contentShape(Rectangle())
-                        .onTapGesture { onPick(k, nil) }
-                        .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .named(space))
-                            .onChanged { v in onDrag(k, v.location) }
-                            .onEnded { v in onDrag(k, nil); onPick(k, v.location) })
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(k.word)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction { onPick(k, nil) }
-                        .accessibilityIdentifier("post.tray.\(k.rawValue)")
-                }
-                Button(action: onClose) {
-                    Image(systemName: "xmark").font(LTFont.fixed(13, weight: .heavy)).foregroundStyle(.white)
-                        .frame(width: 40, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.lt(.button))
-                .accessibilityLabel(LTCopy.s91PostTrayCloseA11y)
-            }
-        }
-        .padding(.horizontal, 6).padding(.vertical, 8)
-        .ltGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

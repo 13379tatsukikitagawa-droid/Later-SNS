@@ -262,7 +262,7 @@ shotRoutes.get("/feed", async (c) => {
   for (const s of posted.slice(0, 30)) {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
     postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
-      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)) });     // 段階91:コメントの 数 ・ シール
+      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)) });     // 段階91:コメントの 数
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
@@ -292,7 +292,7 @@ shotRoutes.get("/feed", async (c) => {
       const owner = await pubCard(s.owner_uid);
       if (!owner) continue;
       const { id, ...rest } = await publicShotJson(c.env, s, now);                                       // place は null
-      followedOut.push({ id, owner, ...rest, comments: 0, stickers: [] });                                // キーの 並びは posted と 同じ(段階91:フォロー中は コメント ・ シールを 出さない)
+      followedOut.push({ id, owner, ...rest, comments: 0 });                                             // キーの 並びは posted と 同じ(段階91:フォロー中は コメントを 出さない)
     }
     out.followed = followedOut;
     out.followedNext = followed.length > 30 ? String(fOffset + 30) : null;
