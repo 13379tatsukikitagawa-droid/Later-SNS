@@ -124,17 +124,18 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(since, app, "SINCE")
     }
 
-    /// v173:Trip 0件を AX2 で:券(=［Tripをつくる］)と［QRかリンクで参加］が 重ならず、画面の 中
+    /// v173:Trip 0件を AX2 で:券(=［Tripをつくる］)と［QRを読む］が 重ならず、画面の 中
     func testTripEmptyAtAX2() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
         let card = app.buttons["trip.empty.card"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の 券が ない")
         sleep(1)
-        let join = app.buttons["QRかリンクで参加"].firstMatch
-        XCTAssertTrue(join.exists)
+        let join = app.buttons["trip.empty.join.qr"].firstMatch, link = app.buttons["trip.empty.join.link"].firstMatch
+        XCTAssertTrue(join.exists && link.exists, "参加の 2枚の タイルが ない")
+        assertApart(join, link, "［QRを読む］と［リンク・KEY］")
         assertInsideWidth(card, app, "券")
-        assertApart(card, join, "券と［QRかリンクで参加］")
-        assertInsideWidth(join, app, "［QRかリンクで参加］")
+        assertApart(card, join, "券と［QRを読む］")
+        assertInsideWidth(join, app, "［QRを読む］")
     }
 
     /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中

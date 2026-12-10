@@ -8,6 +8,8 @@ struct TripHubView: View {
     var onOpen: (UUID) -> Void = { _ in }
     var onNew: () -> Void = {}
     var onJoinKey: () -> Void = {}
+    /// 段階88:0件の［リンク・KEY］= パスワード(KEY)の 画面(貼った リンクも ここで 読む)。QR は onJoinKey(読む 画面)
+    var onJoinCode: () -> Void = { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) }
     /// v143:この Trip の QR の シート
     var onQR: (UUID) -> Void = { _ in }
     @Binding var position: ScrollPosition
@@ -55,7 +57,7 @@ struct TripHubView: View {
                     // v173:0件は 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり)。
                     // 大きな「TRIP」の 題は 出さない(上の バーが ある ・ セリフの 見出しと けんか する)
                     TripEmptyV173(available: emptyHeight, width: visibleSize.width > 0 ? visibleSize.width : 390, now: now, visible: visible,
-                                  onNew: onNew, onJoin: onJoinKey)
+                                  onNew: onNew, onJoin: onJoinKey, onJoinCode: onJoinCode)
                 } else {
                     let parts = self.parts
                     // 段階78:大きな「TRIP」の 題は 出さない(上の バー ・ 月の 見出しと 3つ 重なって 搭乗パスが フィルムの バーの 下に 沈んだ)
@@ -444,8 +446,8 @@ enum TripEmptyLayoutV173 {
     static let landTilt: Double = -4, landRise: CGFloat = 18
     /// 説明は 1行
     static let lineLimit = 1
-    /// 参加の ボタン(しずかな 字の ボタン)の 高さ と 下の バーとの 間
-    static let joinHeight: CGFloat = 44, bottomGap: CGFloat = 10
+    /// 段階88:参加の 2枚の タイル(QR の 読む 枠 ・ リンクの 鎖)の 高さ と 下の バーとの 間
+    static let joinHeight: CGFloat = 60, bottomGap: CGFloat = 10
     /// 0件の 時の 最後の 余白(バーの 下に もぐりこむ ぶん)
     static let trailing: CGFloat = 30
 
@@ -498,7 +500,11 @@ enum TripEmptyLayoutV173 {
 /// ・上から:セリフの 見出し「Go somewhere.」(斜体は 1語)+ 1行 → 主役の 紙の 搭乗券 1枚(= Trip を つくる ボタン)→ 小さな 手がかり「タップして発券」
 /// ・下に しずかな［QRかリンクで参加］(ふちだけの 字の ボタン)。ライムは 券の 半券の ＋ 1つ ・ かざりは 消印 1つ
 /// ・地名の 流れる チップは 出さない(名前を えらぶのは つくる 画面の 流れる 列)
-/// ・動きは 見えた 時に 1回 だけ 券が 入って くる(offset ・ rotation ・ opacity)。視差効果を減らす では 動かさない
+/// ・段階88(ユーザー「動きが 少ない ・ 参加を 字では なく 見て わかる 形に」):
+///   見えた 時に 1回 = 見出しが 1語ずつ ・ 券が 入る → 消印が トン(振動 land)→ 紙の 光が 1回 横切る → 切り取り線を 飛行機が 1回 わたる。
+///   見えて いる 間 = 券が ゆっくり 浮く(2.5pt ・ 0.35°)+ 端末の 傾きで 3D に 傾き 光が 動く ・ ＋の 輪が 3回 だけ ひろがる ・ QR の 線が 上下。
+///   動きは offset ・ rotation ・ scale ・ opacity だけ(ぼかし なし)。見えない タブ ・ 視差効果を減らす では 止める
+/// ・参加は 2枚の タイル:［QR の 読む 枠 → 読む 画面］［鎖 → KEY / リンクの 画面］(ライムは 使わない ・ 券の ＋ が 主役)
 struct TripEmptyV173: View {
     var available: CGFloat
     var width: CGFloat
@@ -506,10 +512,22 @@ struct TripEmptyV173: View {
     var visible = true
     var onNew: () -> Void
     var onJoin: () -> Void
+    var onJoinCode: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var landed = false
+    @State private var stamped = false
+    @State private var sweep: CGFloat = TripEmptyMotionV174.sweepFrom
+    @State private var planeGo = false
+    @State private var planeDone = false
+    @State private var sheenRest = false
+    @State private var pulse = 0
+    @State private var introDone = false
+    @State private var tilt = GlassTilt()
+
+    /// くり返しの 動き(浮く ・ 傾き ・ QR の 線)を 動かす か
+    private var moving: Bool { TripEmptyMotionV174.runs(visible: visible, reduceMotion: reduceMotion) }
 
     var body: some View {
         let m = TripEmptyLayoutV173.metrics(available: available, width: width)
@@ -521,6 +539,7 @@ struct TripEmptyV173: View {
             Text(LTCopy.tripEmptyTap).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.top, m.hintGap)
                 .opacity(landed ? 1 : 0)
+                .animation(reduceMotion ? nil : LTMotion.reveal.delay(0.5), value: landed)
                 .accessibilityHidden(true)                                                  // 券の ボタンの 名前で 読む
             Spacer(minLength: TripEmptyLayoutV173.minEdge)
             join
@@ -528,25 +547,55 @@ struct TripEmptyV173: View {
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: available > 0 ? available : nil)
-        .onAppear { land() }
-        .onChange(of: visible) { land() }
+        .task(id: visible) { await play() }
+        .onDisappear { tilt.stop() }
     }
 
-    /// 見えた 時に 1回 だけ(iOS 18〜25 の 見えない タブでは 待つ)
-    private func land() {
-        guard visible, !landed else { return }
-        if reduceMotion { landed = true } else { withAnimation(LTMotion.reveal) { landed = true } }
+    /// 見えた 時:はじめの 1回 だけ 入って くる 流れ。見えて いる 間 だけ 傾きを 読み、＋の 輪を 3回(iOS 18〜25 の 見えない タブでは 待つ)
+    private func play() async {
+        guard visible else { tilt.stop(); return }
+        guard !reduceMotion else {
+            landed = true; stamped = true; sweep = TripEmptyMotionV174.sweepTo; planeDone = true; sheenRest = true; introDone = true
+            return
+        }
+        tilt.start()
+        defer { if !visible { tilt.stop() } }
+        if !introDone {
+            introDone = true
+            withAnimation(LTMotion.reveal) { landed = true }
+            guard await wait(TripEmptyMotionV174.stampAt) else { return }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.55)) { stamped = true }
+            LTHaptics.play(.land)
+            guard await wait(TripEmptyMotionV174.sweepAt - TripEmptyMotionV174.stampAt) else { return }
+            withAnimation(.timingCurve(0.45, 0, 0.25, 1, duration: TripEmptyMotionV174.sweepDuration)) { sweep = TripEmptyMotionV174.sweepTo }
+            guard await wait(TripEmptyMotionV174.planeAt - TripEmptyMotionV174.sweepAt) else { return }
+            withAnimation(.timingCurve(0.5, 0, 0.3, 1, duration: TripEmptyMotionV174.planeDuration)) { planeGo = true }
+            guard await wait(TripEmptyMotionV174.planeDuration - 0.25) else { return }
+            withAnimation(.easeOut(duration: 0.3)) { planeDone = true; sheenRest = true }
+        }
+        for _ in 0..<TripEmptyMotionV174.pulses {
+            guard await wait(TripEmptyMotionV174.pulseGap) else { return }
+            pulse += 1
+        }
+    }
+
+    /// 待つ(見えなく なったら false)
+    private func wait(_ s: Double) async -> Bool {
+        try? await Task.sleep(for: .seconds(max(0, s)))
+        return !Task.isCancelled && visible
     }
 
     private func header(_ m: TripEmptyLayoutV173.Metrics) -> some View {
         VStack(spacing: 12) {
             ViewThatFits(in: .horizontal) {
-                TripEmptyHeadingV173(size: m.heading)
-                TripEmptyHeadingV173(size: TripEmptyLayoutV173.headingSmall)
+                TripEmptyHeadingV173(size: m.heading, shown: landed, animated: !reduceMotion)
+                TripEmptyHeadingV173(size: TripEmptyLayoutV173.headingSmall, shown: landed, animated: !reduceMotion)
             }
             Text(LTCopy.tripEmptyTitle).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : TripEmptyLayoutV173.lineLimit).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
+                .opacity(landed ? 1 : 0).offset(y: landed ? 0 : 8)
+                .animation(reduceMotion ? nil : LTMotion.reveal.delay(TripEmptyMotionV174.wordStagger * 2), value: landed)
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
@@ -554,44 +603,213 @@ struct TripEmptyV173: View {
     /// 主役の 券(全体 = Trip を つくる)。押すと 少し 縮む(LTPressStyle の .button ・ 振動 tick)
     private func pass(_ m: TripEmptyLayoutV173.Metrics) -> some View {
         Button { onNew() } label: {
-            TripEmptyPassV173(k: m.k, issued: TripEmptyLayoutV173.issued(now))
+            TripEmptyPassV173(k: m.k, issued: TripEmptyLayoutV173.issued(now),
+                              stamped: stamped, planeGo: planeGo, planeDone: planeDone, pulse: pulse, sweep: sweep, sheenRest: sheenRest, tilt: moving ? tilt : nil)
                 .frame(width: TripEmptyLayoutV173.wideWidth(screen: width, m))
         }
         .buttonStyle(.lt(.button))
+        .modifier(TripEmptyFloatV174(running: moving && landed, tilt: tilt, k: m.k))
         .rotationEffect(.degrees(landed ? TripEmptyLayoutV173.tilt : TripEmptyLayoutV173.landTilt))
         .offset(y: landed ? 0 : TripEmptyLayoutV173.landRise * m.k)
         .opacity(landed ? 1 : 0)
+        .animation(reduceMotion ? nil : LTMotion.reveal.delay(TripEmptyMotionV174.wordStagger), value: landed)
         .accessibilityLabel(LTCopy.tripEmptyCreate)
         .accessibilityHint(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)"))
         .accessibilityIdentifier("trip.empty.card")
     }
 
-    /// しずかな 参加:面 なし ・ 細い ふち ・ 弱い 字(主役は 券)
+    /// 参加:2枚の しずかな タイル(面は surface2 ・ 細い ふち ・ ライム なし)。左 = QR を 読む 枠(線が 上下)・ 右 = 鎖(KEY / リンク)
     private var join: some View {
-        Button { onJoin() } label: {
-            Label(LTCopy.tripEmptyJoin, systemImage: "qrcode.viewfinder")
-                .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .padding(.horizontal, 18).frame(minHeight: TripEmptyLayoutV173.joinHeight)
-                .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
-                .contentShape(Capsule())
+        HStack(spacing: 10) {
+            Button { onJoin() } label: {
+                TripJoinTileV174(label: LTCopy.tripEmptyJoinQR) { TripJoinScanGlyphV174(running: moving) }
+            }
+            .buttonStyle(.lt(.button))
+            .accessibilityLabel(LTCopy.tripEmptyJoinQRA11y)
+            .accessibilityIdentifier("trip.empty.join.qr")
+            Button { onJoinCode() } label: {
+                TripJoinTileV174(label: LTCopy.tripEmptyJoinLink) { TripJoinLinkGlyphV174() }
+            }
+            .buttonStyle(.lt(.button))
+            .accessibilityLabel(LTCopy.tripEmptyJoinLinkA11y)
+            .accessibilityIdentifier("trip.empty.join.link")
         }
-        .buttonStyle(.lt(.button))
         .padding(.horizontal, 20)
-        .accessibilityIdentifier("trip.empty.join")
+        .opacity(landed ? 1 : 0).offset(y: landed ? 0 : 10)
+        .animation(reduceMotion ? nil : LTMotion.reveal.delay(0.6), value: landed)
     }
 }
 
-/// 見出し:英語の セリフ(Instrument Serif)。斜体は 1語(somewhere.)だけ。0人 Home の 見出しと 同じ 作り
+/// 段階88:0件の 動きの きまり(時間 ・ 大きさ)。テストで 読む
+enum TripEmptyMotionV174 {
+    /// 見出しの 1語ずつ の 間
+    static let wordStagger: Double = 0.09
+    /// 消印が トン と 押される(券が 入って から)
+    static let stampAt: Double = 0.55
+    /// 紙の 光が 1回 横切る(-1.6 → 1.6 = 左の 外 → 右の 外)。そのあとは 端末を 傾けた 時 だけ 光る(まっすぐ = 光 なし ・ 消印と ＋を 白く しない)
+    static let sweepAt: Double = 0.75, sweepDuration: Double = 1.1
+    static let sweepFrom: CGFloat = -1.6, sweepTo: CGFloat = 1.6
+    /// 止まった あとの 光:位置 = 傾き × 0.9 ・ 濃さ = |傾き| × 2.5(1 まで)
+    static func restSheen(tiltX: Double) -> (x: CGFloat, opacity: Double) { (CGFloat(tiltX) * 0.9, min(1, abs(tiltX) * 2.5)) }
+    /// 飛行機が 切り取り線を 1回 わたる
+    static let planeAt: Double = 1.0, planeDuration: Double = 1.8
+    /// ＋の 輪:見える たびに 3回 だけ
+    static let pulses = 3, pulseGap: Double = 2.4
+    /// 浮く:周期 6秒 ・ 2.5pt / 傾き 周期 8秒 ・ 0.35°
+    static let floatPeriod: Double = 6, floatAmp: CGFloat = 2.5
+    static let swayPeriod: Double = 8, swayAmp: Double = 0.35
+    /// 端末の 傾き(-1〜1)→ 3D の 角度
+    static let tiltY: Double = 6, tiltX: Double = 4
+    /// QR の 線の 周期
+    static let scanPeriod: Double = 2.2
+
+    static func runs(visible: Bool, reduceMotion: Bool) -> Bool { visible && !reduceMotion }
+
+    /// 浮く 量(t 秒)
+    static func float(_ t: Double) -> (y: CGFloat, rotation: Double) {
+        (floatAmp * CGFloat(sin(t * 2 * .pi / floatPeriod)), swayAmp * sin(t * 2 * .pi / swayPeriod))
+    }
+
+    /// QR の 線の 位置(0 = 上 〜 1 = 下 ・ 行って 戻る)
+    static func scan(_ t: Double) -> CGFloat {
+        let p = t.truncatingRemainder(dividingBy: scanPeriod) / scanPeriod
+        let tri = p < 0.5 ? p * 2 : 2 - p * 2
+        return CGFloat(tri * tri * (3 - 2 * tri))                  // はしで ゆっくり
+    }
+}
+
+/// 券を ゆっくり 浮かせ、端末の 傾きで 3D に 傾ける。中身(券)は 描きなおさない(この 修飾の 中 だけ 毎コマ)
+struct TripEmptyFloatV174: ViewModifier {
+    var running: Bool
+    var tilt: GlassTilt
+    var k: CGFloat
+
+    func body(content: Content) -> some View {
+        PausableTimeline(minimumInterval: nil, paused: !running) { ctx in
+            let f: (y: CGFloat, rotation: Double) = running ? TripEmptyMotionV174.float(ctx.date.timeIntervalSinceReferenceDate) : (0, 0)
+            content
+                .rotation3DEffect(.degrees(running ? tilt.x * TripEmptyMotionV174.tiltY : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+                .rotation3DEffect(.degrees(running ? -tilt.y * TripEmptyMotionV174.tiltX : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+                .rotationEffect(.degrees(f.rotation))
+                .offset(y: f.y * k)
+        }
+    }
+}
+
+/// 参加の タイル 1枚(絵 40pt + 短い 字)。高さ 60 ・ 押せる 所は タイル ぜんぶ
+struct TripJoinTileV174<Glyph: View>: View {
+    var label: String
+    @ViewBuilder var glyph: () -> Glyph
+
+    var body: some View {
+        HStack(spacing: 10) {
+            glyph().frame(width: 40, height: 40)
+            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: TripEmptyLayoutV173.joinHeight)
+        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+/// QR を 読む 絵:ファインダーの 4つの 角 + 小さな QR(v92 と 同じ 角の 目 + 点)+ 上下する 線。
+/// 飾りの 絵(読めない ・ 読む 必要 なし)。線は 見えて いる 間 だけ 動く
+struct TripJoinScanGlyphV174: View {
+    var running: Bool
+
+    /// 5×5 の 点(角の 目の 所は 抜く)
+    private static let dots: [(Int, Int)] = [(2, 0), (2, 1), (0, 2), (1, 2), (3, 2), (2, 3), (4, 3), (3, 4), (4, 4), (2, 4)]
+
+    var body: some View {
+        ZStack {
+            TripScanCornersV174().stroke(LTColor.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            miniQR.frame(width: 22, height: 22)
+            PausableTimeline(minimumInterval: nil, paused: !running) { ctx in
+                let p = running ? TripEmptyMotionV174.scan(ctx.date.timeIntervalSinceReferenceDate) : 0.5
+                Capsule().fill(LTColor.ink).frame(width: 30, height: 1.6)
+                    .shadow(color: LTColor.ink.opacity(0.5), radius: 2)
+                    .offset(y: (p - 0.5) * 26)
+                    .opacity(running ? 0.9 : 0)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var miniQR: some View {
+        Canvas { ctx, size in
+            let c = size.width / 5
+            let ink = GraphicsContext.Shading.color(LTColor.ink2)
+            for (x, y) in [(0, 0), (3, 0), (0, 3)] {
+                let r = CGRect(x: CGFloat(x) * c, y: CGFloat(y) * c, width: c * 2, height: c * 2)
+                ctx.stroke(Path(roundedRect: r.insetBy(dx: 0.8, dy: 0.8), cornerRadius: c * 0.5), with: ink, lineWidth: 1.4)
+                ctx.fill(Path(ellipseIn: r.insetBy(dx: c * 0.62, dy: c * 0.62)), with: ink)
+            }
+            for (x, y) in Self.dots {
+                ctx.fill(Path(ellipseIn: CGRect(x: CGFloat(x) * c, y: CGFloat(y) * c, width: c, height: c).insetBy(dx: c * 0.18, dy: c * 0.18)), with: ink)
+            }
+        }
+    }
+}
+
+/// ファインダーの 4つの 角(長さ 9)
+struct TripScanCornersV174: Shape {
+    func path(in r: CGRect) -> Path {
+        let l: CGFloat = 9, q: CGFloat = 4
+        var p = Path()
+        for (cx, cy, sx, sy) in [(r.minX, r.minY, 1.0, 1.0), (r.maxX, r.minY, -1.0, 1.0), (r.minX, r.maxY, 1.0, -1.0), (r.maxX, r.maxY, -1.0, -1.0)] {
+            p.move(to: CGPoint(x: cx, y: cy + sy * l))
+            p.addLine(to: CGPoint(x: cx, y: cy + sy * q))
+            p.addQuadCurve(to: CGPoint(x: cx + sx * q, y: cy), control: CGPoint(x: cx, y: cy))
+            p.addLine(to: CGPoint(x: cx + sx * l, y: cy))
+        }
+        return p.insetBy(1)
+    }
+}
+
+private extension Path {
+    /// 線の 太さの ぶん 内側へ(角が 切れない)
+    func insetBy(_ d: CGFloat) -> Path {
+        let b = boundingRect
+        guard b.width > 2 * d, b.height > 2 * d else { return self }
+        let t = CGAffineTransform(translationX: b.midX, y: b.midY)
+            .scaledBy(x: (b.width - 2 * d) / b.width, y: (b.height - 2 * d) / b.height)
+            .translatedBy(x: -b.midX, y: -b.midY)
+        return applying(t)
+    }
+}
+
+/// リンク ・ KEY の 絵:点線の 丸(券の 切り取り線と 同じ ことば)+ 鎖
+struct TripJoinLinkGlyphV174: View {
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(LTColor.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 1.4, dash: [3.5, 3]))
+            Image(systemName: "link").font(LTFont.fixed(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 見出し:英語の セリフ(Instrument Serif)。斜体は 1語(somewhere.)だけ。0人 Home の 見出しと 同じ 作り。
+/// 段階88:見えた 時に 1語ずつ 下から(shown)
 struct TripEmptyHeadingV173: View {
     var size: CGFloat
+    var shown = true
+    var animated = true
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.24) {
-            Text(LTCopy.tripEmptyHeadingLead).font(Typo.title(size))
-            Text(LTCopy.tripEmptyHeadingEm).font(Typo.title(size, italic: true))
+            word(Text(LTCopy.tripEmptyHeadingLead).font(Typo.title(size)), 0)
+            word(Text(LTCopy.tripEmptyHeadingEm).font(Typo.title(size, italic: true)), 1)
         }
         .tracking(-size * 0.01)
         .foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()
+    }
+
+    private func word(_ t: some View, _ i: Int) -> some View {
+        t.opacity(shown ? 1 : 0).offset(y: shown ? 0 : size * 0.3)
+            .animation(animated ? LTMotion.reveal.delay(Double(i) * TripEmptyMotionV174.wordStagger) : nil, value: shown)
     }
 }
 
@@ -601,6 +819,18 @@ struct TripEmptyHeadingV173: View {
 struct TripEmptyPassV173: View {
     var k: CGFloat = 1
     var issued: String
+    /// 段階88:消印が 押された か(押される 時に 大きい → トン)
+    var stamped = true
+    /// 飛行機が 切り取り線を わたる(左 → 右)・ わたり 終えて 消えた
+    var planeGo = false
+    var planeDone = true
+    /// ＋の 輪(1つ ふえる たびに 1回 ひろがる)
+    var pulse = 0
+    /// 紙の 光の 位置(券の 幅の 半分 単位)・ 横切り 終えた か
+    var sweep: CGFloat = TripEmptyMotionV174.sweepTo
+    var sheenRest = true
+    /// 端末の 傾き(nil = 動かさない)
+    var tilt: GlassTilt? = nil
 
     @State private var perfY: CGFloat?
     private static let space = "tripEmptyPass"
@@ -611,6 +841,7 @@ struct TripEmptyPassV173: View {
         VStack(alignment: .leading, spacing: 0) {
             head.padding(.horizontal, pad).padding(.top, pad * 0.8).padding(.bottom, pad * 0.75)
             TripPassPerforation()
+                .overlay { plane }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).midY } action: { perfY = $0 }
             stub.padding(.horizontal, pad).padding(.top, pad * 0.75).padding(.bottom, pad * 0.9)
         }
@@ -624,6 +855,18 @@ struct TripEmptyPassV173: View {
         // 封筒と 同じ 2つの 影(近い 影 = 紙の ふち ・ 遠い 影 = 浮き)
         .shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)
         .shadow(color: .black.opacity(0.55), radius: 26 * k, y: 20 * k)
+        // 紙の 光は 影の 外(光が 動いても 影を 描きなおさない)
+        .overlay { TripEmptySheenV174(sweep: sweep, rest: sheenRest, tilt: tilt).clipShape(shape).allowsHitTesting(false) }
+    }
+
+    /// 切り取り線の 上を 1回 わたる 飛行機(わたり 終えたら 消える ・ かざりは 消印 1つ の まま)
+    private var plane: some View {
+        Image(systemName: "airplane").font(LTFont.fixed(13 * k, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
+            .padding(.horizontal, 4 * k)
+            .frame(maxWidth: .infinity, alignment: planeGo ? .trailing : .leading)
+            .padding(.horizontal, 18 * k)
+            .opacity(planeGo && !planeDone ? 0.85 : 0)
+            .accessibilityHidden(true)
     }
 
     private var head: some View {
@@ -633,6 +876,8 @@ struct TripEmptyPassV173: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 ZeroPostmarkV172(date: issued, k: 0.9 * k)
+                    .scaleEffect(stamped ? 1 : 1.7)
+                    .opacity(stamped ? 1 : 0)
             }
             Text(verbatim: "WHERE TO?").font(LTFont.display(58 * k)).tracking(0.6).foregroundStyle(LTColor.paperInk)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -650,7 +895,37 @@ struct TripEmptyPassV173: View {
                 .background(LTColor.lime, in: Circle())
                 .overlay(Circle().strokeBorder(LTColor.limeInk.opacity(0.12), lineWidth: 1))
                 .shadow(color: LTColor.chekiInkV169.opacity(0.25), radius: 1, y: 1)
+                .background { ring }
         }
         .accessibilityHidden(true)
+    }
+
+    /// ＋の 輪:pulse が ふえる たびに 1回 ひろがって 消える(scale ・ opacity だけ)
+    private var ring: some View {
+        Circle().strokeBorder(LTColor.limeInk.opacity(0.55), lineWidth: 1.5)
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: pulse) { v, s in
+                v.scaleEffect(s).opacity(pulse == 0 ? 0 : Double(max(0, 1.75 - s) / 0.75))
+            } keyframes: { _ in
+                KeyframeTrack { CubicKeyframe(1, duration: 0.01); CubicKeyframe(1.75, duration: 1.2) }
+            }
+    }
+}
+
+/// 紙の 光の 帯(白の うすい 斜めの 帯)。位置 = 1回 横切る sweep + 端末の 傾き。この 部品 だけ 傾きを 読む(券は 描きなおさない)
+struct TripEmptySheenV174: View {
+    var sweep: CGFloat
+    var rest: Bool
+    var tilt: GlassTilt?
+
+    var body: some View {
+        let r = TripEmptyMotionV174.restSheen(tiltX: tilt?.x ?? 0)
+        let x = rest ? r.x : sweep
+        // 斜めの 帯は 勾配の 向きで 作る(回転 ・ 拡大を しない = 券の 読み上げの 枠を 大きく しない)
+        LinearGradient(stops: [.init(color: .white.opacity(0), location: 0.36), .init(color: .white.opacity(0.28), location: 0.5), .init(color: .white.opacity(0), location: 0.64)],
+                       startPoint: UnitPoint(x: 0, y: 0.25), endPoint: UnitPoint(x: 1, y: 0.75))
+            .visualEffect { c, p in c.offset(x: x * p.size.width * 0.5) }
+            .blendMode(.plusLighter)
+            .opacity(rest ? r.opacity : 1)
+            .accessibilityHidden(true)
     }
 }

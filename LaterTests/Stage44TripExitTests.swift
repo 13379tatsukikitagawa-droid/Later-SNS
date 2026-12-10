@@ -200,7 +200,43 @@ struct Stage44TripEmptyTests {
         #expect(line.contains("23") && line.contains("9:00") && !line.contains(" "))
         #expect(TripEmptyLayoutV173.lineLimit == 1)
         #expect(TripEmptyLayoutV173.tilt < 0 && TripEmptyLayoutV173.tilt >= -2, "紙 だけ 少し 傾ける")
-        #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")
+        #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")   // 一覧の 2つの ボタンは 前の まま
+        // 段階88:参加は 字の ボタン では なく 2枚の 絵の タイル(短い 字 ・ 読み上げは くわしく)
+        #expect(LTCopy.tripEmptyJoinQR == "QRを読む" && LTCopy.tripEmptyJoinLink == "リンク・KEY")
+        #expect(LTCopy.tripEmptyJoinQRA11y.contains("QR") && LTCopy.tripEmptyJoinLinkA11y.contains("KEY"))
+    }
+
+    @Test("段階88:動きは 見えて いる 間 だけ ・ 視差効果を減らす では 止める ・ 小さく ゆっくり ・ ＋の 輪は 数回 だけ")
+    func motion() {
+        #expect(TripEmptyMotionV174.runs(visible: true, reduceMotion: false))
+        #expect(!TripEmptyMotionV174.runs(visible: false, reduceMotion: false))
+        #expect(!TripEmptyMotionV174.runs(visible: true, reduceMotion: true))
+        for t in stride(from: 0.0, through: 16, by: 0.25) {
+            let f = TripEmptyMotionV174.float(t)
+            #expect(abs(f.y) <= 3 && abs(f.rotation) <= 0.5, "浮く 量は 小さく")
+            let s = TripEmptyMotionV174.scan(t)
+            #expect(s >= 0 && s <= 1)
+        }
+        #expect(TripEmptyMotionV174.float(0).y == 0 && TripEmptyMotionV174.float(0).rotation == 0)
+        #expect(TripEmptyMotionV174.floatPeriod >= 4 && TripEmptyMotionV174.swayPeriod >= 4, "ゆっくり")
+        #expect(TripEmptyMotionV174.pulses > 0 && TripEmptyMotionV174.pulses <= 3, "＋の 輪は 数回で 止まる")
+        #expect(TripEmptyMotionV174.stampAt < TripEmptyMotionV174.sweepAt && TripEmptyMotionV174.sweepAt < TripEmptyMotionV174.planeAt, "消印 → 光 → 飛行機 の 順")
+        #expect(TripEmptyLayoutV173.joinHeight >= 44)
+        // 光は 横切った あと、まっすぐ 持つと 出さない(消印と ＋を 白く しない)・ 傾けると 出る
+        #expect(TripEmptyMotionV174.restSheen(tiltX: 0).opacity == 0 && TripEmptyMotionV174.restSheen(tiltX: 0.5).opacity == 1)
+        #expect(TripEmptyMotionV174.sweepFrom < -1 && TripEmptyMotionV174.sweepTo > 1, "1回 横切って 外へ ぬける")
+    }
+
+    @Test("段階88:参加の タイルは 2つの 行き先(QR = 読む 画面 ・ リンク = KEY の 画面)・ ライム なし ・ 動きは 止められる")
+    func joinTiles() {
+        let src = Stage44Source.text("Today/V64/TripHubView.swift")
+        guard !src.isEmpty else { return }
+        #expect(src.contains("JoinFlowStart.passphrase") && src.contains("onJoin: onJoinKey, onJoinCode: onJoinCode"))
+        #expect(src.contains("\"trip.empty.join.qr\"") && src.contains("\"trip.empty.join.link\""))
+        #expect(src.contains("LTCopy.tripEmptyJoinQRA11y") && src.contains("LTCopy.tripEmptyJoinLinkA11y"))
+        let tiles = src.components(separatedBy: "struct TripJoinTileV174").last?.components(separatedBy: "struct TripEmptyHeadingV173").first ?? ""
+        #expect(!tiles.contains("LTColor.lime"), "参加の タイルに ライムを 使わない")
+        #expect(src.contains("PausableTimeline(minimumInterval: nil, paused: !running)") && !src.contains("TimelineView("), "くり返しの 動きは 部品(画面の 外 ・ 裏 ・ 視差効果を減らす で 止まる)を 通す")
     }
 
     @Test("券が 主役:ライムは 半券の ＋ 1つ ・ 大きな 題と ライムの 面の ボタンは 出さない ・ 粒子は 1回 だけ 描いた 絵 ・ 動きは transform と opacity")

@@ -44,6 +44,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "trip.empty.line": "1日{n}枚、みんなで撮って朝9:00にひらく。",
         "trip.empty.create": "Tripをつくる",
         "trip.empty.join": "QRかリンクで参加",
+        "trip.empty.joinQR": "QRを読む",
+        "trip.empty.joinQRA11y": "QRを読んでTripに参加",
+        "trip.empty.joinLink": "リンク・KEY",
+        "trip.empty.joinLinkA11y": "リンクかKEYでTripに参加",
         "trip.empty.heading.lead": "Go",
         "trip.empty.heading.em": "somewhere.",
         "trip.empty.tap": "タップして発券",
@@ -684,6 +688,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "trip.empty.line": "{n} shots a day, together. They open at 9:00 the next morning.",
         "trip.empty.create": "Create a Trip",
         "trip.empty.join": "Join by QR or link",
+        "trip.empty.joinQR": "Scan QR",
+        "trip.empty.joinQRA11y": "Scan a QR code to join a Trip",
+        "trip.empty.joinLink": "Link / KEY",
+        "trip.empty.joinLinkA11y": "Join a Trip with a link or KEY",
         "trip.empty.heading.lead": "Go",
         "trip.empty.heading.em": "somewhere.",
         "trip.empty.tap": "Tap to issue",
@@ -1401,6 +1409,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var tripEmptyCreate: String { text("trip.empty.create") }
     /// QRかリンクで参加
     static var tripEmptyJoin: String { text("trip.empty.join") }
+    /// QRを読む
+    static var tripEmptyJoinQR: String { text("trip.empty.joinQR") }
+    /// QRを読んでTripに参加
+    static var tripEmptyJoinQRA11y: String { text("trip.empty.joinQRA11y") }
+    /// リンク・KEY
+    static var tripEmptyJoinLink: String { text("trip.empty.joinLink") }
+    /// リンクかKEYでTripに参加
+    static var tripEmptyJoinLinkA11y: String { text("trip.empty.joinLinkA11y") }
     /// Go
     static var tripEmptyHeadingLead: String { text("trip.empty.heading.lead") }
     /// somewhere.

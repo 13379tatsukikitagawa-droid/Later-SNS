@@ -302,19 +302,20 @@ final class LayoutFitUITests: XCTestCase {
         assertInsideWidth(gear, app, "歯車")
     }
 
-    /// v173:Trip 0件(見出し → 紙の 搭乗券 = ［Tripをつくる］→ しずかな［QRかリンクで参加］)が 重ならず、下の バーより 上
+    /// v173:Trip 0件(見出し → 紙の 搭乗券 = ［Tripをつくる］→ しずかな［QRを読む］)が 重ならず、下の バーより 上
     func testTripEmptyFitsAboveFilmBar() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
         let card = app.buttons["trip.empty.card"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20), "Trip 0件の 券が ない")
         sleep(1)
-        let join = app.buttons["QRかリンクで参加"].firstMatch
-        XCTAssertTrue(join.exists)
+        let join = app.buttons["trip.empty.join.qr"].firstMatch, link = app.buttons["trip.empty.join.link"].firstMatch
+        XCTAssertTrue(join.exists && link.exists, "参加の 2枚の タイルが ない")
+        assertApart(join, link, "［QRを読む］と［リンク・KEY］")
         XCTAssertEqual(card.label, "Tripをつくる", "券 = Trip を つくる ボタン")
-        assertApart(card, join, "券と［QRかリンクで参加］")
+        assertApart(card, join, "券と［QRを読む］")
         XCTAssertGreaterThanOrEqual(card.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
         let bar = app.buttons["home.filmBar"].firstMatch
-        if bar.exists { XCTAssertLessThanOrEqual(join.frame.maxY, bar.frame.minY + 0.5, "［QRかリンクで参加］が バーに かくれる") }
+        if bar.exists { XCTAssertLessThanOrEqual(join.frame.maxY, bar.frame.minY + 0.5, "［QRを読む］が バーに かくれる") }
     }
 
     /// 段階67(C10):友だち前の 相手の プロフィール。頭の 下の 1行(鍵の 説明)は ガラスの 輪の すぐ 下
