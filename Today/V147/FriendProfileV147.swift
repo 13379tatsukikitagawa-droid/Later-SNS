@@ -112,8 +112,11 @@ struct FriendProfileV147View: View {
                                 .padding(.horizontal, LTSpacing.l)
                         }
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
-                        SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
-                        pinsArea(p)
+                        // 段階100:友だち前は Pinned ごと 出さない(鍵は 上の 今日の カードに 1回 だけ)
+                        if p.isFriend {
+                            SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
+                            pinsArea(p)
+                        }
                         }
                         .opacity(appeared ? 1 : 0).offset(y: appeared || reduceMotion ? 0 : ProfileEntranceRulesS100.rise)
                     }
@@ -125,7 +128,7 @@ struct FriendProfileV147View: View {
                 .onAppear { if let y = debugScrollY { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { scrollPos.scrollTo(y: y) } } }
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in
                     scrollY = v
-                    let past = CoverRulesV161.isPast(scrollY: v)                    // カバーの 下はしの 150pt 手前を すぎたら 上に @ID と 黒い 帯
+                    let past = CoverRulesV161.isPast(scrollY: v)                    // 段階100:名前の 列が 消えきる 所(230pt)を すぎたら 上に @ID と 黒い 帯(不透明度 だけ)
                     if past != scrolled { withAnimation(.easeOut(duration: 0.25)) { scrolled = past } }
                 }
                 topBar(p)
@@ -347,13 +350,10 @@ struct FriendProfileV147View: View {
         .task(id: p.id) { await DirectMessageInbox.shared.refresh() }
     }
 
-    @ViewBuilder private func pinsArea(_ p: PersonV147) -> some View {
-        if !p.isFriend {
-            GhostPrintsV147(lock: true, text: "", a11y: LTCopy.s57ProfileSealed)      // 段階57:1行は 上の 封を した チェキに 1回 だけ
-        } else {
-            PinRowV147(owner: p.id, pins: p.pins, editable: false, liftedPinID: viewerIndex.map { p.pins[$0].id }, namespace: ns) { i in
-                withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i }
-            }
+    /// 友だち だけ(呼ぶ 側で 分ける)
+    private func pinsArea(_ p: PersonV147) -> some View {
+        PinRowV147(owner: p.id, pins: p.pins, editable: false, liftedPinID: viewerIndex.map { p.pins[$0].id }, namespace: ns) { i in
+            withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i }
         }
     }
 
@@ -392,30 +392,6 @@ struct FriendProfileV147View: View {
 }
 
 // MARK: - 小さな 部品
-
-struct GhostPrintsV147: View {
-    var lock: Bool
-    var text: String
-    /// 字を 出さない 時の 読み上げ
-    var a11y: String = ""
-    var body: some View {
-        VStack(spacing: 14) {
-            // 段階57:3枚の 重ねは HStack の 負の 間で(決めうちの offset なし)。まんなかが 前
-            HStack(alignment: .bottom, spacing: -20) {
-                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface1).frame(width: 72, height: 96)
-                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface2).frame(width: 96, height: 128)
-                    .overlay { if lock { Image(systemName: "lock").font(LTFont.fixed(20)).foregroundStyle(LTColor.ink2) } }
-                    .background(RoundedRectangle(cornerRadius: 9).fill(LTColor.bg).padding(-4))
-                    .zIndex(1)
-                RoundedRectangle(cornerRadius: 6).fill(LTColor.surface1).frame(width: 72, height: 96)
-            }
-            .frame(height: 132, alignment: .bottom)
-            if !text.isEmpty { Text(text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center) }
-        }
-        .padding(.top, 6).padding(.horizontal, 24).accessibilityElement(children: .combine)
-        .accessibilityLabel(text.isEmpty ? a11y : text)
-    }
-}
 
 /// 段階100:プロフィールの タグは フィードと 同じ 白い 字(箱 ・ 色 なし ・ FeedTagV97)
 struct ProfileTagChipV147: View {

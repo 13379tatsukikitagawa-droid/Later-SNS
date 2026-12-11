@@ -35,7 +35,7 @@ import UIKit
         let pull = CoverRulesV161.cover(scrollY: -76)
         #expect(pull.offsetY == 0 && abs(pull.scale - 1.2) < 1e-9)
         #expect(CoverRulesV161.cover(scrollY: 200, reduceMotion: true) == (0, 1))
-        #expect(CoverRulesV161.isPast(scrollY: 391) && !CoverRulesV161.isPast(scrollY: 390))     // 540 - 150
+        #expect(CoverRulesV161.isPast(scrollY: 231) && !CoverRulesV161.isPast(scrollY: 230))     // 段階100:540 - 310(名前の 列が 消えきる 所)
     }
     @Test func ringTextFollowsSpec() {                                                     // 段階57:@ID は 名前の 下に 1回 だけ(輪に くりかえさない)
         let t = CoverRulesV161.ringText()

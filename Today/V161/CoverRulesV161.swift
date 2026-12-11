@@ -53,7 +53,8 @@ enum CoverRulesV161 {
 
     static let pullDivisor: CGFloat = 380              // 上に 引くと 1 + 引いた 量 / 380
     static let parallax: CGFloat = 0.42                // 下へ スクロールすると 指の 0.42 倍だけ 遅れて 動く
-    static let barRevealBefore: CGFloat = 150          // カバーの 下はしの 150pt 手前から @ID と 黒い 帯
+    /// 段階100:名前の 列が 消えきる 所(230pt)で @ID と 黒い 帯(カバーの 下はしの 310pt 手前)。すきまに うすい 名前を のこさない
+    static let barRevealBefore: CGFloat = 310
 
     /// 名前の となりに 出せる 絵文字(この 6つと「なし」だけ)
     static let emojis = ["🌙", "🫧", "🍋", "📷", "🎧", "🌷"]
@@ -72,8 +73,8 @@ enum CoverRulesV161 {
 
     /// 段階100:上の ボタンの 下に もぐる 前に うすく 消す(輪 ・ 名前の 列が 上の ガラスの ボタンと 重ならない)。不透明度 だけ
     static let ringFadeFrom: CGFloat = 120
-    static let textFadeFrom: CGFloat = 200
-    static let fadeLength: CGFloat = 110
+    static let textFadeFrom: CGFloat = 140
+    static let fadeLength: CGFloat = 90
     static func fade(scrollY y: CGFloat, from: CGFloat, length: CGFloat = fadeLength) -> Double {
         Double(min(1, max(0, 1 - (y - from) / length)))
     }

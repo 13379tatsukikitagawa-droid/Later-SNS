@@ -104,7 +104,7 @@ struct ProfileV143View: View {
     /// v148 S5:ページの @ID の 下の はしが バー(104pt)より 上に 行ったら 上に @ID を 出す(名前・@ID が 2重に 見えない)
     /// v149 P1:@ID は ページに 出さず、上の バーの まん中に いつも 出す(v148 の「バーに 入ってから」は やめた)
     private var showsHandleInBar: Bool { true }
-    /// v161:カバーの 下はしの 150pt 手前を すぎたら 上に @ID と 黒い 帯(それまでは 写真の 上の ガラスの ボタン)
+    /// v161 → 段階100:名前の 列が 消えきる 所(230pt)を すぎたら 上に @ID と 黒い 帯(それまでは 写真の 上の ガラスの ボタン)
     private var barShown: Bool { CoverRulesV161.isPast(scrollY: scrollY) }
 
     var body: some View {

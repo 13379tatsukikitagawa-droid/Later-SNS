@@ -53,8 +53,16 @@ struct Stage100ProfilePolishTests {
         #expect(CoverRulesV161.fade(scrollY: -80, from: CoverRulesV161.ringFadeFrom) == 1)
         #expect(CoverRulesV161.fade(scrollY: CoverRulesV161.ringFadeFrom + CoverRulesV161.fadeLength, from: CoverRulesV161.ringFadeFrom) == 0)
         #expect(CoverRulesV161.fade(scrollY: 600, from: CoverRulesV161.textFadeFrom) == 0)
-        // 名前の 列が 消えきるのは 上の 帯(@ID)が 出る 前
-        #expect(CoverRulesV161.textFadeFrom + CoverRulesV161.fadeLength <= CoverRulesV161.coverHeight - CoverRulesV161.barRevealBefore)
+        // 名前の 列が 消えきる 所で ちょうど 上の 帯(@ID)が 出る(すきま なし)
+        #expect(CoverRulesV161.textFadeFrom + CoverRulesV161.fadeLength == CoverRulesV161.coverHeight - CoverRulesV161.barRevealBefore)
+        #expect(CoverRulesV161.ringFadeFrom + CoverRulesV161.fadeLength <= CoverRulesV161.coverHeight - CoverRulesV161.barRevealBefore)
+    }
+
+    @Test("友だち前は Pinned を 出さない(鍵は 今日の カードに 1回 だけ)")
+    func strangerLockOnce() throws {
+        let s = try code("Today/V147/FriendProfileV147.swift")
+        #expect(!s.contains("GhostPrintsV147"))
+        #expect(s.contains("if p.isFriend {\n                            SectionHeadV148(title: \"Pinned\""))
     }
 
     @Test("出る 動きは 1回 ・ 視差を へらす では 動かない")
