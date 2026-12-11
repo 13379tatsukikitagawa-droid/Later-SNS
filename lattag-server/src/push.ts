@@ -191,7 +191,7 @@ export async function sendFriendPush(c: Ctx, toUid: string, o: FriendPushOpts): 
   await later(c, o.kind, () => friendPushNow(c.env, toUid, o, nowOf(c)));
 }
 
-/** 段階91:友だちが 1枚 のせた → 友だち みんなへ(写真は 入れない ・ 本文は「写真をのせました」/「動画をのせました」) */
+/** 段階91:友だちが 1枚 のせた → 友だち みんなへ(写真は 入れない ・ 本文は「写真を投稿しました」/「動画を投稿しました」) */
 export async function notifyFriendsPosted(c: Ctx, ownerUid: string, shot: { id: string; kind?: string | null }): Promise<void> {
   await later(c, "post", async () => {
     const now = nowOf(c);

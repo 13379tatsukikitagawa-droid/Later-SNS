@@ -126,7 +126,7 @@ test("段階91:sendFriendPush は ブロック ・ ミュート(投稿 系)・ �
   assert.equal(got.length, 2, "設定の「友だちの投稿」オフ");
 });
 
-test("段階91:友だちが のせた → 友だちに「写真をのせました」(1回目 だけ ・ 写真の URL は 入れない ・ 夜の 人には 送らない)", async () => {
+test("段階91:友だちが のせた → 友だちに「写真を投稿しました」(1回目 だけ ・ 写真の URL は 入れない ・ 夜の 人には 送らない)", async () => {
   const h = makeEnv(); await signup(h, "a", "a_user", "あおい"); await signup(h, "b"); await signup(h, "c"); await signup(h, "d");
   befriend(h, "a", "b"); befriend(h, "a", "c");
   h.db.prepare("UPDATE users SET tz = 'Europe/London' WHERE uid = 'c'").run();          // c は 夜(JST 10:05 = ロンドン 2:05)
@@ -140,7 +140,7 @@ test("段階91:友だちが のせた → 友だちに「写真をのせまし�
   assert.equal(r.status, 200);
   assert.deepEqual(got.map((g) => g.to), ["b"], "友だち だけ ・ 夜の 人には 送らない");
   const n = got[0].note!;
-  assert.equal(n.kind, "post"); assert.equal(n.title, "あおい"); assert.equal(n.body, "写真をのせました"); assert.equal(n.mutable, true);
+  assert.equal(n.kind, "post"); assert.equal(n.title, "あおい"); assert.equal(n.body, "写真を投稿しました"); assert.equal(n.mutable, true);
   assert.equal(n.data?.shotId, s.id); assert.equal(n.data?.["lt.kind"], "post");
   assert.ok(!JSON.stringify(n).includes("shots/"), "写真の キー ・ URL を 入れない");
   await call(h, "POST", `/v1/shots/${s.id}/unpost`, { uid: "a", now: jst("2026-09-02", "10:06"), json: {} });

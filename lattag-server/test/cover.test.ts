@@ -95,3 +95,44 @@ test("カバーに して いる 写真は 7日たっても 消さない", async
   assert.equal((h.db.prepare("SELECT state FROM shots WHERE id = 'old'").get() as any).state, "deleted");
   assert.equal((h.db.prepare("SELECT state FROM shots WHERE id = 'cov'").get() as any).state, "posted");
 });
+
+// 段階96:カバーを 写真(端末の ライブラリ)から
+const IOS_JPEG = new Uint8Array([0xff, 0xd8,
+  0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00,
+  0xff, 0xe1, 0x00, 0x10, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+  0xff, 0xda, 0x00, 0x02, 0x12, 0x34, 0xff, 0xd9]);
+
+test("段階96:PUT /v1/me/cover = 写真から えらんだ カバー(Exif なし ・ のせた 写真の カバーは はずれる ・ 本人と Friend だけ ・ 前の ファイルは 消える)", async () => {
+  const h = makeEnv(); for (const u of ["A", "B", "C"]) await signup(h, u);
+  shot(h, "sa", "A"); await patch(h, "A", { coverPhotoId: "sa" });
+  befriend(h, "A", "B");
+  const put = (raw: Uint8Array, type?: string) => call(h, "PUT", "/v1/me/cover", { uid: "A", raw, type });
+  assert.equal((await put(IOS_JPEG, "image/png")).status, 400);
+  assert.equal((await put(new Uint8Array([1, 2, 3]))).status, 400);
+  assert.equal((await put(new Uint8Array(2_000_001).fill(0xff))).status, 413);
+  assert.equal((await put(IOS_JPEG)).status, 200);
+  const row = () => h.db.prepare("SELECT cover_key, cover_shot_id FROM users WHERE uid = 'A'").get() as any;
+  const k1 = row().cover_key as string;
+  assert.match(k1, /^covers\/A\/\d+\.jpg$/); assert.equal(row().cover_shot_id, null);
+  const { hasExif } = await import("../src/exif.ts");
+  assert.ok(h.store.has(k1) && !hasExif(h.store.get(k1)!));
+  const me = await J(await call(h, "GET", "/v1/me", { uid: "A" }));
+  assert.equal(me.coverUploaded, true); assert.equal(me.coverPhotoId, null); assert.match(me.coverUrl, /^https:\/\/api\.test\/m\//);
+  assert.match((await J(await call(h, "GET", "/v1/users/A", { uid: "B" }))).coverUrl, /^https:\/\/api\.test\/m\//, "Friend には 出る");
+  assert.equal((await J(await call(h, "GET", "/v1/users/A", { uid: "C" }))).coverUrl, null, "知らない 人には 出ない");
+  // もう 1回 → 前の ファイルは 消える
+  await new Promise((r) => setTimeout(r, 2));
+  assert.equal((await put(IOS_JPEG)).status, 200);
+  const k2 = row().cover_key as string;
+  assert.notEqual(k1, k2); assert.equal(h.store.has(k1), false);
+  // のせた 写真に もどす → 写真の カバーは 消える
+  assert.deepEqual(await J(await patch(h, "A", { coverPhotoId: "sa" })), { ok: true });
+  assert.equal(row().cover_key, null); assert.equal(row().cover_shot_id, "sa"); assert.equal(h.store.has(k2), false);
+  // 絵文字 だけの PATCH は カバーに さわらない
+  await put(IOS_JPEG); const k3 = row().cover_key;
+  await patch(h, "A", { nameEmoji: "🍋" });
+  assert.equal(row().cover_key, k3);
+  // 退会で 消える
+  assert.equal((await call(h, "DELETE", "/v1/me", { uid: "A" })).status, 204);
+  assert.equal([...h.store.keys()].some((k) => k.startsWith("covers/A/")), false);
+});

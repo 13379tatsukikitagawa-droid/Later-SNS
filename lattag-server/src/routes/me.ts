@@ -63,7 +63,7 @@ meRoutes.get("/me", async (c) => {
   const pub = extra?.visibility === "public" && isAdultBirthYear(extra.birth_year, now) ? { visibility: "public" as const } : {};
   const by = extra?.birth_year != null ? { birthYear: extra.birth_year } : {};            // 段階52:入れた 人 だけ(本人に だけ 返す ・ 公開の 切りかえで 聞くか 決める)
   // 段階79:アイコンの 元の 印(アプリが 送った X-Avatar-Src)と、運営が 消した か(avatarCleared)。アプリは これで「サーバーに 無い ・ 古い」を 見て 送りなおす
-  return c.json({ ...(await userCard(c.env, u, now)), avatarSrc: avatarSrcOf(u.avatar_key), avatarCleared: !u.avatar_key && !!u.avatar_updated_at, nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl ? u.cover_shot_id : null, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub, ...by });
+  return c.json({ ...(await userCard(c.env, u, now)), avatarSrc: avatarSrcOf(u.avatar_key), avatarCleared: !u.avatar_key && !!u.avatar_updated_at, nameEmoji: u.name_emoji, coverPhotoId: cover.coverUrl && !u.cover_key ? u.cover_shot_id : null, coverUploaded: !!u.cover_key, ...cover, tz: u.tz, createdAt: u.created_at, pins: await Promise.all(rows.filter((r) => r.pinned_at).map(mk)), kept: await Promise.all(rows.filter((r) => r.kept_at).map(mk)), ...pub, ...by });
 });
 
 const patchMe = z.object({ display_name: z.string().min(1).max(20).optional(), tags: z.array(tagObj).max(3).optional(), handle: z.string().optional(),
@@ -120,7 +120,11 @@ meRoutes.patch("/me", async (c) => {
       else coverRejected = true;                                                 // ほかの 人の 写真・ない 写真・のせて いない 写真は カバーに しない。ほかの 項目の 保存は 止めない(今の カバーは そのまま)
     }
   }
-  if (coverId !== undefined) await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2 WHERE uid = ?1").bind(uid, coverId).run();
+  if (coverId !== undefined) {                                                  // 段階96:のせた 写真に する / はずす と、写真から えらんだ カバーは 消す(どちらか 1つ)
+    const old = await c.env.DB.prepare("SELECT cover_key FROM users WHERE uid = ?1").bind(uid).first<{ cover_key: string | null }>();
+    await c.env.DB.prepare("UPDATE users SET cover_shot_id = ?2, cover_key = NULL WHERE uid = ?1").bind(uid, coverId).run();
+    if (old?.cover_key) await c.env.MEDIA.delete(old.cover_key);
+  }
   if (b.nameEmoji !== undefined) await c.env.DB.prepare("UPDATE users SET name_emoji = ?2 WHERE uid = ?1").bind(uid, b.nameEmoji).run();
   if (nameChanges) { await c.env.DB.prepare("UPDATE users SET display_name = ?2 WHERE uid = ?1").bind(uid, newName).run(); await setNameKey(c.env, uid, newName!); }
   if (tagsChange) await c.env.DB.prepare("UPDATE users SET tags_json = ?2 WHERE uid = ?1").bind(uid, JSON.stringify(b.tags)).run();
@@ -149,6 +153,25 @@ meRoutes.put("/me/avatar", async (c) => {
   if (u?.avatar_key && u.avatar_key !== key) await c.env.MEDIA.delete(u.avatar_key);   // 古い ものは 消す
   await c.env.DB.prepare("UPDATE users SET avatar_key = ?2, avatar_updated_at = ?3 WHERE uid = ?1").bind(uid, key, iso(now)).run();
   return c.json({ ok: true, avatarSrc: src });
+});
+
+/** 段階96:カバーを 写真(端末の ライブラリ)から。JPEG ・ 2MB まで ・ Exif は 取りのぞく。のせた 写真の カバーは はずす(どちらか 1つ)。
+ *  見せるのは 本人と Friend だけ(coverForViewer)。前の ファイルは 消す */
+meRoutes.put("/me/cover", async (c) => {
+  const uid = c.get("uid"), now = c.get("now");
+  if (!(await hit(c.env, "upload", uid, now))) return err(c, 429, "rate_limited");
+  if (!(c.req.header("content-type") ?? "").startsWith("image/jpeg")) return err(c, 400, "bad_type");
+  const raw = new Uint8Array(await c.req.arrayBuffer());
+  if (raw.length > 2_000_000) return err(c, 413, "too_large");
+  if (!isJpeg(raw)) return err(c, 400, "bad_type");
+  const buf = hasExif(raw) ? stripJpegMetadata(raw) : raw;
+  if (!buf || hasExif(buf)) return err(c, 400, "exif_not_allowed");
+  const old = await c.env.DB.prepare("SELECT cover_key FROM users WHERE uid = ?1").bind(uid).first<{ cover_key: string | null }>();
+  const key = `covers/${uid}/${now.getTime()}.jpg`;
+  await c.env.MEDIA.put(key, buf, { httpMetadata: { contentType: "image/jpeg" } });
+  await c.env.DB.prepare("UPDATE users SET cover_key = ?2, cover_shot_id = NULL WHERE uid = ?1").bind(uid, key).run();
+  if (old?.cover_key && old.cover_key !== key) await c.env.MEDIA.delete(old.cover_key);
+  return c.json({ ok: true });
 });
 
 /** 段階79:アプリが 送る アイコンの 元の 印(元の 写真の SHA-256 の 頭 32字 ・ 16進)。形が ちがえば 無し */
@@ -196,6 +219,7 @@ meRoutes.delete("/me", async (c) => {
   console.log(JSON.stringify({ r: "delete_account", uid }));
   await deletePrefix(c.env, `shots/${uid}/`);
   await deletePrefix(c.env, `avatars/${uid}/`);
+  await deletePrefix(c.env, `covers/${uid}/`);                                // 段階96:写真から えらんだ カバー
   const db = c.env.DB;
   const run = (sql: string) => db.prepare(sql).bind(uid).run();
   await run("DELETE FROM tag_replies WHERE shot_id IN (SELECT id FROM shots WHERE owner_uid = ?1)");

@@ -2,10 +2,10 @@ import type { Env } from "./types.ts";
 import { signedUrl } from "./signing.ts";
 import { canSeeShotPublic } from "./policy.ts";
 
-export interface UserRow { uid: string; handle: string; display_name: string; avatar_key: string | null; avatar_updated_at: string | null; tags_json: string; tz: string; created_at: string; cover_shot_id: string | null; name_emoji: string }
+export interface UserRow { uid: string; handle: string; display_name: string; avatar_key: string | null; avatar_updated_at: string | null; tags_json: string; tz: string; created_at: string; cover_shot_id: string | null; name_emoji: string; cover_key?: string | null }
 
 export async function userRow(env: Env, uid: string): Promise<UserRow | null> {
-  return await env.DB.prepare("SELECT uid, handle, display_name, avatar_key, avatar_updated_at, tags_json, tz, created_at, cover_shot_id, name_emoji FROM users WHERE uid = ?1 AND banned_at IS NULL AND deleted_at IS NULL").bind(uid).first<UserRow>();
+  return await env.DB.prepare("SELECT uid, handle, display_name, avatar_key, avatar_updated_at, tags_json, tz, created_at, cover_shot_id, name_emoji, cover_key FROM users WHERE uid = ?1 AND banned_at IS NULL AND deleted_at IS NULL").bind(uid).first<UserRow>();
 }
 
 /** 見せて よい 項目だけ(メール・連絡先は 持って いない) */
@@ -33,6 +33,7 @@ export const COVER_STATE_SQL = "state = 'posted' AND full_key IS NOT NULL";
 /** v161:カバーの 写真。自分が のせた 写真(消して いない・写真の ファイルが ある もの)だけ。なければ null。
  *  F-E-01:見せて よいのは 本人と Friend だけ(呼ぶ 側で relation が friend / me の 時だけ 使う → coverForViewer) */
 export async function coverOf(env: Env, u: UserRow, now: Date): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
+  if (u.cover_key) return { coverUrl: await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, u.cover_key, now), coverTakenAt: null };   // 段階96:写真から えらんだ カバー
   if (!u.cover_shot_id) return { coverUrl: null, coverTakenAt: null };
   const r = await env.DB.prepare(`SELECT full_key, taken_at FROM shots WHERE id = ?1 AND owner_uid = ?2 AND ${COVER_STATE_SQL}`).bind(u.cover_shot_id, u.uid).first<{ full_key: string; taken_at: string }>();
   if (!r) return { coverUrl: null, coverTakenAt: null };
@@ -44,7 +45,7 @@ export async function coverOf(env: Env, u: UserRow, now: Date): Promise<{ coverU
 export async function coverForViewer(env: Env, u: UserRow, relation: string, now: Date, viewer?: string): Promise<{ coverUrl: string | null; coverTakenAt: string | null }> {
   if (relation === "friend" || relation === "me") return coverOf(env, u, now);
   const none = { coverUrl: null, coverTakenAt: null };
-  if (!viewer || !u.cover_shot_id) return none;
+  if (!viewer || !u.cover_shot_id || u.cover_key) return none;                // 段階96:写真から えらんだ カバーは 友だち前に 出さない
   const s = await env.DB.prepare(`SELECT id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, audience, taken_at FROM shots WHERE id = ?1 AND owner_uid = ?2 AND ${COVER_STATE_SQL}`).bind(u.cover_shot_id, u.uid).first<any>();
   if (!s || !(await canSeeShotPublic(env, viewer, s, now))) return none;
   return { coverUrl: await signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, s.full_key, now), coverTakenAt: s.taken_at };

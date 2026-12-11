@@ -154,7 +154,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "film.empty.a11y": "{n}枚目。まだ撮っていない",
         "film.done.title": "今日のフィルム、ぜんぶ撮った",
         "film.done.after": "あしたの9:00から、1枚撮るたびに1枚ひらく",
-        "empty.pinned.line": "のせた写真から、3枚まで",
+        "empty.pinned.line": "投稿した写真から、3枚まで",
         "empty.pinned.friend": "まだ、ピンした写真はありません",
         "empty.slot.a11y": "{n}枚目。空いています",
         "time.left": "あと{time}",
@@ -162,7 +162,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "film.sub.shot.short": "あした撮るとひらく",
         "s54_rule.open": "あしたの9:00から、1枚撮るたびに1枚ひらく",
         "s54_rule.short": "撮るとひらく",
-        "s54_rule.friend": "友だちの写真は、のせた時から見られる",
+        "s54_rule.friend": "友だちの写真は、投稿した時から見られる",
         "s54_time.hm": "{h}時間{m}分",
         "s54_time.h": "{h}時間",
         "s54_unit.h": "h",
@@ -188,8 +188,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s54_widget.today": "今日の写真は、あしたの9:00から撮るとひらく",
         "s54_live.yesterday": "きのうは9:00から、撮るとひらく",
         "s54_widget.yesterdayLine": "きのうの写真",
-        "s54_widget.yesterdayDesc": "友だちがのせた、きのうの写真",
-        "s54_share.friend": "{name}の「きのう」が届いています。友だちになると、{name}がのせた写真が見られます。",
+        "s54_widget.yesterdayDesc": "友だちが投稿した、きのうの写真",
+        "s54_share.friend": "{name}の「きのう」が届いています。友だちになると、{name}が投稿した写真が見られます。",
         "s54_share.story": "撮った1枚を、つぎの日に見せあおう",
         "s54_live.yesterday.a11y": "きのうの写真は、9:00から撮るとひらく",
         "s54_teaser.shotDay": "{day}に撮った",
@@ -215,8 +215,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "night.a11y": "9:00まで、{left}。{lead}",
         "morning.lead": "きのうの{count}枚が待ってる",
         "morning.sub": "今日1枚撮るたびに、きのうの1枚がひらく",
-        "reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます",
-        "faq.wait.a": "撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、のせなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。",
+        "reveal.postRule": "24:00をすぎると、投稿しなかった写真は自分だけに、ひらかなかった写真は消えます",
+        "faq.wait.a": "撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、投稿しなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。",
         "camera.denied.used.title": "今日は、ここまで",
         "camera.denied.used.detail": "3枚、撮りました",
         "camera.denied.used.spoken": "今日は、ここまで。あしたの9:00から、また3枚撮れる",
@@ -255,7 +255,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.link.own": "これはあなたのリンクです",
         "invite.link.limited": "しばらくしてから、もう一度",
         "invite.link.failed": "つながりませんでした",
-        "joined.line": "{name}の写真は、のせた時から見られる",
+        "joined.line": "{name}の写真は、投稿した時から見られる",
         "friend.became.short": "友だちになりました",
         "invite.page.direct": "{name}からの招待です。アプリで申請すると、{name}が承認したら友だちです",
         "invite.page.get": "App Storeで入手",
@@ -510,7 +510,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s56_wait.a11y": "きのうの1枚を、ひらく準備をしています。少し待ってください",
         "s56_more": "ほかの操作",
         "s56_reveal.delete": "この写真を消す",
-        "s56_reveal.postRule": "24:00をすぎると、のせなかった写真は自分だけに。\nひらかなかった写真は消えます",
+        "s56_reveal.postRule": "24:00をすぎると、投稿しなかった写真は自分だけに。\nひらかなかった写真は消えます",
         "s56_teaser.sealedNote": "写真は、あなたにもまだ見えない",
         "s56_teaser.guessNote": "見た人に、なにを撮ったか当ててもらう",
         "s56_teaser.stickerNote": "押すとリンクをコピー。ストーリーの「リンク」スタンプに貼る",
@@ -564,7 +564,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_live.badgeOpening": "もうすぐ9:00",
         "s59_live.badgeOpen": "ひらいた",
         "s59_live.opened": "ひらいた・見る",
-        "s59_share.title": "ストーリーにのせる",
+        "s59_share.title": "ストーリーに投稿",
         "s59_share.waited": "見ないで待った",
         "s59_share.waitedOne": "見ないで待った1枚",
         "s59_share.saved": "写真に保存しました",
@@ -599,7 +599,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s60_unlock.count": "きのう・1/{n}",
         "s60_unlock.shake": "指で左右にふると、色が出る",
         "s60_unlock.keepShaking": "そのまま、ふって",
-        "s60_unlock.post": "のせる",
+        "s60_unlock.post": "投稿する",
         "s60_unlock.keep": "自分だけ",
         "s60_unlock.keptToast": "自分だけにしました\n友だちには見えません",
         "s60_join.invitation": "招待",
@@ -646,7 +646,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s82_inbox.profile.a11y": "{name}のプロフィール",
         "s82_inbox.chat.a11y": "{name}からのメッセージ",
         "s86_locked.badge": "{name}が撮るとひらく",
-        "s86_locked.toast": "{name}が今日撮って、のせるとひらく",
+        "s86_locked.toast": "{name}が今日撮って、投稿するとひらく",
         "s86_locked.a11y": "{name}の投稿。まだひらいていない",
         "s87_chat.title": "チャット",
         "s87_chat.tap": "タップしてチャット",
@@ -667,11 +667,11 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.dm": "メッセージが届きました",
         "push.f.follow": "あなたをフォローしました",
         "push.f.tripInvite": "Tripに招待しました",
-        "push.f.post": "写真をのせました",
-        "push.f.postVideo": "動画をのせました",
+        "push.f.post": "写真を投稿しました",
+        "push.f.postVideo": "動画を投稿しました",
         "push.f.comment": "コメントしました",
         "s91_notif.friendPost": "友だちの投稿",
-        "s91_notif.friendPost.sub": "友だちがのせた時・コメント",
+        "s91_notif.friendPost.sub": "友だちが投稿した時・コメント",
         "push.comment": "コメント「{text}」",
         "push.dmPost": "投稿を送りました",
         "s91_post.share": "チャットで送る",
@@ -713,16 +713,28 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_dm.unsent.me": "送信を取り消しました",
         "s91_dm.unsent.them": "{name}が送信を取り消しました",
         "s91_dm.unsend.failed": "取り消せませんでした",
-        "s95_teaser.post": "ストーリーにのせる",
-        "s95_teaser.posted": "のせました",
+        "s95_teaser.post": "ストーリーに投稿",
+        "s95_teaser.posted": "投稿しました",
         "s95_teaser.undo": "取り消す",
         "s95_teaser.note": "友だちのHomeの丸に出て、9:00に消えます",
-        "s95_teaser.failed": "のせられませんでした。もう一度",
-        "s95_teaser.notReady": "写真を送り終わったら、のせられます",
+        "s95_teaser.failed": "投稿できませんでした。もう一度",
+        "s95_teaser.notReady": "写真を送り終わったら、投稿できます",
         "s95_teaser.copyLink": "リンクをコピー",
         "s95_teaser.copied": "リンクをコピーしました",
         "s95_story.me": "自分",
         "s95_story.teaser.a11y": "{name}の予告。ひらくのは9:00",
+        "s96_post.cta": "投稿する",
+        "s96_post.private": "自分だけにする",
+        "s96_post.stop": "投稿をやめる",
+        "s96_post.hint": "投稿すると、{friend}のHomeに出ます",
+        "s96_post.done": "{friend}のHomeに投稿しました",
+        "s96_post.removed": "{friend}のHomeから外しました",
+        "s96_teaser.stop": "予告をやめる",
+        "s96_teaser.stopped": "予告をやめました",
+        "s96_teaser.left": "あと{time}",
+        "s96_edit.pick": "写真から選ぶ",
+        "s96_edit.cover.failed": "カバーを送れませんでした。もう一度",
+        "s96_edit.photo.a11y": "アイコンの写真をかえる",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1286,7 +1298,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_live.badgeOpening": "Almost 9:00",
         "s59_live.badgeOpen": "Opened",
         "s59_live.opened": "Opened · View",
-        "s59_share.title": "Share to story",
+        "s59_share.title": "Post to story",
         "s59_share.waited": "Waited without looking",
         "s59_share.waitedOne": "A shot I waited for",
         "s59_share.saved": "Saved to Photos",
@@ -1445,6 +1457,18 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s95_teaser.copied": "Link copied",
         "s95_story.me": "You",
         "s95_story.teaser.a11y": "{name}'s teaser. Opens at 9:00",
+        "s96_post.cta": "Post",
+        "s96_post.private": "Keep it private",
+        "s96_post.stop": "Unpost",
+        "s96_post.hint": "Posting shows it on {friend}'s Home",
+        "s96_post.done": "Posted to {friend}'s Home",
+        "s96_post.removed": "Removed from {friend}'s Home",
+        "s96_teaser.stop": "Remove teaser",
+        "s96_teaser.stopped": "Teaser removed",
+        "s96_teaser.left": "{time} left",
+        "s96_edit.pick": "Choose photo",
+        "s96_edit.cover.failed": "Couldn't upload the cover. Try again",
+        "s96_edit.photo.a11y": "Change profile photo",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -1785,7 +1809,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var filmDoneTitle: String { text("film.done.title") }
     /// あしたの9:00から、1枚撮るたびに1枚ひらく
     static var filmDoneAfter: String { text("film.done.after") }
-    /// のせた写真から、3枚まで
+    /// 投稿した写真から、3枚まで
     static var emptyPinnedLine: String { text("empty.pinned.line") }
     /// まだ、ピンした写真はありません
     static var emptyPinnedFriend: String { text("empty.pinned.friend") }
@@ -1801,7 +1825,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s54RuleOpen: String { text("s54_rule.open") }
     /// 撮るとひらく
     static var s54RuleShort: String { text("s54_rule.short") }
-    /// 友だちの写真は、のせた時から見られる
+    /// 友だちの写真は、投稿した時から見られる
     static var s54RuleFriend: String { text("s54_rule.friend") }
     /// {h}時間{m}分
     static func s54TimeHm(h: String, m: String) -> String { text("s54_time.hm", ["h": h, "m": m]) }
@@ -1853,9 +1877,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s54LiveYesterday: String { text("s54_live.yesterday") }
     /// きのうの写真
     static var s54WidgetYesterdayLine: String { text("s54_widget.yesterdayLine") }
-    /// 友だちがのせた、きのうの写真
+    /// 友だちが投稿した、きのうの写真
     static var s54WidgetYesterdayDesc: String { text("s54_widget.yesterdayDesc") }
-    /// {name}の「きのう」が届いています。友だちになると、{name}がのせた写真が見られます。
+    /// {name}の「きのう」が届いています。友だちになると、{name}が投稿した写真が見られます。
     static func s54ShareFriend(name: String) -> String { text("s54_share.friend", ["name": name]) }
     /// 撮った1枚を、つぎの日に見せあおう
     static var s54ShareStory: String { text("s54_share.story") }
@@ -1907,9 +1931,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func morningLead(count: String) -> String { text("morning.lead", ["count": count]) }
     /// 今日1枚撮るたびに、きのうの1枚がひらく
     static var morningSub: String { text("morning.sub") }
-    /// 24:00をすぎると、のせなかった写真は自分だけに、ひらかなかった写真は消えます
+    /// 24:00をすぎると、投稿しなかった写真は自分だけに、ひらかなかった写真は消えます
     static var revealPostRule: String { text("reveal.postRule") }
-    /// 撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、のせなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。
+    /// 撮った写真は、あしたの9:00から、1枚撮るたびに1枚ひらきます。それまで、だれも見られません。あしたの24:00までにひらかなかった写真は消え、投稿しなかった写真は自分だけになります。見ないで待った時間も、その写真の一部になります。
     static var faqWaitA: String { text("faq.wait.a") }
     /// 今日は、ここまで
     static var cameraDeniedUsedTitle: String { text("camera.denied.used.title") }
@@ -1987,7 +2011,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var inviteLinkLimited: String { text("invite.link.limited") }
     /// つながりませんでした
     static var inviteLinkFailed: String { text("invite.link.failed") }
-    /// {name}の写真は、のせた時から見られる
+    /// {name}の写真は、投稿した時から見られる
     static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
     /// 友だちになりました
     static var friendBecameShort: String { text("friend.became.short") }
@@ -2497,7 +2521,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s56More: String { text("s56_more") }
     /// この写真を消す
     static var s56RevealDelete: String { text("s56_reveal.delete") }
-    /// 24:00をすぎると、のせなかった写真は自分だけに。⏎ひらかなかった写真は消えます
+    /// 24:00をすぎると、投稿しなかった写真は自分だけに。⏎ひらかなかった写真は消えます
     static var s56RevealPostRule: String { text("s56_reveal.postRule") }
     /// 写真は、あなたにもまだ見えない
     static var s56TeaserSealedNote: String { text("s56_teaser.sealedNote") }
@@ -2605,7 +2629,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59LiveBadgeOpen: String { text("s59_live.badgeOpen") }
     /// ひらいた・見る
     static var s59LiveOpened: String { text("s59_live.opened") }
-    /// ストーリーにのせる
+    /// ストーリーに投稿
     static var s59ShareTitle: String { text("s59_share.title") }
     /// 見ないで待った
     static var s59ShareWaited: String { text("s59_share.waited") }
@@ -2675,7 +2699,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s60UnlockShake: String { text("s60_unlock.shake") }
     /// そのまま、ふって
     static var s60UnlockKeepShaking: String { text("s60_unlock.keepShaking") }
-    /// のせる
+    /// 投稿する
     static var s60UnlockPost: String { text("s60_unlock.post") }
     /// 自分だけ
     static var s60UnlockKeep: String { text("s60_unlock.keep") }
@@ -2769,7 +2793,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s82InboxChatA11y(name: String) -> String { text("s82_inbox.chat.a11y", ["name": name]) }
     /// {name}が撮るとひらく
     static func s86LockedBadge(name: String) -> String { text("s86_locked.badge", ["name": name]) }
-    /// {name}が今日撮って、のせるとひらく
+    /// {name}が今日撮って、投稿するとひらく
     static func s86LockedToast(name: String) -> String { text("s86_locked.toast", ["name": name]) }
     /// {name}の投稿。まだひらいていない
     static func s86LockedA11y(name: String) -> String { text("s86_locked.a11y", ["name": name]) }
@@ -2811,15 +2835,15 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var pushFFollow: String { text("push.f.follow") }
     /// Tripに招待しました
     static var pushFTripInvite: String { text("push.f.tripInvite") }
-    /// 写真をのせました
+    /// 写真を投稿しました
     static var pushFPost: String { text("push.f.post") }
-    /// 動画をのせました
+    /// 動画を投稿しました
     static var pushFPostVideo: String { text("push.f.postVideo") }
     /// コメントしました
     static var pushFComment: String { text("push.f.comment") }
     /// 友だちの投稿
     static var s91NotifFriendPost: String { text("s91_notif.friendPost") }
-    /// 友だちがのせた時・コメント
+    /// 友だちが投稿した時・コメント
     static var s91NotifFriendPostSub: String { text("s91_notif.friendPost.sub") }
     /// コメント「{text}」
     static func pushComment(text: String) -> String { Self.text("push.comment", ["text": text]) }
@@ -2903,17 +2927,17 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s91DmUnsentThem(name: String) -> String { text("s91_dm.unsent.them", ["name": name]) }
     /// 取り消せませんでした
     static var s91DmUnsendFailed: String { text("s91_dm.unsend.failed") }
-    /// ストーリーにのせる
+    /// ストーリーに投稿
     static var s95TeaserPost: String { text("s95_teaser.post") }
-    /// のせました
+    /// 投稿しました
     static var s95TeaserPosted: String { text("s95_teaser.posted") }
     /// 取り消す
     static var s95TeaserUndo: String { text("s95_teaser.undo") }
     /// 友だちのHomeの丸に出て、9:00に消えます
     static var s95TeaserNote: String { text("s95_teaser.note") }
-    /// のせられませんでした。もう一度
+    /// 投稿できませんでした。もう一度
     static var s95TeaserFailed: String { text("s95_teaser.failed") }
-    /// 写真を送り終わったら、のせられます
+    /// 写真を送り終わったら、投稿できます
     static var s95TeaserNotReady: String { text("s95_teaser.notReady") }
     /// リンクをコピー
     static var s95TeaserCopyLink: String { text("s95_teaser.copyLink") }
@@ -2923,6 +2947,30 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s95StoryMe: String { text("s95_story.me") }
     /// {name}の予告。ひらくのは9:00
     static func s95StoryTeaserA11y(name: String) -> String { text("s95_story.teaser.a11y", ["name": name]) }
+    /// 投稿する
+    static var s96PostCta: String { text("s96_post.cta") }
+    /// 自分だけにする
+    static var s96PostPrivate: String { text("s96_post.private") }
+    /// 投稿をやめる
+    static var s96PostStop: String { text("s96_post.stop") }
+    /// 投稿すると、{friend}のHomeに出ます
+    static func s96PostHint(friend: String) -> String { text("s96_post.hint", ["friend": friend]) }
+    /// {friend}のHomeに投稿しました
+    static func s96PostDone(friend: String) -> String { text("s96_post.done", ["friend": friend]) }
+    /// {friend}のHomeから外しました
+    static func s96PostRemoved(friend: String) -> String { text("s96_post.removed", ["friend": friend]) }
+    /// 予告をやめる
+    static var s96TeaserStop: String { text("s96_teaser.stop") }
+    /// 予告をやめました
+    static var s96TeaserStopped: String { text("s96_teaser.stopped") }
+    /// あと{time}
+    static func s96TeaserLeft(time: String) -> String { text("s96_teaser.left", ["time": time]) }
+    /// 写真から選ぶ
+    static var s96EditPick: String { text("s96_edit.pick") }
+    /// カバーを送れませんでした。もう一度
+    static var s96EditCoverFailed: String { text("s96_edit.cover.failed") }
+    /// アイコンの写真をかえる
+    static var s96EditPhotoA11y: String { text("s96_edit.photo.a11y") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

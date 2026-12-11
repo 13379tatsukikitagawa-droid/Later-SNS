@@ -78,6 +78,9 @@ adminRoutes.post("/users/:uid/reset-profile", async (c) => {
   if (doAvatar) {
     if (u.avatar_key) await c.env.MEDIA.delete(u.avatar_key);
     await c.env.DB.prepare("UPDATE users SET avatar_key = NULL, avatar_updated_at = ?2 WHERE uid = ?1").bind(uid, iso(c.get("now"))).run();
+    // 段階96:写真から えらんだ カバーも 同じく 消す(のせた 写真の カバーは 写真の 通報で あつかう)
+    const cv = await c.env.DB.prepare("SELECT cover_key FROM users WHERE uid = ?1").bind(uid).first<{ cover_key: string | null }>();
+    if (cv?.cover_key) { await c.env.MEDIA.delete(cv.cover_key); await c.env.DB.prepare("UPDATE users SET cover_key = NULL WHERE uid = ?1").bind(uid).run(); }
   }
   await c.env.DB.prepare("UPDATE reports SET status = 'actioned', handled_at = ?2 WHERE target_type = 'user' AND target_id = ?1 AND status = 'open'").bind(uid, iso(c.get("now"))).run();
   return c.json({ ok: true, name: doName, avatar: doAvatar });

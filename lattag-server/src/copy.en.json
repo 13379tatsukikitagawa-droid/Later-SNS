@@ -559,7 +559,7 @@
   "s59_live.badgeOpening": "Almost 9:00",
   "s59_live.badgeOpen": "Opened",
   "s59_live.opened": "Opened · View",
-  "s59_share.title": "Share to story",
+  "s59_share.title": "Post to story",
   "s59_share.waited": "Waited without looking",
   "s59_share.waitedOne": "A shot I waited for",
   "s59_share.saved": "Saved to Photos",
@@ -717,5 +717,17 @@
   "s95_teaser.copyLink": "Copy link",
   "s95_teaser.copied": "Link copied",
   "s95_story.me": "You",
-  "s95_story.teaser.a11y": "{name}'s teaser. Opens at 9:00"
+  "s95_story.teaser.a11y": "{name}'s teaser. Opens at 9:00",
+  "s96_post.cta": "Post",
+  "s96_post.private": "Keep it private",
+  "s96_post.stop": "Unpost",
+  "s96_post.hint": "Posting shows it on {friend}'s Home",
+  "s96_post.done": "Posted to {friend}'s Home",
+  "s96_post.removed": "Removed from {friend}'s Home",
+  "s96_teaser.stop": "Remove teaser",
+  "s96_teaser.stopped": "Teaser removed",
+  "s96_teaser.left": "{time} left",
+  "s96_edit.pick": "Choose photo",
+  "s96_edit.cover.failed": "Couldn't upload the cover. Try again",
+  "s96_edit.photo.a11y": "Change profile photo"
 }
