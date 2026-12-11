@@ -126,16 +126,20 @@ struct ProfileV143View: View {
                         .buttonStyle(.ltPlain).padding(.top, 6)
                         .accessibilityLabel("IDを決めよう。友だちがさがす時に使うIDです")
                     }
-                    // 段階92:今日の 写真(友だちの プロフィールと 同じ 形 ・ 9:00 までは 現像中の ぼかし)。押すと 現像中 / 0枚は 撮影
-                    OwnTodayCardS92(shots: OwnTodayRulesS92.shots(UserProfile.current(from: profiles)?.photos ?? [], now: Date()), onDevelop: onDevelop)
-                        .padding(.horizontal, 20).padding(.top, 16)
-                    let friends = PeopleStoreV147.shared.friends
-                    if !friends.isEmpty { FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() }).padding(.top, 14) }
-                    RecapEntryV152(onOpen: onRecap).padding(.top, 14)          // v152:12.31 9:00 まで 閉じている
-                    MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
-                    SectionHeadV148(title: "Memories", note: String(localized: "自分だけ"))
-                    MemoriesStripV148(dayInfo: dayInfo, monthWord: String(localized: "\(Self.monthWord(data.waitedMonth))、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))"), onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
-                                      onLocked: { flash($0.lockedLine) })
+                    // 段階100:カバーの 下は 見出し(Today ・ Pinned ・ Memories)の 同じ リズム(上 32 ・ 下 12 ・ 左右 20)。
+                    // 最初の 1回 だけ 下から ふわっと(視差を へらす では 動かさない)
+                    VStack(spacing: 0) {
+                        // 段階92:今日の 写真(友だちの プロフィールと 同じ 形 ・ 9:00 までは 現像中の ぼかし)。押すと 現像中 / 0枚は 撮影
+                        SectionHeadV148(title: "Today")
+                        OwnTodayCardS92(shots: OwnTodayRulesS92.shots(UserProfile.current(from: profiles)?.photos ?? [], now: Date()), onDevelop: onDevelop)
+                            .padding(.horizontal, 20)
+                        linksCard.padding(.horizontal, 20).padding(.top, 12)
+                        MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
+                        SectionHeadV148(title: "Memories", note: String(localized: "自分だけ"))
+                        MemoriesStripV148(dayInfo: dayInfo, monthWord: String(localized: "\(Self.monthWord(data.waitedMonth))、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))"), onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
+                                          onLocked: { flash($0.lockedLine) })
+                    }
+                    .opacity(shown ? 1 : 0).offset(y: shown || reduceMotion ? 0 : ProfileEntranceRulesS100.rise)
                     Color.clear.frame(height: 50)
                 }
             }
@@ -149,8 +153,23 @@ struct ProfileV143View: View {
             if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
-        .onAppear { withAnimation(.easeOut(duration: 0.5)) { shown = true } }
+        .onAppear { withAnimation(LTMotion.motion(ProfileEntranceRulesS100.animation, reduceMotion: reduceMotion)) { shown = true } }
         .sheet(isPresented: $showMemories) { memoriesSheet.presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet) }
+    }
+
+    /// 段階100:［Friends］と Recap は 1つの カード(今日の カードと 同じ 面 ・ 角丸)に 行として 入れる(まんなかの カプセルと 別の 箱を やめた)
+    private var linksCard: some View {
+        let friends = PeopleStoreV147.shared.friends
+        let shape = RoundedRectangle(cornerRadius: FriendTodayRulesS92.radius, style: .continuous)
+        return VStack(spacing: 0) {
+            if !friends.isEmpty {
+                FriendsEntryPillV147(friends: friends, newIDs: newFriendIDs, asRow: true, action: { FriendAnnounceStoreV165.clearNew(); newFriendIDs = []; onFriends() })
+                Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 92).accessibilityHidden(true)
+            }
+            RecapEntryV152(onOpen: onRecap, asRow: true)          // v152:12.31 9:00 まで 閉じている
+        }
+        .background(LTColor.surface2, in: shape)
+        .clipShape(shape)
     }
 
     /// 「Memories」:段階87 で 1つの 画面(MemoriesS87Host)に した。右上の カレンダー ・ Memories の［すべて］から ひらく
@@ -916,6 +935,12 @@ struct SelfQRSheetV143: View {
     }
 
     private func flash(_ t: String) { withAnimation { toast = t }; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation { toast = nil } } }
+}
+
+/// 段階100:カバーの 下の 中身が 最初に 1回 だけ 出る 動き(下から 12pt ・ 0.45秒)
+enum ProfileEntranceRulesS100 {
+    static let rise: CGFloat = 12
+    static let animation = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.45)
 }
 
 /// 2026-12-09:プロフィールの 上の ボタン(左の とじる ・ 右の［友だち］+ 歯車)を 大きく。ユーザーの 依頼「ボタンの サイズを 大きく」

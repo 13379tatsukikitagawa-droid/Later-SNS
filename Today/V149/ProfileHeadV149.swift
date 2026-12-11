@@ -22,13 +22,15 @@ struct ProfileHeadV149: View {
         VStack(spacing: 0) {
             ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: developToken, onAvatar: onPhoto)   // F-E-04:「カバー」は 上の バーの 歯車の 列(ProfileV143View)
 
-            HStack(spacing: 8) {                                                   // 4つの四角(80pt)。段階57:v132 の 順(編集 ・ 送る = ライム ・ QR ・ 読む)
+            // 段階100:4つの 大きな 四角(80pt)を やめ、高さ 44 の 1列に(編集 ・ 送る = ライムの カプセル ・ QR ・ 読む = 丸い アイコン)。
+            // 段階57 の 順(編集 ・ 送る ・ QR ・ 読む)は そのまま
+            HStack(spacing: 8) {
                 TileV149(LTCopy.s54ProfileEdit, "pencil", action: onEdit)
                 TileV149(LTCopy.s54ProfileShare, "square.and.arrow.up", lime: true, action: onShare)   // 友だちを ふやす 動きが 主役(ライムは これ 1つ)
-                TileV149("QR", "qrcode", action: onQR)
-                TileV149(LTCopy.s54ProfileScan, "viewfinder", action: onScan)                         // v148 の QR の読み取り
+                TileV149("QR", "qrcode", iconOnly: true, action: onQR)
+                TileV149(LTCopy.s54ProfileScan, "viewfinder", iconOnly: true, action: onScan)          // v148 の QR の読み取り
             }
-            .padding(.horizontal, 20).padding(.top, 22)
+            .padding(.horizontal, 20).padding(.top, 24)
         }
     }
 }
@@ -36,22 +38,39 @@ struct ProfileHeadV149: View {
 private struct TileV149: View {
     let title: String, icon: String
     var lime = false
+    /// 段階100:QR ・ 読む は 44pt の 丸い アイコン だけ(字は 読み上げ)
+    var iconOnly = false
     var action: () -> Void
-    init(_ title: String, _ icon: String, lime: Bool = false, action: @escaping () -> Void) {
-        self.title = title; self.icon = icon; self.lime = lime; self.action = action
+    init(_ title: String, _ icon: String, lime: Bool = false, iconOnly: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.icon = icon; self.lime = lime; self.iconOnly = iconOnly; self.action = action
     }
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon).font(LTFont.fixed(22, weight: .semibold))
-                Text(title).font(LTFont.ui(14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+            Group {
+                if iconOnly {
+                    Image(systemName: icon).font(LTFont.fixed(17, weight: .semibold))
+                        .frame(width: ProfileActionRulesS100.height, height: ProfileActionRulesS100.height)
+                        .background(LTColor.surface2, in: Circle())
+                        .overlay(Circle().strokeBorder(LTColor.hairline))
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: icon).font(LTFont.fixed(14, weight: .bold))
+                        Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity).frame(height: ProfileActionRulesS100.height)
+                    .background(lime ? LTColor.lime : LTColor.surface2, in: Capsule())
+                    .overlay(Capsule().strokeBorder(lime ? Color.clear : LTColor.hairline))
+                }
             }
-            .foregroundStyle(lime ? LTColor.limeInk : .white)
-            .frame(maxWidth: .infinity).frame(height: 80)
-            .background(lime ? LTColor.lime : LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(lime ? Color.clear : LTColor.hairline))
+            .foregroundStyle(lime ? LTColor.limeInk : LTColor.ink)
+            .contentShape(iconOnly ? AnyShape(Circle()) : AnyShape(Capsule()))
         }
-        .buttonStyle(.lt(.card))      // 振動は 呼ぶ 側(前と 同じ)。段階83:呼ぶ 側が 鳴らさなければ tick
+        .buttonStyle(.lt(.button))      // 振動は 呼ぶ 側(前と 同じ)。段階83:呼ぶ 側が 鳴らさなければ tick
         .accessibilityLabel(["QR": String(localized: "QRを見せる"), LTCopy.s54ProfileEdit: String(localized: "プロフィールを編集"), LTCopy.s54ProfileShare: String(localized: "プロフィールを送る"), LTCopy.s54ProfileScan: String(localized: "QRを読む")][title] ?? title)      // 段階54:四角の 字が 日本語に なった ので 引く 名前も 合わせる
     }
+}
+
+/// 段階100:プロフィールの ボタンの 高さ(自分の 1列 ・ 押せる 44pt)
+enum ProfileActionRulesS100 {
+    static let height: CGFloat = 44
 }

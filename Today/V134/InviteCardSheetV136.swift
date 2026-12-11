@@ -40,7 +40,7 @@ struct InviteCardArtV136: View {
                 }
             if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 16) }
             if !tags.isEmpty {
-                HStack(spacing: 6) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { _, t in ProfileTagChipV147(text: t) } }.padding(.top, 10)
+                HStack(spacing: 14) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { _, t in ProfileTagChipV147(text: t) } }.padding(.top, 10)
             }
         }
     }

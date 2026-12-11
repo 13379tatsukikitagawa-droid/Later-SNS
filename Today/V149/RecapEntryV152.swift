@@ -29,6 +29,8 @@ enum RecapRulesV152 {
 struct RecapEntryV152: View {
     var now: Date = Date()
     var onOpen: () -> Void = {}
+    /// 段階100:プロフィールの 1つの カードの 中の 行(箱 ・ 外の 余白は 呼ぶ 側)
+    var asRow = false
     @State private var nudge = 0
 
     private var year: Int { RecapRulesV152.year(now: now) }
@@ -41,13 +43,13 @@ struct RecapEntryV152: View {
                 NotYetV171.touch(condition: String(localized: "12.31 9:00にひらく")); nudge += 1
             }
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: asRow ? 12 : 14) {
                 HStack(spacing: -6) {
                     ForEach(0..<3, id: \.self) { _ in
                         RoundedRectangle(cornerRadius: 4).fill(open ? Color(hex6: 0xF4F2EC) : LTColor.surface3)
                             .frame(width: 22, height: 30).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.12)))
                     }
-                }.notYetLift(trigger: nudge)
+                }.notYetLift(trigger: nudge).frame(width: asRow ? 64 : nil, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Recap \(String(year))").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
                     Text(open ? "\(String(year))年が、ひらきました" : "12.31 9:00にひらく").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
@@ -56,11 +58,12 @@ struct RecapEntryV152: View {
                 Image(systemName: open ? "chevron.right" : "lock.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
             }
             .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 64)
-            .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hair))
+            .background(asRow ? Color.clear : LTColor.surface1, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(asRow ? Color.clear : LTColor.hair))
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleV147(scale: 0.98))
-        .padding(.horizontal, 20)
+        .padding(.horizontal, asRow ? 0 : 20)
         .accessibilityLabel(open ? "Recap \(String(year))。ひらく" : "Recap \(String(year))。12月31日の9時にひらきます")
     }
 }

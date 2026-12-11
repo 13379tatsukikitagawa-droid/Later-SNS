@@ -5,21 +5,31 @@ import UIKit
 // ・大きな チェキ(幅 240)→ @ID → タグ → [編集][送る][QR] → [Friends] → Pinned(3枚の 列)→ Memories(この14日)→ 「2026年11月から」
 // ・Pinned / Memories の 見出しは 22pt。右の「Friendだけ」「自分だけ」と 同じ 行で、下の 線を そろえる(左右 20pt)
 
+/// 段階100:プロフィールの 見出しは 全部 これ 1つ(Today ・ Pinned ・ Memories)。英語の セリフ 28 ・ 右に 小さな 鍵 + 1行(無ければ 出さない)。
+/// 上 32 ・ 下 12 ・ 左右 20(どの 見出しも 同じ リズム)
 struct SectionHeadV148: View {
     var title: String
-    var note: String
+    var note: String = ""
     var body: some View {
         HStack(alignment: .lastTextBaseline) {
-            Text(title).font(LTFont.display(22)).foregroundStyle(.white)
+            Text(title).font(LTFont.serif(SectionHeadRulesS100.titleSize)).foregroundStyle(.white)
             Spacer()
-            HStack(spacing: 4) {
-                Image(systemName: "lock").font(.system(size: 12, weight: .semibold))
-                Text(note).font(LTFont.ui(12, weight: .heavy))
-            }.foregroundStyle(LTColor.ink2)
+            if !note.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "lock").font(LTFont.fixed(11, weight: .semibold))
+                    Text(note).font(LTFont.ui(12, weight: .semibold))
+                }.foregroundStyle(LTColor.ink2)
+            }
         }
-        .padding(.horizontal, 20).padding(.top, 26).padding(.bottom, 12)
+        .padding(.horizontal, 20).padding(.top, SectionHeadRulesS100.top).padding(.bottom, SectionHeadRulesS100.bottom)
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
+}
+
+enum SectionHeadRulesS100 {
+    static let titleSize: CGFloat = 28
+    static let top: CGFloat = 32
+    static let bottom: CGFloat = 12
 }
 
 /// ピンの 3枚の 列(まわる 舞台は やめた)。右下に 日付。空いて いる 所は 点線の「＋」(自分の 時だけ・最初の 1つは ライム)

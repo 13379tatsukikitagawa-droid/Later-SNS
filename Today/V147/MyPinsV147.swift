@@ -18,9 +18,40 @@ struct FriendsEntryPillV147: View {
     let friends: [PersonV147]
     /// v165b:新しく 友だちに なった 人(アイコンに 小さく NEW)
     var newIDs: Set<String> = []
+    /// 段階100:プロフィールの 1つの カードの 中の 行(横いっぱい ・ 箱は 呼ぶ 側)
+    var asRow = false
     var action: () -> Void
     var body: some View {
-        if FriendsEntryRulesV21.shows(friendCount: friends.count) { pill }
+        if FriendsEntryRulesV21.shows(friendCount: friends.count) { if asRow { row } else { pill } }
+    }
+
+    private var faces: some View {
+        HStack(spacing: -8) {
+            ForEach(friends.sorted { newIDs.contains($0.id) && !newIDs.contains($1.id) }.prefix(5)) { f in
+                AvatarViewV147(f, size: 28).overlay(Circle().stroke(LTColor.surface2, lineWidth: 2))
+                    .overlay(alignment: .topTrailing) {
+                        if newIDs.contains(f.id) {
+                            Text("NEW").font(LTFont.stamp(7)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 3).frame(height: 11)
+                                .background(LTColor.lime, in: Capsule()).offset(x: 6, y: -5)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var row: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                faces.frame(width: 64, alignment: .leading)
+                Text("Friends").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
+            }
+            .padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.card))
+        .accessibilityLabel("Friendsを見る")
     }
 
     private var pill: some View {

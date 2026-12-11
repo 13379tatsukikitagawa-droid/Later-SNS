@@ -63,7 +63,9 @@ struct FriendProfileV147View: View {
     @State private var cancelFlow = RequestCancelFlowV21()   // F-E-10:申請中を 押したら 確認 → 返事を 待って から 表示を 変える
     @ObservedObject private var feed = FriendFeedStore.shared        // 段階92:今日の 写真
     @State private var chatting = false
-    @State private var nudgeRequest = 0                      // 段階93:「友だちになると見られる」を 押した 回数(［申請する］が はねる)                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
+    @State private var nudgeRequest = 0
+    @State private var appeared = false                      // 段階100:下の 中身の 出る 動き(1回 だけ)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion                      // 段階93:「友だちになると見られる」を 押した 回数(［申請する］が はねる)                      // 段階81:［メッセージ］→ 1対1(相互の 友だち だけ)
 
     private var loadKey: String { "\(personID)#\(attempt)" }
 
@@ -88,26 +90,32 @@ struct FriendProfileV147View: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         head(p)
-                        relationLine(p).padding(.top, 18)
+                        // 段階100:友だちの 時の「友だち」の 札は 出さない(［メッセージ］が ある = 友だち。2重に しない)
+                        if showsRelationLine(p) { relationLine(p).padding(.top, 20) }
                         // F-D-15:友だち前も 共通の 友だちの 顔(数は 出さない)。段階66:上の 札と 同じ 左に そろえる(まんなかに しない)
                         if !p.isFriend, !p.mutual.isEmpty {
                             MutualFriendsV152(faces: p.mutual).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 10)
                         }
-                        if !p.isFriend { requestButton(p).padding(.top, 18).modifier(NudgeS93(trigger: nudgeRequest)) }
-                        if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p).padding(.top, 18) }     // 段階81:友だち だけ
+                        if !p.isFriend { requestButton(p).padding(.top, 20).modifier(NudgeS93(trigger: nudgeRequest)) }
+                        if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p).padding(.top, 20) }     // 段階81:友だち だけ
+                        // 段階100:下の 中身は 自分の プロフィールと 同じ 見出しの リズム ・ 最初の 1回 だけ 下から ふわっと
+                        VStack(spacing: 0) {
                         // 段階92:今日の 写真(BeReal の「今日のBeReal」)。友だち だけ ・ まだの 1枚は ぼかし + 鍵
                         // 段階93:友だち前は サーバーの ぼかし(32px)+ 鍵の 札。札を 押すと 上の［申請する］が はねる
+                        if p.isFriend || mode(p) == .privateStranger { SectionHeadV148(title: "Today") }
                         if !p.isFriend, mode(p) == .privateStranger {
                             StrangerTodayCardS93(personID: p.id, name: p.name, onSealed: { nudgeRequest += 1 })
-                                .padding(.horizontal, LTSpacing.l).padding(.top, 14)
+                                .padding(.horizontal, LTSpacing.l)
                         }
                         if p.isFriend {
                             FriendTodayCardS92(name: p.name, state: FriendTodayRulesS92.state(friendID: p.id, posts: todayPosts(p)), onOpen: { actions.openStory(p.id) })
-                                .padding(.horizontal, LTSpacing.l).padding(.top, 14)
+                                .padding(.horizontal, LTSpacing.l)
                         }
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
                         pinsArea(p)
+                        }
+                        .opacity(appeared ? 1 : 0).offset(y: appeared || reduceMotion ? 0 : ProfileEntranceRulesS100.rise)
                     }
                     .padding(.bottom, 84)
                 }
@@ -137,6 +145,7 @@ struct FriendProfileV147View: View {
                     .sheetFitsContent(allowsLarge: false, background: LTColor.sheet)   // F-Z-19
             }
             .onAppear {
+                withAnimation(LTMotion.motion(ProfileEntranceRulesS100.animation, reduceMotion: reduceMotion)) { appeared = true }
                 let v = p.avatarVersion.map { "\($0.timeIntervalSince1970)" } ?? "v0"
                 newAvatar = p.avatar != nil && SeenPinsV147.shared.isNewAvatar(owner: p.id, version: v)
                 if newAvatar { SeenPinsV147.shared.markAvatarSeen(owner: p.id, version: v) }
@@ -210,6 +219,11 @@ struct FriendProfileV147View: View {
                                           avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory), avatarKey: p.id)
         return ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: 0,
                                     onAvatar: { if p.isFriend && (hasNewStory || hasPendingStory) { actions.openStory(p.id) } })
+    }
+
+    /// 段階100:札を 出すのは 申請が 来た 時 と 鍵垢の 友だち前 だけ
+    private func showsRelationLine(_ p: PersonV147) -> Bool {
+        p.relation == .incoming || (!p.isFriend && p.relation != .incoming && mode(p) == .privateStranger)
     }
 
     @ViewBuilder private func relationLine(_ p: PersonV147) -> some View {
@@ -351,22 +365,23 @@ struct FriendProfileV147View: View {
     /// 写真の 上は ガラスの 丸いボタン(44pt)。カバーを すぎたら(下はしの 150pt 手前)上に @ID と 今までどおりの 黒い 帯
     private func topBar(_ p: PersonV147) -> some View {
         HStack {
+            // 段階100:自分の プロフィールと 同じ 大きさ(52pt ・ アイコン 20)・ 同じ 位置
             if scrolled {
-                Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.down").font(LTFont.fixed(16, weight: .semibold)).frame(width: 44, height: 44) }
-                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("とじる")
-            } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる")) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
+                Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.down").font(LTFont.fixed(ProfileTopBarRulesV179.icon, weight: .semibold)).frame(width: ProfileTopBarRulesV179.button, height: ProfileTopBarRulesV179.button) }
+                    .background(LTColor.surface3, in: Circle()).accessibilityLabel("とじる")
+            } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる"), size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
             Spacer()
             if scrolled {
                 if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
             }
             Spacer()
             if scrolled {
-                Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").font(LTFont.fixed(16, weight: .semibold)).frame(width: 44, height: 44) }
-                    .background(Color.white.opacity(0.08), in: Circle()).accessibilityLabel("そのほか")
-            } else { CoverGlassButtonV161(symbol: "ellipsis", label: String(localized: "そのほか")) { LTHaptics.play(.sheet); showMenu = true } }
+                Button { LTHaptics.play(.sheet); showMenu = true } label: { Image(systemName: "ellipsis").font(LTFont.fixed(ProfileTopBarRulesV179.icon, weight: .semibold)).frame(width: ProfileTopBarRulesV179.button, height: ProfileTopBarRulesV179.button) }
+                    .background(LTColor.surface3, in: Circle()).accessibilityLabel("そのほか")
+            } else { CoverGlassButtonV161(symbol: "ellipsis", label: String(localized: "そのほか"), size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon) { LTHaptics.play(.sheet); showMenu = true } }
         }
         .foregroundStyle(LTColor.ink)
-        .padding(.horizontal, 16).padding(.top, 2)
+        .padding(.horizontal, 12).padding(.top, 6)
         .background(alignment: .top) {
             VStack(spacing: 0) {
                 Color.black.frame(height: 104)
@@ -402,9 +417,10 @@ struct GhostPrintsV147: View {
     }
 }
 
+/// 段階100:プロフィールの タグは フィードと 同じ 白い 字(箱 ・ 色 なし ・ FeedTagV97)
 struct ProfileTagChipV147: View {
     let text: String
-    var body: some View { Text("#" + text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(.white).padding(.horizontal, 11).frame(height: 28).background(Color.white.opacity(0.07), in: Capsule()) }
+    var body: some View { FeedTagV97(text: text) }
 }
 
 /// 右上の「…」:Friend を やめる(相手には 知らされない)/ 報告する / ブロック

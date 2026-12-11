@@ -34,7 +34,7 @@ struct Stage93StrangerTodayTests {
         guard let s = Stage53Source.text("Today/V147/FriendProfileV147.swift"), let cover = Stage53Source.text("Today/V161/ProfileCoverV161.swift"),
               let card = Stage53Source.text("Today/V147/FriendTodayCardS92.swift") else { return }
         #expect(s.contains("if !p.isFriend, mode(p) == .privateStranger {") && s.contains("StrangerTodayCardS93(personID: p.id, name: p.name, onSealed: { nudgeRequest += 1 })"))
-        #expect(s.contains("requestButton(p).padding(.top, 18).modifier(NudgeS93(trigger: nudgeRequest))"))
+        #expect(s.contains("requestButton(p).padding(.top, 20).modifier(NudgeS93(trigger: nudgeRequest))"))   // 段階100:間は 20
         #expect(!cover.contains("VeiledChekiV170()"))
         #expect(card.contains("if let onSealed { LTHaptics.play(.tap); onSealed(); return }"))
         guard let t = Stage53Source.text("Today/V147/StrangerTodayS93.swift") else { return }

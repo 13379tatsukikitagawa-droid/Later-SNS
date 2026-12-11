@@ -14,6 +14,8 @@ enum CoverRulesV161 {
     static let ringRadius: CGFloat = 62
     static let ringPeriod: Double = 26                 // 1周 26秒
     static let ringTrailing: CGFloat = 38              // 輪は 右から 38pt
+    /// 段階100:名前の 大きさ(セリフ)
+    static let nameSize: CGFloat = 46
     /// F-E-04:輪の 大きさは 置かれた 幅から(390pt 以上は 160 の まま・せまい 画面は 小さく・最小 128)。0 = まだ 測って いない
     static func ringDiameter(width: CGFloat) -> CGFloat {
         guard width > 0 else { return ringSize }
@@ -66,6 +68,14 @@ enum CoverRulesV161 {
     static func cover(scrollY y: CGFloat, reduceMotion: Bool = false) -> (offsetY: CGFloat, scale: CGFloat) {
         if reduceMotion { return (0, 1) }
         return y < 0 ? (0, 1 - y / pullDivisor) : (y * parallax, 1)
+    }
+
+    /// 段階100:上の ボタンの 下に もぐる 前に うすく 消す(輪 ・ 名前の 列が 上の ガラスの ボタンと 重ならない)。不透明度 だけ
+    static let ringFadeFrom: CGFloat = 120
+    static let textFadeFrom: CGFloat = 200
+    static let fadeLength: CGFloat = 110
+    static func fade(scrollY y: CGFloat, from: CGFloat, length: CGFloat = fadeLength) -> Double {
+        Double(min(1, max(0, 1 - (y - from) / length)))
     }
 
     /// カバーを すぎた:上の @ID と 黒い 帯を 出す(カバーの 下はしから 150pt 手前)

@@ -185,10 +185,8 @@ struct TodayCardRowS92<T: View, X: View>: View {
             thumb()
                 .frame(width: FriendTodayRulesS92.thumbWidth, height: FriendTodayRulesS92.thumbWidth * 4 / 3)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(LTCopy.s92TodayTitle).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                text()
-            }
+            // 段階100:「今日の写真」は 上の 見出し(Today)に まかせる(2重に 出さない)
+            VStack(alignment: .leading, spacing: 6) { text() }
             Spacer(minLength: 0)
         }
         .padding(10).padding(.trailing, 6)

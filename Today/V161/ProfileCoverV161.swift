@@ -48,9 +48,10 @@ struct ProfileCoverHeadV161: View {
         // 縦:カバーの 下はしから 204pt 上が 文字ブロックの 上。ブロックの 高さは 中身 か 輪の 下はし + 16 の 大きい 方
         // (段階67 C10:前は 204 決めうちで、中身の 少ない 時に 輪の 下に 空きが のこった)
         VStack(spacing: 0) {
+            // 段階100:名前の 上の オレンジの 日付スタンプは やめた(頭の 色は 写真 + 白 だけ ・ 名前が 主役)
             Color.clear.frame(height: CoverRulesV161.coverHeight - CoverRulesV161.blockOverlap)
-                .overlay(alignment: .bottomLeading) { stampView.padding(.leading, 22).padding(.bottom, 12) }
             textBlock(ring: ring)
+                .opacity(CoverRulesV161.fade(scrollY: scrollY, from: CoverRulesV161.textFadeFrom))
         }
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -59,6 +60,7 @@ struct ProfileCoverHeadV161: View {
             let k = ring / CoverRulesV161.ringSize
             AvatarRingV161(model: model, onTap: onAvatar)
                 .scaleEffect(k)
+                .opacity(CoverRulesV161.fade(scrollY: scrollY, from: CoverRulesV161.ringFadeFrom))     // 段階100:上の ボタンと 重なる 前に 消す
                 .frame(width: CoverRulesV161.avatarSize * k, height: CoverRulesV161.avatarSize * k)
                 .background {                                                       // UI テスト用:見える ガラスの 輪(160pt × k)の 枠
                     Rectangle().fill(Color.white.opacity(0.001)).frame(width: ring, height: ring).allowsHitTesting(false)
@@ -73,28 +75,21 @@ struct ProfileCoverHeadV161: View {
         }
     }
 
-    // MARK: 日付・名前・@ID・記録・タグ
-
-    @ViewBuilder private var stampView: some View {
-        if let d = model.avatarDate, model.avatar != nil {
-            Text(CoverRulesV161.stamp(d)).font(LTFont.stamp(12.5)).foregroundStyle(LTColor.stamp)
-                .shadow(color: LTColor.stamp.opacity(0.75), radius: 3).accessibilityHidden(true)
-        }
-    }
+    // MARK: 名前・@ID・記録・タグ
 
     /// F-E-04:名前と @ID の 列は 輪の 左に 並べる(HStack・右は 輪の ぶん あける)。字は 輪の 下に 入らない
     private func textBlock(ring: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    nameRow.padding(.top, 10)
-                    idRow.padding(.top, 6)
+                    nameRow.padding(.top, 8)
+                    idRow.padding(.top, 8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: CoverRulesV161.textReserve(ringDiameter: ring), height: 1).accessibilityHidden(true)   // 輪の 席
             }
-            if !model.stats.isEmpty { statsRow.padding(.top, 16) }
-            if !model.tags.isEmpty { tagRow.padding(.top, 14) }
+            if !model.stats.isEmpty { statsRow.padding(.top, 20) }
+            if !model.tags.isEmpty { tagRow.padding(.top, 16) }
         }
         .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: CoverRulesV161.blockMinHeight(ringDiameter: ring), alignment: .topLeading)
     }
@@ -107,15 +102,16 @@ struct ProfileCoverHeadV161: View {
         }
     }
     private var handleText: some View {
-        Text("@\(model.handle)").font(LTFont.stamp(12.5)).foregroundStyle(.white.opacity(0.86)).lineLimit(1).truncationMode(.middle)
+        // 段階100:@ID は ゴシックの 14(Space Mono は プロフィールから 消す ・ v132)
+        Text("@\(model.handle)").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white.opacity(0.88)).lineLimit(1).truncationMode(.middle)
     }
     /// dot = @ID と 同じ 行の 時 だけ 間に 点(2行目に 回した 時は 点なし)
     @ViewBuilder private func sinceText(dot: Bool) -> some View {
         if let since = model.since {
             HStack(spacing: 8) {
-                if dot { Circle().fill(LTColor.ink2).frame(width: 3, height: 3) }      // F-E-08:頭の ライムは 押せる えんぴつ だけ
-                // F-Z-03:12pt 未満に 縮めない
-                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                if dot { Circle().fill(LTColor.ink3).frame(width: 3, height: 3) }      // F-E-08:頭の ライムは 押せる えんぴつ だけ
+                // F-Z-03:12pt 未満に 縮めない ・ 段階100:@ID と 同じ 高さの 13
+                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
                     .accessibilityIdentifier("profileSince")
             }
         }
@@ -123,11 +119,12 @@ struct ProfileCoverHeadV161: View {
 
     private var nameRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(model.name).font(LTFont.ui(44, weight: .heavy)).tracking(-44 * 0.025).lineSpacing(0)
-                .foregroundStyle(.white).shadow(color: .black.opacity(0.45), radius: 15, y: 2)
-                .lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+            // 段階100:名前は 見出しの セリフ(英字 Instrument Serif ・ 日本語 Later Mincho)。太字に しない
+            Text(model.name).font(LTFont.serif(CoverRulesV161.nameSize)).tracking(-CoverRulesV161.nameSize * 0.01).lineSpacing(0)
+                .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 12, y: 2)
+                .lineLimit(1).minimumScaleFactor(26.0 / CoverRulesV161.nameSize)
             if !model.nameEmoji.isEmpty {
-                Text(model.nameEmoji).font(LTFont.fixed(44 * 0.6)).rotationEffect(.degrees(10)).offset(y: -44 * 0.6 * 0.55)
+                Text(model.nameEmoji).font(LTFont.fixed(CoverRulesV161.nameSize * 0.5)).rotationEffect(.degrees(10)).offset(y: -CoverRulesV161.nameSize * 0.5 * 0.55)
                     .shadow(color: .black.opacity(0.5), radius: 3, y: 3).layoutPriority(1).accessibilityHidden(true)
             }
         }
@@ -136,28 +133,26 @@ struct ProfileCoverHeadV161: View {
     }
 
     private var statsRow: some View {
-        HStack(alignment: .top, spacing: 28) {
-            ForEach(Array(model.stats.enumerated()), id: \.offset) { _, s in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 1) {
-                        Text(s.value).font(LTFont.display(34)).foregroundStyle(.white)
-                        if let u = s.unit { Text(u).font(LTFont.display(34 * 0.55)).foregroundStyle(LTColor.ink2) }
+        // 段階100:数字は 名前と 同じ セリフ(大きな 数字)・ ラベルは 12 の ゴシック。間は 細い 縦線で 区切る(箱は 出さない)
+        HStack(alignment: .center, spacing: 0) {
+            ForEach(Array(model.stats.enumerated()), id: \.offset) { i, s in
+                if i > 0 { Rectangle().fill(LTColor.hairline2).frame(width: 1, height: 28).padding(.horizontal, 20).accessibilityHidden(true) }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(s.value).font(LTFont.serif(30)).foregroundStyle(.white).monospacedDigit()
+                        if let u = s.unit { Text(u).font(LTFont.serif(18)).foregroundStyle(LTColor.ink2) }
                     }
-                    Text(s.label).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)   // F-Z-03:12pt 以上 ・ 段階57:日本語
+                    Text(s.label).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)   // F-Z-03:12pt 以上 ・ 段階57:日本語
                 }
+                .accessibilityElement(children: .combine)
             }
         }
     }
 
     private var tagRow: some View {
-        HStack(spacing: 6) {
-            ForEach(Array(model.tags.prefix(3).enumerated()), id: \.offset) { _, t in
-                HStack(spacing: 2) { Text("#").foregroundStyle(TagHashColor.display); Text(t).foregroundStyle(.white) }     // F-C-11:見るだけの # は スタンプの 色
-                    .font(LTFont.ui(13, weight: .bold)).lineLimit(1)
-                    .padding(.leading, 10).padding(.trailing, 12).frame(height: 28)
-                    .background(Color.white.opacity(0.09), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.16)))
-            }
+        // 段階100:フィードと 同じ 白い タグ(箱 ・ 色 なし ・ 段階97 の FeedTagV97)
+        HStack(spacing: 14) {
+            ForEach(Array(model.tags.prefix(3).enumerated()), id: \.offset) { _, t in FeedTagV97(text: t) }
         }
     }
 
@@ -274,7 +269,7 @@ struct AvatarRingV161: View {
                 Circle().fill(CoverGlassV161Plate.fill)
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.14)))
                     .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
-                    .shadow(color: .black.opacity(0.9), radius: 22, y: 20)
+                    .shadow(color: .black.opacity(0.55), radius: 18, y: 12)      // 段階100:影を 軽く(名前と 輪が きそわない)
                 // 相手が きのう のせた:ライムの 光(ぼかし 20・45%)
                 if model.ring == .new {
                     Circle().fill(LTColor.lime.opacity(0.45)).frame(width: d, height: d).blur(radius: 10)
