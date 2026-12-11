@@ -51,7 +51,7 @@ struct Stage20PolishTests {
         #expect(abs(img.size.width - 90) < 1)
         #expect(abs(img.size.height - 120) < 1)
         #expect(LTCopy.emptySlotA11y(n: "2") == "2枚目。空いています")
-        #expect(LTCopy.emptyPinnedLine == "のせた写真から、3枚まで")
+        #expect(LTCopy.emptyPinnedLine == "投稿した写真から、3枚まで")
     }
 
     @Test("今日の フィルム ・ Pinned ・ お知らせは 共通の 部品を 使う")

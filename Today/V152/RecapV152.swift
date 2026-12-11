@@ -321,7 +321,7 @@ struct RecapV152View: View {
             Spacer()
             HStack(spacing: 10) {
                 Button { LTHaptics.tap(); shareImage = renderCard() } label: {
-                    Label("ストーリーにのせる", systemImage: "square.and.arrow.up").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                    Label(LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                 }.buttonStyle(PressShrinkStyle())
                 Button { save() } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous)) }
                     .buttonStyle(PressShrinkStyle()).accessibilityLabel("画像を保存")

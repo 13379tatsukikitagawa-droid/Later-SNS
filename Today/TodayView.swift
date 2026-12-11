@@ -492,7 +492,7 @@ struct TodayView: View {
                 VStack {
                     Spacer()
                     HStack(spacing: 12) {
-                        Label("のせた", systemImage: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                        Label("投稿した", systemImage: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
                         Rectangle().fill(Color.white.opacity(0.25)).frame(width: 1, height: 18)
                         Button { LTHaptics.play(.tap); postedBand = nil; shareCardRequest = band } label: {
                             HStack(spacing: 4) { Text("ストーリーにも"); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)) }

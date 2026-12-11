@@ -414,19 +414,74 @@ struct MyTeaserV175: Codable, Equatable {
     }
 }
 
-/// ストーリーの 1枚(予告)。本物の 写真は 使わない。のこり時間は 分ごと
+/// ストーリーの 1枚(予告)。本物の 写真は 使わない。のこり時間は 分ごと。
+/// 段階96:ストーリーの 枠いっぱい(ほかの ストーリーと 同じ 大きさ ・ 下に 黒い 帯を のこさない)。
+/// 上の バーの 下から:撮った 日 → プリント → ひらくのは 9:00 → 「あと11時間38分」(まんなか)→ タグ。たての 余りは 上下に 同じだけ
 struct TeaserStoryCardV175: View {
     let teaser: TeaserV175
+    /// 上の バー(進みの 線 ・ 名前)の 下の あき
+    static let topInset: CGFloat = 92
+
     var body: some View {
         LTEveryMinute { minute in
-            TeaserCardV152(kind: teaser.kind, stamp: HomeV134Rules.stamp(teaser.takenAt), day: TeaserRulesV175.dayLabel(teaser.takenAt), tags: teaser.tags,
-                           latent: teaser.latent, handle: "", remaining: TeaserStoreV152.remaining(until: teaser.opensAt, now: minute),
-                           plate: teaser.plate.map { PostV134.lockedImage(id: "teaser-\(teaser.id)", $0) }, showsBrand: false)
+            GeometryReader { g in
+                let k = TeaserStoryLayoutS96.scale(width: g.size.width, height: g.size.height - Self.topInset)
+                let sealed = teaser.kind == .sealed
+                ZStack {
+                    Rectangle().fill(sealed ? LTColor.bg : LTColor.lime)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: Self.topInset)
+                        Text(LTCopy.s54TeaserShotDay(day: TeaserRulesV175.dayLabel(teaser.takenAt))).font(LTFont.ui(13, weight: .heavy)).tracking(0.5)
+                            .foregroundStyle(sealed ? LTColor.ink2 : LTColor.limeInk.opacity(0.7))
+                        print(width: 220 * k).padding(.top, 18 * k)
+                        if sealed {
+                            Text(LTCopy.s54TeaserOpens).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24 * k)
+                            Text("9:00").font(LTFont.display(84 * k)).foregroundStyle(.linearGradient(colors: [LTColor.ink, LTColor.ink2], startPoint: .top, endPoint: .bottom))
+                        } else {
+                            Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .black)).foregroundStyle(LTColor.limeInk).padding(.top, 26 * k)
+                            Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 8)
+                        }
+                        Text(LTCopy.s96TeaserLeft(time: TeaserStoreV152.remaining(until: teaser.opensAt, now: minute)))
+                            .font(LTFont.ui(15, weight: .heavy)).monospacedDigit().foregroundStyle(sealed ? LTColor.ink : LTColor.limeInk)
+                            .padding(.horizontal, 16).frame(height: 34)
+                            .background(sealed ? LTColor.surface3 : LTColor.limeInk.opacity(0.08), in: Capsule())
+                            .padding(.top, 14 * k)
+                            .accessibilityIdentifier("story.teaserLeft")
+                        if !teaser.tags.isEmpty {
+                            Text(teaser.tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(15, weight: .heavy))
+                                .foregroundStyle(sealed ? .white : LTColor.limeInk).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14 * k)
+                        }
+                        Spacer(minLength: 24)
+                    }
+                    .padding(.horizontal, 24)
+                }
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
-        .padding(.horizontal, 28)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LTCopy.s95StoryTeaserA11y(name: teaser.isMine ? LTCopy.s95StoryMe : teaser.name))
+    }
+
+    /// プリント(白い 紙 ・ 乳白の 面に 気配 / ぼかし ・ 下に 日付)。本物の 写真は 使わない
+    private func print(width w: CGFloat) -> some View {
+        let plate = teaser.plate.map { PostV134.lockedImage(id: "teaser-\(teaser.id)", $0) }
+        return ZStack(alignment: .bottomTrailing) {
+            RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame)
+            RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    if let plate { Image(uiImage: plate).resizable().scaledToFill().opacity(0.22).clipShape(RoundedRectangle(cornerRadius: 3)) }
+                    else if let latent = teaser.latent { LatentTintV152(grid: latent).blur(radius: 14).opacity(0.22).clipShape(RoundedRectangle(cornerRadius: 3)) }
+                }
+                .padding(.init(top: w * 0.047, leading: w * 0.047, bottom: w * 0.2, trailing: w * 0.047))
+            if teaser.kind == .sealed { DateStamp(text: HomeV134Rules.stamp(teaser.takenAt), size: 10, onPaper: true).padding(w * 0.047) }
+        }
+        .frame(width: w, height: w * 1.33)
+        .shadow(color: LTColor.bg.opacity(0.35), radius: 14, y: 8)
+    }
+}
+
+/// 段階96:予告の ストーリーの 大きさ。基準は 幅 360 ・ 高さ 560(上の バーを のぞく)。せまい 方に あわせて 0.7〜1.2
+enum TeaserStoryLayoutS96 {
+    static func scale(width: CGFloat, height: CGFloat) -> CGFloat {
+        max(0.7, min(1.2, width / 360, height / 560))
     }
 }

@@ -40,7 +40,7 @@ struct Stage91FriendNotificationTests {
         #expect(i.conversationIdentifier == "trip.x")
         #expect(i.sender?.displayName == "あおい" && i.sender?.image != nil)
         #expect(i.content == "ついた!")
-        let one = FriendNotificationContent.intent(info: .init(kind: "post", sender: info.sender, conversationID: "p.U1", groupName: nil), title: "", body: "写真をのせました", avatar: nil)
+        let one = FriendNotificationContent.intent(info: .init(kind: "post", sender: info.sender, conversationID: "p.U1", groupName: nil), title: "", body: "写真を投稿しました", avatar: nil)
         #expect(one.speakableGroupName == nil && (one.recipients ?? []).isEmpty)
     }
 

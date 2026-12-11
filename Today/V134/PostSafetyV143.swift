@@ -29,7 +29,7 @@ extension HomeV134Rules {
     static func feedCaption(postedNames: [String]) -> String {
         let names = postedNames.map { $0.isEmpty ? String(localized: "友だち") : $0 }
         guard !names.isEmpty else { return "" }
-        return names.prefix(2).joined(separator: "、") + (names.count > 2 ? LTCopy.s55FeedCaptionMore : "") + String(localized: "がのせた")
+        return names.prefix(2).joined(separator: "、") + (names.count > 2 ? LTCopy.s55FeedCaptionMore : "") + String(localized: "が投稿した")
     }
 
     /// 投稿の 一番 下の 文

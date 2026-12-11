@@ -175,23 +175,26 @@ struct MyYesterdayViewerV143: View {
         return StoryPlaybackV134.spokenValue(index: index, captured: c.captured, opened: c.posted, note: c.posted ? nil : String(localized: "自分だけ"))
     }
 
+    /// 段階96:状態の 1行(✓ 友だちのHomeに出ています / 🔒 自分だけ。友だちには見えません)。ひらいた 画面と 同じ 部品
     private var caption: some View {
-        Text(current?.posted == true ? LTCopy.s54YesterdayPosted(friend: LTCopy.wordFriend) : LTCopy.s54YesterdayPrivate(friend: LTCopy.wordFriend))      // 段階54:「Friend」→「友だち」
-            .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            .frame(maxWidth: .infinity)
+        let posted = current?.posted == true
+        return PostStatusLineS96(text: posted ? LTCopy.s54YesterdayPosted(friend: LTCopy.wordFriend) : LTCopy.s54YesterdayPrivate(friend: LTCopy.wordFriend),
+                                 systemImage: posted ? "checkmark.circle.fill" : PostChoiceRulesS96.privateIcon, tint: posted ? LTColor.lime : LTColor.ink2)
+            .accessibilityIdentifier("myyesterday.status")
     }
 
-    /// 段階56:下は 主ボタン 1つ(+ のせた 写真は ストーリー)。消す は 右上の「…」
+    /// 段階96:投稿した 1枚 = ふちの カプセル「投稿をやめる」+ 丸い ストーリー(同じ 高さ 62)・ 自分だけ = ライムの「投稿する」1つ。消す は 右上の「…」
     private var actions: some View {
         HStack(spacing: 10) {
             if current?.posted == true {
-                PrimaryButton(title: String(localized: "のせるのをやめる"), kind: .gray, haptic: nil) { unpostCurrent() }      // 振動は unpost の 中で 1回
-                LTCircleButton(systemImage: "square.and.arrow.up", label: String(localized: "ストーリー"), size: 56) { if let c = current { task?.cancel(); onStory(c) } }
+                PostQuietButtonS96(title: LTCopy.s96PostStop, systemImage: PostChoiceRulesS96.stopIcon, look: .capsule) { unpostCurrent() }   // 振動は unpost の 中で 1回
+                    .accessibilityIdentifier("myyesterday.unpost")
+                LTCircleButton(systemImage: "square.and.arrow.up", label: LTCopy.s59ShareTitle, size: PostChoiceRulesS96.height) { if let c = current { task?.cancel(); onStory(c) } }
             } else {
-                PrimaryButton(title: String(localized: "のせる"), haptic: nil) { postCurrent() }                                 // 振動は post の 中で 1回(.success)
+                PostButtonS96 { postCurrent() }                                     // 振動は post の 中で 1回(.success)
             }
         }
-        .frame(minHeight: 56)
+        .frame(minHeight: PostChoiceRulesS96.height)
     }
 
     // MARK: 操作(今の YesterdayPostStore を 使う)
@@ -200,7 +203,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current else { return }
         YesterdayPostStore.unpost(ownCopies(at: c.id), context: context)
         LTHaptics.play(.tap)
-        onToast(String(localized: "\(LTCopy.wordFriend)のHomeから外しました"))
+        onToast(LTCopy.s96PostRemoved(friend: LTCopy.wordFriend))
         reload()
     }
 
@@ -208,7 +211,7 @@ struct MyYesterdayViewerV143: View {
         guard let c = current, let user else { return }
         YesterdayPostStore.post(ownCopies(at: c.id), user: user, context: context)
         LTHaptics.play(.success)
-        onToast(String(localized: "\(LTCopy.wordFriend)のHomeにのせました"))
+        onToast(LTCopy.s96PostDone(friend: LTCopy.wordFriend))
         reload()
     }
 

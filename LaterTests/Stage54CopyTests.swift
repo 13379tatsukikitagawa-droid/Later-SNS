@@ -69,9 +69,9 @@ struct Stage54CopyTests {
         }
         // 友だちの 写真は のせた 時から(見る 人が 撮ったかは 見ない ・ サーバーの /feed は 友だちに なった 時から 今日 のせた 分を 返す)。
         // だから「のせた」を 言う 文に「あした」を 付けない(友だちに なった 直後の 1行も)
-        #expect(LTCopy.joinedLine(name: "ゆい") == "ゆいの写真は、のせた時から見られる")
-        #expect(LTCopy.s54RuleFriend.contains("のせた時から"))
-        for (k, v) in LTCopy.table where v.contains("のせた") {
+        #expect(LTCopy.joinedLine(name: "ゆい") == "ゆいの写真は、投稿した時から見られる")
+        #expect(LTCopy.s54RuleFriend.contains("投稿した時から"))
+        for (k, v) in LTCopy.table where v.contains("投稿した") {
             #expect(!v.contains("あした") && !v.contains("9:00から"), "\(k): \(v)")
         }
         // 外へ 送る 文(共有の 文 ・ ストーリーの 画像)も「9:00に いっしょに ひらく / 見る」と 言わない
@@ -188,7 +188,7 @@ struct Stage54CopyTests {
             let code = t.split(separator: "\n").map(String.init).filter { !Stage03aSource.isCommentLine($0) }.map(Stage03aSource.codePart).joined(separator: "\n")
             #expect(!code.contains("9:00にひらいた") && !code.contains("9:00にひらき"), "\(p)")
         }
-        #expect(LTCopy.s54WidgetYesterdayLine == "きのうの写真" && LTCopy.s54WidgetYesterdayDesc == "友だちがのせた、きのうの写真")
+        #expect(LTCopy.s54WidgetYesterdayLine == "きのうの写真" && LTCopy.s54WidgetYesterdayDesc == "友だちが投稿した、きのうの写真")
         #expect(WidgetCopy.text(.tomorrow) == LTCopy.filmSubShot && WidgetCopy.text(.beforeNine) == LTCopy.notYetDevelop)
     }
 

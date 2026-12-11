@@ -74,7 +74,7 @@ struct Stage86LockedCardTests {
         post.locked = [ph]
         #expect(LTCopy.s86LockedA11y(name: "ようこ") == "ようこの投稿。まだひらいていない")
         #expect(LockedPostV86.spokenValue(ph, post: post) == "目黒区。#朝。Lemon — 米津玄師。ようこが撮るとひらく")
-        #expect(LTCopy.s86LockedToast(name: "ようこ") == "ようこが今日撮って、のせるとひらく")
+        #expect(LTCopy.s86LockedToast(name: "ようこ") == "ようこが今日撮って、投稿するとひらく")
     }
 
     @Test("ぼかしの 絵は 1回 だけ 作る(同じ id は キャッシュ)")

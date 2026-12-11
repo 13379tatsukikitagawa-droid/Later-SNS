@@ -225,11 +225,11 @@ final class LayoutFitUITests: XCTestCase {
     /// 段階56 の レビュー:24:00 の きまりは まだ 見て いない 時 だけ、ひらいた あとの 下の 段に 出る
     func testRevealPostRuleOnlyUntilSeen() throws {
         let first = launch(["-debugRoute", "reveal0", "-reveal.postRuleSeen.s56", "NO"])
-        XCTAssertTrue(first.buttons["のせる"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(first.buttons["投稿する"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(first.descendants(matching: .any)["reveal.postRule"].waitForExistence(timeout: 3), "はじめての 時に 24:00 の きまりが 出ない")
         first.terminate()
         let again = launch(["-debugRoute", "reveal0", "-reveal.postRuleSeen.s56", "YES"])
-        XCTAssertTrue(again.buttons["のせる"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(again.buttons["投稿する"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)
         XCTAssertFalse(again.descendants(matching: .any)["reveal.postRule"].exists, "見た あとも 24:00 の きまりが 出る")
     }

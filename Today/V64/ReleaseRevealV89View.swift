@@ -4,7 +4,7 @@ import SwiftUI
 // v134 Phase 3:ひらく(撮った あと = きのうの 写真が ひらく)。見本 screens/34〜36。
 // 上から 光(弱め)。「YESTERDAY ・ 11.25 ・ 17:12」+「17時間20分待った」(段階20 F-B-18。「1 / 3」は 写真の 下の 小さな 字)。チェキ(白い 枠 ・ 下が 広い ・ 角丸 6)の 中で、
 // 写真が ミルク色から 現像される(`filmDevelop`)。何もしなくても 9秒で ひらき、写真を おさえている 間は 1.4秒の 速さ。
-// ひらいたら 触感「トトトン」→ 下から「あと2枚は、今日撮るたびにひらきます」+ ライム「のせる」/ グレー「自分だけ」。
+// ひらいたら 触感「トトトン」→ 下から「あと2枚は、今日撮るたびにひらきます」+ ライム「投稿する」/ しずかな「自分だけにする」(段階96)。
 // 段階56:下の 段は「のせる / 自分だけ」+ 1行 だけ(消す は 右上の「…」・ 24:00 の きまりは はじめての 1回 ・ のこりの 枚数は 写真の 下)。紙の 上の 日付は paperInk2。
 // どの 写真が ひらくか ・ いくつ ひらくかは 今までの まま(呼ぶ 側が 決める)。結果は .posted(のせる)/ .skipped(自分だけ)/ .later(下へ 払う)。
 
@@ -16,7 +16,7 @@ struct ReleaseRevealV89View: View {
     var time: String
     var place: String?
     var playsReveal: Bool
-    /// F-B-07:友だちが 0人。「のせる」の 下に「見せたい人を招待する」(Home の 招待の シート ・ 写真は 出さない)と、見られる 期間の 1行
+    /// F-B-07:友だちが 0人。「投稿する」の 上に「見せたい人を招待する」(Home の 招待の シート ・ 写真は 出さない)と、見られる 期間の 1行
     var noFriends = false
     /// 段階20(F-B-18):撮った 時刻。ある 時は 上に「17時間20分待った」(Home の 札と 同じ 部品 WaitedBadgeV171)
     var captured: Date? = nil
@@ -178,33 +178,36 @@ struct ReleaseRevealV89View: View {
     /// 段階56:ひらいた あとの 1行(のこりの 枚数)。ヒントと 同じ 場所
     private var restLine: String { count - ordinal > 0 ? LTCopy.s54RevealRest(n: "\(count - ordinal)") : LTCopy.s54RevealAllDone }
 
-    /// 段階56:下の 段は「のせる / 自分だけ」+ 1行 だけ。消す は 右上の「…」・ 24:00 の きまりは はじめて ひらいた 時 だけ。
-    /// 友だち 0人の 時は 1行の かわりに 字の ボタン「見せたい人を招待する」(1行の 説明は 読み上げの ヒント)
+    /// 段階96:下の 段 = 上に 1行(投稿すると… / 友だち 0人は「見せたい人を招待する」の 行)→ ライムの「投稿する」→ しずかな「自分だけにする」。
+    /// 2つを 横に 2:1 で ならべず、たてに 主 → 2番目(PostChoiceS96 の 部品)。消す は 右上の「…」・ 24:00 の きまりは はじめて ひらいた 時 だけ
     private var bottom: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                PrimaryButton(title: String(localized: "のせる"), haptic: nil) { publish(true) }                       // 振動は publish の 中で 1回(.posted)
-                PrimaryButton(title: String(localized: "自分だけ"), kind: .gray, haptic: nil) { publish(false) }
-                    .frame(width: 130)
-            }
-            // 段階56:「のせると…」は いつも(友だちが いる 時)・ 24:00 の きまりは はじめて ひらいた 時 だけ 下に そえる
-            if !noFriends {
-                Text("のせると、\(LTCopy.wordFriend)のHomeに出ます").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+        VStack(spacing: 10) {
+            if noFriends {
+                // F-B-07:Home の 招待の シート(写真は 出さない)。1行の 説明は 読み上げの ヒント
+                Button { NotificationCenter.default.post(name: .openInviteCardV171, object: nil) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "person.badge.plus").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink).accessibilityHidden(true)
+                        Text(LTCopy.revealNoFriendsInvite).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.lt(.button))
+                .accessibilityHint(LTCopy.revealNoFriendsLine)
+                .accessibilityIdentifier("reveal.invite")
+            } else {
+                PostStatusLineS96(text: LTCopy.s96PostHint(friend: LTCopy.wordFriend), systemImage: "person.2.fill")
             }
             if showsPostRule {
                 Text(LTCopy.s56RevealPostRule).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("reveal.postRule")
             }
-            if noFriends {
-                // F-B-07:Home の 招待の シート(写真は 出さない)。主ボタンの 下の 字の ボタン
-                Button { NotificationCenter.default.post(name: .openInviteCardV171, object: nil) } label: {
-                    Text(LTCopy.revealNoFriendsInvite).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                        .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.lt(.button))
-                .accessibilityHint(LTCopy.revealNoFriendsLine)
+            VStack(spacing: 4) {
+                PostButtonS96 { publish(true) }                                    // 振動は publish の 中で 1回(.posted)
+                PostQuietButtonS96(title: LTCopy.s96PostPrivate, systemImage: PostChoiceRulesS96.privateIcon) { publish(false) }
+                    .accessibilityIdentifier("reveal.private")
             }
+            .padding(.top, 2)
         }
         .confirmationDialog(LTCopy.s56More, isPresented: $confirmDelete, titleVisibility: .hidden) {
             Button(LTCopy.s56RevealDelete, role: .destructive) { DispatchQueue.main.async { confirmDeleteFinal = true } }

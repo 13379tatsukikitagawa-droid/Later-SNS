@@ -12,7 +12,7 @@ enum HelpRulesV143 {
     /// よくある 質問(開くと 答え)。報告の 扱いの 「何時間以内」は まだ 決まって いない ので 書かない
     static let faq: [Item] = [
         .init(id: 0, q: String(localized: "どうして、すぐに見られないの?"), a: LTCopy.faqWaitA),     // 段階7(F-Z-06):撮るとひらく ・ 24:00の 決まり
-        .init(id: 1, q: String(localized: "のせた写真を消したい"), a: String(localized: "プロフィールのカレンダーで日をひらいて消せます。友だちがいる時は、Homeの「あなたのきのう」からも消せます。")),
+        .init(id: 1, q: String(localized: "投稿した写真を消したい"), a: String(localized: "プロフィールのカレンダーで日をひらいて消せます。友だちがいる時は、Homeの「あなたのきのう」からも消せます。")),
         .init(id: 2, q: String(localized: "Tripに、あとから人を追加したい"), a: String(localized: "Tripの右上のQRを見せるか、「追加」からリンクを送ります。QRは、Tripごとにちがいます。")),
         .init(id: 3, q: String(localized: "いやな写真やメッセージがある"), a: String(localized: "投稿の「…」から報告できます。Lattagのチームが確認します。ブロックすると、おたがいの写真が見えなくなります。")),
     ]

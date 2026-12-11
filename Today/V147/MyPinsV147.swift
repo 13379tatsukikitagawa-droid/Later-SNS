@@ -106,7 +106,7 @@ struct MyPinsSectionV147: View {
                     Text(PinFormatV147.day(p.takenAt)).font(LTFont.stamp(12)).foregroundStyle(LTColor.ink)
                     Text(p.tags.map { "#" + $0 }.joined(separator: " ")).foregroundStyle(LTColor.ink2)
                 } else {
-                    Text("のせた写真から、えらべます").foregroundStyle(LTColor.ink2)
+                    Text("投稿した写真から、えらべます").foregroundStyle(LTColor.ink2)
                 }
             }
             .font(LTFont.ui(13, weight: .bold))
@@ -143,7 +143,7 @@ struct PinPickerSheetV147: View {
                 Spacer()
                 CloseGlassButtonV147 { dismiss() }
             }
-            Label("のせた写真から3枚まで。友だちだけに見えます", systemImage: "lock")
+            Label("投稿した写真から3枚まで。友だちだけに見えます", systemImage: "lock")
                 .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.bottom, 14)
             LazyVGrid(columns: cols, spacing: 6) {
                 ForEach(pinned + posted.filter { !pinned.contains($0) }) { p in

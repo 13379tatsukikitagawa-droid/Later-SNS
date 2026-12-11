@@ -263,6 +263,18 @@ final class ChatKitUITests: XCTestCase {
         XCTAssertFalse(element(app, "chat.focus").exists, "スクロールの つもりが 重ねが ひらいた")
         XCTAssertTrue(!bubble.exists || bubble.frame.minY > before + 40, "吹き出しの 上から スクロール できない:\(before) → \(bubble.frame.minY)")
     }
+
+    /// 段階96:チャットの 一覧で 名前を 押すと チャット(プロフィールへ 飛ばない)・ 行は 44pt 以上
+    func testChatListNameOpensChat() throws {
+        let app = launch("chats")
+        let row = element(app, "chats.row")
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "チャットの 行が ない")
+        assertTap(row, "チャットの 行")
+        // 名前の あたり(行の 左から 1/4 ・ 上 1/3)を 押す
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)).tap()
+        XCTAssertTrue(element(app, "chat.header").waitForExistence(timeout: 10), "名前を 押しても チャットが ひらかない")
+        XCTAssertFalse(element(app, "profile.cover").exists, "プロフィールが ひらいた")
+    }
 }
 
 private extension Data {

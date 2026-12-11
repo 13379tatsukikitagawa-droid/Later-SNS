@@ -91,7 +91,7 @@ struct Stage55HomeTests {
 
     @Test("「きのう」の 横:3人目からは「など」(名前に 読める「ほか」を やめた ・ 数は 出さない)")
     func feedCaption() {
-        #expect(HomeV134Rules.feedCaption(postedNames: ["れな", "あや", "そら"]) == "れな、あやなどがのせた")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["れな", "あや", "そら"]) == "れな、あやなどが投稿した")
         #expect(!HomeV134Rules.feedCaption(postedNames: ["れな", "あや", "そら"]).contains("ほか"))
     }
 

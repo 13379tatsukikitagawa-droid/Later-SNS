@@ -14,7 +14,7 @@ enum ChatListRulesS87 {
         /// 最後の 1行(話して いない 人は nil)
         var preview: String? = nil
         var lastAt: String? = nil
-        /// 相互の 友だち(サーバーの 一覧に いる)。でなければ 押すと プロフィール
+        /// 相互の 友だち(サーバーの 一覧に いる)。段階96:押すと どちらでも チャット(友だちで なければ サーバーが 404 ・ 画面で 知らせる)
         var isFriend = true
     }
 
@@ -34,6 +34,14 @@ enum ChatListRulesS87 {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         out += rest.map { Row(id: $0.uid, name: $0.name.isEmpty ? LTCopy.wordFriend : $0.name, handle: $0.handle, avatarUrl: $0.avatarUrl) }
         return out
+    }
+
+    /// 段階96:行(名前 ・ 2行目 ・ 右の >)を 押した 先。いつも その 人との チャット(プロフィールは 顔 だけ)。
+    /// 友だち一覧が まだ 読めて いない ・ 手元で 友だちと わからない 時も チャットを ひらく(前は プロフィールへ 飛んで いた)
+    enum Tap: Equatable { case chat, off, none }
+    static func tap(_ r: Row, dmEnabled: Bool, selfID: String?) -> Tap {
+        guard !r.id.isEmpty, r.id != selfID else { return .none }
+        return dmEnabled ? .chat : .off
     }
 
     /// 行の 2行目(話した 人 = 最後の 1行 ・ まだの 人 =「タップしてチャット」)
@@ -180,10 +188,12 @@ struct ChatListS87View: View {
     // MARK: 動き
 
     private func open(_ r: ChatListRulesS87.Row) {
-        guard DirectMessages.isEnabled || injected else { flash(LTCopy.s87ChatOff); return }
-        let ok = injected || DirectMessages.canChat(with: r.id, isFriend: r.isFriend || DirectMessages.isMutualFriend(r.id))
-        guard ok else { openProfile(r); return }                               // 友だちで なくなった 人は プロフィール(サーバーも 404)
-        chatWith = Target(id: r.id, name: r.name, handle: r.handle, avatar: avatars[r.id])
+        // 段階96:行は いつも チャット(名前を 押して プロフィールへ 飛ばない)。友だちで なくなった 人は チャットの 画面で サーバーの 404 を 知らせる
+        switch ChatListRulesS87.tap(r, dmEnabled: DirectMessages.isEnabled || injected, selfID: injected ? nil : DirectMessages.selfID) {
+        case .chat: chatWith = Target(id: r.id, name: r.name, handle: r.handle, avatar: avatars[r.id])
+        case .off: flash(LTCopy.s87ChatOff)
+        case .none: break
+        }
     }
 
     private func openProfile(_ r: ChatListRulesS87.Row) {

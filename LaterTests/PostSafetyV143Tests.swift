@@ -6,9 +6,9 @@ struct PostSafetyV143Tests {
     /// F-B-01(決まり3):人数も「まだ」の 人も 出さない。名前を 2人まで、3人目からは「など」(段階55)
     @Test func feedCaptionShowsNamesNotCounts() {
         #expect(HomeV134Rules.feedCaption(postedNames: []) == "")
-        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ"]) == "ようこがのせた")
-        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん"]) == "ようこ、けんがのせた")
-        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん", "みき", "さら"]) == "ようこ、けんなどがのせた")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ"]) == "ようこが投稿した")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん"]) == "ようこ、けんが投稿した")
+        #expect(HomeV134Rules.feedCaption(postedNames: ["ようこ", "けん", "みき", "さら"]) == "ようこ、けんなどが投稿した")
         for n in 0...6 {
             let c = HomeV134Rules.feedCaption(postedNames: Array(repeating: "a", count: n))
             #expect(!c.contains("人") && !c.contains("まだ") && !c.contains(where: \.isNumber))

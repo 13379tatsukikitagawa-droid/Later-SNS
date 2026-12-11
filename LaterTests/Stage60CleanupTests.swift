@@ -70,7 +70,7 @@ struct Stage60CleanupTests {
 
     /// ボタンの 言葉は ひらいた 画面(ReleaseRevealV89View)と 同じ
     @Test func 解禁の_ボタンは_のせる_と_自分だけ() {
-        #expect(LTCopy.s60UnlockPost == "のせる")
+        #expect(LTCopy.s60UnlockPost == "投稿する")
         #expect(LTCopy.s60UnlockKeep == "自分だけ")
         #expect(LTCopy.s60UnlockCount(n: "3") == "きのう・1/3")
         for t in [LTCopy.s60UnlockShake, LTCopy.s60UnlockKeepShaking, LTCopy.s60JoinInvitation] {

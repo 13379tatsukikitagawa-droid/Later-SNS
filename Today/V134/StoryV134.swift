@@ -32,6 +32,7 @@ struct StoryV134View: View {
     @State private var menuOpen = false
     @State private var reporting: ReportSubjectS50?
     @State private var blockConfirm = false
+    @State private var stoppingTeaser = false              // 段階96:予告を やめる 送信中
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.ltToast) private var toast                // 閉じた あとの 1行(Home)
@@ -82,7 +83,9 @@ struct StoryV134View: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .offset(x: pageX)
                     .padding(.top, max(g.safeAreaInsets.top, 8))
-                    replyRow.padding(.horizontal, 14).padding(.bottom, max(g.safeAreaInsets.bottom, 10))
+                    // 段階96:下の 列が ない 時は あけない(板が 下の 安全な 所まで のびる)
+                    if hasBottomRow { replyRow.padding(.horizontal, 14) }
+                    Color.clear.frame(height: max(g.safeAreaInsets.bottom, 10) - 10).accessibilityHidden(true)
                 }
                 .ignoresSafeArea(edges: .top)
             }
@@ -188,8 +191,7 @@ struct StoryV134View: View {
             LTColor.surface2
             if onTeaser, let t = current.teaser {
                 // 段階95:予告(本物の 写真は 使わない ・ ぼかし ・ ひらくのは 9:00 ・ のこり時間)
-                Color.black
-                TeaserStoryCardV175(teaser: t).padding(.top, 70).padding(.bottom, 40)
+                TeaserStoryCardV175(teaser: t)          // 段階96:枠いっぱい(下に 黒い 帯を のこさない)
             } else if pending {
                 // 段階56:色の 板(グラデは もともと なめらか ・ 毎回 .blur を かけない)
                 LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom)
@@ -304,14 +306,36 @@ struct StoryV134View: View {
         return StoryPlaybackV134.spokenValue(name: name, index: photo, captured: shown?.captured, opened: shown?.opened ?? false)
     }
 
+    /// 段階96:自分の 予告 =「予告をやめる」・ 友だち =「返信」(相互の 友だち だけ)・ どちらでも ない 時は 下の 列を 出さない
+    private var ownTeaser: Bool { onTeaser && current.friendID.isEmpty }
+    private var hasBottomRow: Bool { ownTeaser || DirectMessages.canChat(with: current.friendID, isFriend: !current.followed) }
+
     private var replyRow: some View {
         Group {
-            if DirectMessages.canChat(with: current.friendID, isFriend: !current.followed) {        // 段階81:返信は DM(相互の 友だち だけ ・ フォロー中の 公開の 写真には 出さない ・ 出さない 時は 同じ 高さを あける)
+            if ownTeaser {
+                PostQuietButtonS96(title: LTCopy.s96TeaserStop, systemImage: "xmark", look: .capsule) { stopTeaser() }
+                    .disabled(stoppingTeaser).opacity(stoppingTeaser ? 0.6 : 1)
+                    .accessibilityIdentifier("story.teaserStop")
+            } else if DirectMessages.canChat(with: current.friendID, isFriend: !current.followed) {        // 段階81:返信は DM(相互の 友だち だけ ・ フォロー中の 公開の 写真には 出さない ・ 出さない 時は 同じ 高さを あける)
                 Button { LTHaptics.play(.tap); task?.cancel(); let p = current; onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onReply(p.friendID, p.name) } } label: {
                     HStack { Text("\(current.name)に返信").font(LTFont.ui(16)).foregroundStyle(LTColor.ink2); Spacer() }
                         .padding(.horizontal, 20).frame(height: 52).overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2))
                 }.buttonStyle(.lt(.button, haptic: nil)).accessibilityLabel("\(current.name)に返信")
-            } else { Color.clear.frame(height: 52) }
+            }
+        }
+    }
+
+    /// 段階96:自分の 予告を やめる(サーバーの DELETE /v1/teasers)。できたら とじて Home に 1行 ・ だめなら ストーリーの 上に 1行
+    private func stopTeaser() {
+        guard !stoppingTeaser else { return }
+        LTHaptics.tap(); task?.cancel(); stoppingTeaser = true
+        Task { @MainActor in
+            defer { stoppingTeaser = false }
+            if await TeaserPostStoreV175.shared.remove() {
+                LTHaptics.play(.success); close(); toast(LTCopy.s96TeaserStopped, kind: .success)
+            } else {
+                LTHaptics.play(.warning); storyToast.show(LTCopy.s95TeaserFailed, kind: .error); start()
+            }
         }
     }
 

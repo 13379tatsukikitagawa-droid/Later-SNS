@@ -35,6 +35,25 @@ struct Stage87ChatMemoriesTests {
         #expect(ChatListRulesS87.rows(friends: [], chats: []).isEmpty)
     }
 
+    @Test("段階96:行を 押すと いつも チャット(友だち一覧が まだ でも ・ プロフィールへ 飛ばない)・ 自分 ・ 空の ID は 何も しない ・ チャットが 切れて いれば 知らせ")
+    func rowTapOpensChat() throws {
+        let chats: [DirectMessageInbox.Conversation] = [.init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "だれか", preview: "やあ", from: "them")]
+        let noRoster = ChatListRulesS87.rows(friends: nil, chats: chats)[0]
+        #expect(noRoster.isFriend == false)
+        #expect(ChatListRulesS87.tap(noRoster, dmEnabled: true, selfID: "me") == .chat)
+        #expect(ChatListRulesS87.tap(ChatListRulesS87.rows(friends: friends, chats: [])[0], dmEnabled: true, selfID: "me") == .chat)
+        #expect(ChatListRulesS87.tap(noRoster, dmEnabled: false, selfID: "me") == .off)
+        #expect(ChatListRulesS87.tap(.init(id: "me", name: "me"), dmEnabled: true, selfID: "me") == .none)
+        #expect(ChatListRulesS87.tap(.init(id: "", name: "?"), dmEnabled: true, selfID: "me") == .none)
+        // 行の 大きな ボタンは open(チャット)・ 顔 だけ openProfile。open の 中から プロフィールへ 行かない
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let src = try String(contentsOf: root.appendingPathComponent("Today/V64/ChatListS87View.swift"), encoding: .utf8)
+        #expect(src.components(separatedBy: "Button { openProfile(r) }").count - 1 == 1)
+        #expect(src.components(separatedBy: "Button { open(r) }").count - 1 == 1)
+        let openBody = src.components(separatedBy: "private func open(_ r: ChatListRulesS87.Row) {").last?.components(separatedBy: "private func openProfile").first ?? ""
+        #expect(!openBody.contains("openProfile("))
+    }
+
     @Test("Memories の 月:新しい 順 ・ 記録が なければ 今月 だけ ・ 13か月 まで")
     func months() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!

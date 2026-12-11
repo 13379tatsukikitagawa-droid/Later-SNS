@@ -114,6 +114,71 @@ private struct LTPressLookBody: ViewModifier {
     }
 }
 
+// MARK: - 投稿の 決める 所(段階96)
+
+/// 段階96:ひらいた 画面 ・ 自分の きのうの ストーリーで 同じ 部品。
+/// 主 = ライムの カプセル「投稿する」(紙ひこうき ・ 高さ 62)。2番目 = しずかな 字の ボタン か ふちの カプセル(ライムに しない)。
+/// 上に 1行の 状態(✓ 出ています / 🔒 自分だけ / 投稿すると…)。ライムの 面は 主ボタン 1つ だけ(1かたまりに 1つ)
+enum PostChoiceRulesS96 {
+    /// 主ボタンの 高さ(hero と 同じ)・ 2番目の カプセルも 同じ 高さで ならべる
+    static let height: CGFloat = PrimaryButtonSize.hero.height
+    /// 字の ボタン(自分だけにする)の 押せる 高さ
+    static let textButtonHeight: CGFloat = 48
+    static let postIcon = "paperplane.fill"
+    static let privateIcon = "lock.fill"
+    static let stopIcon = "arrow.uturn.backward"
+}
+
+/// 主ボタン「投稿する」(ライムの カプセル ・ 紙ひこうき)。振動は 呼ぶ 側(投稿の 成功で 1回)
+struct PostButtonS96: View {
+    var title: String = LTCopy.s96PostCta
+    var action: () -> Void
+    var body: some View {
+        PrimaryButton(title: title, systemImage: PostChoiceRulesS96.postIcon, size: .hero, haptic: nil, action: action)
+            .accessibilityIdentifier("post.cta")
+    }
+}
+
+/// 2番目の ボタン(ライムに しない)。.text = アイコン + 字 だけ(主ボタンの 下)・ .capsule = ふちの カプセル(となりに 丸い ボタン)
+struct PostQuietButtonS96: View {
+    enum Look { case text, capsule }
+    let title: String
+    let systemImage: String
+    var look: Look = .text
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: systemImage).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true)
+                Text(title).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .font(LTFont.ui(look == .text ? 15 : 16, weight: .heavy))
+            .foregroundStyle(look == .text ? LTColor.ink2 : LTColor.ink)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: look == .capsule ? .infinity : nil, minHeight: look == .capsule ? PostChoiceRulesS96.height : PostChoiceRulesS96.textButtonHeight)
+            .background { if look == .capsule { Capsule().fill(Color.white.opacity(0.08)) } }
+            .overlay { if look == .capsule { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.lt(.button, haptic: nil))
+    }
+}
+
+/// 状態の 1行(✓ 友だちのHomeに出ています ・ 🔒 自分だけ ・ 投稿すると…)。字は ink2 ・ アイコン だけ 色
+struct PostStatusLineS96: View {
+    let text: String
+    let systemImage: String
+    var tint: Color = LTColor.ink2
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: systemImage).font(LTFont.fixed(12, weight: .bold)).foregroundStyle(tint).accessibilityHidden(true)
+            Text(text).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - 丸い ボタン(とじる ・ もどる ・ メニュー)
 
 /// 丸い アイコンの ボタン。見た目 size(既定 40)・ 押せる 所は 48 以上
