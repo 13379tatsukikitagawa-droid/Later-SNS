@@ -123,35 +123,20 @@ struct PostV134: View {
     private var store: PostSocialStoreV91 { PostSocialStoreV91.shared }
     private var seed: PostSocialStoreV91.Entry { .init(comments: photo.commentCount) }
     private var entry: PostSocialStoreV91.Entry { store.entry(photo.id, seed: seed) }
-    /// 段階70:「14:05に撮った · 渋谷」(どちらか 無ければ ある 方 だけ ・ 両方 無ければ nil)
-    private var shotLine: String? {
-        let place = photo.place ?? (post.place.isEmpty ? nil : post.place)
-        let parts = [photo.captured.map { String(localized: "\(HomeV134Rules.clock($0))に撮った") }, place].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
+    /// 段階97:「渋谷区 • 14:05に撮った」(BeReal の 順 ・ まだの カードと 同じ 1つ)
+    private var shotLine: String? { LockedPostV86.shotLine(photo, postPlace: post.place) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                LTAvatar(name: post.name, id: post.friendID, image: post.avatar, size: 36)    // 段階55:人の 丸は 1つの 部品
-                    .frame(width: 44, height: 44).opensProfile(post.friendID)           // v147 S5:アイコンを 押すと その 人の プロフィール
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
-                        Text(post.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                        if post.followed { FollowingTagS47() }                           // 段階47:友だちでは ない(フォロー中)
-                    }
-                    // 段階70:撮った 時刻の 横に 場所(写真ごと ・ 無ければ 投稿の 場所)
-                    if let line = shotLine {
-                        Text(line).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                    }
-                }.opensProfile(post.friendID)
-                Spacer()
+            // 段階97:BeReal の 形(アイコン 40 + 名前 + 灰色の「場所 • 時刻」+ …)→ ひとこと → 写真 → タグ ・ 曲
+            FeedPostHeaderV97(name: post.name, friendID: post.friendID, avatar: post.avatar, line: shotLine, followed: post.followed) {
                 PostMenuV143(name: post.name, onMute: post.followed ? nil : onMute, onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow)
-            }.padding(.leading, LTSpacing.gutter - 4).padding(.trailing, 2)      // 段階55:丸の 見た目の 端が 16(44 の 枠の 中に 36)
+            }
             // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 大きく ひらく)
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
+            FeedCaptionV97(text: post.caption)
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
-            chips.padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
+            chips.padding(.horizontal, LTSpacing.gutter).padding(.top, 12)
         }
         .id("post-\(post.id)")
         .padding(.bottom, 8)
@@ -304,38 +289,116 @@ struct PostV134: View {
     }
     #endif
 
-    /// まだの 写真の ぼかし:受けとった 写真ごとに 1回 だけ 作る 小さい 絵(V64Images の キャッシュ)。見た目は 前の blur(24)+ 彩度 0.6 に あわせる
-    /// (写真の 長い辺 ≒ 490pt に 24pt の ぼかし = 長い辺の 約 4.9%)。
-    /// V64Images.blurred は 小さい 絵を 画面の 倍率(3x など)で 描き、CIGaussianBlur は ピクセルで ぼかすので、半径に その 倍率を かける
-    static func lockedImage(id: String, _ img: UIImage) -> UIImage {
-        let side = max(1, max(img.size.width, img.size.height))
-        let pixelScale = UIGraphicsImageRendererFormat.preferred().scale
-        return V64Images.blurred(key: "postLocked-\(id)", source: img, maxPixel: 96, radius: side * 0.049 * pixelScale, saturation: 0.6)
-    }
+    /// まだの 写真の ぼかし:受けとった 写真ごとに 1回 だけ 作る 小さい 絵(段階97:LockedVeilV97 の 1つの 作り方)
+    static func lockedImage(id: String, _ img: UIImage) -> UIImage { LockedVeilV97.plate(key: "post-\(id)", img) }
 
     private var chips: some View { PostChipsV134(tags: photo.tag.map { [$0] } ?? [], music: photo.music) }
 }
 
-/// 写真の 下の タグ ・ 曲(のせた 投稿 と 段階86 の かくした カード で 同じ 形)
+/// 写真の 下の タグ ・ 曲(のせた 投稿 と 段階86 の かくした カード で 同じ 形)。
+/// 段階97:箱も 色も なし。白い 字の 1行(「#」は 細く うすく)+ 小さな 音符の 角 + 曲名 — 歌手(白 0.85)。
+/// フィードの タグは 白(作者の 決定 ・ ポップの 色は ステッカー ・ Trip など ほかの 所 だけ)
 struct PostChipsV134: View {
     var tags: [String]
     var music: MusicPick?
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(tags.enumerated()), id: \.offset) { _, t in TagChip(text: t) }
-                if let m = music {
-                    HStack(spacing: 7) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(LinearGradient(colors: [LTColor.tagPink, Color(hex6: 0x7F5BFF)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 22, height: 22)
-                        Text(Self.musicLine(m)).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                    }.padding(.horizontal, 8).frame(minHeight: 32).background(Color.white.opacity(0.07), in: Capsule())
-                }
+            HStack(spacing: 14) {
+                ForEach(Array(tags.enumerated()), id: \.offset) { _, t in FeedTagV97(text: t) }
+                if let m = music { FeedSongV97(line: Self.musicLine(m)) }
             }
+            .frame(minHeight: 28)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
 
     static func musicLine(_ m: MusicPick) -> String { m.artist.isEmpty ? m.title : "\(m.title) — \(m.artist)" }
+}
+
+/// 段階97:フィードの タグ 1つ(白 ・ 箱 なし)。「#」は 細く うすく、字は 15 の セミボールド
+struct FeedTagV97: View {
+    let text: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 1) {
+            Text(verbatim: "#").font(LTFont.ui(15, weight: .regular)).foregroundStyle(.white.opacity(0.5))
+            Text(text).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore).accessibilityLabel("#\(text)")
+    }
+}
+
+/// 段階97:フィードの 曲(小さな 音符の 角 + 曲名 — 歌手 ・ 白 0.85)
+struct FeedSongV97: View {
+    let line: String
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "music.note").font(LTFont.fixed(10, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                .frame(width: 20, height: 20)
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+            Text(line).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 段階97:投稿の 上の 行(BeReal の 形):アイコン 40 + 名前 16 + 灰色の「場所 • 16:42に撮った」+ 右に …。
+/// のせた 投稿(PostV134)と まだの カード(LockedPostV86)で 同じ 部品
+struct FeedPostHeaderV97<Menu: View>: View {
+    var name: String
+    var friendID: String
+    var avatar: UIImage?
+    var line: String?
+    var followed = false
+    @ViewBuilder var menu: () -> Menu
+
+    var body: some View {
+        HStack(spacing: 10) {
+            LTAvatar(name: name, id: friendID, image: avatar, size: 40)          // 段階55:人の 丸は 1つの 部品
+                .frame(width: 44, height: 44).opensProfile(friendID)            // v147 S5:アイコンを 押すと その 人の プロフィール
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                    if followed { FollowingTagS47() }                            // 段階47:友だちでは ない(フォロー中)
+                }
+                if let line { Text(line).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+            }.opensProfile(friendID)
+            Spacer(minLength: 4)
+            menu()
+        }
+        .padding(.leading, LTSpacing.gutter - 2).padding(.trailing, 2)           // 丸の 見た目の 端が 16(44 の 枠の 中に 40)
+    }
+}
+
+/// 段階97:ひとこと(写真の 上 ・ 白の 太字 17 ・ 左 ・ 3行まで)。無ければ 何も 出さない
+struct FeedCaptionV97: View {
+    let text: String?
+    var body: some View {
+        if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+            Text(t).font(LTFont.ui(17, weight: .bold)).foregroundStyle(.white).lineLimit(3).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, LTSpacing.gutter).padding(.top, 8)
+        }
+    }
+}
+
+/// 段階97:まだの 写真の ぼかし(BeReal の ように 暗く ・ 色と 形は のこる ・ 白く かすまない)。
+/// 小さな 絵(長い辺 64)を 1回 だけ ぼかし(長い辺の 5%)、彩度 1.5 ・ コントラスト 1.15 + 黒 32% を 焼きこむ → キャッシュ。表示は 引きのばす だけ(毎コマ ぼかさない)。
+/// フィードの カード ・ グリッド ・ プロフィールの 今日の カード ・ 予告で 同じ 作り方
+enum LockedVeilV97 {
+    static let maxPixel: CGFloat = 64
+    static let radiusRatio: CGFloat = 0.05
+    static let saturation: CGFloat = 1.5
+    static let contrast: CGFloat = 1.15
+    static let brightness: CGFloat = 0.68
+    static func plate(key: String, _ img: UIImage) -> UIImage {
+        let side = max(1, max(img.size.width, img.size.height))
+        // V64Images.blurred は 小さい 絵を 画面の 倍率で 描き、CIGaussianBlur は ピクセルで ぼかすので、半径に その 倍率を かける
+        return V64Images.blurred(key: "veil97-\(key)", source: img, maxPixel: maxPixel, radius: side * radiusRatio * UIGraphicsImageRendererFormat.preferred().scale,
+                                 saturation: saturation, brightness: brightness, contrast: contrast)
+    }
 }
 
 /// 段階86:まだ ひらいて いない 友だちの 1枚(BeReal の ように 写真だけ かくす)。
@@ -355,11 +418,11 @@ struct LockedPostV86: View {
 
     private var photo: YesterdayV64Input.Photo? { post.locked.isEmpty ? nil : post.locked[min(index, post.locked.count - 1)] }
 
-    /// 「14:05に撮った · 目黒区」(どちらか 無ければ ある 方 だけ)
+    /// 段階97:「目黒区 • 14:05に撮った」(BeReal の 順 ・ どちらか 無ければ ある 方 だけ)
     static func shotLine(_ p: YesterdayV64Input.Photo?, postPlace: String) -> String? {
         let place = p?.place ?? (postPlace.isEmpty ? nil : postPlace)
-        let parts = [p?.captured.map { String(localized: "\(HomeV134Rules.clock($0))に撮った") }, place].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        let parts = [place, p?.captured.map { String(localized: "\(HomeV134Rules.clock($0))に撮った") }].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " • ")
     }
 
     /// 読み上げの 値:時刻 ・ 場所 、タグ 、曲 、ひらく 条件
@@ -372,30 +435,18 @@ struct LockedPostV86: View {
         return parts.joined(separator: "。")
     }
 
-    /// 32px の ぼかしを 1回 だけ 強く ぼかした 絵(キャッシュ)。長い辺の 12% の 半径 + 彩度 0.7(顔 ・ 字が 読めない)
-    static func plate(id: String, _ img: UIImage) -> UIImage {
-        let side = max(1, max(img.size.width, img.size.height))
-        let pixelScale = UIGraphicsImageRendererFormat.preferred().scale
-        return V64Images.blurred(key: "lockedCard-\(id)", source: img, maxPixel: 96, radius: side * 0.12 * pixelScale, saturation: 0.7)
-    }
+    /// 32px の ぼかしを 1回 だけ ぼかした 絵(キャッシュ ・ 段階97:LockedVeilV97 の 1つの 作り方)
+    static func plate(id: String, _ img: UIImage) -> UIImage { LockedVeilV97.plate(key: "card-\(id)", img) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                LTAvatar(name: post.name, id: post.friendID, image: post.avatar, size: 36)
-                    .frame(width: 44, height: 44).opensProfile(post.friendID)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(post.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                    if let line = Self.shotLine(photo, postPlace: post.place) {
-                        Text(line).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                    }
-                }.opensProfile(post.friendID)
-                Spacer()
+            FeedPostHeaderV97(name: post.name, friendID: post.friendID, avatar: post.avatar, line: Self.shotLine(photo, postPlace: post.place)) {
                 PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
-            }.padding(.leading, LTSpacing.gutter - 4).padding(.trailing, 2)
+            }
+            FeedCaptionV97(text: post.caption)
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
             if let p = photo, !p.tags.isEmpty || p.music != nil {
-                PostChipsV134(tags: p.tags, music: p.music).padding(.horizontal, LTSpacing.gutter).padding(.top, LTSpacing.m)
+                PostChipsV134(tags: p.tags, music: p.music).padding(.horizontal, LTSpacing.gutter).padding(.top, 12)
             }
         }
         .id("locked-\(post.id)")
@@ -406,20 +457,23 @@ struct LockedPostV86: View {
         ZStack {
             LTColor.surface2
             if let p = photo, let img = p.image {
-                Image(uiImage: Self.plate(id: p.id, img)).resizable().scaledToFill()
+                Image(uiImage: Self.plate(id: p.id, img)).resizable().scaledToFill()     // 暗さは 絵に 焼きこみ済み(上に 黒を 重ねない)
             } else {
                 // ぼかしが まだ 無い 1枚:人の 色の グラデーション(写真の 中身は 何も 出さない)
                 LinearGradient(colors: [LTAvatarRules.color(for: LTAvatarRules.key(name: post.name, id: post.friendID)).opacity(0.55), LTColor.surface2],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
+                Color.black.opacity(0.22)
             }
-            Color.black.opacity(0.22)
-            VStack(spacing: 10) {
-                Image(systemName: "lock.fill").font(LTFont.fixed(24, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+            // 段階97:BeReal の ように まんなかに 目の 記号 + 太字の 1行 + 灰色の 説明(ボタンは なし:ひらくのは 相手が 撮った 時 ・ 自分が 押して できる ことが ない)
+            VStack(spacing: 6) {
+                Image(systemName: "eye.slash").font(LTFont.fixed(28, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.bottom, 4)
+                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.horizontal, 14).frame(minHeight: 32).background(Color.black.opacity(0.35), in: Capsule())
+                Text(LTCopy.s97LockedSub).font(LTFont.ui(13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, LTSpacing.m)
+            .padding(.horizontal, 44)
             .notYetLift(trigger: lift)
         }
         .aspectRatio(3.0 / 4.0, contentMode: .fit)

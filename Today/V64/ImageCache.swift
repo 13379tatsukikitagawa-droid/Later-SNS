@@ -26,9 +26,9 @@ enum V64Images {
     }
 
     /// 背景に 敷く ぼかし済みの 小さな 画像(元の 大きな 画像を 毎回 ぼかさない)。
-    /// `saturation`(彩度)と `brightness`(明るさの 倍率。0.66 = 黒を 34% 重ねる)も 1回だけ 焼きこむ。
-    static func blurred(key: String, source: UIImage, maxPixel: CGFloat = 96, radius: CGFloat, saturation: CGFloat = 1, brightness: CGFloat = 1) -> UIImage {
-        let k = "\(key)#blur#\(Int(maxPixel))#\(Int(radius))#\(Int(saturation * 100))#\(Int(brightness * 100))" as NSString
+    /// `saturation`(彩度)・ `contrast`(段階97)と `brightness`(明るさの 倍率。0.66 = 黒を 34% 重ねる)も 1回だけ 焼きこむ。
+    static func blurred(key: String, source: UIImage, maxPixel: CGFloat = 96, radius: CGFloat, saturation: CGFloat = 1, brightness: CGFloat = 1, contrast: CGFloat = 1) -> UIImage {
+        let k = "\(key)#blur#\(Int(maxPixel))#\(Int(radius))#\(Int(saturation * 100))#\(Int(brightness * 100))#\(Int(contrast * 100))" as NSString
         if let hit = cache.object(forKey: k) { return hit }
         let scale = min(1, maxPixel / max(source.size.width, source.size.height))
         let size = CGSize(width: max(1, source.size.width * scale), height: max(1, source.size.height * scale))
@@ -40,8 +40,8 @@ enum V64Images {
                 f.setValue(ci, forKey: kCIInputImageKey); f.setValue(radius * scale, forKey: kCIInputRadiusKey)
                 if let o = f.outputImage { ci = o }
             }
-            if saturation != 1, let f = CIFilter(name: "CIColorControls") {
-                f.setValue(ci, forKey: kCIInputImageKey); f.setValue(saturation, forKey: kCIInputSaturationKey)
+            if saturation != 1 || contrast != 1, let f = CIFilter(name: "CIColorControls") {
+                f.setValue(ci, forKey: kCIInputImageKey); f.setValue(saturation, forKey: kCIInputSaturationKey); f.setValue(contrast, forKey: kCIInputContrastKey)
                 if let o = f.outputImage { ci = o }
             }
             if let cg = V64Images.ciContext.createCGImage(ci, from: ci0.extent) { out = UIImage(cgImage: cg) }

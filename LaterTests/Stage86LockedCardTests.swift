@@ -32,7 +32,7 @@ struct Stage86LockedCardTests {
         #expect(morning.image === blur && morning.place == "目黒区" && morning.music == nil)
         #expect(morning.imageKey == nil)                               // 本物の 写真の キーを 持たない
         let c = try #require(morning.captured)
-        #expect(LockedPostV86.shotLine(morning, postPlace: "") == "\(LTCopy.clock(c))に撮った · 目黒区")
+        #expect(LockedPostV86.shotLine(morning, postPlace: "") == "目黒区 • \(LTCopy.clock(c))に撮った")     // 段階97:BeReal の 順(場所 • 時刻)
     }
 
     @Test("古い サーバー(時刻 ・ タグ ・ 曲 なし)でも カードに なる ・ 3枚まで")

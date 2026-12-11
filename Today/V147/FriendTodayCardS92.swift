@@ -141,8 +141,8 @@ struct FriendTodayCardS92: View {
             else {
                 LinearGradient(colors: [LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: p.friendID)).opacity(0.55), LTColor.surface2],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
+                Color.black.opacity(0.22)       // 段階97:ぼかしの 絵は 暗さを 焼きこみ済み(LockedVeilV97)。グラデーション だけ 黒を 重ねる
             }
-            Color.black.opacity(0.22)
             Image(systemName: "lock.fill").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).notYetLift(trigger: lift)
         }
     }

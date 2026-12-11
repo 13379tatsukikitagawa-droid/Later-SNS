@@ -648,6 +648,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s86_locked.badge": "{name}が撮るとひらく",
         "s86_locked.toast": "{name}が今日撮って、投稿するとひらく",
         "s86_locked.a11y": "{name}の投稿。まだひらいていない",
+        "s97_locked.sub": "今日の1枚を撮ったら、ここにひらく",
         "s87_chat.title": "チャット",
         "s87_chat.tap": "タップしてチャット",
         "s87_chat.unread": "未読あり",
@@ -1382,6 +1383,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s86_locked.badge": "Opens when {name} shoots",
         "s86_locked.toast": "Opens when {name} shoots today and posts",
         "s86_locked.a11y": "{name}'s post. Not opened yet",
+        "s97_locked.sub": "Shows up here once they shoot today",
         "s87_chat.title": "Chats",
         "s87_chat.tap": "Tap to chat",
         "s87_chat.unread": "Unread",
@@ -2797,6 +2799,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s86LockedToast(name: String) -> String { text("s86_locked.toast", ["name": name]) }
     /// {name}の投稿。まだひらいていない
     static func s86LockedA11y(name: String) -> String { text("s86_locked.a11y", ["name": name]) }
+    /// 今日の1枚を撮ったら、ここにひらく
+    static var s97LockedSub: String { text("s97_locked.sub") }
     /// チャット
     static var s87ChatTitle: String { text("s87_chat.title") }
     /// タップしてチャット

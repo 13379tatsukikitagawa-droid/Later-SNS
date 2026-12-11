@@ -643,6 +643,7 @@
   "s86_locked.badge": "{name}が撮るとひらく",
   "s86_locked.toast": "{name}が今日撮って、投稿するとひらく",
   "s86_locked.a11y": "{name}の投稿。まだひらいていない",
+  "s97_locked.sub": "今日の1枚を撮ったら、ここにひらく",
   "s87_chat.title": "チャット",
   "s87_chat.tap": "タップしてチャット",
   "s87_chat.unread": "未読あり",
