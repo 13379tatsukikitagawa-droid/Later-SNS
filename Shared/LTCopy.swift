@@ -736,13 +736,13 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s96_edit.pick": "写真から選ぶ",
         "s96_edit.cover.failed": "カバーを送れませんでした。もう一度",
         "s96_edit.photo.a11y": "アイコンの写真をかえる",
-        "s98_caption.a11y": "ひとことをつける",
-        "s98_caption.on": "ひとこと。{text}",
-        "s98_caption.title": "ひとこと",
-        "s98_caption.placeholder": "いまの気分を、ひとことで",
+        "s98_caption.a11y": "キャプションをつける",
+        "s98_caption.on": "キャプション。{text}",
+        "s98_caption.title": "キャプション",
+        "s98_caption.placeholder": "キャプションを書く",
         "s98_caption.note": "友だちには、ひらく前から見えます",
         "s98_caption.done": "決定",
-        "s98_caption.clear": "ひとことをけす",
+        "s98_caption.clear": "キャプションをけす",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -2989,19 +2989,19 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s96EditCoverFailed: String { text("s96_edit.cover.failed") }
     /// アイコンの写真をかえる
     static var s96EditPhotoA11y: String { text("s96_edit.photo.a11y") }
-    /// ひとことをつける
+    /// キャプションをつける
     static var s98CaptionA11y: String { text("s98_caption.a11y") }
-    /// ひとこと。{text}
+    /// キャプション。{text}
     static func s98CaptionOn(text: String) -> String { Self.text("s98_caption.on", ["text": text]) }
-    /// ひとこと
+    /// キャプション
     static var s98CaptionTitle: String { text("s98_caption.title") }
-    /// いまの気分を、ひとことで
+    /// キャプションを書く
     static var s98CaptionPlaceholder: String { text("s98_caption.placeholder") }
     /// 友だちには、ひらく前から見えます
     static var s98CaptionNote: String { text("s98_caption.note") }
     /// 決定
     static var s98CaptionDone: String { text("s98_caption.done") }
-    /// ひとことをけす
+    /// キャプションをけす
     static var s98CaptionClear: String { text("s98_caption.clear") }
 }
 

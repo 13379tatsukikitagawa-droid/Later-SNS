@@ -731,11 +731,11 @@
   "s96_edit.pick": "写真から選ぶ",
   "s96_edit.cover.failed": "カバーを送れませんでした。もう一度",
   "s96_edit.photo.a11y": "アイコンの写真をかえる",
-  "s98_caption.a11y": "ひとことをつける",
-  "s98_caption.on": "ひとこと。{text}",
-  "s98_caption.title": "ひとこと",
-  "s98_caption.placeholder": "いまの気分を、ひとことで",
+  "s98_caption.a11y": "キャプションをつける",
+  "s98_caption.on": "キャプション。{text}",
+  "s98_caption.title": "キャプション",
+  "s98_caption.placeholder": "キャプションを書く",
   "s98_caption.note": "友だちには、ひらく前から見えます",
   "s98_caption.done": "決定",
-  "s98_caption.clear": "ひとことをけす"
+  "s98_caption.clear": "キャプションをけす"
 }
