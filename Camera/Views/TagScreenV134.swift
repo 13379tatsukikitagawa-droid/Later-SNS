@@ -43,6 +43,10 @@ struct TagScreenV134: View {
     @State private var myVisibility = MyVisibilityS47.shared
     @State private var showsMusic = false
     @State private var showsPlace = false
+    /// 段階98:ひとこと(下書き ・ 撮ったら その 1枚に 結びつけて 空に)
+    @State private var caption: String?
+    @State private var captionLoaded = false
+    @State private var showsCaption = false
     @State private var closing = false
     /// v144 F1-1:キーボードの 上の ふち(画面の 座標)。親が 画面の 下を 無視して いる(キーボードが よけられない)時だけ 自分で 持ち上げる
     @State private var kbTop: CGFloat?
@@ -121,6 +125,9 @@ struct TagScreenV134: View {
         .sheet(isPresented: $showsMusic) {
             MusicSheet(current: music) { pick in MusicDraft.save(pick); music = pick }
         }
+        .sheet(isPresented: $showsCaption) {
+            CaptionSheetS98(current: caption) { new in CaptionDraftS98.save(new); caption = CaptionDraftS98.load(); showsCaption = false }
+        }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
@@ -129,6 +136,7 @@ struct TagScreenV134: View {
         .onAppear {
             if rows.isEmpty { rows = TagWords.threeRows() }
             if !musicLoaded { musicLoaded = true; music = MusicDraft.load() }
+            if !captionLoaded { captionLoaded = true; caption = CaptionDraftS98.load() }
             if !lastLoaded { lastLoaded = true; last = Self.debugLast ?? LastShotCaption.load() }
             MusicPlayback.shared.setVolume(0.9)
             placeProvider.request()
@@ -194,6 +202,10 @@ struct TagScreenV134: View {
             // 段階64:右上に ♪ 曲 ・ 📍 場所(左の × と 同じ 丸を 2つ。決まって いる 時は 白く ぬった 丸に 黒い 絵)。
             // 場所は 位置が とれない 時(許可 なし ・ 圏外)も 押せる(シートで 許可を たのむ ・ ことばで 書く ・ つけない)。シートを 出す ボタンは トンを 鳴らさない
             HStack(spacing: 0) {
+                // 段階98:ひとこと(1行 ・ 140字。フィードの 写真の 上に 出る)
+                TagAttachButtonS64(systemImage: "text.quote", isSet: caption != nil,
+                                   label: caption.map { LTCopy.s98CaptionOn(text: $0) } ?? LTCopy.s98CaptionA11y) { openCaption() }
+                    .accessibilityIdentifier("tag.caption")
                 TagAttachButtonS64(systemImage: "music.note", isSet: music != nil,
                                    label: music.map { LTCopy.s64TagMusicOn(title: $0.shortTitle) } ?? LTCopy.s64TagMusicA11y) { openMusic() }
                     .accessibilityIdentifier("tag.music")
@@ -205,6 +217,8 @@ struct TagScreenV134: View {
     }
 
     private func openMusic() { LTHaptics.play(.sheet); focused = false; showsMusic = true }
+
+    private func openCaption() { LTHaptics.play(.sheet); focused = false; showsCaption = true }
 
     /// 位置が とれて いなくても ひらく(シートで 許可を たのむ / 設定へ ・ ことばで 書く ・ つけない)
     private func openPlace() { LTHaptics.play(.sheet); focused = false; showsPlace = true }
@@ -569,6 +583,65 @@ private struct TagMarqueeStack: View, Equatable {
 
 /// 段階64:右上の 丸(♪ 曲 ・ 📍 場所)。左の ×(LTCloseButton)と 同じ 大きさ ・ 形(見た目 40 ・ 押せる 所 48)。
 /// 決まって いる 時は 白く ぬった 丸に 黒い 絵(白黒の 画面の まま。色は 足さない)
+/// 段階98:ひとことを 書く シート(中身の 高さ ・ キーボードの すぐ 上)。1行 ・ 140字(コードポイント)。
+/// 打って いる 間は 切らない(日本語の 変換中の 字を こわさない)。こえたら 数が 赤く なり「決定」で 140字に 切る
+struct CaptionSheetS98: View {
+    let current: String?
+    var onDone: (String?) -> Void
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    private var count: Int { CaptionRulesS98.length(text) }
+    private var over: Bool { count > CaptionRulesS98.maxLength }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(LTCopy.s98CaptionTitle).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
+            TextField("", text: $text, prompt: Text(LTCopy.s98CaptionPlaceholder).foregroundColor(LTColor.ink2))
+                .font(LTFont.ui(17, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.ink)
+                .focused($focused)
+                .submitLabel(.done).onSubmit { done() }
+                .padding(.horizontal, 14).frame(minHeight: 50)
+                .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(focused ? LTColor.hairline2 : LTColor.hairline, lineWidth: 1))
+                .accessibilityIdentifier("caption.field")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(LTCopy.s98CaptionNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text("\(count) / \(CaptionRulesS98.maxLength)").font(LTFont.ui(13, weight: .heavy)).monospacedDigit()
+                    .foregroundStyle(over ? LTColor.danger : LTColor.ink2)
+                    .contentTransition(.numericText(value: Double(count)))
+            }
+            HStack(spacing: 10) {
+                if current != nil {
+                    Button { LTHaptics.play(.select); onDone(nil) } label: {
+                        Image(systemName: "trash").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink)
+                            .frame(width: 56, height: 56)
+                            .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
+                    }
+                    .buttonStyle(.lt(.button, haptic: nil))
+                    .accessibilityLabel(LTCopy.s98CaptionClear)
+                    .accessibilityIdentifier("caption.clear")
+                }
+                PrimaryButton(title: LTCopy.s98CaptionDone, kind: .white) { done() }
+                    .accessibilityIdentifier("caption.done")
+            }
+        }
+        .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 12)
+        .sheetFitsContent(extra: SheetFitsContent.floatingBottomInset, allowsLarge: false, background: LTColor.sheet)    // キーボードの すぐ 上
+        .presentationCornerRadius(LTRadius.sheet)
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+        .onAppear { text = current ?? ""; focused = true }
+    }
+
+    private func done() {
+        focused = false
+        onDone(CaptionRulesS98.clean(text))
+    }
+}
+
 struct TagAttachButtonS64: View {
     let systemImage: String
     let isSet: Bool

@@ -33,7 +33,7 @@ struct Stage97FeedCardTests {
     func layoutLikeBeReal() throws {
         let src = try code("Today/V134/HomeV134Cards.swift")
         #expect(src.components(separatedBy: "FeedPostHeaderV97(name: post.name").count - 1 == 2)
-        #expect(src.components(separatedBy: "FeedCaptionV97(text: post.caption)\n            photoView").count - 1 == 2)
+        #expect(src.components(separatedBy: "FeedCaptionV97(text: FeedCaptionV97.text(photo, post: post))\n            photoView").count - 1 == 2)
         #expect(src.contains("LTAvatar(name: name, id: friendID, image: avatar, size: 40)"))
         #expect(src.contains("private var shotLine: String? { LockedPostV86.shotLine(photo, postPlace: post.place) }"))
         // 写真の 上の 部品は そのまま(列 ・ レコード ・ 日付 ・ 長押し)

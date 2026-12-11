@@ -55,6 +55,7 @@ enum DebugRouter {
         // アイコンを 撮る カメラ(シミュレータには 映像が ない ので 見本の 写真を 出す ・ `-debugCameraStatus denied|failed` = 案内)
         case "iconcamera": showRaw(IconCameraView(debugStill: UserDefaults.standard.string(forKey: "debugCameraStatus") == nil ? SampleData.iconSample("f") : nil, done: { _ in }))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
+        case "caption98": showRaw(DebugSheetHostS50 { CaptionSheetS98(current: UserDefaults.standard.string(forKey: "debugCaptionText"), onDone: { _ in }) })   // 段階98:ひとことの シート
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, captured: Calendar.current.date(byAdding: .minute, value: -(15 * 60 + 18), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))
         case "reveal1": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 2, count: 3, tag: "放課後", time: "18:25", place: "鎌倉市", playsReveal: false, captured: Calendar.current.date(byAdding: .minute, value: -(14 * 60 + 34), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))   // 段階96:ひらいた あと(友だち あり)の 下の 段
         case "editsheet96": showRaw(DebugSheetHostS50 {      // 段階96:プロフィールの 編集(カバー ・ タグ ・ 名前の となり)
@@ -313,6 +314,13 @@ struct YesterdayV64Preview: View {
             .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "きのう 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
             SampleData.lockedSample(id: "yui", name: "ゆい", avatar: ph("e"), shots: [("y1", nil, 18, ["帰り道"], MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil), "渋谷区")]),
         ]
+        // 段階98:1枚ごとの ひとこと(サーバーの caption ・ のせた 1枚 と まだの 1枚)
+        y.posts = y.posts.map { p in
+            var p = p
+            if p.id == "rena", !p.photos.isEmpty { p.photos[0].caption = "夕焼けがきれいだった。また行きたい" }
+            if p.id == "hina", !p.locked.isEmpty { p.locked[0].caption = "ねむれないので夜のさんぽ" }
+            return p
+        }
         // 段階56:ストーリーの 読みこみの 確認(`-debugStoryPhotos keyOnly` = キー だけで 絵が 来ない ・ `none` = 絵も キーも ない)
         switch d.string(forKey: "debugStoryPhotos") ?? "" {
         case "keyOnly": y.posts = y.posts.map { var p = $0; p.photos = p.photos.map { var x = $0; x.image = nil; x.imageKey = "p-dbg-missing-\(x.id)"; return x }; return p }

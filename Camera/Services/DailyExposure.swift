@@ -358,10 +358,12 @@ enum DailyExposureStore {
         // 段階38:撮った 写真は メインの 外で 先に 作って ある(ShotEncoder)。無い 時(動画 ・ 再試行)だけ ここで
         let mosaicTiny = dayExtras?.mosaicTiny ?? MosaicRenderer.makeTiny(from: imageData)
         var inserted: [(photo: LaterPhoto, group: LaterGroup)] = []
+        let caption = CaptionDraftS98.caption(clientID: QueuedShot.clientID(for: captureDate))     // 段階98:撮った 瞬間の ひとこと(自分の 今日の カードにも 出す)
         for group in groups {
             // unlockDateは解禁の瞬間にCloudKitManager.evaluateGroupUnlockConditionsが上書きする。
             let photo = LaterPhoto(imageData: imageData, captureDate: captureDate, unlockDate: captureDate, owner: user)
             photo.tags = tags
+            photo.caption = caption
             photo.authorCloudKitUserRecordName = CloudKitManager.current?.currentUserRecordName
             photo.authorNameCache = user.name
             photo.locationName = locationName

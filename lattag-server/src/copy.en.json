@@ -730,5 +730,12 @@
   "s96_teaser.left": "{time} left",
   "s96_edit.pick": "Choose photo",
   "s96_edit.cover.failed": "Couldn't upload the cover. Try again",
-  "s96_edit.photo.a11y": "Change profile photo"
+  "s96_edit.photo.a11y": "Change profile photo",
+  "s98_caption.a11y": "Add a caption",
+  "s98_caption.on": "Caption: {text}",
+  "s98_caption.title": "Caption",
+  "s98_caption.placeholder": "How's it going?",
+  "s98_caption.note": "Friends see it before it opens",
+  "s98_caption.done": "Done",
+  "s98_caption.clear": "Remove caption"
 }

@@ -88,6 +88,9 @@ enum LastShotCaption {
             let entry = Entry(day: today, tags: tags, music: music, friendsOnly: friendsOnly ? true : nil)
             if let data = try? JSONEncoder().encode(entry) { UserDefaults.standard.set(data, forKey: entryKey) }
         }
+        // 段階98:ひとことを その 1枚に 結びつけてから 空に する(「さっきと 同じ」には 入れない ・ 1枚ごとの ことば)
+        if let captureDate { CaptionDraftS98.stamp(clientID: QueuedShot.clientID(for: captureDate), caption: CaptionDraftS98.load()) }
+        CaptionDraftS98.clear()
         TagDraft.clear()
         MusicDraft.save(nil)
         AudienceDraftS47.clear()                // 段階47:次の 1枚は 公開から(さっきと 同じ で もどせる)
@@ -108,6 +111,67 @@ enum LastShotCaption {
         let v = UserDefaults.standard.bool(forKey: freshKey)
         if v { UserDefaults.standard.removeObject(forKey: freshKey) }
         return v
+    }
+}
+
+// MARK: - 段階98:ひとこと(撮る 前に 書く 1行 ・ 140字。フィードの 写真の 上に 出る)
+
+/// ひとことの きまり(サーバーの cleanCaption と 同じ:制御文字を けす ・ 改行 ・ タブは 空白 ・ 前後の 空白を けす ・ 140字。字 = コードポイント)
+nonisolated enum CaptionRulesS98 {
+    static let maxLength = 140
+
+    /// コードポイントの 数(サーバーの 数え方)
+    static func length(_ s: String) -> Int { s.unicodeScalars.count }
+
+    /// 1行に そろえて 140字で 切る(絵文字の 途中では 切らない)。空は nil
+    static func clean(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        var one = ""
+        var lastSpace = false
+        for u in raw.unicodeScalars {
+            let breaks = u == "\t" || u == "\n" || u == "\r" || u == "\u{2028}" || u == "\u{2029}"
+            if breaks { if !lastSpace { one.unicodeScalars.append(" ") }; lastSpace = true; continue }
+            if u.properties.generalCategory == .control { continue }
+            one.unicodeScalars.append(u); lastSpace = false
+        }
+        return clamp(one.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// 140字(コードポイント)に 入る まで 字を 足す。空は nil
+    static func clamp(_ s: String) -> String? {
+        var out = ""
+        var n = 0
+        for ch in s {
+            let k = ch.unicodeScalars.count
+            if n + k > maxLength { break }
+            out.append(ch); n += k
+        }
+        let t = out.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? nil : t
+    }
+}
+
+/// 撮る 画面の ひとこと(今日 だけの 下書き)。撮った 瞬間に その 1枚(clientID)に 結びつけて 空に する
+nonisolated enum CaptionDraftS98 {
+    static let key = "lattag.captionDraft.v1"
+    private static let stampKey = "lattag.captionByShot.v1"
+
+    static func load(defaults: UserDefaults = .standard) -> String? { CaptionRulesS98.clean(defaults.string(forKey: key)) }
+    static func save(_ caption: String?, defaults: UserDefaults = .standard) {
+        if let c = CaptionRulesS98.clean(caption) { defaults.set(c, forKey: key) } else { defaults.removeObject(forKey: key) }
+    }
+    static func clear(defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+
+    /// 撮った 瞬間の ひとことを その 1枚に(列に 入るのは 焼いた あと)。新しい 20件 まで
+    static func stamp(clientID: String, caption: String?, defaults: UserDefaults = .standard) {
+        var d = (defaults.dictionary(forKey: stampKey) as? [String: String]) ?? [:]
+        if let c = CaptionRulesS98.clean(caption) { d[clientID] = c } else { d.removeValue(forKey: clientID) }
+        if d.count > 20 { for k in d.keys.sorted().prefix(d.count - 20) { d.removeValue(forKey: k) } }      // clientID は 時刻順
+        defaults.set(d, forKey: stampKey)
+    }
+    /// その 1枚の ひとこと(無ければ nil ・ 下書きには もどらない)
+    static func caption(clientID: String, defaults: UserDefaults = .standard) -> String? {
+        ((defaults.dictionary(forKey: stampKey) as? [String: String]) ?? [:])[clientID]
     }
 }
 

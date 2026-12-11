@@ -134,7 +134,7 @@ struct PostV134: View {
             }
             // 段階47:フォロー中の 投稿は 名前の 行の 長押しでも 通報 ・ ブロック ・ フォローをやめる(写真の 長押しは 大きく ひらく)
             .contextMenu { if post.followed { PostMenuItemsS47(onReport: onReport, onBlock: onBlock, onUnfollow: onUnfollow) } }
-            FeedCaptionV97(text: post.caption)
+            FeedCaptionV97(text: FeedCaptionV97.text(photo, post: post))
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
             chips.padding(.horizontal, LTSpacing.gutter).padding(.top, 12)
         }
@@ -373,8 +373,12 @@ struct FeedPostHeaderV97<Menu: View>: View {
 }
 
 /// 段階97:ひとこと(写真の 上 ・ 白の 太字 17 ・ 左 ・ 3行まで)。無ければ 何も 出さない
+/// 段階98:サーバーの ひとこと(1枚ごと)。見えて いる 1枚の ことば(めくると かわる ・ 無ければ 投稿の ことば)
 struct FeedCaptionV97: View {
     let text: String?
+    static func text(_ photo: YesterdayV64Input.Photo?, post: YesterdayV64Input.Post) -> String? { photo?.caption ?? post.caption }
+    /// サーバーから 来た ことばを 1行に(古い サーバー ・ 変な 字でも 画面を くずさない)
+    nonisolated static func clean(_ s: String?) -> String? { CaptionRulesS98.clean(s) }
     var body: some View {
         if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
             Text(t).font(LTFont.ui(17, weight: .bold)).foregroundStyle(.white).lineLimit(3).multilineTextAlignment(.leading)
@@ -429,6 +433,7 @@ struct LockedPostV86: View {
     static func spokenValue(_ p: YesterdayV64Input.Photo?, post: YesterdayV64Input.Post) -> String {
         var parts: [String] = []
         if let l = shotLine(p, postPlace: post.place) { parts.append(l) }
+        if let c = FeedCaptionV97.text(p, post: post) { parts.append(c) }                  // 段階98:ひとこと(見える 順:上の 行 → ひとこと)
         if let p, !p.tags.isEmpty { parts.append(p.tags.map { "#\($0)" }.joined(separator: " ")) }
         if let m = p?.music { parts.append(PostChipsV134.musicLine(m)) }
         parts.append(LTCopy.s86LockedBadge(name: post.name))
@@ -443,7 +448,7 @@ struct LockedPostV86: View {
             FeedPostHeaderV97(name: post.name, friendID: post.friendID, avatar: post.avatar, line: Self.shotLine(photo, postPlace: post.place)) {
                 PostMenuV143(name: post.name, onMute: onMute, onReport: onReport, onBlock: onBlock)
             }
-            FeedCaptionV97(text: post.caption)
+            FeedCaptionV97(text: FeedCaptionV97.text(photo, post: post))
             photoView.padding(.horizontal, LTSpacing.feedPhotoInset).padding(.top, 10)
             if let p = photo, !p.tags.isEmpty || p.music != nil {
                 PostChipsV134(tags: p.tags, music: p.music).padding(.horizontal, LTSpacing.gutter).padding(.top, 12)

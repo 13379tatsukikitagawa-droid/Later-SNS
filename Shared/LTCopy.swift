@@ -736,6 +736,13 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s96_edit.pick": "写真から選ぶ",
         "s96_edit.cover.failed": "カバーを送れませんでした。もう一度",
         "s96_edit.photo.a11y": "アイコンの写真をかえる",
+        "s98_caption.a11y": "ひとことをつける",
+        "s98_caption.on": "ひとこと。{text}",
+        "s98_caption.title": "ひとこと",
+        "s98_caption.placeholder": "いまの気分を、ひとことで",
+        "s98_caption.note": "友だちには、ひらく前から見えます",
+        "s98_caption.done": "決定",
+        "s98_caption.clear": "ひとことをけす",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1471,6 +1478,13 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s96_edit.pick": "Choose photo",
         "s96_edit.cover.failed": "Couldn't upload the cover. Try again",
         "s96_edit.photo.a11y": "Change profile photo",
+        "s98_caption.a11y": "Add a caption",
+        "s98_caption.on": "Caption: {text}",
+        "s98_caption.title": "Caption",
+        "s98_caption.placeholder": "How's it going?",
+        "s98_caption.note": "Friends see it before it opens",
+        "s98_caption.done": "Done",
+        "s98_caption.clear": "Remove caption",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2975,6 +2989,20 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s96EditCoverFailed: String { text("s96_edit.cover.failed") }
     /// アイコンの写真をかえる
     static var s96EditPhotoA11y: String { text("s96_edit.photo.a11y") }
+    /// ひとことをつける
+    static var s98CaptionA11y: String { text("s98_caption.a11y") }
+    /// ひとこと。{text}
+    static func s98CaptionOn(text: String) -> String { Self.text("s98_caption.on", ["text": text]) }
+    /// ひとこと
+    static var s98CaptionTitle: String { text("s98_caption.title") }
+    /// いまの気分を、ひとことで
+    static var s98CaptionPlaceholder: String { text("s98_caption.placeholder") }
+    /// 友だちには、ひらく前から見えます
+    static var s98CaptionNote: String { text("s98_caption.note") }
+    /// 決定
+    static var s98CaptionDone: String { text("s98_caption.done") }
+    /// ひとことをけす
+    static var s98CaptionClear: String { text("s98_caption.clear") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。
