@@ -71,8 +71,8 @@ struct ProfileV82Host: View {
             }
             .sheet(isPresented: $editing) {
                 ProfileEditSheetV143(name: me?.name ?? "", username: me?.username ?? "", tags: me?.selfTags ?? [], avatar: me?.profileImageData.flatMap { UIImage(data: $0) },
-                                     covers: coverChoices(), coverID: me?.coverPhotoID, nameEmoji: me?.nameEmoji ?? "",
-                                     onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1, coverID: $2, emoji: $3) }, onClose: { editing = false })
+                                     covers: coverChoices(), coverID: me?.coverPhotoID, nameEmoji: me?.nameEmoji ?? "", libraryCover: me?.coverPhotoID == CoverUploadS96.id ? CoverUploadS96.image() : nil,
+                                     onPhoto: { showsIcon = true }, onID: { showsHandle = true }, onSave: { saveProfile($0, $1, coverID: $2, emoji: $3, picked: $4) }, onClose: { editing = false })
                     .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
@@ -134,7 +134,8 @@ struct ProfileV82Host: View {
         }
         d.recordName = recordName
         // v161:カバー(自分が のせた 写真の 中から えらんだ 1枚)・名前の となりの 絵文字・アイコンの 写真を のせた 日
-        if let cid = me.coverPhotoID, let ph = me.photos.first(where: { $0.id.uuidString == cid }), ph.isPosted { d.coverImage = V64Images.image(key: "cv\(ph.id)", data: ph.imageData, maxPixel: 1400) }
+        if me.coverPhotoID == CoverUploadS96.id { d.coverImage = CoverUploadS96.image() }       // 段階96:写真から えらんだ カバー
+        else if let cid = me.coverPhotoID, let ph = me.photos.first(where: { $0.id.uuidString == cid }), ph.isPosted { d.coverImage = V64Images.image(key: "cv\(ph.id)", data: ph.imageData, maxPixel: 1400) }
         d.nameEmoji = CoverRulesV161.isValidEmoji(me.nameEmoji) ? me.nameEmoji : ""
         d.avatarDate = me.avatarSetAt ?? (me.profileImageData == nil ? nil : me.profileUpdatedAt)
         return d
@@ -149,7 +150,7 @@ struct ProfileV82Host: View {
             .filter { seen.insert(Int($0.captureDate.timeIntervalSince1970)).inserted }
             .filter { !LattagFriends.on || LattagShotMap.serverID(forClient: QueuedShot.clientID(for: $0.captureDate)) != nil }
             .sorted { $0.captureDate > $1.captureDate }.prefix(18)
-            .compactMap { p in V64Images.image(key: "cvt\(p.id)", data: p.imageData, maxPixel: 220).map { CoverChoiceV161(id: p.id.uuidString, image: $0) } }
+            .compactMap { p in V64Images.image(key: "cvt\(p.id)", data: p.imageData, maxPixel: 480).map { CoverChoiceV161(id: p.id.uuidString, image: $0) } }
     }
 
     /// その 日の ひらいた 写真(古い 順 ・ 表示用に 縮めた 物)
@@ -190,8 +191,10 @@ struct ProfileV82Host: View {
         }
     }
 
-    private func saveProfile(_ name: String, _ tags: [String], coverID: String?, emoji: String) {
+    private func saveProfile(_ name: String, _ tags: [String], coverID: String?, emoji: String, picked: UIImage? = nil) {
         guard let p = me else { return }
+        if coverID == CoverUploadS96.id { saveLibraryCover(p, name, tags, emoji: emoji, picked: picked); return }
+        if p.coverPhotoID == CoverUploadS96.id { CoverUploadS96.clear() }          // 段階96:写真の カバーを やめた(サーバーは PATCH で 消す)
         let coverChanged = coverID != p.coverPhotoID
         let previousCover = p.coverPhotoID                                   // F-E-01:サーバーが 受けつけない 時は これに もどす(サーバーは 前の カバーの まま)
         p.name = name; p.selfTags = tags; p.profileUpdatedAt = Date()
@@ -213,6 +216,31 @@ struct ProfileV82Host: View {
             }
         }
         if coverChanged && !waitsForServer { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { coverDevelop += 1 } }      // シートが とじてから カバーを 現像(振動は chekiSet)
+        if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
+        Task { await UserDirectoryService.publish(p) }
+        withAnimation(.easeOut(duration: 0.25)) { editing = false }
+        toasts.show(String(localized: "プロフィールを保存しました"), kind: .success)
+    }
+
+    /// 段階96:写真(ライブラリ)から えらんだ カバー。端末に 置いて すぐ 出す → サーバーへ 送る(PUT /v1/me/cover)。
+    /// 絵文字 ・ 名前 ・ タグは いつもの 道(カバーの ID は 送らない = サーバーの 写真の カバーを 消さない)。送れなければ 1行 で 知らせる
+    private func saveLibraryCover(_ p: UserProfile, _ name: String, _ tags: [String], emoji: String, picked: UIImage?) {
+        let jpeg = picked.flatMap(CoverUploadS96.jpeg)
+        if let jpeg { CoverUploadS96.save(jpeg) }
+        let hasCover = jpeg != nil || CoverUploadS96.data() != nil
+        let coverChanged = jpeg != nil || p.coverPhotoID != CoverUploadS96.id
+        p.name = name; p.selfTags = tags; p.profileUpdatedAt = Date()
+        if hasCover { p.coverPhotoID = CoverUploadS96.id }
+        p.nameEmoji = CoverRulesV161.isValidEmoji(emoji) ? emoji : ""
+        try? modelContext.save()
+        let emo = p.nameEmoji
+        Task { @MainActor in
+            await LattagFriends.syncCover(coverClientID: nil, nameEmoji: emo, includesCover: false)
+            guard let jpeg else { return }
+            if await LattagFriends.uploadCover(jpeg) || !LattagFriends.on { coverDevelop += 1 }
+            else { LTHaptics.play(.warning); toasts.show(LTCopy.s96EditCoverFailed, kind: .error) }
+        }
+        if coverChanged && jpeg == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { coverDevelop += 1 } }
         if let cloud = CloudKitManager.current { for g in p.groups { cloud.markForUpload(userProfile: p, in: g) } }
         Task { await UserDirectoryService.publish(p) }
         withAnimation(.easeOut(duration: 0.25)) { editing = false }
@@ -242,4 +270,53 @@ struct ProfileDayIndexS65 {
 
     /// その 日の 写真(dayStart は calendar.startOfDay の 値)
     func photos(on dayStart: Date) -> [LaterPhoto] { byDay[dayStart] ?? [] }
+}
+
+/// 段階96:写真(端末の ライブラリ)から えらんだ カバー。端末に 1枚 だけ 置き、サーバー(PUT /v1/me/cover ・ R2 ・ Exif なし ・ 2MB まで)へ 送る。
+/// 友だちは 今までの カバーと 同じ 道(GET /v1/users/<uid> の coverUrl)で 受けとる(本人と Friend だけ)
+enum CoverUploadS96 {
+    /// UserProfile.coverPhotoID に 入る 印(写真の ID では ない)
+    static let id = "library"
+    /// 送る 大きさ(長い 辺)・ 上限
+    static let maxSide: CGFloat = 1440
+    static let maxBytes = 1_900_000
+
+    private static var url: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Profile", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d.appendingPathComponent("cover_library.jpg")
+    }
+
+    /// まんなかを 3:4(たて長)に 切って、長い 辺を maxSide まで に 縮める
+    static func centerCrop(_ image: UIImage, maxSide: CGFloat = maxSide) -> UIImage {
+        let s = image.size
+        guard s.width > 0, s.height > 0 else { return image }
+        let target: CGFloat = 3.0 / 4.0
+        let crop: CGSize = s.width / s.height > target ? CGSize(width: s.height * target, height: s.height) : CGSize(width: s.width, height: s.width / target)
+        let scale = min(1, maxSide / crop.height)
+        let out = CGSize(width: (crop.width * scale).rounded(), height: (crop.height * scale).rounded())
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+        return UIGraphicsImageRenderer(size: out, format: f).image { _ in
+            let k = out.height / crop.height
+            image.draw(in: CGRect(x: -(s.width - crop.width) / 2 * k, y: -(s.height - crop.height) / 2 * k, width: s.width * k, height: s.height * k))
+        }
+    }
+
+    /// JPEG に(maxBytes に 入るまで 質を 下げる)
+    static func jpeg(_ image: UIImage) -> Data? {
+        for q in [0.85, 0.75, 0.62, 0.5] as [CGFloat] {
+            if let d = image.jpegData(compressionQuality: q), d.count <= maxBytes { return d }
+        }
+        return nil
+    }
+
+    @MainActor static func save(_ data: Data) { try? data.write(to: url, options: .atomic); cached = nil }
+    @MainActor static func clear() { try? FileManager.default.removeItem(at: url); cached = nil }
+    static func data() -> Data? { try? Data(contentsOf: url) }
+    @MainActor private static var cached: UIImage?
+    @MainActor static func image() -> UIImage? {
+        if let cached { return cached }
+        cached = data().flatMap(UIImage.init(data:))
+        return cached
+    }
 }

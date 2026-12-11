@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 // v143 Phase 5:Profile(見本 60〜63・66・67)。
 // 上:⌄・@ID・歯車。丸い 写真 + 名前 + @ID · 〇年〇月から + タグ(# だけ 色)。[編集][プロフィールを送る][QR]。
@@ -537,7 +538,7 @@ enum ProfileKeepCopyV143 {
 
 // MARK: - 編集(見本 66)
 
-/// v161:編集シートの「カバー」に 並べる 写真(自分が のせた 写真)
+/// v161:編集シートの「カバー」に 並べる 写真(自分が 投稿した 写真)
 struct CoverChoiceV161: Identifiable { let id: String; let image: UIImage }
 
 struct ProfileEditSheetV143: View {
@@ -548,9 +549,12 @@ struct ProfileEditSheetV143: View {
     var covers: [CoverChoiceV161] = []
     var coverID: String? = nil
     var nameEmoji: String = ""
+    /// 段階96:写真から えらんで ある カバー(端末に ある 1枚)
+    var libraryCover: UIImage? = nil
     var onPhoto: () -> Void
     var onID: () -> Void
-    var onSave: (_ name: String, _ tags: [String], _ coverID: String?, _ emoji: String) -> Void
+    /// 段階96:最後は 写真から えらんだ 新しい カバー(えらんで いなければ nil)
+    var onSave: (_ name: String, _ tags: [String], _ coverID: String?, _ emoji: String, _ pickedCover: UIImage?) -> Void
     var onClose: () -> Void
 
     @State private var text: String
@@ -558,98 +562,273 @@ struct ProfileEditSheetV143: View {
     @State private var newTag = ""
     @State private var cover: String?
     @State private var emoji: String
-    @FocusState private var focus: Bool
+    @State private var picked: UIImage?
+    @State private var pickerItem: PhotosPickerItem?
+    @FocusState private var focus: Field?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(name: String, username: String, tags: [String], avatar: UIImage?, covers: [CoverChoiceV161] = [], coverID: String? = nil, nameEmoji: String = "",
-         onPhoto: @escaping () -> Void, onID: @escaping () -> Void, onSave: @escaping (String, [String], String?, String) -> Void, onClose: @escaping () -> Void) {
-        self.name = name; self.username = username; self.tags = tags; self.avatar = avatar; self.covers = covers; self.coverID = coverID; self.nameEmoji = nameEmoji
+    enum Field: Hashable { case name, tag }
+
+    init(name: String, username: String, tags: [String], avatar: UIImage?, covers: [CoverChoiceV161] = [], coverID: String? = nil, nameEmoji: String = "", libraryCover: UIImage? = nil,
+         onPhoto: @escaping () -> Void, onID: @escaping () -> Void, onSave: @escaping (String, [String], String?, String, UIImage?) -> Void, onClose: @escaping () -> Void) {
+        self.name = name; self.username = username; self.tags = tags; self.avatar = avatar; self.covers = covers; self.coverID = coverID; self.nameEmoji = nameEmoji; self.libraryCover = libraryCover
         self.onPhoto = onPhoto; self.onID = onID; self.onSave = onSave; self.onClose = onClose
         _text = State(initialValue: name); _chips = State(initialValue: tags); _cover = State(initialValue: coverID); _emoji = State(initialValue: nameEmoji)
     }
 
     /// 段階58 レビュー:自分の 名前の 上限は 名前の 決まり(OnboardingRules ・ v144 の 1〜20文字)。Trip の 名前(GroupNameRules)とは 別
     private var cleanName: String { String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(OnboardingRules.nameMaxLength)) }
+    /// 段階96:何か かわった 時 だけ 保存できる
+    private var changed: Bool {
+        ProfileEditRulesS96.changed(name: (cleanName.isEmpty ? name : cleanName, name), tags: (chips, tags), cover: (cover, coverID), emoji: (emoji, nameEmoji),
+                                    picked: picked != nil, pendingTag: TagRules.clean(newTag))
+    }
+    /// 写真から えらんだ 1枚(今 えらんだ 物 → 前に えらんで あった 物)
+    private var libraryImage: UIImage? { picked ?? libraryCover }
+    /// 上の 帯に 出す カバー(えらんで いない 時は アイコン = プロフィールと 同じ)
+    private var previewImage: UIImage? {
+        if cover == ProfileEditRulesS96.libraryID { return libraryImage }
+        if let cover, let c = covers.first(where: { $0.id == cover }) { return c.image }
+        return nil
+    }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack { DisplayTitle(text: "Edit", size: 52); Spacer()
-                    Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
-                }.padding(.top, 20)
-                HStack(spacing: 14) {
-                    Group { if let avatar { Image(uiImage: ChekiTexture.apply(avatar)).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)) } }.frame(width: 68, height: 68).clipShape(Circle())
-                    Button { LTHaptics.play(.sheet); onPhoto() } label: {
-                        HStack(spacing: 8) { Image(systemName: "photo"); Text("写真をかえる") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 18).frame(height: 52).background(LTColor.surface1, in: Capsule())
-                    }.buttonStyle(PressShrinkStyle())
-                }
-                field("なまえ") { TextField("", text: $text).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).focused($focus).submitLabel(.done)
-                    .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } } }
-                Button { LTHaptics.play(.sheet); onID() } label: {
-                    field("ID") { HStack { Text("@").foregroundStyle(LTColor.ink2); Text(username).foregroundStyle(.white); Spacer(); Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3) }.font(LTFont.ui(20, weight: .heavy)) }
-                }.buttonStyle(.ltPlain)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("タグ").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                    HStack(spacing: 8) {
-                        ForEach(chips, id: \.self) { t in
-                            Button { LTHaptics.play(.select); chips.removeAll { $0 == t } } label: {
-                                HStack(spacing: 6) { Text("#").foregroundStyle(TagHashColor.interactive); Text(t); Image(systemName: "xmark").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink3) }
-                                    .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(height: 44).background(LTColor.surface1, in: Capsule())
-                            }.buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
-                        }
-                        if chips.count < TagRules.maxCount {
-                            TextField("", text: $newTag, prompt: Text("じぶんで書く").foregroundColor(LTColor.ink2)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).tint(LTColor.lime).submitLabel(.done)
-                                .frame(minWidth: 90, minHeight: 44).onSubmit { addTag() }
-                        }
-                    }
-                }.padding(.horizontal, 16).padding(.vertical, 10).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                hero
+                fields
+                tagSection
                 coverRow
-                emojiRow
-                Button { addTag(); LTHaptics.play(.success); onSave(cleanName.isEmpty ? name : cleanName, chips, cover, emoji) } label: {
-                    Text("保存").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
-                }.buttonStyle(PressShrinkStyle()).padding(.top, 6)
-            }.padding(.horizontal, 18).padding(.bottom, 30)
+                emojiSection
+            }
+            .padding(.horizontal, ProfileEditRulesS96.gutter).padding(.bottom, 24)
         }
-        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
+        .background(LTColor.sheet.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .onChange(of: pickerItem) { _, item in load(item) }
     }
 
-    /// 「カバー」:自分が のせた 写真の サムネイル(3:4)を 6列。えらんだ ものは ライムの 線 2.5pt。もう 1回 押すと はずれる
-    private var coverRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("カバー").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
-            if covers.isEmpty {
-                Text("のせた写真が出ると、ここからえらべます").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).padding(.horizontal, 4)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
-                    ForEach(covers) { c in
-                        let on = cover == c.id
-                        Button { LTHaptics.play(.select); cover = on ? nil : c.id } label: {
-                            Color.clear.aspectRatio(3.0 / 4.0, contentMode: .fit)
-                                .overlay { Image(uiImage: c.image).resizable().scaledToFill() }
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? LTColor.lime : LTColor.hair, lineWidth: on ? 2.5 : 1))
-                                .scaleEffect(on ? 0.94 : 1).animation(.spring(response: 0.25, dampingFraction: 0.7), value: on)
-                        }.buttonStyle(.ltPlain).accessibilityLabel("カバーにする").accessibilityAddTraits(on ? .isSelected : [])
+    // MARK: 上
+
+    private var header: some View {
+        HStack {
+            DisplayTitle(text: "Edit", size: 40).lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 8)
+            LTCloseButton { LTHaptics.play(.sheet); onClose() }.accessibilityIdentifier("edit.close")
+        }
+        .padding(.top, 12)
+    }
+
+    /// 段階96:カバーの 帯(えらぶと うすく 入れかわる)+ まんなかに 大きな アイコン(右下の カメラで かえる)。
+    /// キーボードが 出て いる 間は 帯を 低く(入力が 見える)
+    private var hero: some View {
+        let bannerH: CGFloat = focus == nil ? ProfileEditRulesS96.bannerHeight : ProfileEditRulesS96.bannerHeightTyping
+        let a = ProfileEditRulesS96.avatarSize
+        return ZStack(alignment: .top) {
+            ZStack {
+                LTColor.surface2
+                if let img = previewImage {
+                    Image(uiImage: img).resizable().scaledToFill().transition(.opacity).id(cover ?? "-")
+                } else if let avatar {
+                    Image(uiImage: avatar).resizable().scaledToFill().opacity(0.55).transition(.opacity).id("avatar")
+                }
+                LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
+            }
+            .frame(maxWidth: .infinity).frame(height: bannerH)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+            .accessibilityHidden(true)
+            Button { LTHaptics.play(.sheet); onPhoto() } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    Group { if let avatar { Image(uiImage: ChekiTexture.apply(avatar)).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(name)) } }
+                        .frame(width: a, height: a).clipShape(Circle())
+                        .overlay(Circle().strokeBorder(LTColor.sheet, lineWidth: 4))
+                    Image(systemName: "camera.fill").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.bg)
+                        .frame(width: 32, height: 32).background(LTColor.ink, in: Circle())
+                        .overlay(Circle().strokeBorder(LTColor.sheet, lineWidth: 3))
+                }
+                .contentShape(Circle())
+            }
+            .buttonStyle(.lt(.button, haptic: nil))
+            .accessibilityLabel(LTCopy.s96EditPhotoA11y)
+            .accessibilityIdentifier("edit.avatar")
+            .padding(.top, bannerH - a / 2)
+        }
+        .frame(maxWidth: .infinity)
+        .animation(LTMotion.motion(.easeOut(duration: 0.25), reduceMotion: reduceMotion), value: bannerH)
+    }
+
+    // MARK: なまえ ・ ID
+
+    private var fields: some View {
+        VStack(spacing: 0) {
+            row(String(localized: "なまえ")) {
+                TextField("", text: $text).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                    .focused($focus, equals: .name).submitLabel(.done)
+                    .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } }
+                    .accessibilityIdentifier("edit.name")
+            }
+            Rectangle().fill(LTColor.hairline).frame(height: 1).padding(.leading, 16)
+            Button { LTHaptics.play(.sheet); onID() } label: {
+                row("ID") {
+                    HStack(spacing: 2) {
+                        Text("@").foregroundStyle(LTColor.ink2)
+                        Text(username).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
+                    }.font(LTFont.ui(18, weight: .heavy))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.ltPlain)
+            .accessibilityIdentifier("edit.id")
+        }
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+        .padding(.top, 4)
+    }
+
+    private func row<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 12) {
+            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(width: 64, alignment: .leading)
+            content()
+        }
+        .padding(.horizontal, 16).frame(minHeight: ProfileEditRulesS96.rowHeight)
+    }
+
+    // MARK: タグ
+
+    /// 段階96:タグは 1行の チップ(とちゅうで 折らない)。入らない 時は チップごと 次の 行へ。さいごに「＋ タグ」
+    private var tagSection: some View {
+        section(String(localized: "タグ")) {
+            TagCandidateFlow(spacing: 8, lineSpacing: 8) {
+                ForEach(chips, id: \.self) { t in
+                    Button { LTHaptics.play(.select); withAnimation(.easeOut(duration: 0.2)) { chips.removeAll { $0 == t } } } label: {
+                        HStack(spacing: 6) {
+                            Text("#").foregroundStyle(TagHashColor.interactive)
+                            Text(t).foregroundStyle(LTColor.ink)
+                            Image(systemName: "xmark").font(LTFont.fixed(10, weight: .bold)).foregroundStyle(LTColor.ink3)
+                        }
+                        .font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 12).frame(height: 44)
+                        .background(LTColor.surface1, in: Capsule())
+                        .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
                     }
+                    .buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
+                    .accessibilityIdentifier("edit.tag")
+                }
+                if chips.count < TagRules.maxCount {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+                        TextField("", text: $newTag, prompt: Text("タグ").foregroundColor(LTColor.ink2)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                            .focused($focus, equals: .tag).submitLabel(.done).onSubmit { addTag() }
+                            .accessibilityIdentifier("edit.tagField")
+                    }
+                    .padding(.horizontal, 14).frame(width: 128, height: 44)
+                    .overlay(Capsule().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .contentShape(Capsule())
+                    .onTapGesture { focus = .tag }
                 }
             }
         }
     }
 
-    /// 「名前のとなり」:なし・🌙🫧🍋📷🎧🌷(高さ 44pt)。えらんだ ものは ライムの 地
-    private var emojiRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("名前のとなり").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 2)
-            HStack(spacing: 6) {
-                ForEach([""] + CoverRulesV161.emojis, id: \.self) { e in
+    // MARK: カバー
+
+    /// 段階96:さいしょに「写真から選ぶ」→ 写真から えらんだ 1枚 → 投稿した 写真(3:4)。えらんだ ものは ライムの 線。もう 1回 押すと はずれる
+    private var coverRow: some View {
+        section(String(localized: "カバー")) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
+                        VStack(spacing: 6) {
+                            Image(systemName: "photo.badge.plus").font(LTFont.fixed(20, weight: .semibold))
+                            Text(LTCopy.s96EditPick).font(LTFont.ui(11, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(LTColor.ink)
+                        .padding(.horizontal, 6)
+                        .frame(width: ProfileEditRulesS96.tileWidth, height: ProfileEditRulesS96.tileWidth * 4 / 3)
+                        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    }
+                    .buttonStyle(.lt(.button))
+                    .accessibilityIdentifier("edit.coverPick")
+                    if let img = libraryImage { tile(id: ProfileEditRulesS96.libraryID, image: img) }
+                    ForEach(covers) { c in tile(id: c.id, image: c.image) }
+                }
+                .padding(.vertical, 4).padding(.horizontal, 2)
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private func tile(id: String, image: UIImage) -> some View {
+        let on = cover == id
+        return Button { LTHaptics.play(.select); withAnimation(LTMotion.motion(.easeOut(duration: 0.3), reduceMotion: reduceMotion)) { cover = on ? nil : id } } label: {
+            Color.clear.frame(width: ProfileEditRulesS96.tileWidth, height: ProfileEditRulesS96.tileWidth * 4 / 3)
+                .overlay { Image(uiImage: image).resizable().scaledToFill() }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? LTColor.lime : LTColor.hairline, lineWidth: on ? 3 : 1))
+                .overlay(alignment: .topTrailing) {
+                    if on { Image(systemName: "checkmark").font(LTFont.fixed(10, weight: .black)).foregroundStyle(LTColor.limeInk).frame(width: 20, height: 20).background(LTColor.lime, in: Circle()).padding(6) }
+                }
+        }
+        .buttonStyle(.ltPlain)
+        .accessibilityLabel(String(localized: "カバーにする")).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("edit.cover")
+    }
+
+    // MARK: 名前の となり
+
+    /// 段階96:丸い チップ 1列(なし ・ 🌙🫧🍋📷🎧🌷)。えらんだ ものは 白い 輪(ライムの 面は 下の 保存 だけ)
+    private var emojiSection: some View {
+        section(String(localized: "名前のとなり")) {
+            HStack(spacing: 0) {
+                ForEach(Array(([""] + CoverRulesV161.emojis).enumerated()), id: \.offset) { i, e in
                     let on = emoji == e
+                    if i > 0 { Spacer(minLength: 2) }
                     Button { LTHaptics.play(.select); emoji = e } label: {
-                        Group { if e.isEmpty { Text("なし").font(LTFont.fixed(12, weight: .heavy)).foregroundStyle(on ? LTColor.limeInk : LTColor.ink2) } else { Text(e).font(LTFont.fixed(20)) } }
-                            .frame(maxWidth: .infinity).frame(height: 44)
-                            .background(on ? LTColor.lime : LTColor.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? .clear : LTColor.hair))
-                    }.buttonStyle(.ltPlain).accessibilityLabel(e.isEmpty ? String(localized: "なし") : e).accessibilityAddTraits(on ? .isSelected : [])
+                        Group { if e.isEmpty { Text("なし").font(LTFont.fixed(12, weight: .heavy)).foregroundStyle(on ? LTColor.ink : LTColor.ink2) } else { Text(e).font(LTFont.fixed(20)) } }
+                            .frame(width: ProfileEditRulesS96.emojiSize, height: ProfileEditRulesS96.emojiSize)
+                            .background(on ? LTColor.surface3 : LTColor.surface1, in: Circle())
+                            .overlay(Circle().strokeBorder(on ? LTColor.ink : LTColor.hairline2, lineWidth: on ? 2 : 1))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.ltPlain).accessibilityLabel(e.isEmpty ? String(localized: "なし") : e).accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("edit.emoji")
                 }
             }
+        }
+    }
+
+    // MARK: 保存
+
+    /// 段階96:下に 固定(安全な 所 ・ キーボードの 上)。かわった 時 だけ ライム
+    private var saveBar: some View {
+        PrimaryButton(title: String(localized: "保存"), kind: .lime(if: changed), size: .hero, haptic: nil) { save() }
+            .disabled(!changed)
+            .accessibilityIdentifier("edit.save")
+            .padding(.horizontal, ProfileEditRulesS96.gutter).padding(.top, 12).padding(.bottom, 8)
+            .background {
+                // 下の 帯は 不透明(リストが 下に すけない)・ 上に 細い 線
+                LTColor.sheet.ignoresSafeArea(edges: .bottom)
+                    .overlay(alignment: .top) { Rectangle().fill(LTColor.hairline).frame(height: 1) }
+            }
+    }
+
+    private func save() {
+        addTag()
+        LTHaptics.play(.success)
+        onSave(cleanName.isEmpty ? name : cleanName, chips, cover, emoji, cover == ProfileEditRulesS96.libraryID ? picked : nil)
+    }
+
+    private func section<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 4)
+            content()
         }
     }
 
@@ -659,12 +838,37 @@ struct ProfileEditSheetV143: View {
         newTag = ""
     }
 
-    private func field<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
-        HStack(spacing: 14) {
-            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(width: 64, alignment: .leading)
-            content()
-        }.padding(.horizontal, 16).frame(height: 64).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
+    /// 写真から えらんだ 1枚 → まんなかを 3:4 に 切る(カバーと 同じ たて長)→ えらんだ ことに する
+    private func load(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        Task {
+            guard let d = try? await item.loadTransferable(type: Data.self), let im = UIImage(data: d) else { return }
+            let cut = CoverUploadS96.centerCrop(im)
+            await MainActor.run {
+                withAnimation(LTMotion.motion(.easeOut(duration: 0.3), reduceMotion: reduceMotion)) { picked = cut; cover = ProfileEditRulesS96.libraryID }
+                pickerItem = nil
+                LTHaptics.play(.select)
+            }
+        }
+    }
+}
+
+/// 段階96:編集シートの 決まり(テストで 見る)
+enum ProfileEditRulesS96 {
+    /// 写真から えらんだ カバーの 印(UserProfile.coverPhotoID に 入る)
+    static let libraryID = CoverUploadS96.id
+    static let gutter: CGFloat = 16
+    static let rowHeight: CGFloat = 56
+    static let bannerHeight: CGFloat = 128
+    static let bannerHeightTyping: CGFloat = 84
+    static let avatarSize: CGFloat = 96
+    static let tileWidth: CGFloat = 72
+    /// 名前の となりの 丸(7つ × 46 = 322 ・ SE の 343 に 入る)
+    static let emojiSize: CGFloat = 46
+
+    /// かわったか(名前 ・ タグ ・ カバー ・ 絵文字 ・ 写真から えらんだ ・ 打ちかけの タグ)
+    static func changed(name: (String, String), tags: ([String], [String]), cover: (String?, String?), emoji: (String, String), picked: Bool, pendingTag: String) -> Bool {
+        name.0 != name.1 || tags.0 != tags.1 || cover.0 != cover.1 || emoji.0 != emoji.1 || picked || !pendingTag.isEmpty
     }
 }
 

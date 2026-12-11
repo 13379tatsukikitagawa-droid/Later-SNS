@@ -56,6 +56,13 @@ enum DebugRouter {
         case "iconcamera": showRaw(IconCameraView(debugStill: UserDefaults.standard.string(forKey: "debugCameraStatus") == nil ? SampleData.iconSample("f") : nil, done: { _ in }))
         case "music": showRaw(MusicSheet(current: nil, onDone: { _ in }))
         case "reveal": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: true, captured: Calendar.current.date(byAdding: .minute, value: -(15 * 60 + 18), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))
+        case "reveal1": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 2, count: 3, tag: "放課後", time: "18:25", place: "鎌倉市", playsReveal: false, captured: Calendar.current.date(byAdding: .minute, value: -(14 * 60 + 34), to: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()), onFinish: { _ in }))   // 段階96:ひらいた あと(友だち あり)の 下の 段
+        case "editsheet96": showRaw(DebugSheetHostS50 {      // 段階96:プロフィールの 編集(カバー ・ タグ ・ 名前の となり)
+            ProfileEditSheetV143(name: "ゆい", username: "yui_0612", tags: ["sleepy", "sweettooth", "nightowl"], avatar: SampleData.iconSample("f"),
+                                 covers: ["d", "a", "b"].enumerated().compactMap { i, k in SampleData.photo(k).map { CoverChoiceV161(id: "c\(i)", image: $0) } }, coverID: "c0", nameEmoji: "🌙",
+                                 onPhoto: {}, onID: {}, onSave: { _, _, _, _, _ in }, onClose: {})
+                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
+        })
         case "reveal0": showRaw(ReleaseRevealV89View(image: SampleData.photo("d"), ordinal: 1, count: 2, tag: "放課後", time: "17:42", place: "鎌倉市", playsReveal: false, noFriends: true, onFinish: { _ in }))   // F-B-07:友だち 0人の ひらいた 画面(ひらいた あとの 下の 段)
         case "qr": showRaw(SelfQRChekiV92View(name: "ゆい", username: "yui_0612", link: "https://later-app-f2606.firebaseapp.com/u/yui_0612", photo: SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], onClose: {}))
         case "shutter": showRaw(HStack(spacing: 8) { ForEach([0.0, 0.4, 0.75, 1.0], id: \.self) { k in ShutterIconV94(progress: k, holding: k > 0, video: false, recording: false, dead: false, late: false, snapToken: 0).frame(width: 104, height: 104) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
@@ -859,7 +866,8 @@ enum MyYesterdayDebugV143 {
             .init(id: "dbg-m2", image: SampleData.photo("d") ?? SampleData.blurryPhoto(seed: 2), captured: at(17, 12), tag: "放課後", place: nil, posted: true),
             .init(id: "dbg-m3", image: SampleData.photo("e") ?? SampleData.blurryPhoto(seed: 3), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
         ]
-        return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: items)
+        // 段階96:`-debugMyYesterdayPrivate YES` = 自分だけの 1枚から
+        return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: UserDefaults.standard.bool(forKey: "debugMyYesterdayPrivate") ? items.reversed() : items)
     }
 }
 

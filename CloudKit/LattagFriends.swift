@@ -173,13 +173,19 @@ enum LattagFriends {
     /// F-E-01:サーバーは のせた(posted)写真だけ カバーに する。ちがう 時は `{ok:true, coverRejected:true}`(ほかの 項目は 保存ずみ)
     enum CoverSync: Equatable { case saved, coverRejected, failed }
     @discardableResult
-    static func syncCover(coverClientID: String?, nameEmoji: String) async -> CoverSync {
+    static func syncCover(coverClientID: String?, nameEmoji: String, includesCover: Bool = true) async -> CoverSync {
         guard on else { return .failed }
         await LattagAPI.ensureMe()
         var body: [String: Any] = ["nameEmoji": nameEmoji]
-        body["coverPhotoId"] = coverClientID ?? NSNull()
+        if includesCover { body["coverPhotoId"] = coverClientID ?? NSNull() }       // 段階96:写真の カバーの 時は 送らない(送ると サーバーが はずす)
         guard let d = try? await LattagAPI.call("PATCH", "/v1/me", json: body) else { return .failed }
         return coverSyncResult(d)
+    }
+    /// 段階96:写真(ライブラリ)から えらんだ カバーを 送る(JPEG ・ サーバーが Exif を 取る ・ 2MB まで)。のせた 写真の カバーは サーバーで はずれる
+    static func uploadCover(_ jpeg: Data) async -> Bool {
+        guard on else { return false }
+        await LattagAPI.ensureMe()
+        do { _ = try await LattagAPI.call("PUT", "/v1/me/cover", raw: jpeg, contentType: "image/jpeg"); return true } catch { return false }
     }
     static func coverSyncResult(_ d: Data) -> CoverSync {
         struct R: Decodable { let coverRejected: Bool? }
