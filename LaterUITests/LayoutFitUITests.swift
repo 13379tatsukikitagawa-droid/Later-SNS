@@ -368,17 +368,17 @@ final class LayoutFitUITests: XCTestCase {
         if qr.exists { assertApart(id, qr, "自分の ID と QR") }
     }
 
-    /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中
+    /// 段階47:公開垢の 相手の プロフィール。線の「フォロー」と ライムの「友だちに追加」(a4df32c で「友だち申請」から 改名)が 重ならず 画面の 中
     func testPublicProfileButtonsFit() throws {
         let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
         let follow = app.buttons["profile.follow"].firstMatch
         XCTAssertTrue(follow.waitForExistence(timeout: 20), "フォローの ボタンが ない")
-        let request = app.buttons["友だち申請"].firstMatch
-        XCTAssertTrue(request.exists, "友だち申請の ボタンが ない")
-        assertApart(follow, request, "フォローと 友だち申請")
+        let request = app.buttons["友だちに追加"].firstMatch
+        XCTAssertTrue(request.exists, "友だちに追加の ボタンが ない")
+        assertApart(follow, request, "フォローと 友だちに追加")
         XCTAssertGreaterThanOrEqual(follow.frame.height, 44)
         assertInsideWidth(follow, app, "フォロー")
-        assertInsideWidth(request, app, "友だち申請")
+        assertInsideWidth(request, app, "友だちに追加")
     }
 
     /// 段階47:鍵 → 公開 の 確認(4行 + ボタン)が 画面の 中に 入り、ボタンが 押せる 大きさ
@@ -452,7 +452,9 @@ final class LayoutFitUITests: XCTestCase {
         assertTopBarClear(app, "Friends")
     }
 
-    /// 段階51:Friends の 一覧(`-debugRoute friends -debugFriends 3`)。もどる ・ QR ・ 検索欄は 時計の 下に 縦に 並び 重ならない ・ DM の 吹き出し(チャット)は 出ない
+    /// 段階51:Friends の 一覧(`-debugRoute friends -debugFriends 3`)。もどる ・ QR ・ 検索欄は 時計の 下に 縦に 並び 重ならない ・ DM の 吹き出し(チャット)は 出ない。
+    /// 段階81 から Debug は API モード(DM が ひらく)。見本の 3人は 相互で ない(`-debugDM` なし)ので 行の 吹き出しは 出ない。
+    /// DM が 閉じた 版(`-socialBackendApi NO` = CloudKit だけ)では 右上の チャットの 一覧(段階87)も 出ない
     func testFriendsListTopStackAndNoChat() throws {
         let app = launch(["-debugRoute", "friends", "-debugFriends", "3", "-debugClock", "12:00:00"])
         let back = app.buttons["friends.back"].firstMatch
@@ -467,8 +469,16 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(field.frame.minY, back.frame.maxY, "検索欄が もどるに 重なる")
         assertApart(back, qr, "もどる と QR")
         assertInsideWidth(field, app, "検索欄")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'チャット'")).count, 0, "DM が 閉じて いるのに チャットの ボタンが ある")
+        XCTAssertEqual(app.buttons.matching(identifier: "friends.chat").count, 0, "相互で ない 友だちの 行に DM の 吹き出しが ある")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'SHOT TODAY'")).firstMatch.exists, "撮った 人数が 出て いる")
+        app.terminate()
+
+        // DM が 閉じた 版:チャットの 入口は 1つも 出ない(右上の 一覧 ・ 行の 吹き出し)
+        let closed = launch(["-debugRoute", "friends", "-debugFriends", "3", "-debugClock", "12:00:00", "-socialBackendApi", "NO"])
+        XCTAssertTrue(closed.buttons["friends.back"].firstMatch.waitForExistence(timeout: 25), "もどるが ない(DM が 閉じた 版)")
+        XCTAssertEqual(closed.buttons.matching(NSPredicate(format: "label == 'チャット'")).count, 0, "DM が 閉じて いるのに チャットの ボタンが ある")
+        XCTAssertFalse(closed.buttons["capsule.chats"].exists, "DM が 閉じて いるのに チャットの 一覧の 入口が ある")
+        XCTAssertEqual(closed.buttons.matching(identifier: "friends.chat").count, 0, "DM が 閉じて いるのに 行の 吹き出しが ある")
     }
 
     /// 段階60:解禁の 選ぶ 画面(UnlockPostView)。ひらいている 間(55%)も ひらいた 後も、上の「きのう・1/3」は 時計の 下 ・ 2つの 状態で 同じ 高さ

@@ -138,17 +138,17 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(join, app, "［QRを読む］")
     }
 
-    /// 段階47:公開垢の 相手の プロフィール。ライムの「フォロー」と 白の「友だち申請」が 重ならず 画面の 中
+    /// 段階47:公開垢の 相手の プロフィール。線の「フォロー」と ライムの「友だちに追加」(a4df32c で「友だち申請」から 改名)が 重ならず 画面の 中
     func testPublicProfileButtonsFit() throws {
         let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
         let follow = app.buttons["profile.follow"].firstMatch
         XCTAssertTrue(follow.waitForExistence(timeout: 20), "フォローの ボタンが ない")
-        let request = app.buttons["友だち申請"].firstMatch
-        XCTAssertTrue(request.exists, "友だち申請の ボタンが ない")
-        assertApart(follow, request, "フォローと 友だち申請")
+        let request = app.buttons["友だちに追加"].firstMatch
+        XCTAssertTrue(request.exists, "友だちに追加の ボタンが ない")
+        assertApart(follow, request, "フォローと 友だちに追加")
         XCTAssertGreaterThanOrEqual(follow.frame.height, 44)
         assertInsideWidth(follow, app, "フォロー")
-        assertInsideWidth(request, app, "友だち申請")
+        assertInsideWidth(request, app, "友だちに追加")
     }
 
     /// 段階47:鍵 → 公開 の 確認(4行 + ボタン)が 画面の 中に 入り、ボタンが 押せる 大きさ
