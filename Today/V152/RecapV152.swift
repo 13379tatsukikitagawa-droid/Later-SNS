@@ -4,7 +4,7 @@ import Photos
 // v152 Phase 4:Recap(年は 日付から。7枚・ストーリー型)。12.31 9:00 に ひらく。中身は「ひらいた 写真」と「のこした 1枚」だけ。
 // 順位・上位○%・連続記録は 出さない。モック:screens/s-yr.html、spec「Recap 2026(7枚)」。
 
-// MARK: - 1年ぶんの 記録(写真は 7日で 消えるので、撮った 時刻と タグだけを 端末に のこす)
+// MARK: - 1年ぶんの 記録(撮った 時刻と タグだけを 端末に のこす ・ 写真を 消しても 数は のこる)
 
 enum RecapTallyV152 {
     struct Entry: Codable, Equatable { var at: Double; var tags: [String] }
@@ -294,9 +294,9 @@ struct RecapV152View: View {
     private var pageKept: some View {
         VStack(spacing: 18) {
             Spacer()
-            Text("1年のこす").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text("この1年の3枚").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
             if keptImages.isEmpty {
-                Text("まだ、のこした1枚はありません").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                Text("まだ、写真はありません").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
             } else {
                 HStack(spacing: 10) {
                     ForEach(Array(keptImages.prefix(3).enumerated()), id: \.offset) { i, img in

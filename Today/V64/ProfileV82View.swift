@@ -11,9 +11,8 @@ struct ProfileV82Data {
     var avatar: UIImage?
     var tags: [String] = []
     var since = ""
-    /// v149 P1:SINCE の 月(はじめた 月)・KEPT(1年のこすと きめた 数。自分の 記録)
+    /// v149 P1:SINCE の 月(はじめた 月)
     var sinceDate = Date()
-    var kept = 0
     /// v134:れんぞくは 出さない(データは のこす)。「見ないで待った」= 自分だけに 見える 数字
     var streak = 0
     var waitedHours = 0
@@ -45,7 +44,7 @@ struct ProfileV82Host: View {
     @State private var showsQR = false
     @State private var showsScan = false
     @State private var shareItems: [Any]?
-    @State private var openDay: Date?
+    @State private var viewer: MemoriesViewerRequestS104?          // S104:日を 押すと Memories と 同じ ビューア
     @State private var showsHandle = false
     @State private var showsRecap = false          // v152 Phase 4
     @State private var coverDevelop = 0            // v161:カバーを かえて 保存 → +1(現像)
@@ -59,7 +58,7 @@ struct ProfileV82Host: View {
     var body: some View {
         // 段階65:日の マスごとに 全部の 写真を 見て いたので、日ごとの 写真を 先に 1回 まとめる
         let days = ProfileDayIndexS65(photos: me?.photos ?? [])
-        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay = $0 }, onFriends: { openFriends() }, onOpenFriends: { openFriends() }, friendsDot: friendsDot, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
+        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay($0) }, onFriends: { openFriends() }, onOpenFriends: { openFriends() }, friendsDot: friendsDot, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
             .ltToastHost(.aboveBars(LTToastRules.homeBottom), center: toasts)
             .task { await refreshFriendsDot() }
             .fullScreenCover(isPresented: $showsFriends, onDismiss: { Task { await refreshFriendsDot() } }) {
@@ -77,20 +76,20 @@ struct ProfileV82Host: View {
             }
             .sheet(isPresented: $showsHandle) { HandleChangeHost { _ in showsHandle = false } }
             .fullScreenCover(isPresented: $showsRecap) {
-                // 12.31 9:00 に ひらく。写真は 7日で 消えるので、撮った 時刻と タグだけの 記録(RecapTallyV152)から つくる
+                // 12.31 9:00 に ひらく。数は 撮った 時刻と タグだけの 記録(RecapTallyV152)から つくる
                 let year = RecapRulesV152.year()
-                RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values), year: year), year: year, keptImages: recapKept(year: year), coverImages: recapCover(year: year), handle: me?.username ?? "", onClose: { showsRecap = false })
+                let cover = recapCover(year: year)
+                RecapV152View(stats: RecapStatsV152.make(entries: Array(RecapTallyV152.entries.values), year: year), year: year, keptImages: cover, coverImages: cover, handle: me?.username ?? "", onClose: { showsRecap = false })
             }
             .onAppear { RecapTallyV152.fold((me?.photos ?? []).map { ($0.id.uuidString, $0.captureDate, $0.tags) }) }
             .fullScreenCover(isPresented: $showsScan) { FriendQRScanView(myName: me?.name ?? "", friendCount: 0) }
             // v144 F3:自分の QR は 前の チェキの 演出(SelfQRChekiV92View)に もどした。中身は 今の 自分の リンク
             .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
             .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
-            .sheet(isPresented: Binding(get: { openDay != nil }, set: { if !$0 { openDay = nil } })) {
-                if let day = openDay {
-                    ProfileDaySheetV143(day: day, user: me, onClose: { openDay = nil }, onToast: { t in toasts.show(t) })
-                        .sheetFitsContent(allowsLarge: false, background: LTColor.sheet).presentationCornerRadius(LTRadius.sheet)   // F-Z-19
-                }
+            .fullScreenCover(item: $viewer) { r in
+                MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
+                                      onDelete: { MemoriesDeleteS104.delete($0, photos: me?.photos ?? [], context: modelContext) },
+                                      onClose: { viewer = nil })
             }
             .sheet(isPresented: $showsIcon) {
                 let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
@@ -110,6 +109,13 @@ struct ProfileV82Host: View {
         if let list = await FriendRequests.incomingResult() { friendsDot = !list.isEmpty }
     }
 
+    /// S104:日の プリントを ビューアで ひらく(ひらいた 写真 だけ ・ 無ければ 前の 版の 写し)
+    private func openDay(_ day: Date) {
+        let prints = MemoriesPrintRulesS104.prints(photos: me?.photos ?? [], on: day)
+        guard !prints.isEmpty else { return }
+        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: prints, start: nil)
+    }
+
     /// 月の カレンダーの 1マス(段階87:決まりは Memories と 1か所 = MemoriesRulesS87.dayInfo)
     private func dayInfo(_ day: Date, days: ProfileDayIndexS65) -> ProfileDayInfoV143 { MemoriesRulesS87.dayInfo(day, days: days) }
 
@@ -126,7 +132,7 @@ struct ProfileV82Host: View {
         d.waitedHours = w.hours; d.waitedPerDay = w.perDay
         d.waitedMonth = Calendar.current.component(.month, from: now); d.todayIndex = Calendar.current.component(.day, from: now) - 1
         d.since = ProfileArchiveRules.sinceLabel(dates.min(), now: now)
-        d.sinceDate = dates.min() ?? now; d.kept = MEPickStore.picks.count
+        d.sinceDate = dates.min() ?? now
         d.cells = ProfileArchiveRules.cells(dates, now: now)
         d.opened = ProfileArchiveRules.openedDays(d.cells)
         for c in d.cells where c.kind == .opened {

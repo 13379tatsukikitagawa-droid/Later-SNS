@@ -5,7 +5,7 @@ import PhotosUI
 // v143 Phase 5:Profile(見本 60〜63・66・67)。
 // 上:⌄・@ID・歯車。丸い 写真 + 名前 + @ID · 〇年〇月から + タグ(# だけ 色)。[編集][プロフィールを送る][QR]。
 // 「見ないで待った」の 数字 → 月の カレンダー(日曜はじまり・前の月 / 次の月)。日を タップで 日の シート。
-// 7日以内の 日は 3枚から「1年のこす 1枚」を えらべる(7日で 消える。のこした 1枚だけ 1年)。連続記録の 数字は 出さない。
+// S104:日を タップすると Memories の ビューア(チェキで めくる)。自分の 写真は ずっと のこる。連続記録の 数字は 出さない。
 
 struct ProfileDayInfoV143 {
     /// locked:撮った けれど まだ ひらいて いない 日(F-E-05。Home と 同じ 鍵・押すと「1枚撮るとひらく」)
@@ -13,7 +13,6 @@ struct ProfileDayInfoV143 {
     var kind: Kind
     var cover: UIImage? = nil
     var count = 0
-    var kept = false
     /// locked の 時の 1行(OwnReveal の 状態から。夜は「9:00のあと、1枚撮るとひらく」・現像中は「9:00にひらく」)
     var note: String? = nil
     var lockedLine: String { note ?? ProfileRevealRulesV170.lockedNote }
@@ -49,12 +48,6 @@ enum ProfileCalendarRulesV143 {
     }
 
     static func shift(_ month: Date, by n: Int, cal: Calendar = .current) -> Date { cal.date(byAdding: .month, value: n, to: month) ?? month }
-
-    /// 「あと3日で消えます」。7日より 前 / きょう は nil
-    static func daysLeft(day: Date, now: Date, cal: Calendar = .current) -> Int? {
-        let age = cal.dateComponents([.day], from: cal.startOfDay(for: day), to: cal.startOfDay(for: now)).day ?? 99
-        return (1...6).contains(age) ? 7 - age : nil
-    }
 
     static func dayTitle(_ day: Date) -> String {
         let f = DateFormatter(); f.locale = LTLang.locale; f.dateFormat = LTLang.isEnglish ? "EEE, MMM d" : "M月d日(E)"
@@ -179,7 +172,7 @@ struct ProfileV143View: View {
     private var coverModel: ProfileCoverModelV161 {
         ProfileCoverModelV161(name: data.name, nameEmoji: data.nameEmoji, handle: data.username, isMe: true, since: data.sinceDate, avatarDate: data.avatarDate,
                               avatar: data.avatar, cover: data.coverImage ?? data.avatar, tags: data.tags,
-                              stats: CoverRulesV161.myStats(shots: data.shots, kept: data.kept, waitedHours: data.waitedHours),
+                              stats: CoverRulesV161.myStats(shots: data.shots, waitedHours: data.waitedHours),
                               avatarKey: data.recordName ?? "")     // 段階57 の レビュー:Friends の 自分の 丸と 同じ もと(recordName)で 同じ 色
     }
 
@@ -383,175 +376,6 @@ struct WaitWeekCardV144: View {
         .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline))
         .accessibilityElement(children: .ignore).accessibilityLabel("\(monthLabel)、\(totalHours)時間。自分だけに見える数字")
-    }
-}
-
-// MARK: - 日の シート(見本 62・63)
-
-struct ProfileDaySheetV143: View {
-    let day: Date
-    let user: UserProfile?
-    var onClose: () -> Void
-    var onToast: (String) -> Void = { _ in }
-
-    @Environment(\.modelContext) private var context
-    @State private var items: [Item] = []
-    @State private var selected: String?
-    @State private var confirmDelete = false
-    @State private var reloadToken = 0
-    @State private var working = false          // サーバーの 返事を 待つ 間(2回 押せない)
-
-    struct Item: Identifiable, Equatable { let id: String; var image: UIImage?; var captured: Date; var kept: Bool
-        /// 段階40:動画(7日の 間は 端末の ファイル か CloudKit ・ のこした 1枚は MEPickStore の 写し)
-        var video: ShotVideoSource? = nil }
-
-    private var cal: Calendar { .current }
-    private var key: String { ExposureDayStore.dayKey(for: day, calendar: cal) }
-    private var daysLeft: Int? { ProfileCalendarRulesV143.daysLeft(day: day, now: Date(), cal: cal) }
-    private var canPick: Bool { daysLeft != nil }
-    private var keptID: String? { MEPickStore.pick(day: key) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(ProfileCalendarRulesV143.dayTitle(day)).font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white)
-                    if let n = daysLeft { Text("あと\(n)日で消えます").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }
-                    else { Text("のこした1枚").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }
-                }
-                Spacer()
-                Button { LTHaptics.play(.sheet); onClose() } label: { Image(systemName: "xmark").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle()) }.accessibilityLabel("閉じる")
-            }.padding(.horizontal, 18).padding(.top, 20)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) { ForEach(items) { cheki($0) } }.padding(.horizontal, 18)
-            }.padding(.top, 18)
-            Text(canPick ? "1年のこす1枚を、えらんでください" : "えらべるのは、7日以内の日だけ").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).padding(.top, 16)
-            if canPick {
-                Button { keep() } label: {
-                    Text("この1枚を1年のこす").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
-                        .background(LTColor.lime.opacity(selected == nil || working ? 0.45 : 1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                }.buttonStyle(PressShrinkStyle()).disabled(working).padding(.horizontal, 18).padding(.top, 14)
-            }
-            if selected != nil || !canPick && !items.isEmpty {
-                Button { LTHaptics.play(.warning); confirmDelete = true } label: {
-                    HStack(spacing: 8) { Image(systemName: "trash"); Text("この写真を消す") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity).frame(height: 52)
-                }.buttonStyle(.ltPlain).padding(.top, 4)
-            }
-            Spacer(minLength: 0)
-        }
-        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
-        .onAppear(perform: load)
-        .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("消す", role: .destructive) { deleteSelected() }
-            Button("やめる", role: .cancel) {}
-        } message: { Text("この日の写真から消えます。もとにもどせません。") }
-    }
-
-    private func cheki(_ it: Item) -> some View {
-        let on = selected == it.id
-        let f = DateFormatter(); f.dateFormat = "yy MM dd"
-        return VStack(spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                Group { if let i = it.image { Image(uiImage: i).resizable().scaledToFill() } else { Color(hex6: 0x2A2A2E) } }
-                    .frame(width: 252, height: 336).clipped()
-                    .overlay { if let v = it.video { ShotVideoView(source: v) } }      // 段階40:いちばん 大きく 見えて いる 1本 だけ 流れる
-                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                if canPick {
-                    Circle().fill(on ? LTColor.lime : Color.black.opacity(0.4)).frame(width: 34, height: 34)
-                        .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-                        .overlay { if on { Image(systemName: "checkmark").font(LTFont.fixed(14, weight: .black)).foregroundStyle(LTColor.limeInk) } }
-                        .padding(10)
-                }
-            }.padding(.top, 10)
-            HStack {
-                Text(HomeV134Rules.clock(it.captured)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
-                Spacer()
-                DateStamp(text: "'" + f.string(from: it.captured), size: 12)
-            }.padding(.horizontal, 6).frame(height: 44)
-        }
-        .padding(.horizontal, 10).background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: LTRadius.cheki, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: LTRadius.cheki, style: .continuous).strokeBorder(on || it.kept ? LTColor.lime : .clear, lineWidth: 3))
-        .contentShape(Rectangle())
-        .onTapGesture { guard canPick else { return }; LTHaptics.play(.select); selected = on ? nil : it.id }
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityLabel(String(localized: "\(HomeV134Rules.clock(it.captured))の写真") + (it.kept ? String(localized: "。1年のこしています") : ""))
-    }
-
-    private func load() {
-        var out: [Item] = []
-        if canPick, let user {
-            let now = Date()
-            let ps = user.photos.filter { cal.isDate($0.captureDate, inSameDayAs: day) && OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }.sorted { $0.captureDate < $1.captureDate }   // F-E-05
-            var seen = Set<Int>()
-            for p in ps where seen.insert(Int(p.captureDate.timeIntervalSince1970)).inserted {
-                out.append(Item(id: p.id.uuidString, image: V64Images.image(key: "pd\(p.id)", data: p.imageData, maxPixel: 900), captured: p.captureDate, kept: p.id.uuidString == keptID,
-                                video: ShotVideoSource.laterPhoto(p)))
-            }
-        } else if let img = MEPickStore.image(day: key) {
-            out = [Item(id: keptID ?? "kept", image: img, captured: day, kept: true,
-                        video: MEPickStore.video(day: key).map { ShotVideoSource.local($0, id: "kept-\(key)", durationMs: nil) })]     // 段階40:★の 写し
-        }
-        items = Array(out.prefix(3))
-        selected = items.first { $0.kept }?.id
-    }
-
-    /// 1年のこす(コトン×2)。F-E-06:サーバー(POST /v1/shots/:id/keep)に 届いてから 端末に 写しを 置いて「1年のこしました」。
-    /// サーバーに ない 1枚(動画 ・ 送れなかった 1枚)は この iPhone だけに のこし、そう 伝える。電波の 問題なら 何も 変えず「のこせませんでした」
-    private func keep() {
-        guard !working else { return }
-        guard let id = selected, let user, let p = user.photos.first(where: { $0.id.uuidString == id }) else { LTHaptics.play(.warning); return }
-        let day = key, data = p.imageData, tags = p.tags, at = p.captureDate
-        let video = p.videoFileName != nil ? LaterVideoStore.localURL(for: p) : nil
-        working = true
-        Task { @MainActor in
-            let r = await LattagKeep.keep(day: day, captureDate: at, isVideo: p.videoFileName != nil)
-            working = false
-            let copy = ProfileKeepCopyV143.toast(for: r)
-            guard r != .failed else { LTHaptics.play(.warning); onToast(copy); return }
-            MEPickStore.set(day: day, shotID: id, imageData: data, videoURL: video, tags: tags)
-            LTHaptics.play(.keep)
-            onToast(copy)
-            load()
-        }
-    }
-
-    private func deleteSelected() {
-        if canPick, let id = selected, let user, let p = user.photos.first(where: { $0.id.uuidString == id }) {
-            let copies = user.photos.filter { abs($0.captureDate.timeIntervalSince(p.captureDate)) < 1 }
-            if MEPickStore.pick(day: key) == id { MEPickStore.remove(day: key); LattagKeep.forget(day: key) }
-            YesterdayPostStore.deleteOwn(copies, context: context)          // サーバーの 写真ごと 消す(列で 送る)
-            finishDelete()
-        } else {
-            // 7日を すぎた 日:のこした 1枚を サーバーで 取り消して(DELETE /v1/shots/:id/keep)から 端末の 写しを 消す
-            guard !working else { return }
-            let day = key
-            working = true
-            Task { @MainActor in
-                let ok = await LattagKeep.unkeep(day: day)
-                working = false
-                guard ok else { LTHaptics.play(.warning); onToast(ProfileKeepCopyV143.deleteFailed); return }
-                MEPickStore.remove(day: day)
-                finishDelete()
-            }
-        }
-    }
-
-    private func finishDelete() {
-        LTHaptics.play(.tap)
-        load()
-        if items.isEmpty { onClose() }
-    }
-}
-
-/// F-E-06:1年のこす の 返事(成功は サーバーの 返事の あと)
-enum ProfileKeepCopyV143 {
-    static let kept = String(localized: "1年のこしました")
-    /// サーバーに ない 1枚(動画 ・ 送れなかった 1枚)。入れなおすと 消える ことを うそに しない
-    static let deviceOnly = String(localized: "このiPhoneにだけ、1年のこしました")
-    static let failed = String(localized: "のこせませんでした")
-    static let deleteFailed = String(localized: "消せませんでした")
-    static func toast(for r: LattagKeep.Result) -> String {
-        switch r { case .server: return kept; case .deviceOnly: return deviceOnly; case .failed: return failed }
     }
 }
 

@@ -55,9 +55,9 @@ import UIKit
         for e in ["🔥", "abc", "🌙🌙"] { #expect(!CoverRulesV161.isValidEmoji(e)) }
     }
     @Test func statsAndLabels() {
-        #expect(CoverRulesV161.myStats(shots: 38, kept: 6, waitedHours: 412) == [.init(value: "38", label: "撮った"), .init(value: "6", label: "のこした"), .init(value: "412", label: "待った", unit: LTCopy.s54UnitH)])   // 段階57:日本語
-        #expect(CoverRulesV161.friendStats(isFriend: false, shots: 3, kept: 1, trips: 2).isEmpty)       // Friend でない 人には 出さない
-        #expect(CoverRulesV161.friendStats(isFriend: true, shots: 31, kept: 4, trips: nil).map(\.label) == ["撮った", "のこした"])
+        #expect(CoverRulesV161.myStats(shots: 38, waitedHours: 412) == [.init(value: "38", label: "撮った"), .init(value: "412", label: "待った", unit: LTCopy.s54UnitH)])   // S104:「のこした」は なくした   // 段階57:日本語
+        #expect(CoverRulesV161.friendStats(isFriend: false, shots: 3, trips: 2).isEmpty)       // Friend でない 人には 出さない
+        #expect(CoverRulesV161.friendStats(isFriend: true, shots: 31, trips: nil).map(\.label) == ["撮った"])
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))!
         #expect(CoverRulesV161.stamp(d, calendar: cal) == "'26 11 01" && CoverRulesV161.sinceLabel(d, calendar: cal) == "2026年11月から")

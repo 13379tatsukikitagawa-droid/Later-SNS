@@ -75,69 +75,49 @@ struct Stage16RecapYearTests {
     }
 }
 
-// MARK: F-E-06 1年のこす は サーバーで
+// MARK: S104 1年のこす は なくした(前の 版の 写しは 戻す だけ ・ 消さない)
 
 struct Stage16KeepTests {
     private var tokyo: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Tokyo")!; return c }
 
-    @Test("起動時に 戻す:端末に ない 日だけ 戻し、取り消した 1枚は 戻さない ・ サーバーに ない ID の 日は 外す")
+    @Test("起動時に 戻す:端末に ない 日だけ 戻し、本人が 消した 1枚は 戻さない(サーバーから 消えても 端末の 写しは 外さない)")
     func restorePlan() {
-        let kept = [LattagKeep.Kept(id: "s1", url: "https://x/1", takenAt: "2026-12-01T03:00:00.000Z", tags: ["雨"]),     // 12/1 12:00 JST
-                    LattagKeep.Kept(id: "s2", url: "https://x/2", takenAt: "2026-12-02T03:00:00.000Z", tags: nil),
-                    LattagKeep.Kept(id: "s3", url: "https://x/3", takenAt: "2026-12-03T03:00:00.000Z", tags: nil)]
-        let p = LattagKeep.plan(kept: kept, serverIDs: ["2026-12-01": "s1", "2026-11-20": "gone"],
-                                hasImage: { $0 == "2026-12-01" }, dropped: ["s3"], calendar: tokyo)
-        #expect(Set(p.restore.keys) == ["2026-12-02"])          // 12/1 は もう ある ・ s3 は 取り消した
-        #expect(p.restore["2026-12-02"]?.id == "s2")
-        #expect(p.drop == ["2026-11-20"])                        // ほかの 端末で 取り消した 1枚
+        let kept = [LegacyKeptImport.Kept(id: "s1", url: "https://x/1", takenAt: "2026-12-01T03:00:00.000Z", tags: ["雨"]),     // 12/1 12:00 JST
+                    LegacyKeptImport.Kept(id: "s2", url: "https://x/2", takenAt: "2026-12-02T03:00:00.000Z", tags: nil),
+                    LegacyKeptImport.Kept(id: "s3", url: "https://x/3", takenAt: "2026-12-03T03:00:00.000Z", tags: nil)]
+        let p = LegacyKeptImport.plan(kept: kept, serverIDs: ["2026-12-01": "s1", "2026-11-20": "gone"],
+                                      hasImage: { $0 == "2026-12-01" || $0 == "2026-11-20" }, dropped: ["s3"], calendar: tokyo)
+        #expect(Set(p.keys) == ["2026-12-02"])                   // 12/1 は もう ある ・ s3 は 本人が 消した ・ 11/20 は 外さない
+        #expect(p["2026-12-02"]?.id == "s2")
     }
 
-    @Test("端末が 知って いる ID は のこした 日の まま(takenAt の 日が ちがっても 外さない ・ 別の 日に 戻さない)")
+    @Test("端末が 知って いる ID は のこした 日の まま(takenAt の 日が ちがっても 別の 日に 戻さない)")
     func knownIDKeepsItsDay() {
-        // 23:59 に 撮って 0:01 に 届いた(サーバーの takenAt は 次の 日)・タイムゾーンを 変えた 時と 同じ
-        let kept = [LattagKeep.Kept(id: "s1", url: "https://x/1", takenAt: "2026-12-01T15:01:00.000Z", tags: nil)]   // 12/2 0:01 JST
-        let have = LattagKeep.plan(kept: kept, serverIDs: ["2026-12-01": "s1"], hasImage: { $0 == "2026-12-01" }, dropped: [], calendar: tokyo)
-        #expect(have.restore.isEmpty && have.drop.isEmpty)
-        let missing = LattagKeep.plan(kept: kept, serverIDs: ["2026-12-01": "s1"], hasImage: { _ in false }, dropped: [], calendar: tokyo)
-        #expect(Array(missing.restore.keys) == ["2026-12-01"] && missing.drop.isEmpty)
-    }
-
-    @Test("サーバーの ID が ない 1枚(動画 ・ 送れなかった 1枚)は この iPhone だけ ・ 電波の 問題は 失敗")
-    func keepRoute() {
-        #expect(LattagKeep.route(isAPI: true, serverID: "s1", isVideo: false) == .server("s1"))
-        #expect(LattagKeep.route(isAPI: true, serverID: nil, isVideo: false) == .deviceOnly)
-        #expect(LattagKeep.route(isAPI: true, serverID: "s1", isVideo: true) == .deviceOnly)
-        #expect(LattagKeep.route(isAPI: false, serverID: "s1", isVideo: false) == .deviceOnly)
-        #expect(LattagKeep.outcome(for: .offline) == .failed)
-        #expect(LattagKeep.outcome(for: .http(503, "")) == .failed)
-        #expect(LattagKeep.outcome(for: .http(404, "not_found")) == .deviceOnly)    // サーバーが もう 持って いない
-        #expect(ProfileKeepCopyV143.toast(for: .server) == "1年のこしました")
-        #expect(ProfileKeepCopyV143.toast(for: .deviceOnly) == "このiPhoneにだけ、1年のこしました")
-        #expect(ProfileKeepCopyV143.toast(for: .failed) == "のこせませんでした")
+        let kept = [LegacyKeptImport.Kept(id: "s1", url: "https://x/1", takenAt: "2026-12-01T15:01:00.000Z", tags: nil)]   // 12/2 0:01 JST
+        #expect(LegacyKeptImport.plan(kept: kept, serverIDs: ["2026-12-01": "s1"], hasImage: { $0 == "2026-12-01" }, dropped: [], calendar: tokyo).isEmpty)
+        let missing = LegacyKeptImport.plan(kept: kept, serverIDs: ["2026-12-01": "s1"], hasImage: { _ in false }, dropped: [], calendar: tokyo)
+        #expect(Array(missing.keys) == ["2026-12-01"])
     }
 
     @Test("サーバーの 時刻は 小数つき / なし どちらも 読める")
     func parsesServerDates() {
-        #expect(LattagKeep.date("2026-12-01T03:00:00.000Z") != nil)
-        #expect(LattagKeep.date("2026-12-01T03:00:00Z") != nil)
-        #expect(LattagKeep.date("きのう") == nil)
+        #expect(LegacyKeptImport.date("2026-12-01T03:00:00.000Z") != nil)
+        #expect(LegacyKeptImport.date("2026-12-01T03:00:00Z") != nil)
+        #expect(LegacyKeptImport.date("きのう") == nil)
     }
 
-    @Test("成功は サーバーの 返事の あと ・ 文言は「1年のこしました」「のこせませんでした」")
-    func keepWaitsForServer() throws {
-        #expect(ProfileKeepCopyV143.kept == "1年のこしました")
-        #expect(ProfileKeepCopyV143.failed == "のこせませんでした")
-        guard let src = Stage16Source.text("Today/V134/ProfileV143.swift") else { return }
-        let keep = try #require(src.range(of: "private func keep()"))
-        let body = String(src[keep.upperBound...].prefix(1200))
-        let call = try #require(body.range(of: "await LattagKeep.keep("))
-        let set = try #require(body.range(of: "MEPickStore.set("))
-        #expect(call.lowerBound < set.lowerBound)                // 届く 前に 端末へ 書かない
-        guard let keepSrc = Stage16Source.text("CloudKit/LattagKeep.swift") else { return }
-        #expect(keepSrc.contains("\"/v1/shots/\\(sid)/keep\""))
-        #expect(keepSrc.contains("\"DELETE\", \"/v1/shots/\\(sid)/keep\""))
-        #expect(keepSrc.contains("LattagAPI.get(\"/v1/me\")"))
-        #expect(!keepSrc.contains("/v1/me/recap"))                // Recap は サーバーに 置かない(CLAUDE.md:端末 + 自分の iCloud)
+    @Test("新しく のこす(POST …/keep)は 送らない ・ 端末の 写しを 消す 道は 本人の「消す」だけ ・ 1年の 文言は 出さない")
+    func noKeepAnymore() throws {
+        guard let src = Stage16Source.text("CloudKit/LegacyKeptImport.swift") else { return }
+        #expect(!src.contains("\"POST\""))
+        #expect(src.contains("\"DELETE\", \"/v1/shots/\\(sid)/keep\""))
+        #expect(src.contains("LattagAPI.get(\"/v1/me\")"))
+        #expect(!src.contains("MEPickStore.remove("))             // サーバーから 消えても 端末の 写しは 消さない
+        #expect(Stage16Source.text("CloudKit/LattagKeep.swift") == nil)
+        for f in ["Today/V64/MemoriesS87View.swift", "Today/V64/MemoriesPrintS104.swift", "Today/V134/ProfileV143.swift"] {
+            guard let code = Stage16Source.text(f) else { continue }
+            for banned in ["\"この1枚を1年のこす\"", "1年のこす1枚", "\"7 Days\"", "あと\\(", "日で消えます"] { #expect(!code.contains(banned), "\(f): \(banned)") }
+        }
     }
 }
 

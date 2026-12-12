@@ -54,7 +54,7 @@ struct Stage87ChatMemoriesTests {
         #expect(!openBody.contains("openProfile("))
     }
 
-    @Test("Memories の 月:新しい 順 ・ 記録が なければ 今月 だけ ・ 13か月 まで")
+    @Test("Memories の 月:新しい 順 ・ 記録が なければ 今月 だけ ・ S104:さかのぼりの 上限は なし(写真は ずっと のこる)")
     func months() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 12))!
@@ -63,7 +63,7 @@ struct Stage87ChatMemoriesTests {
         let three = MemoriesRulesS87.months(first: cal.date(from: DateComponents(year: 2026, month: 10, day: 30)), now: now, cal: cal)
         #expect(three.map { cal.component(.month, from: $0) } == [12, 11, 10])
         let old = MemoriesRulesS87.months(first: cal.date(from: DateComponents(year: 2020, month: 1, day: 1)), now: now, cal: cal)
-        #expect(old.count == MemoriesRulesS87.maxMonths)
+        #expect(old.count == 84 && cal.component(.year, from: old.last!) == 2020 && cal.component(.month, from: old.last!) == 1)
     }
 
     @Test("Memories の マス:きょうは 写真なし ・ 先の 日は future ・ 写真の ない 日は empty")

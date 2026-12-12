@@ -217,7 +217,7 @@ struct FriendProfileV147View: View {
                                           avatar: p.avatar, cover: showsCover ? (p.cover ?? p.avatar) : nil,
                                           coverVeiled: PublicRulesS47.veilsCover(isFriend: p.isFriend, isPublic: p.isPublic),
                                           tags: p.isFriend ? p.tags : [],            // v165b:友だち前は タグも 出さない
-                                          stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, kept: p.kept, trips: nil),
+                                          stats: CoverRulesV161.friendStats(isFriend: p.isFriend, shots: p.shots, trips: nil),
                                           ring: p.isFriend ? (hasNewStory ? .new : hasPendingStory ? .pending : .none) : .none,
                                           avatarEnabled: p.isFriend && (hasNewStory || hasPendingStory), avatarKey: p.id)
         return ProfileCoverHeadV161(model: model, scrollY: scrollY, developToken: 0,

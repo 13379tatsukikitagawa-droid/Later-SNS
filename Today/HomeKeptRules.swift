@@ -46,13 +46,14 @@ enum FriendRules {
 }
 
 // MARK: - MEScreenV19.swift から のこした 物
+/// 前の 版で「1年のこす」に した 1枚の 写し(720px ・ 端末)。S104:のこす 機能は なくした。
+/// 写しは 期限なしで ずっと のこし、Memories に 出す(消すのは 本人が「消す」を 押した 時 だけ)。新しく 書くのは 引っこし(LegacyKeptImport)だけ
 enum MEPickStore {
     private static let key = "me.picks.v1"
     /// v47:ON THIS DAY の裏面に出す、その日のタグ(端末だけ)
     private static let tagsKey = "me.picks.tags.v1"
-    static let keepDays = 365
 
-    /// dayKey → えらんだ1枚の id
+    /// dayKey → のこした 1枚の id
     static var picks: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: key) }
@@ -64,27 +65,8 @@ enum MEPickStore {
         ((UserDefaults.standard.dictionary(forKey: tagsKey) as? [String: [String]]) ?? [:])[day] ?? []
     }
 
-    /// えらぶ(その日の前の★は移る)。画像は小さくして、端末に1年のこす
-    static func set(day: String, shotID: String, imageData: Data?, videoURL: URL? = nil, tags: [String] = []) {
-        var all = picks
-        all[day] = shotID
-        picks = all
-        var allTags = (UserDefaults.standard.dictionary(forKey: tagsKey) as? [String: [String]]) ?? [:]
-        allTags[day] = tags
-        UserDefaults.standard.set(allTags, forKey: tagsKey)
-        // v20:えらんだのが動画なら、本体の写しも1年のこす(7日の削除とは別の場所)
-        try? FileManager.default.removeItem(at: videoFileURL(day: day))
-        if let videoURL, FileManager.default.fileExists(atPath: videoURL.path) {
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? FileManager.default.copyItem(at: videoURL, to: videoFileURL(day: day))
-        }
-        if let imageData, let small = MEImageLoader.downscale(imageData, maxPixel: 720),
-           let jpeg = UIImage(cgImage: small).jpegData(compressionQuality: 0.82) {
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? jpeg.write(to: fileURL(day: day), options: .atomic)
-        }
-        forgetImage(day: day)
-    }
+    /// 写しの JPEG(ビューアが main の 外で 縮める)
+    static func imageData(day: String) -> Data? { try? Data(contentsOf: fileURL(day: day)) }
 
     static func image(day: String) -> UIImage? {
         UIImage(contentsOfFile: fileURL(day: day).path)
@@ -135,7 +117,7 @@ enum MEPickStore {
         forgetImage(day: day)
     }
 
-    /// v143:のこした 1枚を はずす(その 日の 選びと 端末の 写しを 消す)
+    /// 本人が 消した(その 日の 記録と 端末の 写しを 消す)
     static func remove(day: String) {
         var all = picks
         all[day] = nil
@@ -145,23 +127,6 @@ enum MEPickStore {
         forgetImage(day: day)
     }
 
-    /// 1年より前のものを消す
-    static func prune(now: Date, calendar: Calendar = .current) {
-        guard let limit = calendar.date(byAdding: .day, value: -keepDays, to: now) else { return }
-        let limitKey = ExposureDayStore.dayKey(for: limit, calendar: calendar)
-        var all = picks
-        var allTags = (UserDefaults.standard.dictionary(forKey: tagsKey) as? [String: [String]]) ?? [:]
-        for day in all.keys where day < limitKey {
-            all[day] = nil
-            allTags[day] = nil
-            try? FileManager.default.removeItem(at: fileURL(day: day))
-            try? FileManager.default.removeItem(at: videoFileURL(day: day))
-            forgetImage(day: day)
-        }
-        picks = all
-        UserDefaults.standard.set(allTags, forKey: tagsKey)
-    }
-
     private static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("MEPicks", isDirectory: true)
     }
@@ -169,7 +134,7 @@ enum MEPickStore {
     private static func fileURL(day: String) -> URL { folder.appendingPathComponent("\(day).jpg") }
     static func videoFileURL(day: String) -> URL { folder.appendingPathComponent("\(day).mp4") }
 
-    /// えらんだ動画の写し(なければ nil)
+    /// のこした 動画の 写し(なければ nil)
     static func video(day: String) -> URL? {
         let u = videoFileURL(day: day)
         return FileManager.default.fileExists(atPath: u.path) ? u : nil

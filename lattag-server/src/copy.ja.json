@@ -494,7 +494,6 @@
   "s57_profile.sealedTop": "友だちになると",
   "s57_profile.sealedBottom": "見られる",
   "s57_stat.shots": "撮った",
-  "s57_stat.kept": "のこした",
   "s57_stat.waited": "待った",
   "s57_public.requestNote": "毎日の写真を、おたがいに見せあえる",
   "s57_public.followNote": "公開の写真だけ見られる",
@@ -751,5 +750,18 @@
   "activity.section.older": "それ以前",
   "activity.ago.yesterday": "昨日",
   "activity.ago.dayBefore": "一昨日",
-  "activity.namesSep": "、"
+  "activity.namesSep": "、",
+  "s104_memories.forever": "撮った写真は、ずっとここにのこります",
+  "s104_memories.today": "今日",
+  "s104_memories.yesterday": "きのう",
+  "s104_viewer.share": "共有",
+  "s104_viewer.save": "保存",
+  "s104_viewer.delete": "消す",
+  "s104_viewer.saved": "保存しました",
+  "s104_viewer.saveFailed": "保存できませんでした",
+  "s104_viewer.deleteTitle": "この写真を消しますか?",
+  "s104_viewer.deleteBody": "Memoriesから消えます。もとにもどせません。",
+  "s104_viewer.cancel": "やめる",
+  "s104_viewer.photoA11y": "{time}の写真",
+  "s104_viewer.zoomA11y": "大きく見る"
 }

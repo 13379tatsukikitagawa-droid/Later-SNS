@@ -14,7 +14,6 @@ enum LTHaptics {
         case sheet      // v143 シートが 出る/しまう:スッ。シートを 出す ボタンは tap を 鳴らさない
         case peek       // v143 長押しで 写真だけに した:ふっ
         case react      // v143 ダブルタップで タグを 送った:ポン
-        case keep       // v143 1年 のこす 1枚を 決めた:コトン×2
         case friendPosted   // v143 見ている 間に Friendが のせた:ふわっ
         case printTicket    // v143 Trip の 発券:ジジジ
         case tear           // v143 半券が ちぎれる:ビリッ
@@ -59,7 +58,6 @@ enum LTHaptics {
         case .sheet: return .sheet
         case .peek: return .peek
         case .react: return .react
-        case .keep: return .keep
         case .friendPosted: return .friendPosted
         case .printTicket: return .printTicket
         case .tear: return .tear

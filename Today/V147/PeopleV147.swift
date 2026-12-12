@@ -37,12 +37,11 @@ struct PersonV147: Identifiable {
     var relation: RelationV147
     var since: Date?                    // Friend に なった 日(わかる 時だけ)
     var pins: [PinnedPhotoV147] = []
-    /// v161:カバー・名前の となりの 絵文字・アイコンの 写真を のせた 日・SHOTS / KEPT(Friend だけ サーバーから)
+    /// v161:カバー・名前の となりの 絵文字・アイコンの 写真を のせた 日・SHOTS(Friend だけ サーバーから)
     var cover: UIImage?
     var nameEmoji = ""
     var avatarDate: Date?
     var shots: Int?
-    var kept: Int?
     /// F-D-15:共通の 友だち(顔だけ ・ 数は 出さない)。サーバーの プロフィールから
     var mutual: [MutualFriendsV152.Face] = []
     /// 段階47:相手の 公開範囲(nil = まだ 読んで いない → 鍵と 同じ)・ フォロー中か ・ 公開の 写真(公開垢 + 友だち前 だけ)

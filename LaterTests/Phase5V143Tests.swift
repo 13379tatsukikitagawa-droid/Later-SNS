@@ -1,3 +1,4 @@
+import UIKit
 import Testing
 import Foundation
 @testable import Later_再度
@@ -17,26 +18,19 @@ struct Phase5V143Tests {
         #expect(cal.component(.month, from: ProfileCalendarRulesV143.shift(d(2026, 11, 15), by: -1, cal: cal)) == 10)
     }
 
-    @Test func daysLeftWithinSeven() {
-        let now = d(2026, 11, 26)
-        #expect(ProfileCalendarRulesV143.daysLeft(day: d(2026, 11, 22), now: now, cal: cal) == 3)    // 4日前 → あと3日
-        #expect(ProfileCalendarRulesV143.daysLeft(day: d(2026, 11, 25), now: now, cal: cal) == 6)
-        #expect(ProfileCalendarRulesV143.daysLeft(day: d(2026, 11, 26), now: now, cal: cal) == nil)  // きょう
-        #expect(ProfileCalendarRulesV143.daysLeft(day: d(2026, 11, 10), now: now, cal: cal) == nil)  // 7日より 前
-    }
-
     @Test func helpCopyHasNoBannedWordsAndFourItems() {
         #expect(HelpRulesV143.faq.count == 4)
         let all = HelpRulesV143.faq.map { $0.q + $0.a }.joined()
         #expect(!BannedWordsV136Tests.words.contains(where: all.contains))
     }
 
-    @Test func keepPickRoundTrip() {
+    @Test @MainActor func legacyCopyRoundTrip() {
         let key = "2099-01-01"
-        MEPickStore.set(day: key, shotID: "abc", imageData: nil, tags: [])
-        #expect(MEPickStore.pick(day: key) == "abc")
+        let jpeg = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }.jpegData(compressionQuality: 0.8)!
+        MEPickStore.setPrepared(day: key, shotID: "abc", jpeg: jpeg, tags: [])
+        #expect(MEPickStore.pick(day: key) == "abc" && MEPickStore.imageData(day: key) != nil)
         MEPickStore.remove(day: key)
-        #expect(MEPickStore.pick(day: key) == nil)
+        #expect(MEPickStore.pick(day: key) == nil && MEPickStore.imageData(day: key) == nil)
     }
 }
 

@@ -114,16 +114,16 @@ enum CoverRulesV161 {
 
     /// 記録の 1つ分(数字・ラベル・単位)
     struct Stat: Equatable { var value: String; var label: String; var unit: String? = nil }
-    /// 自分:撮った ・ のこした ・ 待った(時間)/ 相手:Friend の 時だけ 撮った ・ のこした(わかる 数だけ。Trip は サーバーに 数が ないので 出さない)。
+    /// 自分:撮った ・ 待った(時間)/ 相手:Friend の 時だけ 撮った(わかる 数だけ。Trip は サーバーに 数が ないので 出さない)。
+    /// S104:「のこした」は 1年のこす を なくしたので 出さない(写真は ぜんぶ ずっと のこる)。
     /// 段階57:小さな 字は 日本語(きまり⑤)
-    static func myStats(shots: Int, kept: Int, waitedHours: Int) -> [Stat] {
-        [Stat(value: "\(shots)", label: LTCopy.s57StatShots), Stat(value: "\(kept)", label: LTCopy.s57StatKept), Stat(value: "\(waitedHours)", label: LTCopy.s57StatWaited, unit: LTCopy.s54UnitH)]
+    static func myStats(shots: Int, waitedHours: Int) -> [Stat] {
+        [Stat(value: "\(shots)", label: LTCopy.s57StatShots), Stat(value: "\(waitedHours)", label: LTCopy.s57StatWaited, unit: LTCopy.s54UnitH)]
     }
-    static func friendStats(isFriend: Bool, shots: Int?, kept: Int?, trips: Int?) -> [Stat] {
+    static func friendStats(isFriend: Bool, shots: Int?, trips: Int?) -> [Stat] {
         guard isFriend else { return [] }
         var out: [Stat] = []
         if let shots { out.append(Stat(value: "\(shots)", label: LTCopy.s57StatShots)) }
-        if let kept { out.append(Stat(value: "\(kept)", label: LTCopy.s57StatKept)) }
         if let trips { out.append(Stat(value: "\(trips)", label: "Trip")) }
         return out
     }

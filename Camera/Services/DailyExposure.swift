@@ -206,7 +206,7 @@ enum DailyExposureRules {
 
     // MARK: - 写真の寿命(撮ってから7日)
 
-    /// 写真(本体・サムネ・「預けた日々」の点)を見られる期間(日)。
+    /// 期限の ある 写真(Trip ・ 自分の でない 写真)の 期間(日)。S104:自分の ME の 写真は ずっと のこる(PhotoExpiryMaintenance.isForever)
     static let photoRetentionDays = 7
 
     /// 撮った日(アプリの「その日」)から photoRetentionDays 日後の9:00(消える時刻)。
@@ -307,8 +307,22 @@ enum TripPhotoRetentionS67 {
 
 /// 期限切れの写真を端末とCloudKitから取り除く(第7章)。RootViewの通常の起動時/フォア
 /// グラウンド復帰時と、BGAppRefreshTask(アプリを開かなくても定期的に)の両方から呼ぶ。
+/// S104:自分の 写真(Trip に 入って いない 1枚)は 期限で 消さない(端末 + 自分の iCloud の ME に ずっと のこる)。
+/// 期限が ある のは Trip の 写真(Trip の 最後の 日 + 7日)と、自分の でない 写真(撮ってから 7日)だけ。
+/// 友だちに 見せる サーバーの 写し(R2)の 7日は 別(サーバーが 消す ・ ここでは 触らない)
 @MainActor
 enum PhotoExpiryMaintenance {
+    /// ずっと のこす 1枚か:Trip に 入って いない ・ 自分の 写真(ME の 場所に ある か、自分が 撮った)
+    static func isForever(tripLastDay: Date?, inPersonalSpace: Bool, isMine: Bool) -> Bool {
+        tripLastDay == nil && (inPersonalSpace || isMine)
+    }
+
+    /// 期限で 消して よいか(ずっと のこす 1枚 ・ ピンした 1枚は 消さない)
+    static func shouldExpire(capturedAt: Date, tripLastDay: Date?, inPersonalSpace: Bool, isMine: Bool, pinned: Bool, now: Date, calendar: Calendar = .current) -> Bool {
+        guard !pinned, !isForever(tripLastDay: tripLastDay, inPersonalSpace: inPersonalSpace, isMine: isMine) else { return false }
+        return TripPhotoRetentionS67.isExpired(capturedAt: capturedAt, tripLastDay: tripLastDay, now: now, calendar: calendar)
+    }
+
     /// 消えた件数。
     @discardableResult
     static func pruneExpired(context: ModelContext, cloudKitManager: CloudKitManager?, now: Date = Date()) -> Int {
@@ -321,20 +335,25 @@ enum PhotoExpiryMaintenance {
         guard let allPhotos = try? context.fetch(FetchDescriptor<LaterPhoto>()) else { return 0 }
         // v147 S9:ピンして いる 間は 7日で 消さない(端末の 中の 処理だけ。サーバーの 消す 処理は 触らない)
         let pinned = Set(LocalPinSourceV147().myPins().map(\.id))
-        // 段階67:Trip の 写真は Trip の 最後の 日 + 7日 まで のこす(ME の 写真は これまで どおり 撮ってから 7日)
+        // 段階67:Trip の 写真は Trip の 最後の 日 + 7日 まで のこす。S104:自分の ME の 写真は ずっと
         let groups = (try? context.fetch(FetchDescriptor<LaterGroup>())) ?? []
         let tripLast = TripPhotoRetentionS67.tripLastDays(photos: allPhotos, groups: groups)
-        let expired = allPhotos.filter {
-            TripPhotoRetentionS67.isExpired(capturedAt: $0.captureDate, tripLastDay: tripLast[$0.id], now: now) && !pinned.contains($0.id.uuidString)
+        let personal = Set(groups.filter(\.isPersonalSpace).map(\.id))
+        let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? [])
+        let myRecordName = cloudKitManager?.currentUserRecordName
+        let expired = allPhotos.filter { p in
+            let mine = (me != nil && p.owner?.id == me?.id) || (myRecordName != nil && p.authorCloudKitUserRecordName == myRecordName)
+            return shouldExpire(capturedAt: p.captureDate, tripLastDay: tripLast[p.id], inPersonalSpace: p.groupID.map(personal.contains) ?? false,
+                                isMine: mine, pinned: pinned.contains(p.id.uuidString), now: now)
         }
         guard !expired.isEmpty else { return 0 }
-        // F-E-07:消す 前に 自分の 写真を Recap の 記録へ(プロフィールを 開かなかった 週も 抜けない)
-        if let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []) {
+        // F-E-07:消す 前に 自分の 写真(Trip の 1枚)を Recap の 記録へ(プロフィールを 開かなかった 週も 抜けない)
+        if let me {
             RecapTallyV152.fold(expired.filter { $0.owner?.id == me.id }.map { ($0.id.uuidString, $0.captureDate, $0.tags) })
         }
         for photo in expired {
             cloudKitManager?.markForDelete(photo: photo)
-            // v20 動画:本体も、ポスター(image)と同じタイミングで消す(えらんだ1つは MEPickStore に写しがある)
+            // v20 動画:本体も、ポスター(image)と同じタイミングで消す
             LaterVideoStore.deleteLocal(photo.videoFileName)
             LatentStore.remove(id: LatentKey.of(photo))
             context.delete(photo)
@@ -471,7 +490,7 @@ enum YesterdayPostStore {
     }
 
     /// 【D】投稿しない:共有の場所(グループ)の レコードだけ 消して、ほかの人には 何も 残さない。
-    /// 自分の 端末には 残す(ME・カレンダー・★の 対象。7日で 消えるのは 同じ)
+    /// 自分の 端末には 残す(ME ・ Memories に ずっと のこる)
     static func skip(_ photos: [LaterPhoto], context: ModelContext) {
         let pending = photos.filter { !$0.isPosted && !$0.postDeclined }
         guard !pending.isEmpty else { return }
@@ -512,7 +531,7 @@ enum YesterdayPostStore {
     @discardableResult
     static func pruneUndecided(context: ModelContext, cloudKitManager: CloudKitManager?, now: Date = Date(), calendar: Calendar = .current) -> Int {
         let deadline = DailyWindow.yesterday(for: now, calendar: calendar).open
-        // 「投稿しない」を 選んだ 写真は 消さない(端末に 残す。7日で 消える)
+        // 「投稿しない」を 選んだ 写真は 消さない(端末に 残す ・ Memories に ずっと のこる)
         let descriptor = FetchDescriptor<LaterPhoto>(predicate: #Predicate { !$0.isPosted && !$0.postDeclined && $0.captureDate < deadline })
         guard let candidates = try? context.fetch(descriptor) else { return 0 }
         // 他の人の未投稿のレコード(画像なし)も端末に届いているので、自分の分だけを消す

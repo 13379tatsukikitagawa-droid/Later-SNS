@@ -20,7 +20,7 @@ enum LattagFriends {
     struct Mutual: Decodable { let uid: String; let name: String; let avatarUrl: String? }
     struct Req: Decodable, Identifiable { let id: String; let createdAt: String; let user: User; let mutual: [Mutual]? }
     struct Pin: Decodable, Identifiable { let id: String; let url: String; let takenAt: String?; let tags: [String]?; let place: String? }
-    struct Stats: Decodable { let shots: Int; let kept: Int }
+    struct Stats: Decodable { let shots: Int }
     /// v161:coverUrl・nameEmoji・avatarDate・stats(Friend だけ)は 古い サーバーでは 来ない(なくても 動く)
     struct Profile: Decodable { let uid: String; let handle: String; let name: String; let avatarUrl: String?; let tags: [Tag]?; let relation: String; let since: String?; let mutual: [Mutual]?; let pins: [Pin]?
         var nameEmoji: String? = nil; var coverUrl: String? = nil; var avatarDate: String? = nil; var stats: Stats? = nil

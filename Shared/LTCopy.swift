@@ -499,7 +499,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealedTop": "友だちになると",
         "s57_profile.sealedBottom": "見られる",
         "s57_stat.shots": "撮った",
-        "s57_stat.kept": "のこした",
         "s57_stat.waited": "待った",
         "s57_public.requestNote": "毎日の写真を、おたがいに見せあえる",
         "s57_public.followNote": "公開の写真だけ見られる",
@@ -757,6 +756,19 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "昨日",
         "activity.ago.dayBefore": "一昨日",
         "activity.namesSep": "、",
+        "s104_memories.forever": "撮った写真は、ずっとここにのこります",
+        "s104_memories.today": "今日",
+        "s104_memories.yesterday": "きのう",
+        "s104_viewer.share": "共有",
+        "s104_viewer.save": "保存",
+        "s104_viewer.delete": "消す",
+        "s104_viewer.saved": "保存しました",
+        "s104_viewer.saveFailed": "保存できませんでした",
+        "s104_viewer.deleteTitle": "この写真を消しますか?",
+        "s104_viewer.deleteBody": "Memoriesから消えます。もとにもどせません。",
+        "s104_viewer.cancel": "やめる",
+        "s104_viewer.photoA11y": "{time}の写真",
+        "s104_viewer.zoomA11y": "大きく見る",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1255,7 +1267,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealedTop": "Become friends",
         "s57_profile.sealedBottom": "to see",
         "s57_stat.shots": "Shot",
-        "s57_stat.kept": "Kept",
         "s57_stat.waited": "Waited",
         "s57_public.requestNote": "Share your daily photos with each other",
         "s57_public.followNote": "See public photos only",
@@ -1513,6 +1524,19 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "Yesterday",
         "activity.ago.dayBefore": "2 days ago",
         "activity.namesSep": ", ",
+        "s104_memories.forever": "Every photo you take stays here",
+        "s104_memories.today": "Today",
+        "s104_memories.yesterday": "Yesterday",
+        "s104_viewer.share": "Share",
+        "s104_viewer.save": "Save",
+        "s104_viewer.delete": "Delete",
+        "s104_viewer.saved": "Saved",
+        "s104_viewer.saveFailed": "Couldn't save",
+        "s104_viewer.deleteTitle": "Delete this photo?",
+        "s104_viewer.deleteBody": "It will be removed from Memories. This can't be undone.",
+        "s104_viewer.cancel": "Cancel",
+        "s104_viewer.photoA11y": "Photo from {time}",
+        "s104_viewer.zoomA11y": "Zoom in",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2543,8 +2567,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57ProfileSealedBottom: String { text("s57_profile.sealedBottom") }
     /// 撮った
     static var s57StatShots: String { text("s57_stat.shots") }
-    /// のこした
-    static var s57StatKept: String { text("s57_stat.kept") }
     /// 待った
     static var s57StatWaited: String { text("s57_stat.waited") }
     /// 毎日の写真を、おたがいに見せあえる
@@ -3059,6 +3081,32 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var activityAgoDayBefore: String { text("activity.ago.dayBefore") }
     /// 、
     static var activityNamesSep: String { text("activity.namesSep") }
+    /// 撮った写真は、ずっとここにのこります
+    static var s104MemoriesForever: String { text("s104_memories.forever") }
+    /// 今日
+    static var s104MemoriesToday: String { text("s104_memories.today") }
+    /// きのう
+    static var s104MemoriesYesterday: String { text("s104_memories.yesterday") }
+    /// 共有
+    static var s104ViewerShare: String { text("s104_viewer.share") }
+    /// 保存
+    static var s104ViewerSave: String { text("s104_viewer.save") }
+    /// 消す
+    static var s104ViewerDelete: String { text("s104_viewer.delete") }
+    /// 保存しました
+    static var s104ViewerSaved: String { text("s104_viewer.saved") }
+    /// 保存できませんでした
+    static var s104ViewerSaveFailed: String { text("s104_viewer.saveFailed") }
+    /// この写真を消しますか?
+    static var s104ViewerDeleteTitle: String { text("s104_viewer.deleteTitle") }
+    /// Memoriesから消えます。もとにもどせません。
+    static var s104ViewerDeleteBody: String { text("s104_viewer.deleteBody") }
+    /// やめる
+    static var s104ViewerCancel: String { text("s104_viewer.cancel") }
+    /// {time}の写真
+    static func s104ViewerPhotoA11y(time: String) -> String { text("s104_viewer.photoA11y", ["time": time]) }
+    /// 大きく見る
+    static var s104ViewerZoomA11y: String { text("s104_viewer.zoomA11y") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

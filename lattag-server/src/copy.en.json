@@ -494,7 +494,6 @@
   "s57_profile.sealedTop": "Become friends",
   "s57_profile.sealedBottom": "to see",
   "s57_stat.shots": "Shot",
-  "s57_stat.kept": "Kept",
   "s57_stat.waited": "Waited",
   "s57_public.requestNote": "Share your daily photos with each other",
   "s57_public.followNote": "See public photos only",
@@ -751,5 +750,18 @@
   "activity.section.older": "Earlier",
   "activity.ago.yesterday": "Yesterday",
   "activity.ago.dayBefore": "2 days ago",
-  "activity.namesSep": ", "
+  "activity.namesSep": ", ",
+  "s104_memories.forever": "Every photo you take stays here",
+  "s104_memories.today": "Today",
+  "s104_memories.yesterday": "Yesterday",
+  "s104_viewer.share": "Share",
+  "s104_viewer.save": "Save",
+  "s104_viewer.delete": "Delete",
+  "s104_viewer.saved": "Saved",
+  "s104_viewer.saveFailed": "Couldn't save",
+  "s104_viewer.deleteTitle": "Delete this photo?",
+  "s104_viewer.deleteBody": "It will be removed from Memories. This can't be undone.",
+  "s104_viewer.cancel": "Cancel",
+  "s104_viewer.photoA11y": "Photo from {time}",
+  "s104_viewer.zoomA11y": "Zoom in"
 }

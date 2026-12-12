@@ -39,7 +39,7 @@ enum ProfileLoaderV153 {
         person.cover = coverURL == nil ? nil : old?.cover
         person.nameEmoji = CoverRulesV161.isValidEmoji(p.nameEmoji ?? "") ? (p.nameEmoji ?? "") : ""
         person.avatarDate = p.avatarDate.flatMap { ISO8601DateFormatter.lattag.date(from: $0) }
-        person.shots = p.stats?.shots; person.kept = p.stats?.kept
+        person.shots = p.stats?.shots
         person.pins = pins
         // 段階47:公開垢 だけ visibility / recent が 来る(無い = 鍵 ・ 古い サーバーも 鍵)。友だちには 公開の 写真の 段を 出さない
         person.visibility = .from(p.visibility)

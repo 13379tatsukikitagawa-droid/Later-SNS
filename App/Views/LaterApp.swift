@@ -174,10 +174,8 @@ struct RootView: View {
         hasSeenAboutLaterIntro = true
     }
 
-    /// Galleryでは撮影から7日(DailyExposureRules.photoRetentionDays)を過ぎた写真は
-    /// 表示されなくなる仕様のため、表示されなくなった写真をローカル(SwiftData)に残し
-    /// 続ける必要はない。保持期間を過ぎた写真はCloudKit側にも削除を伝えた上でローカルから
-    /// 削除し、端末のストレージ肥大化を防ぐ(実際の判定はPhotoExpiryMaintenance参照)。
+    /// S104:自分の 写真(ME)は ずっと のこす。期限が ある のは Trip の 写真 と 自分の でない 写真 だけ。
+    /// それを CloudKit にも 消すと 伝えて から 端末から 消す(判定は PhotoExpiryMaintenance)。
     private func pruneExpiredPhotos() {
         backfillExposureDays()
         PhotoExpiryMaintenance.pruneExpired(context: modelContext, cloudKitManager: cloudKitManager)
@@ -273,7 +271,7 @@ struct RootView: View {
                 if !SocialBackend.isAPI { Task { await SocialClient.refreshConfig() } }   // v111:前に 来た 時にも リモート設定(lattag-server の 版は 古い Worker に つながない)
                 Task { await cloudKitManager?.handleRemoteNotification() }
                 Task { await cloudKitManager?.resendOwnUnlockedPhotosIfNeeded() }
-                Task { await LattagKeep.restoreOnLaunch() }       // F-E-06:のこした 1枚を サーバーから 戻す(起動ごとに 1回 ・ オープニングの あと)
+                Task { await LegacyKeptImport.restoreOnLaunch() }   // S104:前の 版で のこした 1枚の 写しが ない 日だけ 戻す(起動ごとに 1回 ・ 消さない)
                 ensurePersonalSpaceForCurrentUser()
             }
             if newPhase == .background {

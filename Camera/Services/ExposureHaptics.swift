@@ -450,8 +450,6 @@ enum Haptics {
         case peek
         /// #で 返した:light 0.7
         case react
-        /// 1年 のこす 1枚を 決めた:medium 0.7 を 2回(0.06秒)
-        case keep
         /// 見ている 間に 友だちが のせた:soft 0.5
         case friendPosted
         /// Trip の 発券:0.35 / 0.9 を 0.065秒おきに 12回
@@ -557,7 +555,7 @@ enum Haptics {
             case .nineAM: return [(0, 0.5, 0.2), (0.12, 0.5, 0.2), (0.24, 0.5, 0.2)]
             case .hour: return [(0, 1.0, 0.55)]
             case .iris: return [(0, 1.0, 0.6)]
-            case .printTicket, .sheet, .peek, .react, .keep, .friendPosted, .tear, .developingPeek, .pinned, .peekPile,
+            case .printTicket, .sheet, .peek, .react, .friendPosted, .tear, .developingPeek, .pinned, .peekPile,
                  .chekiSoak, .chekiDone, .enter, .lensPress, .lensDone, .shotFire, .invitePress, .notifySuccess, .notifyWarning,
                  .homeSwitch, .oldLight, .oldMedium, .oldHeavy, .oldRigid, .oldSoft, .oldSelection, .oldError: return []
             }
@@ -731,9 +729,6 @@ enum Haptics {
         case .sheet: impact(light, 0.45, scale)
         case .peek, .friendPosted: impact(softGen, 0.5, scale)
         case .react: impact(light, 0.7, scale)
-        case .keep:
-            impact(medium, 0.7, scale)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { impact(medium, 0.7, scale) }
         case .tear:
             impact(rigid, 0.9, AppHapticsSetting.scale)   // 前から ここだけ 倍率つき
             playPattern(scale: scale) { k in try CHHapticPattern(events: [continuous(duration: 0.12, intensity: 0.6 * k, sharpness: 1.0, at: 0.02)], parameters: []) }

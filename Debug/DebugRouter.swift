@@ -129,7 +129,8 @@ enum DebugRouter {
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
         case "chats": showRaw(ChatListDebugS87.view())              // 段階87:チャットの 一覧(`-debugChatsEmpty YES` = 0人)
-        case "memories": showRaw(MemoriesDebugS87.view())           // 段階87:Memories(月の カレンダー ・ 見本の 写真)
+        case "memories": showRaw(MemoriesDebugS87.view())           // 段階87:Memories(S104:最近の プリント ・ 小さな チェキの カレンダー)`-debugMemoriesScroll YES` = 今月まで 下げる
+        case "memoriesday": showRaw(MemoriesDebugS87.viewer())      // S104:日の ビューア(見本の 3枚)`-debugMemoriesZoom YES` = 大きく した 所
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
         case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
@@ -627,7 +628,7 @@ enum ProfileDebugV161 {
         data.nameEmoji = d.string(forKey: "debugEmoji") ?? "🌙"
         data.avatarDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1))
         data.sinceDate = cal.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Date()
-        data.shots = 38; data.kept = 6; data.waitedHours = 412; data.waitedMonth = 12; data.todayIndex = 2
+        data.shots = 38; data.waitedHours = 412; data.waitedMonth = 12; data.todayIndex = 2
         // v165b:友だちの 並びの 確認(`-debugFriendsRow 5 -debugNewFriends 2`:友だち 5人・うち 2人に NEW)
         if d.object(forKey: "debugFriendsRow") != nil {
             let names = [("れな", "d"), ("あや", "a"), ("そら", "c"), ("ひなた", "b"), ("ゆい", "e"), ("かい", "f")]
@@ -727,7 +728,7 @@ enum FriendProfileDebugV147 {
         var yoko = PersonV147(id: "yoko", name: "ようこ", handle: "yoko_0918", avatar: d.bool(forKey: "debugNoPhoto") ? nil : SampleData.photo("f"), tags: ["カフェ", "音楽", "夜型"], relation: r, since: Date().addingTimeInterval(-86400 * 80), pins: r == .friend ? pins : [])
         // v161:カバー(顔の 写らない 見本の 景色)・名前の 絵文字・記録(Friend だけ)。`-debugNoCover 1` で カバーなし
         yoko.cover = d.bool(forKey: "debugNoCover") ? nil : UIImage(named: "SampleScene_c"); yoko.nameEmoji = d.string(forKey: "debugEmoji") ?? "🫧"
-        yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31; yoko.kept = 4
+        yoko.avatarDate = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 1)); yoko.shots = 31
         if r != .friend { yoko.mutual = [.init(id: "m1", name: "りこ", avatar: nil), .init(id: "m2", name: "れな", avatar: nil)] }     // F-D-15:友だち前も 共通の 友だちの 顔
         // 段階47:`-debugVis public`(公開垢)・ `-debugFollowing YES` ・ `-debugRecent locked|0|N`(公開の 写真。見本は 端末の 写真を キャッシュに 置く)
         yoko.visibility = .from(d.string(forKey: "debugVis"))
@@ -937,11 +938,30 @@ enum ChatListDebugS87 {
     }
 }
 
-/// 段階87:Memories の 見本(`-debugRoute memories`)。3日に 1回 写真 ・ きのうは 鍵 ・ きょうは 写真なし
+/// 段階87:Memories の 見本(`-debugRoute memories`)。3日に 1回 写真 ・ きのうは 鍵 ・ きょうは 写真なし。S104:最近の プリント ・ 日の ビューア
 enum MemoriesDebugS87 {
+    @MainActor static var pics: [UIImage] { ["a", "b", "c", "d", "e", "f"].compactMap { SampleData.iconSample($0) } }
+
+    /// 見本の プリント(n 日前 ・ 1日 3枚まで)
+    @MainActor static func prints(daysAgo: Int, count: Int) -> [MemoryPrintS104] {
+        let cal = Calendar.current
+        let day = cal.date(byAdding: .day, value: -daysAgo, to: cal.startOfDay(for: Date())) ?? Date()
+        let tags = [["帰り道"], ["雨", "放課後"], [], ["カフェ"]]
+        let captions: [String?] = ["窓ぎわの席", nil, "ひさしぶりの青", nil]
+        return (0..<count).compactMap { i in
+            let ps = pics
+            guard !ps.isEmpty else { return nil }
+            let img = ps[(daysAgo * 3 + i) % ps.count]
+            let at = cal.date(byAdding: .minute, value: 8 * 60 + 47 + i * 197, to: day) ?? day
+            return MemoryPrintS104(id: "dbg-\(daysAgo)-\(i)", day: day, dayKey: ExposureDayStore.dayKey(for: day, calendar: cal), captured: at,
+                                   tags: tags[(daysAgo + i) % tags.count], caption: captions[(daysAgo + i) % captions.count],
+                                   thumb: img, data: { img.jpegData(compressionQuality: 0.9) })
+        }
+    }
+
     @MainActor static func view() -> some View {
         let cal = Calendar.current, now = Date()
-        let pics = ["a", "b", "c", "d", "e", "f"].compactMap { SampleData.iconSample($0) }
+        let pics = pics
         let info: (Date) -> ProfileDayInfoV143 = { d in
             let d0 = cal.startOfDay(for: d), t0 = cal.startOfDay(for: now)
             if d0 > t0 { return .init(kind: .future) }
@@ -949,10 +969,21 @@ enum MemoriesDebugS87 {
             if cal.isDateInYesterday(d) { return .init(kind: .locked) }
             let n = cal.component(.day, from: d)
             guard n % 3 != 1, !pics.isEmpty else { return .init(kind: .empty) }
-            return .init(kind: .photo, cover: pics[n % pics.count], count: 1, kept: n % 7 == 0)
+            return .init(kind: .photo, cover: pics[n % pics.count], count: 1)
         }
         let months = MemoriesRulesS87.months(first: cal.date(byAdding: .month, value: -2, to: now), now: now)
-        return MemoriesS87View(dayInfo: info, months: months, waited: .init(month: cal.component(.month, from: now), hours: 46, perDay: [3, 5, 0, 8, 6, 2, 9], todayIndex: cal.component(.day, from: now) - 1), onClose: {})
+        let yesterday = cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now)) ?? now
+        let locked = MemoryPrintS104(id: "locked-1", day: yesterday, dayKey: ExposureDayStore.dayKey(for: yesterday, calendar: cal), captured: yesterday, showsTime: false, lockedNote: ProfileRevealRulesV170.lockedNote)
+        let recent = [locked] + prints(daysAgo: 2, count: 3).reversed() + prints(daysAgo: 3, count: 2).reversed() + prints(daysAgo: 5, count: 2)
+        return MemoriesS87View(dayInfo: info, months: months, recent: recent,
+                               waited: .init(month: cal.component(.month, from: now), hours: 46, perDay: [3, 5, 0, 8, 6, 2, 9], todayIndex: cal.component(.day, from: now) - 1),
+                               onClose: {}, debugScrollTo: UserDefaults.standard.bool(forKey: "debugMemoriesScroll") ? "m0" : nil)
+    }
+
+    @MainActor static func viewer() -> some View {
+        let ps = prints(daysAgo: 2, count: 3)
+        return MemoriesDayViewerS104(title: ProfileCalendarRulesV143.dayTitle(ps.first?.day ?? Date()), prints: ps, startID: ps.first?.id,
+                                     startZoom: UserDefaults.standard.bool(forKey: "debugMemoriesZoom") ? 2.2 : 1, onClose: {})
     }
 }
 #endif

@@ -11,7 +11,7 @@ import UIKit
 // - 合図は 見た目だけ。ヒット判定を 持たない(部品の タップは そのまま 通る)
 
 enum FirstHintKey: String, CaseIterable, Sendable {
-    case first, unlock, tag, orb, keep, grp
+    case first, unlock, tag, orb, grp          // S104:「長押しで、1年のこす」(.keep)は のこす 機能ごと なくした
 
     var text: String {
         switch self {
@@ -19,7 +19,6 @@ enum FirstHintKey: String, CaseIterable, Sendable {
         case .unlock: String(localized: "撮ると、きのうが1枚ひらく")
         case .tag: String(localized: "ひとことタグ。なくてもOK")
         case .orb: String(localized: "まんなかは、いまいちばんのこと")
-        case .keep: String(localized: "長押しで、1年のこす")
         case .grp: String(localized: "友だちと、見せあう")
         }
     }

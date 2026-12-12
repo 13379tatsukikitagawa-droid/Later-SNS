@@ -301,8 +301,8 @@ struct Stage67IntegrationTests {
 
         let removed = PhotoExpiryMaintenance.pruneExpired(context: ctx, cloudKitManager: nil, now: at(12))
         let left = Set(try ctx.fetch(FetchDescriptor<LaterPhoto>()).map(\.id))
-        #expect(removed == 2)
-        #expect(!left.contains(me.id), "ME の 写真は 撮ってから 7日で 消える(これまで どおり)")
+        #expect(removed == 1)
+        #expect(left.contains(me.id), "S104:ME の 写真は 期限で 消さない(ずっと のこる)")
         #expect(!left.contains(gone.id), "おわって 7日 すぎた Trip の 写真は 消える")
         #expect(left.contains(keep.id) && left.contains(byID.id) && left.contains(keepUndated.id), "おわって 7日 たたない Trip の 写真は のこる")
     }

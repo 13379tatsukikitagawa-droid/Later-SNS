@@ -7,17 +7,16 @@ import UIKit
 /// v19 ME の決めごと
 @MainActor
 struct V19Tests {
-    @Test func えらぶは1日1枚で移る() {
+    /// S104:前の 版で のこした 写しは 期限なしで のこる(1年で 消す 処理は なくした)
+    @Test func 前の版の写しは古くても消えない() {
         let saved = MEPickStore.picks
-        defer { MEPickStore.picks = saved }
-        MEPickStore.picks = [:]
-        MEPickStore.set(day: "2026-11-04", shotID: "a", imageData: nil)
-        MEPickStore.set(day: "2026-11-04", shotID: "b", imageData: nil)
-        #expect(MEPickStore.pick(day: "2026-11-04") == "b")
-        #expect(MEPickStore.picks.count == 1)
-        MEPickStore.set(day: "2024-01-01", shotID: "old", imageData: nil)
-        MEPickStore.prune(now: Date())
-        #expect(MEPickStore.pick(day: "2024-01-01") == nil)
+        defer { MEPickStore.remove(day: "2024-01-01"); MEPickStore.picks = saved }
+        let jpeg = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { c in UIColor.blue.setFill(); c.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }.jpegData(compressionQuality: 0.8)!
+        MEPickStore.setPrepared(day: "2024-01-01", shotID: "old", jpeg: jpeg, tags: [])
+        let info = MemoriesRulesS87.dayInfo(LampRules.date(fromDayKey: "2024-01-01")!, days: ProfileDayIndexS65(photos: []))
+        #expect(MEPickStore.pick(day: "2024-01-01") == "old")
+        #expect(info.kind == .photo)
+        #expect(MemoriesPrintRulesS104.prints(photos: [], on: LampRules.date(fromDayKey: "2024-01-01")!).map(\.id) == ["legacy-2024-01-01"])
     }
 
 }
