@@ -355,7 +355,8 @@ struct YesterdayV64Preview: View {
         let cal0 = Calendar.current
         func yd(_ h: Int, _ m: Int) -> Date { cal0.date(bySettingHour: h, minute: m, second: 0, of: cal0.date(byAdding: .day, value: -1, to: y.now) ?? y.now) ?? y.now }
         let hrs = [(9, 12), (13, 40), (18, 5)]
-        for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < d.integer(forKey: "debugOpened") }
+        for i in y.mine.indices { y.mine[i].captured = yd(hrs[i % 3].0, hrs[i % 3].1); y.mine[i].opened = i < (d.object(forKey: "debugOpened") == nil ? y.shotsUsed : d.integer(forKey: "debugOpened"))      // S106:ない 時は 今日 撮った 枚数だけ
+            if !y.mine[i].opened, let img = y.mine[i].image { y.mine[i].lockedPlate = LockedVeilV97.plate(key: "dbg-mine-\(y.mine[i].id)", img) } }
         for pi in y.posts.indices { for k in y.posts[pi].photos.indices { y.posts[pi].photos[k].captured = yd(16 + k, 42 - k * 7) } }
         // 段階91:右下の 列 ・ レコードの 見本(サーバーに 送らない)。れなの 1枚目 = 曲 + コメント 3 ・ あやの 1枚目 = 動画
         PostSocialStoreV91.shared.sample = true
@@ -880,7 +881,17 @@ enum MyYesterdayDebugV143 {
             .init(id: "dbg-m3", image: SampleData.photo("e") ?? SampleData.blurryPhoto(seed: 3), captured: at(18, 5), tag: "夕焼け", place: nil, posted: false),
         ]
         // 段階96:`-debugMyYesterdayPrivate YES` = 自分だけの 1枚から
-        return MyYesterdayViewerV143(user: nil, now: Date(), onClose: {}, debugItems: UserDefaults.standard.bool(forKey: "debugMyYesterdayPrivate") ? items.reversed() : items)
+        var list = UserDefaults.standard.bool(forKey: "debugMyYesterdayPrivate") ? items.reversed() : items
+        // S106:`-debugMyYesterdayShots N` = 今日 N枚 撮った(のこりは ぼかし + 鍵 ・ 板は 端末の 小さな 絵と 同じ 24×32 から)
+        if let n = UserDefaults.standard.object(forKey: "debugMyYesterdayShots") as? Int ?? (UserDefaults.standard.string(forKey: "debugMyYesterdayShots")).flatMap(Int.init) {
+            list = list.enumerated().map { i, item in
+                guard i >= n else { return item }
+                let tiny = item.image.map { src in UIGraphicsImageRenderer(size: CGSize(width: 24, height: 32), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { _ in src.draw(in: CGRect(x: 0, y: 0, width: 24, height: 32)) } }
+                return .init(id: item.id, image: nil, captured: item.captured, tag: item.tag, place: item.place, posted: false,
+                             locked: true, plate: tiny.map { MyYesterdayViewerV143.lockedPlate(key: item.id, source: $0) }, need: i - n + 1)
+            }
+        }
+        return MyYesterdayViewerV143(user: nil, now: cal.date(bySettingHour: 12, minute: 3, second: 0, of: Date()) ?? Date(), onClose: {}, debugItems: list)
     }
 }
 

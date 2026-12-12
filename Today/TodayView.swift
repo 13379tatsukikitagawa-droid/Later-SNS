@@ -1529,8 +1529,10 @@ struct TodayView: View {
         var image: UIImage? = local.flatMap { UIImage(data: $0.imageData) }
         if image == nil, let u = o.imageURL { image = await LattagReveal.fetchImage(u) }      // F-C-04:5秒で 打ち切る
         guard image != nil else { return nil }
+        // S106:今日 撮った 枚数を こえて ひらかない(サーバーと 端末が くいちがっても 1枚 撮ったら 1枚 だけ)
+        if let local, !OwnReveal.isOpen(takenAt: local.captureDate, now: clock()) { return nil }
         let date = local?.captureDate ?? o.takenAt ?? Date()
-        let ordinal = max(1, LattagOpenState.today(clock()).count)
+        let ordinal = max(1, OwnReveal.openedYesterdayCount(now: clock()))
         let total = OwnReveal.distinct(yesterdayOwnPhotos(at: clock()).map(\.captureDate)).count
         return RevealRequest(captureDate: date, image: image, tiny: local?.mosaicTiny ?? local.map { MosaicRenderer.makeTiny(from: $0.imageData) } ?? nil,
                              key: "reveal-\(o.serverID)", ordinal: ordinal, playsReveal: true, count: max(ordinal, total),

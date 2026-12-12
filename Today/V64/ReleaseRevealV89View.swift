@@ -56,49 +56,51 @@ struct ReleaseRevealV89View: View {
                 RadialGradient(colors: [Color.white.opacity(0.22 * (opened ? 0.6 : 0.85)), .clear], center: UnitPoint(x: 0.5, y: 0.0), startRadius: 0, endRadius: proxy.size.height * 0.42)
                     .ignoresSafeArea().allowsHitTesting(false)
                 VStack(spacing: 0) {
-                    // 段階20(F-B-18):主役は 写真。上は 日付と「待った」1行(大きな 数字は 写真の 下の 小さな 字へ)
-                    // 段階56:右上に「…」(消す は ここ だけ ・ ひらいた あと)。左に 同じ 幅を あけて 字を まんなかに(重ねない)
-                    HStack(alignment: .top, spacing: 0) {
-                        Color.clear.frame(width: LTCircleButton.hitSize, height: 1).accessibilityHidden(true)
-                        VStack(spacing: 10) {
-                            Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                            if let captured { WaitedBadgeV171(captured: captured) }
-                            if showsRandomHint {
-                                Text(LTCopy.revealRandomFirst).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-                                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).padding(.horizontal, 8)
+                    // S106:上は ストーリーの 形(何枚目かの 線 → 日付 ・「待った」→ 右に「…」)。左に よせて 写真の 上の 空きを 小さく
+                    VStack(alignment: .leading, spacing: 12) {
+                        progressBar
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                                if let captured { WaitedBadgeV171(captured: captured) }
                             }
+                            Spacer(minLength: 0)
+                            LTCircleButton(systemImage: "ellipsis", label: LTCopy.s56More, haptic: .sheet) { confirmDelete = true }
+                                .opacity(opened && flying == nil ? 1 : 0)
+                                .allowsHitTesting(opened && flying == nil && !finished)
+                                .accessibilityHidden(!opened)
+                                .accessibilityIdentifier("reveal.menu")
                         }
-                        .padding(.top, Self.headerTextInset)              // 1行目の 字の まんなかを「…」の まんなかに そろえる
-                        .frame(maxWidth: .infinity)
-                        LTCircleButton(systemImage: "ellipsis", label: LTCopy.s56More, haptic: .sheet) { confirmDelete = true }
-                            .opacity(opened && flying == nil ? 1 : 0)
-                            .allowsHitTesting(opened && flying == nil && !finished)
-                            .accessibilityHidden(!opened)
-                            .accessibilityIdentifier("reveal.menu")
+                        if showsRandomHint {
+                            Text(LTCopy.revealRandomFirst).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                                .lineLimit(2).minimumScaleFactor(0.85)
+                        }
                     }
-                    .padding(.horizontal, LTSpacing.gutter - 4)
-                    .padding(.top, max(56, proxy.safeAreaInsets.top + 24) - Self.headerTextInset)    // 字の 位置は 前の まま
+                    .padding(.horizontal, LTSpacing.gutter)
+                    .padding(.top, max(56, proxy.safeAreaInsets.top + 8))      // 外側で ignoresSafeArea して いる ので 0 の 時が ある(時計に かさねない)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerH = $0 }
+                    Spacer(minLength: 12)
                     cheki(width: chekiWidth(proxy.size))
-                        .padding(.top, 22)
                         .opacity(flying == nil ? 1 : 0)
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
-                    VStack(spacing: 10) {
-                        // 段階20(F-B-18):何枚目かは 写真の 下の 小さな 字(読み上げは「2枚中1枚」)
-                        Text(Self.ordinalText(ordinal: ordinal, count: count)).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
-                            .accessibilityLabel(HomeV134Rules.spokenProgress(max(1, ordinal) - 1, of: max(1, count)))
-                        // 段階56:ひらいた あとは 同じ 場所に「あと1枚は、今日撮るたびにひらく」(下の 段は ボタンと 1行 だけ)
-                        Text(opened ? restLine : String(localized: "長押しで、あたためる")).font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                            .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16)
-                            .opacity(warming ? 0.35 : 1).animation(.easeOut(duration: 0.3), value: warming)
-                    }.padding(.top, 14)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
-                    Spacer(minLength: 0)
-                    bottom.padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomH = $0 }
-                        .opacity(opened ? 1 : 0).offset(y: opened ? 0 : 30)
-                        .allowsHitTesting(opened && flying == nil && !finished)
+                    // 段階56:ひらいた あとは 写真の 下に「あと1枚は、今日撮るたびにひらく」(高さは はじめから とって おく ・ チェキが ずれない)
+                    Text(opened ? restLine : " ").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16).padding(.top, 14)
+                        .opacity(opened ? 1 : 0)
+                        .accessibilityHidden(!opened)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
+                    Spacer(minLength: 12)
+                    // S106:下の 段は いつも 画面の 下(ひらく 前 = 長押しの つまみ ・ ひらいた あと = 投稿する / 自分だけ)。下に 空きを のこさない
+                    ZStack(alignment: .bottom) {
+                        bottom
+                            .opacity(opened ? 1 : 0).offset(y: opened || reduceMotion ? 0 : 30)
+                            .allowsHitTesting(opened && flying == nil && !finished)
+                            .accessibilityHidden(!opened)
+                        if !opened { warmControl.transition(.opacity) }
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, max(proxy.safeAreaInsets.bottom, 12) + 6)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomH = $0 }
                 }
             }
             .offset(y: max(0, dragY))
@@ -112,20 +114,80 @@ struct ReleaseRevealV89View: View {
         .accessibilityAction(.escape) { finish(.later) }
     }
 
-    /// F-B-07:チェキの 幅。ふだんは 300(はば − 56 まで)。高さが 足りない 時(友だち 0人の 招待が 入る ・ 390pt の 画面)は、
-    /// 上 ・ ヒント ・ 下の 段を はかった のこりに 入る 幅まで 小さく する(チェキの 高さ = (幅 − 28) × 4/3 + 62)
+    /// S106:上の 線(何枚目か)。前の 1枚は いっぱい ・ 今の 1枚は 現像の すすみ ・ あとの 1枚は 空。動きは scaleEffect だけ
+    private var progressBar: some View {
+        let n = max(1, count), cur = max(1, min(ordinal, n)) - 1
+        return PausableTimeline(minimumInterval: 1.0 / 30, paused: frozen || opened || !playsReveal, stopsForReduceMotion: false) { ctx in
+            let p = opened || !playsReveal ? 1 : Self.warmProgress(clock.value(at: ctx.date), reduceMotion: reduceMotion)
+            HStack(spacing: 4) {
+                ForEach(0..<n, id: \.self) { i in
+                    Capsule().fill(Color.white.opacity(0.28))
+                        .overlay(alignment: .leading) {
+                            Rectangle().fill(Color.white).scaleEffect(x: i < cur ? 1 : (i == cur ? p : 0), anchor: .leading)
+                        }
+                        .clipShape(Capsule())
+                        .frame(height: 3)
+                }
+            }
+        }
+        .frame(height: 3)
+        .accessibilityElement()
+        .accessibilityLabel(HomeV134Rules.spokenProgress(max(1, ordinal) - 1, of: max(1, count)))
+        .accessibilityIdentifier("reveal.progress")
+    }
+
+    /// 現像の すすみ(0〜1)。ひらく 時刻(doneAt)で 1
+    static func warmProgress(_ clockValue: TimeInterval, reduceMotion: Bool) -> CGFloat {
+        CGFloat(max(0, min(1, clockValue / RevealTiming.doneAt(reduceMotion: reduceMotion))))
+    }
+
+    /// あたためて いる 間の 紙の 色(チェキの 紙と 同じ)
+    static let warmPaper = Color(red: 0.973, green: 0.933, blue: 0.882)
+
+    /// S106:長押しの つまみ(字 だけの ヒントを 押せる 物に)。押して いる 間は 時計 ・ 振動が 8倍。中の 帯は 現像の すすみ(scaleEffect)
+    private var warmControl: some View {
+        HStack(spacing: 10) {
+            Image(systemName: warming ? "flame.fill" : "hand.tap.fill").font(LTFont.fixed(17, weight: .bold))
+                .contentTransition(.symbolEffect(.replace)).accessibilityHidden(true)
+            Text("長押しで、あたためる").font(LTFont.ui(16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+        }
+        .foregroundStyle(warming ? LTColor.paperInk : .white)
+        .frame(maxWidth: .infinity).frame(height: PostChoiceRulesS96.height)
+        .background {
+            PausableTimeline(minimumInterval: 1.0 / 30, paused: frozen || opened || !playsReveal, stopsForReduceMotion: false) { ctx in
+                let p = Self.warmProgress(clock.value(at: ctx.date), reduceMotion: reduceMotion)
+                ZStack(alignment: .leading) {
+                    Color.white.opacity(0.08)
+                    Rectangle().fill(Self.warmPaper.opacity(warming ? 1 : 0.22)).scaleEffect(x: p, anchor: .leading)
+                }
+            }
+            .clipShape(Capsule())
+        }
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .scaleEffect(warming && !reduceMotion ? 0.97 : 1)
+        .animation(reduceMotion ? nil : LTMotion.spring, value: warming)
+        .contentShape(Capsule())
+        .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "長押しで、あたためる"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { setWarming(true) }
+        .accessibilityIdentifier("reveal.warm")
+    }
+
+    /// F-B-07:チェキの 幅。上 ・ 写真の 下の 1行 ・ 下の 段を はかった のこりに 入る 幅(S106:300 で 止めず、高さが あれば 大きく)
     private func chekiWidth(_ size: CGSize) -> CGFloat {
-        let header = headerH > 0 ? headerH : 150
-        let hint = hintH > 0 ? hintH : 56
+        let header = headerH > 0 ? headerH : 120
+        let hint = hintH > 0 ? hintH : 34
         let bottomPart = bottomH > 0 ? bottomH : (noFriends ? 300 : 220)
-        let room = size.height - header - 22 - hint - bottomPart
+        let room = size.height - header - hint - bottomPart - 24
         return Self.chekiWidth(room: room, screenWidth: size.width)
     }
 
-    /// のこりの 高さ room に 入る チェキの 幅(最大 300 ・ 画面の はば − 56 ・ 最小 160)
+    /// のこりの 高さ room に 入る チェキの 幅(画面の はば − 48 まで ・ 最小 160)。S106:大きい 画面で 300 に 止めない
     static func chekiWidth(room: CGFloat, screenWidth: CGFloat) -> CGFloat {
         let byHeight = (room - 62) * 3 / 4 + 28
-        return max(160, min(300, screenWidth - 56, byHeight))
+        return max(160, min(screenWidth - 48, byHeight))
     }
 
     // MARK: チェキ

@@ -83,7 +83,7 @@ struct Stage55HomeTests {
 
     @Test("あなたのきのうの 1行は 句で 折る(短い 形)・ ほかの 文は そのまま")
     func yesterdayLine() {
-        #expect(HomeV134Rules.yesterdayLineShort("今日1枚撮ると、1枚ひらく") == LTCopy.s55CardShootShort)
+        #expect(HomeV134Rules.yesterdayLineShort("1枚撮ると、きのうの1枚がひらく") == LTCopy.s55CardShootShort)
         #expect(HomeV134Rules.yesterdayLineShort("きのうは、ぜんぶひらいた") == "きのうは、ぜんぶひらいた")
         let card = HomeV134Rules.yesterdayCard(opened: 0, total: 3, shots: 0, night: false)
         #expect(HomeV134Rules.yesterdayLineShort(card.line1) == LTCopy.s55CardShootShort)

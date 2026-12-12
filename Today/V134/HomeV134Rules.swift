@@ -229,11 +229,12 @@ enum HomeV134Rules {
         if total <= 0 {
             return .init(line1: String(localized: "はじめての1枚を撮ろう"), line2: night ? String(localized: "9:00から撮れます") : nil, button: button)
         }
+        // S106:1枚 撮ったら 1枚 ひらく。「ぜんぶ」は 本当に ぜんぶ ひらいた 時 だけ
         if opened >= total { return .init(line1: String(localized: "きのうは、ぜんぶひらいた"), line2: nil, button: button) }
         if opened <= 0 {
-            return .init(line1: night ? String(localized: "9:00から撮れます") : String(localized: "今日1枚撮ると、1枚ひらく"), line2: nil, button: button)
+            return .init(line1: night ? String(localized: "9:00から撮れます") : String(localized: "1枚撮ると、きのうの1枚がひらく"), line2: nil, button: button)
         }
-        return .init(line1: String(localized: "\(opened)枚ひらいた"), line2: String(localized: "あと\(total - opened)枚は、撮るたびにひらく"), button: button)
+        return .init(line1: String(localized: "\(opened)枚ひらいた"), line2: night ? String(localized: "9:00から撮れます") : String(localized: "あと1枚撮ると、もう1枚ひらく"), button: button)
     }
 
     // MARK: 待った時間(unlockDate − captureDate の 近似 = 翌朝 9:00 − 撮った 時刻)
@@ -341,11 +342,16 @@ enum HomeV134Rules {
     /// 自分の きのう(DailyWindow.yesterday)の 写真。同じ 1枚(グループごとの 写し)は 1つ ・ 古い 順。
     /// 1枚 撮ると 1枚 ひらく(古い 順に openedCount 枚)。数え方は OwnReveal.openedYesterdayCount と 同じ
     static func myYesterdayShots(_ photos: [(key: String, captured: Date)], window: (open: Date, close: Date), openedCount: Int) -> [MyYesterdayShot] {
+        myYesterdayShots(photos, window: window) { i, _ in i < max(0, openedCount) }
+    }
+
+    /// S106:1枚ずつ OwnReveal で 決める(サーバーが えらんだ 1枚 ・ 今日の 枚数で 上限)。古い 順の 番号と 撮った 時刻を 渡す
+    static func myYesterdayShots(_ photos: [(key: String, captured: Date)], window: (open: Date, close: Date), isOpen: (Int, Date) -> Bool) -> [MyYesterdayShot] {
         var seen = Set<String>()
         let list = photos.filter { $0.captured >= window.open && $0.captured < window.close }
             .sorted { $0.captured < $1.captured }
             .filter { seen.insert($0.key).inserted }
-        return list.enumerated().map { i, p in .init(key: p.key, captured: p.captured, opened: i < max(0, openedCount)) }
+        return list.enumerated().map { i, p in .init(key: p.key, captured: p.captured, opened: isOpen(i, p.captured)) }
     }
 
     /// きのうの 投稿を 作者ごとに まとめる キー(表示名 では なく ID。同じ 名前の 2人を 1つに しない)

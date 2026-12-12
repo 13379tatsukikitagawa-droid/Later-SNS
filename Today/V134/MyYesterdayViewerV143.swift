@@ -9,6 +9,8 @@ import SwiftData
 // 段階56:消す は 右上の「…」へ(ひらく 画面と 同じ)。下は のせる / のせるのをやめる + ストーリー だけ。人の 丸 ・ とじる ・ 主ボタンは 部品。
 // 「待った」の 1行は 写真が ある 時だけ(自分の 写真は 端末に ある ので 待たない ・ 絵が 作れない 1枚で 止まらない)。
 // 中の 仕組みは 今の `YesterdayPostStore`(のせる / のせるのを やめる / 消す)を 使う。
+// S106:まだ ひらいて いない 1枚も 出す(今日 1枚 撮ったら 1枚 ひらく)。まだの 1枚は 小さく して 1回 だけ ぼかした 板 + 鍵 + 「撮ると1枚ひらく」+ ライムの「撮る」。
+// 本物の 写真は 読まない(板は 端末の 小さな 絵から 作る ・ 形が わからない)。
 
 struct MyYesterdayViewerV143: View {
     struct Item: Identifiable, Equatable {
@@ -20,6 +22,10 @@ struct MyYesterdayViewerV143: View {
         var posted: Bool
         /// 段階40:動画なら 出どころ(端末の ファイル か CloudKit)。image は ポスター
         var video: ShotVideoSource? = nil
+        /// S106:まだ ひらいて いない(image は nil ・ plate だけ)。need = あと 何枚 撮ると ひらくか
+        var locked = false
+        var plate: UIImage? = nil
+        var need = 1
     }
 
     let user: UserProfile?
@@ -27,6 +33,8 @@ struct MyYesterdayViewerV143: View {
     var onClose: () -> Void
     var onToast: (String) -> Void = { _ in }
     var onStory: (Item) -> Void = { _ in }
+    /// S106:まだの 1枚の「撮る」
+    var onShoot: () -> Void = {}
     /// DEBUG の 見本どり 用(本番は nil ・ 自分の きのうの 写真から 作る)
     var debugItems: [Item]? = nil
 
@@ -44,6 +52,21 @@ struct MyYesterdayViewerV143: View {
     private var current: Item? { items.isEmpty ? nil : items[max(0, min(index, items.count - 1))] }
     /// 段階56:写真の 絵が ない(動画は 動画の 部品が 読む)。「待った」の 1行を 出さない
     private var noPhoto: Bool { current != nil && current?.video == nil && current?.image == nil }
+    /// S106:今 見て いる 1枚が まだ(ぼかし + 鍵)
+    private var isLocked: Bool { current?.locked == true }
+    private var night: Bool { HomeV134Rules.isNight(now) }
+
+    /// S106:まだの 1枚の 板。とても 小さく(16px)して から 1回 だけ ぼかす(キャッシュ ・ 表示の たびに ぼかさない ・ 形が のこらない)
+    static func lockedPlate(key: String, source: UIImage) -> UIImage {
+        V64Images.blurred(key: "myy-lock-\(key)", source: source, maxPixel: 16, radius: 16 * 0.16 * UIGraphicsImageRendererFormat.preferred().scale,
+                          saturation: 1.3, brightness: 0.62, contrast: 1.1)
+    }
+
+    /// S106:まだの 1枚の 1行(あと 1枚 =「撮ると1枚ひらく」・ 夜は 9:00 から)
+    static func lockedLine(need: Int, night: Bool) -> String {
+        if night { return String(localized: "9:00から撮れます") }
+        return need <= 1 ? LTCopy.s55CardShootShort : String(localized: "あと\(need)枚撮るとひらく")
+    }
 
     var body: some View {
         GeometryReader { g in
@@ -54,7 +77,8 @@ struct MyYesterdayViewerV143: View {
                         LTColor.surface2.overlay { photoLayer }.clipped()
                         tapZones
                         // 段階40:動画は 1回 流す(おさえて いる 間は 止める)。右下の スピーカーだけ 押せる
-                        if let v = current?.video { ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
+                        if isLocked { lockedBadge }
+                        if !isLocked, let v = current?.video { ShotVideoView(source: v, loops: false, paused: playback.paused, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
                         VStack(spacing: 0) { top; Spacer(); chips }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -96,10 +120,20 @@ struct MyYesterdayViewerV143: View {
         if let debugItems { if items.isEmpty { items = debugItems }; loaded = true; return }
         #endif
         guard let user else { return }
-        let all = YesterdayPostStore.yesterdayOwnPhotos(of: user, now: now).filter(\.isUnlocked)
+        // S106:ひらいて いるかは OwnReveal だけ(今日 撮った 枚数 ・ API は サーバーが えらんだ 1枚)。9:00 の 解禁(isUnlocked)では 決めない
+        let all = YesterdayPostStore.yesterdayOwnPhotos(of: user, now: now)
         let groups = Dictionary(grouping: all) { Self.key($0.captureDate) }
         let next: [Item] = groups.values.compactMap { copies in
             guard let first = copies.sorted(by: { $0.imageData.count > $1.imageData.count }).first else { return nil }
+            let status = OwnReveal.status(takenAt: first.captureDate, now: now)
+            guard status.isOpen else {
+                // まだ:本物の 写真は 読まない。小さな 絵(22×48)から 1回 だけ ぼかす
+                let tiny = copies.lazy.compactMap { $0.mosaicTiny }.first.flatMap(UIImage.init(data:))
+                var need = 1
+                if case .waiting(let n) = status { need = n }
+                return Item(id: Self.key(first.captureDate), image: nil, captured: first.captureDate, tag: first.tags.first, place: first.locationName, posted: false,
+                            locked: true, plate: tiny.map { Self.lockedPlate(key: Self.key(first.captureDate), source: $0) }, need: need)
+            }
             return Item(id: Self.key(first.captureDate), image: UIImage(data: first.imageData), captured: first.captureDate,
                         tag: first.tags.first, place: first.locationName, posted: copies.contains(where: \.isPosted),
                         video: ShotVideoSource.laterPhoto(copies.first { $0.videoFileName != nil } ?? first))
@@ -115,7 +149,8 @@ struct MyYesterdayViewerV143: View {
     @ViewBuilder private var photoLayer: some View {
         ZStack {
             LTColor.surface2
-            if let img = current?.image { Image(uiImage: img).resizable().scaledToFill() }
+            if let c = current, c.locked { if let plate = c.plate { Image(uiImage: plate).resizable().interpolation(.medium).scaledToFill() } }
+            else if let img = current?.image { Image(uiImage: img).resizable().scaledToFill() }
         }
         .clipped().id(current?.id ?? "-").transition(.opacity)
     }
@@ -136,7 +171,9 @@ struct MyYesterdayViewerV143: View {
                 LTAvatar(name: user?.name ?? String(localized: "あなた"), size: 38)      // 段階56:人の 丸は 1つの 部品
                 VStack(alignment: .leading, spacing: 1) {
                     Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    if let c = current, !noPhoto {
+                    if let c = current, c.locked {
+                        Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                    } else if let c = current, !noPhoto {
                         Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : String(localized: "自分だけ・友だちには出ていない"))
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
@@ -144,6 +181,7 @@ struct MyYesterdayViewerV143: View {
                 Spacer()
                 LTCircleButton(systemImage: "ellipsis", label: LTCopy.s56More, style: .glass, haptic: .sheet) { menuOpen = true }
                     .accessibilityIdentifier("myyesterday.menu")
+                    .opacity(isLocked ? 0 : 1).allowsHitTesting(!isLocked).accessibilityHidden(isLocked)      // S106:まだの 1枚は 消せない(ひらいて から)
                 LTCloseButton(style: .glass) { close() }
             }.padding(.horizontal, 12)
         }
@@ -169,14 +207,37 @@ struct MyYesterdayViewerV143: View {
         StoryTapZonesV134(playback: $playback, label: String(localized: "あなた"), value: spokenValue, onBack: { back() }, onNext: { next() })
     }
 
+    /// S106:まだの 1枚の まんなか(ガラスの 丸に 鍵 + 1行)。押せない(めくる 指を じゃましない)
+    private var lockedBadge: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "lock.fill").font(LTFont.fixed(24, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 64, height: 64).ltGlass(in: Circle())
+            Text(Self.lockedLine(need: current?.need ?? 1, night: night))
+                .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.85).padding(.horizontal, 32)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("myyesterday.locked")
+    }
+
     /// 読み上げの 値「2枚目。16時間20分待った」(名前「あなた」は ラベル ・ のせて いない 写真は「自分だけ」)
     private var spokenValue: String {
         guard let c = current else { return "" }
+        if c.locked { return Self.lockedLine(need: c.need, night: night) }
         return StoryPlaybackV134.spokenValue(index: index, captured: c.captured, opened: c.posted, note: c.posted ? nil : String(localized: "自分だけ"))
     }
 
     /// 段階96:状態の 1行(✓ 友だちのHomeに出ています / 🔒 自分だけ。友だちには見えません)。ひらいた 画面と 同じ 部品
-    private var caption: some View {
+    @ViewBuilder private var caption: some View {
+        if isLocked {
+            // S106:まだの 1枚。ひらく 条件を 1行(状態の 行と 同じ 場所 ・ 同じ 部品)
+            PostStatusLineS96(text: String(localized: "きのうの写真は、今日撮った枚数だけひらく"), systemImage: "lock.fill", tint: LTColor.ink2)
+                .accessibilityIdentifier("myyesterday.lockedStatus")
+        } else { postedCaption }
+    }
+
+    private var postedCaption: some View {
         let posted = current?.posted == true
         return PostStatusLineS96(text: posted ? LTCopy.s54YesterdayPosted(friend: LTCopy.wordFriend) : LTCopy.s54YesterdayPrivate(friend: LTCopy.wordFriend),
                                  systemImage: posted ? "checkmark.circle.fill" : PostChoiceRulesS96.privateIcon, tint: posted ? LTColor.lime : LTColor.ink2)
@@ -186,7 +247,13 @@ struct MyYesterdayViewerV143: View {
     /// 段階96:投稿した 1枚 = ふちの カプセル「投稿をやめる」+ 丸い ストーリー(同じ 高さ 62)・ 自分だけ = ライムの「投稿する」1つ。消す は 右上の「…」
     private var actions: some View {
         HStack(spacing: 10) {
-            if current?.posted == true {
+            if isLocked {
+                // S106:ライムは この 1つ。夜は 撮れない ので 出さない(鍵の 1行が「9:00から撮れます」)
+                if !night {
+                    PrimaryButton(title: String(localized: "撮る"), systemImage: "camera.fill", size: .hero, haptic: .tap) { task?.cancel(); onShoot() }
+                        .accessibilityIdentifier("myyesterday.shoot")
+                }
+            } else if current?.posted == true {
                 PostQuietButtonS96(title: LTCopy.s96PostStop, systemImage: PostChoiceRulesS96.stopIcon, look: .capsule) { unpostCurrent() }   // 振動は unpost の 中で 1回
                     .accessibilityIdentifier("myyesterday.unpost")
                 LTCircleButton(systemImage: "square.and.arrow.up", label: LTCopy.s59ShareTitle, size: PostChoiceRulesS96.height) { if let c = current { task?.cancel(); onStory(c) } }

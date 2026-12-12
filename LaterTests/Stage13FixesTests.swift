@@ -143,10 +143,11 @@ struct Stage13NotYetTests {
         // 390×844:上 170 ・ ヒント 42 ・ 下の 段(招待 つき)288 → のこり 322
         let w390 = ReleaseRevealV89View.chekiWidth(room: 844 - 170 - 22 - 42 - 288, screenWidth: 390)
         #expect((w390 - 28) * 4 / 3 + 62 <= 322 + 0.5 && w390 < 300 && w390 >= 160)
-        // 440×956:300 の まま
-        #expect(ReleaseRevealV89View.chekiWidth(room: 956 - 170 - 22 - 42 - 288, screenWidth: 440) == 300)
-        // 高さが あれば 幅で 決まる(はば − 56)
-        #expect(ReleaseRevealV89View.chekiWidth(room: 2000, screenWidth: 320) == 264)
+        // S106:440×956 は のこりの 高さで 決まる(300 で 止めない)
+        let w440 = ReleaseRevealV89View.chekiWidth(room: 956 - 170 - 22 - 42 - 288, screenWidth: 440)
+        #expect(w440 > 300 && (w440 - 28) * 4 / 3 + 62 <= 956 - 170 - 22 - 42 - 288 + 0.5)
+        // 高さが あれば 幅で 決まる(はば − 48)
+        #expect(ReleaseRevealV89View.chekiWidth(room: 2000, screenWidth: 320) == 272)
     }
 
     @Test("ひらいた 画面:友だち 0人の 文と 招待は 表に ある(言葉の きまり)")

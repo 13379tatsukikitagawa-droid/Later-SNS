@@ -36,9 +36,10 @@ struct YesterdayCardV134: View {
         .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         // F-Z-15:まだ 1枚も ひらいて いない 時は 叱らない(knock + ベールが 浮く)。ひらく 条件は カードの 1行(line1)
-        .ltOnTap { if opened > 0 { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }   // 段階83:onOpen が 鳴らさなければ tick
+        // S106:まだ 1枚も ひらいて いなくても、きのうの 写真が あれば ひらく(まだの 1枚は ぼかし + 鍵 + 撮る)
+        .ltOnTap { if !input.mine.isEmpty { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }   // 段階83:onOpen が 鳴らさなければ tick
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "自分のきのうを見る") { if opened > 0 { onOpen() } }
+        .accessibilityAction(named: "自分のきのうを見る") { if !input.mine.isEmpty { onOpen() } }
     }
 
     private var thumbs: some View {
@@ -62,7 +63,9 @@ struct YesterdayCardV134: View {
 
     private func thumb(_ p: YesterdayV64Input.Photo) -> some View {
         Group {
-            if let img = p.image { Image(uiImage: img).resizable().scaledToFill().blur(radius: p.opened ? 0 : 7).saturation(p.opened ? 1 : 0.7) }
+            // S106:まだの 1枚は 1回 だけ ぼかした 板(lockedPlate)。表示の たびに ぼかさない
+            if !p.opened, let plate = p.lockedPlate { Image(uiImage: plate).resizable().scaledToFill() }
+            else if let img = p.image { Image(uiImage: img).resizable().scaledToFill().blur(radius: p.opened ? 0 : 7).saturation(p.opened ? 1 : 0.7) }
             else { Color(hex6: 0x2A2A2E) }
         }
         .frame(width: 56, height: 74).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

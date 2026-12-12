@@ -900,7 +900,7 @@ extension HomeV134Rules {
 
     /// あなたのきのうの カードの 1行が 1行に 入らない 時の 短い 形(「1枚 / ひらく」で 折れない)
     static func yesterdayLineShort(_ line: String) -> String {
-        line == String(localized: "今日1枚撮ると、1枚ひらく") ? LTCopy.s55CardShootShort : line
+        line == String(localized: "1枚撮ると、きのうの1枚がひらく") ? LTCopy.s55CardShootShort : line
     }
 }
 

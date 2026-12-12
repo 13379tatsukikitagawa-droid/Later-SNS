@@ -20,9 +20,9 @@ struct HomeV134RulesTests {
 
     @Test func yesterdayCardTexts() {
         let l = HomeV134Rules.yesterdayCard(opened: 0, total: 3, shots: 0, night: false)
-        #expect(l.line1 == "今日1枚撮ると、1枚ひらく" && l.button == .shoot)
+        #expect(l.line1 == "1枚撮ると、きのうの1枚がひらく" && l.button == .shoot)
         let p = HomeV134Rules.yesterdayCard(opened: 1, total: 3, shots: 1, night: false)
-        #expect(p.line1 == "1枚ひらいた" && p.line2 == "あと2枚は、撮るたびにひらく")
+        #expect(p.line1 == "1枚ひらいた" && p.line2 == "あと1枚撮ると、もう1枚ひらく")
         #expect(HomeV134Rules.yesterdayCard(opened: 3, total: 3, shots: 1, night: false).line1 == "きのうは、ぜんぶひらいた")
         #expect(HomeV134Rules.yesterdayCard(opened: 0, total: 3, shots: 3, night: false).button == .tomorrow)
         let n = HomeV134Rules.yesterdayCard(opened: 0, total: 3, shots: 0, night: true)

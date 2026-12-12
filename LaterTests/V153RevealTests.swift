@@ -29,7 +29,9 @@ struct V153RevealTests {
             let shots = [y1, y2, y3]
             #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10), jst(2026, 12, 4, 11)], calendar: cal) == 0)   // 今日 2枚 撮っても、サーバーが ひらくまで 0
             LattagOpenState.record(serverID: "s2", captureMs: y2.timeIntervalSince1970 * 1000, at: now)              // サーバーが 2枚目を 選んだ
-            #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots, calendar: cal) == 1)
+            // S106:サーバーが ひらいても、今日 端末で 撮って いなければ 0(1枚 撮ったら 1枚)
+            #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots, calendar: cal) == 0)
+            #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10)], calendar: cal) == 1)
             #expect(OwnReveal.isOpen(takenAt: y2, now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10)], calendar: cal))
             #expect(!OwnReveal.isOpen(takenAt: y1, now: now, ownCaptureDates: shots + [jst(2026, 12, 4, 10)], calendar: cal))   // 撮った 順では 1枚目でも まだ
         }

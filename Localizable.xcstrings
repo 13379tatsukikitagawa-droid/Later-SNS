@@ -18914,6 +18914,70 @@
         }
       }
     },
+    "1枚撮ると、きのうの1枚がひらく" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shoot one to open one from yesterday"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1枚撮ると、きのうの1枚がひらく"
+          }
+        }
+      }
+    },
+    "あと1枚撮ると、もう1枚ひらく" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shoot one more to open another"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと1枚撮ると、もう1枚ひらく"
+          }
+        }
+      }
+    },
+    "あと%lld枚撮るとひらく" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens after %lld more shots"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと%lld枚撮るとひらく"
+          }
+        }
+      }
+    },
+    "きのうの写真は、今日撮った枚数だけひらく" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday opens one photo per shot today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "きのうの写真は、今日撮った枚数だけひらく"
+          }
+        }
+      }
+    },
     "あと%lld枚は、撮るたびにひらく" : {
       "localizations" : {
         "en" : {

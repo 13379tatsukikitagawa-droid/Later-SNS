@@ -33,6 +33,8 @@ nonisolated enum LattagOpenState {
         save(e)
     }
     static func today(_ now: Date) -> [Entry] { let d = day(of: reference(now)); return all.filter { $0.day == d } }
+    /// S106:今日 サーバーが ひらいた 1枚の 撮った 時刻(ひらいた 順)。端末の 写真と 結べない 1枚は 入れない(数に しない)
+    static func openedCaptures(_ now: Date) -> [Date] { today(now).compactMap { $0.captureMs.map { Date(timeIntervalSince1970: $0 / 1000) } } }
     static func clear() { UserDefaults.standard.removeObject(forKey: key) }
 
     /// きのうの 写真 1枚の 状態。ひらいて いれば .open、まだなら あと何こま

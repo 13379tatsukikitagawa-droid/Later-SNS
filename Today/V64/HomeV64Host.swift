@@ -165,7 +165,8 @@ struct HomeV64Host: View {
         .onChange(of: homeCovered) { _, covered in offerWidgetIfNeeded(covered: covered) }
         .fullScreenCover(isPresented: $showMine) {
             MyYesterdayViewerV143(user: UserProfile.current(from: profiles), now: Date(), onClose: { showMine = false }, onToast: { src.layerActions.toast($0) },
-                                  onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } })
+                                  onStory: { item in showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { storyCard = item } },
+                                  onShoot: { showMine = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { makeActions().shoot() } })      // S106:まだの 1枚から 撮る
         }
         .fullScreenCover(isPresented: Binding(get: { qrTripID != nil }, set: { if !$0 { qrTripID = nil } })) {
             if let id = qrTripID, let group = allGroups.first(where: { $0.id == id }) {
@@ -377,14 +378,16 @@ struct HomeV64Host: View {
         let ywin = DailyWindow.yesterday(for: now)
         let myPhotos = (UserProfile.current(from: profiles)?.photos ?? []).filter { $0.captureDate >= ywin.open && $0.captureDate < ywin.close }
         let myByKey = Dictionary(myPhotos.map { ($0.dedupeKey, $0) }, uniquingKeysWith: { a, _ in a })
-        let myShots = HomeV134Rules.myYesterdayShots(myPhotos.map { (key: $0.dedupeKey, captured: $0.captureDate) }, window: ywin,
-                                                     openedCount: OwnReveal.openedYesterdayCount(now: now))
+        // S106:1枚ずつ OwnReveal(今日 撮った 枚数だけ ・ API は サーバーが えらんだ 1枚)。古い 順の 番号で ひらく わけでは ない
+        let myShots = HomeV134Rules.myYesterdayShots(myPhotos.map { (key: $0.dedupeKey, captured: $0.captureDate) }, window: ywin) { _, d in OwnReveal.isOpen(takenAt: d, now: now) }
         y.mine = myShots.map { s in
             let p = myByKey[s.key]
-            // ひらく 前は 小さな 絵 だけ(カードが ぼかす)。ひらいた 後は 写真
+            // ひらく 前は 小さな 絵 だけ(1回 だけ ぼかした 板)。ひらいた 後は 写真
             let img = s.opened ? image(p?.imageData, "my\(s.key)", max: 640) : (image(p?.mosaicTiny, "mym\(s.key)", max: 160) ?? image(p?.imageData, "myl\(s.key)", max: 120))
-            return YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened,
-                                           video: s.opened ? p.flatMap { ShotVideoSource.laterPhoto($0) } : nil)      // 段階40
+            var photo = YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened,
+                                                video: s.opened ? p.flatMap { ShotVideoSource.laterPhoto($0) } : nil)      // 段階40
+            if !s.opened, let img { photo.lockedPlate = LockedVeilV97.plate(key: "mine-\(s.key)", img) }
+            return photo
         }
         // 投稿は 作者の ID で まとめる(同じ 名前の 友だち 2人を 1つに しない)。L.yesterday は 自分の 写真を ふくまない
         var order: [String] = []

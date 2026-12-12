@@ -38,7 +38,7 @@ struct Stage28ReviewFixesTests {
         #expect(!host.contains("$0.authorName == src.avatarName"))
         #expect(!host.contains("authorName != src.avatarName"))
         #expect(host.contains("HomeV134Rules.myYesterdayShots("))
-        #expect(host.contains("OwnReveal.openedYesterdayCount(now: now)"))
+        #expect(host.contains("OwnReveal.isOpen(takenAt: d, now: now)"))      // S106:1枚ずつ OwnReveal
     }
 
     // MARK: 2. 作者は ID で

@@ -172,7 +172,7 @@ struct ProfileV82Host: View {
         guard out.count < 3, let me else { return out }
         let cal = Calendar.current, now = Date()
         var seen = Set<Int>()
-        let opened = me.photos.filter { cal.component(.year, from: $0.captureDate) == year && PhotoDevelop.isDeveloped(takenAt: $0.captureDate, now: now, calendar: cal) }
+        let opened = me.photos.filter { cal.component(.year, from: $0.captureDate) == year && OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }   // S106:きのうは 撮った 枚数だけ
             .sorted { $0.captureDate > $1.captureDate }
             .filter { seen.insert(Int($0.captureDate.timeIntervalSince1970)).inserted }
         for p in opened where out.count < 3 {

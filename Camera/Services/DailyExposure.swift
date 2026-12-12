@@ -57,39 +57,59 @@ enum OwnReveal {
         if takenAt >= latest.open { return .developing }
         let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
         guard takenAt >= yesterday.open, takenAt < yesterday.close else { return .open }
-        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
-        let yesterdayShots = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }
-        let index = yesterdayShots.firstIndex { abs($0.timeIntervalSince(takenAt)) < 1 } ?? yesterdayShots.filter { $0 < takenAt }.count
-        // 友だち写真(DEBUG の API モード):ひらくのは サーバーが 選んだ 1枚だけ。端末の 時計では ひらかない
-        if SocialBackend.isAPI { return LattagOpenState.status(takenAt: takenAt, yesterdayCount: yesterdayShots.count, now: now) }
-        let savedToday = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
-        return index < savedToday ? .open : .waiting(shots: index + 1 - savedToday)
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        let index = day.yesterday.firstIndex { abs($0.timeIntervalSince(takenAt)) < 1 } ?? day.yesterday.filter { $0 < takenAt }.count
+        // S106:サーバーの API モードでも 端末の 今日の 枚数を こえて ひらかない(1枚 撮ったら 1枚 だけ)
+        let flags = openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil)
+        return status(at: index, flags: flags)
     }
 
     static func isOpen(takenAt: Date, now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Bool {
         status(takenAt: takenAt, now: now, ownCaptureDates: ownCaptureDates, calendar: calendar).isOpen
     }
 
+    /// S106:前日の 自分の 写真(古い順)の どれが ひらいて いるか(ただ1つの きまり:今日 1枚 撮ったら 1枚 ひらく)。
+    /// - serverOpened = nil(端末):古い順に min(今日の 枚数, 前日の 枚数) 枚
+    /// - serverOpened あり(API):サーバーが ひらいた 1枚(ひらいた 順)。ただし 今日 撮った 枚数を こえない
+    static func openFlags(yesterday: [Date], todayShots: Int, serverOpened: [Date]?) -> [Bool] {
+        let allowed = max(0, min(todayShots, yesterday.count))
+        guard let serverOpened else { return yesterday.indices.map { $0 < allowed } }
+        var picked: [Int] = []
+        for d in serverOpened {
+            guard let i = yesterday.firstIndex(where: { abs($0.timeIntervalSince(d)) < 1.5 }), !picked.contains(i) else { continue }
+            picked.append(i)
+        }
+        let open = Set(picked.prefix(allowed))
+        return yesterday.indices.map { open.contains($0) }
+    }
+
+    /// 1枚の 状態(ひらいて いない 1枚は「あと 何枚 撮れば ひらくか」= まだの 中の 順番 + 1)
+    static func status(at index: Int, flags: [Bool]) -> Status {
+        guard flags.indices.contains(index) else { return .waiting(shots: 1) }
+        if flags[index] { return .open }
+        return .waiting(shots: flags.prefix(index + 1).filter { !$0 }.count)
+    }
+
+    /// 前日の 枚数と 今日 保存できた 枚数(同じ 1枚の 写しは 1つ)
+    private static func counts(now: Date, ownCaptureDates: [Date]?, calendar: Calendar) -> (yesterday: [Date], today: Int) {
+        let latest = DailyWindow.latest(for: now, calendar: calendar)
+        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
+        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
+        return (dates.filter { $0 >= yesterday.open && $0 < yesterday.close },
+                dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count)
+    }
+
     /// 端末の 撮影の 枚数だけから 見積もった「今日 ひらけるはずの 枚数」。**サーバーに 聞くか どうかの めやすに だけ 使う**
     /// (ひらくか どうかは サーバーが 決める。端末の 時計で ひらく 抜け道には しない)
     static func localExpectedOpenCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
-        let latest = DailyWindow.latest(for: now, calendar: calendar)
-        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
-        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
-        let y = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }.count
-        let t = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
-        return min(y, t)
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        return min(day.yesterday.count, day.today)
     }
 
-    /// 前日の 写真が、今日 何枚 ひらいたか(= min(今日 保存できた枚数, 前日の枚数))
+    /// 前日の 写真が、今日 何枚 ひらいたか(= min(今日 保存できた枚数, 前日の枚数)。API は サーバーが ひらいた 分 だけ ・ 今日の 枚数を こえない)
     static func openedYesterdayCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
-        let latest = DailyWindow.latest(for: now, calendar: calendar)
-        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
-        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
-        let y = dates.filter { $0 >= yesterday.open && $0 < yesterday.close }.count
-        if SocialBackend.isAPI { return min(y, LattagOpenState.today(now).count) }      // サーバーが ひらいた 分だけ
-        let t = dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count
-        return min(y, t)
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        return openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil).filter { $0 }.count
     }
 
     /// 同じ 1枚(グループごとの 写し)は 1つに。古い順
