@@ -704,7 +704,7 @@ enum DevelopingDebugV145 {
             let at = cal.date(bySettingHour: [9, 12, 15][i % 3], minute: 12, second: 0, of: base) ?? base
             return DevelopingShot(id: "dbg\(i)", shotAt: at, opensAt: DevelopingRulesV143.nextOpen(after: at), tags: [["散歩", "朝型"], ["カフェ"], []][i % 3], place: "目黒区", stamp: HomeV134Rules.stamp(at), latent: grid(i))
         }.filter { $0.shotAt < now }
-        return DevelopingView(shots: shots, remaining: max(0, 3 - shots.count), nowOverride: now)
+        return DevelopingView(shots: shots, remaining: DevelopingBuilderV145.remaining(shotCount: shots.count, now: now), nowOverride: now)      // s105:本番と 同じ(夜は 撮れない)
     }
 }
 

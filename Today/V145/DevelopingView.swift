@@ -43,24 +43,13 @@ struct DevelopingView: View {
         LTEveryMinute { minute in                                // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             let now = nowOverride ?? minute
             let current = shots.indices.contains(page ?? 0) ? shots[page ?? 0] : nil
-            // F-C-03:空いた ページでも 下の 行と カウントダウンを 同じ 場所に 置く(見せない)。写真の 列の 高さを ページで かえない
+            // F-C-03:空いた ページでも 下の 行は 同じ 高さを とる(写真の 列の 高さを ページで かえない)
             let layoutShot = current ?? shots.last
-            // F-C-03:決めうちの 高さで 積まない。上の バーと 下の「見られるまで」は safeArea の 内側に 置き、
-            // 写真の 列は のこった 高さ(392 まで)に 合わせて 小さく する(SE でも 切れない)
+            let compact = DevelopingLayoutV145.isCompact(screenHeight: screenH)
+            // s105:見出し → プリント(のこった 高さの まんなか)→ 下の 1行。カウントダウンと ボタンは 下に 固定(下に 何も ない 黒を 作らない)
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("DEVELOPING").font(LTFont.display(54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(shots.first.map { _ in LTCopy.filmSubShot } ?? LTCopy.s54DevelopingEmpty)      // 段階54:9:00 に なっても 撮らないと ひらかない
-                        .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
-                }
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
-
-                if shots.isEmpty {
-                    // 0枚の 日:大きな 空き枠 1つ + 下の 空白 ではなく、3つの 枠を ひもに つるし、のこりの 高さの まんなかに 置く
-                    emptyFilm(now: now)
-                } else {
+                header(compact: compact)
+                Spacer(minLength: 0)
                 GeometryReader { g in pager(now: now, rowHeight: g.size.height) }
                     .frame(minHeight: DevelopingLayoutV145.minRowHeight, maxHeight: DevelopingLayoutV145.rowHeight)     // いちばん 小さい プリントは かならず 入る
                     .layoutPriority(1)
@@ -70,39 +59,13 @@ struct DevelopingView: View {
                                 .foregroundStyle(.white).ltGlass(in: Capsule()).transition(.opacity.combined(with: .offset(y: 8)))
                         }
                     }
-
-                if let s = layoutShot {
-                    let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
-                    VStack(spacing: 0) {
-                        Text(Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない
-                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22).padding(.top, 10)
-                        StepWedge(step: step, latent: s.latent, progress: replay)
-                            .padding(.horizontal, 34).padding(.top, 14)
-                        HStack {
-                            Text(LTCopy.clock(s.shotAt))
-                            Spacer()
-                            Text(LTCopy.s54DevelopingEnd)
-                        }
-                        .font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 12)      // 段階56:12pt 以上
-                        teaserButton.padding(.top, 16)      // 段階95:右上から まんなかへ(線と カウントダウンの 間)
-                    }
-                    .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil).allowsHitTesting(current != nil)
-                }
+                info(current: current, layoutShot: layoutShot, now: now)
+                    .padding(.top, compact ? 4 : 8)
                 Spacer(minLength: 0)
-                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .safeAreaInset(edge: .top, spacing: 0) { topBar }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if shots.isEmpty {
-                    // 0枚:1〜3枚の 時と 同じ 場所に 同じ 部品で「何まで あと どれだけ」(昼 = 24:00 まで ・ 夜 = 9:00 まで)
-                    let status = HomeV134Rules.filmStatus(shots: 0, now: now)
-                    countdown(lead: status.lead, to: status.target, now: now).padding(.top, 8)
-                } else if let s = layoutShot {
-                    countdown(to: s.opensAt, now: now).padding(.top, 8)
-                        .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
-                }
-            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { dock(current: current, layoutShot: layoutShot, now: now, compact: compact) }
         }
         .background(LTColor.bg.ignoresSafeArea())
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenH = $0 }
@@ -129,6 +92,76 @@ struct DevelopingView: View {
             }
         }
         .background(Color.black.ignoresSafeArea()).environment(\.colorScheme, .dark).preferredColorScheme(.dark)
+    }
+
+    /// 見出し(DEVELOPING + 1行)。プリントの 列に おされて 縮まない ・ 下に 8 の 倍数の あき
+    private func header(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("DEVELOPING").font(LTFont.display(compact ? 44 : 54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(shots.first.map { _ in LTCopy.filmSubShot } ?? LTCopy.s54DevelopingEmpty)      // 段階54:9:00 に なっても 撮らないと ひらかない
+                .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
+        .padding(.bottom, compact ? 8 : 16)
+        .layoutPriority(2)
+    }
+
+    /// プリントの 下の 行。撮った ページ = 時刻 ・ ウェッジ ・ 9:12 → あしたの9:00 / 空いた ページ = ひらく 決まりの 1行。高さは どちらも 同じ
+    private func info(current: DevelopingShot?, layoutShot: DevelopingShot?, now: Date) -> some View {
+        ZStack(alignment: .top) {
+            if let s = layoutShot {
+                let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
+                VStack(spacing: 0) {
+                    Text(Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない
+                        .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22)
+                    StepWedge(step: step, latent: s.latent, progress: replay)
+                        .padding(.horizontal, 34).padding(.top, 12)
+                    HStack {
+                        Text(LTCopy.clock(s.shotAt))
+                        Spacer()
+                        Text(LTCopy.s54DevelopingEnd)
+                    }
+                    .font(LTFont.stamp(12)).foregroundStyle(LTColor.ink2).padding(.horizontal, 34).padding(.top, 8)      // 段階56:12pt 以上
+                }
+                .opacity(current == nil ? 0 : 1).accessibilityHidden(current == nil)
+            }
+            // いつ ひらくか(昼)/ いつ 撮れるか(夜)
+            LTEmptyLine(text: DailyWindow.isNight(now) && remaining == 0 ? LTCopy.filmSubNight : LTCopy.s54RuleOpen)
+                .padding(.horizontal, 34)
+                .frame(maxWidth: .infinity, minHeight: DevelopingLayoutV145.infoHeight)
+                .opacity(current == nil ? 1 : 0).accessibilityHidden(current != nil)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(minHeight: DevelopingLayoutV145.infoHeight, alignment: .top)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: current == nil)
+    }
+
+    /// 下の 台:カウントダウン + ボタン(主 = ライムの「撮る」1つ ・ 2番目 = 予告する)。safeArea の 内側に 置く
+    private func dock(current: DevelopingShot?, layoutShot: DevelopingShot?, now: Date, compact: Bool) -> some View {
+        // 撮った ページ = ひらくまで / 空いた ページ = 今日 撮れるのは あと(夜 = 9:00まで)
+        let empty = HomeV134Rules.filmStatus(shots: 0, now: now)
+        let showsShot = current != nil
+        return VStack(spacing: compact ? 12 : 16) {
+            if showsShot, let s = layoutShot {
+                countdown(to: s.opensAt, now: now, compact: compact)
+            } else {
+                countdown(lead: empty.lead, to: empty.target, now: now, compact: compact)
+            }
+            if remaining > 0 || !shots.isEmpty {
+                HStack(spacing: 12) {
+                    if !shots.isEmpty { teaserButton.frame(maxWidth: remaining > 0 ? DevelopingLayoutV145.teaserWidth : .infinity) }
+                    if remaining > 0 {
+                        PrimaryButton(title: LTCopy.filmEmptyShoot, systemImage: "camera.fill", size: .hero, action: onShoot)
+                            .accessibilityIdentifier("developing.shoot")
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 22).padding(.top, compact ? 8 : 16)
+        .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
     }
 
     /// 閉じる。振動は 押した ボタン(LTCircleButton の tap)だけ(引いて 閉じる ・ VoiceOver の エスケープは 鳴らさない)
@@ -166,23 +199,17 @@ struct DevelopingView: View {
             Spacer()
             Text("今日のフィルム").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
             Spacer()
-            if shots.isEmpty {
-                Text("\(shots.count)/3").font(LTFont.display(20)).foregroundStyle(LTColor.ink2).frame(width: 44, alignment: .trailing)
-            } else {
-                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)      // 段階95:題を まんなかに 保つ(予告は 画面の まんなかへ 移した)
-            }
+            // s105:フィルムの 残り = 小さな コマ 3つ(撮った コマ = 紙 ・ 見て いる コマ = 濃く)。題を まんなかに 保つ 幅 44
+            FilmCounterV145(shot: min(shots.count, 3), current: page ?? 0).frame(width: 44, alignment: .trailing)
         }
         .padding(.horizontal, 16).frame(height: 56)
     }
 
-    /// 段階95:「予告する」。線(9:38 → あしたの9:00)と カウントダウンの 間 ・ まんなか。ガラスの カプセル(ライムは 使わない)
+    /// 段階95:「予告する」。s105:下の 台の 2番目(ふちの カプセル ・ ライムに しない ・ 主ボタンと 同じ 高さ)
     private var teaserButton: some View {
-        Button { showTeaser = true } label: {
-            Text("予告する").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white)
-                .padding(.horizontal, 18).frame(height: 40).ltGlass(in: Capsule(), interactive: true)
-                .frame(minHeight: 44).contentShape(Rectangle())
+        PostQuietButtonS96(title: String(localized: "予告する"), systemImage: "square.and.arrow.up", look: .capsule) {
+            LTHaptics.play(.sheet); showTeaser = true                         // シートを 出す ボタンは sheet
         }
-        .buttonStyle(.lt(.button, haptic: .sheet))           // 段階56:押した 形と 振動は 部品(シートを 出す ボタンは sheet)
         .accessibilityHint("まだ見られない1枚を、ストーリーで予告します")
         .accessibilityIdentifier("developing.teaser")
     }
@@ -204,7 +231,12 @@ struct DevelopingView: View {
                         .id(i)
                         .scrollTransition { c, phase in c.scaleEffect(phase.isIdentity ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.5) }
                 }
-                if remaining > 0 { EmptySlotV145(remaining: remaining, width: w, onShoot: onShoot).containerRelativeFrame(.horizontal).frame(maxHeight: .infinity).id(shots.count) }
+                // 空いた ページ:撮って いない 白い チェキ 1枚(0枚の 日も 同じ。夜は 押せない)
+                if remaining > 0 || shots.isEmpty {
+                    EmptyPrintV145(remaining: remaining, stamp: HomeV134Rules.stamp(now), tilt: tilt, width: w, onShoot: onShoot)
+                        .containerRelativeFrame(.horizontal).frame(maxHeight: .infinity).id(shots.count)
+                        .scrollTransition { c, phase in c.scaleEffect(phase.isIdentity ? 1 : 0.92).opacity(phase.isIdentity ? 1 : 0.5) }
+                }
             }
             .scrollTargetLayout()
         }
@@ -214,27 +246,11 @@ struct DevelopingView: View {
     }
 
     // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは「7時間5分」、1時間を 切ったら「59:12」。数字の 上に 何までか)
-    private func countdown(lead: String = LTCopy.filmLeadShot, to opens: Date, now: Date) -> some View {
-        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.display(54),
-                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(17, weight: .heavy))
+    private func countdown(lead: String = LTCopy.filmLeadShot, to opens: Date, now: Date, compact: Bool) -> some View {
+        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.display(compact ? 36 : 44),
+                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(compact ? 14 : 16, weight: .heavy))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
-        .padding(.bottom, DevelopingLayoutV145.bottomPadding(screenHeight: screenH))
         .accessibilityElement(children: .combine)
-    }
-
-    // MARK: 0枚の 日(ひもに 3つの 枠 + 1行。のこりの 高さの まんなかに 置き、下は カウントダウン)
-    private func emptyFilm(now: Date) -> some View {
-        let night = DailyWindow.isNight(now)
-        return VStack(spacing: 0) {
-            Spacer(minLength: 20)
-            DevelopingEmptyFilmV145(canShoot: remaining > 0, onShoot: onShoot)
-            // いつ ひらくか(昼)/ いつ 撮れるか(夜)。下の カウントダウンと 同じ 言葉を くり返さない
-            LTEmptyLine(text: night ? LTCopy.filmSubNight : LTCopy.s54RuleOpen)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .padding(.horizontal, 34).padding(.top, 28)
-            Spacer(minLength: 20)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func startReplay() {
@@ -367,97 +383,76 @@ struct StepWedge: View, Animatable {
     func stop() { motion.stopDeviceMotionUpdates(); reference = nil; x = 0; y = 0 }
 }
 
-// MARK: - 空いたページ
+// MARK: - 空いたページ(s105:撮って いない 白い チェキ 1枚)
 
-private struct EmptySlotV145: View {
+/// 撮った プリントと 同じ 紙 ・ 同じ 大きさ。窓は まだ 何も 写って いない 暗い 面 + ツヤ。紙の 下に「のこりN枚」と 今日の 日付。
+/// 少し 傾けて 置く(かたむけるのは 紙 だけ)。撮れる 時は 押すと 撮る(主ボタンは 下の ライム 1つ)。夜は 押せない
+private struct EmptyPrintV145: View {
     let remaining: Int
+    let stamp: String
+    let tilt: TiltModel
     var width: CGFloat = DevelopingLayoutV145.fullPrintWidth
     var onShoot: () -> Void
+
+    private var canShoot: Bool { remaining > 0 }
+
     var body: some View {
-        VStack(spacing: 6) {
-            Text("\(remaining)").font(LTFont.display(64)).foregroundStyle(.white.opacity(0.22))   // 飾りの字(下の「のこりN枚」と 同じ 数)
-            Text("のこり\(remaining)枚").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
-            Button(action: onShoot) {
-                Text("撮る").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk)
-                    .padding(.horizontal, 22).frame(height: 44).background(LTColor.lime, in: Capsule())
+        Button(action: onShoot) { paper }
+            .buttonStyle(.lt(.card))
+            .disabled(!canShoot)
+            .accessibilityLabel(canShoot ? LTCopy.filmEmptyShoot : LTCopy.filmSubNight)
+            .accessibilityValue(canShoot ? String(localized: "のこり\(remaining)枚") : "")
+            .accessibilityIdentifier("developing.emptyPrint")
+    }
+
+    private var paper: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                LTColor.surface2
+                Gloss(x: tilt.x, y: tilt.y)                               // ツヤの帯(かたむきで動く)
+                if canShoot {
+                    Image(systemName: "camera.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
+                }
             }
-            .buttonStyle(.lt(.button)).padding(.top, 10)
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
+            HStack(alignment: .bottom) {
+                Text(canShoot ? String(localized: "のこり\(remaining)枚") : "")      // 夜は 下の 1行(9:00から撮れる)だけ。同じ 字を 2回 出さない
+                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                DateStamp(text: stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない
+            }
+            .padding(.horizontal, 2).frame(height: 32, alignment: .bottom)
         }
-        .frame(width: width, height: DevelopingLayoutV145.emptyHeight(width: width))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.16), lineWidth: 1.5))
+        .padding(10)
+        .frame(width: width)
+        .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
+        .rotationEffect(.degrees(DevelopingLayoutV145.emptyPrintTilt))
+        .rotation3DEffect(.degrees(tilt.y * -3.5), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+        .rotation3DEffect(.degrees(tilt.x * 4.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+        .contentShape(Rectangle())
     }
 }
 
-// MARK: - 0枚の 日の フィルム(暗室の ひも ・ v133 の 枠と 同じ 形)
+// MARK: - フィルムの 残り(上の バーの 右 ・ 小さな コマ 3つ)
 
-/// ひもに 3つの 枠(96 × 124)を つるす。撮れる 時は 1つ目が 白い チェキ + ライムの 丸(ライムは この 丸 だけ)、
-/// のこりは 点線の 枠 + 番号の 丸。撮れない 時(夜)は 3つとも 番号。動きは なし(押すと 縮む だけ)
-struct DevelopingEmptyFilmV145: View {
-    var canShoot: Bool
-    var onShoot: () -> Void
-
+/// 撮った コマ = 紙の 色 ・ まだの コマ = ふちの 線。見て いる ページの コマは 濃く(ほかは 半分)。字を 出さない(読み上げは「3枚中1枚」)
+struct FilmCounterV145: View {
+    let shot: Int
+    let current: Int
     var body: some View {
-        HStack(alignment: .top, spacing: DevelopingLayoutV145.emptyFrameGap) {
-            ForEach(Array(EmptySlotRulesV171.slots(total: 3, filled: 0, canAct: canShoot).enumerated()), id: \.offset) { _, slot in
-                VStack(spacing: 0) {
-                    clip
-                    frame(slot)
+        HStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { i in
+                let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
+                Group {
+                    if i < shot { shape.fill(LTColor.paper) } else { shape.strokeBorder(LTColor.ink2, lineWidth: 1.2) }
                 }
+                .frame(width: 10, height: 13)
+                .opacity(i == current ? 1 : 0.45)
             }
         }
-        .padding(.horizontal, 8)
-        .background(alignment: .top) {
-            // ひも(クリップの 上の 端を 通る 1本)
-            Rectangle().fill(.white.opacity(0.42)).frame(height: 2.2).padding(.top, 3).accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    /// クリップ(12 × 18)
-    private var clip: some View {
-        RoundedRectangle(cornerRadius: 2, style: .continuous).fill(LTColor.surface4)
-            .overlay(RoundedRectangle(cornerRadius: 2, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-            .frame(width: 12, height: 18)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func frame(_ slot: EmptySlotRulesV171.Slot) -> some View {
-        let size = DevelopingLayoutV145.emptyFrameSize
-        switch slot {
-        case .action:
-            Button(action: onShoot) { shootCheki.frame(width: size.width, height: size.height) }
-                .buttonStyle(.lt(.card))
-                .accessibilityLabel(LTCopy.filmEmptyShoot)
-        case .number(let n):
-            LTEmptySlot(number: n, cornerRadius: 5, numberLabel: LTCopy.filmEmptyA11y(n: "\(n)"))
-                .frame(width: size.width, height: size.height)
-        case .filled:
-            EmptyView()          // この 形は 0枚の 日 だけ
-        }
-    }
-
-    /// 白い チェキ:紙 ・ 中 6 / 6 / 0 ・ 正方形の 窓に ライムの 丸 48pt(段 3pt)+ ＋ ・ 下に「撮る」・ -2°
-    private var shootCheki: some View {
-        VStack(spacing: 0) {
-            LTColor.milkTop
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    Circle().fill(LTColor.lime)
-                        .frame(width: 48, height: 48)
-                        .shadow(color: LTColor.limeLo, radius: 0, y: 3)
-                        .overlay { Image(systemName: "plus").font(LTFont.fixed(24, weight: .bold)).foregroundStyle(LTColor.limeInk) }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-            Text(LTCopy.filmEmptyShoot)
-                .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .padding([.horizontal, .top], 6)
-        .background(LTColor.paper, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .shadow(color: .black.opacity(0.7), radius: 11, y: 12)
-        .rotationEffect(.degrees(-2))
-        .contentShape(Rectangle())
+        .accessibilityElement()
+        .accessibilityLabel(HomeV134Rules.spokenProgress(shot - 1, of: 3))      // 読み上げに「数字/数字」を 入れない(3枚中N枚)
     }
 }
 
@@ -487,10 +482,16 @@ enum DevelopingLayoutV145 {
     /// 列の いちばん 低い 高さ(いちばん 小さい プリント + 上下の あそび)。これより 低く しない = プリントが 切れない
     static var minRowHeight: CGFloat { printHeight(width: minPrintWidth) + (rowHeight - fullEmptyHeight) }
     /// 下の「見られるまで」の 下の あき(ホームバーの ない 低い 画面は 小さく)
-    static func bottomPadding(screenHeight h: CGFloat) -> CGFloat { h < 700 ? 16 : 40 }
-    /// 0枚の 日の 枠(v133 Today の ひもと 同じ 96 × 124)と 枠の 間。3つ + 間 + 左右 8 で 幅 346 (= 390 − 22 × 2) に おさまる
-    static let emptyFrameSize = CGSize(width: 96, height: 124)
-    static let emptyFrameGap: CGFloat = 20
+    /// s105:ボタンの 下の あき(ホームバーの ある 画面は safeArea の 上に 8 ・ ない 低い 画面は 16)
+    static func bottomPadding(screenHeight h: CGFloat) -> CGFloat { h < 700 ? 16 : 8 }
+    /// s105:低い 画面(SE)。見出し ・ カウントダウンを 1段 小さく、あきを 8 に
+    static func isCompact(screenHeight h: CGFloat) -> Bool { h < 700 }
+    /// s105:プリントの 下の 行の 高さ(撮った ページ = 時刻 ・ ウェッジ ・ 時刻 / 空いた ページ = 1行)。ページで 高さを かえない
+    static let infoHeight: CGFloat = 76
+    /// s105:「予告する」の 幅(となりの ライムの「撮る」が 主)
+    static let teaserWidth: CGFloat = 136
+    /// s105:空いた チェキの かたむき(紙だけ ・ 少しだけ)
+    static let emptyPrintTilt: Double = -1.5
 
     /// 下に 引いて いるか(縦が 横の 1.3倍 より 大きい ・ 下向き)
     static func isPullDown(dx: CGFloat, dy: CGFloat) -> Bool { dy > 0 && abs(dy) > abs(dx) * 1.3 }

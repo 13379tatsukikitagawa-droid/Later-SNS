@@ -182,7 +182,21 @@ struct DevelopingLayoutTests {
 
     @Test func ホームバーの_ない_画面は_下のあきを_小さく() {
         #expect(DevelopingLayoutV145.bottomPadding(screenHeight: 667) == 16)
-        #expect(DevelopingLayoutV145.bottomPadding(screenHeight: 844) == 40)
+        #expect(DevelopingLayoutV145.bottomPadding(screenHeight: 844) == 8)       // s105:ボタンを 下に 置く(safeArea の 上に 8)
+        #expect(DevelopingLayoutV145.isCompact(screenHeight: 667) && !DevelopingLayoutV145.isCompact(screenHeight: 844))
+    }
+
+    /// s105:空いた ページは 中が 空の 枠 では なく 白い チェキ 1枚。ライムは 下の「撮る」1つ ・ 予告は ふちの カプセル ・ 下の 行は ページで 高さを かえない
+    @Test func 空いたページは_チェキ_ライムは_撮る_1つ() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Today/V145/DevelopingView.swift")
+        guard let src = try? String(contentsOf: url, encoding: .utf8) else { return }
+        #expect(!src.contains("EmptySlotV145") && !src.contains("DevelopingEmptyFilmV145"))
+        #expect(src.contains("EmptyPrintV145(") && src.contains("FilmCounterV145("))
+        #expect(src.components(separatedBy: "LTColor.lime").count - 1 == 0)          // ライムの 面は PrimaryButton(.lime) だけ
+        #expect(src.contains("PrimaryButton(title: LTCopy.filmEmptyShoot"))
+        #expect(src.contains("PostQuietButtonS96(") && !src.contains("ltGlass(in: Capsule(), interactive: true)"))
+        #expect(DevelopingLayoutV145.infoHeight.truncatingRemainder(dividingBy: 4) == 0)
+        #expect(abs(DevelopingLayoutV145.emptyPrintTilt) <= 2)
     }
 
     @Test func 下に_引くと_閉じる() {
