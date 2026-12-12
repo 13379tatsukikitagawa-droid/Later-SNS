@@ -5,13 +5,12 @@ import Testing
 @MainActor
 struct EmptyYesterdayTests {
     @Test func copyMatchesDemo() {
-        #expect(EmptyYesterdayView.copy(.everyone) == .init(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。"))
-        #expect(EmptyYesterdayView.copy(.mine) == .init(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。"))
-        #expect(EmptyYesterdayView.copy(.mondo) == .init(kicker: "MONDO", title: "まだ写真が\n届いていません。", body: "時間をおいて、もう一度ひらいてください。"))
+        #expect(EmptyYesterdayView.copy(.everyone) == .init(kicker: "YESTERDAY・0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。"))
+        #expect(EmptyYesterdayView.copy(.mine) == .init(kicker: "YOU・0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。"))
     }
 
     /// ほめる・なぐさめる・責める言い回しを入れない
-    @Test(arguments: [EmptyYesterdayView.Kind.everyone, .mine, .mondo])
+    @Test(arguments: [EmptyYesterdayView.Kind.everyone, .mine])
     func noConsolingWords(_ kind: EmptyYesterdayView.Kind) {
         let c = EmptyYesterdayView.copy(kind)
         let text = c.kicker + c.title + c.body
@@ -20,14 +19,14 @@ struct EmptyYesterdayTests {
         }
     }
 
-    @Test(arguments: [EmptyYesterdayView.Kind.everyone, .mine, .mondo])
+    @Test(arguments: [EmptyYesterdayView.Kind.everyone, .mine])
     func export(_ kind: EmptyYesterdayView.Kind) throws {
         guard let dir = HomeSnapshotTests.outputDirectory else { return }
         let view = YesterdayViewer(
-            items: kind == .mondo ? nil : [],
-            scope: kind == .everyone ? .everyone : (kind == .mine ? .mine : .mondo),
+            items: [],
+            scope: kind == .everyone ? .everyone : .mine,
             groups: [], haptics: ExposureHaptics(), onScopeChange: { _ in }, onRetry: {}, onClose: {},
-            everyoneHasPhotos: kind == .mine, isReloading: false, showsTodayCard: true
+            everyoneHasPhotos: kind == .mine, showsTodayCard: true
         )
         .frame(width: 390, height: 844)
         .environment(\.colorScheme, .dark)

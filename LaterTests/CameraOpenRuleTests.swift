@@ -47,9 +47,9 @@ struct CameraOpenRuleTests {
 
     @Test func deniedCopyMatchesTheSpec() {
         #expect(CameraOpenRule.deniedCopy(.deniedShotsUsed)?.title == "今日は、ここまで")
-        #expect(CameraOpenRule.deniedCopy(.deniedShotsUsed)?.detail == "3こま、撮りました")
+        #expect(CameraOpenRule.deniedCopy(.deniedShotsUsed)?.detail == "3枚、撮りました")
         #expect(CameraOpenRule.deniedCopy(.deniedNight)?.title == "おやすみの時間")
-        #expect(CameraOpenRule.deniedCopy(.deniedNight)?.detail == "9:00に、3こま届く")
+        #expect(CameraOpenRule.deniedCopy(.deniedNight)?.detail == "9:00から、今日の3枚が撮れる")
         #expect(CameraOpenRule.deniedCopy(.open) == nil)
         #expect(CameraOpenRule.deniedCopy(.ignore) == nil)
     }

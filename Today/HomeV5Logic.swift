@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 
+// F-Z-20 の のこり:Home v5 の 画面は 消した。のこりは 今の 画面が 使う きまりだけ。
 // Home v5(撮影後の Home:MONDO / GROUP の2画面)の、見た目に依存しない決めごと。
 // 配置・判定・順番・段階は、テストしやすいようにここへ集める。
 
@@ -19,34 +20,6 @@ extension HomeState {
 
 // MARK: - 昨日の写真の解禁(GROUP)
 
-/// 解禁の数は min(今日の撮影枚数, 昨日の枚数)。解禁される写真はランダムだが、
-/// 日付+グループ ID をシードにして、その日は同じ順番に固定する(開くたびに入れかわらない)。
-enum UnlockPlan {
-    /// ひらける枚数(自分の写真は数えない。他の人の写真の数が上限)
-    static func credits(shotsToday: Int, candidates: Int) -> Int {
-        max(0, min(min(shotsToday, FilmRoll.shotsPerDay), candidates))
-    }
-
-    /// その日の解禁の順番。写真が増えても、もとの写真どうしの前後は変わらない(キーごとの点数で並べる)。
-    static func order(keys: [String], groupID: UUID, dayKey: String) -> [String] {
-        let seed = "unlock-\(dayKey)-\(groupID.uuidString)"
-        func score(_ key: String) -> UInt64 {
-            var generator = SeededGenerator(seed: seed + "|" + key)
-            return generator.next()
-        }
-        return keys.sorted { a, b in
-            let sa = score(a), sb = score(b)
-            return sa != sb ? sa < sb : a < b
-        }
-    }
-
-    /// ひらいている写真のキー
-    static func unlockedKeys(keys: [String], groupID: UUID, dayKey: String, shotsToday: Int) -> [String] {
-        let count = credits(shotsToday: shotsToday, candidates: keys.count)
-        return Array(order(keys: keys, groupID: groupID, dayKey: dayKey).prefix(count))
-    }
-}
-
 /// モザイクの段階。L0 は 6×13、L1 は 11×24、L2 は 22×48(mosaicTiny そのまま)、L3 は本物の写真。
 enum MosaicLevel: Int, CaseIterable, Comparable {
     case l0, l1, l2, l3
@@ -63,39 +36,6 @@ enum MosaicLevel: Int, CaseIterable, Comparable {
         }
     }
 }
-
-/// 解禁の動きの時間割(撮影のあと)。
-enum UnlockTimeline {
-    /// 撮影のあと、解禁が始まるまで
-    static let startDelay: TimeInterval = 1.4
-    /// 1枚ずつずらす間隔
-    static let stagger: TimeInterval = 0.52
-    /// 1枚の中の段階(L1 → L2 → L3 に入る時刻)
-    static let stageOffsets: [TimeInterval] = [0, 0.26, 0.52]
-    /// 1枚の動きの長さ(約1.1秒)
-    static let tileDuration: TimeInterval = 1.1
-
-    /// i 枚目(0始まり)の開始時刻(撮影の瞬間から数える)
-    static func startTime(forIndex index: Int) -> TimeInterval {
-        startDelay + stagger * Double(index)
-    }
-
-    /// 1枚の開始からの経過時間でのモザイクの段階
-    static func level(atElapsed elapsed: TimeInterval) -> MosaicLevel {
-        if elapsed < stageOffsets[0] { return .l0 }
-        if elapsed < stageOffsets[1] { return .l1 }
-        if elapsed < stageOffsets[2] { return .l2 }
-        return .l3
-    }
-
-    /// 全部ひらききるまで(最後の1枚の動きの終わり)
-    static func totalDuration(count: Int) -> TimeInterval {
-        guard count > 0 else { return 0 }
-        return startTime(forIndex: count - 1) + tileDuration
-    }
-}
-
-// MARK: - 触覚のパターン
 
 /// 触覚の「長さ(ms)」のならび。偶数番目が鳴る長さ、奇数番目があき。新しい種類は増やさず、
 /// 第8章の表の数字をそのまま持つ。
@@ -131,88 +71,7 @@ enum HomeHapticPattern {
     }
 }
 
-// MARK: - MONDO のハッシュタグ・ランキング
-
-struct RankedTag: Equatable, Identifiable {
-    let tag: String
-    let count: Int
-    /// 1始まり
-    let rank: Int
-    /// その日の1位の数に対する割合(棒の長さ)
-    let ratio: Double
-
-    var id: String { tag }
-}
-
-enum TagRanking {
-    /// 上位に出す数(TOP 6)
-    static let limit = 6
-    /// 行の中に出す写真の数
-    static let photosPerRow = 4
-    /// 1つのタグのフィードの最大枚数(デモは8枚、本番は12枚)
-    static let feedPerTag = 12
-
-    /// 数の多い順。同数は日付シードで決まる並び(投稿の速さでは決めない)。
-    static func rank(_ topTags: [(tag: String, count: Int)], dayKey: String, limit: Int = TagRanking.limit) -> [RankedTag] {
-        func tie(_ tag: String) -> UInt64 {
-            var generator = SeededGenerator(seed: "rank-\(dayKey)-\(tag)")
-            return generator.next()
-        }
-        let sorted = topTags.sorted { a, b in
-            if a.count != b.count { return a.count > b.count }
-            return tie(a.tag) < tie(b.tag)
-        }
-        let top = sorted.prefix(limit)
-        let maxCount = max(1, top.first?.count ?? 1)
-        return top.enumerated().map { index, item in
-            RankedTag(tag: item.tag, count: item.count, rank: index + 1, ratio: min(1, max(0, Double(item.count) / Double(maxCount))))
-        }
-    }
-
-    /// そのタグの写真の並び。日付+タグをシードにした固定のシャッフル(速さ・人気で選ばない)。
-    static func photos(for tag: String, in entries: [MondoEntry], dayKey: String) -> [MondoEntry] {
-        MondoAggregator.seededShuffle(entries.filter { $0.tags.contains(tag) }, seed: "feed-\(dayKey)-\(tag)")
-    }
-}
-
-/// フィードの1ページ(1タグの中の1枚)。
-struct FeedPage: Identifiable, Equatable {
-    let tag: String
-    let entry: MondoEntry
-    /// そのタグの中での位置(0始まり)
-    let index: Int
-    /// 分母:そのタグの光の数
-    let total: Int
-
-    var id: String { tag + "|" + entry.id }
-
-    /// 「03 / 30」
-    var counterText: String { TagFeed.counterText(index: index, total: total) }
-}
-
-enum TagFeed {
-    /// ランキング順に、タグごとの写真を縦に並べる。1つ目のタグが終わったら、続けて次のタグへ。
-    static func pages(ranking: [RankedTag], entries: [MondoEntry], dayKey: String, perTag: Int = TagRanking.feedPerTag) -> [FeedPage] {
-        ranking.flatMap { ranked -> [FeedPage] in
-            let list = Array(TagRanking.photos(for: ranked.tag, in: entries, dayKey: dayKey).prefix(perTag))
-            // 分母は、そのタグの光の数(ただし、実際に並ぶ枚数より小さくならない)
-            let total = max(ranked.count, list.count)
-            return list.enumerated().map { FeedPage(tag: ranked.tag, entry: $1, index: $0, total: total) }
-        }
-    }
-
-    /// 押した写真(タグと写真)から始めるページの位置。なければタグの先頭、それもなければ 0。
-    static func startIndex(in pages: [FeedPage], tag: String, entryID: String?) -> Int {
-        if let entryID, let hit = pages.firstIndex(where: { $0.tag == tag && $0.entry.id == entryID }) { return hit }
-        return pages.firstIndex { $0.tag == tag } ?? 0
-    }
-
-    static func counterText(index: Int, total: Int) -> String {
-        String(format: "%02d / %02d", index + 1, total)
-    }
-}
-
-// MARK: - 位置情報の共有(グループごと)
+// MARK: - 位置の共有
 
 /// 位置の共有のモード。初期値はオフ。
 enum GroupLocationMode: String, CaseIterable, Codable {
@@ -224,9 +83,9 @@ enum GroupLocationMode: String, CaseIterable, Codable {
 
     var title: String {
         switch self {
-        case .off: return "オフ"
-        case .shotPlace: return "撮った場所"
-        case .now: return "いま"
+        case .off: return String(localized: "オフ")
+        case .shotPlace: return String(localized: "撮った場所")
+        case .now: return String(localized: "いま")
         }
     }
 
@@ -299,14 +158,3 @@ enum FirstGuide {
 }
 
 // MARK: - 撮影のあとの合図
-
-/// 撮った瞬間の合図。写真が右上のアバターへ飛び、1.4秒後に GROUP の解禁が始まる。
-struct ShotEvent: Equatable {
-    let id: UUID
-    let at: Date
-
-    init(at: Date = Date()) {
-        self.id = UUID()
-        self.at = at
-    }
-}

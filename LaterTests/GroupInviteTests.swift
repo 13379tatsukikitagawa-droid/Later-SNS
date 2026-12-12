@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Testing
 import UIKit
@@ -64,14 +65,52 @@ struct GroupInviteTests {
 
     private let shareURL = URL(string: "https://www.icloud.com/share/0abcDEF123#Later")!
 
-    @Test func 招待リンクは以前の_later_join() {
+    @Test func 招待リンクは_lattag_join_で作り_古い_later_も読める() {
         let link = InviteConfig.joinLink(shareURL: shareURL)
-        #expect(link.scheme == "later")
+        #expect(link.scheme == "lattag")
+        // すでに 送った 古い later://join も 開ける
+        let legacy = URL(string: "later://join?shareUrl=\(shareURL.absoluteString)")!
+        #expect(InviteConfig.shareURL(from: legacy) == shareURL)
         #expect(link.host == "join")
         #expect(InviteConfig.shareURL(from: link) == shareURL)
         // 素の CKShare URL も受けとれる。ちがう URL は受けとらない
         #expect(InviteConfig.shareURL(from: shareURL) == shareURL)
         #expect(InviteConfig.shareURL(from: URL(string: "https://example.com/share/x")!) == nil)
+    }
+
+    @Test func 招待リンクはエンコードなしで作り_あり_なしの両方を読める() {
+        let link = InviteConfig.joinLink(shareURL: shareURL)
+        #expect(link.absoluteString == "lattag://join?shareUrl=\(shareURL.absoluteString)")
+        let plain = URL(string: "later://join?shareUrl=https://www.icloud.com/share/048QUuOQglIyxDdrKDRVre3wg")!
+        #expect(InviteConfig.shareURL(from: plain)?.absoluteString == "https://www.icloud.com/share/048QUuOQglIyxDdrKDRVre3wg")
+        let encoded = URL(string: "later://join?shareUrl=https%3A%2F%2Fwww.icloud.com%2Fshare%2F048QUuOQglIyxDdrKDRVre3wg")!
+        #expect(InviteConfig.shareURL(from: encoded)?.absoluteString == "https://www.icloud.com/share/048QUuOQglIyxDdrKDRVre3wg")
+        #expect(InviteConfig.shareURL(from: URL(string: "later://join?x=1")!) == nil)
+    }
+
+    @Test func スキーマの失敗の文からフィールドを取り出す() {
+        let text = "Cannot create new field 'faceStyle' in production schema for record type 'LaterGroup'"
+        #expect(CloudDiagnostics.fieldName(in: text) == "faceStyle")
+        #expect(CloudDiagnostics.recordType(in: text) == "LaterGroup")
+        let error = CKError(.invalidArguments, userInfo: ["ServerErrorDescription": text])
+        #expect(CloudDiagnostics.isSchemaError(error))
+        #expect(CloudDiagnostics.describe(error).contains("field=faceStyle"))
+        #expect(!CloudDiagnostics.isSchemaError(CKError(.networkUnavailable)))
+    }
+
+    @Test func 作成の失敗の理由を日本語で短く出す() {
+        #expect(GroupCreateFailureText.reason(for: GroupSharingError.notSignedIn) == GroupCreateFailureText.notSignedIn)
+        #expect(GroupCreateFailureText.reason(for: CKError(.notAuthenticated)) == GroupCreateFailureText.notSignedIn)
+        let offline = GroupSharingError.zoneCreationFailed(underlying: CKError(.networkUnavailable))
+        #expect(GroupCreateFailureText.reason(for: offline) == GroupCreateFailureText.network)
+        // 部分的な失敗:巻き添え(22)ではなく、中身の 本当の原因で えらぶ
+        let schema = CKError(.invalidArguments, userInfo: ["ServerErrorDescription": "Cannot create new field 'knockOff' in production schema"])
+        let profileID = CKRecord.ID(recordName: "profile_x")
+        let groupID = CKRecord.ID(recordName: "group_x")
+        let partial = CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: [profileID: schema, groupID: CKError(.batchRequestFailed)]])
+        #expect(CloudDiagnostics.isSchemaError(partial))
+        #expect(GroupCreateFailureText.reason(for: GroupSharingError.groupCreationFailed(underlying: partial)) == GroupCreateFailureText.schema)
+        #expect(GroupCreateFailureText.reason(for: GroupSharingError.groupCreationFailed(underlying: CKError(.batchRequestFailed))) == GroupCreateFailureText.generic)
     }
 
     @Test func 合言葉の形() {
@@ -82,7 +121,7 @@ struct GroupInviteTests {
 
     @Test func 共有の文面にあおる言葉を入れない() {
         let text = InviteConfig.shareMessage(groupName: "よいしょー", url: InviteConfig.joinLink(shareURL: shareURL))
-        #expect(text.hasPrefix("「よいしょー」に招待されました。Later で、昨日をひらきあいましょう。 later://join"))
+        #expect(text == "「よいしょー」に招待されました。Lattagで、昨日をひらきあいましょう。\nlattag://join?shareUrl=\(shareURL.absoluteString)")
         for word in ["早く", "いまだけ", "今だけ", "急いで"] { #expect(!text.contains(word)) }
     }
 

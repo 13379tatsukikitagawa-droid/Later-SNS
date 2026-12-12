@@ -21,30 +21,22 @@ enum ModerationService {
         case user
         /// Mondo(世界の昨日)の公開写真。targetID は MondoPhoto のレコード名
         case mondoPhoto
+        /// v23 グループの 部屋の メッセージ。targetID は GroupChatMessage の レコード名(本文の 写しは detail)
+        case chatMessage
     }
 
-    enum ReportReason: String, CaseIterable, Identifiable {
-        case inappropriate = "不適切な内容"
-        case spam = "スパム・宣伝"
-        case harassment = "嫌がらせ・誹謗中傷"
-        case other = "その他"
-
-        var id: String { rawValue }
-    }
-
-    /// 通報を1件送信する。reporterCloudKitUserRecordNameは悪用対策(同一人物からの
-    /// 大量通報の検知)のためだけに保存し、アプリのUI上で他者に開示することはない。
+    /// 理由を 文字で 渡す(段階50:写真 ・ 人の 通報は ReportReasonS50 の サーバーの 名前。チャットは 部屋の 理由)
     static func submitReport(
         targetType: ReportTargetType,
         targetID: String,
-        reason: ReportReason,
+        reasonText: String,
         detail: String,
         reporterCloudKitUserRecordName: String?
     ) async throws {
         let record = CKRecord(recordType: AppRecordType.report)
         record["targetType"] = targetType.rawValue
         record["targetID"] = targetID
-        record["reason"] = reason.rawValue
+        record["reason"] = reasonText
         record["detail"] = detail
         record["reporterCloudKitUserRecordName"] = reporterCloudKitUserRecordName
         record["reportedAt"] = Date()

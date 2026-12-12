@@ -1,0 +1,21 @@
+# F-Z-05 / F-Z-14:古い 文が のこる ファイル(パス	使わない言葉の 数	わかち書きの 数)。数は へらす だけ(LaterTests/Stage03bCopyTests)
+# 段階54:わかち書きは ほぼ 0 に した。のこりは 同時に うごく 段階(s50 審査 ・ s51 DM ・ s52 サーバー)の ファイルだけ(あとで つめる)
+Camera/Views/CaptureRetroViews.swift	1	0
+CloudKit/HandleService.swift	0	7
+CloudKit/LattagAccount.swift	0	1
+CloudKit/LattagFriends.swift	0	1
+Today/GroupEmptyYouth.swift	2	0
+Today/GroupInvite.swift	1	0
+Today/GroupSummary.swift	1	0
+Today/HomeState.swift	1	0
+Today/HomeV17Model.swift	2	0
+Today/UnlockPostView.swift	1	0
+Today/V134/SettingsV143.swift	0	1
+Today/V147/FriendProfileV147.swift	0	1
+Today/V164/ShareCardDebugV164.swift	0	6
+Today/V164/ShareCardRulesV164.swift	0	5
+Today/V164/ShareCardViewsV164.swift	0	2
+Today/V64/HomeV64Host.swift	0	5
+Today/V64/SettingsV87Sheet.swift	1	0
+Today/V64/TripSeatsV98.swift	1	0
+Today/V64/YesterdayV64View.swift	1	0

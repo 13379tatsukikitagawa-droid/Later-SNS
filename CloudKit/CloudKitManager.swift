@@ -57,12 +57,6 @@ final class CloudKitManager: NSObject {
     /// 兆候(絞り込みが効いていない等)の手がかりになる。
     private static let resendSweepFetchLimit = 200
 
-    /// migrateChekiGradingForOwnPhotos()の多重実行(プロセス内での再入)防止用。
-    /// 既に焼き込み済みの写真を対象から除外する冪等性自体はLaterPhoto.isColorGraded
-    /// フラグが保証するが、それとは別に「今まさに処理中のバッチ」が重複して
-    /// 起動しないようにするための軽量なガード。
-    private var isMigratingChekiGrading = false
-
     /// CKSyncEngineからの変更通知(apply(record:)経由)、または既知のローカル操作
     /// (自分の投稿直後等)によって「再評価が必要かもしれない」とマークされたグループの
     /// ID集合。evaluateGroupUnlockConditions()はこの集合に含まれるグループだけを処理し、
@@ -102,13 +96,13 @@ final class CloudKitManager: NSObject {
 
     /// サインイン後に一度だけ呼ぶ。CKSyncEngineの起動と自動同期の開始を行う。
     func start() async {
-        SignInPerf.mark("CloudKit の準備を開始")
+        SignInPerf.mark("CloudKitの準備を開始")
         do {
             currentUserRecordName = try await container.userRecordID().recordName
         } catch {
             print("CloudKitManager: failed to fetch userRecordID: \(error)")
         }
-        SignInPerf.mark("T4 iCloud の確認が終わった(userRecordID)")
+        SignInPerf.mark("T4 iCloudの確認が終わった(userRecordID)")
 
         // 自分のUserProfile.cloudKitUserRecordNameをできるだけ早く(サインイン直後に)
         // 確定させておく。以前はグループを作成/参加するまでこのフィールドがnilのままで、
@@ -120,11 +114,12 @@ final class CloudKitManager: NSObject {
                 try? modelContext.save()
             }
             await UserDirectoryService.publish(user)
-            SignInPerf.mark("T5 ユーザーの記録を公開した(UserDirectory)")
+            SignInPerf.mark("T5ユーザーの記録を公開した(UserDirectory)")
         }
 
         if let currentUserRecordName {
             await PhotoNotificationService.setupNotificationSubscriptions(for: currentUserRecordName, container: container)
+            await FriendRequestBridgeV108.setupSubscriptions(for: currentUserRecordName, container: container)   // v108 つなぎ
             SignInPerf.mark("通知の登録が終わった(サブスクリプション)")
         }
 
@@ -151,15 +146,9 @@ final class CloudKitManager: NSObject {
         sharedEngine = CKSyncEngine(sharedConfig)
 
         Self.current = self
-        SignInPerf.mark("T6 同期の準備ができた(CKSyncEngine)")
+        SignInPerf.mark("T6同期の準備ができた(CKSyncEngine)")
 
-        // 「解禁時に一度だけチェキ加工を焼き込む」仕組みの導入前から既に解禁済みだった
-        // 自分の写真を遡って焼き込む。件数次第で時間がかかり得るため、start()自体を
-        // 待たせないよう独立したTaskとして起動する(deduplicateGroupMembers()と違い
-        // Core Image処理を伴うため、CKSyncEngineの初期化完了を待たせたくない)。
-        Task { [weak self] in
-            await self?.migrateChekiGradingForOwnPhotos()
-        }
+        // v107:前に 撮った 写真は 焼きなおさない(古い 解禁ずみの 写真への 遡り 焼きこみは やめた)
     }
 
     /// グループ参加直後など、すぐにShared DBの内容を反映させたい場合に呼ぶ。
@@ -332,7 +321,7 @@ final class CloudKitManager: NSObject {
         guard fetchOne(LaterGroup.self, { $0.ckRecordName == recordName }) == nil else { return }
         guard let id = UUID(uuidString: recordName) else { return }
 
-        let name = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? "グループ"
+        let name = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? String(localized: "グループ")
         let placeholder = LaterGroup(name: name)
         placeholder.id = id
         placeholder.ckRecordName = recordName
@@ -461,9 +450,11 @@ final class CloudKitManager: NSObject {
     /// ここでは諦める前にresyncGroupZoneInfoIfNeeded(_:)でグループのゾーン情報の
     /// 復旧を試み、成功すれば同じ処理をそのまま続行する。
     func markForUpload(photo: LaterPhoto, in group: LaterGroup) async {
+        // 【D】「投稿しない」を 選んだ 写真は、二度と 送らない
+        guard !photo.postDeclined else { return }
         let photoLabel = photo.ckRecordName ?? photo.id.uuidString
         if group.cachedZoneID == nil {
-            GroupSyncLogger.shared.warning("[GroupSync] markForUpload(photo): groupID=\(group.id, privacy: .public)のゾーン情報が未確定のため再同期を試みます recordName=\(photoLabel, privacy: .public)")
+            GroupSyncLogger.shared.warning("[GroupSync] markForUpload(photo): groupID=\(group.id, privacy: .public)のゾーン情報が未確定のため再同期を試みますrecordName=\(photoLabel, privacy: .public)")
             let resynced = await resyncGroupZoneInfoIfNeeded(group)
             GroupSyncLogger.shared.notice("[GroupSync] markForUpload(photo): 再同期\(resynced ? "成功" : "失敗", privacy: .public) groupID=\(group.id, privacy: .public), recordName=\(photoLabel, privacy: .public)")
         }
@@ -507,7 +498,7 @@ final class CloudKitManager: NSObject {
         if zoneName == nil { zoneName = group.ckZoneName }
         if zoneOwnerName == nil { zoneOwnerName = group.ckZoneOwnerName }
         if zoneName == nil || zoneOwnerName == nil {
-            GroupSyncLogger.shared.warning("[GroupSync] inheritZone: グループ自身のゾーン情報も未確定 groupID=\(group.id, privacy: .public), group.ckZoneName=\(group.ckZoneName ?? "nil", privacy: .public), group.ckZoneOwnerName=\(group.ckZoneOwnerName ?? "nil", privacy: .public)")
+            GroupSyncLogger.shared.warning("[GroupSync] inheritZone: グループ自身のゾーン情報も未確定groupID=\(group.id, privacy: .public), group.ckZoneName=\(group.ckZoneName ?? "nil", privacy: .public), group.ckZoneOwnerName=\(group.ckZoneOwnerName ?? "nil", privacy: .public)")
         }
     }
 
@@ -516,7 +507,7 @@ final class CloudKitManager: NSObject {
     /// 食い違う原因を追えるよう、中断した事実を必ず記録する。
     private func enqueueSave(zoneOwnerName: String?, recordName: String?, zoneName: String?) {
         guard let zoneOwnerName, let recordName, let zoneName else {
-            GroupSyncLogger.shared.error("[GroupSync] enqueueSave中断: ゾーン情報が未確定のため送信をスキップ recordName=\(recordName ?? "nil", privacy: .public), zoneName=\(zoneName ?? "nil", privacy: .public), zoneOwnerName=\(zoneOwnerName ?? "nil", privacy: .public)")
+            GroupSyncLogger.shared.error("[GroupSync] enqueueSave中断: ゾーン情報が未確定のため送信をスキップrecordName=\(recordName ?? "nil", privacy: .public), zoneName=\(zoneName ?? "nil", privacy: .public), zoneOwnerName=\(zoneOwnerName ?? "nil", privacy: .public)")
             return
         }
         let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: zoneOwnerName)
@@ -807,73 +798,25 @@ final class CloudKitManager: NSObject {
         }
     }
 
-    /// 「解禁時に一度だけチェキ加工(FilmEmulation)を焼き込む」仕組みの導入前から
-    /// 既に解禁済みだった、自分が撮影した写真を遡って焼き込むマイグレーション。
-    ///
-    /// 対象は isUnlocked == true && isColorGraded == false && 自分が撮影した写真のみ。
-    /// 他メンバーが撮影した写真は対象にしない: 焼き込みにはその写真の実データ
-    /// (imageData)が必要だが、自分の端末にある他人の写真のimageDataはCloudKit経由で
-    /// 受信したものであり、ここで独自に焼き込むと(1)乱数シードが端末ごとに異なるため
-    /// 見た目が撮影者本人の焼き込み結果と食い違う、(2)撮影者本人が後で自分の端末で
-    /// 焼き込んだ結果を送ってきた際、二重に加工が重なる、という問題が起きる。
-    /// 「1つの写真につき、焼き込みは撮影者本人の端末で1回だけ」という原則を
-    /// isUnlockedの通常の解禁フロー(evaluateGroupUnlockConditions/autoUnlockPhotos)と
-    /// 揃えている。
-    ///
-    /// isColorGradedフラグにより、既に焼き込み済みの写真は対象から自然に除外されるため、
-    /// deduplicateGroupMembers()と同じ方針で起動のたびに呼んでよい
-    /// (2回目以降は対象0件の軽い処理で終わる)。
-    func migrateChekiGradingForOwnPhotos() async {
-        guard !isMigratingChekiGrading else { return }
-        guard let currentUserRecordName else { return }
-        // World Later等でLaterPhotoの総数が増えても、この対象(自分が撮影した未焼き込み分)
-        // だけをDB側の#Predicateで絞り込む(以前は全件取得後にSwift側でfilterしていた)。
-        let predicate = #Predicate<LaterPhoto> {
-            $0.isUnlocked && !$0.isColorGraded && $0.authorCloudKitUserRecordName == currentUserRecordName
-        }
-        guard let targets = try? modelContext.fetch(FetchDescriptor<LaterPhoto>(predicate: predicate)) else { return }
-        guard !targets.isEmpty else {
-            print("[GroupSync] チェキ加工マイグレーション: 対象0件")
-            return
-        }
-
-        isMigratingChekiGrading = true
-        defer { isMigratingChekiGrading = false }
-
-        var successCount = 0
-        var failureCount = 0
-        var recordNamesNeedingResend: [String] = []
-
-        for photo in targets {
-            guard let groupID = photo.groupID, let group = fetchOne(LaterGroup.self, { $0.id == groupID }) else {
-                failureCount += 1
-                continue
-            }
-            await ChekiColorGrade.bakeIntoImageData(photo)
-            if photo.isColorGraded {
-                successCount += 1
-                recordNamesNeedingResend.append(photo.ckRecordName ?? photo.id.uuidString)
-                await markForUpload(photo: photo, in: group)
-            } else {
-                failureCount += 1
-            }
-        }
-        try? modelContext.save()
-
-        print("[GroupSync] チェキ加工マイグレーション: 対象\(targets.count)件、成功\(successCount)件、失敗\(failureCount)件")
-
-        guard !recordNamesNeedingResend.isEmpty else { return }
-        // 焼き込み済みの新しいバイト列を、他メンバーへも伝播させる
-        // (これまでの未加工バージョンが既に送信済み・受信済みの可能性があるため、
-        // 明示的に再送する)。
-        await sendPendingChangesNow()
-    }
-
     private func apply(record: CKRecord) {
         // 抜けたグループ(作った人は共有から外れられない)は、同期で届いても取りこまない
         if LeftGroupsStore.contains(record.recordID.zoneID) { return }
         switch record.recordType {
+        case ChatRecordType.message, ChatRecordType.sticker:
+            // v23 グループの 部屋:端末の JSON に 入れる(SwiftData には 入れない)
+            if let group = fetchOne(LaterGroup.self, { $0.cachedZoneID == record.recordID.zoneID }) {
+                GroupChatStore.shared.receive(record: record, groupID: group.id, myRecordName: currentUserRecordName, group: group)
+            }
+            return
+        case TripReadRecordType.state:
+            // v129:Trip の 既読(メンバー ごとの lastReadAt)。端末の JSON に 入れる
+            if let group = fetchOne(LaterGroup.self, { $0.cachedZoneID == record.recordID.zoneID }) {
+                TripReadStore.shared.receive(record: record, groupID: group.id)
+            }
+            return
         case AppRecordType.memberEvent:
+            // 今日のホームの層の「ノック」(文字なし)。自分あてなら1回だけ知らせる
+            if KnockInbox.handle(record: record, myRecordName: currentUserRecordName) { return }
             if let group = fetchOne(LaterGroup.self, { $0.cachedZoneID == record.recordID.zoneID }),
                let event = MemberEventStore.event(from: record, groupID: group.id) {
                 MemberEventStore.add(event)
@@ -915,6 +858,10 @@ final class CloudKitManager: NSObject {
     private func applyDeletion(recordID: CKRecord.ID, recordType: CKRecord.RecordType) {
         let recordName = recordID.recordName
         switch recordType {
+        case ChatRecordType.message, ChatRecordType.sticker:
+            GroupChatStore.shared.removeRecord(named: recordName)
+        case TripReadRecordType.state:
+            TripReadStore.shared.removeRecord(named: recordName)
         case AppRecordType.memberEvent:
             MemberEventStore.remove(id: recordName)
         case AppRecordType.photoVote:
@@ -1055,6 +1002,8 @@ final class CloudKitManager: NSObject {
     /// ローカルで解決してownerリレーションシップに繋ぎ直す。
     private func resolveOwner(for photo: LaterPhoto, in group: LaterGroup) {
         guard photo.owner == nil, let authorRecordName = photo.authorCloudKitUserRecordName else { return }
+        // 段階63:Trip(共有の グループ)の 自分の 写真は 自分に つながない(Trip カメラの 1枚と 同じ ・ ME ・ プロフィール ・ フィルムの 数に 入れない)
+        if !group.isPersonalSpace, let me = currentUserRecordName, authorRecordName == me { return }
         if let match = group.members.first(where: { $0.cloudKitUserRecordName == authorRecordName }) {
             photo.owner = match
         }
@@ -1141,6 +1090,8 @@ final class CloudKitManager: NSObject {
            let groupID = photo.groupID,
            let group = fetchOne(LaterGroup.self, { $0.id == groupID }),
            let groupRecordID = group.cachedRecordID {
+            // 【D】「投稿しない」を 選んだ 写真は 送らない(消す 予定)
+            if photo.postDeclined { return nil }
             return try? photo.toCKRecord(existing: existing, zoneID: recordID.zoneID, groupRecordID: groupRecordID)
         }
         if let vote = fetchOne(PhotoVote.self, { $0.ckRecordName == recordName }),
@@ -1270,7 +1221,7 @@ extension CloudKitManager: CKSyncEngineDelegate {
         print("[GroupSync] サーバー側の既存レコードを使って再送を試みます: recordID=\(recordID)")
         conflictServerRecords[recordID] = serverRecord
         syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の即時リトライ")
+        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の送りなおし")
     }
 
     /// .serverRecordChanged以外の送信失敗(ネットワーク不調・レート制限・ゾーン混雑等の
@@ -1386,9 +1337,15 @@ extension CloudKitManager: CKSyncEngineDelegate {
     /// Task{}だけでは同じMainActor上で現在のhandleEvent呼び出しが完全に巻き戻る前に
     /// 実行され得るため、DispatchQueue.main.asyncでイベントループの次のサイクルまで
     /// 確実に逃がしてからTaskを起動する。
+    ///
+    /// 段階68:積み直した 変更は エンジンが 自分で すぐ 送る。前は それと 同時に ここでも sendChanges() を 呼び、
+    /// 同じ レコードが 2本 送られて いた。片方が 退避した サーバーの レコードを 使って 通り、もう片方は 古い 版で
+    /// 必ず「Server Record Changed」→ また 積み直して 2本 … と 止まらなかった(実機で Trip 1件が 45秒に 25回 送信 ・ 31回 衝突。
+    /// そのたびに 保存 → Home ・ プロフィールの 組みなおし)。少し 待って、まだ 送られて いない 時 だけ 送る
+    static let conflictRetryFallbackDelay: TimeInterval = 2
     private func retrySendAfterCurrentDelegateCallback(recordID: CKRecord.ID, isPhoto: Bool, syncEngine: CKSyncEngine, logSuffix: String) {
-        DispatchQueue.main.async { [weak syncEngine] in
-            guard let syncEngine else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.conflictRetryFallbackDelay) { [weak syncEngine] in
+            guard let syncEngine, Self.stillPending(recordID, in: syncEngine.state.pendingRecordZoneChanges) else { return }
             Task { @MainActor in
                 do {
                     try await syncEngine.sendChanges()
@@ -1404,21 +1361,21 @@ extension CloudKitManager: CKSyncEngineDelegate {
         }
     }
 
+    /// 段階68:その レコードの 保存が まだ 送る 待ちに あるか(衝突の あとの 送りなおしを 2本に しない)
+    nonisolated static func stillPending(_ recordID: CKRecord.ID, in pending: [CKSyncEngine.PendingRecordZoneChange]) -> Bool {
+        pending.contains(.saveRecord(recordID))
+    }
+
     func nextRecordZoneChangeBatch(_ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let scope = context.options.scope
         let changes = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
         guard !changes.isEmpty else { return nil }
 
-        var recordsByID: [CKRecord.ID: CKRecord] = [:]
-        for change in changes {
-            guard case .saveRecord(let recordID) = change else { continue }
-            if let record = buildRecord(for: recordID) {
-                recordsByID[recordID] = record
-            }
-        }
-
+        // 段階68:前は 送る 待ちの 全部を 呼ばれる たびに 先に 組み立てて いた(1回で 送るのは その 一部 なのに、
+        // 1件ごとに 全件 フェッチ)。待ちが 多いと main を 長く ふさぎ、入らなかった 分の 衝突レコードも 先に 使って しまって いた。
+        // Apple の 見本と 同じく、バッチに 入れる 時に 1件ずつ 組み立てる
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: changes) { recordID in
-            recordsByID[recordID]
+            await self.buildRecord(for: recordID)
         }
     }
 }

@@ -22,7 +22,5 @@ extension Color {
         self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
     }
 
-    // MARK: - Brand Colors
-    // Note: All brand colors (brandBlack, brandGreen, brandDarkGray, neonGreen, limeGreen, etc.)
-    // are now defined in Color+Neon.swift to avoid duplication
+    // 前の ブランドの 色(brandBlack ・ brandGreen ・ brandDarkGray)は AppColors.swift。今の 色は LTColor
 }

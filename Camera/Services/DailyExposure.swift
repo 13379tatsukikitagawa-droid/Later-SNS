@@ -1,5 +1,145 @@
 import Foundation
+import Observation
 import SwiftData
+
+/// 撮った写真を「見せてよいか」の、ただ1つの判定(Later の約束)。
+/// 撮った写真は、撮ったあとで最初に来る 9:00(端末の時刻)まで、自分にも見せない(現像中)。
+/// Home の「じぶん」・Profile・グループの画面は、必ずここを使う。
+/// ※ 端末の時計に頼っている(時計を進めると早く見える)。いまはそれを許す。
+enum PhotoDevelop {
+    /// 仕上がる時刻:takenAt のあとで、最初に来る 9:00(9:00 ちょうどに撮ったら、次の日の 9:00)
+    static func developDate(takenAt: Date, calendar: Calendar = .current) -> Date {
+        // 撮れる窓(特別な日に のびることがある)では なく、時計の 9:00 で 決める
+        let start = calendar.startOfDay(for: takenAt)
+        let sameDay = calendar.date(byAdding: .minute, value: DailyExposureRules.openingHour * 60, to: start) ?? start
+        if takenAt < sameDay { return sameDay }
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: start) ?? takenAt
+        return calendar.date(byAdding: .minute, value: DailyExposureRules.openingHour * 60, to: nextDay) ?? nextDay
+    }
+
+    /// 仕上がったか(now が仕上がる時刻を過ぎているか)
+    static func isDeveloped(takenAt: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        now >= developDate(takenAt: takenAt, calendar: calendar)
+    }
+
+    /// まだ開けないものを押したときの、短い一言
+    static let lockedNote = String(localized: "あしたの朝、見られます")
+}
+
+/// 【B】前日の 自分の写真が ひらいているか(ただ1つの 判定)。
+/// - 今日(いまの窓)の 写真:つぎの 9:00 まで 現像中
+/// - 前日の 写真:今日 **保存できた** 枚数だけ、撮った順(古い方から)に ひらく。のこりは「あと◯こま」
+/// - それより 前の 写真:ひらいている
+/// 保存できた 写真(端末の LaterPhoto)から 毎回 計算するので、アプリを 閉じても 戻らない。9:00 で 数えなおす
+enum OwnReveal {
+    enum Status: Equatable {
+        /// 今日の 写真(9:00 まで)
+        case developing
+        case open
+        /// 前日の 写真:今日 あと shots こま 撮ると ひらく
+        case waiting(shots: Int)
+
+        var isOpen: Bool { self == .open }
+        /// ぼかしに 出す 短い文(「あと2枚」/「9:00にひらく」)
+        var lockedText: String? {
+            switch self {
+            case .open: return nil
+            case .developing: return String(localized: "9:00にひらく")
+            case .waiting(let n): return String(localized: "あと\(n)枚")
+            }
+        }
+    }
+
+    /// ownCaptureDates:自分が 撮って 保存できた 写真の 時刻(グループごとの 写しは まとめなくてよい)。
+    /// 省略すると、OwnShotLedger(端末の 写真から 作った 一覧)を 使う
+    static func status(takenAt: Date, now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Status {
+        let latest = DailyWindow.latest(for: now, calendar: calendar)
+        if takenAt >= latest.open { return .developing }
+        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
+        guard takenAt >= yesterday.open, takenAt < yesterday.close else { return .open }
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        let index = day.yesterday.firstIndex { abs($0.timeIntervalSince(takenAt)) < 1 } ?? day.yesterday.filter { $0 < takenAt }.count
+        // S106:サーバーの API モードでも 端末の 今日の 枚数を こえて ひらかない(1枚 撮ったら 1枚 だけ)
+        let flags = openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil)
+        return status(at: index, flags: flags)
+    }
+
+    static func isOpen(takenAt: Date, now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Bool {
+        status(takenAt: takenAt, now: now, ownCaptureDates: ownCaptureDates, calendar: calendar).isOpen
+    }
+
+    /// S106:前日の 自分の 写真(古い順)の どれが ひらいて いるか(ただ1つの きまり:今日 1枚 撮ったら 1枚 ひらく)。
+    /// - serverOpened = nil(端末):古い順に min(今日の 枚数, 前日の 枚数) 枚
+    /// - serverOpened あり(API):サーバーが ひらいた 1枚(ひらいた 順)。ただし 今日 撮った 枚数を こえない
+    static func openFlags(yesterday: [Date], todayShots: Int, serverOpened: [Date]?) -> [Bool] {
+        let allowed = max(0, min(todayShots, yesterday.count))
+        guard let serverOpened else { return yesterday.indices.map { $0 < allowed } }
+        var picked: [Int] = []
+        for d in serverOpened {
+            guard let i = yesterday.firstIndex(where: { abs($0.timeIntervalSince(d)) < 1.5 }), !picked.contains(i) else { continue }
+            picked.append(i)
+        }
+        let open = Set(picked.prefix(allowed))
+        return yesterday.indices.map { open.contains($0) }
+    }
+
+    /// 1枚の 状態(ひらいて いない 1枚は「あと 何枚 撮れば ひらくか」= まだの 中の 順番 + 1)
+    static func status(at index: Int, flags: [Bool]) -> Status {
+        guard flags.indices.contains(index) else { return .waiting(shots: 1) }
+        if flags[index] { return .open }
+        return .waiting(shots: flags.prefix(index + 1).filter { !$0 }.count)
+    }
+
+    /// 前日の 枚数と 今日 保存できた 枚数(同じ 1枚の 写しは 1つ)
+    private static func counts(now: Date, ownCaptureDates: [Date]?, calendar: Calendar) -> (yesterday: [Date], today: Int) {
+        let latest = DailyWindow.latest(for: now, calendar: calendar)
+        let yesterday = DailyWindow.yesterday(for: now, calendar: calendar)
+        let dates = distinct(ownCaptureDates ?? OwnShotLedger.shared.captureDates)
+        return (dates.filter { $0 >= yesterday.open && $0 < yesterday.close },
+                dates.filter { $0 >= latest.open && $0 < latest.close && $0 <= now }.count)
+    }
+
+    /// 端末の 撮影の 枚数だけから 見積もった「今日 ひらけるはずの 枚数」。**サーバーに 聞くか どうかの めやすに だけ 使う**
+    /// (ひらくか どうかは サーバーが 決める。端末の 時計で ひらく 抜け道には しない)
+    static func localExpectedOpenCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        return min(day.yesterday.count, day.today)
+    }
+
+    /// 前日の 写真が、今日 何枚 ひらいたか(= min(今日 保存できた枚数, 前日の枚数)。API は サーバーが ひらいた 分 だけ ・ 今日の 枚数を こえない)
+    static func openedYesterdayCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
+        let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
+        return openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil).filter { $0 }.count
+    }
+
+    /// 同じ 1枚(グループごとの 写し)は 1つに。古い順
+    static func distinct(_ dates: [Date]) -> [Date] {
+        var seen = Set<Int>()
+        return dates.sorted().filter { seen.insert(Int($0.timeIntervalSinceReferenceDate.rounded())).inserted }
+    }
+}
+
+/// 自分が 撮って 保存できた 写真の 時刻(端末の LaterPhoto から TodayView が 作る)。
+/// 写真の 一覧を 持たない 画面(カレンダー・プロフィールなど)も、OwnReveal で 同じ 判定が できるように
+@MainActor @Observable
+final class OwnShotLedger {
+    static let shared = OwnShotLedger()
+    private static let key = "ownShotLedger.v1"
+
+    private(set) var captureDates: [Date]
+
+    private init() {
+        let stored = UserDefaults.standard.array(forKey: Self.key) as? [Double] ?? []
+        captureDates = stored.map { Date(timeIntervalSinceReferenceDate: $0) }
+    }
+
+    func update(_ dates: [Date]) {
+        let next = OwnReveal.distinct(dates)
+        guard next != captureDates else { return }
+        captureDates = next
+        UserDefaults.standard.set(next.map(\.timeIntervalSinceReferenceDate), forKey: Self.key)
+    }
+}
 
 /// 「今日の1枚」の撮影ルール(Later 基本ルール 再設計版 §2・§3)。
 /// 実機で調整・変更しやすいよう、数値はすべてここに集める。
@@ -14,12 +154,31 @@ enum DailyExposureRules {
     /// グループの解禁(isUnlocked)まで画像を送らない。
     static let uploadsImageAtCapture = true
 
+    /// 0:00〜9:00 も 撮れる 特別な日(その日の 0:00〜9:00 は、前の日の 窓の つづき)。
+    /// 2026-11-08:この日だけ(確認用)。おわったら この行を 消す
+    static let openNights: Set<String> = ["2026-11-08"]
+
     /// 指定日の撮影時間帯(開始・終了)。9:00〜翌0:00。
+    /// openNights の 日は、前の日の 窓が その日の 9:00 まで のびる(0:00〜9:00 も 撮れる)
     static func window(for date: Date, calendar: Calendar = .current) -> (open: Date, close: Date) {
         let startOfToday = calendar.startOfDay(for: date)
         let open = calendar.date(byAdding: .minute, value: openingHour * 60, to: startOfToday) ?? startOfToday
-        let close = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
+        var close = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
+        // 0:00〜9:00 が 撮れる日の 夜中:前の日の(のびた)窓に 入る
+        if date < open, openNights.contains(dayKey(startOfToday, calendar: calendar)),
+           let previous = calendar.date(byAdding: .day, value: -1, to: startOfToday) {
+            return window(for: previous, calendar: calendar)
+        }
+        // あしたが 0:00〜9:00 も 撮れる日なら、きょうの 窓は あしたの 9:00 まで
+        if openNights.contains(dayKey(close, calendar: calendar)) {
+            close = calendar.date(byAdding: .minute, value: openingHour * 60, to: close) ?? close
+        }
         return (open, close)
+    }
+
+    private static func dayKey(_ date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     /// 撮影を始めてよいか。長押しを開始した瞬間の時刻を渡す(押している間に枠を跨いでも有効)。
@@ -43,11 +202,11 @@ enum DailyExposureRules {
     }
 
     /// 撮影時に選べる「みんながよく使うタグ」。集計の仕組みができるまでは固定の候補を出す。
-    static let suggestedTags = ["朝ごはん", "空", "散歩", "仕事", "カフェ", "夜", "家", "通学", "ひとり", "友だち"]
+    static let suggestedTags = [String(localized: "朝ごはん"), String(localized: "空"), String(localized: "散歩"), String(localized: "仕事"), String(localized: "カフェ"), String(localized: "夜"), String(localized: "家"), String(localized: "通学"), String(localized: "ひとり"), "Friend"]
 
     // MARK: - 写真の寿命(撮ってから7日)
 
-    /// 写真(本体・サムネ・「預けた日々」の点)を見られる期間(日)。
+    /// 期限の ある 写真(Trip ・ 自分の でない 写真)の 期間(日)。S104:自分の ME の 写真は ずっと のこる(PhotoExpiryMaintenance.isForever)
     static let photoRetentionDays = 7
 
     /// 撮った日(アプリの「その日」)から photoRetentionDays 日後の9:00(消える時刻)。
@@ -76,6 +235,16 @@ enum FilmRoll {
     /// 1日に撮れる枚数。変える時はここだけ直す。
     static let shotsPerDay = 3
 
+    /// 特別な日だけ、撮れる数を かえる(キーは LaterDay.key:その日の 9:00 〜 翌 0:00)。
+    /// 2026-11-08:この日だけ 15枚(確認用)。おわったら この行を 消す
+    /// 2026-11-07 の 日(11/8 の 0:00〜9:00 も ふくむ)も 15枚
+    static let specialCapacities: [String: Int] = ["2026-11-07": 15, "2026-11-08": 15]
+
+    /// その日に 撮れる 上限(ふだんは shotsPerDay)。表示の こまの数(3つ)・昨日の ひらく数(最大3)には 使わない
+    static func capacity(now: Date = Date(), calendar: Calendar = .current) -> Int {
+        specialCapacities[LaterDay.key(for: now, calendar: calendar)] ?? shotsPerDay
+    }
+
     /// 今日のこり(0以上)。
     static func shotsRemaining(shotsToday: Int) -> Int {
         max(0, shotsPerDay - shotsToday)
@@ -93,10 +262,67 @@ enum FilmRoll {
     }
 }
 
+/// 段階67:Trip の 写真(Trip の グループに 入った 写真)は Trip の 最後の 日 + 7日(9:00)まで のこす。
+/// ふだんの 写真(ME)の「撮ってから 7日」は そのまま。Trip の 中で 撮った 日が 最後の 日より あとなら、ふつうの 期限の 方が おそい
+enum TripPhotoRetentionS67 {
+    /// Trip の 最後の 日(0:00)。はじまり ・ おわりの 日が 両方 ある 時は おわりの 日。
+    /// 無い 時は「いま」の 間の 最後の 日 = 作った 日 + undatedLiveDays(TripHubRules.phase と 同じ 決め方)
+    static func lastDay(start: Date?, end: Date?, created: Date, calendar: Calendar = .current) -> Date {
+        if start != nil, let end { return calendar.startOfDay(for: end) }
+        let made = calendar.startOfDay(for: created)
+        return calendar.date(byAdding: .day, value: TripHubRules.undatedLiveDays, to: made) ?? made
+    }
+
+    static func lastDay(of group: LaterGroup, calendar: Calendar = .current) -> Date {
+        lastDay(start: group.tripStart, end: group.tripEnd, created: group.creationDate, calendar: calendar)
+    }
+
+    /// 消える 時刻。tripLastDay = nil は ふだんの 写真(撮った 日 + 7日 の 9:00)
+    static func expiryDate(capturedAt: Date, tripLastDay: Date?, calendar: Calendar = .current) -> Date {
+        let normal = DailyExposureRules.expiryDate(capturedAt: capturedAt, calendar: calendar)
+        guard let tripLastDay else { return normal }
+        return max(normal, DailyExposureRules.expiryDate(capturedAt: tripLastDay, calendar: calendar))
+    }
+
+    static func isExpired(capturedAt: Date, tripLastDay: Date?, now: Date, calendar: Calendar = .current) -> Bool {
+        now >= expiryDate(capturedAt: capturedAt, tripLastDay: tripLastDay, calendar: calendar)
+    }
+
+    /// 写真の id → その 写真が 入って いる Trip の 最後の 日(ME の 写真は 入らない)。
+    /// 写真の groupID と、グループの photos の 両方から 引く(受けとった 写真も 自分の Trip カメラの 写真も groupID を 持つ)
+    static func tripLastDays(photos: [LaterPhoto], groups: [LaterGroup], calendar: Calendar = .current) -> [UUID: Date] {
+        var byGroup: [UUID: Date] = [:]
+        var out: [UUID: Date] = [:]
+        for g in groups where DailyPhotoScopeS67.isTripGroup(g) {
+            let last = lastDay(of: g, calendar: calendar)
+            byGroup[g.id] = last
+            for p in g.photos { out[p.id] = last }
+        }
+        for p in photos where out[p.id] == nil {
+            if let gid = p.groupID, let last = byGroup[gid] { out[p.id] = last }
+        }
+        return out
+    }
+}
+
 /// 期限切れの写真を端末とCloudKitから取り除く(第7章)。RootViewの通常の起動時/フォア
 /// グラウンド復帰時と、BGAppRefreshTask(アプリを開かなくても定期的に)の両方から呼ぶ。
+/// S104:自分の 写真(Trip に 入って いない 1枚)は 期限で 消さない(端末 + 自分の iCloud の ME に ずっと のこる)。
+/// 期限が ある のは Trip の 写真(Trip の 最後の 日 + 7日)と、自分の でない 写真(撮ってから 7日)だけ。
+/// 友だちに 見せる サーバーの 写し(R2)の 7日は 別(サーバーが 消す ・ ここでは 触らない)
 @MainActor
 enum PhotoExpiryMaintenance {
+    /// ずっと のこす 1枚か:Trip に 入って いない ・ 自分の 写真(ME の 場所に ある か、自分が 撮った)
+    static func isForever(tripLastDay: Date?, inPersonalSpace: Bool, isMine: Bool) -> Bool {
+        tripLastDay == nil && (inPersonalSpace || isMine)
+    }
+
+    /// 期限で 消して よいか(ずっと のこす 1枚 ・ ピンした 1枚は 消さない)
+    static func shouldExpire(capturedAt: Date, tripLastDay: Date?, inPersonalSpace: Bool, isMine: Bool, pinned: Bool, now: Date, calendar: Calendar = .current) -> Bool {
+        guard !pinned, !isForever(tripLastDay: tripLastDay, inPersonalSpace: inPersonalSpace, isMine: isMine) else { return false }
+        return TripPhotoRetentionS67.isExpired(capturedAt: capturedAt, tripLastDay: tripLastDay, now: now, calendar: calendar)
+    }
+
     /// 消えた件数。
     @discardableResult
     static func pruneExpired(context: ModelContext, cloudKitManager: CloudKitManager?, now: Date = Date()) -> Int {
@@ -107,10 +333,29 @@ enum PhotoExpiryMaintenance {
         ChekiColorGrade.removeDiskCache(olderThan: retentionCutoff)
         CKAssetTempFiles.removeStale(now: now)
         guard let allPhotos = try? context.fetch(FetchDescriptor<LaterPhoto>()) else { return 0 }
-        let expired = allPhotos.filter { DailyExposureRules.isExpired(capturedAt: $0.captureDate, now: now) }
+        // v147 S9:ピンして いる 間は 7日で 消さない(端末の 中の 処理だけ。サーバーの 消す 処理は 触らない)
+        let pinned = Set(LocalPinSourceV147().myPins().map(\.id))
+        // 段階67:Trip の 写真は Trip の 最後の 日 + 7日 まで のこす。S104:自分の ME の 写真は ずっと
+        let groups = (try? context.fetch(FetchDescriptor<LaterGroup>())) ?? []
+        let tripLast = TripPhotoRetentionS67.tripLastDays(photos: allPhotos, groups: groups)
+        let personal = Set(groups.filter(\.isPersonalSpace).map(\.id))
+        let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? [])
+        let myRecordName = cloudKitManager?.currentUserRecordName
+        let expired = allPhotos.filter { p in
+            let mine = (me != nil && p.owner?.id == me?.id) || (myRecordName != nil && p.authorCloudKitUserRecordName == myRecordName)
+            return shouldExpire(capturedAt: p.captureDate, tripLastDay: tripLast[p.id], inPersonalSpace: p.groupID.map(personal.contains) ?? false,
+                                isMine: mine, pinned: pinned.contains(p.id.uuidString), now: now)
+        }
         guard !expired.isEmpty else { return 0 }
+        // F-E-07:消す 前に 自分の 写真(Trip の 1枚)を Recap の 記録へ(プロフィールを 開かなかった 週も 抜けない)
+        if let me {
+            RecapTallyV152.fold(expired.filter { $0.owner?.id == me.id }.map { ($0.id.uuidString, $0.captureDate, $0.tags) })
+        }
         for photo in expired {
             cloudKitManager?.markForDelete(photo: photo)
+            // v20 動画:本体も、ポスター(image)と同じタイミングで消す
+            LaterVideoStore.deleteLocal(photo.videoFileName)
+            LatentStore.remove(id: LatentKey.of(photo))
             context.delete(photo)
         }
         try? context.save()
@@ -119,13 +364,19 @@ enum PhotoExpiryMaintenance {
 }
 
 /// 撮った1枚を保存する。プレビューも投稿先選択も挟まず、撮影の瞬間に呼ばれる。
-/// 保存先は自分のME(個人スペース)と、参加しているすべてのグループ
-/// (「みんな」= 同じグループの人)。CloudKitへの送信は投稿準備画面
+/// 段階63:ふだんの カメラの 保存先は 自分の ME(個人スペース)だけ(`normalDestinations`)。
+/// Trip の 写真は Trip カメラ(TripShotStoreS63)だけが 入れる。CloudKitへの送信は投稿準備画面
 /// (PostTargetGroupSelectionView.submitPost)と同じ流れを使う。
 @MainActor
 enum DailyExposureStore {
     enum SaveError: Error {
         case noDestination
+    }
+
+    /// 段階63:ふだんの カメラの 保存先 = ME(個人の 場所)だけ。Trip には 入れない
+    static func normalDestinations(from groups: [LaterGroup], user: UserProfile, context: ModelContext) -> [LaterGroup] {
+        let personal = groups.filter(\.isPersonalSpace)
+        return personal.isEmpty ? [LaterGroup.ensurePersonalSpace(for: user, context: context)] : personal
     }
 
     static func save(
@@ -135,23 +386,38 @@ enum DailyExposureStore {
         locationName: String?,
         user: UserProfile,
         groups: [LaterGroup],
-        context: ModelContext
+        context: ModelContext,
+        dayExtras: ExposureDayStore.Extras? = nil,
+        video: (fileName: String, duration: Double)? = nil,
+        music: MusicPick? = nil
     ) throws {
         guard !groups.isEmpty else { throw SaveError.noDestination }
 
         // 解禁前の表示に使う、とても小さな画像(22 × 48 px)。1枚につき1度だけ作る。
-        let mosaicTiny = MosaicRenderer.makeTiny(from: imageData)
+        // 段階38:撮った 写真は メインの 外で 先に 作って ある(ShotEncoder)。無い 時(動画 ・ 再試行)だけ ここで
+        let mosaicTiny = dayExtras?.mosaicTiny ?? MosaicRenderer.makeTiny(from: imageData)
         var inserted: [(photo: LaterPhoto, group: LaterGroup)] = []
+        let caption = CaptionDraftS98.caption(clientID: QueuedShot.clientID(for: captureDate))     // 段階98:撮った 瞬間の ひとこと(自分の 今日の カードにも 出す)
         for group in groups {
             // unlockDateは解禁の瞬間にCloudKitManager.evaluateGroupUnlockConditionsが上書きする。
             let photo = LaterPhoto(imageData: imageData, captureDate: captureDate, unlockDate: captureDate, owner: user)
             photo.tags = tags
+            photo.caption = caption
             photo.authorCloudKitUserRecordName = CloudKitManager.current?.currentUserRecordName
             photo.authorNameCache = user.name
             photo.locationName = locationName
             photo.groupID = group.id
             photo.groupNameCache = group.name
             photo.mosaicTiny = mosaicTiny
+            photo.filmVersion = dayExtras?.filmVersion
+            if dayExtras?.filmVersion == FilmLook.version { photo.isColorGraded = true }   // 焼きずみ(解禁の 直前に もう 焼かない)
+            // v20 動画:ポスター(最初のコマ)は imageData。本体は端末のファイル(グループごとの写しで同じファイルを指す)
+            if let video {
+                photo.durationSeconds = video.duration
+                photo.videoFileName = video.fileName
+            }
+            // v22 L-4:今日の 1曲(つけていなければ 何も 入れない)
+            photo.applyMusic(music)
             // 位置の共有を「撮った場所」にしたグループだけ、丸めた位置を添える
             GroupLocationService.stamp(photo, groupID: group.id, isPersonalSpace: group.isPersonalSpace)
             // 撮った時点では画像以外だけを届ける。画像は翌日「投稿する」を選んだときに送る。
@@ -168,9 +434,15 @@ enum DailyExposureStore {
             throw error
         }
         // プロフィールの「預けた日々」用に、その日の記録(色・小さなサムネイル)を1度だけ作る。
-        ExposureDayStore.record(imageData: imageData, captureDate: captureDate, locationName: locationName, context: context)
-
-        // Mondo への公開は、翌日「投稿する」を選んだとき(YesterdayPostStore.post)。
+        // 色・サムネイルが先に(メインの外で)作ってあれば、それを使う(メインで写真をデコードしない)
+        ExposureDayStore.record(imageData: imageData, captureDate: captureDate, locationName: locationName, context: context, extras: dayExtras)
+        // v145 D2:現像中の 画面に 使う「気配」(6×8 の 色)。端末の 中だけ。形は 入っていない
+        if let first = inserted.first?.photo { LatentService.record(imageData: imageData, key: LatentKey.of(first)) }
+        // 友だち写真(lattag-server):API モードだけ。端末の 保存は もう 終わって いる(送るのは 追加)。
+        // 段階37 ・ 41:動画も 送る(作る だけ 先に kind=video ・ 秒数 ・ ポスターと 焼いた mp4 は 書き出しの あと RetroExportQueue が 置く)
+        LattagShotSync.enqueue(imageData: imageData, captureDate: captureDate, tags: tags, place: locationName, music: music, posterLater: video != nil,
+                               videoDurationMs: video.map { Int(($0.duration * 1000).rounded()) })
+        RecapTallyV152.fold([(QueuedShot.clientID(for: captureDate), captureDate, tags)])     // F-E-07:撮った 時に 数える
 
         guard let cloudKitManager = CloudKitManager.current else { return }
         Task {
@@ -195,18 +467,13 @@ enum YesterdayPostStore {
         return user.photos.filter { $0.captureDate >= window.open && $0.captureDate < window.close }
     }
 
-    /// 投稿する:画像をグループに送り、Mondo(公開がオンのときだけ・審査あり)に出す。
+    /// 投稿する:画像をグループに送る。
     static func post(_ photos: [LaterPhoto], user: UserProfile, context: ModelContext) {
         let pending = photos.filter { !$0.isPosted }
         guard let first = pending.first else { return }
-        for photo in pending { photo.isPosted = true }
+        for photo in pending { photo.isPosted = true; photo.postDeclined = false }   // v143:自分だけ → のせる で もう一度 のせられる
         try? context.save()
-
-        let imageData = first.imageData, captureDate = first.captureDate, tags = first.tags, name = user.name, photoID = first.id
-        Task { @MainActor in
-            let result = await MondoService.shared.publishIfEnabled(imageData: imageData, captureDate: captureDate, tags: tags, name: name, photoID: photoID)
-            if result == .notAllowed { MondoNotice.post("この写真は Mondo には出せません") }
-        }
+        LattagReveal.sync(.post, captureDates: pending.map(\.captureDate))             // サーバーの「のせた」(API モードだけ)
 
         guard let cloudKitManager = CloudKitManager.current else { return }
         let targets = pending.compactMap { photo -> (LaterPhoto, LaterGroup)? in
@@ -222,8 +489,41 @@ enum YesterdayPostStore {
         }
     }
 
-    /// 投稿しない:7日で消す時と同じ範囲(写真本体・タグ・場所・点の記録・サムネイル・サーバーのレコード)を消す。
+    /// 【D】投稿しない:共有の場所(グループ)の レコードだけ 消して、ほかの人には 何も 残さない。
+    /// 自分の 端末には 残す(ME ・ Memories に ずっと のこる)
     static func skip(_ photos: [LaterPhoto], context: ModelContext) {
+        let pending = photos.filter { !$0.isPosted && !$0.postDeclined }
+        guard !pending.isEmpty else { return }
+        let manager = CloudKitManager.current
+        for photo in pending {
+            photo.postDeclined = true
+            manager?.markForDelete(photo: photo)
+        }
+        try? context.save()
+        LattagReveal.sync(.privateShot, captureDates: pending.map(\.captureDate))      // サーバー:自分だけ(API モードだけ)
+        Task { await manager?.sendPendingChangesNow() }
+    }
+
+    /// v143 のせるのを やめる:Friendの Home から 外す(共有の 場所の 写しを 消す)。自分の 端末には「自分だけ」で 残す。
+    /// `isPosted` を false に して `postDeclined` を 立てる(次の 9:00 の 片づけで 消されない ように)
+    static func unpost(_ photos: [LaterPhoto], context: ModelContext) {
+        let posted = photos.filter(\.isPosted)
+        guard !posted.isEmpty else { return }
+        let manager = CloudKitManager.current
+        for photo in posted {
+            photo.isPosted = false
+            photo.postDeclined = true
+            manager?.markForDelete(photo: photo)
+        }
+        try? context.save()
+        LattagReveal.sync(.unpost, captureDates: posted.map(\.captureDate))             // サーバー:のせるのを やめる(API モードだけ)
+        Task { await manager?.sendPendingChangesNow() }
+    }
+
+    /// v143 この写真を 消す(今の 削除処理):共有の 場所の 写し ・ 端末の 写真 ・ その日の 記録 ・ 前に Mondo に 出した 1枚(v110 で Mondo は なくした ・ 取り下げ だけ のこす)を 消す
+    static func deleteOwn(_ photos: [LaterPhoto], context: ModelContext) {
+        LattagReveal.sync(.delete, captureDates: photos.map(\.captureDate))             // サーバー:消す(API モードだけ。端末の 写真は 今までどおり 消す)
+        RecapTallyV152.forget(captureDates: photos.map(\.captureDate))                   // F-E-07:自分で 消した 1枚は Recap からも 消す
         delete(photos, context: context, cloudKitManager: CloudKitManager.current)
     }
 
@@ -231,7 +531,8 @@ enum YesterdayPostStore {
     @discardableResult
     static func pruneUndecided(context: ModelContext, cloudKitManager: CloudKitManager?, now: Date = Date(), calendar: Calendar = .current) -> Int {
         let deadline = DailyWindow.yesterday(for: now, calendar: calendar).open
-        let descriptor = FetchDescriptor<LaterPhoto>(predicate: #Predicate { !$0.isPosted && $0.captureDate < deadline })
+        // 「投稿しない」を 選んだ 写真は 消さない(端末に 残す ・ Memories に ずっと のこる)
+        let descriptor = FetchDescriptor<LaterPhoto>(predicate: #Predicate { !$0.isPosted && !$0.postDeclined && $0.captureDate < deadline })
         guard let candidates = try? context.fetch(descriptor) else { return 0 }
         // 他の人の未投稿のレコード(画像なし)も端末に届いているので、自分の分だけを消す
         let me = UserProfile.current(from: (try? context.fetch(FetchDescriptor<UserProfile>())) ?? [])
@@ -241,6 +542,9 @@ enum YesterdayPostStore {
                 || (myRecordName != nil && photo.authorCloudKitUserRecordName == myRecordName)
         }
         guard !mine.isEmpty else { return 0 }
+        // ひらかないまま(または 決めないまま)9:00 を すぎた 写真を 消す。枚数を のこす
+        let count = OwnReveal.distinct(mine.map(\.captureDate)).count
+        CloudDiagnostics.record("決めないまま9:00をすぎた写真を消した", "\(count)枚(グループごとの写しをふくめて\(mine.count)件)")
         delete(mine, context: context, cloudKitManager: cloudKitManager)
         return mine.count
     }
@@ -250,6 +554,7 @@ enum YesterdayPostStore {
         let dayKeys = Set(photos.map { ExposureDayStore.dayKey(for: $0.captureDate) })
         for photo in photos {
             cloudKitManager?.markForDelete(photo: photo)
+            LatentStore.remove(id: LatentKey.of(photo))
             context.delete(photo)
         }
         if let days = try? context.fetch(FetchDescriptor<ExposureDay>()) {

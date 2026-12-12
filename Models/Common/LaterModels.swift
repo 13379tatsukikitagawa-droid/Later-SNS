@@ -42,6 +42,20 @@ final class UserProfile {
     /// 撮影時のハッシュタグ(LaterPhoto.tags)とは別物。
     var selfTags: [String] = []
 
+    /// v52:プロフィール編集で選んだ、アバターの色(LayerAvatar.palettes の index)。
+    /// nil なら今まで通り id から決める(LayerAvatar.colors 参照)。CloudKitへ同期(グループの共有ゾーンに複製)。
+    var avatarColorIndex: Int?
+
+    /// v161:プロフィールの カバー(自分が のせた 写真 = LaterPhoto.id の 文字列)・名前の となりの 絵文字(🌙🫧🍋📷🎧🌷 か 空)・
+    /// アイコンの 写真を のせた 日(カバーの 日付スタンプ)。端末だけに 持つ(サーバーへは PATCH /v1/me で 別に そろえる)
+    var coverPhotoID: String?
+    var nameEmoji: String = ""
+    var avatarSetAt: Date?
+
+    /// 「ノックを受けない」(今日のホームの層:まだ撮っていないFriendへの、文字なしの知らせ)。
+    /// グループの共有ゾーンの UserProfile に載せ、ノックする側がボタンを出さないのに使う。
+    var knockOff: Bool = false
+
     /// 初回設定で撮ったプロフィール画像。翌朝9:00の現像(pendingProfileImageRevealAt)までは
     /// 本人にも見せないため、profileImageDataとは別に端末内だけで保持する
     /// (ProfilePhotoDevelopment.promoteIfDue参照)。
@@ -106,10 +120,12 @@ final class LaterPhoto {
     var isUnlocked: Bool = false
     /// ChekiColorGrade.bakeIntoImageData(_:)でFilmEmulationの焼き込みが完了済みかどうか。
     /// isUnlocked==falseから移行する前(=このプロパティ導入前)に既に解禁済みだった写真は
-    /// falseのままなので、CloudKitManager.migrateChekiGradingForOwnPhotos()の対象になる。
+    /// falseのままだが、v107以降は遡って焼きなおさない(古い写真にはさわらない)。
     /// 焼き込み処理を誤って二重適用しない(=同じ画像に多重にグレイン等を重ねない)ための
     /// 冪等性ガードも兼ねる。
     var isColorGraded: Bool = false
+    /// v107:焼いた ファイルの しるし。2 = 撮った 時に チェキ(FilmLook)を 焼いた。1 = 解禁の 直前に 旧 FilmEmulation で 焼いた(移行)。nil = 古い 写真(さわらない)
+    var filmVersion: Int?
     /// この写真の画像本体(CKAsset)が、少なくとも一度はCloudKitへの保存に成功したか。
     /// CloudKitManager.markSynced(_:)が、画像フィールドを含む保存の成功を確認した時点で
     /// trueにする。CloudKitManager.resendOwnUnlockedPhotosIfNeeded()が「解禁済みなのに
@@ -118,8 +134,11 @@ final class LaterPhoto {
     var isImageUploaded: Bool = false
     /// 「投稿する」を選んだか。撮った時点ではfalse(画像以外のレコードだけがグループに届く)。
     /// 「投稿する」でtrueにして画像を送る。この項目より前の写真・古いアプリから届いたレコードは
-    /// 投稿ずみとみなす(既定値true)。「投稿しない」を選んだ写真は、その場で削除する。
+    /// 投稿ずみとみなす(既定値true)。
     var isPosted: Bool = true
+    /// 【D】「投稿しない」を選んだ(端末だけ。CloudKit へは 送らない)。
+    /// 共有の場所の レコードは その時点で 消し、端末には 残す(ME・カレンダー・★の 対象。7日で 消えるのは 同じ)
+    var postDeclined: Bool = false
 
     // 🌟 キャプション（記憶の封印）
     var caption: String?
@@ -131,6 +150,33 @@ final class LaterPhoto {
     /// 撮影地の地名(逆ジオコーディング結果、市区町村名程度)。位置情報の許可が無い/
     /// 取得に失敗した場合はnil(CameraLocationNameProvider参照)。
     var locationName: String?
+
+    /// v20 動画:長さ(秒)。写真なら nil。CloudKit の LaterPhoto.durationSeconds(DOUBLE・省略可)
+    var durationSeconds: Double?
+    /// v20 動画:端末の中の動画ファイル名(LaterVideoStore のフォルダ)。写真・まだ取っていない動画は nil。
+    /// 動画の本体は、タップしたときに取る(一覧はポスター = imageData だけ)
+    var videoFileName: String?
+
+    /// 動画か(長さがあるもの)
+    var isVideo: Bool { (durationSeconds ?? 0) > 0 }
+
+    /// v22 L-4:今日の 1曲(つけなかったら ぜんぶ nil)。CloudKit の LaterPhoto.music*(STRING・省略可)
+    var musicTitle: String?
+    var musicArtist: String?
+    var musicArtworkURL: String?
+    /// Apple Music か Spotify の リンク(見る側は 押すと 自分のアプリで ひらく)
+    var musicLink: String?
+    /// "apple" / "spotify"
+    var musicService: String?
+
+    /// 曲を つける(nil なら はずす)
+    func applyMusic(_ pick: MusicPick?) {
+        musicTitle = pick?.title
+        musicArtist = pick?.artist
+        musicArtworkURL = pick?.artworkURL
+        musicLink = pick?.link
+        musicService = pick?.service.rawValue
+    }
 
     /// 解禁前の表示に使う、とても小さな画像(22 × 48 px の PNG・数KB)。フィルム加工後の画像から作る。
     /// 解禁前の GROUP のモザイクは、これだけを使う(高解像度の本体は使わない)。
@@ -199,7 +245,7 @@ extension LaterPhoto {
     }
 
     /// 匿名フェーズでの代替表示名。
-    static let anonymousAuthorLabel = "匿名メンバー"
+    static let anonymousAuthorLabel = String(localized: "匿名メンバー")
 }
 
 // MARK: - 投票記録

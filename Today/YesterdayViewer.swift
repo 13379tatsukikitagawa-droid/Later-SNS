@@ -11,6 +11,8 @@ struct YesterdayItem: Identifiable, Equatable {
     let tags: [String]
     let captureDate: Date
     let isMine: Bool
+    /// 段階40:動画なら 出どころ(端末の ファイル か CloudKit の CKAsset)。imageData は ポスター
+    var video: ShotVideoSource? = nil
 }
 
 /// 範囲:みんな(参加しているすべてのグループ)か、ひとつのグループ
@@ -19,8 +21,6 @@ enum YesterdayScope: Hashable {
     case everyone
     /// 自分の1枚だけ
     case mine
-    /// Mondo(世界の昨日)
-    case mondo
     case group(UUID)
 }
 
@@ -58,12 +58,13 @@ extension YesterdayItem {
             id: key,
             imageData: photo.imageData.isEmpty ? nil : photo.imageData,
             cacheKey: photo.imageCacheKey,
-            authorName: isMine ? "あなた" : (photo.authorNameCache ?? photo.owner?.name ?? "だれか"),
+            authorName: isMine ? String(localized: "あなた") : (photo.authorNameCache ?? photo.owner?.name ?? String(localized: "だれか")),
             authorSeed: photo.owner?.id ?? photo.id,
             locationName: photo.locationName,
             tags: photo.tags,
             captureDate: photo.captureDate,
-            isMine: isMine
+            isMine: isMine,
+            video: photo.imageData.isEmpty ? nil : ShotVideoSource.laterPhoto(photo)
         )
     }
 }
@@ -80,25 +81,11 @@ struct YesterdayViewer: View {
     let onScopeChange: (YesterdayScope) -> Void
     let onRetry: () -> Void
     let onClose: () -> Void
-    /// 範囲のピルの代わりに出す固定のラベル(Mondo:「Mondo」「#コーヒー」)。nilならピル
-    var fixedTitle: String? = nil
-    /// 枚数表示の分母(Mondo:世界の光の数。nil なら並んでいる枚数)
-    var totalCount: Int? = nil
     var initialIndex = 0
-    /// 端末にない画像を読む(Mondo)。nilなら item.imageData を使う
-    var remoteImage: ((YesterdayItem) async -> UIImage?)? = nil
-    /// 「ここまで。」のカードの文言(nilなら昨日の文言)
-    var endMessage: (title: String, body: String)? = nil
-    /// 右下の ⋯(通報・ブロック)。nilなら出さない
-    var onMore: ((YesterdayItem) -> Void)? = nil
     /// 空の画面:「自分」のとき、みんなに1枚以上あるか
     var everyoneHasPhotos = false
-    /// 空の画面:Mondo を読みこみ中か
-    var isReloading = false
     /// 空の画面:今日の1枚を撮ったか(今日のカード)
     var showsTodayCard = false
-    /// 範囲メニューに Mondo を出すか
-    var offersMondo = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
@@ -122,11 +109,9 @@ struct YesterdayViewer: View {
                         EmptyYesterdayView(
                             kind: emptyKind,
                             everyoneHasPhotos: everyoneHasPhotos,
-                            isReloading: isReloading,
                             showsTodayCard: showsTodayCard,
                             haptics: haptics,
-                            onSeeEveryone: { onScopeChange(.everyone) },
-                            onReload: onRetry
+                            onSeeEveryone: { onScopeChange(.everyone) }
                         )
                     } else if let items {
                         pages(items, height: h, width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing)
@@ -162,11 +147,9 @@ struct YesterdayViewer: View {
         }
     }
 
-    /// 空の画面を出す範囲(写真が1枚もない)。Mondo は取得の失敗・集計がまだでも空の画面にする。
+    /// 空の画面を出す範囲(写真が1枚もない)
     private var emptyKind: EmptyYesterdayView.Kind? {
         switch scope {
-        case .mondo:
-            return (items?.isEmpty ?? true) ? .mondo : nil
         case .mine:
             return items?.isEmpty == true ? .mine : nil
         case .everyone, .group:
@@ -231,17 +214,13 @@ struct YesterdayViewer: View {
     private func page(_ item: YesterdayItem, isFirst: Bool, width: CGFloat, height: CGFloat) -> some View {
         let r = isFirst ? reveal : 1
         return ZStack(alignment: .bottomLeading) {
-            Group {
-                if let remoteImage {
-                    RemotePhoto(item: item, load: remoteImage) { image in
-                        developed(image, r: r, width: width, height: height)
-                    }
-                } else {
-                    localPhoto(item, r: r, width: width, height: height)
-                }
-            }
+            localPhoto(item, r: r, width: width, height: height)
             .frame(width: width, height: height)
             .accessibilityLabel("\(item.authorName)の昨日の1枚")
+            // 段階40:現像が 終わったら 動画を 流す(いちばん 大きく 見えて いる 1ページ だけ)。スピーカーは 下の 名前の 行の 右
+            if r >= 1, let v = item.video {
+                ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 78, trailing: 16)).frame(width: width, height: height)
+            }
 
             pageOverlay(item)
         }
@@ -290,22 +269,6 @@ struct YesterdayViewer: View {
                 .padding(.bottom, 78)
                 .opacity(isChromeHidden ? 0 : 1)
                 .animation(.easeInOut(duration: 0.25), value: isChromeHidden)
-
-            if let onMore {
-                Button { onMore(item) } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(.ultraThinMaterial))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.isMine ? "取り下げる" : "報告・見えなくする")
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 20)
-                .padding(.bottom, 74)
-                .opacity(isChromeHidden ? 0 : 1)
-            }
         }
     }
 
@@ -321,7 +284,7 @@ struct YesterdayViewer: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
             }
-            Text([item.locationName, "昨日"].compactMap { $0 }.joined(separator: " ・ "))
+            Text([item.locationName, String(localized: "昨日")].compactMap { $0 }.joined(separator: String(localized: " ・ ")))
                 .font(.system(size: 11, design: .monospaced))
                 .tracking(0.1 * 11)
                 .foregroundStyle(.white.opacity(0.7))
@@ -343,14 +306,14 @@ struct YesterdayViewer: View {
 
     private var endCard: some View {
         VStack(spacing: 14) {
-            Text(endMessage?.title ?? "ここまで。")
-                .font(.system(size: endMessage == nil ? 28 : 22, weight: .bold))
+            Text("ここまで。")
+                .font(.system(size: 28, weight: .bold))
                 .foregroundStyle(.white)
             Text("THE END OF YESTERDAY")
                 .font(.system(size: 10.5, design: .monospaced))
                 .tracking(0.2 * 10.5)
                 .foregroundStyle(HomePalette.orange)
-            Text(endMessage?.body ?? (items?.isEmpty == true ? "昨日は、まだ誰も撮っていませんでした" : (items?.allSatisfy(\.isMine) == true ? "昨日は、あなたの1枚だけでした" : "今日の1枚は、あしたの朝にひらきます")))
+            Text(items?.isEmpty == true ? "昨日は、まだ誰も撮っていませんでした" : (items?.allSatisfy(\.isMine) == true ? "昨日は、あなたの1枚だけでした" : "今日の1枚は、あしたの朝にひらきます"))
                 .font(.system(size: 13))
                 .foregroundStyle(HomePalette.subText)
         }
@@ -371,7 +334,7 @@ struct YesterdayViewer: View {
                     .padding(.vertical, 12)
                     .background(Capsule().fill(.white))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -389,19 +352,10 @@ struct YesterdayViewer: View {
                         .background(Circle().fill(.ultraThinMaterial))
                         .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .accessibilityLabel("閉じる")
                 Spacer()
-                if let fixedTitle {
-                    Text(fixedTitle)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(Capsule().fill(.ultraThinMaterial))
-                } else {
-                    scopePill
-                }
+                scopePill
             }
             .padding(.horizontal, 18)
 
@@ -433,7 +387,7 @@ struct YesterdayViewer: View {
     private var counterText: String {
         guard let items, !items.isEmpty else { return "" }
         let shown = min(index + 1, items.count)
-        let total = max(totalCount ?? items.count, items.count)
+        let total = items.count
         return String(format: "%02d / ", shown) + total.formatted(.number.grouping(.automatic))
     }
 
@@ -461,10 +415,9 @@ struct YesterdayViewer: View {
 
     private var scopeTitle: String {
         switch scope {
-        case .everyone: return "みんな"
-        case .mine: return "自分"
-        case .mondo: return "Mondo"
-        case .group(let id): return groups.first { $0.id == id }?.name ?? "グループ"
+        case .everyone: return String(localized: "みんな")
+        case .mine: return String(localized: "自分")
+        case .group(let id): return groups.first { $0.id == id }?.name ?? String(localized: "グループ")
         }
     }
 
@@ -486,14 +439,13 @@ struct YesterdayViewer: View {
             .background(Capsule().fill(.ultraThinMaterial))
             .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .accessibilityLabel("範囲、\(scopeTitle)")
         .accessibilityHint("範囲を切りかえます")
     }
 
     private var scopeOptions: [(YesterdayScope, String)] {
-        var options: [(YesterdayScope, String)] = [(.everyone, "みんな"), (.mine, "自分")]
-        if offersMondo { options.append((.mondo, "Mondo")) }
+        var options: [(YesterdayScope, String)] = [(.everyone, String(localized: "みんな")), (.mine, String(localized: "自分"))]
         options += groups.map { (.group($0.id), $0.name) }
         return options
     }
@@ -517,7 +469,7 @@ struct YesterdayViewer: View {
                     .frame(height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ltPlain)
                 .accessibilityAddTraits(option.0 == scope ? [.isSelected] : [])
             }
         }
@@ -539,24 +491,5 @@ struct YesterdayViewer: View {
         guard next != scope else { return }
         haptics.playTransient(intensity: 0.3, sharpness: 0.4)
         onScopeChange(next)
-    }
-}
-
-/// 端末にない写真(Mondo)。読み込むまでは黒のまま、読めたらフェードで出す。
-private struct RemotePhoto<Content: View>: View {
-    let item: YesterdayItem
-    let load: (YesterdayItem) async -> UIImage?
-    @ViewBuilder let content: (UIImage) -> Content
-    @State private var image: UIImage?
-
-    var body: some View {
-        ZStack {
-            Color(hex: "121214")
-            if let image { content(image).transition(.opacity) }
-        }
-        .task(id: item.id) {
-            let loaded = await load(item)
-            withAnimation(.easeOut(duration: 0.3)) { image = loaded }
-        }
     }
 }

@@ -6,18 +6,15 @@ struct EmptyYesterdayView: View {
     enum Kind: Equatable {
         case everyone
         case mine
-        case mondo
     }
 
     let kind: Kind
     /// 「自分」のとき、みんなに1枚以上あるか(「みんなの昨日を見る ›」を出す)
     let everyoneHasPhotos: Bool
-    let isReloading: Bool
     /// 今日の1枚を撮ったか(今日のカードを出す)
     let showsTodayCard: Bool
     let haptics: ExposureHaptics
     let onSeeEveryone: () -> Void
-    let onReload: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -32,11 +29,9 @@ struct EmptyYesterdayView: View {
     static func copy(_ kind: Kind) -> Copy {
         switch kind {
         case .everyone:
-            return Copy(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
+            return Copy(kicker: String(localized: "YESTERDAY・0 LIGHTS"), title: String(localized: "昨日の写真は\nありません。"), body: String(localized: "グループの誰も、撮っていない日でした。"))
         case .mine:
-            return Copy(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
-        case .mondo:
-            return Copy(kicker: "MONDO", title: "まだ写真が\n届いていません。", body: "時間をおいて、もう一度ひらいてください。")
+            return Copy(kicker: String(localized: "YOU・0 LIGHTS"), title: String(localized: "昨日は\n撮っていません。"), body: String(localized: "自分の写真は、ありませんでした。"))
         }
     }
 
@@ -119,14 +114,9 @@ struct EmptyYesterdayView: View {
     private var destinationButton: some View {
         switch kind {
         case .mine where everyoneHasPhotos:
-            pillButton("みんなの昨日を見る ›", enabled: true) {
+            pillButton(String(localized: "みんなの昨日を見る ›"), enabled: true) {
                 haptics.playTransient(intensity: 0.3, sharpness: 0.4)
                 onSeeEveryone()
-            }
-        case .mondo:
-            pillButton(isReloading ? "読みこみ中…" : "もう一度読みこむ", enabled: !isReloading) {
-                haptics.playTransient(intensity: 0.3, sharpness: 0.4)
-                onReload()
             }
         default:
             Color.clear.frame(height: 44)
@@ -143,7 +133,7 @@ struct EmptyYesterdayView: View {
                 .background(Capsule().fill(.white.opacity(0.08)))
                 .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(!enabled)
         .transition(.opacity)
     }
@@ -154,7 +144,7 @@ struct EmptyYesterdayView: View {
         HStack(spacing: 14) {
             CrescentIcon().frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text("TODAY ・ 9:00")
+                Text("TODAY・9:00")
                     .font(.system(size: 9.5, design: .monospaced))
                     .tracking(0.2 * 9.5)
                     .foregroundStyle(Color(hex: "8E8E93"))
@@ -185,7 +175,7 @@ struct NewMoon: View {
     let flashStart: Date?
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating && !isFlashing(Date()))) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating && !isFlashing(Date()), stopsForReduceMotion: false) { context in
             let t = isAnimating ? context.date.timeIntervalSinceReferenceDate : 0
             let flash = flashAmount(context.date)
             ZStack {
@@ -288,7 +278,7 @@ struct EmptyStarfield: View {
     let avoid: CGRect
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 var g = SeededGenerator(seed: "empty-yesterday-stars")

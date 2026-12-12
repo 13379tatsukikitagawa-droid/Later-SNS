@@ -14,14 +14,30 @@ struct GroupSummary: Identifiable, Equatable {
     let postedYesterday: Int
     /// 人数の上限(4〜8)
     var memberLimit: Int = GroupMembershipPolicy.maxMembersPerGroup
+    /// 顔に名前の1文字目を入れるか
+    var showsInitial = true
+    /// 顔が「みんなの写真」のとき:今日いちばん新しい1枚のモザイク(写真そのものは出さない)。なければ色
+    var faceMosaic: Data?
+    var faceMosaicKey = ""
+    /// v22:招待中(nil なら 出さない)。0 = まだ 自分だけ・N = 招待カードの 承認まち N人
+    var inviting: Int? = nil
+    /// v23:最後の メッセージ(「れな: あと そらだけ…」)と、新しいのが あるか(数は 出さない)
+    var chatPreview: String? = nil
+    var chatUnread = false
+
+    /// ピルの 文字(「招待中」「招待中 3人」)
+    var invitingText: String? {
+        guard let inviting else { return nil }
+        return inviting > 0 ? String(localized: "招待中\(inviting)人") : String(localized: "招待中")
+    }
 
     var isFull: Bool { memberCount >= memberLimit }
     var openSeats: Int { max(0, memberLimit - memberCount) }
     var allPosted: Bool { memberCount > 0 && postedYesterday >= memberCount }
-    var initial: String { String(name.trimmingCharacters(in: .whitespaces).prefix(1)) }
+    var initial: String { showsInitial ? String(name.trimmingCharacters(in: .whitespaces).prefix(1)) : "" }
     /// 「3 / 8」
     var countText: String { "\(postedYesterday) / \(memberCount)" }
-    var spokenSummary: String { "\(name)、メンバー\(memberCount)人のうち\(postedYesterday)人が昨日投稿しました" }
+    var spokenSummary: String { String(localized: "\(name)、メンバー\(memberCount)人のうち\(postedYesterday)人が昨日投稿しました") }
 }
 
 enum GroupRingMath {
@@ -81,10 +97,13 @@ enum GroupRingMath {
         [Color(hex: "D9A3FF"), Color(hex: "FF9ECF"), Color(hex: "6B5BD6")],
         // 6つめはグレー(自動では選ばない。「色だけ」で手で選んだときだけ)
         [Color(hex: "B8B8C0"), Color(hex: "7C7C86"), Color(hex: "3A3A42")],
+        // 7・8つめ(グループ作成 v12 の8色。自動では選ばない)
+        [Color(hex: "FF9C8A"), Color(hex: "FF5D73"), Color(hex: "B23A62")],
+        [Color(hex: "D7EC7A"), Color(hex: "7FC77A"), Color(hex: "3E8E5A")],
     ]
 
     /// MEを除いた参加中のグループから、要約を作る(並び順は呼び出し側のまま。投稿数では並べない)
-    static func summaries(for groups: [LaterGroup], now: Date) -> [GroupSummary] {
+    static func summaries(for groups: [LaterGroup], now: Date, blocked: Set<String> = []) -> [GroupSummary] {
         let auras = auraIndices(for: groups.map(\.id))
         return zip(groups, auras).map { group, aura in
             GroupSummary(
@@ -95,10 +114,52 @@ enum GroupRingMath {
                 auraIndex: GroupPalette.isValid(group.colorIndex) ? group.colorIndex : aura,
                 memberCount: max(1, group.deduplicatedMemberIDs.count),
                 postedYesterday: postedYesterday(in: group, now: now),
-                memberLimit: GroupPalette.clampLimit(group.memberLimit)
+                memberLimit: GroupPalette.clampLimit(group.memberLimit),
+                showsInitial: group.showsInitial,
+                faceMosaic: faceMosaic(for: group, now: now)?.mosaicTiny,
+                faceMosaicKey: faceMosaic(for: group, now: now)?.imageCacheKey ?? "",
+                inviting: inviting(for: group),
+                chatPreview: chatPreview(for: group, blocked: blocked),
+                chatUnread: GroupChatStore.shared.hasUnread(group.id, me: CloudKitManager.current?.currentUserRecordName, blocked: blocked)
             )
         }
     }
+
+    /// 行の 小さい文:最後の メッセージ(「れな: …」)
+    static func chatPreview(for group: LaterGroup, blocked: Set<String>) -> String? {
+        guard let last = GroupChatStore.shared.last(group.id, blocked: blocked) else { return nil }
+        let me = CloudKitManager.current?.currentUserRecordName
+        let who = last.senderId == me ? String(localized: "あなた") : (group.members.first { $0.cloudKitUserRecordName == last.senderId }?.name ?? String(localized: "なかま"))
+        let body: String
+        switch last.kind {
+        case .sticker: body = "#" + (last.stickerId ?? "")
+        case .photoReply: body = last.text.isEmpty ? String(localized: "写真に返信") : last.text
+        default: body = last.text
+        }
+        return "\(who): \(body)"
+    }
+
+    /// 招待中:承認まちの 招待カードが あれば その数。なければ、まだ 自分だけの とき 0
+    static func inviting(for group: LaterGroup) -> Int? {
+        let pending = GroupInviteSentStore.pendingCount(for: group)
+        if pending > 0 { return pending }
+        return group.deduplicatedMemberIDs.count <= 1 ? 0 : nil
+    }
+
+    /// 顔が「みんなの写真」のグループの、今日(直近の窓)いちばん新しい1枚
+    static func faceMosaic(for group: LaterGroup, now: Date) -> LaterPhoto? {
+        guard group.faceStyle == GroupFaceStyle.photo else { return nil }
+        let window = DailyWindow.latest(for: now)
+        return group.photos
+            .filter { $0.captureDate >= window.open && $0.captureDate < window.close && $0.mosaicTiny != nil }
+            .max { $0.captureDate < $1.captureDate }
+    }
+}
+
+/// グループの顔のしゅるい
+enum GroupFaceStyle {
+    static let aura = "aura"
+    static let photo = "photo"
 }
 
 // MARK: - 色・名前・人数の上限
@@ -126,9 +187,10 @@ enum GroupPalette {
 }
 
 enum GroupNameRules {
-    static let maxLength = 12
+    /// 段階58:名前の 上限は これ 1つ(新しい Trip ・ 設定 ・ 保存 が 同じ 数を 読む。前は 新しい Trip 14 ・ 設定 12 で ずれて いた)
+    static let maxLength = 14
 
-    /// 入力中の名前を整える:改行・絵文字を取りのぞき、12文字まで(前後の空白は確定時に削る)
+    /// 入力中の名前を整える:改行・絵文字を取りのぞき、maxLength 文字まで(前後の空白は確定時に削る)
     static func sanitizeInput(_ input: String) -> String {
         let filtered = input.filter { character in
             !character.isNewline && !isEmoji(character)

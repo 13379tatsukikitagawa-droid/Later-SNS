@@ -5,7 +5,7 @@ import AVKit
 
 enum CaptureRetro {
     /// 橙(スタンプ・時刻)
-    static let orange = Color(hex: "ff8a1f")
+    static let orange = LattagPalette.lime
     /// 橙(アクセント:ダイヤルの灯・チップの縁・縁の文字)
     static let accent = Color(hex: "ffb27a")
     /// 場所チップの文字
@@ -65,8 +65,8 @@ enum CaptureMotion {
 
     /// ⑨の文言。長押しの途中だけ、進み具合で言い方を変える。
     static func holdCaption(progress p: Double, holding: Bool) -> String {
-        guard holding else { return "1日3こままで。長押しで撮る" }
-        return p < 0.35 ? "そのまま、持っていて" : "もうすぐ"
+        guard holding else { return String(localized: "1日3こままで。長押しで撮る") }
+        return p < 0.35 ? String(localized: "そのまま、持っていて") : String(localized: "もうすぐ")
     }
 }
 
@@ -159,18 +159,12 @@ struct SevenSegmentText: View {
 enum CaptureFonts {
     /// Space Mono Bold。入っていなければ、等幅の太字。
     static func monoBold(_ size: CGFloat) -> Font {
-        if UIFont(name: "SpaceMono-Bold", size: size) != nil {
-            return .custom("SpaceMono-Bold", size: size)
-        }
-        return .system(size: size, weight: .bold, design: .monospaced)
+        Typo.label(size)
     }
 
     /// Inter Black。入っていなければ、システムの Heavy。
     static func interBlack(_ size: CGFloat) -> Font {
-        if UIFont(name: "Inter-Black", size: size) != nil {
-            return .custom("Inter-Black", size: size)
-        }
-        return .system(size: size, weight: .heavy)
+        Typo.ui(900, size)
     }
 }
 
@@ -190,7 +184,7 @@ struct DigitDial: View {
             ForEach(Array((0...maxValue).reversed()), id: \.self) { number in
                 Text("\(number)")
                     .font(CaptureFonts.monoBold(18))
-                    .foregroundStyle(Color(hex: "FF8A3D"))
+                    .foregroundStyle(LattagPalette.lime)
                     .shadow(color: Color(hex: "FF6E14").opacity(0.85), radius: 6)
                     .frame(width: diameter, height: diameter)
             }
@@ -201,5 +195,15 @@ struct DigitDial: View {
         .clipShape(Circle())
         .background(.ultraThinMaterial, in: Circle())
         .background(Circle().fill(.black.opacity(0.32)))
+    }
+}
+
+/// 枠が小さく左右に揺れる(±5pt・0.3秒)。
+struct ShakeEffect: GeometryEffect {
+    var animatableData: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let offset = 5 * sin(animatableData * .pi * 4)
+        return ProjectionTransform(CGAffineTransform(translationX: offset, y: 0))
     }
 }

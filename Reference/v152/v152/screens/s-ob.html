@@ -1,0 +1,112 @@
+<section class="scr push" id="s-ob" data-st="0">
+    <i class="ob-sky" id="obSky" aria-hidden="true"></i>
+    <div class="ob-wall" id="obWall" aria-hidden="true"></div>
+    <div class="ob-top" id="obTop"><button class="ib" id="obBack" aria-label="もどる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button></div>
+    <div class="ob-cnt" id="obCnt" aria-hidden="true"><b id="obCntN">01</b><span>/ 05</span><em id="obCntL">NAME</em></div>
+
+    <i class="ob-bloom" id="obBloom" aria-hidden="true"></i>
+    <i class="ob-slot" id="obSlot" aria-hidden="true"></i>
+    <!-- 主役：全部の段で同じ1枚。白いフチのプリント（v132）。画面をひらくと、スロットから出てくる（v143） -->
+    <button class="obf seal" id="obFilm" aria-label="あしたの9:00にひらく1枚"><span class="obf-fl"><span class="obf-in">
+      <span class="obf-ph"><img data-ph="e" alt=""><i class="obf-milk"></i><i class="obf-grain"></i><i class="obf-flash"></i></span>
+      <b class="obf-name" id="obfName"></b><b class="obf-id" id="obfId"></b>
+      <span class="obf-stamp">9:00</span>
+      <span class="obf-tags" id="obfTags"><i class="stk"></i><i class="stk"></i><i class="stk"></i></span>
+    </span><span class="obf-fr" id="obfFr"></span></span></button>
+
+    <!-- 0 Appleでサインイン（v143：「撮ってみて」はなくした。カメラの許可をサインインの前に聞かない） -->
+    <div class="ob-step" data-st="0">
+      <span class="ob-wm"><svg class="wmm" viewBox="0 -1520 6314 1990" fill="#fff" aria-label="Lattag"><g transform="scale(1 -1)"><path transform="translate(0 0)" d="M96 0V1490H500V326H1102V0Z"/><path transform="translate(1108 0)" d="M414 -18Q307 -18 224.5 17.5Q142 53 96.0 125.0Q50 197 50 308Q50 400 81.0 465.0Q112 530 168.0 571.5Q224 613 298.5 635.5Q373 658 460 664Q554 671 610.5 681.0Q667 691 692.5 710.5Q718 730 718 762V766Q718 795 702.5 815.0Q687 835 659.0 845.5Q631 856 592 856Q554 856 523.0 845.0Q492 834 471.5 812.0Q451 790 444 756L82 792Q98 886 160.0 963.0Q222 1040 331.5 1086.0Q441 1132 598 1132Q717 1132 813.5 1104.0Q910 1076 978.5 1026.0Q1047 976 1083.5 909.5Q1120 843 1120 766V0H744V158H736Q702 95 654.5 56.5Q607 18 547.0 0.0Q487 -18 414 -18ZM544 236Q590 236 630.5 255.0Q671 274 696.5 309.5Q722 345 722 396V488Q706 482 688.0 476.0Q670 470 649.5 465.0Q629 460 607.5 456.0Q586 452 562 448Q515 441 485.5 424.5Q456 408 442.0 384.5Q428 361 428 332Q428 301 443.0 279.5Q458 258 484.0 247.0Q510 236 544 236Z"/><path transform="translate(2280 0)" d="M756 1118V826H20V1118ZM162 1384H564V359Q564 324 582.0 306.5Q600 289 640 289Q658 289 692.5 293.5Q727 298 738 302L786 15Q717 -4 656.0 -10.5Q595 -17 541 -17Q353 -17 257.5 69.0Q162 155 162 322Z"/><path transform="translate(3048 0)" d="M756 1118V826H20V1118ZM162 1384H564V359Q564 324 582.0 306.5Q600 289 640 289Q658 289 692.5 293.5Q727 298 738 302L786 15Q717 -4 656.0 -10.5Q595 -17 541 -17Q353 -17 257.5 69.0Q162 155 162 322Z"/><path transform="translate(3816 0)" d="M414 -18Q307 -18 224.5 17.5Q142 53 96.0 125.0Q50 197 50 308Q50 400 81.0 465.0Q112 530 168.0 571.5Q224 613 298.5 635.5Q373 658 460 664Q554 671 610.5 681.0Q667 691 692.5 710.5Q718 730 718 762V766Q718 795 702.5 815.0Q687 835 659.0 845.5Q631 856 592 856Q554 856 523.0 845.0Q492 834 471.5 812.0Q451 790 444 756L82 792Q98 886 160.0 963.0Q222 1040 331.5 1086.0Q441 1132 598 1132Q717 1132 813.5 1104.0Q910 1076 978.5 1026.0Q1047 976 1083.5 909.5Q1120 843 1120 766V0H744V158H736Q702 95 654.5 56.5Q607 18 547.0 0.0Q487 -18 414 -18ZM544 236Q590 236 630.5 255.0Q671 274 696.5 309.5Q722 345 722 396V488Q706 482 688.0 476.0Q670 470 649.5 465.0Q629 460 607.5 456.0Q586 452 562 448Q515 441 485.5 424.5Q456 408 442.0 384.5Q428 361 428 332Q428 301 443.0 279.5Q458 258 484.0 247.0Q510 236 544 236Z"/><path transform="translate(4988 0)" d="M636 -442Q483 -442 368.0 -403.5Q253 -365 183.5 -294.5Q114 -224 98 -128L451 -76Q457 -106 481.0 -127.5Q505 -149 544.0 -160.5Q583 -172 634 -172Q732 -172 780.0 -129.0Q828 -86 828 2V192H799Q778 136 737.0 96.0Q696 56 637.0 35.0Q578 14 502 14Q383 14 283.0 69.5Q183 125 122.5 245.0Q62 365 62 558Q62 761 125.5 887.5Q189 1014 289.0 1073.0Q389 1132 500 1132Q583 1132 646.0 1103.5Q709 1075 752.5 1027.0Q796 979 818 922H826V1118H1224V42Q1224 -115 1150.5 -223.0Q1077 -331 945.0 -386.5Q813 -442 636 -442ZM650 300Q706 300 745.5 330.5Q785 361 806.5 419.0Q828 477 828 558Q828 641 806.5 700.5Q785 760 745.5 792.0Q706 824 650 824Q595 824 556.0 792.0Q517 760 496.5 700.5Q476 641 476 558Q476 476 496.5 418.0Q517 360 556.0 330.0Q595 300 650 300Z"/></g></svg></span>
+      <div class="ob-h0" id="obH0"><p class="k">あしたの9:00に、ひらく</p><h2><span class="ln"><span>昨日を</span></span><span class="ln"><span>共有するSNS</span></span></h2></div>
+      <div class="ob-act">
+        <button class="ob-apple" id="obApple" aria-label="Appleで続ける"><i class="ring r1"></i><i class="ring r2"></i><i class="ring dash"></i><span class="lg"><svg viewBox="0 0 814 1000" fill="currentColor"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg></span></button>
+      </div>
+      <p class="ob-cap0"><span class="b">Appleで続ける</span></p>
+      <button class="ob-mail on" id="obMail" role="switch" aria-checked="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12s3-6 8.5-6c1.6 0 3 .5 4.2 1.2M20.5 12s-3 6-8.5 6c-1.6 0-3-.5-4.2-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></svg><span>メールはかくす</span><i class="sw"><b></b></i></button>
+      <small class="ob-legal">続けると<u>利用規約</u>と<u>プライバシーポリシー</u>に同意<br>13歳から使えます</small>
+    </div>
+
+    <!-- 1 NAME -->
+    <div class="ob-step" data-st="1">
+      <h2 class="ob-big rv" style="--i:0">NAME</h2>
+      <div class="ob-nrow rv" style="--i:1">
+        <button class="ob-ava" id="obAva" aria-label="アイコンの写真をえらぶ"><span id="obAvaI">た</span><i class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></i></button>
+        <label class="obx obx-name"><input id="obNameIn" type="text" maxlength="20" enterkeyhint="next" autocomplete="given-name" placeholder="なまえ" aria-label="名前"><i class="obx-ap" title="Appleから"><svg viewBox="0 0 814 1000" fill="currentColor"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg></i><small class="obx-n" id="obNameN"></small><span class="obx-x" id="obNameX" role="button" aria-label="消す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span></label>
+      </div>
+      <button class="wide lime ob-next" id="obNameNext">つぎへ</button>
+    </div>
+
+    <!-- 2 ID（v144：名前と別の段。名前から自動で入った候補を、ここで確かめてから進む） -->
+    <div class="ob-step" data-st="2">
+      <h2 class="ob-big rv" style="--i:0">ID</h2>
+      <label class="obx obx-id rv" style="--i:1"><span class="at">@</span><input id="obIdIn" type="text" maxlength="20" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="id" aria-label="ID" aria-describedby="obIdH"><span class="obx-st" id="obIdSt" data-s="ok" aria-live="polite"><i class="spin"></i><i class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><b></b></span></label>
+      <div class="ob-sug" id="obSug"></div>
+      <p class="ob-idh rv" style="--i:2" id="obIdH">Friendが、さがす時に使います<br>半角の英数字と _ .・3〜20文字・あとから変えられます</p>
+      <button class="wide lime ob-next" id="obIdNext">つぎへ</button>
+    </div>
+
+    <!-- 3 TAG -->
+    <div class="ob-step" data-st="3">
+      <h2 class="ob-hq rv" style="--i:0">じぶんを、タグで。</h2>
+      <div class="ob-chips rv" style="--i:1" id="obTags">
+        <button class="tg p">朝型</button><button class="tg">夜型</button><button class="tg s">散歩</button><button class="tg y">推し活</button><button class="tg">部活</button><button class="tg l">カフェ</button><button class="tg p">音楽</button><button class="tg">ねこ</button><button class="tg s">写真</button><button class="tg y">旅</button><button class="tg">ゲーム</button><button class="tg l">甘いもの</button><span class="tg add" id="obTagAdd" role="button" tabindex="0" aria-label="自分で書く"><i class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></i><b class="al">じぶんで</b><input id="obTagIn" type="text" maxlength="10" enterkeyhint="done" aria-label="自分の#"></span>
+      </div>
+      <button class="wide lime ob-next" id="obTagNext">つぎへ</button>
+    </div>
+
+    <!-- 4 FRIENDS（v132） -->
+    <div class="ob-step" data-st="4">
+      <h2 class="ob-hq rv" style="--i:0">Friendをさがす</h2>
+      <div class="ob-frw rv" style="--i:1">
+        <div class="ob-frl" id="obFrList">
+          <div class="fr-row inv" data-k="yu"><span class="ava g-yu">ゆ</span><span class="t"><b>ゆい</b><small>招待してくれた</small></span><button class="pill lime req-b">申請</button></div>
+        </div>
+        <button class="ob-con" id="obFrCon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.6"/><path d="M3.5 19.5v-.6a4.6 4.6 0 0 1 4.6-4.6h2.8a4.6 4.6 0 0 1 4.6 4.6v.6"/><path d="M19 7.5v6M16 10.5h6"/></svg>連絡先からさがす</button>
+        <button class="textbtn ob-link" id="obFrLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>リンクをおくる</button>
+      </div>
+      <button class="wide lime ob-next" id="obFrNext">あとで</button>
+    </div>
+
+    <!-- 5 NOTICE：あしたの9:00のロック画面の見本 -->
+    <div class="ob-step" data-st="5">
+      <div class="ob-lock rv" style="--i:0"><span class="d">11月27日 金曜日</span><b class="t" id="obClock"><span class="h">8</span>:<span class="m">59</span></b></div>
+      <div class="ob-ntf" id="obNtf"><div class="appicon"><svg viewBox="0 0 1356 1490" aria-hidden="true"><g transform="translate(0 1490) scale(1 -1)"><path d="M672 0 916 1490H1208L962 0ZM12 340 62 632H1260L1210 340ZM148 0 392 1490H684L440 0ZM96 858 146 1150H1344L1294 858Z" fill="#0B0D06"/></g><circle cx="678" cy="745" r="250" fill="#0B0D06"/><circle cx="678" cy="745" r="196" fill="url(#lzGlass)"/><circle cx="678" cy="745" r="196" fill="none" stroke="rgba(200,242,90,.55)" stroke-width="18"/><ellipse cx="622" cy="690" rx="62" ry="44" fill="rgba(255,255,255,.78)" transform="rotate(-30 622 690)"/><circle cx="752" cy="812" r="22" fill="rgba(200,242,90,.85)"/></svg></div><div class="t"><div>Lattag <small>9:00</small></div><p>9:00になりました。きのうの写真が3枚ひらけます。</p></div><i class="thumb"></i></div>
+      <p class="ob-once rv" style="--i:2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 16.8V11a5.8 5.8 0 0 1 11.6 0v5.8l1.6 2H4.6z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></svg>朝の1回と、Friendのことだけ</p>
+      <div class="ob-foot rv" style="--i:3"><button class="wide lime" id="obNtOn">通知をオンにする</button><button class="textbtn" id="obNtLater">あとで</button></div>
+    </div>
+
+    <!-- 6 長押しで、あしたへ -->
+    <div class="ob-step" data-st="6">
+      <div class="ob-rd rv" style="--i:0"><small id="obDay">きょう</small><b class="num" id="obTime">12:30</b></div>
+      <div class="ob-dial rv" style="--i:1">
+        <svg class="bz" viewBox="-110 -110 220 220" aria-hidden="true"><circle class="rg" r="104"/><g id="obDialG"></g><path class="ix" d="M-5.5 -112 L5.5 -112 L0 -103 Z"/></svg>
+        <button class="lens ob-dlens" id="obDialLens" aria-label="長押しで、あしたの9:00へ"><svg class="h" viewBox="0 0 1356 1490" aria-hidden="true"><g transform="translate(0 1490) scale(1 -1)"><path d="M672 0 916 1490H1208L962 0ZM12 340 62 632H1260L1210 340ZM148 0 392 1490H684L440 0ZM96 858 146 1150H1344L1294 858Z" fill="#0B0D06"/></g><circle cx="678" cy="745" r="250" fill="#0B0D06"/><circle cx="678" cy="745" r="196" fill="url(#lzGlass)"/><circle cx="678" cy="745" r="196" fill="none" stroke="rgba(200,242,90,.55)" stroke-width="18"/><ellipse cx="622" cy="690" rx="62" ry="44" fill="rgba(255,255,255,.78)" transform="rotate(-30 622 690)"/><circle cx="752" cy="812" r="22" fill="rgba(200,242,90,.85)"/></svg></button>
+      </div>
+      <p class="ob-cap" id="obHoldCap">長押しで、あしたへ</p>
+      <p class="ob-hello" id="obHello">おはよう、<span id="obHelloN">たつき</span></p>
+    </div>
+
+    <!-- 最後：白い大きな Lattag（v132。最初と最後は白いLattag） -->
+    <div class="ob-wc" id="obWc" aria-hidden="true"><i class="fl"></i><span class="ob-wcm"><svg class="" viewBox="0 -1520 6314 1990" fill="currentColor" aria-label="Lattag"><g transform="scale(1 -1)"><path transform="translate(0 0)" d="M96 0V1490H500V326H1102V0Z"/><path transform="translate(1108 0)" d="M414 -18Q307 -18 224.5 17.5Q142 53 96.0 125.0Q50 197 50 308Q50 400 81.0 465.0Q112 530 168.0 571.5Q224 613 298.5 635.5Q373 658 460 664Q554 671 610.5 681.0Q667 691 692.5 710.5Q718 730 718 762V766Q718 795 702.5 815.0Q687 835 659.0 845.5Q631 856 592 856Q554 856 523.0 845.0Q492 834 471.5 812.0Q451 790 444 756L82 792Q98 886 160.0 963.0Q222 1040 331.5 1086.0Q441 1132 598 1132Q717 1132 813.5 1104.0Q910 1076 978.5 1026.0Q1047 976 1083.5 909.5Q1120 843 1120 766V0H744V158H736Q702 95 654.5 56.5Q607 18 547.0 0.0Q487 -18 414 -18ZM544 236Q590 236 630.5 255.0Q671 274 696.5 309.5Q722 345 722 396V488Q706 482 688.0 476.0Q670 470 649.5 465.0Q629 460 607.5 456.0Q586 452 562 448Q515 441 485.5 424.5Q456 408 442.0 384.5Q428 361 428 332Q428 301 443.0 279.5Q458 258 484.0 247.0Q510 236 544 236Z"/><path transform="translate(2280 0)" d="M756 1118V826H20V1118ZM162 1384H564V359Q564 324 582.0 306.5Q600 289 640 289Q658 289 692.5 293.5Q727 298 738 302L786 15Q717 -4 656.0 -10.5Q595 -17 541 -17Q353 -17 257.5 69.0Q162 155 162 322Z"/><path transform="translate(3048 0)" d="M756 1118V826H20V1118ZM162 1384H564V359Q564 324 582.0 306.5Q600 289 640 289Q658 289 692.5 293.5Q727 298 738 302L786 15Q717 -4 656.0 -10.5Q595 -17 541 -17Q353 -17 257.5 69.0Q162 155 162 322Z"/><path transform="translate(3816 0)" d="M414 -18Q307 -18 224.5 17.5Q142 53 96.0 125.0Q50 197 50 308Q50 400 81.0 465.0Q112 530 168.0 571.5Q224 613 298.5 635.5Q373 658 460 664Q554 671 610.5 681.0Q667 691 692.5 710.5Q718 730 718 762V766Q718 795 702.5 815.0Q687 835 659.0 845.5Q631 856 592 856Q554 856 523.0 845.0Q492 834 471.5 812.0Q451 790 444 756L82 792Q98 886 160.0 963.0Q222 1040 331.5 1086.0Q441 1132 598 1132Q717 1132 813.5 1104.0Q910 1076 978.5 1026.0Q1047 976 1083.5 909.5Q1120 843 1120 766V0H744V158H736Q702 95 654.5 56.5Q607 18 547.0 0.0Q487 -18 414 -18ZM544 236Q590 236 630.5 255.0Q671 274 696.5 309.5Q722 345 722 396V488Q706 482 688.0 476.0Q670 470 649.5 465.0Q629 460 607.5 456.0Q586 452 562 448Q515 441 485.5 424.5Q456 408 442.0 384.5Q428 361 428 332Q428 301 443.0 279.5Q458 258 484.0 247.0Q510 236 544 236Z"/><path transform="translate(4988 0)" d="M636 -442Q483 -442 368.0 -403.5Q253 -365 183.5 -294.5Q114 -224 98 -128L451 -76Q457 -106 481.0 -127.5Q505 -149 544.0 -160.5Q583 -172 634 -172Q732 -172 780.0 -129.0Q828 -86 828 2V192H799Q778 136 737.0 96.0Q696 56 637.0 35.0Q578 14 502 14Q383 14 283.0 69.5Q183 125 122.5 245.0Q62 365 62 558Q62 761 125.5 887.5Q189 1014 289.0 1073.0Q389 1132 500 1132Q583 1132 646.0 1103.5Q709 1075 752.5 1027.0Q796 979 818 922H826V1118H1224V42Q1224 -115 1150.5 -223.0Q1077 -331 945.0 -386.5Q813 -442 636 -442ZM650 300Q706 300 745.5 330.5Q785 361 806.5 419.0Q828 477 828 558Q828 641 806.5 700.5Q785 760 745.5 792.0Q706 824 650 824Q595 824 556.0 792.0Q517 760 496.5 700.5Q476 641 476 558Q476 476 496.5 418.0Q517 360 556.0 330.0Q595 300 650 300Z"/></g></svg></span></div>
+
+    <!-- キーボード（モックの絵。指で使う端末では本物が出るので消す） -->
+    <div class="kb" id="obKb" data-kind="kana" aria-hidden="true"></div>
+
+    <!-- Sign in with Apple（iOS が出すシートのモック）。「メールはかくす」がオンなら、メールを頼まない＝メールの行が出ない -->
+    <div class="siwa noemail" id="siwa" aria-hidden="true">
+      <i class="siwa-scrim"></i>
+      <div class="siwa-sh">
+        <div class="siwa-hd"><span class="lg"><svg viewBox="0 0 814 1000" fill="currentColor"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg></span><b>Apple Account</b><button class="siwa-x" id="siwaX" aria-label="とじる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+        <div class="siwa-body">
+          <div class="siwa-app"><div class="appicon"><svg viewBox="0 0 1356 1490" aria-hidden="true"><g transform="translate(0 1490) scale(1 -1)"><path d="M672 0 916 1490H1208L962 0ZM12 340 62 632H1260L1210 340ZM148 0 392 1490H684L440 0ZM96 858 146 1150H1344L1294 858Z" fill="#0B0D06"/></g><circle cx="678" cy="745" r="250" fill="#0B0D06"/><circle cx="678" cy="745" r="196" fill="url(#lzGlass)"/><circle cx="678" cy="745" r="196" fill="none" stroke="rgba(200,242,90,.55)" stroke-width="18"/><ellipse cx="622" cy="690" rx="62" ry="44" fill="rgba(255,255,255,.78)" transform="rotate(-30 622 690)"/><circle cx="752" cy="812" r="22" fill="rgba(200,242,90,.85)"/></svg></div><b>“Lattag”のアカウントを作成</b></div>
+          <div class="siwa-rows">
+            <div class="siwa-row nm"><small>名前</small><b>たつき</b></div>
+            <button class="siwa-row r em" data-em="share"><i class="rd"></i><span><b>メールを共有</b><small>t•••@icloud.com</small></span></button>
+            <button class="siwa-row r em on" data-em="hide"><i class="rd"></i><span><b>メールを非公開</b><small>転送先 t•••@icloud.com</small></span></button>
+          </div>
+          <button class="siwa-go" id="siwaGo">続ける</button>
+        </div>
+        <div class="siwa-fid" id="siwaFid"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g class="face"><path d="M6 20V12a6 6 0 0 1 6-6h8M44 6h8a6 6 0 0 1 6 6v8M58 44v8a6 6 0 0 1-6 6h-8M20 58h-8a6 6 0 0 1-6-6v-8"/><path d="M22 24v5M42 24v5M32 24v12h-3M24 44c4.5 3.5 11.5 3.5 16 0"/></g><path class="ok" d="M18 33l9 9 19-19"/></svg></div>
+      </div>
+    </div>
+  </section>

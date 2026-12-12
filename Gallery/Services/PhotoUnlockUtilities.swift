@@ -112,7 +112,7 @@ enum PhotoUnlockUtilities {
     /// - Returns: フォーマットされた文字列（例: "2日 5時間", "3時間 20分", "45分"）
     static func formatRemainingTime(_ timeInterval: TimeInterval) -> String {
         guard timeInterval > 0 else {
-            return "解禁済み"
+            return String(localized: "解禁済み")
         }
         
         let totalSeconds = Int(timeInterval)
@@ -122,20 +122,20 @@ enum PhotoUnlockUtilities {
         
         if days > 0 {
             if hours > 0 {
-                return "\(days)日 \(hours)時間"
+                return String(localized: "\(days)日\(hours)時間")
             } else {
-                return "\(days)日"
+                return String(localized: "\(days)日")
             }
         } else if hours > 0 {
             if minutes > 0 {
-                return "\(hours)時間 \(minutes)分"
+                return String(localized: "\(hours)時間\(minutes)分")
             } else {
-                return "\(hours)時間"
+                return String(localized: "\(hours)時間")
             }
         } else if minutes > 0 {
-            return "\(minutes)分"
+            return String(localized: "\(minutes)分")
         } else {
-            return "まもなく"
+            return String(localized: "まもなく")
         }
     }
     
@@ -144,7 +144,7 @@ enum PhotoUnlockUtilities {
     /// - Returns: フォーマットされた文字列（例: "2d 5h", "3h 20m", "45m"）
     static func formatRemainingTimeShort(_ timeInterval: TimeInterval) -> String {
         guard timeInterval > 0 else {
-            return "解禁"
+            return String(localized: "解禁")
         }
         
         let totalSeconds = Int(timeInterval)

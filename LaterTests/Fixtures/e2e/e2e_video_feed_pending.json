@@ -1,0 +1,27 @@
+{
+  "me": [],
+  "posted": [],
+  "pending": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "owner": {
+        "uid": "sim_v_a",
+        "handle": "sim_v_a",
+        "name": "あおい",
+        "avatarUrl": null,
+        "tags": []
+      },
+      "blurUrl": "https://api.lattag.test/m/c2hvdHMvc2ltX3ZfYS8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEvYmx1ci5qcGc?e=1796170800&s=signature",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "tags": [
+        "夜"
+      ],
+      "place": "目黒区",
+      "song": null,
+      "kind": "video",
+      "durationMs": 7000,
+      "videoUrl": null
+    }
+  ],
+  "next": null
+}

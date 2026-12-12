@@ -78,7 +78,7 @@ struct LaterWeekCircle: View {
                     .rotationEffect(.degrees(Double(i) * 360 / 7))
             }
             Text("7")
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(WFont.system(size: 13, weight: .semibold, design: .rounded))
                 .opacity(0.9)
         }
         .widgetAccentable()
@@ -125,18 +125,18 @@ struct LaterRectangularView: View {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(LaterWidgetCopy.title(state.phase, short: true))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(WFont.system(size: 14, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Group {
                         if state.phase == .U {
-                            Text("消灯まで \(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
+                            Text("24:00まで\(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
                         } else {
                             Text(LaterWidgetCopy.sub(state))
                         }
                     }
                     // 細い字は溶けやすい:semibold・不透明度 0.9
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(WFont.system(size: 10, weight: .semibold, design: .monospaced))
                     .monospacedDigit()
                     .opacity(0.9)
                     .lineLimit(1)
@@ -161,7 +161,7 @@ struct LaterInlineView: View {
 
     var body: some View {
         content
-            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .font(WFont.system(size: 11, weight: .semibold, design: .monospaced))
             .monospacedDigit()
     }
 
@@ -170,16 +170,16 @@ struct LaterInlineView: View {
         switch state.phase {
         case .U:
             Label {
-                Text("消灯まで \(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
+                Text("24:00まで\(Text(timerInterval: state.now...state.lightsOut, countsDown: true, showsHours: true))")
             } icon: {
                 Image(systemName: "moon.fill")
             }
         case .R:
             Label("昨日が、ひらけます", systemImage: "circle.dashed")
         case .D:
-            Label("現像中 \(state.developPercent)%", systemImage: "circle.circle")
+            Label("現像中\(state.developPercent)%", systemImage: "circle.circle")
         case .M:
-            Label("消灯しました", systemImage: "moon.zzz")
+            Label("24:00をすぎました", systemImage: "moon.zzz")
         }
     }
 }

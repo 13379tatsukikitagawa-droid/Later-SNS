@@ -12,7 +12,7 @@ struct GroupLeaveSnapshotTests {
         let group = LaterGroup(name: "よいしょー")
         _ = group.addMember(user)
         _ = group.addMember(other)
-        let view = GroupLeaveOverlay(snapshot: LeaveSnapshot(group: group, user: user), haptics: ExposureHaptics(), perform: {}, onCancel: {}, onHome: {})
+        let view = GroupLeaveOverlay(snapshot: LeaveSnapshot(group: group, user: user), haptics: ExposureHaptics(), onCancel: {}, onCommit: {})
             .frame(width: 390, height: 844)
             .background(Color.black)
             .environment(\.colorScheme, .dark)

@@ -1,0 +1,38 @@
+<section class="scr rise" id="s-tc">
+    <div class="top3"><button class="ib" id="tcX" aria-label="とじる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="tcdots" id="tcDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span style="width:40px"></span></div>
+    <div class="pass tcp" id="tcPass">
+      <div class="pm"><span class="lbl">LATTAG TRIP</span><span class="stamp issued" id="tpIss">ISSUED 12:30</span>
+        <div class="crow"><div class="code pv">———</div><div class="dest pv">どこへ？</div></div>
+        <div class="route sm"><div><small>FROM</small><b id="tpFrom">--.--</b></div><i></i><div><small>TO</small><b id="tpTo">--.--</b></div></div>
+        <div class="pr"><span class="avs" id="tpAvs"></span><span class="who" id="tpWho">あなた</span></div>
+      </div>
+      <div class="stub"><span class="lbl">SEATS</span><b id="tpSeats">1</b><span class="lbl">23 / DAY</span><span class="bc" id="tpBc"></span></div>
+    </div>
+    <div class="tc-body">
+      <div class="tc-st on" data-st="0"><div class="tc-q">どこへ行く？</div>
+        <label class="tc-in"><input id="tcIn" type="text" maxlength="12" enterkeyhint="next" autocomplete="off" placeholder="行き先か、旅の名前" aria-label="行き先"></label>
+        <div class="tc-chips mq" id="tcChips" aria-label="タップで行き先をえらぶ"><div class="row r1"></div><div class="row r2"></div><div class="row r3"></div><div class="row r4"></div></div></div>
+      <div class="tc-st" data-st="1"><div class="tc-q">いつ？<small id="tcMon">11月 – 12月</small></div><div class="tc-cal" id="tcCal"></div><p class="tc-hint" id="tcHint">はじまりの日をえらぶ</p></div>
+      <div class="tc-st" data-st="2"><div class="tc-q">だれと行く？</div><div class="tc-mem" id="tcMem"></div></div>
+      <div class="tc-st" data-st="3"><div class="tc-issue"><div class="tc-q">これで発券する</div>
+        <ul class="tc-rules">
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6A1.6 1.6 0 0 1 5.6 7h2.1l1.5-2.2h5.6L16.3 7h2.1A1.6 1.6 0 0 1 20 8.6v9a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.6z"/><circle cx="12" cy="13" r="3.4"/></svg></i><span><b>1日23枚まで</b><small>みんなで分けて撮る</small></span></li>
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></i><span><b>次の朝9:00に、みんなでひらく</b><small>撮った日は、だれも見られない</small></span></li>
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><path d="M13.5 13.5h2.5v2.5M20 13.5v.01M13.5 20h.01M17 17h3v3"/></svg></i><span><b>このTripだけのQR</b><small>あとからでも、メンバーを追加できる</small></span></li>
+          <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg></i><span><b>Recapが自動でできる</b><small>ひらいた日ごとに、みんなの写真で</small></span></li>
+        </ul></div></div>
+    </div>
+    <div class="tc-foot"><button class="wide lime" id="tcNext">つぎへ</button><div class="holdpill" id="tcHold" style="display:none" role="button" aria-label="長押しで発券"><span class="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9V7a1.8 1.8 0 0 1 1.8-1.8h13.4A1.8 1.8 0 0 1 20.5 7v2a2.6 2.6 0 0 0 0 5.2v2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8v-2a2.6 2.6 0 0 0 0-5.2z"/><path d="M14.5 5.5v2M14.5 10.6v2.2M14.5 15.9v2"/></svg>長押しで発券</span><span class="fill"><span class="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9V7a1.8 1.8 0 0 1 1.8-1.8h13.4A1.8 1.8 0 0 1 20.5 7v2a2.6 2.6 0 0 0 0 5.2v2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8v-2a2.6 2.6 0 0 0 0-5.2z"/><path d="M14.5 5.5v2M14.5 10.6v2.2M14.5 15.9v2"/></svg>長押しで発券</span></span></div></div>
+    <div class="welcome" id="tcWel"><div class="disp">Welcome aboard</div><p id="tcWelP">「大阪」のTripができました</p></div>
+    <!-- v144：搭乗券から「半券」が印刷されて出てくる → ISSUED → ちぎれて、半券（QR）が主役になる -->
+    <div class="qstub tc-stub" id="tcStub" role="group" aria-label="このTripの半券">
+      <i class="qs-perf" aria-hidden="true"></i>
+      <div class="qs-h"><span class="lbl">LATTAG TRIP</span><span class="stamp issued" id="qsIss">ISSUED 12:30</span></div>
+      <div class="qs-dest"><b class="c3" id="qsC3">OSA</b><span class="dn" id="qsDn">大阪</span><span class="dt" id="qsDt">11.25 → 11.27</span></div>
+      <div class="qs-qr" id="tcQr"></div>
+      <b class="qs-code" id="tcCode">OSA-0000</b>
+      <small class="qs-note">読みこむと、このTripに参加できる</small>
+      <i class="qs-bc" aria-hidden="true"></i>
+    </div>
+    <div class="tc-done"><div class="two"><button class="wide lime" id="tcLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5L10.5 13.5"/><path d="M20.5 3.5l-6.5 17-3.5-7-7-3.5 17-6.5z"/></svg>リンクで追加</button><button class="wide ghost" id="tcQrB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>QRを保存</button></div><button class="textbtn" id="tcSee">Tripを見る</button></div>
+  </section>

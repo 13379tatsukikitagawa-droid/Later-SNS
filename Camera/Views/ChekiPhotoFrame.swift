@@ -45,7 +45,7 @@ struct ChekiPhotoFrame: View {
                     .font(.system(size: 9, weight: .regular, design: .monospaced))
                     .fixedSize()
             }
-            .foregroundStyle(Color.black.opacity(0.35))
+            .foregroundStyle(Color.black.opacity(0.62))
             .padding(.horizontal, 9)
             .frame(height: 22)
         }
@@ -64,7 +64,8 @@ struct ChekiPhotoFrame: View {
 
     private var photoArea: some View {
         ZStack {
-            if photo.isUnlocked {
+            if photo.isUnlocked || photo.filmVersion == FilmLook.version {
+                // v107:焼いた ファイルは そのまま 表示(表示の 時に 何も かけない)
                 // 解禁済みの写真は、解禁確定の瞬間(CloudKitManager.evaluateGroupUnlockConditions
                 // →ChekiColorGrade.bakeIntoImageData)に既にFilmEmulationを一度だけ焼き込んで
                 // imageData自体を加工済みにしてある。ここでは再加工せず、そのまま表示するだけでよい。
@@ -186,14 +187,24 @@ enum ChekiColorGrade {
     @MainActor
     static func bakeIntoImageData(_ photo: LaterPhoto) async {
         guard !photo.isColorGraded else { return }
+        // v107:撮った 時に 焼きずみ(2)は もう 焼かない
+        if photo.filmVersion == FilmLook.version { photo.isColorGraded = true; return }
+        // v20:動画のポスターは RETRO-8 の加工ずみ。チェキの加工(写真 = ふわっと)とは混ぜない
+        if photo.isVideo {
+            photo.isColorGraded = true
+            return
+        }
         let data = photo.imageData
         guard !data.isEmpty else { return }
         let token = PerformanceSignpost.begin("ChekiColorGrade.bakeIntoImageData", detail: "bytes=\(data.count)")
         let seed = FilmEmulation.seed(for: data)
+        // 夜(21:00〜9:00)の撮影は、フラッシュの表現(中心を明るく、周りを落とす)
+        var configuration = FilmEmulation.Configuration.default
+        configuration.nightFlash = FilmEmulation.isNightShot(photo.captureDate)
         let result = await Task.detached(priority: .userInitiated) { () -> Data? in
             guard let sourceImage = UIImage(data: data), let cgImage = sourceImage.cgImage else { return nil }
             let ciImage = CIImage(cgImage: cgImage).oriented(CGImagePropertyOrientation(sourceImage.imageOrientation))
-            let processed = FilmEmulation.process(ciImage, seed: seed)
+            let processed = FilmEmulation.process(ciImage, configuration: configuration, seed: seed)
             guard let outputCGImage = context.createCGImage(processed, from: ciImage.extent) else { return nil }
             return UIImage(cgImage: outputCGImage).jpegData(compressionQuality: 0.9)
         }.value
@@ -205,6 +216,7 @@ enum ChekiColorGrade {
         }
         photo.imageData = result
         photo.isColorGraded = true
+        photo.filmVersion = 1   // 移行:解禁の 直前に 旧 FilmEmulation で 1回 焼いた(P50:移行が 終わったら この 処理ごと 消す)
     }
 
     /// LaterPhoto以外(プロフィール画像等)向けの汎用の焼き込み関数。専用の永続フラグ

@@ -57,7 +57,7 @@ struct DevelopSheet: View {
             // 小さい機種:チェキの全体を縮める(下の部分は縮めない)
             let available = proxy.size.height - 12 - 17 - 18 - Layout.lowerHeight
             let scale = min(1, max(0.5, available / Layout.block.height))
-            TimelineView(.animation(paused: !isPlaying)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !isPlaying, stopsForReduceMotion: false) { context in
                 let fraction = targetFraction * playbackProgress(at: context.date)
                 content(fraction: fraction, scale: scale)
             }
@@ -131,7 +131,7 @@ struct DevelopSheet: View {
                 .padding(.top, 4)
 
             VStack(spacing: 6) {
-                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00 に、仕上がります")
+                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00に、見られます")
                     .font(.system(size: 17, weight: .bold))
                     .tracking(-0.03 * 17)
                     .foregroundStyle(.white)
@@ -154,7 +154,7 @@ struct DevelopSheet: View {
                     .background(Capsule().fill(.white.opacity(0.1)))
                     .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .padding(.top, 12)
             .opacity(reduceMotion ? 0 : 1)
 
@@ -270,7 +270,7 @@ struct DevelopSheet: View {
                     .font(.system(size: 15).italic())
                     .foregroundStyle(Color(hex: "8A867B"))
             }
-            Text("\(Self.filmDate(capturedAt)) ・ \(developed ? "現像ずみ" : "9:00 まで")")
+            Text("\(Self.filmDate(capturedAt))・\(developed ? String(localized: "現像ずみ") : String(localized: "9:00 まで"))")
                 .font(.system(size: 9, design: .monospaced))
                 .tracking(0.14 * 9)
                 .foregroundStyle(Color(hex: "A09C91"))
@@ -306,9 +306,9 @@ struct DevelopSheet: View {
                 .position(x: x, y: 20)
             if !developed {
                 HStack {
-                    Text("\(Self.clock(capturedAt)) に預けた")
+                    Text("\(Self.clock(capturedAt))に預けた")
                     Spacer()
-                    Text("9:00 仕上がり")
+                    Text("9:00にひらく")
                 }
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Color(hex: "6B6B70"))
@@ -363,9 +363,9 @@ struct DevelopSheet: View {
     // MARK: - 表記・読み上げ
 
     private var accessibilityText: String {
-        if isDeveloped { return "昨日の1枚、現像ずみ。今日を撮ると、ひらきます" }
+        if isDeveloped { return String(localized: "昨日の1枚、現像ずみ。今日を撮ると、ひらきます") }
         let minutes = max(0, Int(DevelopProgress.finishDate(capturedAt: capturedAt).timeIntervalSince(now) / 60))
-        return "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で仕上がります"
+        return String(localized: "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で見られます")
     }
 
     private static func clock(_ date: Date) -> String {
@@ -388,7 +388,7 @@ struct SealDotFrame: View {
     let isAnimating: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let pulse = isAnimating ? DevelopDots.pulse(context.date.timeIntervalSinceReferenceDate) : 0
             Canvas { ctx, size in
                 let rect = CGRect(origin: .zero, size: size)

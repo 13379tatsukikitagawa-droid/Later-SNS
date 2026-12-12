@@ -2,9 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>LattagInviteHost</key>
+	<string>$(LATTAG_INVITE_HOST)</string>
+	<key>LattagAPIBaseURL</key>
+	<string>$(LATTAG_API_BASE_URL)</string>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>jp.shotoku.later.prune</string>
+		<string>app.lattag.recap</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -13,6 +20,7 @@
 			<string>jp.shotoku.later</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>lattag</string>
 				<string>laterapp</string>
 				<string>later</string>
 			</array>
@@ -23,10 +31,19 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>message</string>
+		<string>line</string>
 	</array>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Caveat-Bold.ttf</string>
+		<string>YuseiMagic-Later.ttf</string>
+		<string>InstrumentSerif-Regular.ttf</string>
+		<string>InstrumentSerif-Italic.ttf</string>
+		<string>Caveat-SemiBold.ttf</string>
+		<string>LaterMincho-Black.otf</string>
+		<string>KleeOne-SemiBold.ttf</string>
+		<string>BarlowCondensed-ExtraBold.ttf</string>
+		<string>SpaceMono-Bold.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
@@ -38,7 +55,17 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>LaunchBackground</string>
+		<string>LaunchInk</string>
+		<key>UIImageName</key>
+		<string>LaunchIcon</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
 	</dict>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 </dict>
 </plist>

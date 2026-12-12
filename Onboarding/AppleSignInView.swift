@@ -15,7 +15,6 @@ struct AppleSignInView: View {
 
     @State private var errorMessage: String?
     @State private var isLoading = false
-    @State private var showingEmailSignIn = false
 
     private let backgroundBlack = Color(hex: "121212")
     private let warmGlow = Color(red: 0.141, green: 0.122, blue: 0.094)         // #241f18
@@ -89,16 +88,6 @@ struct AppleSignInView: View {
                 .shadow(color: ivoryShadow.opacity(0.25), radius: 18, y: 8)
                 .padding(.horizontal, 40)
 
-                Button {
-                    showingEmailSignIn = true
-                } label: {
-                    Text("メールでサインインする")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .underline()
-                }
-                .padding(.top, -16)
-
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.caption)
@@ -116,9 +105,6 @@ struct AppleSignInView: View {
                 ProgressView()
                     .tint(.white)
             }
-        }
-        .sheet(isPresented: $showingEmailSignIn) {
-            EmailSignInView()
         }
     }
 
@@ -148,7 +134,7 @@ extension AppleSignInView {
         switch result {
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
-                return "Apple認証に失敗しました"
+                return String(localized: "Apple認証に失敗しました")
             }
             let defaults = UserDefaults.standard
             let userID = credential.user
@@ -166,7 +152,9 @@ extension AppleSignInView {
             )
             if let existing = try? modelContext.fetch(descriptor).first {
                 defaults.set(existing.id.uuidString, forKey: "currentProfileID")
-                defaults.set(true, forKey: "isSetupCompleted")
+                // v144 F1-4:プロフィールが 端末に あるだけでは「終わった」に しない(はじめての 設定の 途中でも NAME の 段で 作られる)。
+                // 最後の「長押しで、あしたへ」を 終えた 人(onboardingCompleted)だけ、ログアウト → サインインで そのまま 戻る
+                if defaults.bool(forKey: OnboardingStorage.completedKey) { defaults.set(true, forKey: "isSetupCompleted") }
             }
             return nil
 

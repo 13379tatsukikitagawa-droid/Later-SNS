@@ -39,7 +39,7 @@ struct OnboardingHeadline: View {
     let title: String
     var sub: String?
     var titleColor: Color = OnboardingPalette.text
-    let phase: OnboardingFlowView.ContentPhase
+    let phase: OnboardingContentPhase
     let reduceMotion: Bool
 
     var body: some View {
@@ -196,7 +196,7 @@ struct OnboardingOrb: View {
     @ViewBuilder
     private var dots: some View {
         if isCycling {
-            TimelineView(.animation) { context in
+            PausableTimeline(minimumInterval: nil, stopsForReduceMotion: true) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 ZStack {
                     ForEach(0..<dotCount, id: \.self) { index in
@@ -390,7 +390,7 @@ struct TypewriterText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: showsEverything)) { context in
+        PausableTimeline(minimumInterval: nil, paused: showsEverything, stopsForReduceMotion: false) { context in
             let elapsed = showsEverything ? Double.infinity : context.date.timeIntervalSince(start)
             let typing = elapsed < schedule.finishTime - TypewriterSchedule.caretLinger + 0.001
             let lingering = elapsed < schedule.finishTime
@@ -506,7 +506,7 @@ struct OnboardingHoldButton: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TimelineView(.animation(paused: !model.isMoving && reduceMotion)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !model.isMoving && reduceMotion, stopsForReduceMotion: false) { context in
                 let progress = model.progress(at: context.date)
                 button(progress: progress, date: context.date)
             }
@@ -543,10 +543,7 @@ struct OnboardingHoldButton: View {
                 .padding(.top, 10)
                 .accessibilityHidden(true)
         }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { isBreathing = true }
-        }
+        .loopWhileVisible(.easeInOut(duration: 1.6), value: $isBreathing)
         .onDisappear { holdTask?.cancel() }
     }
 
@@ -640,10 +637,10 @@ struct OnboardingOpeningView: View {
     static let contentStartTime: TimeInterval = 7.15
 
     private static let irisRadius: CGFloat = 96
-    private static let wordmark = Array("Later")
+    private static let wordmark = Array("Lattag")
 
     var body: some View {
-        TimelineView(.animation) { context in
+        PausableTimeline(minimumInterval: nil, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSince(start)
             // 切り替えの経過秒(0 = 「Later」が出そろった時点)。仕様の時間割はこの値で書いてある
             let u = t - Self.absorbStart
@@ -660,7 +657,7 @@ struct OnboardingOpeningView: View {
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Later")
+        .accessibilityLabel("Lattag")
     }
 
     // MARK: 角
@@ -939,7 +936,7 @@ struct RetakeCountUp: View {
     private static let duration = 1.2
 
     var body: some View {
-        TimelineView(.animation(paused: start == nil || reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: start == nil || reduceMotion, stopsForReduceMotion: true) { context in
             let value = currentValue(at: context.date)
             VStack(alignment: .leading, spacing: 2) {
                 Text("約\(value.formatted())回、")
@@ -979,7 +976,7 @@ struct VerifyingRing: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { context in
             let angle = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2 * 360
             ZStack {
                 Circle().stroke(.white.opacity(0.12), lineWidth: 2)
@@ -1049,7 +1046,7 @@ struct SelfTagPicker: View {
             Text("\(selectedTags.count) / \(OnboardingRules.maxSelfTags)")
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(OnboardingPalette.subText)
-                .accessibilityLabel("タグ \(selectedTags.count)個、最大\(OnboardingRules.maxSelfTags)個")
+                .accessibilityLabel("タグ\(selectedTags.count)個、最大\(OnboardingRules.maxSelfTags)個")
         }
         .alert("タグを追加", isPresented: $isAddingCustomTag) {
             TextField("例:写真", text: $customTagDraft)
@@ -1117,5 +1114,38 @@ struct OnboardingFlowLayout: Layout {
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
+    }
+}
+
+/// 見出しの 出入りの 段階(旧 OnboardingFlowView の 中に あった もの)
+enum OnboardingContentPhase { case hidden, leaving, shown }
+private struct FloatIn: ViewModifier {
+    let phase: OnboardingContentPhase
+    let index: Int
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let opacity: Double = phase == .shown ? 1 : 0
+        let offset: CGFloat = reduceMotion ? 0 : (phase == .leaving ? -10 : (phase == .hidden ? 14 : 0))
+        let blur: CGFloat = reduceMotion ? 0 : (phase == .shown ? 0 : 5)
+        let animation: Animation? = {
+            if reduceMotion { return .easeInOut(duration: 0.25) }
+            switch phase {
+            case .shown: return .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.6).delay(0.15 + 0.11 * Double(index))
+            case .leaving: return .easeIn(duration: 0.25)
+            case .hidden: return nil
+            }
+        }()
+        return content
+            .opacity(opacity)
+            .offset(y: offset)
+            .blur(radius: blur)
+            .animation(animation, value: phase)
+    }
+}
+
+extension View {
+    func floatIn(_ phase: OnboardingContentPhase, index: Int, reduceMotion: Bool) -> some View {
+        modifier(FloatIn(phase: phase, index: index, reduceMotion: reduceMotion))
     }
 }

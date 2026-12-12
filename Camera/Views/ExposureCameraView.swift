@@ -95,22 +95,35 @@ struct ExposureCameraView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                TimelineView(.animation(paused: isStill)) { context in
+                PausableTimeline(minimumInterval: nil, paused: isStill, stopsForReduceMotion: false) { context in
                     captureLayout(at: context.date, safeTop: outer.safeAreaInsets.top)
                         .opacity(phase == .failed ? 0 : 1)
                 }
 
                 if camera.isAccessDenied {
                     ExposedNoticeView(
-                        title: "カメラを使えません",
-                        message: "設定アプリでカメラを許可すると、\n撮れるようになります。",
+                        title: String(localized: "カメラを使えません"),
+                        message: String(localized: "設定アプリでカメラを許可すると、\n撮れるようになります。"),
                         risesIntoOrb: false
                     )
                 }
 
+                if camera.isStalled, !camera.isRunning, !camera.isAccessDenied, phase != .failed {
+                    VStack(spacing: 16) {
+                        Spacer()
+                        Text("カメラを開けませんでした")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(.white)
+                        Button("もう一度ためす") { LTHaptics.play(.tap); camera.retry() }
+                            .buttonStyle(.bordered)
+                            .tint(.white)
+                        Spacer()
+                    }
+                }
+
                 if phase == .failed {
                     ExposedNoticeView(
-                        title: "預けられませんでした",
+                        title: String(localized: "預けられませんでした"),
                         message: failedMessage,
                         risesIntoOrb: false
                     )
@@ -197,7 +210,7 @@ struct ExposureCameraView: View {
         withAnimation(.timingCurve(0.7, 0, 0.25, 1, duration: 0.5)) {
             curtainsOpen = true
         }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Haptics.play(.oldLight)
     }
 
     /// 撮れた:白いフラッシュ(0.85 → 0 を0.26秒)のあと、幕が0.07秒で閉じる。
@@ -331,7 +344,7 @@ struct ExposureCameraView: View {
     private func header(chrome: Double) -> some View {
         ZStack {
             // ロゴは押せない(タップを通す)
-            Text("Later")
+            Text("Lattag")
                 .font(CaptureFonts.interBlack(21))
                 .tracking(-0.04 * 21)
                 .foregroundStyle(.white)
@@ -361,7 +374,7 @@ struct ExposureCameraView: View {
                 .background(.ultraThinMaterial, in: Circle())
                 .background(Circle().fill(.black.opacity(0.22)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(pressStart != nil)
         .accessibilityLabel(presetTags == nil ? "閉じる" : "タグに戻る")
     }
@@ -408,9 +421,9 @@ struct ExposureCameraView: View {
             }
             .opacity(hidesPresetTags ? 0 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(presetTags == nil || pressStart != nil)
-        .accessibilityLabel("タグ \(shown.joined(separator: "、"))。タップでタグ画面に戻る")
+        .accessibilityLabel("タグ\(shown.joined(separator: "、"))。タップでタグ画面に戻る")
     }
 
     private func tagRowContent(_ shown: [String], ellipsizeLast: Bool) -> some View {
@@ -444,7 +457,7 @@ struct ExposureCameraView: View {
             .font(.system(size: 15, weight: .heavy))
             .lineLimit(1)
             .background(GeometryReader { geometry in
-                Color.clear.preference(key: CameraTagChipFrameKey.self, value: [tag: geometry.frame(in: .named(TagBeforeShootView.coordinateSpace))])
+                Color.clear.preference(key: CameraTagChipFrameKey.self, value: [tag: geometry.frame(in: .named("shootFlow"))])
             })
     }
 
@@ -485,7 +498,7 @@ struct ExposureCameraView: View {
     private var holdLabel: some View {
         Text("HOLD")
             .font(CaptureFonts.monoBold(9))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(LTColor.ink2OnPhoto)
             .opacity(pressStart == nil ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -652,8 +665,8 @@ struct ExposureCameraView: View {
     /// 撮ったあとの読み上げ(画面には出さない)
     private var announcement: String {
         switch purpose {
-        case .daily: return "今日の1枚を預けました。あした9時に撮れます。"
-        case .profilePhoto: return "あなたの1枚は、次の9:00に現像されます。"
+        case .daily: return String(localized: "今日の1枚を預けました。") + LTCopy.filmSubShot
+        case .profilePhoto: return String(localized: "あなたの1枚は、次の9:00に入れかわります。")
         }
     }
 
@@ -671,8 +684,8 @@ struct ExposureCameraView: View {
 
     private var failedMessage: String {
         purpose == .daily
-            ? "今日の1枚は、まだ撮れます。\n少し時間をおいて、もう一度。"
-            : "プロフィールの画像は、\nあとから撮り直せます。"
+            ? String(localized: "今日の1枚は、まだ撮れます。\n少し時間をおいて、もう一度。")
+            : String(localized: "プロフィールの画像は、\nあとから撮り直せます。")
     }
 
     // MARK: - 日付の表記
@@ -749,7 +762,7 @@ struct ExposedNoticeView: View {
             if let footer {
                 Text(footer)
                     .font(.system(size: 11, weight: .regular, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.32))
+                    .foregroundStyle(LTColor.ink2OnPhoto)
                     .padding(.bottom, 24)
             }
         }
@@ -763,11 +776,8 @@ struct ExposedNoticeView: View {
                 withAnimation(.timingCurve(0.5, 0, 0.3, 1, duration: 1.8).delay(0.3)) { hasRisen = true }
                 return
             }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
-                isDotBright = true
-            }
         }
-    }
+        .loopWhileVisible(.easeInOut(duration: 2.4), value: $isDotBright, active: !risesIntoOrb)    }
 }
 
 // MARK: - フィルムのグレイン

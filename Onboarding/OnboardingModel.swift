@@ -79,7 +79,7 @@ struct OnboardingLine {
 
 /// メールでのサインインがうまくいかなかった理由
 enum EmailSignInFailure: Equatable {
-    /// 通信の失敗・時間切れ
+    /// 通信の失敗・時間切れ(本当に通信がつながらなかったときだけ)
     case network
     /// リンクの期限切れ・使用済み
     case expiredLink
@@ -87,30 +87,45 @@ enum EmailSignInFailure: Equatable {
     case missingEmail
     /// 送信の回数が多すぎる(Firebaseの制限)
     case tooManyRequests
+    /// Firebase側で、この方法のサインインが無効(17006)
+    case providerDisabled
+    /// メールアドレスの形が違う(17008)
+    case invalidEmail
+    /// 上のどれでもない(原因は debugLabel とログで確かめる)
+    case other
 
     var title: String {
         switch self {
-        case .network, .tooManyRequests: return "送れませんでした。"
-        case .expiredLink, .missingEmail: return "確かめられませんでした。"
+        case .network, .tooManyRequests, .providerDisabled, .invalidEmail, .other: return String(localized: "送れませんでした。")
+        case .expiredLink, .missingEmail: return String(localized: "確かめられませんでした。")
         }
     }
 
     var message: String {
         switch self {
-        case .network: return "通信を確かめて、\nもう一度ためしてください。"
-        case .expiredLink: return "リンクの期限が切れています。\nもう一度、送ってください。"
-        case .missingEmail: return "同じアドレスを、\nもう一度入れてください。"
-        case .tooManyRequests: return "しばらくしてから、\nもう一度ためしてください。"
+        case .network: return String(localized: "通信を確かめて、\nもう一度ためしてください。")
+        case .expiredLink: return String(localized: "リンクの期限が切れています。\nもう一度、送ってください。")
+        case .missingEmail: return String(localized: "同じアドレスを、\nもう一度入れてください。")
+        case .tooManyRequests: return String(localized: "しばらくしてから、\nもう一度ためしてください。")
+        case .providerDisabled: return String(localized: "この方法は、今は使えません。\n開発者にお知らせください。")
+        case .invalidEmail: return String(localized: "メールアドレスの形を、\n確かめてください。")
+        case .other: return String(localized: "もう一度、\nためしてください。")
         }
     }
 
     /// Firebase Authのエラーを、画面の言葉に分ける(NSErrorのcodeで判定する)。
+    /// 「通信」と出すのは、本当に通信のエラーのときだけ。
     static func from(_ error: Error) -> EmailSignInFailure {
-        switch (error as NSError).code {
+        let nsError = error as NSError
+        switch nsError.code {
+        case 17006: return .providerDisabled         // operationNotAllowed(Firebase Console でオフ)
+        case 17008: return .invalidEmail             // invalidEmail
         case 17010: return .tooManyRequests          // tooManyRequests
+        case 17020: return .network                  // networkError
         case 17028, 17030: return .expiredLink       // expiredActionCode / invalidActionCode
         case 17034: return .missingEmail             // missingEmail
-        default: return .network
+        default:
+            return nsError.domain == NSURLErrorDomain ? .network : .other
         }
     }
 }
@@ -121,45 +136,45 @@ enum OnboardingCopy {
     /// 「自分を表すタグ」の候補(初回設定④とプロフィールの編集で使う)。一覧は SelfTagCatalog で差し替える
     static var selfTagCandidates: [String] { SelfTagCatalog.candidates }
     // ④
-    static let tagsTitle = "あなたを3つのタグで\n表すと、何ですか。"
-    static let tagsSub = "プロフィールに表示されます。\nあとから変えられます。"
-    static let tagAddTitle = "タグを\n追加してください。"
-    static let tagAddSub = "1〜12文字。空白は使えません。"
+    static let tagsTitle = String(localized: "あなたを3つのタグで\n表すと、何ですか。")
+    static let tagsSub = String(localized: "プロフィールに表示されます。\nあとから変えられます。")
+    static let tagAddTitle = String(localized: "タグを\n追加してください。")
+    static let tagAddSub = String(localized: "1〜12文字。空白は使えません。")
     // ①
-    static let accountTitle = "今日を撮ると、\nみんなの昨日がひらく。"
-    static let accountSub = "1日1枚。7日で消える、\n友だちとだけの写真アプリ。"
+    static let accountTitle = String(localized: "今日を撮ると、\nみんなの昨日がひらく。")
+    static let accountSub = String(localized: "1日1枚。7日で消える、\n友だちとだけの写真アプリ。")
     // ②
-    static let nameTitle = "ニックネームを\n決めてください。"
-    static let nameSub = "本名でなくて大丈夫です。\nあとから変えられます。"
+    static let nameTitle = String(localized: "ニックネームを\n決めてください。")
+    static let nameSub = String(localized: "本名でなくて大丈夫です。\nあとから変えられます。")
     // ③
-    static let dayTitle = "Laterの一日"
-    static func daySub(name: String) -> String { "\(name)さんの一日は、こう流れます。" }
+    static let dayTitle = String(localized: "Lattagの一日")
+    static func daySub(name: String) -> String { String(localized: "\(name)さんの一日は、こう流れます。") }
     // ④(数字は出典から切り離さない。根拠が確認できる表現にだけ変える)
-    static let quietTitle = "比べてしまうのは、\n仕組みの問題です。"
-    static let quietStat = "約3人に1人"
-    static let quietStatBody = "体に悩んだことのある10代の女性が、\nInstagramによって悩みが悪化したと\n答えました。"
-    static let quietSource = "出典:Facebook社内調査(Instagram)2021年\nWSJ報道・米議会提出資料"
-    static let quietAnswer = "Laterには、\nいいねもフォロワー数もありません。"
+    static let quietTitle = String(localized: "比べてしまうのは、\n仕組みの問題です。")
+    static let quietStat = String(localized: "約3人に1人")
+    static let quietStatBody = String(localized: "体に悩んだことのある10代の女性が、\nInstagramによって悩みが悪化したと\n答えました。")
+    static let quietSource = String(localized: "出典:Facebook社内調査(Instagram)2021年\nWSJ報道・米議会提出資料")
+    static let quietAnswer = String(localized: "Lattagには、\nいいねもフォロワー数もありません。")
     // ⑤
-    static let photoTitle = "あなたを表す1枚を\n撮ってください。"
-    static let photoSub = "景色でも、手元でも大丈夫です。\n翌朝9:00まで、あなたにも見えません。"
+    static let photoTitle = String(localized: "あなたを表す1枚を\n撮ってください。")
+    static let photoSub = String(localized: "景色でも、手元でも大丈夫です。\n翌朝9:00まで、あなたにも見えません。")
     // ⑥
-    static let notifyTitle = "預けました。"
-    static let notifySub = "写真は、明日の朝9:00に現像されます。"
-    static let notifySkippedTitle = "準備ができました。"
-    static let notifySkippedSub = "プロフィールの写真は、あとから撮れます。"
-    static let notifyNote = "毎朝9:00に、このようにお知らせします。"
+    static let notifyTitle = String(localized: "預けました。")
+    static let notifySub = String(localized: "写真は、明日の朝9:00に現像されます。")
+    static let notifySkippedTitle = String(localized: "準備ができました。")
+    static let notifySkippedSub = String(localized: "プロフィールの写真は、あとから撮れます。")
+    static let notifyNote = String(localized: "毎朝9:00に、このようにお知らせします。")
 
     /// 毎朝9:00の通知の本文(⑥の見本カードも、この定数を使う)
-    static let dailyNotificationBody = "9:00 になりました。今日を撮れます。"
+    static let dailyNotificationBody = String(localized: "9:00になりました。今日を撮れます。")
 
-    static let appleSignInFailed = "Appleでのサインインができませんでした。もう一度ためしてください。"
+    static let appleSignInFailed = String(localized: "Appleでのサインインができませんでした。もう一度ためしてください。")
 }
 
 // MARK: - 入力ルール
 
 enum OnboardingRules {
-    static let nameMaxLength = 12
+    static let nameMaxLength = 20   // v144:1〜20文字
     static let tagMaxLength = 12
     static let maxSelfTags = 3
 
@@ -203,27 +218,6 @@ enum OnboardingRules {
 
 // MARK: - 調整用の数値
 
-enum OnboardingTuning {
-    /// ボタンの触覚(くっきり軽く1回)
-    static let buttonHaptic: (intensity: Float, sharpness: Float) = (0.7, 0.8)
-    /// ⑤の長押し:だんだん強く(強さ0.15→0.85、鋭さ0.2→0.55)→ 満ちたら強く1回(1.0 / 0.9)
-    static let photoHoldIntensity: ClosedRange<Float> = 0.15...0.85
-    static let photoHoldSharpness: ClosedRange<Float> = 0.2...0.55
-    static let photoCaptureHaptic: (intensity: Float, sharpness: Float) = (1.0, 0.9)
-    /// ようこその吸い込み:連続でだんだん強く
-    static let welcomeRamp: (from: Float, to: Float, sharpFrom: Float, sharpTo: Float) = (0.15, 0.8, 0.2, 0.6)
-    /// ボタン(=パシャ)の触覚。ボタンとシャッターで2回鳴らさない。
-    static let shutterHaptic: (intensity: Float, sharpness: Float) = (0.7, 0.8)
-    static let tagHaptic: (intensity: Float, sharpness: Float) = (0.5, 0.6)
-    static let openingSettleHaptic: (intensity: Float, sharpness: Float) = (0.5, 0.6)
-    static let finishHaptic: (intensity: Float, sharpness: Float) = (1.0, 1.0)
-    static let finishTail: (intensity: Float, duration: TimeInterval) = (0.4, 0.3)
-    /// パシャの瞬間にシャッター音を鳴らすか(今は鳴らさない。将来、設定で選べるようにする)。
-    static let playsShutterSound = false
-    /// メールのリンクを再送できるまでの秒数
-    static let emailResendInterval = 30
-}
-
 // MARK: - 保存キー
 
 extension Notification.Name {
@@ -245,15 +239,15 @@ enum DailyOpenNotification {
     static let hour = DailyExposureRules.openingHour
     static let identifier = "later.daily.open"
 
-    /// 毎朝9:00のお知らせが登録されているか(設定のトグル)
+    /// 毎朝9:00のお知らせがオンか(設定のトグル)。段階7:1日ずつの予約なので、予約の有無ではなくスイッチと許可で見る
     static func isScheduled() async -> Bool {
-        let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
-        return requests.contains { $0.identifier == identifier }
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        return (s.authorizationStatus == .authorized || s.authorizationStatus == .provisional) && NotifPrefsStore.load().opened
     }
 
-    /// 毎朝9:00のお知らせを解除する
+    /// 毎朝9:00のお知らせを解除する(1日ずつの予約と、前の版のくり返しの予約)
     static func cancel() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        Task { await NotifScheduleV170.remove(prefixes: [NotifScheduleV170.morningPrefix], plain: [identifier]) }
     }
 
     /// 許可のダイアログの結果。許可 / 拒否 / エラー / 時間切れ(どれでも「ようこそ」へ進む)
@@ -294,29 +288,14 @@ enum DailyOpenNotification {
         }
     }
 
-    /// 毎日9:00のローカル通知を登録する(許可されているときだけ)。「ようこそ」の演出とは独立に、待たずに呼ぶ。
+    /// 9:00のローカル通知を登録する(許可されているときだけ)。「ようこそ」の演出とは独立に、待たずに呼ぶ。
+    /// 段階7(F-F-01):毎日くり返す1つの予約をやめ、きのう撮った日だけ1日ずつ予約する(NotifScheduleV170)
     @discardableResult
     static func schedule() async -> Bool {
-        let center = UNUserNotificationCenter.current()
-        let settings = await center.notificationSettings()
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return false }
-
-        let content = UNMutableNotificationContent()
-        content.body = OnboardingCopy.dailyNotificationBody
-        content.sound = .default
-        var components = DateComponents()
-        components.hour = hour
-        components.minute = 0
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        do {
-            try await center.add(request)
-            return true
-        } catch {
-            print("[DailyOpenNotification] 登録に失敗: \(error)")
-            return false
-        }
+        await NotifScheduleV170.refresh()
+        return true
     }
 }
 
@@ -383,5 +362,5 @@ enum ProfilePhotoDevelopment {
 /// 「自分を表すタグ」の候補の一覧。今は固定。あとでサーバーなどから差し替えられるよう、ここに分けておく。
 /// (撮影時のハッシュタグとは別物)
 enum SelfTagCatalog {
-    static let candidates = ["朝型", "夜型", "散歩", "コーヒー", "音楽", "本", "猫", "ひとり時間", "空", "映画", "料理", "運動"]
+    static let candidates = [String(localized: "朝型"), String(localized: "夜型"), String(localized: "散歩"), String(localized: "コーヒー"), String(localized: "音楽"), String(localized: "本"), String(localized: "猫"), String(localized: "ひとり時間"), String(localized: "空"), String(localized: "映画"), String(localized: "料理"), String(localized: "運動")]
 }
