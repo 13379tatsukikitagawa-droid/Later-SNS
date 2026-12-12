@@ -56,7 +56,7 @@ struct Stage22CleanupTests {
 
     @Test("名前の 出た 所(QR を 読む 画面の 点 ・ 絞りの アイコン)は 部品を 通る")
     func namedSitesUseComponents() {
-        guard let scan = Self.source("Today/FriendQRScanView.swift"), let aperture = Self.source("Camera/Views/ApertureLogoView.swift") else { return }
+        guard let scan = Self.source("Today/QRScanPartsS107.swift"), let aperture = Self.source("Camera/Views/ApertureLogoView.swift") else { return }
         #expect(scan.contains(".loopWhileVisible(.easeInOut(duration: 0.9), value: $on)"))
         #expect(aperture.contains(".loopWhileVisible(.easeInOut(duration: 2.6), value: $isPulsing, active: isAnimated)"))
     }

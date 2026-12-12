@@ -91,8 +91,7 @@ struct Stage66ScanTests {
         guard let s = Stage66Source.code("Today/FriendQRScanView.swift") else { return }
         #expect(!s.contains("Typo.ui(700, 11)") && !s.contains("Typo.ui(500, 12)"))
         #expect(s.contains("LTColor.ink2OnPhoto"))
-        #expect(s.contains("HStack { LTCloseButton(style: .glass) { dismiss() }; Spacer() }"))
-        #expect(s.contains("PrimaryButton(title: String(localized: \"設定をひらく\"))"))
+        #expect(s.contains("QRScanDeniedS107(message:"))                          // S107:とじる(LTCloseButton)と 設定を ひらく は 共通の 案内の かたまり
         #expect(!s.contains("func bigButton("))                                  // 使って いない 部品は 消した
     }
 }

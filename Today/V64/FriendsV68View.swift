@@ -453,16 +453,16 @@ struct FriendsV68View: View {
                         .transition(.opacity)
                 }
             case .notFound:
-                LTEmpty(text: FriendSearchV170.notFoundText) {
-                    PrimaryButton(title: LTCopy.s57FriendsSendLink, systemImage: "square.and.arrow.up") { shareMyLink() }.disabled(linkBusy)
-                }
-                .padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
+                // S107:案内の かたまり(題 + 説明 + 灰の カプセル［リンクを送る］)
+                HintStateS107(symbol: "person.fill.questionmark", sentence: FriendSearchV170.notFoundText,
+                              buttonTitle: LTCopy.s57FriendsSendLink, buttonSymbol: "square.and.arrow.up", action: { shareMyLink() }, buttonID: "friends.search.sendlink")
+                    .disabled(linkBusy).padding(.top, 8)
             case .mine:
-                LTEmpty(text: FriendSearchV170.mineTitle).padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
+                HintStateS107(symbol: "person.crop.circle.fill", title: FriendSearchV170.mineTitle).padding(.top, 8)
             case .failed:
                 LTErrorRow(title: FriendSearchV170.failedTitle) { submitSearch() }.padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
             case .notID:
-                LTEmpty(text: FriendSearchV170.notIDTitle).padding(.horizontal, LTSpacing.gutter).padding(.top, 24)
+                HintStateS107(symbol: "at", sentence: FriendSearchV170.notIDTitle).padding(.top, 8)
             }
         }.animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: hits.map(\.id))
     }

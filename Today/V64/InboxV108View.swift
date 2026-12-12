@@ -225,7 +225,7 @@ struct InboxV108View: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: InboxRulesS82.rowGap) {
                     if friendRows.isEmpty {
-                        LTEmpty(text: LTCopy.friendRequestsEmpty, systemImage: "person.2").padding(.top, 24)
+                        HintStateS107(symbol: "person.2.fill", sentence: LTCopy.friendRequestsEmpty).padding(.top, 24)      // S107
                     }
                     ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity) }
                 }
@@ -429,12 +429,10 @@ struct InboxV108View: View {
         }
     }
 
-    /// 段階57:空は 共通の 部品(点線の 枠 + 1行)。ここに 来る 物を 1行で
+    /// S107:空は 案内の かたまり(印 + 題 + ここに 来る 物の 説明)
     private var empty: some View {
-        LTEmpty(text: InboxRulesV136.emptyTitle, systemImage: "bell") {
-            Text(InboxRulesV136.comingLines.joined(separator: LTCopy.s54Sep)).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
-        }
-        .padding(.top, 24)
+        HintStateS107(symbol: "bell.fill", title: InboxRulesV136.emptyTitle, message: InboxRulesV136.comingLines.joined(separator: LTCopy.s54Sep))
+            .padding(.top, 24)
     }
 
     private func openProfile(of r: Row) {

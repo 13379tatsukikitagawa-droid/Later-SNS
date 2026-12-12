@@ -231,6 +231,11 @@ final class CapturePlaceProvider: NSObject, ObservableObject, CLLocationManagerD
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+
+    #if DEBUG
+    /// S107:場所の シートの 見本どり だけ
+    func debugSet(city: String?, area: String?, access: PlaceAccessS64) { cityName = city; areaName = area; self.access = access }
+    #endif
 }
 
 /// 段階64:位置の 許可(場所の シートの ボタンを 出し分ける)

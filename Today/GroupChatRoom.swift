@@ -138,7 +138,7 @@ struct GroupChatRoomView: View {
                             membersRow.padding(.top, 6)
                             yesterdayCard.padding(.top, 14)
                             if items.isEmpty {
-                                LTEmpty(text: LTCopy.s61ChatEmpty, systemImage: "bubble.left.and.bubble.right").padding(.top, 24)
+                                HintStateS107(symbol: "bubble.left.and.bubble.right.fill", sentence: LTCopy.s61ChatEmpty).padding(.top, 24)      // S107
                                     .accessibilityIdentifier("chat.empty")
                             }
                             messageList.padding(.top, 6)

@@ -12,7 +12,6 @@ Camera/Views/CaptureKit.swift	6
 Camera/Views/ChekiPhotoFrame.swift	3
 Camera/Views/ExposureCameraView.swift	9
 Camera/Views/MusicSheet.swift	6
-Camera/Views/PlaceSheetV143.swift	2
 Camera/Views/TagScreen.swift	12
 Camera/Views/TagScreenV134.swift	2
 DesignSystem/LTComponents.swift	1

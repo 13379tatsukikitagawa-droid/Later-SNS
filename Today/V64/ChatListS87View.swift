@@ -171,18 +171,12 @@ struct ChatListS87View: View {
         return injectedChats?.first(where: { $0.uid == uid })?.from == "them"
     }
 
-    /// 0人:1行 + ライムの［友だちをさがす］1つ
+    /// 0人:S107 の 案内の かたまり(印 + 題 + 説明 + 灰の カプセル［友だちをさがす］)
     private var empty: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "bubble.left.and.bubble.right").font(LTFont.fixed(34, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
-            Text(LTCopy.s87ChatEmptyTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink)
-            Text(LTCopy.s87ChatEmptyBody).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
-            PrimaryButton(title: LTCopy.s87ChatEmptyFind, systemImage: "magnifyingglass") {
-                dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onFindFriends() }
-            }
-            .padding(.top, 8).accessibilityIdentifier("chats.find")
-        }
-        .frame(maxWidth: .infinity).padding(.top, 80).padding(.horizontal, 24)
+        HintStateS107(symbol: "bubble.left.and.bubble.right.fill", title: LTCopy.s87ChatEmptyTitle, message: LTCopy.s87ChatEmptyBody,
+                      buttonTitle: LTCopy.s87ChatEmptyFind, buttonSymbol: "magnifyingglass",
+                      action: { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onFindFriends() } }, buttonID: "chats.find")
+            .padding(.top, 60)
     }
 
     // MARK: 動き

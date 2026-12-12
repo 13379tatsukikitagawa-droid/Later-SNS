@@ -13,7 +13,6 @@ Camera/Views/ChekiPhotoFrame.swift	4
 Camera/Views/ExposureCameraView.swift	8
 Camera/Views/IMESafeTagField.swift	2
 Camera/Views/MusicSheet.swift	10
-Camera/Views/PlaceSheetV143.swift	2
 Camera/Views/TagScreen.swift	14
 DesignSystem/LTComponents.swift	1
 DesignSystem/LTHold.swift	4

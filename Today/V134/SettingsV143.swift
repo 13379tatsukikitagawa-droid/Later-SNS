@@ -159,7 +159,7 @@ struct SettingsV143Sheet: View {
         .sheet(isPresented: $showsWidgets) { WidgetGuideV96Sheet(firstTime: false) { showsWidgets = false } }
         .sheet(isPresented: $showsPlace) {
             PlaceSheetV143(provider: placeProvider) { showsPlace = false }
-                .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)   // F-Z-19:場所の 一覧は 画面の 高さ
+                .ltSheet()   // S107:中身の 高さ(v104)
         }
         .sheet(isPresented: $showsBlocked) {                       // 段階50:API モードは サーバーの 一覧(GET /v1/blocks)・ 解除は DELETE
             BlockedListS50 { showsBlocked = false }

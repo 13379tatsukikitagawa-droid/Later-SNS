@@ -139,12 +139,11 @@ struct TripChatV129View: View {
 
     // MARK: 一覧
 
-    /// 0件:点線の 枠 + 1行(下の よく使う ことばに つなぐ)
+    /// 0件:S107 の 案内の かたまり(下の よく使う ことばに つなぐ)
     private var emptyList: some View {
         VStack {
             Spacer(minLength: 0)
-            LTEmpty(text: LTCopy.s61ChatEmpty, systemImage: "bubble.left.and.bubble.right")
-                .padding(.horizontal, LTSpacing.gutter)
+            HintStateS107(symbol: "bubble.left.and.bubble.right.fill", sentence: LTCopy.s61ChatEmpty)
                 .accessibilityIdentifier("chat.empty")
             Spacer(minLength: 0)
         }

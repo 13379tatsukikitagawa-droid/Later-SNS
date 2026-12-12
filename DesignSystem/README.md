@@ -29,6 +29,7 @@
 | 空(1かたまり) | `LTEmpty(text:systemImage:) { 行動1つ }` | 灰色の2行だけの空 | `LTStates.swift` |
 | 空のコマ(点線の枠+番号の丸) | `LTEmptySlot(number:)`・`LTEmptySlot(emphasized: true) { 行動 }` | `EmptySlotFrameV171`(別名) | `LTStates.swift` |
 | 空の1行 | `LTEmptyLine(text:)` | `EmptyStateLineV171`(別名) | `LTStates.swift` |
+| 案内・空・許可がない(S107) | `HintStateS107(symbol:title:message:buttonTitle:action:)`・`HintStateS107(symbol:sentence:)` | 印(白28)+太い題(20)+灰の説明(15)+灰のカプセル1つ。枠・点線・ライムなし。一覧の空・さがして0件・カメラ/位置/連絡先の許可がない時はこれ | `HintStateS107.swift` |
 | ガラス | `.ltGlass(in: Capsule(), interactive: true)` | `.lgGlass(radius:)`(前の名前。ふちの光が傾きで動く)・生の `.ultraThinMaterial`・`GlassCapsule`・`GlassRect`・`SettingsGlass` | `LGGlass.swift` |
 | 動き | `LTMotion.tap`・`.sheet`・`.card`・`.reveal`・`.list`(視差効果を減らす:`LTMotion.motion(_, reduceMotion:)`) | 生の `.spring(…)`(66通り)・`easeOut(duration:)`(40通り)・`LGMotion` | `LTTheme.swift` |
 | 共有先(LINE・メッセージ・コピー・保存・その他・QR・リンク・ストーリー・連絡先) | `ShareTarget`・`ShareTargetMark(target:size:)`・`ShareTargetButton(target:action:)`(QR の下の列)・`ShareTargetRow(target:title:note:action:)`(よぶシート・はじめての友だちの段)。緑は LINE だけ | 画面ごとの丸(生の `#06C755`・`#34C759`・角丸の LINE の四角) | `LTShareTarget.swift` |

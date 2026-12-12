@@ -1,5 +1,6 @@
 import AVFoundation
 import PhotosUI
+import SwiftData
 import SwiftUI
 import UIKit
 import Vision
@@ -32,7 +33,15 @@ final class QRScanCamera: NSObject, AVCaptureMetadataOutputObjectsDelegate {
     /// ロックしたあとは、QRを追わない
     var isPaused = false
 
+    #if DEBUG
+    /// S107:シミュレータの 見本どり だけ(カメラが ない 端末でも 読む 画面を 出す)
+    nonisolated(unsafe) static var debugForcedAccess: Access?
+    #endif
+
     func start() async {
+        #if DEBUG
+        if let forced = Self.debugForcedAccess { access = forced; return }
+        #endif
         var status = AVCaptureDevice.authorizationStatus(for: .video)
         if status == .notDetermined {
             status = await AVCaptureDevice.requestAccess(for: .video) ? .authorized : .denied
@@ -170,8 +179,9 @@ struct QRCameraPreview: UIViewRepresentable {
 
 // MARK: - QRを読む画面
 
-/// QRを読む画面(5-2 の置きかえ)。上に切りかえはなく、下のドックに 灯り / 写真から / パスワード。
-/// 読みとれたら、窓が丸になって、招待を受ける画面の円(同じ264pt)の位置へ動いてつながる。
+/// QRを読む画面(5-2 の置きかえ)。読みとれたら、窓が丸になって、招待を受ける画面の円(同じ264pt)の位置へ動いてつながる。
+/// S107:見た目は 友だちの「QRを読む」と 同じ 部品(QRScanPartsS107):上 = ✕ ・「TripのQRを読む」・ ライト /
+/// わく = ライムの 光る 角 / 下 = 状態の 1行 ・ 手がかり ・ 写真から | いまの Trip の QR(ある 時だけ)| KEY
 struct QRScanView: View {
     let haptics: ExposureHaptics
     /// はじめからパスワードのシートを出す
@@ -181,10 +191,11 @@ struct QRScanView: View {
     /// 招待を受ける画面 / エラー画面へ
     let onResolved: (Result<PreparedInvitation, GroupJoinService.Failure>) -> Void
     let onClose: () -> Void
+    /// S107:まん中の チェキ(いまの Trip)を 外から 決める(見本どり)。nil = 端末の Trip から さがす
+    var tripSlotOverride: QRTripSlotS107? = nil
 
     /// v148 S8:わく 250×250・角 32・中心は 上から 384pt
     static let windowSide: CGFloat = 250
-    static let orange = Color(hex: "FFB26E")
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -204,6 +215,11 @@ struct QRScanView: View {
     @State private var photoImage: UIImage?
     @State private var hasClipboardURL = false
     @State private var showingPhotoPickerFromDenied = false
+    /// S107:いまの Trip(下の まん中の チェキ)。開いた 時に 1回 だけ 決める(毎コマ さがさない)
+    @State private var tripSlot: QRTripSlotS107?
+    @State private var showsTripQR = false
+    @Query private var groups: [LaterGroup]
+    @Query private var profiles: [UserProfile]
 
     var body: some View {
         GeometryReader { proxy in
@@ -238,6 +254,10 @@ struct QRScanView: View {
             }
         }
         .background(Color.black)
+        .onAppear { tripSlot = tripSlotOverride ?? currentTrip.map { QRTripSlotS107(groupID: $0.id, name: $0.name, cover: V64Images.image(key: "tg\($0.id)", data: $0.iconImageData, maxPixel: 480)) } }
+        .fullScreenCover(isPresented: $showsTripQR) {
+            if let g = currentTrip { TripQRChekiHostV147(group: g, me: UserProfile.current(from: profiles), onClose: { showsTripQR = false }) }
+        }
         .task {
             await camera.start()
             if startsWithPassphrase { showingPassphrase = true }
@@ -321,19 +341,10 @@ struct QRScanView: View {
             .animation(.easeInOut(duration: 0.3), value: showingPassphrase)
             .allowsHitTesting(false)
 
-        // 角かっこ:QRに吸いつく(0.3秒)。Later のQRでなければ灰色。ロックでオレンジ
-        let target = trackedRect(window: window) ?? CGRect(x: window.x - side / 2, y: window.y - side / 2, width: side, height: side)
-        ScanBrackets(cornerRadius: 16)
-            .stroke(bracketColor(locked: tau != nil), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-            .scaleEffect(reduceMotion || tau != nil ? 1 : 0.9875 + 0.0125 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 2.6))     // さがして いる 間、角が ゆっくり 息を する(2.6秒)
-            .shadow(color: tau != nil ? Self.orange.opacity(0.8) : .clear, radius: 8)
-            .frame(width: target.width, height: target.height)
-            .position(x: target.midX, y: target.midY)
-            .animation(.easeInOut(duration: 0.3), value: target)
+        // S107:わくは 友だちの 読む 画面と 同じ ライムの 光る 角(QRScanLensS107)。ロックで 消えて 丸へ
+        QRScanLensS107(side: side)
+            .position(window)
             .opacity(1 - m.bracketsOut)
-            .allowsHitTesting(false)
-            .accessibilityElement()
-            .accessibilityLabel("QRコードの読みとり範囲")
 
         // ロックのあと:まわりが黒に近づく
         Color.black.opacity(0.96 * m.blackout).allowsHitTesting(false)
@@ -344,8 +355,8 @@ struct QRScanView: View {
                 RoundedRectangle(cornerRadius: m.cornerRadius, style: .continuous)
                     .fill(Color.black.opacity(m.fill))
                 RoundedRectangle(cornerRadius: m.cornerRadius, style: .continuous)
-                    .strokeBorder(Self.orange.opacity(m.edgeGlow), lineWidth: 2)
-                    .shadow(color: Self.orange.opacity(0.9 * m.edgeGlow), radius: 14)
+                    .strokeBorder(LTColor.lime.opacity(m.edgeGlow), lineWidth: 2)
+                    .shadow(color: LTColor.lime.opacity(0.9 * m.edgeGlow), radius: 14)
                 lockedCircle
                     .opacity(m.disc)
                     .scaleEffect(0.86 + 0.14 * m.disc)
@@ -360,7 +371,7 @@ struct QRScanView: View {
         chrome(layout: layout, m: m, now: now)
     }
 
-    /// 取得できたらグループの色・人数の丸。間に合わないときは、オレンジの丸のまま待つ
+    /// 取得できたらグループの色・人数の丸。間に合わないときは、ライムの丸のまま待つ
     @ViewBuilder
     private var lockedCircle: some View {
         if case .success(let prepared)? = prepared {
@@ -376,7 +387,7 @@ struct QRScanView: View {
             .transition(.opacity)
         } else {
             Circle()
-                .fill(RadialGradient(colors: [Self.orange, Self.orange.opacity(0.55)], center: .center, startRadius: 0, endRadius: 100))
+                .fill(RadialGradient(colors: [LTColor.lime, LTColor.lime.opacity(0.55)], center: .center, startRadius: 0, endRadius: 100))
                 .frame(width: Self.windowSide * 0.74, height: Self.windowSide * 0.74)
         }
     }
@@ -408,78 +419,51 @@ struct QRScanView: View {
     @ViewBuilder
     private func chrome(layout: Layout, m: Morph, now: Date) -> some View {
         let locked = lockStart != nil
-        // 左上の×、上中央の JOIN
-        HStack {
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(.white.opacity(0.12)).background(.ultraThinMaterial, in: Circle()))
-            }
-            .buttonStyle(.ltPlain)
-            .accessibilityLabel("閉じる")
-            Spacer()
-        }
-        .padding(.horizontal, 16)
-        .frame(width: layout.size.width)
-        .position(x: layout.size.width / 2, y: layout.safeTop + 28)
-        .opacity(1 - m.chromeOut)
-        .disabled(locked)
-
-        // 文字は「QRをわくに入れる」の 1行だけ(17pt・わくの 上 50pt)
-        Text(locked ? "みつけた" : "QRをわくに入れる")
-            .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(.white)
-            .contentTransition(.opacity)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        // 暗い場所:ライトがゆっくり光って(1.8秒)気づかせる。自動では点けない
+        let glow = camera.isDark && !camera.isTorchOn && !reduceMotion ? 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 1.8) : 0
+        QRScanTopBarS107(title: String(localized: "TripのQRを読む"), hasTorch: camera.hasTorch, torchOn: camera.isTorchOn, torchGlow: glow,
+                         onClose: onClose, onTorch: { choose(); camera.setTorch(!camera.isTorchOn) })
+            .padding(.horizontal, 16)
             .frame(width: layout.size.width)
-            .position(x: layout.size.width / 2, y: layout.windowCenter.y - Self.windowSide / 2 - 50)
-            .opacity(1 - m.headingOut)
-            .animation(.easeInOut(duration: 0.25), value: locked)
-            .accessibilityAddTraits(.isHeader)
-
-        // 窓の下:状態の一行 / お知らせのカプセル
-        statusLine(now: now)
-            .position(x: layout.size.width / 2, y: layout.windowCenter.y + Self.windowSide / 2 + 28)
-            .opacity(1 - m.chromeOut)
-
-        // ドックの上:コピーしたリンク
-        if hasClipboardURL, !locked {
-            clipboardChip
-                .position(x: layout.size.width / 2, y: layout.dockY - 34 - 32)
-                .transition(.opacity.combined(with: .offset(y: 8)))
-        }
-
-        dock(width: layout.size.width - 32, now: now)
-            .position(x: layout.size.width / 2, y: layout.size.height - 34 - 34)
+            .position(x: layout.size.width / 2, y: layout.safeTop + 28)
             .opacity(1 - m.chromeOut)
             .disabled(locked)
-    }
 
-    @ViewBuilder
-    private func statusLine(now: Date) -> some View {
-        if let notice {
-            Text(notice)
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(height: 30)
-                .background(Capsule().fill(.black.opacity(0.55)).background(.ultraThinMaterial, in: Capsule()))
-                .transition(.opacity)
-        } else {
-            EmptyView()       // v148:説明の 文は 出さない(文字は「QRをわくに入れる」の 1行だけ)
+        // 窓の下:状態の一行(読めないQRは 赤い 字)
+        Group {
+            if let notice { QRScanStatusS107(text: notice, isError: true) }
+            else { QRScanStatusS107(text: locked ? String(localized: "見つけた") : String(localized: "TripのQRをわくに")) }
         }
+        .frame(width: layout.size.width - 48)
+        .position(x: layout.size.width / 2, y: layout.windowCenter.y + Self.windowSide / 2 + 34)
+        .opacity(1 - m.headingOut)
+        .animation(.easeInOut(duration: 0.25), value: notice)
+
+        VStack(spacing: 18) {
+            Spacer()
+            // コピーしたリンク
+            if hasClipboardURL, !locked {
+                clipboardChip.transition(.opacity.combined(with: .offset(y: 8)))
+            }
+            Text(QRScanLookS107.hint).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            bottomButtons
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 40)
+        .frame(width: layout.size.width, height: layout.size.height)
+        .opacity(1 - m.chromeOut)
+        .disabled(locked)
     }
 
     private var clipboardChip: some View {
         HStack(spacing: 10) {
             Image(systemName: "link")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                .font(LTFont.fixed(13, weight: .semibold))
+                .foregroundStyle(LTColor.ink)
             Text("コピーしたリンクが、あります")
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.white)
+                .font(LTFont.ui(12.5, weight: .medium))
+                .foregroundStyle(LTColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             // システムの貼り付けボタン(中身を読むのは、押されたときだけ。許可のダイアログが出ない)
@@ -500,139 +484,87 @@ struct QRScanView: View {
         .padding(.leading, 14)
         .padding(.trailing, 6)
         .frame(height: 44)
-        .background(Capsule().fill(.white.opacity(0.1)).background(.ultraThinMaterial, in: Capsule()))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        .ltGlass(in: Capsule())
     }
 
-    private func dock(width: CGFloat, now: Date) -> some View {
-        let iconOnly = dynamicTypeSize >= .accessibility1
-        // 暗い場所:「灯り」がゆっくり光って(1.8秒)気づかせる。自動では点けない
-        let hint = camera.isDark && !camera.isTorchOn && !reduceMotion
-            ? 0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 1.8)
-            : 0
-        return HStack(spacing: 6) {
-            dockButton(icon: camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", title: String(localized: "ライト"), filled: camera.isTorchOn, glow: hint, iconOnly: iconOnly) {
-                choose()
-                camera.setTorch(!camera.isTorchOn)
-            }
-            .disabled(!camera.hasTorch)
-            .accessibilityLabel("ライト")
-            .accessibilityValue(camera.isTorchOn ? "オン" : "オフ")
-
-            PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                dockLabel(icon: "photo", title: String(localized: "写真から"), filled: false, glow: 0, iconOnly: iconOnly)
-            }
-            .simultaneousGesture(TapGesture().onEnded { choose() })
-            .accessibilityLabel("写真から")
-
-            dockButton(icon: "character.cursor.ibeam", title: String(localized: "パスワード"), filled: false, glow: 0, iconOnly: iconOnly) {
-                choose()
-                showingPassphrase = true
-            }
-            .accessibilityLabel("パスワード")
+    /// 下の 丸い ボタン:写真から | いまの Trip の QR(ある 時だけ)| KEY(v98:招待は KEY 1つ)。
+    /// Trip が ない 時は まん中を 空けずに 2つを まん中に よせる
+    @ViewBuilder
+    private var bottomButtons: some View {
+        let photo = PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+            QRScanRoundLabelS107(icon: "photo", title: String(localized: "写真から"))
         }
-        .padding(6)
-        .frame(width: width, height: 68)
-        .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Color.black.opacity(0.46)).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 34, style: .continuous)))
-        .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .simultaneousGesture(TapGesture().onEnded { choose() })
+        .accessibilityLabel("写真から")
+        let key = Button { choose(); showingPassphrase = true } label: { QRScanRoundLabelS107(icon: "number", title: "KEY") }
+            .buttonStyle(HVPress(scale: 0.92))
+            .accessibilityLabel("KEYを入れる")
+            .accessibilityIdentifier("tripscan.key")
+        if let slot = tripSlot {
+            HStack(alignment: .center) {
+                photo
+                Spacer()
+                Button { choose(); showsTripQR = true } label: {
+                    QRScanChekiS107(caption: slot.name) {
+                        ZStack(alignment: .bottomTrailing) {
+                            if let c = slot.cover { Image(uiImage: c).resizable().scaledToFill() } else { LTColor.surface3 }
+                            Image(systemName: "qrcode").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.limeInk)
+                                .frame(width: 22, height: 22).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 5, style: .continuous)).padding(4)
+                        }
+                    }
+                }
+                .buttonStyle(HVPress(scale: 0.95))
+                .disabled(slot.groupID == nil && tripSlotOverride == nil)
+                .accessibilityLabel(String(localized: "このTripのQR"))
+                .accessibilityIdentifier("tripscan.mytrip")
+                Spacer()
+                key
+            }
+            .padding(.horizontal, 24)
+        } else {
+            HStack(alignment: .center, spacing: 96) { photo; key }
+        }
     }
 
-    private func dockButton(icon: String, title: String, filled: Bool, glow: Double, iconOnly: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            dockLabel(icon: icon, title: title, filled: filled, glow: glow, iconOnly: iconOnly)
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.95, duration: 0.15))
-    }
-
-    private func dockLabel(icon: String, title: String, filled: Bool, glow: Double, iconOnly: Bool) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 15, weight: .medium))
-            if !iconOnly {
-                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-            }
-        }
-        .foregroundStyle(filled ? Color.black : Color.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(filled ? Color.white : Color.white.opacity(0.06 + 0.22 * glow)))
-        .shadow(color: .white.opacity(0.5 * glow), radius: 10)
-        .contentShape(Capsule())
+    /// 端末の Trip から「いま」の 1つ(Trip の 一覧と 同じ きまり:いま 進んで いる Trip の うち 新しい 方)
+    private var currentTrip: LaterGroup? {
+        let now = Date()
+        return groups.filter { !$0.isPersonalSpace && TripHubRules.phase(start: $0.tripStart, end: $0.tripEnd, created: $0.creationDate, now: now).phase == .live }
+            .max { ($0.tripStart ?? $0.creationDate) < ($1.tripStart ?? $1.creationDate) }
     }
 
     // MARK: カメラが使えないとき
 
+    /// S107:友だちの 読む 画面と 同じ 案内の かたまり(HintStateS107)。パスワード(KEY)か 写真からなら 入れる
     private func deniedView(layout: Layout) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(.white.opacity(0.12)))
-                }
-                .buttonStyle(.ltPlain)
-                .accessibilityLabel("閉じる")
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, layout.safeTop + 6)
-            Spacer()
-            Image(systemName: "video.slash")
-                .font(.system(size: 30, weight: .regular))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 84, height: 84)
-                .background(Circle().fill(.white.opacity(0.08)))
-                .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-                .accessibilityHidden(true)
-            Text("カメラが、つかえません。")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.top, 24)
-            Text("パスワードか、写真からなら、入れます。")
-                .font(.system(size: 13))
-                .foregroundStyle(Color(hex: "BCBBC0"))
-                .padding(.top, 8)
-            Spacer()
+        QRScanDeniedS107(message: String(localized: "パスワードか、写真からなら、入れます。"), showsSettings: camera.access == .denied, onClose: onClose) {
             VStack(spacing: 12) {
                 Button {
                     choose()
                     showingPassphrase = true
                 } label: {
                     Text("パスワードで入る")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.black)
+                        .font(LTFont.ui(16, weight: .bold))
+                        .foregroundStyle(LTColor.bg)
                         .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(Capsule().fill(.white))
+                        .background(Capsule().fill(LTColor.ink))
                 }
                 .buttonStyle(PressScaleStyle(scale: 0.97))
                 PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
                     Text("写真から読みとる")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .font(LTFont.ui(16, weight: .semibold))
+                        .foregroundStyle(LTColor.ink)
                         .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(Capsule().fill(.white.opacity(0.1)).background(.ultraThinMaterial, in: Capsule()))
+                        .background(Capsule().fill(LTColor.surface3))
                 }
                 .simultaneousGesture(TapGesture().onEnded { choose() })
-                if camera.access == .denied {
-                    Button("設定で、カメラを許可する ›") {
-                        LTHaptics.play(.tap)
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(hex: "BCBBC0"))
-                    .padding(.top, 4)
-                }
                 if let notice {
                     Text(notice)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Color(hex: "BCBBC0"))
+                        .font(LTFont.ui(12.5, weight: .medium))
+                        .foregroundStyle(LTColor.ink2)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, layout.safeBottom + 24)
         }
-        .frame(width: layout.size.width, height: layout.size.height)
-        .background(Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.7)))
     }
 
     // MARK: 動き
@@ -683,23 +615,6 @@ struct QRScanView: View {
             // +0.9秒〜:INVITATION・グループ名・「招待を、ひらいています」
             labels = seg(0.9, 1.2)
         }
-    }
-
-    private func bracketColor(locked: Bool) -> Color {
-        if locked { return Self.orange }
-        if let code = camera.code, !isLaterInvite(code) { return .white.opacity(0.34) }
-        return .white
-    }
-
-    /// QRの外形 + 24pt の余白(窓の外に映っていても追う)
-    private func trackedRect(window: CGPoint) -> CGRect? {
-        guard lockStart == nil, let rect = camera.codeRect, rect.width > 4 else { return nil }
-        return rect.insetBy(dx: -24, dy: -24)
-    }
-
-    private func isLaterInvite(_ string: String) -> Bool {
-        guard let url = URL(string: string) else { return false }
-        return InviteConfig.shareURL(from: url) != nil
     }
 
     // MARK: 読みとり・ロック
@@ -820,37 +735,5 @@ struct QRScanView: View {
     /// ドックを選ぶ:ごく軽く1回(えらぶ)
     private func choose() {
         haptics.playTransient(intensity: 0.3, sharpness: 0.5)
-    }
-}
-
-/// 角かっこ(四隅):腕30pt・角丸16pt
-struct ScanBrackets: Shape {
-    var cornerRadius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let arm: CGFloat = 44
-        let r = min(cornerRadius, arm - 2)
-        var p = Path()
-        // 左上
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY + arm))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
-        p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.minX + arm, y: rect.minY))
-        // 右上
-        p.move(to: CGPoint(x: rect.maxX - arm, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
-        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + r), control: CGPoint(x: rect.maxX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + arm))
-        // 右下
-        p.move(to: CGPoint(x: rect.maxX, y: rect.maxY - arm))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
-        p.addQuadCurve(to: CGPoint(x: rect.maxX - r, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.maxX - arm, y: rect.maxY))
-        // 左下
-        p.move(to: CGPoint(x: rect.minX + arm, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
-        p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - arm))
-        return p
     }
 }

@@ -43,8 +43,8 @@ struct FriendQRScanView: View {
                 if camera.access == .denied || camera.access == .unavailable { deniedView }
                 else {
                     QRCameraPreview(camera: camera).ignoresSafeArea()
-                    dim(g)
-                    frame.position(x: g.size.width / 2, y: 206 + side / 2)
+                    QRScanDimS107(side: side, center: CGPoint(x: g.size.width / 2, y: 206 + side / 2))      // S107:Trip の 読む 画面と 同じ 部品
+                    QRScanLensS107(side: side, locked: locked).position(x: g.size.width / 2, y: 206 + side / 2)
                     status.position(x: g.size.width / 2, y: 206 + side + 24 + 10)
                     VStack { topBar; Spacer(); bottomButtons }.padding(.horizontal, 16).padding(.top, 54).padding(.bottom, 40)
                 }
@@ -76,73 +76,28 @@ struct FriendQRScanView: View {
     // MARK: 上
 
     private var topBar: some View {
-        HStack {
-            glass("xmark") { Haptics.play(.tick); dismiss() }.accessibilityLabel("とじる")
-            Spacer()
-            Text("QRを読む").font(Typo.ui(800, 17)).foregroundStyle(.white)
-            Spacer()
-            if camera.hasTorch { glass(camera.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill", tint: camera.isTorchOn) { Haptics.play(.click); camera.setTorch(!camera.isTorchOn) }.accessibilityLabel("ライト") }
-            else { Color.clear.frame(width: 46, height: 46) }
-        }
+        QRScanTopBarS107(title: String(localized: "QRを読む"), hasTorch: camera.hasTorch, torchOn: camera.isTorchOn,
+                         onClose: { Haptics.play(.tick); dismiss() },
+                         onTorch: { Haptics.play(.click); camera.setTorch(!camera.isTorchOn) })
     }
 
-    private func glass(_ icon: String, tint: Bool = false, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { Image(systemName: icon).font(.system(size: 16, weight: .bold)).foregroundStyle(tint ? HV.ink : .white).frame(width: 46, height: 46).background(tint ? AnyShapeStyle(lime) : AnyShapeStyle(.ultraThinMaterial), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)) }.buttonStyle(HVPress(scale: 0.92))
-    }
-
-    // MARK: わく
-
-    private func dim(_ g: GeometryProxy) -> some View {
-        Color.black.opacity(0.55).ignoresSafeArea()
-            .mask { Rectangle().ignoresSafeArea().overlay { RoundedRectangle(cornerRadius: 40, style: .continuous).frame(width: side, height: side).position(x: g.size.width / 2, y: 206 + side / 2).blendMode(.destinationOut) }.compositingGroup() }
-            .allowsHitTesting(false)
-    }
-
-    private var frame: some View {
-        let inset: CGFloat = locked ? 42 : 0
-        return ZStack {
-            LensCorners().stroke(lime, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)).shadow(color: lime.opacity(0.7), radius: 8)
-                .frame(width: side - inset * 2, height: side - inset * 2)
-                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: locked)
-            if !locked {
-                HashOutlineShape().stroke(lime.opacity(0.16), lineWidth: 6).blur(radius: 1.5).frame(width: side * 0.62, height: side * 0.62)
-                PausableTimeline(minimumInterval: nil, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
-                    let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6) / 3.6
-                    let k = reduceMotion ? 0.5 : (t < 0.5 ? t * 2 : (1 - t) * 2)
-                    LinearGradient(colors: [.clear, lime.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(width: side - 36, height: 46).offset(y: (k - 0.5) * (side - 46 - 20))
-                }.frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-            } else {
-                Image(systemName: "checkmark").font(.system(size: 26, weight: .black)).foregroundStyle(HV.ink).frame(width: 64, height: 64).background(lime, in: Circle()).transition(.scale(scale: 0.4).combined(with: .opacity))
-            }
-        }.frame(width: side, height: side).animation(.spring(response: 0.4, dampingFraction: 0.6), value: locked)
-    }
+    // MARK: わく の 下
 
     private var status: some View {
-        HStack(spacing: 8) {
-            if !notLattag { PulseDot(color: lime) }
-            Text(notLattag ? "LattagのQRではありません" : (locked ? "見つけた" : "友だちのQRをわくに")).font(Typo.ui(700, 14)).foregroundStyle(notLattag ? LTColor.danger : .white)
-        }
+        QRScanStatusS107(text: notLattag ? String(localized: "LattagのQRではありません") : (locked ? String(localized: "見つけた") : String(localized: "友だちのQRをわくに")), isError: notLattag)
     }
 
     private var bottomButtons: some View {
         VStack(spacing: 18) {
-            Text("画面でも紙でも読めます・暗い時はライト").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
+            Text(QRScanLookS107.hint).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
             HStack(alignment: .center) {
-                PhotosPicker(selection: $photoItem, matching: .images) { roundLabel("photo", String(localized: "写真から")) }
+                PhotosPicker(selection: $photoItem, matching: .images) { QRScanRoundLabelS107(icon: "photo", title: String(localized: "写真から")) }
                 Spacer()
                 Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分のQR")
                 Spacer()
-                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show(String(localized: "Friendsのさがすで@IDを入れてください")) } } label: { roundLabel("at", "@ID") }.buttonStyle(HVPress(scale: 0.92))
+                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show(String(localized: "Friendsのさがすで@IDを入れてください")) } } label: { QRScanRoundLabelS107(icon: "at", title: "@ID") }.buttonStyle(HVPress(scale: 0.92))
             }
             .padding(.horizontal, 24)
-        }
-    }
-
-    private func roundLabel(_ icon: String, _ t: String) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon).font(LTFont.fixed(20, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56)
-                .background(.ultraThinMaterial, in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
-            Text(t).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2OnPhoto)                         // 段階66:11pt → 12pt
         }
     }
 
@@ -153,28 +108,12 @@ struct FriendQRScanView: View {
         // F-F-11:自分の 招待リンク(/i/<コード>)。API モードで まだ 作れて いない 間は 出さない(前の /u/ は 作らない)
         let text = myInviteLink?.absoluteString ?? (SocialBackend.isAPI ? nil : FriendRules.shareLink(recordName: rn).absoluteString)
         let m = text.flatMap { QRMatrix.make($0) }
-        return VStack(spacing: 4) {
-            Group { if let m { StyledQRView(matrix: m, side: 64) } else { Color.clear } }.frame(width: 64, height: 64)
-            Text("自分のQR").font(Typo.ui(800, 9.5)).foregroundStyle(Color(hex: "1A1A1C"))
-        }
-        .padding(10).frame(width: 84, height: 96)
-        .background(Color(hex: "F4F1EA"), in: RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-        .rotationEffect(.degrees(-4))
+        return QRScanChekiS107(caption: String(localized: "自分のQR")) { if let m { StyledQRView(matrix: m, side: 64) } else { Color.clear } }
     }
 
+    /// S107:案内の かたまり(HintStateS107)+ 設定を ひらく。とじるは 部品(読み上げの 名前つき)
     private var deniedView: some View {
-        VStack(spacing: 16) {
-            // 段階66:とじるは 部品(読み上げの 名前つき)・ 字は 入口と トークン ・ 主ボタンは PrimaryButton
-            HStack { LTCloseButton(style: .glass) { dismiss() }; Spacer() }.padding(.horizontal, 12).padding(.top, 54)
-            Spacer()
-            Image(systemName: "video.slash").font(LTFont.fixed(30, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
-            Text("カメラがつかえません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
-            Text("友だちのQRを読むには、カメラの許可がいります").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).padding(.horizontal, 30)
-            PrimaryButton(title: String(localized: "設定をひらく")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
-                .padding(.horizontal, 40).padding(.top, 8)
-            Spacer()
-        }
+        QRScanDeniedS107(message: String(localized: "友だちのQRを読むには、カメラの許可がいります"), onClose: { dismiss() }) { EmptyView() }
     }
 
     // MARK: 見つけた → カード
@@ -278,31 +217,5 @@ struct FriendQRScanView: View {
             } else { await MainActor.run { notLattag = true; Haptics.play(.warn); DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { notLattag = false } } }
             await MainActor.run { photoItem = nil }
         }
-    }
-}
-
-/// レンズの 角(4すみ ・ 長さ 56)
-private struct LensCorners: Shape {
-    func path(in r: CGRect) -> Path {
-        let l: CGFloat = 56, c: CGFloat = 28
-        var p = Path()
-        for (sx, sy) in [(CGFloat(0), CGFloat(0)), (1, 0), (0, 1), (1, 1)] {
-            let x = r.minX + sx * r.width, y = r.minY + sy * r.height
-            let dx: CGFloat = sx == 0 ? 1 : -1, dy: CGFloat = sy == 0 ? 1 : -1
-            p.move(to: CGPoint(x: x + dx * l, y: y))
-            p.addLine(to: CGPoint(x: x + dx * c, y: y))
-            p.addQuadCurve(to: CGPoint(x: x, y: y + dy * c), control: CGPoint(x: x, y: y))
-            p.addLine(to: CGPoint(x: x, y: y + dy * l))
-        }
-        return p
-    }
-}
-
-private struct PulseDot: View {
-    let color: Color
-    @State private var on = false
-    var body: some View {
-        Circle().fill(color).frame(width: 8, height: 8).scaleEffect(on ? 1 : 0.7).opacity(on ? 1 : 0.5)
-            .loopWhileVisible(.easeInOut(duration: 0.9), value: $on)        // 段階22(F-Z-22):裏 ・ 画面の 外 ・ 視差効果を 減らす で 止める
     }
 }

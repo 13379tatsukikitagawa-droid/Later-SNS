@@ -46,6 +46,9 @@ final class ContactInviteV144: ObservableObject {
 
     /// すでに 読める 状態 なら 説明を とばして 一覧へ(説明は 毎回 見せなくて よい)
     func start() async {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "debugContactsDenied") { state = .denied; return }    // S107:見本どり だけ
+        #endif
         switch CNContactStore.authorizationStatus(for: .contacts) {
         case .denied, .restricted: state = .denied
         case .authorized, .limited: await load()
@@ -258,14 +261,15 @@ struct ContactInviteV144View: View {
 
     private var denied: some View {
         VStack(spacing: 14) {
-            Image(systemName: "person.crop.circle.badge.xmark").font(.system(size: 48)).foregroundStyle(LTColor.ink2).padding(.top, 50)
-            Text("連絡先が、ひらけません").font(LTFont.ui(24, weight: .heavy)).foregroundStyle(.white)
-            Text("ID・QR・リンクでも、友だちを追加できます。").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            // S107:案内の かたまり(設定を ひらく は 灰の カプセル)。ほかの 道(ID ・ QR)は その 下に
+            HintStateS107(symbol: "person.crop.circle.badge.xmark", title: String(localized: "連絡先が、ひらけません"), message: String(localized: "ID・QR・リンクでも、友だちを追加できます。"),
+                          buttonTitle: String(localized: "設定をひらく"), buttonSymbol: "gearshape.fill",
+                          action: { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } })
+                .padding(.top, 30)
             VStack(spacing: 10) {
                 if let onSearchID { deniedButton("magnifyingglass", String(localized: "IDでさがす")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
                 if let onShowQR { deniedButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
-                deniedButton("gearshape", String(localized: "設定をひらく")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
-            }.padding(.top, 14)
+            }
             Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
