@@ -95,8 +95,8 @@ struct S110SourceTests {
         #expect(!zero.contains("minHeight: available") && !zero.contains("Spacer(minLength") && !zero.contains("ZeroSuggestRowV178"))
         #expect(zero.contains(".task(id: onScreen) { await playIntro() }"))
         #expect(zero.contains("ZeroEnvelopeV172(state: state, myName: myName, now: now, k: m.k, intro: true"))
-        // 押した 時の 動きは 前の まま(よぶ シート / お知らせ)
-        #expect(zero.contains("Button { state.inbox ? onInbox() : onInvite() }"))
+        // 押した 時の 行き先は 前の まま(よぶ シート / お知らせ)。S112:封筒が 飛んで いく 間に ひらく
+        #expect(zero.contains("Button { sendTapped() }") && zero.contains("let open = { state.inbox ? onInbox() : onInvite() }"))
         #expect(home.contains("onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() }"))
         #expect(home.contains("onShareLink: { actions.shareLink() }, onSearch: { actions.searchByID() }"))
         #expect(home.contains("onRequest: requestSuggested"))

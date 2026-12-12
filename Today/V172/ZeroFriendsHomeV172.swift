@@ -119,24 +119,35 @@ enum ZeroEnvelopeMotionV172 {
     /// 押した 時:封筒は 2 しずみ、封蝋は 2 持ち上がる。遠い 影は うすく なる(紙が 机に 近づく ・ 不透明度 だけ)
     static let sink: CGFloat = 2, sealLift: CGFloat = 2
     static let shadowRest: Double = 0.55, shadowPressed: Double = 0.3
+    /// S112:押して いる 間 紙が 少し 縮む(下の ふちを 支点に ・ 指で 押さえた 感じ)。近い 影は 濃く なる
+    static let pressScale: CGFloat = 0.975
+    /// S112:切手の 右上の 角が 浮く 角度(動かさない)
+    static let stampLift: Double = 9
+    static let contactRest: Double = 0.45, contactPressed: Double = 0.7
+    /// 押す = はやく しずむ ・ はなす = ばねで もどる(LTMotion.tap)
     static func press(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .easeOut(duration: 0.12) }
+    static func release(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : LTMotion.tap }
 }
 
 /// S110:はじめて 画面に 入った 時の 1回 だけの 登場(起動 1回に 1度 ・ くり返さない ・ 画面の 外では 始めない)。
 /// 動かすのは 位置 ・ 傾き ・ 大きさ ・ 不透明度 だけ(ぼかしの 半径は 変えない)。視差効果を減らす では 出さない(はじめから 置いた 形)
+/// S112:段を 重ねて 1つの 流れに:紙が 置かれる(0.8秒)途中で 切手が 貼られ → 封蝋が 回りながら 押され → 消印 → 光
 enum ZeroEnvelopeIntroS110 {
-    enum Stage: Int, Comparable {
-        case hidden, settled, sealed, stamped, done
+    enum Stage: Int, Comparable, CaseIterable {
+        case hidden, settled, stuck, sealed, stamped, done
         static func < (a: Stage, b: Stage) -> Bool { a.rawValue < b.rawValue }
     }
-    /// 始まりから の 時間(秒):紙が 置かれる → 封蝋 → 消印 → 光
-    static let sealAt: Double = 0.42, stampAt: Double = 0.66, sheenAt: Double = 0.9
-    static let settle = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.7)
+    /// 始まりから の 時間(秒):紙が 置かれる → 切手 → 封蝋 → 消印 → 光(前の 段が おわる 前に 次が 始まる)
+    static let stickAt: Double = 0.3, sealAt: Double = 0.5, stampAt: Double = 0.76, sheenAt: Double = 0.9
+    static let settleDuration: Double = 0.8
+    static let settle = Animation.timingCurve(0.16, 1, 0.3, 1, duration: settleDuration)
+    static let stick = Animation.timingCurve(0.3, 0.9, 0.3, 1, duration: 0.34)
     static let seal = LTMotion.tap
-    static let stamp = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)
-    static let sheenDuration: Double = 1.5
+    static let stamp = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.28)
+    static let sheenDuration: Double = 1.3
     static let sheen = Animation.timingCurve(0.45, 0, 0.25, 1, duration: sheenDuration)
-    /// 振動(封蝋 = thud ・ 消印 = tick)。HAPTICS の 20種類 から
+    /// 振動(切手 = soft ・ 封蝋 = thud ・ 消印 = tick)。HAPTICS の 20種類 から
+    static let stickHaptic: Haptics.Kind = .soft
     static let sealHaptic: Haptics.Kind = .thud
     static let stampHaptic: Haptics.Kind = .tick
 
@@ -146,17 +157,38 @@ enum ZeroEnvelopeIntroS110 {
 
     // 紙(封筒 全体):少し 下 ・ もう少し 傾いた 所から 机に 置かれる
     static func paperOpacity(_ s: Stage) -> Double { s == .hidden ? 0 : 1 }
-    static func paperOffset(_ s: Stage) -> CGFloat { s == .hidden ? 28 : 0 }
-    static func paperExtraTilt(_ s: Stage) -> Double { s == .hidden ? -4 : 0 }
-    static func paperScale(_ s: Stage) -> CGFloat { s == .hidden ? 0.96 : 1 }
-    // 封蝋:上から 押される(大きい → 1)
-    static func sealScale(_ s: Stage) -> CGFloat { s < .sealed ? 1.45 : 1 }
+    static func paperOffset(_ s: Stage) -> CGFloat { s == .hidden ? 34 : 0 }
+    static func paperExtraTilt(_ s: Stage) -> Double { s == .hidden ? -6 : 0 }
+    static func paperScale(_ s: Stage) -> CGFloat { s == .hidden ? 0.94 : 1 }
+    // 切手:少し 上 ・ 傾いた 所から 貼られる(S112)
+    static func postageOpacity(_ s: Stage) -> Double { s < .stuck ? 0 : 1 }
+    static func postageLift(_ s: Stage) -> CGFloat { s < .stuck ? -12 : 0 }
+    static func postageScale(_ s: Stage) -> CGFloat { s < .stuck ? 1.18 : 1 }
+    static func postageSpin(_ s: Stage) -> Double { s < .stuck ? 14 : 0 }
+    // 封蝋:上から 回りながら 押される(大きい → 1)
+    static func sealScale(_ s: Stage) -> CGFloat { s < .sealed ? 1.6 : 1 }
     static func sealOpacity(_ s: Stage) -> Double { s < .sealed ? 0 : 1 }
+    static func sealSpin(_ s: Stage) -> Double { s < .sealed ? -24 : 0 }
     // 消印:ぽんと 押される
-    static func stampScale(_ s: Stage) -> CGFloat { s < .stamped ? 1.3 : 1 }
+    static func stampScale(_ s: Stage) -> CGFloat { s < .stamped ? 1.35 : 1 }
     static func stampOpacity(_ s: Stage) -> Double { s < .stamped ? 0 : 1 }
+    static func stampSpin(_ s: Stage) -> Double { s < .stamped ? 8 : 0 }
     /// 光の 帯の 位置(封筒の 幅の 何倍 ・ 左の 外 → 右の 外)。done で 右の 外に 抜けて 見えなく なる
     static func sheenX(_ s: Stage) -> CGFloat { s == .done ? 1.3 : -1.3 }
+
+    /// 段 → 次の 段 の 時刻(秒)と 動き と 振動(順番の テストにも 使う)
+    static let steps: [(stage: Stage, at: Double, animation: Animation, haptic: Haptics.Kind?)] = [
+        (.settled, 0, settle, nil), (.stuck, stickAt, stick, stickHaptic), (.sealed, sealAt, seal, sealHaptic),
+        (.stamped, stampAt, stamp, stampHaptic), (.done, sheenAt, sheen, nil),
+    ]
+
+    #if DEBUG
+    /// DEBUG `-debugEnvelopeStage stuck`:登場の とちゅうで 止めた 形(スクショ 用 ・ 動かさない)
+    static var debugStage: Stage? {
+        guard let raw = UserDefaults.standard.string(forKey: "debugEnvelopeStage") else { return nil }
+        return Stage.allCases.first { "\($0)" == raw }
+    }
+    #endif
 }
 
 // MARK: - 画面
@@ -242,35 +274,95 @@ struct ZeroEnvelopeV172: View {
     var onInbox: () -> Void
 
     @Environment(\.ltOnScreen) private var onScreen
+    @Environment(\.homeCoveredV169) private var covered
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage: ZeroEnvelopeIntroS110.Stage
+    /// S112:送る 動き(持ち上がる → 飛ぶ → もどる)
+    @State private var send: ZeroEnvelopeSendS112.Phase = .rest
+    /// S112:飛んだ あと 上に シートが 出た(閉じたら もどす)
+    @State private var wentUnder = false
+    /// S112:端末の 傾き(はじめて 要る 時に 作る ・ 見えて いる 間 だけ 動かす)
+    @State private var tilt: GlassTilt?
 
     init(state: ZeroFriendsStateV172.State, myName: String, now: Date, k: CGFloat = 1, intro: Bool = false, onInvite: @escaping () -> Void, onInbox: @escaping () -> Void) {
         self.state = state; self.myName = myName; self.now = now; self.k = k; self.intro = intro; self.onInvite = onInvite; self.onInbox = onInbox
         let plays = ZeroEnvelopeIntroS110.shouldPlay(intro: intro, reduceMotion: UIAccessibility.isReduceMotionEnabled, alreadyPlayed: ZeroEnvelopeIntroS110.played)
-        _stage = State(initialValue: plays ? .hidden : .done)
+        var first: ZeroEnvelopeIntroS110.Stage = plays ? .hidden : .done
+        #if DEBUG
+        if intro, let d = ZeroEnvelopeIntroS110.debugStage { first = d }
+        #endif
+        _stage = State(initialValue: first)
     }
 
     private var m: ZeroFriendsLayoutV172.Metrics { .init(k: k, heading: 0) }
     private typealias I = ZeroEnvelopeIntroS110
+    private typealias S = ZeroEnvelopeSendS112
+
+    private var tiltRuns: Bool {
+        ZeroEnvelopeTiltS112.runs(onScreen: onScreen, covered: covered, reduceMotion: reduceMotion, resting: stage == .done && send == .rest)
+    }
 
     var body: some View {
-        Button { state.inbox ? onInbox() : onInvite() } label: {
+        let lift = S.offset(send)
+        Button { sendTapped() } label: {
             ZeroEnvelopeLayerV172(inbox: state.inbox, name: myName, k: k,
-                                postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)), intro: stage)
+                                postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)), intro: stage,
+                                tilt: tiltRuns ? tilt : nil)
                 .frame(width: m.envW, height: m.envH)
                 .contentShape(Rectangle())
         }
         .buttonStyle(ZeroEnvelopePressV172())
+        .modifier(ZeroEnvelopeTiltModS112(tilt: tiltRuns ? tilt : nil))
         .padding(.top, m.room)
-        .scaleEffect(I.paperScale(stage))
-        .rotationEffect(.degrees(ZeroFriendsLayoutV172.tilt + I.paperExtraTilt(stage)))
-        .offset(y: I.paperOffset(stage))
-        .opacity(I.paperOpacity(stage))
+        .scaleEffect(I.paperScale(stage) * S.scale(send))
+        .rotationEffect(.degrees(ZeroFriendsLayoutV172.tilt + I.paperExtraTilt(stage) + S.spin(send)))
+        .offset(x: lift.width * k, y: I.paperOffset(stage) + lift.height * k)
+        .opacity(I.paperOpacity(stage) * S.opacity(send))
         .frame(maxWidth: .infinity)
         .accessibilityLabel(ZeroFriendsStateV172.cta(inbox: state.inbox))
         .accessibilityHint(ZeroFriendsStateV172.hint(inbox: state.inbox))
         .accessibilityIdentifier("zero.envelope")
         .task(id: onScreen) { await playIntro() }
+        .task(id: tiltRuns) {
+            guard tiltRuns else { tilt?.stop(); return }
+            if tilt == nil { tilt = GlassTilt() }
+            tilt?.start()
+        }
+        .onChange(of: covered) { _, isCovered in
+            if isCovered, send != .rest { wentUnder = true }
+            if !isCovered, wentUnder { wentUnder = false; comeBack() }
+        }
+        .onDisappear {
+            tilt?.stop()
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { send = .rest; wentUnder = false }
+        }
+    }
+
+    /// S112:押すと 前と 同じ 行き先(よぶ シート / お知らせ)。動ける 時は 封筒が 持ち上がって 飛んで いく 間に ひらく
+    private func sendTapped() {
+        let open = { state.inbox ? onInbox() : onInvite() }
+        guard S.flies(reduceMotion: reduceMotion) else { open(); return }
+        guard send == .rest else { return }                                   // 飛んで いる 間の 2回目は 何も しない
+        Haptics.play(S.haptic)
+        withAnimation(S.lift) { send = .lift }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(S.actionAt))
+            withAnimation(S.away) { send = .away }
+            open()
+            try? await Task.sleep(for: .seconds(S.fallback))
+            if send == .away, !wentUnder { comeBack() }                        // シートが 出なかった
+        }
+    }
+
+    /// 見えない 所(下)へ 移して から 置く(飛んで いった 所から 逆に もどって こない)
+    private func comeBack() {
+        Task { @MainActor in
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { send = .returning }
+            try? await Task.sleep(for: .milliseconds(40))
+            withAnimation(S.back) { send = .rest }
+        }
     }
 
     /// 画面に 入った 時に 1回(画面の 外では 始めない ・ とちゅうで 外れたら 置いた 形に して 終わる)
@@ -278,15 +370,12 @@ struct ZeroEnvelopeV172: View {
         guard stage == .hidden, onScreen else { return }
         I.played = true
         do {
-            withAnimation(I.settle) { stage = .settled }
-            try await Task.sleep(for: .seconds(I.sealAt))
-            withAnimation(I.seal) { stage = .sealed }
-            Haptics.play(I.sealHaptic)
-            try await Task.sleep(for: .seconds(I.stampAt - I.sealAt))
-            withAnimation(I.stamp) { stage = .stamped }
-            Haptics.play(I.stampHaptic)
-            try await Task.sleep(for: .seconds(I.sheenAt - I.stampAt))
-            withAnimation(I.sheen) { stage = .done }
+            var elapsed: Double = 0
+            for step in I.steps {
+                if step.at > elapsed { try await Task.sleep(for: .seconds(step.at - elapsed)); elapsed = step.at }
+                withAnimation(step.animation) { stage = step.stage }
+                if let h = step.haptic { Haptics.play(h) }
+            }
         } catch {
             var t = Transaction(); t.disablesAnimations = true
             withTransaction(t) { stage = .done }
@@ -294,13 +383,14 @@ struct ZeroEnvelopeV172: View {
     }
 }
 
-/// 押した 瞬間に 振動 1つ。しずむ ・ 影 ・ 封蝋の 動きは 絵の 中で 押した 状態を 読む(視差効果を減らす では 切りかえ だけ)
+/// 押した 瞬間に 振動 1つ。しずむ ・ 縮む ・ 影 ・ 封蝋の 動きは 絵の 中で 押した 状態を 読む(視差効果を減らす では 切りかえ だけ)
 struct ZeroEnvelopePressV172: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .environment(\.envelopePressedV172, configuration.isPressed)
-            .animation(ZeroEnvelopeMotionV172.press(reduceMotion: reduceMotion), value: configuration.isPressed)
+            .animation(configuration.isPressed ? ZeroEnvelopeMotionV172.press(reduceMotion: reduceMotion) : ZeroEnvelopeMotionV172.release(reduceMotion: reduceMotion),
+                       value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { _, pressed in
                 if pressed { Haptics.play(.invitePress) }
             }
@@ -318,7 +408,10 @@ struct ZeroEnvelopeLayerV172: View {
     var postmark: String = ""
     /// S110:登場の 段(封蝋 ・ 消印 ・ 光)。ふだんは done
     var intro: ZeroEnvelopeIntroS110.Stage = .done
+    /// S112:端末の 傾き(nil = 止まって いる)。読むのは 小さな つやの 絵 だけ(この 絵 全体は 描きなおさない)
+    var tilt: GlassTilt? = nil
     @Environment(\.envelopePressedV172) private var pressed
+    private typealias I = ZeroEnvelopeIntroS110
 
     /// ふたの 深さ(封蝋は この 先に のる)
     /// 段階69:0.52 → 0.48(小さな 封筒でも 封蝋が 宛名に かからない)
@@ -352,25 +445,35 @@ struct ZeroEnvelopeLayerV172: View {
             let flapH = h * Self.flapDepth
             let sink = pressed ? ZeroEnvelopeMotionV172.sink : 0
             ZStack(alignment: .topLeading) {
+                // S112:机の 上の 光の だまり(黒い 地でも 影が 見える)
+                ZeroDeskLightS112(w: w, h: h, k: k)
                 // 机に 落ちる 遠い 影(ぼかしは 決まった 半径 ・ 押すと 不透明度 だけ 下げる ・ 紙と 一緒に しずまない)
                 paperShape.fill(.black).blur(radius: 22 * k).offset(y: 18 * k).padding(.horizontal, 6 * k)
                     .opacity(pressed ? ZeroEnvelopeMotionV172.shadowPressed : ZeroEnvelopeMotionV172.shadowRest)
+                // S112:紙が 机に ふれる 所の 近い 影(押すと 濃く なる)
+                paperShape.fill(.black).blur(radius: 2.5 * k).offset(y: 2.5 * k).padding(.horizontal, 3 * k)
+                    .opacity(pressed ? ZeroEnvelopeMotionV172.contactPressed : ZeroEnvelopeMotionV172.contactRest)
                 ZStack(alignment: .topLeading) {
                     pocket.shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)                     // 近い 影(紙の 厚み)
+                    ZeroPaperGleamS112(tilt: tilt, w: w, h: h).clipShape(paperShape)                  // S112:傾けた 時の 紙の 光
                     flap.frame(height: flapH)
-                    ZeroSealV172(k: k)
-                        .scaleEffect(ZeroEnvelopeIntroS110.sealScale(intro)).opacity(ZeroEnvelopeIntroS110.sealOpacity(intro))
-                        .position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
-                    ZeroStampV172(k: k).position(x: w - 36 * k, y: 36 * k)
+                    ZeroStampV172(k: k)
+                        .scaleEffect(I.postageScale(intro)).rotationEffect(.degrees(I.postageSpin(intro)))
+                        .offset(y: I.postageLift(intro) * k).opacity(I.postageOpacity(intro))
+                        .position(x: w - 36 * k, y: 36 * k)
                     if !postmark.isEmpty {
                         // 消印:輪の まんなかが 切手の 左下に かかる(輪 + 波線 = 1つの 印)
                         ZeroPostmarkV172(date: postmark, k: k)
-                            .scaleEffect(ZeroEnvelopeIntroS110.stampScale(intro)).opacity(ZeroEnvelopeIntroS110.stampOpacity(intro))
+                            .scaleEffect(I.stampScale(intro)).rotationEffect(.degrees(I.stampSpin(intro))).opacity(I.stampOpacity(intro))
                             .position(x: w - 83 * k, y: 56 * k)
                     }
+                    ZeroSealV172(k: k, tilt: tilt)
+                        .scaleEffect(I.sealScale(intro)).rotationEffect(.degrees(I.sealSpin(intro))).opacity(I.sealOpacity(intro))
+                        .position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
                     address(w: w, h: h)
                     sheen(w: w, h: h)
                 }
+                .scaleEffect(pressed ? ZeroEnvelopeMotionV172.pressScale : 1, anchor: .bottom)
                 .offset(y: sink)
             }
         }
@@ -415,6 +518,13 @@ struct ZeroEnvelopeLayerV172: View {
             ZeroFlapShapeV172().fill(LTColor.chekiInkV169.opacity(0.26)).blur(radius: 4).offset(y: 3)
             ZeroEnvelopePaperV172(tone: .flap)
                 .overlay { LinearGradient(stops: Self.flapLight, startPoint: .top, endPoint: .bottom) }
+                .overlay {
+                    // S112:ふたの ふちに 沿った 型押しの 線(へこみ:上に 影 ・ 下に 光)
+                    ZStack {
+                        ZeroFlapEmbossS112(inset: 7 * k).stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 0.8, lineJoin: .round)).offset(y: 0.7)
+                        ZeroFlapEmbossS112(inset: 7 * k).stroke(LTColor.chekiInkV169.opacity(0.1), style: StrokeStyle(lineWidth: 0.6, lineJoin: .round))
+                    }
+                }
                 .clipShape(ZeroFlapShapeV172())
                 .overlay { ZeroFlapShapeV172().stroke(.white.opacity(0.7), lineWidth: 0.6) }
         }
@@ -471,6 +581,7 @@ struct ZeroEnvelopePaperV172: View {
     var body: some View {
         ZStack {
             LinearGradient(stops: tone == .flap ? Self.flapStops : Self.sheetStops, startPoint: .top, endPoint: .bottom)
+            Image(uiImage: ZeroEnvelopeTextureS112.laid).resizable(resizingMode: .tile)      // S112:すき目 ・ 長い 繊維
             Image(uiImage: ZeroPaperTextureV172.grain).resizable(resizingMode: .tile)
             RadialGradient(colors: [.clear, LTColor.chekiInkV169.opacity(0.08)], center: UnitPoint(x: 0.4, y: 0.12), startRadius: 90, endRadius: 360)
         }
@@ -503,12 +614,12 @@ enum ZeroPaperTextureV172 {
         }
     }
 
-    private static func render(side: CGFloat, _ draw: (CGContext, CGFloat) -> Void) -> UIImage {
+    static func render(side: CGFloat, _ draw: (CGContext, CGFloat) -> Void) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 2; f.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { draw($0.cgContext, side) }
     }
     /// ふちに かかる 物は 反対の ふちにも 描く(並べた 時に 継ぎ目が 出ない)
-    private static func wrap(_ c: CGContext, _ s: CGFloat, _ x: CGFloat, _ y: CGFloat, _ body: (CGFloat, CGFloat) -> Void) {
+    static func wrap(_ c: CGContext, _ s: CGFloat, _ x: CGFloat, _ y: CGFloat, _ body: (CGFloat, CGFloat) -> Void) {
         for dx in [-s, 0, s] { for dy in [-s, 0, s] { body(x + dx, y + dy) } }
     }
 }
@@ -545,7 +656,8 @@ struct ZeroPostmarkV172: View {
             .frame(width: d, height: d)
         }
         .mask { LinearGradient(colors: [.black, .black.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing) }
-        .opacity(0.6)
+        .mask { Image(uiImage: ZeroEnvelopeTextureS112.inkWear).resizable(resizingMode: .tile) }       // S112:インクの かすれ(1回 だけ 描いた 絵)
+        .opacity(0.62)
         .blendMode(.multiply)
         .rotationEffect(.degrees(-9))
         .allowsHitTesting(false)
@@ -640,72 +752,75 @@ struct ZeroPocketSidesV172: Shape {
     }
 }
 
-/// 封蝋(控えめな 黒):少し いびつな ふち(ろうが 流れた 形)・ 盛り上がった 外の 輪 ・ 押した 内の 輪 ・ 左上の 光 ・ 刻印 9:00(セリフ = 大きな 数字)
+/// 封蝋(控えめな 黒)。S112:ろうが 流れた いびつな ふち + 小さな しずく ・ 型の 盛り上がった 輪 ・ へこんだ 円 ・ 時計の 目盛り(9:00 = 時計)・
+/// 刻印 9:00(セリフ = 大きな 数字)・ 傾きで 動く つや(ZeroSealGleamS112 ・ ろうの 絵は 描きなおさない)
 struct ZeroSealV172: View {
     var k: CGFloat = 1
+    var tilt: GlassTilt? = nil
     var body: some View {
         let d = 48 * k
+        ZStack {
+            wax(d)
+            ZeroSealGleamS112(tilt: tilt, d: d)
+        }
+        .frame(width: d, height: d)
+        .accessibilityHidden(true)
+    }
+
+    private func wax(_ d: CGFloat) -> some View {
         ZStack {
             // ろう:外の ふちは 左上が 明るく 右下が 暗い(盛り上がり)
             ZeroWaxShapeV172().fill(RadialGradient(stops: [.init(color: LTColor.sealRimV172, location: 0), .init(color: LTColor.chekiInkV169, location: 0.55),
                                                             .init(color: LTColor.windowLoV172, location: 1)],
                                                     center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: d * 0.75))
-            ZeroWaxShapeV172().stroke(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-            // 盛り上がった ふちの 粒(印の ふち ・ ごく うすく)
-            ZeroBeadRingV172(count: 30, bead: 0.5 * k).fill(.white.opacity(0.13)).frame(width: d * 0.84, height: d * 0.84)
-            // 押した 内の 輪(へこみ:上が 暗く 下が 明るい)
+            ZeroWaxShapeV172().stroke(LinearGradient(colors: [.white.opacity(0.24), .clear, .black.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+            // 型の ふち:盛り上がった 輪(左上が 光 ・ 右下が 影)
+            Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.26), .white.opacity(0.03), .black.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.6 * k)
+                .frame(width: d * 0.8, height: d * 0.8)
+            // 押した 内の 円(へこみ:上が 暗く 下が 明るい)
             Circle().fill(LinearGradient(colors: [LTColor.windowLoV172, LTColor.chekiInkV169, LTColor.sealRimV172.opacity(0.85)], startPoint: .top, endPoint: .bottom))
-                .frame(width: d * 0.68, height: d * 0.68)
+                .frame(width: d * 0.7, height: d * 0.7)
             Circle().strokeBorder(LinearGradient(colors: [.black.opacity(0.75), .white.opacity(0.2)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                .frame(width: d * 0.68, height: d * 0.68)
+                .frame(width: d * 0.7, height: d * 0.7)
+            // 時計の 目盛り(盛り上がり:下に 影 ・ 上は 紙の 色で うすく)
+            ZeroSealTicksS112(length: 1.5 * k).stroke(.black.opacity(0.75), style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
+                .frame(width: d * 0.6, height: d * 0.6).offset(y: 0.6)
+            ZeroSealTicksS112(length: 1.5 * k).stroke(LTColor.paperMidV169.opacity(0.42), style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
+                .frame(width: d * 0.6, height: d * 0.6)
             // 左上の 光:ふちに 沿った 細い 三日月(1回 だけ 描く ・ 動かさない)
             Circle().trim(from: 0.56, to: 0.74).stroke(.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.3 * k, lineCap: .round))
-                .frame(width: d * 0.86, height: d * 0.86).blur(radius: 0.5)
+                .frame(width: d * 0.88, height: d * 0.88).blur(radius: 0.5)
             // 刻印:へこんだ 字(下に 光 ・ 上に 影)
-            Text("9:00").font(LTFont.serif(max(15, 17 * k))).foregroundStyle(LTColor.paperMidV169.opacity(0.78))
+            Text("9:00").font(LTFont.serif(max(13.5, 14.5 * k))).foregroundStyle(LTColor.paperMidV169.opacity(0.8))
                 .shadow(color: .white.opacity(0.14), radius: 0, y: 0.75)
                 .shadow(color: .black.opacity(0.9), radius: 0, y: -0.75)
         }
-        .frame(width: d, height: d)
         .shadow(color: .black.opacity(0.35), radius: 0.5, y: 0.75)
         .shadow(color: .black.opacity(0.4), radius: 3, y: 2.5)
-        .accessibilityHidden(true)
     }
 }
 
-/// ろうの 形:円に ごく 小さな うねり(決まった 形 ・ 毎コマ 計算しない)
+/// ろうの 形:円に ゆるい うねり + 左下に 流れた 小さな しずく(決まった 形 ・ 毎コマ 計算しない)
 struct ZeroWaxShapeV172: Shape {
     func path(in r: CGRect) -> Path {
         let c = CGPoint(x: r.midX, y: r.midY), base = min(r.width, r.height) / 2
         var p = Path()
-        let n = 72
+        let n = 96
         for i in 0...n {
             let t = Double(i) / Double(n) * 2 * .pi
-            let rr = base * (0.975 + 0.012 * sin(t * 5 + 0.7) + 0.008 * sin(t * 11 + 2.1))
+            let rr = base * (0.945 + 0.026 * sin(t * 3 + 0.4) + 0.018 * sin(t * 7 + 1.3) + 0.009 * sin(t * 13 + 2.2))
             let pt = CGPoint(x: c.x + rr * cos(t), y: c.y + rr * sin(t))
             if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
         }
         p.closeSubpath()
+        let a = 2.3, dr = base * 0.085, dc = base * 0.93
+        p.addEllipse(in: CGRect(x: c.x + dc * cos(a) - dr, y: c.y + dc * sin(a) - dr, width: dr * 2, height: dr * 2))
         return p
     }
 }
 
-/// 封蝋の ふちの 粒(円の 上に 小さな 丸を 等間隔 ・ 決まった 形)
-struct ZeroBeadRingV172: Shape {
-    var count: Int
-    var bead: CGFloat
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let c = CGPoint(x: r.midX, y: r.midY), rad = min(r.width, r.height) / 2 - bead
-        for i in 0..<count {
-            let t = Double(i) / Double(count) * 2 * .pi
-            p.addEllipse(in: CGRect(x: c.x + rad * cos(t) - bead, y: c.y + rad * sin(t) - bead, width: bead * 2, height: bead * 2))
-        }
-        return p
-    }
-}
-
-/// 切手(ライムは ここ だけ ・ Lattag の #):白い 紙に ミシン目の ふち ・ ライムの 図柄(上に 刷りの つや)・ 細い 内わく ・ 少し 傾ける
+/// 切手(ライムは ここ だけ ・ Lattag の #):白い 紙に ミシン目の ふち ・ ライムの 図柄(S112:放射の 彫り ・ # を かこむ 丸い 枠)・ 上に 刷りの つや ・
+/// 細い 内わく ・ 少し 傾ける。S112:右上の 角が 少し 浮く(決まった 角度 ・ 影が 少し 長い)
 struct ZeroStampV172: View {
     var k: CGFloat = 1
     var body: some View {
@@ -713,14 +828,17 @@ struct ZeroStampV172: View {
         ZStack {
             LTColor.paperTopV169
             Rectangle().fill(LTColor.lime).padding(inset)
+            ZeroStampRaysS112().stroke(LTColor.limeInk.opacity(0.1), lineWidth: 0.45).padding(inset).clipped()
+            Circle().strokeBorder(LTColor.limeInk.opacity(0.4), lineWidth: 0.6).frame(width: w * 0.6, height: w * 0.6)
             LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0), LTColor.limeInk.opacity(0.06)], startPoint: .top, endPoint: .bottom).padding(inset)
             Rectangle().strokeBorder(LTColor.limeInk.opacity(0.35), lineWidth: 0.5).padding(inset + 2.5 * k)
-            Text("#").font(LTFont.fixed(19 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+            Text("#").font(LTFont.fixed(16 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk)
         }
         .frame(width: w, height: h)
         .clipShape(ZeroPerforationV172(hole: 1.6 * k, pitch: 4.6 * k))
+        .rotation3DEffect(.degrees(ZeroEnvelopeMotionV172.stampLift), axis: (x: 1, y: 1, z: 0), anchor: .bottomLeading, perspective: 0.5)
         .shadow(color: .black.opacity(0.3), radius: 0.6, y: 0.6)
-        .shadow(color: .black.opacity(0.12), radius: 2.5, y: 1.5)
+        .shadow(color: .black.opacity(0.16), radius: 3, x: 1, y: 2.5)
         .rotationEffect(.degrees(4))
         .accessibilityHidden(true)
     }

@@ -38,6 +38,7 @@
 		0C070EC8EDB0F20FE25FE959 /* AccountDeletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DBC3939C57455DE3F1BBC4D /* AccountDeletionView.swift */; };
 		0C66AECB4FA110A1BC4AC3AF /* V172/ZeroFriendsHomeV172.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AE541B7A15E0B3413D34515 /* V172/ZeroFriendsHomeV172.swift */; };
 		2F4258B19071E4D783E5457C /* V172/ZeroSuggestCardS110.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B20C8DCA579FBDAE338FF67 /* V172/ZeroSuggestCardS110.swift */; };
+		112E0000000000000000E002 /* V172/ZeroEnvelopeS112.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112E0000000000000000E001 /* V172/ZeroEnvelopeS112.swift */; };
 		0CB5597A41C7748CA695DC8A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 07AD18FC5056259AA8291B04 /* GoogleService-Info.plist */; };
 		0F04405A3F91456831358C6B /* GroupSelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61631B2AC7C0C0680568B3A3 /* GroupSelectionStore.swift */; };
 		1054D4672E2B4B9DAEE4F2B7 /* LaterFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B487B61014CE42019517C66B /* LaterFont.swift */; };
@@ -533,6 +534,7 @@
 		453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagWidgetsMid.swift; sourceTree = "<group>"; };
 		4AE541B7A15E0B3413D34515 /* V172/ZeroFriendsHomeV172.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/ZeroFriendsHomeV172.swift; sourceTree = "<group>"; };
 		7B20C8DCA579FBDAE338FF67 /* V172/ZeroSuggestCardS110.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/ZeroSuggestCardS110.swift; sourceTree = "<group>"; };
+		112E0000000000000000E001 /* V172/ZeroEnvelopeS112.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/ZeroEnvelopeS112.swift; sourceTree = "<group>"; };
 		4D9D4396C8C8475A92B50C4C /* CachedChekiImage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CachedChekiImage.swift; sourceTree = "<group>"; };
 		4EFD2BE01B050559B5C12A7E /* DebugState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugState.swift; sourceTree = "<group>"; };
 		4F2CF92F275B089847890306 /* ExposureHaptics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExposureHaptics.swift; sourceTree = "<group>"; };
@@ -1361,6 +1363,7 @@
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				4AE541B7A15E0B3413D34515 /* V172/ZeroFriendsHomeV172.swift */,
 				7B20C8DCA579FBDAE338FF67 /* V172/ZeroSuggestCardS110.swift */,
+				112E0000000000000000E001 /* V172/ZeroEnvelopeS112.swift */,
 				CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */,
 				D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */,
 				32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */,
@@ -2096,6 +2099,7 @@
 				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
 				0C66AECB4FA110A1BC4AC3AF /* V172/ZeroFriendsHomeV172.swift in Sources */,
 				2F4258B19071E4D783E5457C /* V172/ZeroSuggestCardS110.swift in Sources */,
+				112E0000000000000000E002 /* V172/ZeroEnvelopeS112.swift in Sources */,
 				F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */,
 				BED2FDC339C674D8C734575E /* V165/PromiseRulesV170.swift in Sources */,
 				4F7CF83241CD71285152F98C /* V165/FriendActionV165.swift in Sources */,
