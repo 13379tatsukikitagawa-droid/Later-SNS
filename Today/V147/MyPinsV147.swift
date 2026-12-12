@@ -117,9 +117,11 @@ struct MyPinsSectionV147: View {
                           onUnpin: unpin)
             }
         }
-        .sheet(isPresented: $picking) {
-            PinPickerSheetV147(pinned: pins, posted: recentPosted) { pick($0) }
-                .presentationDetents([.large])                  // F-Z-19:写真の 一覧は 画面の 高さ
+        .fullScreenCover(isPresented: $picking) {
+            // 黒い 1枚の 画面(カレンダーの 思い出)。9:00 の 約束で まだ ひらいて いない 物は 鍵
+            let now = Date.now
+            PinPickerSheetV147(pinned: pins, shots: recentPosted.map { PinPickShotV147(pin: $0, open: OwnReveal.isOpen(takenAt: $0.takenAt, now: now)) },
+                               now: now, image: thumb) { pick($0) }
         }
         .onAppear {
             // 写真が 消えて 読めない ピンは、舞台から 静かに 外す
@@ -144,6 +146,12 @@ struct MyPinsSectionV147: View {
         }
     }
 
+    /// えらぶ 画面の サムネ:端末(CloudKit から 来た 物も)の 写真を 1回 だけ 縮めて 置き場に
+    private func thumb(_ id: String) async -> UIImage? {
+        guard let p = allPhotos.first(where: { $0.id.uuidString == id }), !p.imageData.isEmpty else { return nil }
+        return await LayerImageCache.photo(p.imageData, key: "pinpick-\(id)", maxPixel: PinPickerRulesV147.thumbPixel)
+    }
+
     private func pick(_ p: PinnedPhotoV147) {
         guard pins.count < 3, !pins.contains(p) else { return }
         picking = false
@@ -159,46 +167,381 @@ struct MyPinsSectionV147: View {
     }
 }
 
-/// ピンする写真をえらぶ：のせた写真だけ。ピンしている物は ✓（押せない）
+// MARK: - ピンを えらぶ(カレンダーの 思い出の 形)
+
+/// ピンを えらぶ 1枚:のせた 写真 + 9:00 の 約束で ひらいて いるか(OwnReveal)
+struct PinPickShotV147: Identifiable, Hashable {
+    let pin: PinnedPhotoV147
+    var open: Bool = true
+    var id: String { pin.id }
+}
+
+/// ピンを えらぶ 画面の きまり(テストで 見る)。
+/// 黒い 1枚の 画面 ・ 4列の 縦長の マス(3:4 ・ 角丸 16 ・ すき間 4)・ まんなかに 日の 数字 ・ 月の 見出し。
+/// 古い 月が 上 ・ いちばん 新しい 日が 下(ひらくと 下に いる)。きょうの マスは 写真なしの 鍵(9:00 の 約束)
+enum PinPickerRulesV147 {
+    static let maxPins = 3
+    static let columns = 4
+    static let gap: CGFloat = 4
+    static let tileRadius: CGFloat = 16
+    static let tileAspect: CGFloat = 3 / 4
+    /// サムネの 長い 辺(1回 だけ 縮めて キャッシュ ・ 毎コマ 作らない)
+    static let thumbPixel: CGFloat = 360
+
+    /// 日ごと(1日 1マス ・ 2枚目は 左上の 小窓)/ すべて(1枚 1マス)
+    enum Mode: String, CaseIterable, Identifiable {
+        case days, all
+        var id: String { rawValue }
+        var symbol: String { self == .days ? "rectangle.inset.topleft.filled" : "square.grid.2x2.fill" }
+        var label: String { self == .days ? String(localized: "日ごと") : String(localized: "すべて") }
+    }
+
+    struct Tile: Identifiable, Hashable {
+        let id: String
+        /// その日(9:00 で 区切る 日の はじまり)
+        let day: Date
+        /// nil = 鍵(きょう ・ まだ ひらいて いない 日)。写真は 出さない
+        let main: PinPickShotV147?
+        /// 日ごとの 時 だけ:その日の 2枚目
+        let inset: PinPickShotV147?
+        var locked: Bool { main == nil }
+    }
+
+    struct Month: Identifiable, Hashable {
+        let id: String
+        let start: Date
+        let tiles: [Tile]
+    }
+
+    /// その日の 写真が 2枚 以上 ある 日が あるか(なければ 切りかえは 出さない)
+    static func hasPairs(_ shots: [PinPickShotV147], calendar: Calendar = .current) -> Bool {
+        Dictionary(grouping: shots.filter(\.open)) { LaterDay.start(of: $0.pin.takenAt, calendar: calendar) }.values.contains { $0.count >= 2 }
+    }
+
+    static func months(_ shots: [PinPickShotV147], mode: Mode, now: Date, calendar: Calendar = .current) -> [Month] {
+        guard !shots.isEmpty else { return [] }
+        let today = LaterDay.start(of: now, calendar: calendar)
+        var byDay = Dictionary(grouping: shots) { LaterDay.start(of: $0.pin.takenAt, calendar: calendar) }
+        if byDay[today] == nil { byDay[today] = [] }
+        var tiles: [Tile] = []
+        for day in byDay.keys.sorted() {
+            let key = LaterDay.key(for: day, calendar: calendar)
+            // きょう(9:00 から 次の 9:00 まで)の 写真は ひらいて いても 鍵(プロフィールの アーカイブと 同じ)
+            let open = day >= today ? [] : (byDay[day] ?? []).filter(\.open).sorted { $0.pin.takenAt < $1.pin.takenAt }
+            if open.isEmpty { tiles.append(Tile(id: "lock-\(key)", day: day, main: nil, inset: nil)); continue }
+            switch mode {
+            case .days: tiles.append(Tile(id: "day-\(key)", day: day, main: open[0], inset: open.count > 1 ? open[1] : nil))
+            case .all: tiles += open.map { Tile(id: $0.id, day: day, main: $0, inset: nil) }
+            }
+        }
+        var months: [Month] = []
+        for t in tiles {
+            let c = calendar.dateComponents([.year, .month], from: t.day)
+            let id = String(format: "%04d-%02d", c.year ?? 0, c.month ?? 0)
+            if months.last?.id == id {
+                let m = months.removeLast()
+                months.append(Month(id: id, start: m.start, tiles: m.tiles + [t]))
+            } else {
+                months.append(Month(id: id, start: calendar.date(from: c) ?? t.day, tiles: [t]))
+            }
+        }
+        return months
+    }
+
+    /// えらべるか:ひらいて いて ・ まだ ピンして いなくて ・ あきが ある
+    static func canSelect(_ tile: Tile, pinned: Set<String>, pinnedCount: Int) -> Bool {
+        guard let m = tile.main, m.open else { return false }
+        return !pinned.contains(m.id) && pinnedCount < maxPins
+    }
+
+    static func dayNumber(_ d: Date, calendar: Calendar = .current) -> String { "\(calendar.component(.day, from: d))" }
+}
+
+/// ピンする 写真を えらぶ:黒い 1枚の 画面(カレンダーの 思い出)。マスを 押すと 少し 寄って ✓ → 下の ライムの「ピンする」で 決める。
+/// ピンして いる 物は 暗く + ピンの しるし(押せない)。きょうの マスは 鍵(押すと コツコツ)
 struct PinPickerSheetV147: View {
     let pinned: [PinnedPhotoV147]
-    let posted: [PinnedPhotoV147]
+    let shots: [PinPickShotV147]
+    var now: Date = .now
+    /// サムネ(1回 だけ 縮めた 物)
+    var image: @MainActor (String) async -> UIImage?
     var onPick: (PinnedPhotoV147) -> Void
     @Environment(\.dismiss) private var dismiss
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var mode: PinPickerRulesV147.Mode
+    @State private var selected: PinPickShotV147?
+    @Namespace private var modeNS
+
+    init(pinned: [PinnedPhotoV147], shots: [PinPickShotV147], now: Date = .now, mode: PinPickerRulesV147.Mode = .days, selectedID: String? = nil,
+         image: @escaping @MainActor (String) async -> UIImage?, onPick: @escaping (PinnedPhotoV147) -> Void) {
+        self.pinned = pinned; self.shots = shots; self.now = now; self.image = image; self.onPick = onPick
+        let start = PinPickerRulesV147.hasPairs(shots) ? mode : .days
+        _mode = State(initialValue: start)
+        let visible = Set(PinPickerRulesV147.months(shots, mode: start, now: now).flatMap { $0.tiles.compactMap { $0.main?.id } })
+        _selected = State(initialValue: shots.first { $0.id == selectedID && visible.contains($0.id) })
+    }
+
+    private var pinnedIDs: Set<String> { Set(pinned.map(\.id)) }
+    private var months: [PinPickerRulesV147.Month] { PinPickerRulesV147.months(shots, mode: mode, now: now) }
+    private var anim: Animation { LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom) {
-                Text("PIN").font(LTFont.display(52))
-                Spacer()
-                CloseGlassButtonV147 { dismiss() }
-            }
-            Label("投稿した写真から3枚まで。友だちだけに見えます", systemImage: "lock")
-                .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12).padding(.bottom, 14)
-            LazyVGrid(columns: cols, spacing: 6) {
-                ForEach(pinned + posted.filter { !pinned.contains($0) }) { p in
-                    let on = pinned.contains(p)
-                    Button { onPick(p) } label: {
-                        PinPhotoV147(photoID: p.id).aspectRatio(3 / 4, contentMode: .fill)
-                            .brightness(on ? -0.55 : 0)
-                            .overlay(alignment: .bottomLeading) { Text(PinFormatV147.day(p.takenAt)).font(LTFont.display(15)).foregroundStyle(.white).padding(8) }
-                            .overlay(alignment: .topTrailing) {
-                                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(.black).frame(width: 24, height: 24).background(.white, in: Circle()).padding(8) }
+        ScrollView {
+            let ms = months
+            if ms.isEmpty {
+                Text("投稿した写真から、えらべます").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    .frame(maxWidth: .infinity).padding(.top, 120)
+            } else {
+                VStack(alignment: .leading, spacing: 22) {          // 7日 ぶん だけ なので 遅延の 列に しない(下から ひらく 時に 空白が 出ない)
+                    ForEach(ms) { m in
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(m.start, format: .dateTime.year().month(.wide))
+                                .font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
+                                .padding(.leading, 4)
+                                .accessibilityAddTraits(.isHeader)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PinPickerRulesV147.gap), count: PinPickerRulesV147.columns),
+                                      spacing: PinPickerRulesV147.gap) {
+                                ForEach(m.tiles) { cell($0) }
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
                     }
-                    .buttonStyle(PressScaleV147(scale: 0.94))
-                    .disabled(on)
-                    .accessibilityLabel(String(localized: "\(PinFormatV147.day(p.takenAt))の写真") + (on ? String(localized: "（ピンしている）") : String(localized: "をピンする")))
+                    footnote
                 }
+                .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
             }
-            Text("ピンしている間は、7日たっても消えません").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 14)
+        }
+        .defaultScrollAnchor(.bottom)                       // いちばん 新しい 日(下)から
+        .scrollIndicators(.hidden)
+        .modifier(PinPickerBarsV147(top: header, bottom: bottomBar))
+        .background(LTColor.bg.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .presentationBackground(LTColor.bg)
+        .onChange(of: mode) { _, m in
+            // 日ごとに もどした 時、2枚目を えらんで いたら はずす(見えない 物を ピンしない)
+            if m == .days, let s = selected, !months.contains(where: { $0.tiles.contains { $0.main?.id == s.id } }) { selected = nil }
+        }
+    }
+
+    // MARK: 上:ガラスの もどる + 題
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: .glass, size: 44) { dismiss() }
+            Text("ピンする写真").font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16).padding(.top, 20)
-        .presentationBackground(LTColor.sheet)
+        .padding(.horizontal, 10).padding(.bottom, 6)
+    }
+
+    // MARK: マス
+
+    private func cell(_ t: PinPickerRulesV147.Tile) -> some View {
+        let on = t.main.map { pinnedIDs.contains($0.id) } ?? false
+        let sel = t.main != nil && t.main?.id == selected?.id
+        return Button { tap(t) } label: {
+            PinPickTileV147(tile: t, pinned: on, selected: sel, showsInset: mode == .days, reduceMotion: reduceMotion, image: image)
+        }
+        .buttonStyle(.lt(.card, haptic: nil))
+        .disabled(on)
+        .accessibilityLabel(label(t, pinned: on))
+        .accessibilityAddTraits(sel ? .isSelected : [])
+    }
+
+    private func label(_ t: PinPickerRulesV147.Tile, pinned on: Bool) -> String {
+        guard let m = t.main else { return PinFormatV147.day(t.day) + " " + PhotoDevelop.lockedNote }
+        return String(localized: "\(PinFormatV147.day(m.pin.takenAt))の写真") + (on ? String(localized: "（ピンしている）") : String(localized: "をピンする"))
+    }
+
+    private func tap(_ t: PinPickerRulesV147.Tile) {
+        guard PinPickerRulesV147.canSelect(t, pinned: pinnedIDs, pinnedCount: pinned.count), let m = t.main else {
+            LTHaptics.play(.notYet); return                 // 鍵:叱らない コツコツ
+        }
+        withAnimation(anim) { selected = selected?.id == m.id ? nil : m }
+        LTHaptics.play(.select)
+    }
+
+    // MARK: 下:切りかえ(2枚の 日が ある 時 だけ)+ ライムの「ピンする」(えらんだ 時 だけ)
+
+    private var bottomBar: some View {
+        HStack(spacing: 12) {
+            if PinPickerRulesV147.hasPairs(shots) { modeToggle }
+            Spacer(minLength: 0)
+            if selected != nil {
+                PrimaryButton(title: String(localized: "ピンする"), systemImage: "pin.fill", size: .hero) { confirm() }
+                    .fixedSize()
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .trailing).combined(with: .opacity))
+            }
+        }
+        .frame(minHeight: 62)
+        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 6)
+        .animation(anim, value: selected)
+    }
+
+    private var modeToggle: some View {
+        HStack(spacing: 2) {
+            ForEach(PinPickerRulesV147.Mode.allCases) { m in
+                Button { withAnimation(anim) { mode = m } } label: {
+                    Image(systemName: m.symbol)
+                        .font(LTFont.fixed(15, weight: .bold))
+                        .foregroundStyle(mode == m ? LTColor.bg : LTColor.ink)
+                        .frame(width: 48, height: 44)
+                        .background {
+                            if mode == m { Capsule().fill(LTColor.ink).matchedGeometryEffect(id: "mode", in: modeNS) }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.lt(.icon, haptic: .select))
+                .accessibilityLabel(m.label)
+                .accessibilityAddTraits(mode == m ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .ltGlass(in: Capsule(), interactive: true)
+    }
+
+    private var footnote: some View {
+        VStack(spacing: 4) {
+            Label("投稿した写真から3枚まで。友だちだけに見えます", systemImage: "lock")
+            Text("ピンしている間は、7日たっても消えません")
+        }
+        .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity).padding(.top, 4)
+    }
+
+    private func confirm() {
+        guard let s = selected, !pinnedIDs.contains(s.id), pinned.count < PinPickerRulesV147.maxPins else { return }
+        onPick(s.pin)                                       // 舞台に 着いた 時の カチッは 呼ぶ 側(pick)
     }
 }
 
+/// 1マス:写真(1回 縮めた サムネ)・ 左上に 2枚目の 小窓 ・ まんなかに 日の 数字(やわらかい 影)。
+/// えらぶと 写真が 少し 寄り(マスの 大きさは 変えない)、白い ふち + 白い ✓。ピン中は 暗く + ピンの しるし
+struct PinPickTileV147: View {
+    let tile: PinPickerRulesV147.Tile
+    var pinned = false
+    var selected = false
+    var showsInset = true
+    var reduceMotion = false
+    var image: @MainActor (String) async -> UIImage?
 
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: PinPickerRulesV147.tileRadius, style: .continuous) }
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(PinPickerRulesV147.tileAspect, contentMode: .fit)
+            .background {
+                if let m = tile.main {
+                    PinPickThumbV147(id: m.id, image: image)
+                        .scaleEffect(selected && !reduceMotion ? 1.08 : 1)
+                        .brightness(pinned ? -0.45 : 0)
+                } else {
+                    shape.fill(LTColor.surface2)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if showsInset, let s = tile.inset {
+                    PinPickThumbV147(id: s.id, image: image)
+                        .frame(width: 28, height: 37)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(LTColor.bg, lineWidth: 1.5))
+                        .padding(5)
+                        .brightness(pinned ? -0.45 : 0)
+                }
+            }
+            .overlay {
+                VStack(spacing: 2) {
+                    if tile.locked { Image(systemName: "lock.fill").font(LTFont.fixed(12, weight: .bold)) }
+                    Text(PinPickerRulesV147.dayNumber(tile.day)).font(LTFont.serif(32))
+                }
+                .foregroundStyle(tile.locked ? LTColor.ink2 : LTColor.ink)
+                .shadow(color: .black.opacity(tile.locked ? 0 : 0.45), radius: 6, y: 1)
+            }
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    badge("checkmark").transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                } else if pinned {
+                    badge("pin.fill")
+                }
+            }
+            .clipShape(shape)
+            .overlay { if selected { shape.strokeBorder(LTColor.ink, lineWidth: 3) } }
+            .contentShape(shape)
+    }
+
+    private func badge(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(LTColor.bg)
+            .frame(width: 22, height: 22).background(LTColor.ink, in: Circle())
+            .padding(6)
+    }
+}
+
+/// サムネ:置き場(LayerImageCache)で 1回 だけ 縮める。来るまでは 色の 気配
+struct PinPickThumbV147: View {
+    let id: String
+    var image: @MainActor (String) async -> UIImage?
+    @State private var ui: UIImage?
+    var body: some View {
+        Rectangle().fill(AvatarHueV147.of(id).gradient)
+            .overlay { if let ui { Image(uiImage: ui).resizable().scaledToFill() } }
+            .clipped()
+            .task(id: id) { if ui == nil { ui = await image(id) } }
+    }
+}
+
+/// 上の バー ・ 下の バー:iOS 26 は システムの やわらかい ふち(safeAreaBar + scrollEdgeEffect ・ 自作の ぼかしなし)、
+/// それより 前は 動かない 黒の グラデ 1枚(毎コマ ぼかさない)
+private struct PinPickerBarsV147<Top: View, Bottom: View>: ViewModifier {
+    let top: Top
+    let bottom: Bottom
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .safeAreaBar(edge: .top, spacing: 0) { top }
+                .safeAreaBar(edge: .bottom, spacing: 0) { bottom }
+                .scrollEdgeEffectStyle(.soft, for: .all)
+        } else {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    top.background(LinearGradient(colors: [LTColor.bg, LTColor.bg.opacity(0)], startPoint: .center, endPoint: .bottom).padding(.bottom, -20).ignoresSafeArea(edges: .top))
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    bottom.background(LinearGradient(colors: [LTColor.bg.opacity(0), LTColor.bg], startPoint: .top, endPoint: .center).padding(.top, -20).ignoresSafeArea(edges: .bottom))
+                }
+        }
+    }
+}
+
+#if DEBUG
+/// DEBUG:ピンを えらぶ 画面の 確認用(`-debugRoute pinpicker`)。見本の 写真(顔の 写らない 景色)。
+/// `-debugPickSpan 7`(何日 さかのぼるか ・ 本物は 7日)・ `-debugPickMode all` ・ `-debugPickSel 1`(えらんだ 状態)・ `-debugPickEmpty YES`
+enum PinPickerDebugV147 {
+    @MainActor static func view() -> some View {
+        let d = UserDefaults.standard, cal = Calendar.current, now = Date()
+        let span = d.object(forKey: "debugPickSpan") == nil ? 7 : max(1, d.integer(forKey: "debugPickSpan"))
+        let perDay = [2, 1, 3, 1, 0, 2, 1]                  // きのう から:2枚(1枚は まだ)・ 1 ・ 3 ・ 1 ・ なし ・ 2 ・ 1
+        let today = LaterDay.start(of: now, calendar: cal)
+        let keys = ["a", "b", "c", "e", "f"]
+        var shots: [PinPickShotV147] = [], art: [String: String] = [:]
+        if !d.bool(forKey: "debugPickEmpty") {
+            for i in 0..<span {
+                let day = cal.date(byAdding: .day, value: -(i + 1), to: today) ?? today
+                for k in 0..<perDay[i % perDay.count] {
+                    let id = "dbg-pick-\(i)-\(k)"
+                    art[id] = keys[(i * 2 + k) % keys.count]
+                    shots.append(PinPickShotV147(pin: PinnedPhotoV147(id: id, takenAt: day.addingTimeInterval(Double(3 + k * 3) * 3600), waited: 50_000, tags: []), open: !(i == 0 && k == 1)))
+                }
+            }
+        }
+        let pinned = shots.count > 3 ? [shots[3].pin] : []
+        let sel = d.object(forKey: "debugPickSel") == nil ? nil : shots.filter { $0.open && !pinned.contains($0.pin) }[safe: d.integer(forKey: "debugPickSel")]?.id
+        return PinPickerSheetV147(pinned: pinned, shots: shots, now: now, mode: d.string(forKey: "debugPickMode") == "all" ? .all : .days, selectedID: sel,
+                                  image: { id in
+                                      guard let k = art[id], let full = UIImage(named: "SampleScene_\(k)") else { return nil }
+                                      return await full.byPreparingThumbnail(ofSize: CGSize(width: 270, height: 360))
+                                  }, onPick: { _ in })
+    }
+}
+#endif
