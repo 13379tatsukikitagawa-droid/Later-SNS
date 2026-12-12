@@ -595,6 +595,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_onb.link": "リンクを送る",
         "s59_onb.ntHeading": "9:00に、しらせる。",
         "s59_onb.lockSample": "9:00のロック画面の見本。{body}",
+        "s113_onb.tagTitle": "Tags",
+        "s113_onb.frTitle": "Friends",
+        "s113_onb.ntTitle": "Morning",
         "s60_unlock.count": "きのう・1/{n}",
         "s60_unlock.shake": "指で左右にふると、色が出る",
         "s60_unlock.keepShaking": "そのまま、ふって",
@@ -1419,6 +1422,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_onb.link": "Send link",
         "s59_onb.ntHeading": "We'll ping you at 9:00.",
         "s59_onb.lockSample": "Sample 9:00 Lock Screen. {body}",
+        "s113_onb.tagTitle": "Tags",
+        "s113_onb.frTitle": "Friends",
+        "s113_onb.ntTitle": "Morning",
         "s60_unlock.count": "Yesterday · 1/{n}",
         "s60_unlock.shake": "Swipe left and right to bring out the color",
         "s60_unlock.keepShaking": "Keep going",
@@ -2871,6 +2877,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59OnbNtHeading: String { text("s59_onb.ntHeading") }
     /// 9:00のロック画面の見本。{body}
     static func s59OnbLockSample(body: String) -> String { text("s59_onb.lockSample", ["body": body]) }
+    /// Tags
+    static var s113OnbTagTitle: String { text("s113_onb.tagTitle") }
+    /// Friends
+    static var s113OnbFrTitle: String { text("s113_onb.frTitle") }
+    /// Morning
+    static var s113OnbNtTitle: String { text("s113_onb.ntTitle") }
     /// きのう・1/{n}
     static func s60UnlockCount(n: String) -> String { text("s60_unlock.count", ["n": n]) }
     /// 指で左右にふると、色が出る

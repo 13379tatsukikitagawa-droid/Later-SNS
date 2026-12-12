@@ -38,8 +38,12 @@ struct OnboardingV64View: View {
     @State private var started = false
     @State private var introStart: Date?
     @State private var entered = true
-    @State private var slideY: CGFloat = 0
-    @State private var slideOpacity = 1.0
+    /// S113:段の 中身の 出し入れ(見出し → 入力 → ボタン)と 向き(進む = +1 ・ もどる = -1)
+    @State private var revealPhase: OBFlowRulesS113.Phase = .shown
+    @State private var flowDir: CGFloat = 1
+    /// S113:@ID が とれた 回数(チェキに はんこを 押す)・ はんこの 間は つぎへを 受けない
+    @State private var stampGen = 0
+    @State private var stamping = false
     @State private var transitioning = false
 
     // 入力
@@ -162,10 +166,9 @@ struct OnboardingV64View: View {
             Group {
                 OBDialGoV143(name: name, onFinish: beginFinish)
             }.id(step).transition(.opacity).padding(.top, 56)
+                .obReveal(revealPhase, dir: flowDir, order: 1)
             OBProgressV134(filled: OBProgressRulesS59.filled(step) ?? OBProgressRulesS59.total, onBack: step.back.map { b in { go(b, back: true) } }).padding(.top, 4)
         }
-        .opacity(slideOpacity)
-        .offset(y: slideY)
         .statusBarHidden()
     }
 
@@ -176,7 +179,7 @@ struct OnboardingV64View: View {
             // うしろ(画面 いっぱい・キーボードでも 動かない)
             ZStack {
                 OB.bg
-                OBGlow(c1: colors.0, c2: colors.1, opacity: step == .signin ? 0.16 : 0.26)
+                OBGlow(c1: colors.0, c2: colors.1, opacity: step == .signin ? 0.16 : 0.26, drifting: step == .signin)   // S113:段の 中は ただよわない
                 OBWall(opacity: step.wallOpacity).opacity(entered ? 1 : 0)
             }
             .ignoresSafeArea()
@@ -194,8 +197,7 @@ struct OnboardingV64View: View {
                     cheki(scale: m.chekiScale).frame(height: m.chekiSlot)
                     Color.clear.frame(minHeight: m.minMid, maxHeight: m.mid)
                     content(step, headingScale: m.headingScale)
-                        .frame(maxWidth: .infinity)
-                        .offset(y: slideY).opacity(slideOpacity)       // 場面の 入れかわり(動きだけ)
+                        .frame(maxWidth: .infinity)                    // S113:入れかわりは 中の 見出し ・ 入力ごと(obReveal)
                     if editing { Color.clear.frame(height: OBLayout.editingButtonGap) }
                     else if OBLayout.centersHero(step) { Color.clear.frame(minHeight: 12, maxHeight: .infinity) }   // 上の あきと 同じ 形(Spacer だと 上に ぜんぶ 取られる)
                     else { Spacer(minLength: 12) }
@@ -243,7 +245,8 @@ struct OnboardingV64View: View {
             OBCheki(step: step, initial: initial, colors: colors, photo: shown, tags: tags, handle: step == .name || step == .signin ? "" : handle,
                     friendInitials: requestedInvite ? [(invitedBy.map { String($0.prefix(1)) } ?? "", colors.0)] : [],
                     pick: step == .name ? OBChekiPick(filled: iconImage != nil, outerScale: scale) : nil,
-                    developed: shown != nil && photo == nil)
+                    developed: shown != nil && photo == nil, stampTrigger: stampGen)
+                .modifier(OBChekiHopS113(trigger: step))           // S113:段が かわると 1回 はねる(くり返さない)
                 .scaleEffect(scale)
                 .rotationEffect(.degrees(step.chekiRotation))
                 .offset(y: entered ? 0 : -300)
@@ -304,6 +307,7 @@ struct OnboardingV64View: View {
             }
             .font(LGFont.mincho(46 * headingScale)).lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS")
+            .obReveal(revealPhase, dir: flowDir, order: 0)
         case .mail, .sent, .q, .why: EmptyView()   // v104:メールの リンクは やめた / v134:質問と 理由は 別の 層
         case .name:
             // Name → 入力欄(2026-12-08:アイコンの 写真は 上の チェキを 押して えらぶ。下の 行は 消した)
@@ -314,7 +318,9 @@ struct OnboardingV64View: View {
                     if !editing { Text("\(Brand.name)でよばれるなまえ").font(Typo.ui(500, 12.5)).tracking(0.25).foregroundStyle(OB.sub).padding(.top, 8) }
                 }
                 .frame(maxWidth: .infinity)
+                .obReveal(revealPhase, dir: flowDir, order: 0)
                 nameField.padding(.top, editing ? 8 : 22)
+                    .obReveal(revealPhase, dir: flowDir, order: 1)
             }
             .padding(.horizontal, 24)
         case .id:
@@ -322,28 +328,41 @@ struct OnboardingV64View: View {
                 // 段階59:大きな 英語の 語は Name と 同じ 形(Instrument Serif の 斜体 ・ 白)
                 Text("ID").font(Typo.title(editing ? 38 : 64, italic: true)).tracking(editing ? -0.76 : -1.28).foregroundStyle(.white).frame(height: editing ? 38 : 64)
                     .accessibilityAddTraits(.isHeader)
-                HandleField(text: $handle, ownerKey: idOwnerKey, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
-                            hint: LTCopy.handleHint, preparing: pickingHandle) { handleState = $0; handleChecked = true }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
-                    .modifier(IDFieldShakeV144(count: idShake))
-                    .padding(.horizontal, 24).padding(.top, editing ? 8 : 36)
-                // 下の 1行(使える 字。キーボードが 出たら 消す)。何に 使うか・変えられるかは 入力欄の すぐ 下(F-A-08)
-                if !editing, handleState != .taken {                                                   // 使われてる 時は 候補の 列が ここに 来る
-                    Text("半角の英数字と _ . ・3〜20文字").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .padding(.horizontal, 24).padding(.top, 20).transition(.opacity)
+                    .obReveal(revealPhase, dir: flowDir, order: 0)
+                VStack(spacing: 0) {
+                    HandleField(text: $handle, ownerKey: idOwnerKey, suggestions: HandleRules.suggestions(fromName: name), autofocus: true, shortStatus: true,
+                                hint: LTCopy.handleHint, preparing: pickingHandle) { handleState = $0; handleChecked = true }                               // F-A-08:キーボードが 出て いても 説明は 入力欄の すぐ 下に のこす
+                        .modifier(IDFieldShakeV144(count: idShake))
+                        .padding(.horizontal, 24).padding(.top, editing ? 8 : 36)
+                    // 下の 1行(使える 字。キーボードが 出たら 消す)。何に 使うか・変えられるかは 入力欄の すぐ 下(F-A-08)
+                    if !editing, handleState != .taken {                                                   // 使われてる 時は 候補の 列が ここに 来る
+                        Text("半角の英数字と _ . ・3〜20文字").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .padding(.horizontal, 24).padding(.top, 20).transition(.opacity)
+                    }
                 }
+                .obReveal(revealPhase, dir: flowDir, order: 1)
             }
         case .tag:
+            // S113:どの 段も 大きな 英語の 1語(Name ・ ID と 同じ 形)+ 日本語の 1行
             VStack(spacing: 0) {
-                heading([(LTCopy.s59OnbTagHeading, false)])
-                tagCounter.padding(.top, 8)
-                swatches.padding(.top, 14)
-                OBFlow(spacing: 8, rowSpacing: 8) { chips }.padding(.horizontal, 24).padding(.top, 12)
+                stepTitle(LTCopy.s113OnbTagTitle, a11y: LTCopy.s59OnbTagHeading)
+                    .obReveal(revealPhase, dir: flowDir, order: 0)
+                VStack(spacing: 0) {
+                    tagCounter.padding(.top, 8)
+                    swatches.padding(.top, 14)
+                    OBFlow(spacing: 8, rowSpacing: 8) { chips }.padding(.horizontal, 24).padding(.top, 12)
+                }
+                .obReveal(revealPhase, dir: flowDir, order: 1)
             }
         case .fr:
             VStack(spacing: 0) {
-                // 段階59:見出しは よぶシートと 同じ「友だちをよぶ」。下は よぶシートと 同じ 共有先の 行(LINE は 下の 主ボタン)
-                heading([(LTCopy.s59OnbFrHeading, false)])
+                // 段階59:見出しは よぶシートと 同じ「友だちをよぶ」(S113:大きな 英語の 1語の 下の 1行)。下は よぶシートと 同じ 共有先の 行(LINE は 下の 主ボタン)
+                VStack(spacing: 8) {
+                    stepTitle(LTCopy.s113OnbFrTitle, a11y: LTCopy.s59OnbFrHeading)
+                    stepLine(LTCopy.s59OnbFrHeading)
+                }
+                .obReveal(revealPhase, dir: flowDir, order: 0)
                 VStack(spacing: 0) {
                     if let codeInvite { codeInviteRow(codeInvite).padding(.bottom, 8) }  // F-A-05:/i/ の コードで 来た(古い /u/ の 行より 先)
                     else if let invitedBy { inviteRow(invitedBy).padding(.bottom, 8) }
@@ -355,17 +374,35 @@ struct OnboardingV64View: View {
                         .accessibilityIdentifier("ob.link")
                 }
                 .padding(.horizontal, 24).padding(.top, 20)
+                .obReveal(revealPhase, dir: flowDir, order: 1)
             }
         case .nt:
-            // 段階59:見出しは ほかの 段と 同じ 形(明朝 29 ・ 中央 ・ 1行)。9:00 は ここの 1回 だけ
-            VStack(spacing: 9) {
-                heading([(LTCopy.s59OnbNtHeading, false)]).lineLimit(1).minimumScaleFactor(0.8)
-                Text(LTCopy.onboardingNotifySub).font(LTFont.ui(13, weight: .medium)).foregroundStyle(OB.sub).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            // 段階59:9:00 は ここの 1回 だけ。S113:大きな 英語の 1語 + 日本語の 1行(来る 物:朝 ・ ラストコール ・ 友だち ・ Trip)。見出しの 文は 読み上げ
+            VStack(spacing: 8) {
+                stepTitle(LTCopy.s113OnbNtTitle, a11y: LTCopy.s59OnbNtHeading)
+                stepLine(LTCopy.onboardingNotifySub, spoken: true)
             }
             .padding(.horizontal, 24)
+            .obReveal(revealPhase, dir: flowDir, order: 0)
         case .go:
             heading([(String(localized: "ようこそ、\n\(name.isEmpty ? String(localized: "あなた") : name)。"), false)], size: 31)
         }
+    }
+
+    /// S113:段の 大きな 英語の 1語(Name ・ ID と 同じ Instrument Serif の 斜体 ・ 1画面 1語)。読み上げは 日本語の 見出し
+    private func stepTitle(_ s: String, a11y: String) -> some View {
+        Text(s).font(Typo.title(64, italic: true)).tracking(-1.28).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.6).frame(height: 64)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(a11y).accessibilityAddTraits(.isHeader)
+    }
+
+    /// S113:見出しの 下の 日本語の 1行(どの 段も 1行 だけ)
+    private func stepLine(_ s: String, spoken: Bool = false) -> some View {
+        Text(s).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .fixedSize(horizontal: false, vertical: true)                         // 縦の あまりで 字を 縮めない(縮むのは 幅が 足りない 時 だけ)
+            .accessibilityHidden(!spoken)                                         // 見出しと 同じ 文は 2回 読まない
     }
 
     /// 名前の 入力欄 + 字数(線の 下 ・ 右)
@@ -565,7 +602,7 @@ struct OnboardingV64View: View {
                 }
             }
             .padding(.horizontal, 24)
-            .offset(y: slideY).opacity(slideOpacity)
+            .obReveal(revealPhase, dir: flowDir, order: 2)
             .opacity(entered ? 1 : 0)
             .animation(.timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: editing)
         }
@@ -573,23 +610,23 @@ struct OnboardingV64View: View {
 
     // MARK: - 遷移
 
-    /// 出る(-14pt・0.17秒)→ 入る(+22pt から・0.44秒・`cubic-bezier(.3,1.3,.5,1)`)
+    /// S113:出る(横へ -28pt ・ 0.16秒)→ 入る(進む = 右 / もどる = 左 から ・ 見出し → 入力 → ボタン の 順に 0.06秒ずつ)。
+    /// 視差効果を減らす では 不透明度 だけ(OBFlowRulesS113)。進みの 保存は 前と 同じ(段が かわった 時に 1回)
     private func go(_ s: OBStep, back: Bool = false) {
         guard !transitioning, s != step else { AuthLog.say("go(\(s)) 無視:移動中=\(transitioning) 今の step=\(step)"); return }
         AuthLog.say("go(\(s)) 開始(今は \(step))")
         focus = nil
-        if reduceMotion { step = s; savedStep = s.rawValue; arrive(s); return }
         transitioning = true
-        let d: CGFloat = back ? -1 : 1
-        withAnimation(.easeIn(duration: 0.17)) { slideY = -14 * d; slideOpacity = 0 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+        flowDir = back ? -1 : OBFlowRulesS113.direction(from: step, to: s)
+        revealPhase = .leaving                                                    // 中の 物が それぞれ 出て いく(obReveal)
+        DispatchQueue.main.asyncAfter(deadline: .now() + OBFlowRulesS113.leaveDuration + 0.02) {
             step = s; savedStep = s.rawValue
             AuthLog.say("7/ step を \(s) に した")
             var t = Transaction(); t.disablesAnimations = true
-            withTransaction(t) { slideY = 22 * d }
-            withAnimation(.timingCurve(0.3, 1.3, 0.5, 1, duration: 0.44)) { slideY = 0; slideOpacity = 1 }
+            withTransaction(t) { revealPhase = .arriving }                       // 入る 側に 置く(動かさない)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { revealPhase = .shown }
             arrive(s)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.46) { transitioning = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + OBFlowRulesS113.settleTime(reduceMotion: reduceMotion)) { transitioning = false }
         }
     }
 
@@ -605,6 +642,7 @@ struct OnboardingV64View: View {
 
     /// 「つぎへ」。F-A-07:入力を 確かめてから click か warning の 1つ だけ 鳴らす
     private func next() {
+        guard !stamping else { return }                                          // S113:@ID の はんこを 見せて いる 間
         let idOK = HandleService.canSubmit(handleState, checked: handleChecked) && !busy
         if OnboardingFeedbackRulesV170.next(step: step, nameOK: validName, idOK: idOK, tagCount: tags.count) == .click { Haptics.play(.click) }
         switch step {
@@ -648,7 +686,20 @@ struct OnboardingV64View: View {
             if UserDefaults.standard.object(forKey: "debugT") != nil { OnboardingDebug.introT = UserDefaults.standard.double(forKey: "debugT") }
             if raw == "intro" { entered = false; introStart = Date(); return }
             if raw == "finish" { if UserDefaults.standard.object(forKey: "debugT") != nil { OnboardingDebug.finishT = UserDefaults.standard.double(forKey: "debugT") }; beginFinish(); return }   // うしろに Home も 用意する(レンズの 穴から 見える)
-            if let s = OBStep(rawValue: raw) { step = s; arrive(s); return }
+            if let s = OBStep(rawValue: raw) {
+                step = s; arrive(s)
+                // S113:見本どり 用(-debugOnbGo tag = 2.5秒後に その段へ ・ -debugOnbStamp YES = 2.5秒後に @ID の はんこ)
+                if let g = UserDefaults.standard.string(forKey: "debugOnbGo").flatMap(OBStep.init(rawValue:)) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { go(g, back: OBFlowRulesS113.direction(from: s, to: g) < 0) }
+                }
+                if UserDefaults.standard.bool(forKey: "debugOnbStamp") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        stampGen += 1
+                    }
+                }
+                return
+            }
         }
         #endif
         if let resumed = resumeStep() { step = resumed; arrive(resumed); if resumed == .signin { handleSignInChange() }; return }
@@ -808,8 +859,14 @@ struct OnboardingV64View: View {
             busy = false
             if r == .mine || r == .ok {
                 profile.username = h; profile.profileUpdatedAt = Date(); try? modelContext.save(); userID = h
-                Haptics.play(.click)        // F-A-07:ID の 段は とれた 時に click 1回(とれなければ warn 1回)
-                go(.tag)
+                // S113:とれた @ID を チェキに はんこで 押す(キーボードを しまって チェキを もどす → 押した 瞬間に land 1回 → つぎへ)。
+                // F-A-07:ID の 段は とれた 時に 振動 1回(とれなければ warn 1回)
+                focus = nil
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)   // ID の 欄は 自分の フォーカスを 持つ
+                stamping = true
+                stampGen += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + OBStampRulesS113.impact) { Haptics.play(.land) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + OBStampRulesS113.advanceAfter) { stamping = false; if step == .id { go(.tag) } }   // とちゅうで もどったら 進めない
             } else { Haptics.play(.warn); handleState = r; if step == .name { go(.id) } }
         }
     }

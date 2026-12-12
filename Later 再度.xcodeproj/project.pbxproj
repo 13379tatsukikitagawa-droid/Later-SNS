@@ -317,6 +317,7 @@
 		E5A00000000000000000004B /* V134/StoryV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004A /* V134/StoryV134.swift */; };
 		E5A00000000000000000004D /* V134/ShareInviteV134.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004C /* V134/ShareInviteV134.swift */; };
 		E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */; };
+		113A00000000000000000002 /* ../Onboarding/V64/OnboardingS113Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113A00000000000000000001 /* ../Onboarding/V64/OnboardingS113Motion.swift */; };
 		E5A00000000000000000007B /* V134/InboxRulesV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A00000000000000000007A /* V134/InboxRulesV136.swift */; };
 		E5A000000000000000008704 /* V64/MemoriesS87View.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000008703 /* V64/MemoriesS87View.swift */; };
 		E5A000000000000000010402 /* V64/MemoriesPrintS104.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000010401 /* V64/MemoriesPrintS104.swift */; };
@@ -772,6 +773,7 @@
 		E5A00000000000000000004A /* V134/StoryV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/StoryV134.swift; sourceTree = "<group>"; };
 		E5A00000000000000000004C /* V134/ShareInviteV134.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/ShareInviteV134.swift; sourceTree = "<group>"; };
 		E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingV134Steps.swift; sourceTree = "<group>"; };
+		113A00000000000000000001 /* ../Onboarding/V64/OnboardingS113Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Onboarding/V64/OnboardingS113Motion.swift; sourceTree = "<group>"; };
 		E5A00000000000000000007A /* V134/InboxRulesV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InboxRulesV136.swift; sourceTree = "<group>"; };
 		E5A000000000000000008703 /* V64/MemoriesS87View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/MemoriesS87View.swift; sourceTree = "<group>"; };
 		E5A000000000000000010401 /* V64/MemoriesPrintS104.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/MemoriesPrintS104.swift; sourceTree = "<group>"; };
@@ -1316,6 +1318,7 @@
 				E6A000000000000000000015 /* ../Camera/Views/PlaceSheetV143.swift */,
 				E6A000000000000000000011 /* V134/PostSafetyV143.swift */,
 				E5A00000000000000000004E /* ../Onboarding/V64/OnboardingV134Steps.swift */,
+				113A00000000000000000001 /* ../Onboarding/V64/OnboardingS113Motion.swift */,
 				E5A00000000000000000004C /* V134/ShareInviteV134.swift */,
 				E5A00000000000000000004A /* V134/StoryV134.swift */,
 				E8192E41560F50EF3F5971A9 /* V134/StoryPlaybackV134.swift */,
@@ -2050,6 +2053,7 @@
 				E6A000000000000000000016 /* ../Camera/Views/PlaceSheetV143.swift in Sources */,
 				E6A000000000000000000012 /* V134/PostSafetyV143.swift in Sources */,
 				E5A00000000000000000004F /* ../Onboarding/V64/OnboardingV134Steps.swift in Sources */,
+				113A00000000000000000002 /* ../Onboarding/V64/OnboardingS113Motion.swift in Sources */,
 				E5A00000000000000000004D /* V134/ShareInviteV134.swift in Sources */,
 				E5A00000000000000000004B /* V134/StoryV134.swift in Sources */,
 				B2171CDC05AAAECDCDB28B3B /* V134/StoryPlaybackV134.swift in Sources */,

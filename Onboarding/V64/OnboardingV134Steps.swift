@@ -18,15 +18,28 @@ struct OBProgressV134: View {
     var total: Int = OBProgressRulesS59.total
     var onBack: (() -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// S113:出た 時は いまの 段を 空から 始めて、左から のばす(どこまで 来たかが 目で わかる)
+    @State private var grown = false
+
+    /// 見えて いる 本数(出た 直後は 1本 少ない)
+    private var shown: Int { grown ? filled : max(0, filled - 1) }
 
     var body: some View {
         HStack(spacing: LTSpacing.s) {
             if let onBack { LTBackButton { onBack() } }
             else { Color.clear.frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).accessibilityHidden(true) }
             HStack(spacing: 6) {
-                ForEach(0..<total, id: \.self) { i in Capsule().fill(i < filled ? LTColor.ink : Color.white.opacity(0.14)).frame(height: 3) }
+                ForEach(0..<total, id: \.self) { i in
+                    let on = i < shown
+                    // S113:うまる 時は 左から のびる(大きさ だけ)・ 視差効果を減らす では 不透明度
+                    Capsule().fill(Color.white.opacity(0.14)).frame(height: 3)
+                        .overlay(Capsule().fill(LTColor.ink)
+                            .scaleEffect(x: reduceMotion || on ? 1 : 0.001, anchor: .leading)
+                            .opacity(!reduceMotion || on ? 1 : 0))
+                }
             }
-            .animation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion), value: filled)
+            .animation(LTMotion.motion(LTMotion.out, reduceMotion: reduceMotion), value: shown)
+            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { grown = true } }
             .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.s59OnbProgress(total: "\(total)", n: "\(max(1, filled))"))
             Color.clear.frame(width: LTSpacing.s, height: 1).accessibilityHidden(true)
         }.padding(.horizontal, 12)

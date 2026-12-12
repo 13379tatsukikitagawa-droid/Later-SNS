@@ -61,10 +61,12 @@ enum OBStep: String, CaseIterable {
 
 struct OBGlow: View {
     let c1: Color, c2: Color, opacity: Double
+    /// S113:ただよう のは サインインの 時 だけ(段の 中は 止めて おく)
+    var drifting = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        PausableTimeline(minimumInterval: 1.0 / 24, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
+        PausableTimeline(minimumInterval: 1.0 / 24, paused: reduceMotion || !drifting, stopsForReduceMotion: true) { ctx in
             let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
             // gbd:15 秒・19 秒で ゆっくり ただよう(alternate)
             let a = (sin(t / 15 * .pi) + 1) / 2, b = (sin(t / 19 * .pi + 1) + 1) / 2
@@ -322,16 +324,12 @@ struct OBCheki: View {
     var pick: OBChekiPick? = nil
     /// えらんだ アイコンを 写して いる(膜を うすく して「現像」した 見た目に する)
     var developed = false
+    /// S113:@ID が とれた 回数(かわると はんこが 押される)
+    var stampTrigger = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
-        PausableTimeline(minimumInterval: 1.0 / 30, paused: reduceMotion, stopsForReduceMotion: true) { ctx in
-            // obfl:5 秒の ふわふわ(-4 → 5)
-            let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
-            let float = CGFloat(0.5 + 0.5 * sin(t / 5 * .pi)) * 9 - 4
-            card.offset(y: float)
-        }
-    }
+    /// S113:前の ずっと ふわふわ(5秒の くり返し)は やめた。段が かわった 時に 1回 はねる(OBChekiHopS113)
+    var body: some View { card }
 
     private var card: some View {
         ZStack(alignment: .topLeading) {
@@ -353,7 +351,7 @@ struct OBCheki: View {
                 // ミルク色の 膜(現像前)+ さっと 光が 走る
                 ZStack {
                     Image(uiImage: OBFilmPanel.milkWindow).resizable()          // F-A-17:無地で なく 焼いた 膜(粒子 ・ うすい ビネット)
-                    if !reduceMotion { OBShine() }
+                    if !reduceMotion { OBShine(trigger: step) }
                 }
                 .opacity(OB.milk(step, developed: developed))
                 .animation(.timingCurve(0.3, 0.1, 0.3, 1, duration: 1.1), value: step)
@@ -381,6 +379,7 @@ struct OBCheki: View {
                 .offset(y: 216 - 13 - 12)
             if !handle.isEmpty {
                 Text("@\(handle)").font(LTFont.stamp(13)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.6)
+                    .modifier(OBStampS113(trigger: stampTrigger))                // S113:とれた 時に はんこで 押す(1回)
                     .frame(width: 92, alignment: .leading).offset(x: 12, y: 216 - 13 - 12)
             }
             // 貼った タグ(最大 3)
@@ -453,19 +452,29 @@ struct OBChekiPickBadge: View {
     }
 }
 
+/// S113:光の 帯は 出た 時と 段が かわった 時に 1回 だけ 走る(前は 3.2秒ごとに くり返した)
 private struct OBShine: View {
+    var trigger: OBStep
+    @State private var runs = 0
+
     var body: some View {
-        PausableTimeline(minimumInterval: 1.0 / 30, stopsForReduceMotion: true) { ctx in
-            let p = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
-            GeometryReader { g in
-                // 110deg の 帯が 左から 右へ(3.2秒の うち 前半だけ はしる)
-                let k = min(1, p * 2)
-                LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: g.size.width * 0.5, height: g.size.height * 2)
-                    .rotationEffect(.degrees(20))
-                    .position(x: -g.size.width * 0.3 + CGFloat(k) * g.size.width * 1.6, y: g.size.height / 2)
-            }
+        GeometryReader { g in
+            // 110deg の 帯が 左から 右へ(位置 だけ ・ 休みは 右の 外)
+            LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: g.size.width * 0.5, height: g.size.height * 2)
+                .rotationEffect(.degrees(20))
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: runs) { v, k in
+                    v.position(x: -g.size.width * 0.3 + k * g.size.width * 1.6, y: g.size.height / 2)
+                } keyframes: { _ in
+                    KeyframeTrack {
+                        LinearKeyframe(0, duration: 0.001)
+                        LinearKeyframe(0, duration: 0.25)
+                        CubicKeyframe(1, duration: 1.1)
+                    }
+                }
         }
+        .onAppear { runs += 1 }
+        .onChange(of: trigger) { _, _ in runs += 1 }
     }
 }
 
@@ -618,7 +627,8 @@ enum OBLayout {
         case .mail, .sent: return (30, 28)
         case .name: return (30, 60)
         case .id: return (30, 80)
-        case .tag, .fr: return (30, 80)
+        case .tag: return (30, 56)             // S113:見出しが 大きな 英語の 1語(64)に なった ぶん つめる
+        case .fr: return (30, 60)
         case .q, .why: return (30, 80)
         }
     }
