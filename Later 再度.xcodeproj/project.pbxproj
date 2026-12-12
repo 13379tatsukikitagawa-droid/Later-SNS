@@ -140,7 +140,7 @@
 		780C7FA85498BC6D3A67D506 /* LaunchPromptsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D87BCF86C88CE4018A22676 /* LaunchPromptsUITests.swift */; };
 		8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */; };
 		9136131F60AB4354E54032EF /* LattagWidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 658706B1F9E04C38EA2862FD /* LattagWidgetParts.swift */; };
-		93D5B8A511B360BF93E28B5E /* Film/cheki_v2_lut33.bin in Resources */ = {isa = PBXBuildFile; fileRef = F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v2_lut33.bin */; };
+		93D5B8A511B360BF93E28B5E /* Film/cheki_v3_lut33.bin in Resources */ = {isa = PBXBuildFile; fileRef = F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v3_lut33.bin */; };
 		967E93A58B904220A71CA630 /* V64/FriendCardV82Sheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 254DE2A1B6D302556485CB02 /* V64/FriendCardV82Sheet.swift */; };
 		985780C0F404039BC207F72E /* V64/IntroScenesV99.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A3C4FE14AFC530749249A2 /* V64/IntroScenesV99.swift */; };
 		99EB5F247719843F339A8B1E /* V64/AppleReconnectSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 621646956545CA29BF1E9A66 /* V64/AppleReconnectSheet.swift */; };
@@ -829,7 +829,7 @@
 		F10933EEA9258ABBF7CF2220 /* HomeState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeState.swift; sourceTree = "<group>"; };
 		F1466E54B13DB34B570489EA /* V64/ReleaseRevealV89View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ReleaseRevealV89View.swift; sourceTree = "<group>"; };
 		F3BD87A37A434721B1834A92 /* Fonts/Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
-		F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v2_lut33.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = Film/cheki_v2_lut33.bin; sourceTree = "<group>"; };
+		F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v3_lut33.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = Film/cheki_v3_lut33.bin; sourceTree = "<group>"; };
 		F9225E138AAFBC38D95F1276 /* CaptureRequestStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureRequestStore.swift; sourceTree = "<group>"; };
 		F9382E9C80F151DA05311BEA /* V64/WidgetGuideV96.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/WidgetGuideV96.swift; sourceTree = "<group>"; };
 		F9428C3D7ABD262F12E78237 /* V64/WidgetOfferV104.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/WidgetOfferV104.swift; sourceTree = "<group>"; };
@@ -1075,7 +1075,7 @@
 				E4A000000000000000000043 /* Fonts/InstrumentSerif-Italic.ttf */,
 				E4A000000000000000000041 /* Fonts/InstrumentSerif-Regular.ttf */,
 				0A0CDE87376944EE8E6DF443 /* Fonts/Inter-Medium.ttf */,
-				F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v2_lut33.bin */,
+				F87EC0F9F7FE39F1FD6B1DC3 /* Film/cheki_v3_lut33.bin */,
 				8895D6612FF31F14633F3C80 /* Film/retro8_lut33.bin */,
 				600948DA519AFF10C9A94354 /* Film/grain_512.png */,
 				F3BD87A37A434721B1834A92 /* Fonts/Inter-Bold.ttf */,
@@ -1792,7 +1792,7 @@
 				E4A000000000000000000046 /* Localizable.xcstrings in Resources */,
 				E4A000000000000000000044 /* Fonts/InstrumentSerif-Italic.ttf in Resources */,
 				E4A000000000000000000042 /* Fonts/InstrumentSerif-Regular.ttf in Resources */,
-				93D5B8A511B360BF93E28B5E /* Film/cheki_v2_lut33.bin in Resources */,
+				93D5B8A511B360BF93E28B5E /* Film/cheki_v3_lut33.bin in Resources */,
 				E240043E7DA04AF923BE1074 /* Film/retro8_lut33.bin in Resources */,
 				172D51CFF6F539B60EC42509 /* Film/grain_512.png in Resources */,
 				C536D13E30EB4C2B853373E8 /* Fonts/Caveat-SemiBold.ttf in Resources */,

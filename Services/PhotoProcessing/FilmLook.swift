@@ -5,9 +5,11 @@ import UIKit
 
 /// v107:写真 = チェキ ・ 動画 = iPhone 8 の 質感。**撮った 時に 1回 だけ 焼きこむ**(表示の 時には 何も かけない)。
 /// 数字は `Design/LattagKit/tools/film/film_pipeline.py` と 同じ。焼いた ファイルに `filmVersion = 2` の しるしを つける。
+/// 写真の 色は cheki_v3(本物の Instax の プリント:浮いた 青緑の 黒 ・ クリームの 白 ・ ひくい コントラスト ・ ひかえめな 彩度 ・ ふわっと にじむ ・ こまかい 粒子)。
 nonisolated final class FilmLook: @unchecked Sendable {
     static let shared = FilmLook()
-    /// 焼いた ファイルの しるし(写真 ・ 動画 とも)
+    /// 焼いた ファイルの しるし(写真 ・ 動画 とも)。「撮った 時に 焼いた」の 意味 なので、色を 変えても 2 の まま
+    /// (変えると 前に 焼いた 写真が「まだ 焼いて いない」と 見なされ、ひらく 時に もう1回 かかって しまう)
     static let version = 2
 
     /// CIContext は アプリで 1つ(作るのが 重い)。半精度で メモリを へらす
@@ -17,7 +19,7 @@ nonisolated final class FilmLook: @unchecked Sendable {
     private var srgb: CGColorSpace { Self.srgbSpace }
 
     // 使う 時に 1回 だけ 読む
-    private lazy var chekiLUT: Data = Self.load("cheki_v2_lut33", "bin")
+    private lazy var chekiLUT: Data = Self.load(Cheki.lutName, "bin")
     private lazy var retro8LUT: Data = Self.load("retro8_lut33", "bin")
     private lazy var grainTile: CIImage = {
         guard let url = Bundle.main.url(forResource: "grain_512", withExtension: "png"), let img = CIImage(contentsOf: url) else { return CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: CGRect(x: 0, y: 0, width: 512, height: 512)) }
@@ -30,13 +32,19 @@ nonisolated final class FilmLook: @unchecked Sendable {
 
     // MARK: 写真:チェキ
     enum Cheki {
+        static let lutName = "cheki_v3_lut33"
         static let longEdge: CGFloat = 1440
-        static let soften: CGFloat = 0.86
-        static let bloomSigma: Double = 8
-        static let bloomIntensity: CGFloat = 0.22
-        static let vignetteIntensity: Double = 0.42
-        static let vignetteRadius: Double = 1.15
-        static let grainAlpha: CGFloat = 0.55
+        static let soften: CGFloat = 0.70          // 解像感(チェキは 実質 1000px ほど)
+        static let lensBlur: Double = 0.7          // プラスチックの レンズ(シャープに しない)
+        static let diffuseSigma: Double = 5
+        static let diffuseMix: Float = 0.16        // ふわっと 全体に うすく にじむ
+        static let bloomSigma: Double = 16
+        static let bloomIntensity: CGFloat = 0.30
+        static let bloomTint: (r: CGFloat, g: CGFloat, b: CGFloat) = (1.0, 0.93, 0.80)   // にじみは 暖かい 色
+        static let vignetteIntensity: Double = 0.20
+        static let vignetteRadius: Double = 1.20
+        static let vignetteCenter: (x: Double, y: Double) = (0.52, 0.47)                 // 少し ずらす(フラッシュの むら ・ y は 上から)
+        static let grainAlpha: CGFloat = 0.14      // こまかく うすく(中間の 明るさで 約 2.5/255)
         static let jpegQuality: CGFloat = 0.85
     }
 
@@ -77,20 +85,27 @@ nonisolated final class FilmLook: @unchecked Sendable {
         img = img.cropped(to: img.extent.integral)
         let extent = img.extent
 
-        img = lut(img, chekiLUT)
-
         let k = extent.width / 1440
+        // プラスチックの レンズ(うすい ぼかし)+ ふわっと(ぼかした 物を 16% まぜる)
+        img = img.clampedToExtent().applyingGaussianBlur(sigma: Cheki.lensBlur * Double(k)).cropped(to: extent)
+        let diffuse = img.clampedToExtent().applyingGaussianBlur(sigma: Cheki.diffuseSigma * Double(k)).cropped(to: extent)
+        img = img.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: diffuse, kCIInputTimeKey: Cheki.diffuseMix]).cropped(to: extent)
+
+        // にじみ(ハレーション):明るい 所 だけ のこして 暖かい 色に → スクリーン(白を こえない)。色(LUT)の 前に 入れて 白は クリームで とまる
         let blur = img.clampedToExtent().applyingGaussianBlur(sigma: Cheki.bloomSigma * Double(k)).cropped(to: extent)
         let hi = blur.applyingFilter("CIToneCurve", parameters: [
             "inputPoint0": CIVector(x: 0, y: 0), "inputPoint1": CIVector(x: 0.55, y: 0),
-            "inputPoint2": CIVector(x: 0.75, y: 0.25), "inputPoint3": CIVector(x: 0.9, y: 0.7), "inputPoint4": CIVector(x: 1, y: 1)])
+            "inputPoint2": CIVector(x: 0.72, y: 0.18), "inputPoint3": CIVector(x: 0.88, y: 0.62), "inputPoint4": CIVector(x: 1, y: 1)])
+        let t = Cheki.bloomTint, b = Cheki.bloomIntensity
         let hiScaled = hi.applyingFilter("CIColorMatrix", parameters: [
-            "inputRVector": CIVector(x: Cheki.bloomIntensity, y: 0, z: 0, w: 0),
-            "inputGVector": CIVector(x: 0, y: Cheki.bloomIntensity, z: 0, w: 0),
-            "inputBVector": CIVector(x: 0, y: 0, z: Cheki.bloomIntensity, w: 0)])
-        img = hiScaled.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: img]).cropped(to: extent).settingAlphaOne(in: extent)   // 足しざん合成は 不透明度も 足す → 1 に もどす
+            "inputRVector": CIVector(x: b * t.r, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: b * t.g, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: b * t.b, w: 0)])
+        img = hiScaled.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: img]).cropped(to: extent).settingAlphaOne(in: extent)
 
-        // ビネット:film_pipeline.py の 式(1 - 強さ × smoothstep(0.35, 半径, d)^1.5)を 小さな 画像に 1回 だけ 作って 引きのばす
+        img = lut(img, chekiLUT)
+
+        // ビネット:film_pipeline.py の 式(1 - 強さ × smoothstep(0.30, 半径, d)^1.5 ・ 中心は 少し ずらす)を 小さな 画像に 1回 だけ 作って 引きのばす
         let mask = Self.vignetteMask.transformed(by: CGAffineTransform(scaleX: extent.width / 128, y: extent.height / 128)).transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY)).cropped(to: extent)
         img = img.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: mask]).cropped(to: extent)
         img = grain(over: img, alpha: Cheki.grainAlpha, seed: seed)
@@ -107,9 +122,9 @@ nonisolated final class FilmLook: @unchecked Sendable {
         var px = [UInt8](repeating: 255, count: n * n * 4)
         func smooth(_ a: Double, _ b: Double, _ x: Double) -> Double { let t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
         for y in 0..<n { for x in 0..<n {
-            let nx = (Double(x) + 0.5 - 64) / 64, ny = (Double(y) + 0.5 - 64) / 64
+            let nx = ((Double(x) + 0.5) / 128 - Cheki.vignetteCenter.x) / 0.5, ny = ((Double(y) + 0.5) / 128 - Cheki.vignetteCenter.y) / 0.5
             let d = (nx * nx + ny * ny).squareRoot() / 2.0.squareRoot()
-            let v = 1 - Cheki.vignetteIntensity * pow(smooth(0.35, Cheki.vignetteRadius, d), 1.5)
+            let v = 1 - Cheki.vignetteIntensity * pow(smooth(0.30, Cheki.vignetteRadius, d), 1.5)
             let b = UInt8(max(0, min(255, (v * 255).rounded())))
             let i = (y * n + x) * 4
             px[i] = b; px[i + 1] = b; px[i + 2] = b; px[i + 3] = 255
