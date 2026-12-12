@@ -1,3 +1,6 @@
+import CoreImage
+import ImageIO
+import SwiftData
 import SwiftUI
 
 /// v132 1章:Trip の 一覧(Home の Trip ページ ・ きのうの Trip タブの どちらも これ 1つ)。
@@ -20,6 +23,8 @@ struct TripHubView: View {
     var visible = true
     /// 段階78:引っぱって 読みなおす(nil = 付けない)
     var onRefresh: (() async -> Void)? = nil
+    /// S111:0件の 背景に 使う 友だちの 投稿(ひらいた 写真 だけ 使う ・ TripBackdropRulesS111)
+    var friendPosts: [YesterdayV64Input.Post] = []
 
     @State private var visibleSize: CGSize = .zero
     /// 週の 帯で 見て いる 週の 月曜(nil = いまの 週)
@@ -31,7 +36,8 @@ struct TripHubView: View {
     /// 0件の 中身に つかう 高さ(上の バーの 下 〜 下の バーの 上)
     private var emptyHeight: CGFloat {
         let legacy: Bool = { if #available(iOS 26.0, *) { return false } else { return true } }()
-        return TripEmptyLayoutV173.available(visibleHeight: visibleSize.height, topInset: topInset, legacyBar: legacy)
+        // S111:containerRelativeFrame の 高さは もう 上の 余白(contentMargins の topInset)を 引いた 後。2回 引くと 下に 黒い 空きが のこった
+        return TripEmptyLayoutV173.available(visibleHeight: visibleSize.height, topInset: 0, legacyBar: legacy)
     }
 
     private var cal: Calendar { .current }
@@ -57,7 +63,7 @@ struct TripHubView: View {
                     // v173:0件は 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり)。
                     // 大きな「TRIP」の 題は 出さない(上の バーが ある ・ セリフの 見出しと けんか する)
                     TripEmptyV173(available: emptyHeight, width: visibleSize.width > 0 ? visibleSize.width : 390, now: now, visible: visible,
-                                  onNew: onNew, onJoin: onJoinKey, onJoinCode: onJoinCode)
+                                  onNew: onNew, onJoin: onJoinKey, onJoinCode: onJoinCode, friendPosts: friendPosts)
                 } else {
                     let parts = self.parts
                     // 段階78:大きな「TRIP」の 題は 出さない(上の バー ・ 月の 見出しと 3つ 重なって 搭乗パスが フィルムの バーの 下に 沈んだ)
@@ -428,16 +434,23 @@ enum TripWeekBandFormat {
 }
 
 /// v173:Trip 0件の 置き方(0人 Home の ZeroFriendsLayoutV172 と 同じ はかり方 ・ SE 〜 Pro Max)。
-/// k = clamp(見える 高さ ÷ 560, 0.82, 1.08)、幅は 左右 31 を のこす(傾けても 端に つかない)。入らない 時は k を 0.72 まで 下げる
+/// k = clamp(見える 高さ ÷ 560, 0.82, 1.08)、字の 大きさは 左右 31 を のこす 幅まで。入らない 時は k を 0.72 まで 下げる。
+/// S111(ユーザー「背景に Trip の 写真みたいな ものを ・ BeReal の デザインを もとに」):中身は 1枚の 大きな カード(角丸 32)。
+/// カードの 上は ぼかした 写真の モザイク → カードの 色へ 消える。のこりの 高さは 見出しの 上の 写真の 帯が のびる(黒い 空きを のこさない)
 enum TripEmptyLayoutV173 {
     static let baseHeight: CGFloat = 560
     /// 主役の 券(見本 328 × 約 236)
     static let passW: CGFloat = 328, passH: CGFloat = 236
     static let headingLarge: CGFloat = 48, headingSmall: CGFloat = 40
-    static let minEdge: CGFloat = 12
     static let sideMargin: CGFloat = 31
-    /// 2026-12-09(ユーザーの 依頼「前の 形 ・ 横に もう少し 長く」):券の 幅は 画面の 左右 18 まで のばす(字の 大きさ k は そのまま ・ 傾けても 端に つかない)
-    static let wideMargin: CGFloat = 18
+    /// S111:カード(画面の 左右 12 ・ 上 6 ・ 中の 余白 12 ・ 角丸 32 = かたまりの 形)
+    static let cardMargin: CGFloat = 12, cardPad: CGFloat = 12, cardTop: CGFloat = 6, cardRadius: CGFloat = 32
+    /// S111:見出しの 上に 見える 写真の 帯(最小)。のこりの 高さは ここが のびる
+    static let bandMin: CGFloat = 28
+    /// S111:手がかり → 参加の タイル
+    static let joinTop: CGFloat = 16
+    /// 2026-12-09(ユーザーの 依頼「前の 形 ・ 横に もう少し 長く」):券の 幅は カードの 中 いっぱい(画面の 左右 24 ・ 字の 大きさ k は そのまま ・ 傾けても カードの 中)
+    static let wideMargin: CGFloat = cardMargin + cardPad
     static func wideWidth(screen w: CGFloat, _ m: Metrics) -> CGFloat { max(m.passW, w - wideMargin * 2) }
     static let minK: CGFloat = 0.82, maxK: CGFloat = 1.08, floorK: CGFloat = 0.72
     /// 紙 だけ 傾ける(封筒と 同じ)
@@ -447,7 +460,7 @@ enum TripEmptyLayoutV173 {
     /// 説明は 1行
     static let lineLimit = 1
     /// 段階88:参加の 2枚の タイル(QR の 読む 枠 ・ リンクの 鎖)の 高さ と 下の バーとの 間
-    static let joinHeight: CGFloat = 60, bottomGap: CGFloat = 10
+    static let joinHeight: CGFloat = 60, bottomGap: CGFloat = 18
     /// 0件の 時の 最後の 余白(バーの 下に もぐりこむ ぶん)
     static let trailing: CGFloat = 30
 
@@ -464,24 +477,25 @@ enum TripEmptyLayoutV173 {
         var heading: CGFloat
         var passW: CGFloat { TripEmptyLayoutV173.passW * k }
         var passH: CGFloat { TripEmptyLayoutV173.passH * k }
-        /// 説明 → 券 の 最小の あき ・ 券 → 手がかり
+        /// 説明 → 券 の あき ・ 券 → 手がかり
         var gap: CGFloat { 24 * k }
-        var hintGap: CGFloat { 20 * k }
+        var hintGap: CGFloat { 18 * k }
     }
 
-    /// 中身の 高さ(見出し + 12 + 説明 20 + 券 + 手がかり + 参加)。字が ふつうの 大きさの 時
+    /// 中身の 高さ(カードの 上 + 写真の 帯 + 見出し + 12 + 説明 20 + 券 + 手がかり + 参加 + カードの 下)。字が ふつうの 大きさの 時
     static func content(_ m: Metrics) -> CGFloat {
-        m.heading + 12 + 20 + m.passH + m.hintGap + 17 + joinHeight + bottomGap
+        cardTop + bandMin + m.heading + 12 + 20 + m.passH + m.hintGap + 17 + joinTop + joinHeight + cardPad + bottomGap
     }
-    static func required(_ m: Metrics) -> CGFloat { content(m) + m.gap + minEdge * 2 }
+    static func required(_ m: Metrics) -> CGFloat { content(m) + m.gap }
 
-    /// 説明 → 券 の あき:のこりを 3つ(上 ・ まんなか ・ 下)に 分けた 1つ(24k 〜 56k)
-    static let midMax: CGFloat = 56
-    static func midGap(available h: CGFloat, _ m: Metrics) -> CGFloat {
-        guard h > 0 else { return m.gap }
-        let free = max(0, h - content(m) - minEdge * 2)
-        return min(midMax * m.k, max(m.gap, free / 3))
+    /// S111:見出しの 上の 写真の 帯 = のこりの 高さ ぜんぶ(最小 bandMin)。スクロールの 中では Spacer が のびないので 計算で 決める
+    static func band(available h: CGFloat, _ m: Metrics) -> CGFloat {
+        guard h > 0 else { return bandMin }
+        return max(bandMin, bandMin + h - required(m))
     }
+
+    /// S111:写真が 消えはじめる 所(下から):券の 上 35% から 下は カードの 色
+    static func fade(_ m: Metrics) -> (length: CGFloat, tail: CGFloat) { (m.gap + m.passH * 0.6, m.passH * 0.4) }
 
     static func metrics(available h: CGFloat, width w: CGFloat = 390) -> Metrics {
         let widthK = max(floorK, (w - sideMargin * 2) / passW)
@@ -513,9 +527,12 @@ struct TripEmptyV173: View {
     var onNew: () -> Void
     var onJoin: () -> Void
     var onJoinCode: () -> Void = {}
+    /// S111:背景の 写真の 出どころ(友だちの ひらいた 写真)。自分の 写真は 端末の ExposureDay から 読む
+    var friendPosts: [YesterdayV64Input.Post] = []
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.modelContext) private var modelContext
     @State private var landed = false
     @State private var stamped = false
     @State private var sweep: CGFloat = TripEmptyMotionV174.sweepFrom
@@ -525,6 +542,8 @@ struct TripEmptyV173: View {
     @State private var pulse = 0
     @State private var introDone = false
     @State private var tilt = GlassTilt()
+    /// S111:ぼかした 写真の モザイク(1回 だけ 作って キャッシュ ・ nil = 写真 なしの 背景)
+    @State private var backdrop: UIImage?
 
     /// くり返しの 動き(浮く ・ 傾き ・ QR の 線)を 動かす か
     private var moving: Bool { TripEmptyMotionV174.runs(visible: visible, reduceMotion: reduceMotion) }
@@ -532,23 +551,68 @@ struct TripEmptyV173: View {
     var body: some View {
         let m = TripEmptyLayoutV173.metrics(available: available, width: width)
         VStack(spacing: 0) {
-            Spacer(minLength: TripEmptyLayoutV173.minEdge)
-            header(m)
-            Color.clear.frame(height: TripEmptyLayoutV173.midGap(available: available, m))
-            pass(m)
+            card(m)
+                .padding(.horizontal, TripEmptyLayoutV173.cardMargin)
+                .padding(.top, TripEmptyLayoutV173.cardTop)
+                .padding(.bottom, TripEmptyLayoutV173.bottomGap)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: available > 0 ? available : nil)
+        .task(id: visible) { await play() }
+        .task(id: TripBackdropRulesS111.signature(friendPosts)) { await loadBackdrop() }
+        .onDisappear { tilt.stop() }
+    }
+
+    /// S111:BeReal の ような 1枚の カード。上 = ぼかした 写真(見出しの 上の 帯が のびる)→ 見出し → 券 / 下 = 手がかり → 参加
+    private func card(_ m: TripEmptyLayoutV173.Metrics) -> some View {
+        let r = TripEmptyLayoutV173.cardRadius
+        let fade = TripEmptyLayoutV173.fade(m)
+        return VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: TripEmptyLayoutV173.band(available: available, m))
+                header(m)
+                Color.clear.frame(height: m.gap)
+                pass(m)
+            }
+            .frame(maxWidth: .infinity)
+            .background(alignment: .top) {
+                TripBackdropS111(image: backdrop, fadeLength: fade.length, fadeTail: fade.tail)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: r, topTrailingRadius: r, style: .continuous))
+            }
             Text(LTCopy.tripEmptyTap).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 24).padding(.top, m.hintGap)
                 .opacity(landed ? 1 : 0)
                 .animation(reduceMotion ? nil : LTMotion.reveal.delay(0.5), value: landed)
                 .accessibilityHidden(true)                                                  // 券の ボタンの 名前で 読む
-            Spacer(minLength: TripEmptyLayoutV173.minEdge)
             join
-            Color.clear.frame(height: TripEmptyLayoutV173.bottomGap)
+                .padding(.top, TripEmptyLayoutV173.joinTop)
+                .padding([.horizontal, .bottom], TripEmptyLayoutV173.cardPad)
         }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: available > 0 ? available : nil)
-        .task(id: visible) { await play() }
-        .onDisappear { tilt.stop() }
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: r, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1).allowsHitTesting(false))
+    }
+
+    /// S111:背景の 写真を えらんで 1回 だけ 組む(端末の 自分の 写真 → 友だちの ひらいた 写真)。
+    /// えらぶ のは メイン(数十件の 日付 ・ 小さな サムネ だけ)、縮める ・ 組む ・ ぼかすは メインの 外。同じ 組みあわせは キャッシュ
+    private func loadBackdrop() async {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "debugTripBackdrop") == "none" { backdrop = nil; return }   // 見本どり:写真 なし
+        #endif
+        let input = TripBackdropRulesS111.inputs(days: Self.recentDays(modelContext), friendPosts: friendPosts, now: now)
+        guard !input.pixels.isEmpty else { backdrop = nil; return }
+        let key = TripBackdropRulesS111.key(input.chosen)
+        if let hit = TripBackdropRenderS111.cached(key) { backdrop = hit; return }
+        let img = await TripBackdropRenderS111.render(input.pixels, key: key)
+        guard !Task.isCancelled, let img else { return }
+        // 入る 時に 1回 だけ 少し 大きい → 落ちつく(scale ・ opacity だけ)。視差効果を減らす ・ 見えない タブ では 動かさない
+        if reduceMotion || !visible { backdrop = img } else { withAnimation(TripBackdropRulesS111.settle) { backdrop = img } }
+    }
+
+    /// 端末の 自分の 記録(新しい 順 ・ 数十件 だけ)
+    private static func recentDays(_ context: ModelContext) -> [ExposureDay] {
+        var fd = FetchDescriptor<ExposureDay>(sortBy: [SortDescriptor(\.captureDate, order: .reverse)])
+        fd.fetchLimit = TripBackdropRulesS111.dayScan
+        return (try? context.fetch(fd)) ?? []
     }
 
     /// 見えた 時:はじめの 1回 だけ 入って くる 流れ。見えて いる 間 だけ 傾きを 読み、＋の 輪を 3回(iOS 18〜25 の 見えない タブでは 待つ)
@@ -591,7 +655,7 @@ struct TripEmptyV173: View {
                 TripEmptyHeadingV173(size: m.heading, shown: landed, animated: !reduceMotion)
                 TripEmptyHeadingV173(size: TripEmptyLayoutV173.headingSmall, shown: landed, animated: !reduceMotion)
             }
-            Text(LTCopy.tripEmptyTitle).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.tripEmptyTitle).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(backdrop == nil ? LTColor.ink2 : LTColor.ink2OnPhoto)
                 .lineLimit(typeSize.isAccessibilitySize ? 3 : TripEmptyLayoutV173.lineLimit).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
                 .opacity(landed ? 1 : 0).offset(y: landed ? 0 : 8)
@@ -634,7 +698,6 @@ struct TripEmptyV173: View {
             .accessibilityLabel(LTCopy.tripEmptyJoinLinkA11y)
             .accessibilityIdentifier("trip.empty.join.link")
         }
-        .padding(.horizontal, 20)
         .opacity(landed ? 1 : 0).offset(y: landed ? 0 : 10)
         .animation(reduceMotion ? nil : LTMotion.reveal.delay(0.6), value: landed)
     }
@@ -927,5 +990,223 @@ struct TripEmptySheenV174: View {
             .blendMode(.plusLighter)
             .opacity(rest ? r.opacity : 1)
             .accessibilityHidden(true)
+    }
+}
+
+// MARK: - S111:Trip 0件の 背景(ぼかした 写真の モザイク)
+
+/// S111:背景に 使う 写真を えらぶ ただ1つの きまり。
+/// 出どころの 順:① 前の Trip の ひらいた 写真 → ② 自分の ひらいた 写真(端末の 記録 ・ Memories)→ ③ 友だちの ひらいた 写真。
+/// 使わない:まだ ひらいて いない 写真 ・ 撮った あとの 9:00 より 前(きょうの 写真)・ 見本の 写真(本番は 実データ だけ)。
+/// 1枚も ない 時は 写真を 出さない(空の マスを 出さない ・ TripBackdropS111 の 写真 なしの 背景)。
+/// ① は いまは 来ない:Trip が 1つでも 端末に あれば この 画面は 出ず、Trip を ぬける / おわる と その 写真も 端末から 消える
+enum TripBackdropRulesS111 {
+    enum Source: Int, Comparable, Sendable {
+        case trip = 0, own = 1, friend = 2
+        static func < (a: Source, b: Source) -> Bool { a.rawValue < b.rawValue }
+    }
+    struct Candidate: Equatable, Sendable {
+        var id: String
+        var source: Source
+        var takenAt: Date?
+        /// その 出どころの きまりで ひらいて いるか(自分 = OwnReveal ・ 友だち = 投稿の opened)
+        var opened: Bool
+    }
+
+    /// モザイクの 枚数(3 × 3 まで)
+    static let limit = 9
+    /// 端末の 自分の 記録を 見る 件数(新しい 順)
+    static let dayScan = 30
+    /// 入る 時の 1回 だけの 落ちつき(拡大 1.06 → 1 ・ 濃さ)。くり返さない
+    static let settleScale: CGFloat = 1.06
+    static let settle: Animation = .timingCurve(0.22, 1, 0.36, 1, duration: 1.2)
+
+    /// 使って よい 1枚か:ひらいて いる ・ 撮った 時刻が ある ・ 撮った あとの 9:00 を すぎた(PhotoDevelop と 同じ 1つの 判定)
+    static func usable(_ c: Candidate, now: Date, calendar: Calendar = .current) -> Bool {
+        guard c.opened, let t = c.takenAt, t <= now else { return false }
+        return PhotoDevelop.isDeveloped(takenAt: t, now: now, calendar: calendar)
+    }
+
+    /// 使える 物を 出どころの 順 → 新しい 順(同じ id は 1つ)
+    static func ordered(_ cands: [Candidate], now: Date, calendar: Calendar = .current) -> [Candidate] {
+        var seen = Set<String>()
+        return cands.filter { usable($0, now: now, calendar: calendar) && seen.insert($0.id).inserted }
+            .sorted { a, b in a.source != b.source ? a.source < b.source : (a.takenAt ?? .distantPast) > (b.takenAt ?? .distantPast) }
+    }
+
+    static func pick(_ cands: [Candidate], now: Date, calendar: Calendar = .current, limit: Int = limit) -> [Candidate] {
+        Array(ordered(cands, now: now, calendar: calendar).prefix(max(0, limit)))
+    }
+
+    /// モザイクの 列 × 行(1 = 1枚 ・ 2 = 2列 ・ 3 = 3列 ・ 4 = 2×2 ・ 5〜6 = 3×2 ・ 7〜 = 3×3)。マスが 余る 時は はじめから くり返す(空の マスは 出さない)
+    nonisolated static func grid(_ n: Int) -> (cols: Int, rows: Int) {
+        switch n {
+        case ..<1: return (0, 0)
+        case 1: return (1, 1)
+        case 2: return (2, 1)
+        case 3: return (3, 1)
+        case 4: return (2, 2)
+        case 5, 6: return (3, 2)
+        default: return (3, 3)
+        }
+    }
+
+    static func key(_ picks: [Candidate]) -> String { "s111|" + picks.map(\.id).joined(separator: ",") }
+
+    /// 友だちの 投稿 → 候補(のせた 写真 だけ。まだの 写真(locked)・ 予告は 入れない)
+    static func friendCandidates(_ posts: [YesterdayV64Input.Post]) -> [Candidate] {
+        posts.filter(\.published).flatMap { p in p.photos.map { Candidate(id: "f-\($0.id)", source: .friend, takenAt: $0.captured, opened: $0.opened) } }
+    }
+
+    /// 自分の 記録 → 候補(ひらいたかは OwnReveal ・ Home と 同じ)
+    static func ownCandidate(dayKey: String, takenAt: Date, opened: Bool) -> Candidate {
+        Candidate(id: "o-\(dayKey)", source: .own, takenAt: takenAt, opened: opened)
+    }
+
+    /// 変わった 時 だけ 組みなおす ための しるし(友だちの 写真の id と 絵が あるか)
+    static func signature(_ posts: [YesterdayV64Input.Post]) -> String {
+        posts.filter(\.published).flatMap { p in p.photos.map { "\($0.id):\($0.image != nil || $0.imageReady ? 1 : 0)" } }.joined(separator: ",")
+    }
+
+    /// えらんだ 物と その 絵の もと(絵の ない 物は 飛ばして 次へ)
+    static func inputs(days: [ExposureDay], friendPosts: [YesterdayV64Input.Post], now: Date, calendar: Calendar = .current)
+        -> (chosen: [Candidate], pixels: [TripBackdropPixelsS111]) {
+        var cands = days.map { ownCandidate(dayKey: $0.dayKey, takenAt: $0.captureDate, opened: OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: calendar)) }
+        cands += friendCandidates(friendPosts)
+        let dayByID = Dictionary(days.map { ("o-\($0.dayKey)", $0) }, uniquingKeysWith: { a, _ in a })
+        let photoByID = Dictionary(friendPosts.flatMap(\.photos).map { ("f-\($0.id)", $0) }, uniquingKeysWith: { a, _ in a })
+        var chosen: [Candidate] = [], pixels: [TripBackdropPixelsS111] = []
+        for c in ordered(cands, now: now, calendar: calendar) where chosen.count < limit {
+            let px: TripBackdropPixelsS111?
+            switch c.source {
+            case .own: px = dayByID[c.id]?.thumbnailData.map { .data($0) }
+            case .friend: px = photoByID[c.id].flatMap { p in p.image.map { .image($0) } ?? (p.imageReady ? p.imageKey.map { .key($0) } : nil) }
+            case .trip: px = nil
+            }
+            if let px { chosen.append(c); pixels.append(px) }
+        }
+        return (chosen, pixels)
+    }
+}
+
+/// S111:モザイクの 1マスの もと(小さな JPEG ・ 持って いる 絵 ・ 友だちの 写真の キャッシュの キー)
+nonisolated enum TripBackdropPixelsS111: Sendable {
+    case data(Data)
+    case image(UIImage)
+    case key(String)
+}
+
+/// S111:小さく 組んで 1回 だけ ぼかす(CIGaussianBlur ・ 半径は 動かさない)→ キャッシュ。表示は 引きのばす だけ
+nonisolated enum TripBackdropRenderS111 {
+    /// 組む 大きさ(px)。表示は 約 366 × 360pt に 引きのばす
+    static let size = CGSize(width: 180, height: 180)
+    /// マスの あいだ(ぼかした あとも 写真が 並んで いると わかる)
+    static let gap: CGFloat = 4
+    static let thumbPixel = 128
+    /// ぼかしの 半径(組んだ 絵の px)・ 暗さ(字が 読める)
+    static let blurRadius: CGFloat = 2.6
+    static let exposure: CGFloat = -0.7
+    static let saturation: CGFloat = 1.12
+
+    nonisolated(unsafe) private static let cache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>(); c.countLimit = 4; return c
+    }()
+    nonisolated(unsafe) private static let ci = CIContext(options: [.cacheIntermediates: false])
+
+    static func cached(_ key: String) -> UIImage? { cache.object(forKey: key as NSString) }
+
+    @concurrent static func render(_ items: [TripBackdropPixelsS111], key: String) async -> UIImage? {
+        if let hit = cached(key) { return hit }
+        var thumbs: [CGImage] = []
+        for it in items {
+            switch it {
+            case .data(let d): if let c = thumb(d) { thumbs.append(c) }
+            case .image(let u): if let c = u.cgImage { thumbs.append(c) }
+            case .key(let k): if let u = await FeedImageCache.cached(k), let c = u.cgImage { thumbs.append(c) }   // 端末の キャッシュ だけ(取りに 行かない)
+            }
+        }
+        guard !thumbs.isEmpty, let out = compose(thumbs) else { return nil }
+        cache.setObject(out, forKey: key as NSString)
+        return out
+    }
+
+    static func thumb(_ d: Data) -> CGImage? {
+        guard let src = CGImageSourceCreateWithData(d as CFData, nil) else { return nil }
+        let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                  kCGImageSourceThumbnailMaxPixelSize: thumbPixel]
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary)
+    }
+
+    static func compose(_ thumbs: [CGImage]) -> UIImage? {
+        let g = TripBackdropRulesS111.grid(thumbs.count)
+        let w = Int(size.width), h = Int(size.height)
+        guard g.cols > 0,
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.setFillColor(CGColor(red: 14 / 255, green: 14 / 255, blue: 16 / 255, alpha: 1))      // LTColor.surface1(カードの 色)
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        let cw = (size.width - gap * CGFloat(g.cols - 1)) / CGFloat(g.cols)
+        let ch = (size.height - gap * CGFloat(g.rows - 1)) / CGFloat(g.rows)
+        for r in 0..<g.rows {
+            for c in 0..<g.cols {
+                let img = thumbs[(r * g.cols + c) % thumbs.count]
+                let cell = CGRect(x: CGFloat(c) * (cw + gap), y: CGFloat(g.rows - 1 - r) * (ch + gap), width: cw, height: ch)   // CG は 下が 0
+                ctx.saveGState(); ctx.clip(to: cell)
+                ctx.draw(img, in: MosaicRenderer.aspectFillRect(imageSize: CGSize(width: img.width, height: img.height), in: cell.size).offsetBy(dx: cell.minX, dy: cell.minY))
+                ctx.restoreGState()
+            }
+        }
+        guard let grid = ctx.makeImage() else { return nil }
+        let extent = CGRect(x: 0, y: 0, width: w, height: h)
+        var out = CIImage(cgImage: grid).clampedToExtent()
+        if let f = CIFilter(name: "CIGaussianBlur") {
+            f.setValue(out, forKey: kCIInputImageKey); f.setValue(blurRadius, forKey: kCIInputRadiusKey)
+            if let o = f.outputImage { out = o }
+        }
+        if let f = CIFilter(name: "CIExposureAdjust") {
+            f.setValue(out, forKey: kCIInputImageKey); f.setValue(exposure, forKey: kCIInputEVKey)
+            if let o = f.outputImage { out = o }
+        }
+        if let f = CIFilter(name: "CIColorControls") {
+            f.setValue(out, forKey: kCIInputImageKey); f.setValue(saturation, forKey: kCIInputSaturationKey)
+            if let o = f.outputImage { out = o }
+        }
+        guard let cg = ci.createCGImage(out, from: extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// S111:カードの 上の 背景。写真 = ぼかした モザイクを 引きのばす(毎コマ ぼかさない)→ 下へ カードの 色に 消える。
+/// 写真 なし = Trip の 色(そら ・ ピンク)を うすく(空の マスは 出さない ・ かざりは 足さない)
+struct TripBackdropS111: View {
+    var image: UIImage?
+    /// 消える 長さ ・ 下の 消えた ぶん(下から)
+    var fadeLength: CGFloat
+    var fadeTail: CGFloat
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Color.clear.overlay {
+                    Image(uiImage: image).resizable().interpolation(.medium).scaledToFill()
+                }
+                .clipped()
+                .transition(.opacity.combined(with: .scale(scale: TripBackdropRulesS111.settleScale)))
+            } else {
+                LinearGradient(colors: [LTColor.tagSky.opacity(0.20), LTColor.tagPink.opacity(0.10), LTColor.tagPink.opacity(0)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .transition(.opacity)
+            }
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: fadeLength)
+                Color.clear.frame(height: fadeTail)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

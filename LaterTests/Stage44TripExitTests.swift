@@ -185,8 +185,15 @@ struct Stage44TripEmptyTests {
             #expect(m.passW <= w - TripEmptyLayoutV173.sideMargin * 2 + 0.5, "\(h)×\(w)")
             #expect(m.k >= TripEmptyLayoutV173.floorK - 0.001 && m.k <= TripEmptyLayoutV173.maxK)
             if m.k > TripEmptyLayoutV173.floorK + 0.001 { #expect(TripEmptyLayoutV173.required(m) <= h, "\(h)×\(w)") }
-            let mid = TripEmptyLayoutV173.midGap(available: h, m)
-            #expect(mid >= m.gap - 0.001 && mid <= TripEmptyLayoutV173.midMax * m.k + 0.001)
+            // S111:券は カードの 中 いっぱい(画面の 左右 24)・ 写真が 消えはじめる 所は 券の 上
+            #expect(TripEmptyLayoutV173.wideWidth(screen: w, m) == max(m.passW, w - 48), "\(h)×\(w)")
+            #expect(TripEmptyLayoutV173.fade(m).tail < m.passH)
+            // のこりの 高さは 写真の 帯へ(黒い 空きを のこさない)・ 入らない 時は 最小
+            let band = TripEmptyLayoutV173.band(available: h, m)
+            #expect(band >= TripEmptyLayoutV173.bandMin)
+            if TripEmptyLayoutV173.required(m) <= h {
+                #expect(abs(TripEmptyLayoutV173.required(m) - TripEmptyLayoutV173.bandMin + band - h) < 0.5, "\(h)×\(w)")
+            }
         }
         #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).k < TripEmptyLayoutV173.metrics(available: 700, width: 430).k)
         #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).heading == TripEmptyLayoutV173.headingSmall)
