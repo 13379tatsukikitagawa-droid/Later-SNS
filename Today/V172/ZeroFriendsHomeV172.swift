@@ -3,7 +3,9 @@ import UIKit
 
 // v172 C2:友だち 0人の Home = 封筒 + 封蝋(ユーザーの 決定 2026-12-07。v169 の まんなかの チェキ と［撮って招待］・ v159 の 舞台を 置きかえる)。
 // 正解:Reference/v172/DESIGN_SPEC_v172_zero_friends_B.md と モック home0_C2.html(閉じた 封筒 = C2_shot.png)。
-// ・上から:見出し「Open it together.」+ 1行 → 閉じた 封筒(封蝋 9:00)→ 小さな 手がかり「タップして送る」
+// ・上から:見出し「Open it together.」+ 1行 → 閉じた 封筒(封蝋 9:00)→ 小さな 手がかり「タップして送る」→ S110 の 知り合いかもの カード
+// ・S110:画面いっぱいに 引きのばさない(上の 黒い あきを 消す)。中身は 上から 詰めて、カードの ぶん スクロール する
+// ・S110:はじめて 画面に 入った 時 1回 だけ、封筒が 机に 置かれ → 封蝋が 押され(thud)→ 消印 → 紙に 光が 1回 すべる
 // ・封筒は いつも 閉じて いる(ユーザーの 決定 2026-12-08:中から 何も 出さない 方が かっこいい)。チェキは 出さない
 // ・封筒 全体 = 1つの ボタン(よぶ シート ・ ⑥ は お知らせ)。撮る 入口は 下の # の レンズ。ライムは 切手 1つ
 // ・くり返しの 動きは 無し。押すと 紙が 机に しずみ(2pt)、遠い 影が うすく なり、封蝋が 少し 持ち上がる
@@ -57,7 +59,7 @@ enum ZeroFriendsStateV172 {
 // MARK: - 置き方(SE 〜 Pro Max)
 
 /// 見える 高さ H(上の バーの 下 〜 下の バーの 上)と 幅 から k を 決める。k = clamp(H ÷ 560, 0.82, 1.12)、幅は 左右 31 を のこす(傾けても 端に つかない)。
-/// 入らない 時は k を 0.72 まで 下げる。のこりの 高さは 上と 下に 半分ずつ(見出し と 下の バー との 間を そろえる)
+/// 入らない 時は k を 0.72 まで 下げる。S110:のこりの 高さで 引きのばさない(上から 詰めて、下に 知り合いかもの カード)
 enum ZeroFriendsLayoutV172 {
     static let baseHeight: CGFloat = 560
     /// 封筒(見本 328×200)
@@ -83,36 +85,28 @@ enum ZeroFriendsLayoutV172 {
         var hintGap: CGFloat { 22 * k }
     }
 
-    /// 封筒の 下の 1行の 高さ:手がかりの 字 ・ 段階78 の 知り合いかもの 列(44〜52pt)
+    /// 封筒の 下の 手がかりの 字の 高さ
     static let hintHeight: CGFloat = 17
-    static let suggestRowHeight: CGFloat = 48
-    static func belowHeight(suggestRow: Bool) -> CGFloat { suggestRow ? suggestRowHeight : hintHeight }
+    /// S110:上の バーの 下 → 見出し(決まった あき ・ 引きのばさない)・ 手がかり → 知り合いかもの カード
+    static let topGap: CGFloat = 20
+    static let cardGap: CGFloat = 36
 
-    /// 中身の 高さ(字が ふつうの 大きさ)。あきを 決める ために 使う
-    static func content(_ m: Metrics, suggestRow: Bool = false) -> CGFloat {
-        m.heading + 12 + 20 + m.room + m.envH + m.hintGap + belowHeight(suggestRow: suggestRow)
+    /// 封筒まで の 中身の 高さ(字が ふつうの 大きさ)。SE で 封筒を 縮める ために 使う
+    static func content(_ m: Metrics) -> CGFloat {
+        m.heading + 12 + 20 + m.room + m.envH + m.hintGap + hintHeight
     }
 
-    /// 入る ために いる 高さ(中身 + 説明 → 封筒の 最小の あき + 上下の 最小の あき)
-    static func required(_ m: Metrics, suggestRow: Bool = false) -> CGFloat {
-        content(m, suggestRow: suggestRow) + m.gap + minEdge * 2
+    /// 1画面目に 入る ために いる 高さ(中身 + 説明 → 封筒の あき + 上の あき + 下の 最小の あき)
+    static func required(_ m: Metrics) -> CGFloat {
+        content(m) + m.gap + topGap + minEdge
     }
 
-    /// 縦の あき(段階45):のこりを「見出しの 上 ・ 説明 → 封筒 ・ 手がかりの 下」の 3つに そろえて 分ける。
-    /// まんなかは 24k 〜 64k(封筒と 見出しが はなれすぎない)。上と 下は のこりを 半分ずつ(Spacer)
-    static let midMax: CGFloat = 64
-    static func midGap(available h: CGFloat, _ m: Metrics, suggestRow: Bool = false) -> CGFloat {
-        guard h > 0 else { return m.gap }
-        let free = max(0, h - content(m, suggestRow: suggestRow) - minEdge * 2)
-        return min(midMax * m.k, max(m.gap, free / 3))
-    }
-
-    static func metrics(available h: CGFloat, width w: CGFloat = 390, suggestRow: Bool = false) -> Metrics {
+    static func metrics(available h: CGFloat, width w: CGFloat = 390) -> Metrics {
         let widthK = max(floorK, (w - sideMargin * 2) / envW)
         func make(_ k: CGFloat) -> Metrics { Metrics(k: k, heading: k < 0.9 ? headingSmall : headingLarge) }
         guard h > 0 else { return make(min(1, widthK)) }      // まだ 測って いない
         var k = min(maxK, widthK, max(minK, h / baseHeight))
-        while required(make(k), suggestRow: suggestRow) > h && k > floorK + 0.001 { k = max(floorK, k - 0.02) }
+        while required(make(k)) > h && k > floorK + 0.001 { k = max(floorK, k - 0.02) }
         return make(k)
     }
 }
@@ -128,19 +122,54 @@ enum ZeroEnvelopeMotionV172 {
     static func press(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .easeOut(duration: 0.12) }
 }
 
+/// S110:はじめて 画面に 入った 時の 1回 だけの 登場(起動 1回に 1度 ・ くり返さない ・ 画面の 外では 始めない)。
+/// 動かすのは 位置 ・ 傾き ・ 大きさ ・ 不透明度 だけ(ぼかしの 半径は 変えない)。視差効果を減らす では 出さない(はじめから 置いた 形)
+enum ZeroEnvelopeIntroS110 {
+    enum Stage: Int, Comparable {
+        case hidden, settled, sealed, stamped, done
+        static func < (a: Stage, b: Stage) -> Bool { a.rawValue < b.rawValue }
+    }
+    /// 始まりから の 時間(秒):紙が 置かれる → 封蝋 → 消印 → 光
+    static let sealAt: Double = 0.42, stampAt: Double = 0.66, sheenAt: Double = 0.9
+    static let settle = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.7)
+    static let seal = LTMotion.tap
+    static let stamp = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)
+    static let sheenDuration: Double = 1.5
+    static let sheen = Animation.timingCurve(0.45, 0, 0.25, 1, duration: sheenDuration)
+    /// 振動(封蝋 = thud ・ 消印 = tick)。HAPTICS の 20種類 から
+    static let sealHaptic: Haptics.Kind = .thud
+    static let stampHaptic: Haptics.Kind = .tick
+
+    /// 起動の 間に 1回(Home を 行き来しても くり返さない)
+    @MainActor static var played = false
+    static func shouldPlay(intro: Bool, reduceMotion: Bool, alreadyPlayed: Bool) -> Bool { intro && !reduceMotion && !alreadyPlayed }
+
+    // 紙(封筒 全体):少し 下 ・ もう少し 傾いた 所から 机に 置かれる
+    static func paperOpacity(_ s: Stage) -> Double { s == .hidden ? 0 : 1 }
+    static func paperOffset(_ s: Stage) -> CGFloat { s == .hidden ? 28 : 0 }
+    static func paperExtraTilt(_ s: Stage) -> Double { s == .hidden ? -4 : 0 }
+    static func paperScale(_ s: Stage) -> CGFloat { s == .hidden ? 0.96 : 1 }
+    // 封蝋:上から 押される(大きい → 1)
+    static func sealScale(_ s: Stage) -> CGFloat { s < .sealed ? 1.45 : 1 }
+    static func sealOpacity(_ s: Stage) -> Double { s < .sealed ? 0 : 1 }
+    // 消印:ぽんと 押される
+    static func stampScale(_ s: Stage) -> CGFloat { s < .stamped ? 1.3 : 1 }
+    static func stampOpacity(_ s: Stage) -> Double { s < .stamped ? 0 : 1 }
+    /// 光の 帯の 位置(封筒の 幅の 何倍 ・ 左の 外 → 右の 外)。done で 右の 外に 抜けて 見えなく なる
+    static func sheenX(_ s: Stage) -> CGFloat { s == .done ? 1.3 : -1.3 }
+}
+
 // MARK: - 画面
 
-struct ZeroFriendsHomeV172: View {
+struct ZeroFriendsHomeV172<Below: View>: View {
     var state: ZeroFriendsStateV172.State
     var myName: String
     var now: Date
     var safeTop: CGFloat = 0
     var onInvite: () -> Void
     var onInbox: () -> Void
-    /// 段階78:知り合いかも(ストアの 人。空なら 出さない)。いる 時は 封筒の 下の「タップして送る」の かわりに 小さな 列 1つ
-    var suggest: [FriendSuggestionS73] = []
-    var suggestImages: [String: UIImage] = [:]
-    var onSuggest: () -> Void = {}
+    /// S110:封筒の 下(知り合いかもの カード ・ いない 時は 友だちを見つけよう)
+    @ViewBuilder var below: () -> Below
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -156,28 +185,20 @@ struct ZeroFriendsHomeV172: View {
     }
 
     var body: some View {
-        let row = showsSuggest
-        let m = ZeroFriendsLayoutV172.metrics(available: available, width: visible.width > 0 ? visible.width : 390, suggestRow: row)
+        let m = ZeroFriendsLayoutV172.metrics(available: available, width: visible.width > 0 ? visible.width : 390)
         VStack(spacing: 0) {
-            Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
-            header(m)
-            Color.clear.frame(height: ZeroFriendsLayoutV172.midGap(available: available, m, suggestRow: row))
-            ZeroEnvelopeV172(state: state, myName: myName, now: now, k: m.k, onInvite: onInvite, onInbox: onInbox)
-            if row {
-                // 段階78:知り合いかもが いる 時は 手がかりの 字の かわりに 小さな 列(下に かくれて いた カードを 封筒の すぐ 下へ)
-                ZeroSuggestRowV178(people: suggest, images: suggestImages, onOpen: onSuggest).padding(.top, m.hintGap)
-                    .transition(.opacity)
-            } else {
-                Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
-                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
-                    .contentTransition(.opacity)
-                    .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
-            }
-            Spacer(minLength: ZeroFriendsLayoutV172.minEdge)
+            header(m).padding(.top, ZeroFriendsLayoutV172.topGap)
+            ZeroEnvelopeV172(state: state, myName: myName, now: now, k: m.k, intro: true, onInvite: onInvite, onInbox: onInbox)
+                .padding(.top, m.gap)
+            Text(ZeroFriendsStateV172.tapHint(inbox: state.inbox)).font(LTFont.ui(13, weight: .semibold)).tracking(0.4).foregroundStyle(LTColor.ink2)
+                .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 24).padding(.top, m.hintGap)
+                .contentTransition(.opacity)
+                .accessibilityHidden(true)                                                  // 封筒の ボタンの 説明で 読む
+            below()
+                .padding(.horizontal, LTSpacing.gutter).padding(.top, ZeroFriendsLayoutV172.cardGap)
         }
         .animation(ZeroEnvelopeMotionV172.animation(reduceMotion: reduceMotion), value: state)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: available > 0 ? available : nil)
         .padding(.top, topInset)
         .background {
             // 入って いる スクロールの 見える 大きさを 測る(UIScreen を 読まない)
@@ -189,8 +210,6 @@ struct ZeroFriendsHomeV172: View {
                 .hidden().allowsHitTesting(false)
         }
     }
-
-    private var showsSuggest: Bool { FriendSuggestRulesS73.homeLine(names: suggest.map(\.name)) != nil }
 
     private func header(_ m: ZeroFriendsLayoutV172.Metrics) -> some View {
         VStack(spacing: 12) {
@@ -207,43 +226,6 @@ struct ZeroFriendsHomeV172: View {
     }
 }
 
-// MARK: - 知り合いかもの 列(段階78)
-
-/// 0人の Home の 封筒の 下:重ねた 顔(3つ まで)+「知り合いかも」+ ›。押すと Friends の 画面(おすすめの 段)。
-/// 高さ 48(44 以上)・ ライムは 使わない(この 画面の ライムは 切手 1つ)・ 人数は 出さない
-struct ZeroSuggestRowV178: View {
-    var people: [FriendSuggestionS73]
-    var images: [String: UIImage] = [:]
-    var onOpen: () -> Void
-
-    var body: some View {
-        if let line = FriendSuggestRulesS73.homeLine(names: people.map(\.name)) {
-            Button(action: onOpen) {
-                HStack(spacing: 10) {
-                    HStack(spacing: -8) {
-                        ForEach(people.prefix(FriendSuggestRulesS73.homeMax)) { p in
-                            LTAvatar(name: p.name, id: p.uid, image: images[p.uid], size: 28)
-                                .overlay(Circle().strokeBorder(LTColor.surface2, lineWidth: 2))
-                        }
-                    }
-                    Text(LTCopy.s73SuggestTitle).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
-                    Image(systemName: "chevron.right").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2)
-                }
-                .padding(.leading, 10).padding(.trailing, 16)
-                .frame(height: ZeroFriendsLayoutV172.suggestRowHeight)
-                .background(LTColor.surface2, in: Capsule())
-                .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.lt(.button))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(LTCopy.s73SuggestHomeA11y(names: line))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("home.suggest")
-        }
-    }
-}
-
 // MARK: - 封筒(C2 ・ いつも 閉じて 封蝋 9:00)
 
 /// 封筒 全体が 1つの ボタン(よぶ シート ・ ⑥ は お知らせ)。中からは 何も 出さない。
@@ -254,25 +236,61 @@ struct ZeroEnvelopeV172: View {
     var myName: String
     var now: Date
     var k: CGFloat = 1
+    /// S110:はじめて 画面に 入った 時の 登場(0人の Home だけ ・ 夜の 封筒は しない)
+    var intro: Bool = false
     var onInvite: () -> Void
     var onInbox: () -> Void
 
+    @Environment(\.ltOnScreen) private var onScreen
+    @State private var stage: ZeroEnvelopeIntroS110.Stage
+
+    init(state: ZeroFriendsStateV172.State, myName: String, now: Date, k: CGFloat = 1, intro: Bool = false, onInvite: @escaping () -> Void, onInbox: @escaping () -> Void) {
+        self.state = state; self.myName = myName; self.now = now; self.k = k; self.intro = intro; self.onInvite = onInvite; self.onInbox = onInbox
+        let plays = ZeroEnvelopeIntroS110.shouldPlay(intro: intro, reduceMotion: UIAccessibility.isReduceMotionEnabled, alreadyPlayed: ZeroEnvelopeIntroS110.played)
+        _stage = State(initialValue: plays ? .hidden : .done)
+    }
+
     private var m: ZeroFriendsLayoutV172.Metrics { .init(k: k, heading: 0) }
+    private typealias I = ZeroEnvelopeIntroS110
 
     var body: some View {
         Button { state.inbox ? onInbox() : onInvite() } label: {
             ZeroEnvelopeLayerV172(inbox: state.inbox, name: myName, k: k,
-                                postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)))
+                                postmark: ZeroFriendsStateV172.postmark(ZeroFriendsStateV172.stampDate(now: now, left: state.left)), intro: stage)
                 .frame(width: m.envW, height: m.envH)
                 .contentShape(Rectangle())
         }
         .buttonStyle(ZeroEnvelopePressV172())
         .padding(.top, m.room)
-        .rotationEffect(.degrees(ZeroFriendsLayoutV172.tilt))
+        .scaleEffect(I.paperScale(stage))
+        .rotationEffect(.degrees(ZeroFriendsLayoutV172.tilt + I.paperExtraTilt(stage)))
+        .offset(y: I.paperOffset(stage))
+        .opacity(I.paperOpacity(stage))
         .frame(maxWidth: .infinity)
         .accessibilityLabel(ZeroFriendsStateV172.cta(inbox: state.inbox))
         .accessibilityHint(ZeroFriendsStateV172.hint(inbox: state.inbox))
         .accessibilityIdentifier("zero.envelope")
+        .task(id: onScreen) { await playIntro() }
+    }
+
+    /// 画面に 入った 時に 1回(画面の 外では 始めない ・ とちゅうで 外れたら 置いた 形に して 終わる)
+    private func playIntro() async {
+        guard stage == .hidden, onScreen else { return }
+        I.played = true
+        do {
+            withAnimation(I.settle) { stage = .settled }
+            try await Task.sleep(for: .seconds(I.sealAt))
+            withAnimation(I.seal) { stage = .sealed }
+            Haptics.play(I.sealHaptic)
+            try await Task.sleep(for: .seconds(I.stampAt - I.sealAt))
+            withAnimation(I.stamp) { stage = .stamped }
+            Haptics.play(I.stampHaptic)
+            try await Task.sleep(for: .seconds(I.sheenAt - I.stampAt))
+            withAnimation(I.sheen) { stage = .done }
+        } catch {
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { stage = .done }
+        }
     }
 }
 
@@ -298,6 +316,8 @@ struct ZeroEnvelopeLayerV172: View {
     var k: CGFloat
     /// 消印の 日付(空なら 出さない)
     var postmark: String = ""
+    /// S110:登場の 段(封蝋 ・ 消印 ・ 光)。ふだんは done
+    var intro: ZeroEnvelopeIntroS110.Stage = .done
     @Environment(\.envelopePressedV172) private var pressed
 
     /// ふたの 深さ(封蝋は この 先に のる)
@@ -338,17 +358,36 @@ struct ZeroEnvelopeLayerV172: View {
                 ZStack(alignment: .topLeading) {
                     pocket.shadow(color: .black.opacity(0.55), radius: 1.2, y: 1)                     // 近い 影(紙の 厚み)
                     flap.frame(height: flapH)
-                    ZeroSealV172(k: k).position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
+                    ZeroSealV172(k: k)
+                        .scaleEffect(ZeroEnvelopeIntroS110.sealScale(intro)).opacity(ZeroEnvelopeIntroS110.sealOpacity(intro))
+                        .position(x: w / 2, y: flapH - 2 * k).offset(y: pressed ? -ZeroEnvelopeMotionV172.sealLift : 0)
                     ZeroStampV172(k: k).position(x: w - 36 * k, y: 36 * k)
                     if !postmark.isEmpty {
                         // 消印:輪の まんなかが 切手の 左下に かかる(輪 + 波線 = 1つの 印)
-                        ZeroPostmarkV172(date: postmark, k: k).position(x: w - 83 * k, y: 56 * k)
+                        ZeroPostmarkV172(date: postmark, k: k)
+                            .scaleEffect(ZeroEnvelopeIntroS110.stampScale(intro)).opacity(ZeroEnvelopeIntroS110.stampOpacity(intro))
+                            .position(x: w - 83 * k, y: 56 * k)
                     }
                     address(w: w, h: h)
+                    sheen(w: w, h: h)
                 }
                 .offset(y: sink)
             }
         }
+    }
+
+    /// S110:紙の 上を 1回 だけ すべる 光(位置 だけ 動かす ・ 紙の 形で 切る ・ 終わると 右の 外)
+    private func sheen(w: CGFloat, h: CGFloat) -> some View {
+        LinearGradient(stops: [.init(color: .white.opacity(0), location: 0), .init(color: .white.opacity(0.38), location: 0.5), .init(color: .white.opacity(0), location: 1)],
+                       startPoint: .leading, endPoint: .trailing)
+            .frame(width: w * 0.32, height: h * 1.6)
+            .rotationEffect(.degrees(18))
+            .offset(x: ZeroEnvelopeIntroS110.sheenX(intro) * w)
+            .frame(width: w, height: h)
+            .clipShape(paperShape)
+            .blendMode(.softLight)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// 封筒の 体:左右の 三角は 折り目に 向かって 少し 沈み、下の ふたは 上から 光。折り目は やわらかい 影 + 光の 線。

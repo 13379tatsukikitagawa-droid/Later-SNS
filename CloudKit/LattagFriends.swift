@@ -256,18 +256,20 @@ enum MeSyncV25 {
 
 // MARK: - おすすめの 友だち(知り合いかも ・ 2026-12-09 の 決定)
 
-/// サーバーの 1人(`GET /v1/friends/suggestions`)。共通の 友だちが だれかは 来ない(数 だけ)。数は 画面に 出さない(人の 数を 出さない)
+/// サーバーの 1人(`GET /v1/friends/suggestions`)。数は 画面に 出さない(人の 数を 出さない)。
+/// S110:共通の 友だちの 名前(2人まで ・ 自分の 友だち だけ ・「名前で 見つかる」の 人 だけ)が 来る =「〇〇と友だち」
 struct FriendSuggestionS73: Decodable, Equatable, Identifiable {
     let uid: String
     let handle: String
     let name: String
     var avatarUrl: String? = nil
     var mutualCount: Int = 0
+    var mutualNames: [String] = []
     var id: String { uid }
 
-    private enum K: String, CodingKey { case uid, handle, name, avatarUrl, mutualCount }
-    init(uid: String, handle: String, name: String, avatarUrl: String? = nil, mutualCount: Int = 0) {
-        self.uid = uid; self.handle = handle; self.name = name; self.avatarUrl = avatarUrl; self.mutualCount = mutualCount
+    private enum K: String, CodingKey { case uid, handle, name, avatarUrl, mutualCount, mutualNames }
+    init(uid: String, handle: String, name: String, avatarUrl: String? = nil, mutualCount: Int = 0, mutualNames: [String] = []) {
+        self.uid = uid; self.handle = handle; self.name = name; self.avatarUrl = avatarUrl; self.mutualCount = mutualCount; self.mutualNames = mutualNames
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
@@ -276,6 +278,7 @@ struct FriendSuggestionS73: Decodable, Equatable, Identifiable {
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
         avatarUrl = try? c.decodeIfPresent(String.self, forKey: .avatarUrl)
         mutualCount = (try? c.decodeIfPresent(Int.self, forKey: .mutualCount)) ?? 0
+        mutualNames = ((try? c.decodeIfPresent([String].self, forKey: .mutualNames)) ?? nil) ?? []
     }
 }
 
@@ -312,6 +315,17 @@ enum FriendSuggestRulesS73 {
         return n.count > 2 ? LTCopy.s73SuggestMore(names: two) : two
     }
 
+    /// S110:「〇〇と友だち」(名前は 2人まで ・ 空の 名前は 飛ばす ・ 数は 出さない)。名前が 来ない 時は nil
+    static let mutualNamesMax = 2
+    static func mutualLine(_ s: FriendSuggestionS73) -> String? {
+        let n = Array(s.mutualNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.prefix(mutualNamesMax))
+        switch n.count {
+        case 0: return nil
+        case 1: return LTCopy.s110SuggestMutualOne(a: n[0])
+        default: return LTCopy.s110SuggestMutualTwo(a: n[0], b: n[1])
+        }
+    }
+
     /// 行の 下の 1行は @ID(理由「共通の友だちがいる人」は 段の 見出しに 1回 だけ ・ 行が 切れない ように)。数は 出さない
     static func sub(_ s: FriendSuggestionS73) -> String { s.handle.isEmpty ? "" : "@" + s.handle }
 
@@ -330,8 +344,9 @@ enum FriendSuggestRulesS73 {
     #if DEBUG
     /// DEBUG `-debugSuggestions N`:サーバー なしで 見本の N人(スクショ 用 ・ 0 = 出さない)
     static func debugSeed(_ n: Int) -> [FriendSuggestionS73] {
-        let base: [(String, String, String, Int)] = [("riko", "りこ", "riko_6982", 4), ("saki", "さき", "saki_6611", 2), ("haruto", "はると", "haruto_11", 1), ("mio", "みお", "mio.photo", 1), ("sora", "そら", "sora_k", 1)]
-        return base.prefix(max(0, min(base.count, n))).map { .init(uid: "dbg_\($0.0)", handle: $0.2, name: $0.1, mutualCount: $0.3) }
+        let base: [(String, String, String, Int, [String])] = [("riko", "りこ", "riko_6982", 4, ["ゆうな", "かいと"]), ("saki", "さき", "saki_6611", 2, ["ゆうな"]),
+                                                            ("haruto", "はると", "haruto_11", 1, ["そうた"]), ("mio", "みお", "mio.photo", 1, []), ("sora", "そら", "sora_k", 1, ["かいと"])]
+        return base.prefix(max(0, min(base.count, n))).map { .init(uid: "dbg_\($0.0)", handle: $0.2, name: $0.1, mutualCount: $0.3, mutualNames: $0.4) }
     }
     #endif
 }

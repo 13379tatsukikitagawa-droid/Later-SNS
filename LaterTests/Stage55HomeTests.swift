@@ -228,17 +228,12 @@ struct Stage78HomeAuditTests {
         else { #expect(SheetFitsContent.floatingBottomInset == SheetFitsContent.bottomInset) }
     }
 
-    @Test("0人の Home の 知り合いかもの 列:44〜52pt ・ 入る 高さの 計算に 入る ・ いない 時は 前の 手がかりの 字")
-    func zeroSuggestRowFits() {
+    @Test("S110:0人の Home は 1画面目に 封筒まで 入る(SE は 封筒が 縮む)・ 知り合いかもは 下の カード")
+    func zeroFitsFirstScreen() {
         typealias L = ZeroFriendsLayoutV172
-        #expect(L.suggestRowHeight >= 44 && L.suggestRowHeight <= 52)
-        let m = L.metrics(available: 600, width: 390)
-        #expect(L.content(m, suggestRow: true) - L.content(m) == L.suggestRowHeight - L.hintHeight)
-        // 小さな 画面(SE)でも 列を 入れて 入る(入らない 時は 封筒が 縮む)
         for h in [440.0, 520.0, 600.0] as [CGFloat] {
-            let r = L.metrics(available: h, width: 375, suggestRow: true)
-            #expect(L.required(r, suggestRow: true) <= h + 0.5 || r.k <= L.floorK + 0.001, "H \(h)")
-            #expect(r.k <= L.metrics(available: h, width: 375).k + 0.001)
+            let r = L.metrics(available: h, width: 375)
+            #expect(L.required(r) <= h + 0.5 || r.k <= L.floorK + 0.001, "H \(h)")
         }
     }
 

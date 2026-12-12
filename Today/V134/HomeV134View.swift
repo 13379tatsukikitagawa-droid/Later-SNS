@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 // v134 Phase 2:Home(Friends | Trip)。見本 screens/20〜23, 28。
 // 上:Friend追加 ・ ロゴ ・ アバター。まんなか:あなたのきのう → Friendの丸 → きのう(投稿)→ まだひらいていない → 最後の 一文。
@@ -47,6 +48,7 @@ struct HomeV134View: View {
     @ObservedObject private var net = OfflineStateV170.shared      // F-G-04:電波なしの 帯
     @ObservedObject private var feedStore = FriendFeedStore.shared  // F-G-04:読みこみの 失敗 ・ 最後に 読めた 時刻
     @ObservedObject private var suggest = FriendSuggestStoreS73.shared  // 知り合いかも(0人なら 出さない)
+    @Query private var profiles: [UserProfile]                          // S110:知り合いかもに［＋ 追加］する 時の 自分の @ID
 
     /// 読めなかった(電波なしは 上の 帯で 知らせるので ここでは 出さない)
     private var feedFailed: Bool {
@@ -182,10 +184,26 @@ struct HomeV134View: View {
     }
 
     private func zeroFriendsContent(safeTop: CGFloat) -> some View {
-        // 段階78:知り合いかもは 封筒の すぐ 下の 小さな 列(前は 見えない 所の カード)。いない 時は 前の 手がかりの 字
+        // S110:封筒の 下に 知り合いかもの カード(BeReal 型 ・ 行に［＋ 追加］)。いない 時は「友だちを見つけよう」(リンクを送る ・ ID の 検索)
         ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, now: input.now, safeTop: safeTop,
-                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() },
-                            suggest: suggest.homeItems, suggestImages: suggest.images, onSuggest: { actions.openFriends() })
+                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() }) {
+            ZeroSuggestCardS110(people: suggest.items, images: suggest.images, sent: suggest.sent, busy: suggest.busy,
+                                myName: input.avatarName, myImage: input.avatar,
+                                onRequest: requestSuggested, onDismiss: { suggest.dismiss($0) },
+                                onOpenFriends: { actions.openFriends() }, onShareLink: { actions.shareLink() }, onSearch: { actions.searchByID() })
+        }
+    }
+
+    /// S110:知り合いかもの［＋ 追加］= 友だちリクエスト(Friends の 画面と 同じ 道 ・ 同じ 振動)
+    private func requestSuggested(_ s: FriendSuggestionS73) {
+        Haptics.play(.click)
+        Task { @MainActor in
+            switch await suggest.request(s, myName: input.avatarName, myUsername: UserProfile.current(from: profiles)?.username ?? "") {
+            case .requested: Haptics.play(.success)
+            case .remove: LTHaptics.play(.friend)
+            case .failed: Haptics.play(.warn); actions.toastError(FriendActionV165.failedText)
+            }
+        }
     }
 
     @ViewBuilder private var rootContent: some View {
@@ -205,7 +223,7 @@ struct HomeV134View: View {
                             .environment(\.ltOnScreen, layerOnScreen && tab == 0)
                             .opacity(tab == 0 ? 1 : 0).allowsHitTesting(tab == 0)
                         TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips)
+                                    position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips, friendPosts: input.posts)
                             .ignoresSafeArea(edges: .top)
                             .modifier(BarEdgeFadeV136(inset: HomeV134Rules.bottomBarInset(safeBottom: g.safeAreaInsets.bottom)))
                             .environment(\.ltOnScreen, layerOnScreen && tab == 1)
@@ -235,7 +253,7 @@ struct HomeV134View: View {
                     Tab(value: 1) {
                         tabLayer {
                             TripHubView(items: input.trips, now: input.now, onOpen: { actions.openTrip($0) }, onNew: { actions.newTrip() }, onJoinKey: { actions.joinKey() }, onQR: { actions.openTripQR($0) },
-                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips)
+                                        position: $tripPos, topInset: g.safeAreaInsets.top + 62, onScroll: { v in if tab == 1 { setCompact(scrollY: v) } }, visible: tab == 1, onRefresh: refreshTrips, friendPosts: input.posts)
                                 .ignoresSafeArea(edges: .top)
                         }
                     } label: { Label("Trip", systemImage: tab == 1 ? "ticket.fill" : "ticket") }

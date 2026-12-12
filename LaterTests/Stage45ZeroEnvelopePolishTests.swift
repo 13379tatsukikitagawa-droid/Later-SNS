@@ -13,20 +13,13 @@ private enum Stage45Source {
 struct Stage45ZeroEnvelopeLayoutTests {
     typealias L = ZeroFriendsLayoutV172
 
-    @Test("縦の あき:まんなか(説明 → 封筒)は 24k〜64k ・ 上と 下は のこりを 半分ずつ ・ 入らない 時は 最小")
-    func midGap() {
-        for (h, w) in [(440.0, 375.0), (600.0, 390.0), (700.0, 440.0), (900.0, 440.0)] as [(CGFloat, CGFloat)] {
+    @Test("S110:縦の あきは 決まった 値(画面いっぱいに 引きのばさない ・ 上の 黒い あきを 消す)")
+    func compactGaps() {
+        #expect(L.topGap <= 24 && L.cardGap <= 40)
+        for (h, w) in [(440.0, 375.0), (600.0, 390.0), (900.0, 440.0)] as [(CGFloat, CGFloat)] {
             let m = L.metrics(available: h, width: w)
-            let g = L.midGap(available: h, m)
-            #expect(g >= m.gap - 0.001 && g <= L.midMax * m.k + 0.001, "H \(h): \(g)")
-            // 上 ・ 下の あき(のこり ÷ 2)は まんなか より 小さく なりすぎない(封筒の 下だけ 空く ことが ない)
-            let free = h - L.content(m) - g
-            if g < L.midMax * m.k - 0.001 && g > m.gap + 0.001 { #expect(free / 2 + 0.5 >= g, "H \(h)") }
+            #expect(m.gap == 24 * m.k, "H \(h)")                     // 説明 → 封筒 は 24k の まま(大きな 画面でも のびない)
         }
-        #expect(L.midGap(available: 0, L.metrics(available: 0)) == L.metrics(available: 0).gap)   // まだ 測って いない
-        // 閉じた 封筒(iPhone 16 ・ H 約 600)は 前(24)より 封筒が 見出しに 近すぎず、上下の 空きが 減る
-        let m = L.metrics(available: 600, width: 390)
-        #expect(L.midGap(available: 600, m) > m.gap)
     }
 }
 

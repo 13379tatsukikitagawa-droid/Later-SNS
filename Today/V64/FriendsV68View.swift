@@ -42,7 +42,9 @@ enum FriendsV68Rules {
         switch rel { case .friend: .gray; case .requested: .outline; case .add, .incoming: .white }
     }
     /// 知り合いかもの 3行目:共通の 友だちが いる 時 だけ(人の 数は 出さない ・ DESIGN_SPEC 0.4)
-    static func suggestNote(_ s: FriendSuggestionS73) -> String? { s.mutualCount > 0 ? LTCopy.s74FriendsMutual : nil }
+    static func suggestNote(_ s: FriendSuggestionS73) -> String? {
+        FriendSuggestRulesS73.mutualLine(s) ?? (s.mutualCount > 0 ? LTCopy.s74FriendsMutual : nil)          // S110:名前が 来た 時は「〇〇と友だち」
+    }
 
     /// 申請が 来て いる 人は 知り合いかもに 重ねない(申請の 行が 先)
     static func suggestions(_ items: [FriendSuggestionS73], friends: Set<String>, requesters: Set<String>) -> [FriendSuggestionS73] {

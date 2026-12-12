@@ -623,6 +623,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s73_suggest.more": "{names}ほか",
         "s73_suggest.dismissA11y": "{name}を知り合いかもから外す",
         "s73_suggest.homeA11y": "知り合いかも。{names}。Friendsで見る",
+        "s110_suggest.heading": "友だちの友だちを見つけよう",
+        "s110_suggest.mutualOne": "{a}と友だち",
+        "s110_suggest.mutualTwo": "{a}、{b}と友だち",
+        "s110_suggest.footnote": "共通の友だちがいる人だけが表示されます。",
+        "s110_suggest.seeAll": "Friendsでもっと見る",
+        "s110_invite.heading": "友だちを見つけよう",
+        "s110_invite.sub": "友だちができると、ここに知り合いかもが出ます。",
+        "s110_invite.search": "@IDでさがす",
         "s74_friends.invite": "Lattagに友だちを招待",
         "s74_friends.recommended": "おすすめ",
         "s74_friends.mutual": "共通の友だちがいます",
@@ -1439,6 +1447,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s73_suggest.more": "{names} and others",
         "s73_suggest.dismissA11y": "Remove {name} from People you may know",
         "s73_suggest.homeA11y": "People you may know. {names}. See in Friends",
+        "s110_suggest.heading": "Find friends of friends",
+        "s110_suggest.mutualOne": "Friends with {a}",
+        "s110_suggest.mutualTwo": "Friends with {a} and {b}",
+        "s110_suggest.footnote": "Only people you share a friend with appear here.",
+        "s110_suggest.seeAll": "See more in Friends",
+        "s110_invite.heading": "Find your friends",
+        "s110_invite.sub": "Once you have a friend, people you may know show up here.",
+        "s110_invite.search": "Search by @ID",
         "s74_friends.invite": "Invite friends to Lattag",
         "s74_friends.recommended": "Recommended",
         "s74_friends.mutual": "You have mutual friends",
@@ -2911,6 +2927,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s73SuggestDismissA11y(name: String) -> String { text("s73_suggest.dismissA11y", ["name": name]) }
     /// 知り合いかも。{names}。Friendsで見る
     static func s73SuggestHomeA11y(names: String) -> String { text("s73_suggest.homeA11y", ["names": names]) }
+    /// 友だちの友だちを見つけよう
+    static var s110SuggestHeading: String { text("s110_suggest.heading") }
+    /// {a}と友だち
+    static func s110SuggestMutualOne(a: String) -> String { text("s110_suggest.mutualOne", ["a": a]) }
+    /// {a}、{b}と友だち
+    static func s110SuggestMutualTwo(a: String, b: String) -> String { text("s110_suggest.mutualTwo", ["a": a, "b": b]) }
+    /// 共通の友だちがいる人だけが表示されます。
+    static var s110SuggestFootnote: String { text("s110_suggest.footnote") }
+    /// Friendsでもっと見る
+    static var s110SuggestSeeAll: String { text("s110_suggest.seeAll") }
+    /// 友だちを見つけよう
+    static var s110InviteHeading: String { text("s110_invite.heading") }
+    /// 友だちができると、ここに知り合いかもが出ます。
+    static var s110InviteSub: String { text("s110_invite.sub") }
+    /// @IDでさがす
+    static var s110InviteSearch: String { text("s110_invite.search") }
     /// Lattagに友だちを招待
     static var s74FriendsInvite: String { text("s74_friends.invite") }
     /// おすすめ
