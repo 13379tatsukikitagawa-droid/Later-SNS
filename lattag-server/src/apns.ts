@@ -39,7 +39,7 @@ export interface PushNote {
 }
 
 /** 人に 届く 5つの 通知(+ 公開垢の フォロー)。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
-const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment", "night_digest"]);   // night_digest = 夜の まとめ(段階52)・ 段階91:Trip の 招待 ・ 投稿 ・ コメント
+const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment", "deco", "night_digest"]);   // night_digest = 夜の まとめ(段階52)・ 段階91:Trip の 招待 ・ 投稿 ・ コメント
 /** APNs への 時間切れ(F-D-17)。おそい APNs で Worker を 止めない */
 export const APNS_TIMEOUT_MS = 5000;
 

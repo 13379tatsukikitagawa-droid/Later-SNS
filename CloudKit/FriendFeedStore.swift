@@ -333,7 +333,9 @@ nonisolated struct FeedDTO: Codable, Sendable {
         /// 段階91:コメントの 数(古い サーバーは 送らない)
         var comments: Int? = nil
         /// 段階98:撮る 時の ひとこと(無い 時 ・ 古い サーバーは キーごと 来ない)
-        var caption: String? = nil }
+        var caption: String? = nil
+        /// 段階109:デコ(ある 時 だけ 来る ・ 古い サーバーは 送らない)
+        var decos: [PostDecoWireS109]? = nil }
     struct Song: Codable, Sendable { let id: String?; let title: String?; let artist: String? }
     /// まだ のせて いない 友だち:写真は ぼかし(32px 以下)だけ。段階86:撮った 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(古い サーバーは 送らない → nil)
     struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
@@ -392,8 +394,10 @@ nonisolated enum FeedBuilder {
                 return .init(id: s.id, image: nil, time: t, tag: s.tags?.first, music: music(s.song), captured: d, opened: true, imageKey: key, imageReady: stored(key),
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl),     // 段階40:full は ポスター
                              place: s.place.flatMap { $0.isEmpty ? nil : $0 },     // 段階70:場所 ・ 音楽も 友だちに 見せる
+                             tags: (s.tags ?? []).filter { !$0.isEmpty },     // 段階109:長押しの のぞき見に タグを ぜんぶ
                              commentCount: s.comments ?? 0,   // 段階91
-                             caption: FeedCaptionV97.clean(s.caption))     // 段階98
+                             caption: FeedCaptionV97.clean(s.caption),     // 段階98
+                             decos: (s.decos ?? []).compactMap(DecoRulesS109.deco))     // 段階109
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
@@ -587,7 +591,8 @@ final class FriendFeedStore: ObservableObject {
             if f.lights_off == true { lightsOff = true; dto = nil; posts = []; followedPosts = []; teasers = []; try? FileManager.default.removeItem(at: Self.cacheURL); return }
             TeaserPostStoreV175.shared.reconcile(serverHas: f.myTeaser != nil, serverKind: f.myTeaser?.kind, fetchStartedAt: started)      // 段階95:サーバーが 正
             lightsOff = false
-            PostSocialStoreV91.shared.feedRefreshed()          // 段階91:自分が 書いた / 貼った 分の 重ねは サーバーの 値に もどす
+            PostSocialStoreV91.shared.feedRefreshed()
+            PostDecoStoreS109.shared.feedRefreshed()           // 段階109:貼った / はがした 分の 重ねも          // 段階91:自分が 書いた / 貼った 分の 重ねは サーバーの 値に もどす
             dto = f; saveDisk(f); rebuild()
             await loadImages(f)
             print("[FriendFeed] \(why):のせた \(f.posted?.count ?? 0) ・ まだ \(f.pending?.count ?? 0) → 投稿 \(posts.count)")

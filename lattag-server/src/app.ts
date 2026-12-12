@@ -8,6 +8,7 @@ import { socialRoutes } from "./routes/social.ts";
 import { dmRoutes } from "./routes/dm.ts";
 import { shotRoutes } from "./routes/shots.ts";
 import { postSocialRoutes } from "./routes/post_social.ts";
+import { postDecoRoutes } from "./routes/post_decos.ts";
 import { todayPreviewRoutes } from "./routes/today_preview.ts";
 import { teaserRoutes } from "./routes/teasers.ts";
 import { adminRoutes } from "./routes/admin.ts";
@@ -110,6 +111,7 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
   app.route("/v1", dmRoutes);
   app.route("/v1", shotRoutes);
   app.route("/v1", postSocialRoutes);                       // 段階91:投稿の コメント ・ シール
+  app.route("/v1", postDecoRoutes);                         // 段階109:デコる
   app.route("/v1", todayPreviewRoutes);                     // 段階93:プロフィールの 今日の ぼかし(友だちで ない 人にも)
   app.route("/v1", teaserRoutes);                           // 段階95:予告(Lattag の ストーリー ・ 友だち だけ ・ 通知なし)
   app.route("/v1", tripRoutes);

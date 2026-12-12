@@ -19,6 +19,7 @@ enum DebugRouter {
         case "hide": hide()
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
         case "yesterday": show(YesterdayV64Preview())
+        case "deco": UserDefaults.standard.set(true, forKey: "debugDecos"); show(YesterdayV64Preview())     // 段階109:デコの 見本(`-debugPostSheet deco|decotext|decopen|peek|chip`)
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "profilebereal": showRaw(ProfileDebugV161.me())
@@ -365,6 +366,14 @@ struct YesterdayV64Preview: View {
         if let ri = y.posts.firstIndex(where: { $0.id == "rena" }), !y.posts[ri].photos.isEmpty {
             y.posts[ri].photos[0].music = MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil)
             y.posts[ri].photos[0].commentCount = 3
+            // 段階109:`-debugDecos YES`(か `-debugRoute deco`):れなの 1枚目に 友だちの デコ。タグ ・ ひとことも(長押しの のぞき見)
+            if d.bool(forKey: "debugDecos") {
+                y.posts[ri].photos[0].decos = PostDecoStoreS109.sample(y.posts[ri].photos[0].id)
+                y.posts[ri].photos[0].tags = ["夕焼け", "海", "放課後"]
+                y.posts[ri].photos[0].tag = "夕焼け"
+                y.posts[ri].photos[0].place = "鎌倉市"
+                y.posts[ri].photos[0].caption = "江ノ電おりてすぐの海"
+            }
         }
         if let ai = y.posts.firstIndex(where: { $0.id == "aya" }), !y.posts[ai].photos.isEmpty {
             y.posts[ai].photos[0].video = ShotVideoSource(id: "dbg-video-aya", durationMs: 3200, origin: .fetch({ await VideoShotDebugV40.makeSample()?.url }))

@@ -14,7 +14,7 @@ import { areFriends, isBlockedEither } from "./policy.ts";
 // DM の 通知は 題 = 相手の 名前 ・ 本文 = メッセージ(200字まで ・ 写真は「写真」)・ 相手ごとに まとめる ・ mutable-content で 端末の 拡張が 相手の 顔を つける。
 // 段階91:友だちの 投稿(post)・ 自分の 投稿への コメント(comment)を 足した。
 // 人から 来る 通知は ぜんぶ 同じ 形(sendFriendPush):題 = 相手の 名前 ・ 本文 = 中身 ・ mutable-content で 端末の 拡張が 相手の 顔を つける(通信通知)。
-export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite" | "post" | "comment";
+export type PushKind = "request" | "accepted" | "invite_accepted" | "dm" | "follow" | "trip_invite" | "post" | "comment" | "deco";
 
 // 文は 文字列表(copy.ja.json)から 出す。アプリと 同じ 表(F-Z-05)。
 export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body: string }> = {
@@ -26,6 +26,7 @@ export const PUSH_TEXT: Record<PushKind, (name: string) => { title: string; body
   trip_invite: (n) => ({ title: copy("push.title"), body: copy("push.tripInvite", { name: n }) }),      // Trip の 名前は 入れない
   post: (n) => ({ title: n, body: copy("push.f.post") }),
   comment: (n) => ({ title: n, body: copy("push.f.comment") }),
+  deco: (n) => ({ title: n, body: copy("push.f.deco") }),            // 段階109:デコられた
 };
 
 /** 段階91:人の 通知の 本文(題は 相手の 名前)。写真 ・ 場所は 入れない */
@@ -38,6 +39,7 @@ export const FRIEND_PUSH_BODY: Record<PushKind, () => string> = {
   trip_invite: () => copy("push.f.tripInvite"),
   post: () => copy("push.f.post"),
   comment: () => copy("push.f.comment"),
+  deco: () => copy("push.f.deco"),
 };
 
 /** 夜の まとめ(段階52)。押すと アプリが ひらく だけ(fromUid なし) */
@@ -56,7 +58,7 @@ export const NIGHT_HOLD_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["reque
 /** 段階91:夜(受ける 人の 0:00〜9:00)は 送らない 種類(朝に まとめても もう 古い = ためない)。友だちの 投稿 */
 export const NIGHT_DROP_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post"]);
 /** 段階91:受ける 人が ミュートした 相手からは 送らない 種類(ミュート = その 人の 投稿が 見えない) */
-export const MUTE_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post", "comment"]);
+export const MUTE_KINDS: ReadonlySet<PushKind> = new Set<PushKind>(["post", "comment", "deco"]);
 /** 段階91:端末の 拡張が 顔を とる URL の 期限(APNs が 少し おくれて 届いても とれる ように 1時間。中身は 友だちに 見える アイコン だけ) */
 export const PUSH_AVATAR_TTL_MS = 60 * 60_000;
 

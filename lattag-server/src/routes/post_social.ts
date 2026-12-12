@@ -68,6 +68,7 @@ export async function socialSummary(env: Env, viewer: string, shotId: string, _n
 export async function deletePostSocial(env: Env, shotWhere: string, ...args: unknown[]): Promise<void> {
   await env.DB.prepare(`DELETE FROM post_comments WHERE shot_id IN (SELECT id FROM shots WHERE ${shotWhere})`).bind(...args).run();
   await env.DB.prepare(`DELETE FROM post_stickers WHERE shot_id IN (SELECT id FROM shots WHERE ${shotWhere})`).bind(...args).run();
+  await env.DB.prepare(`DELETE FROM post_decos WHERE shot_id IN (SELECT id FROM shots WHERE ${shotWhere})`).bind(...args).run();     // 段階109
 }
 
 /**

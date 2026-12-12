@@ -226,6 +226,7 @@ meRoutes.delete("/me", async (c) => {
   await run("DELETE FROM tag_replies WHERE from_uid = ?1");
   await run("DELETE FROM post_comments WHERE owner_uid = ?1 OR author_uid = ?1");     // 段階91
   await run("DELETE FROM post_stickers WHERE owner_uid = ?1 OR author_uid = ?1");
+  await run("DELETE FROM post_decos WHERE owner_uid = ?1 OR author_uid = ?1").catch(() => {});      // 段階109(0021 の まえの DB でも 退会を 止めない)
   await run("DELETE FROM teasers WHERE owner_uid = ?1").catch(() => {});              // 段階95:予告(0018 の まえの DB でも 退会を 止めない)
   await run("DELETE FROM shots WHERE owner_uid = ?1");
   await run("DELETE FROM friendships WHERE uid_a = ?1 OR uid_b = ?1");

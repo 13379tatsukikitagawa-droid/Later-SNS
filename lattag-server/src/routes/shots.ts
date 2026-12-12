@@ -13,6 +13,7 @@ import { hasMp4Location, isMp4 } from "../mp4.ts";
 import { userCard, userCardFor, userRow } from "../profile.ts";
 import { publicShotJson } from "../public.ts";
 import { deletePostSocial, socialSummary } from "./post_social.ts";
+import { decoSummary } from "./post_decos.ts";
 import { notifyFriendsPosted } from "../push.ts";
 import { friendTeasers, myTeaser } from "./teasers.ts";
 
@@ -154,7 +155,8 @@ async function shotJson(env: Env, viewer: string, s: any, now: Date) {
   return { id: s.id, state: s.state, takenAt: s.taken_at, unlockAt: s.unlock_at, tags: JSON.parse(s.tags_json), place: s.place_label,
     url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at, ...(await videoFields(env, s, full, now)), ...audienceKey(s.audience),
     ...(viewer === s.owner_uid && s.public_hidden_at ? { publicHidden: true as const } : {}),
-    ...(viewer === s.owner_uid ? captionKey(s.caption) : {}) };          // 段階98:自分の 1枚の ひとこと   // 段階52:通報で 公開から 外れた 1枚(本人 だけ ・ 友だちには 見える まま)
+    ...(viewer === s.owner_uid ? captionKey(s.caption) : {}),
+    ...(viewer === s.owner_uid && s.state === "posted" ? await decoSummary(env, viewer, s, now) : {}) };     // 段階109:自分の のせた 1枚の デコ(ある 時 だけ)          // 段階98:自分の 1枚の ひとこと   // 段階52:通報で 公開から 外れた 1枚(本人 だけ ・ 友だちには 見える まま)
 }
 
 shotRoutes.get("/shots/mine", async (c) => {
@@ -279,7 +281,7 @@ shotRoutes.get("/feed", async (c) => {
   for (const s of posted.slice(0, 30)) {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
     postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
-      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)), ...captionKey(s.caption) });     // 段階91:コメントの 数
+      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)), ...captionKey(s.caption), ...(await decoSummary(c.env, me, s, now)) });     // 段階109:デコ(ある 時 だけ)     // 段階91:コメントの 数
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {

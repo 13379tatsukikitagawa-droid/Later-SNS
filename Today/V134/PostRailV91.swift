@@ -12,8 +12,10 @@ import UIKit
 /// 写真の 長押し。UIKit の 長押しで 指が 10pt 動いたら 失敗(ScrollView の パンが そのまま 動く)・ ほかの 認識と 同時に 動く ・ 指を 横取り しない。
 /// 前の `LongPressGesture.sequenced(before: DragGesture(minimumDistance: 0))` は iOS 18 以降 ScrollView より 先に 指を とり、
 /// 写真の 上から なぞっても フィードが 動かなかった(段階91 の 不具合)
+/// 段階109:はなした 時(onEnded)も 知らせる(長押しの 間 だけ デコを かくして のぞき見)。ほかは 変えない
 struct MediaLongPressV91: UIGestureRecognizerRepresentable {
     var minimumDuration: Double = 0.35
+    var onEnded: (() -> Void)? = nil
     var onBegan: () -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
@@ -27,7 +29,11 @@ struct MediaLongPressV91: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        if recognizer.state == .began { onBegan() }
+        switch recognizer.state {
+        case .began: onBegan()
+        case .ended, .cancelled, .failed: onEnded?()
+        default: break
+        }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
@@ -49,12 +55,19 @@ enum PostRailRulesV91 {
 
 struct PostRailV91: View {
     var commentCount: Int
+    /// 段階109:デコる(nil = 出さない:まだの 写真 ・ 自分の 投稿)。列は 3つ まで
+    var onDeco: (() -> Void)? = nil
     var onShare: () -> Void
     var onComments: () -> Void
 
     var body: some View {
         // BeReal と 同じ:白い ぬりの 絵 だけ(数は 出さない ・ 数は 読み上げ だけ)
         VStack(spacing: PostRailRulesV91.spacing) {
+            if let onDeco {
+                button(LTCopy.s109DecoAction, id: "post.rail.deco", action: onDeco) {
+                    Image(systemName: "wand.and.sparkles").font(LTFont.fixed(PostRailRulesV91.icon, weight: .semibold))
+                }
+            }
             button(LTCopy.s91PostShare, id: "post.rail.share", action: onShare) {
                 Image(systemName: "paperplane.fill").font(LTFont.fixed(PostRailRulesV91.icon, weight: .semibold))
             }
@@ -511,6 +524,13 @@ struct PostMediaViewerV91: View {
             if let v = p.video {
                 ShotVideoView(source: v, showsSoundButton: true, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 24, trailing: 12), startsWithSound: soundSourceID == v.id)
                     .aspectRatio(3.0 / 4.0, contentMode: .fit)
+            }
+            // 段階109:デコ(写真と 同じ 3:4 の 枠 ・ ここでは 押せない)
+            let decos = PostDecoStoreS109.shared.list(p.id, seed: p.decos)
+            if !decos.isEmpty {
+                Color.clear.aspectRatio(3.0 / 4.0, contentMode: .fit)
+                    .overlay { DecoLayerS109(decos: decos, date: p.captured) }
+                    .allowsHitTesting(false)
             }
         }
         .id(p.id)

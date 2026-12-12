@@ -112,6 +112,11 @@ struct PostV134: View {
     @State private var zoomed = false
     @State private var zoomSound: String?
     @State private var suppressTap = false
+    /// 段階109:長押しの 間(デコを かくして のぞき見)・ デコる 画面 ・ だれの デコかの 札
+    @State private var peeking = false
+    @State private var deco: DecoSessionS109?
+    @State private var chip: PostDecoS109?
+    @State private var chipTask: Task<Void, Never>?
     @Namespace private var zoomNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -126,6 +131,9 @@ struct PostV134: View {
     private var store: PostSocialStoreV91 { PostSocialStoreV91.shared }
     private var seed: PostSocialStoreV91.Entry { .init(comments: photo.commentCount) }
     private var entry: PostSocialStoreV91.Entry { store.entry(photo.id, seed: seed) }
+    /// 段階109:この 1枚の デコ(フィードの 値 + 自分が 貼った / はがした 分)
+    private var decos: [PostDecoS109] { PostDecoStoreS109.shared.list(photo.id, seed: photo.decos) }
+    private var canDeco: Bool { DecoRulesS109.canDecorate(opened: photo.opened, social: social && !post.followed, isOwner: false) }
     /// 段階97:「渋谷区 • 14:05に撮った」(BeReal の 順 ・ まだの カードと 同じ 1つ)
     private var shotLine: String? { LockedPostV86.shotLine(photo, postPlace: post.place) }
 
@@ -188,6 +196,11 @@ struct PostV134: View {
                 // 段階40:動画は ポスターの 上で 流す(見えて いる 間 だけ 消音 ・ 右下の スピーカーで 音)。ひらく 前は 流さない
                 // 段階91:スピーカーは 右下の 列の 下(列と 重ねない)
                 if p.opened, let v = p.video { ShotVideoView(source: v, controlPadding: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8)) }
+                // 段階109:友だちの デコ(押すと だれの デコか)。長押しの 間は かくす(下の 写真を しっかり 見せる)
+                if p.opened, !decos.isEmpty {
+                    DecoLayerS109(decos: decos, date: p.captured) { showChip($0) }
+                        .opacity(DecoRulesS109.decosVisible(peeking: peeking) ? 1 : 0)
+                }
             }
             .overlay(alignment: .topLeading) {
                 if p.opened, shownImage != nil || p.video != nil, let c = p.captured {
@@ -208,6 +221,16 @@ struct PostV134: View {
                 }.padding(.horizontal, 12).padding(.top, 10)
             }
         }
+        .overlay {
+            // 段階109:だれの デコか(顔 + 名前 ・ 消せる 人には「はがす」)
+            if let chip, !peeking {
+                GeometryReader { g in
+                    DecoChipS109(deco: chip, onRemove: chip.canDelete ? { removeDeco(chip) } : nil)
+                        .position(DecoChipS109.position(for: chip, in: g.size))
+                }
+                .transition(.opacity)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: LTRadius.photo, style: .continuous))
         .contentShape(Rectangle())
         .onGeometryChange(for: CGSize.self) { $0.size } action: { mediaSize = $0 }
@@ -220,13 +243,15 @@ struct PostV134: View {
             // 左 40% ・ 右 60% の タップで 前後の 写真(カードの 幅で 分ける ・ F-Z-10:UIScreen は 読まない)
             step(location.x < mediaSize.width * 0.4 ? -1 : 1)
         }
-        // 段階91:長押し(0.35秒)で 大きく ひらく。UIKit の 長押し(10pt 動いたら やめる)なので たての スクロールを とめない
-        .gesture(MediaLongPressV91 { openViewer() })
+        // 段階91:長押し(0.35秒)。UIKit の 長押し(10pt 動いたら やめる)なので たての スクロールを とめない。
+        // 段階109:おさえて いる 間 だけ デコを かくして 大きく のぞく(タグ ・ ひとこと ・ 場所 ・ 時刻 ・ 曲)。はなすと もどる
+        .gesture(MediaLongPressV91(onEnded: { endPeek() }) { beginPeek() })
         // F-B-10:読み上げは 1つの「調整できる」要素。名前 = 見えて いる 名前・値「16時間20分待った。3枚中2枚」。上下スワイプで 前後に めくる
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("post.photo")
         .accessibilityLabel(post.name)
-        .accessibilityValue(HomeV134Rules.cardSpokenValue(index: min(index, post.photos.count - 1), count: post.photos.count, captured: p.captured, opened: p.opened))
+        .accessibilityValue(HomeV134Rules.cardSpokenValue(index: min(index, post.photos.count - 1), count: post.photos.count, captured: p.captured, opened: p.opened)
+                            + (decos.isEmpty || !p.opened ? "" : "、" + LTCopy.s109DecoPiecesA11y(count: "\(decos.count)")))
         .accessibilityAction(named: LTCopy.s91PostZoomA11y) { openViewer() }
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -244,6 +269,7 @@ struct PostV134: View {
         .overlay(alignment: .bottomTrailing) {
             if photo.opened, social {
                 PostRailV91(commentCount: entry.comments,
+                            onDeco: canDeco ? { openDeco() } : nil,
                             onShare: { LTHaptics.play(.sheet); sheet = .share },
                             onComments: { LTHaptics.play(.sheet); sheet = .comments })
                     .padding(.trailing, 4).padding(.bottom, photo.video != nil ? 54 : 8)
@@ -251,6 +277,63 @@ struct PostV134: View {
         }
         .scaleEffect(pressed ? 0.97 : 1)
         .animation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.16), value: pressed)
+        .animation(.easeOut(duration: 0.15), value: peeking)
+        .onDisappear { endPeek() }
+        .fullScreenCover(item: $deco) { s in
+            PostDecoEditorS109(shotID: s.shotID, image: shownImage(photo), date: photo.captured, existing: decos,
+                               onClose: { _ in deco = nil }, initialMode: s.mode, initialPieces: s.drafts)
+        }
+    }
+
+    // MARK: 段階109 デコ
+
+    private func openDeco() {
+        guard canDeco else { return }
+        LTHaptics.play(.sheet)
+        chip = nil
+        deco = DecoSessionS109(shotID: photo.id)
+    }
+
+    /// 長押しが はじまった:デコを かくして のぞき見(押せない 上の 窓 ・ 指は この 長押しの まま)
+    private func beginPeek() {
+        guard photo.opened, !peeking else { return }
+        suppressTap = true
+        Haptics.play(.pop)
+        chip = nil
+        peeking = true
+        DecoPeekS109.shared.show(peekContent, reduceMotion: reduceMotion)
+    }
+
+    /// はなした:デコを もどす(はなした 指の タップで めくらない)
+    private func endPeek() {
+        guard peeking else { return }
+        peeking = false
+        DecoPeekS109.shared.hide(reduceMotion: reduceMotion)
+        suppressTap = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { suppressTap = false }
+    }
+
+    private var peekContent: DecoPeekContentS109 {
+        let p = photo
+        return DecoPeekContentS109(id: p.id, image: shownImage(p), name: post.name, friendID: post.friendID, avatar: post.avatar, shotLine: shotLine,
+                                   caption: FeedCaptionV97.text(p, post: post), tags: p.tags.isEmpty ? (p.tag.map { [$0] } ?? []) : p.tags,
+                                   music: p.music.map(PostChipsV134.musicLine), date: p.captured)
+    }
+
+    private func showChip(_ d: PostDecoS109, hold: Double = 2.6) {
+        Haptics.play(.tick)
+        withAnimation(.easeOut(duration: 0.15)) { chip = d }
+        chipTask?.cancel()
+        chipTask = Task { try? await Task.sleep(for: .seconds(hold)); if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2)) { chip = nil } } }
+    }
+
+    private func removeDeco(_ d: PostDecoS109) {
+        chipTask?.cancel()
+        withAnimation(.easeOut(duration: 0.15)) { chip = nil }
+        let id = photo.id, seed = photo.decos
+        Task { @MainActor in
+            if await PostDecoStoreS109.shared.remove(id, d, seed: seed) == .ok { Haptics.play(.soft) } else { Haptics.play(.warn) }
+        }
     }
 
     private func shownImage(_ p: YesterdayV64Input.Photo) -> UIImage? { p.image ?? p.imageKey.flatMap { FeedImageCache.memory($0) } }
@@ -279,6 +362,16 @@ struct PostV134: View {
     }
 
     #if DEBUG
+    static func debugDrafts(_ k: String) -> [PostDecoS109] {
+        switch k {
+        case "decotext": [PostDecoS109(id: "t1", kind: .text("天気よすぎ!", .sticker, .sun), x: 0.36, y: 0.3, scale: 1.1, rot: -5)]
+        case "decopen": [PostDecoS109(id: "p1", kind: .pen([CGPoint(x: -0.18, y: 0.06), CGPoint(x: -0.1, y: -0.07), CGPoint(x: 0, y: -0.09), CGPoint(x: 0.1, y: -0.04), CGPoint(x: 0.16, y: 0.06), CGPoint(x: 0.1, y: 0.1)], width: 2, .pink),
+                                      x: 0.5, y: 0.35, scale: 1, rot: 0)]
+        default: [PostDecoS109(id: "s1", kind: .stamp(.matteta, .sun), x: 0.34, y: 0.3, scale: 1, rot: -6),
+                  PostDecoS109(id: "s2", kind: .stamp(.arrow, .sky), x: 0.62, y: 0.46, scale: 0.9, rot: 12)]
+        }
+    }
+
     /// 見本どり:`-debugPostSheet comments|share|zoom`(`-debugPostID` の 投稿 ・ 省略 = れな)
     private func debugOpen() async {
         guard store.sample, post.id == (UserDefaults.standard.string(forKey: "debugPostID") ?? "rena"), let k = UserDefaults.standard.string(forKey: "debugPostSheet") else { return }
@@ -287,6 +380,11 @@ struct PostV134: View {
         case "comments": sheet = .comments
         case "share": sheet = .share
         case "zoom": openViewer()
+        // 段階109:`deco`(スタンプ)・ `decotext` ・ `decopen` = デコる 画面 ・ `peek` = 長押しの のぞき見 ・ `chip` = だれの デコか
+        case "deco", "decotext", "decopen":
+            deco = DecoSessionS109(shotID: photo.id, mode: k == "decotext" ? .text : k == "decopen" ? .pen : .stamps, drafts: Self.debugDrafts(k))
+        case "peek": beginPeek()
+        case "chip": if let d = decos.first { showChip(d, hold: 60) }
         default: break
         }
     }

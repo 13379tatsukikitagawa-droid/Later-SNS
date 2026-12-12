@@ -670,6 +670,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.post": "写真を投稿しました",
         "push.f.postVideo": "動画を投稿しました",
         "push.f.comment": "コメントしました",
+        "push.f.deco": "あなたの写真をデコりました",
         "s91_notif.friendPost": "友だちの投稿",
         "s91_notif.friendPost.sub": "友だちが投稿した時・コメント",
         "push.comment": "コメント「{text}」",
@@ -695,6 +696,53 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.music.unavailable": "この曲は再生できません",
         "s91_post.zoom.a11y": "拡大",
         "s91_post.viewer.close": "とじる",
+        "s109_deco.action": "デコる",
+        "s109_deco.done": "完了",
+        "s109_deco.cancel": "やめる",
+        "s109_deco.undo": "もとに戻す",
+        "s109_deco.stamps": "スタンプ",
+        "s109_deco.text": "文字",
+        "s109_deco.pen": "ペン",
+        "s109_deco.pen.hint": "写真の上をなぞる",
+        "s109_deco.text.placeholder": "ひとこと",
+        "s109_deco.text.add": "貼る",
+        "s109_deco.text.style.pen": "ペン字",
+        "s109_deco.text.style.sticker": "シール字",
+        "s109_deco.left": "あと{count}つ",
+        "s109_deco.mineFull": "1枚に3つまで貼れます",
+        "s109_deco.full": "この写真はもういっぱいです",
+        "s109_deco.trash": "ここに運ぶと消えます",
+        "s109_deco.sent": "デコりました",
+        "s109_deco.failed": "送れませんでした",
+        "s109_deco.limited": "少し待ってから送ってください",
+        "s109_deco.gone": "この投稿はもう見られません",
+        "s109_deco.by": "{name}のデコ",
+        "s109_deco.remove": "はがす",
+        "s109_deco.removed": "はがしました",
+        "s109_deco.discard.title": "デコをやめますか?",
+        "s109_deco.discard.ok": "やめる",
+        "s109_deco.discard.keep": "つづける",
+        "s109_deco.pieces.a11y": "デコ{count}個",
+        "s109_deco.hold.a11y": "長押しで写真とタグを見る",
+        "s109_deco.piece.a11y": "{name}が貼った{what}",
+        "s109_deco.color.a11y": "{color}にする",
+        "s109_deco.color.lime": "ライム",
+        "s109_deco.color.pink": "ピンク",
+        "s109_deco.color.sky": "空色",
+        "s109_deco.color.sun": "黄色",
+        "s109_deco.color.white": "白",
+        "s109_stamp.heart": "ハート",
+        "s109_stamp.burst": "ばくはつ",
+        "s109_stamp.saiko": "最高",
+        "s109_stamp.emo": "エモ",
+        "s109_stamp.wakaru": "わかる",
+        "s109_stamp.matteta": "待ってた",
+        "s109_stamp.tape": "テープ",
+        "s109_stamp.date": "日付",
+        "s109_stamp.sparkle": "きらり",
+        "s109_stamp.arrow": "矢印",
+        "s109_stamp.circle": "まる",
+        "s109_stamp.star": "星",
         "s92_grid.title": "みんなの投稿",
         "s92_grid.pull": "引っぱってみんなの投稿",
         "s92_grid.release": "はなすとひらく",
@@ -1438,6 +1486,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.post": "Posted a photo",
         "push.f.postVideo": "Posted a video",
         "push.f.comment": "Commented",
+        "push.f.deco": "Decorated your photo",
         "s91_notif.friendPost": "Friends' posts",
         "s91_notif.friendPost.sub": "When friends post, and comments",
         "push.comment": "Comment: “{text}”",
@@ -1463,6 +1512,53 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s91_post.music.unavailable": "Can't play this song",
         "s91_post.zoom.a11y": "Enlarge",
         "s91_post.viewer.close": "Close",
+        "s109_deco.action": "Decorate",
+        "s109_deco.done": "Done",
+        "s109_deco.cancel": "Cancel",
+        "s109_deco.undo": "Undo",
+        "s109_deco.stamps": "Stamps",
+        "s109_deco.text": "Text",
+        "s109_deco.pen": "Pen",
+        "s109_deco.pen.hint": "Draw on the photo",
+        "s109_deco.text.placeholder": "Say something",
+        "s109_deco.text.add": "Stick",
+        "s109_deco.text.style.pen": "Pen",
+        "s109_deco.text.style.sticker": "Sticker",
+        "s109_deco.left": "{count} left",
+        "s109_deco.mineFull": "Up to 3 per photo",
+        "s109_deco.full": "This photo is full",
+        "s109_deco.trash": "Drop here to remove",
+        "s109_deco.sent": "Decorated",
+        "s109_deco.failed": "Couldn't send",
+        "s109_deco.limited": "Wait a moment and try again",
+        "s109_deco.gone": "This post is no longer available",
+        "s109_deco.by": "by {name}",
+        "s109_deco.remove": "Remove",
+        "s109_deco.removed": "Removed",
+        "s109_deco.discard.title": "Discard your decorations?",
+        "s109_deco.discard.ok": "Discard",
+        "s109_deco.discard.keep": "Keep editing",
+        "s109_deco.pieces.a11y": "{count} decorations",
+        "s109_deco.hold.a11y": "Press and hold to see the photo and tags",
+        "s109_deco.piece.a11y": "{what} by {name}",
+        "s109_deco.color.a11y": "Use {color}",
+        "s109_deco.color.lime": "Lime",
+        "s109_deco.color.pink": "Pink",
+        "s109_deco.color.sky": "Sky",
+        "s109_deco.color.sun": "Yellow",
+        "s109_deco.color.white": "White",
+        "s109_stamp.heart": "Heart",
+        "s109_stamp.burst": "Burst",
+        "s109_stamp.saiko": "BEST",
+        "s109_stamp.emo": "EMO",
+        "s109_stamp.wakaru": "SAME",
+        "s109_stamp.matteta": "FINALLY",
+        "s109_stamp.tape": "Tape",
+        "s109_stamp.date": "Date",
+        "s109_stamp.sparkle": "Sparkle",
+        "s109_stamp.arrow": "Arrow",
+        "s109_stamp.circle": "Circle",
+        "s109_stamp.star": "Star",
         "s92_grid.title": "Everyone's posts",
         "s92_grid.pull": "Pull for everyone's posts",
         "s92_grid.release": "Release to open",
@@ -2909,6 +3005,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var pushFPostVideo: String { text("push.f.postVideo") }
     /// コメントしました
     static var pushFComment: String { text("push.f.comment") }
+    /// あなたの写真をデコりました
+    static var pushFDeco: String { text("push.f.deco") }
     /// 友だちの投稿
     static var s91NotifFriendPost: String { text("s91_notif.friendPost") }
     /// 友だちが投稿した時・コメント
@@ -2959,6 +3057,100 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s91PostZoomA11y: String { text("s91_post.zoom.a11y") }
     /// とじる
     static var s91PostViewerClose: String { text("s91_post.viewer.close") }
+    /// デコる
+    static var s109DecoAction: String { text("s109_deco.action") }
+    /// 完了
+    static var s109DecoDone: String { text("s109_deco.done") }
+    /// やめる
+    static var s109DecoCancel: String { text("s109_deco.cancel") }
+    /// もとに戻す
+    static var s109DecoUndo: String { text("s109_deco.undo") }
+    /// スタンプ
+    static var s109DecoStamps: String { text("s109_deco.stamps") }
+    /// 文字
+    static var s109DecoText: String { text("s109_deco.text") }
+    /// ペン
+    static var s109DecoPen: String { text("s109_deco.pen") }
+    /// 写真の上をなぞる
+    static var s109DecoPenHint: String { text("s109_deco.pen.hint") }
+    /// ひとこと
+    static var s109DecoTextPlaceholder: String { text("s109_deco.text.placeholder") }
+    /// 貼る
+    static var s109DecoTextAdd: String { text("s109_deco.text.add") }
+    /// ペン字
+    static var s109DecoTextStylePen: String { text("s109_deco.text.style.pen") }
+    /// シール字
+    static var s109DecoTextStyleSticker: String { text("s109_deco.text.style.sticker") }
+    /// あと{count}つ
+    static func s109DecoLeft(count: String) -> String { text("s109_deco.left", ["count": count]) }
+    /// 1枚に3つまで貼れます
+    static var s109DecoMineFull: String { text("s109_deco.mineFull") }
+    /// この写真はもういっぱいです
+    static var s109DecoFull: String { text("s109_deco.full") }
+    /// ここに運ぶと消えます
+    static var s109DecoTrash: String { text("s109_deco.trash") }
+    /// デコりました
+    static var s109DecoSent: String { text("s109_deco.sent") }
+    /// 送れませんでした
+    static var s109DecoFailed: String { text("s109_deco.failed") }
+    /// 少し待ってから送ってください
+    static var s109DecoLimited: String { text("s109_deco.limited") }
+    /// この投稿はもう見られません
+    static var s109DecoGone: String { text("s109_deco.gone") }
+    /// {name}のデコ
+    static func s109DecoBy(name: String) -> String { text("s109_deco.by", ["name": name]) }
+    /// はがす
+    static var s109DecoRemove: String { text("s109_deco.remove") }
+    /// はがしました
+    static var s109DecoRemoved: String { text("s109_deco.removed") }
+    /// デコをやめますか?
+    static var s109DecoDiscardTitle: String { text("s109_deco.discard.title") }
+    /// やめる
+    static var s109DecoDiscardOk: String { text("s109_deco.discard.ok") }
+    /// つづける
+    static var s109DecoDiscardKeep: String { text("s109_deco.discard.keep") }
+    /// デコ{count}個
+    static func s109DecoPiecesA11y(count: String) -> String { text("s109_deco.pieces.a11y", ["count": count]) }
+    /// 長押しで写真とタグを見る
+    static var s109DecoHoldA11y: String { text("s109_deco.hold.a11y") }
+    /// {name}が貼った{what}
+    static func s109DecoPieceA11y(name: String, what: String) -> String { text("s109_deco.piece.a11y", ["name": name, "what": what]) }
+    /// {color}にする
+    static func s109DecoColorA11y(color: String) -> String { text("s109_deco.color.a11y", ["color": color]) }
+    /// ライム
+    static var s109DecoColorLime: String { text("s109_deco.color.lime") }
+    /// ピンク
+    static var s109DecoColorPink: String { text("s109_deco.color.pink") }
+    /// 空色
+    static var s109DecoColorSky: String { text("s109_deco.color.sky") }
+    /// 黄色
+    static var s109DecoColorSun: String { text("s109_deco.color.sun") }
+    /// 白
+    static var s109DecoColorWhite: String { text("s109_deco.color.white") }
+    /// ハート
+    static var s109StampHeart: String { text("s109_stamp.heart") }
+    /// ばくはつ
+    static var s109StampBurst: String { text("s109_stamp.burst") }
+    /// 最高
+    static var s109StampSaiko: String { text("s109_stamp.saiko") }
+    /// エモ
+    static var s109StampEmo: String { text("s109_stamp.emo") }
+    /// わかる
+    static var s109StampWakaru: String { text("s109_stamp.wakaru") }
+    /// 待ってた
+    static var s109StampMatteta: String { text("s109_stamp.matteta") }
+    /// テープ
+    static var s109StampTape: String { text("s109_stamp.tape") }
+    /// 日付
+    static var s109StampDate: String { text("s109_stamp.date") }
+    /// きらり
+    static var s109StampSparkle: String { text("s109_stamp.sparkle") }
+    /// 矢印
+    static var s109StampArrow: String { text("s109_stamp.arrow") }
+    /// まる
+    static var s109StampCircle: String { text("s109_stamp.circle") }
+    /// 星
+    static var s109StampStar: String { text("s109_stamp.star") }
     /// みんなの投稿
     static var s92GridTitle: String { text("s92_grid.title") }
     /// 引っぱってみんなの投稿

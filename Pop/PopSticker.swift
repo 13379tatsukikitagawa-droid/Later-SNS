@@ -2,7 +2,7 @@ import SwiftUI
 
 enum PopShape: CaseIterable { case heart, star, spark, flower, hash }
 
-private struct HeartShape: Shape {
+struct HeartShape: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path(); let w = r.width, h = r.height
         p.move(to: CGPoint(x: w * 0.5, y: h * 0.92))
@@ -15,7 +15,7 @@ private struct HeartShape: Shape {
     }
 }
 
-private struct StarShape: Shape {
+struct StarShape: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path(); let c = CGPoint(x: r.midX, y: r.midY + r.height * 0.03), R = min(r.width, r.height) / 2
         for i in 0..<10 {
@@ -28,7 +28,7 @@ private struct StarShape: Shape {
 }
 
 /// 4つの とがりの きらり
-private struct SparkShape: Shape {
+struct SparkShape: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path(); let c = CGPoint(x: r.midX, y: r.midY), R = min(r.width, r.height) / 2, k = R * 0.22
         p.move(to: CGPoint(x: c.x, y: c.y - R))
