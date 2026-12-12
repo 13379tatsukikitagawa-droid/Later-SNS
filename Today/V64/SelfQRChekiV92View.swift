@@ -18,6 +18,9 @@ enum SelfQRDecorRulesV21 {
 /// Trip の 板の 左右は 字と 同じ 20pt(カードの 内側の 余白と そろえる)
 enum QRChekiLayoutRules {
     static let cardWidth: CGFloat = 310
+    /// S108:カードの ドラッグ(傾き)の 終わりで、これより 動いて いなければ タップ = うらがえす
+    static let tapSlop: CGFloat = 10
+    static func isTap(_ t: CGSize) -> Bool { abs(t.width) < tapSlop && abs(t.height) < tapSlop }
     /// Trip:上(マークの 下)44 + コード 44 + 行き先 50 + 3文字 24 + すきま 10 + 切り取り線 28 + 参加中 46
     static let tripChrome: CGFloat = 246
     /// 自分:上(アイコンの 下)66 + 名前 112
@@ -151,9 +154,13 @@ struct SelfQRChekiV92View: View {
                                 guard !reduceMotion else { return }
                                 let hw = QRChekiLayoutRules.cardWidth / 2, hh = cardH / 2
                                 tilt = CGSize(width: max(-1, min(1, (v.location.x - hw) / hw)), height: max(-1, min(1, (v.location.y - hh) / hh)))
-                            }.onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero } })
-                            .onTapGesture { Haptics.play(flipped ? .sel : .pop); withAnimation(.easeInOut(duration: 0.55)) { flipped.toggle() } }
+                            }.onEnded { v in
+                                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero }
+                                // S108:距離 0 の ドラッグが タッチを 先に とるので、onTapGesture は 呼ばれなかった。ほぼ 動かずに 離したら タップ = うらがえす
+                                if QRChekiLayoutRules.isTap(v.translation) { toggleFlip() }
+                            })
                             .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップでうらがえす")
+                            .accessibilityAction { toggleFlip() }
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
                         // ヒントの 行。段階59 レビュー:トーストは ここに 出さない(2行の 知らせが 36pt の 行から はみ出して カード ・ 共有の 列に 重なった)
                         Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
@@ -427,6 +434,11 @@ struct SelfQRChekiV92View: View {
                 toast.show(LTCopy.s59ShareSaveFailed, kind: .error)
             }
         }
+    }
+
+    private func toggleFlip() {
+        Haptics.play(flipped ? .sel : .pop)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.55)) { flipped.toggle() }
     }
 
     private func begin() {
