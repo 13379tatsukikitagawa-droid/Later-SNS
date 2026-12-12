@@ -324,7 +324,7 @@ struct Stage53DesignSystemTests {
 
     /// DesignSystem の 外に 今 ある ButtonStyle(へらす だけ。新しく 作らない → LTPressStyle を 使う)
     static let legacyButtonStyles: Set<String> = [
-        "OnboardingPressStyle", "OBButtonStyle", "OBPressStyle", "OBChipPress", "OBApplePress", "PopPressStyle",
+        "OnboardingPressStyle", "OBButtonStyle", "OBChipPress", "OBApplePress", "PopPressStyle",
         "PressScaleStyle", "SquishButtonStyle", "PressScaleV147", "ZeroEnvelopePressV172", "HVLedgePress", "HVPress", "TripLedgeButtonStyleV44",
     ]
 

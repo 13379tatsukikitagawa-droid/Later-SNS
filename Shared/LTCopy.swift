@@ -595,9 +595,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_onb.link": "リンクを送る",
         "s59_onb.ntHeading": "9:00に、しらせる。",
         "s59_onb.lockSample": "9:00のロック画面の見本。{body}",
-        "s113_onb.tagTitle": "Tags",
-        "s113_onb.frTitle": "Friends",
-        "s113_onb.ntTitle": "Morning",
         "s60_unlock.count": "きのう・1/{n}",
         "s60_unlock.shake": "指で左右にふると、色が出る",
         "s60_unlock.keepShaking": "そのまま、ふって",
@@ -828,6 +825,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s104_viewer.cancel": "やめる",
         "s104_viewer.photoA11y": "{time}の写真",
         "s104_viewer.zoomA11y": "大きく見る",
+        "s114_about.kicker": "おしらせ",
+        "s114_about.title": "Lattagについて",
+        "s114_about.line": "Lattagのことを、1本の動画で。",
+        "s114_about.watch": "動画を見る",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1422,9 +1423,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_onb.link": "Send link",
         "s59_onb.ntHeading": "We'll ping you at 9:00.",
         "s59_onb.lockSample": "Sample 9:00 Lock Screen. {body}",
-        "s113_onb.tagTitle": "Tags",
-        "s113_onb.frTitle": "Friends",
-        "s113_onb.ntTitle": "Morning",
         "s60_unlock.count": "Yesterday · 1/{n}",
         "s60_unlock.shake": "Swipe left and right to bring out the color",
         "s60_unlock.keepShaking": "Keep going",
@@ -1655,6 +1653,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s104_viewer.cancel": "Cancel",
         "s104_viewer.photoA11y": "Photo from {time}",
         "s104_viewer.zoomA11y": "Zoom in",
+        "s114_about.kicker": "Notice",
+        "s114_about.title": "About Lattag",
+        "s114_about.line": "Lattag, in one video.",
+        "s114_about.watch": "Watch the video",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2877,12 +2879,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59OnbNtHeading: String { text("s59_onb.ntHeading") }
     /// 9:00のロック画面の見本。{body}
     static func s59OnbLockSample(body: String) -> String { text("s59_onb.lockSample", ["body": body]) }
-    /// Tags
-    static var s113OnbTagTitle: String { text("s113_onb.tagTitle") }
-    /// Friends
-    static var s113OnbFrTitle: String { text("s113_onb.frTitle") }
-    /// Morning
-    static var s113OnbNtTitle: String { text("s113_onb.ntTitle") }
     /// きのう・1/{n}
     static func s60UnlockCount(n: String) -> String { text("s60_unlock.count", ["n": n]) }
     /// 指で左右にふると、色が出る
@@ -3343,6 +3339,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s104ViewerPhotoA11y(time: String) -> String { text("s104_viewer.photoA11y", ["time": time]) }
     /// 大きく見る
     static var s104ViewerZoomA11y: String { text("s104_viewer.zoomA11y") }
+    /// おしらせ
+    static var s114AboutKicker: String { text("s114_about.kicker") }
+    /// Lattagについて
+    static var s114AboutTitle: String { text("s114_about.title") }
+    /// Lattagのことを、1本の動画で。
+    static var s114AboutLine: String { text("s114_about.line") }
+    /// 動画を見る
+    static var s114AboutWatch: String { text("s114_about.watch") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

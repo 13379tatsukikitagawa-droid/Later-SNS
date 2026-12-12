@@ -1,7 +1,7 @@
 import SwiftUI
 
 // v143 Phase 6:はじめての設定の 最後。見本 09〜12。
-// 長押しで、あしたへ:#レンズの まわりに 24時間ダイヤル(上の 三角が「いま」・数字は 行き先の「9」だけ オレンジ)。
+// 長押しで、あしたへ(S114:# の シャッターに ライムが たまり、大きな 時計が いま → 9:00 へ ・ OBShutterGoS114。決まりは この OBDialRulesV143)。
 // 長押しで いま → あしたの 9:00 まで 2.4秒で 回る(はじめと 終わりが ゆっくり)。1時間ごとに カチ(だんだん 強く)。
 // 9:00 の 手前(進み 55%)から プリントが 小さく ふるえる。途中で はなすと 巻きもどる(0.48秒)。
 // 9:00 で 止まる → 9:00 の 振動 → 少し 間を おいて 白く 光って「ブイッ」(段階75:「おはよう、〇〇」は 消した)→ 黒に 白い 大きな「Lattag」と 最初の 1枚への 1行(2.4秒)
@@ -52,105 +52,6 @@ enum OBDialRulesV143 {
         case .hour: LTHaptics.hourTick(progress: ease(p))     // 1時間ごとの カチ(だんだん 強く)
         case .nineAM: LTHaptics.play(.nineAM)
         }
-    }
-}
-
-struct OBDialGoV143: View {
-    var name: String
-    var onProgress: (Double) -> Void = { _ in }
-    var onFinish: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var p = 0.0
-    @State private var holding = false
-    @State private var done = false
-    @State private var lastHour = 0
-    @State private var task: Task<Void, Never>?
-
-    private let total = OBDialRulesV143.hoursToNine(from: Date())
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            ZStack {
-                dial
-                LTAppMark(size: 150).scaleEffect(1 - 0.05 * p)
-                    .offset(x: reduceMotion ? 0 : shake)
-                // 「いま」の 三角
-                Image(systemName: "triangle.fill").font(.system(size: 13)).foregroundStyle(.white).rotationEffect(.degrees(180)).offset(y: -140)
-            }
-            .frame(width: 300, height: 300)
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { _ in begin() }.onEnded { _ in end() })
-            .accessibilityElement(children: .ignore).accessibilityLabel("長押しで、あしたへ").accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "あしたへ進む") { LTHaptics.play(.nineAM); complete() }
-            Text("長押しで、あしたへ").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 28)
-            Spacer(); Spacer()
-        }
-    }
-
-    /// 最後の 45% は 小さく ふるえる(最大 ±1.5pt)
-    private var shake: CGFloat {
-        guard p > OBDialRulesV143.shakeStart else { return 0 }
-        return CGFloat(sin(Date().timeIntervalSinceReferenceDate * 60)) * 1.5 * CGFloat((p - OBDialRulesV143.shakeStart) / 0.45)
-    }
-
-    private var dial: some View {
-        let nowH = Calendar.current.component(.hour, from: Date())
-        let angle = OBDialRulesV143.dialAngle(progress: p, total: total)
-        return ZStack {
-            Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1.5).frame(width: 268, height: 268)
-            ForEach(0..<24, id: \.self) { i in
-                let hour = (nowH + i) % 24
-                let big = hour % 3 == 0
-                Capsule().fill(Color.white.opacity(hour == 9 && i > 0 ? 0.9 : (big ? 0.5 : 0.25))).frame(width: 2, height: big ? 12 : 7).offset(y: -126)
-                    .rotationEffect(.degrees(OBDialRulesV143.tickAngle(i)))
-                if hour == 9 && i > 0 || (i % 3 == 0 && hour != 9) {
-                    // F-A-18:数字は 円に そって 置くが、字は いつも 上向き(下の 数字も さかさまに しない)
-                    Text("\(hour)").font(LTFont.stamp(12)).foregroundStyle(hour == 9 ? LTColor.stamp : LTColor.ink2)
-                        .rotationEffect(.degrees(OBDialRulesV143.uprightLabelAngle(index: i, dialAngle: angle)))
-                        .offset(y: -108).rotationEffect(.degrees(OBDialRulesV143.tickAngle(i)))
-                }
-            }
-        }
-        .rotationEffect(.degrees(angle))
-    }
-
-    private func begin() {
-        guard !holding, !done else { return }
-        holding = true
-        task?.cancel()
-        LTHaptics.play(.lensPress)
-        task = Task { @MainActor in
-            var last = Date()
-            while !Task.isCancelled, holding, !done {
-                try? await Task.sleep(for: .milliseconds(16))
-                let now = Date(); let dt = now.timeIntervalSince(last); last = now
-                p = min(1, p + dt / OBDialRulesV143.holdSeconds)
-                onProgress(p)
-                let beat = OBDialRulesV143.beat(progress: p, total: total, lastHour: lastHour)
-                OBDialRulesV143.play(beat, progress: p)
-                if case .hour(let h) = beat { lastHour = h }
-                if beat == .nineAM { complete(); break }
-            }
-        }
-    }
-
-    private func end() {
-        guard holding else { return }
-        holding = false
-        guard !done else { return }
-        task?.cancel()
-        lastHour = 0
-        withAnimation(.easeOut(duration: OBDialRulesV143.rewindSeconds)) { p = 0 }            // 巻きもどる
-        onProgress(0)
-    }
-
-    private func complete() {
-        guard !done else { return }
-        done = true; holding = false; task?.cancel()
-        p = 1
-        onFinish()
     }
 }
 
@@ -311,27 +212,6 @@ struct OBHoleShapeV143: Shape {
         var p = Path(rect)
         p.addEllipse(in: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
         return p
-    }
-}
-
-/// 4つめ(NOTICE)の ロック画面の 見本。段階7(F-A-06):9:00 で 止める(行き来しない)。文は 本物の 朝の 通知と 同じ 文字列。
-/// 時計と 通知は VStack で 分けて 置く(重ねない)
-struct OBLockNoticeV143: View {
-    var body: some View {
-        // 段階59:チェキの 場所に 置く 通知の 見本 1枚(大きな 9:00 の 時計は 消した ・ 9:00 は 見出しの 1回 だけ)
-        HStack(alignment: .top, spacing: 12) {
-            LTAppMark(size: 38)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack { Text(Brand.name).font(LTFont.ui(14, weight: .heavy)); Spacer(); Text("いま").font(LTFont.ui(12.5)).foregroundStyle(LTColor.ink2) }
-                Text(NotifScheduleV170.morningBody).font(LTFont.ui(15)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .foregroundStyle(LTColor.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-        .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
-        .padding(.horizontal, 24)
-        .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.s59OnbLockSample(body: NotifScheduleV170.morningBody))
     }
 }
 

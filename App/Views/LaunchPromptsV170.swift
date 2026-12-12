@@ -166,6 +166,17 @@ final class LaunchPromptQueueV170 {
         }
     }
 
+    /// S114:いま 出して いない ・ この 起動で もう 出す 物が ない ・ ふさがって いない(「Lattagについて」の 帯は この 時 だけ)
+    var quiet: Bool {
+        guard started, current == nil else { return false }
+        #if DEBUG
+        let waiting = !askedThisLaunch && pending.contains { debugForced.contains($0) || Self.stillNeeded($0) }
+        #else
+        let waiting = !askedThisLaunch && pending.contains(where: Self.stillNeeded)
+        #endif
+        return !waiting && !isBlocked()
+    }
+
     /// 出す 直前に まだ 要るかを 見る(待って いる 間に 済んだ 物は 出さない)
     static func stillNeeded(_ p: LaunchPromptV170) -> Bool {
         switch p {

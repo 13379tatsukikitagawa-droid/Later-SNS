@@ -126,7 +126,7 @@ enum DebugRouter {
         case "videoshot": showRaw(VideoShotDebugV40())        // 段階40:動画の 部品(`-debugVideoStory YES` = ストーリー)
         // F-C-04:撮った 直後に ひらく 1枚を 待つ 幕(撮った チェキの ぼかし + 届けています)
         case "revealwait": showRaw(ZStack { Color.black.ignoresSafeArea(); RevealWaitCurtainV14(blur: SampleData.photo("d").map { V64Images.blurred(key: "debug-revealwait", source: $0, radius: 10) }) })
-        case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBDialGoV143(name: "ゆい", onFinish: {}).padding(.top, 56); OBProgressV134(filled: OBProgressRulesS59.total, onBack: {}).padding(.top, 4) }.preferredColorScheme(.dark))   // 段階59:質問 ・ 理由は 消した
+        case "onbgo": showRaw(ZStack(alignment: .top) { Color.black.ignoresSafeArea(); OBShutterGoS114(onFinish: {}).padding(.top, 56); OBProgressV134(filled: OBProgressRulesS59.total, onBack: {}).padding(.top, 4) }.preferredColorScheme(.dark))   // S114:# の シャッターを ながおし
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
         case "chats": showRaw(ChatListDebugS87.view())              // 段階87:チャットの 一覧(`-debugChatsEmpty YES` = 0人)

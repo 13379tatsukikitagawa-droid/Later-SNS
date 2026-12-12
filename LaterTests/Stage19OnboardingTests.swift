@@ -45,13 +45,15 @@ private enum Stage19Source {
     @Test("はじめるは 平らな 印(LTAppMark)だけ ・ 3D の 玉(OBHoldButton)と 前の 輪(OBGoV134)は 消した")
     func flatMarkOnly() throws {
         guard let parts = Stage19Source.text("Onboarding/V64/OnboardingV143Parts.swift"),
+              let scenes = Stage19Source.text("Onboarding/V64/OnboardingS114Scenes.swift"),
               let view = Stage19Source.text("Onboarding/V64/OnboardingV64View.swift"),
               let v64 = Stage19Source.text("Onboarding/V64/OnboardingV64Parts.swift"),
               let steps = Stage19Source.text("Onboarding/V64/OnboardingV134Steps.swift"),
               let debug = Stage19Source.text("Debug/DebugRouter.swift") else { return }
-        #expect(parts.contains("LTAppMark(size: 150)"))
-        #expect(parts.contains("uprightLabelAngle(index: i, dialAngle: angle)"))
-        for s in [view, v64, steps, debug] {
+        // S114:# の シャッター(平らな 印 2枚:うすい 印 + 下から たまる 印)。文字盤の ビューは 消した(決まりは OBDialRulesV143 の まま)
+        #expect(scenes.contains("LTAppMark(size: s).opacity(0.2)") && scenes.contains("LTAppMark(size: s)\n                .mask(alignment: .bottom)"))
+        #expect(!parts.contains("struct OBDialGoV143") && debug.contains("OBShutterGoS114("))
+        for s in [view, v64, steps, debug, scenes] {
             #expect(!s.contains("OBHoldButton("))
             #expect(!s.contains("struct OBHoldButton"))
             #expect(!s.contains("OBGoV134("))
@@ -176,14 +178,12 @@ private enum Stage19Source {
         #expect(OBFilmPanel.milkWindow.size == CGSize(width: 160, height: 160))
         // 2026-12-09:サインインの チェキの「現像の とちゅう」:焼いた 1枚 ・ 0 から うっすら 浮かび、濃く なりすぎない
         #expect(OBFilmPanel.latent.size == CGSize(width: 160, height: 160))
-        #expect(OBLatentPrint.opacity(at: 0) == 0)
-        for t in stride(from: 0.0, through: 30, by: 0.5) { #expect(OBLatentPrint.opacity(at: t) <= 0.52 + 1e-9) }
-        #expect(OBLatentPrint.opacity(at: 3) > 0.4)
-        guard let src = Stage19Source.text("Onboarding/V64/OnboardingV64Parts.swift"),
-              let a = src.range(of: "struct OBWall"), let b = src.range(of: "// MARK: - 壁の 板", range: a.upperBound..<src.endIndex) else { return }
-        let wall = String(src[a.lowerBound..<b.lowerBound])
-        #expect(wall.contains("OBFilmPanel.panel("))
-        #expect(!wall.contains("LinearGradient(colors: [tint"))   // 色の 面(無地の 板)は 使わない(紙の 白い 枠は のこる)
-        #expect(!wall.contains(".blur("))          // 毎コマ ぼかさない
+        // S114:サインインの フィルムの 帯は 焼いた 板 だけ(色の 面 ・ 毎コマの ぼかし なし)
+        guard let src = Stage19Source.text("Onboarding/V64/OnboardingS114Roll.swift"),
+              let a = src.range(of: "struct OBStripHeroS114"), let b = src.range(of: "struct OBStripBaseS114", range: a.upperBound..<src.endIndex) else { return }
+        let strip = String(src[a.lowerBound..<b.lowerBound])
+        #expect(strip.contains("OBFilmPanel.panel(") && strip.contains("OBFilmPanel.milkWindow") && strip.contains("OBFilmPanel.latent"))
+        #expect(!strip.contains("LinearGradient(colors: [tint"))
+        #expect(!strip.contains(".blur("))          // 毎コマ ぼかさない
     }
 }

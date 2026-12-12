@@ -13,8 +13,10 @@ struct LaterApp: App {
         #if DEBUG
         // 段階22:UI テスト用。前の テストが のこした「初回設定を 終えた」しるしを 消して はじめる(-debugFreshOnboarding)。
         // 起動引数で NO を 渡すと アプリが 書いても 引数の 値の ままに なり、終わった 時の 動き(onChange)が 見られない ため
+        // S114:removeObject では 消えない(前の 起動で plist に 書かれた 値が この プロセスの 中で のこり、2回目から
+        // 貼りつけの シートが 出なかった)。アプリの 領域に false を 書く(アプリが あとで true を 書ける)
         if ProcessInfo.processInfo.arguments.contains("-debugFreshOnboarding") {
-            for k in ["onboardingCompleted", "isSetupCompleted", "invitePastePromptShown"] { UserDefaults.standard.removeObject(forKey: k) }
+            for k in DebugFreshOnboardingS114.keys { UserDefaults.standard.set(false, forKey: k) }
         }
         #endif
     }
@@ -205,7 +207,7 @@ struct RootView: View {
                 // 初回設定の最後(ようこそ)の間は、Home を裏で用意しておく。
                 // 最後に # の レンズの 穴を ぬけて、本物の Home が 見える(同じ位置なので作りなおされない)。
                 if isSetupCompleted || OnboardingRuntime.shared.finishing {   // v144 F1-4:ログアウト中に Home を 用意しない
-                    MainNavigationView().launchPromptHostV170()   // F-A-10:起動の 時の お願いは 1つの 順番待ち
+                    MainNavigationView().launchPromptHostV170().aboutLattagHostS114()   // F-A-10:起動の 時の お願いは 1つの 順番待ち(S114:「Lattagについて」の 帯は その あと)
                         // レンズを ぬける 間は 1.08 → 1 で 落ち着く(OBEnterRulesV143。完了の 後は 1 の まま)
                         .scaleEffect(OBEnterRulesV143.homeZoom(finishing: OnboardingRuntime.shared.finishing, settled: OnboardingRuntime.shared.homeSettled))
                 }

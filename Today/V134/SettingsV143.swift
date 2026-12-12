@@ -40,6 +40,7 @@ struct SettingsV143Sheet: View {
     @State private var showsPlace = false
     @State private var showsBlocked = false
     @State private var showsHelp = false
+    @State private var showsAbout = false               // S114:Lattagについて(プロモーション動画)
     @State private var showsContact = false            // 段階50:問い合わせ(1枚の シート)
     @State private var toast = LTToastCenter()
     @State private var legal: LegalLink?
@@ -126,6 +127,9 @@ struct SettingsV143Sheet: View {
                         row(InviteRegenRulesV170.rowTitle, regenBusy ? InviteRegenRulesV170.busyNote : String(localized: "前のリンクは使えなくなります")) { guard !regenBusy else { return }; LTHaptics.play(.warning); confirmRegen = true }
                         divider
                     }
+                    row(LTCopy.s114AboutTitle, LTCopy.s114AboutWatch) { LTHaptics.play(.sheet); showsAbout = true }   // S114:Lattagについて(動画)
+                        .accessibilityIdentifier("settings.about")
+                    divider
                     row(String(localized: "困ったときは"), String(localized: "よくある質問")) { LTHaptics.play(.sheet); showsHelp = true }
                     divider
                     row(LTCopy.s50ContactRow, LTCopy.s50ContactRowSub) { LTHaptics.play(.sheet); showsContact = true }   // 段階50(審査 1.2):アプリの 中の 問い合わせ先
@@ -182,6 +186,7 @@ struct SettingsV143Sheet: View {
             HelpSheetV143(onClose: { showsHelp = false }, onContact: { showsHelp = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showsContact = true } })
                 .presentationDetents([.large]).presentationCornerRadius(LTRadius.sheet).presentationBackground(LTColor.sheet)
         }
+        .sheet(isPresented: $showsAbout) { AboutLattagCardS114 { showsAbout = false }.ltSheet() }
         .legalSheet($legal)
         .sheet(isPresented: $showsDelete) { AccountDeletionView(groupCount: groupCount, onDeleted: { signOutState(); onLoggedOut() }) }
         .confirmationDialog(InviteRegenRulesV170.confirmTitle, isPresented: $confirmRegen, titleVisibility: .visible) {
