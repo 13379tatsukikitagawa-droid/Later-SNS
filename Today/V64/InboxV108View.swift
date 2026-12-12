@@ -100,76 +100,30 @@ struct InboxV108View: View {
         #endif
     }()
 
+    /// 2026-12-12(BeReal の アクティビティ 型):1枚目 = アクティビティ ・ 2枚目 = 友だちリクエストの 一覧(上の 行を 押すと 横から 入る)
+    enum Page { case activity, requests }
+    @State private var page: Page = .activity
+
     private var content: some View {
         VStack(spacing: 0) {
-            // F-D-08:頭は Friends と 同じ 形(左に 大きな 題 ・ 右に 丸い ボタン)。段階57:丸は 共通の 部品(LTCircleButton ・ LTCloseButton)
-            // 段階90:右上は ガラスの 丸 1つ(LTGlassExpandMenu)+ ×。押すと 下へ［友だちをさがす ・ チャット ・ メモリーズ］が ひらく。題は 同じ 列に もどす
-            HStack(spacing: 6) {
-                DisplayTitle(text: "Notifications", size: InboxRulesS90.titleSize).lineLimit(1).minimumScaleFactor(InboxRulesS90.titleMinScale)
-                Spacer(minLength: 8)
-                LTGlassExpandMenu(items: [
-                    .init(id: "find", systemImage: "person.badge.plus", label: LTCopy.s87ChatEmptyFind) { onOpenFriends() },
-                    .init(id: "chats", systemImage: "bubble.left", label: LTCopy.s87ChatTitle, dot: DirectMessageInbox.shared.unreadCount > 0 || injectedChats?.isEmpty == false) { showChats = true },
-                    .init(id: "memories", systemImage: "calendar", label: LTCopy.s87MemoriesOpen) { showMemories = true },
-                ], expanded: $menuOpen)
-                LTCloseButton(size: InboxRulesS82.topButton) { dismiss() }
-                    .accessibilityIdentifier("inbox.close")
+            header.zIndex(2)                                       // 段階90:ひらいた 帯は 下の 一覧の 上に 重なる
+            ZStack {
+                if page == .activity {
+                    activityPage.transition(.move(edge: .leading).combined(with: .opacity))
+                } else {
+                    requestsPage.transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
-            .padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 8)
-            .zIndex(2)                                             // 段階90:ひらいた 帯は 下の 一覧の 上に 重なる
-            ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
-                    if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load() } }).padding(.top, 8) }     // 段階20(F-G-11):形の 見本 ・ 5秒で［もう一度］
-                    else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && !hasPast && newFollowers.isEmpty && chats.isEmpty, failed: loadFailed) { empty }
-                    if !loading, !chats.isEmpty {                            // 段階82:まだ 読んで いない 1対1(1人 1行 ・ 押すと その チャット)
-                        sectionTitle(LTCopy.s82InboxMessages)
-                        ForEach(chats, id: \.uid) { c in chatRow(c) }
-                    }
-                    if !friendRows.isEmpty {
-                        sectionTitle(LTCopy.friendRequests)
-                        ForEach(friendRows) { r in row(r, primary: r.id == limeFriendRowID).id(r.id).transition(.opacity) }
-                    }
-                    // 段階57:通知の 許可は 申請の 下に 細い 帯 1本(申請より 上に 大きく 出さない)
-                    if let card = InboxRulesV136.permissionCard(perm) { permissionBand(card).padding(.top, 10) }
-                    if !newFollowers.isEmpty {                                   // 段階47:フォローされました(押すと プロフィール)
-                        sectionTitle(LTCopy.publicFollowers)
-                        ForEach(newFollowers) { f in
-                            NewFollowerRowS47(person: f) {
-                                PeopleStoreV147.shared.upsert(PersonV147(id: f.uid, name: f.displayName, handle: f.handle, relation: .none))
-                                profileID = f.uid
-                            }
-                        }
-                    }
-                    if !tripRows.isEmpty {
-                        sectionTitle(LTCopy.s57InboxTrips)
-                        ForEach(tripRows) { r in row(r, primary: r.id == limeTripRowID).transition(.opacity) }
-                    }
-                    ForEach(InboxRulesV136.Bucket.allCases, id: \.self) { b in
-                        let items = pastShown.filter { InboxRulesV136.bucket(of: $0.date, now: Date()) == b }
-                        if !items.isEmpty {
-                            sectionTitle(b.title)
-                            ForEach(items) { p in pastRow(p) }
-                        }
-                    }
-                }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
-                .environment(\.personRowMetrics, .inbox)                    // 段階82:お知らせの 字は 大きく
-            }
-            // 段階78:引っぱって 申請 ・ Trip の 招待を 読みなおす(Home の 数の 丸も そろえる)
-            .ltRefreshable({ await load(); onChanged() })
-            .onChange(of: highlightID) { _, id in        // F-F-09:通知の 相手の 行へ
-                guard let id else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) } }
-            }
-            }
+            .animation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotionS90), value: page)
             // 段階90:メニューが ひらいて いる 間は 一覧に うすい 幕(不透明度 だけ ・ ぼかさない)。押すと とじる
             .overlay { menuScrim }
         }
-        .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
+        .background(LTColor.bg.ignoresSafeArea()).preferredColorScheme(.dark)
+        .onAppear { if highlightID != nil || !(focusUserID ?? "").isEmpty { page = .requests } }     // F-F-09:リクエストの 通知から 来た 時は 一覧から
         .task { perm = await NotifPermission.current(); await load() }
         #if DEBUG
-        .task {   // 段階90:`-debugInboxMenuOpen auto` = 1.5秒 あとに ひらく(動きの 見本どり 用)
+        .task {   // 段階90:`-debugInboxMenuOpen auto` = 1.5秒 あとに ひらく(動きの 見本どり 用)。`-debugInboxPage requests` = 一覧から
+            if UserDefaults.standard.string(forKey: "debugInboxPage") == "requests" { page = .requests }
             guard UserDefaults.standard.string(forKey: "debugInboxMenuOpen") == "auto" else { return }
             try? await Task.sleep(for: .seconds(1.5))
             withAnimation(LTGlassExpandRules.animation(reduceMotion: reduceMotionS90)) { menuOpen = true }
@@ -178,6 +132,110 @@ struct InboxV108View: View {
         .onChange(of: scenePhase) { _, p in if p == .active { Task { perm = await NotifPermission.current() } } }
         .onReceive(NotificationCenter.default.publisher(for: ConnectivityMonitor.changed)) { n in     // F-G-04:電波が もどったら 取りなおす
             if loadFailed, n.userInfo?["online"] as? Bool ?? false { Task { await load() } }
+        }
+    }
+
+    /// 頭:左に ガラスの 丸い もどる ・ まんなかに 題 ・ 右に ひらく メニュー(友だちを さがす ・ チャット ・ メモリーズ)
+    private var header: some View {
+        ZStack {
+            Text(page == .requests ? LTCopy.friendRequests : LTCopy.activityTitle)
+                .font(LTFont.ui(InboxRulesS90.titleSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .lineLimit(1).minimumScaleFactor(InboxRulesS90.titleMinScale)
+                .padding(.horizontal, InboxRulesS90.titleInset)
+                .accessibilityAddTraits(.isHeader)
+                .contentTransition(.opacity)
+            HStack(spacing: 6) {
+                LTBackButton(style: .glass, size: InboxRulesS82.topButton) {
+                    if page == .requests { page = .activity } else { dismiss() }
+                }
+                .accessibilityIdentifier(page == .requests ? "inbox.back" : "inbox.close")
+                Spacer(minLength: 8)
+                if page == .activity {
+                    LTGlassExpandMenu(items: [
+                        .init(id: "find", systemImage: "person.badge.plus", label: LTCopy.s87ChatEmptyFind) { onOpenFriends() },
+                        .init(id: "chats", systemImage: "bubble.left", label: LTCopy.s87ChatTitle, dot: DirectMessageInbox.shared.unreadCount > 0 || injectedChats?.isEmpty == false) { showChats = true },
+                        .init(id: "memories", systemImage: "calendar", label: LTCopy.s87MemoriesOpen) { showMemories = true },
+                    ], expanded: $menuOpen)
+                }
+            }
+        }
+        .padding(.horizontal, LTSpacing.gutter - 4).padding(.top, 8)
+    }
+
+    // MARK: 1枚目:アクティビティ
+
+    private var activityPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: InboxRulesS82.rowGap) {
+                if !loading, loadFailed { LoadFailedBarV170 { Task { await load() } } }
+                if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load() } }).padding(.top, 8) }     // 段階20(F-G-11):形の 見本 ・ 5秒で［もう一度］
+                else if LoadStateRulesV170.showsEmpty(isEmpty: friendRows.isEmpty && tripRows.isEmpty && activities.isEmpty, failed: loadFailed) { empty }
+                if !pendingFriendRows.isEmpty { requestsSummary.padding(.top, 6) }
+                // 段階57:通知の 許可は リクエストの 下に 1枚(リクエストより 上に 大きく 出さない)。許可ずみなら 出さない
+                if let card = InboxRulesV136.permissionCard(perm) { permissionBand(card).padding(.vertical, 6) }
+                if !tripRows.isEmpty { sectionTitle(LTCopy.s57InboxTrips) }
+                ForEach(tripRows) { r in tripRow(r, done: r.state == .done, primary: r.id == limeTripRowID).transition(.opacity) }
+                ForEach(InboxRulesV136.Bucket.allCases, id: \.self) { b in
+                    let items = activities.filter { InboxRulesV136.bucket(of: $0.date, now: Date()) == b }
+                    if !items.isEmpty {
+                        sectionTitle(b.title)
+                        ForEach(items) { a in activityRow(a) }
+                    }
+                }
+            }
+            .padding(.horizontal, LTSpacing.gutter).padding(.top, 10).padding(.bottom, 40)
+        }
+        // 段階78:引っぱって リクエスト ・ Trip の 招待を 読みなおす(Home の 数の 丸も そろえる)
+        .ltRefreshable({ await load(); onChanged() })
+    }
+
+    /// いちばん 上の 1行:重ねた 顔 ・「友だちリクエスト」・「A、B、C から友だちリクエストが届きました。」・ 赤い 点 ・ >
+    private var requestsSummary: some View {
+        let people = pendingFriendRows.compactMap { r in r.request.map { (id: $0.fromUserID, name: r.title) } }
+        return Button {
+            LTHaptics.play(.tap)
+            page = .requests
+        } label: {
+            HStack(spacing: 14) {
+                ActivityFacesS102(faces: people.prefix(2).map { .init(id: $0.id, name: $0.name, avatar: avatar($0.id)) }, size: InboxRulesS82.avatar)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(LTCopy.friendRequests).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text(LTCopy.activityRequestsLine(names: InboxRulesV136.names(people.map(\.name))))
+                        .font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Circle().fill(LTColor.badge).frame(width: 9, height: 9).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: InboxRulesS82.rowHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.button, haptic: nil))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([LTCopy.friendRequests, LTCopy.activityRequestsLine(names: InboxRulesV136.names(people.map(\.name)))].joined(separator: LTCopy.s54Sep))
+        .accessibilityHint(LTCopy.activityRequestsA11y)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("inbox.requests")
+    }
+
+    // MARK: 2枚目:友だちリクエストの 一覧
+
+    private var requestsPage: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: InboxRulesS82.rowGap) {
+                    if friendRows.isEmpty {
+                        LTEmpty(text: LTCopy.friendRequestsEmpty, systemImage: "person.2").padding(.top, 24)
+                    }
+                    ForEach(friendRows) { r in row(r).id(r.id).transition(.opacity) }
+                }
+                .padding(.horizontal, LTSpacing.gutter).padding(.top, 10).padding(.bottom, 40)
+            }
+            .ltRefreshable({ await load(); onChanged() })
+            .onChange(of: highlightID, initial: true) { _, id in        // F-F-09:通知の 相手の 行へ
+                guard let id else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) } }
+            }
         }
     }
 
@@ -201,36 +259,122 @@ struct InboxV108View: View {
     }
 
     private var friendRows: [Row] { rows.filter { $0.kind == .friend && $0.state != .gone } }
+    /// まだ 済んで いない リクエスト(上の 1行に 出す 人)
+    private var pendingFriendRows: [Row] { friendRows.filter { $0.state == .pending } }
     private var tripRows: [Row] { rows.filter { $0.kind == .trip && $0.state != .gone } }
-    /// 段階57 の レビュー(きまり③ ライムは 1かたまりに 1つ):申請 ・ Trip の 招待 それぞれ、まだ 済んで いない いちばん 上の 行 だけ ライム
-    private var limeFriendRowID: String? { PersonRowRules.limeID(friendRows.filter { $0.state != .done }.map(\.id)) }
+    /// 段階57 の レビュー(きまり③ ライムは 1かたまりに 1つ):Trip の 招待は まだ 済んで いない いちばん 上の 行 だけ ライム
     private var limeTripRowID: String? { PersonRowRules.limeID(tripRows.filter { $0.state != .done }.map(\.id)) }
     private var pastShown: [Past] { (injectedPast ?? past).filter { InboxRulesV136.bucket(of: $0.date, now: Date()) != nil } }
     /// 段階82:まだ 読んで いない 1対1(相手 ごと ・ 新しい 順)
     private var chats: [DirectMessageInbox.Conversation] { injectedChats ?? DirectMessageInbox.shared.unreadConversations }
-    private var hasPast: Bool { !pastShown.isEmpty }
+
+    // MARK: アクティビティの 行(日付で 分ける:今日 ・ 過去7日 ・ それ以前)
+
+    /// 1行の 出来事。人 = 顔(2人 以上は 2つ 重ねる)・ 名前は 太く ・ のこりは ふつう ・ 経った 時間は 灰色で 文の あと
+    struct Activity: Identifiable {
+        enum Kind { case chat, follow, friend, trip }
+        let id: String
+        let kind: Kind
+        let date: Date
+        /// 出て くる 人(uid と 名前)。Trip は 空
+        var people: [(id: String, name: String)] = []
+        /// Trip の 名前(trip の 時)
+        var trip: String = ""
+    }
+
+    /// 出来事を 新しい 順に。同じ 日に 友だちに なった 人は 1行に まとめる(顔は 2つ まで 重ねる)
+    private var activities: [Activity] {
+        var out: [Activity] = []
+        for c in chats {
+            let name = (c.name ?? "").isEmpty ? DirectMessages.name(of: c.uid) : c.name!
+            out.append(.init(id: "c-" + c.uid, kind: .chat, date: DirectMessages.date(c.lastAt) ?? Date(), people: [(c.uid, name)]))
+        }
+        for f in newFollowers { out.append(.init(id: "f-" + f.uid, kind: .follow, date: f.followedDate ?? Date(), people: [(f.uid, f.displayName)])) }
+        for g in InboxRulesV136.groupFriendDays(pastShown.filter { $0.kind == "friend" }) {
+            out.append(.init(id: "p-" + g[0].id, kind: .friend, date: g[0].date, people: g.map { ($0.otherID, $0.name) }))
+        }
+        for p in pastShown where p.kind != "friend" { out.append(.init(id: "p-" + p.id, kind: .trip, date: p.date, trip: p.name)) }
+        return out.sorted { $0.date > $1.date }
+    }
 
     private func sectionTitle(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(InboxRulesS82.sectionSize, weight: .heavy)).tracking(0.6).foregroundStyle(LTColor.ink2)
+        Text(t).font(LTFont.ui(InboxRulesS82.sectionSize, weight: .bold)).foregroundStyle(LTColor.ink2)
             .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 18).padding(.bottom, 2)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }
 
-    // MARK: 段階82:顔 ・ メッセージの 行
+    /// 文:名前は 太く ・ のこりは ふつう ・ 最後に 経った 時間(灰色)
+    private func sentence(_ marked: String, date: Date) -> Text {
+        let size = InboxRulesS82.textSize
+        var t = Text(verbatim: "")
+        for s in InboxRulesV136.segments(marked) {
+            t = t + Text(verbatim: s.text).font(LTFont.ui(size, weight: s.bold ? .heavy : .regular)).foregroundColor(LTColor.ink)
+        }
+        return t + Text(verbatim: "\u{00A0}\u{00A0}" + InboxRulesV136.unbreakable(InboxRulesV136.ago(date, now: Date()))).font(LTFont.ui(size - 1, weight: .regular)).foregroundColor(LTColor.ink2)
+    }
+
+    private func marked(_ a: Activity) -> String {
+        let names = InboxRulesV136.names(a.people.map(\.name), mark: true)
+        switch a.kind {
+        case .chat: return LTCopy.activityChat(name: names)
+        case .follow: return LTCopy.activityFollow(name: names)
+        case .friend: return LTCopy.activityFriend(name: names)
+        case .trip: return LTCopy.activityTripJoined(name: InboxRulesV136.mark(a.trip.isEmpty ? "Trip" : a.trip))
+        }
+    }
+
+    /// アクティビティの 1行:左に 顔 64(2人 以上は 重ねる / Trip は 角丸の 鞄)・ 文 ・ 行を 押すと チャット / プロフィール
+    private func activityRow(_ a: Activity) -> some View {
+        Button { open(a) } label: {
+            HStack(spacing: 14) {
+                if a.kind == .trip {
+                    tripTile(a.trip)
+                } else {
+                    ActivityFacesS102(faces: a.people.prefix(2).map { .init(id: $0.id, name: $0.name, avatar: avatar($0.id)) }, size: InboxRulesS82.avatar)
+                }
+                sentence(marked(a), date: a.date)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, minHeight: InboxRulesS82.rowHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(.lt(.button, haptic: nil))
+        .disabled(a.kind == .trip)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(InboxRulesV136.plain(marked(a)) + LTCopy.s54Sep + InboxRulesV136.ago(a.date, now: Date()))
+        .accessibilityAddTraits(a.kind == .trip ? [] : .isButton)
+        .accessibilityIdentifier(a.kind == .chat ? "inbox.chat" : (a.kind == .follow ? "inbox.follower" : "inbox.past"))
+    }
+
+    private func open(_ a: Activity) {
+        guard let first = a.people.first else { return }
+        LTHaptics.play(.tap)
+        switch a.kind {
+        case .chat:
+            dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(first.id, first.name) }
+        case .follow:
+            if let f = newFollowers.first(where: { $0.uid == first.id }) {
+                PeopleStoreV147.shared.upsert(PersonV147(id: f.uid, name: f.displayName, handle: f.handle, relation: .none))
+            }
+            profileID = first.id
+        case .friend:
+            openProfile(uid: first.id, name: first.name)
+        case .trip: break
+        }
+    }
+
+    /// Trip の 絵(人の 顔と 同じ 64 ・ 角丸 ・ 名前から 決まる 色 + 鞄)
+    private func tripTile(_ name: String) -> some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LTAvatarRules.color(for: name))
+            .frame(width: InboxRulesS82.avatar, height: InboxRulesS82.avatar)
+            .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink) }
+            .accessibilityHidden(true)
+    }
+
+    // MARK: 段階82:顔
 
     private func avatar(_ uid: String) -> UIImage? { avatars[uid] ?? InboxRulesS82.cachedAvatar(uid) }
-
-    /// 左の 顔(押すと その 人の プロフィール ・ 押せる 所 = 顔の 大きさ 54 ≥ 44)
-    private func avatarButton(uid: String, name: String) -> some View {
-        Button { openProfile(uid: uid, name: name) } label: {
-            LTAvatar(name: name, id: uid, image: avatar(uid), size: InboxRulesS82.avatar)
-                .frame(minWidth: LTSpacing.minTap, minHeight: LTSpacing.minTap).contentShape(Circle())
-        }
-        .buttonStyle(.lt(.button))
-        .accessibilityLabel(LTCopy.s82InboxProfileA11y(name: name))
-        .accessibilityIdentifier("inbox.avatar")
-    }
 
     private func openProfile(uid: String, name: String) {
         guard !uid.isEmpty else { return }
@@ -240,52 +384,23 @@ struct InboxV108View: View {
         profileID = uid
     }
 
-    /// まだ 読んで いない 1対1 の 行:顔(→ プロフィール)・ 名前 ・ 最後の 1行 ・ 時刻。行を 押すと その 人との チャット
-    private func chatRow(_ c: DirectMessageInbox.Conversation) -> some View {
-        let name = (c.name ?? "").isEmpty ? DirectMessages.name(of: c.uid) : c.name!
-        return HStack(spacing: LTSpacing.m) {
-            avatarButton(uid: c.uid, name: name)
-            Button {
-                LTHaptics.play(.tap)
-                dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(c.uid, name) }
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name).font(LTFont.ui(InboxRulesS82.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(c.previewText).font(LTFont.ui(InboxRulesS82.subSize, weight: .bold)).foregroundStyle(LTColor.ink2)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let at = DirectMessages.date(c.lastAt) {
-                        Text(PersonRowRules.ago(at)).font(LTFont.ui(InboxRulesS82.timeSize, weight: .bold)).foregroundStyle(LTColor.ink2)
-                            .lineLimit(1).fixedSize()
-                    }
-                    Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, minHeight: InboxRulesS82.rowHeight).contentShape(Rectangle())
-            }
-            .buttonStyle(.lt(.button, haptic: nil))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel([LTCopy.s82InboxChatA11y(name: name), c.previewText].filter { !$0.isEmpty }.joined(separator: LTCopy.s54Sep))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("inbox.chat")
-        }
-        .frame(minHeight: InboxRulesS82.rowHeight)
-    }
-
-    /// 段階57:許可の 細い 帯(ベル + 1行 + 字の ボタン)。断った 直後は 直す 道の 1行
+    /// 段階57:許可の 1枚(ベルの 丸 + 2行 + 白い 字の ボタン)。断った 直後は 直す 道の 1行
     private func permissionBand(_ c: InboxRulesV136.PermissionCard) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: LTSpacing.m) {
-                Image(systemName: InboxRulesV136.bandSymbol(c)).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+            HStack(spacing: 14) {
+                Image(systemName: InboxRulesV136.bandSymbol(c)).font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
                     .accessibilityHidden(true)
-                Text(InboxRulesV136.bandText(c)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
-                    .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(InboxRulesV136.bandText(c)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                }
                 Spacer(minLength: 4)
                 Button { permissionTapped(c.action) } label: {
-                    Text(c.button).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()
-                        .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                    Text(c.button).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.bg).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 14).frame(minHeight: 34).background(LTColor.ink, in: Capsule())
+                        .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
             }
@@ -293,8 +408,8 @@ struct InboxV108View: View {
                 Text(LTCopy.notifDeniedHint).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
         }
-        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 2)
-        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
+        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(c.title)
         .accessibilityIdentifier("inbox.permissionBand")
@@ -328,50 +443,47 @@ struct InboxV108View: View {
         LTHaptics.play(.tap); profileID = q.fromUserID
     }
 
-    @ViewBuilder private func row(_ r: Row, primary: Bool) -> some View {
+    /// 友だちリクエストの 行(BeReal 型 ・ FriendRequestRowV170 の pill):顔 64 ・ 名前 ・ @ID ・ 経った 時間 ・ 白い［＋ 追加］+ ×(断る ・ 4秒 もどせる)
+    @ViewBuilder private func row(_ r: Row) -> some View {
         let done = r.state == .done
-        Group {
-            if r.kind == .friend, let req = r.request {
-                // F-D-08:申請の 行は 1つの 部品(Friends シートと 同じ 並び ・［断る］は 4秒 もどせる)。F-D-15:共通の 友だちの 顔
-                FriendRequestRowV170(id: req.fromUserID, name: r.title, handle: r.handle, sub: r.sub, avatar: avatar(req.fromUserID),      // 段階82:本物の 顔
-                                     mutual: req.mutual.map(MutualFriendsV152.Face.from), avatarSize: InboxRulesS82.avatar, done: done,
-                                     approve: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
-                                     onApproved: { approved(r) },
-                                     decline: { await FriendRequests.respond(to: req, accept: false, myName: myName) },
-                                     onDeclined: { declined(r) },
-                                     onOpenProfile: { openProfile(of: r) },
-                                     onBusyChange: { setApproving(r.id, $0) }, primary: primary)
-            } else {
-                tripRow(r, done: done, primary: primary)
-            }
+        if let req = r.request {
+            FriendRequestRowV170(id: req.fromUserID, name: r.title, handle: r.handle, sub: r.sub, avatar: avatar(req.fromUserID),      // 段階82:本物の 顔
+                                 mutual: req.mutual.map(MutualFriendsV152.Face.from), avatarSize: InboxRulesS82.avatar, done: done,
+                                 approve: { await FriendRequests.respond(to: req, accept: true, myName: myName) },
+                                 onApproved: { approved(r) },
+                                 decline: { await FriendRequests.respond(to: req, accept: false, myName: myName) },
+                                 onDeclined: { declined(r) },
+                                 onOpenProfile: { openProfile(of: r) },
+                                 onBusyChange: { setApproving(r.id, $0) }, pill: true)
+                // 通知から 来た 行 ・ 済んだ 行 だけ うすい 面
+                .padding(.horizontal, (done || r.id == highlightID) ? 10 : 0).padding(.vertical, 2)
+                .background { if done || r.id == highlightID { RoundedRectangle(cornerRadius: 20, style: .continuous).fill(LTColor.surface2) } }
+                .overlay(alignment: .trailing) { if burst == r.id { Dots().padding(.trailing, 30) } }
+                .animation(LTMotion.card, value: done)
         }
-        // 段階57:行は 地を ぬらない(Friends と 同じ 人の 行)。通知から 来た ・ リンクの 行 ・ 済んだ 行 だけ うすい 面(ライムの ふちは やめた)
-        .padding(.horizontal, (done || r.pinned || r.id == highlightID) ? 10 : 0).padding(.vertical, 2)
-        .background { if done || r.pinned || r.id == highlightID { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LTColor.surface2).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1)) } }
-        .overlay(alignment: .trailing) { if burst == r.id { Dots().padding(.trailing, 30) } }
-        .animation(LTMotion.card, value: done)
     }
 
-    /// Trip の 招待の 行(字と 色は LTFont ・ LTColor)。段階57:絵は Trip の 名前から 決まる 色(人の 丸と 同じ 決め方)+ 鞄 ・ ライムは［参加］1つ
+    /// Trip の 招待の 行(アクティビティ 型):左に 角丸の 鞄 64 ・「ようこ から『大阪』への招待が届きました。」・ × ・［参加］(ライムは いちばん 上 だけ)
     private func tripRow(_ r: Row, done: Bool, primary: Bool) -> some View {
         let kind = PersonRowRules.actionKind(isFirst: primary)
-        return HStack(spacing: LTSpacing.m) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(LTAvatarRules.color(for: r.card?.groupName ?? r.title))
-                .frame(width: InboxRulesS82.avatar, height: InboxRulesS82.avatar)
-                .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink) }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(r.title).font(LTFont.ui(InboxRulesS82.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
-                Text(done ? LTCopy.s57InboxJoined : r.sub).font(LTFont.ui(InboxRulesS82.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+        let trip = r.card?.groupName ?? ""
+        let marked = r.card.map { LTCopy.activityTripInvite(name: InboxRulesV136.mark($0.fromName), trip: InboxRulesV136.mark($0.groupName)) } ?? InboxRulesV136.mark(r.title)
+        return HStack(spacing: 14) {
+            tripTile(trip.isEmpty ? r.title : trip)
+            VStack(alignment: .leading, spacing: 3) {
+                InboxRulesV136.segments(marked).reduce(Text(verbatim: "")) { t, s in
+                    t + Text(verbatim: s.text).font(LTFont.ui(InboxRulesS82.textSize, weight: s.bold ? .heavy : .regular)).foregroundColor(LTColor.ink)
+                }
+                .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(done ? LTCopy.s57InboxJoined : (r.card.map { String(localized: "\($0.memberCount)人") } ?? r.sub))
+                    .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             if done {
                 Image(systemName: "checkmark").font(LTFont.fixed(15, weight: .black)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             } else {
-                Button { dismissRow(r) } label: { Image(systemName: "xmark").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.lt(.icon, haptic: nil))
-                    .accessibilityLabel("消す")
                 if r.expired {
                     Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.passphrase) } } label: {
                         PersonRowActionLabel(title: String(localized: "KEYで入る"), kind: kind)
@@ -382,9 +494,13 @@ struct InboxV108View: View {
                         Button { join(r, notice: { toast($0, kind: .error) }) } label: { PersonRowActionLabel(title: String(localized: "参加"), kind: kind) }.buttonStyle(.lt(.button))
                     }
                 }
+                PersonRowDismissButton(label: String(localized: "消す"), haptic: nil) { dismissRow(r) }
             }
         }
         .frame(minHeight: InboxRulesS82.rowHeight)
+        .padding(.horizontal, r.pinned ? 10 : 0).padding(.vertical, 2)
+        .background { if r.pinned { RoundedRectangle(cornerRadius: 20, style: .continuous).fill(LTColor.surface2) } }
+        .accessibilityIdentifier("inbox.trip")
     }
 
     /// 前の 知らせの 文は、出す 時に いまの 言語で 作りなおす(のこした 文は 作った 時の 言語の まま)
@@ -395,31 +511,6 @@ struct InboxV108View: View {
         case "trip": return InboxTripJoinV108.joinedText(p.name)
         default: return p.text
         }
-    }
-
-    /// 段階82:履歴の 行。友だちの 行は 本物の 顔(押すと プロフィール)・ 字は 大きく(16 + 経った 時間 15)
-    private func pastRow(_ p: Past) -> some View {
-        HStack(spacing: LTSpacing.m) {
-            if p.kind == "friend", !p.otherID.isEmpty {
-                avatarButton(uid: p.otherID, name: p.name)
-            } else {
-                Image(systemName: p.kind == "friend" ? "person.fill" : "suitcase.fill").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
-                    .frame(width: InboxRulesS82.avatar, height: InboxRulesS82.avatar).background(LTColor.surface3, in: Circle())
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.pastText(p)).font(LTFont.ui(InboxRulesS82.pastSize, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
-                Text(PersonRowRules.ago(p.date)).font(LTFont.ui(InboxRulesS82.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            if p.kind == "friend", DirectMessages.canChat(with: p.otherID) {      // 段階81:今も 相互の 友だち の 人 だけ 吹き出し(1対1)
-                Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onOpenChat(p.otherID, p.name) } } label: { Image(systemName: "bubble.left").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(LTCopy.s81DmEntryA11y(name: p.name))
-            }
-        }
-        .frame(minHeight: InboxRulesS82.rowHeight)
-        .accessibilityIdentifier("inbox.past")
     }
 
     // MARK: データ
@@ -466,7 +557,8 @@ struct InboxV108View: View {
         var uids = rows.compactMap { $0.request?.fromUserID }
         uids += pastShown.filter { $0.kind == "friend" }.map(\.otherID)
         uids += chats.map(\.uid)
-        let urls = Dictionary(chats.compactMap { c in c.avatarUrl.map { (c.uid, $0) } }, uniquingKeysWith: { a, _ in a })
+        uids += newFollowers.map(\.uid)
+        let urls = Dictionary(chats.compactMap { c in c.avatarUrl.map { (c.uid, $0) } } + newFollowers.compactMap { f in f.avatarUrl.map { (f.uid, $0) } }, uniquingKeysWith: { a, _ in a })
         for uid in Set(uids) where !uid.isEmpty && avatars[uid] == nil {
             if let img = await InboxRulesS82.loadAvatar(uid: uid, url: urls[uid]) { avatars[uid] = img }
         }
@@ -624,17 +716,20 @@ enum InboxTripJoinV108 {
 
 // MARK: - 段階82:お知らせの 大きさ ・ 顔
 
-/// お知らせの 大きさ(字を 大きく ・ 顔 54 ・ 上の 丸は Home の バーと 同じ)。テストで 見る
+/// お知らせ(アクティビティ)の 大きさ。2026-12-12:BeReal 型(顔 64 ・ 行の 間を ひろく ・ 線 なし)。テストで 見る
 @MainActor
 enum InboxRulesS82 {
     static let topButton: CGFloat = HomeV134Rules.topBarButton
-    static let avatar: CGFloat = 54
+    static let avatar: CGFloat = 64
     static let nameSize: CGFloat = 17
     static let subSize: CGFloat = 15
     static let timeSize: CGFloat = 14
-    static let pastSize: CGFloat = 16
-    static let sectionSize: CGFloat = 15
-    static let rowHeight: CGFloat = 72
+    /// アクティビティの 文(名前は 太く ・ のこりは ふつう)
+    static let textSize: CGFloat = 15
+    static let sectionSize: CGFloat = 14
+    static let rowHeight: CGFloat = 76
+    /// 行と 行の 間(線は 引かない)
+    static let rowGap: CGFloat = 8
 
     /// ベルの 数 = 申請 + Trip の 招待 + まだ 読んで いない 1対1(1人 = 1)
     nonisolated static func badgeCount(requests: Int, tripInvites: Int, unreadChats: Int) -> Int { max(0, requests) + max(0, tripInvites) + max(0, unreadChats) }
@@ -664,13 +759,42 @@ enum InboxRulesS82 {
 
 // MARK: - 段階90:お知らせの 頭(題 + ひらく メニュー + ×)
 
-/// 題は メニュー ・ × と 同じ 列。390pt の 画面で 0.85 より 小さく しない(テストで 幅を 見る)
+/// 2026-12-12(BeReal 型):題は まんなか(「アクティビティ」)・ 左に もどる ・ 右に メニュー。390pt の 画面で 0.85 より 小さく しない(テストで 幅を 見る)
 @MainActor
 enum InboxRulesS90 {
-    static let titleSize: CGFloat = 40
+    static let titleSize: CGFloat = 18
     static let titleMinScale: CGFloat = 0.85
-    /// 題に 使える 幅(左の あき + 右の あき + 間 + メニューの 丸 + ×)
+    /// 題の 左右の あき(左右の 丸い ボタンに 重ならない)
+    static var titleInset: CGFloat { max(LTGlassExpandRules.hit, LTCircleButton.hitSize, InboxRulesS82.topButton) + 8 }
+    /// 題に 使える 幅(左右の 外の あき + 左右の ボタンの 席)
     static func titleRoom(screenWidth: CGFloat) -> CGFloat {
-        screenWidth - LTSpacing.gutter - (LTSpacing.gutter - 4) - 8 - 6 * 2 - LTGlassExpandRules.hit - max(LTCircleButton.hitSize, InboxRulesS82.topButton)
+        screenWidth - 2 * (LTSpacing.gutter - 4) - 2 * titleInset
+    }
+}
+
+// MARK: - 2026-12-12:アクティビティの 顔(1人 = 丸 1つ ・ 2人 以上 = 2つ 重ねる)
+
+/// BeReal の アクティビティと 同じ:1人 = 大きな 丸 ・ 2人 以上 = 左上と 右下に 小さな 丸を 重ねる(外の 大きさは 同じ)
+struct ActivityFacesS102: View {
+    let faces: [MutualFriendsV152.Face]
+    var size: CGFloat = InboxRulesS82.avatar
+    /// 2人の 時の 丸の 大きさ(外の 大きさに 対して)
+    static let pairScale: CGFloat = 0.72
+    var body: some View {
+        Group {
+            if faces.count >= 2 {
+                let s = (size * Self.pairScale).rounded()
+                ZStack(alignment: .topLeading) {
+                    LTAvatar(name: faces[0].name, id: faces[0].id, image: faces[0].avatar, size: s)
+                    LTAvatar(name: faces[1].name, id: faces[1].id, image: faces[1].avatar, size: s)
+                        .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 3))
+                        .padding(.leading, size - s).padding(.top, size - s)
+                }
+            } else if let f = faces.first {
+                LTAvatar(name: f.name, id: f.id, image: f.avatar, size: size)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

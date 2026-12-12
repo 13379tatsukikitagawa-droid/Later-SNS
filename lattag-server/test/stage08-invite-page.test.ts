@@ -43,8 +43,8 @@ test("F-D-09 ・ 段階79:story も direct も ページは 申請の 文(すぐ
   const d = await mk(h, "A"), s = await mk(h, "A", { kind: "story" });
   assert.notEqual(d.code, s.code);
   const sh = (await page(h, s.code)).html, dh = (await page(h, d.code)).html;
-  assert.ok(sh.includes("申請すると、あいに届きます。<br>あいが承認したら友だちです"));
-  assert.ok(dh.includes("申請すると、あいに届きます。<br>あいが承認したら友だちです"));
+  assert.ok(sh.includes("追加すると、あいにリクエストが届きます。<br>あいも追加したら友だちです"));
+  assert.ok(dh.includes("追加すると、あいにリクエストが届きます。<br>あいも追加したら友だちです"));
   for (const html of [sh, dh]) assert.ok(!html.includes("すぐ友だち"));
   for (const html of [sh, dh]) { assert.ok(!html.includes("ひみつ") && !html.includes("カフェ") && !html.includes('class="tag"')); assert.ok(html.includes("@a_user")); }
 });

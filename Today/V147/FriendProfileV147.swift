@@ -306,7 +306,7 @@ struct FriendProfileV147View: View {
                     // F-D-02:返事が 来て 承認できて から テープが 白 → ライム、ピンが 1枚ずつ(失敗は そのまま + 1行)。成功は .friend(1回)
                     FriendActionButtonV165(title: LTCopy.actionApprove, perform: { await actions.accept(p.id) },
                                            onSuccess: { store.setRelation(p.id, .friend); stageID = UUID() },
-                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in Text(LTCopy.actionApprove).opacity(busy ? 0 : 1).profileCTA(.lime) }
+                                           successHaptic: { LTHaptics.play(.friend) }, onBusyChange: { accepting = $0 }) { busy in ProfileAddLabelS102(title: LTCopy.actionApprove).opacity(busy ? 0 : 1).profileCTA(.lime) }
                         .buttonStyle(.lt(.button, haptic: nil))
                 }
             } else {
@@ -318,7 +318,7 @@ struct FriendProfileV147View: View {
                                            if o == .friends { stageID = UUID() }                           // 承認と 同じ:友だちの 表示へ
                                        },
                                        successHaptic: { if requestOutcome == .friends { LTHaptics.play(.friend) } else { LTHaptics.play(.success) } }) { busy in
-                    Text(title).opacity(busy ? 0 : 1).profileCTA(.lime)
+                    ProfileAddLabelS102(title: title).opacity(busy ? 0 : 1).profileCTA(.lime)
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
             }

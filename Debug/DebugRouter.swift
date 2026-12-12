@@ -816,6 +816,7 @@ enum InboxDebugV108 {
             InboxV108View.row(request: FriendRequests.Request(id: "r0", fromUserID: "u0", toUserID: "me", fromName: "りこ", createdAt: Date().addingTimeInterval(-7200), fromUsername: "riko_6982",
                                                               mutual: [.init(uid: "m1", handle: "", name: "ようこ", avatarUrl: nil), .init(uid: "m2", handle: "", name: "れな", avatarUrl: nil)])),   // F-D-15:共通の 友だちの 顔
             InboxV108View.row(card: FriendInviteCard(id: "debug-card", fromName: "ようこ", groupName: "大阪", memberCount: 3, shareURL: URL(string: "https://www.icloud.com/share/0debugInvite"), status: .pending)),
+            InboxV108View.row(request: FriendRequests.Request(id: "r1", fromUserID: "u1", toUserID: "me", fromName: "さき", createdAt: Date().addingTimeInterval(-18000), fromUsername: "saki_6611")),
         ]
         // 段階47:`-debugNewFollower YES`:新しい フォロワーの 行
         let followers: [LattagFollowsS47.Person] = UserDefaults.standard.bool(forKey: "debugNewFollower") ? [.init(uid: "c1", handle: "chika_02", name: "ちか", avatarUrl: nil, followedAt: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-3600)))] : []
@@ -826,8 +827,11 @@ enum InboxDebugV108 {
             .init(uid: "u3", lastAt: iso(120), name: "れな", preview: "おわこん", from: "them"),
             .init(uid: "u4", lastAt: iso(3 * 3600), name: "ようこ", preview: "", from: "them", image: true),
         ] : []
-        let past: [InboxV108View.Past] = chatsOn ? [.init(text: "", kind: "friend", otherID: "u4", name: "ようこ", date: Date().addingTimeInterval(-26 * 3600))] : []
-        let faces: [String: UIImage] = ["u0": SampleData.iconSample("a"), "u3": SampleData.iconSample("f"), "u4": SampleData.iconSample("d")].compactMapValues { $0 }
+        let past: [InboxV108View.Past] = chatsOn ? [.init(text: "", kind: "friend", otherID: "u4", name: "ようこ", date: Date().addingTimeInterval(-50 * 3600)),
+                                                    .init(text: "", kind: "friend", otherID: "u5", name: "あや", date: Date().addingTimeInterval(-50.5 * 3600)),   // 2026-12-12:同じ 日は 1行(顔を 重ねる)
+                                                    .init(text: "", kind: "friend", otherID: "u3", name: "れな", date: Date().addingTimeInterval(-4 * 86400)),
+                                                    .init(text: "", kind: "trip", otherID: "", name: "大阪", date: Date().addingTimeInterval(-12 * 86400))] : []      // それ以前
+        let faces: [String: UIImage] = ["u0": SampleData.iconSample("a"), "u3": SampleData.iconSample("f"), "u4": SampleData.iconSample("d"), "u5": SampleData.iconSample("b")].compactMapValues { $0 }
         return InboxV108View(myName: "you", injectedRows: rows, injectedFollowers: followers, injectedChats: chats, injectedPast: past, injectedAvatars: faces).environment(\.friendActionDebugV165, action)
     }
 }

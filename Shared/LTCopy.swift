@@ -6,17 +6,17 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     /// 表(キー → 文)。{name} などは 差しこむ 所
     static let table: [String: String] = [
         "word.friend": "友だち",
-        "action.request": "申請する",
-        "action.requested": "申請中",
-        "action.approve": "承認する",
+        "action.request": "追加",
+        "action.requested": "リクエスト済み",
+        "action.approve": "追加",
         "action.decline": "断る",
         "friend.became": "{name}と友だちになりました",
-        "friend.requests": "申請",
-        "friend.requests.empty": "いま、申請はありません",
-        "friend.request.received": "申請が来ています",
-        "friend.request.sub": "申請・{ago}",
-        "friend.request.decline.a11y": "{name}の申請を断る",
-        "friend.request.cancel.title": "申請を取り消しますか",
+        "friend.requests": "友だちリクエスト",
+        "friend.requests.empty": "いま、友だちリクエストはありません",
+        "friend.request.received": "友だちリクエストが届いています",
+        "friend.request.sub": "リクエスト・{ago}",
+        "friend.request.decline.a11y": "{name}のリクエストを断る",
+        "friend.request.cancel.title": "リクエストを取り消しますか",
         "friend.request.cancel.button": "取り消す",
         "friend.search.notFound": "このIDの人はいません。招待リンクを送りましょう",
         "friend.search.placeholder": "名前か@IDでさがす",
@@ -28,7 +28,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "friend.dm.started": "友だちになりました・メッセージは7日で消えます",
         "friend.dm.started.short": "友だちになりました・7日で消えます",
         "push.title": "Lattag",
-        "push.request": "{name}から申請が来ました",
+        "push.request": "{name}から友だちリクエストが届きました",
         "push.inviteAccepted": "{name}がLattagに来ました。友だちになりました",
         "push.dm": "{name}からメッセージ",
         "push.dmPhoto": "写真",
@@ -119,12 +119,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "notif.setting.morning.title": "朝9:00",
         "notif.setting.morning.sub": "きのう撮った日だけ",
         "notif.setting.lastCall.sub": "23:50・今日まだ撮っていない日だけ",
-        "notif.ask.friend.line": "相手が承認したら知らせます",
-        "notif.ask.friend.sub": "友だちの申請・承認・Tripの招待",
+        "notif.ask.friend.line": "相手も追加したら知らせます",
+        "notif.ask.friend.sub": "友だちリクエスト・Tripの招待",
         "notif.ask.trip.line": "みんなが撮ったら知らせます",
         "notif.ask.trip.sub": "Tripのチャット・9:00にひらいた",
         "notif.ask.invite.line": "招待した人が来たら知らせます",
-        "notif.ask.invite.sub": "来た時と、友だちの申請・承認",
+        "notif.ask.invite.sub": "来た時と、友だちリクエスト",
         "invite.sent.toast": "送りました。来たら知らせます",
         "notif.denied.hint": "設定からいつでもオンにできます",
         "onboarding.finish.firstShot": "今日の1枚は、あしたの9:00から、撮るとひらく",
@@ -238,26 +238,26 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "handle.hint": "友だちがさがす時に使う・14日ごとに変えられる",
         "handle.offline": "電波をたしかめて、もう一度",
         "notif.undecided": "通知はまだ決めていません",
-        "notif.permission.body": "オンにすると、友だちの申請やTripの招待をすぐ受けとれます",
+        "notif.permission.body": "オンにすると、友だちリクエストやTripの招待をすぐ受けとれます",
         "action.undo": "元にもどす",
         "action.start": "はじめる",
         "action.close": "とじる",
         "action.retry": "もう一度",
         "action.searchByID": "@IDでさがす",
         "friend.request.decline.note": "相手には知らされません",
-        "friend.request.decline.undo.a11y": "{name}の申請を断りました。相手には知らされません",
+        "friend.request.decline.undo.a11y": "{name}のリクエストを断りました。相手には知らされません",
         "invite.link.join": "友だちになる",
-        "invite.link.how.direct": "申請すると相手に届きます。承認されたら友だちです",
-        "invite.link.how.story": "申請すると、{name}に届きます。\n{name}が承認したら友だちです",
-        "invite.link.requested": "{name}に申請を送りました",
-        "invite.link.requested.sub": "承認されると友だちになります",
+        "invite.link.how.direct": "追加すると相手にリクエストが届きます。相手も追加したら友だちです",
+        "invite.link.how.story": "追加すると、{name}にリクエストが届きます。\n{name}も追加したら友だちです",
+        "invite.link.requested": "{name}にリクエストを送りました",
+        "invite.link.requested.sub": "相手も追加すると友だちになります",
         "invite.link.unusable": "このリンクは使えません",
         "invite.link.own": "これはあなたのリンクです",
         "invite.link.limited": "しばらくしてから、もう一度",
         "invite.link.failed": "つながりませんでした",
         "joined.line": "{name}の写真は、投稿した時から見られる",
         "friend.became.short": "友だちになりました",
-        "invite.page.direct": "{name}からの招待です。アプリで申請すると、{name}が承認したら友だちです",
+        "invite.page.direct": "{name}からの招待です。アプリで追加して、{name}も追加したら友だちです",
         "invite.page.get": "App Storeで入手",
         "invite.page.getSoon": "App Storeで入手(準備中)",
         "invite.page.open": "アプリで開く",
@@ -299,7 +299,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s50_blocked.unblock": "解除",
         "s50_blocked.unblockA11y": "{name}のブロックを解除",
         "s50_blocked.confirmTitle": "{name}のブロックを解除しますか",
-        "s50_blocked.confirmBody": "友だちには自動でもどりません。もどる時は、もう一度申請します",
+        "s50_blocked.confirmBody": "友だちには自動でもどりません。もどる時は、もう一度追加します",
         "s50_blocked.unblocked": "{name}のブロックを解除しました",
         "s50_blocked.failed": "解除できませんでした",
         "s50_blocked.someone": "だれか",
@@ -328,7 +328,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s50_delete.appleCancelled": "Appleでたしかめられませんでした。もう一度お試しください",
         "s50_delete.revokeFailed": "Appleとの連携を外せませんでした。もう一度長押しすると、連携だけ残して削除します。連携は、iPhoneの設定の「Appleでサインイン」から外せます",
         "s50_delete.failedRetry": "削除がとちゅうで止まりました。もう一度長押しすると、残りを消します",
-        "invite.story.sheetNote": "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません",
+        "invite.story.sheetNote": "見た人は名前とアイコンを見て追加できます。あなたが追加するまで、写真は見えません",
         "onboarding.invite.from": "{name}からの招待",
         "onboarding.invite.line": "LINEで送る",
         "onboarding.name.iconPick": "アイコンの写真をえらぶ",
@@ -363,7 +363,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.cta": "友だちをよぶ",
         "zero.cta.inbox": "お知らせを見る",
         "zero.hint": "LINEかQRで、かんたんにつながる",
-        "zero.hint.inbox": "承認すると、友だちに",
+        "zero.hint.inbox": "追加すると、友だちに",
         "invite.sheet.heading": "Bring someone.",
         "zero.envelope.from": "FROM",
         "zero.envelope.to": "TO",
@@ -372,13 +372,13 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "zero.envelope.tap": "タップして送る",
         "zero.envelope.tap.inbox": "タップして、お知らせを見る",
         "invite.sheet.title": "友だちをよぶ",
-        "invite.sheet.sub": "LINE・QR・リンク・ストーリー、どれから来ても申請が届きます。\nあなたが承認したら友だちです。",
+        "invite.sheet.sub": "LINE・QR・リンク・ストーリー、どれから来ても友だちリクエストが届きます。\nあなたが追加したら友だちです。",
         "invite.sheet.line": "LINEで送る",
         "invite.sheet.qr": "QRを見せる",
         "invite.sheet.link": "リンクをコピー",
         "invite.sheet.story": "ストーリーに貼る",
-        "invite.sheet.direct": "申請が届く",
-        "invite.sheet.approve": "承認してから",
+        "invite.sheet.direct": "リクエストが届く",
+        "invite.sheet.approve": "追加してから",
         "invite.sheet.copied": "コピーしました",
         "invite.sheet.later": "あとで",
         "public.settings.title": "アカウントの公開",
@@ -405,12 +405,12 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "public.confirm.toPrivate.button": "鍵にする",
         "public.limited": "今日はもう切りかえられません",
         "public.follow": "フォロー",
-        "public.requestFriend": "友だち申請",
+        "public.requestFriend": "友だちに追加",
         "public.unfollow.title": "フォローをやめますか",
         "public.unfollow.button": "フォローをやめる",
         "public.unfollow.note": "相手には知らされません",
         "public.privateAccount": "友だちだけに写真を見せています",
-        "public.privateAccount.toast": "鍵アカウントです。友だち申請をしてください",
+        "public.privateAccount.toast": "鍵アカウントです。友だちに追加してください",
         "public.recent.note": "公開の写真・7日で消えます",
         "public.recent.locked": "9:00から見られる",
         "public.recent.empty": "公開の写真はまだありません",
@@ -435,7 +435,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s51_dm_menu_a11y": "そのほか",
         "s51_dm_send_a11y": "送る",
         "s51_dm_cancel": "やめる",
-        "s51_settings_notif_sub": "9:00と、申請",
+        "s51_settings_notif_sub": "9:00と、友だちリクエスト",
         "s51_yesterday_sub": "きのう",
         "s61_chat.placeholder": "メッセージ",
         "s61_chat.empty": "最初のひとことを送ろう",
@@ -491,8 +491,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_friends.row.hint": "押すとプロフィール、長押しで早見",
         "s57_card.today": "今日",
         "s57_card.count": "今日{n}枚",
-        "s57_inbox.band": "申請とTripの招待がすぐ届きます",
-        "s57_inbox.bandOff": "通知がオフです。申請とTripの招待は知らせません",
+        "s57_inbox.band": "友だちリクエストとTripの招待がすぐ届きます",
+        "s57_inbox.bandOff": "通知がオフです。友だちリクエストとTripの招待は知らせません",
         "s57_inbox.trips": "Tripの招待",
         "s57_inbox.joined": "参加しました",
         "s57_profile.sealed": "友だちになると見られる",
@@ -524,7 +524,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s59_settings.logoutBody": "またサインインすれば、同じアカウントにもどれます",
         "s59_notif.title": "通知",
         "s59_notif.offTitle": "通知がオフです",
-        "s59_notif.offBody": "9:00と、友だちの申請を知らせます",
+        "s59_notif.offBody": "9:00と、友だちリクエストを知らせます",
         "s59_notif.onTitle": "通知はオンです",
         "s59_notif.onBody": "このiPhoneに届きます",
         "s59_notif.blockedBody": "iPhoneの設定で止まっています",
@@ -628,7 +628,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s74_friends.recommended": "おすすめ",
         "s74_friends.mutual": "共通の友だちがいます",
         "s74_friends.more": "もっと見る",
-        "s74_profile.friendsDot": "申請が届いています",
+        "s74_profile.friendsDot": "友だちリクエストが届いています",
         "s78_friends.emptyGuide": "知り合いは、名前か@ID、QRで見つかります",
         "s78_friends.scanQR": "QRを読む",
         "s81_dm.entry": "メッセージ",
@@ -662,7 +662,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s90_menu.a11y": "メニュー",
         "s90_menu.open": "ひらいています",
         "s90_menu.closed": "とじています",
-        "push.f.request": "友だち申請が届きました",
+        "push.f.request": "友だちリクエストが届きました",
         "push.f.accepted": "友だちになりました",
         "push.f.inviteAccepted": "Lattagに来て、友だちになりました",
         "push.f.dm": "メッセージが届きました",
@@ -743,18 +743,32 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s98_caption.note": "友だちには、ひらく前から見えます",
         "s98_caption.done": "決定",
         "s98_caption.clear": "キャプションをけす",
+        "activity.title": "アクティビティ",
+        "activity.requests.line": "{names}から友だちリクエストが届きました。",
+        "activity.requests.a11y": "友だちリクエストを見る",
+        "activity.friend": "{name}と友だちになりました。",
+        "activity.follow": "{name}があなたをフォローしました。",
+        "activity.chat": "{name}からメッセージが届きました。",
+        "activity.tripInvite": "{name}から『{trip}』への招待が届きました。",
+        "activity.tripJoined": "『{name}』に参加しました。",
+        "activity.section.today": "今日",
+        "activity.section.week": "過去7日",
+        "activity.section.older": "それ以前",
+        "activity.ago.yesterday": "昨日",
+        "activity.ago.dayBefore": "一昨日",
+        "activity.namesSep": "、",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
     static let tableEN: [String: String] = [
         "word.friend": "Friend",
-        "action.request": "Add friend",
+        "action.request": "Add",
         "action.requested": "Requested",
         "action.approve": "Accept",
         "action.decline": "Decline",
         "friend.became": "You and {name} are now friends",
-        "friend.requests": "Requests",
-        "friend.requests.empty": "No requests right now",
+        "friend.requests": "Friend requests",
+        "friend.requests.empty": "No friend requests right now",
         "friend.request.received": "You have a request",
         "friend.request.sub": "Request · {ago}",
         "friend.request.decline.a11y": "Decline {name}'s request",
@@ -1485,6 +1499,20 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s98_caption.note": "Friends see it before it opens",
         "s98_caption.done": "Done",
         "s98_caption.clear": "Remove caption",
+        "activity.title": "Activity",
+        "activity.requests.line": "{names} sent you a friend request.",
+        "activity.requests.a11y": "See friend requests",
+        "activity.friend": "You and {name} are now friends.",
+        "activity.follow": "{name} followed you.",
+        "activity.chat": "{name} sent you a message.",
+        "activity.tripInvite": "{name} invited you to \"{trip}\".",
+        "activity.tripJoined": "You joined \"{name}\".",
+        "activity.section.today": "Today",
+        "activity.section.week": "Last 7 days",
+        "activity.section.older": "Earlier",
+        "activity.ago.yesterday": "Yesterday",
+        "activity.ago.dayBefore": "2 days ago",
+        "activity.namesSep": ", ",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -1529,27 +1557,27 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
 
     /// 友だち
     static var wordFriend: String { text("word.friend") }
-    /// 申請する
+    /// 追加
     static var actionRequest: String { text("action.request") }
-    /// 申請中
+    /// リクエスト済み
     static var actionRequested: String { text("action.requested") }
-    /// 承認する
+    /// 追加
     static var actionApprove: String { text("action.approve") }
     /// 断る
     static var actionDecline: String { text("action.decline") }
     /// {name}と友だちになりました
     static func friendBecame(name: String) -> String { text("friend.became", ["name": name]) }
-    /// 申請
+    /// 友だちリクエスト
     static var friendRequests: String { text("friend.requests") }
-    /// いま、申請はありません
+    /// いま、友だちリクエストはありません
     static var friendRequestsEmpty: String { text("friend.requests.empty") }
-    /// 申請が来ています
+    /// 友だちリクエストが届いています
     static var friendRequestReceived: String { text("friend.request.received") }
-    /// 申請・{ago}
+    /// リクエスト・{ago}
     static func friendRequestSub(ago: String) -> String { text("friend.request.sub", ["ago": ago]) }
-    /// {name}の申請を断る
+    /// {name}のリクエストを断る
     static func friendRequestDeclineA11y(name: String) -> String { text("friend.request.decline.a11y", ["name": name]) }
-    /// 申請を取り消しますか
+    /// リクエストを取り消しますか
     static var friendRequestCancelTitle: String { text("friend.request.cancel.title") }
     /// 取り消す
     static var friendRequestCancelButton: String { text("friend.request.cancel.button") }
@@ -1573,7 +1601,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var friendDmStartedShort: String { text("friend.dm.started.short") }
     /// Lattag
     static var pushTitle: String { text("push.title") }
-    /// {name}から申請が来ました
+    /// {name}から友だちリクエストが届きました
     static func pushRequest(name: String) -> String { text("push.request", ["name": name]) }
     /// {name}がLattagに来ました。友だちになりました
     static func pushInviteAccepted(name: String) -> String { text("push.inviteAccepted", ["name": name]) }
@@ -1755,9 +1783,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var notifSettingMorningSub: String { text("notif.setting.morning.sub") }
     /// 23:50・今日まだ撮っていない日だけ
     static var notifSettingLastCallSub: String { text("notif.setting.lastCall.sub") }
-    /// 相手が承認したら知らせます
+    /// 相手も追加したら知らせます
     static var notifAskFriendLine: String { text("notif.ask.friend.line") }
-    /// 友だちの申請・承認・Tripの招待
+    /// 友だちリクエスト・Tripの招待
     static var notifAskFriendSub: String { text("notif.ask.friend.sub") }
     /// みんなが撮ったら知らせます
     static var notifAskTripLine: String { text("notif.ask.trip.line") }
@@ -1765,7 +1793,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var notifAskTripSub: String { text("notif.ask.trip.sub") }
     /// 招待した人が来たら知らせます
     static var notifAskInviteLine: String { text("notif.ask.invite.line") }
-    /// 来た時と、友だちの申請・承認
+    /// 来た時と、友だちリクエスト
     static var notifAskInviteSub: String { text("notif.ask.invite.sub") }
     /// 送りました。来たら知らせます
     static var inviteSentToast: String { text("invite.sent.toast") }
@@ -1993,7 +2021,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var handleOffline: String { text("handle.offline") }
     /// 通知はまだ決めていません
     static var notifUndecided: String { text("notif.undecided") }
-    /// オンにすると、友だちの申請やTripの招待をすぐ受けとれます
+    /// オンにすると、友だちリクエストやTripの招待をすぐ受けとれます
     static var notifPermissionBody: String { text("notif.permission.body") }
     /// 元にもどす
     static var actionUndo: String { text("action.undo") }
@@ -2007,17 +2035,17 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var actionSearchByID: String { text("action.searchByID") }
     /// 相手には知らされません
     static var friendRequestDeclineNote: String { text("friend.request.decline.note") }
-    /// {name}の申請を断りました。相手には知らされません
+    /// {name}のリクエストを断りました。相手には知らされません
     static func friendRequestDeclineUndoA11y(name: String) -> String { text("friend.request.decline.undo.a11y", ["name": name]) }
     /// 友だちになる
     static var inviteLinkJoin: String { text("invite.link.join") }
-    /// 申請すると相手に届きます。承認されたら友だちです
+    /// 追加すると相手にリクエストが届きます。相手も追加したら友だちです
     static var inviteLinkHowDirect: String { text("invite.link.how.direct") }
-    /// 申請すると、{name}に届きます。⏎{name}が承認したら友だちです
+    /// 追加すると、{name}にリクエストが届きます。⏎{name}も追加したら友だちです
     static func inviteLinkHowStory(name: String) -> String { text("invite.link.how.story", ["name": name]) }
-    /// {name}に申請を送りました
+    /// {name}にリクエストを送りました
     static func inviteLinkRequested(name: String) -> String { text("invite.link.requested", ["name": name]) }
-    /// 承認されると友だちになります
+    /// 相手も追加すると友だちになります
     static var inviteLinkRequestedSub: String { text("invite.link.requested.sub") }
     /// このリンクは使えません
     static var inviteLinkUnusable: String { text("invite.link.unusable") }
@@ -2031,7 +2059,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func joinedLine(name: String) -> String { text("joined.line", ["name": name]) }
     /// 友だちになりました
     static var friendBecameShort: String { text("friend.became.short") }
-    /// {name}からの招待です。アプリで申請すると、{name}が承認したら友だちです
+    /// {name}からの招待です。アプリで追加して、{name}も追加したら友だちです
     static func invitePageDirect(name: String) -> String { text("invite.page.direct", ["name": name]) }
     /// App Storeで入手
     static var invitePageGet: String { text("invite.page.get") }
@@ -2115,7 +2143,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s50BlockedUnblockA11y(name: String) -> String { text("s50_blocked.unblockA11y", ["name": name]) }
     /// {name}のブロックを解除しますか
     static func s50BlockedConfirmTitle(name: String) -> String { text("s50_blocked.confirmTitle", ["name": name]) }
-    /// 友だちには自動でもどりません。もどる時は、もう一度申請します
+    /// 友だちには自動でもどりません。もどる時は、もう一度追加します
     static var s50BlockedConfirmBody: String { text("s50_blocked.confirmBody") }
     /// {name}のブロックを解除しました
     static func s50BlockedUnblocked(name: String) -> String { text("s50_blocked.unblocked", ["name": name]) }
@@ -2173,7 +2201,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s50DeleteRevokeFailed: String { text("s50_delete.revokeFailed") }
     /// 削除がとちゅうで止まりました。もう一度長押しすると、残りを消します
     static var s50DeleteFailedRetry: String { text("s50_delete.failedRetry") }
-    /// 見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません
+    /// 見た人は名前とアイコンを見て追加できます。あなたが追加するまで、写真は見えません
     static var inviteStorySheetNote: String { text("invite.story.sheetNote") }
     /// {name}からの招待
     static func onboardingInviteFrom(name: String) -> String { text("onboarding.invite.from", ["name": name]) }
@@ -2243,7 +2271,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroCtaInbox: String { text("zero.cta.inbox") }
     /// LINEかQRで、かんたんにつながる
     static var zeroHint: String { text("zero.hint") }
-    /// 承認すると、友だちに
+    /// 追加すると、友だちに
     static var zeroHintInbox: String { text("zero.hint.inbox") }
     /// Bring someone.
     static var inviteSheetHeading: String { text("invite.sheet.heading") }
@@ -2261,7 +2289,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var zeroEnvelopeTapInbox: String { text("zero.envelope.tap.inbox") }
     /// 友だちをよぶ
     static var inviteSheetTitle: String { text("invite.sheet.title") }
-    /// LINE・QR・リンク・ストーリー、どれから来ても申請が届きます。⏎あなたが承認したら友だちです。
+    /// LINE・QR・リンク・ストーリー、どれから来ても友だちリクエストが届きます。⏎あなたが追加したら友だちです。
     static var inviteSheetSub: String { text("invite.sheet.sub") }
     /// LINEで送る
     static var inviteSheetLine: String { text("invite.sheet.line") }
@@ -2271,9 +2299,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var inviteSheetLink: String { text("invite.sheet.link") }
     /// ストーリーに貼る
     static var inviteSheetStory: String { text("invite.sheet.story") }
-    /// 申請が届く
+    /// リクエストが届く
     static var inviteSheetDirect: String { text("invite.sheet.direct") }
-    /// 承認してから
+    /// 追加してから
     static var inviteSheetApprove: String { text("invite.sheet.approve") }
     /// コピーしました
     static var inviteSheetCopied: String { text("invite.sheet.copied") }
@@ -2327,7 +2355,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var publicLimited: String { text("public.limited") }
     /// フォロー
     static var publicFollow: String { text("public.follow") }
-    /// 友だち申請
+    /// 友だちに追加
     static var publicRequestFriend: String { text("public.requestFriend") }
     /// フォローをやめますか
     static var publicUnfollowTitle: String { text("public.unfollow.title") }
@@ -2337,7 +2365,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var publicUnfollowNote: String { text("public.unfollow.note") }
     /// 友だちだけに写真を見せています
     static var publicPrivateAccount: String { text("public.privateAccount") }
-    /// 鍵アカウントです。友だち申請をしてください
+    /// 鍵アカウントです。友だちに追加してください
     static var publicPrivateAccountToast: String { text("public.privateAccount.toast") }
     /// 公開の写真・7日で消えます
     static var publicRecentNote: String { text("public.recent.note") }
@@ -2387,7 +2415,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s51DmSendA11y: String { text("s51_dm_send_a11y") }
     /// やめる
     static var s51DmCancel: String { text("s51_dm_cancel") }
-    /// 9:00と、申請
+    /// 9:00と、友だちリクエスト
     static var s51SettingsNotifSub: String { text("s51_settings_notif_sub") }
     /// きのう
     static var s51YesterdaySub: String { text("s51_yesterday_sub") }
@@ -2499,9 +2527,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57CardToday: String { text("s57_card.today") }
     /// 今日{n}枚
     static func s57CardCount(n: String) -> String { text("s57_card.count", ["n": n]) }
-    /// 申請とTripの招待がすぐ届きます
+    /// 友だちリクエストとTripの招待がすぐ届きます
     static var s57InboxBand: String { text("s57_inbox.band") }
-    /// 通知がオフです。申請とTripの招待は知らせません
+    /// 通知がオフです。友だちリクエストとTripの招待は知らせません
     static var s57InboxBandOff: String { text("s57_inbox.bandOff") }
     /// Tripの招待
     static var s57InboxTrips: String { text("s57_inbox.trips") }
@@ -2565,7 +2593,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s59NotifTitle: String { text("s59_notif.title") }
     /// 通知がオフです
     static var s59NotifOffTitle: String { text("s59_notif.offTitle") }
-    /// 9:00と、友だちの申請を知らせます
+    /// 9:00と、友だちリクエストを知らせます
     static var s59NotifOffBody: String { text("s59_notif.offBody") }
     /// 通知はオンです
     static var s59NotifOnTitle: String { text("s59_notif.onTitle") }
@@ -2773,7 +2801,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s74FriendsMutual: String { text("s74_friends.mutual") }
     /// もっと見る
     static var s74FriendsMore: String { text("s74_friends.more") }
-    /// 申請が届いています
+    /// 友だちリクエストが届いています
     static var s74ProfileFriendsDot: String { text("s74_profile.friendsDot") }
     /// 知り合いは、名前か@ID、QRで見つかります
     static var s78FriendsEmptyGuide: String { text("s78_friends.emptyGuide") }
@@ -2841,7 +2869,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s90MenuOpen: String { text("s90_menu.open") }
     /// とじています
     static var s90MenuClosed: String { text("s90_menu.closed") }
-    /// 友だち申請が届きました
+    /// 友だちリクエストが届きました
     static var pushFRequest: String { text("push.f.request") }
     /// 友だちになりました
     static var pushFAccepted: String { text("push.f.accepted") }
@@ -3003,6 +3031,34 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s98CaptionDone: String { text("s98_caption.done") }
     /// キャプションをけす
     static var s98CaptionClear: String { text("s98_caption.clear") }
+    /// アクティビティ
+    static var activityTitle: String { text("activity.title") }
+    /// {names}から友だちリクエストが届きました。
+    static func activityRequestsLine(names: String) -> String { text("activity.requests.line", ["names": names]) }
+    /// 友だちリクエストを見る
+    static var activityRequestsA11y: String { text("activity.requests.a11y") }
+    /// {name}と友だちになりました。
+    static func activityFriend(name: String) -> String { text("activity.friend", ["name": name]) }
+    /// {name}があなたをフォローしました。
+    static func activityFollow(name: String) -> String { text("activity.follow", ["name": name]) }
+    /// {name}からメッセージが届きました。
+    static func activityChat(name: String) -> String { text("activity.chat", ["name": name]) }
+    /// {name}から『{trip}』への招待が届きました。
+    static func activityTripInvite(name: String, trip: String) -> String { text("activity.tripInvite", ["name": name, "trip": trip]) }
+    /// 『{name}』に参加しました。
+    static func activityTripJoined(name: String) -> String { text("activity.tripJoined", ["name": name]) }
+    /// 今日
+    static var activitySectionToday: String { text("activity.section.today") }
+    /// 過去7日
+    static var activitySectionWeek: String { text("activity.section.week") }
+    /// それ以前
+    static var activitySectionOlder: String { text("activity.section.older") }
+    /// 昨日
+    static var activityAgoYesterday: String { text("activity.ago.yesterday") }
+    /// 一昨日
+    static var activityAgoDayBefore: String { text("activity.ago.dayBefore") }
+    /// 、
+    static var activityNamesSep: String { text("activity.namesSep") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

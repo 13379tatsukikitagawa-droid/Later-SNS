@@ -490,7 +490,7 @@ struct OnboardingV64View: View {
             Button {
                 requestedInvite.toggle(); Haptics.play(requestedInvite ? .pop : .tick)
             } label: {
-                Text(requestedInvite ? "申請した" : "申請").font(Typo.ui(900, 13))
+                Text(requestedInvite ? LTCopy.actionRequested : LTCopy.actionRequest).font(Typo.ui(900, 13))
                     .foregroundStyle(requestedInvite ? OB.sub : LTColor.paperInk).padding(.horizontal, 16).frame(height: 36)
                     .background(requestedInvite ? Color.clear : Color.white, in: Capsule())
                     .overlay(Capsule().strokeBorder(requestedInvite ? OB.line : .clear, lineWidth: 1.2))

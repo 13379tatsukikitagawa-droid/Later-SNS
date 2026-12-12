@@ -119,7 +119,7 @@ struct FriendRequestRowV170: View {
                 FriendActionButtonV165(title: LTCopy.actionApprove, perform: approve, onSuccess: onApproved,
                                        successHaptic: { LTHaptics.play(.friend) },
                                        onBusyChange: { approving = $0; onBusyChange($0) }) { busy in
-                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: .white, systemImage: "checkmark", busy: busy, spinner: false)
+                    PersonRowActionLabel(title: LTCopy.actionApprove, kind: .white, systemImage: "plus", busy: busy, spinner: false)
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
                 PersonRowDismissButton(label: LTCopy.friendRequestDeclineA11y(name: name), haptic: nil) { startDecline() }

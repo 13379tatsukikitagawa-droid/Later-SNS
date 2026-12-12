@@ -194,7 +194,7 @@ struct Stage59NotifSettingsTests {
     @Test("通知の カード:題は「通知」・ オフは「通知がオフです」+ 9:00 と 申請")
     func card() {
         let unset = NotifSettingsRulesS59.card(.unset)
-        #expect(unset.title == "通知がオフです" && unset.body == "9:00と、友だちの申請を知らせます" && unset.primary)
+        #expect(unset.title == "通知がオフです" && unset.body == "9:00と、友だちリクエストを知らせます" && unset.primary)
         #expect(NotifSettingsRulesS59.card(.off).primary)
         #expect(!NotifSettingsRulesS59.card(.on).primary)            // テスト通知は 灰
         #expect(LTCopy.s59NotifTitle == "通知")
@@ -358,7 +358,7 @@ struct Stage59CopyTests {
         for (k, v) in table where k.hasPrefix("s59_") {
             guard let s = v as? String else { continue }
             #expect(re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) == nil, "\(k): \(s)")
-            for w in ["なかま", "リクエスト", "こま", "現像"] { #expect(!s.contains(w), "\(k): \(w)") }
+            for w in ["なかま", "申請", "こま", "現像"] { #expect(!s.contains(w), "\(k): \(w)") }
         }
     }
 }

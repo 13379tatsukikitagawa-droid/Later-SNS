@@ -7,7 +7,8 @@ import Foundation
 /// 文の 目(lattag-server/test/copy.test.ts と 同じ 決まり)
 enum CopyScan {
     /// 使わない 言葉(質問11 で 「友だち」に きめた)。「こま」は「ここまで」「こまかい」「こまった」を 外す
-    static let banned = #"なかま|リクエスト|(?<!こ)こま(?![かっるりられろせすし])"#
+    /// 2026-12-12:BeReal と 同じ「友だちリクエスト」を 使う ので「リクエスト」は 外した(「申請」は 表の テスト ・ 画面の 字の テストで 見る)
+    static let banned = #"なかま|(?<!こ)こま(?![かっるりられろせすし])"#
     private static let ja = #"[\u3040-\u30FF\u3400-\u9FFF\uFF66-\uFF9F々〆]"#
     /// わかち書き:日本語の あいだ(と 日本語と 英数字の あいだ)の 空白
     static let wakachi = "\(ja)[ \\u3000]+(?:\(ja)|[A-Za-z0-9])|[A-Za-z0-9][ \\u3000]+\(ja)"
@@ -113,13 +114,15 @@ struct Stage03bCopyTests {
         #expect(LTCopy.text("no.such.key") == "no.such.key")
     }
 
-    @Test("呼び方は「友だち」・ボタンは 申請する → 申請中 → 承認する")
+    @Test("呼び方は「友だち」・ボタンは 追加 → リクエスト済み ・ 来た リクエストも 追加(2026-12-12 BeReal 型)")
     func friendWords() {
         #expect(LTCopy.wordFriend == "友だち")
-        #expect(LTCopy.actionRequest == "申請する")
-        #expect(LTCopy.actionRequested == "申請中")
-        #expect(LTCopy.actionApprove == "承認する")
-        #expect(LTCopy.friendRequestSub(ago: "3分前") == "申請・3分前")
+        #expect(LTCopy.actionRequest == "追加")
+        #expect(LTCopy.actionRequested == "リクエスト済み")
+        #expect(LTCopy.actionApprove == "追加")
+        #expect(LTCopy.friendRequests == "友だちリクエスト")
+        #expect(LTCopy.friendRequestSub(ago: "3分前") == "リクエスト・3分前")
+        #expect(LTCopy.table.values.allSatisfy { !$0.contains("申請") })
     }
 
     // MARK: コードの 文
@@ -128,12 +131,12 @@ struct Stage03bCopyTests {
     func detectorSelfCheck() {
         for s in ["Apple で つづける", "長押しで 撮る", "9:00 に ひらく", "あと 10分"] { #expect(CopyScan.has(CopyScan.wakachi, s), "\(s)") }
         for s in ["Appleでつづける", "きのうの投稿はここまで · 次は、あしたの9:00", "GOOD MORNING", "1/3 · 9:00"] { #expect(!CopyScan.has(CopyScan.wakachi, s), "\(s)") }
-        for s in ["3こま", "のこり2こま", "なかまと", "リクエスト"] { #expect(CopyScan.has(CopyScan.banned, s), "\(s)") }
+        for s in ["3こま", "のこり2こま", "なかまと"] { #expect(CopyScan.has(CopyScan.banned, s), "\(s)") }
         for s in ["今日は、ここまで", "こまかい", "こまった"] { #expect(!CopyScan.has(CopyScan.banned, s), "\(s)") }
         #expect(CopyScan.literals(#"Text("a \(b) c").x("d") // "e""#) == [#"a \(b) c"#, "d", "e"])
     }
 
-    @Test("新しい 文に 使わない 言葉(なかま ・ リクエスト ・ こま)と わかち書きを 足さない(のこりは CopyBaseline.txt の 数まで)")
+    @Test("新しい 文に 使わない 言葉(なかま ・ こま)と わかち書きを 足さない(のこりは CopyBaseline.txt の 数まで)")
     func codeCopyOnlyShrinks() throws {
         guard Stage03aSource.available else { return }
         let base = try CopyScan.baseline()

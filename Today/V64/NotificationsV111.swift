@@ -60,7 +60,7 @@ enum NotifSwitchRulesV170 {
     /// 設定 › 通知 の 行の 説明。出す スイッチと そろえる(DM が 閉じて いる 間は「メッセージ」と 言わない)
     static func settingsSubtitle(isAPI: Bool, dmEnabled: Bool = DirectMessages.isEnabled) -> String {
         guard isAPI else { return String(localized: "9:00と、ラストコール") }
-        return dmEnabled ? String(localized: "9:00と、申請・メッセージ") : LTCopy.s51SettingsNotifSub
+        return dmEnabled ? String(localized: "9:00と、友だちリクエスト・メッセージ") : LTCopy.s51SettingsNotifSub
     }
     /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
     /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)
@@ -316,7 +316,7 @@ struct NotifSettingsV111View: View {
     private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
         NotifSwitchRulesV170.visibleRows(isAPI: SocialBackend.isAPI).map { r in
             switch r {
-            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, String(localized: "だれかが申請した時"))
+            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, String(localized: "友だちリクエストが届いた時"))
             case .friendAccepted: return (\.friend_accepted, String(localized: "\(LTCopy.wordFriend)になった"), String(localized: "相手が承認した時"))
             case .dm: return (\.dm, String(localized: "メッセージ"), String(localized: "友だちから届いた時"))
             case .newFollower: return (\.new_follower, LTCopy.publicPrefNewFollower, LTCopy.publicPrefNewFollowerSub)      // 段階47

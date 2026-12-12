@@ -192,19 +192,19 @@ struct Stage82DMMediaTests {
         #expect(InboxRulesS82.badgeCount(requests: 0, tripInvites: 0, unreadChats: -1) == 0)
     }
 
-    @Test("お知らせの 大きさ:字 17 / 15 ・ 顔 54(押すと プロフィール ・ 44 以上)・ 上の 丸は Home の バーと 同じ")
+    @Test("お知らせ(アクティビティ)の 大きさ:顔 64(BeReal 型 ・ 押すと プロフィール ・ 44 以上)・ 上の 丸は Home の バーと 同じ")
     func inboxSizes() throws {
-        #expect(InboxRulesS82.nameSize >= 17 && InboxRulesS82.subSize >= 15 && InboxRulesS82.sectionSize >= 15)
-        #expect(InboxRulesS82.avatar >= 52 && InboxRulesS82.avatar <= 56 && InboxRulesS82.avatar >= LTSpacing.minTap)
+        #expect(InboxRulesS82.nameSize >= 17 && InboxRulesS82.subSize >= 15 && InboxRulesS82.textSize >= 15 && InboxRulesS82.sectionSize >= 13)
+        #expect(InboxRulesS82.avatar == 64 && InboxRulesS82.avatar >= LTSpacing.minTap)
+        #expect(InboxRulesS82.rowHeight >= InboxRulesS82.avatar && InboxRulesS82.rowGap >= 8)
         #expect(InboxRulesS82.topButton == HomeV134Rules.topBarButton)
         #expect(PersonRowMetrics.inbox.nameSize == 17 && PersonRowMetrics.inbox.subSize == 15)
         #expect(PersonRowMetrics.standard.nameSize == PersonRowRules.nameSize)
         guard Stage03aSource.available else { return }
         let inbox = try code("Today/V64/InboxV108View.swift")
-        #expect(inbox.contains("LTCopy.s82InboxProfileA11y(name: name)"))
         #expect(inbox.contains("avatar: avatar(req.fromUserID)"))
-        #expect(inbox.contains("avatarButton(uid: p.otherID, name: p.name)"))
-        #expect(inbox.contains(".environment(\\.personRowMetrics, .inbox)"))
+        #expect(inbox.contains("ActivityFacesS102(faces: a.people.prefix(2)"))          // 2人 以上は 顔を 重ねる
+        #expect(inbox.contains("case .friend:\n            openProfile(uid: first.id, name: first.name)"))
         #expect(try code("Today/V64/HomeV64Host.swift").contains("unreadChats: DirectMessageInbox.shared.unreadCount"))
     }
 

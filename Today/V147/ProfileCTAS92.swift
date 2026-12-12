@@ -60,3 +60,14 @@ struct ProfileMessageLabelS92: View {
         }
     }
 }
+
+/// 2026-12-12(BeReal 型):［＋ 追加］の 中身(友だち前 ・ 来た リクエストへの 追加)
+struct ProfileAddLabelS102: View {
+    let title: String
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "plus").font(LTFont.fixed(15, weight: .black)).accessibilityHidden(true)
+            Text(title)
+        }
+    }
+}

@@ -122,7 +122,7 @@ struct Stage39ZeroSourceTests {
     func inviteSheet() {
         #expect(LTCopy.inviteSheetTitle == "友だちをよぶ")
         #expect([LTCopy.inviteSheetLine, LTCopy.inviteSheetQr, LTCopy.inviteSheetLink, LTCopy.inviteSheetStory] == ["LINEで送る", "QRを見せる", "リンクをコピー", "ストーリーに貼る"])
-        #expect(LTCopy.inviteSheetDirect == "申請が届く" && LTCopy.inviteSheetApprove == "承認してから")
+        #expect(LTCopy.inviteSheetDirect == "リクエストが届く" && LTCopy.inviteSheetApprove == "追加してから")
         guard let sheet = Stage39Source.text("Today/V134/InviteCardSheetV136.swift"), let host = Stage39Source.text("Today/V64/HomeV64Host.swift") else { return }
         #expect(sheet.contains("ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove"))   // 段階59:共有先の 部品
         #expect(sheet.contains("UIPasteboard.general.string = text"))                                         // リンク = direct の 文

@@ -192,7 +192,7 @@ struct FriendQRScanView: View {
             Text("@\(p?.username ?? "")").font(Typo.label(13)).foregroundStyle(ink.opacity(0.55)).padding(.top, 2)
             Text("QRから").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
             Button { request() } label: {
-                Text(isFriend ? "もう友だち" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ 申請しました" : (sending ? "送っています…" : "申請する")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
+                Text(isFriend ? "もう友だち" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ \(LTCopy.actionRequested)" : (sending ? "送っています…" : "＋ \(LTCopy.actionRequest)")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
                     .background(sent ? lime : ink, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(isFriend || sent || sending || found?.cloudKitUserRecordName == nil).padding(.horizontal, 24).padding(.top, 20)
             Button { Haptics.play(.tick); showsCard = false } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(ink.opacity(0.55)).frame(height: 44) }.buttonStyle(.ltPlain).padding(.top, 4)

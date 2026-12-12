@@ -73,7 +73,7 @@ struct Stage51DMGateTests {
         #expect(profile.contains("if DirectMessages.canChat(with: p.id, isFriend: p.isFriend) { messageButton(p)"))
         #expect(profile.contains("fromProfile: true"))                                                 // プロフィール → DM → プロフィール を 重ねない
         let inbox = try code("Today/V64/InboxV108View.swift")
-        #expect(inbox.contains("if p.kind == \"friend\", DirectMessages.canChat(with: p.otherID) {"))
+        #expect(!inbox.contains("onOpenChat(p.otherID"))           // 2026-12-12:友だちに なった 行は プロフィールへ(吹き出しは 消した ・ メッセージは プロフィールから)
         let host = try code("Today/V64/HomeV64Host.swift")
         #expect(host.contains("onOpenChat: { id, name in openChat(id, name) }"))
         #expect(host.contains("guard DirectMessages.canChat(with: id) else {"))

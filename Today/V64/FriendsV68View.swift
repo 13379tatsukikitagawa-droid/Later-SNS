@@ -31,13 +31,17 @@ enum FriendsV68Rules {
     // MARK: BeReal 型(2026-12-09):招待の カード ・ おすすめ(申請 → 知り合いかも)・ 友だち
 
     /// 人の 丸(おすすめ ・ 友だち の 行。BeReal の 大きな 顔)
-    static let rowAvatar: CGFloat = 56
+    static let rowAvatar: CGFloat = 64      // BeReal の 行(2026-12-12:56 → 64)
     /// おすすめは はじめ 5人(のこりは［もっと見る］)
     static let recommendedFirst = 5
     static func recommendedCount(total: Int, expanded: Bool) -> Int { expanded ? total : min(total, recommendedFirst) }
     static func showsMore(total: Int, expanded: Bool) -> Bool { !expanded && total > recommendedFirst }
 
-    /// 知り合いかもの 3行目:共通の 友だちが いる 時 だけ(数は 出さない)
+    /// さがした 結果の 右の ボタン(BeReal 型 ・ 2026-12-12):追加 / 来た リクエスト = 白い［＋ 追加］・ リクエスト済み = 線 ・ 友だち = 灰
+    static func searchActionKind(_ rel: SearchRelationV165.Kind) -> PersonRowActionLabel.Kind {
+        switch rel { case .friend: .gray; case .requested: .outline; case .add, .incoming: .white }
+    }
+    /// 知り合いかもの 3行目:共通の 友だちが いる 時 だけ(人の 数は 出さない ・ DESIGN_SPEC 0.4)
     static func suggestNote(_ s: FriendSuggestionS73) -> String? { s.mutualCount > 0 ? LTCopy.s74FriendsMutual : nil }
 
     /// 申請が 来て いる 人は 知り合いかもに 重ねない(申請の 行が 先)
@@ -467,11 +471,6 @@ struct FriendsV68View: View {
         let p = h.profile
         return SearchRelationV165.kind(relation: p.relation, sent: sentTo.contains(p.id), accepted: acceptedTo.contains(p.id), knownFriend: list.contains { $0.id == p.cloudKitUserRecordName })
     }
-    /// 段階57 の レビュー(きまり③):結果が 何人 いても、ライムは 申請 / 承認 できる いちばん 上の 人 だけ
-    private var limeHitID: UUID? {
-        PersonRowRules.limeID(search.hits.filter { let r = hitRelation($0); return r != .friend && r != .requested }.map(\.profile.id))
-    }
-
     private func hitRow(_ h: UserDirectoryService.Hit) -> some View {
         let p = h.profile
         let rel = hitRelation(h)
@@ -479,11 +478,12 @@ struct FriendsV68View: View {
         let isFriend = rel == .friend
         let isIncoming = rel == .incoming
         let busy = busyIDs.contains(p.id)
-        let kind: PersonRowActionLabel.Kind = isFriend ? .gray : (sentAlready ? .outline : PersonRowRules.actionKind(isFirst: p.id == limeHitID))
+        // 2026-12-12(BeReal 型):追加 ・ 来た リクエストへの 追加 = 白い［＋ 追加］・ リクエスト済み = 線 ・ 友だち = 灰。ライムは 使わない(おすすめの 行と 同じ)
+        let kind = FriendsV68Rules.searchActionKind(rel)
         return PersonRow(name: p.name, id: p.cloudKitUserRecordName ?? p.username, image: p.avatarData.flatMap(UIImage.init(data:)),
-                         nameText: highlighted(p.name, query), sub: "@" + p.username, onTap: { openHitProfile(h, rel) }) {
+                         nameText: highlighted(p.name, query), sub: "@" + p.username, avatarSize: FriendsV68Rules.rowAvatar, onTap: { openHitProfile(h, rel) }) {
             Button { if isFriend { openFriend(list.first { $0.id == p.cloudKitUserRecordName }) } else if isIncoming { approve(p) } else { sendRequest(p) } } label: {
-                PersonRowActionLabel(title: SearchRelationV165.label(rel), kind: kind, busy: busy)
+                PersonRowActionLabel(title: SearchRelationV165.label(rel), kind: kind, systemImage: kind == .white ? "plus" : nil, busy: busy)
             }
             .buttonStyle(.lt(.button, haptic: nil)).disabled(busy || sentAlready || (isFriend && list.first { $0.id == p.cloudKitUserRecordName } == nil) || (p.cloudKitUserRecordName == nil && !isFriend))
             .accessibilityLabel(busy ? String(localized: "送っています") : SearchRelationV165.label(rel))
@@ -671,7 +671,7 @@ struct FriendsV68View: View {
         FriendsV68Rules.suggestions(suggest.items, friends: Set(list.map(\.id)), requesters: Set(requests.map(\.fromUserID)))
     }
 
-    /// 1人の 行:顔 ・ 名前 ・ @ID ・「共通の友だちがいます」(数は 出さない)・ 白い［＋ 申請する］→［申請中］・ ×(もう 出さない)
+    /// 1人の 行(BeReal 型):顔 64 ・ 名前 ・ @ID ・「共通の友だちがいます」(数は 出さない)・ 白い［＋ 追加］→［リクエスト済み］・ ×(もう 出さない)
     private func suggestRow(_ s: FriendSuggestionS73) -> some View {
         let sent = suggest.sent.contains(s.uid), busy = suggest.busy.contains(s.uid)
         return PersonRow(name: s.name, id: s.uid, image: suggest.images[s.uid], sub: FriendSuggestRulesS73.sub(s), note: FriendsV68Rules.suggestNote(s),

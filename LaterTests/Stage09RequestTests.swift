@@ -69,7 +69,7 @@ struct Stage09DeclineUndoTests {
 struct Stage09CopyTests {
     @Test("申請の 行の 言葉")
     func requestRowCopy() {
-        #expect(LTCopy.actionApprove == "承認する")
+        #expect(LTCopy.actionApprove == "追加")          // 2026-12-12:来た リクエストへの 返事も「追加」(BeReal 型)
         #expect(LTCopy.actionDecline == "断る")
         #expect(LTCopy.actionUndo == "元にもどす")
         #expect(LTCopy.friendRequestDeclineNote == "相手には知らされません")
@@ -77,11 +77,11 @@ struct Stage09CopyTests {
 
     @Test("招待リンクの 言葉は v170 どおり")
     func inviteCopy() {
-        #expect(InviteLinkRulesV170.how(story: false, name: "たつき") == "申請すると、たつきに届きます。\nたつきが承認したら友だちです")   // 段階79:LINE ・ QR も 申請
-        #expect(InviteLinkRulesV170.how(story: true, name: "たつき") == "申請すると、たつきに届きます。\nたつきが承認したら友だちです")
-        #expect(InviteLinkRulesV170.button(story: true) == "申請する")
-        #expect(InviteLinkRulesV170.button(story: false) == "申請する")
-        #expect(LTCopy.inviteLinkRequested(name: "たつき") == "たつきに申請を送りました")
+        #expect(InviteLinkRulesV170.how(story: false, name: "たつき") == "追加すると、たつきにリクエストが届きます。\nたつきも追加したら友だちです")   // 段階79:LINE ・ QR も 申請
+        #expect(InviteLinkRulesV170.how(story: true, name: "たつき") == "追加すると、たつきにリクエストが届きます。\nたつきも追加したら友だちです")
+        #expect(InviteLinkRulesV170.button(story: true) == "追加")
+        #expect(InviteLinkRulesV170.button(story: false) == "追加")
+        #expect(LTCopy.inviteLinkRequested(name: "たつき") == "たつきにリクエストを送りました")
         #expect(LTCopy.joinedLine(name: "たつき") == "たつきの写真は、投稿した時から見られる")
         #expect(LTCopy.friendBecame(name: "たつき") == "たつきと友だちになりました")
         #expect(LTCopy.inviteLinkUnusable == "このリンクは使えません")
@@ -98,7 +98,7 @@ struct Stage09CopyTests {
                      LTCopy.inviteLinkRequestedSub, LTCopy.inviteLinkUnusable, LTCopy.inviteLinkOwn, LTCopy.inviteLinkLimited, LTCopy.inviteLinkFailed,
                      LTCopy.joinedLine(name: "な")]
         for t in texts {
-            for banned in ["Friend", "なかま", "リクエスト", "こま"] { #expect(!t.contains(banned), "\(t)") }
+            for banned in ["Friend", "なかま", "申請", "こま"] { #expect(!t.contains(banned), "\(t)") }
             #expect(!t.contains(" ") && !t.contains("　"), "\(t)")
         }
     }

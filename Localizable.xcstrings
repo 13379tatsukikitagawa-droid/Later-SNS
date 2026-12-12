@@ -9118,7 +9118,7 @@
         }
       }
     },
-    "読みこむと、友だち申請が届く" : {
+    "読みこむと、友だちリクエストが届く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9129,7 +9129,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読みこむと、友だち申請が届く"
+            "value" : "読みこむと、友だちリクエストが届く"
           }
         }
       }
@@ -14854,18 +14854,18 @@
         }
       }
     },
-    "Lattag の Friend申請" : {
+    "Lattag で友だちに追加" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Friend request on Lattag"
+            "value" : "Add me on Lattag"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lattag の Friend申請"
+            "value" : "Lattag で友だちに追加"
           }
         }
       }
@@ -22272,7 +22272,7 @@
         }
       }
     },
-    "友だち申請がとどきました" : {
+    "友だちリクエストが届きました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -22283,12 +22283,12 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "友だち申請がとどきました"
+            "value" : "友だちリクエストが届きました"
           }
         }
       }
     },
-    "友だち申請が承認されました" : {
+    "友だちリクエストが承認されました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -22299,12 +22299,12 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "友だち申請が承認されました"
+            "value" : "友だちリクエストが承認されました"
           }
         }
       }
     },
-    "9:00と、申請・メッセージ" : {
+    "9:00と、友だちリクエスト・メッセージ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -22315,7 +22315,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "9:00と、申請・メッセージ"
+            "value" : "9:00と、友だちリクエスト・メッセージ"
           }
         }
       }
@@ -22448,7 +22448,7 @@
         }
       }
     },
-    "だれかが申請した時" : {
+    "友だちリクエストが届いた時" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -22459,7 +22459,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "だれかが申請した時"
+            "value" : "友だちリクエストが届いた時"
           }
         }
       }

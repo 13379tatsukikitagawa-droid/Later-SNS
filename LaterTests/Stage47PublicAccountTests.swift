@@ -205,7 +205,7 @@ struct Stage47RulesTests {
         #expect(texts.count >= 40)
         for t in texts {
             #expect(t.range(of: #"[ぁ-んァ-ヶ一-龠] [ぁ-んァ-ヶ一-龠]"#, options: .regularExpression) == nil, "わかち書き: \(t)")
-            for w in ["なかま", "リクエスト", "こま"] { #expect(!t.contains(w), "\(w): \(t)") }
+            for w in ["なかま", "申請", "こま"] { #expect(!t.contains(w), "\(w): \(t)") }
         }
     }
 

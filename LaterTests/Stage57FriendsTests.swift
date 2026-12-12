@@ -202,12 +202,12 @@ struct Stage57FriendsTests {
 
     @Test("お知らせ:許可は 申請の 下の 細い 帯 ・ 行は 箱に しない ・ ライムの ふち なし")
     func inboxBand() throws {
-        #expect(LTCopy.s57InboxBand == "申請とTripの招待がすぐ届きます")
+        #expect(LTCopy.s57InboxBand == "友だちリクエストとTripの招待がすぐ届きます")
         let s = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
         #expect(s.contains("permissionBand(card)") && !s.contains("permissionCardView"))
         #expect(!s.contains("strokeBorder(LTColor.lime") && !s.contains("PopButton"))
-        #expect(s.contains("LTCloseButton") && s.contains("LTGlassExpandMenu("))      // 段階90:右上は ひらく ガラスの メニュー + ×
-        let req = try #require(s.range(of: "sectionTitle(LTCopy.friendRequests)"))
+        #expect(s.contains("LTBackButton(style: .glass") && s.contains("LTGlassExpandMenu("))      // 2026-12-12:左に もどる ・ 右に ひらく ガラスの メニュー
+        let req = try #require(s.range(of: "requestsSummary.padding"))
         let band = try #require(s.range(of: "permissionBand(card)"))
         #expect(req.lowerBound < band.lowerBound)
     }
@@ -245,7 +245,7 @@ struct Stage57FriendsTests {
         for t in texts {
             #expect(!t.isEmpty)
             #expect(t.range(of: #"[ぁ-んァ-ヶ一-龠] [ぁ-んァ-ヶ一-龠]"#, options: .regularExpression) == nil, "わかち書き: \(t)")
-            for w in ["なかま", "リクエスト", "こま"] { #expect(!t.contains(w), "\(w): \(t)") }
+            for w in ["なかま", "申請", "こま"] { #expect(!t.contains(w), "\(w): \(t)") }
         }
         try #require(Stage03aSource.available, "ソースが 読めない")
         let all = Stage03aSource.swiftFiles().filter { $0.path != "Shared/LTCopy.swift" }.map { $0.lines.joined(separator: "\n") }.joined(separator: "\n")
@@ -302,9 +302,11 @@ struct Stage57FriendsTests {
         #expect(ids.filter { PersonRowRules.actionKind(isFirst: $0 == lime) == .lime }.count == 1)
         let friends = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
         #expect(friends.contains("case .request(let r): requestRow(r)") && friends.contains("pill: true"))     // 2026-12-09:おすすめの 申請は 白い カプセル(ライムを 使わない)
-        #expect(friends.contains("PersonRowRules.actionKind(isFirst: p.id == limeHitID)") && !friends.contains("(sentAlready ? .outline : .lime)"))
+        #expect(friends.contains("let kind = FriendsV68Rules.searchActionKind(rel)") && !friends.contains("(sentAlready ? .outline : .lime)"))   // 2026-12-12:検索も 白い［＋ 追加］(ライムを 使わない)
+        #expect(FriendsV68Rules.searchActionKind(.add) == .white && FriendsV68Rules.searchActionKind(.incoming) == .white)
+        #expect(FriendsV68Rules.searchActionKind(.requested) == .outline && FriendsV68Rules.searchActionKind(.friend) == .gray)
         let inbox = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
-        #expect(inbox.contains("row(r, primary: r.id == limeFriendRowID)") && inbox.contains("row(r, primary: r.id == limeTripRowID)"))
+        #expect(inbox.contains("pill: true") && inbox.contains("primary: r.id == limeTripRowID"))      // リクエストは 白い カプセル ・ Trip の 招待は いちばん 上 だけ ライム
         #expect(!inbox.contains("PersonRowActionLabel(title: \"参加\")") && !inbox.contains("PersonRowActionLabel(title: \"KEYで入る\")"))
     }
 

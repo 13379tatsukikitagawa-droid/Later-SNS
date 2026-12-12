@@ -51,7 +51,7 @@ struct FriendNoticeV165Tests {
         #expect(S.kind(relation: "incoming", sent: false, accepted: false, knownFriend: false) == .incoming)
         #expect(S.kind(relation: "incoming", sent: false, accepted: true, knownFriend: false) == .friend)   // 承認した あと
         #expect(S.kind(relation: "none", sent: false, accepted: false, knownFriend: false) == .add)
-        #expect(S.label(.friend) == "友だち" && S.label(.requested) == "申請中" && S.label(.incoming) == "承認する")
+        #expect(S.label(.friend) == "友だち" && S.label(.requested) == "リクエスト済み" && S.label(.incoming) == "追加")
         #expect(S.notFound == "このIDの人はいません。招待リンクを送りましょう")      // 3b:文字列表から ・ つめて 書く
     }
 
@@ -68,8 +68,8 @@ struct FriendNoticeV165Tests {
 /// v165b:申請の 文言・NEW・リンクの 種類
 struct FriendRequestWordingV165bTests {
     @Test func 申請の_ボタンは_申請する() {
-        #expect(SearchRelationV165.label(.add) == "申請する")
-        #expect(SearchRelationV165.label(.requested) == "申請中" && SearchRelationV165.label(.incoming) == "承認する" && SearchRelationV165.label(.friend) == "友だち")
+        #expect(SearchRelationV165.label(.add) == "追加")         // 2026-12-12:BeReal と 同じ「追加」
+        #expect(SearchRelationV165.label(.requested) == "リクエスト済み" && SearchRelationV165.label(.incoming) == "追加" && SearchRelationV165.label(.friend) == "友だち")
     }
     @Test func 新しい_友だちには_NEW_一覧を_ひらくと_消える() {
         let n = "newfriends-\(UUID().uuidString)"; let d = UserDefaults(suiteName: n)!; d.removePersistentDomain(forName: n)

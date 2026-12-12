@@ -80,7 +80,7 @@ struct Stage10VoiceOverTests {
         let lines = [LTCopy.a11yFilmHintDevelop, LTCopy.a11yFilmHintSheet, LTCopy.a11yPhotoLocked, LTCopy.handleHint, LTCopy.handleOffline, LTCopy.notifUndecided]
         for l in lines {
             #expect(!l.contains(" "))
-            for w in ["Friend", "なかま", "リクエスト", "こま"] { #expect(!l.contains(w)) }
+            for w in ["Friend", "なかま", "申請", "こま"] { #expect(!l.contains(w)) }
         }
     }
 }

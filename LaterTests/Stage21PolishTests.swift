@@ -88,7 +88,7 @@ struct Stage21PolishTests {
         #expect(s.contains("cancelFlow.tap(p.id)"))
         #expect(s.contains("confirmationDialog(LTCopy.friendRequestCancelTitle"))
         #expect(!s.contains("actions.cancelRequest(p.id); store.setRelation(p.id, .none)"))
-        #expect(LTCopy.friendRequestCancelTitle == "申請を取り消しますか")
+        #expect(LTCopy.friendRequestCancelTitle == "リクエストを取り消しますか")
     }
 
     // MARK: F-E-11 0人の Friends ボタン

@@ -910,11 +910,11 @@ struct SelfQRSheetV143: View {
                     Spacer()
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
-                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読みこむと、友だち申請が届く"))
+                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読みこむと、友だちリクエストが届く"))
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、友だち申請が届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、友だちリクエストが届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", String(localized: "コピー")) { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash(String(localized: "コピーしました")) }
                 pill("paperplane", String(localized: "送る")) { LTHaptics.play(.tap); showShare = true }

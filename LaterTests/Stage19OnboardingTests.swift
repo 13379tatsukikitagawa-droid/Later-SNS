@@ -72,7 +72,7 @@ private enum Stage19Source {
         #expect(!LTCopy.reconnectTitle.contains(" "))
         #expect(!lead.contains(" "))
         #expect(!LTCopy.reconnectKeep.contains(" "))
-        for w in ["なかま", "リクエスト", "こま"] { #expect(!lead.contains(w)) }
+        for w in ["なかま", "申請", "こま"] { #expect(!lead.contains(w)) }
     }
 
     @Test("友だちの 画面を ひらいた 時:要る 人に、1回の 起動で 1回 だけ")

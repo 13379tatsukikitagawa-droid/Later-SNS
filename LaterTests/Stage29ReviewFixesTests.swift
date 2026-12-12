@@ -43,7 +43,7 @@ struct Stage29ReviewFixesTests {
               let join = Stage29Source.text("Today/GroupJoinFlow.swift"),
               let onboarding = Stage29Source.text("Onboarding/V64/OnboardingV64View.swift") else { return }
         #expect(qr.contains("becameFriend ? \"✓ \\(LTCopy.wordFriend)\""))
-        #expect(join.contains("sendOutcome == .friends ? LTCopy.wordFriend : String(localized: \"申請中\")"))
+        #expect(join.contains("sendOutcome == .friends ? LTCopy.wordFriend : LTCopy.actionRequested"))
         #expect(onboarding.contains("FriendRequests.sendOutcome(to: rn"))
     }
 
@@ -65,7 +65,7 @@ struct Stage29ReviewFixesTests {
 
     @Test("お知らせの 許可の カードは 設定の 画面と 同じ 文(9:00 の 知らせを 言わない)")
     func permissionBody() {
-        #expect(LTCopy.notifPermissionBody == "オンにすると、友だちの申請やTripの招待をすぐ受けとれます")
+        #expect(LTCopy.notifPermissionBody == "オンにすると、友だちリクエストやTripの招待をすぐ受けとれます")
         #expect(InboxRulesV136.permissionCard(.unset)?.body == LTCopy.notifPermissionBody)
         #expect(InboxRulesV136.permissionCard(.off)?.body == LTCopy.notifPermissionBody)
         // 段階59:設定の 通知の カードは「通知がオフです」+ 9:00 と 申請(設定には 9:00 の スイッチが ある ので 言って よい)

@@ -64,7 +64,7 @@ test("段階82:長い 本文は 200字で 切る ・ 写真 だけは「写真�
   const got = capture();
   await call(h, "POST", "/v1/friend-requests", { uid: "a", json: { to_uid: "b" } });
   const r = got.at(-1)!;
-  assert.equal(r.note?.title, "a"); assert.equal(r.note?.body, "友だち申請が届きました"); assert.equal(r.note?.mutable, true);
+  assert.equal(r.note?.title, "a"); assert.equal(r.note?.body, "友だちリクエストが届きました"); assert.equal(r.note?.mutable, true);
   assert.equal((apnsPayload(r.note!) as any).aps["mutable-content"], 1);
   assert.equal((apnsPayload(r.note!) as any).aps["thread-id"], "p.a");
 });

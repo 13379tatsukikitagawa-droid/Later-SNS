@@ -40,27 +40,27 @@ struct Stage90GlassMenuTests {
         #expect(LTCopy.s90MenuA11y == "メニュー")
     }
 
-    @Test("お知らせ:題 ・ メニュー ・ × が 同じ 列 ・ カプセルは もう 使わない ・ 幕は 不透明度 だけ ・ 見本どりの 引数")
+    @Test("お知らせ(2026-12-12 BeReal 型):左に ガラスの もどる ・ まんなかに 題 ・ 右に メニュー ・ 幕は 不透明度 だけ ・ 見本どりの 引数")
     func inboxHeader() throws {
         let s = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"))
         #expect(!s.contains("LTGlassCapsuleIcons("))
-        let title = try #require(s.range(of: "DisplayTitle(text: \"Notifications\""))
+        let back = try #require(s.range(of: "LTBackButton(style: .glass, size: InboxRulesS82.topButton)"))
         let menu = try #require(s.range(of: "LTGlassExpandMenu(items:"))
-        let close = try #require(s.range(of: "LTCloseButton(size: InboxRulesS82.topButton) { dismiss() }"))
-        #expect(title.lowerBound < menu.lowerBound && menu.lowerBound < close.lowerBound)
-        let between = s[title.upperBound..<menu.lowerBound]
-        #expect(!between.contains("HStack") && !between.contains("VStack"))      // 同じ HStack の 中
+        #expect(back.lowerBound < menu.lowerBound)
+        #expect(s.contains("Text(page == .requests ? LTCopy.friendRequests : LTCopy.activityTitle)"))
         #expect(s.contains(".zIndex(2)") && s.contains(".overlay { menuScrim }"))
         #expect(s.contains("LTGlassExpandRules.scrim") && s.contains("\"debugInboxMenuOpen\""))
         #expect(s.contains("LTCopy.s87ChatEmptyFind") && s.contains("LTCopy.s87ChatTitle") && s.contains("LTCopy.s87MemoriesOpen"))
     }
 
-    @Test("題の 幅:390pt の 画面で 0.85 より 小さく ならない")
+    @Test("題の 幅:390pt の 画面で 0.85 より 小さく ならない(まんなかの 題 ・ 左右の 丸を よける)")
     func titleFits() throws {
-        let font = try #require(UIFont(name: "BarlowCondensed-ExtraBold", size: InboxRulesS90.titleSize))
-        let w = ("NOTIFICATIONS" as NSString).size(withAttributes: [.font: font]).width
-        let room = InboxRulesS90.titleRoom(screenWidth: 390)
-        #expect(w * InboxRulesS90.titleMinScale <= room, "題 \(w) / 幅 \(room)")
+        let font = UIFont.systemFont(ofSize: InboxRulesS90.titleSize, weight: .heavy)
+        for t in [LTCopy.activityTitle, LTCopy.friendRequests, "Friend requests"] {
+            let w = (t as NSString).size(withAttributes: [.font: font]).width
+            let room = InboxRulesS90.titleRoom(screenWidth: 390)
+            #expect(w * InboxRulesS90.titleMinScale <= room, "題 \(w) / 幅 \(room)")
+        }
         #expect(InboxRulesS90.titleMinScale >= 0.85)
     }
 }

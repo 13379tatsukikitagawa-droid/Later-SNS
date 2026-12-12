@@ -45,8 +45,8 @@ struct HomeV64Host: View {
         let me = UserProfile.current(from: profiles)
         let h = HandleRules.normalize(me?.username ?? "")
         if SocialBackend.isAPI, let item = preparedShare { return [item] }   // F-D-03:行き先で 分ける(direct だけの 物は 作らない)
-        guard !SocialBackend.isAPI else { return [LattagShareItem(text: String(localized: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)"), title: String(localized: "Lattag の Friend申請"), url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
-        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: String(localized: "Lattag の Friend申請"), url: myLink)] }
+        guard !SocialBackend.isAPI else { return [LattagShareItem(text: String(localized: "\(Brand.name) で Friendに なろう\n\(myLink.absoluteString)"), title: String(localized: "Lattag で友だちに追加"), url: myLink)] }   // v162:招待リンクが ない 時も 古い firebaseapp.com には 落とさない
+        guard !h.isEmpty, let text = ShareTextV108.friend(name: me?.name ?? "", handle: h) else { return [LattagShareItem(text: myLink.absoluteString, title: String(localized: "Lattag で友だちに追加"), url: myLink)] }
         return [LattagShareItem.friend(text: text, name: me?.name ?? "")]
     }
     private var myShareText: String {

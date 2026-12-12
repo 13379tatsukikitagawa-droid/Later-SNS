@@ -114,6 +114,6 @@ struct Stage08CodeInviteTests {
 struct Stage08ZeroFriendsTests {
     @Test("ストーリーの シート:見た人に 見える 物と、承認するまで 写真は 見えない 1行・シートは 中身の 高さ(F-Z-19)")
     func storySheetNote() {
-        #expect(LTCopy.inviteStorySheetNote == "見た人は名前とアイコンを見て申請できます。あなたが承認するまで、写真は見えません")
+        #expect(LTCopy.inviteStorySheetNote == "見た人は名前とアイコンを見て追加できます。あなたが追加するまで、写真は見えません")
     }
 }

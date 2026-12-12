@@ -62,7 +62,7 @@ struct Stage74FriendsBeRealTests {
         #expect(!s.contains("LTColor.lime"))
         #expect(!s.contains("limeSuggestID") && !s.contains("DisplayTitle(text: \"Friends\""))
         let row = try #require(Stage57Source.code("Today/V165/FriendRequestRowV170.swift"), "ソースが 読めない")
-        #expect(row.contains("PersonRowActionLabel(title: LTCopy.actionApprove, kind: .white, systemImage: \"checkmark\""))
+        #expect(row.contains("PersonRowActionLabel(title: LTCopy.actionApprove, kind: .white, systemImage: \"plus\""))
         #expect(row.contains("PersonRowDismissButton(label: LTCopy.friendRequestDeclineA11y(name: name)"))
     }
 

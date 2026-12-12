@@ -1183,10 +1183,10 @@ struct InvitePasteSheet: View {
                             Spacer()
                             // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
                             // 振動は 前の まま(押した 時は なし ・ 成功は Haptics .success)。形は PopButton の 小さい ライム
-                            let doneTitle = sendOutcome == .friends ? LTCopy.wordFriend : String(localized: "申請中")
-                            FriendActionButtonV165(title: requested ? doneTitle : String(localized: "申請"), perform: { await sendRequest(hit) }, onSuccess: { requested = true },
+                            let doneTitle = sendOutcome == .friends ? LTCopy.wordFriend : LTCopy.actionRequested
+                            FriendActionButtonV165(title: requested ? doneTitle : LTCopy.actionRequest, perform: { await sendRequest(hit) }, onSuccess: { requested = true },
                                                    successHaptic: { if sendOutcome == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) } }) { busy in
-                                PopButtonLabel(title: requested ? "✓ \(doneTitle)" : String(localized: "申請"), small: true, busy: busy).opacity(requested ? 0.5 : 1)
+                                PopButtonLabel(title: requested ? "✓ \(doneTitle)" : "＋ \(LTCopy.actionRequest)", small: true, busy: busy).opacity(requested ? 0.5 : 1)
                             }
                             .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }
