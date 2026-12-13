@@ -16,16 +16,16 @@ struct LTErrorRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.circle").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2)
-            Text(title).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Image(systemName: "exclamationmark.circle").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            Text(title).font(LTFont.ui(15, weight: .medium)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
             Button { LTHaptics.play(.tap); onRetry() } label: {
-                Text(LoadStateRulesV170.retry).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(LoadStateRulesV170.retry).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.ltPlain)
         }
         .padding(.leading, 14).padding(.trailing, 2)
-        .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("loadFailedBar")
     }
@@ -71,16 +71,17 @@ struct LTLoading: View {
         }
     }
 
+    /// S116E:形の 見本は 本物の 行と 同じ 形(箱に 入れない ・ 顔 56 + 2行)。Apple の 一覧の 読みこみと 同じ 静かな 形
     private var placeholderRow: some View {
-        HStack(spacing: 12) {
-            Circle().fill(LTColor.surface2).frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ーーーーーーーー").font(LTFont.ui(15, weight: .heavy))
-                Text("ーーーーーーーーーーーー").font(LTFont.ui(13))
+        HStack(spacing: 14) {
+            Circle().fill(LTColor.surface3).frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 7) {
+                Text("ーーーーーーーー").font(LTFont.ui(16, weight: .semibold))
+                Text("ーーーーーーーーーーーーー").font(LTFont.ui(14))
             }
             Spacer(minLength: 0)
         }
-        .padding(12).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.vertical, 6)
     }
 }
 
@@ -131,7 +132,7 @@ extension LTEmptySlot where Action == EmptyView {
 struct LTEmptyLine: View {
     var text: String
     var body: some View {
-        Text(text).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+        Text(text).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -142,7 +143,8 @@ enum LTEmptyRules {
     static let dashStyle = StrokeStyle(lineWidth: 1.5, dash: [5, 5])
 }
 
-/// 空の かたまり:点線の 枠の 中に 絵(なくて よい)+ 1行 + 行動 1つ(なくて よい)。
+/// 空の かたまり:絵(なくて よい)+ 1行 + 行動 1つ(なくて よい)。
+/// S116E:点線の 枠を やめた(Apple の ContentUnavailableView と 同じ:枠 なし ・ 灰の 大きな 印 ・ 灰の 1行)。
 /// 失敗(読めない)の 時は 使わない(LTErrorRow)。行動は 1つ だけ(ライムは その 1つ)
 struct LTEmpty<Action: View>: View {
     var text: String
@@ -151,18 +153,16 @@ struct LTEmpty<Action: View>: View {
     @ViewBuilder var action: () -> Action
 
     var body: some View {
-        VStack(spacing: LTSpacing.m) {
+        VStack(spacing: 12) {
             if let systemImage {
-                Image(systemName: systemImage).font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+                Image(systemName: systemImage).font(LTFont.fixed(34, weight: .regular)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
+                    .padding(.bottom, 2)
             }
             LTEmptyLine(text: text)
             action()
         }
-        .padding(.vertical, 28).padding(.horizontal, LTSpacing.l)
+        .padding(.vertical, 32).padding(.horizontal, LTSpacing.l)
         .frame(maxWidth: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle)
-        }
         .accessibilityElement(children: .contain)
     }
 }

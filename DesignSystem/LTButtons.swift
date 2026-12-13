@@ -23,9 +23,9 @@ enum PrimaryButtonSize: CaseIterable {
     var height: CGFloat { self == .hero ? 62 : 56 }
     /// 角丸(hero は 高さの 半分 = カプセル)
     var cornerRadius: CGFloat { self == .hero ? 31 : LTRadius.button }
-    var fontSize: CGFloat { self == .hero ? 17.5 : 16 }
-    /// 字間(hero は 0.06em)
-    var tracking: CGFloat { self == .hero ? 17.5 * 0.06 : 0 }
+    /// S116E:Apple の ボタンと 同じ 17pt(大きさで 主ボタンの 強さを 出す ・ 字間は あけない)
+    var fontSize: CGFloat { 17 }
+    var tracking: CGFloat { 0 }
 }
 
 /// 主ボタンの 形(色 ・ 大きさ ・ 押すと 0.97 ・ 振動 1回)。
@@ -69,16 +69,15 @@ private struct PrimaryButtonLook: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
+        // S116E:光る 影(ライムの グロー)と 灰の ふちの 線を やめた。Apple の 塗りの ボタンと 同じ 平らな 面 + semibold
         return configuration.label
-            .font(LTFont.ui(size.fontSize, weight: .heavy))
+            .font(LTFont.ui(size.fontSize, weight: .semibold))
             .tracking(size.tracking)
             .lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(PrimaryButtonStyle.ink(kind))
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: size.height)
             .background(PrimaryButtonStyle.face(kind), in: shape)
-            .overlay { if kind == .gray { shape.strokeBorder(LTColor.hairline2, lineWidth: 1) } }
-            .shadow(color: kind == .lime ? LTColor.lime.opacity(0.45) : .clear, radius: 13, y: 8)
             .contentShape(shape)
             .modifier(LTPressLookBody(pressed: configuration.isPressed))
     }
@@ -152,12 +151,11 @@ struct PostQuietButtonS96: View {
                 Image(systemName: systemImage).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true)
                 Text(title).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .font(LTFont.ui(look == .text ? 15 : 16, weight: .heavy))
+            .font(LTFont.ui(look == .text ? 15 : 17, weight: .semibold))
             .foregroundStyle(look == .text ? LTColor.ink2 : LTColor.ink)
             .padding(.horizontal, 22)
             .frame(maxWidth: look == .capsule ? .infinity : nil, minHeight: look == .capsule ? PostChoiceRulesS96.height : PostChoiceRulesS96.textButtonHeight)
-            .background { if look == .capsule { Capsule().fill(Color.white.opacity(0.08)) } }
-            .overlay { if look == .capsule { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .background { if look == .capsule { Capsule().fill(Color.white.opacity(0.12)) } }      // S116E:塗りの 2番目(ふちの 線 なし ・ Apple の gray ボタン)
             .contentShape(Capsule())
         }
         .buttonStyle(.lt(.button, haptic: nil))
@@ -172,7 +170,7 @@ struct PostStatusLineS96: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: systemImage).font(LTFont.fixed(12, weight: .bold)).foregroundStyle(tint).accessibilityHidden(true)
-            Text(text).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
+            Text(text).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -205,7 +203,7 @@ struct LTCircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(LTFont.fixed(Self.iconSize(size), weight: .bold))
+                .font(LTFont.fixed(Self.iconSize(size), weight: .semibold))
                 .foregroundStyle(LTColor.ink)
                 .frame(width: size, height: size)
                 .modifier(LTCircleFace(style: style, size: size))
@@ -223,7 +221,7 @@ private struct LTCircleFace: ViewModifier {
     func body(content: Content) -> some View {
         switch style {
         case .glass: content.ltGlass(in: Circle(), interactive: true)
-        case .solid: content.background(Color.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+        case .solid: content.background(Color.white.opacity(0.12), in: Circle())     // S116E:Apple の とじる 丸と 同じ(ふちの 線 なし)
         }
     }
 }
@@ -266,12 +264,12 @@ struct LTSheetHeader: View {
         HStack(alignment: .top, spacing: LTSpacing.m) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(LTFont.ui(Self.titleSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .font(LTFont.ui(Self.titleSize, weight: .bold)).foregroundStyle(LTColor.ink)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(LTFont.ui(Self.subtitleSize, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        .font(LTFont.ui(Self.subtitleSize, weight: .regular)).foregroundStyle(LTColor.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -309,7 +307,7 @@ struct LTNavBar<Trailing: View>: View {
                 }
             }
             Text(title)
-                .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)

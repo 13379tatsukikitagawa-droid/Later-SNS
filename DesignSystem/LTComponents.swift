@@ -228,13 +228,13 @@ struct PersonRow<Trailing: View>: View {
         HStack(spacing: LTSpacing.m) {
             LTAvatar(name: name, id: id, image: image, size: avatarSize, ring: ring)
             VStack(alignment: .leading, spacing: 2) {
-                (nameText ?? Text(name)).font(LTFont.ui(metrics.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                (nameText ?? Text(name)).font(LTFont.ui(metrics.nameSize, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:Apple の 一覧の 名前(semibold)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 if let sub, !sub.isEmpty {
-                    Text(sub).font(LTFont.ui(metrics.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(sub).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if let note, !note.isEmpty {
-                    Text(note).font(LTFont.ui(metrics.subSize, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(note).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if !mutual.isEmpty { MutualFriendsV152(faces: mutual, facesOnly: true).padding(.top, 2) }
             }
@@ -266,19 +266,20 @@ struct PersonRowActionLabel: View {
 
     private var ink: Color { kind == .lime ? LTColor.limeInk : (kind == .white ? LTColor.bg : LTColor.ink) }
     private var fill: Color {
-        switch kind { case .lime: LTColor.lime; case .white: LTColor.ink; case .gray: LTColor.surface3; case .outline: Color.clear }
+        // S116E:灰は 白 12%(板の 上でも 黒の 上でも 見える ・ ふちの 線 なし)
+        switch kind { case .lime: LTColor.lime; case .white: LTColor.ink; case .gray: Color.white.opacity(0.12); case .outline: Color.clear }
     }
 
     var body: some View {
         HStack(spacing: 5) {
-            if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(13, weight: .black)).accessibilityHidden(true) }
-            Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+            if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true) }
+            Text(title).font(LTFont.ui(15, weight: .semibold)).lineLimit(1).fixedSize()
         }
             .opacity(busy ? 0 : 1)
             .foregroundStyle(ink)
             .padding(.horizontal, kind == .white ? 14 : 16).frame(minWidth: 64, minHeight: kind == .white ? 36 : PersonRowRules.actionHeight)
             .background(fill, in: Capsule())
-            .overlay { if kind == .gray || kind == .outline { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }
+            .overlay { if kind == .outline { Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1) } }      // S116E:灰は 塗り だけ(ふちの 線 なし)
             .overlay { if busy && spinner { ProgressView().controlSize(.small).tint(ink) } }
             .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
     }
@@ -291,7 +292,7 @@ struct PersonRowDismissButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Image(systemName: "xmark").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(LTColor.ink3)
                 .frame(width: LTSpacing.minTap, height: LTSpacing.minTap).contentShape(Rectangle())
         }
         .buttonStyle(LTPressStyle(.icon, haptic: haptic))

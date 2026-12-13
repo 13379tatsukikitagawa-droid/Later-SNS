@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// S107:案内 ・ 空 ・ 許可が ない 時の かたまり(BeReal の 静かな 案内の 形を 参考)。アプリ中で これ 1つ。
-/// まん中に そろえた SF Symbol(白 28pt)→ 太い 題(20pt)→ 灰の 説明(15pt)→ 灰の 小さな カプセルの ボタン(なくて よい)。
+/// まん中に そろえた SF Symbol(灰 40pt ・ S116E)→ 太い 題(20pt)→ 灰の 説明(15pt)→ 灰の 小さな カプセルの ボタン(なくて よい)。
 /// 枠 ・ 点線 ・ ライムは 使わない(ライムは 画面の 主役の 1つ だけ)。押す 物は 44pt 以上。
 struct HintStateS107: View {
     var symbol: String
@@ -19,10 +19,11 @@ struct HintStateS107: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // S116E:Apple の ContentUnavailableView と 同じ:大きな 灰の 印(白く しない)
             Image(systemName: symbol)
-                .font(LTFont.fixed(HintStateRulesS107.symbolSize, weight: .semibold))
-                .foregroundStyle(LTColor.ink)
-                .frame(height: 34)
+                .font(LTFont.fixed(HintStateRulesS107.symbolSize, weight: .regular))
+                .foregroundStyle(LTColor.ink2)
+                .frame(height: 48)
                 .accessibilityHidden(true)
             Text(title)
                 .font(LTFont.ui(HintStateRulesS107.titleSize, weight: .bold))
@@ -31,7 +32,7 @@ struct HintStateS107: View {
                 .accessibilityAddTraits(.isHeader)
             if let message, !message.isEmpty {
                 Text(message)
-                    .font(LTFont.ui(HintStateRulesS107.messageSize, weight: .medium))
+                    .font(LTFont.ui(HintStateRulesS107.messageSize, weight: .regular))
                     .foregroundStyle(LTColor.ink2)
                     .lineSpacing(2)
                     .padding(.top, 6)
@@ -40,7 +41,7 @@ struct HintStateS107: View {
                 Button(action: action) {
                     HStack(spacing: 6) {
                         if let buttonSymbol { Image(systemName: buttonSymbol).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true) }
-                        Text(buttonTitle).font(LTFont.ui(HintStateRulesS107.buttonSize, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(buttonTitle).font(LTFont.ui(HintStateRulesS107.buttonSize, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 18)
@@ -66,10 +67,10 @@ struct HintStateS107: View {
 
 /// S107:案内の 大きさ(BeReal の 落ちついた 大きさ ・ テストが 見る)
 enum HintStateRulesS107 {
-    static let symbolSize: CGFloat = 28
+    static let symbolSize: CGFloat = 40
     static let titleSize: CGFloat = 20
     static let messageSize: CGFloat = 15
-    static let buttonSize: CGFloat = 14
+    static let buttonSize: CGFloat = 15
     static let buttonHeight: CGFloat = 38
     /// 説明の 行が 長く なりすぎない 幅
     static let maxWidth: CGFloat = 320

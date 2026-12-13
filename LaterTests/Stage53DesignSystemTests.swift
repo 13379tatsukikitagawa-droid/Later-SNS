@@ -131,16 +131,16 @@ struct Stage53DesignSystemTests {
 
     // MARK: 主ボタン
 
-    @Test("主ボタン:regular 56 ・ 角丸 18 ・ 16 / hero 62 ・ カプセル ・ 17.5 ・ 字間 0.06em")
+    @Test("主ボタン:regular 56 ・ 角丸 18 / hero 62 ・ カプセル ・ どちらも 17 semibold ・ 字間 0(S116E:Apple の ボタン)")
     func primarySizes() {
         #expect(PrimaryButtonSize.regular.height == 56)
         #expect(PrimaryButtonSize.regular.cornerRadius == LTRadius.button)
-        #expect(PrimaryButtonSize.regular.fontSize == 16)
+        #expect(PrimaryButtonSize.regular.fontSize == 17)
         #expect(PrimaryButtonSize.regular.tracking == 0)
         #expect(PrimaryButtonSize.hero.height == 62)
         #expect(PrimaryButtonSize.hero.cornerRadius == PrimaryButtonSize.hero.height / 2)
-        #expect(PrimaryButtonSize.hero.fontSize == 17.5)
-        #expect(abs(PrimaryButtonSize.hero.tracking - 1.05) < 0.001)
+        #expect(PrimaryButtonSize.hero.fontSize == 17)
+        #expect(PrimaryButtonSize.hero.tracking == 0)
         for s in PrimaryButtonSize.allCases { #expect(s.height >= LTSpacing.minTap) }
     }
 

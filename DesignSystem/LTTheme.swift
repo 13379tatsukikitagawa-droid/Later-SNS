@@ -388,15 +388,20 @@ enum LTMotion {
     ]
 }
 
-/// 英語の 大見出し:大文字 ・ 白 1色。1画面に 1つまで。
+/// 英語の 大見出し:白 1色。1画面に 1つまで。
 /// 段階55:白 → 灰の 金属風の グラデは 古く 見える(監査 2-5)ので やめた。強さは 字の 大きさで 出す
+/// S116E:Apple の Large Title と 同じ 形に(SF Pro Bold 34 ・ 大文字に しない ・ 細長い 書体を やめる)。
+/// `size` は 前の 呼び方の まま 受けとる(40〜52 → どれも 34。字の 大きさの 設定で 大きく なる)
 struct DisplayTitle: View {
     let text: String
     var size: CGFloat = 52
+    /// Large Title の 大きさ(Apple の 34pt)
+    static let largeTitleSize: CGFloat = 34
     var body: some View {
-        Text(text.uppercased())
-            .font(LTFont.display(size))
+        Text(text)
+            .font(LTFont.ui(Self.largeTitleSize, weight: .bold))
             .foregroundStyle(LTColor.ink)
+            .lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityAddTraits(.isHeader)
     }
 }

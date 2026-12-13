@@ -10,9 +10,9 @@ import Foundation
         return try? String(contentsOf: Stage03aSource.root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @Test("大きさは BeReal の 落ちついた 形(印 28 ・ 題 20 ・ 説明 15)・ 押す 所は 44pt 以上")
+    @Test("大きさは Apple の ContentUnavailableView の 形(印 40 ・ 題 20 ・ 説明 15)・ 押す 所は 44pt 以上")
     func sizes() {
-        #expect(HintStateRulesS107.symbolSize == 28)
+        #expect(HintStateRulesS107.symbolSize == 40)
         #expect(HintStateRulesS107.titleSize == 20)
         #expect(HintStateRulesS107.messageSize == 15)
         #expect(HintStateRulesS107.buttonHeight <= LTSpacing.minTap)
@@ -58,18 +58,15 @@ import Foundation
         #expect(trip.contains("InviteConfig.shareURL(from:") && trip.contains("TripKeyLink.key(from: code)"))   // 読む 仕組みは そのまま
     }
 
-    @Test("場所の シート:中身の 高さ(.ltSheet())・ 地図の 絵は 名前から 決まる(位置を 使わない)")
+    @Test("場所の シート:中身の 高さ(.ltSheet())・ S116E:作り物の 地図の 絵を 出さない(位置も 使わない)")
     func placeSheet() {
         for path in ["Camera/Views/TagScreenV134.swift", "Today/V134/SettingsV143.swift"] {
             guard let s = src(path) else { return }
             #expect(s.contains("PlaceSheetV143(provider: placeProvider) { showsPlace = false }\n                .ltSheet()"), "\(path)")
         }
-        #expect(PlaceMapArtS107.seed(of: "武蔵野市") == PlaceMapArtS107.seed(of: "武蔵野市"))
-        #expect(PlaceMapArtS107.seed(of: "武蔵野市") != PlaceMapArtS107.seed(of: "目黒区"))
-        #expect(PlaceMapHeroS107.showsRing(.city) && PlaceMapHeroS107.showsRing(.region))
-        #expect(!PlaceMapHeroS107.showsRing(.none) && !PlaceMapHeroS107.showsRing(.words("屋上")))
-        #expect(PlaceMapHeroS107.ringScale(.region) > PlaceMapHeroS107.ringScale(.city))
         guard let sheet = src("Camera/Views/PlaceSheetV143.swift") else { return }
+        #expect(!sheet.contains("PlaceMapHeroS107") && !sheet.contains("Canvas {"))                    // 模様の 地図は やめた
+        #expect(sheet.contains("DisplayTitle(text: \"Place\")") && sheet.contains("LTCloseButton"))
         #expect(!sheet.contains("MKMapSnapshotter") && !sheet.contains("CLLocation"))                // 本物の 地図 ・ 位置は 使わない
         #expect(!sheet.contains("ScrollView"))                                                          // スクロールは .ltSheet() に まかせる
     }
