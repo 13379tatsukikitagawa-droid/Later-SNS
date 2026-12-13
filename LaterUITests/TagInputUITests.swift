@@ -151,7 +151,10 @@ final class TagInputUITests: XCTestCase {
             XCTAssertTrue(app.buttons["place.access"].firstMatch.exists, "位置が とれない 時に 許可 / 設定 の ボタンが ない")
         }
         keep(app.screenshot(), "s64_place_sheet")
-        app.buttons["閉じる"].firstMatch.tap()
+        // S116E:シートの × は 共通の 部品(LTCloseButton ・ 名前は「とじる」)。タグの 画面の × と 同じ 名前 なので、上に ある シートの 方(あと の 方)を 押す
+        let closes = app.buttons.matching(NSPredicate(format: "label == 'とじる'")).allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(closes.count, 2, "場所の シートの × が ない")
+        closes.last?.tap()
     }
 
     /// 流れる 候補:押した ことばが 入る(3回 続けて 押して 3つ とも 入る ・ タップが 外れない)

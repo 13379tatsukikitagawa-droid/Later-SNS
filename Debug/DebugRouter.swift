@@ -8,6 +8,8 @@ import UIKit
 @MainActor
 enum DebugRouter {
     private static weak var host: UIViewController?
+    /// S117G:`-debugRoute deco` の デコの 見本(この 起動 だけ)
+    static var decoSample = false
 
     /// 処理したら true
     static func handle(_ url: URL) -> Bool {
@@ -19,7 +21,7 @@ enum DebugRouter {
         case "hide": hide()
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
         case "yesterday": show(YesterdayV64Preview())
-        case "deco": UserDefaults.standard.set(true, forKey: "debugDecos"); show(YesterdayV64Preview())     // 段階109:デコの 見本(`-debugPostSheet deco|decotext|decopen|peek|chip`)
+        case "deco": decoSample = true; show(YesterdayV64Preview())   // S117G:のこさない(前は 端末に 書きのこし、あとの 起動 ・ UI テストの Home にも デコが 出た)     // 段階109:デコの 見本(`-debugPostSheet deco|decotext|decopen|peek|chip`)
         case "developing": showRaw(DevelopingDebugV145.view())
         case "friendprofile": showRaw(FriendProfileDebugV147.view())
         case "profilebereal": showRaw(ProfileDebugV161.me())
@@ -189,6 +191,8 @@ enum DebugRouter {
         vc.view.frame = window.bounds
         vc.view.backgroundColor = .clear
         vc.overrideUserInterfaceStyle = .dark
+        // S117G:下の Home(ベルの「通知」・ 0人の 行 など)を 読み上げ / UI テストの 木から 外す(本物の 画面は 上に ひらくので 下は 読まれない)
+        vc.view.accessibilityViewIsModal = true
         window.addSubview(vc.view)
         host = vc
         // 親 VC に つなぐ(SwiftUI の 環境が 動くように)
@@ -385,7 +389,7 @@ struct YesterdayV64Preview: View {
             y.posts[ri].photos[0].music = MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil)
             y.posts[ri].photos[0].commentCount = 3
             // 段階109:`-debugDecos YES`(か `-debugRoute deco`):れなの 1枚目に 友だちの デコ。タグ ・ ひとことも(長押しの のぞき見)
-            if d.bool(forKey: "debugDecos") {
+            if d.bool(forKey: "debugDecos") || DebugRouter.decoSample {
                 y.posts[ri].photos[0].decos = PostDecoStoreS109.sample(y.posts[ri].photos[0].id)
                 y.posts[ri].photos[0].tags = ["夕焼け", "海", "放課後"]
                 y.posts[ri].photos[0].tag = "夕焼け"
