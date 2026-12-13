@@ -107,16 +107,15 @@ struct DirectMessageView: View {
                 HStack(spacing: 8) {
                     LTAvatar(name: friendName, id: friendID, image: avatar, size: DirectMessageRules.barHeight - 10)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(friendName).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                        Text(friendName).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(handle ?? LTCopy.s61DmSub).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        Text(handle ?? LTCopy.s61DmSub).font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.ink2)
                             .lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
                 .padding(.leading, 5).padding(.trailing, 16)
                 .frame(minHeight: DirectMessageRules.barHeight)
-                .background(Color.white.opacity(0.1), in: Capsule())          // 丸い ボタン(.solid)と 同じ 面
-                .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
+                .background(Color.white.opacity(0.12), in: Capsule())          // 丸い ボタン(.solid)と 同じ 面(S116E:ふちの 線 なし)
                 .contentShape(Capsule())
             }
             .buttonStyle(.lt(.button))
@@ -143,8 +142,7 @@ struct DirectMessageView: View {
             let size = DirectMessageRules.barHeight
             Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(size), weight: .bold)).foregroundStyle(LTColor.ink)
                 .frame(width: size, height: size)
-                .background(Color.white.opacity(0.1), in: Circle())
-                .overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+                .background(Color.white.opacity(0.12), in: Circle())
                 .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
         }
         .accessibilityLabel(LTCopy.s51DmMenuA11y)
@@ -192,12 +190,12 @@ struct DirectMessageView: View {
         VStack(spacing: 0) {
             LTAvatar(name: friendName, id: friendID, image: avatar, size: DirectMessageRules.heroAvatar)
                 .accessibilityHidden(true)
-            Text(friendName).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text(friendName).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.top, 14)
                 .accessibilityAddTraits(.isHeader)
             if let handle {
-                Text(handle).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Text(handle).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
                     .padding(.top, 2)
             }
             if !compact {
@@ -207,16 +205,16 @@ struct DirectMessageView: View {
                     Text(LTCopy.friendDmStartedShort).lineLimit(1).fixedSize()
                     Text(LTCopy.friendDmStarted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
                 .padding(.top, 10)
                 .transition(.opacity)
                 Button(action: openProfile) {
-                    Text(LTCopy.s57FriendsMenuProfile).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s57FriendsMenuProfile).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                         .lineLimit(1).minimumScaleFactor(0.85)
-                        .padding(.horizontal, 22)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 36)
+                        .background(Color.white.opacity(0.12), in: Capsule())
                         .frame(minHeight: LTSpacing.minTap)
-                        .background(LTColor.surface3, in: Capsule())
-                        .overlay(Capsule().strokeBorder(LTColor.hairline, lineWidth: 1))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.lt(.button))
@@ -234,7 +232,7 @@ struct DirectMessageView: View {
     private var hello: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text(LTCopy.dmHelloTitle(name: friendName)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(LTCopy.dmHelloTitle(name: friendName)).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 Button(action: dismissHello) {
@@ -247,8 +245,8 @@ struct DirectMessageView: View {
             }
             Button(action: sendHello) {
                 HStack(spacing: 8) {
-                    PopSticker(shape: .heart, color: PopColor.pink, size: 22, tilt: -8)     // かざりは これ 1つ(顔 なし)
-                    Text(LTCopy.dmHelloChip).font(LTFont.ui(17, weight: .heavy))
+                    Image(systemName: "hand.wave.fill").font(LTFont.fixed(17, weight: .semibold)).accessibilityHidden(true)     // S116E:傾けた シールを やめ SF Symbol 1つ
+                    Text(LTCopy.dmHelloChip).font(LTFont.ui(17, weight: .semibold))
                 }
                 .foregroundStyle(ChatKit.mineInk)
                 .padding(.leading, 14).padding(.trailing, 18)

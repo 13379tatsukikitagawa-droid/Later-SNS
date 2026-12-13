@@ -109,7 +109,7 @@ struct VinylButtonV91: View {
     var body: some View {
         HStack(spacing: 6) {
             if showsTitle {
-                Label(song, systemImage: "music.note").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                Label(song, systemImage: "music.note").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                     .padding(.horizontal, 10).frame(height: 28).background(Color.black.opacity(0.55), in: Capsule())
                     .frame(maxWidth: 200, alignment: .trailing)
                     .transition(.opacity.combined(with: .offset(x: 8)))
@@ -211,8 +211,8 @@ struct PostCommentsSheetV91: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(LTCopy.s91PostComments).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
-                if !list.isEmpty { Text("\(list.count)").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit() }
+                Text(LTCopy.s91PostComments).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink)
+                if !list.isEmpty { Text("\(list.count)").font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink2).monospacedDigit() }
                 Spacer(minLength: 8)
                 LTCloseButton { dismiss() }.accessibilityIdentifier("comments.close")
             }
@@ -223,7 +223,7 @@ struct PostCommentsSheetV91: View {
                         if !loaded && !failed { LTSpinner().frame(maxWidth: .infinity).padding(.top, 40) }
                         else if failed && list.isEmpty { LTErrorRow { Task { await load() } }.padding(.top, 30) }
                         else if list.isEmpty {
-                            Text(LTCopy.s91PostCommentsEmpty).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+                            Text(LTCopy.s91PostCommentsEmpty).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
                                 .frame(maxWidth: .infinity).padding(.top, 40)
                         }
                         ForEach(list) { c in row(c).id(c.id) }
@@ -255,10 +255,10 @@ struct PostCommentsSheetV91: View {
             .task { await store.face(c.authorID, url: c.avatarUrl) }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(c.authorName).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                    Text(PersonRowRules.ago(c.createdAt)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(c.authorName).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text(PersonRowRules.ago(c.createdAt)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
-                Text(c.text).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
+                Text(c.text).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink)      // S116E:本文は ふつうの 太さ(Apple の コメント).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 4)
             Spacer(minLength: 0)
@@ -339,8 +339,8 @@ struct PostShareSheetV91: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LTCopy.s91PostShare).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    Text(LTCopy.s91PostFrom(name: ownerName)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(LTCopy.s91PostShare).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s91PostFrom(name: ownerName)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 LTCloseButton { dismiss() }.accessibilityIdentifier("share.close")
@@ -363,11 +363,11 @@ struct PostShareSheetV91: View {
         return HStack(spacing: 12) {
             LTAvatar(name: r.name, id: r.id, image: avatars[r.id], size: 44)
             VStack(alignment: .leading, spacing: 1) {
-                Text(r.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                Text(r.name).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
                 if st == .notVisible {
-                    Text(LTCopy.s91PostShareNotVisible(name: r.name)).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(LTCopy.s91PostShareNotVisible(name: r.name)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                 } else if r.id == ownerID {
-                    Text(LTCopy.s91PostShareOwner).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s91PostShareOwner).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
                 }
             }
             Spacer(minLength: 8)
@@ -379,7 +379,7 @@ struct PostShareSheetV91: View {
                     default: Text(LTCopy.s91PostShareSend)
                     }
                 }
-                .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(st == .sent ? LTColor.ink2 : LTColor.ink)
+                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(st == .sent ? LTColor.ink2 : LTColor.ink)
                 .padding(.horizontal, 16).frame(minWidth: 76, minHeight: 44)
                 .background(LTColor.surface3, in: Capsule())
             }
@@ -422,7 +422,7 @@ struct ChatPostBubbleV91: View {
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "lock.fill").font(LTFont.fixed(20, weight: .semibold))
-                    Text(LTCopy.s91PostUnavailable).font(LTFont.ui(13, weight: .heavy)).multilineTextAlignment(.center)
+                    Text(LTCopy.s91PostUnavailable).font(LTFont.ui(13, weight: .medium)).multilineTextAlignment(.center)
                 }
                 .foregroundStyle(LTColor.ink2)
                 .frame(width: 150, height: 120)
@@ -440,7 +440,7 @@ struct ChatPostBubbleV91: View {
             LTColor.surface2
             if let image { Image(uiImage: image).resizable().scaledToFill() } else { LTSpinner() .frame(maxWidth: .infinity, maxHeight: .infinity) }
             LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
-            Text(LTCopy.s91PostFrom(name: post.ownerName ?? LTCopy.wordFriend)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+            Text(LTCopy.s91PostFrom(name: post.ownerName ?? LTCopy.wordFriend)).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                 .padding(10)
         }
         .overlay(alignment: .topTrailing) {

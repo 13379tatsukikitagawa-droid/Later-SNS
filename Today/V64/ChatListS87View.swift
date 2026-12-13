@@ -91,21 +91,21 @@ struct ChatListS87View: View {
 
     private var header: some View {
         HStack(spacing: 4) {
-            DisplayTitle(text: "Chats", size: 40).lineLimit(1).minimumScaleFactor(0.6)
+            DisplayTitle(text: "Chats", size: 40)
                 .accessibilityLabel(LTCopy.s87ChatTitle)
             Spacer(minLength: 8)
             LTCloseButton(size: InboxRulesS82.topButton) { dismiss() }.accessibilityIdentifier("chats.close")
         }
-        .padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 18)
+        .padding(.leading, LTSpacing.gutter).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 16)
     }
 
     private var list: some View {
         let items = rows
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 4) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 if items.isEmpty { empty } else { ForEach(items) { r in row(r) } }
             }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 40)
+            .padding(.leading, 4).padding(.trailing, 16).padding(.top, 8).padding(.bottom, 40)
         }
         .ltRefreshable(refreshAction)
     }
@@ -118,52 +118,51 @@ struct ChatListS87View: View {
 
     @ViewBuilder private var lineView: some View {
         if let line {
-            Text(line).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38)
+            Text(line).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38)
                 .ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity)
         }
     }
 
     // MARK: 行
 
+    /// S116E:メッセージ(Apple)の 一覧と 同じ 形:顔 56 ・ 名前 17 semibold + 右に 時刻 ・ 下に 1行(未読は 白 + 名前の 左の ライムの 点)・ > は 出さない ・ 区切りは 字の 頭から
     private func row(_ r: ChatListRulesS87.Row) -> some View {
         let unread = isUnread(r.id)
         let talked = r.lastAt != nil
-        return HStack(spacing: LTSpacing.m) {
+        let when: String? = talked ? r.lastAt.flatMap(DirectMessages.date).map { PersonRowRules.ago($0) } : nil
+        return HStack(spacing: 12) {
+            Circle().fill(LTColor.lime).frame(width: 9, height: 9).opacity(unread ? 1 : 0).accessibilityHidden(true)
             Button { openProfile(r) } label: {
-                LTAvatar(name: r.name, id: r.id, image: avatars[r.id], size: InboxRulesS82.avatar)
+                LTAvatar(name: r.name, id: r.id, image: avatars[r.id], size: ChatListLookS116.avatar)
                     .frame(minWidth: LTSpacing.minTap, minHeight: LTSpacing.minTap).contentShape(Circle())
             }
             .buttonStyle(.lt(.button))
             .accessibilityLabel(LTCopy.s82InboxProfileA11y(name: r.name))
             .accessibilityIdentifier("chats.avatar")
             Button { open(r) } label: {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(r.name).font(LTFont.ui(InboxRulesS82.nameSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(r.name).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                             .lineLimit(1).minimumScaleFactor(0.8)
-                        HStack(spacing: 0) {
-                            Text(ChatListRulesS87.subline(r)).lineLimit(1)
-                            if talked, let at = r.lastAt.flatMap(DirectMessages.date) {
-                                Text(" · " + PersonRowRules.ago(at)).lineLimit(1).fixedSize()
-                            }
-                        }
-                        .font(LTFont.ui(InboxRulesS82.subSize, weight: unread ? .heavy : .bold))
-                        .foregroundStyle(unread ? LTColor.ink : LTColor.ink2)
+                        Spacer(minLength: 4)
+                        if let when { Text(when).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize() }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if unread { Circle().fill(LTColor.badge).frame(width: 10, height: 10).accessibilityHidden(true) }
-                    Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
+                    Text(ChatListRulesS87.subline(r)).lineLimit(1)
+                        .font(LTFont.ui(15, weight: unread ? .semibold : .regular))
+                        .foregroundStyle(unread ? LTColor.ink : LTColor.ink2)
                 }
-                .frame(maxWidth: .infinity, minHeight: InboxRulesS82.rowHeight).contentShape(Rectangle())
+                .frame(maxWidth: .infinity, minHeight: ChatListLookS116.rowHeight, alignment: .leading)
+                .overlay(alignment: .bottom) { Rectangle().fill(LTColor.hairline2).frame(height: 0.5) }     // 区切り(字の 頭から 右へ)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.lt(.button))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([LTCopy.s87ChatRowA11y(name: r.name), ChatListRulesS87.subline(r)].joined(separator: LTCopy.s54Sep))
+            .accessibilityLabel([LTCopy.s87ChatRowA11y(name: r.name), ChatListRulesS87.subline(r), when].compactMap { $0 }.joined(separator: LTCopy.s54Sep))
             .accessibilityValue(unread ? LTCopy.s87ChatUnread : "")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("chats.row")
         }
-        .frame(minHeight: InboxRulesS82.rowHeight)
+        .frame(minHeight: ChatListLookS116.rowHeight)
     }
 
     private func isUnread(_ uid: String) -> Bool {
@@ -216,4 +215,10 @@ struct ChatListS87View: View {
         withAnimation { line = t }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { line = nil } }
     }
+}
+
+/// S116E:チャットの 一覧の 大きさ(メッセージの 一覧と 同じ)
+enum ChatListLookS116 {
+    static let avatar: CGFloat = 56
+    static let rowHeight: CGFloat = 76
 }
