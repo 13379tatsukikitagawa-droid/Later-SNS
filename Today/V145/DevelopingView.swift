@@ -97,8 +97,7 @@ struct DevelopingView: View {
     /// 見出し(DEVELOPING + 1行)。プリントの 列に おされて 縮まない ・ 下に 8 の 倍数の あき
     private func header(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("DEVELOPING").font(LTFont.display(compact ? 44 : 54)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            DisplayTitle(text: "Developing")             // S116E:Apple の Large Title(細長い 書体 ・ 銀の グラデを やめた)
             Text(shots.first.map { _ in LTCopy.filmSubShot } ?? LTCopy.s54DevelopingEmpty)      // 段階54:9:00 に なっても 撮らないと ひらかない
                 .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
         }
@@ -197,7 +196,7 @@ struct DevelopingView: View {
         HStack {
             LTCircleButton(systemImage: "chevron.down", label: LTCopy.actionClose, style: .glass) { close() }     // 段階56:丸い ボタンは 1つの 部品
             Spacer()
-            Text("今日のフィルム").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+            Text("今日のフィルム").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
             Spacer()
             // s105:フィルムの 残り = 小さな コマ 3つ(撮った コマ = 紙 ・ 見て いる コマ = 濃く)。題を まんなかに 保つ 幅 44
             FilmCounterV145(shot: min(shots.count, 3), current: page ?? 0).frame(width: 44, alignment: .trailing)
@@ -247,8 +246,9 @@ struct DevelopingView: View {
 
     // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは「7時間5分」、1時間を 切ったら「59:12」。数字の 上に 何までか)
     private func countdown(lead: String = LTCopy.filmLeadShot, to opens: Date, now: Date, compact: Bool) -> some View {
-        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.display(compact ? 36 : 44),
-                               style: LinearGradient(colors: [.white, Color(white: 0.54)], startPoint: .top, endPoint: .bottom), unitFont: LTFont.ui(compact ? 14 : 16, weight: .heavy))
+        // S116E:時計(Apple の タイマー)と 同じ 細い SF の 大きな 数字 ・ 白 1色(グラデを やめた)
+        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.fixed(compact ? 40 : 48, weight: .light),
+                               style: LTColor.ink, unitFont: LTFont.ui(compact ? 15 : 17, weight: .regular))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
         .accessibilityElement(children: .combine)
     }
@@ -288,7 +288,7 @@ struct DevelopingPrint: View {
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
                 Text(shot.tags.isEmpty ? String(localized: "タグなし") : shot.tags.map { "#" + $0 }.joined(separator: " "))
-                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1)
+                    .font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.paperInk).lineLimit(1)
                 Spacer(minLength: 8)
                 DateStamp(text: shot.stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない
             }

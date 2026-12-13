@@ -90,7 +90,7 @@ struct TeaserCardV152: View {
             print(k, big: false).padding(.top, 18 * k)
             VStack(spacing: 0) {
                 Text(LTCopy.s54TeaserOpens).font(LTFont.ui(12 * k, weight: .heavy)).foregroundStyle(LTColor.ink2)
-                Text("9:00").font(LTFont.display(84 * k)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
+                Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:ロック画面の 時計と 同じ SF の 数字 ・ 白 1色
             }.padding(.top, 20 * k)
             Text(tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(15 * k, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6 * k)
             Spacer()
@@ -103,7 +103,7 @@ struct TeaserCardV152: View {
             Spacer().frame(height: 56 * k)
             print(k, big: true)
             VStack(spacing: 4 * k) {
-                Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .black)).foregroundStyle(LTColor.limeInk)
+                Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .bold)).foregroundStyle(LTColor.limeInk)
                 if showsBrand { Text(TeaserRulesV152.guessHint).font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7)) }
             }.padding(.top, 26 * k)
             Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
@@ -208,7 +208,7 @@ struct TeaserScreenV152: View {
                 actions.padding(.horizontal, LTSpacing.gutter)
                 // 段階95:ほかの アプリへは リンクだけ(小さな 字の ボタン ・ 画像は 作らない)
                 Button { copyLink() } label: {
-                    Text(LTCopy.s95TeaserCopyLink).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s95TeaserCopyLink).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
                         .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button, haptic: nil)).padding(.bottom, 8)
@@ -223,12 +223,12 @@ struct TeaserScreenV152: View {
     @ViewBuilder private var actions: some View {
         if postedHere {
             HStack(spacing: 10) {
-                Label(LTCopy.s95TeaserPosted, systemImage: "checkmark").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                Label(LTCopy.s95TeaserPosted, systemImage: "checkmark").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56)
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1.2))
                     .accessibilityIdentifier("teaser.posted")
                 Button { remove() } label: {
-                    Text(LTCopy.s95TeaserUndo).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                    Text(LTCopy.s95TeaserUndo).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 20).frame(height: 56).background(Color.white.opacity(0.10), in: Capsule())
                 }
                 .buttonStyle(.lt(.button, haptic: nil)).disabled(posting)
@@ -436,9 +436,9 @@ struct TeaserStoryCardV175: View {
                         print(width: 220 * k).padding(.top, 18 * k)
                         if sealed {
                             Text(LTCopy.s54TeaserOpens).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24 * k)
-                            Text("9:00").font(LTFont.display(84 * k)).foregroundStyle(.linearGradient(colors: [LTColor.ink, LTColor.ink2], startPoint: .top, endPoint: .bottom))
+                            Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:SF の 数字 ・ 白 1色
                         } else {
-                            Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .black)).foregroundStyle(LTColor.limeInk).padding(.top, 26 * k)
+                            Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .bold)).foregroundStyle(LTColor.limeInk).padding(.top, 26 * k)
                             Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 8)
                         }
                         Text(LTCopy.s96TeaserLeft(time: TeaserStoreV152.remaining(until: teaser.opensAt, now: minute)))

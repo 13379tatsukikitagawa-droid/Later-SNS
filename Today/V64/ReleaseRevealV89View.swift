@@ -61,7 +61,7 @@ struct ReleaseRevealV89View: View {
                         progressBar
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                                Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                                 if let captured { WaitedBadgeV171(captured: captured) }
                             }
                             Spacer(minLength: 0)
@@ -85,7 +85,7 @@ struct ReleaseRevealV89View: View {
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
                     // 段階56:ひらいた あとは 写真の 下に「あと1枚は、今日撮るたびにひらく」(高さは はじめから とって おく ・ チェキが ずれない)
-                    Text(opened ? restLine : " ").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(opened ? restLine : " ").font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2)
                         .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16).padding(.top, 14)
                         .opacity(opened ? 1 : 0)
                         .accessibilityHidden(!opened)
@@ -149,7 +149,7 @@ struct ReleaseRevealV89View: View {
         HStack(spacing: 10) {
             Image(systemName: warming ? "flame.fill" : "hand.tap.fill").font(LTFont.fixed(17, weight: .bold))
                 .contentTransition(.symbolEffect(.replace)).accessibilityHidden(true)
-            Text("長押しで、あたためる").font(LTFont.ui(16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+            Text("長押しで、あたためる").font(LTFont.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
         }
         .foregroundStyle(warming ? LTColor.paperInk : .white)
         .frame(maxWidth: .infinity).frame(height: PostChoiceRulesS96.height)
@@ -221,14 +221,14 @@ struct ReleaseRevealV89View: View {
             .accessibilityLabel(opened ? String(localized: "きのうの写真") : String(localized: "きのうの写真。") + LTCopy.a11yPhotoLocked)
             .accessibilityAction(named: "あたためる") { setWarming(true) }
             HStack {
-                if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1) }
+                if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.paperInk).lineLimit(1) }
                 Spacer(minLength: 8)
                 DateStamp(text: Self.stamp, size: 13, onPaper: true).opacity(opened ? 1 : 0.5)      // 段階56:紙の 上は オレンジに しない
             }.frame(width: photoW, height: 46)
         }
         .padding(.top, 14).padding(.horizontal, 14).padding(.bottom, 2)
         // あたためている 間:紙が ほんの 少し あたたかい 色に
-        .background { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(warming ? Color(red: 0.973, green: 0.933, blue: 0.882) : LTColor.chekiFrame).shadow(color: .black.opacity(0.6), radius: 24, y: 14) }
+        .background { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(warming ? Color(red: 0.973, green: 0.933, blue: 0.882) : LTColor.chekiFrame).shadow(color: .black.opacity(0.45), radius: 16, y: 10) }      // S116E:影は 小さく やわらかく
         .shadow(color: Color(red: 1, green: 0.63, blue: 0.31).opacity(warming ? 0.16 : 0), radius: 30, y: 18)
         .scaleEffect(warming ? 0.985 : 1)
         .animation(LTMotion.spring, value: warming)
@@ -249,7 +249,7 @@ struct ReleaseRevealV89View: View {
                 Button { NotificationCenter.default.post(name: .openInviteCardV171, object: nil) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "person.badge.plus").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink).accessibilityHidden(true)
-                        Text(LTCopy.revealNoFriendsInvite).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(LTCopy.revealNoFriendsInvite).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
                 }

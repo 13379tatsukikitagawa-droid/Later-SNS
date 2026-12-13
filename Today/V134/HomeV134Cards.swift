@@ -19,7 +19,7 @@ struct YesterdayCardV134: View {
         HStack(spacing: 14) {
             thumbs.notYetLift(trigger: nudge)                       // F-Z-15:ベールが 4pt 浮いて 戻る
             VStack(alignment: .leading, spacing: 4) {
-                Text("あなたのきのう").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                Text("あなたのきのう").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
                 // 段階55:句で 折る(「1枚」と「ひらく」の 間で 切れない ように、入らない 時は 字を 少し 小さく)
                 ViewThatFits(in: .horizontal) {
                     Text(card.line1).lineLimit(1)
@@ -85,7 +85,7 @@ struct YesterdayCardV134: View {
     }
 
     private func grayButton(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(minHeight: 44)
+        Text(t).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(minHeight: 44)
             .background(Color.white.opacity(0.08), in: Capsule()).accessibilityAddTraits(.isStaticText)
     }
 }
@@ -461,7 +461,7 @@ struct FeedPostHeaderV97<Menu: View>: View {
                 .frame(width: 44, height: 44).opensProfile(friendID)            // v147 S5:アイコンを 押すと その 人の プロフィール
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                    Text(name).font(LTFont.ui(16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)      // S116E:名前は semibold(Apple の 一覧)
                     if followed { FollowingTagS47() }                            // 段階47:友だちでは ない(フォロー中)
                 }
                 if let line { Text(line).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1) }
@@ -574,7 +574,7 @@ struct LockedPostV86: View {
             VStack(spacing: 6) {
                 Image(systemName: "eye.slash").font(LTFont.fixed(28, weight: .semibold)).foregroundStyle(.white)
                     .padding(.bottom, 4)
-                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Text(LTCopy.s97LockedSub).font(LTFont.ui(13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
@@ -653,7 +653,7 @@ struct TodaysFilmSheetV134: View {
             if let drop = ShotUploadRules.dropLine(seenDrops + LattagUploadStatus.shared.unseenDrops) {
                 statusRow("exclamationmark.circle", drop)
             }
-            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.display(72), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .heavy))
+            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.fixed(64, weight: .light), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .regular))      // S116E:時計と 同じ 細い SF の 数字
                 .padding(.top, 24)
             Text(status.sub).font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
         }
@@ -773,7 +773,7 @@ struct WaitedBadgeV171: View {
 
     var body: some View {
         let text = HomeV134Rules.waitedLabel(captured: captured)
-        Label(text, systemImage: "clock").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+        Label(text, systemImage: "clock").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
             .padding(.horizontal, 12).frame(height: 30).background(Color.black.opacity(0.5), in: Capsule())   // v144 F2:投稿ごとの ガラスは やめる(重なる ガラスを 減らす)
             .accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
