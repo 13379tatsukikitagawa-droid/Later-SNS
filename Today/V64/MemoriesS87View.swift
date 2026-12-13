@@ -92,6 +92,27 @@ struct MemoriesS87Host: View {
     }
 }
 
+/// S117G:上の 端(ステータスバーの 下)で 中身が やわらかく 消える。上に バーが ない 画面なので、iOS 26 の
+/// `scrollEdgeEffectStyle(.soft)` は 効かない(高さ 0 の safeAreaBar でも 出ない ことを シミュレータで 確かめた)。
+/// どの 版でも シートの 色の グラデ 1枚(ステータスバーの 高さ + 12pt ・ 押す じゃまを しない ・ 中身の 位置は 変えない)
+struct MemoriesTopEdgeS117: ViewModifier {
+    static let fade: CGFloat = 12
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            GeometryReader { g in
+                let top = g.safeAreaInsets.top
+                LinearGradient(stops: [.init(color: LTColor.sheet, location: 0),
+                                       .init(color: LTColor.sheet.opacity(0.85), location: top / max(1, top + Self.fade) * 0.8),
+                                       .init(color: LTColor.sheet.opacity(0), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: top + Self.fade)
+                    .offset(y: -top)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+
 struct MemoriesS87View: View {
     struct Waited { var month: Int; var hours: Int; var perDay: [Double]; var todayIndex: Int }
 
@@ -142,6 +163,7 @@ struct MemoriesS87View: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .modifier(MemoriesTopEdgeS117())                                    // S117G:ステータスバーの 下で 中身が やわらかく 消える
             .onAppear { if let debugScrollTo { proxy.scrollTo(debugScrollTo, anchor: .top) } }
         }
         .background(LTColor.sheet.ignoresSafeArea())
