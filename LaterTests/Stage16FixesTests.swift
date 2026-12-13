@@ -184,13 +184,13 @@ struct Stage16HapticsSwitchTests {
         #expect(AppHapticsSetting.levelAfterSwitch(on: false) == .off)
     }
 
-    @Test("Toggle に「振動」の 名前 ・ 行 全体(高さ 76)が 押せる")
+    @Test("Toggle に「振動」の 名前 ・ 行 全体(S116E:Apple の 行 52)が 押せる")
     func rowIsOneButtonWithName() {
         guard let s = Stage16Source.text("Today/V134/SettingsV143.swift") else { return }
         #expect(s.contains("Toggle(\"振動\""))
         #expect(s.contains(".labelsHidden()"))
         #expect(s.contains("Button { setHaptics(!hapticsOn) }"))
-        #expect(s.contains(".frame(minHeight: 76).contentShape(Rectangle())"))
+        #expect(s.contains(".frame(minHeight: SettingsLookS116.rowHeight).contentShape(Rectangle())") && SettingsLookS116.rowHeight >= LTSpacing.minTap)
         #expect(s.contains(".accessibilityLabel(\"振動\")"))
         #expect(!s.contains("AppHapticsSetting.level == .off ? .normal"))
     }

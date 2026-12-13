@@ -9,10 +9,11 @@ import SwiftData
 struct V87Toggle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
+            // S116E:iOS の スイッチと 同じ 形(51 × 31 ・ つまみは いつも 白 + うすい 影)。オンの 色だけ ライム
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Capsule().fill(configuration.isOn ? HV.lime : Color.white.opacity(0.14)).frame(width: 52, height: 32)
-                Circle().fill(configuration.isOn ? Color(hex: "0B0C0D") : .white).frame(width: 26, height: 26).padding(3)
-            }.animation(.spring(response: 0.3, dampingFraction: 0.75), value: configuration.isOn)
+                Capsule().fill(configuration.isOn ? HV.lime : Color.white.opacity(0.16)).frame(width: 51, height: 31)
+                Circle().fill(.white).frame(width: 27, height: 27).shadow(color: .black.opacity(0.18), radius: 2, y: 1).padding(2)
+            }.animation(.snappy(duration: 0.25), value: configuration.isOn)
         }.buttonStyle(.ltPlain)
         // F-G-07 ・ F-G-09:読み上げは 標準の スイッチと 同じ(名前 = Toggle の 字・値 = オン / オフ)。見た目は この まま
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
