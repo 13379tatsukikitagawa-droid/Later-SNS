@@ -85,12 +85,12 @@ struct PostDecoEditorS109: View {
                 .accessibilityIdentifier("deco.cancel")
             Spacer(minLength: 4)
             Text(LTCopy.s109DecoLeft(count: "\(remaining)"))
-                .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(remaining == 0 ? LTColor.ink2 : LTColor.ink)
+                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(remaining == 0 ? LTColor.ink2 : LTColor.ink)
                 .monospacedDigit().contentTransition(.numericText()).animation(.snappy, value: remaining)
                 .accessibilityIdentifier("deco.left")
             Spacer(minLength: 4)
             Button { undo() } label: {
-                Image(systemName: "arrow.uturn.backward").font(LTFont.fixed(18, weight: .bold))
+                Image(systemName: "arrow.uturn.backward").font(LTFont.fixed(18, weight: .semibold))
                     .foregroundStyle(history.isEmpty ? LTColor.ink2.opacity(0.5) : LTColor.ink)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
@@ -101,7 +101,7 @@ struct PostDecoEditorS109: View {
             Button { send() } label: {
                 Group {
                     if sending { ProgressView().tint(LTColor.limeInk) }
-                    else { Text(LTCopy.s109DecoDone).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk) }
+                    else { Text(LTCopy.s109DecoDone).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.limeInk) }
                 }
                 .padding(.horizontal, 18).frame(minWidth: 76, minHeight: 44)
                 .background(LTColor.lime, in: Capsule())                   // ライムは ここ 1つ
@@ -175,7 +175,7 @@ struct PostDecoEditorS109: View {
                 .background(Color.black.opacity(overTrash ? 0.8 : 0.5), in: Circle())
                 .overlay(Circle().strokeBorder(.white.opacity(overTrash ? 0.9 : 0.35), lineWidth: 1.5))
                 .scaleEffect(overTrash ? 1.18 : 1)
-            Text(LTCopy.s109DecoTrash).font(LTFont.ui(11, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2)
+            Text(LTCopy.s109DecoTrash).font(LTFont.ui(11, weight: .semibold)).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2)
         }
         .position(x: size.width / 2, y: size.height - 58)
         .allowsHitTesting(false)
@@ -274,7 +274,7 @@ struct PostDecoEditorS109: View {
                     typing = m == .text
                 } label: {
                     Label(title(m), systemImage: icon(m)).labelStyle(.titleAndIcon)
-                        .font(LTFont.ui(14, weight: .heavy))
+                        .font(LTFont.ui(15, weight: .semibold))
                         .foregroundStyle(mode == m ? LTColor.ink : LTColor.ink2)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(mode == m ? LTColor.surface3 : .clear, in: Capsule())
@@ -346,7 +346,7 @@ struct PostDecoEditorS109: View {
                     .background(LTColor.surface3, in: Capsule())
                     .accessibilityIdentifier("deco.text.field")
                 Button { addText() } label: {
-                    Text(LTCopy.s109DecoTextAdd).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s109DecoTextAdd).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .background(LTColor.surface3, in: Capsule())
                 }

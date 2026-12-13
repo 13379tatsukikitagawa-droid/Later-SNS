@@ -213,10 +213,10 @@ struct DecoChipS109: View {
         HStack(spacing: 8) {
             LTAvatar(name: deco.authorName, id: deco.authorID, image: store.faces[deco.authorID], size: 24)
             Text(LTCopy.s109DecoBy(name: deco.mine ? String(localized: "あなた") : deco.authorName))
-                .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
             if let onRemove {
                 Button(action: onRemove) {
-                    Text(LTCopy.s109DecoRemove).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white.opacity(0.92))
+                    Text(LTCopy.s109DecoRemove).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
                         .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button))
@@ -334,7 +334,7 @@ struct DecoPeekViewS109: View {
             HStack(spacing: 10) {
                 LTAvatar(name: c.name, id: c.friendID, image: c.avatar, size: 34)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(c.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                    Text(c.name).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                     if let l = c.shotLine { Text(l).font(LTFont.ui(12, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
