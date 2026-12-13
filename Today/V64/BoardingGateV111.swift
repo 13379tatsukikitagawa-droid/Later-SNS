@@ -101,7 +101,7 @@ struct BoardingGateV111: View {
         .onTapGesture { skip() }                                // どこを タップしても スキップ
         .overlay(alignment: .topTrailing) {
             Button { skip() } label: {
-                Text(LTCopy.s58GateSkip).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s58GateSkip).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
                     .padding(.horizontal, 16).frame(minHeight: 44).background(Color.white.opacity(0.1), in: Capsule())
             }
             .buttonStyle(.lt(.button))
@@ -197,9 +197,9 @@ struct BoardingGateV111: View {
                         if keepsTop && !seated { avatar(44).matchedGeometryEffect(id: "me", in: flight) }
                     }
                     .frame(width: 50, height: 50)
-                    TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTFont.ui(17, weight: .heavy))
+                    TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTFont.ui(17, weight: .semibold))
                     Spacer(minLength: 4)
-                    TripPassField(label: LTCopy.s58GateSeat, value: seatName, alignment: .trailing, valueFont: LTFont.display(26))
+                    TripPassField(label: LTCopy.s58GateSeat, value: seatName, alignment: .trailing, valueFont: LTFont.fixed(24, weight: .semibold))      // S116E:Wallet の パスと 同じ SF の 数字
                 }
                 // 半券の 切り取り線(ここで ビリッ)。# の 消印は この 線に またがる
                 TripPassPerforation()
@@ -207,7 +207,7 @@ struct BoardingGateV111: View {
                     .overlay { inkStamp.padding(.leading, 96) }
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.passSpace)).midY } action: { if keepsTop { tearY = $0 } }
                 HStack(alignment: .bottom, spacing: 14) {
-                    TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.display(26))
+                    TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.fixed(24, weight: .semibold))
                     Spacer(minLength: 4)
                     gateBarcode
                 }
@@ -256,7 +256,7 @@ struct BoardingGateV111: View {
 
     private var seats: some View {
         VStack(spacing: 10) {
-            Text(LTCopy.s58GateFront).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s58GateFront).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                 ForEach(0..<seatCount, id: \.self) { i in seat(i) }
             }
@@ -277,12 +277,12 @@ struct BoardingGateV111: View {
             VStack(spacing: 4) {
                 if mine && seated {
                     avatar(34).matchedGeometryEffect(id: "me", in: flight)
-                    Text(myName).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(myName).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 } else if taken {
                     Circle().fill(PopColor.tripCycle[i % 4]).frame(width: 34, height: 34)
-                    Text(Self.label(i)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(Self.label(i)).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 } else {
-                    Text(Self.label(i)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(Self.label(i)).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
                 }
             }.padding(.horizontal, 2)
         }
@@ -314,13 +314,13 @@ struct BoardingGateV111: View {
             welcomeLine(1) {
                 Text(verbatim: TripPassRules.label).font(LTFont.stamp(13)).tracking(2.6)
             }
-            VStack(spacing: -10) {
-                welcomeLine(2) { Text(verbatim: "WELCOME").font(LTFont.display(78)).tracking(1) }
-                welcomeLine(3) { Text(verbatim: "ABOARD").font(LTFont.display(78)).tracking(1) }
+            VStack(spacing: -6) {
+                welcomeLine(2) { Text(verbatim: "Welcome").font(LTFont.fixed(64, weight: .bold)).tracking(-1) }      // S116E:細長い 大文字を やめ、Apple の 大きな 題(SF Bold)
+                welcomeLine(3) { Text(verbatim: "aboard").font(LTFont.fixed(64, weight: .bold)).tracking(-1) }
             }
             welcomeLine(4) {
                 HStack(spacing: 10) {
-                    Text(tripName).font(LTFont.ui(20, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(tripName).font(LTFont.ui(20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                     Text("\(dateText)・\(seatName)").font(LTFont.stamp(13)).tracking(1.6)
                         .padding(.horizontal, 10).frame(minHeight: 28)
                         .overlay(Capsule().strokeBorder(LTColor.limeInk, lineWidth: 1.5))

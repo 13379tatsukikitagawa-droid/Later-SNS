@@ -214,7 +214,7 @@ struct TripChatV129View: View {
             if let p = photo(named: m.photoRecordName) {
                 // 段階67:窓は 写真の 比(Trip カメラの 9:16 を 切らない ・ 3:4 は 今の まま 4:5)
                 ChatPhotoAspectReaderS67(id: p.id, data: { p.imageData }) { aspect in
-                    ChatPhotoCheki(caption: p.tags.first.map { "#\($0)" } ?? ChatKit.timeText(p.captureDate), tape: tint, aspect: aspect) {   // v143:トークの 写真は かたむけない(0°)
+                    ChatPhotoCheki(caption: p.tags.first.map { "#\($0)" } ?? ChatKit.timeText(p.captureDate), aspect: aspect) {   // v143:トークの 写真は かたむけない(0°)・ S116E:斜めの テープも 付けない
                         ChatPhotoThumb(photo: p, maxPixel: 420)
                     }
                 }

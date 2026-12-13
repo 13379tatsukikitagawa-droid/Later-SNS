@@ -211,7 +211,7 @@ struct Stage67IntegrationTests {
             #expect(!src.contains("frame(width: 120, height: 150)"), "\(name) に 決めうちの 4:5")
             #expect(src.contains("ChatPhotoAspectReaderS67(id: p.id"), "\(name)")
         }
-        #expect(trip.contains("tape: tint, aspect: aspect)"))
+        #expect(trip.contains("ChatKit.timeText(p.captureDate), aspect: aspect)") && !trip.contains("tape: tint"))      // S116E:斜めの テープは 付けない
         #expect(room.contains("normal: 3.0 / 4.0"), "大きく 見る 画面の ふつうは 3:4 の まま")
         #expect(kit.contains("ChekiFrame(caption: caption, captionSize: 14, tilt: 0, photoAspect: aspect)"))
         #expect(pop.contains("photo().aspectRatio(photoAspect, contentMode: .fill)"))

@@ -28,7 +28,7 @@ struct QRScanTopBarS107: View {
         HStack {
             QRScanGlassButtonS107(icon: "xmark", action: onClose).accessibilityLabel("とじる")
             Spacer()
-            Text(title).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if hasTorch {
@@ -144,17 +144,17 @@ struct QRScanRoundLabelS107: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink)
+            Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.ink)
                 .frame(width: QRScanLookS107.roundButton, height: QRScanLookS107.roundButton)
                 .background { Circle().fill(.clear).ltGlass(in: Circle()) }
-            Text(title).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)      // 段階66:12pt 以上 ・ 写真の 上の ink2
+            Text(title).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)      // 段階66:12pt 以上 ・ 写真の 上の ink2
         }
         .frame(minWidth: 64)
         .contentShape(Rectangle())
     }
 }
 
-/// 下の まん中の 小さな チェキ(84 × 96 ・ -4°)。中身は 自分の QR か Trip の 表紙
+/// 下の まん中の 小さな チェキ(84 × 96 ・ まっすぐ)。中身は 自分の QR か Trip の 表紙
 struct QRScanChekiS107<Content: View>: View {
     let caption: String
     @ViewBuilder var content: () -> Content
@@ -162,7 +162,7 @@ struct QRScanChekiS107<Content: View>: View {
     var body: some View {
         VStack(spacing: 4) {
             content().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-            Text(caption).font(LTFont.ui(9.5, weight: .heavy)).foregroundStyle(LTColor.chekiInkV169).lineLimit(1).minimumScaleFactor(0.7)
+            Text(caption).font(LTFont.ui(9.5, weight: .semibold)).foregroundStyle(LTColor.chekiInkV169).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(10).frame(width: 84, height: 96)
         .background(LTColor.paper, in: RoundedRectangle(cornerRadius: 4))

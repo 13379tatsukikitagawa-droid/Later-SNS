@@ -129,7 +129,7 @@ struct TripSettingsV106Sheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(LTMotion.tap) { pulse = false } }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader) }
+    private func label(_ t: String) -> some View { Text(t).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader) }
 
     private var field: some Shape { RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous) }
 
@@ -169,7 +169,7 @@ struct TripSettingsV106Sheet: View {
         VStack(alignment: .leading, spacing: 10) {
             label(LTCopy.s58SettingsName)
             HStack {
-                TextField("", text: $name, prompt: Text(LTCopy.s58SettingsNamePlaceholder).foregroundColor(LTColor.ink2)).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).focused($focused)
+                TextField("", text: $name, prompt: Text(LTCopy.s58SettingsNamePlaceholder).foregroundColor(LTColor.ink2)).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).focused($focused)
                 Text("\(name.count) / \(GroupNameRules.maxLength)").font(LTFont.label(13)).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
         }
@@ -182,19 +182,19 @@ struct TripSettingsV106Sheet: View {
             VStack(spacing: 0) {
                 if hasDates {
                     HStack {
-                        Text(LTCopy.s58SettingsStart).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        Text(LTCopy.s58SettingsStart).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink)
                         Spacer()
                         DatePicker("", selection: $start, displayedComponents: .date).labelsHidden().tint(LTColor.ink)
                     }.padding(.horizontal, 16).frame(minHeight: 52)
                     Divider().overlay(LTColor.hairline)
                     HStack {
-                        Text(LTCopy.s58SettingsEnd).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                        Text(LTCopy.s58SettingsEnd).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink)
                         Spacer()
                         DatePicker("", selection: $end, in: start..., displayedComponents: .date).labelsHidden().tint(LTColor.ink)
                     }.padding(.horizontal, 16).frame(minHeight: 52)
                 } else {
                     Button { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { hasDates = true } } label: {
-                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text(LTCopy.s58SettingsAddDates).font(LTFont.ui(15, weight: .heavy)); Spacer() }
+                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text(LTCopy.s58SettingsAddDates).font(LTFont.ui(17, weight: .regular)); Spacer() }
                             .foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 54).contentShape(Rectangle())
                     }.buttonStyle(.lt(.button, haptic: .select))
                 }
@@ -251,8 +251,8 @@ struct TripSettingsV106Sheet: View {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.2.circlepath").font(LTFont.fixed(16, weight: .semibold))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(TripKeyRegenRules.rowTitle).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(regenBusy ? TripKeyRegenRules.busyNote : TripKeyRegenRules.rowSub).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(TripKeyRegenRules.rowTitle).font(LTFont.ui(17, weight: .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(regenBusy ? TripKeyRegenRules.busyNote : TripKeyRegenRules.rowSub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 if regenBusy { ProgressView().tint(LTColor.ink) }
@@ -283,7 +283,7 @@ struct TripSettingsV106Sheet: View {
     private var noticeRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             label(LTCopy.s58SettingsNotice)
-            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink) }   // F-F-20:していること(この Trip の チャットの 通知)
+            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink) }   // F-F-20:していること(この Trip の チャットの 通知)
                 .tint(PopColor.trip(color))      // 段階58:ライムは 保存 だけ。スイッチは この Trip の 色
                 .padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
                 .onChange(of: chatOn) { _, on in GroupChatStore.shared.setMuted(group.id, !on); LTHaptics.play(.select) }
@@ -297,7 +297,7 @@ struct TripSettingsV106Sheet: View {
         }.padding(.top, 6)
     }
     private func redLabel(_ t: String, _ sub: String) -> some View {
-        HStack { Text(t).font(LTFont.ui(15, weight: .heavy)); Spacer(); Text(sub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+        HStack { Text(t).font(LTFont.ui(17, weight: .regular)); Spacer(); Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2) }
             .foregroundStyle(LTColor.danger).padding(.horizontal, 16).frame(minHeight: 54)
             .background(LTColor.danger.opacity(0.12), in: field)
     }

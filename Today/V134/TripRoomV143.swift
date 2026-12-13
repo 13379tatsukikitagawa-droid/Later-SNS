@@ -228,7 +228,7 @@ struct TripRoomV143View: View {
         HStack(spacing: 4) {
             LTBackButton { onClose() }
             Spacer()
-            Text(data.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
+            Text(data.name).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
                 .accessibilityHidden(!scrolled)
             Spacer()
             LTCircleButton(systemImage: "qrcode", label: LTCopy.s58PassQrA11y(name: data.name), haptic: .sheet) { onQR() }
@@ -237,7 +237,7 @@ struct TripRoomV143View: View {
             } label: {
                 Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
                     .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
-                    .background(Color.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline, lineWidth: 1))
+                    .background(Color.white.opacity(0.12), in: Circle())      // S116E:丸い ボタンと 同じ(ふちの 線 なし)
                     .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
             }
             .accessibilityLabel(LTCopy.s58RoomMenuA11y)
@@ -280,8 +280,8 @@ struct TripRoomV143View: View {
                 Image(systemName: "bubble.left.and.bubble.right.fill").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                     .frame(width: 36, height: 36).background(Color.white.opacity(0.1), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(LTCopy.s58RoomChatTitle).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    Text(line).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(LTCopy.s58RoomChatTitle).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(line).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if data.unread > 0 {
@@ -378,16 +378,15 @@ struct TripRoomV143View: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
-                        HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+                        HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
                     }
-                    (Text("\(used)").font(LTFont.display(48)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .heavy)).foregroundColor(LTColor.ink2))
+                    (Text("\(used)").font(LTFont.fixed(44, weight: .semibold, design: .rounded)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .medium)).foregroundColor(LTColor.ink2))      // S116E:細長い 書体を やめ SF の 数字
                         .contentTransition(.numericText())
                     TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
             }
-            .padding(14).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+            .padding(16).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))      // S116E:ふちの 線 なしの 塗り 1色
         }
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { introDone = true } }
     }
@@ -457,12 +456,11 @@ struct TripRoomV143View: View {
 
     private var waitingPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink)
             TripFilmBarV147(parts: [], capacity: TripV143Rules.perDay)                       // 空の 帯だけ(コマの 列は 出さない)
-            Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
         }
-        .padding(16).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous).strokeBorder(LTColor.hairline, lineWidth: 1))
+        .padding(16).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .notYetLift(trigger: shake)
         .onTapGesture { NotYetV171.touch(); shake += 1 }                                     // F-Z-15:まだ ひらかない 日は 叱らない(knock)
         .accessibilityElement(children: .combine)
