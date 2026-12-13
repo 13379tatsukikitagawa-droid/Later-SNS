@@ -1,8 +1,9 @@
 import SwiftUI
+import CoreText
 
-// S114:はじめての 設定を 1から 作りなおした「はじめての 1本」。
-// 画面の 左右に フィルムの ふち(送り穴 ・ ふちの 印字)が 通り、段が 進むと フィルムが 1コマ 巻きあがる(次の コマ)。
-// どの 段も 1つの 物(大きな 字 ・ レンズ ・ はんこ ・ シール ・ 封筒 ・ ロック画面 ・ # の シャッター)を さわる 場面。
+// S114:はじめての 設定を 1から 作りなおした「はじめての 1本」。段が 進むと 中身が 上へ 出て 下から 入る。
+// S116C:左右の フィルムの ふちと ななめの 帯は 消した(Apple の 設定画面と 同じ 黒 1色)。サインインは 大きな Lattag + 合言葉 First Take.(OBWordmarkHeroS116)。
+// どの 段も 1つの 物(大きな 字 ・ レンズ ・ @ID ・ プロフィール ・ 友だちの 輪 ・ ロック画面 ・ # の シャッター)を さわる 場面。
 // 入力 ・ 条件 ・ 進みの 保存 ・ 完了の 印(さいごの ながおし だけ)は 前と 同じ(OnboardingV64View)。
 // 動かすのは 位置 ・ 大きさ ・ 角度 ・ 不透明度 だけ。ぼかしの 半径は 動かさない ・ くり返しの 動き なし ・ 視差効果を減らす では 不透明度 だけ。
 
@@ -23,13 +24,6 @@ enum OBRollRulesS114 {
     static let tiers = 3
     /// 入る 側に 置いてから 動かしはじめる まで(置いた 絵を 1度 出す)
     static let arriveGap = 0.05
-
-    /// フィルムの 送り穴の 間(pt)と 1コマの 穴の 数(35mm と 同じ 8つ)
-    static let perfPitch: CGFloat = 22
-    static let perfsPerFrame = 8
-    static var frameAdvance: CGFloat { perfPitch * CGFloat(perfsPerFrame) }
-    /// 巻きあげ(ふちが 1コマ 動く ・ 振動は 押した 時の 1つ だけ = F-A-07)
-    static let windDuration = 0.6
 
     /// 進む = +1(下から 入る)・ もどる = -1(上から 入る)
     static func direction(from a: OBStep, to b: OBStep) -> CGFloat {
@@ -74,12 +68,6 @@ enum OBRollRulesS114 {
     static func settleTime(reduceMotion: Bool) -> Double {
         reduceMotion ? 0.3 : enterDuration + Double(tiers - 1) * stagger
     }
-
-    /// ふちの 動く 量(進む = 上へ 1コマ)。視差効果を減らす では 動かさない
-    static func railShift(dir: CGFloat, reduceMotion: Bool) -> CGFloat { reduceMotion ? 0 : -frameAdvance * dir }
-
-    /// コマの 番号(サインイン = 0 ・ 名前 = 1 …)
-    static func frameNumber(_ s: OBStep) -> Int { order.firstIndex(of: s) ?? 0 }
 }
 
 /// 段の 中身を 出し入れする(order = 0 物 ・ 1 入力 ・ 2 ボタン)
@@ -104,135 +92,209 @@ extension View {
     }
 }
 
-// MARK: - フィルムの ふち(画面の 左右)
+// MARK: - サインイン:大きな Lattag + First Take.(S116C)
 
-/// 画面の 左右を 通る フィルムの ふち(送り穴 + ふちの 印字)。絵は Canvas で 1回 描き、動かすのは 位置 だけ。
-/// 1コマ 動いた あとは 動かさずに 0 へ もどす(同じ 絵なので つなぎ目は 見えない)
-struct OBFilmRailS114: View {
-    /// 巻きあげの 位置(0 → ±1コマ)
-    var shift: CGFloat
-    /// いまの コマの 番号(ふちの 数字)
-    var frame: Int
-    var leading: Bool
-
-    static let width: CGFloat = 16
-
-    var body: some View {
-        GeometryReader { g in
-            let span = OBRollRulesS114.frameAdvance
-            Canvas(opaque: false, rendersAsynchronously: false) { ctx, size in
-                draw(&ctx, size: size, span: span)
-            }
-            .frame(width: Self.width, height: g.size.height + span * 2)
-            .offset(y: -span + shift)
-        }
-        .frame(width: Self.width)
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func draw(_ ctx: inout GraphicsContext, size: CGSize, span: CGFloat) {
-        let w = size.width, pitch = OBRollRulesS114.perfPitch
-        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(LTColor.surface2))
-        // 内側の ふちの 細い 光(フィルムの 切り口)
-        let inner = leading ? w - 0.5 : 0.5
-        var edge = Path(); edge.move(to: CGPoint(x: inner, y: 0)); edge.addLine(to: CGPoint(x: inner, y: size.height))
-        ctx.stroke(edge, with: .color(.white.opacity(0.07)), lineWidth: 1)
-        // 送り穴(角の 丸い 四角 ・ 地の 黒が 見える)
-        let hole = CGSize(width: 7, height: 10)
-        var y: CGFloat = 6
-        while y < size.height {
-            let r = CGRect(x: (w - hole.width) / 2, y: y, width: hole.width, height: hole.height)
-            ctx.fill(Path(roundedRect: r, cornerRadius: 1.8), with: .color(.black))
-            y += pitch
-        }
-        // ふちの 印字(1コマに 1つ:番号 と「LATTAG 400」)。左は 下から 上へ、右は 上から 下へ 読む
-        let frames = Int(size.height / span) + 1
-        for k in 0..<frames {
-            let n = frame - 1 + k
-            guard n >= 0 else { continue }
-            let mid = CGFloat(k) * span + span / 2
-            var c = ctx
-            c.translateBy(x: w / 2, y: mid)
-            c.rotate(by: .degrees(leading ? -90 : 90))
-            let label = leading ? "\(n)" : "LATTAG 400"
-            c.draw(Text(label).font(LTFont.fixed(7.5, weight: .heavy)).foregroundColor(LTColor.ink3), at: .zero)   // 飾りの字(フィルムの ふちの 印字)
-        }
-    }
-}
-
-// MARK: - サインインの 物:ななめに 横切る フィルムの 帯
-
-/// サインインの 上の 物。あしたの 9:00 に ひらく コマ(まんなか)を 中心に、焼いた 板(OBFilmPanel)の コマが ならぶ 帯。
-/// 出た 時に 1回 だけ 右から すべりこむ(位置 だけ)。人の 顔 ・ 見本の 写真は 使わない
-struct OBStripHeroS114: View {
+/// サインインの 上の 物:アプリの 印 + 大きな「Lattag」+ 合言葉「First Take.」+ 小さな 1行(昨日を共有するSNS)。
+/// 出た 時に 1回 だけ:印が ばねで 来る → Lattag が 1字ずつ 下から 立ちあがる(TextRenderer)→ First Take. を 細い 線で 1回 書いて(Apple の Hello の ように)
+/// から 塗る → 最後の「.」が ライムで 置かれる(= 1枚目を 撮った しるし ・ soft 1回)→ 1行が 浮かぶ。
+/// 動かすのは 位置 ・ 大きさ ・ 不透明度 ・ 線の 長さ だけ。くり返さない。視差効果を減らす では 不透明度 だけ(線は 書かない)。play が true に なってから 始める
+struct OBWordmarkHeroS116: View {
     var k: CGFloat = 1
+    /// 印を 出すか(低い 画面 ・ 大きな 文字では 出さない)
+    var showsMark = true
+    var play = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var inPlace = false
+    @State private var markIn = false
+    @State private var rise = 0.0
+    @State private var write = 0.0
+    @State private var inked = false
+    @State private var dot = false
+    @State private var lineIn = false
+    @State private var started = false
 
-    static let frameSize = CGSize(width: 128, height: 92)
-    static let tilt = -7.0
-
-    var body: some View {
-        let fw = Self.frameSize.width * k, fh = Self.frameSize.height * k, gap = 10 * k
-        HStack(spacing: gap) {
-            ForEach(0..<5, id: \.self) { i in
-                cell(i, w: fw, h: fh)
-            }
-        }
-        .padding(.horizontal, gap)
-        .padding(.vertical, 20 * k)
-        .background(OBStripBaseS114(k: k))
-        .shadow(color: .black.opacity(0.7), radius: 18 * k, y: 14 * k)
-        .rotationEffect(.degrees(Self.tilt))
-        .offset(x: inPlace || reduceMotion ? 0 : 520)
-        .frame(height: (fh + 40 * k) * 1.25)
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-        .onAppear {
-            guard !inPlace else { return }
-            if reduceMotion { inPlace = true; return }
-            Haptics.play(.projector)
-            withAnimation(.timingCurve(0.16, 0.9, 0.2, 1, duration: 1.05)) { inPlace = true }
-        }
+    /// 決まり(テストで 見る)
+    enum Rules {
+        static let markSize: CGFloat = 72
+        static let wordSize: CGFloat = 92
+        static let lineSize: CGFloat = 15
+        static let tracking: CGFloat = -0.065          // ロゴ(TopBar)と 同じ 字間
+        static let markDelay = 0.0, riseDelay = 0.16, riseDuration = 0.95
+        /// First Take. を 書く(線)→ 塗る → 「.」
+        static let writeDelay = 0.85, writeDuration = 1.2, inkDelay = 1.85, dotDelay = 2.05, lineDelay = 2.25
     }
 
-    @ViewBuilder private func cell(_ i: Int, w: CGFloat, h: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 3 * k, style: .continuous)
-        ZStack {
-            switch i {
-            case 2:
-                // あしたの コマ:まだ 白い 膜の 上に 9:00
-                Image(uiImage: OBFilmPanel.milkWindow).resizable()
-                Text(verbatim: "9:00").font(Typo.title(46 * k)).foregroundStyle(LTColor.paperInk).tracking(-1)
-            case 1:
-                Image(uiImage: OBFilmPanel.latent).resizable().scaledToFill()
-            default:
-                Image(uiImage: OBFilmPanel.panel(index: i * 2 + 1, milk: i == 3)).resizable()
+    var body: some View {
+        let wordSize = Rules.wordSize * k
+        VStack(spacing: 0) {
+            if showsMark {
+                LTAppMark(size: Rules.markSize * k)
+                    .scaleEffect(markIn || reduceMotion ? 1 : 0.72)
+                    .offset(y: markIn || reduceMotion ? 0 : 10 * k)
+                    .opacity(markIn ? 1 : 0)
+                    .padding(.bottom, 20 * k)
             }
+            Text(verbatim: Brand.name)
+                .font(LTFont.fixed(wordSize, weight: .black)).tracking(Rules.tracking * wordSize)
+                .foregroundStyle(LTColor.ink)
+                .textRenderer(OBRiseTextS116(progress: reduceMotion ? 1 : rise))
+                .opacity(reduceMotion ? rise : 1)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            OBFirstTakeS116(k: k, write: reduceMotion ? 1 : write, inked: inked, dot: dot, reduceMotion: reduceMotion)
+                .padding(.top, 2 * k)
+            Text("昨日を共有するSNS")
+                .font(LTFont.ui(Rules.lineSize, weight: .semibold)).foregroundStyle(LTColor.ink2)      // 読める 濃さ(ink3 は 字に 使わない)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .offset(y: lineIn || reduceMotion ? 0 : 6)
+                .opacity(lineIn ? 1 : 0)
+                .padding(.top, 14 * k)
+                .accessibilityLabel("昨日を共有するSNS")
         }
-        .frame(width: w, height: h)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .padding(.horizontal, 24)
+        .onAppear { if play { begin() } }
+        .onChange(of: play) { _, p in if p { begin() } }
+    }
+
+    /// 1回 だけ(段の 入りが 見えて から)
+    private func begin() {
+        guard !started else { return }
+        started = true
+        if reduceMotion {
+            withAnimation(LTMotion.reduced) { markIn = true; rise = 1; write = 1; inked = true; dot = true; lineIn = true }
+            return
+        }
+        withAnimation(.smooth(duration: 0.8, extraBounce: 0.18).delay(Rules.markDelay)) { markIn = true }
+        withAnimation(.linear(duration: Rules.riseDuration).delay(Rules.riseDelay)) { rise = 1 }
+        withAnimation(.timingCurve(0.45, 0, 0.3, 1, duration: Rules.writeDuration).delay(Rules.writeDelay)) { write = 1 }
+        withAnimation(.easeOut(duration: 0.5).delay(Rules.inkDelay)) { inked = true }
+        withAnimation(.smooth(duration: 0.45, extraBounce: 0.3).delay(Rules.dotDelay)) { dot = true }
+        withAnimation(.smooth(duration: 0.6).delay(Rules.lineDelay)) { lineIn = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Rules.dotDelay + 0.08) { Haptics.play(.soft) }   // 「.」が 置かれた 時(1枚目)
     }
 }
 
-/// 帯の 地(上下の 送り穴)。1回 描く
-struct OBStripBaseS114: View {
+/// 合言葉「First Take.」(Instrument Serif ・ 斜体は Take. の 1語 だけ)。字の 形(CoreText の 線)を 1回 だけ 作って 使いまわす。
+/// write = 線の 長さ(0 → 1)・ inked = 塗り(線は 消える)・ dot = 最後の「.」(ライム ・ 小さく → 1)
+struct OBFirstTakeS116: View {
     var k: CGFloat = 1
+    var write: Double = 1
+    var inked = true
+    var dot = true
+    var reduceMotion = false
+
+    static let keyword = "First Take."
+    /// 字の 形を 作る 大きさ(pt)
+    static let size: CGFloat = 52
+
     var body: some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 2), with: .color(LTColor.surface3))
-            let hole = CGSize(width: 9 * k, height: 7 * k), pitch = 17 * k
-            var x: CGFloat = 6 * k
-            while x < size.width - hole.width {
-                for y in [6.5 * k, size.height - 6.5 * k - hole.height] {
-                    ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: hole.width, height: hole.height), cornerRadius: 1.6 * k), with: .color(.black))
+        let g = Glyphs.shared
+        let b = g.bounds
+        let words = GlyphShape(glyphs: g.words, box: b.size)
+        ZStack {
+            words.trim(from: 0, to: write)
+                .stroke(LTColor.ink, style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
+                .opacity(inked || reduceMotion ? 0 : 1)
+            words.fill(LTColor.ink).opacity(inked ? 1 : 0)
+            GlyphShape(glyphs: g.dot, box: b.size).fill(LTColor.lime)
+                .scaleEffect(dot || reduceMotion ? 1 : 0.2, anchor: UnitPoint(x: g.dotAnchor.x, y: g.dotAnchor.y))
+                .opacity(dot ? 1 : 0)
+        }
+        .frame(width: b.width * k, height: b.height * k)
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: Self.keyword))
+    }
+
+    /// 字の 線(1回 だけ 作る)。座標は 0,0 から の 箱(bounds)に そろえて ある
+    final class Glyphs {
+        static let shared = Glyphs()
+        let words: Path
+        let dot: Path
+        let bounds: CGRect
+        /// 「.」の まんなか(箱の 中の 割合)
+        let dotAnchor: CGPoint
+
+        private init() {
+            let size = OBFirstTakeS116.size
+            let text = NSMutableAttributedString(string: "First ", attributes: [.font: LTFont.cascaded(base: .serif, fallback: .mincho, size: size)])
+            text.append(NSAttributedString(string: "Take.", attributes: [.font: LTFont.cascaded(base: .serifItalic, fallback: .mincho, size: size)]))
+            let line = CTLineCreateWithAttributedString(text)
+            let words = CGMutablePath(), dot = CGMutablePath()
+            let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+            for (r, run) in runs.enumerated() {
+                let attrs = CTRunGetAttributes(run) as NSDictionary
+                guard let value = attrs[kCTFontAttributeName as String] else { continue }
+                let font = value as! CTFont
+                let n = CTRunGetGlyphCount(run)
+                var glyphs = [CGGlyph](repeating: 0, count: n)
+                var pos = [CGPoint](repeating: .zero, count: n)
+                CTRunGetGlyphs(run, CFRange(location: 0, length: n), &glyphs)
+                CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
+                for i in 0..<n {
+                    guard let g = CTFontCreatePathForGlyph(font, glyphs[i], nil) else { continue }
+                    let t = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: pos[i].x, ty: -pos[i].y)   // 上下を 返す(画面の 座標へ)
+                    let last = r == runs.count - 1 && i == n - 1
+                    (last ? dot : words).addPath(g, transform: t)
                 }
-                x += pitch
             }
-            ctx.draw(Text(verbatim: "LATTAG 400   ▸ 9").font(LTFont.fixed(7.5 * k, weight: .heavy)).foregroundColor(LTColor.ink3), at: CGPoint(x: size.width * 0.3, y: size.height - 17 * k))   // 飾りの字(帯の 印字)
+            let all = CGMutablePath(); all.addPath(words); all.addPath(dot)
+            let box = all.boundingBoxOfPath.insetBy(dx: -2, dy: -2)
+            let move = CGAffineTransform(translationX: -box.minX, y: -box.minY)
+            self.words = Path(words).applying(move)
+            self.dot = Path(dot).applying(move)
+            self.bounds = CGRect(origin: .zero, size: box.size)
+            let d = self.dot.boundingRect
+            self.dotAnchor = box.width > 0 && box.height > 0 ? CGPoint(x: d.midX / box.width, y: d.midY / box.height) : CGPoint(x: 1, y: 1)
+        }
+
+    }
+
+    /// 字の 線を 箱に 合わせて のばす(たて よこ 同じ 割合)
+    struct GlyphShape: Shape {
+        let glyphs: Path
+        let box: CGSize
+        func path(in rect: CGRect) -> Path {
+            guard box.width > 0, box.height > 0 else { return Path() }
+            let s = min(rect.width / box.width, rect.height / box.height)
+            return glyphs.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: s, y: s))
+        }
+    }
+}
+
+/// 字を 1字ずつ 下から 立ちあげる(字の 箱で 切る ・ 字の 並びと 字間は 1つの Text の まま)。progress 0 → 1 を 線形で 動かし、1字ずつの 動きは この 中で ゆるめる
+struct OBRiseTextS116: TextRenderer, Animatable {
+    var progress: Double
+    /// 1字の 動きの 長さ(全体の 割合)
+    var span = 0.5
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    /// 1字ずつの 進み(i 番目 ・ n 字)。0 → 1
+    static func local(_ progress: Double, index i: Int, count n: Int, span: Double) -> Double {
+        let lag = n > 1 ? (1 - span) / Double(n - 1) : 0
+        return min(1, max(0, (progress - lag * Double(i)) / span))
+    }
+
+    /// ゆるやかに 止まる(少しだけ 行きすぎて もどる)
+    static func ease(_ x: Double) -> Double {
+        let c1 = 0.9, c3 = c1 + 1
+        return x <= 0 ? 0 : x >= 1 ? 1 : 1 + c3 * pow(x - 1, 3) + c1 * pow(x - 1, 2)
+    }
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        var slices: [Text.Layout.RunSlice] = []
+        for line in layout { for run in line { for slice in run { slices.append(slice) } } }
+        for (i, slice) in slices.enumerated() {
+            let p = Self.local(progress, index: i, count: slices.count, span: span)
+            guard p > 0 else { continue }
+            let box = slice.typographicBounds.rect
+            var c = ctx
+            // 字の 箱(横は 広く ・ 縦は 字の 高さ)の 中で 下から 立ちあがる
+            c.clip(to: Path(box.insetBy(dx: -box.width, dy: -box.height * 0.06)))
+            c.opacity = min(1, p * 2.2)
+            c.translateBy(x: 0, y: (1 - Self.ease(p)) * box.height * 0.92)
+            c.draw(slice)
         }
     }
 }

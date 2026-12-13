@@ -1,12 +1,13 @@
 import SwiftUI
 
 // S114:はじめての 設定の 段ごとの 物(OnboardingS114Roll.swift の 流れの 中に 置く)。
-// 名前 = レンズの アイコン + 大きな 名前(1字ずつ 落ちる)・ ID = 大きな @ID + 消印の はんこ ・ タグ = シールを はがして プリントに 貼る
-// 通知 = ロック画面の 見本(時計が 9:00 に まわり 通知が 落ちる)・ はじめる = # の シャッターを ながおし(ライムが 下から たまる)。
+// 名前 = 丸い アイコン + 大きな 名前(1字ずつ 浮かぶ)・ ID = 大きな @ID(とれたら「@」が ライムの チェックに)・ タグ = 自分の プリントに タグが 並ぶ
+// 友だち = 自分の 丸と 3つの 空いた 席 ・ 通知 = ロック画面の 見本(時計が 9:00 に まわり 通知が 落ちる)・ はじめる = # の シャッターを ながおし(ライムが 下から たまる)。
+// S116C:かたむき(名前の 字 ・ プリント ・ シール ・ はんこ)と 重い 影は なくした。写真は かたむけない。
 
 // MARK: - 名前:レンズの アイコン
 
-/// 名前の 段の アイコン(# の レンズの 丸)。写真が 入ると 白い 膜が うすく なって 現像される(不透明度 だけ)
+/// 名前の 段の アイコン(丸)。写真が 入ると 白い 膜が うすく なって 現像される(不透明度 だけ)。S116C:ライムの 輪と つやは 外した(ふちは 細い 線 1本)
 struct OBLensAvatarS114: View {
     var initial: String
     var colors: (Color, Color)
@@ -27,13 +28,10 @@ struct OBLensAvatarS114: View {
             }
             // 現像の 膜(写真が 入った 時に 1 → 0)
             Image(uiImage: OBFilmPanel.milkWindow).resizable().clipShape(Circle()).opacity(milk).allowsHitTesting(false)
-            // レンズの つや(動かない 1枚)
-            Circle().fill(RadialGradient(colors: [.white.opacity(0.28), .clear], center: UnitPoint(x: 0.3, y: 0.25), startRadius: 0, endRadius: size * 0.42))
-                .allowsHitTesting(false)
         }
         .frame(width: size, height: size)
-        .overlay(Circle().strokeBorder(LTColor.lime, lineWidth: max(2.5, size * 0.035)))
-        .overlay(Circle().strokeBorder(.black, lineWidth: 2).padding(max(2.5, size * 0.035)))
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
         .overlay(alignment: .bottomTrailing) { badge }
         .onChange(of: image.map(ObjectIdentifier.init)) { _, id in
             guard id != nil else { return }
@@ -54,14 +52,15 @@ struct OBLensAvatarS114: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .frame(width: d, height: d)
-        .overlay(Circle().strokeBorder(.black, lineWidth: 2.5))
+        .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 3))          // 丸から 切りはなす 地の 色の ふち
+        .offset(x: -d * 0.04, y: -d * 0.04)
         .accessibilityHidden(true)
     }
 }
 
 // MARK: - 名前:1字ずつ 落ちる 大きな 名前
 
-/// 打った 名前を 大きく(名前は 明朝 ・ 1字ずつ 上から 落ちて 止まる)。空の 時は 英語の 1語
+/// 打った 名前を 大きく(名前は 明朝 ・ 1字ずつ 下から 浮かんで 止まる ・ かたむけない)。空の 時は 英語の 1語
 struct OBKineticNameS114: View {
     var name: String
     var maxSize: CGFloat
@@ -86,7 +85,6 @@ struct OBKineticNameS114: View {
                 HStack(spacing: 0) {
                     ForEach(Array(chars.enumerated()), id: \.offset) { i, c in
                         Text(String(c)).font(LGFont.mincho(size)).foregroundStyle(.white)
-                            .rotationEffect(.degrees(reduceMotion ? 0 : (i % 2 == 0 ? -2 : 2.5)))
                             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .modifier(active: OBDropS114(p: 0), identity: OBDropS114(p: 1)), removal: .opacity))
                     }
                 }
@@ -94,24 +92,24 @@ struct OBKineticNameS114: View {
             }
         }
         .frame(width: width, height: maxSize * 1.2)
-        .animation(reduceMotion ? nil : .timingCurve(0.2, 1.5, 0.4, 1, duration: 0.38), value: chars.count)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.42, extraBounce: 0.12), value: chars.count)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: size)
         .accessibilityHidden(true)            // 読み上げは 入力欄
     }
 }
 
-/// 上から 落ちて 止まる(位置 ・ 大きさ ・ 角度 ・ 不透明度)
+/// 下から 浮かんで 止まる(位置 ・ 大きさ ・ 不透明度。かたむけない)
 struct OBDropS114: ViewModifier {
     var p: CGFloat
     func body(content: Content) -> some View {
-        content.offset(y: -42 * (1 - p)).scaleEffect(1 + 0.7 * (1 - p)).rotationEffect(.degrees(-14 * (1 - p))).opacity(Double(p))
+        content.offset(y: 20 * (1 - p)).scaleEffect(1 - 0.12 * (1 - p)).opacity(Double(p))
     }
 }
 
 // MARK: - ID:大きな @ID と 消印の はんこ
 
-/// 大きな @ID(打つ と その まま 大きく 出る)。とれた 時に「@」の 右に 消印の はんこが 押される(stamp が ふえた 時に 1回)。
-/// はんこは @ID の 字に かからない 行に 置く(重ねない)
+/// 大きな @ID(打つ と その まま 大きく 出る)。とれた 時に「@」が ライムの チェックに かわる(stamp が ふえた 時に 1回)。
+/// チェックは @ID の 字に かからない 行に 置く(重ねない)。S116C:ななめの 消印の はんこは やめた
 struct OBHandlePosterS114: View {
     var handle: String
     var stamp: Int
@@ -124,11 +122,11 @@ struct OBHandlePosterS114: View {
         VStack(spacing: 4 * k) {
             ZStack {
                 Text(verbatim: "@").font(Typo.title(76, italic: true)).foregroundStyle(LTColor.ink2).scaleEffect(k)
-                OBPostmarkS114(size: 100)
+                    .opacity(stamp > 0 ? 0 : 1).scaleEffect(stamp > 0 ? 0.6 : 1)
+                    .animation(.easeOut(duration: OBStampRulesS114.wait + OBStampRulesS114.slam), value: stamp > 0)
+                OBClaimSealS116(size: 72)
                     .modifier(OBStampInS114(trigger: stamp))
                     .scaleEffect(k)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, compact ? 30 : 6)
             }
             .frame(height: 100 * k)
             Text(verbatim: h).font(LTFont.fixed(54, weight: .black)).tracking(-0.03 * 54)
@@ -142,45 +140,36 @@ struct OBHandlePosterS114: View {
     }
 }
 
-/// 消印(はんこ)。日付の スタンプなので 色は スタンプの オレンジ。字は SF ・ まんなかの 9:00 は 大きな 数字(セリフ)
-struct OBPostmarkS114: View {
+/// @ID が とれた しるし:ライムの 丸に 黒い チェック(この 画面の ライムは これ だけ)
+struct OBClaimSealS116: View {
     var size: CGFloat
     var body: some View {
-        let ink = LTColor.stamp
         ZStack {
-            Circle().strokeBorder(ink, lineWidth: size * 0.035)
-            Circle().strokeBorder(ink, lineWidth: size * 0.018).padding(size * 0.09)
-            VStack(spacing: size * 0.01) {
-                Text(verbatim: "LATTAG").font(LTFont.fixed(size * 0.1, weight: .heavy)).tracking(size * 0.02)
-                Text(verbatim: "9:00").font(Typo.title(size * 0.3))
-                Text(OpeningStyle.shortDate(Date(), apostrophe: true)).font(LTFont.fixed(size * 0.085, weight: .heavy)).monospacedDigit()
-            }
-            .foregroundStyle(ink)
+            Circle().fill(LTColor.lime)
+            Image(systemName: "checkmark").font(LTFont.fixed(size * 0.44, weight: .heavy)).foregroundStyle(LTColor.limeInk)
         }
         .frame(width: size, height: size)
-        .rotationEffect(.degrees(-12))
-        .opacity(0.92)
+        .accessibilityHidden(true)
     }
 }
 
-/// はんこの 決まり:上から 大きく 来て 押す → 少し 沈んで もどる。押した 瞬間に land(呼ぶ 側)
+/// とれた しるしの 決まり:小さく 来て 少し 大きく なって もどる。来た 瞬間に land(呼ぶ 側)
 enum OBStampRulesS114 {
-    static let wait = 0.16, slam = 0.14, settle = 0.18
-    /// 押した 瞬間
+    static let wait = 0.12, slam = 0.2, settle = 0.2
+    /// しるしが 来た 瞬間
     static var impact: Double { wait + slam }
-    /// はんこを 見せてから つぎの 段へ
-    static let advanceAfter = 0.7
-    static let fromScale: CGFloat = 2.6
-    static let fromAngle = -26.0
+    /// しるしを 見せてから つぎの 段へ
+    static let advanceAfter = 0.72
+    static let fromScale: CGFloat = 0.35
+    static let peakScale: CGFloat = 1.1
 }
 
 struct OBStampKeyS114: Equatable {
     var scale: CGFloat = 1
-    var angle: Double = 0
     var alpha: Double = 0
 }
 
-/// trigger が 0 の 間は 見えない。ふえた 時に 1回 押す(視差効果を減らす では 不透明度 だけ)
+/// trigger が 0 の 間は 見えない。ふえた 時に 1回 出す(視差効果を減らす では 不透明度 だけ)
 struct OBStampInS114: ViewModifier {
     var trigger: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -188,20 +177,14 @@ struct OBStampInS114: ViewModifier {
     func body(content: Content) -> some View {
         content.keyframeAnimator(initialValue: OBStampKeyS114(alpha: trigger > 0 ? 1 : 0), trigger: trigger) { v, k in
             v.scaleEffect(reduceMotion ? 1 : k.scale)
-                .rotationEffect(.degrees(reduceMotion ? 0 : k.angle))
                 .opacity(k.alpha)
         } keyframes: { _ in
             let R = OBStampRulesS114.self
             KeyframeTrack(\.scale) {
                 LinearKeyframe(R.fromScale, duration: 0.001)
                 LinearKeyframe(R.fromScale, duration: R.wait)
-                CubicKeyframe(0.9, duration: R.slam)
+                CubicKeyframe(R.peakScale, duration: R.slam)
                 CubicKeyframe(1, duration: R.settle)
-            }
-            KeyframeTrack(\.angle) {
-                LinearKeyframe(R.fromAngle, duration: 0.001)
-                LinearKeyframe(R.fromAngle, duration: R.wait)
-                CubicKeyframe(0, duration: R.slam)
             }
             KeyframeTrack(\.alpha) {
                 LinearKeyframe(0, duration: 0.001)
@@ -212,9 +195,10 @@ struct OBStampInS114: ViewModifier {
     }
 }
 
-// MARK: - プリント(タグの 段 ・ 最後の 演出)
+// MARK: - プリント(タグの 段)
 
-/// 自分の プリント(写真 ・ 名前 ・ @ID ・ 貼った シール)。タグの 段では シールの 席(点線)を 見せる
+/// 自分の プリント(写真 ・ 名前 ・ @ID ・ えらんだ タグ)。タグの 段では タグの 席(点線)を 見せる。
+/// S116C:まっすぐ(写真は かたむけない)・ 影は うすく ・ タグは 写真の 左下に 縦に 並ぶ(シールの かたむきと 白い ふちは やめた)
 struct OBPrintS114: View {
     struct Model {
         var initial: String
@@ -225,33 +209,43 @@ struct OBPrintS114: View {
         var tags: [String]
     }
     var model: Model
-    /// シールの 席(点線)を 見せる
+    /// タグの 席(点線)を 見せる
     var slots = false
     /// 現像の 膜(1 = まっ白 ・ 0 = 現像ずみ)
     var milk: Double = 0
 
-    static let size = CGSize(width: 200, height: 248)
-    /// シールの 席(プリントの 中の 位置 ・ 角度)
-    static let seats: [(x: CGFloat, y: CGFloat, rot: Double)] = [(46, 30, -9), (160, 118, 8), (58, 176, 5)]
+    static let size = CGSize(width: 208, height: 256)
+    /// タグの 席の 数(= えらぶ 数)
+    static let slotCount = OnboardingTagRulesS59.needed
     static let stickerColors: [(bg: Color, fg: Color)] = [(PopColor.pink, LTColor.paperInk), (PopColor.sky, LTColor.paperInk), (PopColor.sun, LTColor.paperInk)]
 
     var body: some View {
         let W = Self.size.width, H = Self.size.height, pad: CGFloat = 12, photo = W - pad * 2
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(LTColor.chekiFrame)
-                .shadow(color: .black.opacity(0.85), radius: 26, y: 24)
-            ZStack {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
                 LinearGradient(colors: [model.colors.0, model.colors.1], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
                 if let p = model.photo {
                     Image(uiImage: p).resizable().scaledToFill().frame(width: photo, height: photo).id(ObjectIdentifier(p)).transition(.opacity)
                 } else {
-                    Text(model.initial).font(LTFont.fixed(84, weight: .black)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 7, y: 2)
+                    Text(model.initial).font(LTFont.fixed(84, weight: .black)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 Image(uiImage: OBFilmPanel.milkWindow).resizable().opacity(milk)
+                // えらんだ タグ(左下に 縦に 並ぶ)と 空いた 席
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(0..<Self.slotCount, id: \.self) { i in
+                        if i < model.tags.count {
+                            OBStickerS114(text: "#" + model.tags[i], bg: Self.stickerColors[i].bg, fg: Self.stickerColors[i].fg)
+                                .transition(.asymmetric(insertion: .modifier(active: OBSlapS114(p: 0), identity: OBSlapS114(p: 1)), removal: .scale(scale: 0.7).combined(with: .opacity)))
+                        } else if slots {
+                            OBStickerSlotS114().transition(.opacity)
+                        }
+                    }
+                }
+                .padding(10)
             }
             .frame(width: photo, height: photo)
-            .clipShape(RoundedRectangle(cornerRadius: 2))
-            .offset(x: pad, y: pad)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             // 下の 白い ふち:名前(明朝)と @ID
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 Text(model.name).font(LGFont.mincho(19)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.5)
@@ -260,60 +254,110 @@ struct OBPrintS114: View {
                     Text(verbatim: "@\(model.handle)").font(LTFont.fixed(10, weight: .heavy)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.6)
                 }
             }
-            .frame(width: photo, height: H - photo - pad - 8, alignment: .center)
-            .offset(x: pad, y: pad + photo + 2)
-            // シールの 席 と 貼った シール
-            ForEach(0..<3, id: \.self) { i in
-                let s = Self.seats[i]
-                Group {
-                    if i < model.tags.count {
-                        OBStickerS114(text: "#" + model.tags[i], bg: Self.stickerColors[i].bg, fg: Self.stickerColors[i].fg)
-                            .transition(.asymmetric(insertion: .modifier(active: OBSlapS114(p: 0), identity: OBSlapS114(p: 1)), removal: .scale(scale: 0.6).combined(with: .opacity)))
-                    } else if slots {
-                        OBStickerSlotS114().transition(.opacity)
-                    }
-                }
-                .rotationEffect(.degrees(s.rot))
-                .position(x: s.x, y: s.y)
-            }
+            .frame(width: photo).frame(maxHeight: .infinity)
         }
+        .padding([.top, .horizontal], pad)
         .frame(width: W, height: H)
-        .animation(.timingCurve(0.2, 1.35, 0.35, 1, duration: 0.44), value: model.tags)
+        .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+        .animation(.smooth(duration: 0.42, extraBounce: 0.16), value: model.tags)
         .animation(.easeOut(duration: 0.7), value: model.photo.map(ObjectIdentifier.init))
     }
 }
 
-/// シール(ダイカットの 白い ふち + 影)。色は ステッカーの 色だけ
+/// えらんだ タグ(ポップの 色の カプセル ・ 写真の 上でも 読める うすい 影)
 struct OBStickerS114: View {
     var text: String
     var bg: Color
     var fg: Color
-    var size: CGFloat = 15
+    var size: CGFloat = 13
 
     var body: some View {
-        Text(text).font(LTFont.fixed(size, weight: .black)).foregroundStyle(fg).lineLimit(1).fixedSize()
-            .padding(.horizontal, size * 0.8).frame(height: size * 2.3)
+        Text(text).font(LTFont.fixed(size, weight: .heavy)).foregroundStyle(fg).lineLimit(1).fixedSize()
+            .padding(.horizontal, size * 0.8).frame(height: size * 2.15)
             .background(bg, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
-            .shadow(color: .black.opacity(0.35), radius: 3, y: 2.5)
+            .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
     }
 }
 
-/// シールの 席(点線 ・ 何も 貼って いない)
+/// タグの 席(点線 ・ まだ 何も ない)
 struct OBStickerSlotS114: View {
     var body: some View {
-        Capsule().strokeBorder(LTColor.paperInk2.opacity(0.55), style: StrokeStyle(lineWidth: 1.6, dash: [4, 4]))
-            .frame(width: 78, height: 32)
-            .background(Color.white.opacity(0.35), in: Capsule())
+        Capsule().strokeBorder(Color.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.4, dash: [4, 4]))
+            .frame(width: 72, height: 28)
+            .background(Color.black.opacity(0.12), in: Capsule())
             .accessibilityHidden(true)
     }
 }
 
-/// はがした シールが プリントに 飛んで 貼られる(下から 大きく 来て 角度が もどる ・ 位置 ・ 大きさ ・ 角度 ・ 不透明度 だけ)
+/// えらんだ タグが 席に 入る(下から 少し 浮いて 大きさが もどる ・ 位置 ・ 大きさ ・ 不透明度 だけ ・ かたむけない)
 struct OBSlapS114: ViewModifier {
     var p: CGFloat
     func body(content: Content) -> some View {
-        content.offset(y: 300 * (1 - p)).scaleEffect(1 + 0.9 * (1 - p)).rotationEffect(.degrees(-24 * (1 - p))).opacity(Double(min(1, p * 3)))
+        content.offset(y: 14 * (1 - p)).scaleEffect(1 + 0.25 * (1 - p), anchor: .leading).opacity(Double(min(1, p * 2)))
+    }
+}
+
+// MARK: - 友だち:自分の 丸と 空いた 席
+
+/// 友だちの 段の 物:まんなかに 自分(写真 か 頭文字)・ まわりに 空いた 3つの 席(点線)が 順に 出て、細い 線で つながる。
+/// 出た 時に 1回 だけ(位置 ・ 大きさ ・ 不透明度 ・ 線の 長さ)。視差効果を減らす では 不透明度 だけ
+struct OBFriendSeatsS116: View {
+    var initial: String
+    var colors: (Color, Color)
+    var image: UIImage?
+    var k: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    /// 席の 位置(自分から の ずれ ・ 大きさ)
+    static let seats: [(x: CGFloat, y: CGFloat, d: CGFloat)] = [(-104, -58, 64), (100, -70, 72), (8, 112, 60)]
+
+    var body: some View {
+        let me: CGFloat = 112 * k
+        ZStack {
+            // つなぐ 線(自分 → 席)
+            ForEach(Self.seats.indices, id: \.self) { i in
+                let s = Self.seats[i]
+                Path { p in p.move(to: .zero); p.addLine(to: CGPoint(x: s.x * k, y: s.y * k)) }
+                    .trim(from: 0, to: shown || reduceMotion ? 1 : 0)
+                    .stroke(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 6]))
+                    .frame(width: 0, height: 0)                                   // 自分の まんなかから 引く(線は 箱の 外へ のびる)
+                    .opacity(shown ? 1 : 0)
+                    .animation(reduceMotion ? LTMotion.reduced : .easeOut(duration: 0.6).delay(0.25 + 0.12 * Double(i)), value: shown)
+            }
+            ForEach(Self.seats.indices, id: \.self) { i in
+                let s = Self.seats[i]
+                ZStack {
+                    Circle().fill(LTColor.surface2)
+                    Circle().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
+                    Image(systemName: "plus").font(LTFont.fixed(s.d * 0.3 * k, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                }
+                .frame(width: s.d * k, height: s.d * k)
+                .scaleEffect(shown || reduceMotion ? 1 : 0.4)
+                .opacity(shown ? 1 : 0)
+                .offset(x: s.x * k, y: s.y * k)
+                .animation(reduceMotion ? LTMotion.reduced : .smooth(duration: 0.55, extraBounce: 0.2).delay(0.45 + 0.12 * Double(i)), value: shown)
+            }
+            // 自分
+            ZStack {
+                Circle().fill(LinearGradient(colors: [colors.0, colors.1], startPoint: .topLeading, endPoint: .bottomTrailing))
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Text(initial).font(LTFont.fixed(me * 0.42, weight: .black)).foregroundStyle(.white)
+                }
+            }
+            .frame(width: me, height: me)
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(LTColor.bg, lineWidth: 4).padding(-4))
+            .scaleEffect(shown || reduceMotion ? 1 : 0.85)
+            .opacity(shown ? 1 : 0)
+            .animation(reduceMotion ? LTMotion.reduced : .smooth(duration: 0.6, extraBounce: 0.12), value: shown)
+        }
+        .frame(width: 300 * k, height: 280 * k)
+        .accessibilityHidden(true)
+        .onAppear { shown = true }
     }
 }
 
@@ -365,7 +409,7 @@ struct OBLockScreenS114: View {
         }
         .frame(width: W, height: H)
         .overlay(shape.strokeBorder(LTColor.hairline2, lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.8), radius: 30 * k, y: 20 * k)
+        .shadow(color: .black.opacity(0.5), radius: 20 * k, y: 10 * k)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LTCopy.s59OnbLockSample(body: NotifScheduleV170.morningBody))
         .onAppear(perform: play)

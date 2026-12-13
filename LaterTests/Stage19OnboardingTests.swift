@@ -116,7 +116,8 @@ private enum Stage19Source {
         #expect(!view.contains("onboardingSigninKicker"))
         #expect(!view.contains("OB.kicker"))
         #expect(!view.contains("\"あしたの9:00に、ひらく\""))
-        #expect(view.contains("昨日を共有する"))        // 見出しは 質問17②まで 変えない
+        // 見出しは 質問17②まで 変えない(S116C:大きな Lattag の 下の 1行 = OnboardingS114Roll の OBWordmarkHeroS116)
+        if let roll = Stage19Source.text("Onboarding/V64/OnboardingS114Roll.swift") { #expect(roll.contains("Text(\"昨日を共有するSNS\")")) }
     }
 }
 
@@ -178,12 +179,7 @@ private enum Stage19Source {
         #expect(OBFilmPanel.milkWindow.size == CGSize(width: 160, height: 160))
         // 2026-12-09:サインインの チェキの「現像の とちゅう」:焼いた 1枚 ・ 0 から うっすら 浮かび、濃く なりすぎない
         #expect(OBFilmPanel.latent.size == CGSize(width: 160, height: 160))
-        // S114:サインインの フィルムの 帯は 焼いた 板 だけ(色の 面 ・ 毎コマの ぼかし なし)
-        guard let src = Stage19Source.text("Onboarding/V64/OnboardingS114Roll.swift"),
-              let a = src.range(of: "struct OBStripHeroS114"), let b = src.range(of: "struct OBStripBaseS114", range: a.upperBound..<src.endIndex) else { return }
-        let strip = String(src[a.lowerBound..<b.lowerBound])
-        #expect(strip.contains("OBFilmPanel.panel(") && strip.contains("OBFilmPanel.milkWindow") && strip.contains("OBFilmPanel.latent"))
-        #expect(!strip.contains("LinearGradient(colors: [tint"))
-        #expect(!strip.contains(".blur("))          // 毎コマ ぼかさない
+        // S116C:サインインの フィルムの 帯は 消した(大きな Lattag)
+        if let src = Stage19Source.text("Onboarding/V64/OnboardingS114Roll.swift") { #expect(!src.contains("struct OBStripHeroS114")) }
     }
 }

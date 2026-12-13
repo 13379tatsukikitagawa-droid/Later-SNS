@@ -1,6 +1,7 @@
 import SwiftUI
 
-// S114:初回設定の あと、はじめての Home で 1回 だけ 流れる「Lattagについて」の 帯(空港の 案内板:字が 1枚ずつ めくれて 出る ・ ラ・タッ・グ の 振動)。
+// S114:初回設定の あと、はじめての Home で 1回 だけ 流れる「Lattagについて」の 帯(ラ・タッ・グ の 振動)。
+// S116C:案内板の 札(1字ずつ めくれる)は やめた。帯は 上の バー(ベル ・ ロゴ ・ アイコン)の 下に 出る ヒントの 形(ガラス ・ 題 + 1行 + 再生)。上の バーを かくさない。
 // 帯を 押すと カード(YouTube の サムネ ・ 1行 ・［動画を見る］)。動画は YouTube(アプリ / Safari)で ひらく(アプリの 中で 再生しない)。
 // ほかの お願い(@ID ・ 通知 ・ 招待の 貼りつけ ・ はじめての 説明 などの シート)が 出て いる 間 ・ この 起動で まだ 出す 物が ある 間は 出さない。
 // 出て いる 間は お願いの 順番を 止める(LaunchPromptQueueV170 の busy)。あとからは 設定 > 困ったときは の 上の「Lattagについて」から。
@@ -20,8 +21,8 @@ enum AboutLattagS114 {
     static let quietChecks = 2
     /// 帯を 出して おく 秒(押さなければ 上へ しまう)
     static let visibleSeconds = 7.0
-    /// 字が めくれる 間(1字ずつ)
-    static let flapStagger = 0.045
+    /// 帯を 出す 位置(上の バーの 下。上の バーの 高さ 56 + すきま)
+    static let topInset: CGFloat = 62
     /// お願いの 順番を 止める 理由の 名前
     static let busyReason = "aboutLattag"
 
@@ -62,8 +63,8 @@ struct AboutLattagHostS114: ViewModifier {
             .overlay(alignment: .top) {
                 if banner {
                     AboutLattagBannerS114(onOpen: openCard, onClose: hideBanner)
-                        .padding(.horizontal, 12).padding(.top, 4)
-                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                        .padding(.horizontal, 16).padding(.top, AboutLattagS114.topInset)
+                        .transition(reduceMotion ? .opacity : .offset(y: -18).combined(with: .scale(scale: 0.96, anchor: .top)).combined(with: .opacity))
                 }
             }
             .sheet(isPresented: $showsCard, onDismiss: { LaunchPromptQueueV170.shared.setBusy(AboutLattagS114.busyReason, false) }) {
@@ -94,7 +95,7 @@ struct AboutLattagHostS114: ViewModifier {
     @MainActor private func show() {
         AboutLattagS114.markShown()
         LaunchPromptQueueV170.shared.setBusy(AboutLattagS114.busyReason, true)
-        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .timingCurve(0.2, 1.15, 0.4, 1, duration: 0.55)) { banner = true }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .smooth(duration: 0.5, extraBounce: 0.1)) { banner = true }
         Haptics.play(.sig)                                                        // ラ・タッ・グ(Lattag の サイン)= 案内の チャイム
         AccessibilityNotification.Announcement(LTCopy.s114AboutTitle).post()
         DispatchQueue.main.asyncAfter(deadline: .now() + AboutLattagS114.visibleSeconds) { if banner { hideBanner() } }
@@ -118,8 +119,10 @@ extension View {
     func aboutLattagHostS114() -> some View { modifier(AboutLattagHostS114()) }
 }
 
-// MARK: - 帯(空港の 案内板)
+// MARK: - 帯(ヒントの 形)
 
+/// 上の バーの 下に 出る 1枚(アプリの 印 ・ 題 ・ 1行 ・ ライムの 再生)。押すと カード ・ 上へ はらうと しまう。
+/// ガラスは この 1枚(押せる 物)だけ。出た 時に 1回 だけ 再生の しるしが はずむ(くり返さない)
 struct AboutLattagBannerS114: View {
     var onOpen: () -> Void
     var onClose: () -> Void
@@ -129,49 +132,32 @@ struct AboutLattagBannerS114: View {
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: 12) {
-                LTAppMark(size: 42)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(LTCopy.s114AboutKicker).font(LTFont.fixed(11, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                    ViewThatFits(in: .horizontal) {
-                        flaps
-                        Text(LTCopy.s114AboutTitle).font(LTFont.fixed(16, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    }
+                LTAppMark(size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LTCopy.s114AboutTitle).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    Text(LTCopy.s114AboutLine).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "play.fill").font(LTFont.fixed(15, weight: .black)).foregroundStyle(LTColor.limeInk)
-                    .frame(width: 44, height: 44).background(LTColor.lime, in: Circle())
+                    .symbolEffect(.bounce, options: .nonRepeating, value: landed && !reduceMotion)
+                    .frame(width: 40, height: 40).background(LTColor.lime, in: Circle())
+                    .frame(width: 44, height: 44)
             }
-            .padding(.horizontal, 12).frame(minHeight: 70)
-            .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
-            .shadow(color: .black.opacity(0.55), radius: 18, y: 10)
+            .padding(.leading, 12).padding(.trailing, 10).frame(minHeight: 68)
+            .ltGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous), interactive: true)
+            // 通知の 帯と 同じ:うしろの 字が すけて 読みにくく ならない よう、ガラスの 下に 濃い 板(ふちの 光は ガラスの まま)
+            .background(LTColor.surface1.opacity(0.88), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
         }
         .buttonStyle(LTPressStyle(.card))
         .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { v in if v.translation.height < -16 { onClose() } })   // 上へ はらうと しまう
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LTCopy.s114AboutTitle).accessibilityHint(LTCopy.s114AboutWatch).accessibilityAddTraits(.isButton)
+        .accessibilityAction(.escape) { onClose() }
         .accessibilityIdentifier("aboutLattag.banner")
-        .onAppear { landed = true }
-    }
-
-    /// 1字ずつ めくれて 出る 札(上半分が 奥から 手前へ 倒れる ・ 1回 だけ)
-    private var flaps: some View {
-        let chars = Array(LTCopy.s114AboutTitle)
-        return HStack(spacing: 2) {
-            ForEach(Array(chars.enumerated()), id: \.offset) { i, c in
-                ZStack {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(LTColor.surface3)
-                    Text(String(c)).font(LTFont.fixed(14, weight: .black)).foregroundStyle(.white)
-                    Rectangle().fill(.black.opacity(0.55)).frame(height: 1)            // 札の まんなかの 切れ目
-                }
-                .frame(width: c == " " ? 6 : 17, height: 24)
-                .opacity(c == " " ? 0 : 1)
-                .rotation3DEffect(.degrees(landed || reduceMotion ? 0 : -90), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.6)
-                .opacity(landed || reduceMotion ? 1 : 0)
-                .animation(reduceMotion ? nil : .timingCurve(0.3, 1.4, 0.5, 1, duration: 0.32).delay(0.25 + Double(i) * AboutLattagS114.flapStagger), value: landed)
-            }
-        }
-        .fixedSize()
+        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { landed = true } }
     }
 }
 
@@ -183,8 +169,11 @@ struct AboutLattagCardS114: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                Text(verbatim: Brand.name).font(Typo.title(40)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            // 題:アプリの 印 + ロゴと 同じ 字の Lattag
+            HStack(alignment: .center, spacing: 10) {
+                LTAppMark(size: 34)
+                Text(verbatim: Brand.name).font(LTFont.fixed(30, weight: .black)).tracking(-0.065 * 30).foregroundStyle(LTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 LTCloseButton(action: onClose)
             }
@@ -192,13 +181,16 @@ struct AboutLattagCardS114: View {
             Button { watch() } label: { thumbnail }
                 .buttonStyle(LTPressStyle(.card, haptic: nil))
                 .accessibilityLabel(LTCopy.s114AboutWatch)
-                .padding(.top, 14)
-            Text(LTCopy.s114AboutLine).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2)
+                .padding(.top, 16)
+            // S116C:合言葉(サインインと 同じ 字の 線 ・ 最後の「.」は ライム)
+            OBFirstTakeS116(k: 0.62)
+                .padding(.top, 18)
+            Text(LTCopy.s114AboutLine).font(LTFont.ui(17, weight: .bold)).foregroundStyle(LTColor.ink2)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+                .padding(.top, 6)
             PrimaryButton(title: LTCopy.s114AboutWatch, systemImage: "play.fill", haptic: nil) { watch() }
                 .accessibilityIdentifier("aboutLattag.watch")
-                .padding(.top, 18)
+                .padding(.top, 20)
         }
         .padding(.horizontal, 20).padding(.bottom, 12)
         .accessibilityIdentifier("aboutLattag.card")
@@ -209,9 +201,9 @@ struct AboutLattagCardS114: View {
         AboutLattagS114.openVideo(openURL)
     }
 
-    /// YouTube の サムネ(16:9)。読めない 時(電波なし)は Lattag の 絵(黒 ・ 印 ・ フィルムの 帯)
+    /// YouTube の サムネ(16:9)。読めない 時(電波なし)は Lattag の 絵(黒 ・ 印 ・ 字)。再生は ガラスの 丸
     private var thumbnail: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(maxWidth: .infinity)
@@ -224,25 +216,24 @@ struct AboutLattagCardS114: View {
             .clipShape(shape)
             .overlay(shape.strokeBorder(LTColor.hairline2, lineWidth: 1))
             .overlay {
-                Image(systemName: "play.fill").font(LTFont.fixed(24, weight: .black)).foregroundStyle(LTColor.paperInk)
-                    .frame(width: 64, height: 64).background(Color.white, in: Circle())
-                    .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+                Image(systemName: "play.fill").font(LTFont.fixed(24, weight: .black)).foregroundStyle(LTColor.ink)
+                    .frame(width: 64, height: 64)
+                    .ltGlass(in: Circle())
             }
     }
 }
 
-/// サムネが 読めない 時の 絵(人の 顔 ・ 見本の 写真は 使わない)
+/// サムネが 読めない 時の 絵(人の 顔 ・ 見本の 写真は 使わない ・ かたむけない)
 struct AboutLattagFallbackS114: View {
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottomLeading) {
             LTColor.surface1
-            HStack(spacing: 6) {
-                ForEach(0..<6, id: \.self) { i in
-                    Image(uiImage: OBFilmPanel.panel(index: i, milk: i % 2 == 1)).resizable()
-                        .frame(width: 70, height: 52).clipShape(RoundedRectangle(cornerRadius: 3))
-                }
+            HStack(spacing: 8) {
+                LTAppMark(size: 28)
+                Text(verbatim: Brand.name).font(LTFont.fixed(22, weight: .black)).tracking(-0.065 * 22).foregroundStyle(LTColor.ink)
             }
-            .rotationEffect(.degrees(-7)).opacity(0.55)
+            .padding(16)
+            .opacity(0.6)
         }
         .accessibilityHidden(true)
     }

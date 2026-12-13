@@ -82,6 +82,10 @@ struct OBMorningV143: View {
                     VStack(spacing: 20) {
                         Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(width: 230).foregroundStyle(.white)
                             .opacity(min(1, (t - Self.hello) / 0.25)).accessibilityLabel("Lattag")
+                        // S116C:サインインの 合言葉で しめる(はじまりと 終わりを そろえる)
+                        OBFirstTakeS116(k: 0.7)
+                            .padding(.top, -6)
+                            .opacity(min(1, max(0, (t - Self.hello - 0.2) / 0.3)))
                         Text(OnboardingFinishRulesV170.line(now: start)).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 24)
                             .opacity(min(1, max(0, (t - Self.hello - 0.35) / 0.3)))

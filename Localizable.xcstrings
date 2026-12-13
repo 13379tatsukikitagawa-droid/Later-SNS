@@ -14681,6 +14681,23 @@
         }
       }
     },
+    "もう一度見る" : {
+      "comment" : "S116C: replay button on the last scene of the first-time Friends / Trip intro.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch again"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度見る"
+          }
+        }
+      }
+    },
     "もう一度送ってもらってください" : {
       "localizations" : {
         "en" : {

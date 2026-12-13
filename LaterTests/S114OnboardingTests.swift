@@ -44,7 +44,6 @@ struct S114OnboardingFlowTests {
         #expect(Array(R.order.dropFirst()) == OBProgressRulesS59.steps)                       // 進みバーの 6段と 同じ
         for (a, b) in zip(R.order.dropFirst(), R.order.dropFirst(2)) { #expect(b.back == a) }  // もどる 先も 同じ
         #expect(OBStep.name.back == nil)
-        #expect(R.frameNumber(.signin) == 0 && R.frameNumber(.go) == 6)
     }
 
     @Test("入力と 条件は 前と 同じ(名前 1〜20 ・ ID 英小文字 ・ 数字 ・ _ . の 3〜20 ・ タグ ちょうど 3つ)")
@@ -114,20 +113,14 @@ struct S114OnboardingFlowTests {
         #expect(S114Source.body(view, of: "go").contains("OBRollRulesS114.arriveGap"))
     }
 
-    @Test("フィルムの ふち:1コマ = 送り穴 8つ ・ 動いた あと 動かさずに もどしても つなぎ目が 出ない")
-    func railSeam() {
-        let R = OBRollRulesS114.self
-        #expect(R.frameAdvance == R.perfPitch * 8 && R.frameAdvance == 176)
-        #expect(R.railShift(dir: 1, reduceMotion: false) == -R.frameAdvance)
-        #expect(R.railShift(dir: -1, reduceMotion: false) == R.frameAdvance)
-        // 1コマ 分 ずらすと 送り穴は 同じ 位置(穴の 間の 整数倍)
-        let holes = R.railShift(dir: 1, reduceMotion: false) / R.perfPitch
-        #expect(holes == holes.rounded())
-        guard let view = S114Source.text(S114Source.view) else { return }
-        let wind = S114Source.body(view, of: "windRails")
-        #expect(wind.contains("t.disablesAnimations = true") && wind.contains("railShift = 0; railFrame +="))
-        #expect(!wind.contains("Haptics.play"))                                               // F-A-07:巻きあげは 鳴らさない
-        #expect(!S114Source.body(view, of: "go").contains("Haptics.play"))
+    @Test("S116C:左右の フィルムの ふちと ななめの 帯は 消した ・ 段の 入れかえは 鳴らさない")
+    func noFilmRails() {
+        guard let view = S114Source.text(S114Source.view), let roll = S114Source.text(S114Source.roll) else { return }
+        let viewCode = S114Source.code(view), rollCode = S114Source.code(roll)
+        for old in ["OBFilmRailS114", "windRails", "railShift", "railFrame", "OBStripHeroS114", "OBStripBaseS114"] {
+            #expect(!viewCode.contains(old) && !rollCode.contains(old), "\(old)")
+        }
+        #expect(!S114Source.body(view, of: "go").contains("Haptics.play"))                     // F-A-07:入れかえは 鳴らさない
     }
 
     @Test("視差効果を減らす:位置 ・ 大きさは 動かさず 不透明度 だけ ・ はんこ ・ 帯 ・ ロック画面 ・ 名前 も 止める")
@@ -139,17 +132,19 @@ struct S114OnboardingFlowTests {
         }
         #expect(R.animation(.shown, order: 2, reduceMotion: true) == LTMotion.reduced)       // 遅れも つけない
         #expect(R.settleTime(reduceMotion: true) <= 0.3)
-        #expect(R.railShift(dir: 1, reduceMotion: true) == 0)
         guard let scenes = S114Source.text(S114Source.scenes), let roll = S114Source.text(S114Source.roll) else { return }
         #expect(scenes.contains("v.scaleEffect(reduceMotion ? 1 : k.scale)"))
-        #expect(scenes.contains(".rotationEffect(.degrees(reduceMotion ? 0 : k.angle))"))
         #expect(scenes.contains("if reduceMotion { atNine = true; dropped = true; return }"))
         #expect(scenes.contains(".transition(reduceMotion ? .opacity :"))
         #expect(scenes.contains(".scaleEffect(holding && !reduceMotion ? 0.95 : 1)"))
-        #expect(roll.contains(".offset(x: inPlace || reduceMotion ? 0 : 520)"))
+        // S116C:大きな Lattag は 視差効果を減らす では 不透明度 だけ(字は 立ちあがらない ・ 印は 大きさが 変わらない)
+        #expect(roll.contains(".textRenderer(OBRiseTextS116(progress: reduceMotion ? 1 : rise))"))
+        #expect(roll.contains(".scaleEffect(markIn || reduceMotion ? 1 : 0.72)"))
+        #expect(roll.contains("withAnimation(LTMotion.reduced) { markIn = true; rise = 1; write = 1; inked = true; dot = true; lineIn = true }"))
+        #expect(roll.contains("OBFirstTakeS116(k: k, write: reduceMotion ? 1 : write"))           // 線は 書かない(塗った 字が 透明度で 出る)
     }
 
-    @Test("@ID の はんこ:押した 瞬間に land 1回 ・ 見せてから つぎへ ・ @ID の 字に 重ねない")
+    @Test("@ID の しるし:来た 瞬間に land 1回 ・ 見せてから つぎへ ・ @ID の 字に 重ねない(S116C:ななめの 消印 → ライムの チェック)")
     func idStamp() {
         let R = OBStampRulesS114.self
         #expect(R.impact > 0 && R.impact < R.advanceAfter && R.advanceAfter < 0.8)
@@ -159,9 +154,10 @@ struct S114OnboardingFlowTests {
         #expect(claim.contains("Haptics.play(.land)"))
         #expect(!claim.contains("Haptics.play(.click)"))
         #expect(view.contains("OBHandlePosterS114(handle: handle, stamp: stampGen"))
-        // はんこは「@」の 行(@ID の 字の 行とは 別)・ 大きさの 切りかえは scaleEffect(字の 大きさを 変えない)
+        // しるしは「@」の 行(@ID の 字の 行とは 別)・ 大きさの 切りかえは scaleEffect(字の 大きさを 変えない)
         let poster = S114Source.type(scenes, "struct OBHandlePosterS114")
-        #expect(poster.contains("OBPostmarkS114(size: 100)") && poster.contains(".frame(height: 100 * k)"))
+        #expect(poster.contains("OBClaimSealS116(size: 72)") && poster.contains(".frame(height: 100 * k)"))
+        #expect(!scenes.contains("OBPostmarkS114"))
         #expect(!poster.contains("compact ? 40") && !poster.contains("contentTransition"))
     }
 
@@ -176,12 +172,12 @@ struct S114OnboardingFlowTests {
         let viewCode = S114Source.code(view)
         for bad in [".blur(", "repeatForever", "PausableTimeline", "TimelineView", "Timer."] { #expect(!viewCode.contains(bad), "view: \(bad)") }
         // 前の 段の 物(壁 ・ チェキ ・ 光の 帯 ・ ダイヤル)は のこさない
-        for old in ["OBWall(", "OBCheki(", "OBShine", "OBLatentPrint", "OBDialGoV143(", "OBFinishView", "obReveal(", "OBFlowRulesS113"] {
+        for old in ["OBWall(", "OBCheki(", "OBShine", "OBLatentPrint", "OBDialGoV143(", "OBFinishView", "obReveal(", "OBFlowRulesS113", "OBStripHeroS114(", "ZeroEnvelopeLayerV172("] {
             #expect(!viewCode.contains(old), "\(old)")
         }
-        // 帯の すべりこみは 出た 時の 1回 だけ
-        let strip = S114Source.type(roll, "struct OBStripHeroS114")
-        #expect(strip.contains("guard !inPlace else { return }") && strip.contains("Haptics.play(.projector)"))
+        // S116C:大きな Lattag と First Take. の 入りは 出た 時の 1回 だけ(最後の「.」で soft 1回)
+        let hero = S114Source.type(roll, "struct OBWordmarkHeroS116")
+        #expect(hero.contains("guard !started else { return }") && hero.contains("Haptics.play(.soft)"))
     }
 
     @Test("Apple の 丸:中は 白い 面 + 黒い ロゴ の まま ・ 外の 輪は 出た 時に 1回 だけ ・ くり返さない")
@@ -195,12 +191,66 @@ struct S114OnboardingFlowTests {
         #expect(circle.contains("rippled || reduceMotion ? 0") && circle.contains("entered || reduceMotion ? 0 : -60"))
     }
 
-    @Test("シールは ポップの 3色 だけ ・ 3つの 席")
+    @Test("タグは ポップの 3色 だけ ・ 3つの 席")
     func stickers() {
-        #expect(OBPrintS114.seats.count == OnboardingTagRulesS59.needed)
+        #expect(OBPrintS114.slotCount == OnboardingTagRulesS59.needed)
         #expect(OBPrintS114.stickerColors.count == 3)
         guard let scenes = S114Source.text(S114Source.scenes) else { return }
         #expect(scenes.contains("(PopColor.pink, LTColor.paperInk), (PopColor.sky, LTColor.paperInk), (PopColor.sun, LTColor.paperInk)"))
+    }
+}
+
+// MARK: - S116C:サインインの 大きな Lattag ・ かたむけない
+
+@MainActor
+struct S116COnboardingTests {
+    @Test("サインイン:大きな Lattag(ロゴと 同じ 字 ・ 字間)+ 合言葉 First Take. + 小さな 昨日を共有するSNS ・ Apple の 丸 ・ メールは かくす ・ 規約は 前と 同じ")
+    func signinHero() {
+        let R = OBWordmarkHeroS116.Rules.self
+        #expect(R.wordSize >= 80)                                   // ヒーローの 大きさ(上の バーの ロゴ 30pt の 3倍)
+        #expect(R.tracking == -0.065)                               // TopBar の ロゴと 同じ 字間
+        #expect(R.riseDelay > R.markDelay && R.writeDelay > R.riseDelay && R.dotDelay > R.inkDelay && R.lineDelay > R.dotDelay)
+        // First Take.(英語の 合言葉):セリフ ・ 斜体は Take. の 1語 だけ ・ 最後の「.」は ライム
+        #expect(OBFirstTakeS116.keyword == "First Take.")
+        let g = OBFirstTakeS116.Glyphs.shared
+        #expect(g.bounds.width > g.bounds.height * 3 && g.bounds.height > 20)            // 字の 線が 作れて いる(横長の 1行)
+        #expect(!g.dot.isEmpty && g.dotAnchor.x > 0.9)                                    // 「.」は 右はし
+        guard let view = S114Source.text(S114Source.view), let roll = S114Source.text(S114Source.roll) else { return }
+        let hero = S114Source.type(roll, "struct OBWordmarkHeroS116")
+        #expect(hero.contains("Text(verbatim: Brand.name)") && hero.contains("LTFont.fixed(wordSize, weight: .black)"))
+        #expect(hero.contains("Text(\"昨日を共有するSNS\")") && hero.contains(".accessibilityLabel(\"昨日を共有するSNS\")"))
+        let take = S114Source.type(roll, "struct OBFirstTakeS116")
+        #expect(take.contains("base: .serif,") && take.contains("base: .serifItalic,"))
+        #expect(take.contains(".fill(LTColor.lime)") && take.contains(".accessibilityLabel(Text(verbatim: Self.keyword))"))
+        #expect(view.contains("OBWordmarkHeroS116(k: k, play: rollPhase == .shown)"))
+        for s in ["OBAppleCircle(busy: busy", "@AppStorage(\"hideEmailOnApple\") private var hideEmail = true", "legalLinksRow", "OBAppleCoordinator(hideEmail: hideEmail)"] {
+            #expect(view.contains(s), "\(s)")
+        }
+        // 上の 小さな Lattag は 出さない(大きな 字と 2つに しない)
+        if let a = view.range(of: "private var topBar"), let b = view.range(of: "// MARK: - 物", range: a.upperBound..<view.endIndex) {
+            #expect(!S114Source.code(String(view[a.upperBound..<b.lowerBound])).contains("Brand.name"))
+        }
+    }
+
+    @Test("字の 立ちあがり:1字ずつ 遅れて 0 → 1 ・ 最後の 字も 1 で 止まる")
+    func riseMath() {
+        let n = 6
+        #expect(OBRiseTextS116.local(0, index: 0, count: n, span: 0.5) == 0)
+        #expect(OBRiseTextS116.local(1, index: n - 1, count: n, span: 0.5) == 1)
+        #expect(OBRiseTextS116.local(0.3, index: 0, count: n, span: 0.5) > OBRiseTextS116.local(0.3, index: 3, count: n, span: 0.5))
+        #expect(OBRiseTextS116.ease(0) == 0 && OBRiseTextS116.ease(1) == 1)
+        #expect(OBRiseTextS116.ease(0.8) > 1 && OBRiseTextS116.ease(0.8) < 1.06)    // 少しだけ 行きすぎる(字の 箱の 上の あき 6% より 小さい)
+    }
+
+    @Test("かたむけない:名前の 字 ・ プリント(写真)・ タグ ・ しるし ・ 友だちの 物 に 角度を つけない")
+    func noTilt() {
+        guard let view = S114Source.text(S114Source.view), let scenes = S114Source.text(S114Source.scenes) else { return }
+        #expect(!S114Source.code(scenes).contains("rotationEffect"))
+        // 画面の 中で のこる 角度は Apple の 丸の 外の 目盛りの 輪(出た 時に 1回 まわる)だけ
+        let viewCode = S114Source.code(view)
+        #expect(viewCode.components(separatedBy: "rotationEffect").count == 2)
+        #expect(S114Source.type(view, "struct OBAppleCircle").contains("rotationEffect"))
+        #expect(view.contains("OBFriendSeatsS116(initial: initial, colors: colors, image: iconImage"))
     }
 }
 

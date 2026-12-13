@@ -3,6 +3,8 @@ import SwiftUI
 // v99 / P42:はじめて ひらいた 時の 説明(Friends ・ Trip)。ストーリーの 形 ・ 4場面 × 3.6秒 ・ 文字は 1行だけ。
 // 進み具合と 自動送りは 1つの TimelineView の 時間から 計算(場面ごとの タイマーは 作らない)。一時停止 = その 時計を 止める だけ。
 // 場面の 動きは `IntroScenesV99.swift`(時間 t の 関数)。
+// S116C:Apple の 機能紹介の 見た目に。はじめに 大きな 題が 1字ずつ 立ちあがって 左上へ ・ 進みは 白い 線 ・ 1行は SF の 太字 ・ ライムは 最後の ボタン だけ。
+// 英語の 小さな 札(SHOOT など)と タップの 合図の 点は 出さない(札は 読み上げ だけ)。
 
 enum IntroKind: String, CaseIterable, Identifiable {
     case friends, trip
@@ -21,15 +23,15 @@ enum IntroKind: String, CaseIterable, Identifiable {
     var scenes: [Scene] {
         switch self {
         case .friends: return [
-            .init(label: "SHOOT", line: String(localized: "友だちも、1日3枚"), haptics: [(0.55, .tick), (1.05, .tick), (1.55, .tick), (2.05, .tick), (2.3, .shutter)]),
-            .init(label: "SLEEP", line: String(localized: "夜は、ひみつ"), night: true, haptics: [(0.3, .soft), (1.35, .click), (1.5, .click), (1.65, .click)]),
-            .init(label: "OPEN", line: String(localized: "9:00に、みんなでひらく"), haptics: [(0.7, .success), (1.3, .pop), (1.5, .pop), (1.7, .pop), (2.4, .heart)]),
-            .init(label: "CONNECT", line: String(localized: "@IDでつながる"), haptics: [(0.2, .tick), (0.35, .tick), (0.5, .tick), (0.65, .tick), (0.8, .tick), (0.95, .tick), (1.15, .pop), (2.0, .click), (2.7, .success)]),
+            .init(label: "SHOOT", line: String(localized: "友だちも、1日3枚"), haptics: [(0.7, .click), (1.4, .click), (2.1, .click)]),
+            .init(label: "SLEEP", line: String(localized: "夜は、ひみつ"), night: true, haptics: [(0.3, .soft), (1.3, .tick), (1.5, .tick), (1.7, .tick)]),
+            .init(label: "OPEN", line: String(localized: "9:00に、みんなでひらく"), haptics: [(0.9, .success), (1.1, .pop), (1.3, .pop), (2.2, .heart)]),
+            .init(label: "CONNECT", line: String(localized: "@IDでつながる"), haptics: [(0.25, .tick), (0.4, .tick), (0.55, .tick), (0.7, .tick), (0.85, .tick), (1.0, .tick), (1.15, .pop), (2.0, .click), (2.6, .success)]),
         ]
         case .trip: return [
-            .init(label: "PRINT", line: String(localized: "旅のパスをつくる"), haptics: [(0, .projector), (0.22, .tick), (0.43, .tick), (0.65, .tick), (0.87, .tick), (1.08, .tick), (1.3, .tick), (2.15, .thud), (2.5, .success)]),
-            .init(label: "BOARD", line: String(localized: "リンクで、\(LTCopy.wordFriend)を招待する"), haptics: [(0.15, .pop), (1.0, .pop), (1.34, .pop), (1.68, .pop), (2.02, .pop), (2.36, .pop), (2.6, .success)]),
-            .init(label: "SHARE", line: String(localized: "1日23枚を、みんなで"), haptics: [(0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick), (2.9, .tick)]),
+            .init(label: "PRINT", line: String(localized: "旅のパスをつくる"), haptics: [(0.1, .soft), (1.0, .tick), (1.3, .tick), (1.6, .tick), (2.2, .success)]),
+            .init(label: "BOARD", line: String(localized: "リンクで、\(LTCopy.wordFriend)を招待する"), haptics: [(0.15, .pop), (1.52, .pop), (1.82, .pop), (2.12, .pop), (2.42, .pop), (2.72, .success)]),
+            .init(label: "SHARE", line: String(localized: "1日23枚を、みんなで"), haptics: [(0.5, .tick), (0.9, .tick), (1.3, .tick), (1.7, .tick), (2.1, .tick), (2.5, .tick)]),
             .init(label: "DEVELOP", line: String(localized: "あしたの9:00に、まとめてひらく"), haptics: [(0.2, .soft), (1.0, .land), (2.45, .thud), (2.6, .success)]),
         ]
         }
@@ -76,6 +78,8 @@ struct IntroStoryView: View {
     @State private var lastIdx = -1
     @State private var prevT = -1.0
     @State private var closing = false
+    /// 大きな 題の 幅(まんなか から 左上へ 動かす ため)
+    @State private var titleW: CGFloat = 240
 
     private func elapsed(_ now: Date) -> Double {
         min(total, accum + (runStart.map { now.timeIntervalSince($0) } ?? 0))
@@ -92,7 +96,7 @@ struct IntroStoryView: View {
                     .frame(width: geo.size.width, height: geo.size.height)
                     .onChange(of: ctx.date) { _, now in tick(elapsed(now)) }
             }
-            .background(Color(hex: "0B0B0C"))
+            .background(LTColor.sheet)
             .overlay { gestureLayer(width: geo.size.width) }
         }
         .ignoresSafeArea()
@@ -180,13 +184,13 @@ struct IntroStoryView: View {
         let t = reduceMotion ? Self.sceneDur : max(0, sceneT(e))
         let intro = e < Self.titleDur && !reduceMotion
         ZStack(alignment: .topLeading) {
-            Color(hex: "0B0B0C")
-            Ellipse().fill(RadialGradient(colors: [LattagPalette.lime.opacity(sc.night ? 0.035 : 0.14), .clear], center: .center, startRadius: 0, endRadius: 190))
-                .frame(width: 351, height: 388).position(x: 195, y: 340)
+            LTColor.sheet
             progress(e, i)
             topRow(i, shownName: !intro)
             IntroSceneView(kind: kind, index: i, t: t, reduce: reduceMotion)
-                .frame(width: 390, height: 440).clipped().offset(y: 122)
+                .frame(width: 390, height: 440)
+                .mask(Self.stageFade)                                   // 上下の ふちは やわらかく 消す(切り口を 見せない)
+                .offset(y: 128)
                 .opacity(intro ? 0 : 1)
             lineBlock(sc, t: t)
                 .opacity(intro ? 0 : 1)
@@ -197,56 +201,60 @@ struct IntroStoryView: View {
         .accessibilityLabel("\(kind.name)の説明。\(sc.label)。\(sc.line)")
     }
 
+    /// 進み(白い 線 4本 ・ いまの 線が 左から のびる)
     private func progress(_ e: Double, _ i: Int) -> some View {
-        let w = (390.0 - 40 - 15) / 4
-        return HStack(spacing: 5) {
+        let w = (390.0 - 40 - 18) / 4
+        return HStack(spacing: 6) {
             ForEach(0..<4, id: \.self) { n in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.18))
-                    Capsule().fill(LattagPalette.lime).frame(width: w * (n < i ? 1 : n == i ? max(0, min(1, sceneT(e) / Self.sceneDur)) : 0))
+                    Capsule().fill(.white.opacity(0.2))
+                    Capsule().fill(.white).frame(width: w * (n < i ? 1 : n == i ? max(0, min(1, sceneT(e) / Self.sceneDur)) : 0))
                 }.frame(width: w, height: 3)
             }
-        }.offset(x: 20, y: 54)
+        }.offset(x: 20, y: 56)
     }
 
+    /// 題(ロゴと 同じ SF Pro Black)+ スキップ(ガラスの カプセル)
     private func topRow(_ i: Int, shownName: Bool) -> some View {
         HStack(spacing: 10) {
-            ZStack { Circle().fill(LattagPalette.lime); HVIcon(kind: kind.icon, size: 16, color: .black) }.frame(width: 28, height: 28)
-            Text(kind.name).font(Typo.title(25, italic: true)).foregroundStyle(.white).opacity(shownName ? 1 : 0)
+            Text(verbatim: kind.name).font(LTFont.fixed(30, weight: .black)).tracking(-0.065 * 30).foregroundStyle(LTColor.ink)
+                .opacity(shownName ? 1 : 0)
             Spacer()
             Button { close(false) } label: {
-                Text(i == 3 ? "とじる" : "スキップ ⇥").font(Typo.ui(800, 12.5)).foregroundStyle(.white)
-                    .padding(.horizontal, 14).frame(height: 32).background(Capsule().fill(.white.opacity(0.1)))
+                Text(i == 3 ? "とじる" : "スキップ").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .padding(.horizontal, 16).frame(height: 36)
+                    .ltGlass(in: Capsule(), interactive: true)
                     .frame(minWidth: 44, minHeight: 44)
             }.buttonStyle(.ltPlain).accessibilityLabel(i == 3 ? "とじる" : "スキップ")
         }
-        .frame(width: 350).offset(x: 20, y: 70)
+        .frame(width: 350).offset(x: 20, y: 72)
     }
 
+    /// 場面の 絵の 上下の ふち(440pt の 箱の はし 7% で 0 → 1)
+    private static let stageFade = LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.07),
+                                                          .init(color: .black, location: 0.93), .init(color: .clear, location: 1)],
+                                                  startPoint: .top, endPoint: .bottom)
+
+    /// 1行(SF の 太字 ・ 場面の はじめに 下から 浮かぶ)。v99:文字は 場面ごとに 1行(長い 時は 字を 小さく)
     private func lineBlock(_ sc: IntroKind.Scene, t: Double) -> some View {
-        let p = reduceMotion ? 1 : IntroMath.ease(t, 0.15, 0.45)
-        return VStack(spacing: 10) {
-            Text(sc.label).font(Typo.label(10)).tracking(3).foregroundStyle(LattagPalette.lime)
-            Text(sc.line).font(Typo.ui(900, 27)).lineSpacing(27 * 0.28 - 4).multilineTextAlignment(.center).foregroundStyle(.white)
-                .lineLimit(2).minimumScaleFactor(0.7).frame(width: 340)
-        }
-        .frame(width: 390).offset(y: 580 + CGFloat(1 - p) * 16).opacity(p)
+        let p = reduceMotion ? 1 : IntroMath.ease(t, 0.15, 0.5)
+        return Text(sc.line).font(LTFont.fixed(28, weight: .heavy)).tracking(-0.4).multilineTextAlignment(.center).foregroundStyle(LTColor.ink)
+            .lineLimit(1).minimumScaleFactor(0.6).frame(width: 350)
+            .frame(width: 390).offset(y: 604 + CGFloat(1 - p) * 14).opacity(p)
     }
 
     private func bottom(_ e: Double, _ i: Int, _ t: Double) -> some View {
         Group {
-            if i < 3 {
-                tapHint(e).frame(width: 390).offset(y: 760)
-            } else {
-                VStack(spacing: 6) {
-                    Button { close(true) } label: {
-                        Text(actionTitle).font(Typo.ui(900, 16.5)).foregroundStyle(Color(hex: "111111"))
-                            .frame(maxWidth: .infinity).frame(height: 58).background(Capsule().fill(LattagPalette.lime))
-                    }.buttonStyle(HVPress(scale: 0.97))
+            if i == 3 {
+                VStack(spacing: 4) {
+                    PrimaryButton(title: actionTitle, size: .hero, haptic: nil) { close(true) }
                     Button { Haptics.play(.sel); jump(to: 0); accum = 0.0; runStart = paused ? nil : Date() } label: {
-                        Text("↺ もう一度").font(Typo.ui(700, 12.5)).foregroundStyle(.white.opacity(0.6)).frame(minHeight: 44)
+                        Label { Text("もう一度見る") } icon: { Image(systemName: "arrow.counterclockwise") }
+                            .font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(minHeight: 44)
                     }.buttonStyle(.ltPlain).opacity(t > 1.2 || reduceMotion ? 1 : 0)
-                }.frame(width: 350).offset(x: 20, y: 700)
+                }
+                .frame(width: 350).offset(x: 20, y: 708)
+                .opacity(reduceMotion ? 1 : IntroMath.ease(t, 0.4, 0.5))
             }
         }
     }
@@ -258,26 +266,20 @@ struct IntroStoryView: View {
         }
     }
 
-    /// タップの 合図(白い 点 12 + 広がる 輪 2つ)
-    private func tapHint(_ e: Double) -> some View {
-        ZStack {
-            ForEach(0..<2, id: \.self) { n in
-                let u = (e * 0.8 + Double(n) * 0.5).truncatingRemainder(dividingBy: 1)
-                Circle().stroke(.white.opacity(0.5 * (1 - u)), lineWidth: 1.5).frame(width: 12, height: 12).scaleEffect(reduceMotion ? 1 : 1 + 2.6 * u)
-            }
-            Circle().fill(.white.opacity(0.85)).frame(width: 12, height: 12)
-        }.frame(height: 44)
-    }
-
+    /// はじめの 0.9秒:大きな 題が 1字ずつ 立ちあがり(サインインの Lattag と 同じ 動き)、左上の 題の 位置へ 小さく なって 入る
     private func titleFly(_ e: Double) -> some View {
         let p = e / Self.titleDur
-        let fly = IntroMath.clamp((p - 0.55) / 0.45)
-        let ef = 1 - pow(1 - fly, 3)
-        let sc = 96.0 + (25.0 - 96.0) * ef
-        return Text(kind.name).font(Typo.title(96, italic: true)).foregroundStyle(LattagPalette.lime)
-            .scaleEffect(sc / 96).fixedSize()
-            .opacity(IntroMath.clamp(p / 0.25))
-            .position(x: 195 + (20 + 38 + 40 - 195) * ef, y: 400 + (84 - 400) * ef)
+        let rise = IntroMath.clamp(p / 0.6)
+        let fly = IntroMath.clamp((p - 0.62) / 0.38)
+        let ef = CGFloat(1 - pow(1 - fly, 3))
+        let big: CGFloat = 76, small: CGFloat = 30
+        return Text(verbatim: kind.name).font(LTFont.fixed(big, weight: .black)).tracking(-0.065 * big).foregroundStyle(LTColor.ink)
+            .textRenderer(OBRiseTextS116(progress: rise))
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleW = $0 }
+            .scaleEffect(1 + (small / big - 1) * ef, anchor: .leading)
+            // まんなか → 左上(題の 左はし 20pt ・ 題の 行の まんなか 94pt)
+            .position(x: 195 + (20 + titleW / 2 - 195) * ef, y: 400 + (94 - 400) * ef)
     }
 }
 

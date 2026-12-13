@@ -39,9 +39,6 @@ struct OnboardingV64View: View {
     /// S114:段の 中身の 出し入れ(物 → 入力 → ボタン)と 向き(進む = +1 下から ・ もどる = -1 上から)
     @State private var rollPhase: OBRollRulesS114.Phase = .shown
     @State private var rollDir: CGFloat = 1
-    /// S114:左右の フィルムの ふち(巻きあげの 位置 ・ ふちの コマの 番号)
-    @State private var railShift: CGFloat = 0
-    @State private var railFrame = 0
     /// S113:@ID が とれた 回数(大きな @ID に 消印を 押す)・ はんこの 間は つぎへを 受けない
     @State private var stampGen = 0
     @State private var stamping = false
@@ -159,7 +156,7 @@ struct OnboardingV64View: View {
         }
     }
 
-    // MARK: - 画面(S114:左右に フィルムの ふち ・ 中は 上から 1本の 縦の 列 = 上の 列 → 物 → 入力 → ボタン)
+    // MARK: - 画面(上から 1本の 縦の 列 = 上の 列 → 物 → 入力 → ボタン。S116C:左右の フィルムの ふちは 消した)
 
     private var stage: some View {
         ZStack {
@@ -167,12 +164,6 @@ struct OnboardingV64View: View {
             OB.bg.ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { focus = nil }
-            HStack(spacing: 0) {
-                OBFilmRailS114(shift: railShift, frame: railFrame, leading: true)
-                Spacer(minLength: 0)
-                OBFilmRailS114(shift: railShift, frame: railFrame, leading: false)
-            }
-            .ignoresSafeArea()
             // 前(下は キーボード / ホームバーの 上まで)。物の 大きさは 置かれた 箱から 決める(決めうちの 位置 ・ 画面の 高さは 読まない)
             GeometryReader { g in
                 VStack(spacing: 0) {
@@ -186,20 +177,16 @@ struct OnboardingV64View: View {
                     bottomButtons
                         .obRoll(rollPhase, dir: rollDir, order: 2)
                 }
-                .padding(.horizontal, OBFilmRailS114.width)
                 .animation(reduceMotion ? nil : .timingCurve(0.3, 1.1, 0.4, 1, duration: 0.38), value: editing)
             }
         }
     }
 
-    /// 上の 列:サインインは「Lattag」・ ほかは もどる + 進みバー(段階59:進みの 部品は OBProgressV134 の 1つ)
+    /// 上の 列:もどる + 進みバー(段階59:進みの 部品は OBProgressV134 の 1つ)。S116C:サインインは 空(Lattag は 下の 大きな 字)
     private var topBar: some View {
         ZStack {
             if let n = OBProgressRulesS59.filled(step) {
                 OBProgressV134(filled: n, onBack: step.back.map { b in { go(b, back: true) } }).transition(.opacity)
-            } else {
-                Text(Brand.name).font(LTFont.fixed(30, weight: .black)).tracking(-0.065 * 30).foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader).transition(.opacity)
             }
         }
         .frame(height: 52)
@@ -224,29 +211,15 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// サインイン:ななめの フィルムの 帯(まんなかが あしたの 9:00 の コマ)+ 見出し。低い 画面 ・ 大きな 文字では 見出し だけ
+    /// サインイン:S116C 大きな Lattag + 合言葉 First Take.(アプリの 印 + 字 + 書いて 塗る 合言葉 + 小さな 昨日を共有するSNS)。低い 画面 ・ 大きな 文字では 印を 出さない
     private func signinScene(_ box: CGSize) -> some View {
-        let k = min(1, max(0.62, box.height / 420))
+        let k = min(1, max(0.6, box.height / 400))
         return ViewThatFits(in: .vertical) {
-            VStack(spacing: 18 * k) {
-                OBStripHeroS114(k: k)
-                signinHeadline(size: 40 * k)
-            }
-            signinHeadline(size: 34 * k)
+            OBWordmarkHeroS116(k: k, play: rollPhase == .shown)
+            OBWordmarkHeroS116(k: k, showsMark: false, play: rollPhase == .shown)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// 見出し:「昨日を共有する」(明朝)+ 大きな「SNS」(セリフの 斜体 ・ この 画面の 1語)
-    private func signinHeadline(size: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            Text("昨日を共有する").font(LGFont.mincho(size)).foregroundColor(.white)
-            Text("SNS").font(Typo.title(size * 2.3, italic: true)).tracking(-0.02 * size * 2.3).foregroundColor(.white)
-                .frame(height: size * 2.05)
-        }
-        .lineLimit(1).minimumScaleFactor(0.6)
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .ignore).accessibilityLabel("昨日を共有するSNS").accessibilityAddTraits(.isHeader)
+        .offset(y: -8 * k)
     }
 
     /// 名前:レンズの アイコン(押すと 写真を えらぶ)+ 打った 名前が 大きく 1字ずつ 落ちる
@@ -265,7 +238,7 @@ struct OnboardingV64View: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// タグ:自分の プリント(押すと 写真を えらぶ)。えらんだ タグが シールに なって 飛んで 貼られる
+    /// タグ:自分の プリント(押すと 写真を えらぶ ・ まっすぐ)。えらんだ タグが 写真の 左下の 席に 入る
     private func tagScene(_ box: CGSize) -> some View {
         let natural = OBPrintS114.size
         let k = min(1, max(0.3, (box.height - 16) / natural.height))
@@ -273,7 +246,6 @@ struct OnboardingV64View: View {
             OBPrintS114(model: printModel, slots: true)
         }
         .buttonStyle(LTPressStyle(.card, haptic: nil))
-        .rotationEffect(.degrees(-3))
         .scaleEffect(k)
         .frame(width: natural.width * k, height: natural.height * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -281,14 +253,11 @@ struct OnboardingV64View: View {
         .accessibilityIdentifier("ob.print")
     }
 
-    /// 友だち:Home と 同じ 封筒(差出人 = 自分 ・ 消印 = きょう)。見る だけ
+    /// 友だち:自分の 丸と 空いた 3つの 席(S116C:0人 Home の 封筒から 切りはなした ・ 見る だけ)
     private func envelopeScene(_ box: CGSize) -> some View {
-        let k = min(0.92, max(0.45, min((box.width - 40) / ZeroFriendsLayoutV172.envW, (box.height - 24) / ZeroFriendsLayoutV172.envH)))
-        return ZeroEnvelopeLayerV172(inbox: false, name: name, k: k, postmark: ZeroFriendsStateV172.postmark(Date()))
-            .frame(width: ZeroFriendsLayoutV172.envW * k, height: ZeroFriendsLayoutV172.envH * k)
-            .rotationEffect(.degrees(-2.5))
+        let k = min(1, max(0.5, min(box.width / 320, (box.height - 12) / 290)))
+        return OBFriendSeatsS116(initial: initial, colors: colors, image: iconImage, k: k)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityHidden(true)
     }
 
     private func pickIcon() {
@@ -577,8 +546,8 @@ struct OnboardingV64View: View {
 
     // MARK: - 遷移
 
-    /// S114:フィルムを 1コマ 巻く。中身は 出る(上へ ・ 0.18秒)→ 入る(進む = 下から / もどる = 上から ・ 物 → 入力 → ボタン の 順に 0.07秒ずつ)。
-    /// 左右の ふちも 1コマ 動く(F-A-07:振動は 押した 時の 1つ だけ ・ 巻きあげは 鳴らさない)。
+    /// S114:段を 入れかえる。中身は 出る(上へ ・ 0.18秒)→ 入る(進む = 下から / もどる = 上から ・ 物 → 入力 → ボタン の 順に 0.07秒ずつ)。
+    /// F-A-07:振動は 押した 時の 1つ だけ(入れかえは 鳴らさない)。
     /// 視差効果を減らす では 不透明度 だけ(OBRollRulesS114)。進みの 保存は 前と 同じ(段が かわった 時に 1回)
     private func go(_ s: OBStep, back: Bool = false) {
         guard !transitioning, s != step else { AuthLog.say("go(\(s)) 無視:移動中=\(transitioning) 今の step=\(step)"); return }
@@ -587,7 +556,6 @@ struct OnboardingV64View: View {
         transitioning = true
         rollDir = back ? -1 : OBRollRulesS114.direction(from: step, to: s)
         rollPhase = .leaving                                                      // 中の 物が それぞれ 出て いく(obRoll)
-        windRails(dir: rollDir)
         DispatchQueue.main.asyncAfter(deadline: .now() + OBRollRulesS114.leaveDuration + 0.02) {
             step = s; savedStep = s.rawValue
             AuthLog.say("7/ step を \(s) に した")
@@ -600,18 +568,7 @@ struct OnboardingV64View: View {
         }
     }
 
-    /// 左右の ふちを 1コマ 動かし、動きおわったら 動かさずに 0 へ もどす(番号を 1つ 進めるので つなぎ目は 見えない)
-    private func windRails(dir: CGFloat) {
-        let shift = OBRollRulesS114.railShift(dir: dir, reduceMotion: reduceMotion)
-        guard shift != 0 else { return }
-        withAnimation(.timingCurve(0.55, 0, 0.2, 1, duration: OBRollRulesS114.windDuration)) { railShift = shift }
-        DispatchQueue.main.asyncAfter(deadline: .now() + OBRollRulesS114.windDuration + 0.02) {
-            var t = Transaction(); t.disablesAnimations = true
-            withTransaction(t) { railShift = 0; railFrame += dir > 0 ? 1 : -1 }
-        }
-    }
-
-    /// はじめて ひらいた:サインインの 中身が 下から 入る(帯は 右から すべりこむ ・ OBStripHeroS114)
+    /// はじめて ひらいた:サインインの 中身が 下から 入る(大きな Lattag は 入りが 見えて から 1字ずつ ・ OBWordmarkHeroS116)
     private func entrance() {
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) { rollDir = 1; rollPhase = .arriving }
@@ -674,7 +631,7 @@ struct OnboardingV64View: View {
             if raw == "intro" { entrance(); return }                      // はじめて ひらいた 時の 入り
             if raw == "finish" { beginFinish(); return }   // うしろに Home も 用意する(レンズの 穴から 見える)
             if let s = OBStep(rawValue: raw) {
-                step = s; railFrame = OBRollRulesS114.frameNumber(s); arrive(s)
+                step = s; arrive(s)
                 // S113:見本どり 用(-debugOnbGo tag = 2.5秒後に その段へ ・ -debugOnbStamp YES = 2.5秒後に @ID の はんこ)
                 if let g = UserDefaults.standard.string(forKey: "debugOnbGo").flatMap(OBStep.init(rawValue:)) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { go(g, back: OBRollRulesS114.direction(from: s, to: g) < 0) }
@@ -690,7 +647,7 @@ struct OnboardingV64View: View {
             }
         }
         #endif
-        if let resumed = resumeStep() { step = resumed; railFrame = OBRollRulesS114.frameNumber(resumed); arrive(resumed); if resumed == .signin { handleSignInChange() }; return }
+        if let resumed = resumeStep() { step = resumed; arrive(resumed); if resumed == .signin { handleSignInChange() }; return }
         entrance()
     }
 
