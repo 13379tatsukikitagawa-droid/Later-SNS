@@ -24,7 +24,8 @@ struct Stage58TripTests {
         #expect(TripPassRules.radius == LTRadius.pass)
         #expect(TripPassRules.label == "LATTAG TRIP")
         #expect(TripPassRules.labelSize >= 12)
-        #expect(TripPassRules.innerLine(.large) && !TripPassRules.innerLine(.small))
+        #expect(TripPassSize.allCases.allSatisfy { !TripPassRules.innerLine($0) }, "S117G:Wallet の パスと 同じ(内側の 点線の 枠は 出さない)")
+        #expect(TripPassRules.shadowOpacity <= 0.3, "S117G:影は やわらかく")
         #expect(TripPassRules.tilt < 0, "傾けるのは ゲートの 券 だけ(S116B:0件は 券を 出さない)")
     }
 

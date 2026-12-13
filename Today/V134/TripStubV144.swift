@@ -112,20 +112,6 @@ struct TripStubShape: Shape {
     }
 }
 
-struct FakeBarcodeV144: View {
-    private let pattern: [CGFloat] = [2, 2, 1, 3, 3, 2, 1, 3, 2, 1, 1, 2, 3, 2, 1, 3]
-    var body: some View {
-        Canvas { ctx, size in
-            var y: CGFloat = 0, i = 0
-            while y < size.height {
-                let h = pattern[i % pattern.count]
-                if i % 2 == 0 { ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: h)), with: .color(LTColor.paperInk)) }
-                y += h; i += 1
-            }
-        }
-    }
-}
-
 enum TripStubRulesV144 {
     /// 「11.26 → 11.28」(月日は 2けた)
     static func dates(start: Date?, end: Date?) -> String {
@@ -152,19 +138,20 @@ struct TripStubView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("LATTAG TRIP").font(.system(size: 9.5, weight: .heavy)).tracking(1.5).foregroundStyle(LTColor.paperLabel)
+                Text(verbatim: TripPassRules.label).font(LTFont.fixed(TripPassRules.labelSize, weight: .semibold)).tracking(TripPassRules.labelTracking).foregroundStyle(LTColor.paperLabel)   // S117G:券と 同じ ラベル(12 semibold)
                 Spacer()
                 switch style {
                 case .issued(let stamp):
-                    Text(stamp).font(LTFont.stamp(10)).foregroundStyle(LTColor.stamp).rotationEffect(.degrees(-7))
-                        .opacity(stampVisible ? 1 : 0).scaleEffect(stampVisible ? 1 : 1.6).accessibilityHidden(true)
+                    // S117G:斜めの オレンジの はんこを やめ、Wallet の 見出しの 値と 同じ 小さな 字(まっすぐ)
+                    Text(stamp).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperInk2)
+                        .opacity(stampVisible ? 1 : 0).accessibilityHidden(true)
                 case .sheet:
                     Text(shortCode).font(LTFont.stamp(13)).foregroundStyle(LTColor.paperInk)
                 }
             }.frame(height: 22)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(code3).font(LTFont.display(50))
-                Text(destination).font(LTFont.ui(16, weight: .heavy)).lineLimit(1)
+                Text(code3).font(TripPassRules.codeFont(.medium)).tracking(TripPassRules.codeTracking(.medium))
+                Text(destination).font(LTFont.ui(16, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(dates).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperInk2).lineLimit(1)
             }.padding(.top, 4)
@@ -174,17 +161,17 @@ struct TripStubView: View {
             switch style {
             case .issued:
                 Text(shortCode).font(LTFont.stamp(15)).tracking(1.8).padding(.top, 12)
-                Text("読みこむと、このTripに参加できる").font(LTFont.ui(11.5, weight: .bold)).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
+                Text("読みこむと、このTripに参加できる").font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
             case .sheet(let n):
-                Text("\(n)人が参加中").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(Color(hex6: 0x6E6A61)).padding(.top, 12)
+                Text("\(n)人が参加中").font(LTFont.ui(13, weight: .regular)).foregroundStyle(Color(hex6: 0x6E6A61)).padding(.top, 12)
             }
         }
         .foregroundStyle(LTColor.paperInk)
         .padding(EdgeInsets(top: 14, leading: 28, bottom: 20, trailing: 28))
         .frame(width: width)
         .background(LTColor.paper, in: TripStubShape())
-        .overlay(alignment: .trailing) { FakeBarcodeV144().frame(width: 12, height: 150).padding(.trailing, 11).opacity(0.85).accessibilityHidden(true) }
-        .shadow(color: .black.opacity(0.6), radius: 30, y: 20)
+        // S117G:作り物の バーコード(読めない 飾り)は やめた ・ 影は やわらかく
+        .shadow(color: .black.opacity(0.3), radius: 20, y: 8)
         .accessibilityElement(children: .contain).accessibilityLabel("「\(destination)」のTripの半券。コード\(shortCode)")
     }
 }
