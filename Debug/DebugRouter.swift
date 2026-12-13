@@ -130,7 +130,7 @@ enum DebugRouter {
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
         case "chats": showRaw(ChatListDebugS87.view())              // 段階87:チャットの 一覧(`-debugChatsEmpty YES` = 0人)
-        case "memories": showRaw(MemoriesDebugS87.view())           // 段階87:Memories(S104:最近の プリント ・ 小さな チェキの カレンダー)`-debugMemoriesScroll YES` = 今月まで 下げる
+        case "memories": showPresented(MemoriesDebugS87.view())         // 段階87:Memories(S104:最近の プリント ・ 小さな チェキの カレンダー)`-debugMemoriesScroll YES` = 今月まで 下げる
         case "memoriesday": showRaw(MemoriesDebugS87.viewer())      // S104:日の ビューア(見本の 3枚)`-debugMemoriesZoom YES` = 大きく した 所
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
@@ -196,8 +196,22 @@ enum DebugRouter {
         vc.didMove(toParent: window.rootViewController)
     }
 
+    /// S116A:中で fullScreenCover を ひらく 見本 用(窓に じかに 置くと、ひらいた 画面が 読み上げ / UI テストの 木に 出ない)。いちばん 上の 画面から ふつうに 出す
+    static func showPresented<V: View>(_ view: V) {
+        hide()
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow),
+              var top = window.rootViewController else { return }
+        while let p = top.presentedViewController { top = p }
+        let vc = DebugHostVC(rootView: view.modifier(LTTypeScaleSync()).dynamicTypeSize(...LTTypeScale.maxSize).environment(\.scenePhase, .active))
+        vc.modalPresentationStyle = .fullScreen
+        vc.overrideUserInterfaceStyle = .dark
+        top.present(vc, animated: false)
+        host = vc
+    }
+
     static func hide() {
         OpeningDebug.frozenT = nil
+        if let h = host, h.presentingViewController != nil, h.parent == nil { h.dismiss(animated: false); host = nil; return }   // S116A:showPresented の 分
         host?.willMove(toParent: nil)
         host?.view.removeFromSuperview()
         host?.removeFromParent()
@@ -968,13 +982,18 @@ enum MemoriesDebugS87 {
             guard !ps.isEmpty else { return nil }
             let img = ps[(daysAgo * 3 + i) % ps.count]
             let at = cal.date(byAdding: .minute, value: 8 * 60 + 47 + i * 197, to: day) ?? day
+            let places: [String?] = ["目黒区", nil, "鎌倉市"]
             return MemoryPrintS104(id: "dbg-\(daysAgo)-\(i)", day: day, dayKey: ExposureDayStore.dayKey(for: day, calendar: cal), captured: at,
                                    tags: tags[(daysAgo + i) % tags.count], caption: captions[(daysAgo + i) % captions.count],
+                                   place: places[(daysAgo + i) % places.count], music: (daysAgo + i) % 2 == 0 ? "Plastic Love — 竹内まりや" : nil,
                                    thumb: img, data: { img.jpegData(compressionQuality: 0.9) })
         }
     }
 
-    @MainActor static func view() -> some View {
+    /// S116A:見本の Memories から 押すと ビューアが ズームで ひらく(下へ はらうと もどる ・ UI テストで 見る)
+    @MainActor static func view() -> some View { MemoriesDebugHostS116() }
+
+    @MainActor static func grid(zoomNS: Namespace.ID?, onDay: @escaping (Date) -> Void = { _ in }, onPrint: @escaping (MemoryPrintS104) -> Void = { _ in }) -> MemoriesS87View {
         let cal = Calendar.current, now = Date()
         let pics = pics
         let info: (Date) -> ProfileDayInfoV143 = { d in
@@ -992,13 +1011,41 @@ enum MemoriesDebugS87 {
         let recent = [locked] + prints(daysAgo: 2, count: 3).reversed() + prints(daysAgo: 3, count: 2).reversed() + prints(daysAgo: 5, count: 2)
         return MemoriesS87View(dayInfo: info, months: months, recent: recent,
                                waited: .init(month: cal.component(.month, from: now), hours: 46, perDay: [3, 5, 0, 8, 6, 2, 9], todayIndex: cal.component(.day, from: now) - 1),
-                               onClose: {}, debugScrollTo: UserDefaults.standard.bool(forKey: "debugMemoriesScroll") ? "m0" : nil)
+                               onDay: onDay, onPrint: onPrint,
+                               onClose: {}, zoomNS: zoomNS, debugScrollTo: UserDefaults.standard.bool(forKey: "debugMemoriesScroll") ? "m0" : nil)
     }
 
+    /// S116A:日を またいで めくる(5日前 2枚 ・ 3日前 2枚 ・ 2日前 3枚)。2日前の 1枚目から。`-debugMemoriesZoom YES` = 大きく した 所 ・ `-debugMemoriesInfo YES` = 情報
     @MainActor static func viewer() -> some View {
-        let ps = prints(daysAgo: 2, count: 3)
-        return MemoriesDayViewerS104(title: ProfileCalendarRulesV143.dayTitle(ps.first?.day ?? Date()), prints: ps, startID: ps.first?.id,
-                                     startZoom: UserDefaults.standard.bool(forKey: "debugMemoriesZoom") ? 2.2 : 1, onClose: {})
+        let ps = prints(daysAgo: 5, count: 2) + prints(daysAgo: 3, count: 2) + prints(daysAgo: 2, count: 3)
+        let start = ps.first { $0.id == "dbg-2-0" }
+        return MemoriesDayViewerS104(title: ProfileCalendarRulesV143.dayTitle(start?.day ?? Date()), prints: ps, startID: start?.id,
+                                     startZoom: UserDefaults.standard.bool(forKey: "debugMemoriesZoom") ? 2.2 : 1,
+                                     startInfo: UserDefaults.standard.bool(forKey: "debugMemoriesInfo"), onClose: {})
+    }
+}
+
+/// S116A:見本の Memories(`-debugRoute memories`)。最近の 1枚 ・ 写真の 日を 押すと 本物と 同じ ズームで ビューア
+struct MemoriesDebugHostS116: View {
+    @Namespace private var ns
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var viewer: MemoriesViewerRequestS104?
+    @State private var source = ""
+
+    var body: some View {
+        let all = MemoriesDebugS87.prints(daysAgo: 5, count: 2) + MemoriesDebugS87.prints(daysAgo: 3, count: 2) + MemoriesDebugS87.prints(daysAgo: 2, count: 3)
+        MemoriesDebugS87.grid(zoomNS: ns, onDay: { open(all, day: $0, start: nil) }, onPrint: { open(all, day: $0.day, start: $0.id) })
+            .fullScreenCover(item: $viewer) { r in
+                let v = MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
+                                              onCurrent: { source = MemoriesPrintRulesS104.zoomID(printID: $0.id) }, onClose: { viewer = nil })
+                if reduceMotion { v } else { v.navigationTransition(.zoom(sourceID: source, in: ns)) }
+            }
+    }
+
+    private func open(_ all: [MemoryPrintS104], day: Date, start: String?) {
+        guard let id = MemoriesPrintRulesS104.startID(in: all, day: day, start: start) else { return }
+        source = MemoriesPrintRulesS104.zoomID(printID: id)
+        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: all, start: id)
     }
 }
 #endif

@@ -5,7 +5,8 @@ import SwiftData
 // どこからでも ひらける(プロフィール ・ お知らせ ・ Friends の 右上の ガラスの カプセル)。
 // 月は 上から 新しい 順に 並べる(月の 見出し + 7列の マス + 日の 数字)。
 // S104:写真は ぜんぶ ずっと のこる(1年のこす 1枚 ・ 7 Days ・ あと◯日 は なくした)。
-// 上に「最近」の プリントの 列 ・ 写真の ある 日の マスは 小さな チェキ ・ 日を 押すと 全画面の ビューア(MemoriesDayViewerS104)。
+// S116A:Apple の 写真の 形に。上は 大きな 題(SF Pro)・「最近」の 角丸の 写真の 列 ・ 月は 角丸の 写真の マス(傾けない ・ 白い ふちの 紙は やめた)。
+// 日 ・ 写真を 押すと 全画面の ビューア(MemoriesDayViewerS104)が その マスから ズームで ひらき、下へ はらうと マスへ もどる。
 // きょうの マスは 写真を 出さない ・ まだ ひらいて いない 日は 鍵(OwnReveal ・ 9:00 の 決まりは ProfileRevealRulesV170)。
 
 enum MemoriesRulesS87 {
@@ -37,12 +38,16 @@ enum MemoriesRulesS87 {
     }
 }
 
-/// 本物の データを つなぐ(端末 + iCloud の 写真 + 前の 版の 写し)。日 ・ プリントを 押すと ビューア
+/// 本物の データを つなぐ(端末 + iCloud の 写真 + 前の 版の 写し)。日 ・ 写真を 押すと ビューア(日を またいで めくれる)
 struct MemoriesS87Host: View {
     var onClose: (() -> Void)? = nil
     @Query private var profiles: [UserProfile]
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var zoomNS
     @State private var viewer: MemoriesViewerRequestS104?
+    @State private var zoomSource = ""
+    @State private var openedFromRecent = false
     @State private var legacyToken = 0          // 前の 版の 写しを 消した 時に 組みなおす
 
     var body: some View {
@@ -54,27 +59,36 @@ struct MemoriesS87Host: View {
         let dates = photos.map(\.captureDate)
         let legacy = MEPickStore.picks.keys.compactMap { LampRules.date(fromDayKey: $0) }
         let w = HomeV134Rules.waitedTotals(captures: dates, month: now)
+        let recent = MemoriesPrintRulesS104.recent(photos: photos, now: now)
         MemoriesS87View(dayInfo: { MemoriesRulesS87.dayInfo($0, days: days, now: now) },
                         months: MemoriesRulesS87.months(first: (dates + legacy).min(), now: now),
-                        recent: MemoriesPrintRulesS104.recent(photos: photos, now: now),
+                        recent: recent,
                         waited: .init(month: cal.component(.month, from: now), hours: w.hours, perDay: w.perDay, todayIndex: cal.component(.day, from: now) - 1),
-                        onDay: { open(day: $0, start: nil, photos: photos) },
-                        onPrint: { open(day: $0.day, start: $0.id, photos: photos) },
-                        onClose: onClose)
+                        onDay: { open(day: $0, start: nil, photos: photos, fromRecent: false) },
+                        onPrint: { open(day: $0.day, start: $0.id, photos: photos, fromRecent: true) },
+                        onClose: onClose, zoomNS: zoomNS)
             .fullScreenCover(item: $viewer) { r in
-                MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
-                                      onDelete: { item in
-                                          MemoriesDeleteS104.delete(item, photos: UserProfile.current(from: profiles)?.photos ?? [], context: context)
-                                          legacyToken += 1
-                                      },
-                                      onClose: { viewer = nil })
+                let v = MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
+                                              onDelete: { item in
+                                                  MemoriesDeleteS104.delete(item, photos: UserProfile.current(from: profiles)?.photos ?? [], context: context)
+                                                  legacyToken += 1
+                                              },
+                                              onCurrent: { p in
+                                                  // ズームで もどる 先:最近の 列から ひらいて、その 列に ある 1枚なら その 1枚 ・ ほかは カレンダーの 日の マス
+                                                  zoomSource = openedFromRecent && recent.contains(where: { $0.id == p.id })
+                                                      ? MemoriesPrintRulesS104.zoomID(printID: p.id) : MemoriesPrintRulesS104.zoomID(dayKey: p.dayKey)
+                                              },
+                                              onClose: { viewer = nil })
+                if reduceMotion { v } else { v.navigationTransition(.zoom(sourceID: zoomSource, in: zoomNS)) }
             }
     }
 
-    private func open(day: Date, start: String?, photos: [LaterPhoto]) {
-        let prints = MemoriesPrintRulesS104.prints(photos: photos, on: day)
-        guard !prints.isEmpty else { return }
-        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: prints, start: start)
+    private func open(day: Date, start: String?, photos: [LaterPhoto], fromRecent: Bool) {
+        let all = MemoriesPrintRulesS104.all(photos: photos)
+        guard let first = MemoriesPrintRulesS104.startID(in: all, day: day, start: start), let p = all.first(where: { $0.id == first }) else { return }
+        openedFromRecent = fromRecent
+        zoomSource = fromRecent ? MemoriesPrintRulesS104.zoomID(printID: p.id) : MemoriesPrintRulesS104.zoomID(dayKey: p.dayKey)
+        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: all, start: first)
     }
 }
 
@@ -84,13 +98,15 @@ struct MemoriesS87View: View {
     var dayInfo: (Date) -> ProfileDayInfoV143
     /// 並べる 月(新しい 順)
     var months: [Date]
-    /// 最近の プリント(鍵の 今日 ・ きのう → ひらいた 写真 新しい 順)
+    /// 最近の 写真(鍵の 今日 ・ きのう → ひらいた 写真 新しい 順)
     var recent: [MemoryPrintS104] = []
     var waited: Waited? = nil
     var onDay: (Date) -> Void = { _ in }
     var onPrint: (MemoryPrintS104) -> Void = { _ in }
     /// nil = とじる を 出さない(下に 引いて とじる だけ)
     var onClose: (() -> Void)? = nil
+    /// S116A:ビューアが ズームで もどる 元(マス ・ 最近の 1枚)
+    var zoomNS: Namespace.ID? = nil
     /// DEBUG の 見本:はじめに この 所まで 下げる("m0" = 今月)
     var debugScrollTo: String? = nil
 
@@ -101,14 +117,21 @@ struct MemoriesS87View: View {
     private var cal: Calendar { .current }
     private let weekdays = [String(localized: "日"), String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土")]
 
+    /// S116A:マスの 角丸 ・ すきま(8pt の 格子)
+    static let cellRadius: CGFloat = 8
+    static let cellSpacing: CGFloat = 4
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     header
-                    if !recent.isEmpty { recentStrip.padding(.top, 20) }
+                    if !recent.isEmpty {
+                        sectionTitle(LTCopy.s116aMemoriesRecent).padding(.top, 28)
+                        recentStrip.padding(.top, 12)
+                    }
                     ForEach(Array(months.enumerated()), id: \.element) { i, m in
-                        month(m).padding(.horizontal, 12).padding(.top, i == 0 ? (recent.isEmpty ? 22 : 12) : 34).id("m\(i)")
+                        month(m).padding(.horizontal, 16).padding(.top, i == 0 ? 28 : 40).id("m\(i)")
                         if i == 0, let waited {
                             let week = WaitWeekRulesV144.days(perDay: waited.perDay, todayIndex: waited.todayIndex, now: Date())
                             WaitWeekCardV144(monthLabel: String(localized: "\(ProfileV143View.monthWord(waited.month))に待った"), totalHours: waited.hours, days: week, shown: shown)
@@ -123,48 +146,57 @@ struct MemoriesS87View: View {
         }
         .background(LTColor.sheet.ignoresSafeArea())
         .overlay(alignment: .top) {                                          // F-E-05 の「1枚撮るとひらく」など
-            if let line { Text(line).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
+            if let line { Text(line).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(LTMotion.motion(.easeOut(duration: 0.5), reduceMotion: reduceMotion)) { shown = true } }
     }
 
-    // MARK: 上(タイトル + 1行)
+    // MARK: 上(大きな 題 + 1行)
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 8) {
-                DisplayTitle(text: "Memories", size: 44).lineLimit(1).minimumScaleFactor(0.6)
-                Text("自分だけ").font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                DisplayTitle(text: "Memories")                                  // S116A:Apple の Large Title(34 太字)
                 Spacer(minLength: 8)
-                if let onClose { LTCloseButton(size: InboxRulesS82.topButton) { onClose() }.accessibilityIdentifier("memories.close") }
+                if let onClose { LTCloseButton { onClose() }.accessibilityIdentifier("memories.close") }
             }
-            Text(LTCopy.s104MemoriesForever).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+            HStack(spacing: 5) {
+                Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold))
+                Text(LTCopy.s104MemoriesForever).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+            .accessibilityElement(children: .combine)
         }
-        .padding(.leading, 20).padding(.trailing, LTSpacing.gutter - 4).padding(.top, 20)
+        .padding(.leading, 20).padding(.trailing, 12).padding(.top, 20)
     }
 
-    // MARK: 最近(小さな プリントの 列)
+    private func sectionTitle(_ t: String) -> some View {
+        Text(t).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: 最近(角丸の 写真の 列 ・ 傾けない)
 
     private var recentStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 14) {
+            LazyHStack(alignment: .top, spacing: 10) {
                 ForEach(Array(recent.enumerated()), id: \.element.id) { i, p in
                     Button {
                         if let note = p.lockedNote { LTHaptics.play(.notYet); flash(note) }
                         else { LTHaptics.play(.select); onPrint(p) }
                     } label: {
-                        MiniPrintS104(item: p).rotationEffect(.degrees(MemoriesPrintRulesS104.tilt(p.id) * 1.2))
+                        MiniPrintS104(item: p)
+                            .memoriesZoomSource(MemoriesPrintRulesS104.zoomID(printID: p.id), in: p.lockedNote == nil ? zoomNS : nil, radius: MiniPrintS104.radius)
                     }
-                    .buttonStyle(PressShrinkStyle(haptic: nil))
+                    .buttonStyle(LTPressStyle(.card, haptic: nil))
                     .opacity(shown ? 1 : 0)
-                    .offset(y: shown || reduceMotion ? 0 : -14)
-                    .animation(reduceMotion ? LTMotion.reduced : LTMotion.card.delay(0.04 * Double(min(i, 6))), value: shown)
+                    .offset(y: shown || reduceMotion ? 0 : 8)
+                    .animation(reduceMotion ? LTMotion.reduced : LTMotion.card.delay(0.03 * Double(min(i, 6))), value: shown)
                     .accessibilityLabel(p.lockedNote.map { (Calendar.current.isDateInToday(p.day) ? LTCopy.s104MemoriesToday : LTCopy.s104MemoriesYesterday) + "。" + $0 }
-                                        ?? MemoriesPrintRulesS104.shortDate(p.captured) + " " + LTCopy.s104ViewerPhotoA11y(time: HomeV134Rules.clock(p.captured)))
+                                        ?? MemoriesPrintRulesS104.dayLabel(p.captured) + " " + LTCopy.s104ViewerPhotoA11y(time: HomeV134Rules.clock(p.captured)))
                 }
             }
-            .padding(.horizontal, 20).padding(.vertical, 14)
+            .padding(.horizontal, 20)
         }
         .accessibilityIdentifier("memories.recent")
     }
@@ -174,16 +206,12 @@ struct MemoriesS87View: View {
     private func month(_ m: Date) -> some View {
         let cells = ProfileCalendarRulesV143.cells(of: m, cal: cal)
         let today = cal.startOfDay(for: Date())
-        return VStack(spacing: 8) {
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
-                Text(ProfileCalendarRulesV143.title(m)).font(LTFont.display(30)).foregroundStyle(LTColor.ink).lineLimit(1)
-                Text(String(cal.component(.year, from: m))).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
-                Spacer()
-            }
-            .padding(.leading, 8).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 6) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }
-                .padding(.top, 6).accessibilityHidden(true)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(Self.monthTitle(m)).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(1)
+                .padding(.leading, 4).accessibilityAddTraits(.isHeader)
+            HStack(spacing: Self.cellSpacing) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }
+                .accessibilityHidden(true)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.cellSpacing), count: 7), spacing: Self.cellSpacing) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, d in
                     if let d { cell(d, today: today) } else { Color.clear.aspectRatio(Self.cellAspect, contentMode: .fit) }
                 }
@@ -191,47 +219,60 @@ struct MemoriesS87View: View {
         }
     }
 
-    /// マスの 形(小さな チェキ:写真 3:4 + 下の 余白)
-    static let cellAspect: CGFloat = 0.66
+    /// S116A:月の 見出し(「2026年12月」・ 英語 "December 2026")
+    static func monthTitle(_ m: Date) -> String {
+        let f = DateFormatter(); f.locale = LTLang.locale
+        f.dateFormat = DateFormatter.dateFormat(fromTemplate: "yMMMM", options: 0, locale: LTLang.locale) ?? "y/M"
+        return f.string(from: m)
+    }
+
+    /// マスの 形(写真 3:4)
+    static let cellAspect: CGFloat = 0.75
 
     @ViewBuilder private func cell(_ d: Date, today: Date) -> some View {
         let info = dayInfo(d)
         let n = cal.component(.day, from: d)
+        let key = ExposureDayStore.dayKey(for: d, calendar: cal)
+        let shape = RoundedRectangle(cornerRadius: Self.cellRadius, style: .continuous)
         Button {
             if info.kind == .photo { LTHaptics.play(.select); onDay(d) }
             else if info.kind == .locked { LTHaptics.play(.notYet); flash(info.lockedLine) }      // F-E-05
         } label: {
-            Color.clear.aspectRatio(Self.cellAspect, contentMode: .fit).frame(maxWidth: .infinity).overlay {
-                switch info.kind {
-                case .photo, .locked: tinyPrint(info, n: n, key: ExposureDayStore.dayKey(for: d, calendar: cal))
-                case .today:
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(LTColor.ink2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                        .overlay { Text("\(n)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink) }
-                case .empty, .future:
-                    Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).opacity(info.kind == .future ? 0.6 : 1)
+            ZStack(alignment: .bottomLeading) {
+                Group {
+                    switch info.kind {
+                    case .photo: if let c = info.cover { Image(uiImage: c).resizable().scaledToFill() } else { LTColor.surface3 }
+                    case .locked: LockedDayFaceV170()
+                    case .today, .empty: LTColor.surface1
+                    case .future: Color.clear
+                    }
+                }
+                .frame(maxWidth: .infinity).aspectRatio(Self.cellAspect, contentMode: .fit).clipped()
+                Text("\(n)").font(LTFont.ui(12, weight: .semibold)).monospacedDigit()
+                    .foregroundStyle(numberColor(info.kind))
+                    .shadow(color: info.kind == .photo ? .black.opacity(0.5) : .clear, radius: 2, y: 1)
+                    .padding(.leading, 5).padding(.bottom, 4)
+                if info.kind == .photo, info.isVideo {
+                    VideoBadge(durationMs: info.videoMs, compact: true).scaleEffect(0.8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(2)   // 段階40
                 }
             }
-            .contentShape(Rectangle())
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(info.kind == .today ? LTColor.ink : .clear, lineWidth: 1.5))
+            .memoriesZoomSource(MemoriesPrintRulesS104.zoomID(dayKey: key), in: info.kind == .photo ? zoomNS : nil, radius: Self.cellRadius)
+            .contentShape(shape)
         }
-        .buttonStyle(PressShrinkStyle(haptic: nil))
+        .buttonStyle(LTPressStyle(.card, haptic: nil))
         .disabled(info.kind == .empty || info.kind == .future || info.kind == .today)
         .accessibilityLabel(String(localized: "\(cal.component(.month, from: d))月\(n)日") + (info.kind == .photo ? String(localized: "。写真\(info.count)枚") : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }
 
-    /// 写真の ある 日(と 鍵の 日)は 小さな チェキ:白い ふち ・ 下の 余白に 日の 数字 ・ 少し 傾く
-    private func tinyPrint(_ info: ProfileDayInfoV143, n: Int, key: String) -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
-                else { LockedDayFaceV170() }
-                if info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).scaleEffect(0.8).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(1) }   // 段階40
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
-            Text("\(n)").font(LTFont.ui(10, weight: .heavy)).foregroundStyle(LTColor.paperInk2).frame(height: 15)   // 飾りの字(日は マスの 読み上げで 言う)
+    private func numberColor(_ k: ProfileDayInfoV143.Kind) -> Color {
+        switch k {
+        case .photo, .today: return .white
+        case .locked: return LTColor.paperInk2
+        case .empty: return LTColor.ink2
+        case .future: return LTColor.ink3
         }
-        .padding(.horizontal, 3).padding(.top, 3)
-        .background(RoundedRectangle(cornerRadius: 3, style: .continuous).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.4), radius: 3, y: 2))
-        .rotationEffect(.degrees(MemoriesPrintRulesS104.tilt(key) * 0.7))
     }
 
     private func flash(_ t: String) {

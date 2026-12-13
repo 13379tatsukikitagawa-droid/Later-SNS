@@ -45,6 +45,9 @@ struct ProfileV82Host: View {
     @State private var showsScan = false
     @State private var shareItems: [Any]?
     @State private var viewer: MemoriesViewerRequestS104?          // S104:日を 押すと Memories と 同じ ビューア
+    @Namespace private var memZoom                                  // S116A:ビューアは 日の マスから ズームで ひらき、下へ はらうと もどる
+    @State private var memZoomSource = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsHandle = false
     @State private var showsRecap = false          // v152 Phase 4
     @State private var coverDevelop = 0            // v161:カバーを かえて 保存 → +1(現像)
@@ -58,7 +61,7 @@ struct ProfileV82Host: View {
     var body: some View {
         // 段階65:日の マスごとに 全部の 写真を 見て いたので、日ごとの 写真を 先に 1回 まとめる
         let days = ProfileDayIndexS65(photos: me?.photos ?? [])
-        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay($0) }, onFriends: { openFriends() }, onOpenFriends: { openFriends() }, friendsDot: friendsDot, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
+        ProfileV143View(data: data, dayInfo: { dayInfo($0, days: days) }, onBack: onBack, onSettings: { showsSettings = true }, onEdit: { editing = true }, onShare: share,  onQR: { showsQR = true }, onChooseID: { showsHandle = true }, onCopyID: { UIPasteboard.general.string = me?.username; LTHaptics.play(.success); toasts.show(String(localized: "IDをコピーしました"), kind: .success) }, onDay: { openDay($0) }, memoriesZoomNS: memZoom, onFriends: { openFriends() }, onOpenFriends: { openFriends() }, friendsDot: friendsDot, onDevelop: { onBack(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { NotificationCenter.default.post(name: .openDevelopingV148, object: nil) } }, onScan: { showsScan = true }, onPhoto: { LTHaptics.play(.sheet); showsIcon = true }, onRecap: { showsRecap = true }, coverDevelopToken: coverDevelop)
             .ltToastHost(.aboveBars(LTToastRules.homeBottom), center: toasts)
             .task { await refreshFriendsDot() }
             .fullScreenCover(isPresented: $showsFriends, onDismiss: { Task { await refreshFriendsDot() } }) {
@@ -87,9 +90,11 @@ struct ProfileV82Host: View {
             .fullScreenCover(isPresented: $showsQR) { SelfQRChekiHost(onScan: { showsQR = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsScan = true } }, onClose: { showsQR = false }) }
             .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) { ShareSheet(activityItems: shareItems ?? []) { _ in shareItems = nil }.presentationDetents([.medium, .large]) }
             .fullScreenCover(item: $viewer) { r in
-                MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
-                                      onDelete: { MemoriesDeleteS104.delete($0, photos: me?.photos ?? [], context: modelContext) },
-                                      onClose: { viewer = nil })
+                let v = MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
+                                              onDelete: { MemoriesDeleteS104.delete($0, photos: me?.photos ?? [], context: modelContext) },
+                                              onCurrent: { memZoomSource = MemoriesPrintRulesS104.zoomID(dayKey: $0.dayKey) },
+                                              onClose: { viewer = nil })
+                if reduceMotion { v } else { v.navigationTransition(.zoom(sourceID: memZoomSource, in: memZoom)) }
             }
             .sheet(isPresented: $showsIcon) {
                 let cur = me?.profileImageData.flatMap { UIImage(data: $0) }
@@ -109,11 +114,12 @@ struct ProfileV82Host: View {
         if let list = await FriendRequests.incomingResult() { friendsDot = !list.isEmpty }
     }
 
-    /// S104:日の プリントを ビューアで ひらく(ひらいた 写真 だけ ・ 無ければ 前の 版の 写し)
+    /// S104 → S116A:日を 押すと その 日の 1枚目から ビューア(ひらいた 写真 だけ ・ 日を またいで めくれる ・ 無ければ 前の 版の 写し)
     private func openDay(_ day: Date) {
-        let prints = MemoriesPrintRulesS104.prints(photos: me?.photos ?? [], on: day)
-        guard !prints.isEmpty else { return }
-        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: prints, start: nil)
+        let all = MemoriesPrintRulesS104.all(photos: me?.photos ?? [])
+        guard let start = MemoriesPrintRulesS104.startID(in: all, day: day, start: nil) else { return }
+        memZoomSource = MemoriesPrintRulesS104.zoomID(dayKey: ExposureDayStore.dayKey(for: day))
+        viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: all, start: start)
     }
 
     /// 月の カレンダーの 1マス(段階87:決まりは Memories と 1か所 = MemoriesRulesS87.dayInfo)

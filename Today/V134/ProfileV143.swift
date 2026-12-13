@@ -67,6 +67,8 @@ struct ProfileV143View: View {
     var onChooseID: () -> Void = {}
     var onCopyID: () -> Void = {}
     var onDay: (Date) -> Void = { _ in }
+    /// S116A:日の マスを ビューアの ズームの 元に する(namespace は ビューアを 出す 側)
+    var memoriesZoomNS: Namespace.ID? = nil
     var onFriends: () -> Void = {}
     /// 右上の［友だち］(BeReal と 同じ 場所 ・ 歯車と 1つの カプセル)。friendsDot = 来た 申請が ある(赤い 点)
     var onOpenFriends: () -> Void = {}
@@ -129,7 +131,7 @@ struct ProfileV143View: View {
                         linksCard.padding(.horizontal, 20).padding(.top, 12)
                         MyPinsSectionV147(me: data.recordName ?? data.username, meRecordName: data.recordName, meUserID: UserProfile.current(from: profiles)?.id.uuidString ?? "")
                         SectionHeadV148(title: "Memories", note: String(localized: "自分だけ"))
-                        MemoriesStripV148(dayInfo: dayInfo, monthWord: String(localized: "\(Self.monthWord(data.waitedMonth))、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))"), onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
+                        MemoriesStripV148(dayInfo: dayInfo, zoomNS: memoriesZoomNS, monthWord: String(localized: "\(Self.monthWord(data.waitedMonth))、\(HomeV134Rules.waitedText(seconds: TimeInterval(data.waitedHours) * 3600))"), onDay: onDay, onDevelop: onDevelop, onAll: { showMemories = true },
                                           onLocked: { flash($0.lockedLine) })
                     }
                     .opacity(shown ? 1 : 0).offset(y: shown || reduceMotion ? 0 : ProfileEntranceRulesS100.rise)
@@ -348,13 +350,15 @@ struct WaitWeekCardV144: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(monthLabel).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Text(monthLabel).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 Spacer(minLength: 8)
-                Label("自分だけ", systemImage: "lock.fill").font(LTFont.ui(11.5, weight: .heavy)).foregroundStyle(LTColor.ink2).labelStyle(.titleAndIcon).imageScale(.small)
+                Label("自分だけ", systemImage: "lock.fill").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).labelStyle(.titleAndIcon).imageScale(.small)
             }
             HStack(alignment: .bottom, spacing: 18) {
-                (Text("\(shown ? totalHours : 0)").font(LTFont.display(58)) + Text("h").font(LTFont.display(26)))
-                    .foregroundStyle(LinearGradient(stops: [.init(color: .white, location: 0.35), .init(color: LTColor.tagGray, location: 1)], startPoint: .top, endPoint: .bottom)).monospacedDigit()
+                // S116A:数字は SF Pro Rounded の 太字 ・ 1色(グラデなし)・ 数字の 変化は numericText
+                (Text("\(shown ? totalHours : 0)").font(LTFont.ui(48, weight: .bold, design: .rounded)) + Text("h").font(LTFont.ui(22, weight: .semibold, design: .rounded)))
+                    .foregroundStyle(LTColor.ink).monospacedDigit()
+                    .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.6)
                 VStack(spacing: 6) {
                     HStack(alignment: .bottom, spacing: 8) {
@@ -366,15 +370,14 @@ struct WaitWeekCardV144: View {
                     }.frame(height: 56, alignment: .bottom).animation(.easeOut(duration: 0.6), value: shown)
                     HStack(spacing: 8) {
                         ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                            Text(d.label).font(LTFont.ui(10.5, weight: .heavy)).foregroundStyle(i == days.count - 1 ? Color.white : LTColor.ink2).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(d.label).font(LTFont.ui(11, weight: .semibold)).foregroundStyle(i == days.count - 1 ? Color.white : LTColor.ink2).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                 }
             }
         }
-        .padding(EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18))
-        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(LTColor.hairline))
+        .padding(16)
+        .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .ignore).accessibilityLabel("\(monthLabel)、\(totalHours)時間。自分だけに見える数字")
     }
 }

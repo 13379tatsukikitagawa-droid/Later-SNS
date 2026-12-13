@@ -41,14 +41,40 @@ struct S104MemoriesForeverTests {
         #expect(MemoriesPrintRulesS104.recentOpen(dates, date: { $0 }, isOpen: { $0 < base.addingTimeInterval(3600) }) == [base])
     }
 
-    @Test("プリントの 傾き:-2.2° 〜 2.2° ・ 同じ id は 同じ 角度")
-    func tilt() {
-        for id in ["a", "b", "legacy-2026-12-01", UUID().uuidString, "dbg-2-1"] {
-            let t = MemoriesPrintRulesS104.tilt(id)
-            #expect(abs(t) <= 2.2 + 1e-9)
-            #expect(t == MemoriesPrintRulesS104.tilt(id))
+    @Test("S116A:写真は 傾けない(Memories の 最近 ・ カレンダー ・ ビューア ・ プロフィールの 14日)")
+    func noTilt() throws {
+        #expect(MemoriesPrintRulesS104.tilt == 0)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for f in ["Today/V64/MemoriesPrintS104.swift", "Today/V64/MemoriesS87View.swift", "Today/V147/ProfileBeRealV148.swift"] {
+            guard let src = try? String(contentsOf: root.appendingPathComponent(f), encoding: .utf8) else { continue }
+            #expect(!src.contains(".rotationEffect(") && !src.contains(".rotation3DEffect("), "\(f)")
         }
-        #expect(Set(["a", "b", "c", "d", "e", "f", "g"].map(MemoriesPrintRulesS104.tilt)).count > 1)
+    }
+
+    @Test("S116A:ビューアは 日を またいで めくる(ひらいた 物 だけ ・ 古い 順 ・ 同じ 秒は 1枚)・ ひらく 1枚は その 日の 1枚目")
+    func allAcrossDays() {
+        let dates = [at(2026, 12, 10, 21), at(2026, 12, 8, 9, 30), at(2026, 12, 8, 9, 30), at(2026, 12, 11, 8), at(2026, 12, 9, 12)]
+        let out = MemoriesPrintRulesS104.allOpen(dates, date: { $0 }, isOpen: { $0 < at(2026, 12, 11, 0) })
+        #expect(out == [at(2026, 12, 8, 9, 30), at(2026, 12, 9, 12), at(2026, 12, 10, 21)])
+        let ps = [("a", at(2026, 12, 8, 9)), ("b", at(2026, 12, 9, 12)), ("c", at(2026, 12, 9, 18))].map {
+            MemoryPrintS104(id: $0.0, day: cal.startOfDay(for: $0.1), dayKey: "", captured: $0.1)
+        }
+        #expect(MemoriesPrintRulesS104.startID(in: ps, day: at(2026, 12, 9, 0), start: nil, cal: cal) == "b")
+        #expect(MemoriesPrintRulesS104.startID(in: ps, day: at(2026, 12, 9, 0), start: "c", cal: cal) == "c")
+        #expect(MemoriesPrintRulesS104.startID(in: ps, day: at(2026, 12, 12, 0), start: nil, cal: cal) == nil)
+        #expect(MemoriesPrintRulesS104.zoomID(dayKey: "2026-12-09") != MemoriesPrintRulesS104.zoomID(printID: "2026-12-09"))
+    }
+
+    @Test("S116A:題の 下の 1行は 時刻 ・ 場所(無い 物は 出さない)")
+    func subtitle() {
+        var p = MemoryPrintS104(id: "x", day: at(2026, 12, 10, 0), dayKey: "", captured: at(2026, 12, 10, 17, 42))
+        #expect(MemoriesPrintRulesS104.subtitle(p) == HomeV134Rules.clock(p.captured))
+        p.place = "目黒区"
+        #expect(MemoriesPrintRulesS104.subtitle(p) == HomeV134Rules.clock(p.captured) + LTCopy.s54Sep + "目黒区")
+        p.showsTime = false
+        #expect(MemoriesPrintRulesS104.subtitle(p) == "目黒区")
+        p.place = "  "
+        #expect(MemoriesPrintRulesS104.subtitle(p).isEmpty)
     }
 
     @Test("日付の 字:12.10 ・ スタンプ '26 12 10")
@@ -66,14 +92,22 @@ struct S104MemoriesForeverTests {
         for (k, v) in LTCopy.table where k.hasPrefix("s104_") { #expect(!v.contains("1年") && !v.contains("7日") && !v.replacingOccurrences(of: "First Take", with: "").contains(" "), "\(k)") }   // S117F:合言葉の 中の 空白は よい
     }
 
-    @Test("ビューア:押せる 所は 44 以上 ・ 動きは 回転 ・ 大きさ ・ ずらし ・ 不透明度 だけ ・ 動画は 今の 1枚 だけ")
+    @Test("ビューア(S116A):Apple の 写真の 形 ・ 押せる 所は 44 以上 ・ 大きな 絵は main の 外 ・ 消す 前に 確認 ・ ズームで もどる")
     func viewerSource() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         guard let src = try? String(contentsOf: root.appendingPathComponent("Today/V64/MemoriesPrintS104.swift"), encoding: .utf8) else { return }
-        #expect(src.contains("frame(width: 76, height: 56)") && src.contains("LTCloseButton(size: 44)"))
-        #expect(src.contains("playsVideo: isCur && appeared && !isZoomed"))
+        #expect(MemoriesDayViewerS104.toolSize >= 44 && LTCircleButton.hitSize >= 44)
+        #expect(src.contains("UIScrollView") && src.contains("viewForZooming"))                                   // つまむ ・ 2回 タップ は システムの ズーム
+        #expect(src.contains(".scrollTargetBehavior(.paging)") && src.contains(".scrollDisabled(zoomed)"))       // 大きく した 間は めくらない
+        #expect(src.contains(".interactiveDismissDisabled(zoomed)"))
+        #expect(src.contains("if isCur, let v = p.video()"))                                                     // 動画は 今の 1枚 だけ
         #expect(!src.contains(".blur(") && !src.contains("repeatForever"))
         #expect(src.contains("Task.detached(priority: .userInitiated) { MemoriesPrintRulesS104.decode("))     // 大きな 絵は main の 外
         #expect(src.contains("confirmationDialog(LTCopy.s104ViewerDeleteTitle"))                             // 消す 前に 確認
+        #expect(src.contains("MemoriesInfoSheetS116(item: c).ltSheet()"))                                    // 情報は 中身の 高さの シート
+        for host in ["Today/V64/MemoriesS87View.swift", "Today/V64/ProfileV82View.swift"] {
+            guard let h = try? String(contentsOf: root.appendingPathComponent(host), encoding: .utf8) else { continue }
+            #expect(h.contains("navigationTransition(.zoom(sourceID:") && h.contains("if reduceMotion { v }"), "\(host)")
+        }
     }
 }

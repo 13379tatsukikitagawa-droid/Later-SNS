@@ -177,13 +177,13 @@ struct PinPickShotV147: Identifiable, Hashable {
 }
 
 /// ピンを えらぶ 画面の きまり(テストで 見る)。
-/// 黒い 1枚の 画面 ・ 4列の 縦長の マス(3:4 ・ 角丸 16 ・ すき間 4)・ まんなかに 日の 数字 ・ 月の 見出し。
+/// 黒い 1枚の 画面 ・ 4列の 縦長の マス(3:4 ・ 角丸 12 ・ すき間 4)・ 左下に 小さな 日の 数字(S116A:写真に 大きな 字を 重ねない)・ 月の 見出し。
 /// 古い 月が 上 ・ いちばん 新しい 日が 下(ひらくと 下に いる)。きょうの マスは 写真なしの 鍵(9:00 の 約束)
 enum PinPickerRulesV147 {
     static let maxPins = 3
     static let columns = 4
     static let gap: CGFloat = 4
-    static let tileRadius: CGFloat = 16
+    static let tileRadius: CGFloat = 12
     static let tileAspect: CGFloat = 3 / 4
     /// サムネの 長い 辺(1回 だけ 縮めて キャッシュ ・ 毎コマ 作らない)
     static let thumbPixel: CGFloat = 360
@@ -296,7 +296,7 @@ struct PinPickerSheetV147: View {
                     ForEach(ms) { m in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(m.start, format: .dateTime.year().month(.wide))
-                                .font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
+                                .font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink)
                                 .padding(.leading, 4)
                                 .accessibilityAddTraits(.isHeader)
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PinPickerRulesV147.gap), count: PinPickerRulesV147.columns),
@@ -310,7 +310,8 @@ struct PinPickerSheetV147: View {
                 .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
             }
         }
-        .defaultScrollAnchor(.bottom)                       // いちばん 新しい 日(下)から
+        .defaultScrollAnchor(.bottom, for: .initialOffset)  // いちばん 新しい 日(下)から
+        .defaultScrollAnchor(.top, for: .alignment)          // S116A:少ない 時は 上に 寄せる(上に 大きな 空きを 作らない)
         .scrollIndicators(.hidden)
         .modifier(PinPickerBarsV147(top: header, bottom: bottomBar))
         .background(LTColor.bg.ignoresSafeArea())
@@ -324,13 +325,15 @@ struct PinPickerSheetV147: View {
 
     // MARK: 上:ガラスの もどる + 題
 
+    /// S116A:Apple の ナビの 形(左に もどる ・ まんなかに 題 17pt)
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: .glass, size: 44) { dismiss() }
-            Text("ピンする写真").font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text("ピンする写真").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
+            Color.clear.frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).accessibilityHidden(true)
         }
         .padding(.horizontal, 10).padding(.bottom, 6)
     }
@@ -406,9 +409,9 @@ struct PinPickerSheetV147: View {
             Label("投稿した写真から3枚まで。友だちだけに見えます", systemImage: "lock")
             Text("ピンしている間は、7日たっても消えません")
         }
-        .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+        .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity).padding(.top, 4)
+        .frame(maxWidth: .infinity).padding(.top, 8)
     }
 
     private func confirm() {
@@ -417,7 +420,7 @@ struct PinPickerSheetV147: View {
     }
 }
 
-/// 1マス:写真(1回 縮めた サムネ)・ 左上に 2枚目の 小窓 ・ まんなかに 日の 数字(やわらかい 影)。
+/// 1マス:写真(1回 縮めた サムネ)・ 左上に 2枚目の 小窓 ・ 左下に 小さな 日の 数字(S116A ・ 鍵の 日は まんなかに 鍵)。
 /// えらぶと 写真が 少し 寄り(マスの 大きさは 変えない)、白い ふち + 白い ✓。ピン中は 暗く + ピンの しるし
 struct PinPickTileV147: View {
     let tile: PinPickerRulesV147.Tile
@@ -452,12 +455,13 @@ struct PinPickTileV147: View {
                 }
             }
             .overlay {
-                VStack(spacing: 2) {
-                    if tile.locked { Image(systemName: "lock.fill").font(LTFont.fixed(12, weight: .bold)) }
-                    Text(PinPickerRulesV147.dayNumber(tile.day)).font(LTFont.serif(32))
-                }
-                .foregroundStyle(tile.locked ? LTColor.ink2 : LTColor.ink)
-                .shadow(color: .black.opacity(tile.locked ? 0 : 0.45), radius: 6, y: 1)
+                if tile.locked { Image(systemName: "lock.fill").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(PinPickerRulesV147.dayNumber(tile.day)).font(LTFont.ui(13, weight: .semibold)).monospacedDigit()
+                    .foregroundStyle(tile.locked ? LTColor.ink2 : LTColor.ink)
+                    .shadow(color: .black.opacity(tile.locked ? 0 : 0.5), radius: 2, y: 1)
+                    .padding(.leading, 7).padding(.bottom, 6)
             }
             .overlay(alignment: .topTrailing) {
                 if selected {

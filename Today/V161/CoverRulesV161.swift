@@ -12,7 +12,6 @@ enum CoverRulesV161 {
     static let avatarSize: CGFloat = 100
     static let ringSize: CGFloat = 160                 // ガラスの 輪(写真の まわり 30pt)
     static let ringRadius: CGFloat = 62
-    static let ringPeriod: Double = 26                 // 1周 26秒
     static let ringTrailing: CGFloat = 38              // 輪は 右から 38pt
     /// 段階100:名前の 大きさ(セリフ)
     static let nameSize: CGFloat = 46
@@ -93,10 +92,7 @@ enum CoverRulesV161 {
     /// 1文字ずつの 角度(度)。左はし(9時)から 時計まわりに、1周に 均等。上(12時)が 0°
     static func ringAngles(count: Int) -> [Double] { (0..<count).map { -90 + Double($0) / Double(max(1, count)) * 360 } }
 
-    /// 輪の 回転(度)。ずっと 一定の 速さ・26秒で 1周。動きを 減らす 設定では 0
-    static func ringRotation(time: Double, reduceMotion: Bool) -> Double {
-        reduceMotion ? 0 : (time.truncatingRemainder(dividingBy: ringPeriod)) / ringPeriod * 360
-    }
+    // S116A:輪は まわさない(前の 26秒で 1周 は やめた)
 
     // MARK: 表示の 文字
 

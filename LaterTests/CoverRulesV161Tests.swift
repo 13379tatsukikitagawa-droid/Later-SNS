@@ -6,7 +6,7 @@ import UIKit
 @Suite struct CoverRulesV161Tests {
     @Test func sizesFollowSpec() {
         #expect(CoverRulesV161.coverHeight == 540 && CoverRulesV161.avatarSize == 100 && CoverRulesV161.ringSize == 160)
-        #expect(CoverRulesV161.ringRadius == 62 && CoverRulesV161.ringPeriod == 26 && CoverRulesV161.blockOverlap == 204)
+        #expect(CoverRulesV161.ringRadius == 62 && CoverRulesV161.blockOverlap == 204)
     }
     /// F-E-04:輪の 大きさは 置かれた 幅から(390 以上は 160・せまい 画面は 小さく)。名前と @ID の 列は 輪の 左だけ
     @Test("プロフィール:輪の 大きさと 字の 列の あき")
@@ -45,9 +45,11 @@ import UIKit
     @Test func ringAnglesAndRotation() {
         let a = CoverRulesV161.ringAngles(count: 4)
         #expect(a == [-90, 0, 90, 180])                                                    // 9時から 時計まわり・上が 0°
-        #expect(CoverRulesV161.ringRotation(time: 13, reduceMotion: false) == 180)
-        #expect(CoverRulesV161.ringRotation(time: 13, reduceMotion: true) == 0)             // 動きを 減らす:止める
-        #expect(abs(CoverRulesV161.ringRotation(time: 26, reduceMotion: false)) < 1e-9)     // 26秒で 1周
+        // S116A:輪は まわさない(くり返しの 動きなし)・ 名前の 絵文字 ・ えんぴつも 傾けない
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        if let src = try? String(contentsOf: root.appendingPathComponent("Today/V161/ProfileCoverV161.swift"), encoding: .utf8) {
+            #expect(!src.contains("ringRotation") && !src.contains("rotationEffect(.degrees(10))") && !src.contains("rotationEffect(.degrees(4))"))
+        }
     }
     @Test func emojisAreTheSixOnly() {
         #expect(CoverRulesV161.emojis == ["🌙", "🫧", "🍋", "📷", "🎧", "🌷"])

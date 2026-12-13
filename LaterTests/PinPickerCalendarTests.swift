@@ -54,7 +54,7 @@ struct PinPickerCalendarTests {
         #expect(!PinPickerRulesV147.canSelect(t, pinned: ["p"], pinnedCount: 1))
         #expect(!PinPickerRulesV147.canSelect(t, pinned: [], pinnedCount: PinPickerRulesV147.maxPins))
         #expect(!PinPickerRulesV147.canSelect(.init(id: "2", day: .now, main: nil, inset: nil), pinned: [], pinnedCount: 0))
-        #expect(PinPickerRulesV147.maxPins == 3 && PinPickerRulesV147.columns == 4 && PinPickerRulesV147.tileRadius == 16)
+        #expect(PinPickerRulesV147.maxPins == 3 && PinPickerRulesV147.columns == 4 && PinPickerRulesV147.tileRadius == 12)
         #expect(PinPickerRulesV147.months([], mode: .days, now: .now).isEmpty)
     }
 
@@ -65,7 +65,7 @@ struct PinPickerCalendarTests {
         #expect(!src.contains("presentationDetents([.large])"))
         #expect(src.contains("LayerImageCache.photo(p.imageData, key: \"pinpick-\\(id)\", maxPixel: PinPickerRulesV147.thumbPixel)"))
         #expect(src.contains("OwnReveal.isOpen(takenAt:"))
-        #expect(src.contains(".defaultScrollAnchor(.bottom)"))
+        #expect(src.contains(".defaultScrollAnchor(.bottom, for: .initialOffset)") && src.contains(".defaultScrollAnchor(.top, for: .alignment)"))   // S116A:新しい 日から ・ 少ない 時は 上に 寄せる
         let picker = src.components(separatedBy: "// MARK: - ピンを えらぶ").last ?? ""
         #expect(!picker.contains(".blur("))
         #expect(picker.components(separatedBy: "LTColor.lime").count == 1)         // ライムの 面は PrimaryButton の 1つ だけ

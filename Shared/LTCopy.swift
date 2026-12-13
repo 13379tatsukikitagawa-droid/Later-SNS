@@ -825,6 +825,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s104_viewer.cancel": "やめる",
         "s104_viewer.photoA11y": "{time}の写真",
         "s104_viewer.zoomA11y": "大きく見る",
+        "s116a_viewer.info": "情報",
+        "s116a_viewer.opened": "撮った次の朝9:00にひらいた",
+        "s116a_viewer.onlyYou": "自分だけに見えます",
+        "s116a_viewer.placeA11y": "場所",
+        "s116a_viewer.musicA11y": "音楽",
+        "s116a_viewer.tagsA11y": "タグ",
+        "s116a_viewer.swipeA11y": "左右にスワイプで前後の写真",
+        "s116a_memories.recent": "最近",
         "s114_about.kicker": "おしらせ",
         "s114_about.title": "Lattagについて",
         "s114_about.line": "Lattagのことを、1本の動画で。",
@@ -1665,6 +1673,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s104_viewer.cancel": "Cancel",
         "s104_viewer.photoA11y": "Photo from {time}",
         "s104_viewer.zoomA11y": "Zoom in",
+        "s116a_viewer.info": "Info",
+        "s116a_viewer.opened": "Opened at 9:00 the morning after",
+        "s116a_viewer.onlyYou": "Only you can see this",
+        "s116a_viewer.placeA11y": "Place",
+        "s116a_viewer.musicA11y": "Music",
+        "s116a_viewer.tagsA11y": "Tags",
+        "s116a_viewer.swipeA11y": "Swipe left or right for other photos",
+        "s116a_memories.recent": "Recent",
         "s114_about.kicker": "Notice",
         "s114_about.title": "About Lattag",
         "s114_about.line": "Lattag, in one video.",
@@ -3363,6 +3379,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s104ViewerPhotoA11y(time: String) -> String { text("s104_viewer.photoA11y", ["time": time]) }
     /// 大きく見る
     static var s104ViewerZoomA11y: String { text("s104_viewer.zoomA11y") }
+    /// 情報
+    static var s116aViewerInfo: String { text("s116a_viewer.info") }
+    /// 撮った次の朝9:00にひらいた
+    static var s116aViewerOpened: String { text("s116a_viewer.opened") }
+    /// 自分だけに見えます
+    static var s116aViewerOnlyYou: String { text("s116a_viewer.onlyYou") }
+    /// 場所
+    static var s116aViewerPlaceA11y: String { text("s116a_viewer.placeA11y") }
+    /// 音楽
+    static var s116aViewerMusicA11y: String { text("s116a_viewer.musicA11y") }
+    /// タグ
+    static var s116aViewerTagsA11y: String { text("s116a_viewer.tagsA11y") }
+    /// 左右にスワイプで前後の写真
+    static var s116aViewerSwipeA11y: String { text("s116a_viewer.swipeA11y") }
+    /// 最近
+    static var s116aMemoriesRecent: String { text("s116a_memories.recent") }
     /// おしらせ
     static var s114AboutKicker: String { text("s114_about.kicker") }
     /// Lattagについて

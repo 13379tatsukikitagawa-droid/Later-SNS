@@ -5,14 +5,14 @@ import UIKit
 // ・大きな チェキ(幅 240)→ @ID → タグ → [編集][送る][QR] → [Friends] → Pinned(3枚の 列)→ Memories(この14日)→ 「2026年11月から」
 // ・Pinned / Memories の 見出しは 22pt。右の「Friendだけ」「自分だけ」と 同じ 行で、下の 線を そろえる(左右 20pt)
 
-/// 段階100:プロフィールの 見出しは 全部 これ 1つ(Today ・ Pinned ・ Memories)。英語の セリフ 28 ・ 右に 小さな 鍵 + 1行(無ければ 出さない)。
+/// 段階100:プロフィールの 見出しは 全部 これ 1つ(Today ・ Pinned ・ Memories)。S116A:Apple の 見出しと 同じ SF Pro 太字 22 ・ 右に 小さな 鍵 + 1行(無ければ 出さない)。
 /// 上 32 ・ 下 12 ・ 左右 20(どの 見出しも 同じ リズム)
 struct SectionHeadV148: View {
     var title: String
     var note: String = ""
     var body: some View {
         HStack(alignment: .lastTextBaseline) {
-            Text(title).font(LTFont.serif(SectionHeadRulesS100.titleSize)).foregroundStyle(.white)
+            Text(title).font(LTFont.ui(SectionHeadRulesS100.titleSize, weight: .bold)).foregroundStyle(.white)
             Spacer()
             if !note.isEmpty {
                 HStack(spacing: 4) {
@@ -27,7 +27,7 @@ struct SectionHeadV148: View {
 }
 
 enum SectionHeadRulesS100 {
-    static let titleSize: CGFloat = 28
+    static let titleSize: CGFloat = 22
     static let top: CGFloat = 32
     static let bottom: CGFloat = 12
 }
@@ -89,15 +89,14 @@ struct PinRowV147: View {
 /// この14日(7×2)。写真の ある 日は 押すと その 日の シート。今日は 現像中の マス(写真は 出さない)
 struct MemoriesStripV148: View {
     var dayInfo: (Date) -> ProfileDayInfoV143
+    /// S116A:写真の ある 日の マスは ビューアの ズームの 元
+    var zoomNS: Namespace.ID? = nil
     var monthWord: String                 // 「11月、312時間待った」(F-Z-12)
     var onDay: (Date) -> Void
     var onDevelop: () -> Void
     var onAll: () -> Void
     /// F-E-05:まだ ひらいて いない 日を 押した 時(呼ぶ 側が その 日の 1行を 出す)
     var onLocked: (ProfileDayInfoV143) -> Void = { _ in }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var blink = false
-
     private var days: [Date] {
         let cal = Calendar.current, today = cal.startOfDay(for: Date())
         return (0..<14).reversed().compactMap { cal.date(byAdding: .day, value: -$0, to: today) }
@@ -117,7 +116,6 @@ struct MemoriesStripV148: View {
                 }.buttonStyle(PressScaleV147())
             }.padding(.horizontal, 20)
         }
-        .loopWhileVisible(.easeInOut(duration: 2.6), value: $blink)
     }
 
     @ViewBuilder private func cell(_ d: Date) -> some View {
@@ -133,19 +131,20 @@ struct MemoriesStripV148: View {
         } label: {
             ZStack(alignment: .bottomLeading) {
                 Group {
-                    if isToday { Color(red: 201 / 255, green: 212 / 255, blue: 207 / 255) }                       // うす灰緑の 膜(写真は 出さない)
+                    if isToday { LTColor.veil }                                                                       // うす灰緑の 膜(写真は 出さない)
                     else if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
                     else if info.kind == .locked { LockedDayFaceV170() }                                                    // F-E-05:鍵
-                    else { Color(hex6: 0x0E0E10) }
+                    else { LTColor.surface1 }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
                 Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2)).padding(6)
                 if !isToday, info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
-                if isToday {
-                    Circle().fill(Color(hex6: 0xFF9A3C)).frame(width: 6, height: 6).opacity(blink ? 0.35 : 1)
+                if isToday {                                                                                         // S116A:点は 止めた まま(くり返し 点滅しない)
+                    Circle().fill(LTColor.stamp).frame(width: 6, height: 6)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(6)
                 }
             }
             .clipShape(shape).overlay(shape.strokeBorder(isToday ? Color.white : .clear, lineWidth: 1.5))
+            .memoriesZoomSource(MemoriesPrintRulesS104.zoomID(dayKey: ExposureDayStore.dayKey(for: d, calendar: cal)), in: !isToday && info.kind == .photo ? zoomNS : nil, radius: 9)
         }.buttonStyle(.ltPlain)
         .accessibilityLabel(isToday ? String(localized: "今日。") + LTCopy.filmSubShot : String(localized: "\(cal.component(.month, from: d))月\(n)日") + (info.kind == .photo ? String(localized: "。写真\(info.count)枚") : info.kind == .locked ? "。\(info.lockedLine)" : ""))
     }

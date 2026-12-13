@@ -124,7 +124,7 @@ struct ProfileCoverHeadV161: View {
                 .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 12, y: 2)
                 .lineLimit(1).minimumScaleFactor(26.0 / CoverRulesV161.nameSize)
             if !model.nameEmoji.isEmpty {
-                Text(model.nameEmoji).font(LTFont.fixed(CoverRulesV161.nameSize * 0.5)).rotationEffect(.degrees(10)).offset(y: -CoverRulesV161.nameSize * 0.5 * 0.55)
+                Text(model.nameEmoji).font(LTFont.fixed(CoverRulesV161.nameSize * 0.5)).offset(y: -CoverRulesV161.nameSize * 0.5 * 0.55)
                     .shadow(color: .black.opacity(0.5), radius: 3, y: 3).layoutPriority(1).accessibilityHidden(true)
             }
         }
@@ -253,7 +253,7 @@ struct CoverPhotoV161: View {
     }
 }
 
-// MARK: アイコン(写真 100pt + ガラスの 輪 160pt + 文字の 輪)
+// MARK: アイコン(写真 100pt ・ 場所は 160pt の まま)
 
 struct AvatarRingV161: View {
     let model: ProfileCoverModelV161
@@ -265,11 +265,6 @@ struct AvatarRingV161: View {
     var body: some View {
         Button(action: onTap) {
             ZStack {
-                // 輪の 板(まわり 30pt・白 14% の 線・影)。F-E-12:動く カバーの 上なので ぼかしの material は 使わず 止まった 半透明の 板
-                Circle().fill(CoverGlassV161Plate.fill)
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.14)))
-                    .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
-                    .shadow(color: .black.opacity(0.55), radius: 18, y: 12)      // 段階100:影を 軽く(名前と 輪が きそわない)
                 // 相手が きのう のせた:ライムの 光(ぼかし 20・45%)
                 if model.ring == .new {
                     Circle().fill(LTColor.lime.opacity(0.45)).frame(width: d, height: d).blur(radius: 10)
@@ -281,17 +276,13 @@ struct AvatarRingV161: View {
                 }
                 .frame(width: d, height: d).clipShape(Circle())
                 .overlay(Circle().strokeBorder(ringStroke.0, lineWidth: ringStroke.1))
-                // 輪の 字(26秒で 1周)。F-E-12:裏 ・ 画面の 外 ・ 視差を へらす では 止める(PausableTimeline)
-                PausableTimeline(minimumInterval: 1 / 30) { frame in
-                    RingTextV161(text: CoverRulesV161.ringText())
-                        .rotationEffect(.degrees(CoverRulesV161.ringRotation(time: frame.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)))
-                }
-                .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize).allowsHitTesting(false)
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                // S116A:まわりの 板と 文字の 輪は やめた(Apple の 連絡先と 同じ まるい 写真 だけ ・ 止まった 字が 逆さに 読める のを なくす)
                 // 自分:右下に ライムの えんぴつ
                 if model.isMe {
                     Image(systemName: "pencil").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.limeInk)
                         .frame(width: 34, height: 34).background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(.black, lineWidth: 3))
-                        .offset(x: d / 2 - 14 + 2, y: d / 2 - 14 + 2).rotationEffect(.degrees(4)).accessibilityHidden(true)
+                        .offset(x: d / 2 - 14 + 2, y: d / 2 - 14 + 2).accessibilityHidden(true)
                 }
             }
             .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)
@@ -312,21 +303,3 @@ struct AvatarRingV161: View {
     }
 }
 
-/// 半径 62pt の 円に そって 1文字ずつ(Space Mono Bold 10.5pt・字間 0.06em・白。「•」は ライム)。1周に 均等に ならべる
-struct RingTextV161: View {
-    let text: String
-    var body: some View {
-        let chars = Array(text)
-        let angles = CoverRulesV161.ringAngles(count: chars.count)
-        ZStack {
-            ForEach(Array(chars.enumerated()), id: \.offset) { i, ch in
-                Text(String(ch)).font(LTFont.stamp(10.5)).foregroundStyle(ch == "•" ? LTColor.ink2 : .white)
-                    .offset(y: -(CoverRulesV161.ringRadius + 4))                   // 字の 下はしが 半径 62pt の 円に のる
-                    .rotationEffect(.degrees(angles[i]))
-            }
-        }
-        .frame(width: CoverRulesV161.ringSize, height: CoverRulesV161.ringSize)       // 絵に する 範囲(これが ないと 字が 切れる)
-        .drawingGroup()                                                              // 1回 絵に して、回転は 外で
-        .accessibilityHidden(true)
-    }
-}

@@ -108,8 +108,7 @@ struct Stage21PolishTests {
         #expect(PausableTimelineRules.paused(reduceMotion: true, scenePhase: .active, visible: true))
         #expect(!PausableTimelineRules.paused(reduceMotion: false, scenePhase: .active, visible: true))
         let s = Self.source("Today/V161/ProfileCoverV161.swift")
-        #expect(s.contains("PausableTimeline(minimumInterval: 1 / 30)"))
-        #expect(!s.contains("TimelineView("))
+        #expect(!s.contains("PausableTimeline(") && !s.contains("TimelineView("))      // S116A:輪は 止めた まま(毎コマ 描かない)
         #expect(!s.contains(".ultraThinMaterial"))
         #expect(!CoverGlassV161Plate.usesMaterial)
     }
