@@ -53,6 +53,10 @@ struct CaptureScreenV21: View {
     @State private var screenFlash = false
     @AppStorage("capture.volChipSeen") private var volChipSeen = false
     @State private var showVolChip = false
+    /// S117F:はじめて カメラが 動いた 時 だけ「First Take.」(撮りなおしは なし)。その 回は 音量の 案内を 出さない(はじめての 案内は 1回に 1つ)
+    @AppStorage(CaptureFirstTakeIntroS117.seenKey) private var firstTakeSeen = false
+    @State private var showFirstTake = false
+    @State private var firstTakeThisOpen = false
     // v143:ピント合わせ(タップで 場所を 変える ・ 長押しで カギが 寄る)
     @State private var tapUnit = CGPoint(x: 0.5, y: 0.5)
     @State private var tapShown = false
@@ -106,6 +110,7 @@ struct CaptureScreenV21: View {
                 .position(x: win.midX, y: win.midY)
                 .transition(.opacity)
             }
+            firstTakeIntro
             finderTop
             videoTimer
             finderChips
@@ -132,6 +137,7 @@ struct CaptureScreenV21: View {
         .onChange(of: scenePhase) { _, phase in if phase != .active { gesture.interrupt() } }
         .onChange(of: mode) { _, m in gesture.mode = m; camera.setVideoLook(m == .video) }   // v107:動画モードの 間だけ HDR オフ ・ sRGB ・ 手ぶれ補正 .standard
         .onChange(of: left) { _, _ in countFlick += 1 }
+        .onChange(of: gesture.isBusy) { _, busy in if busy && showFirstTake { withAnimation(.easeOut(duration: 0.2)) { showFirstTake = false } } }   // S117F:押したら すぐ 消す
         .onChange(of: gesture.releasedEarlyToken) { _, _ in
             hintOverride = String(localized: "もう少し長く")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { hintOverride = nil }
@@ -208,6 +214,17 @@ struct CaptureScreenV21: View {
         .frame(width: win.width)
         .position(x: win.midX, y: win.minY + 34)
         .opacity(appearOpacity)
+    }
+
+    /// S117F:はじめての 1回 だけ:ファインダーの まんなかに First Take.(押す じゃまを しない)
+    @ViewBuilder private var firstTakeIntro: some View {
+        if showFirstTake && CameraNoticeRulesV21.showsVolumeChip(camera.status) {
+            CaptureFirstTakeIntroS117(reduceMotion: reduceMotion)
+                .frame(width: win.width, height: win.height)
+                .position(x: win.midX, y: win.midY)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+        }
     }
 
     /// 初回だけ(4秒):音量ボタンでも 撮れる。F-C-01:カメラが 動いて いる 時 だけ(許可なし ・ 失敗の 案内に かぶせない)
@@ -540,7 +557,19 @@ struct CaptureScreenV21: View {
 
     /// 音量ボタンの 1回だけの 案内。F-C-01:カメラが はじめて 動いた 時に 出す(許可なしの 間に 使いきらない)
     private func showVolChipOnceReady() {
-        guard !volChipSeen, CameraNoticeRulesV21.showsVolumeChip(camera.status) else { return }
+        guard CameraNoticeRulesV21.showsVolumeChip(camera.status) else { return }
+        // S117F:はじめては First Take.(撮りなおしは なし)を 先に。音量の 案内は 次に ひらいた 時
+        if CaptureFirstTakeIntroS117.shows(seen: firstTakeSeen, left: left) {
+            firstTakeSeen = true
+            firstTakeThisOpen = true
+            withAnimation(.easeOut(duration: 0.25)) { showFirstTake = true }
+            if UIAccessibility.isVoiceOverRunning { UIAccessibility.post(notification: .announcement, argument: CaptureFirstTakeIntroS117.spoken) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + CaptureFirstTakeIntroS117.Rules.hold) {
+                withAnimation(.easeOut(duration: CaptureFirstTakeIntroS117.Rules.fadeOut)) { showFirstTake = false }
+            }
+            return
+        }
+        guard !volChipSeen, !firstTakeThisOpen else { return }
         volChipSeen = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = true } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { withAnimation(.easeOut(duration: 0.3)) { showVolChip = false } }
@@ -785,4 +814,64 @@ enum CaptureOffRulesS56 {
     static let dimmed: Double = 0.35
     /// 許可なし / 起動できない(案内が 出て いる 間)
     static func isOff(_ status: CaptureCameraModel.Status) -> Bool { CameraNoticeRulesV21.kind(for: status) != nil }
+}
+
+// MARK: - S117F First Take(撮りなおしは なし)
+
+/// S117F:はじめて カメラが 動いた 時の 1回 だけ。ファインダーの まんなかに サインインと 同じ「First Take.」を 書いて 塗り(最後の「.」で soft 1回)、
+/// 下に 1行「撮りなおしなし。いまを、そのまま。」。3.2秒で 消える ・ シャッターを 押したら すぐ 消える ・ 押す じゃまを しない。
+/// うしろは ファインダーの 映像の まま(読める ように まんなか だけ 暗く する 膜 1枚)。視差効果を減らす では 不透明度 だけ(線は 書かない)
+struct CaptureFirstTakeIntroS117: View {
+    var reduceMotion: Bool
+    @State private var write = 0.0
+    @State private var inked = false
+    @State private var dot = false
+    @State private var lineIn = false
+
+    static let seenKey = "capture.firstTakeSeen"
+
+    enum Rules {
+        /// 字の 大きさ(サインインの 0.62 〜 0.7 と 同じ ぐらい)
+        static let k: CGFloat = 0.74
+        static let writeDelay = 0.15, writeDuration = 1.0, inkDelay = 1.05, dotDelay = 1.25, lineDelay = 1.4
+        /// 出して いる 時間(この あと fadeOut で 消える)
+        static let hold = 3.2
+        static let fadeOut = 0.45
+    }
+
+    /// 出すか:まだ 見て いない ・ 今日 まだ 撮れる(のこり 0 の 日には 言わない)
+    static func shows(seen: Bool, left: Int) -> Bool { !seen && left > 0 }
+
+    /// VoiceOver(見える 字と 同じ)
+    static var spoken: String { "\(OBFirstTakeS116.keyword) \(LTCopy.s117TakeIntroLine)" }
+
+    var body: some View {
+        ZStack {
+            // まんなか だけ 暗く(映像が 明るくても 字が 読める ・ ふちは 映像の まま)
+            RadialGradient(colors: [Color.black.opacity(0.55), Color.black.opacity(0)], center: .center, startRadius: 0, endRadius: 210)
+            VStack(spacing: 14) {
+                OBFirstTakeS116(k: Rules.k, write: reduceMotion ? 1 : write, inked: inked, dot: dot, reduceMotion: reduceMotion, ink: .white)
+                Text(LTCopy.s117TakeIntroLine)
+                    .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .offset(y: lineIn || reduceMotion ? 0 : 6)
+                    .opacity(lineIn ? 1 : 0)
+            }
+            .padding(.horizontal, 24)
+        }
+        .accessibilityHidden(true)            // 読み上げは 出した 時に 1回(押す 物では ない)
+        .onAppear(perform: begin)
+    }
+
+    private func begin() {
+        if reduceMotion {
+            withAnimation(LTMotion.reduced) { write = 1; inked = true; dot = true; lineIn = true }
+            return
+        }
+        withAnimation(.timingCurve(0.45, 0, 0.3, 1, duration: Rules.writeDuration).delay(Rules.writeDelay)) { write = 1 }
+        withAnimation(.easeOut(duration: 0.4).delay(Rules.inkDelay)) { inked = true }
+        withAnimation(.smooth(duration: 0.45, extraBounce: 0.3).delay(Rules.dotDelay)) { dot = true }
+        withAnimation(.smooth(duration: 0.5).delay(Rules.lineDelay)) { lineIn = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Rules.dotDelay + 0.08) { Haptics.play(.soft) }   // 「.」が 置かれた 時(サインインと 同じ 合図)
+    }
 }

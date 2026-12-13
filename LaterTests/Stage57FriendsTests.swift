@@ -161,7 +161,7 @@ struct Stage57FriendsTests {
     func ringAndStats() throws {
         let t = CoverRulesV161.ringText()
         #expect(!t.contains("@") && !t.contains("SINCE") && t.contains("LATTAG"))
-        #expect(CoverRulesV161.myStats(shots: 1, waitedHours: 3).map(\.label) == ["撮った", "待った"])
+        #expect(CoverRulesV161.myStats(shots: 1, waitedHours: 3).map(\.label) == ["First Take", "待った"])      // S117F:撮った 数は First Take
     }
 
     @Test("段階93:友だち前の 頭に 封を した チェキを 置かない ・「友だちになると見られる」は 今日の 写真の ぼかしの 札")

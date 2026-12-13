@@ -11,11 +11,11 @@ private func source(_ path: String) throws -> String {
 /// 段階96:「投稿する」の 部品 ・ ことば ・ 予告の ストーリー ・ プロフィールの 編集(カバーを 写真から)
 @MainActor
 struct Stage96PostEditTests {
-    @Test("ことば:画面に 出る「のせる」は「投稿する」へ(のこるのは Trip の 搭乗「友だちをのせよう」だけ)・ 通知は「写真を投稿しました」")
+    @Test("ことば:画面に 出る「のせる」は「投稿する」へ(のこるのは Trip の 搭乗「友だちをのせよう」だけ)・ 通知は「First Takeを投稿しました」(S117F)")
     func wording() {
         let left = LTCopy.table.filter { $0.value.contains("のせ") }.map(\.key).sorted()
         #expect(left == ["trip.boarding.title"], "\(left)")
-        #expect(LTCopy.pushFPost == "写真を投稿しました" && LTCopy.pushFPostVideo == "動画を投稿しました")
+        #expect(LTCopy.pushFPost == "First Takeを投稿しました" && LTCopy.pushFPostVideo == "First Takeの動画を投稿しました")     // S117F
         #expect(LTCopy.s96PostCta == "投稿する" && LTCopy.s96PostStop == "投稿をやめる" && LTCopy.s59ShareTitle == "ストーリーに投稿")
         #expect(LTCopy.s95TeaserPosted == "投稿しました" && LTCopy.s95TeaserPost == "ストーリーに投稿")
         #expect(LTCopy.s96PostDone(friend: "友だち") == "友だちのHomeに投稿しました")

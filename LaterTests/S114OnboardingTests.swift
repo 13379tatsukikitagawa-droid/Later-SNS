@@ -221,7 +221,7 @@ struct S116COnboardingTests {
         #expect(hero.contains("Text(\"昨日を共有するSNS\")") && hero.contains(".accessibilityLabel(\"昨日を共有するSNS\")"))
         let take = S114Source.type(roll, "struct OBFirstTakeS116")
         #expect(take.contains("base: .serif,") && take.contains("base: .serifItalic,"))
-        #expect(take.contains(".fill(LTColor.lime)") && take.contains(".accessibilityLabel(Text(verbatim: Self.keyword))"))
+        #expect(take.contains("var dotInk: Color = LTColor.lime") && take.contains(".fill(dotInk)") && take.contains(".accessibilityLabel(Text(verbatim: Self.keyword))"))   // S117F:「.」は 既定で ライム(明るい 紙の 上 だけ 濃い ライム)
         #expect(view.contains("OBWordmarkHeroS116(k: k, play: rollPhase == .shown)"))
         for s in ["OBAppleCircle(busy: busy", "@AppStorage(\"hideEmailOnApple\") private var hideEmail = true", "legalLinksRow", "OBAppleCoordinator(hideEmail: hideEmail)"] {
             #expect(view.contains(s), "\(s)")

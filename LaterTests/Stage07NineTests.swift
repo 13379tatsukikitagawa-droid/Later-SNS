@@ -152,7 +152,8 @@ struct Stage07NineTests {
     func copyRules() {
         #expect(NotifScheduleV170.morningBody == NSLocalizedString("notification.daily.body", comment: ""))
         #expect(!NotifScheduleV170.morningBody.contains("3枚"))
-        #expect(HelpRulesV143.faq.first?.a == LTCopy.faqWaitA && LTCopy.faqWaitA.contains("撮るたびに") && LTCopy.faqWaitA.contains("24:00"))
+        #expect(HelpRulesV143.faq.first { $0.id == 0 }?.a == LTCopy.faqWaitA && LTCopy.faqWaitA.contains("撮るたびに") && LTCopy.faqWaitA.contains("24:00"))
+        #expect(HelpRulesV143.faq.first?.a == LTCopy.s117FaqA)                  // S117F:いちばん 上は First Take(待つ わけは その 次)
         #expect(!LTCopy.faqWaitA.contains("次の朝9:00まで"))
         #expect(LTCopy.notifSettingMorningSub == "きのう撮った日だけ")
     }

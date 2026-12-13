@@ -117,7 +117,7 @@ inviteWeb.get("/i/:code", async (c) => {
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)}</p><p class="how">${lines(how)}</p>
 ${store}<a class="btn g" href="lattag://i/${esc(code)}">${esc(copy("invite.page.open"))}</a>${hint}<small>${esc(copy("invite.page.about"))}</small></div>`;
   const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));
-  return c.html(page({ title: `${p.name}から Lattag の招待`, desc: "撮った写真は、あしたの9:00 にいっしょにひらく。", origin, path, body,
+  return c.html(page({ title: `${p.name}から Lattag の招待`, desc: copy("s117_invite.ogDesc"), origin, path, body,
     ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が ひらきました` } : {}) }), 200, h);
 });
 

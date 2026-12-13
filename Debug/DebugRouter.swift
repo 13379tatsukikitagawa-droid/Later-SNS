@@ -138,6 +138,9 @@ enum DebugRouter {
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecardnophoto": showRaw(ShareCardScreenV134(image: nil, captured: Date().addingTimeInterval(-86400), tag: nil, onClose: {}))   // 段階59 レビュー:写真が ない 時
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
+        // S117F:シェアカード 3つを 並べて(下の 行の Lattag First Take.)・ 撮った あとの ミルク色の 紙(写真 / 動画)
+        case "sharecardall": showRaw(HStack(spacing: 8) { ForEach(ShareCardKind.allCases) { k in ShareCardArt(kind: k, image: SampleData.photo("d"), captured: Date().addingTimeInterval(-15 * 3600), tag: "帰り道").frame(width: 270, height: 480).scaleEffect(0.46).frame(width: 124, height: 221) } }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
+        case "milkprint": showRaw(HStack(spacing: 18) { MilkCheki().frame(width: 200, height: 250); MilkCheki(isVideo: true, duration: 8).frame(width: 120, height: 150) }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black))
         // 段階60:トークンに そろえた 3つの 画面の 見本(解禁の 選ぶ 画面 ・ 招待に 入る 画面)
         case "unlockpost", "unlockdev":
             showRaw(UnlockPostView(image: SampleData.photo("d"), capturedAt: Calendar.current.date(bySettingHour: 17, minute: 42, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(),
@@ -673,6 +676,7 @@ struct CaptureDebugV134: View {
             switch UserDefaults.standard.string(forKey: "debugCameraStatus") {
             case "denied": camera.debugForce(.denied)
             case "failed": camera.debugForce(.failed)
+            case "ready": camera.debugForce(.ready)      // S117F:シミュレータで「動いて いる」形(はじめての First Take. を 見る:`-capture.firstTakeSeen NO`)
             default: break
             }
         }

@@ -175,16 +175,24 @@ struct OBWordmarkHeroS116: View {
 
 /// 合言葉「First Take.」(Instrument Serif ・ 斜体は Take. の 1語 だけ)。字の 形(CoreText の 線)を 1回 だけ 作って 使いまわす。
 /// write = 線の 長さ(0 → 1)・ inked = 塗り(線は 消える)・ dot = 最後の「.」(ライム ・ 小さく → 1)
+/// S117F:Lattag の 合言葉として アプリの 中でも 使う(撮影画面の はじめての 1回 ・ 撮った 紙 ・ シェアカード)。紙の 上では ink = paperInk ・ dotInk = limeLo
 struct OBFirstTakeS116: View {
     var k: CGFloat = 1
     var write: Double = 1
     var inked = true
     var dot = true
     var reduceMotion = false
+    /// 字の 色(暗い 地 = ink ・ 紙の 上 = paperInk)
+    var ink: Color = LTColor.ink
+    /// 最後の「.」の 色(暗い 地 = ライム ・ 明るい 紙の 上 = limeLo)
+    var dotInk: Color = LTColor.lime
 
     static let keyword = "First Take."
     /// 字の 形を 作る 大きさ(pt)
     static let size: CGFloat = 52
+
+    /// S117F:字の 高さ(大文字の 高さ)が capHeight pt に なる 倍率
+    static func k(capHeight: CGFloat) -> CGFloat { Glyphs.shared.capHeight > 0 ? capHeight / Glyphs.shared.capHeight : 1 }
 
     var body: some View {
         let g = Glyphs.shared
@@ -192,10 +200,10 @@ struct OBFirstTakeS116: View {
         let words = GlyphShape(glyphs: g.words, box: b.size)
         ZStack {
             words.trim(from: 0, to: write)
-                .stroke(LTColor.ink, style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
+                .stroke(ink, style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
                 .opacity(inked || reduceMotion ? 0 : 1)
-            words.fill(LTColor.ink).opacity(inked ? 1 : 0)
-            GlyphShape(glyphs: g.dot, box: b.size).fill(LTColor.lime)
+            words.fill(ink).opacity(inked ? 1 : 0)
+            GlyphShape(glyphs: g.dot, box: b.size).fill(dotInk)
                 .scaleEffect(dot || reduceMotion ? 1 : 0.2, anchor: UnitPoint(x: g.dotAnchor.x, y: g.dotAnchor.y))
                 .opacity(dot ? 1 : 0)
         }
@@ -212,6 +220,9 @@ struct OBFirstTakeS116: View {
         let bounds: CGRect
         /// 「.」の まんなか(箱の 中の 割合)
         let dotAnchor: CGPoint
+        /// S117F:箱の 上から ベースラインまで(pt ・ 52pt の 字)と 大文字の 高さ(ほかの 字と 並べる 時に そろえる)
+        let baseline: CGFloat
+        let capHeight: CGFloat
 
         private init() {
             let size = OBFirstTakeS116.size
@@ -242,6 +253,8 @@ struct OBFirstTakeS116: View {
             self.words = Path(words).applying(move)
             self.dot = Path(dot).applying(move)
             self.bounds = CGRect(origin: .zero, size: box.size)
+            self.baseline = -box.minY
+            self.capHeight = LTFont.cascaded(base: .serif, fallback: .mincho, size: size).capHeight
             let d = self.dot.boundingRect
             self.dotAnchor = box.width > 0 && box.height > 0 ? CGPoint(x: d.midX / box.width, y: d.midY / box.height) : CGPoint(x: 1, y: 1)
         }
@@ -257,6 +270,37 @@ struct OBFirstTakeS116: View {
             let s = min(rect.width / box.width, rect.height / box.height)
             return glyphs.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: s, y: s))
         }
+    }
+}
+
+/// S117F:小さな 並びの 印「Lattag First Take.」(Lattag の 字の 絵 + 合言葉)。シェアカードの 下の 行に 使う。
+/// 大文字の 高さと ベースラインを Lattag の 字に そろえる(字の 絵の L の 高さ = 1490 / 1990 ・ ベースライン = 1520 / 1990)
+struct FirstTakeLockupS117: View {
+    /// Lattag の 字の 絵の 高さ(pt)
+    var height: CGFloat
+    var ink: Color = LTColor.ink
+    var dotInk: Color = LTColor.lime
+
+    enum Rules {
+        /// 字の 絵(LattagWordmark.svg の viewBox 1990)の 大文字の 高さ ・ ベースラインの 位置(上から)
+        static let wordmarkCap: CGFloat = 1490 / 1990
+        static let wordmarkBaseline: CGFloat = 1520 / 1990
+        /// 字の 絵と 合言葉の 間(高さに 対する 割合)
+        static let gap: CGFloat = 0.5
+    }
+
+    var body: some View {
+        let g = OBFirstTakeS116.Glyphs.shared
+        let k = OBFirstTakeS116.k(capHeight: height * Rules.wordmarkCap)
+        HStack(alignment: .top, spacing: height * Rules.gap) {
+            Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: height).foregroundStyle(ink)
+                .accessibilityHidden(true)
+            OBFirstTakeS116(k: k, ink: ink, dotInk: dotInk)
+                .offset(y: height * Rules.wordmarkBaseline - g.baseline * k)        // ベースラインを そろえる
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(Brand.name) \(OBFirstTakeS116.keyword)"))
     }
 }
 

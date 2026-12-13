@@ -46,7 +46,7 @@ test("カードが あれば /i/<コード> の og:image は そのカード・o
   let t = await (await call(h, "GET", `/i/${code}`)).text();
   assert.match(t, /og:image" content="https:\/\/lattag\.test\/og\/invite\.jpg"/);               // カードなし
   assert.match(t, /og:title" content="あかりから Lattag の招待"/);
-  assert.match(t, /og:description" content="撮った写真は、あしたの9:00 にいっしょにひらく。"/);
+  assert.match(t, /og:description" content="First Take. 撮った写真は、あしたの9:00にいっしょにひらく。"/);
   await put(h, "A", code, CARD);
   t = await (await call(h, "GET", `/i/${code}`)).text();
   assert.match(t, new RegExp(`og:image" content="https://lattag\\.test/og/i/${code}\\.jpg"`));

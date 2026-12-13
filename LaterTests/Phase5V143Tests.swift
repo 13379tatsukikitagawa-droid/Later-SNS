@@ -18,8 +18,8 @@ struct Phase5V143Tests {
         #expect(cal.component(.month, from: ProfileCalendarRulesV143.shift(d(2026, 11, 15), by: -1, cal: cal)) == 10)
     }
 
-    @Test func helpCopyHasNoBannedWordsAndFourItems() {
-        #expect(HelpRulesV143.faq.count == 4)
+    @Test func helpCopyHasNoBannedWordsAndFiveItems() {
+        #expect(HelpRulesV143.faq.count == 5)                                   // S117F:先頭に「First Takeって?」
         let all = HelpRulesV143.faq.map { $0.q + $0.a }.joined()
         #expect(!BannedWordsV136Tests.words.contains(where: all.contains))
     }

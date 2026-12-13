@@ -179,7 +179,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "reveal.noFriends.invite": "見せたい人を招待する",
         "reveal.random.first": "どの1枚がひらくかは、ひらくまでわからない",
         "s54_reveal.rest": "あと{n}枚は、今日撮るたびにひらく",
-        "s54_reveal.allDone": "きのうの写真は、これでぜんぶ",
+        "s54_reveal.allDone": "きのうのFirst Takeは、これでぜんぶ",
         "s54_landing.photo.a11y": "写真。あしたの9:00から、撮るとひらく",
         "s54_landing.video.a11y": "動画。あしたの9:00から、撮るとひらく",
         "s54_developing.empty": "撮った写真は、ここに入ります",
@@ -261,7 +261,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.page.get": "App Storeで入手",
         "invite.page.getSoon": "App Storeで入手(準備中)",
         "invite.page.open": "アプリで開く",
-        "invite.page.about": "Lattagは、撮った1枚が次の日の9:00からひらく写真のSNSです",
+        "invite.page.about": "Lattagは、撮りなおしなしのFirst Takeが、次の日の9:00からひらく写真のSNSです",
         "invite.page.unusable.sub": "もう一度送ってもらうか、アプリで相手の@IDをさがしてください",
         "invite.page.searchInApp": "アプリで@IDをさがす",
         "s50_report.title": "報告する",
@@ -348,7 +348,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "capture.mode.photo.a11y": "写真",
         "capture.mode.video.a11y": "動画",
         "capture.mode.a11y.hint": "左右にスワイプしても切りかわります",
-        "capture.hint.photo": "長押しで撮る",
+        "capture.hint.photo": "長押しで撮る・撮りなおしなし",
         "capture.hint.video": "押しているあいだ録画・10秒まで",
         "capture.hint.recording": "はなすと止まる",
         "capture.hint.late": "もうすぐ10秒",
@@ -498,7 +498,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealed": "友だちになると見られる",
         "s57_profile.sealedTop": "友だちになると",
         "s57_profile.sealedBottom": "見られる",
-        "s57_stat.shots": "撮った",
+        "s57_stat.shots": "First Take",
         "s57_stat.waited": "待った",
         "s57_public.requestNote": "毎日の写真を、おたがいに見せあえる",
         "s57_public.followNote": "公開の写真だけ見られる",
@@ -675,8 +675,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.dm": "メッセージが届きました",
         "push.f.follow": "あなたをフォローしました",
         "push.f.tripInvite": "Tripに招待しました",
-        "push.f.post": "写真を投稿しました",
-        "push.f.postVideo": "動画を投稿しました",
+        "push.f.post": "First Takeを投稿しました",
+        "push.f.postVideo": "First Takeの動画を投稿しました",
         "push.f.comment": "コメントしました",
         "push.f.deco": "あなたの写真をデコりました",
         "s91_notif.friendPost": "友だちの投稿",
@@ -812,7 +812,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "昨日",
         "activity.ago.dayBefore": "一昨日",
         "activity.namesSep": "、",
-        "s104_memories.forever": "撮った写真は、ずっとここにのこります",
+        "s104_memories.forever": "あなたのFirst Takeは、ずっとここにのこります",
         "s104_memories.today": "今日",
         "s104_memories.yesterday": "きのう",
         "s104_viewer.share": "共有",
@@ -830,13 +830,17 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s114_about.line": "Lattagのことを、1本の動画で。",
         "s114_about.watch": "動画を見る",
         "s116_zero.title": "Find your people",
-        "s116_zero.sub": "追加した友だちと、毎朝9:00に写真をひらこう。",
+        "s116_zero.sub": "毎朝9:00から、友だちのFirst Takeがとどく。",
         "s116_zero.inviteSub": "LINE・リンク・QRで送れます",
         "s116_zero.everyone": "Lattagにいる人",
         "s116_zero.empty": "まだ、ほかにだれもいません",
         "s116_zero.emptySub": "招待した友だちは、ここに出ます。",
         "s116_zero.footnote": "「名前で見つかる」をオンにしている人だけが出ます。",
         "s116_zero.hide": "表示しない",
+        "s117_take.introLine": "撮りなおしなし。いまを、そのまま。",
+        "s117_faq.q": "First Takeって?",
+        "s117_faq.a": "Lattagで撮る写真は、ぜんぶ1回きりのFirst Takeです。撮りなおしも、撮ってすぐに見ることもできません。どう写ったかは、あしたの9:00からのおたのしみです。",
+        "s117_invite.ogDesc": "First Take. 撮った写真は、あしたの9:00にいっしょにひらく。",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1015,7 +1019,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "reveal.noFriends.invite": "Invite someone to show",
         "reveal.random.first": "You won't know which shot opens until it does",
         "s54_reveal.rest": "{n} more open as you shoot today",
-        "s54_reveal.allDone": "That's all of yesterday",
+        "s54_reveal.allDone": "That's all of yesterday's First Takes",
         "s54_landing.photo.a11y": "Photo. Shoot from 9:00 tomorrow to open",
         "s54_landing.video.a11y": "Video. Shoot from 9:00 tomorrow to open",
         "s54_developing.empty": "Your shots will land here",
@@ -1097,7 +1101,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.page.get": "Get it on the App Store",
         "invite.page.getSoon": "Get it on the App Store (coming soon)",
         "invite.page.open": "Open in the app",
-        "invite.page.about": "Lattag is a photo app where each shot opens at 9:00 the next day",
+        "invite.page.about": "Lattag is a photo app of First Takes: no retakes, and each shot opens at 9:00 the next day",
         "invite.page.unusable.sub": "Ask them to send it again, or search their @ID in the app",
         "invite.page.searchInApp": "Search @ID in the app",
         "s50_report.title": "Report",
@@ -1184,7 +1188,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "capture.mode.photo.a11y": "Photo",
         "capture.mode.video.a11y": "Video",
         "capture.mode.a11y.hint": "You can also swipe left or right to switch",
-        "capture.hint.photo": "Hold to shoot",
+        "capture.hint.photo": "Hold to shoot · No retakes",
         "capture.hint.video": "Hold to record · up to 10s",
         "capture.hint.recording": "Release to stop",
         "capture.hint.late": "Almost 10s",
@@ -1334,7 +1338,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealed": "Become friends to see",
         "s57_profile.sealedTop": "Become friends",
         "s57_profile.sealedBottom": "to see",
-        "s57_stat.shots": "Shot",
+        "s57_stat.shots": "First Takes",
         "s57_stat.waited": "Waited",
         "s57_public.requestNote": "Share your daily photos with each other",
         "s57_public.followNote": "See public photos only",
@@ -1511,8 +1515,8 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.dm": "Sent you a message",
         "push.f.follow": "Started following you",
         "push.f.tripInvite": "Invited you to a Trip",
-        "push.f.post": "Posted a photo",
-        "push.f.postVideo": "Posted a video",
+        "push.f.post": "Posted a First Take",
+        "push.f.postVideo": "Posted a First Take video",
         "push.f.comment": "Commented",
         "push.f.deco": "Decorated your photo",
         "s91_notif.friendPost": "Friends' posts",
@@ -1648,7 +1652,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "Yesterday",
         "activity.ago.dayBefore": "2 days ago",
         "activity.namesSep": ", ",
-        "s104_memories.forever": "Every photo you take stays here",
+        "s104_memories.forever": "Your First Takes stay here, always",
         "s104_memories.today": "Today",
         "s104_memories.yesterday": "Yesterday",
         "s104_viewer.share": "Share",
@@ -1666,13 +1670,17 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s114_about.line": "Lattag, in one video.",
         "s114_about.watch": "Watch the video",
         "s116_zero.title": "Find your people",
-        "s116_zero.sub": "Add friends and open each other's photos at 9:00 every morning.",
+        "s116_zero.sub": "Your friends' First Takes, every morning from 9:00.",
         "s116_zero.inviteSub": "Send with LINE, a link, or QR",
         "s116_zero.everyone": "People on Lattag",
         "s116_zero.empty": "No one else is here yet",
         "s116_zero.emptySub": "Friends you invite will show up here.",
         "s116_zero.footnote": "Only people with “Findable by name” turned on appear here.",
         "s116_zero.hide": "Hide",
+        "s117_take.introLine": "No retakes. The moment, as it is.",
+        "s117_faq.q": "What's a First Take?",
+        "s117_faq.a": "Every photo on Lattag is a First Take: one shot, no retakes, and no peeking right after. How it turned out is a surprise from 9:00 the next morning.",
+        "s117_invite.ogDesc": "First Take. Your photos open together at 9:00 tomorrow.",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2063,7 +2071,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var revealRandomFirst: String { text("reveal.random.first") }
     /// あと{n}枚は、今日撮るたびにひらく
     static func s54RevealRest(n: String) -> String { text("s54_reveal.rest", ["n": n]) }
-    /// きのうの写真は、これでぜんぶ
+    /// きのうのFirst Takeは、これでぜんぶ
     static var s54RevealAllDone: String { text("s54_reveal.allDone") }
     /// 写真。あしたの9:00から、撮るとひらく
     static var s54LandingPhotoA11y: String { text("s54_landing.photo.a11y") }
@@ -2227,7 +2235,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var invitePageGetSoon: String { text("invite.page.getSoon") }
     /// アプリで開く
     static var invitePageOpen: String { text("invite.page.open") }
-    /// Lattagは、撮った1枚が次の日の9:00からひらく写真のSNSです
+    /// Lattagは、撮りなおしなしのFirst Takeが、次の日の9:00からひらく写真のSNSです
     static var invitePageAbout: String { text("invite.page.about") }
     /// もう一度送ってもらうか、アプリで相手の@IDをさがしてください
     static var invitePageUnusableSub: String { text("invite.page.unusable.sub") }
@@ -2401,7 +2409,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var captureModeVideoA11y: String { text("capture.mode.video.a11y") }
     /// 左右にスワイプしても切りかわります
     static var captureModeA11yHint: String { text("capture.mode.a11y.hint") }
-    /// 長押しで撮る
+    /// 長押しで撮る・撮りなおしなし
     static var captureHintPhoto: String { text("capture.hint.photo") }
     /// 押しているあいだ録画・10秒まで
     static var captureHintVideo: String { text("capture.hint.video") }
@@ -2701,7 +2709,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57ProfileSealedTop: String { text("s57_profile.sealedTop") }
     /// 見られる
     static var s57ProfileSealedBottom: String { text("s57_profile.sealedBottom") }
-    /// 撮った
+    /// First Take
     static var s57StatShots: String { text("s57_stat.shots") }
     /// 待った
     static var s57StatWaited: String { text("s57_stat.waited") }
@@ -3055,9 +3063,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var pushFFollow: String { text("push.f.follow") }
     /// Tripに招待しました
     static var pushFTripInvite: String { text("push.f.tripInvite") }
-    /// 写真を投稿しました
+    /// First Takeを投稿しました
     static var pushFPost: String { text("push.f.post") }
-    /// 動画を投稿しました
+    /// First Takeの動画を投稿しました
     static var pushFPostVideo: String { text("push.f.postVideo") }
     /// コメントしました
     static var pushFComment: String { text("push.f.comment") }
@@ -3329,7 +3337,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var activityAgoDayBefore: String { text("activity.ago.dayBefore") }
     /// 、
     static var activityNamesSep: String { text("activity.namesSep") }
-    /// 撮った写真は、ずっとここにのこります
+    /// あなたのFirst Takeは、ずっとここにのこります
     static var s104MemoriesForever: String { text("s104_memories.forever") }
     /// 今日
     static var s104MemoriesToday: String { text("s104_memories.today") }
@@ -3355,14 +3363,6 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s104ViewerPhotoA11y(time: String) -> String { text("s104_viewer.photoA11y", ["time": time]) }
     /// 大きく見る
     static var s104ViewerZoomA11y: String { text("s104_viewer.zoomA11y") }
-    /// 情報
-    /// 撮った次の朝9:00にひらいた
-    /// 自分だけに見えます
-    /// 場所
-    /// 音楽
-    /// タグ
-    /// 左右にスワイプで前後の写真
-    /// 最近
     /// おしらせ
     static var s114AboutKicker: String { text("s114_about.kicker") }
     /// Lattagについて
@@ -3373,7 +3373,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s114AboutWatch: String { text("s114_about.watch") }
     /// Find your people
     static var s116ZeroTitle: String { text("s116_zero.title") }
-    /// 追加した友だちと、毎朝9:00に写真をひらこう。
+    /// 毎朝9:00から、友だちのFirst Takeがとどく。
     static var s116ZeroSub: String { text("s116_zero.sub") }
     /// LINE・リンク・QRで送れます
     static var s116ZeroInviteSub: String { text("s116_zero.inviteSub") }
@@ -3387,6 +3387,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s116ZeroFootnote: String { text("s116_zero.footnote") }
     /// 表示しない
     static var s116ZeroHide: String { text("s116_zero.hide") }
+    /// 撮りなおしなし。いまを、そのまま。
+    static var s117TakeIntroLine: String { text("s117_take.introLine") }
+    /// First Takeって?
+    static var s117FaqQ: String { text("s117_faq.q") }
+    /// Lattagで撮る写真は、ぜんぶ1回きりのFirst Takeです。撮りなおしも、撮ってすぐに見ることもできません。どう写ったかは、あしたの9:00からのおたのしみです。
+    static var s117FaqA: String { text("s117_faq.a") }
+    /// First Take. 撮った写真は、あしたの9:00にいっしょにひらく。
+    static var s117InviteOgDesc: String { text("s117_invite.ogDesc") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

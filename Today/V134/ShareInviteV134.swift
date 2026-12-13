@@ -73,8 +73,9 @@ struct ShareCardArt: View {
                     VStack(alignment: .leading, spacing: 2) { shotLabel; openedLabel }
                 }
                 .lineLimit(1).padding(.top, 2)
+                // S117F:下の 行は「Lattag First Take.」(合言葉も いっしょに 外へ 出る)
                 HStack(spacing: 6) {
-                    Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 13).foregroundStyle(.white)
+                    FirstTakeLockupS117(height: 13, ink: .white)
                     Spacer()
                     Text(HomeV134Rules.dayLabel(captured).prefix(5)).font(LTFont.display(15)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 8)
@@ -95,7 +96,7 @@ struct ShareCardArt: View {
                 waitedText(unit: 22).font(LTFont.display(72)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 Text(LTCopy.s59ShareWaitedOne).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
                 HStack {
-                    Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 12).foregroundStyle(.white)
+                    FirstTakeLockupS117(height: 12, ink: .white)
                     Spacer()
                     DateStamp(text: HomeV134Rules.stamp(captured), size: 10)
                 }.padding(.top, 14)
@@ -114,7 +115,7 @@ struct ShareCardArt: View {
                     DateStamp(text: HomeV134Rules.stamp(captured), size: 10)
                 }.frame(width: 226).padding(.top, 12)
                 Spacer()
-                Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 16).foregroundStyle(Color(hex6: 0x0E0E10))
+                FirstTakeLockupS117(height: 16, ink: Color(hex6: 0x0E0E10), dotInk: LTColor.limeLo)
                 Text("lattag.app").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk2).padding(.top, 4).padding(.bottom, 26)
             }
         }

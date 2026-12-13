@@ -6113,13 +6113,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's 9:00. Shoot one today and yesterday opens."
+            "value" : "It's 9:00. Shoot one today and yesterday's First Take opens."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "9:00になりました。今日の1枚を撮ると、きのうがひらきます。"
+            "value" : "9:00になりました。今日の1枚を撮ると、きのうのFirst Takeがひらきます。"
           }
         }
       }
