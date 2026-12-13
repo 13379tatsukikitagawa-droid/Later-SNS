@@ -337,9 +337,7 @@ struct ChekiPhotoStack: View {
     }
 
     private func rotation(for photo: LaterPhoto, index: Int) -> Double {
-        let h = abs(photo.id.hashValue)
-        // -8度 〜 +5度
-        return -8 + Double(h % 1000) / 999 * 13
+        0                                                   // S116A:写真は 傾けない(重なりは ずらし だけ)
     }
 
     private func offset(for photo: LaterPhoto) -> CGSize {

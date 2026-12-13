@@ -151,9 +151,9 @@ enum TripRoomV58Rules {
         guard let last, !last.text.isEmpty else { return LTCopy.s58RoomChatEmpty }
         return last.name + ":" + last.text
     }
-    /// アルバムは チェキ 2列(写真だけ 傾ける ・ 1枚ごとに ±1.5°)
+    /// アルバムは チェキ 2列(S116A:写真は 傾けない ・ 0°)
     static let albumColumns = 2
-    static func albumTilt(_ index: Int) -> Double { index % 2 == 0 ? -1.5 : 1.5 }
+    static func albumTilt(_ index: Int) -> Double { 0 }
 }
 
 struct TripRoomV143View: View {

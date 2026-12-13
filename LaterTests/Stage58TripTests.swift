@@ -96,10 +96,10 @@ struct Stage58TripTests {
         #expect(!inside.contains(".frame(height: 150)"), "レンズの 下の 決めうちの かげは バーの 側へ")
     }
 
-    @Test("アルバムは チェキ 2列(写真だけ 少し 傾ける)")
+    @Test("アルバムは チェキ 2列(S116A:写真は 傾けない)")
     func albumIsCheki() throws {
         #expect(TripRoomV58Rules.albumColumns == 2)
-        #expect(abs(TripRoomV58Rules.albumTilt(0)) <= 2 && TripRoomV58Rules.albumTilt(0) == -TripRoomV58Rules.albumTilt(1))
+        #expect((0..<6).allSatisfy { TripRoomV58Rules.albumTilt($0) == 0 })
         guard available() else { return }
         #expect(try code("Today/V134/TripRoomV143.swift").contains("ChekiFrame("))
     }

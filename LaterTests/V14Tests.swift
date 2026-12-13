@@ -44,7 +44,7 @@ struct V14Tests {
         #expect(frames[2] == .later(index: 2))
         let none = TodayFilmRules.frames(shots: [], canShoot: false)
         #expect(none.allSatisfy { if case .later = $0 { return true } else { return false } })
-        #expect(TodayFilmRules.tilt(index: 0) == -3 && TodayFilmRules.tilt(index: 2) == 3)
+        #expect((0..<3).allSatisfy { TodayFilmRules.tilt(index: $0) == 0 })      // S116A:写真の 枠は 傾けない
     }
 
     @Test func 月のことばと_あと何時間() {

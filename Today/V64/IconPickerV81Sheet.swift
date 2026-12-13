@@ -167,8 +167,8 @@ struct IconPickerV81Sheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
                     ForEach(Array(shownRecent.enumerated()), id: \.element.id) { i, r in
-                        if r.locked { lockedCheki(r.label ?? ProfileRevealRulesV170.lockedNote, tilt: IconPickerRulesS59.tilt(i)) } else {
-                            Button { setPreview(r.image, id: r.id) } label: { recentCheki(r, tilt: IconPickerRulesS59.tilt(i)) }
+                        if r.locked { lockedCheki(r.label ?? ProfileRevealRulesV170.lockedNote) } else {
+                            Button { setPreview(r.image, id: r.id) } label: { recentCheki(r) }
                                 .buttonStyle(.lt(.card, haptic: .select))
                         }
                     }
@@ -179,7 +179,7 @@ struct IconPickerV81Sheet: View {
         }
     }
 
-    private func recentCheki(_ r: (id: String, image: UIImage?, label: String?, locked: Bool), tilt: Double) -> some View {
+    private func recentCheki(_ r: (id: String, image: UIImage?, label: String?, locked: Bool)) -> some View {
         let chosen = selected == r.id
         return chekiPaper(label: r.label) {
             ZStack {
@@ -195,14 +195,13 @@ struct IconPickerV81Sheet: View {
                     .offset(x: 7, y: -7).transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
-        .rotationEffect(.degrees(chosen ? 0 : tilt))
         .offset(y: chosen ? -6 : 0)
         .animation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion), value: chosen)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     /// F-E-02:まだ ひらいて いない 写真の 場所(鍵の チェキ・押せない)。プロフィールの 鍵の 日と 同じ ミルクの 膜 + 鍵 + その 写真の 1行
-    private func lockedCheki(_ note: String, tilt: Double) -> some View {
+    private func lockedCheki(_ note: String) -> some View {
         chekiPaper(label: nil) {
             ZStack {
                 LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
@@ -213,7 +212,6 @@ struct IconPickerV81Sheet: View {
                 .foregroundStyle(LTColor.paperInk2).padding(.horizontal, 5)
             }
         }
-        .rotationEffect(.degrees(tilt))
         .accessibilityElement(children: .ignore).accessibilityLabel("まだひらいていない写真。\(note)")
     }
 
@@ -582,6 +580,5 @@ enum IconPickerRulesS59 {
     static func shown<T>(_ items: [(id: String, image: T?, label: String?, locked: Bool)]) -> [(id: String, image: T?, label: String?, locked: Bool)] {
         items.filter { $0.locked || $0.image != nil }
     }
-    /// 最近の チェキの かたむき(紙 だけ かたむける ・ ±3° まで)
-    static func tilt(_ i: Int) -> Double { [-2.5, 1.8, -1.2, 2.6, -2, 1.2][((i % 6) + 6) % 6] }
+    // S116A:最近の 写真は 傾けない(前の ±3° の かたむきは やめた)
 }

@@ -221,7 +221,7 @@ struct RecapV152View: View {
             Text("LATTAG RECAP").font(LTFont.ui(12, weight: .heavy)).tracking(2).foregroundStyle(LTColor.ink2)
             Text(String(year)).font(LTFont.display(150)).foregroundStyle(.linearGradient(colors: [.white, Color(white: 0.55)], startPoint: .top, endPoint: .bottom))
             // F-E-07:表紙の チェキは 空に しない(のこした 1枚 → ひらいた 写真)。日付は その 年から
-            PolaroidCard(image: coverImages.first ?? keptImages.first, name: "", stamp: RecapRulesV152.coverStamp(year: year), width: 180, textured: false).rotationEffect(.degrees(-3))
+            PolaroidCard(image: coverImages.first ?? keptImages.first, name: "", stamp: RecapRulesV152.coverStamp(year: year), width: 180, textured: false)      // S116A:写真は 傾けない
                 .opacity(shown ? 1 : 0).offset(y: shown ? 0 : 24)
             Spacer(); Spacer()
         }.opacity(shown ? 1 : 0)
@@ -300,7 +300,7 @@ struct RecapV152View: View {
             } else {
                 HStack(spacing: 10) {
                     ForEach(Array(keptImages.prefix(3).enumerated()), id: \.offset) { i, img in
-                        PolaroidCard(image: img, width: 112, textured: true).rotationEffect(.degrees(Double(i - 1) * 4))
+                        PolaroidCard(image: img, width: 112, textured: true)
                             .offset(y: shown ? 0 : -300).opacity(shown ? 1 : 0)
                             .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.3).delay(0.12 * Double(i)), value: shown)
                     }

@@ -14,9 +14,9 @@ enum ShotTiming {
     static let handOff: Double = 0.78
     static let flyStart: Double = 1.08
     static let flyDuration: Double = 0.6
-    /// 縮んだチェキ(200×250・-5°)
+    /// 縮んだチェキ(200×250・S116A:写真の チェキは 傾けない = 0°)
     static let chekiSize = CGSize(width: 200, height: 250)
-    static let chekiTilt: Double = -5
+    static let chekiTilt: Double = 0
 }
 
 /// 段階38:撮った あとの 動き(ブリンク → ミルク色の チェキ → ホームへ とぶ → とまる)の 間は、

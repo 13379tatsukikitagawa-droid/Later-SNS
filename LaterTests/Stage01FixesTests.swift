@@ -196,7 +196,7 @@ struct DevelopingLayoutTests {
         #expect(src.contains("PrimaryButton(title: LTCopy.filmEmptyShoot"))
         #expect(src.contains("PostQuietButtonS96(") && !src.contains("ltGlass(in: Capsule(), interactive: true)"))
         #expect(DevelopingLayoutV145.infoHeight.truncatingRemainder(dividingBy: 4) == 0)
-        #expect(abs(DevelopingLayoutV145.emptyPrintTilt) <= 2)
+        #expect(DevelopingLayoutV145.emptyPrintTilt == 0)          // S116A:写真 ・ チェキは 傾けない
     }
 
     @Test func 下に_引くと_閉じる() {

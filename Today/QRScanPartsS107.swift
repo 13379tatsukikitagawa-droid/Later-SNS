@@ -166,8 +166,7 @@ struct QRScanChekiS107<Content: View>: View {
         }
         .padding(10).frame(width: 84, height: 96)
         .background(LTColor.paper, in: RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-        .rotationEffect(.degrees(-4))
+        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)       // S116A:写真の 小さな チェキは 傾けない
     }
 }
 

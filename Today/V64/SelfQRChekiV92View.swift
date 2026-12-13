@@ -80,7 +80,6 @@ struct SelfQRChekiV92View: View {
     @State private var dots = 0.0
     @State private var iconPop = false
     @State private var flipped = false
-    @State private var tilt = CGSize.zero
     @State private var toast = LTToastCenter()          // 段階59:知らせは 共通の 部品(場所は ヒントの 行 ・ 重ねない)
     @State private var flash = false
     @State private var sinking = false
@@ -140,22 +139,13 @@ struct SelfQRChekiV92View: View {
                 GeometryReader { g in
                     let isTrip = trip != nil
                     let board = QRChekiLayoutRules.boardSide(trip: isTrip, available: g.size.height)
-                    let cardH = QRChekiLayoutRules.cardHeight(trip: isTrip, board: board)
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         cheki(board: board)
-                            .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                            .rotation3DEffect(.degrees(Double(tilt.width) * 7), axis: (x: 0, y: 1, z: 0), perspective: 0.7)
-                            .rotation3DEffect(.degrees(Double(-tilt.height) * 5), axis: (x: 1, y: 0, z: 0), perspective: 0.7)
-                            .rotationEffect(.degrees(trip != nil ? 0 : (fall || reduceMotion ? -2 : -9)))      // Trip は まっすぐ
+                            .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)      // うらがえす だけ(S116A:写真の カードは 傾けない ・ 指で 傾ける のも やめた)
                             .scaleEffect(sinking ? 0.96 : (fall || reduceMotion ? 1 : 0.92))
                             .offset(y: fall || reduceMotion ? 0 : -90)
-                            .gesture(DragGesture(minimumDistance: 0).onChanged { v in
-                                guard !reduceMotion else { return }
-                                let hw = QRChekiLayoutRules.cardWidth / 2, hh = cardH / 2
-                                tilt = CGSize(width: max(-1, min(1, (v.location.x - hw) / hw)), height: max(-1, min(1, (v.location.y - hh) / hh)))
-                            }.onEnded { v in
-                                withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { tilt = .zero }
+                            .gesture(DragGesture(minimumDistance: 0).onEnded { v in
                                 // S108:距離 0 の ドラッグが タッチを 先に とるので、onTapGesture は 呼ばれなかった。ほぼ 動かずに 離したら タップ = うらがえす
                                 if QRChekiLayoutRules.isTap(v.translation) { toggleFlip() }
                             })
@@ -237,7 +227,7 @@ struct SelfQRChekiV92View: View {
                 qrBoard(board).padding(.horizontal, QRChekiLayoutRules.profileInset).padding(.top, 66)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5).rotationEffect(.degrees(-2))
+                        Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
                         Text("@\(username)").font(Typo.label(11)).tracking(0.9).foregroundStyle(ink.opacity(0.55)).lineLimit(1)
                     }
                     Spacer(minLength: 8)
@@ -256,11 +246,11 @@ struct SelfQRChekiV92View: View {
                 ZStack(alignment: .bottomLeading) {
                     if let photo { Image(uiImage: photo).resizable().scaledToFill() } else { LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, 110)).foregroundStyle(.white.opacity(0.9))) }
                     HStack(spacing: 6) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, t in
-                        Text("#\(t)").font(Typo.ui(900, 13)).foregroundStyle(i == 1 ? .white : ink).padding(.horizontal, 10).frame(height: 28).background([HV.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i % 3], in: RoundedRectangle(cornerRadius: 10, style: .continuous)).rotationEffect(.degrees([-5, 4, -3][i % 3]))
+                        Text("#\(t)").font(Typo.ui(900, 13)).foregroundStyle(i == 1 ? .white : ink).padding(.horizontal, 10).frame(height: 28).background([HV.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i % 3], in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     } }.padding(10)
                 }.frame(width: QRChekiLayoutRules.maxBoard(trip: false), height: board + 26).clipped().padding(.top, 20)   // 段階36:表の 板と 同じだけ 小さく なる(大きい 時は 274 × 300)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5).rotationEffect(.degrees(-2))
+                    Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
                     Text(verbatim: "LATTAG").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).frame(maxHeight: .infinity)
             }

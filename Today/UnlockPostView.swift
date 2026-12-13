@@ -213,7 +213,6 @@ struct UnlockPostView: View {
 
     private var chekiCard: some View {
         let paper = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        let tiltX = min(70, max(-70, dragX))
         return ZStack(alignment: .topLeading) {
             paper.fill(LinearGradient(colors: [LTColor.chekiFrame, LTColor.paper], startPoint: .top, endPoint: .bottom))
 
@@ -251,10 +250,9 @@ struct UnlockPostView: View {
         .clipShape(paper)
         .shadow(color: .black.opacity(0.65), radius: 22, y: 22)
         .shadow(color: LTColor.stamp.opacity(0.12 * developProgress), radius: 28)
-        .rotation3DEffect(.degrees(reduceMotion ? 0 : Double(tiltX) * 0.1), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-        .rotationEffect(.degrees(-2.2 + (reduceMotion ? 0 : Double(tiltX) * 0.02)))
-        .keyframeAnimator(initialValue: 0.0, trigger: wobbleTrigger) { content, angle in
-            content.rotationEffect(.degrees(angle))
+        // S116A:写真は 傾けない(前の -2.2° ・ 指に ついて 傾く ・ 回って ゆれる は やめた)。ゆれは 横に 少し ずれる だけ
+        .keyframeAnimator(initialValue: 0.0, trigger: wobbleTrigger) { content, dx in
+            content.offset(x: dx)
         } keyframes: { _ in
             KeyframeTrack { CubicKeyframe(reduceMotion ? 0 : 5, duration: 0.12); SpringKeyframe(0, duration: 0.34) }
         }

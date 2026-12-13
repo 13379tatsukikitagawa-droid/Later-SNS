@@ -33,6 +33,7 @@ struct PopTape: View {
 struct ChekiFrame<Photo: View>: View {
     var caption: String = ""
     var captionSize: CGFloat = 20
+    /// S116A:写真は 傾けない。値は 見ない(前の 呼び方を こわさない ため だけに のこす)
     var tilt: Double = 0
     /// 段階67:写真の 窓の 比(幅 / 高さ)。ふつうは 4:5。チャットの 9:16 の 写真は 写真の 比(ChatPhotoAspectS67)
     var photoAspect: CGFloat = 4.0 / 5.0
@@ -47,7 +48,6 @@ struct ChekiFrame<Photo: View>: View {
         .padding(.horizontal, 10).padding(.top, 10)
         .background(PopColor.paper, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 6)
-        .rotationEffect(.degrees(tilt))
     }
 }
 

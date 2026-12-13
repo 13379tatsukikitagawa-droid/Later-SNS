@@ -174,7 +174,6 @@ struct DevelopSheet: View {
     private func printBlock(density d: Double, lit: Int, developed: Bool, shownNow: Date) -> some View {
         let tiltActive = !reduceMotion && !isHolding
         let tx = tiltActive ? tilt.x : 0
-        let ty = tiltActive ? tilt.y : 0
         return ZStack(alignment: .topLeading) {
             // チェキの後ろに、写真の色がぼんやり映る(濃さは現像の濃さにそろえる)
             if showsColorGlow {
@@ -193,16 +192,13 @@ struct DevelopSheet: View {
 
             chekiPrint(density: d, developed: developed, shownNow: shownNow, glossAngle: 135 + 50 * tx)
                 .frame(width: Layout.print.width, height: Layout.print.height)
-                .rotationEffect(.degrees(-2.2), anchor: .bottom)
                 .scaleEffect(beatScale, anchor: .center)
                 .offset(x: Layout.printOrigin.x, y: Layout.printOrigin.y)
                 .offset(y: isPrintShown || reduceMotion ? 0 : -70)
                 .opacity(isPrintShown ? 1 : 0)
         }
         .frame(width: Layout.block.width, height: Layout.block.height, alignment: .topLeading)
-        // 傾き(パララックス):左右 ±6度・上下 ±5度。長押しの鼓動のあいだは止める
-        .rotation3DEffect(.degrees(6 * tx), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-        .rotation3DEffect(.degrees(-5 * ty), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+        // S116A:写真は 傾けない(前の 傾きの パララックスは やめた。つやの 向き だけ 端末の 傾きで 動く)
         .animation(.easeOut(duration: 0.2), value: isHolding)
     }
 

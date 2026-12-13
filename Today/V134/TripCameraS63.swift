@@ -530,8 +530,8 @@ struct TripCameraStackS63: View {
     let remaining: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 写真は 傾けて よい(上から 順)
-    static let tilt: [Double] = [-5, 4, -1]
+    /// S116A:写真は 傾けない。重なりは 少し ずらして 見せる(上から 順)
+    static let stackOffset: [CGSize] = [.zero, CGSize(width: 3, height: -3), CGSize(width: 6, height: -6)]
 
     var body: some View {
         ZStack {
@@ -542,7 +542,7 @@ struct TripCameraStackS63: View {
             }
             ForEach(Array(items.prefix(3).enumerated()).reversed(), id: \.element.id) { i, item in
                 cheki(item)
-                    .rotationEffect(.degrees(Self.tilt[min(i, Self.tilt.count - 1)]))
+                    .offset(Self.stackOffset[min(i, Self.stackOffset.count - 1)])
                     .zIndex(Double(3 - i))
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .scale(scale: 1.8).combined(with: .offset(x: -44, y: -26)).combined(with: .opacity), removal: .opacity))
             }

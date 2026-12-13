@@ -297,8 +297,7 @@ struct DevelopingPrint: View {
         .padding(10)
         .frame(width: width)
         .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
-        .rotation3DEffect(.degrees(tilt.y * -3.5), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-        .rotation3DEffect(.degrees(tilt.x * 4.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+        // S116A:写真は 傾けない(端末の 傾きで 動くのは つやの 帯 だけ)
         .task(id: shot.id) {
             if let cg = shot.latent?.developedImage() { latent = Image(decorative: cg, scale: 1) }
         }
@@ -427,10 +426,7 @@ private struct EmptyPrintV145: View {
         .padding(10)
         .frame(width: width)
         .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
-        .rotationEffect(.degrees(DevelopingLayoutV145.emptyPrintTilt))
-        .rotation3DEffect(.degrees(tilt.y * -3.5), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-        .rotation3DEffect(.degrees(tilt.x * 4.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-        .contentShape(Rectangle())
+        .contentShape(Rectangle())                                         // S116A:空いた チェキも まっすぐ
     }
 }
 
@@ -490,8 +486,8 @@ enum DevelopingLayoutV145 {
     static let infoHeight: CGFloat = 76
     /// s105:「予告する」の 幅(となりの ライムの「撮る」が 主)
     static let teaserWidth: CGFloat = 136
-    /// s105:空いた チェキの かたむき(紙だけ ・ 少しだけ)
-    static let emptyPrintTilt: Double = -1.5
+    /// s105 → S116A:空いた チェキの かたむき。写真 ・ チェキは 傾けない(0°)
+    static let emptyPrintTilt: Double = 0
 
     /// 下に 引いて いるか(縦が 横の 1.3倍 より 大きい ・ 下向き)
     static func isPullDown(dx: CGFloat, dy: CGFloat) -> Bool { dy > 0 && abs(dy) > abs(dx) * 1.3 }

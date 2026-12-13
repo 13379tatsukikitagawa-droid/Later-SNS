@@ -167,7 +167,7 @@ enum HomeV17Rules {
     }
 
     static let filmCenters: [CGFloat] = [62, 180, 298].map { $0 / 346 }
-    static let filmTilts: [Double] = [-6, 2.5, 6]
+    static let filmTilts: [Double] = [0, 0, 0]          // S116A:写真の チェキは 傾けない
 
     // MARK: 日付の文字
 

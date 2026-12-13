@@ -45,7 +45,7 @@ struct FriendCardV82Sheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: チェキ(幅 120 ・ -4° ・ テープ = ライム 1つ)
+    // MARK: チェキ(幅 120 ・ まっすぐ(S116A:写真は 傾けない)・ テープ = ライム 1つ)
 
     private var cheki: some View {
         VStack(spacing: 0) {
@@ -63,7 +63,6 @@ struct FriendCardV82Sheet: View {
             Rectangle().fill(LTColor.lime.opacity(0.85)).frame(width: 48, height: 16)
                 .alignmentGuide(.top) { $0[VerticalAlignment.center] }            // テープは 上の ふちに かかる(offset を 使わない)
         }
-        .rotationEffect(.degrees(-4))
         .padding(.vertical, 10)
         .accessibilityHidden(true)
     }

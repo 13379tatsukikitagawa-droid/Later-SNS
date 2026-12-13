@@ -324,8 +324,8 @@ enum TodayFilmRules {
         return result
     }
 
-    /// 枠の傾き(-3° / 0° / +3°)
-    static func tilt(index: Int) -> Double { [-3, 0, 3][min(max(index, 0), 2)] }
+    /// 枠の傾き(S116A:写真の 枠は 傾けない = いつも 0°)
+    static func tilt(index: Int) -> Double { 0 }
 
     /// つぎの 9:00(今日の写真がひらく時刻)
     static func nextRevealDate(after now: Date, calendar: Calendar = .current) -> Date {
