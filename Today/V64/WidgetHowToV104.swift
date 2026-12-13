@@ -8,7 +8,7 @@ enum WidgetHowTo {
     static let scenes: [(String, String)] = [
         (String(localized: "下から上へスワイプ"), String(localized: "ホーム画面にもどります")),
         (String(localized: "空いている所を長押し"), String(localized: "アイコンがゆれたらできている")),
-        (String(localized: "左上の「+」を押す"), String(localized: "iOS 18では「編集」→「ウィジェットを追加」")),
+        (String(localized: "左上の「編集」を押す"), String(localized: "つぎに「ウィジェットを追加」")),          // S116D:iOS 18 から「+」は「編集」に なった
         (String(localized: "「Lattag」をさがす"), String(localized: "検索欄にLattag。えらんだウィジェットが出ます")),
         (String(localized: "「ウィジェットを追加」"), String(localized: "ホームの左上にのります")),
     ]
@@ -60,10 +60,10 @@ struct WidgetHowToV104: View {
 
     private func header(_ sc: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(sc + 1) / \(WidgetHowTo.scenes.count)").font(Typo.label(12, bold: true)).tracking(1.5).foregroundStyle(lime).padding(.top, 16)
+            Text(verbatim: "\(sc + 1) / \(WidgetHowTo.scenes.count)").font(Typo.label(13, bold: true)).monospacedDigit().foregroundStyle(.white.opacity(0.55)).padding(.top, 16)
             Text(WidgetHowTo.scenes[sc].0).font(Typo.ui(800, 21)).foregroundStyle(.white).padding(.top, 6).lineLimit(1).minimumScaleFactor(0.8)
             Text(WidgetHowTo.scenes[sc].1).font(Typo.ui(500, 13)).foregroundStyle(.white.opacity(0.6)).padding(.top, 4).lineLimit(2)
-            HStack(spacing: 5) { ForEach(0..<5, id: \.self) { i in Capsule().fill(i <= sc ? lime : Color.white.opacity(0.18)).frame(height: 3) } }.padding(.top, 12)
+            HStack(spacing: 5) { ForEach(0..<5, id: \.self) { i in Capsule().fill(i <= sc ? Color.white : Color.white.opacity(0.18)).frame(height: 3) } }.padding(.top, 12)
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,8 +120,7 @@ struct WidgetHowToV104: View {
                     let isLattag = r == 4 && c == 1
                     let hidden = landed && r < 2 && c < 2
                     ZStack {
-                        RoundedRectangle(cornerRadius: icon * 0.23, style: .continuous).fill(isLattag ? lime : Color.white.opacity(0.14))
-                        if isLattag { Text("#").font(Typo.ui(900, icon * 0.55)).foregroundStyle(HV.ink) }
+                        if isLattag { WMark(size: icon) } else { RoundedRectangle(cornerRadius: icon * 0.224, style: .continuous).fill(Color.white.opacity(0.14)) }
                     }
                     .frame(width: icon, height: icon)
                     .rotationEffect(.degrees(shownJig ? sin(t * 28 + Double(i)) * 2.2 : 0))
@@ -130,8 +129,8 @@ struct WidgetHowToV104: View {
                 }
                 // 置いた ウィジェット(左上 2×2)
                 let side = cell * 2 - (cell - icon)
-                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg(sample))
-                    .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous))
+                choice.widget(sample).frame(width: WidgetChoice.side, height: WidgetChoice.side).background(choice.bg(sample)).scaleEffect(side / WidgetChoice.side).frame(width: side, height: side)
+                    .clipShape(RoundedRectangle(cornerRadius: side * 0.13, style: .continuous))
                     .scaleEffect(landed ? 1 : 1.25).opacity(landed ? 1 : 0)
                     .position(x: cell * 1.0, y: top + side / 2)
                     .animation(reduce ? nil : .spring(response: 0.4, dampingFraction: 0.7), value: landed)
@@ -139,23 +138,23 @@ struct WidgetHowToV104: View {
                 if sc == 0 {
                     let q = ease(p)
                     VStack(spacing: 8) {
-                        Image(systemName: "chevron.up").font(.system(size: 22, weight: .black)).foregroundStyle(lime)
+                        Image(systemName: "chevron.up").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
                         Capsule().fill(.white).frame(width: w * 0.32, height: 5)
                     }.position(x: w / 2, y: h * (0.95 - 0.35 * q)).opacity(1 - max(0, p - 0.8) * 5)
                 }
                 // 2: 長押し
                 if sc == 1 && p * WidgetHowTo.sceneLen < 1.2 {
                     let s = min(1, p * WidgetHowTo.sceneLen / 1.0)
-                    Circle().fill(lime.opacity(0.55)).frame(width: 64, height: 64).scaleEffect(1.5 - 0.8 * s).opacity(0.9 - 0.2 * s)
+                    Circle().fill(Color.white.opacity(0.4)).frame(width: 64, height: 64).scaleEffect(1.5 - 0.8 * s).opacity(0.9 - 0.2 * s)
                         .position(x: cell * 3.5, y: h * 0.8)
                 }
-                // + ボタン
+                // 「編集」(iOS 18 から。前の「+」)
                 if sc >= 1 && shownJig || sc == 2 {
                     ZStack {
-                        if sc == 2 && !reduce { ForEach(0..<2, id: \.self) { k in let q = (t * 1.1 + Double(k) * 0.5).truncatingRemainder(dividingBy: 1); Circle().strokeBorder(lime.opacity(0.7 * (1 - q)), lineWidth: 2).scaleEffect(1 + 1.6 * q) } }
-                        Circle().fill(.white.opacity(sc == 2 ? 0.28 : 0.16))
-                        Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(.white)
-                    }.frame(width: 28, height: 28).position(x: 26, y: 26)
+                        if sc == 2 && !reduce { ForEach(0..<2, id: \.self) { k in let q = (t * 1.1 + Double(k) * 0.5).truncatingRemainder(dividingBy: 1); Capsule().strokeBorder(Color.white.opacity(0.6 * (1 - q)), lineWidth: 2).scaleEffect(1 + 0.5 * q) } }
+                        Capsule().fill(.white.opacity(sc == 2 ? 0.3 : 0.16))
+                        Text("編集").font(Typo.ui(700, 12)).foregroundStyle(.white)
+                    }.frame(width: 52, height: 26).position(x: 40, y: 26)
                 }
                 // 4・5: ギャラリー
                 if sc >= 3 {
@@ -185,10 +184,10 @@ struct WidgetHowToV104: View {
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {
-                choice.widget(sample).frame(width: 158, height: 158).scaleEffect(side / 158).frame(width: side, height: side).background(choice.bg(sample))
-                    .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)).padding(.top, 14)
+                choice.widget(sample).frame(width: WidgetChoice.side, height: WidgetChoice.side).background(choice.bg(sample)).scaleEffect(side / WidgetChoice.side).frame(width: side, height: side)
+                    .clipShape(RoundedRectangle(cornerRadius: side * 0.13, style: .continuous)).padding(.top, 14)
                 Text("Lattag・\(choice.title)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
-                Text("ウィジェットを追加").font(Typo.ui(800, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(lime, in: Capsule())
+                Text("ウィジェットを追加").font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(Color.white, in: Capsule())
                     .scaleEffect(pressing ? 0.92 : 1).padding(.top, 10)
             } else { Spacer() }
             Spacer(minLength: 0)

@@ -15,7 +15,19 @@ struct LattagEntry: TimelineEntry {
 struct LattagProvider: TimelineProvider {
     var hourly = false
 
-    func placeholder(in context: Context) -> LattagEntry { Self.entry(at: Date(), snapshot: .empty) }
+    /// S116D:ギャラリー ・ 読みこみ中の 形は「ふつうの 1日」(1枚 撮った ・ 撮った 友だち あり)。字は iOS が 灰色の 棒に する
+    func placeholder(in context: Context) -> LattagEntry { Self.entry(at: Date(), snapshot: Self.placeholderSnapshot(Date())) }
+
+    static func placeholderSnapshot(_ now: Date) -> WidgetSnapshot {
+        var s = WidgetSnapshot.empty
+        s.dayKey = LaterDay.key(for: now)
+        s.writtenAt = now
+        s.shots = 1
+        s.shotTimes = [now.addingTimeInterval(-3600)]
+        s.friends = [FriendRing(uid: "p", name: "Lattag", initial: "L", colorHex: "3A3A3C", shotsToday: 1, avatar: nil)]
+        s.yesterday = DaySummary(dayKey: s.dayKey, people: 1, count: 1, tag: nil, names: ["Lattag"])
+        return s
+    }
 
     func getSnapshot(in context: Context, completion: @escaping (LattagEntry) -> Void) {
         _ = WidgetSharedFonts.register

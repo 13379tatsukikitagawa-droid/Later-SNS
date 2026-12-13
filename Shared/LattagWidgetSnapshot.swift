@@ -311,6 +311,8 @@ enum WidgetCopy {
 
     /// S1 レンズ
     static func lensSpeech(_ m: WidgetModel) -> String {
+        // S116D:0:00〜9:00 は 撮れない(画面と 同じ「9:00から撮れる」/ 撮った 日は「9:00から、撮るとひらく」)
+        if m.beforeNine && !m.isDone { return "Lattag。" + (m.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight) }
         guard m.isDone else { return String(localized: "Lattag。撮る。今日のこり\(m.remaining)枚") }
         // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
         return String(localized: "Lattag。今日は、ここまで。") + (m.beforeNine ? text(.beforeNine) : LTCopy.filmSubShot)

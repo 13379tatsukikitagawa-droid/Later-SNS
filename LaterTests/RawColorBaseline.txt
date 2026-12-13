@@ -19,10 +19,9 @@ DesignSystem/LTHold.swift	4
 LaterWidget/LaterLiveActivity.swift	1
 LaterWidget/LaterWidgetScene.swift	5
 LaterWidget/LaterWidgetTimeline.swift	6
-LaterWidget/LattagLiveViews.swift	18
-LaterWidget/LattagWidgetParts.swift	4
-LaterWidget/LattagWidgetsMid.swift	18
-LaterWidget/LattagWidgetsSmall.swift	10
+LaterWidget/LattagWidgetParts.swift	1
+LaterWidget/LattagWidgetsMid.swift	1
+LaterWidget/LattagWidgetsSmall.swift	3
 Models/Photo/ExposureDay.swift	1
 Onboarding/AppleSignInView.swift	4
 Onboarding/OnboardingComponents.swift	15
@@ -133,7 +132,6 @@ Today/V64/TripPassV98.swift	22
 Today/V64/TripSeatsV98.swift	17
 Today/V64/TripSettingsV106.swift	7
 Today/V64/WidgetHowToV104.swift	4
-Today/V64/WidgetOfferV104.swift	1
 Today/V64/YesterdayV64View.swift	31
 Today/YesterdayViewer.swift	2
 # 段階91:通知の 拡張は LTColor を 持てない ので 頭文字の 色(LTColor.frameInitials と 同じ 6色)を 1か所 だけ 書く。同じ 値かは Stage91FriendNotificationTests が 見る

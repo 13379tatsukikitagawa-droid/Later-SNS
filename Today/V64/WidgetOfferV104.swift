@@ -23,10 +23,12 @@ enum WidgetChoice: String, CaseIterable, Identifiable {
     /// 段階59:名前と 説明は ウィジェットの 一覧(LaterWidget)と 同じ 文
     var title: String { switch self { case .lens: LTCopy.s59WidgetLens; case .until9: LTCopy.s59WidgetUntil9; case .friend: LTCopy.s59WidgetFriend } }
     var desc: String { switch self { case .lens: LTCopy.s59WidgetLensDesc; case .until9: LTCopy.s59WidgetUntil9Desc; case .friend: LTCopy.s59WidgetFriendDesc } }
+    /// S116D:本物の 大きさ(iPhone の 小 = 170)で 描く。レンズ ・ 9:00まで は システムの 余白(16)・ 友だちの 1枚は 写真を 地いっぱいに
+    static let side: CGFloat = 170
     @ViewBuilder func widget(_ m: WidgetModel) -> some View {
         switch self {
-        case .lens: LattagLensView(model: m)
-        case .until9: LattagUntil9View(model: m)
+        case .lens: LattagLensView(model: m).padding(16)
+        case .until9: LattagUntil9View(model: m).padding(16)
         case .friend: LattagFriendView(entry: LattagEntry(date: Date(), model: m, hourIndex: 0))
         }
     }
@@ -98,7 +100,8 @@ struct WidgetGuideV96Sheet: View {
         let on = c == choice
         return Button { choice = c } label: {
             HStack(spacing: 12) {
-                c.widget(m).frame(width: 158, height: 158).scaleEffect(52.0 / 158.0).frame(width: 52, height: 52).background(c.bg(m)).clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous)).allowsHitTesting(false)
+                c.widget(m).frame(width: WidgetChoice.side, height: WidgetChoice.side).background(c.bg(m)).scaleEffect(56.0 / WidgetChoice.side).frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 56 * 0.13, style: .continuous)).allowsHitTesting(false).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(c.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
                     Text(c.desc).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)

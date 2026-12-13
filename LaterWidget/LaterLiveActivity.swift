@@ -133,16 +133,18 @@ struct LaterActivityDisc: View {
     }
 }
 
-// MARK: - コントロール(iOS 18):左「今日を撮る」/ 右「昨日をひらく」
+// MARK: - コントロール(iOS 18 ・ コントロールセンター ・ ロック画面の ボタン ・ アクションボタン)
+// S116D:記号は 意味の ある SF Symbols(撮る = カメラ ・ きのう = 写真の 束)。名前は アプリと 同じ「きのう」。説明を つける
 
 struct LaterShootControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "LaterShootControl") {
             ControlWidgetButton(action: OpenURLIntent(LattagShared.Link.shoot)) {
-                Label("今日を撮る", systemImage: "circle.circle")
+                Label("今日を撮る", systemImage: "camera.fill")
             }
         }
         .displayName("今日を撮る")
+        .description(LocalizedStringResource(stringLiteral: LTCopy.s59WidgetLensDesc))
     }
 }
 
@@ -150,9 +152,10 @@ struct LaterOpenControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "LaterOpenControl") {
             ControlWidgetButton(action: OpenURLIntent(LattagShared.Link.yesterday())) {
-                Label("昨日をひらく", systemImage: "circle.dashed")
+                Label(LTCopy.s54WidgetYesterdayLine, systemImage: "photo.stack.fill")
             }
         }
-        .displayName("昨日をひらく")
+        .displayName(LocalizedStringResource(stringLiteral: LTCopy.s54WidgetYesterdayLine))
+        .description(LocalizedStringResource(stringLiteral: LTCopy.s54WidgetYesterdayDesc))
     }
 }

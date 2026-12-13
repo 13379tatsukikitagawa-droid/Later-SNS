@@ -90,6 +90,22 @@
         }
       }
     },
+    "つぎに「ウィジェットを追加」" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then tap “Add Widget”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "つぎに「ウィジェットを追加」"
+          }
+        }
+      }
+    },
     "・" : {
       "localizations" : {
         "en" : {
@@ -295,6 +311,22 @@
     },
     "›" : {
 
+    },
+    "左上の「編集」を押す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap “Edit” at the top left"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左上の「編集」を押す"
+          }
+        }
+      }
     },
     "（ピンしている）" : {
       "localizations" : {
