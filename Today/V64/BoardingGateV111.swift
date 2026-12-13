@@ -208,8 +208,7 @@ struct BoardingGateV111: View {
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.passSpace)).midY } action: { if keepsTop { tearY = $0 } }
                 HStack(alignment: .bottom, spacing: 14) {
                     TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.fixed(24, weight: .semibold))
-                    Spacer(minLength: 4)
-                    gateBarcode
+                    Spacer(minLength: 4)            // S117G:作り物の バーコード(読めない 飾り)は やめた(Trip の 半券と 同じ)
                 }
             }
         }
@@ -234,16 +233,6 @@ struct BoardingGateV111: View {
         .scaleEffect(stamp == 0 ? 1.8 : (stamp == 1 ? 0.92 : 1))
         .opacity(stamp == 0 ? 0 : 1)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// 半券の バーコード(かざり)
-    private var gateBarcode: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(0..<22, id: \.self) { i in
-                Rectangle().fill(LTColor.paperInk).frame(width: i % 3 == 0 ? 2.5 : 1.2, height: 30)
-            }
-        }
         .accessibilityHidden(true)
     }
 
