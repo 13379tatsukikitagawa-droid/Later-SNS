@@ -108,6 +108,7 @@ struct HomeV134View: View {
         .onReceive(NotificationCenter.default.publisher(for: .openStoryV147)) { n in                                             // プロフィールの 輪
             if let id = n.object as? String, let i = storyPeople.firstIndex(where: { $0.friendID == id }) { story = i }
         }
+        .modifier(WidgetFriendHookS116(people: storyPeople) { story = $0 })                                         // S116B2:友だちの ウィジェット
         .fullScreenCover(isPresented: Binding(get: { story != nil && !storyPeople.isEmpty }, set: { if !$0 { story = nil } })) {
             StoryV134View(people: storyPeople, startIndex: story ?? 0, onClose: { story = nil }, onReply: { id, name in actions.openChat(id, name) }, onProfile: { id in if id.isEmpty { actions.openProfile() } else { openProfile(id) } })
         }
@@ -977,4 +978,59 @@ enum HomeScrollCompactRulesS65 {
 private struct HomeCoveredKeyV169: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
     var homeCoveredV169: Bool { get { self[HomeCoveredKeyV169.self] } set { self[HomeCoveredKeyV169.self] = newValue } }
+}
+
+// MARK: - S116B2:友だちの ウィジェット → その 人の きのうの 1枚
+
+/// 友だちの ウィジェット(`lattag://yesterday?f=<uid>`)を 押した → Home の その 人の ストーリー(のせた 1枚)。
+/// 見られる 1枚が 無い(予告 だけ ・ まだ のせて いない ・ Home に いない 人 ・ 読みこみが 間に あわない)時は 何も しない = 今 まで どおり Home の きのう
+enum WidgetFriendRouteS116 {
+    /// 起動 直後は 投稿が まだ 来て いない。この 秒数 だけ 読みこみを 待ち、過ぎたら あとから 来ても ひらかない
+    static let wait: TimeInterval = 6
+
+    enum Step: Equatable { case open(Int), wait, giveUp }
+
+    /// ストーリーの 並びの 中の その 人の 位置(のせた 写真が ある 人 だけ)
+    static func storyIndex(friend: String?, people: [YesterdayV64Input.Post]) -> Int? {
+        guard let friend, !friend.isEmpty else { return nil }
+        return people.firstIndex { $0.friendID == friend && $0.published && !$0.photos.isEmpty && !$0.teaserOnly }
+    }
+
+    static func step(friend: String, people: [YesterdayV64Input.Post], now: Date, until: Date) -> Step {
+        guard now < until else { return .giveUp }
+        if let i = storyIndex(friend: friend, people: people) { return .open(i) }
+        return .wait
+    }
+}
+
+/// Host(HomeV64Host.openWidgetRoute)から 来た 友だちを、ストーリーの 並びが そろったら 1回 だけ ひらく
+private struct WidgetFriendHookS116: ViewModifier {
+    let people: [YesterdayV64Input.Post]
+    let open: (Int) -> Void
+    @State private var pending: String?
+    @State private var until = Date.distantPast
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .openWidgetFriendS116)) { n in
+                guard let id = n.object as? String, !id.isEmpty else { return }
+                pending = id; until = Date().addingTimeInterval(WidgetFriendRouteS116.wait)
+                tryOpen()
+            }
+            .onChange(of: people.map { "\($0.id)|\($0.published)|\($0.photos.count)|\($0.teaserOnly)" }) { _, _ in tryOpen() }   // 同じ 人の 写真が あとから 来た 時も
+    }
+
+    private func tryOpen() {
+        guard let id = pending else { return }
+        switch WidgetFriendRouteS116.step(friend: id, people: people, now: Date(), until: until) {
+        case .open(let i): pending = nil; open(i)
+        case .wait: break
+        case .giveUp: pending = nil
+        }
+    }
+}
+
+extension Notification.Name {
+    /// S116B2:友だちの ウィジェットを 押した(object = 友だちの uid)
+    static let openWidgetFriendS116 = Notification.Name("lattag.openWidgetFriendS116")
 }

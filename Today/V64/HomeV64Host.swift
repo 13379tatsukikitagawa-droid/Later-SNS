@@ -509,7 +509,8 @@ struct HomeV64Host: View {
             case .shoot: makeActions().shoot()
             case .develop: if src.shotsToday > 0 { showDevelop = true } else { makeActions().shoot() }
             case .friends: src.layerActions.openFriends()
-            case .yesterday: break   // v134:Home が そのまま きのう
+            case .yesterday(let friend):   // v134:Home が そのまま きのう。S116B2:友だちの ウィジェット(f)は その 人の のせた 1枚(無ければ きのう の まま)
+                if let friend, !friend.isEmpty { NotificationCenter.default.post(name: .openWidgetFriendS116, object: friend) }
             case .trip(let id): if let uuid = UUID(uuidString: id) { src.onOpenChat(uuid) }
             }
         }
