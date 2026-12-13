@@ -191,13 +191,14 @@ enum OBFilmPanel {
     }
 
     /// 段階26:はじめての 設定に 入る 起動では 裏で 先に 焼いて おく(最初の 表示で メインを 止めない)。
-    /// 焼けて いない うちに 画面が 使うと、今の 形(その 場で 1回)で 焼き おわりを 待つ(2回は 焼かない)
+    /// 焼けて いない うちに 画面が 使うと、今の 形(その 場で 1回)で 焼き おわりを 待つ(2回は 焼かない)。
+    /// S117G:画面が 使うのは ミルクの 膜 だけ(壁の 板 12枚 ・ きのうの 光は S116C の サインインで 使わなく なった)。
+    /// 起動の 動き(オープニング → サインイン)の 間に 使わない 絵を 焼いて CPU を とりあわない(Debug では 約 0.3〜1秒 ぶん)。
+    /// 板 ・ 光は 呼ばれた 時に 1回 だけ 焼く(今は テストだけ)
     @discardableResult
     static func prewarm() -> Task<Void, Never> {
         Task.detached(priority: .utility) {
-            _ = OBFilmPanel.baked
             _ = OBFilmPanel.milkWindow
-            _ = OBFilmPanel.latent
         }
     }
 
