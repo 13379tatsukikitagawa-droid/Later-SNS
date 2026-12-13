@@ -139,7 +139,7 @@ struct InboxV108View: View {
     private var header: some View {
         ZStack {
             Text(page == .requests ? LTCopy.friendRequests : LTCopy.activityTitle)
-                .font(LTFont.ui(InboxRulesS90.titleSize, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .font(LTFont.ui(InboxRulesS90.titleSize, weight: .bold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(InboxRulesS90.titleMinScale)
                 .padding(.horizontal, InboxRulesS90.titleInset)
                 .accessibilityAddTraits(.isHeader)
@@ -199,14 +199,14 @@ struct InboxV108View: View {
             HStack(spacing: 14) {
                 ActivityFacesS102(faces: people.prefix(2).map { .init(id: $0.id, name: $0.name, avatar: avatar($0.id)) }, size: InboxRulesS82.avatar)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(LTCopy.friendRequests).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text(LTCopy.friendRequests).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
                     Text(LTCopy.activityRequestsLine(names: InboxRulesV136.names(people.map(\.name))))
                         .font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Circle().fill(LTColor.badge).frame(width: 9, height: 9).accessibilityHidden(true)
-                Image(systemName: "chevron.right").font(LTFont.fixed(14, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: InboxRulesS82.rowHeight).contentShape(Rectangle())
         }
@@ -298,7 +298,7 @@ struct InboxV108View: View {
     }
 
     private func sectionTitle(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(InboxRulesS82.sectionSize, weight: .bold)).foregroundStyle(LTColor.ink2)
+        Text(t).font(LTFont.ui(InboxRulesS82.sectionSize + 1, weight: .semibold)).foregroundStyle(LTColor.ink2)
             .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
@@ -309,7 +309,7 @@ struct InboxV108View: View {
         let size = InboxRulesS82.textSize
         var t = Text(verbatim: "")
         for s in InboxRulesV136.segments(marked) {
-            t = t + Text(verbatim: s.text).font(LTFont.ui(size, weight: s.bold ? .heavy : .regular)).foregroundColor(LTColor.ink)
+            t = t + Text(verbatim: s.text).font(LTFont.ui(size, weight: s.bold ? .semibold : .regular)).foregroundColor(LTColor.ink)
         }
         return t + Text(verbatim: "\u{00A0}\u{00A0}" + InboxRulesV136.unbreakable(InboxRulesV136.ago(date, now: Date()))).font(LTFont.ui(size - 1, weight: .regular)).foregroundColor(LTColor.ink2)
     }
@@ -364,11 +364,11 @@ struct InboxV108View: View {
         }
     }
 
-    /// Trip の 絵(人の 顔と 同じ 64 ・ 角丸 ・ 名前から 決まる 色 + 鞄)
+    /// Trip の 絵(人の 顔と 同じ 64 ・ 角丸 + 鞄)。S116E:名前から 決まる にごった 色を やめ、灰の 板 1色(Apple の 印の 板)
     private func tripTile(_ name: String) -> some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LTAvatarRules.color(for: name))
+        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(LTColor.surface3)
             .frame(width: InboxRulesS82.avatar, height: InboxRulesS82.avatar)
-            .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink) }
+            .overlay { Image(systemName: "suitcase.fill").font(LTFont.fixed(24, weight: .regular)).foregroundStyle(LTColor.ink) }
             .accessibilityHidden(true)
     }
 
@@ -392,13 +392,13 @@ struct InboxV108View: View {
                     .frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(c.title).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
                     Text(InboxRulesV136.bandText(c)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
                         .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Button { permissionTapped(c.action) } label: {
-                    Text(c.button).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.bg).lineLimit(1).fixedSize()
+                    Text(c.button).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.bg).lineLimit(1).fixedSize()
                         .padding(.horizontal, 14).frame(minHeight: 34).background(LTColor.ink, in: Capsule())
                         .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
                 }
@@ -470,7 +470,7 @@ struct InboxV108View: View {
             tripTile(trip.isEmpty ? r.title : trip)
             VStack(alignment: .leading, spacing: 3) {
                 InboxRulesV136.segments(marked).reduce(Text(verbatim: "")) { t, s in
-                    t + Text(verbatim: s.text).font(LTFont.ui(InboxRulesS82.textSize, weight: s.bold ? .heavy : .regular)).foregroundColor(LTColor.ink)
+                    t + Text(verbatim: s.text).font(LTFont.ui(InboxRulesS82.textSize, weight: s.bold ? .semibold : .regular)).foregroundColor(LTColor.ink)
                 }
                 .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 Text(done ? LTCopy.s57InboxJoined : (r.card.map { String(localized: "\($0.memberCount)人") } ?? r.sub))

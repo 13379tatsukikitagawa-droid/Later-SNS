@@ -103,7 +103,7 @@ struct FriendRequestRowV170: View {
 
     @ViewBuilder private var trailing: some View {
         if done {
-            Image(systemName: "checkmark").font(LTFont.fixed(15, weight: .black)).foregroundStyle(LTColor.ink)
+            Image(systemName: "checkmark").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink)
                 .frame(width: 40, height: 40).background(LTColor.surface3, in: Circle())
                 .transition(.scale(scale: 0.3).combined(with: .opacity))
                 .accessibilityHidden(true)
@@ -131,7 +131,7 @@ struct FriendRequestRowV170: View {
                 Button {
                     startDecline()
                 } label: {
-                    Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
