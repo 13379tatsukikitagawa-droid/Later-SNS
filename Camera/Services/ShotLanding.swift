@@ -156,7 +156,7 @@ struct MilkCheki: View {
                             OBFirstTakeS116(k: OBFirstTakeS116.k(capHeight: w * 0.055), ink: LTColor.paperInk, dotInk: LTColor.limeLo)
                         }
                         Spacer(minLength: 0)
-                        Text(stamp).font(LTFont.face(.caveatBold, max(10, w * 0.09))).foregroundStyle(Color(hex: "FF7A1A"))
+                        Text(stamp).font(LTFont.stamp(max(9.5, w * 0.06))).foregroundStyle(Color(hex: "FF7A1A")).lineLimit(1).fixedSize()   // S117G:手書き(Caveat)を やめ、写真の 日付と 同じ SF Mono
                     }
                     .padding(.top, pad * 0.6)
                     Spacer(minLength: 0)
