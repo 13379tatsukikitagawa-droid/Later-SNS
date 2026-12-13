@@ -316,7 +316,7 @@ struct TagGlassChip: View {
             }
             Text(text).lineLimit(1)
         }
-        .font(.system(size: large ? 16 : (style == .place ? 12 : 12.5), weight: .heavy))
+        .font(.system(size: large ? 16 : (style == .place ? 12 : 12.5), weight: .semibold))      // S116E:札の 字は semibold(heavy を やめた)
         .foregroundStyle(style == .white ? Color(hex: "111111") : .white)
         .padding(.horizontal, large ? 20 : (style == .place ? 9 : 10))
         .frame(height: height ?? (large ? 44 : 30))
@@ -324,7 +324,7 @@ struct TagGlassChip: View {
             switch style {
             case .white: Capsule().fill(Color(hex: "F4F4F6"))
             case .black: Capsule().fill(Color(hex: "141416")).overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1.3))
-            case .glass: Capsule().fill(.white.opacity(0.1)).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))   // 段階49:見本の ふちが 見える 黒い まる
+            case .glass: Capsule().fill(.white.opacity(0.12))   // 段階49 → S116E:ふちの 線 なしの 塗り(Apple の 灰の カプセル)
             case .place: Capsule().fill(.white.opacity(0.12))
             }
         }

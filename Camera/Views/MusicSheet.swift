@@ -192,8 +192,8 @@ struct MusicSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     DisplayTitle(text: "Music", size: 52)
-                    Text("友だちが写真をひらいた時に、15秒ながれる").font(Typo.ui(700, 13.5)).foregroundStyle(Color.white.opacity(0.62))
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.horizontal, 20)
+                    Text("友だちが写真をひらいた時に、15秒ながれる").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24).padding(.horizontal, 20)
                 content
             }
             if access == .ready { bottomBar }
@@ -214,28 +214,26 @@ struct MusicSheet: View {
         }
     }
 
-    // つなぐ 前(C13)
+    // つなぐ 前(C13)。S116E:傾けた 3色の カードを やめ、Apple の 空の 画面と 同じ 形(大きな 印 1つ ・ 題 ・ 白い ボタン)。説明は 上の 1行と かさねない
     private var connectBody: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 0) {
             Spacer(minLength: 20)
-            ZStack {
-                ForEach(0..<3, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill([LattagPalette.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i]).frame(width: 96, height: 96)
-                        .overlay(Image(systemName: "music.note").font(.system(size: 34, weight: .bold)).foregroundStyle(Color(hex: "0B0C0D")))
-                        .rotationEffect(.degrees([-12, 0, 12][i])).offset(x: CGFloat(i - 1) * 62, y: i == 1 ? -8 : 0)
-                }
-            }.frame(height: 130)
-            Text("曲をつける").font(Typo.ui(900, 24)).foregroundStyle(.white)
-            Text("友だちが写真をひらいた時に、15秒ながれる").font(Typo.ui(600, 14)).foregroundStyle(grey).multilineTextAlignment(.center)
-            Button {
+            Image(systemName: "music.note")
+                .font(.system(size: 34, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .frame(width: 84, height: 84)
+                .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .accessibilityHidden(true)
+            Text("曲をつける").font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 20)
+                .accessibilityAddTraits(.isHeader)
+            PrimaryButton(title: String(localized: "Apple Musicとつなぐ"), kind: .white, size: .hero, haptic: nil) {
                 Task {
                     let r = await AppleMusicCatalog.requestAccess()
                     Haptics.play(r == .ready ? .success : .warn)
                     withAnimation { access = r }
                     if r == .ready { await loadAll() }
                 }
-            } label: { Text("Apple Musicとつなぐ").font(Typo.ui(800, 16)).foregroundStyle(Color(hex: "0B0C0D")).frame(maxWidth: .infinity).frame(height: 56).background(.white, in: Capsule()) }
-                .buttonStyle(HVPress(scale: 0.97)).padding(.horizontal, 20)
+            }
+            .padding(.horizontal, 20).padding(.top, 28)
             Spacer()
         }.frame(maxWidth: .infinity)
     }

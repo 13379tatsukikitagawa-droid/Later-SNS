@@ -118,7 +118,7 @@ struct TagScreenV134: View {
             .coordinateSpace(name: Self.space)
             .padding(.bottom, focused ? TagLayoutRules.keyboardGap : 10)
             if let message {
-                Text(message).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38)
+                Text(message).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38)
                     .lgGlass(radius: 19).padding(.top, 70).transition(.opacity)
             }
         }
@@ -152,7 +152,7 @@ struct TagScreenV134: View {
             // F-C-06:せまい 時(SE + キーボード)は お題を 1行 ・ 箱を 1行(# ・ 欄 ・ 撮る)に、それでも 足りなければ 日付を かくして、候補を 1段は 出す
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: DailyQuestion.text(offset: questionOffset))
-                    .font(LTFont.ui(32, weight: .heavy)).tracking(-0.8).foregroundStyle(LTColor.ink)
+                    .font(LTFont.ui(32, weight: .bold)).tracking(-0.4).foregroundStyle(LTColor.ink)      // S116E:Apple の 大きな 題(bold)
                     .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
                     .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
@@ -238,7 +238,7 @@ struct TagScreenV134: View {
             }
             Text("のこり\(max(0, left))枚")
         }
-        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+        .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
         .accessibilityElement(children: .combine)
     }
 
@@ -258,7 +258,7 @@ struct TagScreenV134: View {
                                     Text("#").foregroundStyle(LTColor.ink3); Text(t).foregroundStyle(LTColor.bg)   // 白い 札に 黒い 字(# は 飾りの字)
                                     Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(LTColor.ink3)
                                 }
-                                .font(LTFont.ui(15, weight: .heavy)).padding(.horizontal, 12).frame(height: 34)
+                                .font(LTFont.ui(15, weight: .semibold)).padding(.horizontal, 12).frame(height: 34)
                                 .background(LTColor.ink, in: Capsule())
                                 .modifier(SealShake(count: shakeCounts[t, default: 0]))
                                 .frame(minHeight: 44).contentShape(Rectangle())                   // 押せる 範囲は 44pt
@@ -272,7 +272,7 @@ struct TagScreenV134: View {
             // 見本:# は 箱の なかほど。タグの 札が ある 時と せまい 時は つめる
             if !compact && tags.isEmpty { Spacer(minLength: 0) }
             HStack(spacing: 8) {
-                Text("#").font(LTFont.ui(compact ? TagLayoutRules.hashCompact : TagLayoutRules.hash, weight: .heavy)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
+                Text("#").font(LTFont.ui(compact ? TagLayoutRules.hashCompact : TagLayoutRules.hash, weight: .bold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)   // 飾りの字(見本の 灰色の #)
                 // 改行:変換中は 確定 だけ(タグに しない)・ 確定した あとの 改行で タグに なる(IMESafeTagField)
                 IMESafeTagField(text: $input, focused: $focused, placeholder: isFull ? TagLayoutRules.fullPlaceholder : "", ghostWords: TagGhostRules.words, fontSize: TagLayoutRules.inputFont,      // 段階68:空の 間は うすい 見本を 書いて 見せる
                                 onRawEmpty: { empty in if rawEmpty != empty { rawEmpty = empty } }, handle: fieldHandle,
@@ -307,7 +307,7 @@ struct TagScreenV134: View {
 
     /// 左下の「3 / 3」(段階69 で もどした)
     private var tagCounter: some View {
-        Text("\(tags.count) / \(TagRules.maxCount)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
+        Text("\(tags.count) / \(TagRules.maxCount)").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).monospacedDigit()
             .contentTransition(.numericText(value: Double(tags.count)))
             .accessibilityLabel(countSpoken)
     }
@@ -316,13 +316,13 @@ struct TagScreenV134: View {
     /// 段階64:変換中の 字でも 白く なり、押すと 確定して タグに する。v98 さっきと 同じ は「追加」の 左(2枚目 から ・ 何も 入れて いない 時 だけ)
     private var popularHead: some View {
         HStack(spacing: 8) {
-            Text(LTCopy.tagPopular).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.tagPopular).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if let same = SameAsBeforeS64.item(last, tags: tags, music: music, typing: hasText) {
                 Button { applyLast() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.uturn.backward").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
-                        Text(LTCopy.s64TagSame).font(LTFont.ui(14, weight: .heavy)).lineLimit(1)
+                        Text(LTCopy.s64TagSame).font(LTFont.ui(14, weight: .semibold)).lineLimit(1)
                     }
                     .foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 14).frame(height: 34)
@@ -336,7 +336,7 @@ struct TagScreenV134: View {
                 .transition(.opacity)
             }
             Button { commitInput() } label: {
-                Text("追加").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.bg)
+                Text("追加").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.bg)
                     .padding(.horizontal, 18).frame(height: 34)
                     .background(hasText ? LTColor.ink : LTColor.ink2, in: Capsule())
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -596,7 +596,7 @@ struct CaptionSheetS98: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(LTCopy.s98CaptionTitle).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s98CaptionTitle).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
             TextField("", text: $text, prompt: Text(LTCopy.s98CaptionPlaceholder).foregroundColor(LTColor.ink2))
                 .font(LTFont.ui(17, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.ink)
                 .focused($focused)
@@ -609,7 +609,7 @@ struct CaptionSheetS98: View {
                 Text(LTCopy.s98CaptionNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Text("\(count) / \(CaptionRulesS98.maxLength)").font(LTFont.ui(13, weight: .heavy)).monospacedDigit()
+                Text("\(count) / \(CaptionRulesS98.maxLength)").font(LTFont.ui(13, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(over ? LTColor.danger : LTColor.ink2)
                     .contentTransition(.numericText(value: Double(count)))
             }
