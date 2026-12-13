@@ -823,5 +823,13 @@
   "s114_about.kicker": "Notice",
   "s114_about.title": "About Lattag",
   "s114_about.line": "Lattag, in one video.",
-  "s114_about.watch": "Watch the video"
+  "s114_about.watch": "Watch the video",
+  "s116_zero.title": "Find your people",
+  "s116_zero.sub": "Add friends and open each other's photos at 9:00 every morning.",
+  "s116_zero.inviteSub": "Send with LINE, a link, or QR",
+  "s116_zero.everyone": "People on Lattag",
+  "s116_zero.empty": "No one else is here yet",
+  "s116_zero.emptySub": "Friends you invite will show up here.",
+  "s116_zero.footnote": "Only people with “Findable by name” turned on appear here.",
+  "s116_zero.hide": "Hide"
 }

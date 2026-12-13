@@ -17,6 +17,7 @@ import { followRoutes } from "./routes/follows.ts";
 import { inviteWeb } from "./routes/invites.ts";
 import { supportRoutes } from "./routes/support.ts";
 import { suggestRoutes } from "./routes/suggest.ts";
+import { discoverRoutes } from "./routes/discover.ts";
 import { searchRoutes } from "./routes/search.ts";
 
 /** `Range: bytes=a-b` / `bytes=a-` / `bytes=-n` を 1つ だけ 読む。無い ・ 読めない ・ 2つ以上 は null(ぜんぶ 返す)。範囲の 外は "unsatisfiable" */
@@ -106,6 +107,7 @@ export function createApp(verify: Verify = (t, p) => verifyFirebaseToken(t, p)) 
   });
 
   app.route("/v1", searchRoutes);                           // 名前 か @ID で さがす(0014)。/users/:uid より 先
+  app.route("/v1", discoverRoutes);                         // S116:Lattag に いる 人(0022)。/users/:uid より 先
   app.route("/v1", meRoutes);
   app.route("/v1", socialRoutes);
   app.route("/v1", dmRoutes);

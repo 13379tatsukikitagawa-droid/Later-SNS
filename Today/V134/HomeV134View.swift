@@ -177,28 +177,21 @@ struct HomeV134View: View {
         }
     }
 
-    /// v172 C2:Friend 0人の Home = 閉じた 封筒 + 封蝋(ユーザーの 決定 2026-12-07 で v169 / v159 を 置きかえ ・ 2026-12-08 から チェキは 出さない)。
-    /// 撮った 枚数 ・ きのうの 封 ・ お知らせで 封筒と TO の 欄が かわる(人数 ・ 名前は 出さない)
-    private var zeroState: ZeroFriendsStateV172.State {
-        ZeroFriendsStateV172.resolve(shots: input.shotsUsed, yesterdayWaiting: yesterdayWaiting, inboxCount: input.inboxCount)
+    /// S116(ユーザーの 決定 2026-12-13):Friend 0人の Home = 「Lattagにいる人」(封筒は 消した)。
+    /// さがす 欄 ・ 招待 ・ 届いた リクエスト ・ 知り合いかも ・ Lattagにいる人(行に［＋ 追加］)
+    private var zeroFriendsContent: some View {
+        ZeroFriendsHomeS116(inboxCount: input.inboxCount,
+                            onSearch: { actions.searchByID() }, onScanQR: { actions.scanQR() },
+                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() }, onOpenFriends: { actions.openFriends() },
+                            onRequestSuggested: { p in request(p) { await suggest.request(p, myName: $0, myUsername: $1) } },
+                            onRequestPerson: { p in request(p) { await DiscoverStoreS116.shared.request(p, myName: $0, myUsername: $1) } })
     }
 
-    private func zeroFriendsContent(safeTop: CGFloat) -> some View {
-        // S110:封筒の 下に 知り合いかもの カード(BeReal 型 ・ 行に［＋ 追加］)。いない 時は「友だちを見つけよう」(リンクを送る ・ ID の 検索)
-        ZeroFriendsHomeV172(state: zeroState, myName: input.avatarName, now: input.now, safeTop: safeTop,
-                            onInvite: { actions.openInviteCard() }, onInbox: { actions.openRequests() }) {
-            ZeroSuggestCardS110(people: suggest.items, images: suggest.images, sent: suggest.sent, busy: suggest.busy,
-                                myName: input.avatarName, myImage: input.avatar,
-                                onRequest: requestSuggested, onDismiss: { suggest.dismiss($0) },
-                                onOpenFriends: { actions.openFriends() }, onShareLink: { actions.shareLink() }, onSearch: { actions.searchByID() })
-        }
-    }
-
-    /// S110:知り合いかもの［＋ 追加］= 友だちリクエスト(Friends の 画面と 同じ 道 ・ 同じ 振動)
-    private func requestSuggested(_ s: FriendSuggestionS73) {
+    /// S110 ・ S116:［＋ 追加］= 友だちリクエスト(Friends の 画面と 同じ 道 ・ 同じ 振動)
+    private func request(_ s: FriendSuggestionS73, _ send: @escaping @MainActor (String, String) async -> FriendSuggestRulesS73.After) {
         Haptics.play(.click)
         Task { @MainActor in
-            switch await suggest.request(s, myName: input.avatarName, myUsername: UserProfile.current(from: profiles)?.username ?? "") {
+            switch await send(input.avatarName, UserProfile.current(from: profiles)?.username ?? "") {
             case .requested: Haptics.play(.success)
             case .remove: LTHaptics.play(.friend)
             case .failed: Haptics.play(.warn); actions.toastError(FriendActionV165.failedText)
@@ -291,11 +284,17 @@ struct HomeV134View: View {
                 LightsOutV134(times: input.shotTimes, videoMs: input.shotVideoMs, target: status.target, now: input.now, compact: true)
             }
             if showsInvite {
-                // v172 C2:夜も 招待は 閉じた 封筒 1つ(ぼかしの 外で 押せる ・ 押すと よぶ シート)。
-                // 段階78:封筒の 上の「9:00から、いっしょに撮れる」は 消した(9:00 の 字が 重なる ・ 残り時間と フィルムの バーで 伝わる)
-                ZeroEnvelopeV172(state: .init(left: .sealed, inbox: false), myName: input.avatarName, now: input.now, k: HomeV134Rules.nightEnvelopeK,
-                                 onInvite: { actions.openInviteCard() }, onInbox: {})
-                    .padding(.bottom, bottom + 22)
+                // S116:夜も 招待は ぼかしの 外で 押せる 白い ボタン 1つ(封筒は 消した ・ 押すと よぶ シート)
+                Button { actions.openInviteCard() } label: {
+                    Label(LTCopy.s74FriendsInvite, systemImage: "paperplane.fill")
+                        .font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.bg)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 22).frame(minHeight: 50)
+                        .background(LTColor.ink, in: Capsule())
+                }
+                .buttonStyle(.lt(.button))
+                .accessibilityIdentifier("home.zero.nightInvite")
+                .padding(.bottom, bottom + 22)
             }
         }
         .padding(.top, showsInvite ? 56 : 0)
@@ -371,9 +370,9 @@ struct HomeV134View: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {                    // v144 F2:見えて いる 投稿だけ 作る
                 if noFriends {
-                    // v172:Friend 0人は「ふたりの枠」。「あなたのきのう」カードも 出さない
-                    zeroFriendsContent(safeTop: safeTop)
-                    Color.clear.frame(height: modern ? 120 : BarEdgeFadeV136.trailingSpace)
+                    // S116:Friend 0人は「Lattagにいる人」。「あなたのきのう」カードも 出さない。下は バーの 下へ ふつうに 流れる
+                    zeroFriendsContent
+                    Color.clear.frame(height: modern ? 24 : BarEdgeFadeV136.trailingSpace)
                 } else {
                 // F-G-04:電波は あるのに 読めなかった(5xx ・ 401 ・ 時間切れ)時は、前の 分の 上に「読みこめませんでした」［もう一度］
                 if feedFailed {
@@ -408,10 +407,10 @@ struct HomeV134View: View {
             }
         }
         .scrollPosition($feedPos)
-        .contentMargins(.top, noFriends ? 0 : top + debugPull, for: .scrollContent)      // 0人の Home は 中で 上の 余白を とる(ZeroFriendsHomeV172)
+        .contentMargins(.top, top + debugPull, for: .scrollContent)                     // S116:0人の Home も 同じ 上の 余白(上の バーの 下から)
         .modifier(BottomHardEdgeV147())
         .modifier(BarEdgeFadeV136(inset: modern ? 0 : HomeV134Rules.bottomBarInset(safeBottom: safeBottom), enabled: !modern))
-        .modifier(TopBarEdgeV55(enabled: modern && !noFriends))
+        .modifier(TopBarEdgeV55(enabled: modern))
         .scrollDisabled(night)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in if tab == 0 { setCompact(scrollY: v) } }
         // 段階92:いちばん 上で 80pt 引っぱって はなす = みんなの 投稿(段階78 の 引っぱって 読みなおすは かさなる ので やめ、ひらく 時に 読みなおす)
@@ -970,4 +969,12 @@ enum HomeTabLookV55 {
 enum HomeScrollCompactRulesS65 {
     static let threshold: CGFloat = 80
     static func compact(scrollY: CGFloat) -> Bool { scrollY > threshold }
+}
+
+// MARK: - Home の 覆い(GOOD MORNING を 出さない 判定 ・ 動画を 止める 判定に 使う)
+
+/// Home の Host の シート ・ 全画面が 出て いる(Host が 入れる)
+private struct HomeCoveredKeyV169: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var homeCoveredV169: Bool { get { self[HomeCoveredKeyV169.self] } set { self[HomeCoveredKeyV169.self] = newValue } }
 }

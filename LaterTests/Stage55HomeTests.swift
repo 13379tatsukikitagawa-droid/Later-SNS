@@ -228,13 +228,11 @@ struct Stage78HomeAuditTests {
         else { #expect(SheetFitsContent.floatingBottomInset == SheetFitsContent.bottomInset) }
     }
 
-    @Test("S110:0人の Home は 1画面目に 封筒まで 入る(SE は 封筒が 縮む)・ 知り合いかもは 下の カード")
+    @Test("S116:0人の Home は 上から 詰めた リスト(引きのばさない ・ 下の バーの 下へ ふつうに 流れる)")
     func zeroFitsFirstScreen() {
-        typealias L = ZeroFriendsLayoutV172
-        for h in [440.0, 520.0, 600.0] as [CGFloat] {
-            let r = L.metrics(available: h, width: 375)
-            #expect(L.required(r) <= h + 0.5 || r.k <= L.floorK + 0.001, "H \(h)")
-        }
+        guard let home = Stage57Source.code("Today/V134/HomeV134View.swift") else { return }
+        #expect(home.contains("Color.clear.frame(height: modern ? 24 : BarEdgeFadeV136.trailingSpace)"))
+        #expect(ZeroFriendsRulesS116.titleGap <= 8 && ZeroFriendsRulesS116.sectionGap <= 40)
     }
 
     @Test("ソース:Home の［+ さがす］・ お知らせの 人の 印は Friends の 画面 1つへ ・ 夜の 1行と ぼかした 0人の 層は 出さない ・ 引っぱって 読みなおす")

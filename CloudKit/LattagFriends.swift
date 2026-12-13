@@ -450,3 +450,164 @@ final class FriendSuggestStoreS73: ObservableObject {
         return a
     }
 }
+
+// MARK: - S116:Lattag に いる 人(友だち 0人の Home ・ `GET /v1/users/discover`)
+
+/// 決まり(テストできる 形)。人の 形は 知り合いかもと 同じ FriendSuggestionS73(共通の 友だちは 来ない)。人数は どこにも 出さない
+enum DiscoverRulesS116 {
+    /// 取りなおす 間(画面に 来た 時。頼まれた 時は 待たない)
+    static let minInterval: TimeInterval = 300
+
+    /// 返事を 読む(形が ちがう 時は nil = 前の 分を のこす)。空の uid ・ 同じ 人は 落とす
+    static func decode(_ data: Data) -> (people: [FriendSuggestionS73], next: String?)? {
+        struct R: Decodable { let users: [FriendSuggestionS73]; let next: String? }
+        guard let r = try? JSONDecoder().decode(R.self, from: data) else { return nil }
+        var seen = Set<String>()
+        return (r.users.filter { !$0.uid.isEmpty && seen.insert($0.uid).inserted }, r.next)
+    }
+
+    /// 次の ページを 足す(もう いる 人は 足さない ・ 順は サーバーの まま)
+    static func append(_ items: [FriendSuggestionS73], _ page: [FriendSuggestionS73]) -> [FriendSuggestionS73] {
+        let have = Set(items.map(\.uid))
+        return items + page.filter { !have.contains($0.uid) }
+    }
+
+    /// 出す 人:「表示しない」に した 人 ・ 上の 知り合いかもに いる 人(2回 出さない)を 除く
+    static func visible(_ items: [FriendSuggestionS73], hidden: Set<String>, suggested: Set<String>) -> [FriendSuggestionS73] {
+        items.filter { !hidden.contains($0.uid) && !suggested.contains($0.uid) }
+    }
+
+    static func shouldRefresh(last: Date?, now: Date, force: Bool) -> Bool {
+        guard let last, !force else { return true }
+        return now.timeIntervalSince(last) >= minInterval
+    }
+
+    #if DEBUG
+    /// DEBUG `-debugDiscover N`:サーバー なしで 見本の N人(スクショ 用)。`-debugDiscover -1` = 読めなかった
+    static func debugSeed(_ n: Int) -> [FriendSuggestionS73] {
+        let base: [(String, String, String)] = [("mio", "みお", "mio.photo"), ("haruto", "はると", "haruto_11"), ("yuna", "ゆうな", "yuna_0412"), ("kaito", "かいと", "kaito.k"),
+                                                ("sora", "そら", "sora_k"), ("riko", "りこ", "riko_6982"), ("ren", "れん", "ren.ren"), ("hina", "ひな", "hina_s"),
+                                                ("saki", "さき", "saki_6611"), ("aoi", "あおい", "aoi_film"), ("nagi", "なぎ", "nagi_92"), ("toa", "とあ", "toa.toa")]
+        return base.prefix(max(0, min(base.count, n))).map { .init(uid: "dbg_d_\($0.0)", handle: $0.2, name: $0.1) }
+    }
+    #endif
+}
+
+/// Lattag に いる 人の 置き場(0人の Home だけ)。API モードの 時 だけ サーバーに 聞く。20人ずつ、「もっと見る」で 次の ページ(無限に 読みこまない)
+@MainActor
+final class DiscoverStoreS116: ObservableObject {
+    static let shared = DiscoverStoreS116()
+
+    enum Phase: Equatable { case idle, loading, loaded, failed }
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var items: [FriendSuggestionS73] = []
+    @Published private(set) var next: String?
+    @Published private(set) var loadingMore = false
+    /// 申請を 送った 人(この 起動の 間 ・ 行は「リクエスト済み」で のこす)
+    @Published private(set) var sent: Set<String> = []
+    @Published private(set) var busy: Set<String> = []
+    @Published private(set) var images: [String: UIImage] = [:]
+    @Published private(set) var hidden: Set<String> = []
+    private var lastLoaded: Date?
+    #if DEBUG
+    private var seeded = false
+    #endif
+
+    init() {
+        #if DEBUG
+        let d = UserDefaults.standard
+        if d.object(forKey: "debugDiscover") != nil {
+            seeded = true
+            let n = d.integer(forKey: "debugDiscover")
+            if n < 0 { phase = .failed; return }
+            items = DiscoverRulesS116.debugSeed(n)
+            phase = .loaded
+            next = n > 8 ? "dbg" : nil
+            let keys = ["a", "c", "e", "b", "d", "f"]
+            for (i, s) in items.enumerated() where i % 3 != 2 { if let img = SampleData.iconSample(keys[i % keys.count]) { images[s.uid] = img } }
+        }
+        #endif
+    }
+
+    /// ログアウト ・ 退会
+    func reset() { phase = .idle; items = []; next = nil; loadingMore = false; sent = []; busy = []; images = [:]; hidden = []; lastLoaded = nil }
+
+    /// 1ページ目を 取りなおす(読めない 時は 前の 分を のこす)
+    func refresh(force: Bool = false) async {
+        #if DEBUG
+        if seeded { return }
+        #endif
+        guard LattagFriends.on else { phase = .loaded; return }                  // サーバーに つながない 版:空の 形(招待を 出す)
+        guard phase != .loading else { return }
+        guard DiscoverRulesS116.shouldRefresh(last: lastLoaded, now: Date(), force: force) else { return }
+        if items.isEmpty { phase = .loading }
+        guard let d = try? await LattagAPI.call("GET", "/v1/users/discover"), let page = DiscoverRulesS116.decode(d) else {
+            if items.isEmpty { phase = .failed } else { phase = .loaded }
+            return
+        }
+        lastLoaded = Date()
+        // 申請を 送った 人は サーバーの 一覧から 外れるが、この 起動の 間は「リクエスト済み」で のこす
+        let kept = items.filter { k in sent.contains(k.uid) && !page.people.contains { $0.uid == k.uid } }
+        items = page.people + kept
+        next = page.next
+        phase = .loaded
+        await loadImages()
+    }
+
+    /// 次の 20人(「もっと見る」を 押した 時 だけ)
+    func loadMore() async {
+        guard let cursor = next, !loadingMore else { return }
+        loadingMore = true; defer { loadingMore = false }
+        #if DEBUG
+        if seeded { try? await Task.sleep(for: .seconds(0.4)); items = DiscoverRulesS116.append(items, DiscoverRulesS116.debugSeed(12)); next = nil; return }
+        #endif
+        guard let d = try? await LattagAPI.call("GET", "/v1/users/discover", query: ["cursor": cursor]), let page = DiscoverRulesS116.decode(d) else { return }
+        items = DiscoverRulesS116.append(items, page.people)
+        next = page.next
+        await loadImages()
+    }
+
+    private func loadImages() async {
+        let todo = items.filter { images[$0.uid] == nil && $0.avatarUrl != nil }
+        guard !todo.isEmpty else { return }
+        await withTaskGroup(of: (String, UIImage?).self) { g in
+            for s in todo {
+                guard let u = s.avatarUrl.flatMap(URL.init(string:)) else { continue }
+                let key = FriendFeedStore.avatarKey(.init(uid: s.uid, handle: s.handle, name: s.name, avatarUrl: s.avatarUrl))
+                g.addTask { (s.uid, await FeedImageCache.fetch(key: key, url: u)) }
+            }
+            for await (uid, img) in g { if let img { images[uid] = img } }
+        }
+    }
+
+    /// 「表示しない」:すぐ 消す(サーバーは 知り合いかもの × と 同じ 記録 ・ 相手には 知らせない)
+    func hide(_ s: FriendSuggestionS73) {
+        hidden.insert(s.uid)
+        #if DEBUG
+        if seeded { return }
+        #endif
+        Task { _ = try? await LattagAPI.call("POST", "/v1/friends/suggestions/\(s.uid)/dismiss", json: [:]) }
+    }
+
+    /// 申請する(知り合いかもと 同じ 道 FriendRequests.sendOutcome)。結果は 行の 形
+    @discardableResult
+    func request(_ s: FriendSuggestionS73, myName: String, myUsername: String) async -> FriendSuggestRulesS73.After {
+        guard !busy.contains(s.uid), !sent.contains(s.uid) else { return .requested }
+        busy.insert(s.uid); defer { busy.remove(s.uid) }
+        let outcome: FriendRequests.SendOutcome?
+        #if DEBUG
+        if seeded { try? await Task.sleep(for: .seconds(0.5)); outcome = .requested } else {
+            outcome = await FriendRequests.sendOutcome(to: s.uid, toName: s.name, myName: myName, myUsername: myUsername)
+        }
+        #else
+        outcome = await FriendRequests.sendOutcome(to: s.uid, toName: s.name, myName: myName, myUsername: myUsername)
+        #endif
+        let a = FriendSuggestRulesS73.after(outcome)
+        switch a {
+        case .remove: items.removeAll { $0.uid == s.uid }
+        case .requested: sent.insert(s.uid)
+        case .failed: break
+        }
+        return a
+    }
+}

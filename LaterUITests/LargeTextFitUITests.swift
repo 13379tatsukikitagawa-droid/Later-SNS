@@ -30,16 +30,17 @@ final class LargeTextFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
     }
 
-    /// 0人の Home(v172 C2):見出し ・ 閉じた 封筒 ・ 上の バーが 重ならない。字は 大きく なって いる
+    /// 0人の Home(S116):見出し ・ さがす 欄 ・ 招待 ・ 上の バーが 重ならない。字は 大きく なって いる
     func testZeroFriendsHomeAtAX2() throws {
-        let app = launch(Self.signedIn)
-        let cta = app.buttons["友だちをよぶ"].firstMatch
+        let app = launch(Self.signedIn + ["-debugClock", "12:00:00"])      // S116:招待の 行は 9:00〜24:00(夜は 白い ボタン 1つ)
+        let cta = app.buttons["home.zero.invite"].firstMatch
         try XCTSkipUnless(cta.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(2)
         // 9:00 まえ(夜)は 見出しと 枠の かわりに 夜の 案内が 出る(ある 物だけ くらべる)
         let seq: [(XCUIElement, String, Bool)] = [
-            (app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch, "見出し", false),
-            (cta, "封筒", true),
+            (app.staticTexts["Find your people"].firstMatch, "見出し", false),
+            (app.buttons["home.zero.search"].firstMatch, "さがす 欄", false),
+            (cta, "招待", true),
         ]
         var prev: (XCUIElement, String)?
         for (e, name, required) in seq {
@@ -124,7 +125,7 @@ final class LargeTextFitUITests: XCTestCase {
         assertInsideWidth(since, app, "SINCE")
     }
 
-    /// v173:Trip 0件を AX2 で:券(=［Tripをつくる］)と［QRを読む］が 重ならず、画面の 中
+    /// S116B:Trip 0件を AX2 で:［Tripをつくる］と［QRを読む］が 重ならず、画面の 中(参加は たてに ならぶ)
     func testTripEmptyAtAX2() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
         let card = app.buttons["trip.empty.card"].firstMatch

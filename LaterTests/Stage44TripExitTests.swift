@@ -166,7 +166,7 @@ struct Stage44EndedTripZoneTests {
     }
 }
 
-// v173:Trip 0件 = 0人 Home と 同じ ことば(セリフの 見出し + 1行 → 主役の 紙の 券 1枚 → 手がかり ・ しずかな 参加)
+// S116B:Trip 0件 = 写真が 主役の 1枚の カード(見出し + 説明 → ライムの［Tripをつくる］→ 参加 2つ)。紙の 券 ・ 傾き ・ 浮く ・ 光 は 出さない
 @MainActor
 struct Stage44TripEmptyTests {
     @Test("見える 高さ から 上の バーを 引く(iOS 26 より 前は 下の バーも)・ 測れない 間は 0")
@@ -178,86 +178,60 @@ struct Stage44TripEmptyTests {
         #expect(TripEmptyLayoutV173.available(visibleHeight: 100, topInset: 120, legacyBar: false) == 0)
     }
 
-    @Test("SE 〜 Pro Max:券は 左右 31 を のこす ・ 入る 高さなら 全部 入る ・ 低い 画面は 小さく(0.72 まで)")
+    @Test("SE 〜 Pro Max:のこりの 高さは 写真の 帯へ(最小 〜 最大)・ 入る 高さなら カードが 下の バーの 上で 終わる ・ SE は 見出し 36")
     func metrics() {
-        for (h, w) in [(CGFloat(430), CGFloat(375)), (520, 375), (600, 390), (700, 430)] {
-            let m = TripEmptyLayoutV173.metrics(available: h, width: w)
-            #expect(m.passW <= w - TripEmptyLayoutV173.sideMargin * 2 + 0.5, "\(h)×\(w)")
-            #expect(m.k >= TripEmptyLayoutV173.floorK - 0.001 && m.k <= TripEmptyLayoutV173.maxK)
-            if m.k > TripEmptyLayoutV173.floorK + 0.001 { #expect(TripEmptyLayoutV173.required(m) <= h, "\(h)×\(w)") }
-            // S111:券は カードの 中 いっぱい(画面の 左右 24)・ 写真が 消えはじめる 所は 券の 上
-            #expect(TripEmptyLayoutV173.wideWidth(screen: w, m) == max(m.passW, w - 48), "\(h)×\(w)")
-            #expect(TripEmptyLayoutV173.fade(m).tail < m.passH)
-            // のこりの 高さは 写真の 帯へ(黒い 空きを のこさない)・ 入らない 時は 最小
-            let band = TripEmptyLayoutV173.band(available: h, m)
-            #expect(band >= TripEmptyLayoutV173.bandMin)
-            if TripEmptyLayoutV173.required(m) <= h {
-                #expect(abs(TripEmptyLayoutV173.required(m) - TripEmptyLayoutV173.bandMin + band - h) < 0.5, "\(h)×\(w)")
-            }
+        typealias L = TripEmptyLayoutV173
+        for h in [430.0, 520, 600, 700, 900] as [CGFloat] {
+            let head = L.heading(available: h)
+            let band = L.band(available: h, heading: head)
+            #expect(band >= L.bandMin && band <= L.bandMax, "\(h)")
+            let total = L.cardTop + band + L.content(heading: head) + L.bottomGap
+            if band > L.bandMin && band < L.bandMax { #expect(abs(total - h) < 0.5, "\(h)") }
         }
-        #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).k < TripEmptyLayoutV173.metrics(available: 700, width: 430).k)
-        #expect(TripEmptyLayoutV173.metrics(available: 430, width: 375).heading == TripEmptyLayoutV173.headingSmall)
+        #expect(L.heading(available: 430) == L.headingSmall && L.heading(available: 600) == L.headingLarge)
+        #expect(L.band(available: 0, heading: L.headingLarge) == L.bandMin)
+        #expect(L.cardMargin == 16 && L.cardRadius == 32)
+        #expect(L.createHeight >= 44 && L.joinHeight >= 44)
+        #expect(L.fade(band: 200).length > 0 && L.fade(band: 200).tail > 0)
     }
 
-    @Test("文:見出しは 英語の セリフ(斜体 1語)・ 説明と 小さな 字は 日本語 ・ わかち書き なし ・ ボタンの 名前は 前の まま")
+    @Test("文:見出しは 英語の セリフ(斜体 1語)・ 説明と ボタンは 日本語 ・ わかち書き なし ・ ボタンの 名前は 前の まま")
     func copyAndShape() {
         #expect(LTCopy.tripEmptyHeadingLead == "Go" && LTCopy.tripEmptyHeadingEm == "somewhere.")
-        for s in [LTCopy.tripEmptyTitle, LTCopy.tripEmptyTap, LTCopy.tripEmptyPerDay, LTCopy.tripEmptyOpens] { #expect(!s.contains(" ") && !s.isEmpty, "\(s)") }
         let line = LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")
         #expect(line.contains("23") && line.contains("9:00") && !line.contains(" "))
-        #expect(TripEmptyLayoutV173.lineLimit == 1)
-        #expect(TripEmptyLayoutV173.tilt < 0 && TripEmptyLayoutV173.tilt >= -2, "紙 だけ 少し 傾ける")
         #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")   // 一覧の 2つの ボタンは 前の まま
-        // 段階88:参加は 字の ボタン では なく 2枚の 絵の タイル(短い 字 ・ 読み上げは くわしく)
         #expect(LTCopy.tripEmptyJoinQR == "QRを読む" && LTCopy.tripEmptyJoinLink == "リンク・KEY")
         #expect(LTCopy.tripEmptyJoinQRA11y.contains("QR") && LTCopy.tripEmptyJoinLinkA11y.contains("KEY"))
     }
 
-    @Test("段階88:動きは 見えて いる 間 だけ ・ 視差効果を減らす では 止める ・ 小さく ゆっくり ・ ＋の 輪は 数回 だけ")
-    func motion() {
-        #expect(TripEmptyMotionV174.runs(visible: true, reduceMotion: false))
-        #expect(!TripEmptyMotionV174.runs(visible: false, reduceMotion: false))
-        #expect(!TripEmptyMotionV174.runs(visible: true, reduceMotion: true))
-        for t in stride(from: 0.0, through: 16, by: 0.25) {
-            let f = TripEmptyMotionV174.float(t)
-            #expect(abs(f.y) <= 3 && abs(f.rotation) <= 0.5, "浮く 量は 小さく")
-            let s = TripEmptyMotionV174.scan(t)
-            #expect(s >= 0 && s <= 1)
-        }
-        #expect(TripEmptyMotionV174.float(0).y == 0 && TripEmptyMotionV174.float(0).rotation == 0)
-        #expect(TripEmptyMotionV174.floatPeriod >= 4 && TripEmptyMotionV174.swayPeriod >= 4, "ゆっくり")
-        #expect(TripEmptyMotionV174.pulses > 0 && TripEmptyMotionV174.pulses <= 3, "＋の 輪は 数回で 止まる")
-        #expect(TripEmptyMotionV174.stampAt < TripEmptyMotionV174.sweepAt && TripEmptyMotionV174.sweepAt < TripEmptyMotionV174.planeAt, "消印 → 光 → 飛行機 の 順")
-        #expect(TripEmptyLayoutV173.joinHeight >= 44)
-        // 光は 横切った あと、まっすぐ 持つと 出さない(消印と ＋を 白く しない)・ 傾けると 出る
-        #expect(TripEmptyMotionV174.restSheen(tiltX: 0).opacity == 0 && TripEmptyMotionV174.restSheen(tiltX: 0.5).opacity == 1)
-        #expect(TripEmptyMotionV174.sweepFrom < -1 && TripEmptyMotionV174.sweepTo > 1, "1回 横切って 外へ ぬける")
-    }
-
-    @Test("段階88:参加の タイルは 2つの 行き先(QR = 読む 画面 ・ リンク = KEY の 画面)・ ライム なし ・ 動きは 止められる")
-    func joinTiles() {
+    @Test("参加は 2つの 行き先(QR = 読む 画面 ・ リンク = KEY の 画面)・ ライム なし")
+    func joinButtons() {
         let src = Stage44Source.text("Today/V64/TripHubView.swift")
         guard !src.isEmpty else { return }
         #expect(src.contains("JoinFlowStart.passphrase") && src.contains("onJoin: onJoinKey, onJoinCode: onJoinCode"))
         #expect(src.contains("\"trip.empty.join.qr\"") && src.contains("\"trip.empty.join.link\""))
         #expect(src.contains("LTCopy.tripEmptyJoinQRA11y") && src.contains("LTCopy.tripEmptyJoinLinkA11y"))
-        let tiles = src.components(separatedBy: "struct TripJoinTileV174").last?.components(separatedBy: "struct TripEmptyHeadingV173").first ?? ""
-        #expect(!tiles.contains("LTColor.lime"), "参加の タイルに ライムを 使わない")
-        #expect(src.contains("PausableTimeline(minimumInterval: nil, paused: !running)") && !src.contains("TimelineView("), "くり返しの 動きは 部品(画面の 外 ・ 裏 ・ 視差効果を減らす で 止まる)を 通す")
+        let join = src.components(separatedBy: "private func joinButton(").last?.components(separatedBy: "struct TripEmptyHeadingV173").first ?? ""
+        #expect(!join.contains("LTColor.lime"), "参加の ボタンに ライムを 使わない")
     }
 
-    @Test("券が 主役:ライムは 半券の ＋ 1つ ・ 大きな 題と ライムの 面の ボタンは 出さない ・ 粒子は 1回 だけ 描いた 絵 ・ 動きは transform と opacity")
-    func oneHero() throws {
+    @Test("Apple らしく:ライムは［Tripをつくる］1つ ・ 紙の 券 ・ 消印 ・ 傾き ・ 浮く ・ 光 ・ くり返しの 動き ・ 重い 影は ない")
+    func calm() throws {
         let src = Stage44Source.text("Today/V64/TripHubView.swift")
         guard !src.isEmpty else { return }
-        let empty = src.components(separatedBy: "enum TripEmptyLayoutV173").last ?? ""
+        let empty = (src.components(separatedBy: "enum TripEmptyLayoutV173").last ?? "").components(separatedBy: "// MARK: - S111").first ?? ""
         let n = { (k: String) in empty.components(separatedBy: k).count - 1 }
-        #expect(n("LTColor.lime") - n("LTColor.limeInk") - n("LTColor.limeLo") == 1, "ライムは 1つ")
-        #expect(n(".ledge(") == 0, "0件に 段の ある 大きな ボタンは 置かない(券 = つくる)")
-        #expect(n("DisplayTitle(") == 0 && n("MarqueeChipRow(") == 0)
-        #expect(n("TripPassPaper()") == 1 && n("TripPassPerforation()") == 1 && n("ZeroPostmarkV172(") == 1)
-        #expect(n(".blur(") == 0 && n("repeatForever") == 0)
+        #expect(n("LTColor.lime") - n("LTColor.limeInk") == 1, "ライムは 1つ")
+        for gone in ["TripPassPaper()", "TripPassPerforation()", "ZeroPostmarkV172(", "rotationEffect", "rotation3DEffect", "GlassTilt", "PausableTimeline", "keyframeAnimator",
+                     "repeatForever", ".shadow(", ".blur(", "TripEmptyPassV173", "TripEmptyMotionV174", "TripEmptySheenV174", "airplane"] {
+            #expect(n(gone) == 0, "\(gone)")
+        }
         #expect(n("Typo.title(") == 2, "セリフは 見出し だけ")
-        #expect(src.contains(".accessibilityIdentifier(\"trip.empty.card\")") && src.contains("LTCopy.tripEmptyCreate") && src.contains("LTCopy.tripEmptyJoin"))
+        #expect(src.contains(".accessibilityIdentifier(\"trip.empty.card\")") && src.contains("LTCopy.tripEmptyCreate"))
+        // 券の 面は 平らな 1色(粒子 ・ 反りの 光なし)・ 封筒の 絵は もう ない
+        let pass = Stage44Source.text("Pop/TripPass.swift")
+        #expect(!pass.contains("ZeroPaperTextureV172") && !pass.contains("curlSheen") && !pass.contains("ZeroPaperV172"))
+        #expect(Stage44Source.text("Today/V172/EnvelopeArtV172.swift").isEmpty)
     }
 }

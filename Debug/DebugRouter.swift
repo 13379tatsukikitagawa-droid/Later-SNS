@@ -302,6 +302,7 @@ struct YesterdayV64Preview: View {
         y.startTab = d.integer(forKey: "debugTab")
         y.startViewing = d.string(forKey: "debugViewing")
         y.requestCount = d.integer(forKey: "debugRequests")
+        y.inboxCount = d.integer(forKey: "debugInbox")      // S116B:`-debugInbox N` = お知らせの 数(0人 Home の「届いたリクエスト」の 行 ・ ベルの 数)
         y.avatar = ph("f"); y.avatarName = "you"
         y.openNotices = d.bool(forKey: "debugNotices")
         y.openMine = d.bool(forKey: "debugMine")

@@ -829,6 +829,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s114_about.title": "Lattagについて",
         "s114_about.line": "Lattagのことを、1本の動画で。",
         "s114_about.watch": "動画を見る",
+        "s116_zero.title": "Find your people",
+        "s116_zero.sub": "追加した友だちと、毎朝9:00に写真をひらこう。",
+        "s116_zero.inviteSub": "LINE・リンク・QRで送れます",
+        "s116_zero.everyone": "Lattagにいる人",
+        "s116_zero.empty": "まだ、ほかにだれもいません",
+        "s116_zero.emptySub": "招待した友だちは、ここに出ます。",
+        "s116_zero.footnote": "「名前で見つかる」をオンにしている人だけが出ます。",
+        "s116_zero.hide": "表示しない",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1657,6 +1665,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s114_about.title": "About Lattag",
         "s114_about.line": "Lattag, in one video.",
         "s114_about.watch": "Watch the video",
+        "s116_zero.title": "Find your people",
+        "s116_zero.sub": "Add friends and open each other's photos at 9:00 every morning.",
+        "s116_zero.inviteSub": "Send with LINE, a link, or QR",
+        "s116_zero.everyone": "People on Lattag",
+        "s116_zero.empty": "No one else is here yet",
+        "s116_zero.emptySub": "Friends you invite will show up here.",
+        "s116_zero.footnote": "Only people with “Findable by name” turned on appear here.",
+        "s116_zero.hide": "Hide",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -3339,6 +3355,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s104ViewerPhotoA11y(time: String) -> String { text("s104_viewer.photoA11y", ["time": time]) }
     /// 大きく見る
     static var s104ViewerZoomA11y: String { text("s104_viewer.zoomA11y") }
+    /// 情報
+    /// 撮った次の朝9:00にひらいた
+    /// 自分だけに見えます
+    /// 場所
+    /// 音楽
+    /// タグ
+    /// 左右にスワイプで前後の写真
+    /// 最近
     /// おしらせ
     static var s114AboutKicker: String { text("s114_about.kicker") }
     /// Lattagについて
@@ -3347,6 +3371,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s114AboutLine: String { text("s114_about.line") }
     /// 動画を見る
     static var s114AboutWatch: String { text("s114_about.watch") }
+    /// Find your people
+    static var s116ZeroTitle: String { text("s116_zero.title") }
+    /// 追加した友だちと、毎朝9:00に写真をひらこう。
+    static var s116ZeroSub: String { text("s116_zero.sub") }
+    /// LINE・リンク・QRで送れます
+    static var s116ZeroInviteSub: String { text("s116_zero.inviteSub") }
+    /// Lattagにいる人
+    static var s116ZeroEveryone: String { text("s116_zero.everyone") }
+    /// まだ、ほかにだれもいません
+    static var s116ZeroEmpty: String { text("s116_zero.empty") }
+    /// 招待した友だちは、ここに出ます。
+    static var s116ZeroEmptySub: String { text("s116_zero.emptySub") }
+    /// 「名前で見つかる」をオンにしている人だけが出ます。
+    static var s116ZeroFootnote: String { text("s116_zero.footnote") }
+    /// 表示しない
+    static var s116ZeroHide: String { text("s116_zero.hide") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

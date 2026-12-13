@@ -141,9 +141,9 @@ private enum Stage26Source {
 
 @MainActor
 struct Stage26WeightTests {
-    @Test("0人 Home(v172 C2):光る ライムの ボタンを 置かない ・ ぼかしの 半径を 動かさない")
+    @Test("0人 Home(S116):光る ライムの ボタンを 置かない ・ ぼかしの 半径を 動かさない")
     func zeroHomeNoGlow() {
-        guard let zero = Stage26Source.text("Today/V172/ZeroFriendsHomeV172.swift") else { return }
+        guard let zero = Stage26Source.text("Today/V172/ZeroFriendsHomeS116.swift") else { return }
         #expect(!zero.contains("blur(radius: pressed ?"))
         #expect(!zero.contains("LimeCTA"))
     }

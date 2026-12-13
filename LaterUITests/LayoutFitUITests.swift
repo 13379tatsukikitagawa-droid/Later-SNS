@@ -29,28 +29,31 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertLessThanOrEqual(e.frame.maxX, w.maxX + 0.5, "\(what) が 右に はみ出す", file: file, line: line)
     }
 
-    /// F-B-03 ・ v172 C2:Friend 0人の Home(閉じた 封筒)。見出し → 封筒 が 重ならず、封筒は「今日の フィルム」の バーより 上
+    /// F-B-03 ・ S116:Friend 0人の Home(Lattagにいる人)。見出し → さがす 欄 → 招待 が 重ならず、招待は「今日の フィルム」の バーより 上
     func testZeroFriendsHomeFitsAboveFilmBar() throws {
         let app = launch(Self.signedIn)
-        let env = app.buttons["友だちをよぶ"].firstMatch
+        let env = app.buttons["home.zero.invite"].firstMatch
         try XCTSkipUnless(env.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(2)
         let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '今日のフィルム'")).firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "今日の フィルムの バーが ない")
-        XCTAssertLessThanOrEqual(env.frame.maxY, bar.frame.minY, "封筒が バーに かくれる")
+        XCTAssertLessThanOrEqual(env.frame.maxY, bar.frame.minY, "招待の 行が バーに かくれる")
         XCTAssertGreaterThanOrEqual(env.frame.height, 44)
-        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'together'")).firstMatch
+        let head = app.staticTexts["Find your people"].firstMatch
         XCTAssertTrue(head.exists, "見出しが ない")
-        XCTAssertFalse(app.buttons["zero.cheki"].exists, "封筒から チェキが 出て いる(いつも 閉じた 封筒)")
-        XCTAssertLessThanOrEqual(head.frame.maxY, env.frame.minY + 0.5, "見出しと 封筒が 重なる")
+        XCTAssertFalse(app.buttons["zero.envelope"].exists, "封筒が のこって いる(S116 で 消した)")
+        let search = app.buttons["home.zero.search"].firstMatch
+        XCTAssertTrue(search.exists, "さがす 欄が ない")
+        XCTAssertLessThanOrEqual(head.frame.maxY, search.frame.minY + 0.5, "見出しと さがす 欄が 重なる")
+        XCTAssertLessThanOrEqual(search.frame.maxY, env.frame.minY + 0.5, "さがす 欄と 招待が 重なる")
         let bell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '通知'")).firstMatch
         if bell.exists { XCTAssertLessThanOrEqual(bell.frame.maxY, head.frame.minY, "上の バーと 見出しが 重なる") }
     }
 
-    /// v172:［友だちをよぶ］→ 4行の よぶ シート(LINE ・ QR ・ リンク ・ ストーリー)
+    /// S116:［Lattagに友だちを招待］→ 4行の よぶ シート(LINE ・ QR ・ リンク ・ ストーリー)
     func testZeroFriendsInviteOpensSheet() throws {
         let app = launch(Self.signedIn)
-        let cta = app.buttons["友だちをよぶ"].firstMatch
+        let cta = app.buttons["home.zero.invite"].firstMatch
         try XCTSkipUnless(cta.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(1)
         cta.tap()
@@ -65,11 +68,11 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(app.buttons["あとで"].firstMatch.exists)
     }
 
-    /// v172:0人の Home の 撮る 入口は 下の # の レンズ(封筒は 閉じた まま)→ 撮影の 画面
+    /// v172 ・ S116:0人の Home の 撮る 入口は 下の # の レンズ → 撮影の 画面
     func testZeroFriendsLensOpensCamera() throws {
         // 時計を 昼に 決める(0:00〜9:00 は 撮れない 時間なので、本当の 時計だと 夜中に 落ちる)
         let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
-        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        try XCTSkipUnless(app.buttons["home.zero.invite"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
         let lens = app.buttons["撮る"].firstMatch
         try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
@@ -185,7 +188,7 @@ final class LayoutFitUITests: XCTestCase {
     /// 段階56 の レビュー:本物の 撮影の 流れ(Home の # の レンズ → CaptureFlow)でも、上の 列は 安全域の 中(本物の 安全域で 測る)
     func testRealCaptureFlowTopRowBelowSensorHousing() throws {
         let app = launch(Self.signedIn + ["-debugClock", "13:00:00"])
-        try XCTSkipUnless(app.buttons["zero.envelope"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
+        try XCTSkipUnless(app.buttons["home.zero.invite"].firstMatch.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない")
         let lens = app.buttons["撮る"].firstMatch
         try XCTSkipUnless(lens.waitForExistence(timeout: 5), "今日は もう 撮れない")
         sleep(2)
@@ -302,7 +305,7 @@ final class LayoutFitUITests: XCTestCase {
         assertInsideWidth(gear, app, "歯車")
     }
 
-    /// v173:Trip 0件(見出し → 紙の 搭乗券 = ［Tripをつくる］→ しずかな［QRを読む］)が 重ならず、下の バーより 上
+    /// S116B:Trip 0件(写真 → 見出し → ライムの［Tripをつくる］→［QRを読む］［リンク・KEY］)が 重ならず、下の バーより 上
     func testTripEmptyFitsAboveFilmBar() throws {
         let app = launch(["-debugRoute", "yesterday", "-debugTab", "1", "-debugTrips", "none", "-debugClock", "12:00:00"])
         let card = app.buttons["trip.empty.card"].firstMatch
@@ -311,7 +314,7 @@ final class LayoutFitUITests: XCTestCase {
         let join = app.buttons["trip.empty.join.qr"].firstMatch, link = app.buttons["trip.empty.join.link"].firstMatch
         XCTAssertTrue(join.exists && link.exists, "参加の 2枚の タイルが ない")
         assertApart(join, link, "［QRを読む］と［リンク・KEY］")
-        XCTAssertEqual(card.label, "Tripをつくる", "券 = Trip を つくる ボタン")
+        XCTAssertEqual(card.label, "Tripをつくる", "ライムの ボタン = Trip を つくる")
         assertApart(card, join, "券と［QRを読む］")
         XCTAssertGreaterThanOrEqual(card.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
         let bar = app.buttons["home.filmBar"].firstMatch

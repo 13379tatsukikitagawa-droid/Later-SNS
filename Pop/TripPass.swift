@@ -2,7 +2,7 @@ import SwiftUI
 
 // 段階58(4-B):Trip の 券は これ 1つ。0件 ・ 一覧 ・ 部屋 ・ 設定 ・ おわる ・ 搭乗ゲート で 同じ 部品を 使う。
 // 言葉は 0件の 紙の 搭乗券(ユーザーが 決めた 形)に そろえる:
-//   紙(TripPassPaper ・ v173 で 封筒と 同じ 紙に)・ 左右の 切りこみ ・ 点線の 切り取り線 ・「LATTAG TRIP」の スタンプ字 ・
+//   面(TripPassPaper ・ S116B で 平らな 1色に)・ 左右の 切りこみ ・ 点線の 切り取り線 ・「LATTAG TRIP」の スタンプ字 ・
 //   Barlow の 大きな コード(OSA / WHERE TO?)・ SF の 名前 ・ 黒い 札(いま の Trip は ライムの 点)。
 // 大きさは large / medium / small の 3つ だけ。傾けるのは 0件の 紙 だけ(呼ぶ 側で `TripPassRules.tilt`)。
 
@@ -73,17 +73,13 @@ struct TripPassField: View {
     }
 }
 
-/// v173:券の 紙(0件の 主役 ・ 一覧 ・ 部屋 ・ ゲート で 同じ)。0人 Home の 封筒と 同じ 紙:
-/// クリームの 階調 + 1回 だけ 描いた 粒子と 繊維の 絵(並べて 敷く ・ 毎コマ 計算しない)+ 紙の ゆるい 反りに 当たる 光の 帯
+/// 券の 面(一覧 ・ 部屋 ・ ゲート で 同じ)。S116B(ユーザー「紙の 質感の ような 飾りを なくす」):
+/// Wallet の パスと 同じ 平らな 1色(粒子 ・ 繊維 ・ 反りの 光は 出さない ・ 0人 Home の 封筒は 消した)
 struct TripPassPaper: View {
     var body: some View {
-        ZStack {
-            ZeroPaperV172(sheen: true)
-            Image(uiImage: ZeroPaperTextureV172.grain).resizable(resizingMode: .tile)
-            LinearGradient(stops: ZeroEnvelopeLayerV172.curlSheen, startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        LTColor.paper
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

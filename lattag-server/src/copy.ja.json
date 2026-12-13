@@ -823,5 +823,13 @@
   "s114_about.kicker": "おしらせ",
   "s114_about.title": "Lattagについて",
   "s114_about.line": "Lattagのことを、1本の動画で。",
-  "s114_about.watch": "動画を見る"
+  "s114_about.watch": "動画を見る",
+  "s116_zero.title": "Find your people",
+  "s116_zero.sub": "追加した友だちと、毎朝9:00に写真をひらこう。",
+  "s116_zero.inviteSub": "LINE・リンク・QRで送れます",
+  "s116_zero.everyone": "Lattagにいる人",
+  "s116_zero.empty": "まだ、ほかにだれもいません",
+  "s116_zero.emptySub": "招待した友だちは、ここに出ます。",
+  "s116_zero.footnote": "「名前で見つかる」をオンにしている人だけが出ます。",
+  "s116_zero.hide": "表示しない"
 }

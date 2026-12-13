@@ -2,13 +2,14 @@ import XCTest
 
 /// 段階22(F-Z-21):本物の Home(HomeV64Host → HomeV134View)で、上の かたまりから なぞっても たてに スクロール する。
 /// 前は `-debugRoute home`(古い HomeV64View)を 開いて いたので、今の Home を 見て いなかった(古い 画面は 消した)。
-/// Friend 0人の Home(v172 B2 ふたりの枠)は 左の チェキ ・ 右の 空き枠 ・ ひもの 上から なぞっても たてに 動くかを たしかめる
-/// (押せる 物は Button だけ。指の ジェスチャーを 付けない)。
+/// Friend 0人の Home(S116:Lattagにいる人)は 上の 題 ・ さがす 欄 ・ 招待の 行の 上から なぞっても たてに 動くかを たしかめる
+/// (押せる 物は Button だけ。指の ジェスチャーを 付けない)。Lattag に いる 人は 見本の 12人(`-debugDiscover 12`)で 画面より 長く する
+/// (サーバーに つながらない 時の 短い 画面は スクロール しない)。
 /// 時計は 昼(12:00)に 止める(夜 0:00〜9:00 は 消灯の 層が 出る)。この クラス だけ 回す:`-only-testing:LaterUITests/HomeScrollUITests`
 final class HomeScrollUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
-    private static let signedIn = ["-debugClock", "12:00:00", "-devUID", "sim_user", "-debugNoHandle", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
+    private static let signedIn = ["-debugClock", "12:00:00", "-debugDiscover", "12", "-devUID", "sim_user", "-debugNoHandle", "-debugSeedProfile", "YES", "-isSetupCompleted", "YES", "-onboardingCompleted", "YES",
                                    "-hasCompletedSurvey", "YES", "-hasSeenWelcomeOnboarding", "YES", "-hasSeenAboutLaterIntro", "YES", "-isProfileSetupCompleted", "YES",
                                    "-appleUserID", "simapple", "-userName", "シム", "-userID", "sim_user", "-notifAskLaterAt", "<date>2099-01-01T00:00:00Z</date>"]
 
@@ -17,7 +18,7 @@ final class HomeScrollUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += Self.signedIn
         app.launch()
-        let cta = app.buttons["友だちをよぶ"].firstMatch
+        let cta = app.buttons["home.zero.invite"].firstMatch
         try XCTSkipUnless(cta.waitForExistence(timeout: 25), "Friend 0人の Home が 出ない(この 端末の アカウントに Friend が いる)")
         sleep(2)
         return app
@@ -25,8 +26,8 @@ final class HomeScrollUITests: XCTestCase {
 
     private func assertScrolls(from dx: CGFloat, _ dy: CGFloat, file: StaticString = #filePath, line: UInt = #line) throws {
         let app = try launchZeroFriendsHome()
-        let target = app.buttons["友だちをよぶ"].firstMatch               // 枠より 下の ライムの ボタン
-        XCTAssertTrue(target.waitForExistence(timeout: 8), "［友だちをよぶ］が 見つからない", file: file, line: line)
+        let target = app.buttons["home.zero.invite"].firstMatch            // S116:招待の 行
+        XCTAssertTrue(target.waitForExistence(timeout: 8), "招待の 行が 見つからない", file: file, line: line)
         let before = target.frame.minY
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
         start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: max(0.06, dy - 0.32))))

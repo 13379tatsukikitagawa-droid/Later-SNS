@@ -25,7 +25,7 @@ struct Stage58TripTests {
         #expect(TripPassRules.label == "LATTAG TRIP")
         #expect(TripPassRules.labelSize >= 12)
         #expect(TripPassRules.innerLine(.large) && !TripPassRules.innerLine(.small))
-        #expect(TripPassRules.tilt < 0 && TripEmptyLayoutV173.tilt < 0, "傾けるのは 紙 だけ(ゲート ・ 0件の 券)")
+        #expect(TripPassRules.tilt < 0, "傾けるのは ゲートの 券 だけ(S116B:0件は 券を 出さない)")
     }
 
     @Test("券の 形:切りこみは 切り取り線の 高さ(なければ まんなか)で 左右を 抜く")

@@ -545,7 +545,7 @@ final class FriendFeedStore: ObservableObject {
     }
 
     /// ログアウト・退会:持って いる Friend の 投稿・一覧を 空に する
-    func reset() { dto = nil; posts = []; followedPosts = []; teasers = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = []; FriendSuggestStoreS73.shared.reset() }
+    func reset() { dto = nil; posts = []; followedPosts = []; teasers = []; roster = nil; lightsOff = false; lastUpdated = nil; failed = false; photoFailed = []; photoLoading = []; FriendSuggestStoreS73.shared.reset(); DiscoverStoreS116.shared.reset() }
 
     /// Home の 組み立ての 入力に 合わせる(API モードの 時は サーバーの 内容で 置きかえる)
     func merged(into base: YesterdayV64Input) -> YesterdayV64Input {

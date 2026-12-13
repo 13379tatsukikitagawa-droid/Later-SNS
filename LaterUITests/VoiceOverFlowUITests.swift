@@ -60,10 +60,10 @@ final class VoiceOverFlowUITests: XCTestCase {
         XCTAssertTrue(waitValue(c, contains: "枚中1枚"), "左の タップで もどらない(\(value(c)))")
     }
 
-    /// 0人の Home:同じ 名前の ボタンが 2つ ない(v172:右の 空き枠は［友だちをよぶ］と 同じ 行き先なので 読まない)
+    /// 0人の Home:同じ 名前の ボタンが 2つ ない(S116:行の［追加］は 名前の 行と 組で 読む)
     func testZeroFriendsHomeHasNoDuplicateButtonNames() {
         let app = launch(["-devUID", "sim_user"])
-        let invite = app.buttons["友だちをよぶ"]
+        let invite = app.buttons["home.zero.invite"]
         XCTAssertTrue(invite.waitForExistence(timeout: 25), "0人の Home が 出ない")
         sleep(1)
         assertNoDuplicateButtons(app)

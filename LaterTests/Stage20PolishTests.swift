@@ -172,8 +172,8 @@ struct Stage20PolishTests {
     func invitePressHaptic() {
         #expect(Haptics.Kind.invitePress.keepsOldStrength)
         #expect(!Haptics.Kind.invitePress.isTouchTier)
-        guard let src = source("Today/V172/ZeroFriendsHomeV172.swift") else { return }   // v172 の ライムの ボタン(LimeCTAPressV172)
-        #expect(src.contains("if pressed { Haptics.play(.invitePress) }"))
+        // S116:0人の Home の 封筒(押した 瞬間の invitePress)は 消した。振動の 種類は のこる(ほかの 入口で 使える)
+        guard let src = source("Today/V172/ZeroFriendsHomeS116.swift") else { return }
         #expect(!src.contains("UIImpactFeedbackGenerator"))
     }
 }

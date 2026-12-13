@@ -16,6 +16,7 @@ import { deletePostSocial, socialSummary } from "./post_social.ts";
 import { decoSummary } from "./post_decos.ts";
 import { notifyFriendsPosted } from "../push.ts";
 import { friendTeasers, myTeaser } from "./teasers.ts";
+import { touchActive } from "./discover.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
@@ -261,6 +262,7 @@ shotRoutes.get("/shots/:id/replies", async (c) => {
 // ---- フィード ----
 shotRoutes.get("/feed", async (c) => {
   const me = c.get("uid"), now = c.get("now");
+  await touchActive(c.env, me, now);                                                 // S116:Home を ひらいた 日(Lattag に いる 人の 順)
   const tz = await tzOf(c.env, me);
   if (!isShootingWindow(now, tz)) return c.json({ lights_off: true });                 // 0:00〜9:00 は 何も 返さない
   const today = dayOf(now, tz), yday = addDays(today, -1);

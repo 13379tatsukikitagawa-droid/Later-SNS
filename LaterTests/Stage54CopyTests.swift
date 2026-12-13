@@ -85,11 +85,10 @@ struct Stage54CopyTests {
         #expect(LTCopy.publicRecentLocked == "9:00から見られる")
     }
 
-    @Test("0人 Home の 見出しは 変えない(下の 1行 だけ 直す)")
+    @Test("0人 Home の 見出し(S116:封筒を やめて「Lattagにいる人」)")
     func zeroHeadingKept() {
-        #expect(LTCopy.zeroHeadingLead == "Open it" && LTCopy.zeroHeadingEm == "together.")
-        #expect(ZeroFriendsStateV172.sub(.ready) == "今日の1枚は、あしたの9:00から、撮るとひらく。")
-        #expect(ZeroFriendsStateV172.sub(.sealed) == "撮った分は、あしたの9:00から、撮るとひらく。")    // 段階77:2〜3枚 撮った 後も うそに ならない(枚数を 言わない)
+        #expect(LTCopy.s116ZeroTitle == "Find your people")
+        #expect(LTCopy.s116ZeroSub.contains("9:00"))
         #expect(!LTCopy.zeroSubShot.contains("この1枚"))
     }
 

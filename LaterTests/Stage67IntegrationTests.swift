@@ -219,13 +219,16 @@ struct Stage67IntegrationTests {
 
     // MARK: A5
 
-    @Test("A5(v173)Trip 0件の 券が 入って くる 動きは 見えた 時に 1回 ・ iOS 18〜25 の 見えない タブには 見えない と わたす")
+    @Test("A5(S116B)Trip 0件の 写真の 帯は 見えて いる 時に 1回 だけ ふわっと ・ iOS 18〜25 の 見えない タブには 見えない と わたす ・ 傾けない")
     func hiddenTabStopsChips() {
         guard let home = Stage67Source.code("Today/V134/HomeV134View.swift"),
               let hub = Stage67Source.code("Today/V64/TripHubView.swift") else { return }
         #expect(hub.contains("visible: visible,"), "0件の 画面に 見えて いるかを わたす")
-        #expect(hub.contains("guard visible else { tilt.stop(); return }") && hub.contains("if !introDone {"), "見えない 間は 待つ ・ 入る 流れは 1回 だけ(段階88)")
-        #expect(hub.contains("guard !reduceMotion else {"), "視差効果を減らす では 動かさない")
+        // S116B:紙の 券 ・ ジャイロの 傾き ・ 入る 流れ(v173 / 段階88)は 消した。のこる 動きは 写真の 帯の 1回 だけ
+        #expect(hub.contains("if reduceMotion || !visible { backdrop = img } else { withAnimation(TripBackdropRulesS111.settle) { backdrop = img } }"),
+                "見えない 間 ・ 視差効果を減らす では 動かさずに 置く ・ 見えて いる 時に 1回 だけ")
+        #expect(!hub.contains("GlassTilt()") && !hub.contains("tilt.start()") && !hub.contains(".rotationEffect("),
+                "傾けない(0件の カード も 鍵の チェキ も 0° ・ かたむけるのは 写真 ・ 紙 だけ の 例外も 使わない)")
         #expect(!hub.contains("repeatForever"), "くり返しの 動きは ない")
         // 2つの 根(iOS 26 の TabView ・ 18〜25 の 重ね)の どちらも Trip の タブを えらんで いる 時 だけ true
         // 段階78:引っぱって 読みなおすも 同じ 2か所(S110 で 後ろに friendPosts: が 足された ので 閉じかっこ までは 見ない)
