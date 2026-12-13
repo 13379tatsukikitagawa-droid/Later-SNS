@@ -260,6 +260,11 @@ enum HomeV134Rules {
 
     // MARK: 日付の 書き方
 
+    /// S117G:フィードの 見出しの 日付(端末の 言語の 形 ・ 例「12月13日(日)」「Sun, Dec 13」)
+    static func feedDay(_ d: Date) -> String {
+        d.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated))
+    }
+
     /// 例 "11.25 WED"
     static func dayLabel(_ d: Date) -> String {
         dayFormatter.string(from: d).uppercased()

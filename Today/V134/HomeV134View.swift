@@ -531,20 +531,34 @@ struct HomeV134View: View {
         .accessibilityLabel(p.teaserOnly ? LTCopy.s95StoryTeaserA11y(name: p.name) : (on ? String(localized: "\(p.name)の投稿") : LTCopy.s55PendingA11y(name: p.name)))
     }
 
+    /// S117G:写真 アプリの 日の 見出しと 同じ 段(題 28 bold → 日付 + 投稿した 人 15 regular の 1行)。
+    /// Barlow の 日付 ・ 題の 横の 小さな 字を やめ、2段に まとめる(入らない 時は 日付 だけ)
     private var feedHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("きのう").font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white)
-            if let d = firstDate { Text(HomeV134Rules.dayLabel(d)).font(LTFont.display(20)).foregroundStyle(LTColor.ink2) }
-            Spacer()
-            Text(HomeV134Rules.feedCaption(postedNames: published.map(\.name))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("きのう").font(LTFont.ui(28, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                ViewThatFits(in: .horizontal) {
+                    feedSubLine(caption: true)
+                    feedSubLine(caption: false)
+                }
+            }
+            Spacer(minLength: 8)
             // 段階92:みんなの 投稿の 入口(引っぱる の ほかに 見つけられる ように)
             Button { openGrid() } label: {
-                Image(systemName: "square.grid.3x3").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.08), in: Circle())
+                Image(systemName: "square.grid.3x3").font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44)
+                    .background(Color.white.opacity(0.1), in: Circle())
             }
-            .buttonStyle(.lt(.icon, haptic: nil)).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
+            .buttonStyle(.lt(.icon, haptic: nil))
             .accessibilityLabel(LTCopy.s92GridOpenA11y).accessibilityIdentifier("feed.grid.open")
         }
+    }
+
+    /// 見出しの 下の 1行:「12月13日(日) · れな、あやなどが投稿した」
+    private func feedSubLine(caption: Bool) -> some View {
+        let names = caption ? HomeV134Rules.feedCaption(postedNames: published.map(\.name)) : ""
+        let parts = [firstDate.map(HomeV134Rules.feedDay) ?? "", names].filter { !$0.isEmpty }
+        return Text(verbatim: parts.joined(separator: " · ")).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
     }
 
     private func mute(_ p: YesterdayV64Input.Post) {
@@ -778,33 +792,34 @@ struct FilmBarBodyV55: View {
         let up = LattagUploadStatus.shared
         let rv = LattagRevealStatus.shared
         let pending = ShotUploadRules.pendingTitle(up.waiting) ?? rv.title
-        HStack(spacing: compact ? 8 : 12) {
+        HStack(spacing: compact ? 10 : 12) {
             // 夜は コマを 出さない(まんなかの 消灯の 画面に 現像中の チェキが ある。0枚と 2枚を 同時に 見せない)
             if HomeV134Rules.filmBarShowsFrames(status) { frames }
             if compact {
                 Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
-                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                 if HomeV134Rules.filmBarShowsNumber(status) {
-                    FilmCountdownV170(target: status.target, font: LTFont.display(22), style: LTColor.ink, unitFont: LTFont.ui(12, weight: .heavy))
+                    FilmCountdownV170(target: status.target, font: FilmBarTypeS117.numberCompact, style: LTColor.ink, unitFont: FilmBarTypeS117.unit)
                 }
             } else if pending == nil, up.dropLine == nil, !status.night {
                 // 段階68(ユーザーの 決定 2026-12-08「文字を 減らして シンプルに」):コマ + 1行 + 残り時間 だけ。枚数は コマで 見せる
+                // S117G:ミュージックの ミニプレーヤーと 同じ 段(題 15 semibold ・ 数字は SF の 17 semibold ・ 単位は 小さく)
                 Text(HomeV134Rules.filmBarTitle(fallback: HomeV134Rules.filmBarSimpleLine(shots: shots), filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
-                    .font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                     .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
-                FilmCountdownV170(target: status.target, font: LTFont.display(26), style: LTColor.ink, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
+                FilmCountdownV170(target: status.target, font: FilmBarTypeS117.number, style: LTColor.ink, minimumScale: 1, unitFont: FilmBarTypeS117.unit)
                     .fixedSize()
             } else {
-                VStack(spacing: 2) {
-                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
                     if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                     else if HomeV134Rules.filmBarShowsSubLine(status, pending: pending != nil) { FilmSubLineV134(line: HomeV134Rules.filmBarSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
-                }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+                }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                 if HomeV134Rules.filmBarShowsNumber(status) {
                     // 数字の すぐ 上に「何までの 時間か」(0枚 = 24:00まで ・ 撮った あと = 9:00まで)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(status.shortLabel).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1)
-                        FilmCountdownV170(target: status.target, font: LTFont.display(26), style: LTColor.ink, minimumScale: 1, unitFont: LTFont.ui(12, weight: .heavy))
+                        Text(status.shortLabel).font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                        FilmCountdownV170(target: status.target, font: FilmBarTypeS117.number, style: LTColor.ink, minimumScale: 1, unitFont: FilmBarTypeS117.unit)
                     }
                     .fixedSize()
                 }
@@ -812,19 +827,27 @@ struct FilmBarBodyV55: View {
         }
     }
 
+    /// 撮った 枚数の コマ 3つ。S117G:ミルクの グラデ(紙の 質感)を やめ、平らな 白 / 細い 線 だけ(ページの 点と 同じ 静かさ)
     private var frames: some View {
-        HStack(spacing: compact ? 4 : 5) {
+        HStack(spacing: compact ? 3 : 4) {
             ForEach(0..<3, id: \.self) { i in
                 let used = HomeV134Rules.filmBarFrameUsed(i, shots: shots, status: status)
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(used ? AnyShapeStyle(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.clear))
-                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.28), lineWidth: 1))
-                    .frame(width: compact ? 14 : 18, height: compact ? 20 : 26)
+                RoundedRectangle(cornerRadius: compact ? 2.5 : 3.5, style: .continuous)
+                    .fill(used ? LTColor.ink : Color.clear)
+                    .overlay(RoundedRectangle(cornerRadius: compact ? 2.5 : 3.5, style: .continuous).strokeBorder(Color.white.opacity(used ? 0 : 0.35), lineWidth: 1.25))
+                    .frame(width: compact ? 10 : 13, height: compact ? 14 : 18)
                     // 撮った チェキが とんで 入る 先(`ShotFlightOverlay`)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { FilmLanding.shared.slotFrames[i] = $0 }
             }
         }.accessibilityHidden(true)
     }
+}
+
+/// S117G:今日の フィルムの 帯の 数字の 字(SF Pro ・ 大きく しない ・ 数字の 幅は そろえる)。Barlow の 26pt は やめた
+enum FilmBarTypeS117 {
+    static let number = LTFont.fixed(17, weight: .semibold)
+    static let numberCompact = LTFont.fixed(15, weight: .semibold)
+    static let unit = LTFont.fixed(13, weight: .medium)
 }
 
 /// 今日の フィルムの バーの 下の 行。入らない 時は 短い 形(「…」で 切らない ・ 長い 形は シートと 読み上げに のこす)
@@ -886,7 +909,9 @@ extension HomeV134Rules {
         let barEnd = min(0.95, max(0.05, (safeTop + topBarRow) / h))
         return [(1, 0), (1, barEnd), (0, 1)]
     }
-    static let headerScrimFade: CGFloat = 36
+    /// S117G:36 → 14。止まって いる 中身(フィードの 一番 上 ・ Trip の 月の 題)に グラデが かからない ように、
+    /// 中身の 上の 余白(バーの 下から 6〜10)の あたりで 0 に なる(スクロールした 字だけ バーの 下で 消える)
+    static let headerScrimFade: CGFloat = 14
     static var headerScrimHeight: CGFloat { topBarRow + headerScrimFade }
 
     /// 帯に 残り時間を 出すか(夜は まんなかに 大きく 出る ので 帯では 出さない ・ 同じ 数を 2回 出さない)
