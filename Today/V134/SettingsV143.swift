@@ -155,7 +155,7 @@ struct SettingsV143Sheet: View {
                 Button { LTHaptics.play(.tap); showsDelete = true } label: {
                     Text("アカウントを消す").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
                 }.buttonStyle(.plain).padding(.top, 8)
-                Text("Lattag \(Self.version)").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink3).frame(maxWidth: .infinity).padding(.top, 2).padding(.bottom, 40)
+                Text("Lattag \(Self.version)").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 2).padding(.bottom, 40)
             }.padding(.horizontal, 16)
         }
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)

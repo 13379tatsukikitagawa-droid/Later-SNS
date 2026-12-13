@@ -262,39 +262,42 @@ struct NotifAskSheetV111: View {
     let why: NotifAskWhy
     var onOK: () -> Void
     var onLater: () -> Void
-    @State private var swing = false
 
+    // S116E:Apple の 許可の 前の 画面と 同じ 形(揺れる ピンクの ベル ・ 黄色い 数の 丸を やめ、灰の 板に SF の ベル 1つ ・
+    // 届く 通知の 見本 ・ 題 22 bold ・ 説明 15 regular ・ ライムの ボタン 1つ ・「あとで」は 字だけ)
     var body: some View {
-        VStack(spacing: 14) {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "bell.fill").font(.system(size: 34, weight: .bold)).foregroundStyle(Color(hex: "111113"))
-                    .frame(width: 76, height: 76).background(PopColor.pink, in: Circle()).overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                    .rotationEffect(.degrees(swing ? 12 : -12), anchor: .top)
-                Text("1").font(.system(size: 13, weight: .black)).foregroundStyle(Color(hex: "111113")).frame(width: 24, height: 24)
-                    .background(PopColor.sun, in: Circle()).overlay(Circle().strokeBorder(.white, lineWidth: 2)).offset(x: 4, y: -2)
-            }.padding(.top, 28)
+        VStack(spacing: 0) {
+            Image(systemName: "bell.badge.fill")
+                .font(LTFont.fixed(30, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .frame(width: 64, height: 64)
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.top, 32)
+                .accessibilityHidden(true)
+            Text(why.line).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center)
+                .padding(.top, 20).padding(.horizontal, 24)
+                .accessibilityAddTraits(.isHeader)
+            Text(why.sub).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                .padding(.top, 8).padding(.horizontal, 24)
+            // 届く 通知の 見本(本物の 通知と 同じ 文)
             HStack(spacing: 10) {
                 Image("AppIconShare").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 38 * 0.224, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Lattag").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
-                    Text(LTCopy.friendBecame(name: String(localized: "ようこ"))).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)   // 見本:本物の 通知と 同じ 文
+                    Text(verbatim: Brand.name).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.friendBecame(name: String(localized: "ようこ"))).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
-                Text("いま").font(.system(size: 12, weight: .medium)).foregroundStyle(LTColor.ink2)
+                Text("いま").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
             }
-            .padding(12).background(Color(hex: "2A2A2E"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .padding(.horizontal, 20).accessibilityHidden(true)
-            Text(why.line).font(.system(size: 24, weight: .black)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.top, 4)
-            Text(why.sub).font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
-                .padding(.bottom, 6)   // F-A-11:シートは 中身の 高さ(Spacer で のばさない)
-            PopButton(title: String(localized: "オンにする"), kind: .lime) { onOK() }.padding(.horizontal, 20)
+            .padding(12).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(.horizontal, 20).padding(.top, 24).accessibilityHidden(true)
+            PrimaryButton(title: String(localized: "オンにする"), kind: .lime, haptic: nil) { onOK() }
+                .padding(.horizontal, 20).padding(.top, 28)
             Button { Haptics.play(.tick); onLater() } label: {
-                Text("あとで").font(.system(size: 15, weight: .bold)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity).frame(height: 44)
-            }.buttonStyle(.ltPlain).padding(.bottom, 10)
+                Text("あとで").font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44)
+            }.buttonStyle(.ltPlain).padding(.top, 6).padding(.bottom, 10)
         }
         .frame(maxWidth: .infinity)
-        .background(Color(hex: "151517").ignoresSafeArea())
-        .loopWhileVisible(.easeInOut(duration: 0.5), autoreverses: true, value: $swing)
+        .background(LTColor.sheet.ignoresSafeArea())      // F-A-11:シートは 中身の 高さ(Spacer で のばさない)
         .onAppear { Haptics.play(.pop) }
     }
 }
@@ -366,12 +369,12 @@ struct NotifSettingsV111View: View {
         return VStack(spacing: 12) {
             HStack(spacing: 14) {
                 // 段階59:ベルの 丸は surface3 + 白(ピンクは お知らせの 数の 丸 だけ)
-                Image(systemName: perm == .off ? "bell.slash.fill" : "bell.fill").font(LTFont.fixed(22, weight: .bold)).foregroundStyle(LTColor.ink)
-                    .frame(width: 52, height: 52).background(LTColor.surface3, in: Circle()).overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
+                Image(systemName: perm == .off ? "bell.slash.fill" : "bell.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    .frame(width: 52, height: 52).background(Color.white.opacity(0.12), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(c.title).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    Text(c.body).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+                    Text(c.title).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(c.body).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -388,7 +391,7 @@ struct NotifSettingsV111View: View {
 
     private func toggle(_ kp: WritableKeyPath<NotifPrefs, Bool>, _ title: String, _ sub: String) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 3) { Text(title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink); Text(sub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+            VStack(alignment: .leading, spacing: 3) { Text(title).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink); Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2) }
             Spacer()
             Toggle(title, isOn: Binding(get: { prefs[keyPath: kp] }, set: { v in
                 guard perm == .on else { LTHaptics.play(.warning); toast.show(LTCopy.s59NotifNeedPermission, kind: .error); return }
