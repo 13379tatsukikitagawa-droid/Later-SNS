@@ -26,7 +26,7 @@ struct Stage58TripTests {
         #expect(TripPassRules.labelSize >= 12)
         #expect(TripPassSize.allCases.allSatisfy { !TripPassRules.innerLine($0) }, "S117G:Wallet の パスと 同じ(内側の 点線の 枠は 出さない)")
         #expect(TripPassRules.shadowOpacity <= 0.3, "S117G:影は やわらかく")
-        #expect(TripPassRules.tilt < 0, "傾けるのは ゲートの 券 だけ(S116B:0件は 券を 出さない)")
+        #expect(TripPassRules.tilt == 0, "S117G:パスは 傾けない(ゲートの 券も まっすぐ)")
     }
 
     @Test("券の 形:切りこみは 切り取り線の 高さ(なければ まんなか)で 左右を 抜く")

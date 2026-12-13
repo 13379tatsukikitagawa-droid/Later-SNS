@@ -6,7 +6,7 @@ import SwiftUI
 //   大きな コード(OSA / WHERE TO?)・ 名前 ・ 黒い 札(いま の Trip は ライムの 点)。
 //   S117G:Wallet の パスと 同じ 字の 段(SF Pro だけ:ラベル 12 semibold ・ コード bold ・ 名前 semibold ・ 値 semibold)。
 //   Barlow ・ Space Mono ・ 内側の 点線の 枠 ・ ふちの 光 ・ 重い 影は やめた(平らな 面 + やわらかい 影 1つ)。
-// 大きさは large / medium / small の 3つ だけ。傾けるのは 0件の 紙 だけ(呼ぶ 側で `TripPassRules.tilt`)。
+// 大きさは large / medium / small の 3つ だけ。傾けない(S117G:`TripPassRules.tilt` = 0)。
 
 enum TripPassSize: CaseIterable { case large, medium, small }
 
@@ -17,8 +17,8 @@ enum TripPassRules {
     /// S117G:ラベルの 字間(Wallet の ヘッダーの ラベルと 同じ くらい ・ スタンプの 2.2 は やめた)
     static let labelTracking: CGFloat = 0.6
     static let radius = LTRadius.pass
-    /// 0件の 紙だけ 少し 傾ける(紙は 傾けて よい)
-    static let tilt: Double = -1
+    /// S117G:パスは 傾けない(Wallet と 同じ ・ ゲートの 券も まっすぐ)。呼び方は のこす
+    static let tilt: Double = 0
 
     static func codeSize(_ s: TripPassSize) -> CGFloat { switch s { case .large: 52; case .medium: 40; case .small: 28 } }
     static func nameSize(_ s: TripPassSize) -> CGFloat { switch s { case .large: 19; case .medium: 20; case .small: 16 } }

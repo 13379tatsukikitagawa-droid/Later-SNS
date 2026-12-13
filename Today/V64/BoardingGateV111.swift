@@ -78,7 +78,7 @@ struct BoardingGateV111: View {
                     .opacity(passIn ? 1 : 0)
                     .scaleEffect(passIn ? 1 : 0.6)
                 pass
-                    .rotationEffect(.degrees(passIn ? (tear == 2 ? 0 : TripPassRules.tilt) : 7))
+                    .rotationEffect(.degrees(TripPassRules.tilt))      // S117G:券は まっすぐ(下から 上がる だけ)
                     .scaleEffect((passUp ? 0.9 : 1) * (press ? 0.975 : 1))
                     .offset(y: passIn ? 0 : 120)                // 出てくる 動き だけ
                     .opacity(passIn ? 1 : 0)
@@ -216,7 +216,7 @@ struct BoardingGateV111: View {
         .accessibilityHidden(!keepsTop)
     }
 
-    /// # の 消印(紙の インク ・ 紙に なじむ よう 乗算 ・ 紙と 一緒に 傾ける)
+    /// # の 消印(紙の インク ・ 紙に なじむ よう 乗算)
     private var inkStamp: some View {
         ZStack {
             Circle().strokeBorder(LTColor.paperInk, lineWidth: 2.6)
@@ -230,8 +230,7 @@ struct BoardingGateV111: View {
         .foregroundStyle(LTColor.paperInk)
         .frame(width: 84, height: 84)
         .opacity(0.8)
-        .blendMode(.multiply)
-        .rotationEffect(.degrees(-14))
+        .blendMode(.multiply)                                   // S117G:消印も まっすぐ(傾けない)
         .scaleEffect(stamp == 0 ? 1.8 : (stamp == 1 ? 0.92 : 1))
         .opacity(stamp == 0 ? 0 : 1)
         .allowsHitTesting(false)
