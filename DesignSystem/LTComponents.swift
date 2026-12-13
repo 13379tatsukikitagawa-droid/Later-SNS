@@ -338,7 +338,7 @@ struct RequestAvatarV152: View {
     }
 }
 
-/// チェキ:白いふちに 写真(v149 の 質感)+ 手書きの 名前。ななめに しない(傾けるのは 呼ぶ 側)
+/// チェキ:白いふちに 写真(v149 の 質感)+ 名前。ななめに しない。S117G:名前は 手書きを やめ SF の semibold
 struct PolaroidCard: View {
     var image: UIImage?
     var name: String = ""
@@ -357,7 +357,7 @@ struct PolaroidCard: View {
                 if let stamp { DateStamp(text: stamp).padding(.trailing, 12).padding(.bottom, 10) }
             }
             .clipShape(RoundedRectangle(cornerRadius: 3))
-            Text(name).font(LTFont.hand(width >= 240 ? 30 : 26)).foregroundStyle(LTColor.handInk)
+            Text(name).font(LTFont.fixed(width >= 240 ? 20 : 17, weight: .semibold)).foregroundStyle(LTColor.handInk)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 240 ? 54 : 50)
         }

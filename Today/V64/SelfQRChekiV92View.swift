@@ -215,7 +215,7 @@ struct SelfQRChekiV92View: View {
             // F-D-19:飾りは 1つ(上の # の 玉)。ライムの テープと 日付の スタンプは 置かない(SelfQRDecorRulesV21)
         }
         .frame(width: QRChekiLayoutRules.cardWidth, height: QRChekiLayoutRules.cardHeight(trip: trip != nil, board: board))
-        .shadow(color: .black.opacity(0.7), radius: 30, y: 24)
+        .shadow(color: .black.opacity(0.35), radius: 24, y: 12)   // S117G:影は やわらかく
     }
 
     @ViewBuilder private func front(board: CGFloat) -> some View { if let trip { tripFront(trip, board: board) } else { profileFront(board: board) } }
@@ -227,7 +227,7 @@ struct SelfQRChekiV92View: View {
                 qrBoard(board).padding(.horizontal, QRChekiLayoutRules.profileInset).padding(.top, 66)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(name).font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
                         Text("@\(username)").font(Typo.label(11)).tracking(0.9).foregroundStyle(ink.opacity(0.55)).lineLimit(1)
                     }
                     Spacer(minLength: 8)
@@ -250,7 +250,7 @@ struct SelfQRChekiV92View: View {
                     } }.padding(10)
                 }.frame(width: QRChekiLayoutRules.maxBoard(trip: false), height: board + 26).clipped().padding(.top, 20)   // 段階36:表の 板と 同じだけ 小さく なる(大きい 時は 274 × 300)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(name).font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(name).font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
                     Text(verbatim: "LATTAG").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).frame(maxHeight: .infinity)
             }

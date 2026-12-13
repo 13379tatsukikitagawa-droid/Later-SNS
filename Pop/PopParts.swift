@@ -42,7 +42,7 @@ struct ChekiFrame<Photo: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             photo().aspectRatio(photoAspect, contentMode: .fill).frame(maxWidth: .infinity).aspectRatio(photoAspect, contentMode: .fit).clipped()
-            Text(caption).font(LF.hand(captionSize)).foregroundStyle(Color(hex: "3A3733")).lineLimit(1).minimumScaleFactor(0.6)
+            Text(caption).font(LTFont.fixed(max(12, captionSize * 0.8), weight: .semibold)).foregroundStyle(Color(hex: "3A3733")).lineLimit(1).minimumScaleFactor(0.6)   // S117G:手書き(Caveat)を やめ SF
                 .frame(maxWidth: .infinity, minHeight: 46, alignment: .center)
         }
         .padding(.horizontal, 10).padding(.top, 10)

@@ -248,7 +248,7 @@ struct UnlockPostView: View {
         }
         .frame(width: Layout.print.width, height: Layout.print.height)
         .clipShape(paper)
-        .shadow(color: .black.opacity(0.65), radius: 22, y: 22)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)   // S117G:影は やわらかく
         .shadow(color: LTColor.stamp.opacity(0.12 * developProgress), radius: 28)
         // S116A:写真は 傾けない(前の -2.2° ・ 指に ついて 傾く ・ 回って ゆれる は やめた)。ゆれは 横に 少し ずれる だけ
         .keyframeAnimator(initialValue: 0.0, trigger: wobbleTrigger) { content, dx in
@@ -382,9 +382,9 @@ struct UnlockPostView: View {
                     .foregroundStyle(LTColor.ink2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
-                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.face(.serifItalic, 21))
-                 + Text(verbatim: "%").font(LTFont.face(.serifItalic, 15)).foregroundColor(LTColor.ink2))
-                    .foregroundStyle(LTColor.ink)
+                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.fixed(21, weight: .semibold))
+                 + Text(verbatim: "%").font(LTFont.fixed(15, weight: .medium)).foregroundColor(LTColor.ink2))
+                    .foregroundStyle(LTColor.ink).monospacedDigit()                                   // S117G:数字は SF(斜体の セリフを やめた)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {

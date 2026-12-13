@@ -54,7 +54,7 @@ struct FriendCardV82Sheet: View {
                 else { LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: id)).overlay(Text(LTAvatarRules.initial(name)).font(LTFont.fixed(44, weight: .heavy)).foregroundStyle(LTColor.ink)) }
             }
             .frame(width: 104, height: 104).clipped().padding(.top, 8)
-            Text(name).font(LTFont.hand(18)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.6)
+            Text(name).font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.6)   // S117G:手書きを やめ SF
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8).frame(height: 32)
         }
         .frame(width: 120)

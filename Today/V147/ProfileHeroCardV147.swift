@@ -34,14 +34,15 @@ struct ProfileHeroCardV147: View {
     var body: some View {
         VStack(spacing: 0) {
             Button { action?() } label: { photoArea }.buttonStyle(PressScaleV147(scale: 0.985)).disabled(action == nil)
-            Text(name).font(LTFont.hand(nameSize)).foregroundStyle(Color(hex6: 0x2B2823))
-                .lineLimit(1).minimumScaleFactor(20 / nameSize)
+            // S117G:手書きの 名前(Yusei)を やめ SF の semibold(Apple の 名前の 札と 同じ)
+            Text(name).font(LTFont.fixed(nameSize * 0.72, weight: .semibold)).foregroundStyle(Color(hex6: 0x2B2823))
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 280 ? 60 : 54)
                 .accessibilityAddTraits(.isHeader)
         }
         .padding([.top, .horizontal], 12)
         .frame(width: width)
-        .background { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 32, y: 34) }
+        .background { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.4), radius: 24, y: 12) }     // S117G:影は やわらかく
         .overlay { ringView }
         .onAppear {
             guard develop, photo != nil, !reduceMotion else { t = 1; veil = 0; return }

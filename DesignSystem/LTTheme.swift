@@ -4,6 +4,8 @@ import UIKit
 // v134 Phase 1:デザインの 決まり(トークン)。色の 数字は ここと `LattagPalette`(Shared)だけに 書く。
 // 守る こと:土台は 真っ黒 ・ ライムは 押せる 物だけ ・ ガラスは 浮いている 操作だけ(`lgGlass`)・
 // 字は 3つ(Barlow Condensed = 英語の 大見出し ・ システム書体 = UI ・ Space Mono Bold = 日付スタンプ)。
+// S117G(ユーザー「Apple が 作った ように」):大見出しは SF Pro Bold、スタンプは SF Mono に。Barlow ・ Space Mono は 画面に 出さない
+// (書体の ファイルは 入れた まま:古い 呼び名 `display` ・ `stamp` は のこし、中身だけ システム書体)。
 
 enum LTColor {
     static let bg        = Color(hex6: 0x000000)
@@ -136,10 +138,12 @@ enum LTFont {
         case courier = "Courier New"
     }
 
-    /// 英語の 大見出し(GOOD MORNING / FRIENDS / TRIP / 時刻の 大きい 数字)。大きく しない
-    static func display(_ size: CGFloat) -> Font { .custom(Face.barlow.rawValue, fixedSize: size) }
-    /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)。大きく しない(写真の 上の 飾り)
-    static func stamp(_ size: CGFloat) -> Font { .custom(Face.spaceMono.rawValue, fixedSize: size) }
+    /// 英語の 大見出し(GOOD MORNING / FRIENDS / TRIP / 時刻の 大きい 数字)。大きく しない。
+    /// S117G:Barlow Condensed を やめ SF Pro(Large Title と 同じ 系統)。大きな 数字は semibold、それ より 小さい 字は bold
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: size >= 60 ? .semibold : .bold, design: .default) }
+    /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)。大きく しない(写真の 上の 飾り)。
+    /// S117G:Space Mono を やめ SF Mono(数字の 幅は そろった まま)
+    static func stamp(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .monospaced) }
     /// 手書き:プリントの フチに 書く 名前。大きく しない(写真の 上の 飾り)
     static func hand(_ size: CGFloat) -> Font { .custom(Face.yusei.rawValue, fixedSize: size) }
     /// v169 の チェキの キャプション(手書き)。今の まま 文字サイズで 大きく なる(質問4 の ⑥ 待ち)
@@ -418,7 +422,7 @@ struct DateStamp: View {
         Text(text)
             .font(LTFont.stamp(size))
             .foregroundStyle(Self.ink(onPaper: onPaper))
-            .shadow(color: onPaper ? .clear : Color(hex6: 0xFF821E, opacity: 0.75), radius: 2.5)
+            .shadow(color: onPaper ? .clear : .black.opacity(0.35), radius: 1.5, y: 0.5)     // S117G:にじみの 光(作り物の 質感)は やめ、写真の 上で 読める 影だけ
             .accessibilityHidden(true)   // 飾り。同じ 情報は 別の 所で 読む
     }
 }

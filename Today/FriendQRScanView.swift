@@ -127,7 +127,7 @@ struct FriendQRScanView: View {
                 if let d = p?.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
                 else { Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)).overlay(Text(String((p?.name ?? "?").prefix(1))).font(Typo.ui(900, 34)).foregroundStyle(.white)) }
             }.frame(width: 84, height: 84).clipShape(Circle()).overlay(Circle().strokeBorder(lime, lineWidth: 2).padding(-4)).overlay(Circle().strokeBorder(Color(hex: "F4F1EA"), lineWidth: 5).padding(-9)).padding(.top, 38)
-            Text(p?.name ?? "").font(ChekiFont.hand(30)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 20)
+            Text(p?.name ?? "").font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 20)   // S117G:名前は SF(手書きを やめた)
             Text("@\(p?.username ?? "")").font(Typo.label(13)).foregroundStyle(ink.opacity(0.55)).padding(.top, 2)
             Text("QRから").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
             Button { request() } label: {
