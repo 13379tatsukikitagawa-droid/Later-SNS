@@ -162,18 +162,24 @@ final class TagInputUITests: XCTestCase {
         let app = try launch()
         let add = app.buttons["追加"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5))
-        let top = add.frame.maxY
-        let bottom = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY : app.frame.height
         let width = app.frame.width
         var added: [String] = []
         for round in 0..<3 {
-            // いま 見えて いる 候補を 1回で 読む(読む あいだに 流れて 位置が ずれない ように)
-            let snap = try app.snapshot()
-            var found: [(label: String, frame: CGRect)] = []
-            collectButtons(snap, into: &found)
-            let targets = found.filter { b in
-                b.frame.minY > top && b.frame.maxY < bottom - 2 && b.frame.width >= 60 && b.frame.height >= 40
-                    && b.frame.midX > 40 && b.frame.midX < width - 40 && !b.label.hasSuffix("をはずす") && !added.contains(b.label) && b.label != "追加"
+            // いま 見えて いる 候補を 1回で 読む(読む あいだに 流れて 位置が ずれない ように)。
+            // S117G:チップが 入った 直後は 箱が のびて 候補の 列が 下へ 動く(動きの とちゅうの 木を 読まない よう、見えるまで 少し 待つ ・ 最大 3秒)
+            var targets: [(label: String, frame: CGRect)] = []
+            for _ in 0..<8 {
+                let top = add.frame.maxY                                                   // 箱が のびると「追加」の 行も 下がる(毎回 読む)
+                let bottom = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY : app.frame.height
+                let snap = try app.snapshot()
+                var found: [(label: String, frame: CGRect)] = []
+                collectButtons(snap, into: &found)
+                targets = found.filter { b in
+                    b.frame.minY > top && b.frame.maxY < bottom - 2 && b.frame.width >= 60 && b.frame.height >= 40
+                        && b.frame.midX > 40 && b.frame.midX < width - 40 && !b.label.hasSuffix("をはずす") && !added.contains(b.label) && b.label != "追加"
+                }
+                if !targets.isEmpty { break }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.4))
             }
             guard let t = targets.first else { XCTFail("押せる 候補が 見えない(\(round))"); return }
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: t.frame.midX, dy: t.frame.midY)).tap()
