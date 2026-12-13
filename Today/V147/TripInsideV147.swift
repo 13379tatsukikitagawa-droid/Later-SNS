@@ -169,7 +169,7 @@ struct TripDevelopingPileV147: View {
         .padding(.horizontal, 5).padding(.top, 5).padding(.bottom, 15)
         .frame(width: 82)
         .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.9), radius: 10, y: 12)
+        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)       // S117G:影は やわらかく
     }
 
     /// 長押しで出てくる自分のプリント（時刻と場所だけ）
@@ -187,7 +187,7 @@ struct TripDevelopingPileV147: View {
                     .padding(4).padding(.bottom, 2)
                     .frame(width: w)
                     .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4))
-                    .shadow(color: .black.opacity(0.9), radius: 12, y: 14)
+                    .shadow(color: .black.opacity(0.35), radius: 10, y: 5)      // S117G:影は やわらかく
                     .offset(x: i < peeking ? CGFloat(i) * step : -(CGFloat(i) * step + w))   // 山の方からすべり出る
                     .opacity(i < peeking ? 1 : 0)
                     .animation(.spring(duration: 0.38, bounce: 0.35).delay(Double(i) * 0.15), value: peeking)

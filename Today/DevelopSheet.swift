@@ -224,7 +224,7 @@ struct DevelopSheet: View {
                 .frame(width: Layout.print.width, height: Layout.print.height, alignment: .bottom)
         }
         .clipShape(paper)
-        .shadow(color: .black.opacity(0.65), radius: 22, y: 22)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)   // S117G:影は やわらかく
         .shadow(color: HomePalette.orange.opacity(0.14), radius: 28)
         .contentShape(paper)
         .gesture(heartbeatGesture)

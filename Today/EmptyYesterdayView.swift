@@ -243,7 +243,7 @@ struct NewMoon: View {
             Circle().strokeBorder(.white.opacity(0.07), lineWidth: 1)
         }
         .frame(width: 168, height: 168)
-        .shadow(color: .black.opacity(0.8), radius: 18, y: 10)
+        .shadow(color: .black.opacity(0.35), radius: 16, y: 8)      // S117G:影は やわらかく
     }
 
     /// ふちの光(太さ1.5pt・約1/3周)。あたたかい白の先端から、うすく伸びる。48秒で1周。

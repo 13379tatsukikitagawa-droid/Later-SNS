@@ -296,7 +296,7 @@ struct DevelopingPrint: View {
         }
         .padding(10)
         .frame(width: width)
-        .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
+        .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.4), radius: 24, y: 12) }   // S117G:影は やわらかく
         // S116A:写真は 傾けない(端末の 傾きで 動くのは つやの 帯 だけ)
         .task(id: shot.id) {
             if let cg = shot.latent?.developedImage() { latent = Image(decorative: cg, scale: 1) }
@@ -425,7 +425,7 @@ private struct EmptyPrintV145: View {
         }
         .padding(10)
         .frame(width: width)
-        .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 30, y: 30) }
+        .background { RoundedRectangle(cornerRadius: 6).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.4), radius: 24, y: 12) }   // S117G:影は やわらかく
         .contentShape(Rectangle())                                         // S116A:空いた チェキも まっすぐ
     }
 }

@@ -162,7 +162,7 @@ struct PrintCardV147: View {
         }
         .padding([.top, .horizontal], 7 * k)
         .frame(width: width)
-        .background { RoundedRectangle(cornerRadius: 6 * k).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.95), radius: 23 * k, y: 28 * k) }
+        .background { RoundedRectangle(cornerRadius: 6 * k).fill(LTColor.chekiFrame).shadow(color: .black.opacity(0.4), radius: 18 * k, y: 10 * k) }     // S117G:影は やわらかく
         .onAppear {
             guard develop else { return }
             withAnimation(.easeInOut(duration: 0.5).delay(delay + 0.2)) { veil = 0 }

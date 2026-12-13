@@ -323,7 +323,7 @@ struct IconLensV<Photo: View>: View {
                     .frame(width: Self.window - 6, height: Self.window - 6).allowsHitTesting(false)
             }
             .frame(width: Self.barrel, height: Self.barrel)
-            .shadow(color: .black.opacity(0.6), radius: 18, y: 12)
+            .shadow(color: .black.opacity(0.35), radius: 16, y: 8)   // S117G:影は やわらかく
             .keyframeAnimator(initialValue: 1.0, trigger: pulse) { c, v in c.scaleEffect(v) } keyframes: { _ in
                 KeyframeTrack { CubicKeyframe(0.95, duration: 0.1); CubicKeyframe(1.02, duration: 0.16); CubicKeyframe(1, duration: 0.14) }
             }

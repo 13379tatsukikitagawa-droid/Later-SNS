@@ -156,7 +156,7 @@ struct DevelopPager: View {
         .padding(.top, 14)
         .frame(width: 250, height: 384, alignment: .top)
         .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "F2EDE2")))
-        .shadow(color: .black.opacity(0.7), radius: 25, y: 18)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)   // S117G:影は やわらかく
         .brightness(d > 0 ? -0.2 * Double(d) : 0)
         .scaleEffect(d > 0 ? 1 - CGFloat(d) * 0.07 : 1, anchor: UnitPoint(x: 0.5, y: 0.9))      // S116A:写真の プリントは 傾けない(重なりと 横の ずれ だけ)
         .offset(x: d > 0 ? CGFloat(d) * 10 : (d == 0 ? drag : -460), y: d > 0 ? -CGFloat(d) * 18 : 0)
