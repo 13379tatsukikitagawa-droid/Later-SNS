@@ -5,7 +5,7 @@ import SwiftData
 /// S107:場所の シート ・ QR を 読む 画面(Trip / 友だち)・ 案内の かたまり の 見本どり。
 /// `-debugRoute placesheet`(`-debugPlaceOff YES` = 位置が とれない ・ `-debugPlaceChoice region|words|none`)
 /// `-debugRoute tripscan`(`-debugTripSlot YES` = いまの Trip の QR を まん中に ・ `-debugCameraDenied YES`)
-/// `-debugRoute friendscan`(`-debugCameraDenied YES`)・ `-debugRoute hints107`(案内の 見本 4つ)
+/// `-debugRoute friendscan`(`-debugCameraDenied YES` ・ S118I:`-debugScanFound none|incoming|requested|friend|nophoto` = 読んだ 人の ページ)・ `-debugRoute hints107`(案内の 見本 4つ)
 @MainActor
 enum DebugRoutesS107 {
     static let names: Set<String> = ["placesheet", "tripscan", "friendscan", "hints107"]

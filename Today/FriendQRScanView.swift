@@ -4,7 +4,7 @@ import PhotosUI
 import SwiftData
 
 /// v94 D:QR を 読む = Lattag の カメラ(F10 F35 ・ M36)。
-/// Friendの QR(later://friend?u=… / https://later-app-f2606.firebaseapp.com/u/<id>)を 読む → 下から プロフィールの カード → 申請する。
+/// Friendの QR(later://friend?u=… / https://later-app-f2606.firebaseapp.com/u/<id>)を 読む → 全画面の 人の ページ(S118I:PersonPageS118)→ 申請する。
 /// Lattag の QR では ない ものは 断る。グループ参加の QRScanView には さわらない。
 struct FriendQRScanView: View {
     let myName: String
@@ -34,7 +34,6 @@ struct FriendQRScanView: View {
     @State private var becameFriend = false   // おたがいに 申請 → すぐ 友だち(「申請しました」と 言わない)
     @State private var sending = false
 
-    private let lime = HV.lime
     private let side: CGFloat = 282   // v95-5:上 206 ・ 282 × 282
 
     var body: some View {
@@ -70,7 +69,11 @@ struct FriendQRScanView: View {
             Task { @MainActor in if SocialBackend.isAPI { myInviteLink = await LattagInvite.myLink(timeout: 6) } }
         }
         .fullScreenCover(isPresented: $showsMine) { SelfQRChekiHost(onScan: { showsMine = false }, onClose: { showsMine = false; NotifAskCenter.inviteSent() }) }   // F-A-12:自分の QR を 閉じた 時に 1回
-        .sheet(isPresented: $showsCard, onDismiss: { if !sent { locked = false; found = nil; camera.isPaused = false } }) { card }
+        .fullScreenCover(item: Binding(get: { showsCard ? found : nil }, set: { if $0 == nil { showsCard = false } }),
+                         onDismiss: { if !sent { locked = false; found = nil; camera.isPaused = false } }) { personPage($0) }   // S118I:前の 下からの 小さな カードは 消した
+        #if DEBUG
+        .task { if let r = UserDefaults.standard.string(forKey: "debugScanFound"), !r.isEmpty { lock(); present(Self.debugProfile(r), record: "debug-scan") } }   // 見本どり:読んだ ことに する(`-debugScanFound none|incoming|requested|friend|nophoto`)
+        #endif
     }
 
     // MARK: 上
@@ -116,44 +119,49 @@ struct FriendQRScanView: View {
         QRScanDeniedS107(message: String(localized: "友だちのQRを読むには、カメラの許可がいります"), onClose: { dismiss() }) { EmptyView() }
     }
 
-    // MARK: 見つけた → カード
+    // MARK: 見つけた → 人の ページ(S118I)
 
-    private var card: some View {
-        let p = found
-        let isFriend = p?.relation == "friend" || (p.flatMap { $0.cloudKitUserRecordName }.map { friendIDs.contains($0) } ?? false)   // 段階79:サーバーの 関係も 見る
-        let ink = Color(hex: "0B0C0D")
-        return VStack(spacing: 0) {
-            ZStack {
-                if let d = p?.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() }
-                else { Circle().fill(LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing)).overlay(Text(String((p?.name ?? "?").prefix(1))).font(Typo.ui(900, 34)).foregroundStyle(.white)) }
-            }.frame(width: 84, height: 84).clipShape(Circle()).overlay(Circle().strokeBorder(lime, lineWidth: 2).padding(-4)).overlay(Circle().strokeBorder(Color(hex: "F4F1EA"), lineWidth: 5).padding(-9)).padding(.top, 38)
-            Text(p?.name ?? "").font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 20)   // S117G:名前は SF(手書きを やめた)
-            Text("@\(p?.username ?? "")").font(Typo.label(13)).foregroundStyle(ink.opacity(0.55)).padding(.top, 2)
-            Text("QRから").font(Typo.ui(600, 12.5)).foregroundStyle(ink.opacity(0.45)).padding(.top, 8)
-            Button { request() } label: {
-                Text(isFriend ? "もう友だち" : (becameFriend ? "✓ \(LTCopy.wordFriend)" : (sent ? "✓ \(LTCopy.actionRequested)" : (sending ? "送っています…" : "＋ \(LTCopy.actionRequest)")))).font(Typo.ui(800, 17)).foregroundStyle(sent ? HV.ink : lime).frame(maxWidth: .infinity).frame(height: 56)
-                    .background(sent ? lime : ink, in: Capsule())
-            }.buttonStyle(HVPress(scale: 0.97)).disabled(isFriend || sent || sending || found?.cloudKitUserRecordName == nil).padding(.horizontal, 24).padding(.top, 20)
-            Button { Haptics.play(.tick); showsCard = false } label: { Text("とじる").font(Typo.ui(700, 15)).foregroundStyle(ink.opacity(0.55)).frame(height: 44) }.buttonStyle(.ltPlain).padding(.top, 4)
+    /// 相手との 関係(段階79:サーバーの 関係も 見る ・ 申請ずみの 人は「申請中」から ・ 2重に 送らない)
+    private func relation(_ p: UserDirectoryService.DirectoryProfile?) -> PersonPageRulesS118.Relation {
+        let isFriend = p?.relation == "friend" || (p.flatMap { $0.cloudKitUserRecordName }.map { friendIDs.contains($0) } ?? false)
+        if isFriend || becameFriend { return .friend }
+        if sent { return .requested }
+        return PersonPageRulesS118.relation(server: p?.relation)
+    }
+
+    /// 大きな アイコンの 写真 ・ 名前 ・ @ID ・ 共通の 友だち ・ 大きな 主ボタン(申請する / 承認する / 申請中 / 友だち)
+    /// 出す 人は 引数で わたす(全画面の 中身が 古い found を 読まない)
+    private func personPage(_ p: UserDirectoryService.DirectoryProfile) -> some View {
+        let r = relation(p)
+        return PersonPageS118(name: p.name, handle: p.username, avatarKey: p.cloudKitUserRecordName ?? "",
+                              image: p.avatarData.flatMap(UIImage.init(data:)),
+                              mutualNames: PersonPageRulesS118.cachedMutualNames(uid: p.cloudKitUserRecordName, handle: p.username),
+                              line: r == .incoming ? LTCopy.friendRequestReceived : (r == .none ? InviteLinkRulesV170.how(story: true, name: p.name) : nil),
+                              onClose: { showsCard = false }) {
+            PersonPagePrimaryS118(relation: r, busy: sending) { request() }
+                .disabled(p.cloudKitUserRecordName == nil)
+                .animation(LTMotion.card, value: r)
         }
-        .frame(maxWidth: .infinity)
-        .environment(\.colorScheme, .light)
         .ltToastHost(.underBar, center: cardToast)
-        .sheetFitsContent(extra: SheetFitsContent.bottomInset + (cardToast.item == nil ? 0 : LTToastRules.slotHeight), allowsLarge: false, background: Color(hex: "F4F1EA"))   // F-Z-19
-        .presentationCornerRadius(36).presentationDragIndicator(.hidden)
     }
 
     private func request() {
         guard let rn = found?.cloudKitUserRecordName, let name = found?.name else { return }
         sending = true; Haptics.play(.click)
         Task {
-            let o = await FriendRequests.sendOutcome(to: rn, toName: name, myName: myName, myUsername: myUsername)
+            let o: FriendRequests.SendOutcome?
+            #if DEBUG
+            if rn.hasPrefix("debug-") { try? await Task.sleep(for: .seconds(0.8)); o = found?.relation == "incoming" ? .friends : .requested }   // 見本どり:送らない
+            else { o = await FriendRequests.sendOutcome(to: rn, toName: name, myName: myName, myUsername: myUsername) }
+            #else
+            o = await FriendRequests.sendOutcome(to: rn, toName: name, myName: myName, myUsername: myUsername)
+            #endif
             await MainActor.run {
                 sending = false
                 if let o {
-                    sent = true
-                    if o == .friends { becameFriend = true; LTHaptics.play(.friend) } else { Haptics.play(.success) }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { showsCard = false; dismiss() }
+                    withAnimation(LTMotion.card) { sent = true; if o == .friends { becameFriend = true } }
+                    if o == .friends { LTHaptics.play(.friend) } else { Haptics.play(.success) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showsCard = false; dismiss() }   // 「申請中」/「友だち」を 見せてから とじる
                 }   // 成功は 「申請中」(おたがいに 申請 なら「友だち」)に 変わって とじる こと(8.4:成功の 知らせは 出さない)
                 else { Haptics.play(.warn); cardToast.show(FriendActionV165.failedText, kind: .error) }
             }
@@ -197,7 +205,7 @@ struct FriendQRScanView: View {
     private func lock() { camera.isPaused = true; locked = true; notLattag = false; Haptics.play(.success) }
     private func present(_ p: UserDirectoryService.DirectoryProfile?, record: String?) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-            if let p { found = p; sent = p.relation == "requested"; showsCard = true }          // 段階79:申請ずみの 人は「申請しました」から(2重に 送らない)
+            if let p { found = p; sent = p.relation == "requested"; showsCard = true }          // 段階79:申請ずみの 人は「申請中」から(2重に 送らない)
             else { locked = false; camera.isPaused = false; Haptics.play(.warn); toastCenter.show(String(localized: "プロフィールを読めませんでした"), kind: .error) }
         }
     }
@@ -206,6 +214,17 @@ struct FriendQRScanView: View {
         lastRejected = code; notLattag = true; Haptics.play(.warn)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { notLattag = false; lastRejected = nil }
     }
+
+    #if DEBUG
+    /// 見本どり:読んだ 人(サーバーに 聞かない)。送る は サーバーへ 行かない(uid が debug- の 人)
+    static func debugProfile(_ r: String) -> UserDirectoryService.DirectoryProfile {
+        var p = UserDirectoryService.DirectoryProfile(id: UUID(), name: "りこ", username: "riko_6982", bio: "",
+                                                      avatarData: r == "nophoto" ? nil : SampleData.iconSample("d")?.jpegData(compressionQuality: 0.85),
+                                                      cloudKitUserRecordName: "debug-riko")
+        p.relation = ["incoming", "requested", "friend"].contains(r) ? r : "none"
+        return p
+    }
+    #endif
 
     private func readPhoto(_ item: PhotosPickerItem?) {
         guard let item else { return }

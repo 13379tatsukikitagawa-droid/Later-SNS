@@ -414,7 +414,7 @@ struct RootView: View {
                 handleWebLink(link)
             }
         }
-        .sheet(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showPendingFriendLinkIfReady() } } })) {
+        .fullScreenCover(isPresented: Binding(get: { inviteCode != nil }, set: { if !$0 { inviteCode = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showPendingFriendLinkIfReady() } } })) {   // S118I:全画面の 人の ページ
             if let c = inviteCode { InviteLinkSheetV153(code: c).accessibilityElement(children: .contain).accessibilityIdentifier("inviteLinkSheet") }   // F-Z-13:UI テストで 着いたかを 見る
         }
         .onChange(of: isSetupCompleted) { _, done in if done { showPendingInviteIfReady() } }
@@ -438,7 +438,7 @@ struct RootView: View {
             #endif
             try? await Task.sleep(for: .seconds(1)); showPendingInviteIfReady()
         }
-        .sheet(isPresented: Binding(get: { friendLinkHandle != nil }, set: { if !$0 { friendLinkHandle = nil } })) {
+        .fullScreenCover(isPresented: Binding(get: { friendLinkHandle != nil }, set: { if !$0 { friendLinkHandle = nil } })) {   // S118I:全画面の 人の ページ
             if let h = friendLinkHandle {
                 let me = UserProfile.current(from: (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? [])
                 FriendLinkSheetV108(handle: h, myName: me?.name ?? "", myUsername: me?.username ?? "")

@@ -161,7 +161,7 @@ struct Stage57FriendsTests {
     func ringAndStats() throws {
         let t = CoverRulesV161.ringText()
         #expect(!t.contains("@") && !t.contains("SINCE") && t.contains("LATTAG"))
-        #expect(CoverRulesV161.myStats(shots: 1, waitedHours: 3).map(\.label) == ["First Take", "待った"])      // S117F:撮った 数は First Take
+        #expect(CoverRulesV161.myStats(shots: 1, waitedHours: 3).map(\.label) == ["撮った", "待った"])      // S118M:First Take は その日の 最初の 1枚 だけ
     }
 
     @Test("段階93:友だち前の 頭に 封を した チェキを 置かない ・「友だちになると見られる」は 今日の 写真の ぼかしの 札")
@@ -212,12 +212,12 @@ struct Stage57FriendsTests {
         #expect(req.lowerBound < band.lowerBound)
     }
 
-    @Test("リンクの シートは 2つで 同じ 中身(LinkPersonCardV153)・ 形は .ltSheet")
+    @Test("リンクの 画面は 2つで 同じ 中身(S118I:全画面の PersonPageS118 ・ 前の 小さな カードは 消した)")
     func oneLinkSheet() throws {
         for f in ["Today/V64/FriendLinkSheetV108.swift", "Today/V153/InviteLinkSheetV153.swift"] {
             let s = try #require(Stage57Source.code(f), "ソースが 読めない")
-            #expect(s.contains("LinkPersonCardV153("), "\(f)")
-            #expect(s.contains(".ltSheet("), "\(f)")
+            #expect(s.contains("PersonPageS118("), "\(f)")
+            #expect(!s.contains("LinkPersonCardV153("), "\(f)")
             #expect(!s.contains("PopButton") && !s.contains("PopPressStyle") && !s.contains("sheetFitsContent"), "\(f)")
             #expect(!s.contains("Typo.") && !s.contains("HV."), "\(f)")
         }

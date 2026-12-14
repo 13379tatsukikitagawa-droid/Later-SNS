@@ -139,7 +139,7 @@ enum DebugRouter {
         case "memoriesday": showRaw(MemoriesDebugS87.viewer())      // S104:日の ビューア(見本の 3枚)`-debugMemoriesZoom YES` = 大きく した 所
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
-        case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02:/u/<ID> の カード(`-debugLinkIncoming YES` = 承認 ・ `-debugFriendAction busy|fail|ok`)
+        case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02 ・ S118I:/u/<ID> の 人の ページ(`-debugLinkRelation none|incoming|requested|friend|me|missing|failed|loading` ・ `-debugFriendAction busy|fail|ok`)
         case "sharecardv164": showRaw(ShareCardDebugV164())
         case "sharecardnophoto": showRaw(ShareCardScreenV134(image: nil, captured: Date().addingTimeInterval(-86400), tag: nil, onClose: {}))   // 段階59 レビュー:写真が ない 時
         case "sharecard": showRaw(ShareCardScreenV134(image: SampleData.photo("d"), captured: Calendar.current.date(bySettingHour: 17, minute: 12, second: 0, of: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()) ?? Date(), tag: "帰り道", onClose: {}))
@@ -889,18 +889,23 @@ enum InviteLinkDebugV170 {
         default: phase = .ready(name: "たつき", handle: "tatsuki_1204", story: false)
         }
         return Color.black.ignoresSafeArea()
-            .sheet(isPresented: .constant(true)) { InviteLinkSheetV153(code: "debugdebug00", debugPhase: phase) }
+            .fullScreenCover(isPresented: .constant(true)) { InviteLinkSheetV153(code: "debugdebug00", debugPhase: phase) }   // S118I:全画面の 人の ページ
     }
 }
 
-/// F-D-02:`/u/<ID>` の カードの 確認用(`-debugRoute friendlink`)。さがさずに 見本の 人を 出す(本物の シートと 同じ 高さ 380)。
+/// F-D-02:`/u/<ID>` の 人の ページの 確認用(`-debugRoute friendlink`)。さがさずに 見本の 人を 出す(S118I:全画面)。
 /// `-debugLinkIncoming YES` = 相手から 申請が 来て いる(承認)・ `-debugFriendAction busy|fail|ok` = 押した あと(読みこみ中 ・ 失敗の 1行 ・ 0.8秒で 成功)
 enum FriendLinkDebugV108 {
     @MainActor static func view() -> some View {
         let d = UserDefaults.standard
-        let sample = FriendLinkSheetV108.DebugSample(name: "りこ", incoming: d.bool(forKey: "debugLinkIncoming"))
+        // S118I:`-debugLinkRelation none|incoming|requested|friend|me|missing|failed|loading` ・ `-debugPersonNoPhoto YES` ・ `-debugPersonMutual ようこ,れな`
+        let rel = d.string(forKey: "debugLinkRelation") ?? ""
+        let mutual = (d.string(forKey: "debugPersonMutual") ?? "").split(separator: ",").map(String.init)
+        let sample = FriendLinkSheetV108.DebugSample(name: "りこ", incoming: d.bool(forKey: "debugLinkIncoming") || rel == "incoming",
+                                                     relation: rel.isEmpty || rel == "none" || rel == "incoming" ? nil : rel,
+                                                     photo: !d.bool(forKey: "debugPersonNoPhoto"), mutual: mutual)
         return Color.black.ignoresSafeArea()
-            .sheet(isPresented: .constant(true)) {
+            .fullScreenCover(isPresented: .constant(true)) {
                 FriendLinkSheetV108(handle: "riko_6982", myName: "you", myUsername: "", debugSample: sample)
             }
     }

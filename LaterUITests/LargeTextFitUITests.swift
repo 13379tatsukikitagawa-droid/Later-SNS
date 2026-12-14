@@ -164,4 +164,21 @@ final class LargeTextFitUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(confirm.frame.height, 44)
         assertInsideWidth(confirm, app, "確認の ボタン")
     }
+    /// S118I:文字サイズ AX2 でも 人の ページの 名前 ・ 主ボタン ・ とじるが 重ならず 画面の 中(主ボタンは 押せる)
+    func testPersonPageAtAX2() throws {
+        let app = launch(["-debugRoute", "friendscan", "-debugScanFound", "incoming"])
+        let primary = app.buttons["personPage.primary"].firstMatch
+        XCTAssertTrue(primary.waitForExistence(timeout: 25), "人の ページが 出ない")
+        sleep(1)
+        XCTAssertTrue(primary.isHittable, "主ボタンが 押せない")
+        assertInsideWidth(primary, app, "主ボタン")
+        XCTAssertLessThanOrEqual(primary.frame.maxY, app.windows.firstMatch.frame.maxY - 20, "主ボタンが ホームの バーに かかる")
+        let name = app.staticTexts["personPage.name"].firstMatch
+        XCTAssertTrue(name.exists, "名前が ない")
+        assertInsideWidth(name, app, "名前")
+        assertApart(name, primary, "名前と 主ボタン")
+        let close = app.buttons["personPage.close"].firstMatch
+        XCTAssertTrue(close.exists, "とじるが ない")
+        assertApart(close, name, "とじると 名前")
+    }
 }

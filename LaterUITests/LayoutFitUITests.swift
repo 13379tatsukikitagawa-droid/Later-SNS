@@ -507,4 +507,44 @@ final class LayoutFitUITests: XCTestCase {
         }
         XCTAssertEqual(tops[0], tops[1], accuracy: 0.5, "ひらいている 間と ひらいた 後で 見出しの 高さが ちがう(セーフエリアの 扱いが ちがう)")
     }
+    /// S118I:友だちの QR を 読む → 全画面の 人の ページ(大きな 写真 ・ 大きな 名前 ・ 大きな 主ボタン)。主ボタンは 押せて、下の バーに かからない
+    func testScannedFriendShowsBigPersonPage() throws {
+        let app = launch(["-debugRoute", "friendscan", "-debugScanFound", "none"])
+        let primary = app.buttons["personPage.primary"].firstMatch
+        XCTAssertTrue(primary.waitForExistence(timeout: 25), "QR を 読んだ あとに 人の ページが 出ない")
+        sleep(1)
+        XCTAssertTrue(primary.isHittable, "主ボタンが 押せない")
+        XCTAssertGreaterThanOrEqual(primary.frame.height, 56, "主ボタンが 小さい")
+        let win = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(primary.frame.width, win.width - 48, "主ボタンが 画面の 幅いっぱいで ない")
+        XCTAssertLessThanOrEqual(primary.frame.maxY, win.maxY - 20, "主ボタンが ホームの バーに かかる")
+        let name = app.staticTexts["personPage.name"].firstMatch
+        XCTAssertTrue(name.exists, "名前が ない")
+        XCTAssertEqual(name.label, "りこ", "読んだ 人の 名前が 出ない")
+        XCTAssertTrue(app.staticTexts["@riko_6982"].exists, "@ID が ない")
+        XCTAssertGreaterThan(name.frame.minY, win.height * 0.3, "名前が 写真の 下に ない(写真が 小さい)")
+        XCTAssertGreaterThanOrEqual(name.frame.height, 34, "名前が 小さい")
+        assertApart(name, primary, "名前と 主ボタン")
+        let close = app.buttons["personPage.close"].firstMatch
+        XCTAssertTrue(close.exists && close.frame.height >= 44, "とじるが ない か 小さい")
+        if let bottom = statusBarBottom(app) { XCTAssertGreaterThanOrEqual(close.frame.minY, bottom - 0.5, "とじるが ステータスバーに 重なる") }
+        // 押すと 申請中(見本は 送らない)
+        primary.tap()
+        let requested = app.buttons.matching(NSPredicate(format: "identifier == 'personPage.primary' AND label == 'リクエスト済み'")).firstMatch
+        XCTAssertTrue(requested.waitForExistence(timeout: 5), "押した あと「リクエスト済み」に ならない")
+    }
+
+    /// S118I:/u/<ID> の 人の ページ。相手から 申請が 来て いれば「追加」(承認)・ 友だち / 申請中 は 灰で 押せない
+    func testFriendLinkPersonPageStates() throws {
+        for (rel, label, enabled) in [("incoming", "追加", true), ("requested", "リクエスト済み", false), ("friend", "友だち", false)] {
+            let app = launch(["-debugRoute", "friendlink", "-debugLinkRelation", rel])
+            let primary = app.buttons["personPage.primary"].firstMatch
+            XCTAssertTrue(primary.waitForExistence(timeout: 25), "\(rel):主ボタンが ない")
+            XCTAssertEqual(primary.label, label, "\(rel):字が ちがう")
+            XCTAssertEqual(primary.isEnabled, enabled, "\(rel):押せるかが ちがう")
+            XCTAssertTrue(primary.isHittable, "\(rel):主ボタンが 見えない")
+            assertInsideWidth(primary, app, "\(rel):主ボタン")
+            app.terminate()
+        }
+    }
 }

@@ -164,7 +164,7 @@ struct Stage79FriendLinkTests {
     @Test("招待の カードと 設定の 行は 招待した 人の アイコンを 出す")
     func inviteCardShowsAvatar() {
         guard let sheet = Stage79Source.text("Today/V153/InviteLinkSheetV153.swift"), let ob = Stage79Source.text("Onboarding/V64/OnboardingV64View.swift") else { return }
-        #expect(sheet.contains("image: face, line: InviteLinkRulesV170.how"))
+        #expect(sheet.contains("image: face, mutualNames:") && sheet.contains("line: InviteLinkRulesV170.how(story: story, name: name)"))   // S118I:人の ページ
         #expect(sheet.contains("InviteLinkRulesV170.avatar(code: code, handle: h)"))
         #expect(ob.contains("image: codeInviteFace"))
         #expect(LattagInvite.previewAvatarURL(code: "ZZZZZZZZZZZZ") == nil)

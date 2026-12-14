@@ -42,7 +42,8 @@ struct Stage29ReviewFixesTests {
         guard let qr = Stage29Source.text("Today/FriendQRScanView.swift"),
               let join = Stage29Source.text("Today/GroupJoinFlow.swift"),
               let onboarding = Stage29Source.text("Onboarding/V64/OnboardingV64View.swift") else { return }
-        #expect(qr.contains("becameFriend ? \"✓ \\(LTCopy.wordFriend)\""))
+        #expect(qr.contains("if o == .friends { becameFriend = true }"))          // S118I:人の ページの 主ボタンは 関係(友だち / 申請中)から
+        #expect(qr.contains("if isFriend || becameFriend { return .friend }"))
         #expect(join.contains("sendOutcome == .friends ? LTCopy.wordFriend : LTCopy.actionRequested"))
         #expect(onboarding.contains("FriendRequests.sendOutcome(to: rn"))
     }
