@@ -288,7 +288,7 @@ struct HomeV134View: View {
                 // S116:夜も 招待は ぼかしの 外で 押せる 白い ボタン 1つ(封筒は 消した ・ 押すと よぶ シート)
                 Button { actions.openInviteCard() } label: {
                     Label(LTCopy.s74FriendsInvite, systemImage: "paperplane.fill")
-                        .font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.bg)
+                        .ltText(.button).foregroundStyle(LTColor.bg)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 22).frame(minHeight: 50)
                         .background(LTColor.ink, in: Capsule())
@@ -511,7 +511,7 @@ struct HomeV134View: View {
                         Image(systemName: "plus").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
                             .overlay(Circle().strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle))
-                        Text("探す").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
+                        Text("探す").ltText(.caption).foregroundStyle(LTColor.ink2)
                     }
                 }.buttonStyle(.lt(.icon)).accessibilityLabel("\(LTCopy.wordFriend)を探す")   // 7.2:友だちに「追加」は 使わない
             }.padding(.horizontal, LTSpacing.gutter)
@@ -529,7 +529,7 @@ struct HomeV134View: View {
                     if on { Circle().strokeBorder(LTColor.ink, lineWidth: 2) }
                     else { Circle().strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle) }
                 }
-            Text(p.name).font(LTFont.ui(12)).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
+            Text(p.name).ltText(.caption).foregroundStyle(on ? LTColor.ink : LTColor.ink2).lineLimit(1).frame(width: 66)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(p.teaserOnly ? LTCopy.s95StoryTeaserA11y(name: p.name) : (on ? String(localized: "\(p.name)の投稿") : LTCopy.s55PendingA11y(name: p.name)))
@@ -540,7 +540,7 @@ struct HomeV134View: View {
     private var feedHeader: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("昨日").font(LTFont.ui(28, weight: .bold)).foregroundStyle(LTColor.ink)
+                Text("昨日").ltText(.heading(28)).foregroundStyle(LTColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 ViewThatFits(in: .horizontal) {
                     feedSubLine(caption: true)
@@ -562,7 +562,7 @@ struct HomeV134View: View {
     private func feedSubLine(caption: Bool) -> some View {
         let names = caption ? HomeV134Rules.feedCaption(postedNames: published.map(\.name)) : ""
         let parts = [firstDate.map(HomeV134Rules.feedDay) ?? "", names].filter { !$0.isEmpty }
-        return Text(verbatim: parts.joined(separator: " · ")).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
+        return Text(verbatim: parts.joined(separator: " · ")).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1)
     }
 
     private func mute(_ p: YesterdayV64Input.Post) {
@@ -574,10 +574,10 @@ struct HomeV134View: View {
     /// ミュート中の 人が いる 時だけ、一番 下に「もどす」を 出す
     private var mutedRow: some View {
         HStack {
-            Text("ミュート中の人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text("ミュート中の人").ltText(.caption).foregroundStyle(LTColor.ink2)
             Spacer()
             Button { MutedFriendsStore.unmuteAll(); muted = [] } label: {
-                Text("戻す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 44)
+                Text("戻す").ltText(.button).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 44)
                     .background(Color.white.opacity(0.1), in: Capsule())
             }.buttonStyle(.lt(.button))
         }.padding(.horizontal, LTSpacing.gutter)
@@ -604,7 +604,7 @@ struct HomeV134View: View {
     /// 写真だけ ぼかし + 鍵、時刻 ・ タグ ・ 場所 ・ 曲は 見せる。ミュート ・ 報告 ・ ブロックは 「…」と 読み上げの 操作
     private var pendingSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(LTCopy.s55PendingTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text(LTCopy.s55PendingTitle).ltText(.title).foregroundStyle(LTColor.ink)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, LTSpacing.gutter)
             ForEach(pending) { p in
@@ -624,8 +624,8 @@ struct HomeV134View: View {
     private var endMark: some View {
         VStack(spacing: 8) {
             LTAppMark(size: 34)
-            Text(HomeV134Rules.endTitle).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).padding(.top, 10)
-            Text(HomeV134Rules.endSub).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
+            Text(HomeV134Rules.endTitle).ltText(.title).foregroundStyle(.white).padding(.top, 10)
+            Text(HomeV134Rules.endSub).ltText(.caption).foregroundStyle(LTColor.ink2)
         }.frame(maxWidth: .infinity)
     }
 
@@ -681,7 +681,7 @@ struct HomeV134View: View {
         Button { if tab != index { tab = index } else { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { if index == 0 { feedPos.scrollTo(edge: .top) } else { tripPos.scrollTo(edge: .top) } } } } label: {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold))
-                Text(title).font(LTFont.ui(12, weight: .heavy))
+                Text(title).ltText(.tabLabel)
             }
             .foregroundStyle(tab == index ? LTColor.ink : LTColor.ink2).frame(width: 92, height: 56)
             .background(tab == index ? Color.white.opacity(0.1) : .clear, in: Capsule())
@@ -801,7 +801,7 @@ struct FilmBarBodyV55: View {
             if HomeV134Rules.filmBarShowsFrames(status) { frames }
             if compact {
                 Text(HomeV134Rules.filmBarTitle(fallback: pending ?? up.dropTitle ?? status.shortLabel, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
-                    .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    .ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
                 if HomeV134Rules.filmBarShowsNumber(status) {
                     FilmCountdownV170(target: status.target, font: FilmBarTypeS117.numberCompact, style: LTColor.ink, unitFont: FilmBarTypeS117.unit)
                 }
@@ -809,20 +809,20 @@ struct FilmBarBodyV55: View {
                 // 段階68(ユーザーの 決定 2026-12-08「文字を 減らして シンプルに」):コマ + 1行 + 残り時間 だけ。枚数は コマで 見せる
                 // S117G:ミュージックの ミニプレーヤーと 同じ 段(題 15 semibold ・ 数字は SF の 17 semibold ・ 単位は 小さく)
                 Text(HomeV134Rules.filmBarTitle(fallback: HomeV134Rules.filmBarSimpleLine(shots: shots), filmDone: FilmLanding.shared.filmDoneShowing, shots: shots))
-                    .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    .ltText(.name).foregroundStyle(LTColor.ink)
                     .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                 FilmCountdownV170(target: status.target, font: FilmBarTypeS117.number, style: LTColor.ink, minimumScale: 1, unitFont: FilmBarTypeS117.unit)
                     .fixedSize()
             } else {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(HomeV134Rules.filmBarTitle(fallback: pending ?? status.title, filmDone: FilmLanding.shared.filmDoneShowing, shots: shots)).ltText(.name).foregroundStyle(LTColor.ink)
                     if pending == nil, let line = up.dropLine { FilmDropLineV134(line: line, short: up.dropTitle ?? line) }
                     else if HomeV134Rules.filmBarShowsSubLine(status, pending: pending != nil) { FilmSubLineV134(line: HomeV134Rules.filmBarSubLine(status, pending: up.waiting > 0, cause: up.cause, revealSub: rv.title == nil ? nil : rv.sub)) }
                 }.lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading)
                 if HomeV134Rules.filmBarShowsNumber(status) {
                     // 数字の すぐ 上に「何までの 時間か」(0枚 = 24:00まで ・ 撮った あと = 9:00まで)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(status.shortLabel).font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                        Text(status.shortLabel).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
                         FilmCountdownV170(target: status.target, font: FilmBarTypeS117.number, style: LTColor.ink, minimumScale: 1, unitFont: FilmBarTypeS117.unit)
                     }
                     .fixedSize()
@@ -866,7 +866,7 @@ struct FilmSubLineV134: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).lineLimit(1)     // 中身の 字は 12pt 以上(F-Z-03)
+        Text(text).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)     // 中身の 字は 12pt 以上(F-Z-03)
     }
 }
 
@@ -886,7 +886,7 @@ struct FilmDropLineV134: View {
     private func label(_ text: String) -> some View {
         HStack(spacing: 3) {
             Image(systemName: "exclamationmark.circle").font(LTFont.fixed(12, weight: .semibold))
-            Text(text).font(LTFont.ui(12))
+            Text(text).ltText(.caption)
         }
         .foregroundStyle(LTColor.ink2).lineLimit(1)
     }

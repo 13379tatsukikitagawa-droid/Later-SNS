@@ -140,7 +140,7 @@ struct Stage22CleanupTests {
             }
         }
         #expect(found.isEmpty, "生の 危険の 赤: \(found)")
-        if let settings = Self.source("Today/V134/SettingsV143.swift") { #expect(settings.contains("Text(\"ログアウト\").font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.danger)")) }
+        if let settings = Self.source("Today/V134/SettingsV143.swift") { #expect(settings.contains("Text(\"ログアウト\").ltText(.body).foregroundStyle(LTColor.danger)")) }
     }
 
     // MARK: F-Z-23 コントラストを上げる

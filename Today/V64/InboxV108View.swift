@@ -139,7 +139,7 @@ struct InboxV108View: View {
     private var header: some View {
         ZStack {
             Text(page == .requests ? LTCopy.friendRequests : LTCopy.activityTitle)
-                .font(LTFont.ui(InboxRulesS90.titleSize, weight: .bold)).foregroundStyle(LTColor.ink)
+                .ltText(.title).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(InboxRulesS90.titleMinScale)
                 .padding(.horizontal, InboxRulesS90.titleInset)
                 .accessibilityAddTraits(.isHeader)
@@ -199,9 +199,9 @@ struct InboxV108View: View {
             HStack(spacing: 14) {
                 ActivityFacesS102(faces: people.prefix(2).map { .init(id: $0.id, name: $0.name, avatar: avatar($0.id)) }, size: InboxRulesS82.avatar)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(LTCopy.friendRequests).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text(LTCopy.friendRequests).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1)
                     Text(LTCopy.activityRequestsLine(names: InboxRulesV136.names(people.map(\.name))))
-                        .font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2)
+                        .ltText(.caption).foregroundStyle(LTText.secondaryInk)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -298,7 +298,7 @@ struct InboxV108View: View {
     }
 
     private func sectionTitle(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(InboxRulesS82.sectionSize + 1, weight: .semibold)).foregroundStyle(LTColor.ink2)
+        Text(t).ltText(.segment).foregroundStyle(LTColor.ink2)      // S118H:BeReal の 区切りの 見出し(16 太字)
             .lineLimit(1).minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 22).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
@@ -309,9 +309,9 @@ struct InboxV108View: View {
         let size = InboxRulesS82.textSize
         var t = Text(verbatim: "")
         for s in InboxRulesV136.segments(marked) {
-            t = t + Text(verbatim: s.text).font(LTFont.ui(size, weight: s.bold ? .semibold : .regular)).foregroundColor(LTColor.ink)
+            t = t + Text(verbatim: s.text).font(LTFont.ui(size, weight: s.bold ? LTText.name.weight : LTText.body.weight)).foregroundColor(LTColor.ink)
         }
-        return t + Text(verbatim: "\u{00A0}\u{00A0}" + InboxRulesV136.unbreakable(InboxRulesV136.ago(date, now: Date()))).font(LTFont.ui(size - 1, weight: .regular)).foregroundColor(LTColor.ink2)
+        return t + Text(verbatim: "\u{00A0}\u{00A0}" + InboxRulesV136.unbreakable(InboxRulesV136.ago(date, now: Date()))).font(LTText.caption.font).foregroundColor(LTText.secondaryInk)
     }
 
     private func marked(_ a: Activity) -> String {
@@ -392,20 +392,20 @@ struct InboxV108View: View {
                     .frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
-                    Text(InboxRulesV136.bandText(c)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text(c.title).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(InboxRulesV136.bandText(c)).ltText(.caption).foregroundStyle(LTText.secondaryInk)      // BeReal「時間通りに投稿できるように…」(13 ふつう)
                         .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Button { permissionTapped(c.action) } label: {
-                    Text(c.button).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.bg).lineLimit(1).fixedSize()
+                    Text(c.button).ltText(.buttonSmall).foregroundStyle(LTColor.bg).lineLimit(1).fixedSize()      // BeReal「オンにする」(13 太字)
                         .padding(.horizontal, 14).frame(minHeight: 34).background(LTColor.ink, in: Capsule())
                         .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button, haptic: nil))
             }
             if permDenied, c.action == .openSettings {
-                Text(LTCopy.notifDeniedHint).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.notifDeniedHint).ltText(.caption).foregroundStyle(LTColor.ink2)
             }
         }
         .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 10)
@@ -470,11 +470,11 @@ struct InboxV108View: View {
             tripTile(trip.isEmpty ? r.title : trip)
             VStack(alignment: .leading, spacing: 3) {
                 InboxRulesV136.segments(marked).reduce(Text(verbatim: "")) { t, s in
-                    t + Text(verbatim: s.text).font(LTFont.ui(InboxRulesS82.textSize, weight: s.bold ? .semibold : .regular)).foregroundColor(LTColor.ink)
+                    t + Text(verbatim: s.text).font(LTFont.ui(InboxRulesS82.textSize, weight: s.bold ? LTText.name.weight : LTText.body.weight)).foregroundColor(LTColor.ink)
                 }
                 .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 Text(done ? LTCopy.s57InboxJoined : (r.card.map { String(localized: "\($0.memberCount)人") } ?? r.sub))
-                    .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    .ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
@@ -719,12 +719,13 @@ enum InboxTripJoinV108 {
 enum InboxRulesS82 {
     static let topButton: CGFloat = HomeV134Rules.topBarButton
     static let avatar: CGFloat = 64
-    static let nameSize: CGFloat = 17
-    static let subSize: CGFloat = 15
-    static let timeSize: CGFloat = 14
+    /// S118H:BeReal の 字(名前 14 semibold ・ 本文 15 ふつう ・ 時刻 13 ・ 区切り 16 太字)
+    static let nameSize: CGFloat = LTText.name.size
+    static let subSize: CGFloat = LTText.body.size
+    static let timeSize: CGFloat = LTText.caption.size
     /// アクティビティの 文(名前は 太く ・ のこりは ふつう)
-    static let textSize: CGFloat = 15
-    static let sectionSize: CGFloat = 14
+    static let textSize: CGFloat = LTText.body.size
+    static let sectionSize: CGFloat = LTText.segment.size
     static let rowHeight: CGFloat = 76
     /// 行と 行の 間(線は 引かない)
     static let rowGap: CGFloat = 8
@@ -760,7 +761,7 @@ enum InboxRulesS82 {
 /// 2026-12-12(BeReal 型):題は まんなか(「アクティビティ」)・ 左に もどる ・ 右に メニュー。390pt の 画面で 0.85 より 小さく しない(テストで 幅を 見る)
 @MainActor
 enum InboxRulesS90 {
-    static let titleSize: CGFloat = 18
+    static let titleSize: CGFloat = LTText.title.size      // S118H:BeReal の 見出し(17 太字)
     static let titleMinScale: CGFloat = 0.85
     /// 題の 左右の あき(左右の 丸い ボタンに 重ならない)
     static var titleInset: CGFloat { max(LTGlassExpandRules.hit, LTCircleButton.hitSize, InboxRulesS82.topButton) + 8 }

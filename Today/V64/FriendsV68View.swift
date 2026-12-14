@@ -271,9 +271,9 @@ struct FriendsV68View: View {
                 }
             }
             Text(FriendsV68Rules.tookLine(names: took.map(\.name)) ?? LTCopy.s57FriendsNoneToday)
-                .font(LTFont.ui(13.5, weight: .heavy)).foregroundStyle(took.isEmpty ? LTColor.ink2 : LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+                .ltText(.caption).foregroundStyle(took.isEmpty ? LTColor.ink2 : LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
-            Text(LTCopy.s54RuleShort).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+            Text(LTCopy.s54RuleShort).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
         }
         .padding(.horizontal, LTSpacing.l).frame(minHeight: 26)
         .accessibilityElement(children: .combine)
@@ -285,7 +285,7 @@ struct FriendsV68View: View {
         HStack(spacing: LTSpacing.m) {
             Image(systemName: "magnifyingglass").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             TextField("", text: $query, prompt: Text(FriendSearchV170.placeholder).foregroundColor(LTColor.ink2))
-                .font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($searching).submitLabel(.search)
+                .ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($searching).submitLabel(.search)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onSubmit { submitSearch() }                                    // 「検索」は すぐ さがす
                 .onChange(of: query) { _, v in queryChanged(v) }                // 質問28 = B:打つ 間は 0.3秒 止まったら さがす(名前 か @ID)
@@ -348,11 +348,11 @@ struct FriendsV68View: View {
         HStack(spacing: LTSpacing.m) {
             LTAvatar(name: myName, id: myRecordName, image: myImage, size: 52)
             VStack(alignment: .leading, spacing: 3) {
-                Text(LTCopy.s74FriendsInvite).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(LTCopy.s74FriendsInvite).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
                 if handle.isEmpty {
-                    Text(LTCopy.s57FriendsSetID).font(LTFont.ui(13.5, weight: .bold)).foregroundStyle(LTColor.ink2).underline()
+                    Text(LTCopy.s57FriendsSetID).ltText(.caption).foregroundStyle(LTColor.ink2).underline()
                 } else {
-                    Text("@\(handle)").font(LTFont.ui(13.5, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle)
+                    Text("@\(handle)").ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle)
                 }
             }
             Spacer(minLength: 0)
@@ -409,7 +409,7 @@ struct FriendsV68View: View {
     /// リンクを 送るのは 上の 招待の カード 1つ(同じ 物を 2回 出さない)。点線の 枠と ライムの ボタンは 置かない
     private var emptyBlock: some View {
         VStack(alignment: .leading, spacing: LTSpacing.m) {
-            Text(LTCopy.s78FriendsEmptyGuide).font(LTFont.ui(13.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s78FriendsEmptyGuide).ltText(.caption).foregroundStyle(LTColor.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 guideButton("magnifyingglass", LTCopy.actionSearchByID) { searching = true }
@@ -426,7 +426,7 @@ struct FriendsV68View: View {
         Button(action: run) {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
-                Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).ltText(.button).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(LTColor.ink).padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: LTSpacing.minTap + 4)
@@ -441,7 +441,7 @@ struct FriendsV68View: View {
     private var resultsBlock: some View {
         let hits = search.hits
         return VStack(alignment: .leading, spacing: 0) {
-            Text(FriendSearchV170.searchNote).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            Text(FriendSearchV170.searchNote).ltText(.caption).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, LTSpacing.l).padding(.top, 2)
             switch search.phase {
             case .idle, .typing:
@@ -598,7 +598,7 @@ struct FriendsV68View: View {
     /// お知らせと 同じ 小さな 見出し(段階57:セリフの 大きな 見出しを やめた)
     private func sectionLabel(_ t: String, dot: Bool = false) -> some View {
         HStack(spacing: 6) {
-            Text(t).font(LTFont.ui(12, weight: .heavy)).tracking(0.8).foregroundStyle(LTColor.ink2)
+            Text(t).ltText(.segment).foregroundStyle(LTColor.ink2)      // S118H:BeReal の 区切りの 見出し(16 太字 ・ 字間 0)
             if dot { Circle().fill(LTColor.badge).frame(width: 7, height: 7).accessibilityHidden(true) }
         }
         .padding(.horizontal, LTSpacing.l)
@@ -639,7 +639,7 @@ struct FriendsV68View: View {
             withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showsAllRecommended = true }
         } label: {
             HStack(spacing: 6) {
-                Text(LTCopy.s74FriendsMore).font(LTFont.ui(15, weight: .heavy))
+                Text(LTCopy.s74FriendsMore).ltText(.button)
                 Image(systemName: "chevron.down").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
             }
             .foregroundStyle(LTColor.ink).padding(.horizontal, 20).frame(minHeight: 40)
@@ -941,8 +941,8 @@ struct ContactsRowV147: View {
         HStack(spacing: 14) {
             Image(systemName: "person.badge.plus").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white).frame(width: 48, height: 48).background(LTColor.surface3, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("連絡先から招待").font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                Text("連絡先の人に、招待を送る").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text("連絡先から招待").ltText(.name).foregroundStyle(.white)
+                Text("連絡先の人に、招待を送る").ltText(.caption).foregroundStyle(LTColor.ink2)
             }
             Spacer()
             Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)

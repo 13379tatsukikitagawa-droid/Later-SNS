@@ -150,13 +150,13 @@ struct SettingsV143Sheet: View {
                 // S116E:ログアウトは 1行の 板の まん中に 赤い 字(Apple の「サインアウト」と 同じ)
                 group {
                     Button { LTHaptics.play(.warning); confirmLogout = true } label: {
-                        Text("ログアウト").font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity).frame(minHeight: SettingsLookS116.rowHeight).contentShape(Rectangle())
+                        Text("ログアウト").ltText(.body).foregroundStyle(LTColor.danger).frame(maxWidth: .infinity).frame(minHeight: SettingsLookS116.rowHeight).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }.padding(.top, SettingsLookS116.groupGap)
                 Button { LTHaptics.play(.tap); showsDelete = true } label: {
-                    Text("アカウントを消す").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
+                    Text("アカウントを消す").ltText(.body).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48)
                 }.buttonStyle(.plain).padding(.top, 8)
-                Text("Lattag \(Self.version)").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 2).padding(.bottom, 40)
+                Text("Lattag \(Self.version)").ltText(.caption).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 2).padding(.bottom, 40)
             }.padding(.horizontal, 16)
         }
         .background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
@@ -268,7 +268,7 @@ struct SettingsV143Sheet: View {
     private var divider: some View { Rectangle().fill(LTColor.hairline2).frame(height: 0.5).padding(.leading, SettingsLookS116.dividerInset) }
     /// 板の 下の 小さな 説明(Apple の 設定の フッター)
     private func footer(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+        Text(t).ltText(.caption).foregroundStyle(LTText.secondaryInk).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, SettingsLookS116.rowInset).padding(.top, 8)
     }
 
@@ -278,8 +278,8 @@ struct SettingsV143Sheet: View {
             HStack(spacing: 14) {
                 LTAvatar(name: name, id: username, image: avatar, size: 60)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name.isEmpty ? Brand.name : name).font(LTFont.ui(20, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(username.isEmpty ? LTCopy.s59SettingsNoHandle : "@\(username)").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(name.isEmpty ? Brand.name : name).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(username.isEmpty ? LTCopy.s59SettingsNoHandle : "@\(username)").ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 SettingsChevronS116()
@@ -299,7 +299,7 @@ struct SettingsV143Sheet: View {
                 SettingsIconS116(symbol: systemImage, tint: danger ? LTColor.danger : LTColor.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(SettingsLookS116.titleFont).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
-                    if let sub { Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true) }
+                    if let sub { Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 8)
                 SettingsChevronS116()
@@ -313,7 +313,7 @@ struct SettingsV143Sheet: View {
 
     private func seg(_ t: String, on: Bool) -> some View {
         Button { LTHaptics.play(.select); if !on { AppLanguage.openSystemSettings() } } label: {
-            Text(t).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(on ? LTColor.bg : LTColor.ink2).padding(.horizontal, 14).frame(height: 32).background(on ? Color.white : .clear, in: Capsule())
+            Text(t).ltText(.buttonSmall).foregroundStyle(on ? LTColor.bg : LTColor.ink2).padding(.horizontal, 14).frame(height: 32).background(on ? Color.white : .clear, in: Capsule())
                 .frame(minHeight: LTSpacing.minTap).contentShape(Capsule())
         }.buttonStyle(.plain)
     }
@@ -338,7 +338,7 @@ enum SettingsLookS116 {
     static let groupGap: CGFloat = 24
     static var dividerInset: CGFloat { rowInset + iconSize + iconGap }
     static let cell = LTColor.surface3
-    static var titleFont: Font { LTFont.ui(17, weight: .regular) }
+    static var titleFont: Font { LTText.body.font }      // S118H:BeReal の 本文(15 ふつう)
 }
 
 /// S116E:行の 左の 印(白 14% の 角丸の 板 + 白い SF Symbol。iOS の 色を 使わない 単色の 印)
@@ -389,19 +389,19 @@ struct HelpSheetV143: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Button { LTHaptics.play(.select); withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { open = on ? nil : item.id } } label: {
                             HStack {
-                                Text(item.q).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).multilineTextAlignment(.leading)
+                                Text(item.q).ltText(.name).foregroundStyle(LTColor.ink).multilineTextAlignment(.leading)
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.down").font(.system(size: 14, weight: .semibold)).foregroundStyle(LTColor.ink3)
                                     .rotationEffect(.degrees(on ? 180 : 0))
                             }.frame(minHeight: 44).contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-                        if on { Text(item.a).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
+                        if on { Text(item.a).ltText(.body).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true) }
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12).background(SettingsLookS116.cell, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
                 }
                 // 段階50:アプリの 中の 問い合わせ(メールは 使わない ・ Worker に 送る)
                 Button { LTHaptics.play(.tap); onContact() } label: {
-                    HStack(spacing: 8) { Image(systemName: "paperplane"); Text(LTCopy.s50ContactHelpButton) }.font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    HStack(spacing: 8) { Image(systemName: "paperplane"); Text(LTCopy.s50ContactHelpButton) }.ltText(.button).foregroundStyle(LTColor.ink)
                         .frame(maxWidth: .infinity).frame(height: 56).background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))
                 }.buttonStyle(LTPressStyle(.button, haptic: nil)).padding(.top, 6)
                 .accessibilityIdentifier("help.contact")

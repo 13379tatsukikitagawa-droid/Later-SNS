@@ -77,7 +77,7 @@ struct ZeroFriendsHomeS116: View {
             }
             sectionTitle(LTCopy.s116ZeroEveryone).padding(.top, R.sectionGap)
             everyoneCard(everyone)
-            Text(LTCopy.s116ZeroFootnote).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s116ZeroFootnote).ltText(.caption).foregroundStyle(LTText.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, R.rowInset).padding(.top, 10)
         }
@@ -101,7 +101,7 @@ struct ZeroFriendsHomeS116: View {
             Text(LTCopy.s116ZeroTitle).font(LTFont.ui(34, weight: .bold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
-            Text(LTCopy.s116ZeroSub).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s116ZeroSub).ltText(.body).foregroundStyle(LTText.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 4)
@@ -114,7 +114,7 @@ struct ZeroFriendsHomeS116: View {
             Button(action: onSearch) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(LTFont.ui(16, weight: .medium))
-                    Text(LTCopy.friendSearchPlaceholder).font(LTFont.ui(16, weight: .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(LTCopy.friendSearchPlaceholder).ltText(.body).lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(LTColor.ink2)
@@ -161,8 +161,8 @@ struct ZeroFriendsHomeS116: View {
                     .background(lime ? LTColor.lime : LTColor.surface1, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     // 大きな 字では 2行に 折る(「友だちリクエスト…」で 切れて 意味が 消えない)
-                    Text(title).font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1...2).minimumScaleFactor(0.8)
-                    if let sub { Text(sub).font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1...2).minimumScaleFactor(0.8) }
+                    Text(title).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1...2).minimumScaleFactor(0.8)
+                    if let sub { Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1...2).minimumScaleFactor(0.8) }
                 }
                 Spacer(minLength: 0)
                 if dot { Circle().fill(LTColor.badge).frame(width: 9, height: 9).accessibilityHidden(true) }
@@ -222,9 +222,9 @@ struct ZeroFriendsHomeS116: View {
                 .accessibilityLabel(String(localized: "読み込み中"))
             case .failed:
                 VStack(spacing: 12) {
-                    Text(LTCopy.s50BlockedLoadFailed).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s50BlockedLoadFailed).ltText(.body).foregroundStyle(LTColor.ink2)
                     Button { Task { await people.refresh(force: true) } } label: {
-                        Text(LTCopy.actionRetry).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                        Text(LTCopy.actionRetry).ltText(.button).foregroundStyle(LTColor.ink)
                             .padding(.horizontal, 18).frame(minHeight: 44)
                             .background(LTColor.surface1, in: Capsule())
                     }
@@ -235,8 +235,8 @@ struct ZeroFriendsHomeS116: View {
                 VStack(spacing: 6) {
                     Image(systemName: "person.2").font(LTFont.ui(26, weight: .regular)).foregroundStyle(LTColor.ink3).padding(.bottom, 6)
                         .accessibilityHidden(true)
-                    Text(LTCopy.s116ZeroEmpty).font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink)
-                    Text(LTCopy.s116ZeroEmptySub).font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s116ZeroEmpty).ltText(.title).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s116ZeroEmptySub).ltText(.body).foregroundStyle(LTColor.ink2)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.vertical, 28).padding(.horizontal, R.rowInset)
@@ -251,7 +251,7 @@ struct ZeroFriendsHomeS116: View {
     // MARK: 部品
 
     private func sectionTitle(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink)
+        Text(t).ltText(.segment).foregroundStyle(LTColor.ink)
             .lineLimit(1).minimumScaleFactor(0.8)
             .padding(.horizontal, 4).padding(.bottom, 10)
             .accessibilityAddTraits(.isHeader)
@@ -267,9 +267,9 @@ struct ZeroFriendsHomeS116: View {
             HStack(spacing: 12) {
                 LTAvatar(name: p.name, id: p.uid, image: image, size: R.avatar)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name.isEmpty ? LTCopy.wordFriend : p.name).font(LTFont.ui(16, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(p.name.isEmpty ? LTCopy.wordFriend : p.name).ltText(.name).foregroundStyle(LTColor.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                    if let sub { Text(sub).font(LTFont.ui(14, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8) }
+                    if let sub { Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8) }
                 }
                 Spacer(minLength: 0)
             }
@@ -306,7 +306,7 @@ struct ZeroFriendsHomeS116: View {
     private func footerButton(_ title: String, busy: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                Text(title).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).opacity(busy ? 0 : 1)
+                Text(title).ltText(.button).foregroundStyle(LTColor.ink).opacity(busy ? 0 : 1)
                 if busy { ProgressView().controlSize(.small).tint(LTColor.ink) }
             }
             .frame(maxWidth: .infinity, minHeight: 50)

@@ -23,9 +23,9 @@ enum PrimaryButtonSize: CaseIterable {
     var height: CGFloat { self == .hero ? 62 : 56 }
     /// 角丸(hero は 高さの 半分 = カプセル)
     var cornerRadius: CGFloat { self == .hero ? 31 : LTRadius.button }
-    /// S116E:Apple の ボタンと 同じ 17pt(大きさで 主ボタンの 強さを 出す ・ 字間は あけない)
-    var fontSize: CGFloat { 17 }
-    var tracking: CGFloat { 0 }
+    /// S118H:BeReal の ボタンの 字(`LTText.button` = 15 太字 ・ 字間 0)
+    var fontSize: CGFloat { LTText.button.size }
+    var tracking: CGFloat { LTText.tracking }
 }
 
 /// 主ボタンの 形(色 ・ 大きさ ・ 押すと 0.97 ・ 振動 1回)。
@@ -71,8 +71,7 @@ private struct PrimaryButtonLook: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
         // S116E:光る 影(ライムの グロー)と 灰の ふちの 線を やめた。Apple の 塗りの ボタンと 同じ 平らな 面 + semibold
         return configuration.label
-            .font(LTFont.ui(size.fontSize, weight: .semibold))
-            .tracking(size.tracking)
+            .ltText(.button)                     // S118H:BeReal の ボタン(15 太字)
             .lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(PrimaryButtonStyle.ink(kind))
             .padding(.horizontal, 20)
@@ -151,7 +150,7 @@ struct PostQuietButtonS96: View {
                 Image(systemName: systemImage).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true)
                 Text(title).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .font(LTFont.ui(look == .text ? 15 : 17, weight: .semibold))
+            .ltText(.button)                     // S118H:BeReal の ボタン(15 太字)
             .foregroundStyle(look == .text ? LTColor.ink2 : LTColor.ink)
             .padding(.horizontal, 22)
             .frame(maxWidth: look == .capsule ? .infinity : nil, minHeight: look == .capsule ? PostChoiceRulesS96.height : PostChoiceRulesS96.textButtonHeight)
@@ -170,7 +169,7 @@ struct PostStatusLineS96: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: systemImage).font(LTFont.fixed(12, weight: .bold)).foregroundStyle(tint).accessibilityHidden(true)
-            Text(text).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
+            Text(text).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -250,26 +249,26 @@ struct LTBackButton: View {
 
 // MARK: - シートの 頭 ・ 上の バー
 
-/// シートの いちばん 上:題(SF Pro heavy 20 ・ 2行まで)+ 1行の 説明(ink2)+ 右に とじる
+/// シートの いちばん 上:題(S118H:BeReal の 見出し `LTText.title` 17 太字 ・ 2行まで)+ 1行の 説明(`caption` ・ ink2)+ 右に とじる
 struct LTSheetHeader: View {
     let title: String
     var subtitle: String? = nil
     /// nil = とじる を 出さない(下に 引いて とじる だけの シート)
     var onClose: (() -> Void)? = nil
 
-    static let titleSize: CGFloat = 20
-    static let subtitleSize: CGFloat = 13
+    static let titleSize: CGFloat = LTText.title.size
+    static let subtitleSize: CGFloat = LTText.caption.size
 
     var body: some View {
         HStack(alignment: .top, spacing: LTSpacing.m) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(LTFont.ui(Self.titleSize, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .ltText(.title).foregroundStyle(LTColor.ink)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(LTFont.ui(Self.subtitleSize, weight: .regular)).foregroundStyle(LTColor.ink2)
+                        .ltText(.caption).foregroundStyle(LTText.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -307,7 +306,7 @@ struct LTNavBar<Trailing: View>: View {
                 }
             }
             Text(title)
-                .font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .ltText(.title).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
@@ -520,7 +519,7 @@ struct LTGlassExpandMenu: View {
             glass(AnyView(
                 HStack(spacing: 10) {
                     Text(it.label)
-                        .font(LTFont.fixed(R.labelSize, weight: .bold))
+                        .ltText(.button)             // S118H:BeReal の ボタン(15 太字)
                         .foregroundStyle(LTColor.ink)
                         .lineLimit(1).minimumScaleFactor(0.85)
                     Image(systemName: it.systemImage)

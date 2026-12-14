@@ -19,14 +19,14 @@ struct YesterdayCardV134: View {
         HStack(spacing: 14) {
             thumbs.notYetLift(trigger: nudge)                       // F-Z-15:ベールが 4pt 浮いて 戻る
             VStack(alignment: .leading, spacing: 4) {
-                Text("あなたの昨日").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
+                Text("あなたの昨日").ltText(.title).foregroundStyle(.white)
                 // 段階55:句で 折る(「1枚」と「ひらく」の 間で 切れない ように、入らない 時は 字を 少し 小さく)
                 ViewThatFits(in: .horizontal) {
                     Text(card.line1).lineLimit(1)
                     Text(HomeV134Rules.yesterdayLineShort(card.line1)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
-                if let l2 = card.line2 { Text(l2).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(2) }
+                .ltText(.caption).foregroundStyle(LTText.secondaryInk)
+                if let l2 = card.line2 { Text(l2).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(2) }
             }
             Spacer(minLength: 4)
             button
@@ -85,7 +85,7 @@ struct YesterdayCardV134: View {
     }
 
     private func grayButton(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(minHeight: 44)
+        Text(t).ltText(.button).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).frame(minHeight: 44)
             .background(Color.white.opacity(0.08), in: Capsule()).accessibilityAddTraits(.isStaticText)
     }
 }
@@ -422,8 +422,8 @@ struct FeedTagV97: View {
     let text: String
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
-            Text(verbatim: "#").font(LTFont.ui(15, weight: .regular)).foregroundStyle(.white.opacity(0.5))
-            Text(text).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+            Text(verbatim: "#").ltText(.body).foregroundStyle(.white.opacity(0.5))
+            Text(text).ltText(.name).foregroundStyle(.white.opacity(0.92))
         }
         .lineLimit(1)
         .accessibilityElement(children: .ignore).accessibilityLabel("#\(text)")
@@ -439,7 +439,7 @@ struct FeedSongV97: View {
                 .frame(width: 20, height: 20)
                 .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
-            Text(line).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+            Text(line).ltText(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -461,10 +461,10 @@ struct FeedPostHeaderV97<Menu: View>: View {
                 .frame(width: 44, height: 44).opensProfile(friendID)            // v147 S5:アイコンを 押すと その 人の プロフィール
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(name).font(LTFont.ui(16, weight: .semibold)).foregroundStyle(.white).lineLimit(1)      // S116E:名前は semibold(Apple の 一覧)
+                    Text(name).ltText(.name).foregroundStyle(.white).lineLimit(1)      // S118H:BeReal の フィードの 名前(14 semibold)
                     if followed { FollowingTagS47() }                            // 段階47:友だちでは ない(フォロー中)
                 }
-                if let line { Text(line).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+                if let line { Text(line).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1) }       // BeReal「12 時間前」
             }.opensProfile(friendID)
             Spacer(minLength: 4)
             menu()
@@ -482,7 +482,7 @@ struct FeedCaptionV97: View {
     nonisolated static func clean(_ s: String?) -> String? { CaptionRulesS98.clean(s) }
     var body: some View {
         if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
-            Text(t).font(LTFont.ui(17, weight: .bold)).foregroundStyle(.white).lineLimit(3).multilineTextAlignment(.leading)
+            Text(t).ltText(.body).foregroundStyle(.white).lineLimit(3).multilineTextAlignment(.leading)      // S118H:BeReal の 本文(15 ふつう)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, LTSpacing.gutter).padding(.top, 8)
         }
@@ -574,9 +574,9 @@ struct LockedPostV86: View {
             VStack(spacing: 6) {
                 Image(systemName: "eye.slash").font(LTFont.fixed(28, weight: .semibold)).foregroundStyle(.white)
                     .padding(.bottom, 4)
-                Text(LTCopy.s86LockedBadge(name: post.name)).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
+                Text(LTCopy.s86LockedBadge(name: post.name)).ltText(.title).foregroundStyle(.white)      // BeReal「投稿して表示」
                     .lineLimit(1).minimumScaleFactor(0.8)
-                Text(LTCopy.s97LockedSub).font(LTFont.ui(13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                Text(LTCopy.s97LockedSub).ltText(.body).foregroundStyle(.white)      // BeReal「あなたのBeRealをシェアして…」(15 ふつう ・ 白)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 44)
@@ -655,7 +655,7 @@ struct TodaysFilmSheetV134: View {
             }
             FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.fixed(64, weight: .light), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .regular))      // S116E:時計と 同じ 細い SF の 数字
                 .padding(.top, 24)
-            Text(status.sub).font(LTFont.ui(15)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
+            Text(status.sub).ltText(.body).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
         }
         .padding(.horizontal, LTSpacing.l).padding(.bottom, LTSpacing.l)
         // F-G-01:ひらいた 時に 出て いた 送れなかった 写真は「見た」(バーの 1行は 消える)。開いて いる 間に 来た 分も 見た ことに
@@ -686,7 +686,7 @@ struct TodaysFilmSheetV134: View {
     private func statusRow(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(LTFont.fixed(15, weight: .semibold)).accessibilityHidden(true)
-            Text(text).font(LTFont.ui(13, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+            Text(text).ltText(.caption).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(LTColor.ink2)
         .padding(.top, 14)
@@ -773,7 +773,7 @@ struct WaitedBadgeV171: View {
 
     var body: some View {
         let text = HomeV134Rules.waitedLabel(captured: captured)
-        Label(text, systemImage: "clock").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+        Label(text, systemImage: "clock").ltText(.caption).foregroundStyle(.white).lineLimit(1)
             .padding(.horizontal, 12).frame(height: 30).background(Color.black.opacity(0.5), in: Capsule())   // v144 F2:投稿ごとの ガラスは やめる(重なる ガラスを 減らす)
             .accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
@@ -799,8 +799,8 @@ struct FriendSuggestCardS73: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(LTCopy.s73SuggestTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                        Text(line).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(LTCopy.s73SuggestTitle).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1)
+                        Text(line).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 4)
                     Image(systemName: "arrow.right").font(LTFont.fixed(15, weight: .heavy)).foregroundStyle(LTColor.ink)

@@ -194,11 +194,12 @@ struct Stage82DMMediaTests {
 
     @Test("お知らせ(アクティビティ)の 大きさ:顔 64(BeReal 型 ・ 押すと プロフィール ・ 44 以上)・ 上の 丸は Home の バーと 同じ")
     func inboxSizes() throws {
-        #expect(InboxRulesS82.nameSize >= 17 && InboxRulesS82.subSize >= 15 && InboxRulesS82.textSize >= 15 && InboxRulesS82.sectionSize >= 13)
+        // S118H:BeReal の 字(名前 14 semibold ・ 本文 15 ・ 区切り 16)
+        #expect(InboxRulesS82.nameSize == LTText.name.size && InboxRulesS82.subSize == LTText.body.size && InboxRulesS82.textSize == LTText.body.size && InboxRulesS82.sectionSize == LTText.segment.size)
         #expect(InboxRulesS82.avatar == 64 && InboxRulesS82.avatar >= LTSpacing.minTap)
         #expect(InboxRulesS82.rowHeight >= InboxRulesS82.avatar && InboxRulesS82.rowGap >= 8)
         #expect(InboxRulesS82.topButton == HomeV134Rules.topBarButton)
-        #expect(PersonRowMetrics.inbox.nameSize == 17 && PersonRowMetrics.inbox.subSize == 15)
+        #expect(PersonRowMetrics.inbox.nameSize == LTText.name.size && PersonRowMetrics.inbox.subSize == LTText.body.size)
         #expect(PersonRowMetrics.standard.nameSize == PersonRowRules.nameSize)
         guard Stage03aSource.available else { return }
         let inbox = try code("Today/V64/InboxV108View.swift")

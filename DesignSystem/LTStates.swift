@@ -17,10 +17,10 @@ struct LTErrorRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.circle").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
-            Text(title).font(LTFont.ui(15, weight: .medium)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).ltText(.body).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
             Button { LTHaptics.play(.tap); onRetry() } label: {
-                Text(LoadStateRulesV170.retry).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                Text(LoadStateRulesV170.retry).ltText(.button).foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 14).frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.ltPlain)
         }
@@ -76,8 +76,8 @@ struct LTLoading: View {
         HStack(spacing: 14) {
             Circle().fill(LTColor.surface3).frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 7) {
-                Text("ーーーーーーーー").font(LTFont.ui(16, weight: .semibold))
-                Text("ーーーーーーーーーーーーー").font(LTFont.ui(14))
+                Text("ーーーーーーーー").ltText(.name)
+                Text("ーーーーーーーーーーーーー").ltText(.caption)
             }
             Spacer(minLength: 0)
         }
@@ -132,7 +132,7 @@ extension LTEmptySlot where Action == EmptyView {
 struct LTEmptyLine: View {
     var text: String
     var body: some View {
-        Text(text).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+        Text(text).ltText(.body).foregroundStyle(LTText.secondaryInk)
             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
     }
 }

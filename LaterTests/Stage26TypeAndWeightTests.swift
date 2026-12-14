@@ -98,7 +98,8 @@ private enum Stage26Source {
         LTTypeScale.$override.withValue(.large) {
             #expect(LTFont.fixed(31, weight: .black) == Typo.ui(900, 31))
             #expect(LTFont.fixed(25, weight: .black) == Typo.ui(900, 25))
-            #expect(LTFont.fixed(10.5, weight: .heavy).monospacedDigit() == Typo.label(10.5, bold: true))
+            // S118H:ラベルも 日本語の 太さ 2段(heavy → bold)
+            #expect(LTFont.fixed(10.5, weight: .bold).monospacedDigit() == Typo.label(10.5, bold: true))
         }
     }
 

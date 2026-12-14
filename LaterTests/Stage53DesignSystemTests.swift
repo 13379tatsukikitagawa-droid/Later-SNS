@@ -131,15 +131,15 @@ struct Stage53DesignSystemTests {
 
     // MARK: 主ボタン
 
-    @Test("主ボタン:regular 56 ・ 角丸 18 / hero 62 ・ カプセル ・ どちらも 17 semibold ・ 字間 0(S116E:Apple の ボタン)")
+    @Test("主ボタン:regular 56 ・ 角丸 18 / hero 62 ・ カプセル ・ どちらも BeReal の ボタンの 字(15 太字)・ 字間 0(S118H)")
     func primarySizes() {
         #expect(PrimaryButtonSize.regular.height == 56)
         #expect(PrimaryButtonSize.regular.cornerRadius == LTRadius.button)
-        #expect(PrimaryButtonSize.regular.fontSize == 17)
+        #expect(PrimaryButtonSize.regular.fontSize == LTText.button.size)
         #expect(PrimaryButtonSize.regular.tracking == 0)
         #expect(PrimaryButtonSize.hero.height == 62)
         #expect(PrimaryButtonSize.hero.cornerRadius == PrimaryButtonSize.hero.height / 2)
-        #expect(PrimaryButtonSize.hero.fontSize == 17)
+        #expect(PrimaryButtonSize.hero.fontSize == LTText.button.size)
         #expect(PrimaryButtonSize.hero.tracking == 0)
         for s in PrimaryButtonSize.allCases { #expect(s.height >= LTSpacing.minTap) }
     }
@@ -193,11 +193,11 @@ struct Stage53DesignSystemTests {
         #expect(abs(bimg.size.width - 64) < 1)                        // 48 より 大きい 時は その 大きさ
     }
 
-    @Test("シートの 形:地は LTColor.sheet(material に しない)・ 角丸 34 ・ 題は 20 heavy")
+    @Test("シートの 形:地は LTColor.sheet(material に しない)・ 角丸 34 ・ 題は BeReal の 見出し(17 太字 ・ S118H)")
     func sheetRules() {
         #expect(LTSheetRules.background == LTColor.sheet)
         #expect(LTSheetRules.cornerRadius == 34)
-        #expect(LTSheetHeader.titleSize == 20)
+        #expect(LTSheetHeader.titleSize == LTText.title.size)
         #expect(LTSheetHeader.subtitleSize >= 12)
         #expect(LTNavBar<EmptyView>.height >= LTCircleButton.hitSize)
     }

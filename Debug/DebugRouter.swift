@@ -20,6 +20,7 @@ enum DebugRouter {
         switch name {
         case "hide": hide()
         case "opening": show(OpeningV72View(variant: .full, start: Date(), onFinish: { hide() }).environment(\.scenePhase, .active)); OpeningDebug.frozenT = t   // 窓に じかに 置く ので scenePhase が 来ない(来ないと 時間が 止まった まま)
+        case "typespec": showRaw(TypeSpecimenS118())   // S118H:BeReal と 字を くらべる 見本(測る ため)
         case "yesterday": show(YesterdayV64Preview())
         case "deco": decoSample = true; show(YesterdayV64Preview())   // S117G:のこさない(前は 端末に 書きのこし、あとの 起動 ・ UI テストの Home にも デコが 出た)     // 段階109:デコの 見本(`-debugPostSheet deco|decotext|decopen|peek|chip`)
         case "developing": showRaw(DevelopingDebugV145.view())
@@ -1060,6 +1061,90 @@ struct MemoriesDebugHostS116: View {
         guard let id = MemoriesPrintRulesS104.startID(in: all, day: day, start: start) else { return }
         source = MemoriesPrintRulesS104.zoomID(printID: id)
         viewer = .init(title: ProfileCalendarRulesV143.dayTitle(day), prints: all, start: id)
+    }
+}
+#endif
+
+#if DEBUG
+/// S118H:BeReal の 見本と 字を くらべる ための 見本(DEBUG だけ)。1行 = 1つの 組みあわせ。
+/// 帯の 高さは 決めうち(スクショの 何 pt 目かで 切り出す)。`-debugTypeSpecPage 0|1|2`
+struct TypeSpecimenS118: View {
+    private let page = UserDefaults.standard.integer(forKey: "debugTypeSpecPage")
+    private struct Row: Identifiable { let id = UUID(); let text: String; let font: Font; let bg: Color; let spacing: CGFloat; let align: TextAlignment; let ink: Color }
+    private static let notif = "時間通りに投稿できるように通知を\nオンにしてね。"
+    private static let body = "あなたのBeRealをシェアして\n友達の投稿を見てみましょう。"
+    private static func cascade(_ size: CGFloat, _ w: UIFont.Weight, _ face: String, _ ratio: CGFloat) -> Font {
+        let base = UIFont.systemFont(ofSize: size, weight: w)
+        let fb = UIFontDescriptor(name: face, size: size * ratio)
+        return Font(UIFont(descriptor: base.fontDescriptor.addingAttributes([.cascadeList: [fb]]), size: size))
+    }
+    private var rows: [Row] {
+        let card = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+        switch page {
+        case 1:
+            return [
+                Row(text: "私の友達", font: .system(size: 15, weight: .semibold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "私の友達", font: .system(size: 15, weight: .bold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "私の友達", font: .system(size: 16, weight: .bold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "投稿して表示", font: .system(size: 17, weight: .bold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "投稿して表示", font: .system(size: 17, weight: .semibold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "オンにする", font: .system(size: 15, weight: .bold), bg: .white, spacing: 0, align: .leading, ink: .black),
+                Row(text: "BeRealを投稿する", font: .system(size: 17, weight: .bold), bg: .white, spacing: 0, align: .leading, ink: .black),
+                Row(text: "ホーム 友達 チャット メモリーズ", font: .system(size: 10, weight: .bold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "ホーム 友達 チャット メモリーズ", font: .system(size: 10, weight: .semibold), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "12時間前", font: .system(size: 13, weight: .regular), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "私の友達 heavy", font: .system(size: 15, weight: .heavy), bg: .black, spacing: 0, align: .leading, ink: .white),
+                Row(text: "私の友達 black", font: .system(size: 15, weight: .black), bg: .black, spacing: 0, align: .leading, ink: .white),
+            ]
+        case 4:
+            return [14, 15, 16, 17].map { Row(text: "rii_9k", font: .system(size: $0, weight: .semibold), bg: .black, spacing: 0, align: .leading, ink: .white) }
+        case 3:
+            let sysReg = UIFont.systemFont(ofSize: 13, weight: .regular).fontDescriptor
+            let heavy = UIFont.systemFont(ofSize: 13, weight: .heavy)
+            let m = UIFontDescriptor(name: "HiraginoSans-W3", size: 13).withMatrix(CGAffineTransform(scaleX: 1000 / 1069, y: 1000 / 1069))
+            let serif = UIFont(name: "InstrumentSerif-Regular", size: 13) ?? heavy
+            let iface = UIFontDescriptor(name: ".HiraKakuInterface-W3", size: 13)
+            return [
+                Row(text: Self.notif + " Lattag", font: Font(UIFont(descriptor: heavy.fontDescriptor.addingAttributes([.cascadeList: [sysReg]]), size: 13)), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif + " Lattag", font: Font(UIFont(descriptor: heavy.fontDescriptor.addingAttributes([.cascadeList: [m]]), size: 13)), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif + " Lattag", font: Font(serif), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif + " Lattag", font: Font(UIFont(descriptor: serif.fontDescriptor.addingAttributes([.cascadeList: [sysReg]]), size: 13)), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif + " Lattag", font: Font(UIFont(descriptor: heavy.fontDescriptor.addingAttributes([.cascadeList: [iface]]), size: 13)), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif + " Lattag", font: .system(size: 13, weight: .regular), bg: card, spacing: 0, align: .leading, ink: .white),
+            ]
+        case 2:
+            return [
+                Row(text: Self.notif, font: Self.cascade(13, .heavy, "HiraginoSans-W3", 1), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif, font: Self.cascade(13, .heavy, "HiraginoSans-W3", 1000 / 1069), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.body, font: Self.cascade(15, .black, "HiraginoSans-W6", 1000 / 1069), bg: .black, spacing: 0, align: .center, ink: .white),
+                Row(text: Self.body, font: .system(size: 15, weight: .black), bg: .black, spacing: 0, align: .center, ink: .white),
+            ]
+        default:
+            return [
+                Row(text: Self.notif, font: .system(size: 13, weight: .regular), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.notif, font: .system(size: 13, weight: .medium), bg: card, spacing: 0, align: .leading, ink: .white),
+                Row(text: Self.body, font: .system(size: 15, weight: .regular), bg: .black, spacing: 0, align: .center, ink: .white),
+                Row(text: Self.body, font: .system(size: 15, weight: .medium), bg: .black, spacing: 0, align: .center, ink: .white),
+                Row(text: Self.body, font: .system(size: 15, weight: .regular), bg: .black, spacing: 3, align: .center, ink: .white),
+            ]
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows) { r in
+                Text(r.text).font(r.font).lineSpacing(r.spacing).multilineTextAlignment(r.align).foregroundStyle(r.ink)
+                    .fixedSize()
+                    .padding(.leading, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: page == 1 || page == 4 ? 56 : 120)
+                    .background(r.bg)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 60)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color.black)
+        .ignoresSafeArea()
     }
 }
 #endif

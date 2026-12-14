@@ -117,6 +117,7 @@ enum LTColor {
 ///   ふつうの 大きさ(.large)では 前の `.system(size:weight:)` と 同じ 見た目(テストで 画素を くらべる)。
 /// - 写真の 上の 飾り ・ 大見出し ・ 決めうちの 枠の 中の アイコン(`fixed` ・ `display` ・ `stamp` ・ `hand` ・ `serif` など)= 大きく しない。
 /// - v169 の キャプションと テープ(`handV169` ・ `stampV169`)は 今の まま(質問4 の ⑥ 待ち)。
+/// - S118H:日本語の 字は BeReal と 同じ 形(`LTText` の 役割 ・ システム書体 ・ 太さ 2段 ・ 行間 システムの まま)。明朝(`mincho`)は 角ゴの 太字に なった
 enum LTFont {
     /// 書体の 名前(Info.plist の UIAppFonts と iOS に ある 物)。ほかの ファイルに 書かない
     enum Face: String, CaseIterable {
@@ -131,6 +132,7 @@ enum LTFont {
         case klee = "KleeOne-SemiBold"
         // iOS に ある 物(古い 画面が 使う。無い 物は システム書体に なる)
         case hiraMaru = "HiraMaruProN-W4"
+        case hiraginoW6 = "HiraginoSans-W6"     // S118H:セリフの 見出しに 日本語が 入った 時の つなぎ(BeReal の 太字と 同じ 角ゴ)
         case hiraginoW8 = "HiraginoSans-W8"
         case hiraginoW7 = "HiraginoSans-W7"
         case kurenaido = "ZenKurenaido-Regular"
@@ -152,15 +154,29 @@ enum LTFont {
     static func stampV169(_ size: CGFloat) -> Font { .custom(Face.spaceMono.rawValue, size: size) }
 
     /// 本文 ・ ボタン ・ ラベル(システム書体)。文字サイズの 設定で 大きく なる(上限 accessibility2)。
-    /// ふつうの 大きさ(.large)では `.system(size:weight:design:)` そのもの(見た目は 前と 同じ)
+    /// S118H:太さは BeReal の 日本語と 同じ 2段に まとめる(`jaWeight`:heavy ・ black → bold、medium 以下 → regular)。
+    /// 日本語は iOS の ヒラギノ角ゴ が 太さに 合わせて 出る(regular = W3 ・ semibold / bold = W6)。
+    /// 英語 だけの 字で heavy ・ black を のこす 時は `latin`
     static func ui(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default) -> Font {
-        .system(size: LTTypeScale.scaled(size), weight: weight, design: design)
+        .system(size: LTTypeScale.scaled(size), weight: jaWeight(weight), design: design)
     }
     /// 段階26:決めた 環境の 文字サイズ(`@Environment(\.dynamicTypeSize)` を 読んだ 部品 ・ 上限 込み)で 大きく する。
     /// 書き出す 絵の 中(`LTTypeScale.standard`)では 標準の まま
     static func ui(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default, typeSize: DynamicTypeSize) -> Font {
         let c = LTTypeScale.override ?? LTTypeScale.category(for: typeSize)
-        return .system(size: LTTypeScale.scaled(size, category: c), weight: weight, design: design)
+        return .system(size: LTTypeScale.scaled(size, category: c), weight: jaWeight(weight), design: design)
+    }
+    /// S118H:英語 ・ 数字 だけの 小さな ラベル(「LATTAG ID」「DAY」など)で heavy ・ black を そのまま 使う 入口。
+    /// 文字サイズで 大きく なる。日本語の 字には 使わない(日本語は `ui` か `LTText`)
+    static func latin(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default) -> Font {
+        .system(size: LTTypeScale.scaled(size), weight: weight, design: design)
+    }
+    /// S118H:BeReal の 日本語は 太さが 2段(W3 と W6)。ほかの 太さを いちばん 近い 方へ よせる
+    /// (heavy ・ black = W7 ・ W8 → bold、medium = W4 ・ light 以下 → regular)。semibold は 日本語 W6 の まま 英字だけ 少し 細い
+    nonisolated static func jaWeight(_ w: Font.Weight) -> Font.Weight {
+        if w == .heavy || w == .black { return .bold }
+        if w == .semibold || w == .bold { return w }
+        return .regular
     }
     /// 小さな ラベル ・ 時刻(数字の 幅を そろえる)。文字サイズで 大きく なる
     static func label(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font { ui(size, weight: weight).monospacedDigit() }
@@ -169,14 +185,17 @@ enum LTFont {
         .system(size: size, weight: weight, design: design)
     }
 
-    /// 見出しの セリフ(Instrument Serif)。日本語は うしろに Later Mincho を つなぐ。大きく しない
+    /// 見出しの セリフ(Instrument Serif)。英語 だけの 飾りの 語(「First Take.」など)に 使う。大きく しない。
+    /// S118H:日本語の 字は 明朝で なく ヒラギノ角ゴ W6(BeReal の 太字と 同じ 書体)へ つなぐ。日本語が 入る 見出しは `LTText.heading` に する
     static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
-        Font(cascaded(base: italic ? .serifItalic : .serif, fallback: .mincho, size: size))
+        Font(cascaded(base: italic ? .serifItalic : .serif, fallback: .hiraginoW6, size: size))
     }
-    /// 日本語の 見出し(名前 ・ Trip 名)。大きく しない
-    static func mincho(_ size: CGFloat) -> Font { .custom(Face.mincho.rawValue, fixedSize: size) }
+    /// 日本語の 大きな 見出し(名前 ・ Trip 名)。大きく しない。
+    /// S118H:明朝(Later Mincho)を やめ、BeReal と 同じ システム書体の 太字(日本語 = ヒラギノ角ゴ W6)。
+    /// 名前は 前の まま(呼ぶ 所が 多い)。新しく 書く 所は `LTText.heading(size)`
+    static func mincho(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
     /// 古い 手書き(Caveat + 日本語は Klee One)。大きく しない
-    static func caveat(_ size: CGFloat) -> Font { Font(cascaded(base: .caveat, fallback: .klee, size: size)) }
+    static func caveat(_ size: CGFloat) -> Font { Font(cascaded(base: .caveat, fallback: .hiraginoW6, size: size)) }   // S118H:日本語は 角ゴ(Klee One を やめた)
     /// 名前で 書体を 出す(古い 画面の 飾り)。大きく しない。入って いなければ システム書体
     static func face(_ face: Face, _ size: CGFloat) -> Font { .custom(face.rawValue, fixedSize: size) }
     /// その 書体が この 端末で 使えるか
@@ -335,6 +354,85 @@ extension View {
     /// 段階26:`LTFont.ui` と 同じ 字。ただし その 場所の 環境(上限 込み)の 文字サイズで 大きく なる
     func ltFont(_ size: CGFloat, weight: Font.Weight = .bold, design: Font.Design = .default, monospacedDigit: Bool = false) -> some View {
         modifier(LTEnvFont(size: size, weight: weight, design: design, monospacedDigit: monospacedDigit))
+    }
+    /// S118H:日本語の 字の 役割(`LTText`)を かける:書体 ・ 太さ ・ 大きさ ・ 行間 ・ 字間。色は 呼ぶ 側(2番目の 字は `LTText.secondaryInk`)。
+    /// 例:`Text("時間通りに投稿できるように通知をオンにしてね。").ltText(.caption)`
+    func ltText(_ role: LTText, monospacedDigit: Bool = false) -> some View {
+        modifier(LTTextModifier(role: role, monospacedDigit: monospacedDigit))
+    }
+}
+
+/// S118H(ユーザー:「文字の 行間 ・ 書体は BeReal と 全く 同じ 形に。アプリの 日本語の 部分 全て」)。
+/// BeReal の 日本語 画面(iPhone 393pt の スクショ)と 同じ 字を シミュレータで 描いて 重ね、幅 ・ 行の 間 ・ 濃さが 1pt 以内で 合った 値。
+/// - 書体:システム書体だけ(英数字 = SF Pro ・ 日本語 = iOS の ヒラギノ角ゴ)。明朝 ・ セリフ ・ 手書き ・ 丸ゴの 日本語は 出さない
+/// - 太さ:日本語は 2段。ふつう = `.regular`(W3)・ 太字 = `.bold`(W6)。heavy ・ black ・ medium は 使わない
+/// - 行間:システムの まま(`lineSpacing` 0 = 1行 1.19em:15pt で 17.9pt ・ 13pt で 15.5pt)。足さない ・ 詰めない
+/// - 字間:0(`tracking` を かけない)
+/// - 2番目の 字の 色:BeReal は 白 62%(#9E9E9E)。いちばん 近い 今の 色 `LTColor.ink2`
+/// どれも 文字サイズの 設定で 大きく なる(`LTFont.ui` と 同じ 割合 ・ 上限 accessibility2)。
+enum LTText: Hashable {
+    /// 本文 15 ふつう:複数行の 説明 ・ 空の 状態の 説明 ・ 投稿の ひとこと ・ 設定の 行の 名前(BeReal「あなたのBeRealをシェアして / 友達の投稿を見てみましょう。」)
+    case body
+    /// 補足 13 ふつう:カードの 説明 ・ 時刻 ・ 場所 ・ 一覧の 2行目 ・ 行の 下の 注意(BeReal「時間通りに投稿できるように通知をオンにしてね。」「12 時間前」)
+    case caption
+    /// 見出し 17 太字:かたまり ・ シート ・ 画面の 題(BeReal「投稿して表示」)
+    case title
+    /// 切りかえ 16 太字:上の タブ ・ 区切りの 見出し(BeReal「私の友達」「友達の友達」。えらんで いない 方は `secondaryInk`)
+    case segment
+    /// 名前 14 semibold:人の 名前 ・ 一覧の 1行目(BeReal の フィードの 名前「rii_9k」:幅 88 / 86px ・ 高さ 25 / 25px)
+    case name
+    /// ボタン 15 太字:丸い ボタン ・ 大きな ボタン(BeReal「BeRealを投稿する」)
+    case button
+    /// 小さな ボタン 13 太字:カードの 中の 丸い ボタン(BeReal「オンにする」)
+    case buttonSmall
+    /// 下の タブ 10 太字(BeReal「ホーム」「友達」「チャット」「メモリーズ」)
+    case tabLabel
+    /// BeReal に 無い 大きな 日本語の 見出し(名前 ・ Trip 名 ・ 画面の 大きな 題)。太字 ・ 大きさは 呼ぶ 側。明朝の 代わり
+    case heading(CGFloat)
+
+    var size: CGFloat {
+        switch self {
+        case .body, .button: return 15
+        case .name: return 14
+        case .caption, .buttonSmall: return 13
+        case .title: return 17
+        case .segment: return 16
+        case .tabLabel: return 10
+        case .heading(let s): return s
+        }
+    }
+    var weight: Font.Weight {
+        switch self {
+        case .body, .caption: return .regular
+        case .name: return .semibold
+        case .title, .segment, .button, .buttonSmall, .tabLabel, .heading: return .bold
+        }
+    }
+    /// 行間(足す 分)。BeReal は システムの まま
+    static let lineSpacing: CGFloat = 0
+    /// 字間。BeReal は 0
+    static let tracking: CGFloat = 0
+    /// 2番目の 字の 色(BeReal 白 62% に いちばん 近い 今の 色)
+    static let secondaryInk = LTColor.ink2
+
+    /// `Text` を `+` で つなぐ 所 ・ `.font()` しか 書けない 所の 字(行間と 字間は 0 の まま なので 同じ 見た目)
+    var font: Font { LTFont.ui(size, weight: weight) }
+
+    /// 表 ・ テスト用(役割の 名前)
+    static let all: [LTText] = [.body, .caption, .title, .segment, .name, .button, .buttonSmall, .tabLabel]
+}
+
+/// S118H:`ltText` の 中身。その 場所の 環境の 文字サイズ(上限 込み)で 大きく する
+private struct LTTextModifier: ViewModifier {
+    let role: LTText
+    let monospacedDigit: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    func body(content: Content) -> some View {
+        let f = LTFont.ui(role.size, weight: role.weight, typeSize: typeSize)
+        content
+            .font(monospacedDigit ? f.monospacedDigit() : f)
+            .lineSpacing(LTText.lineSpacing)
+            .tracking(LTText.tracking)
     }
 }
 

@@ -117,7 +117,7 @@ struct LTChip: View {
         switch style {
         case .tag(let hash):
             (Text("#").foregroundColor(hash) + Text(text).foregroundColor(LTColor.ink))
-                .font(LTFont.ui(13))
+                .ltText(.buttonSmall)            // S118H:13 太字
                 .padding(.horizontal, 11)
                 .frame(height: Self.height(style))
                 .background(Color.white.opacity(0.07), in: Capsule())
@@ -141,7 +141,7 @@ struct LTChip: View {
     private func content(ink: Color) -> some View {
         HStack(spacing: 5) {
             if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true) }
-            Text(text).font(LTFont.ui(13, weight: .heavy)).lineLimit(1)
+            Text(text).ltText(.buttonSmall).lineLimit(1)
         }
         .foregroundStyle(ink)
     }
@@ -153,8 +153,9 @@ struct LTChip: View {
 enum PersonRowRules {
     static let minHeight: CGFloat = 64
     static let avatarSize: CGFloat = 44
-    static let nameSize: CGFloat = 16
-    static let subSize: CGFloat = 12.5
+    /// S118H:BeReal の 名前(`LTText.name` 14 semibold)と 補足(`caption` 13 ふつう)
+    static let nameSize: CGFloat = LTText.name.size
+    static let subSize: CGFloat = LTText.caption.size
     /// 右の 動きの ボタン:見た目の 高さ(押せる 所は 44)
     static let actionHeight: CGFloat = 40
 
@@ -174,13 +175,13 @@ enum PersonRowRules {
     static func limeID<ID>(_ ids: [ID]) -> ID? { ids.first }
 }
 
-/// 段階82:人の 行の 字の 大きさ(ふつう = 16 / 12.5 ・ お知らせ = 17 / 15)。並べる 側が `.environment(\.personRowMetrics, .inbox)` で 変える
+/// 段階82:人の 行の 字の 大きさ(S118H:ふつう = 名前 14 / 補足 13 ・ お知らせ = 名前 14 / 本文 15)。並べる 側が `.environment(\.personRowMetrics, .inbox)` で 変える
 struct PersonRowMetrics: Equatable {
     var nameSize: CGFloat
     var subSize: CGFloat
     var minHeight: CGFloat
     static let standard = PersonRowMetrics(nameSize: PersonRowRules.nameSize, subSize: PersonRowRules.subSize, minHeight: PersonRowRules.minHeight)
-    static let inbox = PersonRowMetrics(nameSize: 17, subSize: 15, minHeight: 72)
+    static let inbox = PersonRowMetrics(nameSize: LTText.name.size, subSize: LTText.body.size, minHeight: 72)
 }
 
 private struct PersonRowMetricsKey: EnvironmentKey { static let defaultValue = PersonRowMetrics.standard }
@@ -228,13 +229,13 @@ struct PersonRow<Trailing: View>: View {
         HStack(spacing: LTSpacing.m) {
             LTAvatar(name: name, id: id, image: image, size: avatarSize, ring: ring)
             VStack(alignment: .leading, spacing: 2) {
-                (nameText ?? Text(name)).font(LTFont.ui(metrics.nameSize, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:Apple の 一覧の 名前(semibold)
+                (nameText ?? Text(name)).font(LTFont.ui(metrics.nameSize, weight: LTText.name.weight)).foregroundStyle(LTColor.ink)      // S118H:BeReal の 名前(semibold)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 if let sub, !sub.isEmpty {
-                    Text(sub).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(sub).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if let note, !note.isEmpty {
-                    Text(note).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(note).font(LTFont.ui(metrics.subSize, weight: .regular)).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 if !mutual.isEmpty { MutualFriendsV152(faces: mutual, facesOnly: true).padding(.top, 2) }
             }
@@ -273,7 +274,7 @@ struct PersonRowActionLabel: View {
     var body: some View {
         HStack(spacing: 5) {
             if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true) }
-            Text(title).font(LTFont.ui(15, weight: .semibold)).lineLimit(1).fixedSize()
+            Text(title).ltText(.buttonSmall).lineLimit(1).fixedSize()      // S118H:BeReal の 小さな ボタン(「オンにする」13 太字)
         }
             .opacity(busy ? 0 : 1)
             .foregroundStyle(ink)
@@ -318,7 +319,7 @@ struct MutualFriendsV152: View {
                 }
                 if !facesOnly {
                     Text(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "・"))も友達"))      // 質問11 の 答えまで「友だち」
-                        .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                        .ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1)
                 }
             }
             .accessibilityElement(children: .ignore)

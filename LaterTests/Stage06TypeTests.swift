@@ -18,7 +18,7 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
 @Suite struct Stage06TypeTests {
     static let sample = "Lattag 撮って招待 0123 @tatsuki_1130"
 
-    @Test("本文の 入口(LTFont.ui)は ふつうの 大きさで 前の .system(size:weight:) と 画素まで 同じ", arguments: [
+    @Test("本文の 入口(LTFont.ui)は ふつうの 大きさで .system(size:weight:) と 画素まで 同じ(S118H:太さは 日本語の 2段に よせた 後)", arguments: [
         (CGFloat(11), Font.Weight.semibold), (12.5, .bold), (14, .heavy), (15, .semibold), (17, .bold), (17.5, .heavy), (22, .black), (30, .black),
         (7.5, .heavy), (8.5, .bold), (9.5, .heavy), (10.5, .heavy), (11.5, .heavy), (12.5, .semibold), (13.5, .heavy), (14.5, .bold), (15.5, .heavy), (16.5, .heavy), (17.5, .bold),
     ])
@@ -26,7 +26,7 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
         LTTypeScale.$override.withValue(.large) { uiMatches(size: size, weight: weight) }
     }
     private func uiMatches(size: CGFloat, weight: Font.Weight) {
-        let old = render(Text(Self.sample).font(.system(size: size, weight: weight)))
+        let old = render(Text(Self.sample).font(.system(size: size, weight: LTFont.jaWeight(weight))))
         let new = render(Text(Self.sample).font(LTFont.ui(size, weight: weight)))
         #expect(old.size == new.size, "\(size)pt の 大きさが ちがう \(old.size) / \(new.size)")
         #expect(old.png == new.png, "\(size)pt の 見た目が ちがう")
@@ -35,7 +35,7 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
     @Test("ラベル(数字の 幅を そろえる)と SF Mono も ふつうの 大きさで 前と 同じ")
     func labelAndMonoMatch() { LTTypeScale.$override.withValue(.large) { labelAndMono() } }
     private func labelAndMono() {
-        #expect(render(Text("09:41 ・ 3/3").font(.system(size: 12, weight: .heavy).monospacedDigit())).png
+        #expect(render(Text("09:41 ・ 3/3").font(.system(size: 12, weight: .bold).monospacedDigit())).png
                 == render(Text("09:41 ・ 3/3").font(LTFont.label(12))).png)
         #expect(render(Text("OSA-7K2Q").font(.system(size: 13, weight: .bold, design: .monospaced))).png
                 == render(Text("OSA-7K2Q").font(LTFont.ui(13, weight: .bold, design: .monospaced))).png)

@@ -138,14 +138,14 @@ struct LTToastView: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(item.text)
-                .font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink)
-                .multilineTextAlignment(.center).lineSpacing(3)
+                .ltText(.body).foregroundStyle(LTColor.ink)          // S118H:BeReal の 本文(15 ふつう ・ 行間 システムの まま)
+                .multilineTextAlignment(.center)
                 .lineLimit(3).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAction(named: "閉じる", onClose)
             if let b = item.button {
                 Button(action: onButton) {
-                    Text(b.label).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.limeInk)
+                    Text(b.label).ltText(.buttonSmall).foregroundStyle(LTColor.limeInk)
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 12).frame(height: 28).background(LTColor.lime, in: Capsule())
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())

@@ -5,7 +5,7 @@ import UIKit
 /// 段階60:ほかの 入口(inter ・ serif ・ mono ・ hand ・ klee)は だれも 使って いなかったので 消した
 @MainActor
 enum LGFont {
-    /// Later Mincho(Noto Serif JP Black を 切った 物。日本語の 大きな 名前)
+    /// 日本語の 大きな 名前。S118H:明朝(Later Mincho)を やめ 角ゴの 太字(BeReal と 同じ ・ 中身は `LTFont.mincho`)
     static func mincho(_ size: CGFloat) -> Font { Typo.mincho(size) }
 
     /// 入れて いる 書体の PostScript 名(Info.plist の UIAppFonts で 登録した もの)
