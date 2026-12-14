@@ -504,7 +504,7 @@ struct DirectMessageView: View {
         if UserDefaults.standard.bool(forKey: "debugChatUnsent") {   // 段階91:取り消した 1通(相手 ・ 自分)
             messages = DirectMessages.merge(messages, [
                 .init(id: "dbg-uns-1", senderID: friendID, text: "", createdAt: now.addingTimeInterval(-500), unsent: true),
-                .init(id: "dbg-uns-2", senderID: DirectMessages.selfID, text: "まちがえて送った", createdAt: now.addingTimeInterval(-420)),
+                .init(id: "dbg-uns-2", senderID: DirectMessages.selfID, text: "間違えて送った", createdAt: now.addingTimeInterval(-420)),
                 .init(id: "dbg-uns-3", senderID: DirectMessages.selfID, text: "", createdAt: now.addingTimeInterval(-400), unsent: true),
             ])
             return

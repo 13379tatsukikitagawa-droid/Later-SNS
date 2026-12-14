@@ -405,7 +405,7 @@ struct QRScanView: View {
                 Text(prepared.invitation.groupName)
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.white)
-                Text("招待を、ひらいています")
+                Text("招待を、開いています")
                     .font(.system(size: 13))
                     .foregroundStyle(Color(hex: "BCBBC0"))
             }
@@ -432,7 +432,7 @@ struct QRScanView: View {
         // 窓の下:状態の一行(読めないQRは 赤い 字)
         Group {
             if let notice { QRScanStatusS107(text: notice, isError: true) }
-            else { QRScanStatusS107(text: locked ? String(localized: "見つけた") : String(localized: "TripのQRをわくに")) }
+            else { QRScanStatusS107(text: locked ? String(localized: "見つけた") : String(localized: "TripのQRを枠に")) }
         }
         .frame(width: layout.size.width - 48)
         .position(x: layout.size.width / 2, y: layout.windowCenter.y + Self.windowSide / 2 + 34)
@@ -551,7 +551,7 @@ struct QRScanView: View {
                 }
                 .buttonStyle(PressScaleStyle(scale: 0.97))
                 PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                    Text("写真から読みとる")
+                    Text("写真から読み取る")
                         .font(LTFont.ui(16, weight: .semibold))
                         .foregroundStyle(LTColor.ink)
                         .frame(maxWidth: .infinity, minHeight: 56)

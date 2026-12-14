@@ -387,7 +387,7 @@ enum GroupLeaveService {
             }
             var failure: Error?
             do { _ = try await cloudKitManager.container.privateCloudDatabase.modifyRecordZones(saving: [], deleting: [zoneID]) }
-            catch { failure = error; leaveLog("おわったTripのゾーン削除失敗(次の起動でもう一度) \(describe(error))") }
+            catch { failure = error; leaveLog("終わったTripのゾーン削除失敗(次の起動でもう一度) \(describe(error))") }
             if EndedTripZoneStore.isDone(failure) { EndedTripZoneStore.remove(zoneID) }
         }
     }

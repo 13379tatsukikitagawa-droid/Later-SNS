@@ -384,6 +384,10 @@ struct HomeV134View: View {
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
                     .padding(.horizontal, LTSpacing.gutter).padding(.top, feedFailed ? LTSpacing.m : 0)
                 circles.padding(.top, LTSpacing.l)
+                // S118L:きのうの Sync ・ お題(ある 時 だけ ・ 友だちの のせた 写真 だけ)
+                PromptSyncSectionsS118(posts: published, mine: input.mine, now: input.now,
+                                       onOpen: { id in if let i = storyPeople.firstIndex(where: { $0.id == id }) { story = i } },
+                                       onOpenMine: { actions.openMyYesterday() })
                 if !published.isEmpty {
                     feedHeader.padding(.horizontal, LTSpacing.gutter).padding(.top, 28)
                     ForEach(published) { p in

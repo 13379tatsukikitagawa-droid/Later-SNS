@@ -489,6 +489,8 @@ enum Haptics {
         case notifyWarning
         /// Home の 今日 / きのう の 切りかえ:rigid → 0.04秒 あと soft(前の UIKit の 形の まま)
         case homeSwitch
+        /// S118L:Sync(友だちと 同じ ころに 撮って いた):2つの どくんが そろって 1つに 重なる
+        case sync
         /// F-Z-08:前に 生の UIKit で 鳴らして いた 所。質問18 まで 同じ 形 ・ 同じ 強さで 鳴らす
         /// (強さは 呼ぶ 側が intensity で 渡す。設定の 倍率は かけない ・ さわる 段に 入れない)
         case oldLight, oldMedium, oldHeavy, oldRigid, oldSoft, oldSelection
@@ -555,6 +557,7 @@ enum Haptics {
             case .vui: return [(0, 0.3, 0.5), (0.06, 0.45, 0.55), (0.12, 0.6, 0.6), (0.18, 0.75, 0.65), (0.24, 0.9, 0.7), (0.3, 1.0, 0.75)]
             // F-Z-08:LTHaptics から 移した CHHaptic の 粒(続く 振動と UIImpact の 形は `playMoved` の 中)
             case .nineAM: return [(0, 0.5, 0.2), (0.12, 0.5, 0.2), (0.24, 0.5, 0.2)]
+            case .sync: return [(0, 0.7, 0.4), (0.18, 0.7, 0.4), (0.42, 0.8, 0.45), (0.51, 0.8, 0.45), (0.75, 1.0, 0.6)]       // S118L:どくん どくん → 近づく → 1つ
             case .hour: return [(0, 1.0, 0.55)]
             case .iris: return [(0, 1.0, 0.6)]
             case .rubGrain: return [(0, 0.25, 1.0)]

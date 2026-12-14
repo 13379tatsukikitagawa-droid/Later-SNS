@@ -57,7 +57,7 @@ enum LattagAPI {
             case "exif_not_allowed", "bad_type", "too_large": return String(localized: "写真を送れませんでした")
             case "not_found": return String(localized: "見つかりませんでした")
             case "forbidden": return String(localized: "このアカウントは使えません")
-            default: return isTransient ? String(localized: "電波がもどったら、つづけます") : nil
+            default: return isTransient ? String(localized: "電波が戻ったら、続けます") : nil
             }
         }
     }

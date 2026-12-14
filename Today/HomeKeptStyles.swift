@@ -208,7 +208,7 @@ struct GroupAddSheet: View {
     /// つくる(主役・1番目):左に夕やけの丸と白い「+」
     private var createButton: some View {
         Button(action: onCreate) {
-            row(title: String(localized: "つくる"), note: String(localized: "4〜8人のグループ"), titleColor: colors.primaryText, noteColor: colors.primaryNote, chevron: colors.primaryText) {
+            row(title: String(localized: "作る"), note: String(localized: "4〜8人のグループ"), titleColor: colors.primaryText, noteColor: colors.primaryNote, chevron: colors.primaryText) {
                 Circle()
                     .fill(LinearGradient(colors: GroupAddColors.sunset, startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay(Image(systemName: "plus").font(.system(size: 19, weight: .bold)).foregroundStyle(colors.plus))
@@ -218,7 +218,7 @@ struct GroupAddSheet: View {
         .buttonStyle(PressScaleStyle(scale: 0.97, duration: 0.12))
         .disabled(isFull)
         .opacity(isFull ? 0.4 : 1)
-        .accessibilityHint("4〜8人のグループを、つくります")
+        .accessibilityHint("4〜8人のグループを、作ります")
     }
 
     /// 参加する(脇役・2番目):白い面に 1.5pt のふち。左の丸は うすい灰色に QR

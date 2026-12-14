@@ -68,7 +68,7 @@ enum WidgetSnapshotWriter {
             guard !list.isEmpty else { return nil }
             var names: [String] = []
             for p in list {
-                let n = p.authorNameCache ?? p.owner?.name ?? String(localized: "だれか")
+                let n = p.authorNameCache ?? p.owner?.name ?? String(localized: "誰か")
                 if !names.contains(n) { names.append(n) }
             }
             let tags = Dictionary(grouping: list.compactMap(\.tags.first), by: { $0 }).max { $0.value.count < $1.value.count }?.key
@@ -99,7 +99,7 @@ enum WidgetSnapshotWriter {
             for p in prevPhotos.suffix(photoCap) where !p.imageData.isEmpty {
                 let name = "y_\(stableHash(p.dedupeKey)).jpg"
                 jobs.append(.init(name: name, data: p.imageData, kind: .thumb(300)))
-                yPhotos.append(YPhoto(uid: author(p) ?? "", name: p.authorNameCache ?? p.owner?.name ?? String(localized: "だれか"), time: df.string(from: p.captureDate), tag: p.tags.first, thumb: name))
+                yPhotos.append(YPhoto(uid: author(p) ?? "", name: p.authorNameCache ?? p.owner?.name ?? String(localized: "誰か"), time: df.string(from: p.captureDate), tag: p.tags.first, thumb: name))
             }
         }
 

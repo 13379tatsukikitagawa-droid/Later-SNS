@@ -135,9 +135,9 @@ private struct CloudDiagnosticsOnLongPress: ViewModifier {
                 Haptics.play(.tick)
                 shows = true
             }
-            .alert("くわしい内容(開発用)", isPresented: $shows) {
+            .alert("詳しい内容(開発用)", isPresented: $shows) {
                 Button("コピー") { UIPasteboard.general.string = text }
-                Button("とじる", role: .cancel) {}
+                Button("閉じる", role: .cancel) {}
             } message: {
                 Text(text)
             }

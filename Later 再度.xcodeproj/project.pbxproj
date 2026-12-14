@@ -37,6 +37,8 @@
 		0BC726225AD5144348F88108 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA74312F8635A2490D14152A /* AppDelegate.swift */; };
 		0C070EC8EDB0F20FE25FE959 /* AccountDeletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DBC3939C57455DE3F1BBC4D /* AccountDeletionView.swift */; };
 		2F4258B19071E4D783E5457C /* V172/ZeroFriendsHomeS116.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */; };
+		E5A0000000000000001180A4 /* V172/PromptSyncViewsS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A0000000000000001180A3 /* V172/PromptSyncViewsS118.swift */; };
+		E5A0000000000000001180A2 /* V172/PromptSyncS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A0000000000000001180A1 /* V172/PromptSyncS118.swift */; };
 		118000000000000000000A04 /* V172/RollViewsS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118000000000000000000A03 /* V172/RollViewsS118.swift */; };
 		118000000000000000000A02 /* V172/RollsS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118000000000000000000A01 /* V172/RollsS118.swift */; };
 		0CB5597A41C7748CA695DC8A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 07AD18FC5056259AA8291B04 /* GoogleService-Info.plist */; };
@@ -327,6 +329,7 @@
 		E5A000000000000000010702 /* ../DesignSystem/HintStateS107.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000010701 /* ../DesignSystem/HintStateS107.swift */; };
 		E5A000000000000000010704 /* QRScanPartsS107.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000010703 /* QRScanPartsS107.swift */; };
 		E5A000000000000000010706 /* ../Debug/DebugRoutesS107.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000010705 /* ../Debug/DebugRoutesS107.swift */; };
+		E5A0000000000000001180A6 /* ../Debug/DebugRoutesS118L.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A0000000000000001180A5 /* ../Debug/DebugRoutesS118L.swift */; };
 		E5A000000000000000000081 /* ../DesignSystem/LTLensHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */; };
 		E5A000000000000000000083 /* V134/InviteCardSheetV136.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */; };
 		E5A0000000000000000000F3 /* Fonts/BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E5A0000000000000000000F1 /* Fonts/BarlowCondensed-ExtraBold.ttf */; };
@@ -535,6 +538,8 @@
 		44A391CFCECDF1D934A1C686 /* Moderation/BlockedUser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Moderation/BlockedUser.swift; sourceTree = "<group>"; };
 		453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagWidgetsMid.swift; sourceTree = "<group>"; };
 		7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/ZeroFriendsHomeS116.swift; sourceTree = "<group>"; };
+		E5A0000000000000001180A3 /* V172/PromptSyncViewsS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/PromptSyncViewsS118.swift; sourceTree = "<group>"; };
+		E5A0000000000000001180A1 /* V172/PromptSyncS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/PromptSyncS118.swift; sourceTree = "<group>"; };
 		118000000000000000000A03 /* V172/RollViewsS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/RollViewsS118.swift; sourceTree = "<group>"; };
 		118000000000000000000A01 /* V172/RollsS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/RollsS118.swift; sourceTree = "<group>"; };
 		4D9D4396C8C8475A92B50C4C /* CachedChekiImage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CachedChekiImage.swift; sourceTree = "<group>"; };
@@ -787,6 +792,7 @@
 		E5A000000000000000010701 /* ../DesignSystem/HintStateS107.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/HintStateS107.swift; sourceTree = "<group>"; };
 		E5A000000000000000010703 /* QRScanPartsS107.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanPartsS107.swift; sourceTree = "<group>"; };
 		E5A000000000000000010705 /* ../Debug/DebugRoutesS107.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/DebugRoutesS107.swift; sourceTree = "<group>"; };
+		E5A0000000000000001180A5 /* ../Debug/DebugRoutesS118L.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Debug/DebugRoutesS118L.swift; sourceTree = "<group>"; };
 		E5A000000000000000000080 /* ../DesignSystem/LTLensHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../DesignSystem/LTLensHaptics.swift; sourceTree = "<group>"; };
 		E5A000000000000000000082 /* V134/InviteCardSheetV136.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V134/InviteCardSheetV136.swift; sourceTree = "<group>"; };
 		E5A0000000000000000000F1 /* Fonts/BarlowCondensed-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/BarlowCondensed-ExtraBold.ttf"; sourceTree = "<group>"; };
@@ -1269,6 +1275,7 @@
 				E5A000000000000000010701 /* ../DesignSystem/HintStateS107.swift */,
 				E5A000000000000000010703 /* QRScanPartsS107.swift */,
 				E5A000000000000000010705 /* ../Debug/DebugRoutesS107.swift */,
+				E5A0000000000000001180A5 /* ../Debug/DebugRoutesS118L.swift */,
 				E7A9805422BF27E2876B43CB /* V145/InstaxDevelop.metal */,
 				E7A0695732129AF62522AA6A /* V145/DevelopReveal.ahap */,
 				E7AA4B3B9049FBBA78743C12 /* V145/DevelopEngine.swift */,
@@ -1368,6 +1375,8 @@
 				D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */,
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */,
+				E5A0000000000000001180A3 /* V172/PromptSyncViewsS118.swift */,
+				E5A0000000000000001180A1 /* V172/PromptSyncS118.swift */,
 				118000000000000000000A03 /* V172/RollViewsS118.swift */,
 				118000000000000000000A01 /* V172/RollsS118.swift */,
 				CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */,
@@ -2008,6 +2017,7 @@
 				E5A000000000000000010702 /* ../DesignSystem/HintStateS107.swift in Sources */,
 				E5A000000000000000010704 /* QRScanPartsS107.swift in Sources */,
 				E5A000000000000000010706 /* ../Debug/DebugRoutesS107.swift in Sources */,
+				E5A0000000000000001180A6 /* ../Debug/DebugRoutesS118L.swift in Sources */,
 				E7B9805422BF27E2876B43CB /* V145/InstaxDevelop.metal in Sources */,
 				E7BA4B3B9049FBBA78743C12 /* V145/DevelopEngine.swift in Sources */,
 				E7BE9043683F3CD16F0DB033 /* V145/LatentImage.swift in Sources */,
@@ -2106,6 +2116,8 @@
 				F626E75AD887F376DEEB6C62 /* V161/ProfileCoverV161.swift in Sources */,
 				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
 				2F4258B19071E4D783E5457C /* V172/ZeroFriendsHomeS116.swift in Sources */,
+				E5A0000000000000001180A4 /* V172/PromptSyncViewsS118.swift in Sources */,
+				E5A0000000000000001180A2 /* V172/PromptSyncS118.swift in Sources */,
 				118000000000000000000A04 /* V172/RollViewsS118.swift in Sources */,
 				118000000000000000000A02 /* V172/RollsS118.swift in Sources */,
 				F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */,

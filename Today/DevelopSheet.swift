@@ -131,7 +131,7 @@ struct DevelopSheet: View {
                 .padding(.top, 4)
 
             VStack(spacing: 6) {
-                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00に、見られます")
+                Text(isDeveloped ? "今日を撮ると、開きます" : "9:00に、見られます")
                     .font(.system(size: 17, weight: .bold))
                     .tracking(-0.03 * 17)
                     .foregroundStyle(.white)
@@ -146,7 +146,7 @@ struct DevelopSheet: View {
                 .padding(.top, 14)
 
             Button { replay() } label: {
-                Text("もういちど、現像を見る")
+                Text("もう一度、現像を見る")
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
@@ -262,7 +262,7 @@ struct DevelopSheet: View {
                         .foregroundStyle(Color(hex: "4B473F"))
                 }
                 Spacer(minLength: 0)
-                Text(isDeveloped ? "きのう" : "きょう")
+                Text(isDeveloped ? "昨日" : "今日")
                     .font(.system(size: 15).italic())
                     .foregroundStyle(Color(hex: "8A867B"))
             }
@@ -304,7 +304,7 @@ struct DevelopSheet: View {
                 HStack {
                     Text("\(Self.clock(capturedAt))に預けた")
                     Spacer()
-                    Text("9:00にひらく")
+                    Text("9:00に開く")
                 }
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Color(hex: "6B6B70"))
@@ -359,7 +359,7 @@ struct DevelopSheet: View {
     // MARK: - 表記・読み上げ
 
     private var accessibilityText: String {
-        if isDeveloped { return String(localized: "昨日の1枚、現像ずみ。今日を撮ると、ひらきます") }
+        if isDeveloped { return String(localized: "昨日の1枚、現像済み。今日を撮ると、開きます") }
         let minutes = max(0, Int(DevelopProgress.finishDate(capturedAt: capturedAt).timeIntervalSince(now) / 60))
         return String(localized: "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で見られます")
     }

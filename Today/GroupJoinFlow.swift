@@ -10,7 +10,7 @@ enum JoinNotice {
     /// 入る前の説明(3行固定)
     static let lines = [
         String(localized: "あなたの名前とアイコン(Lattag内のもの)が、メンバーに見えます。"),
-        String(localized: "撮ると、このグループの昨日もひらけます。"),
+        String(localized: "撮ると、このグループの昨日も開けます。"),
         String(localized: "いつでも抜けられます。"),
     ]
 }
@@ -462,7 +462,7 @@ struct PassphraseEntryView: View {
         let enabled = canSearch && !locked
         let title: String = {
             if locked { return String(format: String(localized: "%d:%02d後に、もう一度"), remaining / 60, remaining % 60) }
-            return isChecking ? String(localized: "さがしています…") : String(localized: "グループをさがす")
+            return isChecking ? String(localized: "探しています…") : String(localized: "グループを探す")
         }()
         return Button(action: search) {
             HStack(spacing: 8) {
@@ -979,7 +979,7 @@ struct InvitationView: View {
             Text(invitation.groupName)
                 .font(LTFont.ui(15, weight: .semibold))
                 .entrance(p1, blur: 0, dy: reduceMotion ? 0 : 12)
-            (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人・撮ると、このグループの昨日も、一緒にひらきます"))
+            (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人・撮ると、このグループの昨日も、一緒に開きます"))
                 .font(LTFont.ui(12.5, weight: .regular))
                 .foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center)
@@ -1041,11 +1041,11 @@ struct JoinErrorView: View {
 
     private var texts: (String, String) {
         switch failure {
-        case .check(.full): return (String(localized: "このグループは、\nいっぱいです。"), String(localized: "\(limit)人のメンバーがそろっています。だれかが抜けると、また入れます。"))
+        case .check(.full): return (String(localized: "このグループは、\nいっぱいです。"), String(localized: "\(limit)人のメンバーがそろっています。誰かが抜けると、また入れます。"))
         case .check(.unavailable): return (String(localized: "この招待は、\nもう使えません。"), String(localized: "リンクが古くなったか、作った人が止めました。新しいリンクを、送ってもらってください。"))
         case .check(.alreadyMember): return (String(localized: "もう、\n入っています。"), String(localized: "このグループには、すでに参加しています。"))
-        case .check(.tooManyGroups): return (String(localized: "グループは、\n10個までです。"), String(localized: "いまのグループを1つ抜けると、新しく入れます。"))
-        default: return (String(localized: "つながりませんでした。"), String(localized: "電波のよいところで、もういちど。"))
+        case .check(.tooManyGroups): return (String(localized: "グループは、\n10個までです。"), String(localized: "今のグループを1つ抜けると、新しく入れます。"))
+        default: return (String(localized: "つながりませんでした。"), String(localized: "電波の良いところで、もう一度。"))
         }
     }
 
@@ -1087,16 +1087,16 @@ struct JoinErrorView: View {
                 switch failure {
                 case .check(.unavailable):
                     secondary(String(localized: "パスワードで入る"), action: onPassphrase)
-                    primary(String(localized: "Homeにもどる"), action: onHome)
+                    primary(String(localized: "Homeに戻る"), action: onHome)
                 case .check(.alreadyMember):
-                    primary(String(localized: "グループをひらく"), action: onOpenGroup)
+                    primary(String(localized: "グループを開く"), action: onOpenGroup)
                 case .check(.tooManyGroups):
                     primary(String(localized: "グループの一覧へ"), action: onHome)
                 case .network:
-                    primary(String(localized: "もういちど"), action: onRetry)
-                    secondary(String(localized: "Homeにもどる"), action: onHome)
+                    primary(String(localized: "もう一度"), action: onRetry)
+                    secondary(String(localized: "Homeに戻る"), action: onHome)
                 default:
-                    primary(String(localized: "Homeにもどる"), action: onHome)
+                    primary(String(localized: "Homeに戻る"), action: onHome)
                 }
             }
         }
@@ -1146,10 +1146,10 @@ struct InvitePasteSheet: View {
         VStack(spacing: 0) {
             Text(LTCopy.invitePasteTitle)      // つまみは システムの もの(.ltSheet)
                 .font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 28)
-            Text("入り方をえらんでください。ひとつだけひらきます。")
+            Text("入り方を選んでください。ひとつだけ開きます。")
                 .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).padding(.top, 8)
             VStack(spacing: 10) {
-                route(0, "link", String(localized: "招待リンクを貼りつける")) {
+                route(0, "link", String(localized: "招待リンクを貼り付ける")) {
                     PasteButton(payloadType: String.self) { texts in
                         let tokens = texts.flatMap { $0.split(whereSeparator: { $0.isWhitespace }).compactMap { URL(string: String($0)) } }
                         if let shareURL = tokens.lazy.compactMap(InviteConfig.shareURL(from:)).first { onLink(shareURL) }
@@ -1164,7 +1164,7 @@ struct InvitePasteSheet: View {
                     Text("Tripのパスワード(例peach408)を入れて入ります。").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
                     PrimaryButton(title: String(localized: "コードを入れる"), kind: .lime, action: onTripCode)
                 }
-                route(2, "at", String(localized: "友だちの@ID")) {
+                route(2, "at", String(localized: "友達の@ID")) {
                     HStack(spacing: 8) {
                         Text("@").font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink2)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
@@ -1196,7 +1196,7 @@ struct InvitePasteSheet: View {
             }
             .padding(.top, 20)
             Button(action: onDismiss) {
-                Text("ちがいます・このままはじめる").font(LTFont.ui(14, weight: .medium)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).contentShape(Rectangle())
+                Text("違います・このままはじめる").font(LTFont.ui(14, weight: .medium)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.lt(.button)).padding(.top, 6)
         }
         .padding(.horizontal, 20).padding(.bottom, 16)

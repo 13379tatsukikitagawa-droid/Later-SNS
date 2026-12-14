@@ -148,24 +148,24 @@ enum HomeLayerRules {
     /// ロックをタップしたときの一言(状態ごと)
     static func lockToast(_ state: HomeState) -> String {
         switch state {
-        case .dawn, .first: return String(localized: "今日を撮ると、ひらく")
-        case .deciding: return String(localized: "昨日の1枚を決めると、ひらく")
-        case .ready: return String(localized: "月を長押しすると、ひらく")
-        case .night, .rest: return String(localized: "あした9:00に、ひらく")
+        case .dawn, .first: return String(localized: "今日を撮ると、開く")
+        case .deciding: return String(localized: "昨日の1枚を決めると、開く")
+        case .ready: return String(localized: "月を長押しすると、開く")
+        case .night, .rest: return String(localized: "明日9:00に、開く")
         case .opened, .more: return ""
         }
     }
 
     /// ロック中のポラロイドの下に出す言葉。夜は「あした 9:00」、昼はタグ1つ
     static func lockCaption(_ state: HomeState, tag: String?) -> String {
-        if state.isNight { return String(localized: "あした9:00") }
+        if state.isNight { return String(localized: "明日9:00") }
         guard let tag, !tag.isEmpty else { return "" }
         return "#\(tag)"
     }
 
     /// Friendの見出し(夜は「きのう」)
     static func friendsTitle(_ state: HomeState) -> String {
-        state.isNight ? String(localized: "きのう") : "Friend"
+        state.isNight ? String(localized: "昨日") : "Friend"
     }
 
     /// first は「わたし」+「よぶ」だけ
@@ -192,9 +192,9 @@ enum HomeLayerRules {
     /// おわりの文
     static func endLines(_ state: HomeState) -> (title: String, body: String) {
         switch state {
-        case .first: return (String(localized: "ここから、はじまる。"), String(localized: "まず、1枚。それだけで、いい。"))
-        case .dawn, .deciding, .ready: return (String(localized: "ここまで。"), String(localized: "つづきは、撮ったあとに。"))
-        case .opened, .more, .night, .rest: return (String(localized: "ここまで。"), String(localized: "つづきは、あした9:00。"))
+        case .first: return (String(localized: "ここから、始まる。"), String(localized: "まず、1枚。それだけで、いい。"))
+        case .dawn, .deciding, .ready: return (String(localized: "ここまで。"), String(localized: "続きは、撮った後に。"))
+        case .opened, .more, .night, .rest: return (String(localized: "ここまで。"), String(localized: "続きは、明日9:00。"))
         }
     }
 
@@ -213,8 +213,8 @@ enum HomeLayerRules {
     /// コマの下のラベル(きょう・きのう・おととい・3日前…)
     static func filmLabel(ago: Int) -> String {
         switch ago {
-        case ...0: return String(localized: "きょう")
-        case 1: return String(localized: "きのう")
+        case ...0: return String(localized: "今日")
+        case 1: return String(localized: "昨日")
         case 2: return String(localized: "おととい")
         default: return String(localized: "\(ago)日前")
         }
@@ -325,7 +325,7 @@ enum HomeLayerBuilder {
             let photo = latestByAuthor[key] ?? latestByAuthor[profile.id.uuidString]
             return HomeFriend(
                 id: key,
-                name: profile.name.isEmpty ? String(localized: "だれか") : profile.name,
+                name: profile.name.isEmpty ? String(localized: "誰か") : profile.name,
                 avatarData: profile.profileImageData,
                 seed: profile.id,
                 hasShot: photo != nil,
@@ -358,7 +358,7 @@ enum HomeLayerBuilder {
                         groupID: group.id,
                         groupRecordName: group.ckRecordName,
                         photoRecordName: photo.ckRecordName ?? photo.id.uuidString,
-                        authorName: photo.authorNameCache ?? photo.owner?.name ?? String(localized: "だれか"),
+                        authorName: photo.authorNameCache ?? photo.owner?.name ?? String(localized: "誰か"),
                         mosaicTiny: photo.mosaicTiny,
                         mosaicKey: photo.imageCacheKey,
                         tag: photo.tags.first,
@@ -366,7 +366,7 @@ enum HomeLayerBuilder {
                         imageData: mode == .open && !photo.imageData.isEmpty ? photo.imageData : nil,
                         musicTitle: photo.musicTitle, musicArtist: photo.musicArtist, musicArtworkURL: photo.musicArtworkURL, musicLink: photo.musicLink,
                         authorKey: HomeV134Rules.authorKey(recordName: photo.authorCloudKitUserRecordName, ownerRecordName: photo.owner?.cloudKitUserRecordName,
-                                                           ownerID: photo.owner?.id.uuidString, name: photo.authorNameCache ?? photo.owner?.name ?? String(localized: "だれか")),
+                                                           ownerID: photo.owner?.id.uuidString, name: photo.authorNameCache ?? photo.owner?.name ?? String(localized: "誰か")),
                         video: mode == .open && !photo.imageData.isEmpty ? ShotVideoSource.laterPhoto(photo) : nil
                     ))
                 }

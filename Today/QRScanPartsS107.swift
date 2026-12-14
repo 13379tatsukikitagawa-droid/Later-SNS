@@ -26,7 +26,7 @@ struct QRScanTopBarS107: View {
 
     var body: some View {
         HStack {
-            QRScanGlassButtonS107(icon: "xmark", action: onClose).accessibilityLabel("とじる")
+            QRScanGlassButtonS107(icon: "xmark", action: onClose).accessibilityLabel("閉じる")
             Spacer()
             Text(title).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
@@ -90,7 +90,7 @@ struct QRScanLensS107: View {
         .frame(width: side, height: side)
         .animation(LTMotion.motion(LTMotion.card, reduceMotion: reduceMotion), value: locked)
         .allowsHitTesting(false)
-        .accessibilityElement().accessibilityLabel("QRコードの読みとり範囲")
+        .accessibilityElement().accessibilityLabel("QRコードの読み取り範囲")
     }
 }
 
@@ -181,8 +181,8 @@ struct QRScanDeniedS107<Extra: View>: View {
         VStack(spacing: 0) {
             HStack { LTCloseButton(style: .glass) { onClose() }; Spacer() }.padding(.horizontal, 12).padding(.top, 54)
             Spacer()
-            HintStateS107(symbol: "video.slash.fill", title: String(localized: "カメラがつかえません"), message: message,
-                          buttonTitle: showsSettings ? String(localized: "設定をひらく") : nil,
+            HintStateS107(symbol: "video.slash.fill", title: String(localized: "カメラが使えません"), message: message,
+                          buttonTitle: showsSettings ? String(localized: "設定を開く") : nil,
                           action: showsSettings ? { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } } : nil)
             Spacer()
             extra().padding(.horizontal, 24).padding(.bottom, 40)

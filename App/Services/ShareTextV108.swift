@@ -5,7 +5,7 @@ import SwiftData
 enum ShareTextV108 {
     static func friend(name: String, handle: String) -> String? {
         guard !handle.isEmpty, let url = AppLinks.friendURL(handle: handle) else { return nil }
-        return LTCopy.s54ShareFriend(name: name) + String(localized: "\n\n↓ タップでひらく(アプリがひらきます)\n\(url.absoluteString)")
+        return LTCopy.s54ShareFriend(name: name) + String(localized: "\n\n↓ タップで開く(アプリが開きます)\n\(url.absoluteString)")
     }
 
     /// 招待リンク(lattag-server の `/i/<コード>`)で 送る 文(v164):「{名前}が Lattag で待ってる」+ 改行 1つ + リンク。
@@ -78,7 +78,7 @@ extension FriendRules {
         guard SocialBackend.isAPI else { return shareLink(recordName: recordName) }
         return await LattagInvite.myLink(timeout: 5)
     }
-    static let linkFailedMessage = String(localized: "リンクを作れませんでした。電波のよい所でもう一度")
+    static let linkFailedMessage = String(localized: "リンクを作れませんでした。電波の良い所でもう一度")
 
     /// 自分の Friendリンク(QR にも 入る)。ID が あれば https、無い 時だけ 古い later://friend(送る 文には 使わない)
     @MainActor static func shareLink(recordName: String) -> URL {

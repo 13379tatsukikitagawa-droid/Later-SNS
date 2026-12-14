@@ -81,20 +81,20 @@ enum HomeV17Rules {
         var title: String {
             switch self {
             case .sleep: return String(localized: "おやすみ")
-            case .open: return String(localized: "9:00ひらく")
+            case .open: return String(localized: "9:00開く")
             case .shoot: return String(localized: "撮れる時間")
-            case .evening: return String(localized: "夜のいろ")
+            case .evening: return String(localized: "夜の色")
             case .lightsOut: return "24:00"
             }
         }
 
         var detail: String {
             switch self {
-            case .sleep: return String(localized: "写真はミルクの中で、9:00を待っています。いまは撮れません。")
-            case .open: return String(localized: "昨日がひらく時間。あたらしい3こまが届きます。")
-            case .shoot: return String(localized: "1日3こままで。1枚撮ると、みんなの昨日も見られます。")
-            case .evening: return String(localized: "21:00から、画面が夜のいろに。24:00でおわりです。")
-            case .lightsOut: return String(localized: "24:00。ひらかなかった昨日の写真は、ここで消えます。")
+            case .sleep: return String(localized: "写真はミルクの中で、9:00を待っています。今は撮れません。")
+            case .open: return String(localized: "昨日が開く時間。新しい3コマが届きます。")
+            case .shoot: return String(localized: "1日3コマまで。1枚撮ると、みんなの昨日も見られます。")
+            case .evening: return String(localized: "21:00から、画面が夜の色に。24:00で終わりです。")
+            case .lightsOut: return String(localized: "24:00。開かなかった昨日の写真は、ここで消えます。")
             }
         }
     }

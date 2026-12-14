@@ -89,17 +89,17 @@ struct GroupLeaveOverlay: View {
 
     private var v106Texts: (title: String, bullets: [String], word: String) {
         if isEndingTrip {
-            return (String(localized: "『\(snapshot.name)』を\nおわりますか?"), [
+            return (String(localized: "『\(snapshot.name)』を\n終わりますか?"), [
                 String(localized: "みんなが入れなくなる"),
                 String(localized: "招待のリンク・QR・KEYが使えなくなる"),
                 String(localized: "このTripの写真もみんなから消える"),
-            ], String(localized: "おわる"))
+            ], String(localized: "終わる"))
         }
-        return (String(localized: "『\(snapshot.name)』を\nぬけますか?"), [
-            String(localized: "あなただけ外れる(みんなはつづける)"),
-            String(localized: "もう一度入るには招待をもらいなおす"),
-            String(localized: "あなたが撮った写真はのこる(7日で消える)"),
-        ], String(localized: "ぬける"))
+        return (String(localized: "『\(snapshot.name)』を\n抜けますか?"), [
+            String(localized: "あなただけ外れる(みんなは続ける)"),
+            String(localized: "もう一度入るには招待をもらい直す"),
+            String(localized: "あなたが撮った写真は残る(7日で消える)"),
+        ], String(localized: "抜ける"))
     }
 
     /// 段階58:パスの 小さな 見本 = 共通の TripPass small(幅 200 ・ 高さは 中身から)

@@ -148,7 +148,7 @@ struct EmptyYesterdayView: View {
                     .font(.system(size: 9.5, design: .monospaced))
                     .tracking(0.2 * 9.5)
                     .foregroundStyle(Color(hex: "8E8E93"))
-                Text("今日の1枚は、あしたの朝にひらきます")
+                Text("今日の1枚は、明日の朝に開きます")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -161,7 +161,7 @@ struct EmptyYesterdayView: View {
         .background(Capsule().fill(.white.opacity(0.055)))
         .overlay(Capsule().strokeBorder(.white.opacity(0.07), lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今日の1枚は、あしたの朝にひらきます")
+        .accessibilityLabel("今日の1枚は、明日の朝に開きます")
     }
 }
 

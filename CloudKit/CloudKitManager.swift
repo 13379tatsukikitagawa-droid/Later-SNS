@@ -1221,7 +1221,7 @@ extension CloudKitManager: CKSyncEngineDelegate {
         print("[GroupSync] サーバー側の既存レコードを使って再送を試みます: recordID=\(recordID)")
         conflictServerRecords[recordID] = serverRecord
         syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の送りなおし")
+        retrySendAfterCurrentDelegateCallback(recordID: recordID, isPhoto: isPhoto, syncEngine: syncEngine, logSuffix: "衝突解消後の送り直し")
     }
 
     /// .serverRecordChanged以外の送信失敗(ネットワーク不調・レート制限・ゾーン混雑等の

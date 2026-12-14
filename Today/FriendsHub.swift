@@ -83,7 +83,7 @@ enum FriendCloud {
     static func disconnect(from other: String) async -> Bool {
         if LattagFriends.on {
             let ok = await LattagFriends.unfriend(uid: other)
-            if ok { BumpFriendStore.cached = BumpFriendStore.cached.filter { $0.id != other }; await FriendFeedStore.shared.refresh("友だちをやめた") }
+            if ok { BumpFriendStore.cached = BumpFriendStore.cached.filter { $0.id != other }; await FriendFeedStore.shared.refresh("友達をやめた") }
             return ok
         }
         guard let database, let me = CloudKitManager.current?.currentUserRecordName else { return false }

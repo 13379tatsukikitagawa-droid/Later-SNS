@@ -189,7 +189,7 @@ enum DailyWindow {
     static func capsuleParts(now: Date, calendar: Calendar = .current) -> (label: String, time: String) {
         let c = capsule(now: now, calendar: calendar)
         let time = String(format: "%02d:%02d", c.minutes / 60, c.minutes % 60)
-        return (c.isNight ? String(localized: "ひらくまで") : String(localized: "24:00まで"), time)
+        return (c.isNight ? String(localized: "開くまで") : String(localized: "24:00まで"), time)
     }
 }
 
@@ -223,7 +223,7 @@ extension HomeState {
     func moonPlan(yesterday: YesterdayLight) -> MoonPlan {
         switch self {
         case .night, .rest:
-            return .locked(title: LTCopy.notYetDevelop, subtitle: String(localized: "いまは、おやすみの時間"))      // 段階54:9:00 に ひとりでに ひらかない(撮ると ひらく)
+            return .locked(title: LTCopy.notYetDevelop, subtitle: String(localized: "今は、おやすみの時間"))      // 段階54:9:00 に ひとりでに ひらかない(撮ると ひらく)
         case .dawn, .first, .more:
             return .shoot
         case .deciding:
@@ -368,7 +368,7 @@ enum TodayFilmRules {
         let used = min(frameCount, max(0, shots))
         let left = frameCount - used
         guard left > 0 else { return String(localized: "今日は、ここまで") }
-        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + String(localized: "  のこり\(left)枚")
+        return String(repeating: "●", count: left) + String(repeating: "○", count: used) + String(localized: "  残り\(left)枚")
     }
 
     /// 撮った時刻「23:41」

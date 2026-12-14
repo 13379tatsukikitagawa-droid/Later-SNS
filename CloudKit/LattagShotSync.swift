@@ -198,6 +198,8 @@ nonisolated struct QueuedShot: Codable, Sendable {
     var audience: String? = nil
     /// 段階98:ひとこと(1行 ・ 140字。前の 版の 列は nil = 送らない)
     var caption: String? = nil
+    /// S118L:「お題で撮る」の お題の 日(YYYY-MM-DD ・ 前の 版の 列は nil = 送らない)
+    var promptKey: String? = nil
     struct Song: Codable, Sendable { var id: String; var title: String; var artist: String }
 
     var isVideo: Bool { kind == "video" }
@@ -215,6 +217,7 @@ nonisolated struct QueuedShot: Codable, Sendable {
         }
         if let a = audience, ShotAudienceS47(rawValue: a) != nil { b["audience"] = a }     // 段階47(古い サーバーは 無視 ・ 友だちだけの まま)
         if let c = CaptionRulesS98.clean(caption) { b["caption"] = c }                        // 段階98(古い サーバーは 無視)
+        if let k = promptKey, k.count == 10 { b["promptKey"] = k }                             // S118L(古い サーバーは 無視 ・ 撮った 日と ちがえば サーバーが すてる)
         return b
     }
 
@@ -574,6 +577,7 @@ enum LattagShotSync {
         // 段階47:撮った 時の 公開範囲(鍵垢 = friends ・ 公開垢 = チップ「友だちだけ」で 決める)
         item.audience = AudienceDraftS47.audienceForQueue(visibilityRaw: MyVisibilityS47.storedRaw(), friendsOnly: AudienceDraftS47.friendsOnly(clientID: id))
         item.caption = CaptionDraftS98.caption(clientID: id)                // 段階98:撮った 瞬間の ひとこと
+        item.promptKey = PromptDraftS118.promptKey(clientID: id)            // S118L:お題で 撮った
         let dir = queueDir.appendingPathComponent(id, isDirectory: true)
         // 別の 場所で 3つ そろえてから 列に 移す(書いて いる 途中の 1枚を「こわれた」と 見て 消さない ため)
         let staging = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

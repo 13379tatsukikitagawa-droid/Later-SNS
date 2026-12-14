@@ -156,6 +156,7 @@ enum DebugRouter {
         case "invitepaste": showRaw(VStack { Spacer(); InvitePasteSheet(onLink: { _ in }, onDismiss: {}).background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet)) }
             .background(LTColor.bg).ignoresSafeArea(edges: .bottom).modelContainer(for: [UserProfile.self], inMemory: true))
         case let n where DebugRoutesS107.names.contains(n): showRaw(DebugRoutesS107.view(n))   // S107:場所の シート ・ QR を 読む ・ 案内
+        case let n where DebugRoutesS118L.names.contains(n): showRaw(DebugRoutesS118L.view(n))   // S118L:お題 ・ Sync
         case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))
         default: return false
         }
@@ -425,6 +426,7 @@ struct YesterdayV64Preview: View {
             y.teasers = [TeaserV175(id: "dbg-yoko", ownerID: "yoko", name: "ようこ", avatar: ph("a"), kind: .guess, takenAt: cal0.date(bySettingHour: 11, minute: 20, second: 0, of: y.now) ?? y.now,
                                     opensAt: opens, tags: ["カフェ"], place: "吉祥寺", plate: small)]
         } else if d.object(forKey: "debugTeaser") != nil { TeaserPostStoreV175.shared.set(nil) }
+        DebugRoutesS118L.decorate(&y)          // S118L:`-debugPromptSync YES` = Sync ・ お題 の 見本
         return y
     }
 }

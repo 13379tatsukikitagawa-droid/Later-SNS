@@ -26,7 +26,11 @@ struct YesterdayV64Input {
         /// 段階98:撮る 時の ひとこと(写真の 上に 出す ・ 1枚ごと)
         var caption: String? = nil
         /// 段階109:友だちが 貼った デコ(友だちの のせた 1枚 だけ ・ 長押しの 間は かくす)
-        var decos: [PostDecoS109] = [] }
+        var decos: [PostDecoS109] = []
+        /// S118L:「お題で撮る」の お題の 日(YYYY-MM-DD ・ 無ければ nil)
+        var promptKey: String? = nil
+        /// S118L:Sync(友だちの 1枚 だけ):組みに なった 自分の 1枚の 時刻(サーバーの syncAt)
+        var syncAt: Date? = nil }
     /// Friend 1人 = 1つの 投稿(大きな 1枚 + 小さな 2枚)。`published` が false =「まだ 公開して いません」
     struct Post: Identifiable {
         let id: String

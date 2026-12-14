@@ -138,6 +138,7 @@ struct TagScreenV134: View {
             if !musicLoaded { musicLoaded = true; music = MusicDraft.load() }
             if !captionLoaded { captionLoaded = true; caption = CaptionDraftS98.load() }
             if !lastLoaded { lastLoaded = true; last = Self.debugLast ?? LastShotCaption.load() }
+            promptOn = PromptDraftS118.isOn()                  // S118L:撮った あとは オフ(1枚ごと)
             MusicPlayback.shared.setVolume(0.9)
             placeProvider.request()
             // 段階64:キーボードは focused の 初期値(欄が 画面に 入った 時に 出る ・ ここで 待たない)
@@ -155,7 +156,7 @@ struct TagScreenV134: View {
                     .font(LTFont.ui(32, weight: .bold)).tracking(-0.4).foregroundStyle(LTColor.ink)      // S116E:Apple の 大きな 題(bold)
                     .lineLimit(plan.compactQuestion ? 1 : 2).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 22).padding(.top, 6).accessibilityAddTraits(.isHeader)
-                    .onTapGesture { LTHaptics.play(.select); questionOffset += 1 }    // タップで 次の お題
+                    .onTapGesture { LTHaptics.play(.select); questionOffset += 1; if promptOn { setPrompt(false) } }    // タップで 次の お題(S118L:みんなの お題で なく なる → お題で撮る は オフ)
                     .accessibilityHint("タップで次のお題")
                 field(compact: plan.compactQuestion)
                     .padding(.horizontal, 16).padding(.top, TagLayoutRules.fieldGap)
@@ -173,6 +174,14 @@ struct TagScreenV134: View {
     }
 
     @State private var questionOffset = 0
+    /// S118L:「お題で撮る」(今日の みんなの お題 ・ 撮った 1枚に つく)
+    @State private var promptOn = PromptDraftS118.isOn()
+
+    private func setPrompt(_ on: Bool) {
+        promptOn = on
+        PromptDraftS118.set(on)
+        if on { questionOffset = 0 }                 // みんなと 同じ お題に もどす
+    }
     /// 段階49:変換中の 字も ふくめて 欄が 空か(撮る ボタンの 字だけ に 使う)
     @State private var rawEmpty = true
 
@@ -198,6 +207,11 @@ struct TagScreenV134: View {
                     FriendsOnlyChipS47(isOn: $friendsOnly)
                     FriendsOnlyChipS47(isOn: $friendsOnly, iconOnly: true)
                 }
+            }
+            // S118L:お題で撮る(せまい 時は 絵 だけの 丸)
+            ViewThatFits(in: .horizontal) {
+                PromptChipS118(isOn: promptOn) { setPrompt(!promptOn) }
+                PromptChipS118(isOn: promptOn, iconOnly: true) { setPrompt(!promptOn) }
             }
             // 段階64:右上に ♪ 曲 ・ 📍 場所(左の × と 同じ 丸を 2つ。決まって いる 時は 白く ぬった 丸に 黒い 絵)。
             // 場所は 位置が とれない 時(許可 なし ・ 圏外)も 押せる(シートで 許可を たのむ ・ ことばで 書く ・ つけない)。シートを 出す ボタンは トンを 鳴らさない

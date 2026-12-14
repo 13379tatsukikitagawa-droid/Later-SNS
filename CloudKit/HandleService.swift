@@ -14,13 +14,13 @@ enum HandleRules {
         case tooShort, tooLong, badChar, dotEdge, doubleDot, allDigits, reserved
         var message: String {
             switch self {
-            case .tooShort: return String(localized: "\(HandleRules.minLength)文字 以上")
-            case .tooLong: return String(localized: "\(HandleRules.maxLength)文字 まで")
-            case .badChar: return String(localized: "英小文字 ・ 数字 ・ _ ・ . だけ")
-            case .dotEdge: return String(localized: ". で はじまる / おわる のは だめ")
-            case .doubleDot: return String(localized: ".. は つかえません")
-            case .allDigits: return String(localized: "数字 だけは つかえません")
-            case .reserved: return String(localized: "この ID は つかえません")
+            case .tooShort: return String(localized: "\(HandleRules.minLength)文字以上")
+            case .tooLong: return String(localized: "\(HandleRules.maxLength)文字まで")
+            case .badChar: return String(localized: "英小文字・数字・_ ・ . だけ")
+            case .dotEdge: return String(localized: ". で始まる / 終わるのはだめ")
+            case .doubleDot: return String(localized: ".. は使えません")
+            case .allDigits: return String(localized: "数字だけは使えません")
+            case .reserved: return String(localized: "このIDは使えません")
             }
         }
     }

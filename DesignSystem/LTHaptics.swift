@@ -34,6 +34,7 @@ enum LTHaptics {
         case lensPress  // v136 レンズを 押した:ふにっ(soft)
         case lensDone   // v136 レンズの 長押しが できた:パキッ(rigid)→ 0.08秒 あと success。`opened`(9:00 に ひらく)とは 別の 意味なので 別の case
         case sent       // 段階61 チャットで 送った(字 ・ ステッカー ・ 写真):ポッ。送る たびに 1回
+        case sync       // S118L Sync(友だちと 同じ ころに 撮って いた ・ 1日 1回):どくん どくん → 1つに 重なる
         case rubGrain   // S118J こすって 現像:指が 24pt 動く ごと の 粒:ザラッ(0.25 / 1.0)。下の 続く 振動は RubTexture
     }
 
@@ -73,6 +74,7 @@ enum LTHaptics {
         case .lensPress: return .lensPress
         case .lensDone: return .lensDone
         case .sent: return .pop
+        case .sync: return .sync
         case .rubGrain: return .rubGrain
         }
     }

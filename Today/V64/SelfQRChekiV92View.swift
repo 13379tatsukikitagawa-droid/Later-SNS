@@ -94,7 +94,7 @@ struct SelfQRChekiV92View: View {
     /// F-D-01:送る 文。友だちは `ShareCardRulesV164.friendText`(友だちの 文は そこ 1か所)、Trip は 今までの 文
     /// (前の shareText は 自分を 呼びつづけて、LINE・メッセージで 落ちた ので 使わない)
     static func inviteText(name: String, link: String, tripDest: String?) -> String {
-        if let tripDest { return String(localized: "「\(tripDest)」のTripに参加しよう \(link)") }
+        if let tripDest { return String(localized: "「\(tripDest)」のTripに参加しよう\(link)") }
         guard let url = URL(string: link) else { return link }      // リンクに できない 時は そのまま(文を ここで 作らない)
         return ShareCardRulesV164.friendText(name: name, link: url)
     }
@@ -133,7 +133,7 @@ struct SelfQRChekiV92View: View {
                                 .frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize).contentShape(Circle())
                         }.accessibilityLabel(trip == nil ? "リンクのメニュー" : "コードのメニュー")
                     }
-                    LTCircleButton(systemImage: "qrcode.viewfinder", label: trip == nil ? String(localized: "QRを読む") : String(localized: "QRで参加(読みとる)"), style: .glass) { onScan() }
+                    LTCircleButton(systemImage: "qrcode.viewfinder", label: trip == nil ? String(localized: "QRを読む") : String(localized: "QRで参加(読み取る)"), style: .glass) { onScan() }
                 }.padding(.horizontal, 16).padding(.top, 8)      // 段階36:上は セーフエリアの 下 8pt(前の 54 は セーフエリアに 足されて カードを 押し出して いた)
                 // 段階36:まんなかの 高さから QR の 板(正方形)を 決める。SE では 板だけ 小さく
                 GeometryReader { g in
@@ -149,11 +149,11 @@ struct SelfQRChekiV92View: View {
                                 // S108:距離 0 の ドラッグが タッチを 先に とるので、onTapGesture は 呼ばれなかった。ほぼ 動かずに 離したら タップ = うらがえす
                                 if QRChekiLayoutRules.isTap(v.translation) { toggleFlip() }
                             })
-                            .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップでうらがえす")
+                            .accessibilityAddTraits(.isButton).accessibilityLabel("チェキ。タップで裏返す")
                             .accessibilityAction { toggleFlip() }
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
                         // ヒントの 行。段階59 レビュー:トーストは ここに 出さない(2行の 知らせが 36pt の 行から はみ出して カード ・ 共有の 列に 重なった)
-                        Text(flipped ? "もう1回タップでQR" : "タップでうらがえす").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                        Text(flipped ? "もう1回タップでQR" : "タップで裏返す").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
                             .frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
                         Spacer(minLength: 0)
                     }.frame(width: g.size.width, height: g.size.height)
@@ -330,7 +330,7 @@ struct SelfQRChekiV92View: View {
                 ForEach(Array(t.days.prefix(days).enumerated()), id: \.offset) { _, d in Text(d).font(LTFont.stamp(13)).foregroundStyle(ink) }
             }
             Spacer(minLength: 0)
-            Text("読みこんだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 22)
+            Text("読み込んだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 22)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
     }
 
@@ -497,7 +497,7 @@ struct SelfQRChekiHost: View {
                         VStack(spacing: 16) {
                             if apiFailed {
                                 Text(FriendRules.linkFailedMessage).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
-                                Button("とじる") { LTPressRules.fire(haptic: .tap) { onClose() } }.font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
+                                Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
                             } else { ProgressView().tint(.white); Text("リンクを作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
                         }.padding(24)
                     }
@@ -573,7 +573,7 @@ struct TripQRChekiHostV147: View {
                                    onScan: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
                                    trip: content, codeActions: codeActions, onClose: onClose)
             } else if failed {
-                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRをつくれませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("とじる") { LTPressRules.fire(haptic: .tap) { onClose() } }.foregroundStyle(LTColor.lime) } }
+                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRを作れませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.foregroundStyle(LTColor.lime) } }
             } else { ZStack { Color.black.ignoresSafeArea(); ProgressView().tint(.white) } }
         }
         .task {

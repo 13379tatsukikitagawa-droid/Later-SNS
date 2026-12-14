@@ -91,6 +91,9 @@ enum LastShotCaption {
         // 段階98:ひとことを その 1枚に 結びつけてから 空に する(「さっきと 同じ」には 入れない ・ 1枚ごとの ことば)
         if let captureDate { CaptionDraftS98.stamp(clientID: QueuedShot.clientID(for: captureDate), caption: CaptionDraftS98.load()) }
         CaptionDraftS98.clear()
+        // S118L:「お題で撮る」も その 1枚に 結びつけてから 空に する(次の 1枚は オフから)
+        if let captureDate { PromptDraftS118.stamp(clientID: QueuedShot.clientID(for: captureDate), captureDate: captureDate) }
+        PromptDraftS118.clear()
         TagDraft.clear()
         MusicDraft.save(nil)
         AudienceDraftS47.clear()                // 段階47:次の 1枚は 公開から(さっきと 同じ で もどせる)

@@ -157,7 +157,7 @@ struct GroupSheet: View {
                     .frame(width: 44, height: 44).background(Circle().fill(Color(hex: "1C1C1F")))
             }
             .buttonStyle(PressScaleStyle(scale: 0.94))
-            .accessibilityLabel("Tripをかえる")
+            .accessibilityLabel("Tripを変える")
         }
         .accessibilityElement(children: .combine)
     }
@@ -188,10 +188,10 @@ struct GroupSheet: View {
 
     private var note: String {
         switch state {
-        case .opened: return String(localized: "きのうのTripの写真はひらいています")
-        case .ready: return String(localized: "長押しで、きのうのTripをひらけます")
-        case .deciding: return String(localized: "昨日の1枚を選ぶと、きのうのTripがひらく")
-        default: return String(localized: "今日1枚撮ると、きのうのTripがひらく")
+        case .opened: return String(localized: "昨日のTripの写真は開いています")
+        case .ready: return String(localized: "長押しで、昨日のTripを開けます")
+        case .deciding: return String(localized: "昨日の1枚を選ぶと、昨日のTripが開く")
+        default: return String(localized: "今日1枚撮ると、昨日のTripが開く")
         }
     }
 
@@ -211,7 +211,7 @@ struct GroupSheet: View {
                             .frame(width: proxy.size.width * p)
                             .clipShape(shape)
                         shape.strokeBorder(LattagPalette.lime.opacity(0.6), lineWidth: 1)
-                        Text(holdModel.isPressing ? "そのまま、持っていて…" : "長押しで、グループの昨日をひらく")
+                        Text(holdModel.isPressing ? "そのまま、持っていて…" : "長押しで、グループの昨日を開く")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
@@ -222,7 +222,7 @@ struct GroupSheet: View {
             .contentShape(shape)
             .gesture(holdGesture)
             .accessibilityElement()
-            .accessibilityLabel("グループの昨日をひらく")
+            .accessibilityLabel("グループの昨日を開く")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { holdModel.finish(haptics: haptics, onComplete: onOpen) }
         case .opened:
@@ -252,7 +252,7 @@ struct GroupSheet: View {
 
     private var lockedTitle: String {
         if case .deciding = state { return String(localized: "先に、昨日の1枚を選ぼう") }
-        return String(localized: "今日を撮ると、ひらけます")
+        return String(localized: "今日を撮ると、開けます")
     }
 
     private var holdGesture: some Gesture {

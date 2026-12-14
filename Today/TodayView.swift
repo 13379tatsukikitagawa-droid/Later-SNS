@@ -415,7 +415,7 @@ struct TodayView: View {
             .environment(\.shotVideoCovered, revealCover || revealRequest != nil)      // 段階40:ひらく 画面の 下の Home の 動画は 止める
             .allowsHitTesting(screen == .home && !isMoonAnimating && launchClock == nil)
             .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "撮影画面をひらく") { openCameraFromAccessibility() }
+            .accessibilityAction(named: "撮影画面を開く") { openCameraFromAccessibility() }
 
             switch screen {
             case .home:
@@ -500,7 +500,7 @@ struct TodayView: View {
                         }.buttonStyle(.ltPlain)
                         Button { LTHaptics.play(.tap); withAnimation(.easeIn(duration: 0.2)) { postedBand = nil } } label: {
                             Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 44, height: 44)
-                        }.accessibilityLabel("とじる")
+                        }.accessibilityLabel("閉じる")
                     }
                     .padding(.leading, 18).padding(.trailing, 2).frame(height: 48).ltGlass(in: Capsule(), interactive: true)
                     .padding(.bottom, 168)
@@ -950,7 +950,7 @@ struct TodayView: View {
                 },
                 myAvatar: currentUser?.profileImageData.flatMap { UIImage(data: $0) },
                 onCreated: { name in
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast(String(localized: "「\(name)」をつくりました"), kind: .success) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { presentToast(String(localized: "「\(name)」を作りました"), kind: .success) }
                 },
                 onOpenTrip: { id in openChat(id) },
                 onClose: { showingNewGroup = false }
@@ -1520,7 +1520,7 @@ struct TodayView: View {
         withAnimation(.easeOut(duration: 0.2)) { serverRevealWaiting = false }
         withAnimation(.easeOut(duration: 0.25)) { revealCover = false }
         revealWaitThumb = nil
-        AccessibilityNotification.Announcement(announce ?? String(localized: "ホームにもどりました")).post()
+        AccessibilityNotification.Announcement(announce ?? String(localized: "ホームに戻りました")).post()
         if let handOff = pendingHandOff { pendingHandOff = nil; startLanding(handOff) }
     }
 
@@ -2205,7 +2205,7 @@ struct TodayView: View {
         let store = GroupChatStore.shared
         var last: TripRoomV143Data.LastChat?
         if let m = store.last(group.id, blocked: blocked), m.kind != .system {
-            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == m.senderId }?.name ?? String(localized: "だれか")
+            let who = group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == m.senderId }?.name ?? String(localized: "誰か")
             last = .init(name: m.senderId == me ? String(localized: "あなた") : who, text: m.kind == .sticker ? String(localized: "ステッカー") : (m.kind == .photoReply ? String(localized: "写真") : m.text))
         }
         // v129:Trip の 未読 = 自分の lastReadAt より 後の 相手の メッセージ(TripReadStore)
@@ -2254,7 +2254,7 @@ struct TodayView: View {
         // とじた あと:ページの ? が 2回 ぷくっ + 1回目 だけ トースト
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             NotificationCenter.default.post(name: Notification.Name("introClosedPulse"), object: nil)
-            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast(String(localized: "?をおすと、もう一度見られます")) }
+            if !d.bool(forKey: IntroStore.dismissedOnce) { d.set(true, forKey: IntroStore.dismissedOnce); presentToast(String(localized: "?を押すと、もう一度見られます")) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             if let then = req.then { then(); return }
@@ -2275,7 +2275,7 @@ struct TodayView: View {
         try? await Task.sleep(for: .seconds(1.5))
         switch k {
         case "error": presentToast(LTCopy.toastSendFailed, kind: .error)
-        case "button": presentToast("?をおすと、もう一度見られます", actionLabel: "撮る") {}
+        case "button": presentToast("?を押すと、もう一度見られます", actionLabel: "撮る") {}
         default: presentToast(LTCopy.friendBecame(name: "ようこ"))
         }
     }
@@ -2351,9 +2351,9 @@ enum HomeReturnMotion {
 
     @MainActor
     static func markStarted() {
-        BackTiming.mark("③ホームへの切りかえの開始", on: .backToHome)
+        BackTiming.mark("③ホームへの切り替えの開始", on: .backToHome)
         NextFrame.after { BackTiming.mark("⑤ホームの最初のコマ", on: .backToHome) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きがおわる", on: .backToHome) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime) { BackTiming.mark("⑦動きが終わる", on: .backToHome) }
     }
 }
 

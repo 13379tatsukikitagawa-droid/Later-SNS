@@ -70,7 +70,7 @@ struct TripSeatMap: View {
         .opacity(shown || reduceMotion ? 1 : 0).offset(y: shown || reduceMotion ? 0 : 10)
         .animation(reduceMotion ? nil : .timingCurve(0.2, 0.9, 0.25, 1, duration: 0.4).delay(Double(i / 4) * 0.045 + Double(i % 4) * 0.045), value: shown)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(p.map { "\($0.name)がのっています" } ?? "あいている席\(code(i))")
+        .accessibilityLabel(p.map { "\($0.name)が載っています" } ?? "空いている席\(code(i))")
     }
 }
 

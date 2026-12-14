@@ -335,7 +335,9 @@ nonisolated struct FeedDTO: Codable, Sendable {
         /// 段階98:撮る 時の ひとこと(無い 時 ・ 古い サーバーは キーごと 来ない)
         var caption: String? = nil
         /// 段階109:デコ(ある 時 だけ 来る ・ 古い サーバーは 送らない)
-        var decos: [PostDecoWireS109]? = nil }
+        var decos: [PostDecoWireS109]? = nil
+        /// S118L:お題の 日 ・ Sync(自分の 1枚の id と 時刻)。無い 時 ・ 古い サーバーは キーごと 来ない
+        var promptKey: String? = nil; var syncWith: String? = nil; var syncAt: String? = nil }
     struct Song: Codable, Sendable { let id: String?; let title: String?; let artist: String? }
     /// まだ のせて いない 友だち:写真は ぼかし(32px 以下)だけ。段階86:撮った 時刻 ・ タグ ・ 場所 ・ 曲は 見せる(古い サーバーは 送らない → nil)
     struct Pending: Codable, Sendable { let id: String; let owner: Owner?; let blurUrl: String?; let place: String?
@@ -397,7 +399,8 @@ nonisolated enum FeedBuilder {
                              tags: (s.tags ?? []).filter { !$0.isEmpty },     // 段階109:長押しの のぞき見に タグを ぜんぶ
                              commentCount: s.comments ?? 0,   // 段階91
                              caption: FeedCaptionV97.clean(s.caption),     // 段階98
-                             decos: (s.decos ?? []).compactMap(DecoRulesS109.deco))     // 段階109
+                             decos: (s.decos ?? []).compactMap(DecoRulesS109.deco),     // 段階109
+                             promptKey: s.promptKey, syncAt: jst(s.syncAt).0)      // S118L
             }
             out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }

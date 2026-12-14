@@ -88,9 +88,9 @@ enum APNsLog {
         UNUserNotificationCenter.current().getNotificationSettings { st in
             let why: String
             switch st.authorizationStatus {
-            case .notDetermined: why = "まだ聞いていない(起動時には聞かない。友だち申請をはじめて送る / 受ける、Tripをはじめて作る / 入る時にシートを出してから聞く)"
+            case .notDetermined: why = "まだ聞いていない(起動時には聞かない。友達申請を初めて送る / 受ける、Tripを初めて作る / 入る時にシートを出してから聞く)"
             case .denied: why = "拒否されている(設定 → Lattag → 通知でオンにできる)"
-            case .authorized: why = "許可ずみ"
+            case .authorized: why = "許可済み"
             case .provisional: why = "仮の許可"
             case .ephemeral: why = "一時的な許可"
             @unknown default: why = "不明"

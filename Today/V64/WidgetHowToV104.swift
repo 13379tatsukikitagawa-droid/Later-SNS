@@ -6,10 +6,10 @@ import SwiftUI
 enum WidgetHowTo {
     static let sceneLen = 2.2
     static let scenes: [(String, String)] = [
-        (String(localized: "下から上へスワイプ"), String(localized: "ホーム画面にもどります")),
-        (String(localized: "空いている所を長押し"), String(localized: "アイコンがゆれたらできている")),
-        (String(localized: "左上の「編集」を押す"), String(localized: "つぎに「ウィジェットを追加」")),          // S116D:iOS 18 から「+」は「編集」に なった
-        (String(localized: "「Lattag」をさがす"), String(localized: "検索欄にLattag。えらんだウィジェットが出ます")),
+        (String(localized: "下から上へスワイプ"), String(localized: "ホーム画面に戻ります")),
+        (String(localized: "空いている所を長押し"), String(localized: "アイコンが揺れたらできている")),
+        (String(localized: "左上の「編集」を押す"), String(localized: "次に「ウィジェットを追加」")),          // S116D:iOS 18 から「+」は「編集」に なった
+        (String(localized: "「Lattag」を探す"), String(localized: "検索欄にLattag。選んだウィジェットが出ます")),
         (String(localized: "「ウィジェットを追加」"), String(localized: "ホームの左上にのります")),
     ]
     static func scene(at t: Double) -> Int { min(scenes.count - 1, max(0, Int(t / sceneLen))) }
@@ -74,11 +74,11 @@ struct WidgetHowToV104: View {
     private func footer(_ sc: Int) -> some View {
         VStack(spacing: 4) {
             if reduce && sc < WidgetHowTo.scenes.count - 1 {
-                Button { Haptics.play(.tick); manual += 1 } label: { Text("つぎへ").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
+                Button { Haptics.play(.tick); manual += 1 } label: { Text("次へ").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             } else {
-                Button { Haptics.play(.click); onBack() } label: { Text("Lattagにもどる").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
+                Button { Haptics.play(.click); onBack() } label: { Text("Lattagに戻る").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             }
-            Button { Haptics.play(.tick); restart() } label: { Text("もういちど").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.ltPlain)
+            Button { Haptics.play(.tick); restart() } label: { Text("もう一度").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.ltPlain)
         }
         .padding(.horizontal, 24).padding(.bottom, 10)
     }

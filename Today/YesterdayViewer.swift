@@ -58,7 +58,7 @@ extension YesterdayItem {
             id: key,
             imageData: photo.imageData.isEmpty ? nil : photo.imageData,
             cacheKey: photo.imageCacheKey,
-            authorName: isMine ? String(localized: "あなた") : (photo.authorNameCache ?? photo.owner?.name ?? String(localized: "だれか")),
+            authorName: isMine ? String(localized: "あなた") : (photo.authorNameCache ?? photo.owner?.name ?? String(localized: "誰か")),
             authorSeed: photo.owner?.id ?? photo.id,
             locationName: photo.locationName,
             tags: photo.tags,
@@ -313,7 +313,7 @@ struct YesterdayViewer: View {
                 .font(.system(size: 10.5, design: .monospaced))
                 .tracking(0.2 * 10.5)
                 .foregroundStyle(HomePalette.orange)
-            Text(items?.isEmpty == true ? "昨日は、まだ誰も撮っていませんでした" : (items?.allSatisfy(\.isMine) == true ? "昨日は、あなたの1枚だけでした" : "今日の1枚は、あしたの朝にひらきます"))
+            Text(items?.isEmpty == true ? "昨日は、まだ誰も撮っていませんでした" : (items?.allSatisfy(\.isMine) == true ? "昨日は、あなたの1枚だけでした" : "今日の1枚は、明日の朝に開きます"))
                 .font(.system(size: 13))
                 .foregroundStyle(HomePalette.subText)
         }
@@ -323,7 +323,7 @@ struct YesterdayViewer: View {
 
     private var errorCard: some View {
         VStack(spacing: 16) {
-            Text("いま、ひらけませんでした。")
+            Text("今、開けませんでした。")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(.white)
             Button(action: onRetry) {
@@ -441,7 +441,7 @@ struct YesterdayViewer: View {
         }
         .buttonStyle(.ltPlain)
         .accessibilityLabel("範囲、\(scopeTitle)")
-        .accessibilityHint("範囲を切りかえます")
+        .accessibilityHint("範囲を切り替えます")
     }
 
     private var scopeOptions: [(YesterdayScope, String)] {

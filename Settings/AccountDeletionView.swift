@@ -42,13 +42,13 @@ struct AccountDeletionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // 段階66:頭は ほかの シートと 同じ 部品(題 20 heavy + 1行 ink2)。とじるは 下の［やめる］1つ
-            LTSheetHeader(title: String(localized: "アカウントを、削除します"), subtitle: String(localized: "削除すると、もとにもどせません。"))
+            LTSheetHeader(title: String(localized: "アカウントを、削除します"), subtitle: String(localized: "削除すると、元に戻せません。"))
 
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     bullet(String(localized: "あなたの写真・名前・タグが、すべて消えます。公開していた写真も消えます"))
                     bullet(String(localized: "入っているグループ(\(groupCount)つ)から、抜けます"))
-                    bullet(String(localized: "同じApple IDでも、引きつげません"))
+                    bullet(String(localized: "同じApple IDでも、引き継げません"))
                     bullet(LTCopy.s50DeleteAppleNote)          // 段階50:Apple の トークンを 失効する ため もう一度 たしかめる
                 }
                 .padding(.top, 18)
@@ -77,10 +77,10 @@ struct AccountDeletionView: View {
         .onAppear { haptics.prepare() }
         .onDisappear { haptics.cancelHold() }
         .alert("アカウントを削除しますか?", isPresented: Binding(get: { confirmStep == 1 }, set: { if !$0 && confirmStep == 1 { confirmStep = 0 } })) {
-            Button("つぎへ", role: .destructive) { DispatchQueue.main.async { confirmStep = 2 } }
+            Button("次へ", role: .destructive) { DispatchQueue.main.async { confirmStep = 2 } }
             Button("やめる", role: .cancel) { confirmStep = 0 }
         } message: {
-            Text("削除すると、もとにもどせません。")
+            Text("削除すると、元に戻せません。")
         }
         .alert("本当に、削除しますか?", isPresented: Binding(get: { confirmStep == 2 }, set: { if !$0 && confirmStep == 2 { confirmStep = 0 } })) {
             Button("削除する", role: .destructive) {
@@ -146,7 +146,7 @@ struct AccountDeletionView: View {
         )
         .accessibilityElement()
         .accessibilityLabel("アカウントを削除する")
-        .accessibilityHint("確認のあとで削除します")
+        .accessibilityHint("確認の後で削除します")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { confirmStep = 1 }
     }

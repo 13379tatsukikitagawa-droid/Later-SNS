@@ -233,9 +233,9 @@ enum FlashbackRulesS118 {
         case year, month, week
         var label: String {
             switch self {
-            case .year: return String(localized: "1年前のきょう")
-            case .month: return String(localized: "1か月前のきょう")
-            case .week: return String(localized: "1週間前のきょう")
+            case .year: return String(localized: "1年前の今日")
+            case .month: return String(localized: "1か月前の今日")
+            case .week: return String(localized: "1週間前の今日")
             }
         }
         var component: (Calendar.Component, Int) {

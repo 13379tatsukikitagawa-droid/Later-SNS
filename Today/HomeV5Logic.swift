@@ -85,7 +85,7 @@ enum GroupLocationMode: String, CaseIterable, Codable {
         switch self {
         case .off: return String(localized: "オフ")
         case .shotPlace: return String(localized: "撮った場所")
-        case .now: return String(localized: "いま")
+        case .now: return String(localized: "今")
         }
     }
 

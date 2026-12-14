@@ -87,7 +87,7 @@ struct FriendQRScanView: View {
     // MARK: わく の 下
 
     private var status: some View {
-        QRScanStatusS107(text: notLattag ? String(localized: "LattagのQRではありません") : (locked ? String(localized: "見つけた") : String(localized: "友だちのQRをわくに")), isError: notLattag)
+        QRScanStatusS107(text: notLattag ? String(localized: "LattagのQRではありません") : (locked ? String(localized: "見つけた") : String(localized: "友達のQRを枠に")), isError: notLattag)
     }
 
     private var bottomButtons: some View {
@@ -98,7 +98,7 @@ struct FriendQRScanView: View {
                 Spacer()
                 Button { Haptics.play(.click); showsMine = true } label: { miniCheki }.buttonStyle(HVPress(scale: 0.95)).accessibilityLabel("自分のQR")
                 Spacer()
-                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show(String(localized: "Friendsのさがすで@IDを入れてください")) } } label: { QRScanRoundLabelS107(icon: "at", title: "@ID") }.buttonStyle(HVPress(scale: 0.92))
+                Button { Haptics.play(.click); if let onSearchID { dismiss(); onSearchID() } else { toastCenter.show(String(localized: "Friendsの探すで@IDを入れてください")) } } label: { QRScanRoundLabelS107(icon: "at", title: "@ID") }.buttonStyle(HVPress(scale: 0.92))
             }
             .padding(.horizontal, 24)
         }
@@ -116,7 +116,7 @@ struct FriendQRScanView: View {
 
     /// S107:案内の かたまり(HintStateS107)+ 設定を ひらく。とじるは 部品(読み上げの 名前つき)
     private var deniedView: some View {
-        QRScanDeniedS107(message: String(localized: "友だちのQRを読むには、カメラの許可がいります"), onClose: { dismiss() }) { EmptyView() }
+        QRScanDeniedS107(message: String(localized: "友達のQRを読むには、カメラの許可がいります"), onClose: { dismiss() }) { EmptyView() }
     }
 
     // MARK: 見つけた → 人の ページ(S118I)

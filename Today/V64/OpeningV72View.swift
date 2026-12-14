@@ -195,7 +195,7 @@ struct OpeningV72View: View {
         .onReceive(NotificationCenter.default.publisher(for: .openGroupRequested)) { _ in shortNow() }
         .onDisappear { hapticTask?.cancel() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lattag。タップでとばす").accessibilityIdentifier("opening")
+        .accessibilityLabel("Lattag。タップで飛ばす").accessibilityIdentifier("opening")
         .accessibilityAddTraits(.isButton)
         .background(measure)
     }

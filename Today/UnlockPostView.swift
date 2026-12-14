@@ -446,7 +446,7 @@ struct UnlockPostView: View {
         switch phase {
         case .intro:
             Haptics.play(.soft)
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "きのうの1枚を、ひらいています"))
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "昨日の1枚を、開いています"))
             if reduceMotion {
                 phase = .developing
                 developTask = Task { await runDevelopLoop() }
@@ -499,7 +499,7 @@ struct UnlockPostView: View {
         }
         Haptics.play(.heart)
         after(0.14) { Haptics.play(.success) }
-        UIAccessibility.post(notification: .announcement, argument: isRareFilm ? String(localized: "レアフィルムです。ひらきました") : String(localized: "昨日の1枚が、ひらきました"))
+        UIAccessibility.post(notification: .announcement, argument: isRareFilm ? String(localized: "レアフィルムです。開きました") : String(localized: "昨日の1枚が、開きました"))
         after(0.35) {
             withAnimation(LTMotion.motion(LTMotion.tap, reduceMotion: reduceMotion)) { clockLit = true }
             Haptics.play(.click)
@@ -562,8 +562,8 @@ struct UnlockPostView: View {
     // MARK: - 表記・読み上げ
 
     private var accessibilityText: String {
-        if isOpen { return isRareFilm ? String(localized: "レアフィルム。ひらきました") : String(localized: "昨日の1枚、ひらきました") }
-        return String(localized: "ひらいています、\(Int((developProgress * 100).rounded()))パーセント。指でふると早まります")
+        if isOpen { return isRareFilm ? String(localized: "レアフィルム。開きました") : String(localized: "昨日の1枚、開きました") }
+        return String(localized: "開いています、\(Int((developProgress * 100).rounded()))パーセント。指で振ると早まります")
     }
 
     private static func filmDate(_ date: Date) -> String {

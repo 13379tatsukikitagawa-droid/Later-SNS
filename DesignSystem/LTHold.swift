@@ -133,6 +133,6 @@ struct NotPostedYetPhoto: View {
             )
             .clipped()
             .loopWhileVisible(.easeInOut(duration: 1.8), value: $breathe)
-            .accessibilityLabel("まだひらいていない写真")
+            .accessibilityLabel("まだ開いていない写真")
     }
 }

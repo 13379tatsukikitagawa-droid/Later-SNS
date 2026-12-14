@@ -242,9 +242,9 @@ struct GroupChatRoomView: View {
                     store.setMuted(group.id, !store.isMuted(group.id))
                     show(store.isMuted(group.id) ? String(localized: "この部屋の通知をオフにしました") : String(localized: "この部屋の通知をオンにしました"))
                 }
-                Button("リンクでよぶ", systemImage: "link") { shareLink() }
-                Button("友だちから招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
-                Button("ぬける", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onOpenGroupSheet() }
+                Button("リンクで招待", systemImage: "link") { shareLink() }
+                Button("友達から招待", systemImage: "person.badge.plus") { showsInviteFriends = true }
+                Button("抜ける", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { onOpenGroupSheet() }
             } label: {
                 Image(systemName: "ellipsis").font(LTFont.fixed(LTCircleButton.iconSize(LTCircleButton.defaultSize), weight: .bold)).foregroundStyle(LTColor.ink)
                     .frame(width: LTCircleButton.defaultSize, height: LTCircleButton.defaultSize)
@@ -297,7 +297,7 @@ struct GroupChatRoomView: View {
         }
         if member.shotToday {
             LTHaptics.play(.tap)
-            show(String(localized: "\(member.name)・今日撮った・9:00にひらく"))
+            show(String(localized: "\(member.name)・今日撮った・9:00に開く"))
             return
         }
     }
@@ -334,9 +334,9 @@ struct GroupChatRoomView: View {
         let photos = yesterdayPhotos
         let locked = FilmCounter.shared.used == 0
         return VStack(alignment: .leading, spacing: 10) {
-            Text("きのうのみんな").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text("昨日のみんな").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
             if photos.isEmpty {
-                LTEmptyLine(text: String(localized: "きのうの写真はありません")).frame(maxWidth: .infinity, minHeight: 60)
+                LTEmptyLine(text: String(localized: "昨日の写真はありません")).frame(maxWidth: .infinity, minHeight: 60)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -623,7 +623,7 @@ struct GroupChatRoomView: View {
             do {
                 try await ChatReport.submit(messageID: message.id, senderId: message.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
                 show(String(localized: "通報しました。24時間以内に確認します"), kind: .success)
-            } catch { show(String(localized: "通報を送れませんでした。電波のよい所でもう一度"), kind: .error) }
+            } catch { show(String(localized: "通報を送れませんでした。電波の良い所でもう一度"), kind: .error) }
         }
     }
 
@@ -674,7 +674,7 @@ struct GroupChatRoomView: View {
         Haptics.play(.click)
         Task {
             guard let link = await TripCreator.makeLink(for: group, context: modelContext) else {
-                show(String(localized: "リンクをつくれませんでした"))
+                show(String(localized: "リンクを作れませんでした"))
                 return
             }
             let shareURL = InviteConfig.shareURL(from: link) ?? link
@@ -701,7 +701,7 @@ struct GroupChatRoomView: View {
 
     private func name(of id: String) -> String {
         if id == me { return String(localized: "あなた") }
-        return profile(id)?.name ?? String(localized: "だれか")
+        return profile(id)?.name ?? String(localized: "誰か")
     }
 
     private func avatar(for id: String) -> LTAvatar {
@@ -751,7 +751,7 @@ struct ChatPhotoThumb: View {
 
 enum ChatReport {
     enum Reason: String, CaseIterable, Identifiable {
-        case harassment = "いやがらせ"
+        case harassment = "嫌がらせ"
         case sexual = "性的な内容"
         case personal = "個人情報"
         case other = "そのほか"
@@ -759,7 +759,7 @@ enum ChatReport {
         /// 画面の 字(rawValue は 運営へ 送る 値なので 日本語の まま)
         var title: String {
             switch self {
-            case .harassment: String(localized: "いやがらせ")
+            case .harassment: String(localized: "嫌がらせ")
             case .sexual: String(localized: "性的な内容")
             case .personal: String(localized: "個人情報")
             case .other: String(localized: "そのほか")

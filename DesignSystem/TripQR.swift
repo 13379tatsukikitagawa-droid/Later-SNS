@@ -33,7 +33,7 @@ struct TripQRView: View {
     var correction: LattagQR.Correction = .h
     var size: CGFloat = 196
     /// 自分の QR(Friend申請)の 時は 一言を 変える
-    var spokenValue = "読みこむと、このTripに参加できる"
+    var spokenValue = "読み込むと、このTripに参加できる"
 
     var body: some View {
         ZStack {

@@ -52,7 +52,7 @@ enum ChatRules {
             return String(localized: "メールアドレスは、ここでは送れません")
         }
         for word in banned where t.contains(word) {
-            return String(localized: "そのことばは、ここでは送れません")
+            return String(localized: "その言葉は、ここでは送れません")
         }
         return nil
     }

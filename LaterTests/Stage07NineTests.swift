@@ -117,7 +117,8 @@ struct Stage07NineTests {
         #expect(plan(date(13, 0), today: 0, yesterday: 2).filter { $0.kind == .morning }.isEmpty)
         let after = plan(date(13, 0), today: 1, yesterday: 0).filter { $0.kind == .morning }
         #expect(after.count == 1 && after.first?.fire == date(9, 0, day: 27))
-        #expect(after.first?.bodyKey == "notification.daily.body")
+        #expect(after.first?.bodyKey == nil)                                                        // S118L:その 日の お題を 入れた 文(予約の 時に 決める)
+        #expect(after.first?.body == NotifScheduleV170.morningBody(prompt: DailyQuestion.text(for: date(9, 0, day: 27), english: LTLang.isEnglish)))
         // 夜 2:00(まだ きのうの 日):前の 夕方に 撮って いれば けさ 9:00
         let night = plan(date(2, 0, day: 27), today: 1, yesterday: 0).filter { $0.kind == .morning }
         #expect(night.map(\.fire) == [date(9, 0, day: 27)])

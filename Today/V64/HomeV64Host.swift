@@ -387,6 +387,7 @@ struct HomeV64Host: View {
             var photo = YesterdayV64Input.Photo(id: s.key, image: img, time: s.opened ? df.string(from: s.captured) : "", tag: p?.tags.first, music: nil, captured: s.captured, opened: s.opened,
                                                 video: s.opened ? p.flatMap { ShotVideoSource.laterPhoto($0) } : nil)      // 段階40
             if !s.opened, let img { photo.lockedPlate = LockedVeilV97.plate(key: "mine-\(s.key)", img) }
+            photo.promptKey = PromptDraftS118.promptKey(captured: s.captured)       // S118L:お題で 撮った
             return photo
         }
         // 投稿は 作者の ID で まとめる(同じ 名前の 友だち 2人を 1つに しない)。L.yesterday は 自分の 写真を ふくまない

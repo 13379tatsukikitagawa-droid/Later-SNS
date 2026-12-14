@@ -16,10 +16,10 @@ enum FirstHintKey: String, CaseIterable, Sendable {
     var text: String {
         switch self {
         case .first: String(localized: "ここから、1枚目")
-        case .unlock: String(localized: "撮ると、きのうが1枚ひらく")
-        case .tag: String(localized: "ひとことタグ。なくてもOK")
-        case .orb: String(localized: "まんなかは、いまいちばんのこと")
-        case .grp: String(localized: "友だちと、見せあう")
+        case .unlock: String(localized: "撮ると、昨日が1枚開く")
+        case .tag: String(localized: "一言タグ。なくてもOK")
+        case .orb: String(localized: "真ん中は、今一番のこと")
+        case .grp: String(localized: "友達と、見せ合う")
         }
     }
 

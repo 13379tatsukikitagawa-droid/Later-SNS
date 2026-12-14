@@ -36,7 +36,8 @@ enum NotifScheduleV170 {
             let shotsBefore = i == 0 ? shotsYesterday : (i == 1 ? shotsToday : 0)
             let shotsThatDay = i == 0 ? shotsToday : 0
             if morningOn, i >= 1, shotsBefore > 0, start > now {
-                out.append(.init(kind: .morning, id: morningPrefix + key, fire: start, title: nil, bodyKey: morningBodyKey, body: morningBody))
+                // S118L:その 日の みんなの お題を 入れる(撮る 時の「お題で撮る」と 同じ 文 ・ 予約した 時の 言語)
+                out.append(.init(kind: .morning, id: morningPrefix + key, fire: start, title: nil, bodyKey: nil, body: morningBody(prompt: DailyQuestion.text(for: start, english: LTLang.isEnglish))))
             }
             if lastCallOn, shotsThatDay == 0,
                let fire = calendar.date(bySettingHour: 23, minute: 50, second: 0, of: start), fire > now {
@@ -50,6 +51,8 @@ enum NotifScheduleV170 {
     /// 朝の 文(Localizable の キー。見本(初回設定の 通知の 段)も 同じ キーから 出す。F-A-06)
     static let morningBodyKey = "notification.daily.body"
     static var morningBody: String { NSLocalizedString(morningBodyKey, comment: "") }
+    /// S118L:朝の 文に その 日の お題(「9:00になりました。きょうのお題は「…」。今日の1枚を撮ると、きのうの写真がひらきます。」)
+    static func morningBody(prompt: String) -> String { LTCopy.s118MorningWithPrompt(prompt: prompt) }
 
     // MARK: 日ごとの 枚数(朝と ラストコールの ために、前の 日の 枚数を 1つ 覚える)
 
