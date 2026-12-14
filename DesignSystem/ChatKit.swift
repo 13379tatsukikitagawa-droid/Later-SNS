@@ -167,7 +167,7 @@ struct ChatBubble<Content: View>: View {
 
     var body: some View {
         content()
-            .font(LTFont.ui(ChatKit.bodySize, weight: .bold))
+            .ltText(.body)                                  // S118T3:吹き出しの 字は BeReal の 本文(15 ふつう)
             .foregroundStyle(ChatKit.ink(mine: mine))
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(ChatKit.face(mine: mine), in: ChatKit.shape(mine: mine, first: first, last: last))
@@ -229,7 +229,7 @@ struct ChatMessageRow<Bubble: View>: View {
             }
             VStack(alignment: mine ? .trailing : .leading, spacing: 4) {
                 if first, !mine, showsFace, let name, !name.isEmpty {
-                    Text(name).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(name).ltText(.caption).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).padding(.horizontal, 6)
                 }
                 // リアクションは 吹き出しの 上の 角に(上に 場所を とって 置く ・ 角の 丸い 所に 少し かかる だけで 字に かからない)
@@ -259,9 +259,9 @@ struct ChatDayDivider: View {
         HStack(spacing: 10) {
             line
             if let day {
-                Text("Day \(day)").font(LTFont.serif(19)).foregroundStyle(LTColor.ink).fixedSize()
+                Text("Day \(day)").ltText(.heading(19), monospacedDigit: true).foregroundStyle(LTColor.ink).fixedSize()      // S118T3:セリフを やめ SF の 太字
             }
-            Text(date).font(LTFont.label(12)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+            Text(date).ltText(.caption, monospacedDigit: true).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
             line
         }
         .padding(.top, 22).padding(.bottom, 6)
@@ -277,7 +277,7 @@ struct ChatDayDivider: View {
 struct ChatTimeLine: View {
     let text: String
     var body: some View {
-        Text(text).font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
+        Text(text).ltText(.caption, monospacedDigit: true).foregroundStyle(LTColor.ink2)
             .frame(maxWidth: .infinity).padding(.top, 16).padding(.bottom, 2)
     }
 }
@@ -289,7 +289,7 @@ struct ChatSystemLine: View {
     var body: some View {
         HStack(spacing: 6) {
             if let systemImage { Image(systemName: systemImage).font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true) }
-            Text(text).font(LTFont.ui(12, weight: .bold)).multilineTextAlignment(.center)
+            Text(text).ltText(.caption).multilineTextAlignment(.center)
         }
         .foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity).padding(.vertical, 10)
@@ -303,7 +303,7 @@ struct ChatReadLine: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Text(LTCopy.s61ChatRead).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s61ChatRead).ltText(.caption).foregroundStyle(LTColor.ink2)
             HStack(spacing: -4) {
                 ForEach(readers.prefix(3)) { r in
                     LTAvatar(name: r.name, id: r.id, image: r.image, size: 16)
@@ -329,14 +329,14 @@ struct ChatStatusLine: View {
                 Button(action: onRetry) {
                     HStack(spacing: 5) {
                         Image(systemName: "exclamationmark.circle.fill").font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true)
-                        Text(LTCopy.s61ChatFailed).font(LTFont.ui(12, weight: .heavy))
+                        Text(LTCopy.s61ChatFailed).ltText(.caption)
                     }
                     .foregroundStyle(LTColor.danger)
                     .frame(minHeight: LTSpacing.minTap).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button))
             } else {
-                Text(LTCopy.s61ChatSending).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 4)
+                Text(LTCopy.s61ChatSending).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -520,7 +520,7 @@ struct ChatFocusOverlay<Bubble: View>: View {
                         if i > 0 { Rectangle().fill(LTColor.hairline).frame(height: 1) }
                         Button { a.run() } label: {
                             HStack {
-                                Text(a.title).font(LTFont.ui(15, weight: .bold))
+                                Text(a.title).ltText(.body)
                                 Spacer(minLength: 12)
                                 Image(systemName: a.systemImage).font(LTFont.fixed(15, weight: .bold)).accessibilityHidden(true)
                             }
@@ -801,7 +801,7 @@ struct ChatInputBar: View {
     private var capsule: some View {
             HStack(spacing: 2) {
                 TextField("", text: $text, prompt: Text(placeholder ?? LTCopy.s61ChatPlaceholder).foregroundColor(LTColor.ink2))
-                    .font(LTFont.ui(ChatKit.bodySize, weight: .bold)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                    .ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                     .focused(focused).submitLabel(.send).onSubmit(send)
                     .padding(.leading, 16).frame(maxWidth: .infinity, minHeight: ChatKit.inputHeight)
                     .accessibilityIdentifier("chat.input")
@@ -854,7 +854,7 @@ struct ChatOfflineBar: View {
             if force || !online {
                 HStack(spacing: 6) {
                     Image(systemName: "wifi.slash").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
-                    Text(LTCopy.s61ChatOffline).font(LTFont.ui(13, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(LTCopy.s61ChatOffline).ltText(.caption).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .foregroundStyle(LTColor.ink)
                 .padding(.horizontal, 14).frame(minHeight: 32)

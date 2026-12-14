@@ -74,7 +74,7 @@ struct ShareTargetButton: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 ShareTargetMark(target: target, size: size)
-                Text(target.title).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)
+                Text(target.title).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
@@ -99,7 +99,7 @@ struct ShareTargetRow: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 ShareTargetMark(target: target, size: 32)
-                Text(title ?? target.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(2).minimumScaleFactor(0.8)
+                Text(title ?? target.title).ltText(.body).foregroundStyle(LTColor.ink).lineLimit(2).minimumScaleFactor(0.8)
                     .contentTransition(.opacity)
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.right").font(LTFont.fixed(15, weight: .regular)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)

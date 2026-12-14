@@ -32,7 +32,7 @@ struct ShareCardDebugV164: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                Text("シェアカードv164").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                Text("シェアカードv164").ltText(.title).foregroundStyle(.white)
                 section("送る文の例")
                 VStack(alignment: .leading, spacing: 10) {
                     sampleText("友達", ShareTextV108.friend(name: "たつき", link: ShareCardSamplesV164.link))
@@ -42,7 +42,7 @@ struct ShareCardDebugV164: View {
                 ForEach(ShareCardSamplesV164.friend()) { card($0) }
                 section("Trip(A搭乗券)").id("trip")
                 ForEach(ShareCardSamplesV164.trip()) { card($0) }
-                if !exported.isEmpty { Text("書き出し:" + exported.joined(separator: ", ")).font(.system(size: 11)).foregroundStyle(.gray) }
+                if !exported.isEmpty { Text("書き出し:" + exported.joined(separator: ", ")).ltText(.caption).foregroundStyle(.gray) }
             }.padding(16)
         }
         .onAppear {
@@ -55,16 +55,16 @@ struct ShareCardDebugV164: View {
         .preferredColorScheme(.dark)
     }
 
-    private func section(_ t: String) -> some View { Text(t).font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(Color(red: 0.78, green: 0.95, blue: 0.35)).padding(.top, 6) }
+    private func section(_ t: String) -> some View { Text(t).ltText(.segment).foregroundStyle(Color(red: 0.78, green: 0.95, blue: 0.35)).padding(.top, 6) }
     private func sampleText(_ k: String, _ t: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(k).font(.system(size: 11, weight: .bold)).foregroundStyle(.gray)
-            Text(t).font(.system(size: 15)).foregroundStyle(.white).padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+            Text(k).ltText(.caption).foregroundStyle(.gray)
+            Text(t).ltText(.body).foregroundStyle(.white).padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
         }
     }
     private func card(_ s: ShareCardSamplesV164.Sample) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(s.title).font(.system(size: 12, weight: .bold)).foregroundStyle(.gray)
+            Text(s.title).ltText(.caption).foregroundStyle(.gray)
             Group {
                 if let img = shown[s.id] { Image(uiImage: img).resizable().aspectRatio(1200.0 / 630.0, contentMode: .fit) }
                 else { Color.white.opacity(0.05).aspectRatio(1200.0 / 630.0, contentMode: .fit) }

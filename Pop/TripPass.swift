@@ -59,7 +59,7 @@ struct TripPassStatus: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(live ? LTColor.lime : LTColor.ink2).frame(width: 7, height: 7).accessibilityHidden(true)
-            Text(text).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(text).ltText(.buttonSmall).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.leading, 10).padding(.trailing, 12).frame(minHeight: 30)
         .background(LTColor.paperInk, in: Capsule())
@@ -71,11 +71,11 @@ struct TripPassField: View {
     let label: String
     let value: String
     var alignment: HorizontalAlignment = .leading
-    var valueFont: Font = LTFont.fixed(22, weight: .semibold)
+    var valueFont: Font = LTFont.fixed(22, weight: .bold)
 
     var body: some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text(label).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.paperLabel).lineLimit(1)
+            Text(label).ltText(.caption).foregroundStyle(LTColor.paperLabel).lineLimit(1)
             Text(value).font(valueFont).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
@@ -187,7 +187,7 @@ struct TripPass<Stub: View>: View {
     }
 
     private func nameText(_ n: String) -> some View {
-        Text(n).font(LTFont.ui(TripPassRules.nameSize(size), weight: .semibold)).foregroundStyle(LTColor.paperInk)
+        Text(n).ltText(.heading(TripPassRules.nameSize(size))).foregroundStyle(LTColor.paperInk)
             .lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityAddTraits(.isHeader)
     }

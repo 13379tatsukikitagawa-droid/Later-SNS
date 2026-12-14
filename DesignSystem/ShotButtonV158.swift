@@ -9,8 +9,8 @@ enum ShotButtonSpecV158 {
     static let height: CGFloat = 48
     /// 下の 段(押すと 2pt まで しずむ)
     static let depth: CGFloat = 4
-    /// 押す 物の 字は SF Pro の 太字
-    static let titleSize: CGFloat = 16
+    /// 押す 物の 字は SF Pro の 太字。S118T3:BeReal の ボタン(15 太字 = LTText.button)
+    static let titleSize: CGFloat = 15
     static let radius: CGFloat = 18
 }
 
@@ -31,7 +31,7 @@ struct ShotButton: View {
                         .overlay(Circle().fill(LTColor.bg).frame(width: 7, height: 7))
                         .accessibilityHidden(true)
                 }
-                Text(title).font(.system(size: ShotButtonSpecV158.titleSize, weight: .heavy)).tracking(0.2)
+                Text(title).ltText(.button)
                     .foregroundStyle(bare ? LTColor.ink : LTColor.bg).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.horizontal, bare ? 18 : 22)

@@ -10,11 +10,12 @@ import Foundation
         return try? String(contentsOf: Stage03aSource.root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @Test("大きさは Apple の ContentUnavailableView の 形(印 40 ・ 題 20 ・ 説明 15)・ 押す 所は 44pt 以上")
+    @Test("大きさは Apple の ContentUnavailableView の 形(印 40)・ 字は BeReal の 役割(題 17 ・ 説明 15 ・ ボタン 15)・ 押す 所は 44pt 以上")
     func sizes() {
         #expect(HintStateRulesS107.symbolSize == 40)
-        #expect(HintStateRulesS107.titleSize == 20)
-        #expect(HintStateRulesS107.messageSize == 15)
+        #expect(HintStateRulesS107.titleSize == LTText.title.size)          // S118T3:BeReal「投稿して表示」
+        #expect(HintStateRulesS107.messageSize == LTText.body.size)
+        #expect(HintStateRulesS107.buttonSize == LTText.button.size)
         #expect(HintStateRulesS107.buttonHeight <= LTSpacing.minTap)
     }
 

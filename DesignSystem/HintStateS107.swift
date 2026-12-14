@@ -26,22 +26,21 @@ struct HintStateS107: View {
                 .frame(height: 48)
                 .accessibilityHidden(true)
             Text(title)
-                .font(LTFont.ui(HintStateRulesS107.titleSize, weight: .bold))
+                .ltText(.title)
                 .foregroundStyle(LTColor.ink)
                 .padding(.top, 14)
                 .accessibilityAddTraits(.isHeader)
             if let message, !message.isEmpty {
                 Text(message)
-                    .font(LTFont.ui(HintStateRulesS107.messageSize, weight: .regular))
+                    .ltText(.body)
                     .foregroundStyle(LTColor.ink2)
-                    .lineSpacing(2)
                     .padding(.top, 6)
             }
             if let buttonTitle, let action {
                 Button(action: action) {
                     HStack(spacing: 6) {
                         if let buttonSymbol { Image(systemName: buttonSymbol).font(LTFont.fixed(13, weight: .bold)).accessibilityHidden(true) }
-                        Text(buttonTitle).font(LTFont.ui(HintStateRulesS107.buttonSize, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(buttonTitle).ltText(.button).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 18)
@@ -68,7 +67,8 @@ struct HintStateS107: View {
 /// S107:案内の 大きさ(BeReal の 落ちついた 大きさ ・ テストが 見る)
 enum HintStateRulesS107 {
     static let symbolSize: CGFloat = 40
-    static let titleSize: CGFloat = 20
+    /// S118T3:BeReal の 空の 案内(「投稿して表示」17 太字 ・ 説明 15 ふつう ・ 白い 丸の ボタン 15 太字)= LTText の 役割
+    static let titleSize: CGFloat = 17
     static let messageSize: CGFloat = 15
     static let buttonSize: CGFloat = 15
     static let buttonHeight: CGFloat = 38

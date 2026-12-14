@@ -111,7 +111,7 @@ struct LTEmptySlot<Action: View>: View {
             .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit)
             .overlay {
                 if let number {
-                    Text("\(number)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text("\(number)").ltText(.buttonSmall, monospacedDigit: true).foregroundStyle(LTColor.ink2)
                         .frame(width: 28, height: 28).overlay(Circle().strokeBorder(LTEmptyRules.dash, lineWidth: 1.5))
                         .accessibilityLabel(numberLabel ?? LTCopy.emptySlotA11y(n: "\(number)"))
                 } else {

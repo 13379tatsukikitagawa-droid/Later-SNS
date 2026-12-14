@@ -13,9 +13,10 @@ private enum CardInkV164 {
 
 /// 書体(新しい 字は 入れない)。Dynamic Type で 大きさが かわらないよう 固定。
 private enum CardFontV164 {
-    static func mono(_ size: CGFloat) -> Font { .custom("SpaceMono-Bold", fixedSize: size) }
-    /// Barlow Condensed:同梱は ExtraBold だけ(Bold は ない)
-    static func disp(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
+    /// S118T3(ユーザー:大きな 字は SF の 太字 ・ 飾り 以外の 書体は システム):等幅の 英字 書体を やめ SF の 太字(数字の 幅は そろえる)
+    static func mono(_ size: CGFloat) -> Font { LTFont.fixed(size, weight: .bold).monospacedDigit() }
+    /// S118T3:細長い 英字 書体を やめ SF の 太字(数字の 幅は そろえる)
+    static func disp(_ size: CGFloat) -> Font { LTFont.fixed(size, weight: .bold).monospacedDigit() }
     static func hand(_ size: CGFloat) -> Font { .custom("YuseiMagic-Regular", fixedSize: size) }
     static func ui(_ size: CGFloat) -> Font { .system(size: size, weight: .bold) }
 }
@@ -105,7 +106,7 @@ struct LockCardV164: View {
             Text("#").font(CardFontV164.mono(36)).foregroundStyle(CardInkV164.limeInk)
                 .frame(width: 62, height: 62).background(CardInkV164.lime, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
-                Text("LATTAG · 今").font(CardFontV164.mono(18)).tracking(18 * 0.08).foregroundStyle(.white.opacity(0.75))
+                Text("LATTAG · 今").font(CardFontV164.ui(18)).foregroundStyle(.white.opacity(0.75))
                 Text(line).font(CardFontV164.ui(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)

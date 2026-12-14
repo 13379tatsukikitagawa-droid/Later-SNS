@@ -209,12 +209,12 @@ struct Stage61ChatKitTests {
         #expect(!dm.contains("yesterdayCard") && !dm.contains("LGFont.mincho"))
     }
 
-    @Test("チャットで セリフは 区切りの「Day N」だけ(題は SF Pro)")
+    @Test("チャットに セリフは 無い(S118T3:区切りの「Day N」も SF の 太字)")
     func serifOnlyOnDayDivider() throws {
         guard Stage03aSource.available else { return }
         let kit = try code("DesignSystem/ChatKit.swift")
-        #expect(kit.components(separatedBy: "LTFont.serif(").count - 1 == 1)
-        #expect(kit.contains("Text(\"Day \\(day)\").font(LTFont.serif(19))"))
+        #expect(!kit.contains("LTFont.serif("))
+        #expect(kit.contains("Text(\"Day \\(day)\").ltText(.heading(19), monospacedDigit: true)"))
         for path in ["Today/V64/TripChatV129.swift", "Today/GroupChatRoom.swift", "Today/V64/DirectMessageView.swift"] {
             let c = try code(path)
             #expect(!c.contains("LTFont.serif(") && !c.contains("Typo.title(") && !c.contains("Darkroom.title(") && !c.contains("mincho("), "\(path)")

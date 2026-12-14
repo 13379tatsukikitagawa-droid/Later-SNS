@@ -70,7 +70,7 @@ struct LTAvatar: View {
         ZStack {
             Circle().fill(color)
             if !initial.isEmpty {
-                Text(initial).font(LTFont.fixed(size * 0.42, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(initial).font(LTFont.fixed(size * 0.42, weight: .bold)).foregroundStyle(LTColor.ink)
                     .lineLimit(1).minimumScaleFactor(0.5)
             }
             if let image { Image(uiImage: image).resizable().scaledToFill() }
@@ -358,7 +358,7 @@ struct PolaroidCard: View {
                 if let stamp { DateStamp(text: stamp).padding(.trailing, 12).padding(.bottom, 10) }
             }
             .clipShape(RoundedRectangle(cornerRadius: 3))
-            Text(name).font(LTFont.fixed(width >= 240 ? 20 : 17, weight: .semibold)).foregroundStyle(LTColor.handInk)
+            Text(name).font(LTFont.fixed(width >= 240 ? 20 : 17, weight: .bold)).foregroundStyle(LTColor.handInk)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 240 ? 54 : 50)
         }
@@ -385,7 +385,7 @@ struct DesignSystemPreviewV152: View {
                 PrimaryButton(title: "あとで", kind: .gray) {}
                 HStack { LTCloseButton {}; LTBackButton {}; LTCircleButton(systemImage: "ellipsis", label: "メニュー", style: .glass) {} }
                 LTSheetHeader(title: "友達を招待", subtitle: "リンクを送ると、すぐ友達になれます") {}
-                Button {} label: { Text("段のあるボタン").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 50) }
+                Button {} label: { Text("段のあるボタン").ltText(.button).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 50) }
                     .buttonStyle(.lt(.ledge(face: LTColor.lime, ledge: LTColor.limeLo)))
                 LTEmpty(text: "まだありません") { PrimaryButton(title: "撮る") {} }
                 LTErrorRow {}
