@@ -37,6 +37,8 @@
 		0BC726225AD5144348F88108 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA74312F8635A2490D14152A /* AppDelegate.swift */; };
 		0C070EC8EDB0F20FE25FE959 /* AccountDeletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DBC3939C57455DE3F1BBC4D /* AccountDeletionView.swift */; };
 		2F4258B19071E4D783E5457C /* V172/ZeroFriendsHomeS116.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */; };
+		118000000000000000000A04 /* V172/RollViewsS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118000000000000000000A03 /* V172/RollViewsS118.swift */; };
+		118000000000000000000A02 /* V172/RollsS118.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118000000000000000000A01 /* V172/RollsS118.swift */; };
 		0CB5597A41C7748CA695DC8A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 07AD18FC5056259AA8291B04 /* GoogleService-Info.plist */; };
 		0F04405A3F91456831358C6B /* GroupSelectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61631B2AC7C0C0680568B3A3 /* GroupSelectionStore.swift */; };
 		1054D4672E2B4B9DAEE4F2B7 /* LaterFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B487B61014CE42019517C66B /* LaterFont.swift */; };
@@ -389,6 +391,7 @@
 		E802D66D1CB218A8C6626952 /* V64/TripHubRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F68E6E8152ED6A7AA6179C /* V64/TripHubRules.swift */; };
 		E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */; };
 		6E691C6F0DF950C936839AF0 /* LayoutFitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */; };
+		118000000000000000000A06 /* RollsS118UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118000000000000000000A05 /* RollsS118UITests.swift */; };
 		61CA7C0000000000000000B1 /* ChatKitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61CA7C0000000000000000B2 /* ChatKitUITests.swift */; };
 		63CA00000000000000000005 /* TripCameraUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63CA00000000000000000006 /* TripCameraUITests.swift */; };
 		5A6E000000000000000006B1 /* LargeTextFitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A6E000000000000000006F1 /* LargeTextFitUITests.swift */; };
@@ -532,6 +535,8 @@
 		44A391CFCECDF1D934A1C686 /* Moderation/BlockedUser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Moderation/BlockedUser.swift; sourceTree = "<group>"; };
 		453AEC75A22EBA0191A0F4E3 /* LattagWidgetsMid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LattagWidgetsMid.swift; sourceTree = "<group>"; };
 		7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/ZeroFriendsHomeS116.swift; sourceTree = "<group>"; };
+		118000000000000000000A03 /* V172/RollViewsS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/RollViewsS118.swift; sourceTree = "<group>"; };
+		118000000000000000000A01 /* V172/RollsS118.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V172/RollsS118.swift; sourceTree = "<group>"; };
 		4D9D4396C8C8475A92B50C4C /* CachedChekiImage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CachedChekiImage.swift; sourceTree = "<group>"; };
 		4EFD2BE01B050559B5C12A7E /* DebugState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugState.swift; sourceTree = "<group>"; };
 		4F2CF92F275B089847890306 /* ExposureHaptics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExposureHaptics.swift; sourceTree = "<group>"; };
@@ -703,6 +708,7 @@
 		D913D5C6B689C4EA4AC49236 /* V64/ProfileV82View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V64/ProfileV82View.swift; sourceTree = "<group>"; };
 		D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagInputUITests.swift; sourceTree = "<group>"; };
 		CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LayoutFitUITests.swift; sourceTree = "<group>"; };
+		118000000000000000000A05 /* RollsS118UITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RollsS118UITests.swift; sourceTree = "<group>"; };
 		61CA7C0000000000000000B2 /* ChatKitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChatKitUITests.swift; sourceTree = "<group>"; };
 		63CA00000000000000000006 /* TripCameraUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TripCameraUITests.swift; sourceTree = "<group>"; };
 		5A6E000000000000000006F1 /* LargeTextFitUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LargeTextFitUITests.swift; sourceTree = "<group>"; };
@@ -1069,6 +1075,7 @@
 				2A2BFAC1A6DE1DAB14447490 /* HomeScrollUITests.swift */,
 				D99541D8187B5B33AA0C7B96 /* TagInputUITests.swift */,
 				CC8F58996B648C7137E5648D /* LayoutFitUITests.swift */,
+				118000000000000000000A05 /* RollsS118UITests.swift */,
 				61CA7C0000000000000000B2 /* ChatKitUITests.swift */,
 				63CA00000000000000000006 /* TripCameraUITests.swift */,
 				5A6E000000000000000006F1 /* LargeTextFitUITests.swift */,
@@ -1361,6 +1368,8 @@
 				D45B7230614E765D079D8143 /* V161/ProfileCoverV161.swift */,
 				D6D2F78F6571A273DB9C8F19 /* V161/CoverRulesV161.swift */,
 				7B20C8DCA579FBDAE338FF67 /* V172/ZeroFriendsHomeS116.swift */,
+				118000000000000000000A03 /* V172/RollViewsS118.swift */,
+				118000000000000000000A01 /* V172/RollsS118.swift */,
 				CAC2329D8E74A15542A06798 /* Public/PublicViewsS47.swift */,
 				D5748312C38FEE260CA104A6 /* Public/LattagFollowsS47.swift */,
 				32638F202C66312E219847E3 /* V165/FriendNoticeV165.swift */,
@@ -1879,6 +1888,7 @@
 				2D40236380776574F656BF9D /* HomeScrollUITests.swift in Sources */,
 				E9C888234DAAB22AFB5D4BB7 /* TagInputUITests.swift in Sources */,
 				6E691C6F0DF950C936839AF0 /* LayoutFitUITests.swift in Sources */,
+				118000000000000000000A06 /* RollsS118UITests.swift in Sources */,
 				61CA7C0000000000000000B1 /* ChatKitUITests.swift in Sources */,
 				63CA00000000000000000005 /* TripCameraUITests.swift in Sources */,
 				5A6E000000000000000006B1 /* LargeTextFitUITests.swift in Sources */,
@@ -2096,6 +2106,8 @@
 				F626E75AD887F376DEEB6C62 /* V161/ProfileCoverV161.swift in Sources */,
 				8FB8D6F7E1749B5C3A1B0512 /* V161/CoverRulesV161.swift in Sources */,
 				2F4258B19071E4D783E5457C /* V172/ZeroFriendsHomeS116.swift in Sources */,
+				118000000000000000000A04 /* V172/RollViewsS118.swift in Sources */,
+				118000000000000000000A02 /* V172/RollsS118.swift in Sources */,
 				F07D7916B1DB2D1EA7E62753 /* V165/FriendNoticeV165.swift in Sources */,
 				BED2FDC339C674D8C734575E /* V165/PromiseRulesV170.swift in Sources */,
 				4F7CF83241CD71285152F98C /* V165/FriendActionV165.swift in Sources */,

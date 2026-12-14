@@ -894,6 +894,7 @@ struct TodayView: View {
     var body: some View {
         entryLayer
         .modifier(LaunchPromptBusyV170(reason: "today", busy: launchPromptBusy))   // F-A-10:撮影 ・ ひらく 演出 など その場の 全画面の 間は 起動の お願いを 出さない
+        .modifier(RollRevealHostS118(active: !launchPromptBusy))   // S118K:フィルム1本(24枚)が 9:00 に ひらく 朝は、Home の 上で 1回 だけ ベタ焼きを ひらく
         // 追加シートの間、後ろのHomeを暗く(黒55%)
         .overlay {
             Color.black.opacity(showingAddGroupSheet ? 0.55 : 0)

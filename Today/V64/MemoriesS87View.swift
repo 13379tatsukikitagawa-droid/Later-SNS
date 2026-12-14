@@ -49,6 +49,7 @@ struct MemoriesS87Host: View {
     @State private var zoomSource = ""
     @State private var openedFromRecent = false
     @State private var legacyToken = 0          // 前の 版の 写しを 消した 時に 組みなおす
+    @State private var roll: RollS118?          // S118K:Memories から ひらいた 1本(ベタ焼き)
 
     var body: some View {
         let _ = legacyToken
@@ -60,13 +61,23 @@ struct MemoriesS87Host: View {
         let legacy = MEPickStore.picks.keys.compactMap { LampRules.date(fromDayKey: $0) }
         let w = HomeV134Rules.waitedTotals(captures: dates, month: now)
         let recent = MemoriesPrintRulesS104.recent(photos: photos, now: now)
+        let owner = me?.id.uuidString ?? ""
+        let ledger = RollRulesS118.synced(RollStoreS118.stored(owner: owner), captures: dates, now: now)          // S118K:フィルム1本(のこすのは onAppear)
+        let flash = FlashbackRulesS118.pick(dates, now: now, isOpen: { OwnReveal.isOpen(takenAt: $0, now: now, calendar: cal) }, calendar: cal)
+        let flashPhoto = flash.flatMap { f in photos.first { abs($0.captureDate.timeIntervalSince(f.taken)) < 1 } }
         MemoriesS87View(dayInfo: { MemoriesRulesS87.dayInfo($0, days: days, now: now) },
                         months: MemoriesRulesS87.months(first: (dates + legacy).min(), now: now),
                         recent: recent,
                         waited: .init(month: cal.component(.month, from: now), hours: w.hours, perDay: w.perDay, todayIndex: cal.component(.day, from: now) - 1),
                         onDay: { open(day: $0, start: nil, photos: photos, fromRecent: false) },
                         onPrint: { open(day: $0.day, start: $0.id, photos: photos, fromRecent: true) },
-                        onClose: onClose, zoomNS: zoomNS)
+                        onClose: onClose, zoomNS: zoomNS,
+                        rolls: owner.isEmpty ? nil : RollBuildS118.shelf(ledger: ledger, photos: photos, now: now, calendar: cal),
+                        flashback: flash.flatMap { f in flashPhoto.map { p in FlashbackS118(kind: f.kind, taken: f.taken, image: { [weak p] in p.flatMap { V64Images.image(key: "pc\($0.id)", data: $0.imageData, maxPixel: 900) } }, photoID: p.id.uuidString) } },
+                        onRoll: { roll = $0 },
+                        onFlashback: { if let f = flash, let p = flashPhoto { open(day: f.taken, start: p.id.uuidString, photos: photos, fromRecent: false) } })
+            .onAppear { if !owner.isEmpty { RollStoreS118.shared.sync(owner: owner, captures: dates, now: now) } }
+            .fullScreenCover(item: $roll) { r in RollRevealS118(roll: r, playsReveal: false) { roll = nil } }
             .fullScreenCover(item: $viewer) { r in
                 let v = MemoriesDayViewerS104(title: r.title, prints: r.prints, startID: r.start,
                                               onDelete: { item in
@@ -130,6 +141,11 @@ struct MemoriesS87View: View {
     var zoomNS: Namespace.ID? = nil
     /// DEBUG の 見本:はじめに この 所まで 下げる("m0" = 今月)
     var debugScrollTo: String? = nil
+    /// S118K:フィルム1本の 列(nil = 出さない)と フラッシュバックの 1枚
+    var rolls: RollShelfS118? = nil
+    var flashback: FlashbackS118? = nil
+    var onRoll: (RollS118) -> Void = { _ in }
+    var onFlashback: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
@@ -147,9 +163,16 @@ struct MemoriesS87View: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     header
+                    if let flashback {                                          // S118K:1年前 ・ 1か月前 ・ 1週間前 の きょう(ある 時 だけ 1枚)
+                        FlashbackCardS118(item: flashback, onOpen: onFlashback).padding(.horizontal, 16).padding(.top, 20)
+                    }
                     if !recent.isEmpty {
                         sectionTitle(LTCopy.s116aMemoriesRecent).padding(.top, 28)
                         recentStrip.padding(.top, 12)
+                    }
+                    if let rolls, !rolls.isEmpty {                              // S118K:フィルム1本(24枚で 1本 ・ へらない)
+                        sectionTitle(String(localized: "フィルム")).padding(.top, 28)
+                        RollShelfViewS118(shelf: rolls, onRoll: onRoll, onLocked: { flash($0) }).padding(.top, 12)
                     }
                     ForEach(Array(months.enumerated()), id: \.element) { i, m in
                         month(m).padding(.horizontal, 16).padding(.top, i == 0 ? 28 : 40).id("m\(i)")

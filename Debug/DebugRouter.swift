@@ -132,6 +132,7 @@ enum DebugRouter {
         case "friendnotice165": showRaw(FriendNoticeDebugV165())
         case "invitelink170": showRaw(InviteLinkDebugV170.view())   // 段階9:招待リンクを ひらいた 側(`-debugInviteLinkPhase direct|story|own|requested|joined|unusable|failed`)
         case "chats": showRaw(ChatListDebugS87.view())              // 段階87:チャットの 一覧(`-debugChatsEmpty YES` = 0人)
+        case "rollreveal", "rollsealed", "rollsheet", "rollcomplete", "memoriesrolls": DebugRollsS118.route(name)   // S118K:フィルム1本(ひらく 演出 ・ まだの コマ ・ 見る ・ 9:00 まえの 本 ・ Memories の 列)
         case "memories": showPresented(MemoriesDebugS87.view())         // 段階87:Memories(S104:最近の プリント ・ 小さな チェキの カレンダー)`-debugMemoriesScroll YES` = 今月まで 下げる
         case "memoriesday": showRaw(MemoriesDebugS87.viewer())      // S104:日の ビューア(見本の 3枚)`-debugMemoriesZoom YES` = 大きく した 所
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
