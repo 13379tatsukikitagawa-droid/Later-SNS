@@ -8,8 +8,6 @@ import type { Ctx } from "./util.ts";
 import { iso } from "./types.ts";
 import { isShootingWindow } from "./clock.ts";
 import { areFriends, isBlockedEither } from "./policy.ts";
-import { mutesPostNow, type MomentWindow } from "./moment.ts";
-import en from "./copy.en.json" with { type: "json" };
 
 // 通知は 6つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた / Trip に 招待された(段階80)。
 // 文面に 写真・場所を 入れない。DM だけは 段階82 から 本文を 入れる(ほかの メッセージアプリと 同じ ・ 本人の 希望 ・ v103 の「本文なし」を 上書き)。
@@ -46,9 +44,7 @@ export const FRIEND_PUSH_BODY: Record<PushKind, () => string> = {
 
 /** 夜の まとめ(段階52)。押すと アプリが ひらく だけ(fromUid なし) */
 export const NIGHT_DIGEST_KIND = "night_digest";
-/** S118L:First Take(1日 1回 ・ みんな 同じ 10分)。人から では ない ・ 押すと 撮る 画面 */
-export const MOMENT_KIND = "moment";
-export type SentKind = PushKind | typeof NIGHT_DIGEST_KIND | typeof MOMENT_KIND;
+export type SentKind = PushKind | typeof NIGHT_DIGEST_KIND;
 
 /** テスト用:通知の 送り先を 差しかえる(本番では 使わない)。fromUid = 押した 時に 開く 相手(F-F-09)・ note = 端末に 送る 中身 */
 let sink: ((toUid: string, kind: SentKind, fromName: string, fromUid?: string, note?: PushNote) => void) | null = null;
@@ -82,7 +78,7 @@ export async function healDeviceEnv(env: Env, uid: string, token: string, claime
 }
 
 /** 段階82:DM の 通知に 足す 物(文 ・ まとめる 単位 ・ 拡張を 通す ・ 拡張が 読む 名前と 顔) */
-export interface PushExtra { text?: { title: string; body: string }; threadId?: string; mutable?: boolean; data?: Record<string, string>; expiresAt?: number }
+export interface PushExtra { text?: { title: string; body: string }; threadId?: string; mutable?: boolean; data?: Record<string, string> }
 
 /** 段階82:DM の 通知の 本文の 上限(字 ・ 絵文字も 1字) */
 export const DM_PUSH_MAX = 200;
@@ -144,11 +140,7 @@ export async function friendPushExtra(env: Env, from: UserRow | null, o: FriendP
 
 export async function notify(env: Env, toUid: string, kind: PushKind, fromName: string, fromUid?: string, now: Date = new Date(), extra?: PushExtra): Promise<void> {
   if (!(await wantsPush(env, toUid, kind))) return;                       // F-G-02:設定で オフに した 種類は 送らない
-  if (NIGHT_DROP_KINDS.has(kind)) {
-    const tz = await tzOfUser(env, toUid);
-    if (!isShootingWindow(now, tz)) return;                                   // 段階91:夜の 投稿通知は 送らない
-    if (kind === "post" && mutesPostNow(now, tz)) return;                     // S118L:First Take の 10分の 間は「投稿しました」を 鳴らさない(みんな 撮って いる)
-  }
+  if (NIGHT_DROP_KINDS.has(kind) && !isShootingWindow(now, await tzOfUser(env, toUid))) return;      // 段階91:夜の 投稿通知は 送らない
   // 段階52:夜は ためる(同じ 人 ・ 同じ 種類は 1つ)。9:00 すぎの cron(flushNightQueue)が 送る
   if (nightHold && fromUid && NIGHT_HOLD_KINDS.has(kind) && !isShootingWindow(now, await tzOfUser(env, toUid))) {
     await env.DB.prepare("INSERT OR IGNORE INTO push_queue (to_uid, kind, from_uid, created_at) VALUES (?1,?2,?3,?4)").bind(toUid, kind, fromUid, iso(now)).run();
@@ -157,20 +149,9 @@ export async function notify(env: Env, toUid: string, kind: PushKind, fromName: 
   await deliver(env, toUid, kind, extra?.text ?? PUSH_TEXT[kind](fromName), fromName, fromUid, extra);
 }
 
-/**
- * S118L:First Take の 通知(題 = First Take ・ 本文は 日本語。英語の 端末は 拡張が lt.en の 文に かえる)。
- * 押すと 撮る 画面。10分が おわったら 届けない(apns-expiration)。集中モードは やぶらない(time-sensitive に しない)
- */
-export async function sendMomentPush(env: Env, toUid: string, w: MomentWindow): Promise<void> {
-  await deliver(env, toUid, MOMENT_KIND, { title: copy("s118_moment.title"), body: copy("s118_moment.push") }, "", undefined, {
-    threadId: MOMENT_KIND, mutable: true, expiresAt: Math.floor(w.end.getTime() / 1000),
-    data: { "lt.en.title": (en as Record<string, string>)["s118_moment.title"], "lt.en.body": (en as Record<string, string>)["s118_moment.push"], "lt.moment.end": w.end.toISOString() },
-  });
-}
-
 /** 端末に 送る(テストでは sink へ)。text は もう 文に した 物 */
 async function deliver(env: Env, toUid: string, kind: SentKind, text: { title: string; body: string }, fromName: string, fromUid?: string, extra?: PushExtra): Promise<void> {
-  const note: PushNote = { ...text, kind, fromUid, ...(extra?.threadId ? { threadId: extra.threadId } : {}), ...(extra?.mutable ? { mutable: true } : {}), ...(extra?.data ? { data: extra.data } : {}), ...(extra?.expiresAt ? { expiresAt: extra.expiresAt } : {}) };
+  const note: PushNote = { ...text, kind, fromUid, ...(extra?.threadId ? { threadId: extra.threadId } : {}), ...(extra?.mutable ? { mutable: true } : {}), ...(extra?.data ? { data: extra.data } : {}) };
   if (sink) { sink(toUid, kind, fromName, fromUid, note); return; }
   const rows = await env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(toUid).all<{ token: string; env: string }>();
   // F-D-17:端末ごとに 同時に 送る(1台ずつ 待たない)。1台の しっぱいで ほかを 止めない

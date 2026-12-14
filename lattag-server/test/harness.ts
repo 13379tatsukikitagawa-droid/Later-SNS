@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createApp } from "../src/app.ts";
 import { at } from "../src/clock.ts";
 import { setNightHold, setPushSink } from "../src/push.ts";
-import { setMomentFeatures } from "../src/moment.ts";
+import { setSyncFeatures } from "../src/sync.ts";
 import type { Env } from "../src/types.ts";
 
 export function makeEnv(envName: "test" | "production" | "unset" = "test") {
@@ -42,7 +42,7 @@ export function makeEnv(envName: "test" | "production" | "unset" = "test") {
     API_ORIGIN: "https://api.test", INVITE_ORIGIN: "https://lattag.test" } as unknown as Env;
   const pushes: { to: string; kind: string; name: string }[] = [];
   setPushSink((to, kind, name) => pushes.push({ to, kind, name }));
-  setMomentFeatures(false);                         // S118L:First Take の 印 ・ Sync ・ 10分の 間の 投稿通知の 止め も 本物の 時計で ゆれるので 切る。moment の テストだけ オン
+  setSyncFeatures(false);                           // S118L:Sync も 本物の 時計で ゆれるので 切る。Sync の テストだけ オン
   setNightHold(false);                              // 夜の ため(段階52)は 本物の 時計で 動く 古い テストを 夜中に 落とすので 切る。night-push の テストだけ オン
   return { db, env, store, pushes, app: createApp(async (t) => (t.startsWith("tok_") ? t.slice(4) : null)) };
 }
