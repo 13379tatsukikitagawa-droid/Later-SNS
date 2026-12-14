@@ -164,7 +164,7 @@ struct TripHubView: View {
         let n = cal.component(.day, from: d)
         return VStack(spacing: 6) {
             Text(verbatim: TripWeekBandFormat.weekdays[i]).ltText(.caption).foregroundStyle(LTText.secondaryInk)
-            Text(verbatim: "\(n)").font(LTFont.ui(15, weight: .heavy)).monospacedDigit()
+            Text(verbatim: "\(n)").ltText(.heading(15), monospacedDigit: true).lineLimit(1).minimumScaleFactor(0.5)   // S118T1:文字サイズ AX でも 32pt の 丸に 入る(「…」に しない)
                 .foregroundStyle(today ? LTColor.bg : LTColor.ink)
                 .frame(width: 32, height: 32)
                 .background { if today { Circle().fill(LTColor.ink) } }
