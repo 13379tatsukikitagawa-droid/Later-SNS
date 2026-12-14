@@ -3,7 +3,8 @@ import { iso } from "./types.ts";
 import { deleteCards } from "./invite_card.ts";
 import { pruneRateHits } from "./limits.ts";
 import { backfillNameKeys } from "./namesearch.ts";
-import { flushNightQueue } from "./push.ts";
+import { flushNightQueue, sendMomentPush } from "./push.ts";
+import { runMomentCron } from "./moment.ts";
 import { deleteDmImages } from "./routes/dm.ts";
 import { deletePostSocial } from "./routes/post_social.ts";
 
@@ -49,4 +50,20 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   // 段階52:夜(0:00〜9:00)に ためた 申請 ・ 友だちに なった ・ フォローの 通知を、9:00 すぎの 回で 1人 1通に まとめて 送る
   out.nightDigest = await flushNightQueue(env, now).catch((e) => { console.error(JSON.stringify({ r: "night_digest_err", msg: String(e?.message ?? e).slice(0, 120) })); return 0; });
   return out;
+}
+
+/** S118L:5分ごとの cron。Same Minute の 10分が はじまった tz の 人へ 1回 だけ(本体の 片づけは 毎時 5分の runCron) */
+export const MOMENT_CRON = "*/5 * * * *";
+export async function runMomentTick(env: Env, now: Date): Promise<number> {
+  try {
+    const n = await runMomentCron(env, now, (uid, w) => sendMomentPush(env, uid, w));
+    if (n) console.log(JSON.stringify({ r: "moment", sent: n }));
+    return n;
+  } catch (e: any) { console.error(JSON.stringify({ r: "moment_err", msg: String(e?.message ?? e).slice(0, 120) })); return 0; }
+}
+
+/** 予定の 1回(どの cron かで 分ける)。毎時 5分 = 片づけ ・ 5分ごと = Same Minute */
+export async function runScheduled(env: Env, now: Date, cron: string): Promise<void> {
+  if (cron === MOMENT_CRON) { await runMomentTick(env, now); return; }
+  await runCron(env, now);
 }

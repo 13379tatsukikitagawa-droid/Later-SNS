@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { createApp } from "../src/app.ts";
 import { at } from "../src/clock.ts";
 import { setNightHold, setPushSink } from "../src/push.ts";
+import { setMomentFeatures } from "../src/moment.ts";
 import type { Env } from "../src/types.ts";
 
 export function makeEnv(envName: "test" | "production" | "unset" = "test") {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql", "0008_shot_video.sql", "0009_public_accounts.sql", "0010_safety_support.sql", "0011_suggestion_dismiss.sql", "0012_trip_friend_invites.sql", "0013_dm_images.sql", "0014_name_search.sql", "0015_post_social.sql", "0016_friend_post_pref.sql", "0017_dm_unsend.sql", "0018_teasers.sql", "0019_cover_upload.sql", "0020_shot_caption.sql", "0021_post_decos.sql", "0022_active_day.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
+  for (const f of ["0001_init.sql", "0002_trip_invites.sql", "0003_invites.sql", "0004_handle_changed.sql", "0005_cover.sql", "0006_invite_kind.sql", "0007_notif_prefs.sql", "0008_shot_video.sql", "0009_public_accounts.sql", "0010_safety_support.sql", "0011_suggestion_dismiss.sql", "0012_trip_friend_invites.sql", "0013_dm_images.sql", "0014_name_search.sql", "0015_post_social.sql", "0016_friend_post_pref.sql", "0017_dm_unsend.sql", "0018_teasers.sql", "0019_cover_upload.sql", "0020_shot_caption.sql", "0021_post_decos.sql", "0022_active_day.sql", "0023_same_minute_prompt.sql"]) db.exec(String(readFileSync(new URL(`../migrations/${f}`, import.meta.url) as any, { encoding: "utf8" })));
   const prep = (sql: string) => {
     let args: any[] = [];
     const o: any = {
@@ -41,6 +42,7 @@ export function makeEnv(envName: "test" | "production" | "unset" = "test") {
     API_ORIGIN: "https://api.test", INVITE_ORIGIN: "https://lattag.test" } as unknown as Env;
   const pushes: { to: string; kind: string; name: string }[] = [];
   setPushSink((to, kind, name) => pushes.push({ to, kind, name }));
+  setMomentFeatures(false);                         // S118L:Same Minute の 印 ・ Sync ・ 10分の 間の 投稿通知の 止め も 本物の 時計で ゆれるので 切る。moment の テストだけ オン
   setNightHold(false);                              // 夜の ため(段階52)は 本物の 時計で 動く 古い テストを 夜中に 落とすので 切る。night-push の テストだけ オン
   return { db, env, store, pushes, app: createApp(async (t) => (t.startsWith("tok_") ? t.slice(4) : null)) };
 }

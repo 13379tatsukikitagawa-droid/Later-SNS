@@ -843,5 +843,19 @@
   "s117_take.introLine": "撮りなおしなし。いまを、そのまま。",
   "s117_faq.q": "First Takeって?",
   "s117_faq.a": "Lattagで撮る写真は、ぜんぶ1回きりのFirst Takeです。撮りなおしも、撮ってすぐに見ることもできません。どう写ったかは、あしたの9:00からのおたのしみです。",
-  "s117_invite.ogDesc": "First Take. 撮った写真は、あしたの9:00にいっしょにひらく。"
+  "s117_invite.ogDesc": "First Take. 撮った写真は、あしたの9:00にいっしょにひらく。",
+  "s118_moment.title": "Same Minute",
+  "s118_moment.push": "いま、みんなでFirst Take。10分だけ。",
+  "s118_moment.banner": "いま、みんなで撮る10分",
+  "s118_moment.bannerA11y": "Same Minute。いま、みんなで撮る10分。のこり{time}。タップで撮る",
+  "s118_moment.section": "同じ10分に撮った",
+  "s118_moment.you": "あなた",
+  "s118_prompt.chip": "お題で撮る",
+  "s118_prompt.chipOnA11y": "お題で撮る。オン。きのうのお題として、友だちの答えと並びます",
+  "s118_prompt.section": "きのうのお題",
+  "s118_sync.label": "Sync",
+  "s118_sync.line": "{name}と、同じころに撮っていた",
+  "s118_notif.moment": "Same Minute",
+  "s118_notif.momentSub": "1日1回、みんなで撮る10分",
+  "s118_morning.withPrompt": "9:00になりました。きょうのお題は「{prompt}」。今日の1枚を撮ると、きのうのFirst Takeがひらきます。"
 }

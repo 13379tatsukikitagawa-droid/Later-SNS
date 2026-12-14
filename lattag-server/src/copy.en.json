@@ -843,5 +843,19 @@
   "s117_take.introLine": "No retakes. The moment, as it is.",
   "s117_faq.q": "What's a First Take?",
   "s117_faq.a": "Every photo on Lattag is a First Take: one shot, no retakes, and no peeking right after. How it turned out is a surprise from 9:00 the next morning.",
-  "s117_invite.ogDesc": "First Take. Your photos open together at 9:00 tomorrow."
+  "s117_invite.ogDesc": "First Take. Your photos open together at 9:00 tomorrow.",
+  "s118_moment.title": "Same Minute",
+  "s118_moment.push": "Everyone's taking a First Take right now. Just 10 minutes.",
+  "s118_moment.banner": "10 minutes to shoot together",
+  "s118_moment.bannerA11y": "Same Minute. 10 minutes to shoot together. {time} left. Tap to shoot",
+  "s118_moment.section": "Taken in the same 10 minutes",
+  "s118_moment.you": "You",
+  "s118_prompt.chip": "Shoot the prompt",
+  "s118_prompt.chipOnA11y": "Shoot the prompt. On. It shows next to your friends' answers tomorrow",
+  "s118_prompt.section": "Yesterday's prompt",
+  "s118_sync.label": "Sync",
+  "s118_sync.line": "You and {name} shot at almost the same time",
+  "s118_notif.moment": "Same Minute",
+  "s118_notif.momentSub": "Once a day, 10 minutes to shoot together",
+  "s118_morning.withPrompt": "It's 9:00. Today's prompt: “{prompt}”. Shoot one today and yesterday's First Take opens."
 }

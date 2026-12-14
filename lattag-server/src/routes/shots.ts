@@ -17,6 +17,7 @@ import { decoSummary } from "./post_decos.ts";
 import { notifyFriendsPosted } from "../push.ts";
 import { friendTeasers, myTeaser } from "./teasers.ts";
 import { touchActive } from "./discover.ts";
+import { momentFeaturesOn, momentWindow, syncPairs, takenInMoment } from "../moment.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
@@ -41,7 +42,7 @@ export const VIDEO_MAX_BYTES = 6_000_000;
 
 async function tzOf(env: Env, uid: string): Promise<string> { return (await env.DB.prepare("SELECT tz FROM users WHERE uid = ?1").bind(uid).first<{ tz: string }>())?.tz ?? TZ_DEFAULT; }
 const url = (env: Env, key: string, now: Date) => signedUrl(env.API_ORIGIN, env.MEDIA_SIGNING_SECRET, key, now);
-const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at, kind, video_key, duration_ms, audience, public_hidden_at, caption";
+const SHOT_COLS = "id, owner_uid, state, unlock_at, open_until, expires_at, full_key, blur_key, kept_until, pinned_at, taken_at, taken_day, tags_json, place_label, song_json, opened_at, posted_at, kept_at, kind, video_key, duration_ms, audience, public_hidden_at, caption, prompt_key";
 
 async function myShot(env: Env, uid: string, id: string) {
   return await env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE id = ?1 AND owner_uid = ?2 AND state != 'deleted'`).bind(id, uid).first<any>();
@@ -54,7 +55,13 @@ const createShot = z.object({ client_shot_id: z.string().min(8).max(64), tags: t
   // 公開垢(0009):1枚ごとの 公開範囲。鍵垢は いつも friends(送っても 無視)・ 公開垢で 省略は public
   audience: z.enum(["friends", "public"]).optional(),
   // 段階98:ひとこと(1行 ・ 140字。古い アプリは 送らない)。長すぎる 生の 字は 断り、制御文字 ・ 改行を けして 140字で 切る
-  caption: z.string().max(CAPTION_MAX * 4).optional() });
+  caption: z.string().max(CAPTION_MAX * 4).optional(),
+  // S118L:「お題で撮る」の お題の 日(YYYY-MM-DD)。撮った 日と 同じ 時 だけ のこす(ちがう 日 ・ 古い アプリは なし)
+  promptKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() });
+/** S118L:のこす お題の 日(撮った 日と 同じ 時 だけ) */
+export const promptKeyFor = (asked: string | undefined, day: string) => (asked && asked === day ? asked : null);
+/** S118L:お題の 印(無い 時は キーを 付けない = 今の 返事を 変えない) */
+const promptKeyOut = (k: string | null | undefined) => (k ? { promptKey: k } : {});
 const audienceSchema = z.enum(["friends", "public"]);
 /** 持ち主の 今の 公開 / 鍵 で 決まる 公開範囲(鍵垢は いつも friends) */
 async function audienceFor(env: Env, owner: string, asked: "friends" | "public" | undefined, now: Date): Promise<"friends" | "public"> {
@@ -81,10 +88,10 @@ shotRoutes.post("/shots", async (c) => {
   const id = uuid();
   const unlock = at(addDays(day, 1), "09:00", tz), openUntil = at(addDays(day, 1), "24:00", tz);
   const audience = await audienceFor(c.env, me, b.audience, now);
-  await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state, kind, duration_ms, audience, caption) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed',?12,?13,?14,?15)")
+  await c.env.DB.prepare("INSERT INTO shots (id, owner_uid, client_shot_id, taken_at, taken_day, unlock_at, open_until, expires_at, tags_json, place_label, song_json, state, kind, duration_ms, audience, caption, prompt_key) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,'sealed',?12,?13,?14,?15,?16)")
     .bind(id, me, b.client_shot_id, iso(now), day, iso(unlock), iso(openUntil), iso(new Date(now.getTime() + 7 * 86_400_000)),
       JSON.stringify(b.tags.map((t) => clean(t))), b.place_label ? clean(b.place_label) : null, b.song ? JSON.stringify(b.song) : null,
-      b.kind, b.kind === "video" ? (b.durationMs ?? null) : null, audience, cleanCaption(b.caption)).run();
+      b.kind, b.kind === "video" ? (b.durationMs ?? null) : null, audience, cleanCaption(b.caption), promptKeyFor(b.promptKey, day)).run();
   return c.json({ shot_id: id, unlock_at: iso(unlock), ...audienceKey(audience) }, 201);
 });
 
@@ -157,6 +164,7 @@ async function shotJson(env: Env, viewer: string, s: any, now: Date) {
     url: full && s.full_key ? await url(env, s.full_key, now) : null, pinned: !!s.pinned_at, kept: !!s.kept_at, ...(await videoFields(env, s, full, now)), ...audienceKey(s.audience),
     ...(viewer === s.owner_uid && s.public_hidden_at ? { publicHidden: true as const } : {}),
     ...(viewer === s.owner_uid ? captionKey(s.caption) : {}),
+    ...(viewer === s.owner_uid ? promptKeyOut(s.prompt_key) : {}),                // S118L:自分の 1枚の お題
     ...(viewer === s.owner_uid && s.state === "posted" ? await decoSummary(env, viewer, s, now) : {}) };     // 段階109:自分の のせた 1枚の デコ(ある 時 だけ)          // 段階98:自分の 1枚の ひとこと   // 段階52:通報で 公開から 外れた 1枚(本人 だけ ・ 友だちには 見える まま)
 }
 
@@ -277,13 +285,21 @@ shotRoutes.get("/feed", async (c) => {
   const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
     .bind(me, yday, offset).all<any>()).results ?? [];
 
+  // S118L:Same Minute(撮った 人の tz の その 日の 10分)・ Sync(自分の ひらいた 1枚と 3分 以内 ・ 2人まで)。無い 時は キーを 付けない
+  const tzCache = new Map<string, string>();
+  const ownerTz = async (uid: string) => { if (!tzCache.has(uid)) tzCache.set(uid, await tzOf(c.env, uid)); return tzCache.get(uid)!; };
+  const featureOn = momentFeaturesOn();
+  const momentKey = async (s: any) => (featureOn && s.taken_at && s.taken_day && takenInMoment(s.taken_at, s.taken_day, await ownerTz(s.owner_uid)) ? { inMoment: true as const } : {});
+  const syncs = featureOn ? syncPairs(mine.filter((m) => ["opened", "posted", "private"].includes(m.state)), posted.slice(0, 30)) : new Map();
+  const syncKey = (id: string) => { const m = syncs.get(id); return m ? { syncWith: m.id, syncAt: m.taken_at } : {}; };
   const owners = new Map<string, any>();
   const ownerCard = async (uid: string) => { if (!owners.has(uid)) { const u = await userRow(c.env, uid); owners.set(uid, u ? await userCard(c.env, u, now) : null); } return owners.get(uid); };
   const postedOut = [];
   for (const s of posted.slice(0, 30)) {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
     postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
-      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)), ...captionKey(s.caption), ...(await decoSummary(c.env, me, s, now)) });     // 段階109:デコ(ある 時 だけ)     // 段階91:コメントの 数
+      ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)), ...captionKey(s.caption), ...(await decoSummary(c.env, me, s, now)),
+      ...(await momentKey(s)), ...promptKeyOut(s.prompt_key), ...syncKey(s.id) });      // S118L     // 段階109:デコ(ある 時 だけ)     // 段階91:コメントの 数
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
@@ -293,10 +309,13 @@ shotRoutes.get("/feed", async (c) => {
     // ぼかしが まだ 無い 1枚は blurUrl = null(アプリは 色の グラデーション)
     pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: s.blur_key ? await url(c.env, s.blur_key, now) : null, takenAt: s.taken_at,
       tags: JSON.parse(s.tags_json ?? "[]"), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null, ...(await videoFields(c.env, s, false, now)),
-      ...captionKey(s.caption) });                                              // 段階98:ひとことも タグ ・ 曲と 同じく 先に 見せる
+      ...captionKey(s.caption), ...(await momentKey(s)), ...promptKeyOut(s.prompt_key) });      // 段階98:ひとことも タグ ・ 曲と 同じく 先に 見せる ・ S118L
   }
   const more = posted.length > 30 || pending.length > 30;
-  const out: Record<string, unknown> = { me: await Promise.all(mine.map((s) => shotJson(c.env, me, s, now))), posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };
+  const meOut = await Promise.all(mine.map(async (s) => ({ ...(await shotJson(c.env, me, s, now)), ...(await momentKey(s)) })));
+  const out: Record<string, unknown> = { me: meOut, posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };
+  // S118L:きのうの Same Minute の 10分(だれかの 1枚が 入った 時 だけ ・ 見る 人の tz)
+  if ([...meOut, ...postedOut, ...pendingOut].some((x: any) => x.inMoment)) { const w = momentWindow(yday, tz); out.moment = { day: yday, startAt: iso(w.start), endAt: iso(w.end) }; }
   // 段階95:予告(Home の 丸)。友だちの 分と 自分の 分(写真は 32px の ぼかし だけ ・ 1ページ目 だけ)。無い 時は キーを 付けない(今の 返事を 変えない)
   if (offset === 0) {
     const teasers = await friendTeasers(c.env, me, now, ownerCard), mineT = await myTeaser(c.env, me, now);

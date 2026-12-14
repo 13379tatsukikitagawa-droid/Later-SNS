@@ -36,10 +36,12 @@ export interface PushNote {
   mutable?: boolean;
   /** 段階82:アプリの 拡張が 読む 値(DM:senderName ・ senderAvatar)。aps の 外に 入れる */
   data?: Record<string, string>;
+  /** S118L:この 時刻(UNIX 秒)を すぎたら APNs は 届けない(Same Minute の 10分の おわり) */
+  expiresAt?: number;
 }
 
 /** 人に 届く 5つの 通知(+ 公開垢の フォロー)。押した 時に 開いて 取りなおす ので、裏で アプリを 起こさない(F-F-09) */
-const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment", "deco", "night_digest"]);   // night_digest = 夜の まとめ(段階52)・ 段階91:Trip の 招待 ・ 投稿 ・ コメント
+const PERSON_KINDS = new Set(["request", "accepted", "invite_accepted", "dm", "follow", "trip_invite", "post", "comment", "deco", "night_digest", "moment"]);   // S118L:moment = Same Minute(裏で 起こさない ・ 押すと 撮る 画面)   // night_digest = 夜の まとめ(段階52)・ 段階91:Trip の 招待 ・ 投稿 ・ コメント
 /** APNs への 時間切れ(F-D-17)。おそい APNs で Worker を 止めない */
 export const APNS_TIMEOUT_MS = 5000;
 
@@ -56,13 +58,14 @@ export function apnsPayload(n: PushNote): Record<string, unknown> {
   if (person) aps["thread-id"] = n.threadId ?? (n.kind === "invite_accepted" ? "accepted" : n.kind);
   else aps["content-available"] = 1;
   if (n.mutable) aps["mutable-content"] = 1;
+  if (n.kind === "moment") aps["interruption-level"] = "active";         // S118L:ふつうの 通知(time-sensitive に しない = 集中モードを やぶらない)
   return { aps, ...(n.data ?? {}), kind: n.kind, ...(n.fromUid ? { fromUid: n.fromUid } : {}), ...(n.collapseId ? { tripId: n.collapseId } : {}) };
 }
 
 async function post(host: string, jwt: string, env: ApnsEnv, token: string, n: PushNote) {
   const r = await fetch(`https://${host}/3/device/${token}`, {
     method: "POST",
-    headers: { authorization: `bearer ${jwt}`, "apns-topic": env.APNS_BUNDLE_ID, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(n.collapseId ? { "apns-collapse-id": n.collapseId.slice(0, 64) } : {}) },
+    headers: { authorization: `bearer ${jwt}`, "apns-topic": env.APNS_BUNDLE_ID, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(n.collapseId ? { "apns-collapse-id": n.collapseId.slice(0, 64) } : {}), ...(n.expiresAt ? { "apns-expiration": String(n.expiresAt) } : {}) },
     body: JSON.stringify(apnsPayload(n)),
     signal: AbortSignal.timeout(APNS_TIMEOUT_MS),
   });

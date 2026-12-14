@@ -849,6 +849,20 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s117_faq.q": "First Takeって?",
         "s117_faq.a": "Lattagで撮る写真は、ぜんぶ1回きりのFirst Takeです。撮りなおしも、撮ってすぐに見ることもできません。どう写ったかは、あしたの9:00からのおたのしみです。",
         "s117_invite.ogDesc": "First Take. 撮った写真は、あしたの9:00にいっしょにひらく。",
+        "s118_moment.title": "Same Minute",
+        "s118_moment.push": "いま、みんなでFirst Take。10分だけ。",
+        "s118_moment.banner": "いま、みんなで撮る10分",
+        "s118_moment.bannerA11y": "Same Minute。いま、みんなで撮る10分。のこり{time}。タップで撮る",
+        "s118_moment.section": "同じ10分に撮った",
+        "s118_moment.you": "あなた",
+        "s118_prompt.chip": "お題で撮る",
+        "s118_prompt.chipOnA11y": "お題で撮る。オン。きのうのお題として、友だちの答えと並びます",
+        "s118_prompt.section": "きのうのお題",
+        "s118_sync.label": "Sync",
+        "s118_sync.line": "{name}と、同じころに撮っていた",
+        "s118_notif.moment": "Same Minute",
+        "s118_notif.momentSub": "1日1回、みんなで撮る10分",
+        "s118_morning.withPrompt": "9:00になりました。きょうのお題は「{prompt}」。今日の1枚を撮ると、きのうのFirst Takeがひらきます。",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1697,6 +1711,20 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s117_faq.q": "What's a First Take?",
         "s117_faq.a": "Every photo on Lattag is a First Take: one shot, no retakes, and no peeking right after. How it turned out is a surprise from 9:00 the next morning.",
         "s117_invite.ogDesc": "First Take. Your photos open together at 9:00 tomorrow.",
+        "s118_moment.title": "Same Minute",
+        "s118_moment.push": "Everyone's taking a First Take right now. Just 10 minutes.",
+        "s118_moment.banner": "10 minutes to shoot together",
+        "s118_moment.bannerA11y": "Same Minute. 10 minutes to shoot together. {time} left. Tap to shoot",
+        "s118_moment.section": "Taken in the same 10 minutes",
+        "s118_moment.you": "You",
+        "s118_prompt.chip": "Shoot the prompt",
+        "s118_prompt.chipOnA11y": "Shoot the prompt. On. It shows next to your friends' answers tomorrow",
+        "s118_prompt.section": "Yesterday's prompt",
+        "s118_sync.label": "Sync",
+        "s118_sync.line": "You and {name} shot at almost the same time",
+        "s118_notif.moment": "Same Minute",
+        "s118_notif.momentSub": "Once a day, 10 minutes to shoot together",
+        "s118_morning.withPrompt": "It's 9:00. Today's prompt: “{prompt}”. Shoot one today and yesterday's First Take opens.",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -3427,6 +3455,34 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s117FaqA: String { text("s117_faq.a") }
     /// First Take. 撮った写真は、あしたの9:00にいっしょにひらく。
     static var s117InviteOgDesc: String { text("s117_invite.ogDesc") }
+    /// Same Minute
+    static var s118MomentTitle: String { text("s118_moment.title") }
+    /// いま、みんなでFirst Take。10分だけ。
+    static var s118MomentPush: String { text("s118_moment.push") }
+    /// いま、みんなで撮る10分
+    static var s118MomentBanner: String { text("s118_moment.banner") }
+    /// Same Minute。いま、みんなで撮る10分。のこり{time}。タップで撮る
+    static func s118MomentBannerA11y(time: String) -> String { text("s118_moment.bannerA11y", ["time": time]) }
+    /// 同じ10分に撮った
+    static var s118MomentSection: String { text("s118_moment.section") }
+    /// あなた
+    static var s118MomentYou: String { text("s118_moment.you") }
+    /// お題で撮る
+    static var s118PromptChip: String { text("s118_prompt.chip") }
+    /// お題で撮る。オン。きのうのお題として、友だちの答えと並びます
+    static var s118PromptChipOnA11y: String { text("s118_prompt.chipOnA11y") }
+    /// きのうのお題
+    static var s118PromptSection: String { text("s118_prompt.section") }
+    /// Sync
+    static var s118SyncLabel: String { text("s118_sync.label") }
+    /// {name}と、同じころに撮っていた
+    static func s118SyncLine(name: String) -> String { text("s118_sync.line", ["name": name]) }
+    /// Same Minute
+    static var s118NotifMoment: String { text("s118_notif.moment") }
+    /// 1日1回、みんなで撮る10分
+    static var s118NotifMomentSub: String { text("s118_notif.momentSub") }
+    /// 9:00になりました。きょうのお題は「{prompt}」。今日の1枚を撮ると、きのうのFirst Takeがひらきます。
+    static func s118MorningWithPrompt(prompt: String) -> String { text("s118_morning.withPrompt", ["prompt": prompt]) }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。
