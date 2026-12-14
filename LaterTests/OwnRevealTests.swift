@@ -19,17 +19,18 @@ struct OwnRevealTests {
     @Test func 撮った枚数だけ_古い順にひらく() {
         let y = [date(20, 10), date(20, 13), date(20, 18)]
         let now = date(21, 12)
-        // 今日 0枚:前日は ぜんぶ まだ
-        #expect(OwnReveal.status(takenAt: y[0], now: now, ownCaptureDates: y, calendar: tokyo) == .waiting(shots: 1))
-        #expect(OwnReveal.status(takenAt: y[2], now: now, ownCaptureDates: y, calendar: tokyo) == .waiting(shots: 3))
-        // 今日 1枚:いちばん古い 1枚だけ
+        // 今日 0枚:First Take(1枚目)は 9:00 に ひらく ・ のこりは まだ(S118M)
+        #expect(OwnReveal.status(takenAt: y[0], now: now, ownCaptureDates: y, calendar: tokyo) == .open)
+        #expect(OwnReveal.status(takenAt: y[1], now: now, ownCaptureDates: y, calendar: tokyo) == .waiting(shots: 1))
+        #expect(OwnReveal.status(takenAt: y[2], now: now, ownCaptureDates: y, calendar: tokyo) == .waiting(shots: 2))
+        // 今日 1枚:のこりの いちばん古い 1枚
         let one = y + [date(21, 11)]
-        #expect(OwnReveal.status(takenAt: y[0], now: now, ownCaptureDates: one, calendar: tokyo) == .open)
-        #expect(OwnReveal.status(takenAt: y[1], now: now, ownCaptureDates: one, calendar: tokyo) == .waiting(shots: 1))
-        #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: one, calendar: tokyo) == 1)
+        #expect(OwnReveal.status(takenAt: y[1], now: now, ownCaptureDates: one, calendar: tokyo) == .open)
+        #expect(OwnReveal.status(takenAt: y[2], now: now, ownCaptureDates: one, calendar: tokyo) == .waiting(shots: 1))
+        #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: one, calendar: tokyo) == 2)
         // グループごとの 写し(同じ時刻)は 1枚
         let copies = one + [date(21, 11), date(20, 10)]
-        #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: copies, calendar: tokyo) == 1)
+        #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: copies, calendar: tokyo) == 2)
         // 今日 3枚
         let three = y + [date(21, 9, 30), date(21, 10), date(21, 11)]
         #expect(y.allSatisfy { OwnReveal.status(takenAt: $0, now: now, ownCaptureDates: three, calendar: tokyo) == .open })
@@ -47,8 +48,9 @@ struct OwnRevealTests {
         let shots = y + [date(21, 10), date(21, 11)]
         // 21日のうちは 2枚 ひらく
         #expect(OwnReveal.openedYesterdayCount(now: date(21, 23), ownCaptureDates: shots, calendar: tokyo) == 2)
-        // 22日 9:00 をすぎたら、前日(21日)の 2枚は また 0枚から
-        #expect(OwnReveal.status(takenAt: date(21, 10), now: date(22, 9, 1), ownCaptureDates: shots, calendar: tokyo) == .waiting(shots: 1))
+        // 22日 9:00 をすぎたら、前日(21日)の 2枚は また 数えなおし(First Take の 10:00 は ひらく ・ 11:00 は まだ)
+        #expect(OwnReveal.status(takenAt: date(21, 10), now: date(22, 9, 1), ownCaptureDates: shots, calendar: tokyo) == .open)
+        #expect(OwnReveal.status(takenAt: date(21, 11), now: date(22, 9, 1), ownCaptureDates: shots, calendar: tokyo) == .waiting(shots: 1))
         // 夜中(0:00〜9:00)は、21日の 写真は まだ 現像中
         #expect(OwnReveal.status(takenAt: date(21, 10), now: date(22, 3), ownCaptureDates: shots, calendar: tokyo) == .developing)
     }

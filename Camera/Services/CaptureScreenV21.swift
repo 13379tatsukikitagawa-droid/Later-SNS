@@ -19,6 +19,8 @@ struct CaptureScreenV21: View {
     /// v22 L-4:今日の 1曲(ピルに「♪ 曲名」を 1つだけ・短く)
     var musicTitle: String? = nil
     var playsEntrance = false
+    /// S118M:今日の 最初の 1枚(First Take)。映像を 出さない 暗い ファインダー ・ 写真 だけ
+    var firstTake = false
     @Binding var mode: CaptureMode
     let onBack: () -> Void
     let onEditTags: () -> Void
@@ -88,7 +90,7 @@ struct CaptureScreenV21: View {
             // 段階68(ユーザーの 決定 2026-12-08):内カメの「広く」= 窓の 幅で 3:4 の 全体を 見せる(左右を 切らない ・ 写る 範囲 そのまま)
             .frame(width: wideOn ? win.width : nil, height: wideOn ? win.width * 4 / 3 : nil)
             .offset(x: wideOn ? win.minX : 0, y: wideOn ? win.minY : 0)
-            .opacity(camera.status == .ready ? 1 : 0)
+            .opacity(camera.status == .ready ? 1 : 0)      // S118M:First Take でも 映像の 層は 消さない(音量ボタンで 撮る しくみ)。上を 黒で おおう
             .modifier(HoldZoomV21(meter: gesture.meter, holding: isHoldingPhoto && !reduceMotion))
             .brightness(switchGlow)
             .rotation3DEffect(.degrees(flipRot), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
@@ -96,9 +98,10 @@ struct CaptureScreenV21: View {
             .blur(radius: flipBlur)
             .onTapGesture(count: 2) { flipCamera() }
             // F-C-09:ピントの ぼけは 強さを 固定した 膜を 1枚 重ね、不透明度だけ 動かす(映像の ぼかしの 半径は 毎コマ 変えない)
-            FocusHazeV21(meter: gesture.meter, active: mode == .photo && !reduceMotion && isHoldingPhoto)
+            FocusHazeV21(meter: gesture.meter, active: mode == .photo && !reduceMotion && isHoldingPhoto && !firstTake)
+            firstTakeFinder
             windowMask
-            focusBrackets
+            if !firstTake { focusBrackets }
             if screenFlash { Color.white.ignoresSafeArea().allowsHitTesting(false).transition(.opacity) }
             // F-C-01:許可なし / 起動できない 時は、黒い ファインダーの 上に 文と ボタン(1つの 部品)
             if let kind = CameraNoticeRulesV21.kind(for: camera.status) {
@@ -180,7 +183,7 @@ struct CaptureScreenV21: View {
     private var windowMask: some View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return Rectangle()
-            .fill(LTColor.bg.opacity(gesture.isBusy && mode == .photo ? 0.9 : 0.8))
+            .fill(LTColor.bg.opacity(firstTake ? 1 : (gesture.isBusy && mode == .photo ? 0.9 : 0.8)))      // S118M:First Take は 窓の 外も 見せない
             .reverseMask { shape.frame(width: win.width, height: win.height).position(x: win.midX, y: win.midY) }
             .overlay {
                 shape.strokeBorder(.white.opacity(0.16), lineWidth: 1)
@@ -216,9 +219,20 @@ struct CaptureScreenV21: View {
         .opacity(appearOpacity)
     }
 
+    /// S118M:First Take の 暗い ファインダー(窓の 中 ・ 押す じゃまを しない ・ カメラが 使えない 時の 案内が 上に 出る)
+    @ViewBuilder private var firstTakeFinder: some View {
+        if firstTake {
+            FirstTakeFinderS118(reduceMotion: reduceMotion)
+                .frame(width: win.width, height: win.height)
+                .position(x: win.midX, y: win.midY)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
+    }
+
     /// S117F:はじめての 1回 だけ:ファインダーの まんなかに First Take.(押す じゃまを しない)
     @ViewBuilder private var firstTakeIntro: some View {
-        if showFirstTake && CameraNoticeRulesV21.showsVolumeChip(camera.status) {
+        if showFirstTake && !firstTake && CameraNoticeRulesV21.showsVolumeChip(camera.status) {
             CaptureFirstTakeIntroS117(reduceMotion: reduceMotion)
                 .frame(width: win.width, height: win.height)
                 .position(x: win.midX, y: win.midY)
@@ -347,10 +361,11 @@ struct CaptureScreenV21: View {
     /// F-C-02:ファインダーの 下は 1つの 縦の 列(タグ → シャッターの 行 → 説明)。決めうちの 位置で 置かない ので、どの 高さでも 重ならない
     private var bottomStack: some View {
         VStack(spacing: 0) {
-            CaptureModeRow(mode: mode, enabled: !gesture.isBusy && !cameraOff) { switchMode($0) }
+            CaptureModeRow(mode: mode, enabled: !gesture.isBusy && !cameraOff && !firstTake) { switchMode($0) }
                 .padding(.top, CaptureLayout.modeRowTop)
-                .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
-                .allowsHitTesting(!cameraOff)
+                .opacity(firstTake ? 0 : appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))      // S118M:First Take は 写真 だけ(列は 場所 だけ のこす)
+                .allowsHitTesting(!cameraOff && !firstTake)
+                .accessibilityHidden(firstTake)
             Spacer(minLength: CaptureLayout.modeToShutterMin)
             ZStack {
                 HStack(spacing: 0) { hashButton; Spacer(minLength: 0); flipButton }.padding(.horizontal, 40)
@@ -504,7 +519,7 @@ struct CaptureScreenV21: View {
 
     /// ファインダーを タップ:ピントの 場所を 変える(黄色の カギ・コツ・1.1秒で 消える)
     private func focusTapped(layerPoint: CGPoint, devicePoint: CGPoint) {
-        guard camera.status == .ready, win.contains(layerPoint), !gesture.isBusy else { return }
+        guard camera.status == .ready, win.contains(layerPoint), !gesture.isBusy, !firstTake else { return }
         tapUnit = CGPoint(x: min(max((layerPoint.x - win.minX) / win.width, 0.08), 0.92), y: min(max((layerPoint.y - win.minY) / win.height, 0.08), 0.92))
         tapShown = true
         tapToken += 1
@@ -559,6 +574,8 @@ struct CaptureScreenV21: View {
     private func showVolChipOnceReady() {
         guard CameraNoticeRulesV21.showsVolumeChip(camera.status) else { return }
         // S117F:はじめては First Take.(撮りなおしは なし)を 先に。音量の 案内は 次に ひらいた 時
+        // S118M:暗い ファインダー(First Take)が 説明 する ので、S117F の「First Take.」は 見た ことに して 出さない。音量の 案内も 次の ふつうの カメラで
+        if firstTake { firstTakeSeen = true; return }
         if CaptureFirstTakeIntroS117.shows(seen: firstTakeSeen, left: left) {
             firstTakeSeen = true
             firstTakeThisOpen = true

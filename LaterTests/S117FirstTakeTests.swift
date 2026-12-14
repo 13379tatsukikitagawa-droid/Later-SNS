@@ -73,16 +73,16 @@ struct S117FirstTakeTests {
         #expect(!c.contains("Image(\"LattagWordmark\")"))                                         // 字の 絵は ロックアップの 中 だけ
     }
 
-    @Test("プロフィールの 数 ・ Memories ・ ひらく 画面:撮った 数は First Take ・ ずっと のこるのは あなたの First Take")
+    @Test("プロフィールの 数 ・ Memories ・ ひらく 画面:S118M で First Take は その日の 最初の 1枚 だけ → ほかは「写真」")
     func profileMemoriesReveal() {
-        #expect(LTCopy.raw("s57_stat.shots", english: false) == "First Take")
-        #expect(LTCopy.raw("s57_stat.shots", english: true) == "First Takes")
+        #expect(LTCopy.raw("s57_stat.shots", english: false) == "撮った")
+        #expect(LTCopy.raw("s57_stat.shots", english: true) == "Shots")
         #expect(CoverRulesV161.myStats(shots: 3, waitedHours: 1).first?.label == LTCopy.s57StatShots)
-        #expect(LTCopy.raw("s104_memories.forever", english: false) == "あなたのFirst Takeは、ずっとここにのこります")
-        #expect(LTCopy.raw("s54_reveal.allDone", english: false) == "きのうのFirst Takeは、これでぜんぶ")
+        #expect(LTCopy.raw("s104_memories.forever", english: false) == "あなたの写真は、ずっとここに残ります")
+        #expect(LTCopy.raw("s54_reveal.allDone", english: false) == "昨日の写真は、これで全部")
     }
 
-    @Test("9:00 の 通知:きのうの First Take が ひらく(撮ると ひらく ・ 3枚とは 言わない)")
+    @Test("9:00 の 通知:昨日の First Take が 開いた(S118M ・ 3枚とは 言わない)")
     func morningNotification() throws {
         guard Stage03aSource.available,
               let data = try? Data(contentsOf: Stage03aSource.root.appendingPathComponent("Localizable.xcstrings")),
@@ -91,16 +91,17 @@ struct S117FirstTakeTests {
               let entry = strings[NotifScheduleV170.morningBodyKey] as? [String: Any],
               let loc = entry["localizations"] as? [String: Any] else { return }
         func value(_ lang: String) -> String { (((loc[lang] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String) ?? "" }
-        #expect(value("ja") == "9:00になりました。今日の1枚を撮ると、きのうのFirst Takeがひらきます。")
-        #expect(value("en") == "It's 9:00. Shoot one today and yesterday's First Take opens.")
+        #expect(value("ja") == "9:00になりました。昨日のFirst Takeが開きました。")
+        #expect(value("en") == "It's 9:00. Yesterday's First Take is open.")
         #expect(!value("ja").contains("3枚"))
     }
 
     @Test("ことば:友だちに 届く 通知 ・ 0人の Home ・ 使いかた ・ 招待ページ(英語は 日本語なし)")
     func copy() {
-        #expect(LTCopy.raw("push.f.post", english: false) == "First Takeを投稿しました")
+        #expect(LTCopy.raw("push.f.post", english: false) == "写真を投稿しました")                    // S118M:First Take の 時 だけ push.f.postFirstTake
+        #expect(LTCopy.raw("push.f.postFirstTake", english: false) == "First Takeを投稿しました")
         #expect(LTCopy.raw("s116_zero.sub", english: false).contains("First Take") && LTCopy.raw("s116_zero.sub", english: false).contains("9:00"))
-        #expect(LTCopy.raw("invite.page.about", english: false).contains("撮り直しなし"))
+        #expect(LTCopy.raw("invite.page.about", english: false).contains("First Take") && LTCopy.raw("invite.page.about", english: false).contains("見ずに"))
         #expect(LTCopy.raw("s117_invite.ogDesc", english: false).hasPrefix("First Take."))
         for k in ["s117_take.introLine", "s117_faq.q", "s117_faq.a", "s117_invite.ogDesc", "capture.hint.photo", "s116_zero.sub", "push.f.post", "push.f.postVideo", "invite.page.about"] {
             let en = LTCopy.raw(k, english: true)

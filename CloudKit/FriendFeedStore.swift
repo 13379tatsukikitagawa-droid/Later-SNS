@@ -332,6 +332,8 @@ nonisolated struct FeedDTO: Codable, Sendable {
         var song: Song? = nil
         /// 段階91:コメントの 数(古い サーバーは 送らない)
         var comments: Int? = nil
+        /// S118M:その 人の その 日の First Take(いちばん 早い 1枚)の 時 だけ true(古い サーバーは 送らない)
+        var firstTake: Bool? = nil
         /// 段階98:撮る 時の ひとこと(無い 時 ・ 古い サーバーは キーごと 来ない)
         var caption: String? = nil
         /// 段階109:デコ(ある 時 だけ 来る ・ 古い サーバーは 送らない)
@@ -345,7 +347,9 @@ nonisolated struct FeedDTO: Codable, Sendable {
         var kind: String? = nil; var durationMs: Int? = nil; var videoUrl: String? = nil
         var takenAt: String? = nil; var tags: [String]? = nil; var song: Song? = nil
         /// 段階98:ひとこと(タグ ・ 曲と 同じく ひらく 前から 見せる)
-        var caption: String? = nil }
+        var caption: String? = nil
+        /// S118M:First Take の 印(古い サーバーは 送らない)
+        var firstTake: Bool? = nil }
     var lights_off: Bool?
     var posted: [Posted]?
     var pending: [Pending]?
@@ -402,7 +406,10 @@ nonisolated enum FeedBuilder {
                              decos: (s.decos ?? []).compactMap(DecoRulesS109.deco),     // 段階109
                              promptKey: s.promptKey, syncAt: jst(s.syncAt).0)      // S118L
             }
-            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "昨日"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
+            // S118M:First Take の 印(のせた 1枚が その 日の 最初の 1枚の 時 だけ)
+            let ftIDs = Set(list.filter { $0.firstTake == true }.map(\.id))
+            let marked = photos.map { p -> YesterdayV64Input.Photo in var q = p; q.firstTake = ftIDs.contains(p.id); return q }
+            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "昨日"), photos: Array(marked), caption: nil, reactors: [], published: true, friendID: uid))
         }
         // 段階86:まだの 人も 1人 = 1つの カード(新しい 順に 3枚まで)。写真は ぼかし だけ、時刻 ・ タグ ・ 場所 ・ 曲は 見せる
         let posted = Set(order)
@@ -425,6 +432,7 @@ nonisolated enum FeedBuilder {
                                                place: s.place.flatMap { $0.isEmpty ? nil : $0 })
                 p.tags = tags
                 p.caption = FeedCaptionV97.clean(s.caption)                       // 段階98
+                p.firstTake = s.firstTake == true                                 // S118M
                 return p
             }
             out.append(post)

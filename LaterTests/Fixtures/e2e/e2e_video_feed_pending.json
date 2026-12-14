@@ -20,7 +20,8 @@
       "song": null,
       "kind": "video",
       "durationMs": 7000,
-      "videoUrl": null
+      "videoUrl": null,
+      "firstTake": true
     }
   ],
   "next": null

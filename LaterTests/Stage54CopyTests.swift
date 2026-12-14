@@ -61,11 +61,12 @@ struct Stage54CopyTests {
         #expect(LTCopy.morningSub.contains("撮るたびに") && !LTCopy.morningSub.hasSuffix("ます。"))
     }
 
-    @Test("表の 文:「同時に」と 9:00 に ひとりでに ひらく 言い方を しない(Trip の 部屋 だけは 9:00 に みんなで ひらく)")
+    @Test("表の 文:「同時に」と 9:00 に ひとりでに ひらく 言い方を しない(Trip の 部屋 と First Take だけは 9:00 に ひらく)")
     func tableDoesNotPromiseAutoOpen() {
         for (k, v) in LTCopy.table {
             #expect(!v.contains("同時に"), "\(k): \(v)")
-            if v.contains("9:00に開く") || v.contains("9:00に開き") { #expect(k.hasPrefix("trip."), "\(k): \(v)") }
+            // S118M:First Take(その日の 最初の 1枚)は 次の 9:00 に ひとりでに 開く ので s118_ft. も よい
+            if v.contains("9:00に開く") || v.contains("9:00に開き") { #expect(k.hasPrefix("trip.") || k.hasPrefix("s118_ft."), "\(k): \(v)") }
         }
         // 友だちの 写真は のせた 時から(見る 人が 撮ったかは 見ない ・ サーバーの /feed は 友だちに なった 時から 今日 のせた 分を 返す)。
         // だから「のせた」を 言う 文に「あした」を 付けない(友だちに なった 直後の 1行も)

@@ -14,7 +14,8 @@
       "kept": false,
       "kind": "photo",
       "durationMs": null,
-      "videoUrl": null
+      "videoUrl": null,
+      "firstTake": true
     }
   ],
   "posted": [
@@ -42,7 +43,8 @@
       "kind": "photo",
       "durationMs": null,
       "videoUrl": null,
-      "comments": 0
+      "comments": 0,
+      "firstTake": true
     }
   ],
   "pending": [],

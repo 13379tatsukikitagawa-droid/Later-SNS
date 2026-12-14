@@ -9,15 +9,19 @@ enum DevelopingBuilderV145 {
     @MainActor static func build(_ shots: [TodayShot], context: ModelContext) -> [DevelopingShot] {
         guard !shots.isEmpty else { return [] }
         let photos = (try? context.fetch(FetchDescriptor<LaterPhoto>())) ?? []
+        let times = shots.map(\.takenAt)
         return shots.sorted { $0.takenAt < $1.takenAt }.map { shot in
             let key = LatentKey.sanitize(shot.id)
             let photo = photos.first { $0.dedupeKey == shot.id }
-            var grid = LatentStore.load(id: key)
-            if grid == nil, let data = photo?.imageData, !data.isEmpty, let made = LatentGrid(imageData: data) {
+            // S118M:First Take(その日の 最初の 1枚)は 9:00 まで 気配も 出さない(読みこまない ・ 作らない)
+            let firstTake = FirstTakeRulesS118.isFirstTake(shot.takenAt, among: times)
+            var grid = firstTake ? nil : LatentStore.load(id: key)
+            if !firstTake, grid == nil, let data = photo?.imageData, !data.isEmpty, let made = LatentGrid(imageData: data) {
                 grid = made; try? LatentStore.save(made, id: key)               // 1回だけ 作る
             }
             return DevelopingShot(id: key, shotAt: shot.takenAt, opensAt: DevelopingRulesV143.nextOpen(after: shot.takenAt),
-                                  tags: photo?.tags ?? [], place: shot.city ?? photo?.locationName, stamp: HomeV134Rules.stamp(shot.takenAt), latent: grid)
+                                  tags: photo?.tags ?? [], place: shot.city ?? photo?.locationName, stamp: HomeV134Rules.stamp(shot.takenAt), latent: grid,
+                                  firstTake: firstTake)
         }
     }
 

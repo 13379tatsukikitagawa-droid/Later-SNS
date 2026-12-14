@@ -156,6 +156,7 @@ enum DebugRouter {
         case "passphrase": showRaw(ZStack { LTColor.bg.ignoresSafeArea(); PassphraseEntryView(haptics: ExposureHaptics(), onLink: { _ in }) })
         case "invitepaste": showRaw(VStack { Spacer(); InvitePasteSheet(onLink: { _ in }, onDismiss: {}).background(LTColor.sheet, in: UnevenRoundedRectangle(topLeadingRadius: LTRadius.sheet, topTrailingRadius: LTRadius.sheet)) }
             .background(LTColor.bg).ignoresSafeArea(edges: .bottom).modelContainer(for: [UserProfile.self], inMemory: true))
+        case let n where DebugRoutesS118M.names.contains(n): showRaw(DebugRoutesS118M.view(n))   // S118M:First Take(暗い ファインダー ・ 気配なしの プリント ・ 9:00 の 現像)
         case let n where DebugRoutesS107.names.contains(n): showRaw(DebugRoutesS107.view(n))   // S107:場所の シート ・ QR を 読む ・ 案内
         case let n where DebugRoutesS118L.names.contains(n): showRaw(DebugRoutesS118L.view(n))   // S118L:お題 ・ Sync
         case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))

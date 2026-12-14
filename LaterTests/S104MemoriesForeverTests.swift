@@ -86,7 +86,7 @@ struct S104MemoriesForeverTests {
 
     @Test("文言:のこる 1行 ・ ビューアの ボタン ・ 1年 / 7日 / のこした の 字は 表に ない")
     func copy() {
-        #expect(LTCopy.s104MemoriesForever == "あなたのFirst Takeは、ずっとここにのこります")      // S117F
+        #expect(LTCopy.s104MemoriesForever == "あなたの写真は、ずっとここに残ります")      // S118M:First Take は その日の 最初の 1枚 だけ
         #expect([LTCopy.s104ViewerShare, LTCopy.s104ViewerSave, LTCopy.s104ViewerDelete] == ["共有", "保存", "消す"])
         #expect(LTCopy.table["s57_stat.kept"] == nil)
         for (k, v) in LTCopy.table where k.hasPrefix("s104_") { #expect(!v.contains("1年") && !v.contains("7日") && !v.replacingOccurrences(of: "First Take", with: "").contains(" "), "\(k)") }   // S117F:合言葉の 中の 空白は よい

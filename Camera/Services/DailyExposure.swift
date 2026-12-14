@@ -29,6 +29,7 @@ enum PhotoDevelop {
 /// 【B】前日の 自分の写真が ひらいているか(ただ1つの 判定)。
 /// - 今日(いまの窓)の 写真:つぎの 9:00 まで 現像中
 /// - 前日の 写真:今日 **保存できた** 枚数だけ、撮った順(古い方から)に ひらく。のこりは「あと◯こま」
+/// - S118M:前日の First Take(いちばん 早い 1枚)は 9:00 に かならず ひらく。のこりが 上の きまり
 /// - それより 前の 写真:ひらいている
 /// 保存できた 写真(端末の LaterPhoto)から 毎回 計算するので、アプリを 閉じても 戻らない。9:00 で 数えなおす
 enum OwnReveal {
@@ -59,8 +60,8 @@ enum OwnReveal {
         guard takenAt >= yesterday.open, takenAt < yesterday.close else { return .open }
         let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
         let index = day.yesterday.firstIndex { abs($0.timeIntervalSince(takenAt)) < 1 } ?? day.yesterday.filter { $0 < takenAt }.count
-        // S106:サーバーの API モードでも 端末の 今日の 枚数を こえて ひらかない(1枚 撮ったら 1枚 だけ)
-        let flags = openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil)
+        // S106:サーバーの API モードでも 端末の 今日の 枚数を こえて ひらかない(1枚 撮ったら 1枚 だけ)。S118M:First Take は 9:00 に かならず ひらく
+        let flags = openFlagsFirstTake(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil)
         return status(at: index, flags: flags)
     }
 
@@ -83,6 +84,15 @@ enum OwnReveal {
         return yesterday.indices.map { open.contains($0) }
     }
 
+    /// S118M:First Take(前日の いちばん 早い 1枚 = yesterday[0])は 9:00 に かならず ひらく(撮る 前の 条件なし ・ みんなで いっしょに 現像)。
+    /// のこり(2枚目 ・ 3枚目)は 今までの きまり(今日 1枚 撮ったら 1枚)。サーバーが ひらいた 印の うち First Take の 分は のこりに 数えない
+    static func openFlagsFirstTake(yesterday: [Date], todayShots: Int, serverOpened: [Date]?) -> [Bool] {
+        guard let first = yesterday.first else { return [] }
+        let rest = Array(yesterday.dropFirst())
+        let restServer = serverOpened?.filter { abs($0.timeIntervalSince(first)) >= 1.5 }
+        return [true] + openFlags(yesterday: rest, todayShots: todayShots, serverOpened: restServer)
+    }
+
     /// 1枚の 状態(ひらいて いない 1枚は「あと 何枚 撮れば ひらくか」= まだの 中の 順番 + 1)
     static func status(at index: Int, flags: [Bool]) -> Status {
         guard flags.indices.contains(index) else { return .waiting(shots: 1) }
@@ -103,13 +113,13 @@ enum OwnReveal {
     /// (ひらくか どうかは サーバーが 決める。端末の 時計で ひらく 抜け道には しない)
     static func localExpectedOpenCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
         let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
-        return min(day.yesterday.count, day.today)
+        return min(day.yesterday.count, day.today)          // サーバーは 1枚 撮るごとに 1枚(S118M:First Take が 先)
     }
 
     /// 前日の 写真が、今日 何枚 ひらいたか(= min(今日 保存できた枚数, 前日の枚数)。API は サーバーが ひらいた 分 だけ ・ 今日の 枚数を こえない)
     static func openedYesterdayCount(now: Date, ownCaptureDates: [Date]? = nil, calendar: Calendar = .current) -> Int {
         let day = counts(now: now, ownCaptureDates: ownCaptureDates, calendar: calendar)
-        return openFlags(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil).filter { $0 }.count
+        return openFlagsFirstTake(yesterday: day.yesterday, todayShots: day.today, serverOpened: SocialBackend.isAPI ? LattagOpenState.openedCaptures(now) : nil).filter { $0 }.count
     }
 
     /// 同じ 1枚(グループごとの 写し)は 1つに。古い順

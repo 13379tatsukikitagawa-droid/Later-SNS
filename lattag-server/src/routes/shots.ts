@@ -18,6 +18,7 @@ import { notifyFriendsPosted } from "../push.ts";
 import { friendTeasers, myTeaser } from "./teasers.ts";
 import { touchActive } from "./discover.ts";
 import { syncFeaturesOn, syncPairs } from "../sync.ts";
+import { firstTakeOut, firstTakeSql } from "../firsttake.ts";
 
 export const shotRoutes = new Hono<AppEnv>();
 const TZ_DEFAULT = "Asia/Tokyo";
@@ -143,9 +144,10 @@ shotRoutes.post("/shots/open", async (c) => {
   const took = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2").bind(me, today).first<{ n: number }>())?.n ?? 0;
   const opened = (await c.env.DB.prepare("SELECT COUNT(*) n FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND opened_at IS NOT NULL").bind(me, yday).first<{ n: number }>())?.n ?? 0;
   if (took - opened <= 0) return c.json({ opened: null });
-  const pool = (await c.env.DB.prepare("SELECT id FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state = 'sealed' AND full_key IS NOT NULL AND unlock_at <= ?3 AND open_until > ?3").bind(me, yday, iso(now)).all<{ id: string }>()).results ?? [];
+  const pool = (await c.env.DB.prepare(`SELECT id, ${firstTakeSql("shots")} AS first_take FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state = 'sealed' AND full_key IS NOT NULL AND unlock_at <= ?3 AND open_until > ?3`).bind(me, yday, iso(now)).all<{ id: string; first_take: number }>()).results ?? [];
   if (!pool.length) return c.json({ opened: null });
-  const pick = pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];            // どれが ひらくかは ランダム
+  // S118M:きのうの First Take(その 日 いちばん 早い 1枚)が まだ なら それが 先(= その 日に のせる 1枚の はじめの 候補)。のこりは ランダム
+  const pick = pool.find((p) => p.first_take) ?? pool[crypto.getRandomValues(new Uint32Array(1))[0] % pool.length];            // どれが ひらくかは ランダム
   await c.env.DB.prepare("UPDATE shots SET state = 'opened', opened_at = ?2 WHERE id = ?1").bind(pick.id, iso(now)).run();
   const s = await myShot(c.env, me, pick.id);
   return c.json({ opened: await shotJson(c.env, me, s, now) });
@@ -279,10 +281,10 @@ shotRoutes.get("/feed", async (c) => {
   const hidden = "AND s.owner_uid NOT IN (SELECT muted FROM mutes WHERE muter = ?1) AND s.owner_uid NOT IN (SELECT blocked FROM blocks WHERE blocker = ?1) AND s.owner_uid NOT IN (SELECT blocker FROM blocks WHERE blocked = ?1)";
   const cols = SHOT_COLS.split(", ").map((x) => "s." + x).join(", ");
 
-  const mine = (await c.env.DB.prepare(`SELECT ${SHOT_COLS} FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, yday).all<any>()).results ?? [];
-  const posted = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state = 'posted' AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC LIMIT 31 OFFSET ?4`)
+  const mine = (await c.env.DB.prepare(`SELECT ${SHOT_COLS}, ${firstTakeSql("shots")} AS first_take FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND state != 'deleted' ORDER BY taken_at`).bind(me, yday).all<any>()).results ?? [];
+  const posted = (await c.env.DB.prepare(`SELECT ${cols}, ${firstTakeSql("s")} AS first_take FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state = 'posted' AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC LIMIT 31 OFFSET ?4`)
     .bind(me, yday, iso(at(today, "00:00", tz)), offset).all<any>()).results ?? [];
-  const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
+  const pending = (await c.env.DB.prepare(`SELECT ${cols}, ${firstTakeSql("s")} AS first_take FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
     .bind(me, yday, offset).all<any>()).results ?? [];
 
   // S118L:Sync(自分の ひらいた 1枚と 3分 以内 ・ 2人まで)。無い 時は キーを 付けない
@@ -296,7 +298,7 @@ shotRoutes.get("/feed", async (c) => {
     if (!(await canSeeShotFull(c.env, me, s, now))) continue;
     postedOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), url: await url(c.env, s.full_key, now), takenAt: s.taken_at, postedAt: s.posted_at, tags: JSON.parse(s.tags_json), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null,
       ...(await videoFields(c.env, s, true, now)), ...(await socialSummary(c.env, me, s.id, now)), ...captionKey(s.caption), ...(await decoSummary(c.env, me, s, now)),
-      ...promptKeyOut(s.prompt_key), ...syncKey(s.id) });      // S118L     // 段階109:デコ(ある 時 だけ)     // 段階91:コメントの 数
+      ...promptKeyOut(s.prompt_key), ...syncKey(s.id), ...firstTakeOut(s.first_take) });      // S118L ・ S118M:First Take     // 段階109:デコ(ある 時 だけ)     // 段階91:コメントの 数
   }
   const pendingOut = [];
   for (const s of pending.slice(0, 30)) {
@@ -306,10 +308,10 @@ shotRoutes.get("/feed", async (c) => {
     // ぼかしが まだ 無い 1枚は blurUrl = null(アプリは 色の グラデーション)
     pendingOut.push({ id: s.id, owner: await ownerCard(s.owner_uid), blurUrl: s.blur_key ? await url(c.env, s.blur_key, now) : null, takenAt: s.taken_at,
       tags: JSON.parse(s.tags_json ?? "[]"), place: s.place_label, song: s.song_json ? JSON.parse(s.song_json) : null, ...(await videoFields(c.env, s, false, now)),
-      ...captionKey(s.caption), ...promptKeyOut(s.prompt_key) });      // 段階98:ひとことも タグ ・ 曲と 同じく 先に 見せる ・ S118L
+      ...captionKey(s.caption), ...promptKeyOut(s.prompt_key), ...firstTakeOut(s.first_take) });      // 段階98:ひとことも タグ ・ 曲と 同じく 先に 見せる ・ S118L ・ S118M
   }
   const more = posted.length > 30 || pending.length > 30;
-  const meOut = await Promise.all(mine.map((s) => shotJson(c.env, me, s, now)));
+  const meOut = await Promise.all(mine.map(async (s) => ({ ...(await shotJson(c.env, me, s, now)), ...firstTakeOut(s.first_take) })));      // S118M
   const out: Record<string, unknown> = { me: meOut, posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };
   // 段階95:予告(Home の 丸)。友だちの 分と 自分の 分(写真は 32px の ぼかし だけ ・ 1ページ目 だけ)。無い 時は キーを 付けない(今の 返事を 変えない)
   if (offset === 0) {
@@ -322,7 +324,7 @@ shotRoutes.get("/feed", async (c) => {
   // だれも フォローして いない 人には キーを 付けない(鍵垢の 返事を 変えない)
   if (await c.env.DB.prepare("SELECT 1 x FROM follows WHERE follower = ?1 LIMIT 1").bind(me).first()) {
     const fOffset = Math.max(0, Number(c.req.query("followedCursor") ?? 0) || 0);
-    const followed = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (SELECT followee FROM follows WHERE follower = ?1) AND s.owner_uid NOT IN (${friendSql})
+    const followed = (await c.env.DB.prepare(`SELECT ${cols}, ${firstTakeSql("s")} AS first_take FROM shots s WHERE s.owner_uid IN (SELECT followee FROM follows WHERE follower = ?1) AND s.owner_uid NOT IN (${friendSql})
         AND s.owner_uid IN (SELECT uid FROM users WHERE ${publicAccountSql("", "?5")})
         AND s.taken_day = ?2 AND s.state = 'posted' AND s.audience = 'public' AND s.public_hidden_at IS NULL AND s.full_key IS NOT NULL AND s.posted_at >= ?3 ${hidden} ORDER BY s.posted_at ASC, s.id ASC LIMIT 31 OFFSET ?4`)
       .bind(me, yday, iso(at(today, "00:00", tz)), fOffset, maxAdultBirthYear(now)).all<any>()).results ?? [];
@@ -334,7 +336,7 @@ shotRoutes.get("/feed", async (c) => {
       const owner = await pubCard(s.owner_uid);
       if (!owner) continue;
       const { id, ...rest } = await publicShotJson(c.env, s, now);                                       // place は null
-      followedOut.push({ id, owner, ...rest, comments: 0 });                                             // キーの 並びは posted と 同じ(段階91:フォロー中は コメントを 出さない)
+      followedOut.push({ id, owner, ...rest, comments: 0, ...firstTakeOut(s.first_take) });      // S118M                                             // キーの 並びは posted と 同じ(段階91:フォロー中は コメントを 出さない)
     }
     out.followed = followedOut;
     out.followedNext = followed.length > 30 ? String(fOffset + 30) : null;

@@ -50,7 +50,7 @@ test("まだの 1枚:時刻 ・ タグ ・ 場所 ・ 曲 は 見える ・ 写�
   const key = (u: string) => Buffer.from(new URL(u).pathname.split("/").pop()!, "base64url").toString();
   assert.match(key(p.blurUrl), /\/blur\.jpg$/);
   assert.equal("url" in p, false); assert.equal(p.videoUrl, null);
-  assert.deepEqual(Object.keys(p).sort(), ["blurUrl", "durationMs", "id", "kind", "owner", "place", "song", "tags", "takenAt", "videoUrl"]);   // 本物の 写真の url は 無い
+  assert.deepEqual(Object.keys(p).sort(), ["blurUrl", "durationMs", "firstTake", "id", "kind", "owner", "place", "song", "tags", "takenAt", "videoUrl"]);   // 本物の 写真の url は 無い(S118M:その 日の 1枚目 = First Take の 印)
   // 友だちで ない 人には 出ない
   assert.equal((await J(await call(h, "GET", "/v1/feed", { uid: "c", now: jst(D2, "09:30") }))).pending.length, 0);
 });

@@ -123,7 +123,8 @@ test("フィード:フォロー中の 公開の 1枚 だけ followed に(place n
   assert.deepEqual(f.followed.map((s: any) => s.id), [pub]);
   assert.equal(f.followedNext, null);
   const s = f.followed[0];
-  assert.deepEqual(Object.keys(s), ["id", "owner", "url", "takenAt", "postedAt", "tags", "place", "song", "kind", "durationMs", "videoUrl", "comments"], "feed の posted と 同じ キー");
+  // S118M:その 日の 1枚目 なら 最後に firstTake(無い 時は キーなし)
+  assert.deepEqual(Object.keys(s).filter((k) => k !== "firstTake"), ["id", "owner", "url", "takenAt", "postedAt", "tags", "place", "song", "kind", "durationMs", "videoUrl", "comments"], "feed の posted と 同じ キー");
   assert.equal(s.comments, 0, "段階91:フォロー中は コメントを 出さない");
   assert.equal(s.place, null, "公開の 道では 場所を 出さない");
   assert.deepEqual(s.owner.tags, [], "友だちで ない 人の タグは 出さない");

@@ -410,7 +410,8 @@ struct MyTeaserV175: Codable, Equatable {
     func story(now: Date, name: String, avatar: UIImage?) -> TeaserV175? {
         guard let m = active(now: now) else { return nil }
         return TeaserV175(id: "me-\(m.clientShotID)", ownerID: "", name: name, avatar: avatar, kind: TeaserKindV152(rawValue: m.kind) ?? .sealed,
-                          takenAt: m.shotAt, opensAt: m.opensAt, tags: m.tags, place: m.place, latent: LatentStore.load(id: m.latentKey))
+                          takenAt: m.shotAt, opensAt: m.opensAt, tags: m.tags, place: m.place,
+                          latent: FirstTakeRulesS118.isFirstTake(m.shotAt, among: OwnShotLedger.shared.captureDates) ? nil : LatentStore.load(id: m.latentKey))      // S118M:First Take は 気配も 出さない
     }
 }
 

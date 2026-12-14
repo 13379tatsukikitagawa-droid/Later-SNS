@@ -17,6 +17,8 @@ struct DevelopingShot: Identifiable, Equatable {
     let place: String?
     let stamp: String         // '26 11 26
     let latent: LatentGrid?   // 端末に 写真が なく 気配が 作れない 時は nil(膜の 色だけ)
+    /// S118M:その日の First Take(気配は 出さない ・ 紙に First Take の 札)
+    var firstTake = false
 }
 
 struct DevelopingView: View {
@@ -114,7 +116,7 @@ struct DevelopingView: View {
             if let s = layoutShot {
                 let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
                 VStack(spacing: 0) {
-                    Text(Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない
+                    Text(s.firstTake ? Self.firstTakeLine(s) : Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない。S118M:First Take は 札
                         .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22)
                     StepWedge(step: step, latent: s.latent, progress: replay)
                         .padding(.horizontal, 34).padding(.top, 12)
@@ -174,6 +176,11 @@ struct DevelopingView: View {
         return LTCopy.s54ShotAt(time: time) + (p.isEmpty ? "" : LTCopy.s54Sep + p)
     }
     private static func shotLine(_ s: DevelopingShot) -> String { shotLine(time: LTCopy.clock(s.shotAt), place: s.place) }
+    /// S118M:「7:42のFirst Take・目黒区」
+    static func firstTakeLine(_ s: DevelopingShot) -> String {
+        let p = s.place?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return FirstTakeRulesS118.label(takenAt: s.shotAt) + (p.isEmpty ? "" : LTCopy.s54Sep + p)
+    }
 
     /// F-C-03:下に 引いて 閉じる(全画面の カバーは iOS の 引いて 閉じる が ない)。縦に 引いた 時だけ(写真の 列の 横送りと ぶつからない)
     private var pullToClose: some Gesture {
@@ -283,6 +290,7 @@ struct DevelopingPrint: View {
                 if let latent { latent.resizable().interpolation(.high).opacity(opacity) }
                 FilmGrain(opacity: 0.5)                                   // 粒子は別の層
                 Gloss(x: tilt.x, y: tilt.y)                               // ツヤの帯（かたむきで動く）
+                if shot.firstTake { FirstTakeLatentMarkS118() }          // S118M:見ずに 撮った 1枚(9:00 まで 何も 見えない)
             }
             .aspectRatio(3 / 4, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 3))
@@ -302,8 +310,23 @@ struct DevelopingPrint: View {
             if let cg = shot.latent?.developedImage() { latent = Image(decorative: cg, scale: 1) }
         }
         .accessibilityElement()
-        .accessibilityLabel(LTCopy.s54DevelopingA11y(time: LTCopy.clock(shot.shotAt)))
+        .accessibilityLabel(shot.firstTake ? LTCopy.s118FtLatentA11y(time: LTCopy.clock(shot.shotAt)) : LTCopy.s54DevelopingA11y(time: LTCopy.clock(shot.shotAt)))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// S118M:First Take の プリントの 上の 札(まんなか ・ まっすぐ)。写真の 気配の かわりに「First Take」と 1行
+struct FirstTakeLatentMarkS118: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(LTCopy.s118FtFinderLabel).ltText(.title).foregroundStyle(.white.opacity(0.9))
+            Text(LTCopy.s118FtLatentLine).ltText(.caption).foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+        }
+        .lineLimit(2).minimumScaleFactor(0.8)
+        .padding(.horizontal, 14)
+        .accessibilityHidden(true)
+        .accessibilityIdentifier("developing.firstTake")
     }
 }
 

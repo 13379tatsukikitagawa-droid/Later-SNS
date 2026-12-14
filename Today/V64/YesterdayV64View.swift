@@ -17,6 +17,8 @@ struct YesterdayV64Input {
         var imageReady = false
         /// 段階40:動画(サーバーの videoUrl ・ 端末の ファイル ・ CloudKit)。nil = 写真。絵(image / imageKey)は ポスター
         var video: ShotVideoSource? = nil
+        /// S118M:その 人の その 日の First Take(友だちは サーバーの firstTake ・ 自分は 撮った 時刻で いちばん 早い 1枚)
+        var firstTake = false
         /// 段階70:撮った 場所(友だちの 写真は サーバーの place ・ 公開垢は いつも nil)
         var place: String? = nil
         /// 段階86:まだの 1枚の タグ(全部 ・ かくした カードに 出す)

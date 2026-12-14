@@ -88,8 +88,8 @@ struct Stage07NineTests {
 
     @Test("GOOD MORNING の 数は まだ ひらいて いない 枚数(うその 数を 言わない)")
     func morningWaiting() {
-        #expect(HomeV134Rules.morningWaiting(yesterday: 3, shotsToday: 0) == 3)
-        #expect(HomeV134Rules.morningWaiting(yesterday: 3, shotsToday: 1) == 2)
+        #expect(HomeV134Rules.morningWaiting(yesterday: 3, shotsToday: 0) == 2)          // S118M:First Take は 9:00 に ひらく
+        #expect(HomeV134Rules.morningWaiting(yesterday: 3, shotsToday: 1) == 1)
         #expect(HomeV134Rules.morningWaiting(yesterday: 0, shotsToday: 0) == 0)
         #expect(HomeV134Rules.morningWaiting(yesterday: 1, shotsToday: 3) == 0)
         #expect(LTCopy.morningLead(count: "2") == "昨日の2枚が待ってる")

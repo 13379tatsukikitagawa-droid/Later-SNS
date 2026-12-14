@@ -179,7 +179,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "reveal.noFriends.invite": "見せたい人を招待する",
         "reveal.random.first": "どの1枚が開くかは、開くまで分からない",
         "s54_reveal.rest": "あと{n}枚は、今日撮るたびに開く",
-        "s54_reveal.allDone": "昨日のFirst Takeは、これで全部",
+        "s54_reveal.allDone": "昨日の写真は、これで全部",
         "s54_landing.photo.a11y": "写真。明日の9:00から、撮ると開く",
         "s54_landing.video.a11y": "動画。明日の9:00から、撮ると開く",
         "s54_developing.empty": "撮った写真は、ここに入ります",
@@ -261,7 +261,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.page.get": "App Storeで入手",
         "invite.page.getSoon": "App Storeで入手(準備中)",
         "invite.page.open": "アプリで開く",
-        "invite.page.about": "Lattagは、撮り直しなしのFirst Takeが、次の日の9:00から開く写真のSNSです",
+        "invite.page.about": "Lattagは、その日の最初の1枚「First Take」を見ずに撮って、次の日の9:00に友達と一緒に開く写真のSNSです",
         "invite.page.unusable.sub": "もう一度送ってもらうか、アプリで相手の@IDを探してください",
         "invite.page.searchInApp": "アプリで@IDを探す",
         "s50_report.title": "報告する",
@@ -498,7 +498,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealed": "友達になると見られる",
         "s57_profile.sealedTop": "友達になると",
         "s57_profile.sealedBottom": "見られる",
-        "s57_stat.shots": "First Take",
+        "s57_stat.shots": "撮った",
         "s57_stat.waited": "待った",
         "s57_public.requestNote": "毎日の写真を、お互いに見せ合える",
         "s57_public.followNote": "公開の写真だけ見られる",
@@ -675,8 +675,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.dm": "メッセージが届きました",
         "push.f.follow": "あなたをフォローしました",
         "push.f.tripInvite": "Tripに招待しました",
-        "push.f.post": "First Takeを投稿しました",
-        "push.f.postVideo": "First Takeの動画を投稿しました",
+        "push.f.post": "写真を投稿しました",
+        "push.f.postVideo": "動画を投稿しました",
+        "push.f.postFirstTake": "First Takeを投稿しました",
+        "push.f.postFirstTakeVideo": "First Takeの動画を投稿しました",
         "push.f.comment": "コメントしました",
         "push.f.deco": "あなたの写真をデコりました",
         "s91_notif.friendPost": "友達の投稿",
@@ -812,7 +814,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "昨日",
         "activity.ago.dayBefore": "一昨日",
         "activity.namesSep": "、",
-        "s104_memories.forever": "あなたのFirst Takeは、ずっとここに残ります",
+        "s104_memories.forever": "あなたの写真は、ずっとここに残ります",
         "s104_memories.today": "今日",
         "s104_memories.yesterday": "昨日",
         "s104_viewer.share": "共有",
@@ -847,15 +849,26 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s116_zero.hide": "表示しない",
         "s117_take.introLine": "撮り直しなし。今を、そのまま。",
         "s117_faq.q": "First Takeって?",
-        "s117_faq.a": "Lattagで撮る写真は、全部1回きりのFirst Takeです。撮り直しも、撮ってすぐに見ることもできません。どう写ったかは、明日の9:00からのおたのしみです。",
-        "s117_invite.ogDesc": "First Take. 撮った写真は、明日の9:00に一緒に開く。",
+        "s117_faq.a": "その日の最初の1枚がFirst Takeです。ファインダーは暗いまま、見ずに撮ります。撮り直しはできません。明日の9:00に、友達のFirst Takeと一緒に開きます。2枚目からは、いつものカメラです。",
+        "s117_invite.ogDesc": "First Take. その日の最初の1枚は、見ずに撮る。明日の9:00、みんなと一緒に開く。",
         "s118_prompt.chip": "お題で撮る",
         "s118_prompt.chipOnA11y": "お題で撮る。オン。明日の9:00に、友達の答えと並びます",
         "s118_prompt.section": "昨日のお題",
         "s118_sync.label": "Sync",
         "s118_sync.line": "{name}と、同じ頃に撮っていた",
         "s118_sync.you": "あなた",
-        "s118_morning.withPrompt": "9:00になりました。今日のお題は「{prompt}」。今日の1枚を撮ると、昨日のFirst Takeが開きます。",
+        "s118_morning.withPrompt": "9:00になりました。昨日のFirst Takeが開きました。今日のお題は「{prompt}」。",
+        "s118_ft.label": "{time}のFirst Take",
+        "s118_ft.finderLabel": "First Take",
+        "s118_ft.finderLine": "今日の最初の1枚は、見ずに撮る。\n明日の9:00に、みんなと一緒に開く。",
+        "s118_ft.finderA11y": "First Take。今日の最初の1枚は、ファインダーを見ずに撮ります。明日の9:00に、友達と一緒に開きます",
+        "s118_ft.latentLine": "明日の9:00に開く",
+        "s118_ft.latentA11y": "{time}に撮ったFirst Take。明日の9:00まで見られません",
+        "s118_ft.revealTitle": "昨日のFirst Take",
+        "s118_ft.revealNext": "次",
+        "s118_ft.revealDone": "終わり",
+        "s118_ft.revealA11y": "{name}、{label}",
+        "s118_ft.notifTitle": "昨日のFirst Takeが開きました",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1034,7 +1047,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "reveal.noFriends.invite": "Invite someone to show",
         "reveal.random.first": "You won't know which shot opens until it does",
         "s54_reveal.rest": "{n} more open as you shoot today",
-        "s54_reveal.allDone": "That's all of yesterday's First Takes",
+        "s54_reveal.allDone": "That's all of yesterday's photos",
         "s54_landing.photo.a11y": "Photo. Shoot from 9:00 tomorrow to open",
         "s54_landing.video.a11y": "Video. Shoot from 9:00 tomorrow to open",
         "s54_developing.empty": "Your shots will land here",
@@ -1116,7 +1129,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "invite.page.get": "Get it on the App Store",
         "invite.page.getSoon": "Get it on the App Store (coming soon)",
         "invite.page.open": "Open in the app",
-        "invite.page.about": "Lattag is a photo app of First Takes: no retakes, and each shot opens at 9:00 the next day",
+        "invite.page.about": "Lattag is a photo app where the first shot of your day, the First Take, is taken without looking and opens at 9:00 the next morning together with your friends'",
         "invite.page.unusable.sub": "Ask them to send it again, or search their @ID in the app",
         "invite.page.searchInApp": "Search @ID in the app",
         "s50_report.title": "Report",
@@ -1353,7 +1366,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s57_profile.sealed": "Become friends to see",
         "s57_profile.sealedTop": "Become friends",
         "s57_profile.sealedBottom": "to see",
-        "s57_stat.shots": "First Takes",
+        "s57_stat.shots": "Shots",
         "s57_stat.waited": "Waited",
         "s57_public.requestNote": "Share your daily photos with each other",
         "s57_public.followNote": "See public photos only",
@@ -1530,8 +1543,10 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "push.f.dm": "Sent you a message",
         "push.f.follow": "Started following you",
         "push.f.tripInvite": "Invited you to a Trip",
-        "push.f.post": "Posted a First Take",
-        "push.f.postVideo": "Posted a First Take video",
+        "push.f.post": "Posted a photo",
+        "push.f.postVideo": "Posted a video",
+        "push.f.postFirstTake": "Posted a First Take",
+        "push.f.postFirstTakeVideo": "Posted a First Take video",
         "push.f.comment": "Commented",
         "push.f.deco": "Decorated your photo",
         "s91_notif.friendPost": "Friends' posts",
@@ -1667,7 +1682,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "activity.ago.yesterday": "Yesterday",
         "activity.ago.dayBefore": "2 days ago",
         "activity.namesSep": ", ",
-        "s104_memories.forever": "Your First Takes stay here, always",
+        "s104_memories.forever": "Your photos stay here, always",
         "s104_memories.today": "Today",
         "s104_memories.yesterday": "Yesterday",
         "s104_viewer.share": "Share",
@@ -1702,15 +1717,26 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s116_zero.hide": "Hide",
         "s117_take.introLine": "No retakes. The moment, as it is.",
         "s117_faq.q": "What's a First Take?",
-        "s117_faq.a": "Every photo on Lattag is a First Take: one shot, no retakes, and no peeking right after. How it turned out is a surprise from 9:00 the next morning.",
-        "s117_invite.ogDesc": "First Take. Your photos open together at 9:00 tomorrow.",
+        "s117_faq.a": "Your first shot of the day is the First Take. The viewfinder stays dark, so you shoot without looking, and there are no retakes. It opens at 9:00 tomorrow, together with your friends' First Takes. From the second shot on, it's the usual camera.",
+        "s117_invite.ogDesc": "First Take. Shoot the first photo of your day without looking. It opens at 9:00 tomorrow, together.",
         "s118_prompt.chip": "Shoot the prompt",
         "s118_prompt.chipOnA11y": "Shoot the prompt. On. It shows next to your friends' answers tomorrow",
         "s118_prompt.section": "Yesterday's prompt",
         "s118_sync.label": "Sync",
         "s118_sync.line": "You and {name} shot at almost the same time",
         "s118_sync.you": "You",
-        "s118_morning.withPrompt": "It's 9:00. Today's prompt: “{prompt}”. Shoot one today and yesterday's First Take opens.",
+        "s118_morning.withPrompt": "It's 9:00. Yesterday's First Take is open. Today's prompt: “{prompt}”.",
+        "s118_ft.label": "First Take · {time}",
+        "s118_ft.finderLabel": "First Take",
+        "s118_ft.finderLine": "Shoot your first photo of the day without looking.\nIt opens at 9:00 tomorrow, with everyone's.",
+        "s118_ft.finderA11y": "First Take. Your first photo of the day is taken without looking through the viewfinder. It opens at 9:00 tomorrow, together with your friends'",
+        "s118_ft.latentLine": "Opens at 9:00 tomorrow",
+        "s118_ft.latentA11y": "First Take taken at {time}. Hidden until 9:00 tomorrow",
+        "s118_ft.revealTitle": "Yesterday's First Takes",
+        "s118_ft.revealNext": "Next",
+        "s118_ft.revealDone": "Done",
+        "s118_ft.revealA11y": "{name}, {label}",
+        "s118_ft.notifTitle": "Yesterday's First Take is open",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -2101,7 +2127,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var revealRandomFirst: String { text("reveal.random.first") }
     /// あと{n}枚は、今日撮るたびに開く
     static func s54RevealRest(n: String) -> String { text("s54_reveal.rest", ["n": n]) }
-    /// 昨日のFirst Takeは、これで全部
+    /// 昨日の写真は、これで全部
     static var s54RevealAllDone: String { text("s54_reveal.allDone") }
     /// 写真。明日の9:00から、撮ると開く
     static var s54LandingPhotoA11y: String { text("s54_landing.photo.a11y") }
@@ -2265,7 +2291,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var invitePageGetSoon: String { text("invite.page.getSoon") }
     /// アプリで開く
     static var invitePageOpen: String { text("invite.page.open") }
-    /// Lattagは、撮り直しなしのFirst Takeが、次の日の9:00から開く写真のSNSです
+    /// Lattagは、その日の最初の1枚「First Take」を見ずに撮って、次の日の9:00に友達と一緒に開く写真のSNSです
     static var invitePageAbout: String { text("invite.page.about") }
     /// もう一度送ってもらうか、アプリで相手の@IDを探してください
     static var invitePageUnusableSub: String { text("invite.page.unusable.sub") }
@@ -2739,7 +2765,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s57ProfileSealedTop: String { text("s57_profile.sealedTop") }
     /// 見られる
     static var s57ProfileSealedBottom: String { text("s57_profile.sealedBottom") }
-    /// First Take
+    /// 撮った
     static var s57StatShots: String { text("s57_stat.shots") }
     /// 待った
     static var s57StatWaited: String { text("s57_stat.waited") }
@@ -3093,10 +3119,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var pushFFollow: String { text("push.f.follow") }
     /// Tripに招待しました
     static var pushFTripInvite: String { text("push.f.tripInvite") }
-    /// First Takeを投稿しました
+    /// 写真を投稿しました
     static var pushFPost: String { text("push.f.post") }
-    /// First Takeの動画を投稿しました
+    /// 動画を投稿しました
     static var pushFPostVideo: String { text("push.f.postVideo") }
+    /// First Takeを投稿しました
+    static var pushFPostFirstTake: String { text("push.f.postFirstTake") }
+    /// First Takeの動画を投稿しました
+    static var pushFPostFirstTakeVideo: String { text("push.f.postFirstTakeVideo") }
     /// コメントしました
     static var pushFComment: String { text("push.f.comment") }
     /// あなたの写真をデコりました
@@ -3367,7 +3397,7 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var activityAgoDayBefore: String { text("activity.ago.dayBefore") }
     /// 、
     static var activityNamesSep: String { text("activity.namesSep") }
-    /// あなたのFirst Takeは、ずっとここに残ります
+    /// あなたの写真は、ずっとここに残ります
     static var s104MemoriesForever: String { text("s104_memories.forever") }
     /// 今日
     static var s104MemoriesToday: String { text("s104_memories.today") }
@@ -3437,9 +3467,9 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static var s117TakeIntroLine: String { text("s117_take.introLine") }
     /// First Takeって?
     static var s117FaqQ: String { text("s117_faq.q") }
-    /// Lattagで撮る写真は、全部1回きりのFirst Takeです。撮り直しも、撮ってすぐに見ることもできません。どう写ったかは、明日の9:00からのおたのしみです。
+    /// その日の最初の1枚がFirst Takeです。ファインダーは暗いまま、見ずに撮ります。撮り直しはできません。明日の9:00に、友達のFirst Takeと一緒に開きます。2枚目からは、いつものカメラです。
     static var s117FaqA: String { text("s117_faq.a") }
-    /// First Take. 撮った写真は、明日の9:00に一緒に開く。
+    /// First Take. その日の最初の1枚は、見ずに撮る。明日の9:00、みんなと一緒に開く。
     static var s117InviteOgDesc: String { text("s117_invite.ogDesc") }
     /// お題で撮る
     static var s118PromptChip: String { text("s118_prompt.chip") }
@@ -3453,8 +3483,30 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s118SyncLine(name: String) -> String { text("s118_sync.line", ["name": name]) }
     /// あなた
     static var s118SyncYou: String { text("s118_sync.you") }
-    /// 9:00になりました。今日のお題は「{prompt}」。今日の1枚を撮ると、昨日のFirst Takeが開きます。
+    /// 9:00になりました。昨日のFirst Takeが開きました。今日のお題は「{prompt}」。
     static func s118MorningWithPrompt(prompt: String) -> String { text("s118_morning.withPrompt", ["prompt": prompt]) }
+    /// {time}のFirst Take
+    static func s118FtLabel(time: String) -> String { text("s118_ft.label", ["time": time]) }
+    /// First Take
+    static var s118FtFinderLabel: String { text("s118_ft.finderLabel") }
+    /// 今日の最初の1枚は、見ずに撮る。⏎明日の9:00に、みんなと一緒に開く。
+    static var s118FtFinderLine: String { text("s118_ft.finderLine") }
+    /// First Take。今日の最初の1枚は、ファインダーを見ずに撮ります。明日の9:00に、友達と一緒に開きます
+    static var s118FtFinderA11y: String { text("s118_ft.finderA11y") }
+    /// 明日の9:00に開く
+    static var s118FtLatentLine: String { text("s118_ft.latentLine") }
+    /// {time}に撮ったFirst Take。明日の9:00まで見られません
+    static func s118FtLatentA11y(time: String) -> String { text("s118_ft.latentA11y", ["time": time]) }
+    /// 昨日のFirst Take
+    static var s118FtRevealTitle: String { text("s118_ft.revealTitle") }
+    /// 次
+    static var s118FtRevealNext: String { text("s118_ft.revealNext") }
+    /// 終わり
+    static var s118FtRevealDone: String { text("s118_ft.revealDone") }
+    /// {name}、{label}
+    static func s118FtRevealA11y(name: String, label: String) -> String { text("s118_ft.revealA11y", ["name": name, "label": label]) }
+    /// 昨日のFirst Takeが開きました
+    static var s118FtNotifTitle: String { text("s118_ft.notifTitle") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

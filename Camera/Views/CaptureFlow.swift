@@ -68,6 +68,8 @@ struct CaptureFlow: View {
     @State private var shotIsVideo: (Bool, Double?) = (false, nil)
     /// v20:写真 / 動画
     @State private var mode: CaptureMode = .photo
+    /// S118M:この 撮影画面が First Take(今日の 最初の 1枚)か。撮影画面に 入る 時に 決め、撮った 後の 動きの 間も かえない
+    @State private var firstTake = false
 
     /// のこりは FilmCounter だけを見る(シャッターが切れた瞬間に減る。ホームの「のこり」と同じ数)
     private let film = FilmCounter.shared
@@ -128,6 +130,7 @@ struct CaptureFlow: View {
                     left: left,
                     musicTitle: shotMusic?.shortTitle,
                     playsEntrance: playsCaptureEntrance,
+                    firstTake: firstTake,
                     mode: $mode,
                     onBack: backToTags,
                     onEditTags: backToTags,
@@ -205,6 +208,7 @@ struct CaptureFlow: View {
         haptics.prepare()
         if startsAtCapture, step == .tags {
             shotTags = tags
+            enterFirstTakeIfNeeded()
             camera.start()
             step = .capture
         }
@@ -236,6 +240,7 @@ struct CaptureFlow: View {
             return
         }
         navBusy = true
+        enterFirstTakeIfNeeded()
         shotTags = withTags ? tags : []
         shotMusic = MusicDraft.load()
         camera.useBackCameraIfNeeded()
@@ -332,7 +337,8 @@ struct CaptureFlow: View {
         }
         Haptics.play(.shutter)
         shotStart = Date()
-        DispatchQueue.main.asyncAfter(deadline: .now() + ShotTiming.pop) { Haptics.play(.pop) }
+        // S118M:First Take は フィルムの 巻き上げ(カチ カチ カチ → トン)。ふつうは ポン
+        if firstTake { FirstTakeHapticsS118.wind() } else { DispatchQueue.main.asyncAfter(deadline: .now() + ShotTiming.pop) { Haptics.play(.pop) } }
         let finder = layout.finder
         let rect = CGRect(x: finder.midX - ShotTiming.chekiSize.width / 2, y: finder.midY - ShotTiming.chekiSize.height / 2,
                           width: ShotTiming.chekiSize.width, height: ShotTiming.chekiSize.height)
@@ -340,6 +346,15 @@ struct CaptureFlow: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + ShotTiming.handOff) {
             handOff(ShotHandOff(rect: rect, index: number - 1, isVideo: false, duration: nil))
         }
+    }
+
+    /// S118M:今日 まだ 撮って いなければ First Take(暗い ファインダー ・ 写真 だけ)
+    private func enterFirstTakeIfNeeded() {
+        firstTake = FirstTakeRulesS118.isFirstTakeMode(used: film.used, remaining: film.remaining)
+        #if DEBUG
+        if let forced = UserDefaults.standard.object(forKey: "debugFirstTake") as? Bool { firstTake = forced }      // 見本どり(-debugFirstTake YES / NO)
+        #endif
+        if firstTake { mode = .photo }
     }
 
     /// タグのカプセルをタップ:タグ画面へもどる(なおす)

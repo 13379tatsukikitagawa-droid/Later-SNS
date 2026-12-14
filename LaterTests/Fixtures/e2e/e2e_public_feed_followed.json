@@ -24,7 +24,8 @@
       "kind": "photo",
       "durationMs": null,
       "videoUrl": null,
-      "comments": 0
+      "comments": 0,
+      "firstTake": true
     }
   ],
   "followedNext": null

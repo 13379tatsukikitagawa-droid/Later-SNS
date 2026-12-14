@@ -316,7 +316,8 @@ enum HomeV134Rules {
     }
 
     /// GOOD MORNING の 見出し。まだ ひらいて いない 枚数だけ(うその 数を 言わない ・ 0枚 なら 出さない)
-    static func morningWaiting(yesterday: Int, shotsToday: Int) -> Int { max(0, yesterday - max(0, shotsToday)) }
+    /// S118M:First Take(1枚目)は 9:00 に ひらく ので 待つ 枚数に 入れない
+    static func morningWaiting(yesterday: Int, shotsToday: Int) -> Int { max(0, yesterday - 1 - max(0, shotsToday)) }
 
     /// F-B-15:見出しは 時間で 変える。11:00 より 後は「おはよう」と 言わない(YESTERDAY)
     static func goodMorningHeadline(now: Date, calendar: Calendar = .current) -> [String] {

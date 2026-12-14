@@ -15,14 +15,14 @@ struct S106OwnRevealRuleTests {
         tokyo.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
     }
 
-    /// 0〜3枚 撮った × きのう 1〜3枚:ひらく 数 = min(今日, きのう)・ 古い 順
+    /// 0〜3枚 撮った × きのう 1〜3枚:ひらく 数 = First Take(1枚目)+ min(今日, のこり)・ 古い 順(S118M)
     @Test(arguments: [0, 1, 2, 3], [1, 2, 3])
     func opensOnePerShot(shots: Int, yesterday: Int) {
         let y = [date(20, 10), date(20, 13), date(20, 18)].prefix(yesterday).map { $0 }
         let t = [date(21, 9, 30), date(21, 10), date(21, 11)].prefix(shots).map { $0 }
         let now = date(21, 12)
         let all = y + t
-        let expected = min(shots, yesterday)
+        let expected = 1 + min(shots, yesterday - 1)
         #expect(OwnReveal.openedYesterdayCount(now: now, ownCaptureDates: all, calendar: tokyo) == expected)
         for (i, d) in y.enumerated() {
             let st = OwnReveal.status(takenAt: d, now: now, ownCaptureDates: all, calendar: tokyo)

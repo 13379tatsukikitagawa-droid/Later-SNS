@@ -6208,13 +6208,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's 9:00. Shoot one today and yesterday's First Take opens."
+            "value" : "It's 9:00. Yesterday's First Take is open."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "9:00になりました。今日の1枚を撮ると、昨日のFirst Takeが開きます。"
+            "value" : "9:00になりました。昨日のFirst Takeが開きました。"
           }
         }
       }

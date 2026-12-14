@@ -20,6 +20,9 @@ struct HomeV134View: View {
     @State private var feedPos = ScrollPosition()
     @State private var showFilm = false
     @State private var showMorning = false
+    /// S118M:9:00 の First Take(その日 はじめて ひらいた 時 いちばん 先に ・ 見た 1枚は もう 出さない)
+    @State private var showFirstTake = false
+    @State private var firstTakeFrames: [FirstTakeFrameS118] = []
     @State private var story: Int?
     /// 段階92:みんなの 投稿(上に 引っぱる 一覧)。引っぱった 長さは 印 だけが 読む(本体を 1コマごとに 組みなおさない)
     @State private var showGrid = false
@@ -58,7 +61,7 @@ struct HomeV134View: View {
         return LoadStateRulesV170.showsFeedFailure(isAPI: SocialBackend.isAPI, failed: feedStore.failed, offline: net.offline)
     }
     /// v144 F2:Home の 上に シートや 全画面が 出て いる 間は #の 奥への 動きを 止める
-    private var sheetOpen: Bool { showFilm || showMorning || showGrid || story != nil || reporting != nil || blocking != nil }
+    private var sheetOpen: Bool { showFilm || showMorning || showFirstTake || showGrid || story != nil || reporting != nil || blocking != nil }
     private var status: HomeV134Rules.FilmStatus { HomeV134Rules.filmStatus(shots: input.shotsUsed, now: input.now, yesterdayWaiting: yesterdayWaiting) }
     private var night: Bool { HomeV134Rules.isNight(input.now) }
     /// 自分の きのうの 写真(撮った 時刻)。`mine` が 空なら Host が 読んだ 時刻(段階7)
@@ -92,6 +95,8 @@ struct HomeV134View: View {
         // 開いた まま 9:00 を むかえた 時(夜 → 朝)・ シートが 閉じた 時も もう一度 見る
         .task(id: "\(activeCount)|\(HomeV134Rules.dayKey(input.now))|\(night)|\(yesterdayWaiting > 0)|\(sheetOpen)|\(covered)|\(morningBlocked)") { await checkGoodMorning() }
         .onChange(of: scenePhase) { _, p in if p == .active { morningBlocked = false; activeCount &+= 1 } }
+        // S118M:きのうの First Take(自分 → 友だち)を GOOD MORNING より 先に。見て いない 1枚が ふえた 時 ・ 前面に もどった 時も
+        .task(id: "ft|\(activeCount)|\(night)|\(covered)|\(firstTakeCandidates.map(\.id).joined(separator: ","))") { await checkFirstTakeMorning() }
         .onChange(of: covered) { _, _ in morningBlocked = false }
         .onChange(of: tab) { _, _ in if compact { compact = false } }
         // 段階44:Trip を ぬけた / おわった 直後は Home の 最初の ページ(Friends)へ
@@ -115,6 +120,9 @@ struct HomeV134View: View {
         .fullScreenCover(isPresented: $showMorning) {
             // 友だちの 段は 質問14 の 答えまで 出さない(DEBUG の 代用も しない:DEBUG と Release で 中身を 同じに)
             GoodMorningV134(times: yesterdayTimes, videoMs: input.myYesterdayVideoMs, waiting: yesterdayWaiting, now: input.now, onShown: { morningAppeared = true; GoodMorningStore.markShown(now: input.now) }, onShoot: { showMorning = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { actions.shoot() } }, onLater: { showMorning = false })
+        }
+        .fullScreenCover(isPresented: $showFirstTake) {
+            FirstTakeMorningS118View(frames: firstTakeFrames, now: input.now, onClose: { showFirstTake = false })
         }
         .fullScreenCover(isPresented: $showGrid) {
             FeedGridS92View(posts: visiblePosts, onOpen: { p in openFromGrid(p) }, onLocked: { p in NotYetV171.touch(condition: LTCopy.s86LockedToast(name: p.name)) },
@@ -166,6 +174,19 @@ struct HomeV134View: View {
             try? await Task.sleep(for: .seconds(1.5))
             if showMorning && !morningAppeared { morningBlocked = true; showMorning = false }
         }
+    }
+
+    /// S118M:9:00 の First Take の 候補(自分の きのうの いちばん 早い 1枚 + 友だちの のせた First Take)
+    private var firstTakeCandidates: [FirstTakeFrameS118] {
+        FirstTakeMorningRulesS118.frames(mine: input.mine, posts: published)
+    }
+
+    /// S118M:まだ 見て いない First Take が あれば 出す(ほかの シート ・ 覆いが ある 間は 出さない ・ GOOD MORNING は 閉じた あと)
+    @MainActor private func checkFirstTakeMorning() async {
+        let fresh = FirstTakeMorningRulesS118.unseen(firstTakeCandidates, seen: FirstTakeSeenStoreS118.seen(now: input.now), night: night)
+        guard !fresh.isEmpty, !showFirstTake, !sheetOpen, !covered else { return }
+        firstTakeFrames = fresh
+        showFirstTake = true
     }
 
     /// F-B-16:今日の フィルムの バー。1枚 以上 撮った 日は 現像中、0枚の 日は シート。

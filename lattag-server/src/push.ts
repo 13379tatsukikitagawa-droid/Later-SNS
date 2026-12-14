@@ -8,6 +8,7 @@ import type { Ctx } from "./util.ts";
 import { iso } from "./types.ts";
 import { isShootingWindow } from "./clock.ts";
 import { areFriends, isBlockedEither } from "./policy.ts";
+import { firstTakeSql } from "./firsttake.ts";
 
 // 通知は 6つだけ:申請が 来た / 友だちに なった / 招待から 友だちに なった / DM が 来た / 公開垢が フォローされた / Trip に 招待された(段階80)。
 // 文面に 写真・場所を 入れない。DM だけは 段階82 から 本文を 入れる(ほかの メッセージアプリと 同じ ・ 本人の 希望 ・ v103 の「本文なし」を 上書き)。
@@ -198,7 +199,9 @@ export async function notifyFriendsPosted(c: Ctx, ownerUid: string, shot: { id: 
   await later(c, "post", async () => {
     const now = nowOf(c);
     const rows = (await c.env.DB.prepare("SELECT CASE WHEN uid_a = ?1 THEN uid_b ELSE uid_a END AS uid FROM friendships WHERE uid_a = ?1 OR uid_b = ?1").bind(ownerUid).all<{ uid: string }>()).results ?? [];
-    const body = copy(shot.kind === "video" ? "push.f.postVideo" : "push.f.post");
+    // S118M:のせた 1枚が その 日の First Take(いちばん 早い 1枚)の 時 だけ「First Takeを投稿しました」
+    const ft = await c.env.DB.prepare(`SELECT ${firstTakeSql("s")} AS ft FROM shots s WHERE s.id = ?1`).bind(shot.id).first<{ ft: number }>();
+    const body = copy(shot.kind === "video" ? (ft?.ft ? "push.f.postFirstTakeVideo" : "push.f.postVideo") : (ft?.ft ? "push.f.postFirstTake" : "push.f.post"));
     for (const r of rows) {
       try { await friendPushNow(c.env, r.uid, { kind: "post", fromUid: ownerUid, body, threadId: `post.${ownerUid}`, data: { shotId: shot.id } }, now); }
       catch (e) { console.error(pushErrorLine("post", e)); }
