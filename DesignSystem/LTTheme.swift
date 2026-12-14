@@ -144,8 +144,8 @@ enum LTFont {
     /// S117G:Barlow Condensed を やめ SF Pro(Large Title と 同じ 系統)。大きな 数字は semibold、それ より 小さい 字は bold
     static func display(_ size: CGFloat) -> Font { .system(size: size, weight: size >= 60 ? .semibold : .bold, design: .default) }
     /// 写真の 日付スタンプ('26 11 25) ・ Trip の コード(OSA-7K2Q)。大きく しない(写真の 上の 飾り)。
-    /// S117G:Space Mono を やめ SF Mono(数字の 幅は そろった まま)
-    static func stamp(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .monospaced) }
+    /// S117G:Space Mono を やめ SF Mono → S118T1:ふつうの システム書体(SF Pro)。数字の 幅だけ そろえる(`.monospacedDigit()`)
+    static func stamp(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold).monospacedDigit() }
     /// 手書き:プリントの フチに 書く 名前。大きく しない(写真の 上の 飾り)
     static func hand(_ size: CGFloat) -> Font { .custom(Face.yusei.rawValue, fixedSize: size) }
     /// v169 の チェキの キャプション(手書き)。今の まま 文字サイズで 大きく なる(質問4 の ⑥ 待ち)
