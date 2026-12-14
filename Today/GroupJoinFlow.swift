@@ -331,10 +331,10 @@ struct PassphraseEntryView: View {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
                         Text("パスワードを、\n入れてください。")
-                            .font(LTFont.ui(27, weight: .bold))
+                            .ltText(.heading(27))
                             .foregroundStyle(LTColor.ink)
                         Text("教えてもらった言葉を、そのまま。")
-                            .font(LTFont.ui(13, weight: .regular))
+                            .ltText(.caption)
                             .foregroundStyle(LTColor.ink2)
                     }
                     .multilineTextAlignment(.center)
@@ -347,8 +347,7 @@ struct PassphraseEntryView: View {
                         .padding(.top, 28)
 
                     Text(passphraseNote)
-                        .font(LTFont.ui(12.5, weight: .regular))
-                        .lineSpacing(3)
+                        .ltText(.caption)
                         .foregroundStyle(passphraseFeedback == .notFound || passphraseFeedback == .rateLimited ? LTColor.danger : LTColor.ink2)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -377,7 +376,7 @@ struct PassphraseEntryView: View {
         let border: Color = passphraseFeedback == .notFound ? LTColor.danger : LTColor.ink2
         return VStack(alignment: .leading, spacing: 2) {
             Text("パスワード")
-                .font(LTFont.ui(12, weight: .regular))
+                .ltText(.caption)
                 .foregroundStyle(LTColor.ink2)
                 .accessibilityHidden(true)
             TextField("", text: $input, prompt: Text("例:OSA-7Q2K").foregroundStyle(LTColor.ink2))
@@ -709,7 +708,7 @@ struct InvitationView: View {
             .padding(.horizontal, 20)
 
             Text(LTCopy.s60JoinInvitation)
-                .font(LTFont.label(12))
+                .ltText(.caption)
                 .foregroundStyle(LTColor.ink2)
                 .padding(.top, 2)
 
@@ -736,12 +735,11 @@ struct InvitationView: View {
                 // 1.3〜1.6:「〇〇 に、招待されました。」がうすれる
                 VStack(spacing: 6) {
                     Text(invitation.groupName)
-                        .font(LTFont.ui(34, weight: .bold))
-                        .tracking(-0.03 * 34)
+                        .ltText(.heading(34))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("に、招待されました。").font(LTFont.ui(15, weight: .regular))
-                    Text(metaLine).font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text("に、招待されました。").ltText(.body)
+                    Text(metaLine).ltText(.caption).foregroundStyle(LTColor.ink2)
                 }
                 .opacity(t.map { 1 - min(1, max(0, ($0 - (arrival - 0.05)) / 0.3)) } ?? 1)
 
@@ -761,7 +759,7 @@ struct InvitationView: View {
                 holdButton(now: now)
                 Button(action: onDecline) {
                     Text("入らない")
-                        .font(LTFont.ui(14, weight: .medium))
+                        .ltText(.button)
                         .foregroundStyle(LTColor.ink2)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -796,7 +794,7 @@ struct InvitationView: View {
             }
             .accessibilityHidden(true)
             Text("メンバー\(prepared.memberCount)人")
-                .font(LTFont.ui(12, weight: .regular))
+                .ltText(.caption)
                 .foregroundStyle(LTColor.ink2)
         }
     }
@@ -810,7 +808,7 @@ struct InvitationView: View {
                 }
             }
         }
-        .font(LTFont.ui(12, weight: .regular))
+        .ltText(.caption)
         .foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -834,7 +832,7 @@ struct InvitationView: View {
                 }
                 shape.strokeBorder(accent.opacity(0.6), lineWidth: 1)
                 Text(pressStart == nil ? "長押しで、入る" : "そのまま、押し続けて")
-                    .font(LTFont.ui(16, weight: .bold))
+                    .ltText(.button)
                     .foregroundStyle(LTColor.ink)
                     .frame(maxWidth: .infinity)
             }
@@ -974,13 +972,13 @@ struct InvitationView: View {
         let p2 = reduceMotion ? min(1, max(0, (local - 0.75) / 0.3)) : HomeMotion.ease(min(1, max(0, (local - 0.75) / 0.6)))
         return VStack(spacing: 8) {
             Text("入りました。")
-                .font(LTFont.ui(30, weight: .bold))
+                .ltText(.heading(30))
                 .entrance(p1, blur: reduceMotion ? 0 : 12, dy: reduceMotion ? 0 : 12)
             Text(invitation.groupName)
-                .font(LTFont.ui(15, weight: .semibold))
+                .ltText(.title)
                 .entrance(p1, blur: 0, dy: reduceMotion ? 0 : 12)
             (Text("\(prepared.memberCount + 1)").bold() + Text(" / \(invitation.memberLimit)人・撮ると、このグループの昨日も、一緒に開きます"))
-                .font(LTFont.ui(12.5, weight: .regular))
+                .font(LTText.caption.font)
                 .foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center)
                 .entrance(p2, blur: 0, dy: reduceMotion ? 0 : 8)
@@ -1071,12 +1069,12 @@ struct JoinErrorView: View {
                 )
             }
             Text(texts.0)
-                .font(LTFont.ui(27, weight: .bold))
+                .ltText(.heading(27))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(LTColor.ink)
                 .padding(.top, 26)
             Text(texts.1)
-                .font(LTFont.ui(13, weight: .regular))
+                .ltText(.caption)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(LTColor.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1145,9 +1143,9 @@ struct InvitePasteSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(LTCopy.invitePasteTitle)      // つまみは システムの もの(.ltSheet)
-                .font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 28)
+                .ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 28)
             Text("入り方を選んでください。ひとつだけ開きます。")
-                .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).padding(.top, 8)
+                .ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 8)
             VStack(spacing: 10) {
                 route(0, "link", String(localized: "招待リンクを貼り付ける")) {
                     PasteButton(payloadType: String.self) { texts in
@@ -1158,17 +1156,17 @@ struct InvitePasteSheet: View {
                     }
                     .buttonBorderShape(.capsule).controlSize(.large).tint(LTColor.lime)
                     .accessibilityIdentifier("invitePaste")
-                    if let message { Text(message).font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.danger) }
+                    if let message { Text(message).ltText(.caption).foregroundStyle(LTColor.danger) }
                 }
                 route(1, "airplane", String(localized: "Tripのコード")) {
-                    Text("Tripのパスワード(例peach408)を入れて入ります。").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text("Tripのパスワード(例peach408)を入れて入ります。").ltText(.caption).foregroundStyle(LTColor.ink2)
                     PrimaryButton(title: String(localized: "コードを入れる"), kind: .lime, action: onTripCode)
                 }
                 route(2, "at", String(localized: "友達の@ID")) {
                     HStack(spacing: 8) {
-                        Text("@").font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink2)
+                        Text("@").ltText(.body).foregroundStyle(LTColor.ink2)
                         TextField("", text: $idText, prompt: Text(verbatim: "id").foregroundStyle(LTColor.ink2))
-                            .font(Typo.label(18, bold: true)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                            .ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .onChange(of: idText) { _, v in lookup(v) }
                     }
@@ -1177,8 +1175,8 @@ struct InvitePasteSheet: View {
                         HStack(spacing: 10) {
                             LTAvatar(name: hit.profile.name, id: hit.profile.username, size: 36)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(hit.profile.name).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink)
-                                Text("@" + hit.profile.username).font(LTFont.label(12)).foregroundStyle(LTColor.ink2)
+                                Text(hit.profile.name).ltText(.name).foregroundStyle(LTColor.ink)
+                                Text("@" + hit.profile.username).ltText(.caption).foregroundStyle(LTColor.ink2)
                             }
                             Spacer()
                             // F-D-02:返事が 来て 受けられて から「✓ 申請中」(失敗は「申請」の まま + warn +「送れませんでした」)。
@@ -1191,12 +1189,12 @@ struct InvitePasteSheet: View {
                             .buttonStyle(PopPressStyle()).frame(minHeight: 44).disabled(requested)
                         }
                     } else if searching { LTSpinner() }
-                    else if idText.count >= 3 { Text("見つかりません").font(LTFont.ui(12.5, weight: .regular)).foregroundStyle(LTColor.ink2) }
+                    else if idText.count >= 3 { Text("見つかりません").ltText(.caption).foregroundStyle(LTColor.ink2) }
                 }
             }
             .padding(.top, 20)
             Button(action: onDismiss) {
-                Text("違います・このままはじめる").font(LTFont.ui(14, weight: .medium)).foregroundStyle(LTColor.ink2).frame(minHeight: 44).contentShape(Rectangle())
+                Text("違います・このままはじめる").ltText(.button).foregroundStyle(LTColor.ink2).frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.lt(.button)).padding(.top, 6)
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
@@ -1212,7 +1210,7 @@ struct InvitePasteSheet: View {
             Button { Haptics.play(.sel); open = (open == i) ? nil : i } label: {
                 HStack(spacing: 12) {
                     Image(systemName: icon).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.lime).frame(width: 24)
-                    Text(title).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink)
+                    Text(title).ltText(.name).foregroundStyle(LTColor.ink)
                     Spacer()
                     Image(systemName: "chevron.down").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2).rotationEffect(.degrees(open == i ? 180 : 0))
                 }.frame(minHeight: 44).contentShape(Rectangle())

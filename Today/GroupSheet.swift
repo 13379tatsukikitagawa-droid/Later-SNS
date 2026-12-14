@@ -52,7 +52,7 @@ struct GroupSheet: View {
                     .padding(.horizontal, 16).padding(.top, 14)
                     .modifier(SheetStagger(index: 2, appeared: appeared, reduceMotion: reduceMotion))
                     Text(note)
-                        .font(Typo.ui(600, 11.5)).foregroundStyle(Color(hex: "6E6E75")).multilineTextAlignment(.center)
+                        .ltText(.caption).foregroundStyle(Color(hex: "6E6E75")).multilineTextAlignment(.center)
                         .padding(.top, 14).padding(.horizontal, 24)
                         .modifier(SheetStagger(index: 3, appeared: appeared, reduceMotion: reduceMotion))
                 }
@@ -95,7 +95,7 @@ struct GroupSheet: View {
         HStack(spacing: 10) {
             Circle().fill(LattagPalette.lime).frame(width: 7, height: 7).shadow(color: LattagPalette.lime.opacity(0.8), radius: 4)
             Text("\(event.memberName)さんが、抜けました。")
-                .font(.system(size: 13, weight: .medium))
+                .ltText(.caption)
                 .foregroundStyle(.white)
                 .lineLimit(2)
             Spacer(minLength: 8)
@@ -145,9 +145,9 @@ struct GroupSheet: View {
             .padding(2)
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(LattagPalette.lime, lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 3) {
-                Text(group.name).font(Typo.title(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                Text(group.name).ltText(.heading(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 Text("DAY \(dayNumber)・\(summary.memberCount) / \(summary.memberLimit)人")
-                    .font(Typo.label(10)).tracking(1.2).foregroundStyle(Color(hex: "8C8C93"))
+                    .ltText(.caption).foregroundStyle(Color(hex: "8C8C93"))
                     .contentTransition(.numericText(countsDown: true))
                     .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5), value: summary.memberCount)
             }
@@ -212,7 +212,7 @@ struct GroupSheet: View {
                             .clipShape(shape)
                         shape.strokeBorder(LattagPalette.lime.opacity(0.6), lineWidth: 1)
                         Text(holdModel.isPressing ? "そのまま、持っていて…" : "長押しで、グループの昨日を開く")
-                            .font(.system(size: 15, weight: .bold))
+                            .ltText(.button)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                     }
@@ -228,7 +228,7 @@ struct GroupSheet: View {
         case .opened:
             Button(action: onView) {
                 Text("グループの昨日を見る")
-                    .font(.system(size: 15, weight: .bold))
+                    .ltText(.button)
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
                     .frame(height: 62)
@@ -238,7 +238,7 @@ struct GroupSheet: View {
         default:
             Button(action: lockedTap) {
                 Text(lockedTitle)
-                    .font(.system(size: 15, weight: .bold))
+                    .ltText(.button)
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .frame(maxWidth: .infinity)
                     .frame(height: 62)

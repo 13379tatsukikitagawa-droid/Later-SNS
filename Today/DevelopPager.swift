@@ -65,7 +65,7 @@ struct DevelopPager: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("現像中 … \(shots.count)まい")
-                .font(.system(size: 14, weight: .semibold))
+                .ltText(.title)
                 .foregroundStyle(Color(hex: "A9A9B1"))
                 .padding(.top, 8)
 
@@ -101,9 +101,9 @@ struct DevelopPager: View {
 
             VStack(spacing: 6) {
                 Text("\(page + 1) / \(shots.count)枚目")
-                    .font(.system(size: 22, weight: .heavy))
+                    .ltText(.heading(22), monospacedDigit: true)
                 Text(page == shots.count - 1 && shots.count > 1 ? DevelopPagerRules.notes[2] : DevelopPagerRules.notes[min(page, 1)])
-                    .font(.system(size: 13, weight: .medium))
+                    .ltText(.caption)
                     .foregroundStyle(Color(hex: "A9A9B1"))
             }
             .foregroundStyle(Color(hex: "F5F5F7"))
@@ -146,7 +146,7 @@ struct DevelopPager: View {
                     .font(.system(size: 34, design: .monospaced))
                 Spacer()
                 Text(shot.city ?? "")
-                    .font(.system(size: 17, design: .serif).italic())
+                    .ltText(.body)
                     .foregroundStyle(Color(hex: "777777"))
             }
             .foregroundStyle(Color(hex: "2A2A2E"))
@@ -233,7 +233,7 @@ struct DevelopPager: View {
 
     private var peekButton: some View {
         Text(peek >= 1 ? "ここまで。9:00を待ってね" : "押しながら現像をのぞく")
-            .font(.system(size: 14, weight: .heavy))
+            .ltText(.button)
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
             .frame(height: 50)

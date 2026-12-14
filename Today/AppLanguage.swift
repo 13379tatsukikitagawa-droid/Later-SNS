@@ -26,7 +26,7 @@ struct LanguageSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("settings.language.title")
-                .font(.system(size: 20, weight: .heavy))
+                .ltText(.title)
                 .foregroundStyle(.white)
             VStack(spacing: 0) {
                 row("日本語", selected: !AppLanguage.isEnglish)
@@ -35,11 +35,11 @@ struct LanguageSheet: View {
             }
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.07)))
             Text("settings.language.note")
-                .font(.system(size: 12.5))
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "A1A1A8"))
                 .fixedSize(horizontal: false, vertical: true)
             Text("settings.language.missing")
-                .font(.system(size: 11.5))
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "8E8E93"))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -58,7 +58,7 @@ struct LanguageSheet: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { AppLanguage.openSystemSettings() }
         } label: {
             HStack {
-                Text(verbatim: name).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                Text(verbatim: name).ltText(.body).foregroundStyle(.white)
                 Spacer()
                 if selected {
                     Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: "FF7A2A"))

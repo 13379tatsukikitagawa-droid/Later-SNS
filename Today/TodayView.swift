@@ -492,11 +492,11 @@ struct TodayView: View {
                 VStack {
                     Spacer()
                     HStack(spacing: 12) {
-                        Label("投稿した", systemImage: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                        Label("投稿した", systemImage: "checkmark").ltText(.button).foregroundStyle(.white)
                         Rectangle().fill(Color.white.opacity(0.25)).frame(width: 1, height: 18)
                         Button { LTHaptics.play(.tap); postedBand = nil; shareCardRequest = band } label: {
                             HStack(spacing: 4) { Text("ストーリーにも"); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)) }
-                                .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white).frame(minHeight: 44)
+                                .ltText(.button).foregroundStyle(.white).frame(minHeight: 44)
                         }.buttonStyle(.ltPlain)
                         Button { LTHaptics.play(.tap); withAnimation(.easeIn(duration: 0.2)) { postedBand = nil } } label: {
                             Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 44, height: 44)
@@ -2395,7 +2395,7 @@ struct RevealWaitCurtainV14: View {
             .frame(width: 200)
             HStack(spacing: 10) {
                 LTSpinner()
-                Text(LTCopy.s56WaitLine).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s56WaitLine).ltText(.body).foregroundStyle(LTColor.ink2)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, LTSpacing.gutter)

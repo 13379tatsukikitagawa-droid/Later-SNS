@@ -403,10 +403,10 @@ struct QRScanView: View {
                 .opacity(show)
             VStack(spacing: 8) {
                 Text(prepared.invitation.groupName)
-                    .font(.system(size: 22, weight: .bold))
+                    .ltText(.heading(22))
                     .foregroundStyle(.white)
                 Text("招待を、開いています")
-                    .font(.system(size: 13))
+                    .ltText(.caption)
                     .foregroundStyle(Color(hex: "BCBBC0"))
             }
             .position(x: center.x, y: center.y + Self.windowSide / 2 + 46)
@@ -445,7 +445,7 @@ struct QRScanView: View {
             if hasClipboardURL, !locked {
                 clipboardChip.transition(.opacity.combined(with: .offset(y: 8)))
             }
-            Text(QRScanLookS107.hint).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)
+            Text(QRScanLookS107.hint).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto)
                 .lineLimit(1).minimumScaleFactor(0.8)
             bottomButtons
         }
@@ -462,7 +462,7 @@ struct QRScanView: View {
                 .font(LTFont.fixed(13, weight: .semibold))
                 .foregroundStyle(LTColor.ink)
             Text("コピーしたリンクが、あります")
-                .font(LTFont.ui(12.5, weight: .medium))
+                .ltText(.caption)
                 .foregroundStyle(LTColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -544,7 +544,7 @@ struct QRScanView: View {
                     showingPassphrase = true
                 } label: {
                     Text("パスワードで入る")
-                        .font(LTFont.ui(16, weight: .bold))
+                        .ltText(.button)
                         .foregroundStyle(LTColor.bg)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .background(Capsule().fill(LTColor.ink))
@@ -552,7 +552,7 @@ struct QRScanView: View {
                 .buttonStyle(PressScaleStyle(scale: 0.97))
                 PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
                     Text("写真から読み取る")
-                        .font(LTFont.ui(16, weight: .semibold))
+                        .ltText(.button)
                         .foregroundStyle(LTColor.ink)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .background(Capsule().fill(LTColor.surface3))
@@ -560,7 +560,7 @@ struct QRScanView: View {
                 .simultaneousGesture(TapGesture().onEnded { choose() })
                 if let notice {
                     Text(notice)
-                        .font(LTFont.ui(12.5, weight: .medium))
+                        .ltText(.caption)
                         .foregroundStyle(LTColor.ink2)
                 }
             }

@@ -79,10 +79,10 @@ struct CameraDeniedCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 20, weight: .bold))
+                .ltText(.title)
                 .foregroundStyle(.white)
             Text(detail)
-                .font(.system(size: 14))
+                .ltText(.body)
                 .foregroundStyle(.white.opacity(0.7))
         }
         .multilineTextAlignment(.center)

@@ -240,7 +240,7 @@ struct HintBubble: View {
                         .opacity(pulse ? 0 : 1)
                 }
                 Text(text)
-                    .font(.system(size: 14, weight: .bold))
+                    .ltText(.body)
                     .foregroundStyle(fg)
                     .lineLimit(1)
             }

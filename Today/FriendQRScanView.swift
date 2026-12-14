@@ -92,7 +92,7 @@ struct FriendQRScanView: View {
 
     private var bottomButtons: some View {
         VStack(spacing: 18) {
-            Text(QRScanLookS107.hint).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
+            Text(QRScanLookS107.hint).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto)   // 段階66:12pt 以上 ・ 写真の 上の ink2
             HStack(alignment: .center) {
                 PhotosPicker(selection: $photoItem, matching: .images) { QRScanRoundLabelS107(icon: "photo", title: String(localized: "写真から")) }
                 Spacer()

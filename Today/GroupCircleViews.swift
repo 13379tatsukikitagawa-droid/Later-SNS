@@ -74,7 +74,7 @@ struct GroupCircle: View {
                     .overlay(Color.white.opacity(0.35 * (1 - develop)))
             } else {
                 Text(initial)
-                    .font(.system(size: d * 0.42, weight: .semibold))
+                    .font(.system(size: d * 0.42, weight: .bold))
                     .foregroundStyle(.white.opacity(0.95))
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
                     .contentTransition(.opacity)

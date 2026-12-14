@@ -174,7 +174,7 @@ enum Darkroom {
     /// 見出し:英字は Instrument Serif、日本語が 入れば ヒラギノ明朝 W6
     static func title(_ text: String, size: CGFloat) -> Font {
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
-        return japanese ? Typo.mincho(size * 0.82) : LTFont.face(.serif, size)
+        return japanese ? LTText.heading(size * 0.82).font : LTFont.face(.serif, size)
     }
 
     /// ラベル(大文字・字間 広め)

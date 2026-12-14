@@ -121,8 +121,7 @@ struct DevelopSheet: View {
                 .padding(.bottom, 12)
 
             Text(isDeveloped ? "昨日の1枚" : "今日の1枚")
-                .font(.system(size: 10.5, design: .monospaced))
-                .tracking(0.2 * 10.5)
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "8E8E93"))
 
             printBlock(density: d, lit: lit, developed: developedNow, shownNow: shownNow)
@@ -132,11 +131,10 @@ struct DevelopSheet: View {
 
             VStack(spacing: 6) {
                 Text(isDeveloped ? "今日を撮ると、開きます" : "9:00に、見られます")
-                    .font(.system(size: 17, weight: .bold))
-                    .tracking(-0.03 * 17)
+                    .ltText(.title)
                     .foregroundStyle(.white)
                 Text("色だけが、濃くなっていきます。まだ見られません")
-                    .font(.system(size: 12))
+                    .ltText(.caption)
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .multilineTextAlignment(.center)
             }
@@ -147,7 +145,7 @@ struct DevelopSheet: View {
 
             Button { replay() } label: {
                 Text("もう一度、現像を見る")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .ltText(.buttonSmall)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
@@ -159,7 +157,7 @@ struct DevelopSheet: View {
             .opacity(reduceMotion ? 0 : 1)
 
             Text("押し続けると、写真の鼓動が伝わる")
-                .font(.system(size: 10, design: .monospaced))
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "6B6B70"))
                 .padding(.top, 10)
 
@@ -263,12 +261,11 @@ struct DevelopSheet: View {
                 }
                 Spacer(minLength: 0)
                 Text(isDeveloped ? "昨日" : "今日")
-                    .font(.system(size: 15).italic())
+                    .ltText(.body)
                     .foregroundStyle(Color(hex: "8A867B"))
             }
             Text("\(Self.filmDate(capturedAt))・\(developed ? String(localized: "現像ずみ") : String(localized: "9:00 まで"))")
-                .font(.system(size: 9, design: .monospaced))
-                .tracking(0.14 * 9)
+                .ltText(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(hex: "A09C91"))
         }
     }
@@ -306,7 +303,7 @@ struct DevelopSheet: View {
                     Spacer()
                     Text("9:00に開く")
                 }
-                .font(.system(size: 9, design: .monospaced))
+                .ltText(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(hex: "6B6B70"))
                 .frame(width: w)
                 .offset(y: 31)

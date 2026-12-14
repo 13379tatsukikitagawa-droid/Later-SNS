@@ -28,7 +28,7 @@ struct QRScanTopBarS107: View {
         HStack {
             QRScanGlassButtonS107(icon: "xmark", action: onClose).accessibilityLabel("閉じる")
             Spacer()
-            Text(title).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if hasTorch {
@@ -120,7 +120,7 @@ struct QRScanStatusS107: View {
     var body: some View {
         HStack(spacing: 8) {
             if !isError { QRScanPulseDotS107() }
-            Text(text).font(LTFont.ui(14, weight: .bold)).foregroundStyle(isError ? LTColor.danger : LTColor.ink)
+            Text(text).ltText(.body).foregroundStyle(isError ? LTColor.danger : LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .combine)
@@ -147,7 +147,7 @@ struct QRScanRoundLabelS107: View {
             Image(systemName: icon).font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.ink)
                 .frame(width: QRScanLookS107.roundButton, height: QRScanLookS107.roundButton)
                 .background { Circle().fill(.clear).ltGlass(in: Circle()) }
-            Text(title).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)      // 段階66:12pt 以上 ・ 写真の 上の ink2
+            Text(title).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)      // 段階66:12pt 以上 ・ 写真の 上の ink2
         }
         .frame(minWidth: 64)
         .contentShape(Rectangle())

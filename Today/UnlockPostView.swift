@@ -162,7 +162,7 @@ struct UnlockPostView: View {
     private var header: some View {
         VStack(spacing: 8) {
             Text(verbatim: LTCopy.s60UnlockCount(n: "\(max(1, totalCount))"))
-                .font(LTFont.label(12))
+                .ltText(.caption)
                 .foregroundStyle(isOpen ? LTColor.ink : LTColor.ink2)
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
             Text(verbatim: headline)
@@ -224,7 +224,7 @@ struct UnlockPostView: View {
             if stickerShown, let tag {
                 let c = Darkroom.stickerColors(tag)
                 Text(verbatim: "#\(tag)")
-                    .font(LTFont.ui(15, weight: .black))
+                    .ltText(.button)
                     .foregroundStyle(c.1)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(RoundedRectangle(cornerRadius: 12).fill(c.0))
@@ -378,7 +378,7 @@ struct UnlockPostView: View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: hasShaken ? LTCopy.s60UnlockKeepShaking : LTCopy.s60UnlockShake)
-                    .font(LTFont.ui(12, weight: .bold))
+                    .ltText(.caption)
                     .foregroundStyle(LTColor.ink2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()

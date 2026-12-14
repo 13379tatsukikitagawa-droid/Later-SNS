@@ -179,7 +179,7 @@ struct GroupAddSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("グループを追加")
-                .font(.system(size: 17, weight: .bold))
+                .ltText(.title)
                 .foregroundStyle(colors.title)
                 .padding(.horizontal, 24)
                 .padding(.top, 26)
@@ -193,7 +193,7 @@ struct GroupAddSheet: View {
             .padding(.horizontal, 16)
 
             Text(Self.remainingText(groupCount: groupCount))
-                .font(.system(size: 12.5))
+                .ltText(.caption)
                 .foregroundStyle(colors.note)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 24)
@@ -243,10 +243,10 @@ struct GroupAddSheet: View {
             icon().frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .ltText(.name)
                     .foregroundStyle(titleColor)
                 Text(note)
-                    .font(.system(size: 12.5))
+                    .ltText(.caption)
                     .foregroundStyle(noteColor)
             }
             .fixedSize(horizontal: false, vertical: true)

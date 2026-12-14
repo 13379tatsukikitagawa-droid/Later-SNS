@@ -247,7 +247,7 @@ struct YesterdayViewer: View {
                     Color(hex: "121214")
                     if item.imageData == nil {
                         Text("この1枚は、まだ届いていません")
-                            .font(.system(size: 13))
+                            .ltText(.caption)
                             .foregroundStyle(Color(hex: "8E8E93"))
                     }
                 }
@@ -279,20 +279,18 @@ struct YesterdayViewer: View {
                     .frame(width: 44, height: 44)
                     .clipShape(Circle())
                 Text(item.authorName)
-                    .font(.system(size: 24, weight: .bold))
-                    .tracking(-0.03 * 24)
+                    .ltText(.heading(24))
                     .foregroundStyle(.white)
                     .lineLimit(1)
             }
             Text([item.locationName, String(localized: "昨日")].compactMap { $0 }.joined(separator: String(localized: " ・ ")))
-                .font(.system(size: 11, design: .monospaced))
-                .tracking(0.1 * 11)
+                .ltText(.caption)
                 .foregroundStyle(.white.opacity(0.7))
             if !item.tags.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(item.tags, id: \.self) { tag in
                         Text("#\(tag)")
-                            .font(.system(size: 12))
+                            .ltText(.caption)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
@@ -307,14 +305,14 @@ struct YesterdayViewer: View {
     private var endCard: some View {
         VStack(spacing: 14) {
             Text("ここまで。")
-                .font(.system(size: 28, weight: .bold))
+                .ltText(.heading(28))
                 .foregroundStyle(.white)
             Text("THE END OF YESTERDAY")
                 .font(.system(size: 10.5, design: .monospaced))
                 .tracking(0.2 * 10.5)
                 .foregroundStyle(HomePalette.orange)
             Text(items?.isEmpty == true ? "昨日は、まだ誰も撮っていませんでした" : (items?.allSatisfy(\.isMine) == true ? "昨日は、あなたの1枚だけでした" : "今日の1枚は、明日の朝に開きます"))
-                .font(.system(size: 13))
+                .ltText(.caption)
                 .foregroundStyle(HomePalette.subText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -324,11 +322,11 @@ struct YesterdayViewer: View {
     private var errorCard: some View {
         VStack(spacing: 16) {
             Text("今、開けませんでした。")
-                .font(.system(size: 20, weight: .bold))
+                .ltText(.title)
                 .foregroundStyle(.white)
             Button(action: onRetry) {
                 Text("もう一度")
-                    .font(.system(size: 14, weight: .semibold))
+                    .ltText(.button)
                     .foregroundStyle(.black)
                     .padding(.horizontal, 26)
                     .padding(.vertical, 12)
@@ -432,7 +430,7 @@ struct YesterdayViewer: View {
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
                     .rotationEffect(.degrees(isScopeMenuOpen ? 180 : 0))
             }
-            .font(.system(size: 13, weight: .semibold))
+            .ltText(.buttonSmall)
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(height: 36)
@@ -463,7 +461,7 @@ struct YesterdayViewer: View {
                             Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(HomePalette.orange)
                         }
                     }
-                    .font(.system(size: 14, weight: option.0 == scope ? .semibold : .regular))
+                    .font(LTFont.ui(LTText.body.size, weight: option.0 == scope ? .bold : .regular))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .frame(height: 44)

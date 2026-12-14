@@ -229,10 +229,10 @@ struct GroupChatRoomView: View {
             LTBackButton(style: .glass) { inputFocused = false; onClose() }
                 .accessibilityIdentifier("chat.back")
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(group.name).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 if let status = GroupTogether.status(members) {
-                    Text(status).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).contentTransition(.opacity)
+                    Text(status).ltText(.caption).foregroundStyle(LTColor.ink2).contentTransition(.opacity)
                 }
             }
             Spacer(minLength: 8)
@@ -334,7 +334,7 @@ struct GroupChatRoomView: View {
         let photos = yesterdayPhotos
         let locked = FilmCounter.shared.used == 0
         return VStack(alignment: .leading, spacing: 10) {
-            Text("昨日のみんな").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text("昨日のみんな").ltText(.segment).foregroundStyle(LTColor.ink2)
             if photos.isEmpty {
                 LTEmptyLine(text: String(localized: "昨日の写真はありません")).frame(maxWidth: .infinity, minHeight: 60)
             } else {
@@ -363,7 +363,7 @@ struct GroupChatRoomView: View {
                 .overlay {
                     if locked {
                         Label(LTCopy.s54RuleShort, systemImage: "lock.fill")
-                            .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink)
+                            .ltText(.buttonSmall).foregroundStyle(LTColor.ink)
                             .padding(.horizontal, 14).frame(minHeight: 34)
                             .background(LTColor.surface3, in: Capsule())
                     }
@@ -384,7 +384,7 @@ struct GroupChatRoomView: View {
             }
             .padding(.horizontal, 24)
             Text("\(name(of: photo.authorCloudKitUserRecordName ?? ""))・\(TodayFilmRules.timeText(photo.captureDate))")
-                .font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                .ltText(.caption).foregroundStyle(LTColor.ink2)
             PrimaryButton(title: LTCopy.s61ChatReplyButton, kind: .white) {
                 replyPhoto = photo
                 openPhoto = nil
@@ -557,7 +557,7 @@ struct GroupChatRoomView: View {
             if let replyPhoto {
                 HStack(spacing: 10) {
                     ChatPhotoThumb(photo: replyPhoto).frame(width: 30, height: 38).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    Text(LTCopy.s61ChatReply).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s61ChatReply).ltText(.caption).foregroundStyle(LTColor.ink2)
                     Spacer()
                     LTCircleButton(systemImage: "xmark", label: LTCopy.s61ChatReplyCancel, size: 32) { self.replyPhoto = nil }
                 }

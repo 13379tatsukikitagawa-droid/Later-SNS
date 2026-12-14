@@ -134,7 +134,7 @@ struct GroupLeaveOverlay: View {
         let red = LTColor.danger
         return VStack(spacing: 0) {
             passWithCut(progress: progress).padding(.top, 4)
-            Text(t.title).font(LTFont.ui(21, weight: .heavy)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
+            Text(t.title).ltText(.title).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(t.bullets, id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -142,14 +142,14 @@ struct GroupLeaveOverlay: View {
                         Text(line).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-            }.font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 16)
-            if let message { Text(message).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 12) }
+            }.ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 16)
+            if let message { Text(message).ltText(.caption).foregroundStyle(LTColor.ink).padding(.top, 12) }
             let shape = Capsule()
             ZStack {
                 shape.fill(red.opacity(0.12))
                 red.scaleEffect(x: max(0.0001, progress), y: 1, anchor: .leading).clipShape(shape)
                 shape.strokeBorder(red.opacity(0.45), lineWidth: 1)
-                Text(pressStart == nil ? "長押しで\(t.word)" : "そのまま、押し続けて").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(pressStart == nil ? "長押しで\(t.word)" : "そのまま、押し続けて").ltText(.button).foregroundStyle(LTColor.ink)
             }
             .frame(maxWidth: .infinity, minHeight: 58).fixedSize(horizontal: false, vertical: true)   // 形は 字の 高さ(最小 58)まで。のびない
             .contentShape(shape).padding(.top, 20)
@@ -168,7 +168,7 @@ struct GroupLeaveOverlay: View {
             )
             .accessibilityElement().accessibilityLabel("長押しで\(t.word)").accessibilityAddTraits(.isButton)
             .accessibilityAction { confirmingVoiceOver = true }
-            Button(action: onCancel) { Text(LTCopy.s51DmCancel).font(LTFont.ui(15, weight: .bold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44) }
+            Button(action: onCancel) { Text(LTCopy.s51DmCancel).ltText(.button).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44) }
                 .buttonStyle(.lt(.button)).padding(.top, 6)
         }
         .padding(22).frame(maxWidth: 360)
@@ -246,7 +246,7 @@ struct GroupEndedView: View {
             VStack(spacing: 0) {
                 Spacer()
                 Text(LTCopy.tripEndedTitle)
-                    .font(LTFont.ui(27, weight: .heavy))
+                    .ltText(.heading(27))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(LTColor.ink)
                     .padding(.top, 26)
