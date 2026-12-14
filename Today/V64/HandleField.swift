@@ -49,7 +49,7 @@ struct HandleField: View {
             .background(Color(hex: "1C1C1F"), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(bad ? red : (focus ? lime.opacity(0.65) : .white.opacity(0.08)), lineWidth: 1.5))
             if let hint, !showsAltChips {                                                   // 候補の 列が 出る 時は「使われてる」が 説明に なる(下の 部品を 押し下げない)
-                Text(hint).font(Typo.ui(600, 12.5)).foregroundStyle(LTColor.ink2).lineLimit(2).minimumScaleFactor(0.85)
+                Text(hint).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(2).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
             }
             if !shortStatus { statusLine }
@@ -84,16 +84,16 @@ struct HandleField: View {
         if checking || (preparing && text.isEmpty) { Text("…").font(Typo.ui(800, 14)).foregroundStyle(LTColor.ink2) }
         else {
             switch state {
-            case .ok, .mine: Text("使える").font(Typo.ui(800, 14)).foregroundStyle(lime)
-            case .taken: Text("使われてる").font(Typo.ui(800, 14)).foregroundStyle(red)
+            case .ok, .mine: Text("使える").ltText(.caption).foregroundStyle(lime)
+            case .taken: Text("使われてる").ltText(.caption).foregroundStyle(red)
             case .invalid(let p):
                 if text.isEmpty { EmptyView() }
-                else { Text(Self.short(p)).font(Typo.ui(800, 13)).foregroundStyle(.white.opacity(0.6)) }
+                else { Text(Self.short(p)).ltText(.caption).foregroundStyle(.white.opacity(0.6)) }
             case .unknown:
                 // F-A-08:電波が ない 時は 空に しない。押すと もう一度 たしかめる
                 if offline {
                     Button { Haptics.play(.tick); schedule(HandleRules.normalize(text)) } label: {
-                        Text(LTCopy.handleOffline).font(Typo.ui(800, 13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44)
+                        Text(LTCopy.handleOffline).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44)
                     }.buttonStyle(.ltPlain).layoutPriority(1)
                 } else { EmptyView() }
             }
@@ -145,7 +145,7 @@ struct HandleField: View {
                     } else { EmptyView() }
                 }
             }
-        }.font(Typo.ui(600, 13)).padding(.leading, 4)
+        }.ltText(.caption).padding(.leading, 4)
     }
 
     /// 段階77:使われて いた 時の 候補。名前の 頭から 作り(打った ID に 数を 足さない)、いっしょに たしかめて 使える 物 だけ 3つまで

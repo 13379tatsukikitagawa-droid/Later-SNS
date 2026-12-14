@@ -24,7 +24,7 @@ struct FriendCardV82Sheet: View {
             HStack(alignment: .center, spacing: LTSpacing.l) {
                 cheki
                 VStack(alignment: .leading, spacing: LTSpacing.s) {
-                    Text(name).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(name).ltText(.heading(30)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                     LTChip(shot ? LTCopy.s57CardCount(n: "\(times.count)") : LTCopy.s57FriendsNotYet, style: .status, systemImage: shot ? "camera.fill" : nil)
                     if tag != nil || city != nil {
                         HStack(spacing: 6) {
@@ -54,7 +54,7 @@ struct FriendCardV82Sheet: View {
                 else { LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: id)).overlay(Text(LTAvatarRules.initial(name)).font(LTFont.fixed(44, weight: .heavy)).foregroundStyle(LTColor.ink)) }
             }
             .frame(width: 104, height: 104).clipped().padding(.top, 8)
-            Text(name).font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.6)   // S117G:手書きを やめ SF
+            Text(name).ltText(.name).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.6)   // S117G:手書きを やめ SF
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8).frame(height: 32)
         }
         .frame(width: 120)
@@ -68,7 +68,7 @@ struct FriendCardV82Sheet: View {
     }
 
     private func sticker(_ t: String, _ c: Color) -> some View {
-        Text(t).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.limeInk).lineLimit(1)
+        Text(t).ltText(.buttonSmall).foregroundStyle(LTColor.limeInk).lineLimit(1)
             .padding(.horizontal, 10).frame(height: 28)
             .background(c, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
@@ -77,13 +77,13 @@ struct FriendCardV82Sheet: View {
 
     private var today: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(LTCopy.s57CardToday).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s57CardToday).ltText(.caption).foregroundStyle(LTText.secondaryInk)
             HStack(spacing: LTSpacing.s) {
                 ForEach(0..<3, id: \.self) { i in
                     if times.indices.contains(i) { lockedSlot(i) } else { LTEmptySlot(number: i + 1) }
                 }
             }
-            Text(LTCopy.s54RuleOpen).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(LTCopy.s54RuleOpen).ltText(.caption).foregroundStyle(LTText.secondaryInk).fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))

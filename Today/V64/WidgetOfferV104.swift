@@ -81,7 +81,7 @@ struct WidgetGuideV96Sheet: View {
             PrimaryButton(title: LTCopy.s59WidgetPlace, size: .hero, haptic: .tap) { start() }
                 .padding(.top, 16).accessibilityIdentifier("widgetGuide.place")
             Button { LTHaptics.play(.tap); onClose() } label: {
-                Text(firstTime ? LTCopy.s59WidgetLater : LTCopy.actionClose).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, minHeight: 44)
+                Text(firstTime ? LTCopy.s59WidgetLater : LTCopy.actionClose).ltText(.button).foregroundStyle(LTText.secondaryInk).frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.ltPlain).padding(.top, 2).padding(.bottom, 12)
             }
             .padding(.horizontal, LTSpacing.l)
@@ -103,8 +103,8 @@ struct WidgetGuideV96Sheet: View {
                 c.widget(m).frame(width: WidgetChoice.side, height: WidgetChoice.side).background(c.bg(m)).scaleEffect(56.0 / WidgetChoice.side).frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: 56 * 0.13, style: .continuous)).allowsHitTesting(false).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    Text(c.desc).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(c.title).ltText(.name).foregroundStyle(LTColor.ink)
+                    Text(c.desc).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(LTFont.fixed(22, weight: .regular)).foregroundStyle(on ? LTColor.ink : LTColor.ink3)

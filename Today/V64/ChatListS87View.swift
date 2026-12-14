@@ -118,7 +118,7 @@ struct ChatListS87View: View {
 
     @ViewBuilder private var lineView: some View {
         if let line {
-            Text(line).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38)
+            Text(line).ltText(.body).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38)
                 .ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity)
         }
     }
@@ -142,13 +142,13 @@ struct ChatListS87View: View {
             Button { open(r) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(r.name).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                        Text(r.name).ltText(.name).foregroundStyle(LTColor.ink)
                             .lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 4)
-                        if let when { Text(when).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize() }
+                        if let when { Text(when).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).fixedSize() }
                     }
                     Text(ChatListRulesS87.subline(r)).lineLimit(1)
-                        .font(LTFont.ui(15, weight: unread ? .semibold : .regular))
+                        .font(LTFont.ui(LTText.caption.size, weight: unread ? .semibold : LTText.caption.weight))
                         .foregroundStyle(unread ? LTColor.ink : LTColor.ink2)
                 }
                 .frame(maxWidth: .infinity, minHeight: ChatListLookS116.rowHeight, alignment: .leading)

@@ -116,12 +116,12 @@ struct IconPickerV81Sheet: View {
     private var nameAndHint: some View {
         VStack(spacing: 6) {
             if !name.isEmpty {
-                Text(name).font(LTFont.serif(30)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(name).ltText(.heading(30)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.horizontal, 40).accessibilityHidden(true)
             }
             HStack(spacing: 6) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right").font(LTFont.fixed(10, weight: .heavy))
-                Text(LTCopy.s59IconPinch).font(LTFont.ui(12, weight: .bold))
+                Text(LTCopy.s59IconPinch).ltText(.caption)
             }
             .foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             .opacity(preview == nil ? 0 : 1)
@@ -135,7 +135,7 @@ struct IconPickerV81Sheet: View {
         Button { if IconCameraRules.hasCamera { showsCamera = true } else { showsLibrary = true } } label: {   // シミュレータ(カメラが ない)は ライブラリ
             HStack(spacing: 10) {
                 LTAppMark(size: 26)
-                Text(LTCopy.s59IconCamera).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.bg).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.s59IconCamera).ltText(.button).foregroundStyle(LTColor.bg).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
         }
@@ -147,7 +147,7 @@ struct IconPickerV81Sheet: View {
         Button { showsLibrary = true } label: {
             HStack(spacing: 10) {
                 Image(systemName: "photo.on.rectangle.angled").font(LTFont.fixed(17, weight: .semibold))
-                Text(LTCopy.s59IconLibrary).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.s59IconLibrary).ltText(.button).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(LTColor.ink)
             .frame(maxWidth: .infinity, minHeight: 54)
@@ -162,7 +162,7 @@ struct IconPickerV81Sheet: View {
 
     private var recentRow: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(LTCopy.s59IconRecent).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s59IconRecent).ltText(.caption).foregroundStyle(LTText.secondaryInk)
                 .padding(.horizontal, LTSpacing.l)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
@@ -207,7 +207,7 @@ struct IconPickerV81Sheet: View {
                 LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
                 VStack(spacing: 4) {
                     Image(systemName: "lock.fill").font(LTFont.fixed(13, weight: .semibold))
-                    Text(note).font(LTFont.ui(12, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(note).ltText(.caption).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                 }
                 .foregroundStyle(LTColor.paperInk2).padding(.horizontal, 5)
             }
@@ -219,7 +219,7 @@ struct IconPickerV81Sheet: View {
     private func chekiPaper<P: View>(label: String?, @ViewBuilder photo: () -> P) -> some View {
         VStack(spacing: 0) {
             photo().frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-            Text(label ?? " ").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label ?? " ").ltText(.caption).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(width: 72, height: 22)
         }
         .padding(.horizontal, 6).padding(.top, 6)
@@ -398,14 +398,14 @@ struct IconCameraView: View {
             VStack(spacing: 0) {
                 topBar
                 Spacer(minLength: 8)
-                Text(LTCopy.s59IconCamGuide).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s59IconCamGuide).ltText(.body).foregroundStyle(LTText.secondaryInk)
                     .lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 14)
                     .opacity(notice == nil && shot == nil ? 1 : 0)
                 viewfinder(side: side)
                 Spacer(minLength: 8)
                 controls.frame(height: 112)
                 Text(failed ? LTCopy.s63CameraFailed : LTCopy.s59IconCamHint)
-                    .font(LTFont.ui(13, weight: .bold)).foregroundStyle(failed ? LTColor.ink : LTColor.ink2)
+                    .ltText(.caption).foregroundStyle(failed ? LTColor.ink : LTText.secondaryInk)
                     .lineLimit(1).minimumScaleFactor(0.8).frame(height: 20).padding(.top, 6).padding(.bottom, 10)
                     .opacity(shot == nil && notice == nil ? 1 : 0)
                     .animation(.easeOut(duration: 0.2), value: failed)
@@ -437,7 +437,7 @@ struct IconCameraView: View {
         HStack {
             LTCloseButton { done(.cancel) }
             Spacer(minLength: 0)
-            Text(LTCopy.s59IconTitle).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s59IconTitle).ltText(.title).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             Color.clear.frame(width: LTCircleButton.hitSize, height: LTCircleButton.hitSize)
         }

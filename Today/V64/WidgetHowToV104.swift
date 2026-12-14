@@ -61,8 +61,8 @@ struct WidgetHowToV104: View {
     private func header(_ sc: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: "\(sc + 1) / \(WidgetHowTo.scenes.count)").font(Typo.label(13, bold: true)).monospacedDigit().foregroundStyle(.white.opacity(0.55)).padding(.top, 16)
-            Text(WidgetHowTo.scenes[sc].0).font(Typo.ui(800, 21)).foregroundStyle(.white).padding(.top, 6).lineLimit(1).minimumScaleFactor(0.8)
-            Text(WidgetHowTo.scenes[sc].1).font(Typo.ui(500, 13)).foregroundStyle(.white.opacity(0.6)).padding(.top, 4).lineLimit(2)
+            Text(WidgetHowTo.scenes[sc].0).ltText(.title).foregroundStyle(.white).padding(.top, 6).lineLimit(1).minimumScaleFactor(0.8)
+            Text(WidgetHowTo.scenes[sc].1).ltText(.caption).foregroundStyle(.white.opacity(0.6)).padding(.top, 4).lineLimit(2)
             HStack(spacing: 5) { ForEach(0..<5, id: \.self) { i in Capsule().fill(i <= sc ? Color.white : Color.white.opacity(0.18)).frame(height: 3) } }.padding(.top, 12)
         }
         .padding(.horizontal, 24)
@@ -74,11 +74,11 @@ struct WidgetHowToV104: View {
     private func footer(_ sc: Int) -> some View {
         VStack(spacing: 4) {
             if reduce && sc < WidgetHowTo.scenes.count - 1 {
-                Button { Haptics.play(.tick); manual += 1 } label: { Text("次へ").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
+                Button { Haptics.play(.tick); manual += 1 } label: { Text("次へ").ltText(.button).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             } else {
-                Button { Haptics.play(.click); onBack() } label: { Text("Lattagに戻る").font(Typo.ui(800, 17)).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
+                Button { Haptics.play(.click); onBack() } label: { Text("Lattagに戻る").ltText(.button).foregroundStyle(HV.ink).frame(maxWidth: .infinity).frame(height: 56).background(lime, in: Capsule()) }.buttonStyle(HVPress(scale: 0.97))
             }
-            Button { Haptics.play(.tick); restart() } label: { Text("もう一度").font(Typo.ui(600, 14)).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.ltPlain)
+            Button { Haptics.play(.tick); restart() } label: { Text("もう一度").ltText(.button).foregroundStyle(.white.opacity(0.6)).frame(maxWidth: .infinity, minHeight: 44) }.buttonStyle(.ltPlain)
         }
         .padding(.horizontal, 24).padding(.bottom, 10)
     }
@@ -180,14 +180,14 @@ struct WidgetHowToV104: View {
             Capsule().fill(.white.opacity(0.25)).frame(width: 36, height: 4).padding(.top, 8)
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.5))
-                Text(typed.isEmpty ? String(localized: "ウィジェットを検索") : typed).font(Typo.ui(600, 13)).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
+                Text(typed.isEmpty ? String(localized: "ウィジェットを検索") : typed).ltText(.caption).foregroundStyle(typed.isEmpty ? LTColor.ink2OnPhoto : .white)
                 Spacer()
             }.padding(.horizontal, 10).frame(height: 32).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, 14).padding(.top, 12)
             if typed.count >= 6 || sc == 4 {
                 choice.widget(sample).frame(width: WidgetChoice.side, height: WidgetChoice.side).background(choice.bg(sample)).scaleEffect(side / WidgetChoice.side).frame(width: side, height: side)
                     .clipShape(RoundedRectangle(cornerRadius: side * 0.13, style: .continuous)).padding(.top, 14)
                 Text("Lattag・\(choice.title)").font(Typo.ui(700, 11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
-                Text("ウィジェットを追加").font(Typo.ui(700, 13)).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(Color.white, in: Capsule())
+                Text("ウィジェットを追加").ltText(.buttonSmall).foregroundStyle(HV.ink).padding(.horizontal, 18).frame(height: 36).background(Color.white, in: Capsule())
                     .scaleEffect(pressing ? 0.92 : 1).padding(.top, 10)
             } else { Spacer() }
             Spacer(minLength: 0)
