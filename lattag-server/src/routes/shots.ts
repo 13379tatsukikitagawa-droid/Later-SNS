@@ -285,11 +285,23 @@ shotRoutes.get("/feed", async (c) => {
   const pending = (await c.env.DB.prepare(`SELECT ${cols} FROM shots s WHERE s.owner_uid IN (${friendSql}) AND s.taken_day = ?2 AND s.state IN ('sealed','opened') ${hidden} ORDER BY s.owner_uid, s.taken_at LIMIT 31 OFFSET ?3`)
     .bind(me, yday, offset).all<any>()).results ?? [];
 
-  // S118L:Same Minute(撮った 人の tz の その 日の 10分)・ Sync(自分の ひらいた 1枚と 3分 以内 ・ 2人まで)。無い 時は キーを 付けない
+  // S118L:First Take(撮った 人の tz の その 日の 10分 ・ 最初の 1枚)・ Sync(自分の ひらいた 1枚と 3分 以内 ・ 2人まで)。無い 時は キーを 付けない
   const tzCache = new Map<string, string>();
   const ownerTz = async (uid: string) => { if (!tzCache.has(uid)) tzCache.set(uid, await tzOf(c.env, uid)); return tzCache.get(uid)!; };
   const featureOn = momentFeaturesOn();
-  const momentKey = async (s: any) => (featureOn && s.taken_at && s.taken_day && takenInMoment(s.taken_at, s.taken_day, await ownerTz(s.owner_uid)) ? { inMoment: true as const } : {});
+  // First Take に なるのは その 人の 10分の 中の 最初の 1枚 だけ(2枚目 以降は ふつうの 1枚)
+  const firstIn = new Map<string, string | null>();
+  const firstTakeId = async (uid: string, day: string) => {
+    const k = uid + "|" + day;
+    if (!firstIn.has(k)) {
+      const w = momentWindow(day, await ownerTz(uid));
+      const r = await c.env.DB.prepare("SELECT id FROM shots WHERE owner_uid = ?1 AND taken_day = ?2 AND taken_at >= ?3 AND taken_at < ?4 AND state != 'deleted' ORDER BY taken_at, id LIMIT 1")
+        .bind(uid, day, iso(w.start), iso(w.end)).first<{ id: string }>();
+      firstIn.set(k, r?.id ?? null);
+    }
+    return firstIn.get(k);
+  };
+  const momentKey = async (s: any) => (featureOn && s.taken_at && s.taken_day && takenInMoment(s.taken_at, s.taken_day, await ownerTz(s.owner_uid)) && (await firstTakeId(s.owner_uid, s.taken_day)) === s.id ? { inMoment: true as const } : {});
   const syncs = featureOn ? syncPairs(mine.filter((m) => ["opened", "posted", "private"].includes(m.state)), posted.slice(0, 30)) : new Map();
   const syncKey = (id: string) => { const m = syncs.get(id); return m ? { syncWith: m.id, syncAt: m.taken_at } : {}; };
   const owners = new Map<string, any>();
@@ -314,7 +326,7 @@ shotRoutes.get("/feed", async (c) => {
   const more = posted.length > 30 || pending.length > 30;
   const meOut = await Promise.all(mine.map(async (s) => ({ ...(await shotJson(c.env, me, s, now)), ...(await momentKey(s)) })));
   const out: Record<string, unknown> = { me: meOut, posted: postedOut, pending: pendingOut, next: more ? String(offset + 30) : null };
-  // S118L:きのうの Same Minute の 10分(だれかの 1枚が 入った 時 だけ ・ 見る 人の tz)
+  // S118L:きのうの First Take の 10分(だれかの 1枚が 入った 時 だけ ・ 見る 人の tz)
   if ([...meOut, ...postedOut, ...pendingOut].some((x: any) => x.inMoment)) { const w = momentWindow(yday, tz); out.moment = { day: yday, startAt: iso(w.start), endAt: iso(w.end) }; }
   // 段階95:予告(Home の 丸)。友だちの 分と 自分の 分(写真は 32px の ぼかし だけ ・ 1ページ目 だけ)。無い 時は キーを 付けない(今の 返事を 変えない)
   if (offset === 0) {

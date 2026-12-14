@@ -2,7 +2,7 @@ import type { Env } from "./types.ts";
 import type { PushKind } from "./push.ts";
 
 // F-G-02:通知の 種類ごとの オン・オフ。名前は アプリの NotifPrefs(NotificationsV111.swift)と そろえる + dm + new_follower(0009 ・ 公開垢の フォロー)。
-export const PREF_KEYS = ["friend_request", "friend_accepted", "dm", "trip_invite", "trip_chat", "opened", "lastcall", "new_follower", "friend_post", "moment"] as const;      // S118L:moment = Same Minute(0023)
+export const PREF_KEYS = ["friend_request", "friend_accepted", "dm", "trip_invite", "trip_chat", "opened", "lastcall", "new_follower", "friend_post", "moment"] as const;      // S118L:moment = First Take(0023)
 export type PrefKey = (typeof PREF_KEYS)[number];
 export type Prefs = Record<PrefKey, boolean>;
 

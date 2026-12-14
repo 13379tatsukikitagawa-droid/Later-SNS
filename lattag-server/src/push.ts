@@ -46,7 +46,7 @@ export const FRIEND_PUSH_BODY: Record<PushKind, () => string> = {
 
 /** 夜の まとめ(段階52)。押すと アプリが ひらく だけ(fromUid なし) */
 export const NIGHT_DIGEST_KIND = "night_digest";
-/** S118L:Same Minute(1日 1回の 同じ 10分)。人から では ない ・ 押すと 撮る 画面 */
+/** S118L:First Take(1日 1回 ・ みんな 同じ 10分)。人から では ない ・ 押すと 撮る 画面 */
 export const MOMENT_KIND = "moment";
 export type SentKind = PushKind | typeof NIGHT_DIGEST_KIND | typeof MOMENT_KIND;
 
@@ -147,7 +147,7 @@ export async function notify(env: Env, toUid: string, kind: PushKind, fromName: 
   if (NIGHT_DROP_KINDS.has(kind)) {
     const tz = await tzOfUser(env, toUid);
     if (!isShootingWindow(now, tz)) return;                                   // 段階91:夜の 投稿通知は 送らない
-    if (kind === "post" && mutesPostNow(now, tz)) return;                     // S118L:Same Minute の 10分の 間は「投稿しました」を 鳴らさない(みんな 撮って いる)
+    if (kind === "post" && mutesPostNow(now, tz)) return;                     // S118L:First Take の 10分の 間は「投稿しました」を 鳴らさない(みんな 撮って いる)
   }
   // 段階52:夜は ためる(同じ 人 ・ 同じ 種類は 1つ)。9:00 すぎの cron(flushNightQueue)が 送る
   if (nightHold && fromUid && NIGHT_HOLD_KINDS.has(kind) && !isShootingWindow(now, await tzOfUser(env, toUid))) {
@@ -158,7 +158,7 @@ export async function notify(env: Env, toUid: string, kind: PushKind, fromName: 
 }
 
 /**
- * S118L:Same Minute の 通知(題 = Same Minute ・ 本文は 日本語。英語の 端末は 拡張が lt.en の 文に かえる)。
+ * S118L:First Take の 通知(題 = First Take ・ 本文は 日本語。英語の 端末は 拡張が lt.en の 文に かえる)。
  * 押すと 撮る 画面。10分が おわったら 届けない(apns-expiration)。集中モードは やぶらない(time-sensitive に しない)
  */
 export async function sendMomentPush(env: Env, toUid: string, w: MomentWindow): Promise<void> {

@@ -1,4 +1,4 @@
-// S118L:Same Minute(同じ 10分)。1日 1回 ・ その 地域(tz)の 全員が 同じ 10分。
+// S118L:First Take(みんな 同じ 10分 ・ Lattag の まんなか)。1日 1回 ・ その 地域(tz)の 全員が 同じ 10分。
 // 時刻は 日付 + tz から 決まる(サーバーと アプリが 同じ 計算 = Shared/SameMinuteS118.swift。テストの 見本の 値も 同じ)。
 // 未成年への 配慮:平日は 16:00〜21:30(授業中を さける)・ 土日祝 ・ 年末年始は 11:00〜21:30。夜 ・ 朝は 来ない。
 // 撮れる 枚数は ふえない(1日 3枚の うちの 1枚)・ 遅れの 表示(Late)は 出さない ・ 人数は 出さない。
@@ -99,7 +99,7 @@ export function syncPairs(mine: { id: string; taken_at: string }[], friends: { i
   return out;
 }
 
-/** テスト用:Same Minute の 印 ・ Sync ・ 10分の 間の 投稿通知の 止め を 切る(本物の 時計で 動く 古い テストを ゆらさない。harness が 切る)。本番は いつも オン */
+/** テスト用:First Take の 印 ・ Sync ・ 10分の 間の 投稿通知の 止め を 切る(本物の 時計で 動く 古い テストを ゆらさない。harness が 切る)。本番は いつも オン */
 let featuresOn = true;
 export function setMomentFeatures(on: boolean) { featuresOn = on; }
 export function momentFeaturesOn(): boolean { return featuresOn; }

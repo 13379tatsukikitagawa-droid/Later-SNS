@@ -52,7 +52,7 @@ export async function runCron(env: Env, now: Date): Promise<Record<string, numbe
   return out;
 }
 
-/** S118L:5分ごとの cron。Same Minute の 10分が はじまった tz の 人へ 1回 だけ(本体の 片づけは 毎時 5分の runCron) */
+/** S118L:5分ごとの cron。First Take の 10分が はじまった tz の 人へ 1回 だけ(本体の 片づけは 毎時 5分の runCron) */
 export const MOMENT_CRON = "*/5 * * * *";
 export async function runMomentTick(env: Env, now: Date): Promise<number> {
   try {
@@ -62,7 +62,7 @@ export async function runMomentTick(env: Env, now: Date): Promise<number> {
   } catch (e: any) { console.error(JSON.stringify({ r: "moment_err", msg: String(e?.message ?? e).slice(0, 120) })); return 0; }
 }
 
-/** 予定の 1回(どの cron かで 分ける)。毎時 5分 = 片づけ ・ 5分ごと = Same Minute */
+/** 予定の 1回(どの cron かで 分ける)。毎時 5分 = 片づけ ・ 5分ごと = First Take */
 export async function runScheduled(env: Env, now: Date, cron: string): Promise<void> {
   if (cron === MOMENT_CRON) { await runMomentTick(env, now); return; }
   await runCron(env, now);

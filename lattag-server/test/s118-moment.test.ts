@@ -7,11 +7,11 @@ import { runMomentTick, runScheduled, MOMENT_CRON } from "../src/cron.ts";
 import { isRestDay, momentHash, momentWindow, setMomentFeatures, syncPairs, takenInMoment, LAST_START, REST_FIRST, WEEKDAY_FIRST } from "../src/moment.ts";
 import { addDays } from "../src/clock.ts";
 
-// S118L:Same Minute(1日 1回の 同じ 10分)・ みんなの お題(prompt_key)・ Sync(3分 以内に 撮った 友だち)
+// S118L:First Take(1日 1回 ・ みんな 同じ 10分)・ みんなの お題(prompt_key)・ Sync(3分 以内に 撮った 友だち)
 
 const TZ = "Asia/Tokyo";
 
-test("Same Minute:アプリ(SameMinuteS118Tests)と 同じ 見本の 値", () => {
+test("First Take:アプリ(SameMinuteS118Tests)と 同じ 見本の 値", () => {
   assert.equal(momentHash("lattag.sameminute.v1|2026-12-14|Asia/Tokyo"), 232544902);
   assert.equal(momentHash(""), 2872998923);
   assert.equal(momentHash("あ"), 3354114384);
@@ -22,7 +22,7 @@ test("Same Minute:アプリ(SameMinuteS118Tests)と 同じ 見本の 値", () =>
   assert.equal(momentWindow("2026-12-14", "America/Los_Angeles").hhmm, "20:35");
 });
 
-test("Same Minute:平日は 16:00〜21:30 ・ 土日祝 ・ 年末年始は 11:00〜21:30 ・ 5分 きざみ ・ 10分(1年 ぶん)", () => {
+test("First Take:平日は 16:00〜21:30 ・ 土日祝 ・ 年末年始は 11:00〜21:30 ・ 5分 きざみ ・ 10分(1年 ぶん)", () => {
   const seen = new Set<string>();
   for (let i = 0; i < 366; i++) {
     const day = addDays("2027-01-01", i);
@@ -41,7 +41,7 @@ test("Same Minute:平日は 16:00〜21:30 ・ 土日祝 ・ 年末年始は 11:0
   assert.equal(isRestDay("2026-12-29", "Europe/London"), false);                        // 日本の tz だけ
 });
 
-test("Same Minute:撮った 時刻が 10分の 中か(はじまりは 入る ・ おわりは 入らない)", () => {
+test("First Take:撮った 時刻が 10分の 中か(はじまりは 入る ・ おわりは 入らない)", () => {
   const w = momentWindow("2026-12-14", TZ);
   assert.equal(takenInMoment(w.start.toISOString(), "2026-12-14", TZ), true);
   assert.equal(takenInMoment(new Date(w.end.getTime() - 1000).toISOString(), "2026-12-14", TZ), true);
@@ -57,7 +57,7 @@ function capture() {
 }
 const device = (h: H, uid: string) => h.db.prepare("INSERT INTO devices (uid, token, env, updated_at) VALUES (?, ?, 'production', ?)").run(uid, `tok-${uid}`, "2026-12-01T00:00:00.000Z");
 
-test("Same Minute の 通知:10分が はじまった 回に 1回 だけ ・ 設定 オフ ・ 端末なし ・ 今日 3枚 撮った 人には 送らない", async () => {
+test("First Take の 通知:10分が はじまった 回に 1回 だけ ・ 設定 オフ ・ 端末なし ・ 今日 3枚 撮った 人には 送らない", async () => {
   const h = makeEnv(); setMomentFeatures(true);
   for (const u of ["A", "B", "C", "D", "E"]) await signup(h, u);
   for (const u of ["A", "B", "D", "E"]) device(h, u);                                    // C は 端末なし
@@ -73,16 +73,17 @@ test("Same Minute の 通知:10分が はじまった 回に 1回 だけ ・ 設
   assert.equal(await runMomentTick(h.env, w.start), 1);
   assert.deepEqual(got.map((g) => [g.to, g.kind]), [["A", "moment"]]);
   const n = got[0].note!;
-  assert.equal(n.title, "Same Minute");
-  assert.equal(n.body, "いま、みんなでFirst Take。10分だけ。");
-  assert.equal(n.data?.["lt.en.body"], "Everyone's taking a First Take right now. Just 10 minutes.");
+  assert.equal(n.title, "First Take");
+  assert.equal(n.body, "いまから10分。撮りなおしなしの1枚を。");
+  assert.equal(n.data?.["lt.en.body"], "10 minutes, starting now. One shot, no retakes.");
+  assert.equal(n.data?.["lt.en.title"], "First Take");
   assert.equal(n.expiresAt, Math.floor(w.end.getTime() / 1000));                          // 10分を すぎたら 届けない
   assert.equal(await runMomentTick(h.env, new Date(w.start.getTime() + 5 * 60_000)), 0);    // 同じ 日は 2回 送らない
   assert.equal(await runMomentTick(h.env, w.end), 0);
   assert.equal(got.length, 1);
 });
 
-test("Same Minute の 通知:cron が おくれても 10分の 中なら 1回 ・ おわった あとは 送らない ・ cron の 名前で 分ける", async () => {
+test("First Take の 通知:cron が おくれても 10分の 中なら 1回 ・ おわった あとは 送らない ・ cron の 名前で 分ける", async () => {
   const h = makeEnv(); setMomentFeatures(true);
   await signup(h, "A"); device(h, "A");
   const w = momentWindow("2026-12-15", TZ);
@@ -95,8 +96,8 @@ test("Same Minute の 通知:cron が おくれても 10分の 中なら 1回 �
   assert.deepEqual(got.map((g) => g.kind), ["moment"]);
 });
 
-test("Same Minute の 通知:APNs の 中身(Same Minute の 題 ・ 裏で 起こさない ・ time-sensitive に しない)", () => {
-  const p = apnsPayload({ title: "Same Minute", body: "x", kind: "moment", threadId: "moment", mutable: true, data: { "lt.en.body": "y" } }) as any;
+test("First Take の 通知:APNs の 中身(First Take の 題 ・ 裏で 起こさない ・ time-sensitive に しない)", () => {
+  const p = apnsPayload({ title: "First Take", body: "x", kind: "moment", threadId: "moment", mutable: true, data: { "lt.en.body": "y" } }) as any;
   assert.equal(p.aps["interruption-level"], "active");
   assert.equal(p.aps["content-available"], undefined);
   assert.equal(p.aps["thread-id"], "moment");
@@ -146,6 +147,19 @@ test("フィード:10分の 中で 撮った 1枚に inMoment ・ きのうの 1
   assert.equal("inMoment" in byId[outC], false);
   assert.equal(f.me.find((m: any) => m.id === mine).inMoment, true);
   assert.deepEqual(f.moment, { day: D, startAt: w.start.toISOString(), endAt: w.end.toISOString() });
+});
+
+test("フィード:First Take に なるのは 10分の 中の 最初の 1枚 だけ(2枚目は ふつう ・ 前に 撮った 1枚も 数えない)", async () => {
+  const h = await world();
+  const w = momentWindow(D, TZ);
+  const before = putShot(h, "B", new Date(w.start.getTime() - 600_000));
+  const first = putShot(h, "B", new Date(w.start.getTime() + 30_000));
+  const second = putShot(h, "B", new Date(w.start.getTime() + 300_000));
+  const f = await J(await call(h, "GET", "/v1/feed", { uid: "A", now: NOON }));
+  const byId = Object.fromEntries(f.posted.map((p: any) => [p.id, p]));
+  assert.equal("inMoment" in byId[before], false);
+  assert.equal(byId[first].inMoment, true);
+  assert.equal("inMoment" in byId[second], false);
 });
 
 test("フィード:だれも 10分の 中に いない 日は moment を 付けない ・ 切った 時(古い テスト)は 何も 付けない", async () => {
