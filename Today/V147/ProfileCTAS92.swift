@@ -32,7 +32,7 @@ struct ProfileCTAFaceS92: ViewModifier {
     @Environment(\.isEnabled) private var enabled
     func body(content: Content) -> some View {
         content
-            .font(LTFont.ui(ProfileCTARulesS92.fontSize, weight: .heavy))
+            .ltText(.button)
             .lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(ProfileCTARulesS92.ink(kind))
             .padding(.horizontal, 20)

@@ -76,7 +76,7 @@ struct OwnTodayCardS92: View {
             TodayCardEmptyS92(text: LTCopy.s92TodayNone) {
                 if OwnTodayRulesS92.showsShoot(now: now) {
                     Button { onDevelop() } label: {
-                        Text(LTCopy.s92TodayShoot).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.bg)
+                        Text(LTCopy.s92TodayShoot).ltText(.button).foregroundStyle(LTColor.bg)
                             .padding(.horizontal, 20).frame(height: 44).background(LTColor.ink, in: Capsule())
                     }
                     .buttonStyle(.lt(.button, haptic: .tap))
@@ -103,17 +103,17 @@ struct OwnTodayCardS92: View {
     @ViewBuilder private func info(_ s: OwnTodayRulesS92.Shot) -> some View {
         Text(HomeV134Rules.clock(s.captured)).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit().lineLimit(1)
         HStack(spacing: 6) {
-            Text("9:00に開く").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Text("9:00に開く").ltText(.caption).foregroundStyle(LTColor.ink2)
             LTCountdownText(end: OwnTodayRulesS92.revealAt(now: now))
                 .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit()
         }
         .lineLimit(1).minimumScaleFactor(0.8)
         HStack(spacing: 8) {
             Label(LTCopy.s92GridShotsA11y(count: "\(shots.count)"), systemImage: "square.stack.fill")
-                .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink)
+                .ltText(.buttonSmall).foregroundStyle(LTColor.ink)
                 .padding(.horizontal, 9).frame(height: 24).background(Color.white.opacity(0.1), in: Capsule())
             let d = OwnTodayRulesS92.detail(s)
-            if !d.isEmpty { Text(d).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+            if !d.isEmpty { Text(d).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1) }
         }
     }
 }

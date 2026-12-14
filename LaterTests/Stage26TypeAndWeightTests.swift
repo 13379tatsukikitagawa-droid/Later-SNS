@@ -87,10 +87,10 @@ private enum Stage26Source {
               let cd = Stage26Source.text("Today/V134/FilmCountdownV170.swift"),
               let header = Stage26Source.text("Today/LaterHeader.swift"),
               let moon = Stage26Source.text("Today/HomeMoon.swift") else { return }
-        #expect(dev.contains(".ltFont(13.5)"))
+        #expect(dev.contains(".ltText(.caption).foregroundStyle(LTColor.ink2)                // 段階26"))
         #expect(cd.contains("Text(lead).ltText(.body)"))
         #expect(header.contains("LTFont.fixed(31, weight: .black)"))
-        #expect(moon.contains(".font(LTFont.fixed(25, weight: .black))") && !moon.contains(".font(Typo.ui(900, 25))"))
+        #expect(moon.contains(".ltText(.heading(25))") && !moon.contains(".font(Typo.ui(900, 25))"))
     }
 
     @Test("ロゴと 地球の 字は .large の Typo と 画素まで 同じ")

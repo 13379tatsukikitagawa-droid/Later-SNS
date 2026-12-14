@@ -16,12 +16,12 @@ struct Stage100ProfilePolishTests {
     @Test("頭:セリフの 名前 ・ ゴシックの @ID ・ 白い タグ ・ オレンジの スタンプ なし")
     func head() throws {
         let s = try code("Today/V161/ProfileCoverV161.swift")
-        #expect(s.contains("LTFont.serif(CoverRulesV161.nameSize)"))
+        #expect(s.contains(".ltText(.heading(CoverRulesV161.nameSize))"))
         #expect(!s.contains("LTFont.ui(44, weight: .heavy)"))
         #expect(!s.contains("stampView") && !s.contains("CoverRulesV161.stamp("))
         #expect(!s.contains("Text(\"@\\(model.handle)\").font(LTFont.stamp"))
         #expect(s.contains("FeedTagV97(text: t)") && !s.contains("TagHashColor.display"))
-        #expect(s.contains("LTFont.serif(30)") && !s.contains("LTFont.display(34)"))
+        #expect(s.contains(".ltText(.heading(30), monospacedDigit: true)") && !s.contains("LTFont.display(34)"))
         let chip = try code("Today/V147/FriendProfileV147.swift")
         #expect(chip.contains("var body: some View { FeedTagV97(text: text) }"))
     }

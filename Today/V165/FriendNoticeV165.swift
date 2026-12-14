@@ -128,13 +128,13 @@ struct FriendNoticeDebugV165: View {
             default:
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Friends(今の一覧)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.gray)
-                    ForEach(roster, id: \.self) { Text($0).font(.system(size: 20, weight: .heavy)).foregroundStyle(.white) }
+                    ForEach(roster, id: \.self) { Text($0).ltText(.heading(20)).foregroundStyle(.white) }
                     if roster.isEmpty { Text("(まだいない)").foregroundStyle(.gray) }
                     Spacer()
                 }.padding(24).padding(.top, 120).frame(maxWidth: .infinity, alignment: .leading)
             }
             if let toast {
-                Text(toast).font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 18).frame(height: 44).background(Color(red: 0.78, green: 0.95, blue: 0.35), in: Capsule()).padding(.top, 70).transition(.opacity)
+                Text(toast).ltText(.button).foregroundStyle(.black).padding(.horizontal, 18).frame(height: 44).background(Color(red: 0.78, green: 0.95, blue: 0.35), in: Capsule()).padding(.top, 70).transition(.opacity)
             }
         }
         .preferredColorScheme(.dark)

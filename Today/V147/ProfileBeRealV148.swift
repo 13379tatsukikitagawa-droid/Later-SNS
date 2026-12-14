@@ -12,12 +12,12 @@ struct SectionHeadV148: View {
     var note: String = ""
     var body: some View {
         HStack(alignment: .lastTextBaseline) {
-            Text(title).font(LTFont.ui(SectionHeadRulesS100.titleSize, weight: .bold)).foregroundStyle(.white)
+            Text(title).ltText(.heading(SectionHeadRulesS100.titleSize)).foregroundStyle(.white)
             Spacer()
             if !note.isEmpty {
                 HStack(spacing: 4) {
                     Image(systemName: "lock").font(LTFont.fixed(11, weight: .semibold))
-                    Text(note).font(LTFont.ui(12, weight: .semibold))
+                    Text(note).ltText(.caption)
                 }.foregroundStyle(LTColor.ink2)
             }
         }
@@ -108,11 +108,11 @@ struct MemoriesStripV148: View {
                 ForEach(days, id: \.self) { d in cell(d) }
             }.padding(.horizontal, 20)
             HStack {
-                Text(monthWord).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(monthWord).ltText(.caption).foregroundStyle(LTColor.ink2)
                 Spacer()
                 Button { LTHaptics.play(.sheet); onAll() } label: {
                     HStack(spacing: 4) { Text("全部見る"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
-                        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(minHeight: 44)
+                        .ltText(.buttonSmall).foregroundStyle(.white).padding(.horizontal, 12).frame(minHeight: 44)
                 }.buttonStyle(PressScaleV147())
             }.padding(.horizontal, 20)
         }

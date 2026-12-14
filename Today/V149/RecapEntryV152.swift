@@ -51,8 +51,8 @@ struct RecapEntryV152: View {
                     }
                 }.notYetLift(trigger: nudge).frame(width: asRow ? 64 : nil, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Recap \(String(year))").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    Text(open ? "\(String(year))年が、開きました" : "12.31 9:00に開く").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text("Recap \(String(year))").ltText(.title).foregroundStyle(.white)
+                    Text(open ? "\(String(year))年が、開きました" : "12.31 9:00に開く").ltText(.caption).foregroundStyle(LTColor.ink2)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: open ? "chevron.right" : "lock.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)

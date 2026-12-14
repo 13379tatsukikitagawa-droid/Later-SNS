@@ -120,11 +120,11 @@ struct FriendTodayCardS92: View {
         if let ph = p.photos.first {
             Text(ph.time).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit().lineLimit(1)
             if let c = ph.captured {
-                Text(HomeV134Rules.waitedLabel(captured: c)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(HomeV134Rules.waitedLabel(captured: c)).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             }
             if p.photos.count > 1 {
                 Label(LTCopy.s92GridShotsA11y(count: "\(p.photos.count)"), systemImage: "square.stack.fill")
-                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .ltText(.buttonSmall).foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 9).frame(height: 24).background(Color.white.opacity(0.1), in: Capsule())
             }
         }
@@ -153,12 +153,12 @@ struct FriendTodayCardS92: View {
         if let t = ph?.time, !t.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(t).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit().lineLimit(1)
-                if p.locked.count > 1 { Text(LTCopy.s92GridShotsA11y(count: "\(p.locked.count)")).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2) }
+                if p.locked.count > 1 { Text(LTCopy.s92GridShotsA11y(count: "\(p.locked.count)")).ltText(.caption).foregroundStyle(LTColor.ink2) }
             }
         }
         HStack(spacing: 6) {
             Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold))
-            Text(LTCopy.s57ProfileSealed).font(LTFont.ui(12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.85)
+            Text(LTCopy.s57ProfileSealed).ltText(.buttonSmall).lineLimit(1).minimumScaleFactor(0.85)
         }
         .foregroundStyle(LTColor.ink)
         .padding(.horizontal, 11).frame(height: 30)
@@ -169,10 +169,10 @@ struct FriendTodayCardS92: View {
 
     @ViewBuilder private func lockedText(_ p: YesterdayV64Input.Post) -> some View {
         let ph = FriendTodayRulesS92.lockedPhoto(p)
-        Text(LTCopy.s86LockedBadge(name: name)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(2).minimumScaleFactor(0.8)
-        if let t = ph?.time, !t.isEmpty { Text(t).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).monospacedDigit() }
+        Text(LTCopy.s86LockedBadge(name: name)).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(2).minimumScaleFactor(0.8)
+        if let t = ph?.time, !t.isEmpty { Text(t).ltText(.caption).foregroundStyle(LTColor.ink2).monospacedDigit() }
         let extras = FriendTodayRulesS92.lockedExtras(ph)
-        if !extras.isEmpty { Text(extras).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.tail) }
+        if !extras.isEmpty { Text(extras).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.tail) }
     }
 }
 
@@ -203,7 +203,7 @@ struct TodayCardEmptyS92<B: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "camera").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink3).accessibilityHidden(true)
-            Text(text).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+            Text(text).ltText(.body).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             trailing()
         }

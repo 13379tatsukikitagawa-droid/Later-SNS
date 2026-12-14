@@ -35,7 +35,7 @@ struct ProfileHeroCardV147: View {
         VStack(spacing: 0) {
             Button { action?() } label: { photoArea }.buttonStyle(PressScaleV147(scale: 0.985)).disabled(action == nil)
             // S117G:手書きの 名前(Yusei)を やめ SF の semibold(Apple の 名前の 札と 同じ)
-            Text(name).font(LTFont.fixed(nameSize * 0.72, weight: .semibold)).foregroundStyle(Color(hex6: 0x2B2823))
+            Text(name).ltText(.heading(nameSize * 0.72)).foregroundStyle(Color(hex6: 0x2B2823))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).frame(height: width >= 280 ? 60 : 54)
                 .accessibilityAddTraits(.isHeader)
@@ -69,7 +69,7 @@ struct ProfileHeroCardV147: View {
                     .overlay(Develop.veilColor.opacity(veil))
             } else {
                 Rectangle().fill(hue.gradient)
-                    .overlay(Text(initial).font(.system(size: width >= 280 ? 104 : 96, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 10, y: 2))
+                    .overlay(Text(initial).font(.system(size: width >= 280 ? 104 : 96, weight: .bold)).foregroundStyle(.white).shadow(color: .black.opacity(0.18), radius: 10, y: 2))
             }
             FilmGrain(opacity: 0.18)
             if let photoDate, photo != nil {

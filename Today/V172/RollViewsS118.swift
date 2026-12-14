@@ -142,10 +142,10 @@ private struct RollRevealBodyS118: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 6) {
             if playsReveal {
-                Text(String(localized: "フィルムを1本撮りきりました")).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+                Text(String(localized: "フィルムを1本撮りきりました")).ltText(.caption).foregroundStyle(LTColor.ink2)
             }
             DisplayTitle(text: RollRulesS118.title(number: roll.number))
-            Text(String(localized: "\(roll.range)・\(RollRulesS118.framesPerRoll)枚")).font(LTFont.ui(13, weight: .regular).monospacedDigit()).foregroundStyle(LTColor.ink2)
+            Text(String(localized: "\(roll.range)・\(RollRulesS118.framesPerRoll)枚")).ltText(.caption, monospacedDigit: true).foregroundStyle(LTColor.ink2)
         }
         .opacity(headShown ? 1 : 0)
         .accessibilityElement(children: .combine)
@@ -159,7 +159,7 @@ private struct RollRevealBodyS118: View {
             } else if let note = roll.sealedNote ?? (roll.isReady ? nil : ProfileRevealRulesV170.developingNote) {
                 HStack(spacing: 6) {
                     Image(systemName: "lock.fill").font(LTFont.fixed(12, weight: .semibold))
-                    Text(note).font(LTFont.ui(13, weight: .regular))
+                    Text(note).ltText(.caption)
                 }
                 .foregroundStyle(LTColor.ink2)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -294,7 +294,7 @@ struct RollShelfViewS118: View {
                 if !r.isReady {
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold))
-                        Text(ProfileRevealRulesV170.developingNote).font(LTFont.ui(12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(ProfileRevealRulesV170.developingNote).ltText(.caption).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(LTColor.ink)
                     .padding(.horizontal, 10).frame(minHeight: 28)
@@ -326,8 +326,8 @@ struct RollShelfViewS118: View {
 
     private func caption(_ title: String, _ sub: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: title).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
-            Text(verbatim: sub).font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            Text(verbatim: title).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1)
+            Text(verbatim: sub).ltText(.caption).foregroundStyle(LTColor.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 2)
     }
@@ -348,8 +348,8 @@ struct FlashbackCardS118: View {
                 .frame(maxWidth: .infinity).frame(height: 220).clipped()
                 LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom).allowsHitTesting(false)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.kind.label).font(LTFont.ui(22, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(ProfileCalendarRulesV143.dayTitle(item.taken)).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)
+                    Text(item.kind.label).ltText(.heading(22)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(ProfileCalendarRulesV143.dayTitle(item.taken)).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1)
                 }
                 .padding(16)
             }

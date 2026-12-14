@@ -45,7 +45,7 @@ struct PinViewerV147: View {
 
                 VStack(spacing: 12) {
                     Text("\(PinFormatV147.day(pin.takenAt)) · \(PinFormatV147.waited(pin.waited))")
-                        .font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink)
+                        .ltText(.caption).foregroundStyle(LTColor.ink)
                     if pins.count > 1 { dots }
                 }
                 .padding(.top, 22)
@@ -53,7 +53,7 @@ struct PinViewerV147: View {
                 Spacer()
                 if mine {
                     Button { LTPressRules.fire(haptic: .tap) { if pin.isOlderThan7Days() { askUnpin = true } else { onUnpin(pin) } } } label: {
-                        Label("ピンを外す", systemImage: "pin.slash").font(LTFont.ui(14, weight: .heavy))
+                        Label("ピンを外す", systemImage: "pin.slash").ltText(.button)
                             .padding(.horizontal, 18).frame(height: 44)
                             .background(Color(white: 0.08), in: Capsule())
                             .overlay(Capsule().strokeBorder(.white.opacity(0.08)))

@@ -86,13 +86,13 @@ struct TeaserCardV152: View {
 
     private func sealed(_ k: CGFloat) -> some View {
         VStack(spacing: 0) {
-            Text(LTCopy.s54TeaserShotDay(day: day)).font(LTFont.ui(12 * k, weight: .heavy)).tracking(0.5 * k).foregroundStyle(LTColor.ink2).padding(.top, 44 * k)
+            Text(LTCopy.s54TeaserShotDay(day: day)).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.ink2).padding(.top, 44 * k)
             print(k, big: false).padding(.top, 18 * k)
             VStack(spacing: 0) {
-                Text(LTCopy.s54TeaserOpens).font(LTFont.ui(12 * k, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s54TeaserOpens).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.ink2)
                 Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:ロック画面の 時計と 同じ SF の 数字 ・ 白 1色
             }.padding(.top, 20 * k)
-            Text(tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(15 * k, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6 * k)
+            Text(tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(LTText.name.size * k, weight: LTText.name.weight)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6 * k)
             Spacer()
             footer(k, dark: true).padding(.bottom, 34 * k)
         }.padding(.horizontal, 24 * k)
@@ -104,9 +104,9 @@ struct TeaserCardV152: View {
             print(k, big: true)
             VStack(spacing: 4 * k) {
                 Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .bold)).foregroundStyle(LTColor.limeInk)
-                if showsBrand { Text(TeaserRulesV152.guessHint).font(LTFont.ui(13 * k, weight: .heavy)).foregroundStyle(LTColor.limeInk.opacity(0.7)) }
+                if showsBrand { Text(TeaserRulesV152.guessHint).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.limeInk.opacity(0.7)) }
             }.padding(.top, 26 * k)
-            Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
+            Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 10 * k)
             Spacer()
             footer(k, dark: false).padding(.bottom, 34 * k)
         }.padding(.horizontal, 24 * k)
@@ -128,7 +128,7 @@ struct TeaserCardV152: View {
                 VStack(alignment: .leading, spacing: 1 * k) {
                     Text("lattag.app").font(LTFont.ui(11 * k, weight: .heavy)).foregroundStyle(dark ? .white : LTColor.limeInk)
                     if let id = TeaserRulesV152.handleLabel(handle) {      // F-C-07:@ID を 小さく
-                        Text(id).font(LTFont.ui(12 * k, weight: .bold)).foregroundStyle(dark ? LTColor.ink2 : LTColor.limeInk.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(id).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(dark ? LTColor.ink2 : LTColor.limeInk.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
@@ -196,19 +196,19 @@ struct TeaserScreenV152: View {
                     Text(LTCopy.s54TeaserSealed).tag(TeaserKindV152.sealed); Text(LTCopy.s54TeaserGuess).tag(TeaserKindV152.guess)
                 }.pickerStyle(.segmented).frame(width: 220).padding(.top, 18)
 
-                Text(TeaserRulesV152.kindNote(kind)).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 12)
+                Text(TeaserRulesV152.kindNote(kind)).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 12)
                     .multilineTextAlignment(.center).lineLimit(2).padding(.horizontal, LTSpacing.gutter)
                     .contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: kind)
                 Spacer(minLength: 12)
                 // 段階95:Instagram の 説明は やめた。どこに 出るか(友だちの Home の 丸 ・ 9:00 に 消える)だけ
                 Text(message ?? LTCopy.s95TeaserNote)
-                    .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+                    .ltText(.caption).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, LTSpacing.gutter).padding(.bottom, 12)
                     .contentTransition(.opacity)
                 actions.padding(.horizontal, LTSpacing.gutter)
                 // 段階95:ほかの アプリへは リンクだけ(小さな 字の ボタン ・ 画像は 作らない)
                 Button { copyLink() } label: {
-                    Text(LTCopy.s95TeaserCopyLink).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s95TeaserCopyLink).ltText(.button).foregroundStyle(LTColor.ink2)
                         .padding(.horizontal, 16).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button, haptic: nil)).padding(.bottom, 8)
@@ -223,12 +223,12 @@ struct TeaserScreenV152: View {
     @ViewBuilder private var actions: some View {
         if postedHere {
             HStack(spacing: 10) {
-                Label(LTCopy.s95TeaserPosted, systemImage: "checkmark").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
+                Label(LTCopy.s95TeaserPosted, systemImage: "checkmark").ltText(.button).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).frame(height: 56)
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1.2))
                     .accessibilityIdentifier("teaser.posted")
                 Button { remove() } label: {
-                    Text(LTCopy.s95TeaserUndo).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white)
+                    Text(LTCopy.s95TeaserUndo).ltText(.button).foregroundStyle(.white)
                         .padding(.horizontal, 20).frame(height: 56).background(Color.white.opacity(0.10), in: Capsule())
                 }
                 .buttonStyle(.lt(.button, haptic: nil)).disabled(posting)
@@ -432,15 +432,15 @@ struct TeaserStoryCardV175: View {
                     Rectangle().fill(sealed ? LTColor.bg : LTColor.lime)
                     VStack(spacing: 0) {
                         Spacer(minLength: Self.topInset)
-                        Text(LTCopy.s54TeaserShotDay(day: TeaserRulesV175.dayLabel(teaser.takenAt))).font(LTFont.ui(13, weight: .heavy)).tracking(0.5)
+                        Text(LTCopy.s54TeaserShotDay(day: TeaserRulesV175.dayLabel(teaser.takenAt))).ltText(.caption)
                             .foregroundStyle(sealed ? LTColor.ink2 : LTColor.limeInk.opacity(0.7))
                         print(width: 220 * k).padding(.top, 18 * k)
                         if sealed {
-                            Text(LTCopy.s54TeaserOpens).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 24 * k)
+                            Text(LTCopy.s54TeaserOpens).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 24 * k)
                             Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:SF の 数字 ・ 白 1色
                         } else {
                             Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .bold)).foregroundStyle(LTColor.limeInk).padding(.top, 26 * k)
-                            Text(LTCopy.s54TeaserGuessAnswer).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 8)
+                            Text(LTCopy.s54TeaserGuessAnswer).ltText(.caption).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 8)
                         }
                         Text(LTCopy.s96TeaserLeft(time: TeaserStoreV152.remaining(until: teaser.opensAt, now: minute)))
                             .font(LTFont.ui(15, weight: .heavy)).monospacedDigit().foregroundStyle(sealed ? LTColor.ink : LTColor.limeInk)
@@ -449,7 +449,7 @@ struct TeaserStoryCardV175: View {
                             .padding(.top, 14 * k)
                             .accessibilityIdentifier("story.teaserLeft")
                         if !teaser.tags.isEmpty {
-                            Text(teaser.tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(15, weight: .heavy))
+                            Text(teaser.tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).ltText(.name)
                                 .foregroundStyle(sealed ? .white : LTColor.limeInk).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 14 * k)
                         }
                         Spacer(minLength: 24)

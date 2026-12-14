@@ -233,8 +233,7 @@ struct HomeMoon: View {
             let title = titleText
             VStack(spacing: 6) {
                 Text(title)
-                    .font(LTFont.fixed(25, weight: .black))      // 段階26:下の `.dynamicTypeSize(.large)` の 中(大きく しない)= Typo.ui(900, 25) の .large
-                    .tracking(-0.5)
+                    .ltText(.heading(25))      // 段階26:下の `.dynamicTypeSize(.large)` の 中(大きく しない)= Typo.ui(900, 25) の .large
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(width: diameter * 0.58)
@@ -242,8 +241,7 @@ struct HomeMoon: View {
                     .padding(.top, 28 - 11)
                 if let subtitle = subtitleText(progress: p), !dynamicTypeSize.isAccessibilitySize {
                     MoonSubtitle(text: subtitle)
-                        .font(LTFont.fixed(10.5, weight: .heavy).monospacedDigit())   // 段階26:= Typo.label(10.5) の .large
-                        .tracking(1.47)
+                        .ltText(.caption, monospacedDigit: true)   // 段階26:= Typo.label(10.5) の .large
                         .lineLimit(1)
                         .padding(.top, 2)
                 }

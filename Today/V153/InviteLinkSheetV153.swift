@@ -153,12 +153,12 @@ struct InviteLinkSheetV153: View {
                 ringed(LTAvatar(name: name, id: name, image: face, size: 96))
             }
             .accessibilityHidden(true)
-            Text(LTCopy.friendBecame(name: name)).font(LTFont.ui(24, weight: .black)).foregroundStyle(LTColor.ink)
+            Text(LTCopy.friendBecame(name: name)).ltText(.heading(24)).foregroundStyle(LTColor.ink)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 26)
-            Text(LTCopy.joinedLine(name: name)).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.joinedLine(name: name)).ltText(.body).foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             if night {
-                Text(LTCopy.filmSubNight).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 6)
+                Text(LTCopy.filmSubNight).ltText(.body).foregroundStyle(LTColor.ink2).padding(.top, 6)
             }
             Spacer(minLength: 24)
             PrimaryButton(title: LTCopy.actionStart) {
@@ -394,13 +394,13 @@ struct PersonPageS118<Action: View>: View {
 
     private var identity: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(name).font(LTFont.fixed(PersonPageRulesS118.nameSize, weight: .bold)).foregroundStyle(.white)
+            Text(name).ltText(.heading(PersonPageRulesS118.nameSize)).foregroundStyle(.white)
                 .lineLimit(1).minimumScaleFactor(PersonPageRulesS118.nameMinScale)
                 .shadow(color: .black.opacity(0.35), radius: 12, y: 2)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("personPage.name")
             if !handle.isEmpty {
-                Text("@\(handle)").font(LTFont.ui(16, weight: .semibold)).foregroundStyle(.white.opacity(0.88))
+                Text("@\(handle)").ltText(.name).foregroundStyle(.white.opacity(0.88))
                     .lineLimit(1).truncationMode(.middle)
             }
         }
@@ -414,15 +414,15 @@ struct PersonPageS118<Action: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             if let m = PersonPageRulesS118.mutualLine(mutualNames) {
                 Label(m, systemImage: "person.2.fill").labelStyle(.titleAndIcon)
-                    .font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    .ltText(.body).foregroundStyle(LTColor.ink2)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             if let title {
-                Text(title).font(LTFont.ui(19, weight: .bold)).foregroundStyle(LTColor.ink)
+                Text(title).ltText(.title).foregroundStyle(LTColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let line {
-                Text(line).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).lineSpacing(3)
+                Text(line).ltText(.body).foregroundStyle(LTText.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -475,9 +475,9 @@ struct PersonPageShellS118<Content: View>: View {
 /// 全画面の 字の 形(題 ・ 1行)。2つの リンクの 画面で 同じ
 enum LinkSheetTextV153 {
     static func title(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(19, weight: .bold)).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        Text(t).ltText(.title).foregroundStyle(LTColor.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
     static func line(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        Text(t).ltText(.body).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
 }

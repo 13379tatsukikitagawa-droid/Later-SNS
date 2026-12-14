@@ -55,7 +55,7 @@ private struct TileV149: View {
                 } else {
                     HStack(spacing: 6) {
                         Image(systemName: icon).font(LTFont.fixed(14, weight: .bold))
-                        Text(title).font(LTFont.ui(15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(title).ltText(.button).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity).frame(height: ProfileActionRulesS100.height)
                     .background(lime ? LTColor.lime : LTColor.surface2, in: Capsule())

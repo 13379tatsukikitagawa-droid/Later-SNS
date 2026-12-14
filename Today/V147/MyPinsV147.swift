@@ -43,7 +43,7 @@ struct FriendsEntryPillV147: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 faces.frame(width: 64, alignment: .leading)
-                Text("Friends").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text("Friends").ltText(.title).foregroundStyle(LTColor.ink)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
             }
@@ -68,7 +68,7 @@ struct FriendsEntryPillV147: View {
                             }
                     }
                 }
-                Text("Friends").font(LTFont.ui(13.5, weight: .heavy)).padding(.leading, 10)
+                Text("Friends").ltText(.buttonSmall).padding(.leading, 10)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(LTColor.ink3).padding(.leading, 6)
             }
             .padding(.leading, 8).padding(.trailing, 14).frame(height: 44)
@@ -142,7 +142,7 @@ struct MyPinsSectionV147: View {
                     Text("投稿した写真から、選べます").foregroundStyle(LTColor.ink2)
                 }
             }
-            .font(LTFont.ui(13, weight: .bold))
+            .ltText(.caption)
         }
     }
 
@@ -289,14 +289,14 @@ struct PinPickerSheetV147: View {
         ScrollView {
             let ms = months
             if ms.isEmpty {
-                Text("投稿した写真から、選べます").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text("投稿した写真から、選べます").ltText(.body).foregroundStyle(LTColor.ink2)
                     .frame(maxWidth: .infinity).padding(.top, 120)
             } else {
                 VStack(alignment: .leading, spacing: 22) {          // 7日 ぶん だけ なので 遅延の 列に しない(下から ひらく 時に 空白が 出ない)
                     ForEach(ms) { m in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(m.start, format: .dateTime.year().month(.wide))
-                                .font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink)
+                                .ltText(.heading(22)).foregroundStyle(LTColor.ink)
                                 .padding(.leading, 4)
                                 .accessibilityAddTraits(.isHeader)
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: PinPickerRulesV147.gap), count: PinPickerRulesV147.columns),
@@ -329,7 +329,7 @@ struct PinPickerSheetV147: View {
     private var header: some View {
         HStack(spacing: 8) {
             LTCircleButton(systemImage: "chevron.left", label: String(localized: "戻る"), style: .glass, size: 44) { dismiss() }
-            Text("ピンする写真").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+            Text("ピンする写真").ltText(.title).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
@@ -409,7 +409,7 @@ struct PinPickerSheetV147: View {
             Label("投稿した写真から3枚まで。友達だけに見えます", systemImage: "lock")
             Text("ピンしている間は、7日たっても消えません")
         }
-        .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+        .ltText(.caption).foregroundStyle(LTColor.ink2)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity).padding(.top, 8)
     }

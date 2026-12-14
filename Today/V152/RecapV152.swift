@@ -177,7 +177,7 @@ struct RecapV152View: View {
                 Spacer()
             }
             if let toast {
-                Text(toast).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.paperInk)   // S117G
+                Text(toast).ltText(.body).foregroundStyle(LTColor.paperInk)   // S117G
                    .padding(.horizontal, 16).frame(height: 36).background(.white, in: Capsule()).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 120)
             }
         }
@@ -239,10 +239,10 @@ struct RecapV152View: View {
     private var pageHours: some View {
         VStack(spacing: 6) {
             Spacer()
-            Text("見ないで待った").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                                // S117G:字の 段を Apple の 形に
+            Text("見ないで待った").ltText(.body).foregroundStyle(LTColor.ink2)                                // S117G:字の 段を Apple の 形に
             Color.clear.frame(height: 0).modifier(CountUpV152(value: hours))
             Text("HOURS").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.ink2)                                 // S117G
-            Text("\(stats.days)日ぶん").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 8)      // S117G
+            Text("\(stats.days)日ぶん").ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 8)      // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 20)
     }
@@ -250,12 +250,12 @@ struct RecapV152View: View {
     private var pageTags: some View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer()
-            Text("よく使った#").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                                  // S117G
+            Text("よく使った#").ltText(.body).foregroundStyle(LTColor.ink2)                                  // S117G
             if stats.topTags.isEmpty {
-                Text("まだ、#を使っていません").font(LTFont.ui(20, weight: .semibold)).foregroundStyle(LTColor.ink)                     // S117G
+                Text("まだ、#を使っていません").ltText(.heading(20)).foregroundStyle(LTColor.ink)                     // S117G
             }
             ForEach(Array(stats.topTags.enumerated()), id: \.offset) { i, t in
-                (Text("#").foregroundColor(LTColor.lime) + Text(t).foregroundColor(.white)).font(LTFont.fixed(44 - CGFloat(i) * 6, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)   // S117G:black → bold
+                (Text("#").foregroundColor(LTColor.lime) + Text(t).foregroundColor(.white)).font(LTText.heading(44 - CGFloat(i) * 6).font).lineLimit(1).minimumScaleFactor(0.5)   // S117G:black → bold
                     .offset(x: shown ? 0 : 220).opacity(shown ? 1 : 0)
                     .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25).delay(0.12 * Double(i)), value: shown)
             }
@@ -266,7 +266,7 @@ struct RecapV152View: View {
     private var pageLongest: some View {
         VStack(spacing: 14) {
             Spacer()
-            Text("一番長く待った1枚").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                        // S117G
+            Text("一番長く待った1枚").ltText(.body).foregroundStyle(LTColor.ink2)                        // S117G
             ZStack { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame)
                 RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)).padding(.init(top: 12, leading: 12, bottom: 54, trailing: 12)) }
                 .frame(width: 180, height: 250).overlay(alignment: .bottomTrailing) { DateStamp(text: stats.longest?.stamp ?? "", size: 11).padding(12) }
@@ -274,7 +274,7 @@ struct RecapV152View: View {
             if let l = stats.longest {
                 LTDurationText.styled(.init(hours: l.h, minutes: l.m), unitFont: LTFont.fixed(28, weight: .semibold)).font(RecapTypeS117.big).monospacedDigit().foregroundStyle(LTColor.ink)      // 段階77:小文字の h ・ m(Home と 同じ)・ S117G:白 1色
             }
-            Text("写真は7日で消えた。\n待った時間だけ、残る。").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
+            Text("写真は7日で消えた。\n待った時間だけ、残る。").ltText(.body).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
             Spacer(); Spacer()
         }
     }
@@ -282,7 +282,7 @@ struct RecapV152View: View {
     private var pageType: some View {
         VStack(alignment: .leading, spacing: 10) {
             Spacer()
-            Text("あなたは").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                                      // S117G
+            Text("あなたは").ltText(.body).foregroundStyle(LTColor.ink2)                                      // S117G
             VStack(alignment: .leading, spacing: 0) {
                 Text(stats.type.l1); if let l2 = stats.type.l2 { Text(l2) }
             }.font(RecapTypeS117.big).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)                              // S117G:銀の グラデ ・ 詰めた 行間を やめた
@@ -295,7 +295,7 @@ struct RecapV152View: View {
                 }
             }.frame(height: 90, alignment: .bottom).padding(.top, 18)
             HStack { ForEach(["0", "6", "12", "18", "24"], id: \.self) { Text($0).frame(maxWidth: .infinity) } }.font(LTFont.ui(12, weight: .regular)).monospacedDigit().foregroundStyle(LTColor.ink2)   // S117G:目盛りは SF
-            if let p = stats.peakHour { Text("一番撮ったのは、\(p)時台").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 6) }   // S117G
+            if let p = stats.peakHour { Text("一番撮ったのは、\(p)時台").ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 6) }   // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -303,9 +303,9 @@ struct RecapV152View: View {
     private var pageKept: some View {
         VStack(spacing: 18) {
             Spacer()
-            Text("この1年の3枚").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                                  // S117G
+            Text("この1年の3枚").ltText(.body).foregroundStyle(LTColor.ink2)                                  // S117G
             if keptImages.isEmpty {
-                Text("まだ、写真はありません").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)                       // S117G
+                Text("まだ、写真はありません").ltText(.title).foregroundStyle(LTColor.ink)                       // S117G
             } else {
                 HStack(spacing: 10) {
                     ForEach(Array(keptImages.prefix(3).enumerated()), id: \.offset) { i, img in
@@ -315,7 +315,7 @@ struct RecapV152View: View {
                     }
                 }
             }
-            Text("選んだ1枚は、\(String(year + 1))年もここに").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
+            Text("選んだ1枚は、\(String(year + 1))年もここに").ltText(.body).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 12)
     }
@@ -326,11 +326,11 @@ struct RecapV152View: View {
             RecapCardV152(stats: stats, year: year, kept: coverImages.isEmpty ? keptImages : coverImages).frame(width: 232, height: 412).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .shadow(color: .black.opacity(0.3), radius: 18, y: 8)                                                                 // S117G:影は やわらかく
                 .scaleEffect(shown ? 1 : 0.94).opacity(shown ? 1 : 0)
-            Button { LTHaptics.tap(); page = 0; enter() } label: { Label("もう一度", systemImage: "arrow.counterclockwise").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 44).background(LTColor.surface2, in: Capsule()) }   // S117G
+            Button { LTHaptics.tap(); page = 0; enter() } label: { Label("もう一度", systemImage: "arrow.counterclockwise").ltText(.button).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 44).background(LTColor.surface2, in: Capsule()) }   // S117G
             Spacer()
             HStack(spacing: 10) {
                 Button { LTHaptics.tap(); shareImage = renderCard() } label: {
-                    Label(LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))   // S117G
+                    Label(LTCopy.s59ShareTitle, systemImage: "square.and.arrow.up").ltText(.button).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous))   // S117G
                 }.buttonStyle(PressShrinkStyle())
                 Button { save() } label: { Image(systemName: "arrow.down.to.line").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 56, height: 56).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous)) }
                     .buttonStyle(PressShrinkStyle()).accessibilityLabel("画像を保存")
@@ -360,7 +360,7 @@ private struct RecapLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "number").font(.system(size: 12, weight: .black)).foregroundStyle(LTColor.limeInk).frame(width: 24, height: 24).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 6))
-            configuration.title.font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white)      // S117G
+            configuration.title.ltText(.name).foregroundStyle(.white)      // S117G
         }
     }
 }
@@ -408,7 +408,7 @@ struct RecapCardV152: View {
     }
     private func row(_ l: String, _ v: String, _ k: CGFloat) -> some View {
         HStack {
-            Text(l).font(LTFont.ui(12 * k, weight: .regular)).foregroundStyle(LTColor.ink2)                                  // S117G
+            Text(l).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.ink2)                                  // S117G
             Spacer()
             Text(v).font(LTFont.fixed(22 * k, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)   // S117G
         }.padding(.vertical, 8 * k).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }

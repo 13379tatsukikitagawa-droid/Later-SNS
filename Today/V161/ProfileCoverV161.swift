@@ -103,7 +103,7 @@ struct ProfileCoverHeadV161: View {
     }
     private var handleText: some View {
         // 段階100:@ID は ゴシックの 14(Space Mono は プロフィールから 消す ・ v132)
-        Text("@\(model.handle)").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white.opacity(0.88)).lineLimit(1).truncationMode(.middle)
+        Text("@\(model.handle)").ltText(.name).foregroundStyle(.white.opacity(0.88)).lineLimit(1).truncationMode(.middle)
     }
     /// dot = @ID と 同じ 行の 時 だけ 間に 点(2行目に 回した 時は 点なし)
     @ViewBuilder private func sinceText(dot: Bool) -> some View {
@@ -111,7 +111,7 @@ struct ProfileCoverHeadV161: View {
             HStack(spacing: 8) {
                 if dot { Circle().fill(LTColor.ink3).frame(width: 3, height: 3) }      // F-E-08:頭の ライムは 押せる えんぴつ だけ
                 // F-Z-03:12pt 未満に 縮めない ・ 段階100:@ID と 同じ 高さの 13
-                Text(CoverRulesV161.sinceLabel(since)).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
+                Text(CoverRulesV161.sinceLabel(since)).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
                     .accessibilityIdentifier("profileSince")
             }
         }
@@ -119,8 +119,8 @@ struct ProfileCoverHeadV161: View {
 
     private var nameRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            // 段階100:名前は 見出しの セリフ(英字 Instrument Serif ・ 日本語 Later Mincho)。太字に しない
-            Text(model.name).font(LTFont.serif(CoverRulesV161.nameSize)).tracking(-CoverRulesV161.nameSize * 0.01).lineSpacing(0)
+            // S118T2:名前は BeReal と 同じ システムの 太字(セリフ ・ 明朝 ・ 字間 なし)
+            Text(model.name).ltText(.heading(CoverRulesV161.nameSize))
                 .foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 12, y: 2)
                 .lineLimit(1).minimumScaleFactor(26.0 / CoverRulesV161.nameSize)
             if !model.nameEmoji.isEmpty {
@@ -133,16 +133,16 @@ struct ProfileCoverHeadV161: View {
     }
 
     private var statsRow: some View {
-        // 段階100:数字は 名前と 同じ セリフ(大きな 数字)・ ラベルは 12 の ゴシック。間は 細い 縦線で 区切る(箱は 出さない)
+        // S118T2:数字は システムの 太字(BeReal は セリフを 使わない)・ ラベルは 12 の ゴシック。間は 細い 縦線で 区切る(箱は 出さない)
         HStack(alignment: .center, spacing: 0) {
             ForEach(Array(model.stats.enumerated()), id: \.offset) { i, s in
                 if i > 0 { Rectangle().fill(LTColor.hairline2).frame(width: 1, height: 28).padding(.horizontal, 20).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(s.value).font(LTFont.serif(30)).foregroundStyle(.white).monospacedDigit()
-                        if let u = s.unit { Text(u).font(LTFont.serif(18)).foregroundStyle(LTColor.ink2) }
+                        Text(s.value).ltText(.heading(30), monospacedDigit: true).foregroundStyle(.white).monospacedDigit()
+                        if let u = s.unit { Text(u).ltText(.heading(18)).foregroundStyle(LTColor.ink2) }
                     }
-                    Text(s.label).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)   // F-Z-03:12pt 以上 ・ 段階57:日本語
+                    Text(s.label).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.85)   // F-Z-03:12pt 以上 ・ 段階57:日本語
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -217,7 +217,7 @@ struct CoverPhotoV161: View {
                     if let hz = hazyImage { Image(uiImage: hz).resizable().scaledToFill().frame(maxWidth: .infinity, maxHeight: .infinity).clipped().opacity(haze) }
                 } else {                                                           // 写真が ない:その 人の 色 + 頭文字(260pt・白 22%)
                     personPlate
-                    Text(model.initial).font(LTFont.fixed(260, weight: .heavy)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)   // 飾りの字(写真の ない カバーの 地)
+                    Text(model.initial).font(LTFont.fixed(260, weight: .bold)).foregroundStyle(.white.opacity(0.22)).minimumScaleFactor(0.3).lineLimit(1)   // 飾りの字(写真の ない カバーの 地)
                         .frame(maxWidth: .infinity).offset(y: -CoverRulesV161.coverHeight * 0.04)
                 }
                 Image("FilmGrain").resizable(resizingMode: .tile).blendMode(.overlay).opacity(0.2).allowsHitTesting(false)       // フィルムの 粒

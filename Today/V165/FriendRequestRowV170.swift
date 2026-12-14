@@ -131,7 +131,7 @@ struct FriendRequestRowV170: View {
                 Button {
                     startDecline()
                 } label: {
-                    Text(LTCopy.actionDecline).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.actionDecline).ltText(.buttonSmall).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())

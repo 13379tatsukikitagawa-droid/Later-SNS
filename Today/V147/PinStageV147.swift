@@ -153,7 +153,7 @@ struct PrintCardV147: View {
             HStack(alignment: .center, spacing: 8) {
                 if showTags {
                     Text(pin.tags.map { "#" + $0 }.joined(separator: " "))
-                        .font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(Color(white: 0.16)).lineLimit(1)
+                        .ltText(.caption).foregroundStyle(Color(white: 0.16)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Text(PinFormatV147.stamp(pin.takenAt)).font(LTFont.stamp(9.5 * k)).foregroundStyle(LTColor.stamp)
@@ -178,7 +178,7 @@ struct AddPrintCardV147: View {
             Circle().fill(LTColor.lime).frame(width: 52, height: 52)
                 .overlay(Image(systemName: "plus").font(.system(size: 22, weight: .bold)).foregroundStyle(LTColor.limeInk))
                 .frame(maxWidth: .infinity).aspectRatio(3 / 4, contentMode: .fit)
-            Text("ピンを足す").font(LTFont.ui(11, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(height: 28)
+            Text("ピンを足す").ltText(.caption).foregroundStyle(LTColor.ink2).frame(height: 28)
         }
         .padding([.top, .horizontal], 7)
         .frame(width: 184)

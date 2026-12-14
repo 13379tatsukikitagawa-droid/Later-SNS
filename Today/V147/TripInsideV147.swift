@@ -31,7 +31,7 @@ struct TripTicketV147: View {
             VStack(spacing: 12) {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(LTCopy.s58PassUntil).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
+                        Text(LTCopy.s58PassUntil).ltText(.caption).foregroundStyle(LTColor.paperLabel)
                         duration(sec)
                     }
                     Spacer(minLength: 8)
@@ -45,8 +45,8 @@ struct TripTicketV147: View {
         case let .startsIn(days, date):
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(LTCopy.s58PassDepartIn).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
-                    (Text("\(days)").font(LTFont.display(31)) + Text("日").font(LTFont.ui(13, weight: .heavy))).foregroundStyle(LTColor.paperInk)
+                    Text(LTCopy.s58PassDepartIn).ltText(.caption).foregroundStyle(LTColor.paperLabel)
+                    (Text("\(days)").font(LTFont.display(31)) + Text("日").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
                 }
                 Spacer(minLength: 8)
                 TripPassField(label: LTCopy.s58PassStartDay, value: date, alignment: .trailing, valueFont: LTFont.display(31))
@@ -54,11 +54,11 @@ struct TripTicketV147: View {
         case let .finished(total):
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(LTCopy.s58PassFilm).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperLabel)
-                    (Text("\(total)").font(LTFont.display(31)) + Text("枚").font(LTFont.ui(13, weight: .heavy))).foregroundStyle(LTColor.paperInk)
+                    Text(LTCopy.s58PassFilm).ltText(.caption).foregroundStyle(LTColor.paperLabel)
+                    (Text("\(total)").font(LTFont.display(31)) + Text("枚").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
                 }
                 Spacer(minLength: 8)
-                Text(LTCopy.s58PassAllOpened).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.paperInk2)
+                Text(LTCopy.s58PassAllOpened).ltText(.heading(20)).foregroundStyle(LTColor.paperInk2)
             }
         }
     }
@@ -182,7 +182,7 @@ struct TripDevelopingPileV147: View {
                     VStack(alignment: .leading, spacing: 3) {
                         LatentPrintV147(grid: s.latent, t: latentT(s)).aspectRatio(3/4, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 2))
                         Text(LTCopy.clock(s.takenAt)).font(LTFont.stamp(12)).foregroundStyle(LTColor.stamp).padding(.top, 3)
-                        Text(s.place ?? LTCopy.s54NoPlace).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.handInk).lineLimit(1)
+                        Text(s.place ?? LTCopy.s54NoPlace).ltText(.caption).foregroundStyle(LTColor.handInk).lineLimit(1)
                     }
                     .padding(4).padding(.bottom, 2)
                     .frame(width: w)
@@ -309,7 +309,7 @@ struct TripMemberRowV147: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(LTCopy.s58SettingsMembers).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(LTCopy.s58SettingsMembers).ltText(.segment).foregroundStyle(LTColor.ink)
             }.padding(.horizontal, 20)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
@@ -335,12 +335,12 @@ struct TripMemberRowV147: View {
                     }
                     .overlay(alignment: .bottom) {
                         if n > 0 {
-                            Text("\(n)枚").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).padding(.horizontal, 6).frame(minHeight: 20)
+                            Text("\(n)枚").ltText(.buttonSmall).foregroundStyle(LTColor.paperInk).padding(.horizontal, 6).frame(minHeight: 20)
                                 .background(color, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.bg, lineWidth: 2).padding(-2))
                                 .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }        // 丸の 下の ふちに 札の まんなか(決めうちの offset なし)
                         }
                     }
-                Text(name).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Text(name).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
             }
             .frame(minWidth: 52).contentShape(Rectangle())
         }
@@ -353,7 +353,7 @@ struct TripMemberRowV147: View {
             VStack(spacing: 12) {
                 Circle().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 48, height: 48)
                     .overlay(Image(systemName: "plus").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink))
-                Text(LTCopy.s58SettingsInvite).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s58SettingsInvite).ltText(.caption).foregroundStyle(LTColor.ink2)
             }.frame(minWidth: 52)
         }
         .buttonStyle(.lt(.icon)).accessibilityLabel(LTCopy.s58RoomMenuInvite)
@@ -375,10 +375,10 @@ struct TripDayChipV147: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(LTCopy.s58PassDay(day: "\(day)")).font(LTFont.ui(14.5, weight: .heavy)).foregroundStyle(selected ? LTColor.paperInk : LTColor.ink)
+                Text(LTCopy.s58PassDay(day: "\(day)")).ltText(.name).foregroundStyle(selected ? LTColor.paperInk : LTColor.ink)
                 HStack(spacing: 5) {
                     dot
-                    Text(date + LTCopy.s54Sep + word).font(LTFont.ui(12, weight: .bold)).lineLimit(1)
+                    Text(date + LTCopy.s54Sep + word).ltText(.caption).lineLimit(1)
                 }
                 .foregroundStyle(selected ? LTColor.paperInk2 : LTColor.ink2)
             }

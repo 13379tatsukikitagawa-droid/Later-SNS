@@ -57,7 +57,7 @@ struct DevelopingView: View {
                     .layoutPriority(1)
                     .overlay {
                         if notYet {
-                            Text(LTCopy.notYetDevelop).font(LTFont.ui(13)).padding(.horizontal, 14).frame(height: 34)
+                            Text(LTCopy.notYetDevelop).ltText(.caption).padding(.horizontal, 14).frame(height: 34)
                                 .foregroundStyle(.white).ltGlass(in: Capsule()).transition(.opacity.combined(with: .offset(y: 8)))
                         }
                     }
@@ -101,7 +101,7 @@ struct DevelopingView: View {
         VStack(alignment: .leading, spacing: 4) {
             DisplayTitle(text: "Developing")             // S116E:Apple の Large Title(細長い 書体 ・ 銀の グラデを やめた)
             Text(shots.first.map { _ in LTCopy.filmSubShot } ?? LTCopy.s54DevelopingEmpty)      // 段階54:9:00 に なっても 撮らないと ひらかない
-                .ltFont(13.5).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
+                .ltText(.caption).foregroundStyle(LTColor.ink2)                // 段階26:下の 上限(xxLarge)を 読む
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // 大きな 字の 設定でも 写真の 列を つぶさない(見出しと 1行)
         .fixedSize(horizontal: false, vertical: true)
@@ -117,7 +117,7 @@ struct DevelopingView: View {
                 let step = DevelopStep(shotAt: s.shotAt, opensAt: s.opensAt, now: now)
                 VStack(spacing: 0) {
                     Text(s.firstTake ? Self.firstTakeLine(s) : Self.shotLine(s))      // 段階54:H:mm ・ 区切りは「・」。段階56:場所が ない 時は「・場所なし」ごと 出さない。S118M:First Take は 札
-                        .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22)
+                        .ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 22)
                     StepWedge(step: step, latent: s.latent, progress: replay)
                         .padding(.horizontal, 34).padding(.top, 12)
                     HStack {
@@ -203,7 +203,7 @@ struct DevelopingView: View {
         HStack {
             LTCircleButton(systemImage: "chevron.down", label: LTCopy.actionClose, style: .glass) { close() }     // 段階56:丸い ボタンは 1つの 部品
             Spacer()
-            Text("今日のフィルム").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+            Text("今日のフィルム").ltText(.title).foregroundStyle(LTColor.ink)
             Spacer()
             // s105:フィルムの 残り = 小さな コマ 3つ(撮った コマ = 紙 ・ 見て いる コマ = 濃く)。題を まんなかに 保つ 幅 44
             FilmCounterV145(shot: min(shots.count, 3), current: page ?? 0).frame(width: 44, alignment: .trailing)
@@ -296,7 +296,7 @@ struct DevelopingPrint: View {
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
                 Text(shot.tags.isEmpty ? String(localized: "タグなし") : shot.tags.map { "#" + $0 }.joined(separator: " "))
-                    .font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.paperInk).lineLimit(1)
+                    .ltText(.caption).foregroundStyle(LTColor.paperInk).lineLimit(1)
                 Spacer(minLength: 8)
                 DateStamp(text: shot.stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない
             }
@@ -440,7 +440,7 @@ private struct EmptyPrintV145: View {
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
                 Text(canShoot ? String(localized: "残り\(remaining)枚") : "")      // 夜は 下の 1行(9:00から撮れる)だけ。同じ 字を 2回 出さない
-                    .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.8)
+                    .ltText(.caption).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 DateStamp(text: stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない
             }

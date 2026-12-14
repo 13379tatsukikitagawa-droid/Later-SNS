@@ -186,7 +186,7 @@ struct FriendProfileV147View: View {
                 .ignoresSafeArea(edges: .top)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("名前 名前").font(LTFont.ui(44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+                Text("名前 名前").ltText(.heading(44)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
                 Text("@lattag_user").font(LTFont.stamp(12.5)).lineLimit(1)
             }
             .foregroundStyle(.white)
@@ -233,7 +233,7 @@ struct FriendProfileV147View: View {
         HStack(spacing: 8) {
             switch p.relation {
             case .friend:
-                Label(LTCopy.wordFriend, systemImage: "person.2").font(LTFont.ui(12, weight: .heavy)).padding(.horizontal, 9).frame(height: 24)
+                Label(LTCopy.wordFriend, systemImage: "person.2").ltText(.buttonSmall).padding(.horizontal, 9).frame(height: 24)
                     .background(LTColor.surface2, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.08)))
             case .incoming: Text(LTCopy.friendRequestReceived)
             default:
@@ -241,7 +241,7 @@ struct FriendProfileV147View: View {
                 if mode(p) == .privateStranger { Label(LTCopy.publicPrivateAccount, systemImage: "lock").labelStyle(.titleAndIcon).lineLimit(2) }
             }
         }
-        .font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+        .ltText(.caption).foregroundStyle(LTColor.ink2)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)   // F-E-08:札は 名前と 同じ 左に そろえる
     }
 
@@ -263,7 +263,7 @@ struct FriendProfileV147View: View {
         VStack(spacing: 10) {
             if incoming, declineUndo.isDeclining(p.id) {
                 // F-D-08:断った あとの 4秒(もどせる)。すぎたら 送って 閉じる
-                Text(LTCopy.friendRequestDeclineNote).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.friendRequestDeclineNote).ltText(.caption).foregroundStyle(LTColor.ink2)
                 Button { if declineUndo.undo(p.id) { LTHaptics.play(.tap) } } label: { Text(LTCopy.actionUndo).profileCTA(.outline) }
                     .buttonStyle(.lt(.button, haptic: nil)).disabled(!declineUndo.canUndo(p.id))
             } else if sent {
@@ -323,11 +323,11 @@ struct FriendProfileV147View: View {
                 .buttonStyle(.lt(.button, haptic: nil))
             }
             if followMode {
-                Text(LTCopy.s57PublicRequestNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s57PublicRequestNote).ltText(.caption).foregroundStyle(LTColor.ink2)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: LTSpacing.m) {                                                // 段階47 → 57:フォローは 線の 2番目(ライムは 申請 1つ)
                     FollowButtonS47(person: p, follow: actions.follow, unfollow: actions.unfollow, outlined: true).frame(width: 132)
-                    Text(LTCopy.s57PublicFollowNote).font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s57PublicFollowNote).ltText(.caption).foregroundStyle(LTColor.ink2)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
@@ -372,7 +372,7 @@ struct FriendProfileV147View: View {
             } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "閉じる"), size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
             Spacer()
             if scrolled {
-                if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
+                if let h = p.handle, !h.isEmpty { Text("@\(h)").ltText(.title) } else { Text(p.name).ltText(.title) }
             }
             Spacer()
             if scrolled {
@@ -417,8 +417,8 @@ struct FriendMenuSheetV147: View {
             HStack(spacing: 12) {
                 AvatarViewV147(person, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(person.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    if let h = person.handle { Text("@\(h)").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2) }
+                    Text(person.name).ltText(.name).foregroundStyle(.white)
+                    if let h = person.handle { Text("@\(h)").ltText(.caption).foregroundStyle(LTColor.ink2) }
                 }
                 Spacer()
             }
@@ -430,7 +430,7 @@ struct FriendMenuSheetV147: View {
                 row("nosign", String(localized: "ブロック"), String(localized: "友達から外れて、お互いの写真が見えなくなります"), red: true) { ask = .block }
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
-            Button("やめる") { LTPressRules.fire(haptic: .tap) { dismiss() } }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
+            Button("やめる") { LTPressRules.fire(haptic: .tap) { dismiss() } }.ltText(.button).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
         }
         .padding(16)
@@ -451,8 +451,8 @@ struct FriendMenuSheetV147: View {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(LTFont.fixed(19)).frame(width: 24).foregroundStyle(red ? LTColor.danger : LTColor.ink2)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(red ? LTColor.danger : LTColor.ink)
-                    Text(sub).font(LTFont.ui(12)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.leading)
+                    Text(title).ltText(.body).foregroundStyle(red ? LTColor.danger : LTColor.ink)
+                    Text(sub).ltText(.caption).foregroundStyle(LTColor.ink2).multilineTextAlignment(.leading)
                 }
                 Spacer()
             }.padding(.horizontal, 16).frame(minHeight: 56)
