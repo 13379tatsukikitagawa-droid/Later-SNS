@@ -3,7 +3,7 @@ import SwiftUI
 
 // v134 Phase 5:ストーリー(Friendの 丸から 全画面)。見本 screens/25 ・ 26。
 // 全画面の 写真 ・ 上に バー(1枚 4.8秒)・ 名前と「16:42に撮った ・ 16時間20分待った」・ ×。左タップで 前 ・ 右タップで 次。最後まで 行ったら 次の 人。
-// まだ ひらいていない 人:写真は 見せず(色の 板を 強く ぼかして)、タグだけ。「◯◯は、まだひらいていません」。
+// まだ ひらいていない 人(S118P):BeReal と 同じ ぼかし(24×32 を 1回 だけ)+ 目の 印 +「◯◯が撮ると開く」。ひとこと ・ タグ ・ 曲は 写真の 下。
 // 返信は 1対1の チャットを ひらく(#で返す は しない)。
 // 段階56:写真が 来るまで 進まない(まんなかに 小さな ぐるぐる → 5秒で「読みこめませんでした ・ もう一度」)。「待った」の 札は 写真が 出てから。
 // 鍵つきの 写真は カードと 同じ 1回 だけ 作った 小さな ぼかしの 絵(lockedPlate)を 使う(表示の たびに .blur を かけない)。
@@ -84,6 +84,8 @@ struct StoryV134View: View {
                     .offset(x: pageX)
                     .padding(.top, max(g.safeAreaInsets.top, 8))
                     // 段階96:下の 列が ない 時は あけない(板が 下の 安全な 所まで のびる)
+                    // S118P:ひとこと ・ タグ ・ 曲は 写真の 上では なく 写真の 下(BeReal)
+                    captionBlock
                     if hasBottomRow { replyRow.padding(.horizontal, 14) }
                     Color.clear.frame(height: max(g.safeAreaInsets.bottom, 10) - 10).accessibilityHidden(true)
                 }
@@ -121,7 +123,6 @@ struct StoryV134View: View {
                 top
                 Spacer(minLength: 0)
                 if load.showsError(loadable: loadable, key: photoKey) { failedRow; Spacer(minLength: 0) }     // 段階56:めくる 面より 上(押せる)
-                bottomOverPhoto
             }.allowsHitTesting(true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -193,22 +194,19 @@ struct StoryV134View: View {
                 // 段階95:予告(本物の 写真は 使わない ・ ぼかし ・ ひらくのは 9:00 ・ のこり時間)
                 TeaserStoryCardV175(teaser: t)          // 段階96:枠いっぱい(下に 黒い 帯を のこさない)
             } else if pending {
-                // 段階56:色の 板(グラデは もともと なめらか ・ 毎回 .blur を かけない)
-                LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom)
-                VStack(spacing: 12) {
-                    Image(systemName: "lock.fill").font(LTFont.fixed(26, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-                    Text("\(current.name)は、まだ開いていません").ltText(.title).foregroundStyle(.white)
-                }
+                // S118P:BeReal と 同じ ぼかし(サーバーの 24×32 を 1回 だけ)+ 目の 印 + 太字 + 1行。ぼかしが 無い 人は その 人の 色
+                LockedPhotoS118(plate: current.locked.first.flatMap { p in p.image.map { LockedPostV86.plate(id: p.id, $0) } },
+                                tint: LTAvatarRules.color(for: LTAvatarRules.key(name: current.name, id: current.friendID)),
+                                content: .init(title: LTCopy.s86LockedBadge(name: current.name), message: LTCopy.s97LockedSub))
             } else if let p = shown {
                 FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
                     if let img = shownImage {
                         Group {
                             if p.opened { Image(uiImage: img).resizable().scaledToFill() }
                             // 段階56:まだの 写真は 受けとった 時に 作った 絵(lockedPlate)。無ければ カードと 同じ 作り方で 1回 だけ(キャッシュ)
-                            else { Image(uiImage: p.lockedPlate ?? PostV134.lockedImage(id: p.id, img)).resizable().scaledToFill() }
+                            else { LockedPhotoS118(plate: p.lockedPlate ?? PostV134.lockedImage(id: p.id, img)) }      // S118P:BeReal の ぼかし + 目の 印
                         }
                         .onAppear { load.appeared(key) }
-                        if !p.opened { Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) }
                     } else if StoryLoadRulesS56.loadable(p) {
                         // 段階56:読みこみ中(ぐるぐる)→ 5秒で「読みこめませんでした ・ もう一度」(押せる 列は めくる 面の 上:failedRow)。
                         // 時間切れの あとは 自動で 進む(止まった ままに しない)
@@ -221,8 +219,8 @@ struct StoryV134View: View {
                                 load.timedOut(key)
                             }
                     } else if !p.opened {
-                        // 段階56:絵も キーも ない まだの 写真(鍵の 板が 作れない)= 鍵 だけ。待たずに 進む
-                        Image(systemName: "lock.fill").font(LTFont.fixed(22, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                        // 段階56:絵も キーも ない まだの 写真(鍵の 板が 作れない)= 目の 印 だけ。待たずに 進む
+                        LockedPhotoS118(plate: nil)
                     }
                 }
             }
@@ -284,13 +282,20 @@ struct StoryV134View: View {
         .background(LinearGradient(colors: [.black.opacity(0.4), .clear], startPoint: .top, endPoint: .bottom))
     }
 
-    private var bottomOverPhoto: some View {
-        HStack(spacing: 8) {
-            if let t = shown?.tag { TagChip(text: t) }
-            Spacer()
-            if let p = shown, p.opened, !waitingPhoto, let c = p.captured { DateStamp(text: HomeV134Rules.stamp(c)).padding(.trailing, p.video == nil ? 0 : 44) }   // 段階40:スピーカーの 左
+    /// S118P:写真の 下の ひとこと + 灰色の タグ ・ 曲(BeReal の 順)。何も 無ければ 何も 出さない
+    @ViewBuilder private var captionBlock: some View {
+        let p: YesterdayV64Input.Photo? = onTeaser ? nil : (pending ? current.locked.first : shown)
+        let caption = p.flatMap { FeedCaptionV97.text($0, post: current) }?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tags = p.map { $0.tags.isEmpty ? ($0.tag.map { [$0] } ?? []) : $0.tags } ?? []
+        if (caption?.isEmpty == false) || PostChipsV134.line(tags: tags, music: p?.music) != nil {
+            VStack(alignment: .leading, spacing: 4) {
+                if let caption, !caption.isEmpty { Text(caption).ltText(.body).foregroundStyle(.white).lineLimit(2) }
+                PostChipsV134(tags: tags, music: p?.music)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .accessibilityElement(children: .combine)
         }
-        .padding(.horizontal, 14).padding(.bottom, 14)
     }
 
     /// 左 40% = 前 ・ 右 60% = 次(おさえている 間は 止まる)。F-B-02:読み上げでは 上下スワイプで めくる

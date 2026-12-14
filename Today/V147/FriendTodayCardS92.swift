@@ -134,17 +134,10 @@ struct FriendTodayCardS92: View {
 
     private func lockedThumb(_ p: YesterdayV64Input.Post) -> some View {
         let ph = FriendTodayRulesS92.lockedPhoto(p)
-        return ZStack {
-            LTColor.surface3
-            if let plate = ph?.lockedPlate { Image(uiImage: plate).resizable().scaledToFill() }
-            else if p.published == false, let ph, let img = ph.image { Image(uiImage: LockedPostV86.plate(id: ph.id, img)).resizable().scaledToFill() }
-            else {
-                LinearGradient(colors: [LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: p.friendID)).opacity(0.55), LTColor.surface2],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Color.black.opacity(0.22)       // 段階97:ぼかしの 絵は 暗さを 焼きこみ済み(LockedVeilV97)。グラデーション だけ 黒を 重ねる
-            }
-            Image(systemName: "lock.fill").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white.opacity(0.9)).notYetLift(trigger: lift)
-        }
+        // S118P:BeReal と 同じ ぼかし + 目の 印(LockedPhotoS118)。ぼかしが 無い 時は その 人の 色
+        let plate = ph?.lockedPlate ?? (p.published == false ? ph.flatMap { x in x.image.map { LockedPostV86.plate(id: x.id, $0) } } : nil)
+        return LockedPhotoS118(plate: plate, tint: LTAvatarRules.color(for: LTAvatarRules.key(name: name, id: p.friendID)), style: .compact)
+            .notYetLift(trigger: lift)
     }
 
     /// 段階93:友だち前:撮った 時刻(大きく)+ 枚数 + ガラスの 札(鍵 +「友だちになると見られる」)

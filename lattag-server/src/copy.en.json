@@ -863,5 +863,13 @@
   "s118_ft.revealNext": "Next",
   "s118_ft.revealDone": "Done",
   "s118_ft.revealA11y": "{name}, {label}",
-  "s118_ft.notifTitle": "Yesterday's First Take is open"
+  "s118_ft.notifTitle": "Yesterday's First Take is open",
+  "s118p_lock.ownName": "Your yesterday",
+  "s118p_lock.ownTitle": "Shoot to view",
+  "s118p_lock.ownBody": "Take one photo today to open one from yesterday.",
+  "s118p_lock.ownButton": "Take today's photo",
+  "s118p_lock.nightTitle": "You can shoot from 9:00",
+  "s118p_lock.nightBody": "Shoot to open yesterday's photos.",
+  "s118p_lock.ownA11y": "Your photo from yesterday. Not open yet",
+  "s118p_post.comments": "View comments"
 }

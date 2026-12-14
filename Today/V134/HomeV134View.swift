@@ -402,8 +402,9 @@ struct HomeV134View: View {
                         .padding(.horizontal, LTSpacing.gutter)
                 }
                 // 段階78:上の バーの ぶんは 中身の 余白では なく スクロールの 上の 余白(contentMargins)。引っぱった 時の ぐるぐるが バーの 下に 出る
+                // S118P:左右の 余白は カードの 中(まだの 1枚は BeReal の ように 写真が 画面の 端まで)
                 YesterdayCardV134(input: input, onShoot: { shoot() }, onOpen: { LTHaptics.play(.tap); actions.openMyYesterday() })
-                    .padding(.horizontal, LTSpacing.gutter).padding(.top, feedFailed ? LTSpacing.m : 0)
+                    .padding(.top, feedFailed ? LTSpacing.m : 0)
                 circles.padding(.top, LTSpacing.l)
                 // S118L:きのうの Sync ・ お題(ある 時 だけ ・ 友だちの のせた 写真 だけ)
                 PromptSyncSectionsS118(posts: published, mine: input.mine, now: input.now,

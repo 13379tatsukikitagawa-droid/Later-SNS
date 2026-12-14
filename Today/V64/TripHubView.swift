@@ -322,11 +322,7 @@ struct TripHubView: View {
     private func lockedThumb(_ img: UIImage?) -> some View {
         VStack(spacing: 0) {
             ZStack {
-                if let img { Image(uiImage: img).resizable().scaledToFill() } else { LTColor.veil }
-                Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(LTColor.ink)
-                    .frame(width: 26, height: 26)
-                    .background(LTColor.bg.opacity(0.55), in: Circle())
-                    .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 0.5))
+                LockedPhotoS118(plate: img, tint: LTColor.veil, style: .compact)      // S118P:BeReal の ぼかし + 目の 印
             }
             .frame(width: 46, height: 56).clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
             Text("\(DailyExposureRules.openingHour):00").font(LTFont.fixed(10.5, weight: .heavy)).monospacedDigit()

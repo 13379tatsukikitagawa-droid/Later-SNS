@@ -160,7 +160,7 @@ struct Stage55HomeTests {
         }
         #expect(home.contains("LTCircleButton(systemImage: \"bell.fill\""))     // 段階76:ぬりの ベル
         #expect(cards.contains("PrimaryButtonStyle(kind: .lime"))
-        #expect(home.contains(".padding(.horizontal, LTSpacing.gutter)") && cards.contains("padding(.horizontal, LTSpacing.feedPhotoInset)"))
+        #expect(home.contains(".padding(.horizontal, LTSpacing.gutter)") && cards.contains("FeedPostLayoutS118.photoRadius"))      // S118P:写真は 端まで(BeReal)
         #expect(!cards.contains("background(LTColor.lime, in: Capsule())"))
         #expect(!safety.contains("struct PendingPostV143"))           // 古い 大きな ぼかしの 板は 消した
         #expect(!home.contains("PendingPostV143("))
@@ -191,7 +191,7 @@ struct Stage55HomeTests {
     func photoLoadingState() {
         guard let cards = Stage53Source.text("Today/V134/HomeV134Cards.swift"), let store = Stage53Source.text("CloudKit/FriendFeedStore.swift") else { return }
         #expect(cards.contains("FeedPhotoPendingV55(locked: !p.opened, key: p.id, imageKey: p.imageKey)\n                        .id(p.id)"))
-        #expect(cards.contains("if p.opened, shownImage != nil || p.video != nil, let c = p.captured {\n                    WaitedBadgeV171"))
+        #expect(cards.contains("FeedPostLayoutS118.headerLine("))      // S118P:待った 時間は 上の 灰色の 行(写真の 上に のせない)
         #expect(cards.contains("FeedPhotoLoadRulesV55.state(") && cards.contains("LTErrorRow {") && cards.contains("LTSpinner()"))
         #expect(cards.contains("store.retryPhoto(imageKey)"))
         #expect(!cards.contains("refresh(\"写真をもう一度\")"))          // ［もう一度］は 取得中に 捨てられる refresh を 直に 呼ばない

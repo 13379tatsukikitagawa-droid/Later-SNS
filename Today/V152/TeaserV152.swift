@@ -469,7 +469,8 @@ struct TeaserStoryCardV175: View {
             RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame)
             RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom))
                 .overlay {
-                    if let plate { Image(uiImage: plate).resizable().scaledToFill().opacity(0.22).clipShape(RoundedRectangle(cornerRadius: 3)) }
+                    // S118P:窓は BeReal と 同じ ぼかし + 目の 印(LockedPhotoS118)。ぼかしが 無い 時は 気配の 色
+                    if let plate { LockedPhotoS118(plate: plate, style: .compact).clipShape(RoundedRectangle(cornerRadius: 3)) }
                     else if let latent = teaser.latent { LatentTintV152(grid: latent).blur(radius: 14).opacity(0.22).clipShape(RoundedRectangle(cornerRadius: 3)) }
                 }
                 .padding(.init(top: w * 0.047, leading: w * 0.047, bottom: w * 0.2, trailing: w * 0.047))

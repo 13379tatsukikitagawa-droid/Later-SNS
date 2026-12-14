@@ -39,6 +39,8 @@ struct MemoryPrintS104: Identifiable {
     var video: @MainActor () -> ShotVideoSource? = { nil }
     /// まだ ひらいて いない(今日 ・ 9:00 まえ):鍵の マス。押すと この 1行
     var lockedNote: String? = nil
+    /// S118P:まだの マスの ぼかし(きのう だけ ・ 自分の 小さな 絵 → LockedBlurS118)
+    var lockedPlate: UIImage? = nil
 
     /// 小さな 絵(持って いなければ 読む ・ V64Images の キャッシュ)
     @MainActor func thumbImage() -> UIImage? { thumb ?? lazyThumb?() }
@@ -171,7 +173,8 @@ enum MemoriesPrintRulesS104 {
             let shots = photos.filter { cal.isDate($0.captureDate, inSameDayAs: d) && !OwnReveal.isOpen(takenAt: $0.captureDate, now: now, calendar: cal) }
             guard !shots.isEmpty else { continue }
             let note = ago == 0 ? ProfileRevealRulesV170.lockedNote : (ProfileRevealRulesV170.dayNote(shots.map(\.captureDate), now: now, calendar: cal) ?? ProfileRevealRulesV170.lockedNote)
-            out.append(MemoryPrintS104(id: "locked-\(ago)", day: d, dayKey: ExposureDayStore.dayKey(for: d, calendar: cal), captured: d, showsTime: false, lockedNote: note))
+            let plate = ago == 0 ? nil : shots.lazy.compactMap { p in p.mosaicTiny.flatMap(UIImage.init(data:)).map { LockedBlurS118.plate(key: "memp-\(ago)-\(Int(d.timeIntervalSince1970))", $0) } }.first
+            out.append(MemoryPrintS104(id: "locked-\(ago)", day: d, dayKey: ExposureDayStore.dayKey(for: d, calendar: cal), captured: d, showsTime: false, lockedNote: note, lockedPlate: plate))
         }
         let open = recentOpen(photos, date: \.captureDate, isOpen: { OwnReveal.isOpen(takenAt: $0, now: now, calendar: cal) })
         return out + open.map { print($0, cal: cal) }
@@ -223,7 +226,7 @@ struct MiniPrintS104: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
-                if item.lockedNote != nil { LockedDayFaceV170() }
+                if item.lockedNote != nil { LockedDayFaceV170(plate: item.lockedPlate) }
                 else if let t = item.thumbImage() { Image(uiImage: t).resizable().scaledToFill() }
                 else { LTColor.surface2 }
                 if item.lockedNote == nil, item.isVideo {

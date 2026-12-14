@@ -118,9 +118,9 @@ struct HomeStateTests {
         (0, 9, 6, 0, "24:00まで 14:54"),
         (0, 9, 0, 0, "24:00まで 15:00"),
         (0, 23, 59, 0, "24:00まで 00:01"),
-        (1, 0, 0, 0, "ひらくまで 09:00"),
-        (1, 0, 1, 0, "ひらくまで 08:59"),
-        (0, 8, 59, 0, "ひらくまで 00:01"),
+        (1, 0, 0, 0, "開くまで 09:00"),
+        (1, 0, 1, 0, "開くまで 08:59"),
+        (0, 8, 59, 0, "開くまで 00:01"),
     ])
     func capsule(_ day: Int, _ hour: Int, _ minute: Int, _ second: Int, _ expected: String) {
         #expect(DailyWindow.capsuleText(now: Self.date(day, hour, minute, second), calendar: Self.tokyo) == expected)

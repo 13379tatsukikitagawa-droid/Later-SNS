@@ -863,5 +863,13 @@
   "s118_ft.revealNext": "次",
   "s118_ft.revealDone": "終わり",
   "s118_ft.revealA11y": "{name}、{label}",
-  "s118_ft.notifTitle": "昨日のFirst Takeが開きました"
+  "s118_ft.notifTitle": "昨日のFirst Takeが開きました",
+  "s118p_lock.ownName": "あなたの昨日",
+  "s118p_lock.ownTitle": "撮って表示",
+  "s118p_lock.ownBody": "今日1枚撮ると、昨日の写真が1枚開きます。",
+  "s118p_lock.ownButton": "今日の1枚を撮る",
+  "s118p_lock.nightTitle": "9:00から撮れます",
+  "s118p_lock.nightBody": "撮ると、昨日の写真が開きます。",
+  "s118p_lock.ownA11y": "あなたの昨日の写真。まだ開いていない",
+  "s118p_post.comments": "コメントを見る"
 }

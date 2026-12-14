@@ -20,7 +20,7 @@ struct Stage91PostSocialTests {
         // BeReal と 同じ:ぬりの 絵 ・ 数は 出さない ・ 大きめ
         #expect(rail.contains("\"paperplane.fill\"") && rail.contains("\"bubble.left.fill\""))
         #expect(!rail.contains("Text(\"\\(commentCount)\")"), "コメントの 数は 出さない")
-        #expect(PostRailRulesV91.icon >= 24 && PostRailRulesV91.hit >= 44 && PostRailRulesV91.disc >= 36)
+        #expect(PostRailRulesV91.icon >= 17 && PostRailRulesV91.hit >= 44 && PostRailRulesV91.circle >= 40)      // S118P:写真の 下の 横の 列(BeReal)
         #expect(!rail.contains("post.rail.sticker"))
         for path in ["Today/V134/PostRailV91.swift", "Today/V134/PostSocialV91.swift", "Today/V134/HomeV134Cards.swift", "CloudKit/FriendFeedStore.swift", "Debug/DebugRouter.swift"] {
             let code = Stage91Source.text(path)

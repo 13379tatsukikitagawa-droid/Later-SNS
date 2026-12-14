@@ -547,4 +547,17 @@ final class LayoutFitUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// S118P:まだ 見られない 自分の 昨日(BeReal の ぼかし)。白い ボタンは 押せて 44pt 以上 ・ 写真の 中 ・ 画面の 中
+    func testLockedYesterdayShootButtonHittable() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "lockeds118", "-debugLockedFocus", "own"])
+        let shoot = app.buttons["home.yesterday.shoot"].firstMatch
+        XCTAssertTrue(shoot.waitForExistence(timeout: 25), "白い ボタンが ない")
+        sleep(1)
+        XCTAssertTrue(shoot.isHittable, "白い ボタンが 押せない")
+        XCTAssertGreaterThanOrEqual(shoot.frame.height, 44, "白い ボタンの 当たりが 小さい")
+        assertInsideWidth(shoot, app, "白い ボタン")
+        let card = app.descendants(matching: .any)["home.yesterday.locked"].firstMatch
+        if card.exists { XCTAssertTrue(card.frame.insetBy(dx: -0.5, dy: -0.5).contains(shoot.frame), "白い ボタンが 写真の 外に 出る") }
+    }
 }

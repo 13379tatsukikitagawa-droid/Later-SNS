@@ -181,4 +181,17 @@ final class LargeTextFitUITests: XCTestCase {
         XCTAssertTrue(close.exists, "とじるが ない")
         assertApart(close, name, "とじると 名前")
     }
+
+    /// S118P:AX2 でも まだの 写真の 白い ボタンは 押せて 写真の 中(字が 大きく なっても はみ出さない)
+    func testLockedYesterdayAtAX2() throws {
+        let app = launch(Self.signedIn + ["-debugRoute", "lockeds118", "-debugLockedFocus", "own", "-debugClock", "12:00:00"])
+        let shoot = app.buttons["home.yesterday.shoot"].firstMatch
+        XCTAssertTrue(shoot.waitForExistence(timeout: 25), "白い ボタンが ない")
+        sleep(1)
+        XCTAssertTrue(shoot.isHittable, "白い ボタンが 押せない")
+        XCTAssertGreaterThanOrEqual(shoot.frame.height, 44, "白い ボタンの 当たりが 小さい")
+        assertInsideWidth(shoot, app, "白い ボタン")
+        let card = app.descendants(matching: .any)["home.yesterday.locked"].firstMatch
+        if card.exists { XCTAssertTrue(card.frame.insetBy(dx: -0.5, dy: -0.5).contains(shoot.frame), "白い ボタンが 写真の 外に 出る") }
+    }
 }

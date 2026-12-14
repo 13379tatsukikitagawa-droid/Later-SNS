@@ -208,7 +208,7 @@ enum TripHubRules {
             item.openedDay = sum.day; item.openedCount = sum.count; item.hasLocked = sum.hasLocked
             // 鍵の 1枚:自分の 写真の 気配(端末の 中 だけ)。ほかの 人の 写真は 読まない(無地 + 鍵)
             if let locked, let cg = TripLatentCacheS63.image(LatentKey.of(locked)) {
-                item.lockedThumb = UIImage(cgImage: cg)
+                item.lockedThumb = LockedBlurS118.plate(key: "trip-\(locked.id)", UIImage(cgImage: cg))      // S118P:BeReal と 同じ ぼかし(1回 だけ ・ キャッシュ)
             }
             return item
         }

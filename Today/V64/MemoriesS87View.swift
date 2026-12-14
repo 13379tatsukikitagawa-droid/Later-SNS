@@ -33,7 +33,10 @@ enum MemoriesRulesS87 {
                          isVideo: cover.isVideo, videoMs: ShotVideoRules.ms(seconds: cover.durationSeconds))      // 段階40
         }
         if let img = MEPickStore.thumbnail(day: key) { return .init(kind: .photo, cover: img, count: 1, isVideo: MEPickStore.video(day: key) != nil) }     // 前の 版で のこした 写し
-        if !all.isEmpty { return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal)) }        // 撮った けれど まだ ひらいて いない
+        if !all.isEmpty {        // S118P:ぼかしの 板は きのう より 前(今日は 現像中 = 暗い 板)。小さな 絵(mosaicTiny)だけ 使う
+            let plate = d0 < t0 ? all.lazy.compactMap { p in p.mosaicTiny.flatMap(UIImage.init(data:)).map { LockedBlurS118.plate(key: "mem-\(key)", $0) } }.first : nil
+            return .init(kind: .locked, note: ProfileRevealRulesV170.dayNote(all.map(\.captureDate), now: now, calendar: cal), lockedPlate: plate)
+        }        // 撮った けれど まだ ひらいて いない
         return .init(kind: .empty)
     }
 }
@@ -287,7 +290,7 @@ struct MemoriesS87View: View {
                 Group {
                     switch info.kind {
                     case .photo: if let c = info.cover { Image(uiImage: c).resizable().scaledToFill() } else { LTColor.surface3 }
-                    case .locked: LockedDayFaceV170()
+                    case .locked: LockedDayFaceV170(plate: info.lockedPlate)
                     case .today, .empty: LTColor.surface1
                     case .future: Color.clear
                     }
@@ -314,7 +317,7 @@ struct MemoriesS87View: View {
     private func numberColor(_ k: ProfileDayInfoV143.Kind) -> Color {
         switch k {
         case .photo, .today: return .white
-        case .locked: return LTColor.paperInk2
+        case .locked: return .white            // S118P:まだの マスは 暗い ぼかし
         case .empty: return LTColor.ink2
         case .future: return LTColor.ink3
         }

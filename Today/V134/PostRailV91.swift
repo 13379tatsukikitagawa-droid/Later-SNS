@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-// 段階91:友だちの 投稿の 写真 / 動画の 上の 部品。
-//  ・右下の 縦の 列(BeReal の 形):紙ひこうき「チャットで送る」→ 吹き出し「コメント」
-//  ・右上の レコード:撮った 時に えらんだ 曲(押すと 試聴 ・ もう一度で 止める ・ 流して いる 間 だけ ゆっくり 回る)
+// 段階91 → S118P:友だちの 投稿の 写真の 下の 部品(BeReal の 形 ・ 写真の 上には 重ねない)。
+//  ・写真の 下の 横の 列:紙ひこうき「チャットで送る」→ 吹き出し「コメント」→ デコ(暗い 丸 40 ・ 押せる 所 44)
+//  ・列の 右の 曲:小さな レコード + 曲名(押すと 試聴 ・ もう一度で 止める ・ 流して いる 間 だけ ゆっくり 回る)
 //  ・長押しで 大きく ひらく(0.35秒 ・ 指が 10pt 動いたら やめる = たての スクロールを とめない)
 // 押せる 所は 44pt 以上 ・ 色は ポップの 4色 と トークン だけ ・ 動きは scale / offset / opacity / rotation だけ。
 
@@ -45,12 +45,15 @@ struct MediaLongPressV91: UIGestureRecognizerRepresentable {
 
 // MARK: - 右下の 列
 
-/// 右下の 列 ・ 右上の レコードの 大きさ(BeReal と 同じ くらい:絵 26pt ・ 押せる 所 52pt ・ レコード 40pt)
+/// 写真の 下の 列 ・ 曲の 大きさ(S118P:BeReal の 写真の 下の 暗い 丸:絵 17pt ・ 丸 40pt ・ 押せる 所 44pt ・ レコード 28pt)
 enum PostRailRulesV91 {
-    static let icon: CGFloat = 26
-    static let hit: CGFloat = 52
-    static let spacing: CGFloat = 10
-    static let disc: CGFloat = 40
+    static let icon: CGFloat = 17
+    static let circle: CGFloat = 40
+    static let hit: CGFloat = 44
+    static let spacing: CGFloat = 4
+    static let disc: CGFloat = 28
+    /// 丸の 地(BeReal の #1C1C1E くらい)
+    static let face = Color.white.opacity(0.12)
 }
 
 struct PostRailV91: View {
@@ -61,8 +64,8 @@ struct PostRailV91: View {
     var onComments: () -> Void
 
     var body: some View {
-        // BeReal と 同じ:白い ぬりの 絵 だけ(数は 出さない ・ 数は 読み上げ だけ)
-        VStack(spacing: PostRailRulesV91.spacing) {
+        // BeReal と 同じ:暗い 丸に 白い ぬりの 絵(数は 出さない ・ 数は 読み上げ だけ)
+        HStack(spacing: PostRailRulesV91.spacing) {
             if let onDeco {
                 button(LTCopy.s109DecoAction, id: "post.rail.deco", action: onDeco) {
                     Image(systemName: "wand.and.sparkles").font(LTFont.fixed(PostRailRulesV91.icon, weight: .semibold))
@@ -81,7 +84,8 @@ struct PostRailV91: View {
         Button(action: action) {
             content()
                 .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.45), radius: 4, y: 1)
+                .frame(width: PostRailRulesV91.circle, height: PostRailRulesV91.circle)
+                .background(PostRailRulesV91.face, in: Circle())
                 .frame(minWidth: PostRailRulesV91.hit, minHeight: PostRailRulesV91.hit)
                 .contentShape(Rectangle())
         }
@@ -91,36 +95,35 @@ struct PostRailV91: View {
     }
 }
 
-// MARK: - 右上の レコード(曲)
+// MARK: - 列の 右の 曲(S118P:BeReal の 曲の カプセル。写真の 上では なく 写真の 下)
 
-/// 黒い レコード + まんなかの ラベル(ジャケットの 色)。流して いる 間 だけ ゆっくり 回る(Reduce Motion ・ 画面の 外 では 回さない)。
-/// 押す = 試聴(もう一度 = 止める)・ 長押し = 曲名。曲を 流すと 動画の 音は 消音に もどる(動画の 音を 出すと 曲は 止まる)
+/// 小さな 黒い レコード + 曲名 — 歌手 の カプセル(暗い 地 ・ 高さ 40 ・ 押せる 所 44)。流して いる 間 だけ レコードが ゆっくり 回る(Reduce Motion ・ 画面の 外 では 回さない)。
+/// 押す = 試聴(もう一度 = 止める)。曲を 流すと 動画の 音は 消音に もどる(動画の 音を 出すと 曲は 止まる)
 struct VinylButtonV91: View {
     let music: MusicPick
     let key: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showsTitle = false
     @State private var loading = false
-    @State private var titleTask: Task<Void, Never>?
     private var playback: MusicPlayback { MusicPlayback.shared }
     private var playing: Bool { playback.isPlaying(key) }
     private var song: String { PostChipsV134.musicLine(music) }
 
     var body: some View {
-        HStack(spacing: 6) {
-            if showsTitle {
-                Label(song, systemImage: "music.note").ltText(.caption).foregroundStyle(.white).lineLimit(1)
-                    .padding(.horizontal, 10).frame(height: 28).background(Color.black.opacity(0.55), in: Capsule())
-                    .frame(maxWidth: 200, alignment: .trailing)
-                    .transition(.opacity.combined(with: .offset(x: 8)))
+        Button(action: toggle) {
+            HStack(spacing: 8) {
+                disc
+                Text(song).ltText(.caption).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+                Image(systemName: playing ? "pause.fill" : "play.fill").font(LTFont.fixed(11, weight: .bold)).foregroundStyle(.white.opacity(0.9))
             }
-            Button(action: toggle) { disc.frame(width: PostRailRulesV91.hit, height: PostRailRulesV91.hit).contentShape(Circle()) }
-                .buttonStyle(.lt(.button))
-                .accessibilityLabel(playing ? LTCopy.s91PostMusicStopA11y(song: song) : LTCopy.s91PostMusicPlayA11y(song: song))
-                .accessibilityIdentifier("post.vinyl")
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in flashTitle() })
+            .padding(.leading, 6).padding(.trailing, 14)
+            .frame(height: PostRailRulesV91.circle)
+            .background(PostRailRulesV91.face, in: Capsule())
+            .frame(minHeight: PostRailRulesV91.hit)
+            .contentShape(Rectangle())
         }
-        .animation(.easeOut(duration: 0.2), value: showsTitle)
+        .buttonStyle(.lt(.button))
+        .accessibilityLabel(playing ? LTCopy.s91PostMusicStopA11y(song: song) : LTCopy.s91PostMusicPlayA11y(song: song))
+        .accessibilityIdentifier("post.vinyl")
         .onDisappear { if playback.isPlaying(key) { playback.fadeOut(duration: 0.3) } }     // 画面の 外へ 出たら 止める
     }
 
@@ -129,13 +132,13 @@ struct VinylButtonV91: View {
             let angle = playing && !reduceMotion ? ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) * 90 : 0
             ZStack {
                 Circle().fill(Color.black)
-                ForEach([5.0, 9.0, 13.0], id: \.self) { inset in
+                ForEach([3.5, 6.5], id: \.self) { inset in
                     Circle().inset(by: inset).stroke(.white.opacity(0.12), lineWidth: 0.8)
                 }
-                label.frame(width: 18, height: 18).clipShape(Circle())
-                Circle().fill(Color.black).frame(width: 4, height: 4)
+                label.frame(width: 12, height: 12).clipShape(Circle())
+                Circle().fill(Color.black).frame(width: 3, height: 3)
                 // 光の すじ(回ると 動いて 見える)
-                Capsule().fill(.white.opacity(0.18)).frame(width: 2, height: 11).offset(y: -14)
+                Capsule().fill(.white.opacity(0.18)).frame(width: 1.5, height: 6).offset(y: -10)
             }
             .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1))
             .frame(width: PostRailRulesV91.disc, height: PostRailRulesV91.disc)
@@ -154,12 +157,6 @@ struct VinylButtonV91: View {
     }
     private var fallbackLabel: some View { LinearGradient(colors: [PopColor.pink, PopColor.sky], startPoint: .topLeading, endPoint: .bottomTrailing) }
 
-    private func flashTitle() {
-        Haptics.play(.sel)
-        titleTask?.cancel()
-        showsTitle = true
-        titleTask = Task { try? await Task.sleep(for: .seconds(2.2)); if !Task.isCancelled { showsTitle = false } }
-    }
 
     private func toggle() {
         if playing { playback.stop(); return }
@@ -168,17 +165,10 @@ struct VinylButtonV91: View {
         Task { @MainActor in
             defer { loading = false }
             let url = await Self.previewURL(music)
-            guard let url else { Haptics.play(.warn); flashUnavailable(); return }
+            guard let url else { Haptics.play(.warn); return }
             ShotVideoCenter.shared.muteAll()                    // 動画の 音と 同時に 流さない
             playback.start(key: key, url: url)
-            flashTitle()
         }
-    }
-
-    private func flashUnavailable() {
-        titleTask?.cancel()
-        showsTitle = true
-        titleTask = Task { try? await Task.sleep(for: .seconds(2.2)); if !Task.isCancelled { showsTitle = false } }
     }
 
     /// 試聴の URL:のこって いる URL → カタログの 曲 ID(Apple Music の 許可が 要る ・ 入って いなくても 流せる)

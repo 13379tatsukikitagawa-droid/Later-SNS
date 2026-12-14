@@ -133,10 +133,10 @@ struct MemoriesStripV148: View {
                 Group {
                     if isToday { LTColor.veil }                                                                       // うす灰緑の 膜(写真は 出さない)
                     else if info.kind == .photo, let c = info.cover { Image(uiImage: c).resizable().scaledToFill() }
-                    else if info.kind == .locked { LockedDayFaceV170() }                                                    // F-E-05:鍵
+                    else if info.kind == .locked { LockedDayFaceV170(plate: info.lockedPlate) }                                                    // F-E-05:鍵
                     else { LTColor.surface1 }
                 }.frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
-                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : info.kind == .locked ? LTColor.paperInk2 : LTColor.ink2)).padding(6)
+                Text("\(n)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(isToday ? Color(white: 0.2) : (info.kind == .photo ? .white : info.kind == .locked ? .white : LTColor.ink2)).padding(6)
                 if !isToday, info.kind == .photo, info.isVideo { VideoBadge(durationMs: info.videoMs, compact: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(4) }   // 段階40
                 if isToday {                                                                                         // S116A:点は 止めた まま(くり返し 点滅しない)
                     Circle().fill(LTColor.stamp).frame(width: 6, height: 6)

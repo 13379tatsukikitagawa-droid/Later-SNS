@@ -140,15 +140,15 @@ struct FirstTakeMorningS118View: View {
         .padding(.leading, LTSpacing.gutter).padding(.trailing, 12).padding(.top, 8)
     }
 
-    /// チェキ(白い 枠 ・ 下が 広い ・ まっすぐ)。写真は 白い 膜の 下から 不透明度 だけで 出る
+    /// チェキ(白い 枠 ・ 下が 広い ・ まっすぐ)。S118P:はじめは BeReal と 同じ ぼかし(1回 だけ 作る)→ 写真が 不透明度 だけで 出る
     private func chekiView(_ f: FirstTakeFrameS118, width: CGFloat) -> some View {
         let w = max(180, width)
         return VStack(spacing: 0) {
             FeedPhotoReaderV25(photo: f.photo) { img in
                 ZStack {
-                    Develop.veilColor
+                    if let img { LockedPhotoS118(plate: LockedBlurS118.plate(key: "ft-\(f.id)", img), style: .compact).opacity(1 - developed) }
+                    else { Develop.veilColor }
                     if let img { Image(uiImage: img).resizable().scaledToFill().opacity(developed) }
-                    FilmGrain(opacity: 0.35 * (1 - developed))
                 }
                 .frame(width: w - 20, height: (w - 20) * 4 / 3)
                 .clipped()

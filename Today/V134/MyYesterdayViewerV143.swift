@@ -56,11 +56,8 @@ struct MyYesterdayViewerV143: View {
     private var isLocked: Bool { current?.locked == true }
     private var night: Bool { HomeV134Rules.isNight(now) }
 
-    /// S106:まだの 1枚の 板。とても 小さく(16px)して から 1回 だけ ぼかす(キャッシュ ・ 表示の たびに ぼかさない ・ 形が のこらない)
-    static func lockedPlate(key: String, source: UIImage) -> UIImage {
-        V64Images.blurred(key: "myy-lock-\(key)", source: source, maxPixel: 16, radius: 16 * 0.16 * UIGraphicsImageRendererFormat.preferred().scale,
-                          saturation: 1.3, brightness: 0.62, contrast: 1.1)
-    }
+    /// S106 → S118P:まだの 1枚の 板。BeReal と 同じ 作り方(長い辺 32px まで 縮めて 1回 だけ ぼかす ・ キャッシュ ・ 表示の たびに ぼかさない)
+    static func lockedPlate(key: String, source: UIImage) -> UIImage { LockedBlurS118.plate(key: "myy-lock-\(key)", source) }
 
     /// S106:まだの 1枚の 1行(あと 1枚 =「撮ると1枚ひらく」・ 夜は 9:00 から)
     static func lockedLine(need: Int, night: Bool) -> String {
@@ -149,7 +146,7 @@ struct MyYesterdayViewerV143: View {
     @ViewBuilder private var photoLayer: some View {
         ZStack {
             LTColor.surface2
-            if let c = current, c.locked { if let plate = c.plate { Image(uiImage: plate).resizable().interpolation(.medium).scaledToFill() } }
+            if let c = current, c.locked { LockedPhotoS118(plate: c.plate) }       // S118P:ぼかし だけ(目の 印 ・ 文は 上の lockedBadge)
             else if let img = current?.image { Image(uiImage: img).resizable().scaledToFill() }
         }
         .clipped().id(current?.id ?? "-").transition(.opacity)
@@ -207,15 +204,19 @@ struct MyYesterdayViewerV143: View {
         StoryTapZonesV134(playback: $playback, label: String(localized: "あなた"), value: spokenValue, onBack: { back() }, onNext: { next() })
     }
 
-    /// S106:まだの 1枚の まんなか(ガラスの 丸に 鍵 + 1行)。押せない(めくる 指を じゃましない)
+    /// S106 → S118P:まだの 1枚の まんなか(BeReal:目の 印 + 太字 + 1行)。押せない(めくる 指を じゃましない)
     private var lockedBadge: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "lock.fill").font(LTFont.fixed(24, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 64, height: 64).ltGlass(in: Circle())
+        VStack(spacing: 0) {
+            Image(systemName: LockedPhotoRulesS118.symbol).font(LTFont.fixed(30, weight: .semibold)).foregroundStyle(.white)
+            Text(night ? LTCopy.s118pLockNightTitle : LTCopy.s118pLockOwnTitle)
+                .ltText(.title).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                .padding(.top, 12)
             Text(Self.lockedLine(need: current?.need ?? 1, night: night))
-                .ltText(.title).foregroundStyle(.white).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.85).padding(.horizontal, 32)
+                .ltText(.body).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
+                .padding(.top, 6)
         }
+        .padding(.horizontal, LockedPhotoRulesS118.sidePadding)
+        .shadow(color: .black.opacity(0.18), radius: 10)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("myyesterday.locked")

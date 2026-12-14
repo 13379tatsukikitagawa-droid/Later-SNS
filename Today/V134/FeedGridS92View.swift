@@ -197,12 +197,6 @@ struct FeedGridTileS92: View {
         Color.clear
             .aspectRatio(3.0 / 4.0, contentMode: .fit)
             .overlay { mediaView(media) }
-            .overlay {
-                if locked {
-                    Color.black.opacity(0.22)
-                    Image(systemName: "lock.fill").font(LTFont.fixed(18, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-                }
-            }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(post.name).ltText(.name).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
@@ -252,15 +246,9 @@ struct FeedGridTileS92: View {
                 }
             }
         case .locked(let image, let plate):
-            ZStack {
-                LTColor.surface2
-                if let plate { Image(uiImage: plate).resizable().scaledToFill() }
-                else if let image, let p = post.locked.first { Image(uiImage: LockedPostV86.plate(id: p.id, image)).resizable().scaledToFill() }
-                else {
-                    LinearGradient(colors: [LTAvatarRules.color(for: LTAvatarRules.key(name: post.name, id: post.friendID)).opacity(0.55), LTColor.surface2],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
-            }
+            // S118P:BeReal と 同じ ぼかし + 目の 印(マスは 印 だけ)。本物の 写真は 読まない
+            LockedPhotoS118(plate: plate ?? image.flatMap { img in post.locked.first.map { LockedPostV86.plate(id: $0.id, img) } },
+                            tint: LTAvatarRules.color(for: LTAvatarRules.key(name: post.name, id: post.friendID)), style: .compact)
         }
     }
 }

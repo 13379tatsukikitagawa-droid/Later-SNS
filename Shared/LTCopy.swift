@@ -869,6 +869,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s118_ft.revealDone": "終わり",
         "s118_ft.revealA11y": "{name}、{label}",
         "s118_ft.notifTitle": "昨日のFirst Takeが開きました",
+        "s118p_lock.ownName": "あなたの昨日",
+        "s118p_lock.ownTitle": "撮って表示",
+        "s118p_lock.ownBody": "今日1枚撮ると、昨日の写真が1枚開きます。",
+        "s118p_lock.ownButton": "今日の1枚を撮る",
+        "s118p_lock.nightTitle": "9:00から撮れます",
+        "s118p_lock.nightBody": "撮ると、昨日の写真が開きます。",
+        "s118p_lock.ownA11y": "あなたの昨日の写真。まだ開いていない",
+        "s118p_post.comments": "コメントを見る",
     ]
 
     /// 英語の 表(copy.en.json ・ 同じ キー)。英語の 時は こちら、無い キーは 日本語
@@ -1737,6 +1745,14 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
         "s118_ft.revealDone": "Done",
         "s118_ft.revealA11y": "{name}, {label}",
         "s118_ft.notifTitle": "Yesterday's First Take is open",
+        "s118p_lock.ownName": "Your yesterday",
+        "s118p_lock.ownTitle": "Shoot to view",
+        "s118p_lock.ownBody": "Take one photo today to open one from yesterday.",
+        "s118p_lock.ownButton": "Take today's photo",
+        "s118p_lock.nightTitle": "You can shoot from 9:00",
+        "s118p_lock.nightBody": "Shoot to open yesterday's photos.",
+        "s118p_lock.ownA11y": "Your photo from yesterday. Not open yet",
+        "s118p_post.comments": "View comments",
     ]
 
     /// いまの 言語の 文(英語なら tableEN、無ければ 日本語、それも 無ければ キー)
@@ -3507,6 +3523,22 @@ nonisolated enum LTCopy {      // 段階54:どこからでも 呼べる(表は �
     static func s118FtRevealA11y(name: String, label: String) -> String { text("s118_ft.revealA11y", ["name": name, "label": label]) }
     /// 昨日のFirst Takeが開きました
     static var s118FtNotifTitle: String { text("s118_ft.notifTitle") }
+    /// あなたの昨日
+    static var s118pLockOwnName: String { text("s118p_lock.ownName") }
+    /// 撮って表示
+    static var s118pLockOwnTitle: String { text("s118p_lock.ownTitle") }
+    /// 今日1枚撮ると、昨日の写真が1枚開きます。
+    static var s118pLockOwnBody: String { text("s118p_lock.ownBody") }
+    /// 今日の1枚を撮る
+    static var s118pLockOwnButton: String { text("s118p_lock.ownButton") }
+    /// 9:00から撮れます
+    static var s118pLockNightTitle: String { text("s118p_lock.nightTitle") }
+    /// 撮ると、昨日の写真が開きます。
+    static var s118pLockNightBody: String { text("s118p_lock.nightBody") }
+    /// あなたの昨日の写真。まだ開いていない
+    static var s118pLockOwnA11y: String { text("s118p_lock.ownA11y") }
+    /// コメントを見る
+    static var s118pPostComments: String { text("s118p_post.comments") }
 }
 
 /// アプリの 言語(日本語 / English)。iOS が この アプリに えらんだ 言語(設定 > Lattag > 言語 ・ 端末の 言語の 順)と 同じ。

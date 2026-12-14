@@ -17,27 +17,30 @@ struct Stage97FeedCardTests {
         return String(src[s.lowerBound..<e.lowerBound])
     }
 
-    @Test("タグ ・ 曲は 白い 字(オレンジの #・ 色の 箱 ・ ピンクの グラデーションを 使わない)")
+    @Test("S118P:タグ ・ 曲は 灰色の 小さな 1行(BeReal の キャプションの 下)・ 色の 箱は 使わない")
     func chipsAreWhite() throws {
         let src = try code("Today/V134/HomeV134Cards.swift")
-        let chips = part(src, from: "struct PostChipsV134", to: "struct FeedPostHeaderV97")
+        let chips = part(src, from: "struct PostChipsV134", to: "struct FeedTagV97")
         #expect(!chips.isEmpty)
         for gone in ["TagChip(", "TagHashColor", "LTColor.stamp", "tagPink", "Color(hex6:", "LinearGradient"] {
             #expect(!chips.contains(gone), "\(gone) が のこって いる")
         }
-        #expect(chips.contains("FeedTagV97(text: t)") && chips.contains("FeedSongV97(line:"))
-        #expect(chips.contains(".foregroundStyle(.white.opacity(0.92))"))
+        #expect(chips.contains(".ltText(.caption).foregroundStyle(LTText.secondaryInk)"))
+        let m = MusicPick(title: "Lemon", artist: "米津玄師", artworkURL: nil, link: nil, service: .apple, songID: nil)
+        #expect(PostChipsV134.line(tags: ["月", " "], music: m).map { String($0.characters) } == "#月  ♪ Lemon — 米津玄師")
+        #expect(PostChipsV134.line(tags: [], music: nil) == nil)
     }
 
-    @Test("上の 行は 1つの 部品 ・ ひとことは 写真の 上(のせた 投稿 と まだの カード)")
+    @Test("S118P:BeReal の 順(上の 行 → 写真 → ボタンの 列 → ひとこと → タグ ・ 曲 → コメント)")
     func layoutLikeBeReal() throws {
         let src = try code("Today/V134/HomeV134Cards.swift")
         #expect(src.components(separatedBy: "FeedPostHeaderV97(name: post.name").count - 1 == 2)
-        #expect(src.components(separatedBy: "FeedCaptionV97(text: FeedCaptionV97.text(photo, post: post))\n            photoView").count - 1 == 2)
-        #expect(src.contains("LTAvatar(name: name, id: friendID, image: avatar, size: 40)"))
-        #expect(src.contains("private var shotLine: String? { LockedPostV86.shotLine(photo, postPlace: post.place) }"))
-        // 写真の 上の 部品は そのまま(列 ・ レコード ・ 日付 ・ 長押し)
-        for keep in ["PostRailV91(", "VinylButtonV91(", "DateStamp(", ".gesture(MediaLongPressV91", "WaitedBadgeV171(captured: c)"] {
+        #expect(src.contains("ForEach(FeedPostLayoutS118.order") && src.contains("ForEach(FeedPostLayoutS118.lockedOrder"))
+        #expect(src.contains("LTAvatar(name: name, id: friendID, image: avatar, size: FeedPostLayoutS118.avatar)"))
+        // 写真の 上には 何も のせない(列 ・ レコード ・ 待った 札は 写真の 外)
+        let post = part(src, from: "struct PostV134", to: "struct PostChipsV134")
+        #expect(!post.contains("WaitedBadgeV171(captured: c)") && !post.contains("DateStamp("))
+        for keep in ["PostRailV91(", "VinylButtonV91(", ".gesture(MediaLongPressV91"] {
             #expect(src.contains(keep), "\(keep)")
         }
     }
@@ -56,7 +59,7 @@ struct Stage97FeedCardTests {
     func lockedOverlay() throws {
         let src = try code("Today/V134/HomeV134Cards.swift")
         let locked = part(src, from: "struct LockedPostV86", to: "/// 前後に めくる(はしでは 止まる)。めくれたら true")
-        #expect(locked.contains("Image(systemName: \"eye.slash\")"))
+        #expect(locked.contains("LockedPhotoS118("))
         #expect(locked.contains("LTCopy.s86LockedBadge(name: post.name)") && locked.contains("LTCopy.s97LockedSub"))
         #expect(!locked.contains("Button(") && !locked.contains("PrimaryButtonStyle"))
     }
@@ -79,8 +82,8 @@ struct Stage97FeedCardTests {
         }
         let a = LockedVeilV97.plate(key: "s97-test", img), b = LockedVeilV97.plate(key: "s97-test", img)
         #expect(a === b)
-        #expect(LockedVeilV97.brightness >= 0.65 && LockedVeilV97.brightness <= 0.75)       // 黒 25〜35%
-        #expect(LockedVeilV97.saturation > 1)
+        #expect(LockedBlurS118.brightness >= 0.7 && LockedBlurS118.brightness <= 0.85)       // S118P:BeReal の 暗さ(黒 15〜30%)
+        #expect(LockedBlurS118.saturation > 1)
         // まんなかの 1点:明るい 元より 暗い(白い もや に ならない)
         let cg = try #require(a.cgImage)
         let ctx = try #require(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),

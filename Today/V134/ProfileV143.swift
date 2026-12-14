@@ -16,18 +16,20 @@ struct ProfileDayInfoV143 {
     /// locked の 時の 1行(OwnReveal の 状態から。夜は「9:00のあと、1枚撮るとひらく」・現像中は「9:00にひらく」)
     var note: String? = nil
     var lockedLine: String { note ?? ProfileRevealRulesV170.lockedNote }
+    /// S118P:locked の マスの ぼかし(自分の 小さな 絵 ・ LockedBlurS118)。無い 時は 暗い 板
+    var lockedPlate: UIImage? = nil
     /// 段階40:表紙が 動画(マスに ▶ の 印)。videoMs = 長さ(のこした 写しは わからない ので nil)
     var isVideo = false
     var videoMs: Int? = nil
 }
 
 /// F-E-05:まだ ひらいて いない 日の マス(ミルクの 膜 + 鍵)。今日の 7 Days の カードと 同じ 色
+/// S118P:まだの 日の マス = BeReal の ぼかし + 目の 印(LockedPhotoS118 の 小さい 形)。
+/// plate = 自分の きのうの 小さな 絵から 1回 だけ ぼかした 板(今日の 現像中 など 無い 時は 暗い 板)
 struct LockedDayFaceV170: View {
+    var plate: UIImage? = nil
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)
-            Image(systemName: "lock.fill").font(LTFont.fixed(12, weight: .semibold)).foregroundStyle(LTColor.paperInk2)
-        }.accessibilityHidden(true)
+        LockedPhotoS118(plate: plate, tint: LTColor.surface3, style: .compact).accessibilityHidden(true)
     }
 }
 

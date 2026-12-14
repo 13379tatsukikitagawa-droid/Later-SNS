@@ -139,6 +139,7 @@ enum DebugRouter {
         case "memories": showPresented(MemoriesDebugS87.view())         // 段階87:Memories(S104:最近の プリント ・ 小さな チェキの カレンダー)`-debugMemoriesScroll YES` = 今月まで 下げる
         case "memoriesday": showRaw(MemoriesDebugS87.viewer())      // S104:日の ビューア(見本の 3枚)`-debugMemoriesZoom YES` = 大きく した 所
         case "inbox": showRaw(InboxDebugV108.view())               // F-D-02:お知らせ(申請の 承認 ・ Trip の 招待)`-debugFriendAction busy|fail`
+        case "lockeds118": showRaw(LockedGalleryDebugS118())          // S118P:まだ 見られない 写真(BeReal の ぼかし)と 投稿の 形(`-debugLockedFocus friend|own|post|story|tiles`)
         case "myyesterday": showRaw(MyYesterdayDebugV143.view())   // F-B-02:自分の きのうの ビューア(見本の 3枚)
         case "friendlink": showRaw(FriendLinkDebugV108.view())     // F-D-02 ・ S118I:/u/<ID> の 人の ページ(`-debugLinkRelation none|incoming|requested|friend|me|missing|failed|loading` ・ `-debugFriendAction busy|fail|ok`)
         case "sharecardv164": showRaw(ShareCardDebugV164())

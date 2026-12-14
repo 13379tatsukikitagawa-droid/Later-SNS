@@ -69,14 +69,14 @@ struct S106OwnRevealRuleTests {
         #expect(MyYesterdayViewerV143.lockedLine(need: 1, night: true) == "9:00から撮れます")
     }
 
-    @Test("まだの 板は 16px まで 小さく して から ぼかす(形が のこらない ・ 1回 だけ)")
+    @Test("S118P:まだの 板は 32px まで 小さく して から ぼかす(形が のこらない ・ 1回 だけ)")
     func lockedPlateIsTiny() {
         let src = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 400)).image { c in
             UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 150, height: 400))
             UIColor.blue.setFill(); c.fill(CGRect(x: 150, y: 0, width: 150, height: 400))
         }
         let plate = MyYesterdayViewerV143.lockedPlate(key: "s106-test-\(UUID().uuidString)", source: src)
-        #expect(max(plate.size.width, plate.size.height) <= 16.5)
+        #expect(max(plate.size.width, plate.size.height) <= LockedBlurS118.workMax + 0.5)
     }
 
     @Test("ビューア ・ プロフィール は 9:00 の 解禁(isUnlocked / PhotoDevelop)で 自分の きのうを ひらかない")

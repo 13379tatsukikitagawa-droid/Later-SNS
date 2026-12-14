@@ -286,7 +286,7 @@ struct RollShelfViewS118: View {
                     let f = r.frames[i]
                     Group {
                         if r.isReady, f.state == .open, let t = f.thumb() { Image(uiImage: t).resizable().scaledToFill() }
-                        else if f.state == .sealed, r.isReady { LTColor.milkBottom }
+                        else if f.state == .sealed, r.isReady { LTColor.surface3 }      // S118P:まだの コマは 暗い 板
                         else { LTColor.surface3 }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
