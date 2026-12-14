@@ -221,8 +221,8 @@ struct IntroStoryView: View {
                 .opacity(shownName ? 1 : 0)
             Spacer()
             Button { close(false) } label: {
-                Text(i == 3 ? "閉じる" : "スキップ").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink)
-                    .padding(.horizontal, 16).frame(height: 36)
+                Text(i == 3 ? "閉じる" : "スキップ").ltText(.button).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 16).frame(minHeight: 36)
                     .ltGlass(in: Capsule(), interactive: true)
                     .frame(minWidth: 44, minHeight: 44)
             }.buttonStyle(.ltPlain).accessibilityLabel(i == 3 ? "閉じる" : "スキップ")
@@ -238,7 +238,7 @@ struct IntroStoryView: View {
     /// 1行(SF の 太字 ・ 場面の はじめに 下から 浮かぶ)。v99:文字は 場面ごとに 1行(長い 時は 字を 小さく)
     private func lineBlock(_ sc: IntroKind.Scene, t: Double) -> some View {
         let p = reduceMotion ? 1 : IntroMath.ease(t, 0.15, 0.5)
-        return Text(sc.line).font(LTFont.fixed(28, weight: .heavy)).tracking(-0.4).multilineTextAlignment(.center).foregroundStyle(LTColor.ink)
+        return Text(sc.line).ltText(.heading(28)).multilineTextAlignment(.center).foregroundStyle(LTColor.ink)
             .lineLimit(1).minimumScaleFactor(0.6).frame(width: 350)
             .frame(width: 390).offset(y: 604 + CGFloat(1 - p) * 14).opacity(p)
     }
@@ -250,7 +250,7 @@ struct IntroStoryView: View {
                     PrimaryButton(title: actionTitle, size: .hero, haptic: nil) { close(true) }
                     Button { Haptics.play(.sel); jump(to: 0); accum = 0.0; runStart = paused ? nil : Date() } label: {
                         Label { Text("もう一度見る") } icon: { Image(systemName: "arrow.counterclockwise") }
-                            .font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(minHeight: 44)
+                            .ltText(.button).foregroundStyle(LTText.secondaryInk).frame(minHeight: 44)
                     }.buttonStyle(.ltPlain).opacity(t > 1.2 || reduceMotion ? 1 : 0)
                 }
                 .frame(width: 350).offset(x: 20, y: 708)

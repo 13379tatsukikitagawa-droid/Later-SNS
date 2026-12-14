@@ -23,21 +23,21 @@ struct HandleChangeHost: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("ID").font(Typo.title(34, italic: true)).foregroundStyle(.white)
+                Text("ID").font(LTFont.display(34)).foregroundStyle(.white)
                 Spacer()
                 if !forced || state == .unknown { Button { Haptics.play(.tick); onDone(nil) } label: { Image(systemName: forced ? "clock" : "xmark").font(.system(size: 15, weight: .black)).foregroundStyle(.white).frame(width: 44, height: 44).background(.white.opacity(0.1), in: Circle()) }.buttonStyle(.ltPlain) }
             }.padding(.top, 22)
-            Text("今@\(me?.username ?? "")").font(Typo.label(13)).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
-            if conflict { Text("@IDを変えてください。このIDは他の人がすでに使っています").font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 8) }
+            Text("今@\(me?.username ?? "")").ltText(.caption).foregroundStyle(.white.opacity(0.5)).padding(.top, 2)
+            if conflict { Text("@IDを変えてください。このIDは他の人がすでに使っています").ltText(.caption).foregroundStyle(LTColor.danger).padding(.top, 8) }
             HandleField(text: $text, ownerKey: me?.id.uuidString ?? "", suggestions: HandleRules.suggestions(fromName: me?.name ?? ""), autofocus: daysLeft == 0) { state = $0 }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 8) {
                 rule(String(localized: "英小文字・数字・_・. が使えます(\(HandleRules.minLength)〜\(HandleRules.maxLength)文字)"))
                 rule(String(localized: "変えられるのは\(HandleRules.changeIntervalDays)日に1回"))
                 rule(String(localized: "前のIDは\(HandleRules.changeIntervalDays)日間誰も取れません"))
             }.padding(.top, 16)
-            if let errorText { Text(errorText).font(Typo.ui(700, 13)).foregroundStyle(LTColor.danger).padding(.top, 10) }
+            if let errorText { Text(errorText).ltText(.caption).foregroundStyle(LTColor.danger).padding(.top, 10) }
             Button { save() } label: {
-                Text(daysLeft > 0 ? "あと\(daysLeft)日で変えられます" : (saving ? "保存しています…" : "保存")).font(Typo.ui(800, 17)).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
+                Text(daysLeft > 0 ? "あと\(daysLeft)日で変えられます" : (saving ? "保存しています…" : "保存")).ltText(.button).foregroundStyle(canSave ? HV.ink : LTColor.ink2)
                     .frame(maxWidth: .infinity).frame(height: 56).background(canSave ? lime : Color.white.opacity(0.08), in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(!canSave).padding(.top, 16).padding(.bottom, 16)
         }
@@ -51,7 +51,7 @@ struct HandleChangeHost: View {
     }
 
     private func rule(_ t: String) -> some View {
-        HStack(alignment: .top, spacing: 8) { Circle().fill(lime).frame(width: 5, height: 5).padding(.top, 6); Text(t).font(Typo.ui(600, 13)).foregroundStyle(.white.opacity(0.6)) }
+        HStack(alignment: .top, spacing: 8) { Circle().fill(lime).frame(width: 5, height: 5).padding(.top, 6); Text(t).ltText(.caption).foregroundStyle(.white.opacity(0.6)) }
     }
 
     private func save() {

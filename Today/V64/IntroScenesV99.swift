@@ -348,7 +348,7 @@ private struct FConnect: View {
             // さがす 欄
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(LTFont.fixed(16, weight: .semibold)).foregroundStyle(LTColor.ink2)
-                Text(String(text.prefix(n))).font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink)
+                Text(String(text.prefix(n))).ltText(.body).lineLimit(1).foregroundStyle(LTColor.ink)
                 Capsule().fill(lime).frame(width: 2, height: 20).opacity(Int(t * 2.4) % 2 == 0 && t < 1.1 ? 1 : 0)
                 Spacer()
             }
@@ -362,8 +362,8 @@ private struct FConnect: View {
             HStack(spacing: 12) {
                 IAvatar(name: friendNames[0], i: 1, d: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ゆい").font(LTFont.fixed(16, weight: .heavy)).foregroundStyle(LTColor.ink)
-                    Text(verbatim: "@yui_k").font(LTFont.fixed(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text("ゆい").ltText(.name).foregroundStyle(LTColor.ink)
+                    Text(verbatim: "@yui_k").ltText(.caption).foregroundStyle(LTText.secondaryInk)
                 }
                 Spacer()
                 ZStack {
@@ -438,7 +438,7 @@ private struct TPrint: View {
                 IPhoto(i: 0, w: 268, h: 150, r: 0)
                 LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("京都2泊3日").font(LTFont.fixed(22, weight: .heavy)).foregroundStyle(.white)
+                    Text("京都2泊3日").ltText(.heading(22)).foregroundStyle(.white)
                     Text(verbatim: "11.18 → 11.20").font(LTFont.fixed(12, weight: .bold)).monospacedDigit().foregroundStyle(.white.opacity(0.8))
                 }
                 .padding(14)
@@ -496,8 +496,8 @@ private struct TBoard: View {
             HStack(spacing: 12) {
                 IAvatar(name: friendNames[1], i: 1, d: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tripの招待").font(LTFont.fixed(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                    Text("れなから").font(LTFont.fixed(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text("Tripの招待").ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text("れなから").ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "airplane").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink2)
@@ -564,7 +564,7 @@ private struct TShare: View {
                 }
             }
             .offset(x: IntroLayer.drift(t, 10), y: -176)
-            Text(verbatim: "\(23 - drops)").font(LTFont.fixed(96, weight: .black)).tracking(-3).monospacedDigit().foregroundStyle(LTColor.ink)
+            Text(verbatim: "\(23 - drops)").font(LTFont.fixed(96, weight: .bold)).tracking(-3).monospacedDigit().foregroundStyle(LTColor.ink)
                 .scaleEffect(drops > 0 ? 1 + 0.05 * CGFloat(1 - last) : 1)
                 .offset(y: -86)
             ForEach(0..<6, id: \.self) { i in

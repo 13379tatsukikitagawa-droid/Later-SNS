@@ -99,6 +99,14 @@ private func png(_ view: some View) -> (size: CGSize, data: Data) {
         "Today/V134/HomeV134View.swift", "Today/V134/HomeV134Cards.swift", "Today/V172/ZeroFriendsHomeS116.swift",
         "Today/V64/FriendsV68View.swift", "Today/V64/InboxV108View.swift", "Today/V134/SettingsV143.swift",
         "DesignSystem/LTButtons.swift", "DesignSystem/LTComponents.swift", "DesignSystem/LTStates.swift", "DesignSystem/LTToast.swift",
+        // S118T1:Today/V64(英語の 小さな 札に 字間 + heavy が のこる IntroScenesV99 は 入れない)
+        "Today/V64/BoardingGateV111.swift", "Today/V64/ChatListS87View.swift", "Today/V64/DirectMessageView.swift",
+        "Today/V64/FriendCardV82Sheet.swift", "Today/V64/HandleField.swift", "Today/V64/IconPickerV81Sheet.swift",
+        "Today/V64/IntroStoryV99.swift", "Today/V64/MemoriesPrintS104.swift", "Today/V64/MemoriesS87View.swift",
+        "Today/V64/NotificationsV111.swift", "Today/V64/ReleaseRevealV89View.swift", "Today/V64/SelfQRChekiV92View.swift",
+        "Today/V64/TripChatV129.swift", "Today/V64/TripSeatsV98.swift", "Today/V64/TripSettingsV106.swift",
+        "Today/V64/WidgetHowToV104.swift", "Today/V64/WidgetOfferV104.swift",
+        "Today/V64/HandleChangeSheetV94.swift", "Today/V64/MEV86View.swift", "Today/V64/RecapPlayerV86View.swift", "Today/V64/TripHubView.swift",
     ]
 
     @Test("試しの 画面:mincho ・ serif ・ Typo.title ・ lineSpacing ・ 日本語の heavy が ない")

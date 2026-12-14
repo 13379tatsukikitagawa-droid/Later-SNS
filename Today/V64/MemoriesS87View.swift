@@ -191,7 +191,7 @@ struct MemoriesS87View: View {
         }
         .background(LTColor.sheet.ignoresSafeArea())
         .overlay(alignment: .top) {                                          // F-E-05 の「1枚撮るとひらく」など
-            if let line { Text(line).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
+            if let line { Text(line).ltText(.body).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 16).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(LTMotion.motion(.easeOut(duration: 0.5), reduceMotion: reduceMotion)) { shown = true } }
@@ -210,14 +210,14 @@ struct MemoriesS87View: View {
                 Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold))
                 Text(LTCopy.s104MemoriesForever).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+            .ltText(.caption).foregroundStyle(LTText.secondaryInk)
             .accessibilityElement(children: .combine)
         }
         .padding(.leading, 20).padding(.trailing, 12).padding(.top, 20)
     }
 
     private func sectionTitle(_ t: String) -> some View {
-        Text(t).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
+        Text(t).ltText(.segment).foregroundStyle(LTColor.ink).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
     }
 
     // MARK: 最近(角丸の 写真の 列 ・ 傾けない)
@@ -252,9 +252,9 @@ struct MemoriesS87View: View {
         let cells = ProfileCalendarRulesV143.cells(of: m, cal: cal)
         let today = cal.startOfDay(for: Date())
         return VStack(alignment: .leading, spacing: 10) {
-            Text(Self.monthTitle(m)).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).lineLimit(1)
+            Text(Self.monthTitle(m)).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1)
                 .padding(.leading, 4).accessibilityAddTraits(.isHeader)
-            HStack(spacing: Self.cellSpacing) { ForEach(weekdays, id: \.self) { Text($0).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }
+            HStack(spacing: Self.cellSpacing) { ForEach(weekdays, id: \.self) { Text($0).ltText(.caption).foregroundStyle(LTText.secondaryInk).frame(maxWidth: .infinity) } }
                 .accessibilityHidden(true)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.cellSpacing), count: 7), spacing: Self.cellSpacing) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, d in

@@ -233,9 +233,9 @@ struct MiniPrintS104: View {
             .frame(width: width, height: width * 4 / 3)
             .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
+                Text(label).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1)
                 if item.lockedNote == nil, item.showsTime {
-                    Text(HomeV134Rules.clock(item.captured)).font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.ink2).monospacedDigit().lineLimit(1)
+                    Text(HomeV134Rules.clock(item.captured)).ltText(.caption, monospacedDigit: true).foregroundStyle(LTText.secondaryInk).lineLimit(1)
                 }
             }
             .padding(.horizontal, 2)
@@ -418,11 +418,11 @@ struct MemoriesDayViewerS104: View {
             LTCloseButton(style: .glass) { LTHaptics.play(.sheet); onClose() }.accessibilityIdentifier("memories.viewer.close")
             VStack(spacing: 2) {
                 Text(currentItem.map { ProfileCalendarRulesV143.dayTitle($0.captured) } ?? title)
-                    .font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    .ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
                 let sub = currentItem.map(MemoriesPrintRulesS104.subtitle) ?? ""
                 if !sub.isEmpty {
-                    Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                    Text(sub).ltText(.caption, monospacedDigit: true).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -584,14 +584,14 @@ struct MemoriesInfoSheetS116: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(ProfileCalendarRulesV143.dayTitle(item.captured)).font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink)
+                Text(ProfileCalendarRulesV143.dayTitle(item.captured)).ltText(.title).foregroundStyle(LTColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 if item.showsTime {
-                    Text(HomeV134Rules.clock(item.captured)).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).monospacedDigit()
+                    Text(HomeV134Rules.clock(item.captured)).ltText(.caption, monospacedDigit: true).foregroundStyle(LTText.secondaryInk)
                 }
             }
             if let c = item.caption?.trimmingCharacters(in: .whitespacesAndNewlines), !c.isEmpty {
-                Text(c).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
+                Text(c).ltText(.body).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
             }
             if !item.tags.isEmpty {
                 ViewThatFits(in: .horizontal) {
@@ -626,7 +626,7 @@ struct MemoriesInfoSheetS116: View {
 
     private var tagChips: some View {
         ForEach(item.tags, id: \.self) { t in
-            Text("#" + t).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1)
+            Text("#" + t).ltText(.buttonSmall).foregroundStyle(LTColor.ink).lineLimit(1)
                 .padding(.horizontal, 12).frame(height: 32).background(LTColor.surface2, in: Capsule())
         }
     }
@@ -637,8 +637,8 @@ struct MemoriesInfoSheetS116: View {
         HStack(spacing: 14) {
             Image(systemName: icon).font(LTFont.fixed(17, weight: .medium)).foregroundStyle(LTColor.ink2).frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
-                Text(text).font(LTFont.ui(16, weight: .regular)).foregroundStyle(LTColor.ink).lineLimit(2)
-                if let sub { Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(2) }
+                Text(text).ltText(.body).foregroundStyle(LTColor.ink).lineLimit(2)
+                if let sub { Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }
