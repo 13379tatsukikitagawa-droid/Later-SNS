@@ -489,7 +489,7 @@ final class LayoutFitUITests: XCTestCase {
         var tops: [CGFloat] = []
         for route in ["unlockdev", "unlockpost"] {
             let app = launch(["-debugRoute", route])
-            let header = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'きのう・1/3'")).firstMatch
+            let header = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '昨日・1/3'")).firstMatch
             XCTAssertTrue(header.waitForExistence(timeout: 25), "\(route):上の 見出しが ない")
             sleep(1)
             if let bottom = statusBarBottom(app) {

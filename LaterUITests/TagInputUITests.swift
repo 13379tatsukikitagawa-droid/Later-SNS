@@ -152,7 +152,7 @@ final class TagInputUITests: XCTestCase {
         }
         keep(app.screenshot(), "s64_place_sheet")
         // S116E:シートの × は 共通の 部品(LTCloseButton ・ 名前は「とじる」)。タグの 画面の × と 同じ 名前 なので、上に ある シートの 方(あと の 方)を 押す
-        let closes = app.buttons.matching(NSPredicate(format: "label == 'とじる'")).allElementsBoundByIndex
+        let closes = app.buttons.matching(NSPredicate(format: "label == '閉じる'")).allElementsBoundByIndex
         XCTAssertGreaterThanOrEqual(closes.count, 2, "場所の シートの × が ない")
         closes.last?.tap()
     }
