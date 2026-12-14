@@ -219,7 +219,7 @@ struct ZeroFriendsHomeS116: View {
                     placeholderRow
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "読みこみ中"))
+                .accessibilityLabel(String(localized: "読み込み中"))
             case .failed:
                 VStack(spacing: 12) {
                     Text(LTCopy.s50BlockedLoadFailed).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)

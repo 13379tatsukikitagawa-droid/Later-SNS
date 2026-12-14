@@ -59,7 +59,7 @@ struct Stage73SuggestTests {
         let s = FriendSuggestionS73(uid: "a", handle: "riko_1", name: "りこ", mutualCount: 7)
         #expect(FriendSuggestRulesS73.sub(s) == "@riko_1")
         #expect(FriendSuggestRulesS73.sub(FriendSuggestionS73(uid: "b", handle: "", name: "b")) == "")
-        #expect(LTCopy.s73SuggestHeader == "知り合いかも・共通の友だちがいる人")
+        #expect(LTCopy.s73SuggestHeader == "知り合いかも・共通の友達がいる人")
         for k in LTCopy.table.keys where k.hasPrefix("s73_suggest.") {
             let v = LTCopy.table[k] ?? ""
             #expect(!CopyScan.has(#"\{[a-zA-Z]+\}人"#, v) && !CopyScan.has(#"[0-9]"#, v) && !CopyScan.has(CopyScan.wakachi, v), "\(k): \(v)")

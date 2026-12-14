@@ -29,10 +29,10 @@ struct Stage43CaptureModeTests {
     }
 
     @Test func ヒントの_文() {
-        #expect(ShutterRules.hint(mode: .photo, left: 2, recording: false, elapsed: 0, holdingPhoto: false) == "長押しで撮る・撮りなおしなし")
+        #expect(ShutterRules.hint(mode: .photo, left: 2, recording: false, elapsed: 0, holdingPhoto: false) == "長押しで撮る・撮り直しなし")
         #expect(ShutterRules.hint(mode: .photo, left: 2, recording: false, elapsed: 0, holdingPhoto: true) == "")
-        #expect(ShutterRules.hint(mode: .video, left: 2, recording: false, elapsed: 0, holdingPhoto: false) == "押しているあいだ録画・10秒まで")
-        #expect(ShutterRules.hint(mode: .video, left: 2, recording: true, elapsed: 3, holdingPhoto: false) == "はなすと止まる")
+        #expect(ShutterRules.hint(mode: .video, left: 2, recording: false, elapsed: 0, holdingPhoto: false) == "押している間、録画・10秒まで")
+        #expect(ShutterRules.hint(mode: .video, left: 2, recording: true, elapsed: 3, holdingPhoto: false) == "離すと止まる")
         #expect(ShutterRules.hint(mode: .video, left: 2, recording: true, elapsed: 7.5, holdingPhoto: false) == "もうすぐ10秒")
         #expect(ShutterRules.hint(mode: .video, left: 0, recording: false, elapsed: 0, holdingPhoto: false) == "今日は、ここまで")
         // わかち書き(日本語の 間の 空白)を 入れない

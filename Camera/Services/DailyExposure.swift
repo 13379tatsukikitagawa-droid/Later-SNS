@@ -23,7 +23,7 @@ enum PhotoDevelop {
     }
 
     /// まだ開けないものを押したときの、短い一言
-    static let lockedNote = String(localized: "あしたの朝、見られます")
+    static let lockedNote = String(localized: "明日の朝、見られます")
 }
 
 /// 【B】前日の 自分の写真が ひらいているか(ただ1つの 判定)。
@@ -44,7 +44,7 @@ enum OwnReveal {
         var lockedText: String? {
             switch self {
             case .open: return nil
-            case .developing: return String(localized: "9:00にひらく")
+            case .developing: return String(localized: "9:00に開く")
             case .waiting(let n): return String(localized: "あと\(n)枚")
             }
         }
@@ -544,7 +544,7 @@ enum YesterdayPostStore {
         guard !mine.isEmpty else { return 0 }
         // ひらかないまま(または 決めないまま)9:00 を すぎた 写真を 消す。枚数を のこす
         let count = OwnReveal.distinct(mine.map(\.captureDate)).count
-        CloudDiagnostics.record("決めないまま9:00をすぎた写真を消した", "\(count)枚(グループごとの写しをふくめて\(mine.count)件)")
+        CloudDiagnostics.record("決めないまま9:00を過ぎた写真を消した", "\(count)枚(グループごとの写しを含めて\(mine.count)件)")
         delete(mine, context: context, cloudKitManager: cloudKitManager)
         return mine.count
     }

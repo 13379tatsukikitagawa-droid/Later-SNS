@@ -13,9 +13,9 @@ enum HelpRulesV143 {
     static let faq: [Item] = [
         .init(id: 4, q: LTCopy.s117FaqQ, a: LTCopy.s117FaqA),                                         // S117F:Lattag の 合言葉(1回きり ・ 撮りなおしなし)を 先に
         .init(id: 0, q: String(localized: "どうして、すぐに見られないの?"), a: LTCopy.faqWaitA),     // 段階7(F-Z-06):撮るとひらく ・ 24:00の 決まり
-        .init(id: 1, q: String(localized: "投稿した写真を消したい"), a: String(localized: "プロフィールのカレンダーで日をひらいて消せます。友だちがいる時は、Homeの「あなたのきのう」からも消せます。")),
-        .init(id: 2, q: String(localized: "Tripに、あとから人を追加したい"), a: String(localized: "Tripの右上のQRを見せるか、「追加」からリンクを送ります。QRは、Tripごとにちがいます。")),
-        .init(id: 3, q: String(localized: "いやな写真やメッセージがある"), a: String(localized: "投稿の「…」から報告できます。Lattagのチームが確認します。ブロックすると、おたがいの写真が見えなくなります。")),
+        .init(id: 1, q: String(localized: "投稿した写真を消したい"), a: String(localized: "プロフィールのカレンダーで日を開いて消せます。友達がいる時は、Homeの「あなたの昨日」からも消せます。")),
+        .init(id: 2, q: String(localized: "Tripに、あとから人を追加したい"), a: String(localized: "Tripの右上のQRを見せるか、「追加」からリンクを送ります。QRは、Tripごとに違います。")),
+        .init(id: 3, q: String(localized: "嫌な写真やメッセージがある"), a: String(localized: "投稿の「…」から報告できます。Lattagのチームが確認します。ブロックすると、お互いの写真が見えなくなります。")),
     ]
 }
 
@@ -101,7 +101,7 @@ struct SettingsV143Sheet: View {
                     row(LTCopy.s59SettingsWidget, nil, systemImage: "square.grid.2x2.fill", hint: LTCopy.s59SettingsWidgetSub) { LTHaptics.play(.sheet); showsWidgets = true }
                         .accessibilityIdentifier("settings.widgets")
                     divider
-                    row(String(localized: "場所"), nil, systemImage: "location.fill", hint: String(localized: "写真につける場所の、いつもの設定")) { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
+                    row(String(localized: "場所"), nil, systemImage: "location.fill", hint: String(localized: "写真に付ける場所の、いつもの設定")) { LTHaptics.play(.sheet); placeProvider.request(); showsPlace = true }
                 }.padding(.top, SettingsLookS116.groupGap)
                 if SocialBackend.isAPI {
                     group {

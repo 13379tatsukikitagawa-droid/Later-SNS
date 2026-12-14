@@ -24,7 +24,7 @@ struct Stage63TripCameraTests {
         #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: y, end: t, created: y, now: now, cal: cal) == .camera)
         #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: now, end: now, created: y, now: now, cal: cal) == .camera, "1日だけの Trip の その日")
         #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: t, end: at(0, dayOffset: 3), created: y, now: now, cal: cal) == .room, "これから")
-        #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: at(0, dayOffset: -5), end: y, created: at(0, dayOffset: -6), now: now, cal: cal) == .room, "おわった")
+        #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: at(0, dayOffset: -5), end: y, created: at(0, dayOffset: -6), now: now, cal: cal) == .room, "終わった")
         #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: nil, end: nil, created: at(9, dayOffset: -2), now: now, cal: cal) == .camera, "日にちの ない Trip は 作って 7日")
         #expect(TripCameraRulesS63.openTarget(isPersonal: false, start: nil, end: nil, created: at(9, dayOffset: -10), now: now, cal: cal) == .room)
         #expect(TripCameraRulesS63.openTarget(isPersonal: true, start: y, end: t, created: y, now: now, cal: cal) == nil)

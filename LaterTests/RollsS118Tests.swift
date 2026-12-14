@@ -126,7 +126,7 @@ struct RollsS118Tests {
         let mem = try String(contentsOf: root.appendingPathComponent("Today/V64/MemoriesS87View.swift"), encoding: .utf8)
         #expect(mem.contains("RollShelfViewS118(") && mem.contains("FlashbackCardS118(") && mem.contains("RollRevealS118("))
         let catalog = try String(contentsOf: root.appendingPathComponent("Localizable.xcstrings"), encoding: .utf8)
-        for k in ["フィルム", "フィルムを1本撮りきりました", "%@・%lld枚", "%lldコマ目", "24コマ中%lldコマ", "1年前のきょう", "1か月前のきょう", "1週間前のきょう"] {
+        for k in ["フィルム", "フィルムを1本撮りきりました", "%@・%lld枚", "%lldコマ目", "24コマ中%lldコマ", "1年前の今日", "1か月前の今日", "1週間前の今日"] {
             #expect(catalog.contains("\"\(k)\" : {"), "\(k)")
         }
     }

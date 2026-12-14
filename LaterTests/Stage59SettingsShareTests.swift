@@ -194,7 +194,7 @@ struct Stage59NotifSettingsTests {
     @Test("通知の カード:題は「通知」・ オフは「通知がオフです」+ 9:00 と 申請")
     func card() {
         let unset = NotifSettingsRulesS59.card(.unset)
-        #expect(unset.title == "通知がオフです" && unset.body == "9:00と、友だちリクエストを知らせます" && unset.primary)
+        #expect(unset.title == "通知がオフです" && unset.body == "9:00と、友達リクエストを知らせます" && unset.primary)
         #expect(NotifSettingsRulesS59.card(.off).primary)
         #expect(!NotifSettingsRulesS59.card(.on).primary)            // テスト通知は 灰
         #expect(LTCopy.s59NotifTitle == "通知")
@@ -226,7 +226,7 @@ struct Stage59SettingsTests {
     @Test("振動の 説明は 1行に 入る 短い 文")
     func hapticsLine() {
         #expect(LTCopy.s59SettingsHapticsSub.count <= 10)
-        #expect(LTCopy.s59SettingsLogoutBody == "またサインインすれば、同じアカウントにもどれます")
+        #expect(LTCopy.s59SettingsLogoutBody == "またサインインすれば、同じアカウントに戻れます")
     }
 }
 
@@ -290,7 +290,7 @@ struct Stage59IconPickerTests {
     @Test("最近の 写真は 絵が ある 物と 鍵 だけ(空の 四角を 並べない)")
     func shownTiles() {
         let items: [(id: String, image: Int?, label: String?, locked: Bool)] = [
-            (id: "a", image: 1, label: nil, locked: false), (id: "b", image: nil, label: nil, locked: false), (id: "c", image: nil, label: "9:00にひらく", locked: true),
+            (id: "a", image: 1, label: nil, locked: false), (id: "b", image: nil, label: nil, locked: false), (id: "c", image: nil, label: "9:00に開く", locked: true),
         ]
         #expect(IconPickerRulesS59.shown(items).map(\.id) == ["a", "c"])
     }

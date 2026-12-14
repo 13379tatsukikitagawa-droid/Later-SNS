@@ -20,7 +20,7 @@ struct S117FirstTakeTests {
 
     @Test("撮影:シャッターの 下の 1行は「撮りなおしなし」(英語 No retakes ・ わかち書き なし)")
     func shutterHint() {
-        #expect(LTCopy.raw("capture.hint.photo", english: false) == "長押しで撮る・撮りなおしなし")
+        #expect(LTCopy.raw("capture.hint.photo", english: false) == "長押しで撮る・撮り直しなし")
         #expect(LTCopy.raw("capture.hint.photo", english: true) == "Hold to shoot · No retakes")
         #expect(ShutterRules.idleHint(mode: .photo, left: 1) == LTCopy.captureHintPhoto)
         #expect(ShutterRules.idleHint(mode: .photo, left: 0) == LTCopy.captureHintDone)          // 撮りきった 日は「今日は、ここまで」の まま
@@ -100,7 +100,7 @@ struct S117FirstTakeTests {
     func copy() {
         #expect(LTCopy.raw("push.f.post", english: false) == "First Takeを投稿しました")
         #expect(LTCopy.raw("s116_zero.sub", english: false).contains("First Take") && LTCopy.raw("s116_zero.sub", english: false).contains("9:00"))
-        #expect(LTCopy.raw("invite.page.about", english: false).contains("撮りなおしなし"))
+        #expect(LTCopy.raw("invite.page.about", english: false).contains("撮り直しなし"))
         #expect(LTCopy.raw("s117_invite.ogDesc", english: false).hasPrefix("First Take."))
         for k in ["s117_take.introLine", "s117_faq.q", "s117_faq.a", "s117_invite.ogDesc", "capture.hint.photo", "s116_zero.sub", "push.f.post", "push.f.postVideo", "invite.page.about"] {
             let en = LTCopy.raw(k, english: true)
@@ -110,6 +110,6 @@ struct S117FirstTakeTests {
         #expect(LTCopy.raw("s117_take.introLine", english: false).count <= 18)
         // 使いかたの いちばん 上は First Take
         #expect(HelpRulesV143.faq.first?.q == LTCopy.s117FaqQ)
-        #expect(LTCopy.s117FaqA.contains("撮りなおし") || LTCopy.s117FaqA.contains("retakes"))
+        #expect(LTCopy.s117FaqA.contains("撮り直し") || LTCopy.s117FaqA.contains("retakes"))
     }
 }

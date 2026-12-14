@@ -128,8 +128,8 @@ struct Stage28ReviewFixesTests {
 
     @Test("夜で 0枚の バーの ヒントは「残り時間をひらく」(夜の シートに 撮るボタンは ない)")
     func nightHint() {
-        #expect(HomeV134Rules.filmBarHint(.sheet, night: true) == "残り時間をひらく")
-        #expect(HomeV134Rules.filmBarHint(.sheet, night: false) == "残り時間と、撮るボタンをひらく")
+        #expect(HomeV134Rules.filmBarHint(.sheet, night: true) == "残り時間を開く")
+        #expect(HomeV134Rules.filmBarHint(.sheet, night: false) == "残り時間と、撮るボタンを開く")
         #expect(HomeV134Rules.filmBarHint(.develop, night: true) == "今日撮った写真を見る")
     }
 }

@@ -69,7 +69,7 @@ struct ReleaseRevealV89View: View {
                         progressBar
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("きのう・\(Self.dateLabel)・\(time)").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                                Text("昨日・\(Self.dateLabel)・\(time)").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                                 if let captured { WaitedBadgeV171(captured: captured) }
                             }
                             Spacer(minLength: 0)
@@ -159,7 +159,7 @@ struct ReleaseRevealV89View: View {
         HStack(spacing: 10) {
             Image(systemName: warming ? "flame.fill" : "hand.tap.fill").font(LTFont.fixed(17, weight: .bold))
                 .contentTransition(.symbolEffect(.replace)).accessibilityHidden(true)
-            Text("長押しで、あたためる").font(LTFont.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+            Text("長押しで、温める").font(LTFont.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
         }
         .foregroundStyle(warming ? LTColor.paperInk : .white)
         .frame(maxWidth: .infinity).frame(height: PostChoiceRulesS96.height)
@@ -179,7 +179,7 @@ struct ReleaseRevealV89View: View {
         .contentShape(Capsule())
         .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "長押しで、あたためる"))
+        .accessibilityLabel(String(localized: "長押しで、温める"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { setWarming(true) }
         .accessibilityIdentifier("reveal.warm")
@@ -230,8 +230,8 @@ struct ReleaseRevealV89View: View {
             .contentShape(Rectangle())
             // S118J:おさえる(= あたためる 8倍)+ こする(指の 速さで 8〜16倍)。ひらいた あとは 外して 下へ 払う を 通す
             .gesture(rubGesture, including: canRub ? .all : .subviews)
-            .accessibilityLabel(opened ? String(localized: "きのうの写真") : String(localized: "きのうの写真。") + LTCopy.a11yPhotoLocked)
-            .accessibilityAction(named: "あたためる") { setWarming(true) }
+            .accessibilityLabel(opened ? String(localized: "昨日の写真") : String(localized: "昨日の写真。") + LTCopy.a11yPhotoLocked)
+            .accessibilityAction(named: "温める") { setWarming(true) }
             HStack {
                 if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.paperInk).lineLimit(1) }
                 Spacer(minLength: 8)
@@ -290,7 +290,7 @@ struct ReleaseRevealV89View: View {
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDeleteFinal, titleVisibility: .visible) {
             Button("消す", role: .destructive) { LTHaptics.play(.warning); finish(.deleted) }     // 段階20(F-B-18):警告は「消す」を えらんだ 時
             Button("やめる", role: .cancel) {}
-        } message: { Text("\(LTCopy.wordFriend)のHomeからも消えます。もとにもどせません。") }
+        } message: { Text("\(LTCopy.wordFriend)のHomeからも消えます。元に戻せません。") }
     }
 
     // MARK: 動き

@@ -83,7 +83,7 @@ struct PromiseRulesV170Tests {
         #expect(!ProfileRevealRulesV170.isLockedDay(y, now: now, ownCaptureDates: shot, calendar: tokyo))
         #expect(ProfileRevealRulesV170.openDates(y, now: now, ownCaptureDates: shot, calendar: tokyo) == [y[0]])
         #expect(!ProfileRevealRulesV170.isLockedDay([], now: now, calendar: tokyo))
-        #expect(ProfileRevealRulesV170.lockedNote == "1枚撮るとひらく")
+        #expect(ProfileRevealRulesV170.lockedNote == "1枚撮ると開く")
     }
 
     // MARK: F-E-01 カバー
@@ -134,18 +134,18 @@ struct PromiseRulesV170Tests {
     func lockedLineFollowsStatusAndClock() {
         let day = date(21, 12), night = date(22, 3)
         #expect(ProfileRevealRulesV170.note(for: .open, now: day, calendar: tokyo) == nil)
-        #expect(ProfileRevealRulesV170.note(for: .developing, now: day, calendar: tokyo) == "9:00にひらく")
-        #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: day, calendar: tokyo) == "1枚撮るとひらく")
-        #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: night, calendar: tokyo) == "9:00のあと、1枚撮るとひらく")
+        #expect(ProfileRevealRulesV170.note(for: .developing, now: day, calendar: tokyo) == "9:00に開く")
+        #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: day, calendar: tokyo) == "1枚撮ると開く")
+        #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: night, calendar: tokyo) == "9:00の後、1枚撮ると開く")
         // 昼:きのうの 写真(今日 0枚)は「1枚撮るとひらく」
         let y = [date(20, 10)]
-        #expect(ProfileRevealRulesV170.dayNote(y, now: day, ownCaptureDates: y, calendar: tokyo) == "1枚撮るとひらく")
+        #expect(ProfileRevealRulesV170.dayNote(y, now: day, ownCaptureDates: y, calendar: tokyo) == "1枚撮ると開く")
         // 夜 3:00:前の 日の 昼の 写真は 現像中(撮っても ひらかない)
         let lastDay = [date(21, 15)]
-        #expect(ProfileRevealRulesV170.dayNote(lastDay, now: night, ownCaptureDates: lastDay, calendar: tokyo) == "9:00にひらく")
+        #expect(ProfileRevealRulesV170.dayNote(lastDay, now: night, ownCaptureDates: lastDay, calendar: tokyo) == "9:00に開く")
         // 鍵の 四角も 同じ 1行
         let picks = ProfileRevealRulesV170.iconPicks([(id: "t", takenAt: date(21, 11))], now: day, ownCaptureDates: [date(21, 11)], calendar: tokyo)
-        #expect(picks.first?.note == "9:00にひらく")
+        #expect(picks.first?.note == "9:00に開く")
     }
 
     @Test("届いて いない 通知の 変更は サーバーの 値で 上書きしない")
@@ -169,8 +169,8 @@ struct PromiseRulesV170Tests {
     // MARK: F-G-03
 
     @Test func regenerateCopy() {
-        #expect(InviteRegenRulesV170.rowTitle == "招待リンクを作りなおす")
+        #expect(InviteRegenRulesV170.rowTitle == "招待リンクを作り直す")
         for t in [InviteRegenRulesV170.confirmTitle, InviteRegenRulesV170.confirmMessage, InviteRegenRulesV170.doneNote, InviteRegenRulesV170.failedNote, InviteRegenRulesV170.busyNote, ProfileRevealRulesV170.nightNote, CoverVisibilityRulesV170.rejectedNote] { #expect(!t.contains(" ")) }   // 新しい 字に 空白を 入れない
-        #expect(InviteRegenRulesV170.confirmMessage == "前のリンクは使えなくなります。いまの友だちはそのまま")
+        #expect(InviteRegenRulesV170.confirmMessage == "前のリンクは使えなくなります。今の友達はそのまま")
     }
 }

@@ -103,7 +103,7 @@ struct Stage16KeepTests {
     func parsesServerDates() {
         #expect(LegacyKeptImport.date("2026-12-01T03:00:00.000Z") != nil)
         #expect(LegacyKeptImport.date("2026-12-01T03:00:00Z") != nil)
-        #expect(LegacyKeptImport.date("きのう") == nil)
+        #expect(LegacyKeptImport.date("昨日") == nil)
     }
 
     @Test("新しく のこす(POST …/keep)は 送らない ・ 端末の 写しを 消す 道は 本人の「消す」だけ ・ 1年の 文言は 出さない")
@@ -132,7 +132,7 @@ struct Stage16LoadStateTests {
         #expect(b.value == [] && !b.failed)                      // 本当に 空
         #expect(!LoadStateRulesV170.showsEmpty(isEmpty: true, failed: true))
         #expect(LoadStateRulesV170.showsEmpty(isEmpty: true, failed: false))
-        #expect(LoadStateRulesV170.failedTitle == "読みこめませんでした" && LoadStateRulesV170.retry == "もう一度")
+        #expect(LoadStateRulesV170.failedTitle == "読み込めませんでした" && LoadStateRulesV170.retry == "もう一度")
     }
 
     @Test("Home の「読みこめませんでした」は 電波が ある のに 読めなかった 時だけ")

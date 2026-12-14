@@ -71,7 +71,7 @@ struct Stage09CopyTests {
     func requestRowCopy() {
         #expect(LTCopy.actionApprove == "追加")          // 2026-12-12:来た リクエストへの 返事も「追加」(BeReal 型)
         #expect(LTCopy.actionDecline == "断る")
-        #expect(LTCopy.actionUndo == "元にもどす")
+        #expect(LTCopy.actionUndo == "元に戻す")
         #expect(LTCopy.friendRequestDeclineNote == "相手には知らされません")
     }
 
@@ -86,8 +86,8 @@ struct Stage09CopyTests {
         #expect(LTCopy.friendBecame(name: "たつき") == "たつきと友だちになりました")
         #expect(LTCopy.inviteLinkUnusable == "このリンクは使えません")
         #expect(LTCopy.inviteLinkOwn == "これはあなたのリンクです")
-        #expect(LTCopy.actionSearchByID == "@IDでさがす")
-        #expect(LTCopy.actionStart == "はじめる")
+        #expect(LTCopy.actionSearchByID == "@IDで探す")
+        #expect(LTCopy.actionStart == "始める")
     }
 
     @Test("段階9の 文に 使わない 言葉 ・ 空白が ない")

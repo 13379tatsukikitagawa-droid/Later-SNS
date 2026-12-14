@@ -89,7 +89,7 @@ final class LayoutFitUITests: XCTestCase {
     /// F-A-01:サインイン。見出しと Apple の 丸、規約の 行は 重ならず、画面の 中
     func testOnboardingSignInFits() throws {
         let app = launch(["-debugOnbStep", "in"] + Self.onboarding)
-        let apple = app.buttons["Appleでつづける"].firstMatch
+        let apple = app.buttons["Appleで続ける"].firstMatch
         XCTAssertTrue(apple.waitForExistence(timeout: 20))
         sleep(1)
         let heading = app.descendants(matching: .any)["昨日を共有するSNS"].firstMatch
@@ -104,11 +104,11 @@ final class LayoutFitUITests: XCTestCase {
     /// F-A-01:名前。「つぎへ」は 入力欄 ・ チェキ(アイコンの 写真を えらぶ)に 重ならない(キーボードが 出て いても)
     func testOnboardingNameFits() throws {
         let app = launch(["-debugOnbStep", "name"] + Self.onboarding)
-        let next = app.buttons["つぎへ"].firstMatch
+        let next = app.buttons["次へ"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
         sleep(2)
         let icon = app.buttons["ob.cheki"].firstMatch                       // 2026-12-08:アイコンの 行は 消した。チェキ = アイコンの 写真を えらぶ ボタン
-        XCTAssertEqual(icon.label, "アイコンの写真をえらぶ")
+        XCTAssertEqual(icon.label, "アイコンの写真を選ぶ")
         let field = app.textFields.firstMatch
         XCTAssertTrue(icon.exists && field.exists)
         assertApart(next, icon, "「つぎへ」と チェキ")
@@ -119,10 +119,10 @@ final class LayoutFitUITests: XCTestCase {
     /// F-A-01:タグ。「つぎへ」は「+ じぶんで」に 重ならない
     func testOnboardingTagFits() throws {
         let app = launch(["-debugOnbStep", "tag"] + Self.onboarding)
-        let next = app.buttons["つぎへ"].firstMatch
+        let next = app.buttons["次へ"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
         sleep(1)
-        let own = app.buttons["+ じぶんで"].firstMatch
+        let own = app.buttons["+ 自分で"].firstMatch
         XCTAssertTrue(own.exists)
         assertApart(next, own, "「つぎへ」と「+ じぶんで」")
         XCTAssertLessThan(own.frame.maxY, next.frame.minY)
@@ -134,7 +134,7 @@ final class LayoutFitUITests: XCTestCase {
         let shutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '長押しで撮る。'")).firstMatch
         XCTAssertTrue(shutter.waitForExistence(timeout: 20))
         sleep(3)                                                   // 案内が 出る なら 1.3秒で 出る
-        XCTAssertFalse(app.staticTexts["長押しで 撮る"].exists, "シャッターの 上の 吹き出しが 出て いる")
+        XCTAssertFalse(app.staticTexts["長押しで撮る"].exists, "シャッターの 上の 吹き出しが 出て いる")
         let chip = app.buttons["#エモい"].firstMatch
         XCTAssertTrue(chip.exists)
         assertApart(chip, shutter, "タグと シャッター")
@@ -144,7 +144,7 @@ final class LayoutFitUITests: XCTestCase {
     /// 段階77:撮影画面の タグの 数は # ボタンの 札(値で 読む)。2つ目の タグも ファインダーの 中に 切れずに 入る
     func testCaptureTagCountOnHashAndChipsInsideFinder() throws {
         let app = launch(["-debugRoute", "capture"])
-        let hash = app.buttons["タグをなおす"].firstMatch
+        let hash = app.buttons["タグを直す"].firstMatch
         XCTAssertTrue(hash.waitForExistence(timeout: 20))
         sleep(2)
         XCTAssertEqual(hash.value as? String, "タグ2個。3個まで")
@@ -174,7 +174,7 @@ final class LayoutFitUITests: XCTestCase {
     /// DEBUG の 撮影画面も CaptureFlow と 同じ 測りかた(CaptureLayout.fullScreen)。ホームバーの ある 端末(高さ 812 以上)は 上が 44 以上 あく
     func testCaptureTopRowBelowSensorHousing() throws {
         let app = launch(["-debugRoute", "capture"])
-        let back = app.buttons["もどる"].firstMatch
+        let back = app.buttons["戻る"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 20))
         sleep(1)
         let screen = app.windows.firstMatch.frame
@@ -204,7 +204,7 @@ final class LayoutFitUITests: XCTestCase {
         }
         try XCTSkipUnless(shutter.exists, "撮影の 画面まで 行けない(今日は もう 撮れない など)")
         sleep(1)
-        let back = app.buttons["もどる"].firstMatch
+        let back = app.buttons["戻る"].firstMatch
         XCTAssertTrue(back.exists)
         let screen = app.windows.firstMatch.frame
         let minTop: CGFloat = screen.height >= 812 ? 56 : 30
@@ -259,11 +259,11 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["capture.videoTimer"].exists, "写真の 時に 秒数の 札が 出て いる")
 
         video.tap()
-        let videoShutter = app.buttons["押しているあいだ録画。10秒まで"].firstMatch
+        let videoShutter = app.buttons["押している間、録画。10秒まで"].firstMatch
         XCTAssertTrue(videoShutter.waitForExistence(timeout: 3), "動画の シャッターに ならない")
         XCTAssertTrue(app.buttons["capture.mode.video"].firstMatch.isSelected)
         XCTAssertTrue(app.descendants(matching: .any)["capture.videoTimer"].exists, "動画の 秒数の 札が ない")
-        XCTAssertTrue(app.staticTexts["押しているあいだ録画・10秒まで"].exists)
+        XCTAssertTrue(app.staticTexts["押している間、録画・10秒まで"].exists)
 
         // 左右スワイプ(右へ = 写真)
         let row = app.buttons["capture.mode.video"].firstMatch
@@ -278,7 +278,7 @@ final class LayoutFitUITests: XCTestCase {
         let app = launch(["-debugRoute", "capture", "-debugCaptureMode", "recording"])
         let stop = app.buttons["録画を止める"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["はなすと止まる"].exists)
+        XCTAssertTrue(app.staticTexts["離すと止まる"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["capture.videoTimer"].exists)
     }
 
@@ -314,7 +314,7 @@ final class LayoutFitUITests: XCTestCase {
         let join = app.buttons["trip.empty.join.qr"].firstMatch, link = app.buttons["trip.empty.join.link"].firstMatch
         XCTAssertTrue(join.exists && link.exists, "参加の 2枚の タイルが ない")
         assertApart(join, link, "［QRを読む］と［リンク・KEY］")
-        XCTAssertEqual(card.label, "Tripをつくる", "ライムの ボタン = Trip を つくる")
+        XCTAssertEqual(card.label, "Tripを作る", "ライムの ボタン = Trip を つくる")
         assertApart(card, join, "券と［QRを読む］")
         XCTAssertGreaterThanOrEqual(card.frame.height, 44); XCTAssertGreaterThanOrEqual(join.frame.height, 44)
         let bar = app.buttons["home.filmBar"].firstMatch
@@ -328,7 +328,7 @@ final class LayoutFitUITests: XCTestCase {
         let ring = app.descendants(matching: .any)["profileRing"].firstMatch
         XCTAssertTrue(ring.waitForExistence(timeout: 20), "輪が ない")
         sleep(1)
-        let line = app.staticTexts["友だちだけに写真を見せています"].firstMatch
+        let line = app.staticTexts["友達だけに写真を見せています"].firstMatch
         XCTAssertTrue(line.exists, "鍵の 説明の 行が ない")
         let gap = line.frame.minY - ring.frame.maxY
         XCTAssertGreaterThanOrEqual(gap, 8, "鍵の 説明が 輪に 近すぎる(\(ring.frame) / \(line.frame))")
@@ -357,7 +357,7 @@ final class LayoutFitUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["profileRing"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)
         XCTAssertFalse(app.descendants(matching: .any)["profile.sealed"].firstMatch.exists, "公開垢に 封を した チェキが 出て いる")
-        XCTAssertFalse(app.staticTexts["友だちになると見られる"].exists)
+        XCTAssertFalse(app.staticTexts["友達になると見られる"].exists)
     }
 
     /// 段階57 の レビュー:Friends の 自分の ID カード。@ID / ［IDを決める］の 押せる 所は 44pt 以上
@@ -376,12 +376,12 @@ final class LayoutFitUITests: XCTestCase {
         let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
         let follow = app.buttons["profile.follow"].firstMatch
         XCTAssertTrue(follow.waitForExistence(timeout: 20), "フォローの ボタンが ない")
-        let request = app.buttons["友だちに追加"].firstMatch
+        let request = app.buttons["友達に追加"].firstMatch
         XCTAssertTrue(request.exists, "友だちに追加の ボタンが ない")
         assertApart(follow, request, "フォローと 友だちに追加")
         XCTAssertGreaterThanOrEqual(follow.frame.height, 44)
         assertInsideWidth(follow, app, "フォロー")
-        assertInsideWidth(request, app, "友だちに追加")
+        assertInsideWidth(request, app, "友達に追加")
     }
 
     /// 段階47:鍵 → 公開 の 確認(4行 + ボタン)が 画面の 中に 入り、ボタンが 押せる 大きさ
@@ -536,7 +536,7 @@ final class LayoutFitUITests: XCTestCase {
 
     /// S118I:/u/<ID> の 人の ページ。相手から 申請が 来て いれば「追加」(承認)・ 友だち / 申請中 は 灰で 押せない
     func testFriendLinkPersonPageStates() throws {
-        for (rel, label, enabled) in [("incoming", "追加", true), ("requested", "リクエスト済み", false), ("friend", "友だち", false)] {
+        for (rel, label, enabled) in [("incoming", "追加", true), ("requested", "リクエスト済み", false), ("friend", "友達", false)] {
             let app = launch(["-debugRoute", "friendlink", "-debugLinkRelation", rel])
             let primary = app.buttons["personPage.primary"].firstMatch
             XCTAssertTrue(primary.waitForExistence(timeout: 25), "\(rel):主ボタンが ない")

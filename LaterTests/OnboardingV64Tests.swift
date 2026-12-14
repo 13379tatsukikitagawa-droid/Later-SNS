@@ -44,7 +44,7 @@ struct OnboardingV64Tests {
     /// 2026-12-08:名前の 段は 上の 物 = アイコンの 写真を えらぶ ボタン(下の アイコンの 行は 消した)。S114:物は レンズの 丸(OBLensAvatarS114)
     @Test("名前の 段:レンズの 丸を 押すと アイコンの 写真 ・ 写すと 白い 膜が 消える")
     func lensPicksIcon() throws {
-        #expect(LTCopy.onboardingNameIconPick == "アイコンの写真をえらぶ")
+        #expect(LTCopy.onboardingNameIconPick == "アイコンの写真を選ぶ")
         guard Stage03aSource.available else { return }
         let view = try String(contentsOf: Stage03aSource.root.appendingPathComponent("Onboarding/V64/OnboardingV64View.swift"), encoding: .utf8)
         #expect(!view.contains("iconRow") && !view.contains("タップしてえらぶ"))     // 古い 行は のこさない

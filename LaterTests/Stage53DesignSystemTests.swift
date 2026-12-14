@@ -160,7 +160,7 @@ struct Stage53DesignSystemTests {
 
     @Test("主ボタン(スナップショット):幅 いっぱい ・ 高さ 56 ・ 面は ライム")
     func primarySnapshot() throws {
-        let view = PrimaryButton(title: "のせる") {}.frame(width: 300).padding(20).background(LTColor.bg).environment(\.colorScheme, .dark)
+        let view = PrimaryButton(title: "載せる") {}.frame(width: 300).padding(20).background(LTColor.bg).environment(\.colorScheme, .dark)
         let r = ImageRenderer(content: view)
         r.scale = 1
         let img = try #require(r.uiImage)
@@ -182,7 +182,7 @@ struct Stage53DesignSystemTests {
         #expect(LTCircleButton.hitSize == 48)
         #expect(LTCircleButton.iconSize(40) == 16)
         #expect(LTCircleButton.iconSize(44) == 17)
-        #expect(LTCopy.actionClose == "とじる")
+        #expect(LTCopy.actionClose == "閉じる")
         let r = ImageRenderer(content: LTCloseButton {}.background(LTColor.bg))
         r.scale = 1
         let img = try #require(r.uiImage)
@@ -204,7 +204,7 @@ struct Stage53DesignSystemTests {
 
     @Test("シートの 頭(スナップショット):とじる が あっても 題が 重ならない")
     func sheetHeaderSnapshot() throws {
-        let header = LTSheetHeader(title: "友だちをよぶ", subtitle: "リンクを送ると、すぐ友だちになれます") {}.frame(width: 390).background(LTColor.sheet)
+        let header = LTSheetHeader(title: "友達を招待", subtitle: "リンクを送ると、すぐ友だちになれます") {}.frame(width: 390).background(LTColor.sheet)
         let r = ImageRenderer(content: header)
         r.scale = 1
         let img = try #require(r.uiImage)
@@ -288,7 +288,7 @@ struct Stage53DesignSystemTests {
         #expect(ObjectIdentifier(LoadingSkeletonV171.self) == ObjectIdentifier(LTLoading.self))
         #expect(ObjectIdentifier(EmptyStateLineV171.self) == ObjectIdentifier(LTEmptyLine.self))
         #expect(ObjectIdentifier(EmptySlotFrameV171<EmptyView>.self) == ObjectIdentifier(LTEmptySlot<EmptyView>.self))
-        #expect(LTErrorRow(onRetry: {}).title == "読みこめませんでした")
+        #expect(LTErrorRow(onRetry: {}).title == "読み込めませんでした")
         #expect(LoadStateRulesV170.retry == LTCopy.actionRetry)
     }
 

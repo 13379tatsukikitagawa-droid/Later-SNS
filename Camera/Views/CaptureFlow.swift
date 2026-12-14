@@ -192,7 +192,7 @@ struct CaptureFlow: View {
                     .overlay(Circle().strokeBorder(.white.opacity(0.14), lineWidth: 1))
             }
             .buttonStyle(.ltPlain)
-            .accessibilityLabel("とじる")
+            .accessibilityLabel("閉じる")
             .padding(.leading, 18)
             .padding(.top, 7)
         }
@@ -349,8 +349,8 @@ struct CaptureFlow: View {
         BackTiming.begin(.chipToTags)
         resetTransition()
         withAnimation(.easeOut(duration: Self.backFade)) { step = .tags }
-        BackTiming.mark("③切りかえの開始", on: .chipToTags)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.backFade) { BackTiming.mark("⑦動きがおわる(全部見える)", on: .chipToTags) }
+        BackTiming.mark("③切り替えの開始", on: .chipToTags)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.backFade) { BackTiming.mark("⑦動きが終わる(全部見える)", on: .chipToTags) }
     }
 
     /// 撮影画面 → タグ画面の クロスフェード
@@ -386,7 +386,7 @@ struct CaptureFlow: View {
         cancelled = true
         BackTiming.begin(.backToHome)
         resetTransition()
-        camera.stop(onStopped: { BackTiming.mark("②カメラの停止(おわり)", on: .backToHome) })
+        camera.stop(onStopped: { BackTiming.mark("②カメラの停止(終わり)", on: .backToHome) })
         BackTiming.mark("②カメラの停止(たのんだ)", on: .backToHome)
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         BackTiming.mark("④ホームへ知らせた", on: .backToHome)

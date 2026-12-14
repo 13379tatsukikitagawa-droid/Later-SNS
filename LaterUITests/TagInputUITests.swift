@@ -131,7 +131,7 @@ final class TagInputUITests: XCTestCase {
     /// 右上に ♪ 曲 ・ 📍 場所(× と 同じ 行 ・ 並ぶ ・ 44pt 以上)。📍 は 位置が とれなくても 押せて 場所の シートが 出る
     func testTopRightMusicAndPlace() throws {
         let app = try launch()
-        let close = app.buttons["とじる"].firstMatch, music = app.buttons["tag.music"].firstMatch, place = app.buttons["tag.place"].firstMatch
+        let close = app.buttons["閉じる"].firstMatch, music = app.buttons["tag.music"].firstMatch, place = app.buttons["tag.place"].firstMatch
         XCTAssertTrue(music.waitForExistence(timeout: 5) && place.exists && close.exists, "右上の ♪ ・ 📍 が ない")
         let c = close.frame, m = music.frame, p = place.frame, width = app.frame.width
         for (name, r) in [("♪", m), ("📍", p)] {
@@ -145,9 +145,9 @@ final class TagInputUITests: XCTestCase {
         XCTAssertTrue(music.isHittable && place.isHittable)
         place.tap()                                                                      // 位置が とれて いなくても 押せる
         func item(_ text: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
-        XCTAssertTrue(item("場所をつけない").waitForExistence(timeout: 5), "場所の シートが 出ない")
-        XCTAssertTrue(item("ことばで書く").exists, "ことばで 書けない")
-        if place.label == "場所をつける" {
+        XCTAssertTrue(item("場所を付けない").waitForExistence(timeout: 5), "場所の シートが 出ない")
+        XCTAssertTrue(item("言葉で書く").exists, "ことばで 書けない")
+        if place.label == "場所を付ける" {
             XCTAssertTrue(app.buttons["place.access"].firstMatch.exists, "位置が とれない 時に 許可 / 設定 の ボタンが ない")
         }
         keep(app.screenshot(), "s64_place_sheet")
@@ -176,7 +176,7 @@ final class TagInputUITests: XCTestCase {
                 collectButtons(snap, into: &found)
                 targets = found.filter { b in
                     b.frame.minY > top && b.frame.maxY < bottom - 2 && b.frame.width >= 60 && b.frame.height >= 40
-                        && b.frame.midX > 40 && b.frame.midX < width - 40 && !b.label.hasSuffix("をはずす") && !added.contains(b.label) && b.label != "追加"
+                        && b.frame.midX > 40 && b.frame.midX < width - 40 && !b.label.hasSuffix("を外す") && !added.contains(b.label) && b.label != "追加"
                 }
                 if !targets.isEmpty { break }
                 RunLoop.current.run(until: Date().addingTimeInterval(0.4))

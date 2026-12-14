@@ -79,7 +79,7 @@ final class LaunchPromptsUITests: XCTestCase {
         app.launch()
         var taps = 0
         // 最後の 段「長押しで、あしたへ」(長押し 1回)
-        let hold = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "あしたへ")).firstMatch
+        let hold = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "明日へ")).firstMatch
         XCTAssertTrue(hold.waitForExistence(timeout: 15), "「長押しで、あしたへ」が 出ない")
         hold.press(forDuration: 3.5); taps += 1      // 2.4秒 + ゆとり
         // 招待の 貼りつけ(はじめから ひらいて いる)

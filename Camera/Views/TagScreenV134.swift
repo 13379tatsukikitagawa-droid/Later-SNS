@@ -250,7 +250,7 @@ struct TagScreenV134: View {
                     }
                 }.accessibilityHidden(true)
             }
-            Text("のこり\(max(0, left))枚")
+            Text("残り\(max(0, left))枚")
         }
         .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).fixedSize()
         .accessibilityElement(children: .combine)
@@ -276,7 +276,7 @@ struct TagScreenV134: View {
                                 .background(LTColor.ink, in: Capsule())
                                 .modifier(SealShake(count: shakeCounts[t, default: 0]))
                                 .frame(minHeight: 44).contentShape(Rectangle())                   // 押せる 範囲は 44pt
-                            }.buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
+                            }.buttonStyle(.ltPlain).accessibilityLabel("\(t)を外す")
                         }
                     }
                 }
@@ -357,7 +357,7 @@ struct TagScreenV134: View {
             }
             .buttonStyle(.lt(.button, haptic: nil))
             .disabled(!hasText)
-            .accessibilityHint("書いたことばをタグにする")
+            .accessibilityHint("書いた言葉をタグにする")
         }
         .frame(height: TagLayoutRules.popularHead)
     }
@@ -479,7 +479,7 @@ enum TagLayoutRules {
     static let hash: CGFloat = 48
     static let hashCompact: CGFloat = 34
     /// 3つ えらんだ 時に 欄に うすく 出す 字(段階69 見本)
-    static let fullPlaceholder = String(localized: "3つえらびました")
+    static let fullPlaceholder = String(localized: "3つ選びました")
     static let fieldCompact: CGFloat = 76      // 1行(# ・ 欄 ・ 撮る)
     static let chipsRow: CGFloat = 44 + 4     // えらんだ タグの 行が 出た とき 箱が のびる ぶん
     /// いま人気 + 追加 の 行(上の あき + 44)

@@ -52,7 +52,7 @@ struct LTLoading: View {
                 Button { LTHaptics.play(.tap); onBack() } label: {
                     Image(systemName: "chevron.left").font(LTFont.fixed(17, weight: .bold)).foregroundStyle(LTColor.ink)
                         .frame(width: 44, height: 44).background(Color.white.opacity(0.1), in: Circle())
-                }.buttonStyle(.ltPlain).accessibilityLabel("もどる")
+                }.buttonStyle(.ltPlain).accessibilityLabel("戻る")
             }
             if phase == .failed {
                 LTErrorRow { attempt += 1; phase = .loading; onRetry() }

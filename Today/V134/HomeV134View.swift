@@ -128,7 +128,7 @@ struct HomeV134View: View {
         .confirmationDialog("\(blocking?.name ?? "")をブロックしますか?", isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }), titleVisibility: .visible) {
             Button("ブロック", role: .destructive) { if let p = blocking { block(p) }; blocking = nil }
             Button("やめる", role: .cancel) { blocking = nil }
-        } message: { Text("おたがいに、投稿が見えなくなります。設定からもとにもどせます。") }
+        } message: { Text("お互いに、投稿が見えなくなります。設定から元に戻せます。") }
     }
 
     /// 段階7(F-B-06):夜は ぼかした 絵 + 消灯。朝に なると 下に ふつうの 絵を 入れ、上の ぼかしを 不透明度 だけで 消す
@@ -511,9 +511,9 @@ struct HomeV134View: View {
                         Image(systemName: "plus").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)
                             .frame(width: 64, height: 64).background(Color.white.opacity(0.06), in: Circle())
                             .overlay(Circle().strokeBorder(LTEmptyRules.dash, style: LTEmptyRules.dashStyle))
-                        Text("さがす").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
+                        Text("探す").font(LTFont.ui(12)).foregroundStyle(LTColor.ink2)
                     }
-                }.buttonStyle(.lt(.icon)).accessibilityLabel("\(LTCopy.wordFriend)をさがす")   // 7.2:友だちに「追加」は 使わない
+                }.buttonStyle(.lt(.icon)).accessibilityLabel("\(LTCopy.wordFriend)を探す")   // 7.2:友だちに「追加」は 使わない
             }.padding(.horizontal, LTSpacing.gutter)
         }
     }
@@ -540,7 +540,7 @@ struct HomeV134View: View {
     private var feedHeader: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("きのう").font(LTFont.ui(28, weight: .bold)).foregroundStyle(LTColor.ink)
+                Text("昨日").font(LTFont.ui(28, weight: .bold)).foregroundStyle(LTColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 ViewThatFits(in: .horizontal) {
                     feedSubLine(caption: true)
@@ -577,7 +577,7 @@ struct HomeV134View: View {
             Text("ミュート中の人").font(LTFont.ui(13)).foregroundStyle(LTColor.ink2)
             Spacer()
             Button { MutedFriendsStore.unmuteAll(); muted = [] } label: {
-                Text("もどす").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 44)
+                Text("戻す").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 44)
                     .background(Color.white.opacity(0.1), in: Capsule())
             }.buttonStyle(.lt(.button))
         }.padding(.horizontal, LTSpacing.gutter)
@@ -922,7 +922,7 @@ extension HomeV134Rules {
     static func filmBarShowsNumber(_ s: FilmStatus) -> Bool { !s.night }
 
     /// 段階68:帯の 1行(昼)。撮った あと = いつ ひらくか ・ 0枚 = いつまで 撮れるか。右の 数字は その 時刻までの 残り
-    static func filmBarSimpleLine(shots: Int) -> String { shots > 0 ? String(localized: "9:00にひらく") : String(localized: "24:00まで撮れる") }
+    static func filmBarSimpleLine(shots: Int) -> String { shots > 0 ? String(localized: "9:00に開く") : String(localized: "24:00まで撮れる") }
 
     /// 帯に コマを 出すか。夜(0:00〜9:00)は 出さない:まんなかの 消灯の 画面が 現像中の チェキ(撮った 枚数)を 出す ので、
     /// 帯に 空の コマを 並べると 同じ 画面で 0枚と 2枚が 食いちがう。帯は「9:00から撮れる」だけ
@@ -947,7 +947,7 @@ extension HomeV134Rules {
 
     /// あなたのきのうの カードの 1行が 1行に 入らない 時の 短い 形(「1枚 / ひらく」で 折れない)
     static func yesterdayLineShort(_ line: String) -> String {
-        line == String(localized: "1枚撮ると、きのうの1枚がひらく") ? LTCopy.s55CardShootShort : line
+        line == String(localized: "1枚撮ると、昨日の1枚が開く") ? LTCopy.s55CardShootShort : line
     }
 }
 

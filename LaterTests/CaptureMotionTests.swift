@@ -31,10 +31,10 @@ struct CaptureMotionTests {
     }
 
     @Test func holdCaptionChangesOnlyWhileHolding() {
-        #expect(CaptureMotion.holdCaption(progress: 0, holding: false) == "1日3こままで。長押しで撮る")
+        #expect(CaptureMotion.holdCaption(progress: 0, holding: false) == "1日3コマまで。長押しで撮る")
         #expect(CaptureMotion.holdCaption(progress: 0.2, holding: true) == "そのまま、持っていて")
         #expect(CaptureMotion.holdCaption(progress: 0.5, holding: true) == "もうすぐ")
-        #expect(CaptureMotion.holdCaption(progress: 0.9, holding: false) == "1日3こままで。長押しで撮る")
+        #expect(CaptureMotion.holdCaption(progress: 0.9, holding: false) == "1日3コマまで。長押しで撮る")
     }
 }
 

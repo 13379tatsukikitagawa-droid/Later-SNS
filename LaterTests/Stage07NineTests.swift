@@ -17,9 +17,9 @@ struct Stage07NineTests {
         #expect(!z.sub.contains("9:00") && !z.lead.contains("9:00"))           // 24:00 まで 数えて いるのに 9:00 と 言わない
         let w = HomeV134Rules.filmStatus(shots: 0, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
         // F-Z-06 ・ F-B-08(段階13 と 合わせた):長い 形は きのうの 枚数、せまい 時は「撮るとひらく・24:00まで」。数える 先は 24:00
-        #expect(w.sub == "きのうの2枚が待ってる・撮るとひらく" && w.subShort == "撮るとひらく・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
+        #expect(w.sub == "きのうの2枚が待ってる・撮るとひらく" && w.subShort == "撮ると開く・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
         let one = HomeV134Rules.filmStatus(shots: 1, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
-        #expect(one.lead == "9:00まで" && one.target == date(9, 0, day: 27) && one.endLabel == "あしたの9:00" && one.sub == LTCopy.filmSubShot)
+        #expect(one.lead == "9:00まで" && one.target == date(9, 0, day: 27) && one.endLabel == "明日の9:00" && one.sub == LTCopy.filmSubShot)
         let n = HomeV134Rules.filmStatus(shots: 0, now: date(2, 0), calendar: cal)
         #expect(n.lead == "9:00まで" && n.target == date(9, 0) && n.night)
     }
@@ -61,11 +61,11 @@ struct Stage07NineTests {
     func nightCopy() {
         let target = date(9, 0), now = date(1, 55)
         #expect(HomeV134Rules.nightLead(shots: 0) == "9:00から、\n今日の3枚が撮れる")
-        #expect(HomeV134Rules.nightLead(shots: 1) == "9:00から、\n1枚撮るたびに1枚ひらく")
+        #expect(HomeV134Rules.nightLead(shots: 1) == "9:00から、\n1枚撮るたびに1枚開く")
         #expect(HomeV134Rules.nightLead(shots: 3) == HomeV134Rules.nightLead(shots: 1))
         #expect(HomeV134Rules.nightSpoken(shots: 0, now: now, target: target) == "9:00まで、あと7時間5分。9:00から、今日の3枚が撮れる")
         #expect(HomeV134Rules.nightSpoken(shots: 1, now: now, target: target) == "9:00まで、あと7時間5分。9:00から、1枚撮るたびに1枚ひらく")
-        #expect(HomeV134Rules.nightSpoken(shots: 3, now: now, target: target).hasSuffix("1枚撮るたびに1枚ひらく"))
+        #expect(HomeV134Rules.nightSpoken(shots: 3, now: now, target: target).hasSuffix("1枚撮るたびに1枚開く"))
         for n in [0, 1, 3] { #expect(!HomeV134Rules.nightLead(shots: n).contains("1枚は") && !HomeV134Rules.nightLead(shots: n).contains("{")) }
     }
 
@@ -128,11 +128,11 @@ struct Stage07NineTests {
     @Test("ラストコール:今日 撮ったら 今日の 分を 取り消す ・ きのう 撮った 日は「撮ると、きのうの1枚がひらく」")
     func lastCall() {
         let before = plan(date(13, 0), today: 0, yesterday: 2).filter { $0.kind == .lastCall }
-        #expect(before.first?.fire == date(23, 50) && before.first?.body == "あと10分。撮ると、きのうの1枚がひらく")
+        #expect(before.first?.fire == date(23, 50) && before.first?.body == "あと10分。撮ると、昨日の1枚が開く")
         #expect(before.dropFirst().allSatisfy { $0.body == "あと10分。今日の1枚を撮ろう" })
         let shot = plan(date(13, 5), today: 1, yesterday: 2).filter { $0.kind == .lastCall }
         #expect(!shot.contains { $0.fire == date(23, 50) })                           // 今日の 分は ない
-        #expect(shot.first?.fire == date(23, 50, day: 27) && shot.first?.body == "あと10分。撮ると、きのうの1枚がひらく")
+        #expect(shot.first?.fire == date(23, 50, day: 27) && shot.first?.body == "あと10分。撮ると、昨日の1枚が開く")
         #expect(shot.count == 6)
         #expect(plan(date(23, 55), today: 0, yesterday: 0).filter { $0.kind == .lastCall }.first?.fire == date(23, 50, day: 27))
         #expect(plan(date(13, 0), today: 0, yesterday: 0, last: false).filter { $0.kind == .lastCall }.isEmpty)
@@ -156,6 +156,6 @@ struct Stage07NineTests {
         #expect(HelpRulesV143.faq.first { $0.id == 0 }?.a == LTCopy.faqWaitA && LTCopy.faqWaitA.contains("撮るたびに") && LTCopy.faqWaitA.contains("24:00"))
         #expect(HelpRulesV143.faq.first?.a == LTCopy.s117FaqA)                  // S117F:いちばん 上は First Take(待つ わけは その 次)
         #expect(!LTCopy.faqWaitA.contains("次の朝9:00まで"))
-        #expect(LTCopy.notifSettingMorningSub == "きのう撮った日だけ")
+        #expect(LTCopy.notifSettingMorningSub == "昨日撮った日だけ")
     }
 }

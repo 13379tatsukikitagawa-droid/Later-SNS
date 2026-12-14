@@ -106,7 +106,7 @@ enum HomeV134Rules {
             return .init(title: String(localized: "今日のフィルム"), sub: LTCopy.filmSubZero, shortLabel: String(localized: "24:00まで"), target: midnight, lensLocked: false, night: false, lead: LTCopy.filmLeadZero, endLabel: "24:00")
         }
         let n = min(3, shots)
-        return .init(title: String(localized: "今日のフィルム・\(n)/3"), sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: String(localized: "あしたの9:00"))
+        return .init(title: String(localized: "今日のフィルム・\(n)/3"), sub: LTCopy.filmSubShot, shortLabel: LTCopy.filmLeadShot, target: tomorrowNine, lensLocked: n >= 3, night: false, subShort: LTCopy.filmSubShotShort, lead: LTCopy.filmLeadShot, endLabel: String(localized: "明日の9:00"))
     }
 
     /// シートの 進みの 線(0〜1)。撮って いない 日は 0(ライムの 点を 出さない)
@@ -225,14 +225,14 @@ enum HomeV134Rules {
     static func yesterdayCard(opened: Int, total: Int, shots: Int, night: Bool) -> YesterdayCard {
         let button: CardButton = shots >= 3 ? .tomorrow : (night ? .from9 : .shoot)
         if total <= 0 {
-            return .init(line1: String(localized: "はじめての1枚を撮ろう"), line2: night ? String(localized: "9:00から撮れます") : nil, button: button)
+            return .init(line1: String(localized: "初めての1枚を撮ろう"), line2: night ? String(localized: "9:00から撮れます") : nil, button: button)
         }
         // S106:1枚 撮ったら 1枚 ひらく。「ぜんぶ」は 本当に ぜんぶ ひらいた 時 だけ
-        if opened >= total { return .init(line1: String(localized: "きのうは、ぜんぶひらいた"), line2: nil, button: button) }
+        if opened >= total { return .init(line1: String(localized: "昨日は、全部開いた"), line2: nil, button: button) }
         if opened <= 0 {
-            return .init(line1: night ? String(localized: "9:00から撮れます") : String(localized: "1枚撮ると、きのうの1枚がひらく"), line2: nil, button: button)
+            return .init(line1: night ? String(localized: "9:00から撮れます") : String(localized: "1枚撮ると、昨日の1枚が開く"), line2: nil, button: button)
         }
-        return .init(line1: String(localized: "\(opened)枚ひらいた"), line2: night ? String(localized: "9:00から撮れます") : String(localized: "あと1枚撮ると、もう1枚ひらく"), button: button)
+        return .init(line1: String(localized: "\(opened)枚開いた"), line2: night ? String(localized: "9:00から撮れます") : String(localized: "あと1枚撮ると、もう1枚開く"), button: button)
     }
 
     // MARK: 待った時間(unlockDate − captureDate の 近似 = 翌朝 9:00 − 撮った 時刻)

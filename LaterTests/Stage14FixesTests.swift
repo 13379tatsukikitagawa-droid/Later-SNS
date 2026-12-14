@@ -133,9 +133,9 @@ struct Stage14RevealWaitTests {
     func preparingCopy() {
         #expect(RevealPrepRules.title(0) == nil)
         #expect(RevealPrepRules.title(1) == "1枚、ひらく準備中")
-        #expect(RevealPrepRules.sub(offline: true) == "電波がもどったらひらきます")
-        #expect(RevealPrepRules.sub(offline: false) == "少ししたら、もう一度ひらきます")
-        #expect(LattagReveal.offlineNote == "電波がもどったらひらきます")
+        #expect(RevealPrepRules.sub(offline: true) == "電波が戻ったら開きます")
+        #expect(RevealPrepRules.sub(offline: false) == "少ししたら、もう一度開きます")
+        #expect(LattagReveal.offlineNote == "電波が戻ったら開きます")
         let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "", target: Date(), lensLocked: false, night: false)
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil, revealLine: RevealPrepRules.line(1, offline: true))
                 == "今日のフィルム。1枚、ひらく準備中・電波がもどったらひらきます")

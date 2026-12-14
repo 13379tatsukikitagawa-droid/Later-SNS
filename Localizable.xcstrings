@@ -12468,7 +12468,7 @@
         }
       }
     },
-    "名前 名前" : {
+    "名前名前" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12479,7 +12479,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前 名前"
+            "value" : "名前名前"
           }
         }
       }

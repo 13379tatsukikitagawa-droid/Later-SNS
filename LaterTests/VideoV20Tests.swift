@@ -43,8 +43,8 @@ struct VideoV20Tests {
         #expect(ShutterRules.clickBeats(elapsed: 0) == 0)
         #expect(ShutterRules.clickBeats(elapsed: 0.5) == 2)
         #expect(ShutterRules.clickBeats(elapsed: 1) == 5)
-        #expect(ShutterRules.photoHint(stage: 1) == "● ○ ○  もうすこし")
-        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る・撮りなおしなし")      // S117F:撮りなおしは なし(First Take)
+        #expect(ShutterRules.photoHint(stage: 1) == "● ○ ○  もう少し")
+        #expect(ShutterRules.idleHint(mode: .photo, left: 2) == "長押しで撮る・撮り直しなし")      // S117F:撮りなおしは なし(First Take)
         #expect(ShutterRules.idleHint(mode: .video, left: 0) == "今日は、ここまで")
     }
 

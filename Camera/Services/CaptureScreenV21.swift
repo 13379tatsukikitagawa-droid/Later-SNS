@@ -205,7 +205,7 @@ struct CaptureScreenV21: View {
                         .frame(width: 11, height: 16)
                 }
             }
-            .accessibilityElement(children: .ignore).accessibilityLabel("のこり\(max(0, left))枚")
+            .accessibilityElement(children: .ignore).accessibilityLabel("残り\(max(0, left))枚")
             Spacer()
             LTCircleButton(systemImage: flashAuto ? "bolt.fill" : "bolt.slash", label: String(localized: "フラッシュ、\(flashAuto ? String(localized: "オート") : String(localized: "オフ"))"), style: .glass) { flashAuto.toggle() }
                 .disabled(cameraOff).opacity(cameraOff ? CaptureOffRulesS56.dimmed : 1)
@@ -382,7 +382,7 @@ struct CaptureScreenV21: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.ltPlain)
-        .accessibilityHint("タグをなおす")
+        .accessibilityHint("タグを直す")
     }
 
     /// 左:# → タグへ(シャッターの 行の 左はしから 40pt)
@@ -399,7 +399,7 @@ struct CaptureScreenV21: View {
                     }
                 }
         }
-        .buttonStyle(.lt(.icon)).accessibilityLabel("タグをなおす")
+        .buttonStyle(.lt(.icon)).accessibilityLabel("タグを直す")
         .accessibilityValue(tags.isEmpty ? "" : tagCountSpoken)
         .disabled(cameraOff)
         .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
@@ -412,7 +412,7 @@ struct CaptureScreenV21: View {
                 .rotationEffect(.degrees(flipIcon)).frame(width: 56, height: 56).background(LTColor.surface2, in: Circle())
         }
         .buttonStyle(.lt(.icon, haptic: nil)).disabled(gesture.isRecording || cameraOff)      // 振動は flipCamera の 中(sel)
-        .accessibilityLabel("カメラをきりかえる。いま\(front ? String(localized: "インカメ") : String(localized: "外カメ"))")
+        .accessibilityLabel("カメラを切り替える。今\(front ? String(localized: "インカメ") : String(localized: "外カメ"))")
         .opacity(appearOpacity * (cameraOff ? CaptureOffRulesS56.dimmed : 1))
     }
 
@@ -530,7 +530,7 @@ struct CaptureScreenV21: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.ltPlain)
-            .accessibilityLabel(frontWide ? "元の広さにもどす" : "広く写す")
+            .accessibilityLabel(frontWide ? "元の広さに戻す" : "広く写す")
             .accessibilityAddTraits(frontWide ? .isSelected : [])
             .position(x: win.midX, y: zoomRowY)
             .opacity(appearOpacity)
@@ -605,7 +605,7 @@ struct CaptureScreenV21: View {
                     // 録画が 止まった あとに 鳴らす(動画の 音に 振動の 音が 入らないように)
                     guard let video, !tooShort else {
                         Haptics.play(.warn)   // みじかすぎ:やわらかく 2回
-                        show(String(localized: "1秒よりみじかいと撮れません"), .error)
+                        show(String(localized: "1秒より短いと撮れません"), .error)
                         return
                     }
                     Haptics.play(.success)   // おわった:やさしく
@@ -740,9 +740,9 @@ enum CameraNoticeRulesV21 {
         case .idle, .ready: return nil
         }
     }
-    static func title(_ k: Kind) -> String { k == .denied ? String(localized: "カメラがオフになっています") : String(localized: "カメラをひらけませんでした") }
-    static func sub(_ k: Kind) -> String { k == .denied ? String(localized: "設定でカメラをオンにすると撮れます") : String(localized: "少し待ってから、もう一度ためしてください") }
-    static func button(_ k: Kind) -> String { k == .denied ? String(localized: "設定をひらく") : String(localized: "もう一度") }
+    static func title(_ k: Kind) -> String { k == .denied ? String(localized: "カメラがオフになっています") : String(localized: "カメラを開けませんでした") }
+    static func sub(_ k: Kind) -> String { k == .denied ? String(localized: "設定でカメラをオンにすると撮れます") : String(localized: "少し待ってから、もう一度試してください") }
+    static func button(_ k: Kind) -> String { k == .denied ? String(localized: "設定を開く") : String(localized: "もう一度") }
     /// 2つ目の ボタン(字だけ)。許可なしは 設定から もどった あとに もう一度 たしかめる
     static func secondaryButton(_ k: Kind) -> String? { k == .denied ? String(localized: "もう一度") : nil }
     /// VoiceOver(シャッターを 押した 時も これを 読む)

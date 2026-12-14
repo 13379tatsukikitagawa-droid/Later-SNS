@@ -38,7 +38,7 @@ struct Stage10VoiceOverTests {
 
     @Test("バーの Hint は ひらく 先に あわせる(0枚 = シート ・ 1枚 以上 = 現像中)")
     func filmBarHint() {
-        #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 0)) == "残り時間と、撮るボタンをひらく")
+        #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 0)) == "残り時間と、撮るボタンを開く")
         #expect(HomeV134Rules.filmBarHint(HomeV134Rules.filmBarRoute(shotCount: 2)) == "今日撮った写真を見る")
     }
 
@@ -52,9 +52,9 @@ struct Stage10VoiceOverTests {
 
     @Test("ID の 段:説明は いつも 出す 1行・電波なしは「電波をたしかめて、もう一度」と 読む")
     func handleCopy() {
-        #expect(LTCopy.handleHint == "友だちがさがす時に使う・14日ごとに変えられる")
+        #expect(LTCopy.handleHint == "友達が探す時に使う・14日ごとに変えられる")
         #expect(HandleField.blockedReason(.unknown, text: "yui") == LTCopy.handleOffline)
-        #expect(HandleField.resultSpoken(.unknown, text: "yui") == "電波をたしかめて、もう一度")
+        #expect(HandleField.resultSpoken(.unknown, text: "yui") == "電波を確かめて、もう一度")
         #expect(HandleField.resultSpoken(.ok, text: "yui") == "@yuiはつかえます")
         #expect(HandleField.resultSpoken(.taken, text: "yui") == "@yuiは、もうつかわれています")
         #expect(HandleField.resultSpoken(.invalid(.tooShort), text: "y") == nil)   // 入力の とちゅうは 読まない

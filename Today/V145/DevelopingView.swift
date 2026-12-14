@@ -400,7 +400,7 @@ private struct EmptyPrintV145: View {
             .buttonStyle(.lt(.card))
             .disabled(!canShoot)
             .accessibilityLabel(canShoot ? LTCopy.filmEmptyShoot : LTCopy.filmSubNight)
-            .accessibilityValue(canShoot ? String(localized: "のこり\(remaining)枚") : "")
+            .accessibilityValue(canShoot ? String(localized: "残り\(remaining)枚") : "")
             .accessibilityIdentifier("developing.emptyPrint")
     }
 
@@ -416,7 +416,7 @@ private struct EmptyPrintV145: View {
             .aspectRatio(3 / 4, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 3))
             HStack(alignment: .bottom) {
-                Text(canShoot ? String(localized: "のこり\(remaining)枚") : "")      // 夜は 下の 1行(9:00から撮れる)だけ。同じ 字を 2回 出さない
+                Text(canShoot ? String(localized: "残り\(remaining)枚") : "")      // 夜は 下の 1行(9:00から撮れる)だけ。同じ 字を 2回 出さない
                     .font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 DateStamp(text: stamp, size: 12, onPaper: true)          // 段階56:紙の 上は オレンジに しない

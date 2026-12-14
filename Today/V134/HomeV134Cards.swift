@@ -19,7 +19,7 @@ struct YesterdayCardV134: View {
         HStack(spacing: 14) {
             thumbs.notYetLift(trigger: nudge)                       // F-Z-15:ベールが 4pt 浮いて 戻る
             VStack(alignment: .leading, spacing: 4) {
-                Text("あなたのきのう").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
+                Text("あなたの昨日").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(.white)
                 // 段階55:句で 折る(「1枚」と「ひらく」の 間で 切れない ように、入らない 時は 字を 少し 小さく)
                 ViewThatFits(in: .horizontal) {
                     Text(card.line1).lineLimit(1)
@@ -39,7 +39,7 @@ struct YesterdayCardV134: View {
         // S106:まだ 1枚も ひらいて いなくても、きのうの 写真が あれば ひらく(まだの 1枚は ぼかし + 鍵 + 撮る)
         .ltOnTap { if !input.mine.isEmpty { onOpen() } else { NotYetV171.touch(condition: card.line1); nudge += 1 } }   // 段階83:onOpen が 鳴らさなければ tick
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "自分のきのうを見る") { if !input.mine.isEmpty { onOpen() } }
+        .accessibilityAction(named: "自分の昨日を見る") { if !input.mine.isEmpty { onOpen() } }
     }
 
     private var thumbs: some View {

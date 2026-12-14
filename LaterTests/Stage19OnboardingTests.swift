@@ -68,7 +68,7 @@ private enum Stage19Source {
     @Test("文は 使えない 物(友だち ・ 通知)を 1行で 言う ・ わかち書き なし")
     func copySaysWhatStops() {
         let lead = LTCopy.reconnectLead
-        #expect(lead.contains("友だち"))
+        #expect(lead.contains("友達"))
         #expect(lead.contains("通知"))
         #expect(!lead.contains("\n"))
         #expect(!LTCopy.reconnectTitle.contains(" "))

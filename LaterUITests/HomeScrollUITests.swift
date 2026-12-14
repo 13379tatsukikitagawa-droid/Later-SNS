@@ -70,7 +70,7 @@ final class Stage65ProfileOpenUITests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 8), "Profile が 開かない", file: file, line: line)
         sleep(1)
         XCTAssertTrue(app.windows.firstMatch.frame.contains(send.frame), "Profile が 画面の 中に 来ない \(send.frame)", file: file, line: line)
-        let close = app.buttons["とじる"].firstMatch
+        let close = app.buttons["閉じる"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5), "「とじる」が ない", file: file, line: line)
         close.tap()
         sleep(1)

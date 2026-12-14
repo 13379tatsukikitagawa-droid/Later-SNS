@@ -282,7 +282,7 @@ struct Stage61ChatReviewTests {
     func unsendFailureRestores() async throws {
         let store = GroupChatStore(load: false)
         let group = LaterGroup(name: "test")     // 共有ゾーンが 無い = サーバーへ 行けない
-        store.receive(record: record("u1", sender: "me", text: "まちがえた", at: Date()), groupID: group.id, myRecordName: "me")
+        store.receive(record: record("u1", sender: "me", text: "間違えた", at: Date()), groupID: group.id, myRecordName: "me")
         let m = try #require(store.visible(group.id, blocked: []).first)
         #expect(m.status == .sent)
         let ok = await store.unsend(m, group: group)

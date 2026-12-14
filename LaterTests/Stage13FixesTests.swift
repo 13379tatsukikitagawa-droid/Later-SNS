@@ -152,7 +152,7 @@ struct Stage13NotYetTests {
 
     @Test("ひらいた 画面:友だち 0人の 文と 招待は 表に ある(言葉の きまり)")
     func revealNoFriendsCopy() {
-        #expect(LTCopy.revealNoFriendsLine == "今日のうちに友だちになると、この1枚が見られる")
+        #expect(LTCopy.revealNoFriendsLine == "今日のうちに友達になると、この1枚が見られる")
         #expect(LTCopy.revealNoFriendsInvite.hasSuffix("招待する"))
         #expect(!LTCopy.revealNoFriendsInvite.contains("よぶ"))
     }

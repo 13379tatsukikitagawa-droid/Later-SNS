@@ -94,7 +94,7 @@ struct Stage57FriendsTests {
     func twoEntryPoints() throws {
         #expect(FriendsV68Rules.entryPoints == ["search", "myQR"])
         let s = try #require(Stage57Source.code("Today/V64/FriendsV68View.swift"), "ソースが 読めない")
-        #expect(!s.contains("じゅんび中") && !s.contains("準備中"))
+        #expect(!s.contains("準備中") && !s.contains("準備中"))
         #expect(!s.contains("pathsRow"))
         #expect(s.contains("FriendRules.shareItemAsync(myName: myName, recordName: myRecordName)"))
         #expect(s.contains("ShareSheet(activityItems:"))
@@ -166,7 +166,7 @@ struct Stage57FriendsTests {
 
     @Test("段階93:友だち前の 頭に 封を した チェキを 置かない ・「友だちになると見られる」は 今日の 写真の ぼかしの 札")
     func sealedCheki() throws {
-        #expect(LTCopy.s57ProfileSealed == "友だちになると見られる")
+        #expect(LTCopy.s57ProfileSealed == "友達になると見られる")
         let s = try #require(Stage57Source.code("Today/V161/ProfileCoverV161.swift"), "ソースが 読めない")
         #expect(!s.contains("VeiledChekiV170") && !s.contains("ZeroSealV172"))
         #expect(s.contains("LTAvatar(name: model.name, id: model.avatarKey"))
@@ -188,7 +188,7 @@ struct Stage57FriendsTests {
     func publicPrimaryIsRequest() throws {
         #expect(PublicRulesS47.showsFollow(mode: .publicStranger, relation: .none))
         #expect(!PublicRulesS47.showsFollow(mode: .publicStranger, relation: .incoming))
-        #expect(LTCopy.s57PublicRequestNote == "毎日の写真を、おたがいに見せあえる")
+        #expect(LTCopy.s57PublicRequestNote == "毎日の写真を、お互いに見せ合える")
         #expect(LTCopy.s57PublicFollowNote == "公開の写真だけ見られる")
         let p = try #require(Stage57Source.code("Today/V147/FriendProfileV147.swift"), "ソースが 読めない")
         let pub = try #require(Stage57Source.code("Today/Public/PublicViewsS47.swift"), "ソースが 読めない")
@@ -202,7 +202,7 @@ struct Stage57FriendsTests {
 
     @Test("お知らせ:許可は 申請の 下の 細い 帯 ・ 行は 箱に しない ・ ライムの ふち なし")
     func inboxBand() throws {
-        #expect(LTCopy.s57InboxBand == "友だちリクエストとTripの招待がすぐ届きます")
+        #expect(LTCopy.s57InboxBand == "友達リクエストとTripの招待がすぐ届きます")
         let s = try #require(Stage57Source.code("Today/V64/InboxV108View.swift"), "ソースが 読めない")
         #expect(s.contains("permissionBand(card)") && !s.contains("permissionCardView"))
         #expect(!s.contains("strokeBorder(LTColor.lime") && !s.contains("PopButton"))

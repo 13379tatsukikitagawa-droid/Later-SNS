@@ -505,7 +505,7 @@ struct InboxV108View: View {
     static func pastText(_ p: Past) -> String {
         guard !p.name.isEmpty else { return p.text }
         switch p.kind {
-        case "friend": return String(localized: "\(p.name)と友だちになりました")
+        case "friend": return String(localized: "\(p.name)と友達になりました")
         case "trip": return InboxTripJoinV108.joinedText(p.name)
         default: return p.text
         }
@@ -535,7 +535,7 @@ struct InboxV108View: View {
             if let url = try? await GroupInviteService.resolve(passphrase: w.key, timeout: 10) {
                 let name = (w.groupName ?? "").isEmpty ? String(localized: "Tripに招待されました") : String(localized: "『\(w.groupName!)』に招待")
                 let from = (w.fromName ?? "").isEmpty ? "" : String(localized: "\(w.fromName!)から・")
-                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + String(localized: "参加のまえにたしかめてください"), linkURL: url, pinned: true)
+                linkRow = Row(id: "l-" + token, kind: .trip, title: name, sub: from + String(localized: "参加の前に確かめてください"), linkURL: url, pinned: true)
             } else {
                 linkRow = Row(id: "l-" + token, kind: .trip, title: String(localized: "リンクの期限が切れました"), sub: String(localized: "もう一度送ってもらってください"), pinned: true, expired: true)
             }
@@ -589,7 +589,7 @@ struct InboxV108View: View {
     private func approved(_ r: Row) {
         guard Self.approvalLands(on: rows.first(where: { $0.id == r.id })?.state) else { return }
         mark(r, .done)
-        finish(r, text: String(localized: "\(r.title)と友だちになりました"), kind: "friend", other: r.request?.fromUserID ?? "")
+        finish(r, text: String(localized: "\(r.title)と友達になりました"), kind: "friend", other: r.request?.fromUserID ?? "")
         onChanged()
     }
 

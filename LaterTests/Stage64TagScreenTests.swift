@@ -58,9 +58,9 @@ struct Stage64TagScreenTests {
         #expect(PlaceAccessS64(.restricted) == .denied)
         #expect(PlaceAccessS64(.authorizedWhenInUse) == .allowed)
         #expect(PlaceAccessS64(.authorizedAlways) == .allowed)
-        #expect(LTCopy.s64PlaceAllow == "位置情報をつかう")
+        #expect(LTCopy.s64PlaceAllow == "位置情報を使う")
         #expect(LTCopy.s64PlaceSettings == "設定で位置情報をオンにする")
-        #expect(LTCopy.s64PlaceRetry == "もう一度さがす")
+        #expect(LTCopy.s64PlaceRetry == "もう一度探す")
     }
 
     @Test("場所の シート:位置が とれない 時に 許可 / 設定 / もう一度 の ボタンを 出す")
@@ -74,9 +74,9 @@ struct Stage64TagScreenTests {
 
     @Test("読み上げ:曲 ・ 場所(決まって いれば 名前も)")
     func attachLabels() {
-        #expect(LTCopy.s64TagMusicA11y == "曲をつける")
+        #expect(LTCopy.s64TagMusicA11y == "曲を付ける")
         #expect(LTCopy.s64TagMusicOn(title: "夜") == "曲。夜")
-        #expect(LTCopy.s64TagPlaceA11y == "場所をつける")
+        #expect(LTCopy.s64TagPlaceA11y == "場所を付ける")
         #expect(LTCopy.s64TagPlaceOn(place: "目黒区") == "場所。目黒区")
     }
 
@@ -202,7 +202,7 @@ struct Stage64TagScreenTests {
     @Test("ほかの 決まりは そのまま:白黒 ・ Shoot / つけずに撮る ・ タグ 3つまで ・ 撮る ボタンは 箱の 中")
     func otherRulesStay() throws {
         #expect(LTCopy.tagShoot == "撮る")       // 段階77:となりの「つけずに撮る」と そろえて 日本語(英語の 表は "Shoot")
-        #expect(LTCopy.tagShootBare == "つけずに撮る")
+        #expect(LTCopy.tagShootBare == "付けずに撮る")
         #expect(TagRules.maxCount == 3)
         guard Stage03aSource.available else { return }
         let tag = try code("Camera/Views/TagScreenV134.swift")
@@ -226,7 +226,7 @@ struct Stage64TagScreenTests {
         guard Stage03aSource.available else { return }
         let tag = try code("Camera/Views/TagScreenV134.swift")
         #expect(tag.contains("tagCounter.padding(.bottom, 12)"), "段階69:タグ画面の 左下に 3 / 3 が ない")
-        #expect(TagLayoutRules.fullPlaceholder == "3つえらびました")
+        #expect(TagLayoutRules.fullPlaceholder == "3つ選びました")
         #expect(tag.contains("a11yHint: countSpoken"), "数の 読み上げが ない")
         let cam = try code("Camera/Services/CaptureScreenV21.swift")
         #expect(cam.contains("if !tags.isEmpty {"), "撮影画面に タグの 数が ない")

@@ -54,7 +54,7 @@ enum DebugRouter {
         case "notifsheet": showRaw(DebugSheetHostS50 { NotifSettingsV111View(onClose: {}).ltSheet() })      // 段階77:設定から 出す 形(中身の 高さの シート)
         case "iconpicker": showRaw(IconPickerV81Sheet(name: "ゆい", current: SampleData.iconSample("f"),     // F-E-02:今日の 分は 鍵(押せない)・ひらいた 写真だけ えらべる
                                                        recent: [(id: "t0", image: nil, label: ProfileRevealRulesV170.developingNote, locked: true), (id: "t1", image: nil, label: ProfileRevealRulesV170.lockedNote, locked: true)]
-                                                           + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.iconSample($0.element), label: $0.offset == 0 ? "きのう" : nil, locked: false) },
+                                                           + ["d", "a", "b", "c", "e", "f"].enumerated().map { (id: "o\($0.offset)", image: SampleData.iconSample($0.element), label: $0.offset == 0 ? "昨日" : nil, locked: false) },
                                                        onSave: { _ in }, onClose: {}))
         // アイコンを 撮る カメラ(シミュレータには 映像が ない ので 見本の 写真を 出す ・ `-debugCameraStatus denied|failed` = 案内)
         case "iconcamera": showRaw(IconCameraView(debugStill: UserDefaults.standard.string(forKey: "debugCameraStatus") == nil ? SampleData.iconSample("f") : nil, done: { _ in }))
@@ -337,11 +337,11 @@ struct YesterdayV64Preview: View {
         y.mine = [.init(id: "m1", image: ph("b"), time: "09:12", tag: "帰り道"), .init(id: "m2", image: ph("d"), time: "13:40", tag: "放課後"), .init(id: "m3", image: ph("e"), time: "18:05", tag: "夕焼け")]
         let rx: [UIImage?] = [ph("d"), ph("a"), ph("f")]
         y.posts = [
-            .init(id: "rena", name: "れな", avatar: ph("d"), place: "鎌倉市", when: "きのう 17:00", photos: [.init(id: "r1", image: ph("a"), time: "17:00", tag: "夕焼け"), .init(id: "r2", image: ph("b"), time: "13:10", tag: "おやつ"), .init(id: "r3", image: ph("c"), time: "09:30", tag: "電車")], caption: nil, reactors: rx, friendID: "rena"),
-            .init(id: "aya", name: "あや", avatar: ph("a"), place: "横浜市", when: "きのう 18:05", photos: [.init(id: "a1", image: ph("e"), time: "18:05", tag: "おやつ"), .init(id: "a2", image: ph("f"), time: "12:40", tag: "教室"), .init(id: "a3", image: ph("a"), time: "17:30", tag: "夕焼け")], caption: "この 自販機 すき", reactors: [ph("d"), ph("a"), ph("e")], friendID: "aya"),
+            .init(id: "rena", name: "れな", avatar: ph("d"), place: "鎌倉市", when: "昨日 17:00", photos: [.init(id: "r1", image: ph("a"), time: "17:00", tag: "夕焼け"), .init(id: "r2", image: ph("b"), time: "13:10", tag: "おやつ"), .init(id: "r3", image: ph("c"), time: "09:30", tag: "電車")], caption: nil, reactors: rx, friendID: "rena"),
+            .init(id: "aya", name: "あや", avatar: ph("a"), place: "横浜市", when: "昨日 18:05", photos: [.init(id: "a1", image: ph("e"), time: "18:05", tag: "おやつ"), .init(id: "a2", image: ph("f"), time: "12:40", tag: "教室"), .init(id: "a3", image: ph("a"), time: "17:30", tag: "夕焼け")], caption: "この自販機好き", reactors: [ph("d"), ph("a"), ph("e")], friendID: "aya"),
             SampleData.lockedSample(id: "hina", name: "ひなた", avatar: ph("b"), shots: [("h1", ph("f") ?? SampleData.blurryPhoto(seed: 1), 21, ["夜のさんぽ", "月"], MusicPick(title: "Lemon", artist: "米津玄師", artworkURL: nil, link: nil, service: .apple, songID: nil), "目黒区"),
                                                                      ("h2", ph("c") ?? SampleData.blurryPhoto(seed: 0), 13, ["おやつ"], nil, nil)]),
-            .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "きのう 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
+            .init(id: "sora", name: "そら", avatar: ph("c"), place: "藤沢市", when: "昨日 09:12", photos: [.init(id: "s1", image: ph("c"), time: "09:12", tag: "電車"), .init(id: "s2", image: ph("d"), time: "16:00", tag: "帰り道")], caption: nil, reactors: [ph("a")], friendID: "sora"),
             SampleData.lockedSample(id: "yui", name: "ゆい", avatar: ph("e"), shots: [("y1", nil, 18, ["帰り道"], MusicPick(title: "夜に駆ける", artist: "YOASOBI", artworkURL: nil, link: nil, service: .apple, songID: nil), "渋谷区")]),
         ]
         // 段階98:1枚ごとの ひとこと(サーバーの caption ・ のせた 1枚 と まだの 1枚)
@@ -359,11 +359,11 @@ struct YesterdayV64Preview: View {
         }
         y.cells = [.init(id: "a1", photo: ph("a"), name: "あや", time: "17:05", tag: "夕焼け"), .init(id: "m", photo: ph("a"), name: "鎌倉市", time: nil, tag: "夕焼け")]
         y.notices = [
-            .init(id: "n1", name: "あや", avatar: ph("a"), text: "あなたの #夕焼け に リアクション", time: "2分", isNew: true),
-            .init(id: "n2", name: "れな", avatar: ph("c"), text: "コメント「この 空 すき」", time: "14分", isNew: true),
-            .init(id: "n3", name: "ひなた", avatar: ph("b"), text: "Friend申請が とどきました", time: "1時間", isNew: true, approveID: "r1"),
-            .init(id: "n4", kind: .lattag, name: "Lattag", avatar: nil, text: "きのうの 3枚が ひらきました", time: "9:00"),
-            .init(id: "n6", name: "そら", avatar: ph("d"), text: "あなたの #帰り道 に リアクション", time: "きのう"),
+            .init(id: "n1", name: "あや", avatar: ph("a"), text: "あなたの#夕焼けにリアクション", time: "2分", isNew: true),
+            .init(id: "n2", name: "れな", avatar: ph("c"), text: "コメント「この空好き」", time: "14分", isNew: true),
+            .init(id: "n3", name: "ひなた", avatar: ph("b"), text: "Friend申請が届きました", time: "1時間", isNew: true, approveID: "r1"),
+            .init(id: "n4", kind: .lattag, name: "Lattag", avatar: nil, text: "昨日の3枚が開きました", time: "9:00"),
+            .init(id: "n6", name: "そら", avatar: ph("d"), text: "あなたの#帰り道にリアクション", time: "昨日"),
         ]
         switch d.string(forKey: "debugFriendsMode") ?? "" {
         case "first": y.mine = []; y.posts = []; y.friendCount = 0
@@ -377,7 +377,7 @@ struct YesterdayV64Preview: View {
             func item(_ name: String, _ s: Int, _ e: Int, _ color: Int, cover: String, members: Int = 3, shots: Int = 0, photos: Int = 0) -> TripHubItem {
                 TripHubItem.debugSample(id: UUID(), name: name, members: members, memberImages: [ph("a"), ph("b"), ph("c")], memberNames: ["よ", "れ", "か"], cover: ph(cover), start: day(s), end: day(e), created: day(s - 5), color: color, shotsToday: shots, photoCount: photos)
             }
-            y.trips = [item("大阪", -1, 1, 0, cover: "e", shots: 14), item("部活の 合宿", 4, 6, 2, cover: "c", members: 5), item("沖縄", 13, 16, 1, cover: "d"),
+            y.trips = [item("大阪", -1, 1, 0, cover: "e", shots: 14), item("部活の合宿", 4, 6, 2, cover: "c", members: 5), item("沖縄", 13, 16, 1, cover: "d"),
                        item("京都", -28, -26, 3, cover: "a", photos: 41), item("伊豆", -50, -48, 1, cover: "b", photos: 18)]
         }
         // v134:撮った 時刻(きのう)と ひらいた 状態
@@ -398,18 +398,18 @@ struct YesterdayV64Preview: View {
                 y.posts[ri].photos[0].tags = ["夕焼け", "海", "放課後"]
                 y.posts[ri].photos[0].tag = "夕焼け"
                 y.posts[ri].photos[0].place = "鎌倉市"
-                y.posts[ri].photos[0].caption = "江ノ電おりてすぐの海"
+                y.posts[ri].photos[0].caption = "江ノ電降りてすぐの海"
             }
         }
         if let ai = y.posts.firstIndex(where: { $0.id == "aya" }), !y.posts[ai].photos.isEmpty {
             y.posts[ai].photos[0].video = ShotVideoSource(id: "dbg-video-aya", durationMs: 3200, origin: .fetch({ await VideoShotDebugV40.makeSample()?.url }))
         }
         y.shotTimes = (0..<min(3, y.shotsUsed)).map { _ in y.now.addingTimeInterval(-3600) }
-        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通の友だち ようこ"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
+        y.requestItems = [.init(id: "r1", name: "りこ", sub: "@riko_6982 · 共通の友達 ようこ"), .init(id: "r2", name: "さき", sub: "@saki_6611 · 同じTrip")].prefix(d.integer(forKey: "debugRequests")).map { $0 }
         y.tripBadge = 1
         // 段階47:`-debugFollowed YES`:友だちの 下の フォロー中(公開垢の 写真 ・ 動画も)
         if d.bool(forKey: "debugFollowed") {
-            var aoi = YesterdayV64Input.Post(id: "f-aoi", name: "あおい", avatar: ph("f"), place: "", when: "きのう", photos: [.init(id: "fa1", image: ph("c") ?? SampleData.blurryPhoto(seed: 1), time: "", tag: "海"), .init(id: "fa2", image: ph("e") ?? SampleData.blurryPhoto(seed: 0), time: "", tag: "夕焼け")], caption: nil, reactors: [], published: true, friendID: "aoi")
+            var aoi = YesterdayV64Input.Post(id: "f-aoi", name: "あおい", avatar: ph("f"), place: "", when: "昨日", photos: [.init(id: "fa1", image: ph("c") ?? SampleData.blurryPhoto(seed: 1), time: "", tag: "海"), .init(id: "fa2", image: ph("e") ?? SampleData.blurryPhoto(seed: 0), time: "", tag: "夕焼け")], caption: nil, reactors: [], published: true, friendID: "aoi")
             aoi.followed = true
             for k in aoi.photos.indices { aoi.photos[k].captured = yd(15 + k, 20) }
             y.followed = [aoi]
@@ -459,8 +459,8 @@ struct TripChatV129Preview: View {
             ChatMessage(id: id, groupID: gid, senderId: who, kind: kind, text: text, stickerId: sticker, photoRecordName: photo, sentAt: at, expiresAt: at.addingTimeInterval(86400 * 7))
         }
         let msgs = [m("s", "rena", t(0, 8, 1), .system, text: "れなが乗りました"), m("1", "rena", t(0, 8, 2), text: "のった〜!"), m("2", "aya", t(0, 8, 3), .sticker, sticker: "star-sun"),
-                    m("3", "me", t(0, 8, 10), text: "あした9:00にひらくの楽しみ"), m("4", "aya", t(1, 10, 24), .photo, photo: "ph1"), m("5", "rena", t(1, 10, 31), text: "あとそらだけ。"),
-                    m("6", "rena", t(1, 10, 32), text: "さむい"), m("7", "me", t(1, 13, 4), text: "まって今京都タワー"), m("7b", "me", t(1, 13, 4), text: "いっしょに撮ろ"), m("8", "sora", t(1, 13, 6), text: "えらい")]
+                    m("3", "me", t(0, 8, 10), text: "明日9:00に開くの楽しみ"), m("4", "aya", t(1, 10, 24), .photo, photo: "ph1"), m("5", "rena", t(1, 10, 31), text: "あとそらだけ。"),
+                    m("6", "rena", t(1, 10, 32), text: "さむい"), m("7", "me", t(1, 13, 4), text: "待って今京都タワー"), m("7b", "me", t(1, 13, 4), text: "一緒に撮ろ"), m("8", "sora", t(1, 13, 6), text: "えらい")]
         let d = UserDefaults.standard
         let reactions = [ChatSticker(id: "r1", groupID: gid, messageID: "4", senderId: "rena", stickerId: "heart-pink"), ChatSticker(id: "r2", groupID: gid, messageID: "4", senderId: "sora", stickerId: "heart-pink"),
                          ChatSticker(id: "r3", groupID: gid, messageID: "7b", senderId: "aya", stickerId: "star-sun")]
@@ -491,8 +491,8 @@ struct GroupChatRoomPreviewS61: View {
         func m(_ id: String, _ who: String, _ at: Date, _ kind: ChatMessage.Kind = .text, text: String = "", sticker: String? = nil) -> ChatMessage {
             ChatMessage(id: id, groupID: gid, senderId: who, kind: kind, text: text, stickerId: sticker, sentAt: at, expiresAt: at.addingTimeInterval(86400 * 7))
         }
-        let msgs = [m("1", "rena", t(8, 2), text: "きのうの夕焼け、やばかった"), m("2", "rena", t(8, 3), text: "あとそらだけ"), m("3", "sora", t(8, 40), text: "いま撮る!"),
-                    m("4", "sora", t(8, 41), .sticker, sticker: "spark-sky"), m("5", "me", t(9, 5), text: "ひらいた!"), m("6", "me", t(9, 5), text: "みんなの見た"), m("7", "rena", t(9, 7), text: "😂")]
+        let msgs = [m("1", "rena", t(8, 2), text: "昨日の夕焼け、やばかった"), m("2", "rena", t(8, 3), text: "あとそらだけ"), m("3", "sora", t(8, 40), text: "今撮る!"),
+                    m("4", "sora", t(8, 41), .sticker, sticker: "spark-sky"), m("5", "me", t(9, 5), text: "開いた!"), m("6", "me", t(9, 5), text: "みんなの見た"), m("7", "rena", t(9, 7), text: "😂")]
         let reactions = [ChatSticker(id: "r1", groupID: gid, messageID: "1", senderId: "sora", stickerId: "heart-pink"), ChatSticker(id: "r2", groupID: gid, messageID: "6", senderId: "rena", stickerId: "flower-lime")]
         container.mainContext.insert(g)
         return GroupChatRoomView(group: g, onClose: {}, onOpenGroupSheet: {}, debugMessages: msgs, debugMe: "me", debugReactions: reactions)
@@ -506,8 +506,8 @@ enum DirectMessagePreviewS61 {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         func t(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: today) ?? today }
-        return [.init(id: "1", senderID: "x", text: "きのうの写真みた?", createdAt: t(9, 2)), .init(id: "2", senderID: "x", text: "わたしの帰り道", createdAt: t(9, 3)),
-                .init(id: "3", senderID: "me", text: "みた!空きれいすぎ", createdAt: t(9, 30)), .init(id: "4", senderID: "me", text: "あした一緒に撮ろ", createdAt: t(9, 31))]
+        return [.init(id: "1", senderID: "x", text: "昨日の写真みた?", createdAt: t(9, 2)), .init(id: "2", senderID: "x", text: "私の帰り道", createdAt: t(9, 3)),
+                .init(id: "3", senderID: "me", text: "見た!空きれいすぎ", createdAt: t(9, 30)), .init(id: "4", senderID: "me", text: "明日一緒に撮ろ", createdAt: t(9, 31))]
     }
 }
 
@@ -973,7 +973,7 @@ enum ChatListDebugS87 {
             .init(uid: "u5", handle: "kai.k", name: "かい", avatarUrl: nil), .init(uid: "u6", handle: "aya_1", name: "あや", avatarUrl: nil),
         ]
         let chats: [DirectMessageInbox.Conversation] = empty ? [] : [
-            .init(uid: "u3", lastAt: iso(120), name: "れな", preview: "あした何時にする?", from: "them"),
+            .init(uid: "u3", lastAt: iso(120), name: "れな", preview: "明日何時にする?", from: "them"),
             .init(uid: "u4", lastAt: iso(5 * 3600), name: "ようこ", preview: "", from: "me", image: true),
         ]
         let faces: [String: UIImage] = ["u3": SampleData.iconSample("f"), "u4": SampleData.iconSample("d"), "u5": SampleData.iconSample("a")].compactMapValues { $0 }
@@ -990,7 +990,7 @@ enum MemoriesDebugS87 {
         let cal = Calendar.current
         let day = cal.date(byAdding: .day, value: -daysAgo, to: cal.startOfDay(for: Date())) ?? Date()
         let tags = [["帰り道"], ["雨", "放課後"], [], ["カフェ"]]
-        let captions: [String?] = ["窓ぎわの席", nil, "ひさしぶりの青", nil]
+        let captions: [String?] = ["窓際の席", nil, "久しぶりの青", nil]
         return (0..<count).compactMap { i in
             let ps = pics
             guard !ps.isEmpty else { return nil }

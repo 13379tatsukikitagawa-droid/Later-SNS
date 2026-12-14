@@ -101,8 +101,8 @@ struct PromptSyncS118Tests {
     func copy() {
         #expect(LTCopy.s118PromptChip == (LTLang.isEnglish ? "Shoot the prompt" : "お題で撮る"))
         #expect(LTCopy.s118SyncLine(name: "れな").contains("れな"))
-        let body = NotifScheduleV170.morningBody(prompt: "いまの手元")
-        #expect(body.contains("いまの手元"))
+        let body = NotifScheduleV170.morningBody(prompt: "今の手元")
+        #expect(body.contains("今の手元"))
         for (k, v) in LTCopy.table where k.hasPrefix("s118_") { #expect(!v.contains("Same Minute") && !v.contains("Late") && !v.contains("10分"), "\(k)") }
     }
 }

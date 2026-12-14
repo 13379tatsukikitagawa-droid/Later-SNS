@@ -71,7 +71,7 @@ private func render(_ view: some View, size: DynamicTypeSize = .large) -> (size:
     @Test("v169 の キャプションと テープの 字は 今の まま(文字サイズで 大きく なる ・ 質問4 の ⑥ 待ち)")
     func v169CaptionAndTapeKeepScaling() {
         #expect(render(Text("9:00").font(LTFont.stampV169(11.5)), size: .accessibility2).size.height > render(Text("9:00").font(LTFont.stampV169(11.5))).size.height)
-        #expect(render(Text("あしたの9:00").font(LTFont.handV169(13)), size: .accessibility2).size.height > render(Text("あしたの9:00").font(LTFont.handV169(13))).size.height)
+        #expect(render(Text("明日の9:00").font(LTFont.handV169(13)), size: .accessibility2).size.height > render(Text("明日の9:00").font(LTFont.handV169(13))).size.height)
     }
 
     @Test("文字サイズの 上限は accessibility2(ルートと 字の 入口で 同じ)")

@@ -832,7 +832,7 @@ enum FriendSearchV170 {
     static var notFoundText: String { LTCopy.friendSearchNoMatch }
     static let mineTitle = String(localized: "これはあなたのIDです")
     static let failedTitle = String(localized: "つながりませんでした")
-    static let failedSub = String(localized: "電波をたしかめて、もう一度")
+    static let failedSub = String(localized: "電波を確かめて、もう一度")
     /// 短すぎる(英数字 1字)
     static var notIDTitle: String { LTCopy.friendSearchTooShort }
 

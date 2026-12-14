@@ -110,17 +110,17 @@ struct Stage03bCopyTests {
     @Test("差しこみは 1回だけ(名前の 中の {name} を もう一度 ひらかない)")
     func substitutionIsSinglePass() {
         #expect(LTCopy.friendBecame(name: "ゆい") == "ゆいと友だちになりました")
-        #expect(LTCopy.friendBecame(name: "{name}") == "{name}と友だちになりました")
+        #expect(LTCopy.friendBecame(name: "{name}") == "{name}と友達になりました")
         #expect(LTCopy.text("no.such.key") == "no.such.key")
     }
 
     @Test("呼び方は「友だち」・ボタンは 追加 → リクエスト済み ・ 来た リクエストも 追加(2026-12-12 BeReal 型)")
     func friendWords() {
-        #expect(LTCopy.wordFriend == "友だち")
+        #expect(LTCopy.wordFriend == "友達")
         #expect(LTCopy.actionRequest == "追加")
         #expect(LTCopy.actionRequested == "リクエスト済み")
         #expect(LTCopy.actionApprove == "追加")
-        #expect(LTCopy.friendRequests == "友だちリクエスト")
+        #expect(LTCopy.friendRequests == "友達リクエスト")
         #expect(LTCopy.friendRequestSub(ago: "3分前") == "リクエスト・3分前")
         #expect(LTCopy.table.values.allSatisfy { !$0.contains("申請") })
     }
@@ -168,8 +168,8 @@ struct Stage03bCopyTests {
         #expect(later.full == ShotUploadRules.pendingSub(.later))
         #expect(later.short == "あとで送ります")
         let off = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealSub: RevealPrepRules.sub(offline: true))
-        #expect(off.full == "電波がもどったらひらきます" && off.full == LTCopy.revealOffline)   // 段階14 の RevealPrepRules と 表が 同じ
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: "x", revealLine: RevealPrepRules.line(1, offline: true)).hasSuffix("電波がもどったらひらきます"))
+        #expect(off.full == "電波が戻ったら開きます" && off.full == LTCopy.revealOffline)   // 段階14 の RevealPrepRules と 表が 同じ
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: "x", revealLine: RevealPrepRules.line(1, offline: true)).hasSuffix("電波が戻ったら開きます"))
         let plain = HomeV134Rules.filmSubLine(s, pending: false, cause: .later, revealSub: nil)
         #expect(plain.full == LTCopy.filmSubShot && plain.short == LTCopy.filmSubShotShort)
         #expect(plain.full.count >= plain.short.count)
@@ -179,7 +179,7 @@ struct Stage03bCopyTests {
     func nightLeadDoesNotLie() {
         // 段階7(F-B-05):夜の 文は 数を 言わない 形に した(撮った 日 =「1枚撮るたびに1枚ひらく」)。読み上げは HomeV134Rules.nightSpoken
         #expect(!LTCopy.nightLeadZero.contains("{count}") && !LTCopy.nightLeadShot.contains("{count}"))
-        #expect(!LTCopy.nightLeadZero.contains("きのう") && !HomeV134Rules.nightSpoken(shots: 0, now: Date(), target: Date().addingTimeInterval(3600)).contains("きのう"))
+        #expect(!LTCopy.nightLeadZero.contains("昨日") && !HomeV134Rules.nightSpoken(shots: 0, now: Date(), target: Date().addingTimeInterval(3600)).contains("昨日"))
     }
 
     @Test("撮れない 時の 文は 表から(枚 ・ 撮れる)")

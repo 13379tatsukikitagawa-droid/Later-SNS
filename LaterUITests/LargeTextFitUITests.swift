@@ -75,11 +75,11 @@ final class LargeTextFitUITests: XCTestCase {
     /// 初回設定の サインイン:見出し ・ Apple の 丸 ・ メールはかくす ・ 規約が 重ならず、画面の 中
     func testOnboardingSignInAtAX2() throws {
         let app = launch(["-debugOnbStep", "in"] + Self.onboarding)
-        let apple = app.buttons["Appleでつづける"].firstMatch
+        let apple = app.buttons["Appleで続ける"].firstMatch
         XCTAssertTrue(apple.waitForExistence(timeout: 20))
         sleep(1)
         let heading = app.descendants(matching: .any)["昨日を共有するSNS"].firstMatch
-        let hide = app.descendants(matching: .any)["メールはかくす"].firstMatch
+        let hide = app.descendants(matching: .any)["メールは隠す"].firstMatch
         let terms = app.buttons["利用規約"].firstMatch
         XCTAssertTrue(heading.exists && hide.exists && terms.exists)
         assertApart(heading, apple, "見出しと Apple の 丸")
@@ -87,17 +87,17 @@ final class LargeTextFitUITests: XCTestCase {
         assertApart(hide, terms, "メールはかくす と 利用規約")
         XCTAssertLessThan(heading.frame.maxY, apple.frame.minY)
         XCTAssertLessThanOrEqual(terms.frame.maxY, app.windows.firstMatch.frame.maxY)
-        assertInsideWidth(hide, app, "メールはかくす")
+        assertInsideWidth(hide, app, "メールは隠す")
     }
 
     /// 初回設定の 名前:「つぎへ」・ チェキ(アイコンの 写真を えらぶ)・ 名前の 欄が 重ならない
     func testOnboardingNameAtAX2() throws {
         let app = launch(["-debugOnbStep", "name"] + Self.onboarding)
-        let next = app.buttons["つぎへ"].firstMatch
+        let next = app.buttons["次へ"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
         sleep(2)
         let icon = app.buttons["ob.cheki"].firstMatch                       // 2026-12-08:アイコンの 行は 消した。チェキ = アイコンの 写真を えらぶ ボタン
-        XCTAssertEqual(icon.label, "アイコンの写真をえらぶ")
+        XCTAssertEqual(icon.label, "アイコンの写真を選ぶ")
         let field = app.textFields.firstMatch
         XCTAssertTrue(icon.exists && field.exists)
         assertApart(next, icon, "「つぎへ」と チェキ")
@@ -144,12 +144,12 @@ final class LargeTextFitUITests: XCTestCase {
         let app = launch(["-debugRoute", "friendprofile", "-debugRel", "none", "-debugVis", "public", "-debugRecent", "4"])
         let follow = app.buttons["profile.follow"].firstMatch
         XCTAssertTrue(follow.waitForExistence(timeout: 20), "フォローの ボタンが ない")
-        let request = app.buttons["友だちに追加"].firstMatch
+        let request = app.buttons["友達に追加"].firstMatch
         XCTAssertTrue(request.exists, "友だちに追加の ボタンが ない")
         assertApart(follow, request, "フォローと 友だちに追加")
         XCTAssertGreaterThanOrEqual(follow.frame.height, 44)
         assertInsideWidth(follow, app, "フォロー")
-        assertInsideWidth(request, app, "友だちに追加")
+        assertInsideWidth(request, app, "友達に追加")
     }
 
     /// 段階47:鍵 → 公開 の 確認(4行 + ボタン)が 画面の 中に 入り、ボタンが 押せる 大きさ

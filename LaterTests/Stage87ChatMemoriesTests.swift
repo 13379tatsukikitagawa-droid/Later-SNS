@@ -15,7 +15,7 @@ struct Stage87ChatMemoriesTests {
     func rowsOrder() {
         let chats: [DirectMessageInbox.Conversation] = [
             .init(uid: "c", lastAt: "2026-12-10T01:00:00Z", name: "かい", preview: "おはよ", from: "them"),
-            .init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "だれか", preview: "?", from: "them"),
+            .init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "誰か", preview: "?", from: "them"),
             .init(uid: "b", lastAt: "2026-12-10T05:00:00Z", name: "べに", preview: "", from: "me", image: true),
         ]
         let rows = ChatListRulesS87.rows(friends: friends, chats: chats)
@@ -29,7 +29,7 @@ struct Stage87ChatMemoriesTests {
 
     @Test("友だち一覧が まだ 読めない(nil)時は 会話を そのまま 出す ・ 0人 = 空")
     func rowsWithoutRoster() {
-        let chats: [DirectMessageInbox.Conversation] = [.init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "だれか", preview: "やあ", from: "them")]
+        let chats: [DirectMessageInbox.Conversation] = [.init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "誰か", preview: "やあ", from: "them")]
         let rows = ChatListRulesS87.rows(friends: nil, chats: chats)
         #expect(rows.map(\.id) == ["x"] && rows[0].isFriend == false)
         #expect(ChatListRulesS87.rows(friends: [], chats: []).isEmpty)
@@ -37,7 +37,7 @@ struct Stage87ChatMemoriesTests {
 
     @Test("段階96:行を 押すと いつも チャット(友だち一覧が まだ でも ・ プロフィールへ 飛ばない)・ 自分 ・ 空の ID は 何も しない ・ チャットが 切れて いれば 知らせ")
     func rowTapOpensChat() throws {
-        let chats: [DirectMessageInbox.Conversation] = [.init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "だれか", preview: "やあ", from: "them")]
+        let chats: [DirectMessageInbox.Conversation] = [.init(uid: "x", lastAt: "2026-12-10T09:00:00Z", name: "誰か", preview: "やあ", from: "them")]
         let noRoster = ChatListRulesS87.rows(friends: nil, chats: chats)[0]
         #expect(noRoster.isFriend == false)
         #expect(ChatListRulesS87.tap(noRoster, dmEnabled: true, selfID: "me") == .chat)

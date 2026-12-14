@@ -134,7 +134,7 @@ struct Stage11OnboardingTests {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         let noon = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 13))!
         let night = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 2))!
-        #expect(OnboardingFinishRulesV170.line(now: noon, calendar: cal) == "今日の1枚は、あしたの9:00から、撮るとひらく")
+        #expect(OnboardingFinishRulesV170.line(now: noon, calendar: cal) == "今日の1枚は、明日の9:00から、撮ると開く")
         #expect(OnboardingFinishRulesV170.line(now: night, calendar: cal) == LTCopy.filmSubNight)
     }
 }

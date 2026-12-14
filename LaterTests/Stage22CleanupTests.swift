@@ -172,7 +172,7 @@ struct Stage22CleanupTests {
 
     @Test("お知らせの 空の 画面は 来る 物だけ(9:00 の 知らせは ここに 来ない)")
     func inboxEmptyLinesAreTrue() {
-        #expect(InboxRulesV136.comingLines == ["友だちリクエスト", "Tripの招待"])
+        #expect(InboxRulesV136.comingLines == ["友達リクエスト", "Tripの招待"])
         #expect(!InboxRulesV136.comingLines.contains { $0.contains("9:00") })
         #expect(InboxRulesV136.emptyTitle == "まだ通知はありません")
     }
@@ -180,7 +180,7 @@ struct Stage22CleanupTests {
     @Test("初回設定の 通知の 段は 実際に 来る 物に 合わせる(朝 ・ ラストコール ・ 友だち ・ Trip)")
     func onboardingNotifyLineMatches() {
         let s = LTCopy.onboardingNotifySub
-        #expect(s.contains("9:00") && s.contains("ラストコール") && s.contains("友だち") && s.contains("Trip"))
+        #expect(s.contains("9:00") && s.contains("ラストコール") && s.contains("友達") && s.contains("Trip"))
         #expect(!s.contains("だけ"))
         for w in ["なかま", "申請", "こま"] { #expect(!s.contains(w)) }
     }

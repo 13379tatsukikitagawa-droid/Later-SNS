@@ -30,7 +30,7 @@ struct Stage39ZeroSourceTests {
         }
         // 夜も 招待は ぼかしの 外の ボタン 1つ(封筒 ・ IDでさがす は 出さない)
         #expect(home.contains("accessibilityIdentifier(\"home.zero.nightInvite\")"))
-        #expect(!home.contains("IDでさがす"))
+        #expect(!home.contains("IDで探す"))
     }
 
     @Test("S116:ライムは 招待の 丸 1つ ・ 人数は 出さない ・ 押せる 物は 44pt 以上")
@@ -44,7 +44,7 @@ struct Stage39ZeroSourceTests {
 
     @Test("よぶ シート:4行(LINE ・ QR ・ リンク = 申請が届く ・ ストーリー = 承認してから)+ あとで(段階79:どれも 申請制)")
     func inviteSheet() {
-        #expect(LTCopy.inviteSheetTitle == "友だちをよぶ")
+        #expect(LTCopy.inviteSheetTitle == "友達を招待")
         #expect([LTCopy.inviteSheetLine, LTCopy.inviteSheetQr, LTCopy.inviteSheetLink, LTCopy.inviteSheetStory] == ["LINEで送る", "QRを見せる", "リンクをコピー", "ストーリーに貼る"])
         #expect(LTCopy.inviteSheetDirect == "リクエストが届く" && LTCopy.inviteSheetApprove == "追加してから")
         guard let sheet = Stage39Source.text("Today/V134/InviteCardSheetV136.swift"), let host = Stage39Source.text("Today/V64/HomeV64Host.swift") else { return }

@@ -83,8 +83,8 @@ struct Stage55HomeTests {
 
     @Test("あなたのきのうの 1行は 句で 折る(短い 形)・ ほかの 文は そのまま")
     func yesterdayLine() {
-        #expect(HomeV134Rules.yesterdayLineShort("1枚撮ると、きのうの1枚がひらく") == LTCopy.s55CardShootShort)
-        #expect(HomeV134Rules.yesterdayLineShort("きのうは、ぜんぶひらいた") == "きのうは、ぜんぶひらいた")
+        #expect(HomeV134Rules.yesterdayLineShort("1枚撮ると、昨日の1枚が開く") == LTCopy.s55CardShootShort)
+        #expect(HomeV134Rules.yesterdayLineShort("昨日は、全部開いた") == "昨日は、全部開いた")
         let card = HomeV134Rules.yesterdayCard(opened: 0, total: 3, shots: 0, night: false)
         #expect(HomeV134Rules.yesterdayLineShort(card.line1) == LTCopy.s55CardShootShort)
     }
@@ -98,7 +98,7 @@ struct Stage55HomeTests {
     @Test("まだの 人の 読み上げは 名前 + まだひらいていない(数を 言わない)")
     func pendingCopy() {
         #expect(LTCopy.s55PendingA11y(name: "ひなた") == "ひなた。まだひらいていない")
-        #expect(LTCopy.s55PendingTitle == "まだひらいていない")
+        #expect(LTCopy.s55PendingTitle == "まだ開いていない")
     }
 
     // MARK: 友だちの 写真の 読みこみ

@@ -38,7 +38,7 @@ final class ChatKitUITests: XCTestCase {
         sleep(1)
         let back = element(app, "chat.back")
         XCTAssertTrue(back.exists, "もどる が ない")
-        assertTap(back, "もどる")
+        assertTap(back, "戻る")
         let input = element(app, "chat.input")
         XCTAssertTrue(input.exists, "入力が ない")
         // 字の 欄は 字の 高さ だけ。押せる 所は カプセル 全体(押すと 入力へ)

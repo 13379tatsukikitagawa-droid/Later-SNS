@@ -117,7 +117,7 @@ struct Stage21PolishTests {
 
     @Test func 自分の吹き出しはライムでなく急かす言葉もない() {
         #expect(!TripChatRules.mineBubbleIsLime)
-        #expect(TripChatRules.quickPhrases.contains("いっしょに撮ろ"))
+        #expect(TripChatRules.quickPhrases.contains("一緒に撮ろ"))
         #expect(!TripChatRules.quickPhrases.contains { $0.replacingOccurrences(of: " ", with: "").contains("はよ") })
         #expect(!Self.source("Today/V64/TripChatV129.swift").contains("mine ? HV.lime"))
     }
@@ -126,8 +126,8 @@ struct Stage21PolishTests {
 
     @Test func 発券の失敗は次に押すまでのこる() {
         var f = TripIssueFailureV21()
-        f.failed("つくれませんでした")
-        #expect(f.message == "つくれませんでした")
+        f.failed("作れませんでした")
+        #expect(f.message == "作れませんでした")
         f.pressBegan()
         #expect(f.message == nil)
         #expect(TripIssueFailureV21.notifAskDelay(reduceMotion: false) >= 0.6)
@@ -166,7 +166,7 @@ struct Stage21PolishTests {
         #expect(!s.contains("Typo.label(8)"))
         #expect(!s.contains("Typo.label(9.5)"))
         #expect(!s.contains("Typo.ui(600, 11)"))
-        #expect(LTCopy.tripBoardingTitle == "友だちをのせよう")
+        #expect(LTCopy.tripBoardingTitle == "友達を載せよう")
         #expect(!LTCopy.tripBoardingLinkNote.contains(" "))
     }
 }

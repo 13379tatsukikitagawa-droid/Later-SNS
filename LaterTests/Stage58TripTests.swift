@@ -272,7 +272,7 @@ struct Stage58TripTests {
     func copyRules() {
         for (k, v) in LTCopy.table where k.hasPrefix("s58_") {
             #expect(!CopyScan.has(CopyScan.wakachi, v), "\(k): \(v)")
-            #expect(!v.contains("9:00にひらく"), "\(k)")
+            #expect(!v.contains("9:00に開く"), "\(k)")
             #expect(!v.contains("現像") && !v.contains("Friend") && !v.contains("·"), "\(k)")
         }
     }

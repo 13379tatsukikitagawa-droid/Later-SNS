@@ -244,7 +244,7 @@ struct LTBackButton: View {
     var size: CGFloat = LTCircleButton.defaultSize
     var action: () -> Void
     var body: some View {
-        LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: style, size: size, action: action)
+        LTCircleButton(systemImage: "chevron.left", label: String(localized: "戻る"), style: style, size: size, action: action)
     }
 }
 

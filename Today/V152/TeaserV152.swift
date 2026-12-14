@@ -190,7 +190,7 @@ struct TeaserScreenV152: View {
                         }
                     }
                     .notYetLift(trigger: nudge).id(kind)
-                    .accessibilityLabel("まだ見られない1枚").accessibilityHint("押しても、ひらきません")
+                    .accessibilityLabel("まだ見られない1枚").accessibilityHint("押しても、開きません")
 
                 Picker(LTCopy.s54TeaserKind, selection: Binding(get: { kind }, set: { v in LTHaptics.tick(); withAnimation(.easeOut(duration: 0.2)) { kind = v } })) {
                     Text(LTCopy.s54TeaserSealed).tag(TeaserKindV152.sealed); Text(LTCopy.s54TeaserGuess).tag(TeaserKindV152.guess)

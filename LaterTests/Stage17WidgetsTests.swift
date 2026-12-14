@@ -38,7 +38,7 @@ struct Stage17WidgetCopyTests {
         #expect(WidgetCopy.openLine(model(shots: 0, yesterdayCount: 0)) == .shootToday)
         #expect(WidgetCopy.openLine(model(shots: 1, yesterdayCount: 0)) == .tomorrow)
         #expect(WidgetCopy.openLine(model(shots: 0, yesterdayCount: 3, h: 3)) == .beforeNine)
-        #expect(WidgetCopy.text(.shootToOpen) == "1枚撮るとひらく")
+        #expect(WidgetCopy.text(.shootToOpen) == "1枚撮ると開く")
         #expect(WidgetCopy.text(.shootToday) != WidgetCopy.text(.shootToOpen))
     }
 
@@ -51,7 +51,7 @@ struct Stage17WidgetCopyTests {
             #expect(s.hasPrefix("Lattag。"))
             #expect(!s.contains("人が") && !s.contains("4人") && !s.contains("こま"), "\(s)")
         }
-        #expect(WidgetCopy.friendLockedSpeech(m).contains("友だち"))
+        #expect(WidgetCopy.friendLockedSpeech(m).contains("友達"))
         #expect(!WidgetCopy.friendLockedSpeech(m).contains("4"))
         #expect(WidgetCopy.until9Speech(model(shots: 0, yesterdayCount: 3, h: 2)) == "Lattag。きのうの写真は、9:00から撮るとひらく。あと7時間")
     }
@@ -116,7 +116,7 @@ struct Stage17SourceTests {
             guard !lines.isEmpty else { continue }
             for (i, line) in lines.enumerated() {
                 for bad in ["人 撮った", "人が まってる", "人が 撮りました", "人の きのう", ".people)人", "friendsShot)人", "friendCount)人",
-                            "\"23:51\"", "ISO 400", "/ \\(total)", "yesterday?.count ?? 0)", "m.friends.map(\\.name)", "shot.prefix(", "あした の 朝", " EXP", "\"DEV\"", "現像 \\(", "devPercent)", "こま\"", "\"NEXT\"", "9:00 OPEN", "LIGHTS OUT", "SHOTS"] {
+                            "\"23:51\"", "ISO 400", "/ \\(total)", "yesterday?.count ?? 0)", "m.friends.map(\\.name)", "shot.prefix(", "明日の朝", " EXP", "\"DEV\"", "現像 \\(", "devPercent)", "こま\"", "\"NEXT\"", "9:00 OPEN", "LIGHTS OUT", "SHOTS"] {
                     #expect(!line.contains(bad), "\(path):\(i + 1) に「\(bad)」")
                 }
             }

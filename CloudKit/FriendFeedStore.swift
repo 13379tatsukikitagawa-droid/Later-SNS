@@ -402,7 +402,7 @@ nonisolated enum FeedBuilder {
                              decos: (s.decos ?? []).compactMap(DecoRulesS109.deco),     // 段階109
                              promptKey: s.promptKey, syncAt: jst(s.syncAt).0)      // S118L
             }
-            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "きのう"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
+            out.append(.init(id: uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: list.first?.place ?? "", when: String(localized: "昨日"), photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid))
         }
         // 段階86:まだの 人も 1人 = 1つの カード(新しい 順に 3枚まで)。写真は ぼかし だけ、時刻 ・ タグ ・ 場所 ・ 曲は 見せる
         let posted = Set(order)
@@ -416,7 +416,7 @@ nonisolated enum FeedBuilder {
         for uid in pendingOrder {
             let list = (pendingBy[uid] ?? []).sorted { (jst($0.takenAt).0 ?? .distantPast) > (jst($1.takenAt).0 ?? .distantPast) }
             guard let first = list.first, let o = first.owner else { continue }
-            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: first.place ?? "", when: String(localized: "きのう"), photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
+            var post = YesterdayV64Input.Post(id: o.uid, name: o.name ?? "Friend", avatar: avatarKey(o).flatMap(image), place: first.place ?? "", when: String(localized: "昨日"), photos: [], caption: nil, reactors: [], published: false, friendID: o.uid)
             post.blur = image(blurKey(first.id))
             post.locked = list.prefix(3).map { s in
                 let (d, t) = jst(s.takenAt)
@@ -463,7 +463,7 @@ nonisolated enum FeedBuilder {
                              video: ShotVideoSource.server(shotID: s.id, kind: s.kind, durationMs: s.durationMs, videoUrl: s.videoUrl),
                              caption: FeedCaptionV97.clean(s.caption))     // 段階98
             }
-            var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: String(localized: "きのう"),
+            var post = YesterdayV64Input.Post(id: "f-\(uid)", name: o.name ?? (o.handle.map { "@\($0)" } ?? ""), avatar: avatarKey(o).flatMap(image), place: "", when: String(localized: "昨日"),
                                               photos: Array(photos), caption: nil, reactors: [], published: true, friendID: uid)
             post.followed = true
             return post
@@ -506,7 +506,7 @@ final class FriendFeedStore: ObservableObject {
         // F-G-04:電波が もどったら 自動で 取りなおす(見張りは ConnectivityMonitor 1つ)
         NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
             guard n.userInfo?["online"] as? Bool ?? false else { return }
-            Task { @MainActor in await FriendFeedStore.shared.refresh("電波がもどった") }
+            Task { @MainActor in await FriendFeedStore.shared.refresh("電波が戻った") }
         }
     }
 

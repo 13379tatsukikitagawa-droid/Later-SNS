@@ -44,7 +44,7 @@ struct Stage08OnboardingLineTests {
     func frStageButtons() throws {
         #expect(LTCopy.onboardingInviteLine == "LINEで送る")
         #expect(OnboardingInviteRulesV170.skipTitle(connected: false) == "あとで")
-        #expect(OnboardingInviteRulesV170.skipTitle(connected: true) == "つぎへ")
+        #expect(OnboardingInviteRulesV170.skipTitle(connected: true) == "次へ")
         let src = try source("Onboarding/V64/OnboardingV64View.swift")
         #expect(src.contains("Text(LTCopy.onboardingInviteLine) }\n                            .buttonStyle(OBButtonStyle(kind: .lime))"))
         #expect(src.contains("skipTitle(connected: requestedInvite || codeInvite?.done == true)) }\n                            .buttonStyle(OBButtonStyle(kind: .plain))"))

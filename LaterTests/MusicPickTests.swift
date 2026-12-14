@@ -30,11 +30,11 @@ struct MusicPickTests {
         let zone = CKRecordZone.ID(zoneName: "z", ownerName: CKCurrentUserDefaultName)
         let photo = LaterPhoto(imageData: Data(), captureDate: Date(), unlockDate: Date(), owner: nil)
         photo.isPosted = true   // 曲は 投稿したときに 送る
-        photo.applyMusic(MusicPick(title: "放課後", artist: "だれか", artworkURL: "https://example.com/a.jpg",
+        photo.applyMusic(MusicPick(title: "放課後", artist: "誰か", artworkURL: "https://example.com/a.jpg",
                                    link: "https://music.apple.com/jp/song/x/1", service: .apple))
         let record = try photo.toCKRecord(existing: nil, zoneID: zone, groupRecordID: CKRecord.ID(recordName: "g", zoneID: zone))
         #expect(record["musicTitle"] as? String == "放課後")
-        #expect(record["musicArtist"] as? String == "だれか")
+        #expect(record["musicArtist"] as? String == "誰か")
         #expect(record["musicArtworkURL"] as? String == "https://example.com/a.jpg")
         #expect(record["musicLink"] as? String == "https://music.apple.com/jp/song/x/1")
         #expect(record["musicService"] as? String == "apple")

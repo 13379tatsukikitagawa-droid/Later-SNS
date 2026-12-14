@@ -50,11 +50,11 @@ struct Stage44TripNavTests {
     @Test("結果の トースト:成功 = 成功 ・ 失敗 = エラー(名前 入り ・ わかち書き なし)")
     func toasts() {
         let ok = TripExitRules.toast(.leave, name: "京都", succeeded: true)
-        #expect(ok.kind == .success && ok.text.contains("京都") && ok.text.contains("ぬけました"))
+        #expect(ok.kind == .success && ok.text.contains("京都") && ok.text.contains("抜けました"))
         let end = TripExitRules.toast(.end, name: "京都", succeeded: true)
-        #expect(end.kind == .success && end.text.contains("おわりました"))
+        #expect(end.kind == .success && end.text.contains("終わりました"))
         let ng = TripExitRules.toast(.leave, name: "京都", succeeded: false)
-        #expect(ng.kind == .error && ng.text.contains("京都") && !ng.text.contains("ぬけました"))
+        #expect(ng.kind == .error && ng.text.contains("京都") && !ng.text.contains("抜けました"))
         #expect(TripExitRules.toast(.end, name: "京都", succeeded: false).kind == .error)
         for t in [ok.text, end.text, ng.text] { #expect(!t.contains(" ") && !t.contains("　")) }
     }
@@ -200,7 +200,7 @@ struct Stage44TripEmptyTests {
         #expect(LTCopy.tripEmptyHeadingLead == "Go" && LTCopy.tripEmptyHeadingEm == "somewhere.")
         let line = LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)")
         #expect(line.contains("23") && line.contains("9:00") && !line.contains(" "))
-        #expect(LTCopy.tripEmptyCreate == "Tripをつくる" && LTCopy.tripEmptyJoin == "QRかリンクで参加")   // 一覧の 2つの ボタンは 前の まま
+        #expect(LTCopy.tripEmptyCreate == "Tripを作る" && LTCopy.tripEmptyJoin == "QRかリンクで参加")   // 一覧の 2つの ボタンは 前の まま
         #expect(LTCopy.tripEmptyJoinQR == "QRを読む" && LTCopy.tripEmptyJoinLink == "リンク・KEY")
         #expect(LTCopy.tripEmptyJoinQRA11y.contains("QR") && LTCopy.tripEmptyJoinLinkA11y.contains("KEY"))
     }

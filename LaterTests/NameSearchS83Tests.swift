@@ -50,10 +50,10 @@ struct NameSearchS83RulesTests {
 
     @Test("欄の 字 ・ 注意 ・ 見つからない ・ 短すぎる ・ 設定の 行(日本語)")
     func copy() {
-        #expect(FriendSearchV170.placeholder == "名前か@IDでさがす")
-        #expect(FriendSearchV170.searchNote == "名前で出ない人も、@IDをぜんぶ入れると出ます")
+        #expect(FriendSearchV170.placeholder == "名前か@IDで探す")
+        #expect(FriendSearchV170.searchNote == "名前で出ない人も、@IDを全部入れると出ます")
         #expect(FriendSearchV170.notFoundText == "見つかりませんでした。招待リンクを送りましょう")
-        #expect(FriendSearchV170.notIDTitle == "英数字は2字からさがせます")
+        #expect(FriendSearchV170.notIDTitle == "英数字は2字から探せます")
         #expect(FriendSearchV170.announcement(.notFound, hits: []) == "見つかりませんでした。招待リンクを送りましょう")
         #expect(LTCopy.searchFindByName == "名前で見つかる")
         #expect(LTCopy.tableEN["friend.search.placeholder"] == "Search by name or @ID")
@@ -91,8 +91,8 @@ struct NameSearchS83SourceTests {
         #expect(!v.contains("UserDirectoryService.searchOutcome("))
         #expect(v.contains(".onChange(of: query) { _, v in queryChanged(v) }"))
         #expect(v.contains("guard FriendSearchV170.autoSearches(v) else { return }"))
-        #expect(!v.contains("IDをぜんぶ入れた人だけ出ます"))
-        #expect(!v.contains("@IDでさがしてください"))
+        #expect(!v.contains("IDを全部入れた人だけ出ます"))
+        #expect(!v.contains("@IDで探してください"))
         #expect(!v.contains("s57FriendsPrefix"))
         #expect(v.contains(".disabled(busy ||"))                           // 送っている 間は 押せない(前と 同じ)
     }

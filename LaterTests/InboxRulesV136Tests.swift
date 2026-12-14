@@ -16,7 +16,7 @@ struct InboxRulesV136Tests {
     @Test func deniedPermissionOpensSettings() {
         let c = InboxRulesV136.permissionCard(.off)
         #expect(c?.action == .openSettings)
-        #expect(c?.button == "設定をひらく")
+        #expect(c?.button == "設定を開く")
     }
     @Test func bucketsTodayAndWeek() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!

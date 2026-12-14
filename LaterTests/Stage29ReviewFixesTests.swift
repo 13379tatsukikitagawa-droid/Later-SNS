@@ -66,7 +66,7 @@ struct Stage29ReviewFixesTests {
 
     @Test("お知らせの 許可の カードは 設定の 画面と 同じ 文(9:00 の 知らせを 言わない)")
     func permissionBody() {
-        #expect(LTCopy.notifPermissionBody == "オンにすると、友だちリクエストやTripの招待をすぐ受けとれます")
+        #expect(LTCopy.notifPermissionBody == "オンにすると、友達リクエストやTripの招待をすぐ受け取れます")
         #expect(InboxRulesV136.permissionCard(.unset)?.body == LTCopy.notifPermissionBody)
         #expect(InboxRulesV136.permissionCard(.off)?.body == LTCopy.notifPermissionBody)
         // 段階59:設定の 通知の カードは「通知がオフです」+ 9:00 と 申請(設定には 9:00 の スイッチが ある ので 言って よい)

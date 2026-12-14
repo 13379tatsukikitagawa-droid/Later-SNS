@@ -143,7 +143,7 @@ struct Stage20PolishTests {
         #expect(!ReleaseRevealV89View.showsRandomHint(seen: true, playsReveal: true, count: 3))
         #expect(!ReleaseRevealV89View.showsRandomHint(seen: false, playsReveal: false, count: 3))
         #expect(!ReleaseRevealV89View.showsRandomHint(seen: false, playsReveal: true, count: 1))
-        #expect(LTCopy.revealRandomFirst == "どの1枚がひらくかは、ひらくまでわからない")
+        #expect(LTCopy.revealRandomFirst == "どの1枚が開くかは、開くまで分からない")
     }
 
     // MARK: F-C-10 3枚 撮り終えた 時
@@ -153,13 +153,13 @@ struct Stage20PolishTests {
         #expect(FilmLanding.isLastSlot(index: 2, limit: 3))
         #expect(!FilmLanding.isLastSlot(index: 1, limit: 3))
         #expect(!FilmLanding.isLastSlot(index: 0, limit: 0))
-        #expect(HomeV134Rules.filmBarTitle(fallback: "今日のフィルム 3/3", filmDone: true, shots: 3) == "今日のフィルム、ぜんぶ撮った")
+        #expect(HomeV134Rules.filmBarTitle(fallback: "今日のフィルム 3/3", filmDone: true, shots: 3) == "今日のフィルム、全部撮った")
         #expect(HomeV134Rules.filmBarTitle(fallback: "今日のフィルム 2/3", filmDone: true, shots: 2) == "今日のフィルム 2/3")
         #expect(HomeV134Rules.filmBarTitle(fallback: "今日のフィルム 3/3", filmDone: false, shots: 3) == "今日のフィルム 3/3")
         #expect(ShutterRules.refusalHaptic(cameraReady: true, left: 0) == .soft)
         #expect(ShutterRules.refusalHaptic(cameraReady: false, left: 0) == .warn)
         #expect(ShutterRules.refusalHaptic(cameraReady: true, left: 1) == .warn)
-        #expect(LTCopy.filmDoneAfter == "あしたの9:00から、1枚撮るたびに1枚ひらく")
+        #expect(LTCopy.filmDoneAfter == "明日の9:00から、1枚撮るたびに1枚開く")
         guard let today = source("Today/TodayView.swift"), let cap = source("Camera/Services/CaptureScreenV21.swift") else { return }
         #expect(today.contains("landing.showFilmDone()"))
         #expect(!today.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { Haptics.play(.success) }"))

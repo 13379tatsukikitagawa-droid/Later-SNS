@@ -176,8 +176,8 @@ struct Stage68LaunchHangTests {
     @Test("今日の フィルムの 帯は 1行 + 残り時間(昼)・ 内カメに 広くの ボタン")
     func simpleFilmBarAndFrontWide() {
         #expect(HomeV134Rules.filmBarSimpleLine(shots: 0) == "24:00まで撮れる")
-        #expect(HomeV134Rules.filmBarSimpleLine(shots: 1) == "9:00にひらく")
-        #expect(HomeV134Rules.filmBarSimpleLine(shots: 3) == "9:00にひらく")
+        #expect(HomeV134Rules.filmBarSimpleLine(shots: 1) == "9:00に開く")
+        #expect(HomeV134Rules.filmBarSimpleLine(shots: 3) == "9:00に開く")
         guard Stage03aSource.available else { return }
         let cam = (try? String(contentsOf: Stage03aSource.root.appendingPathComponent("Camera/Services/CaptureScreenV21.swift"), encoding: .utf8)) ?? ""
         #expect(cam.contains("private var wideOn: Bool { front && frontWide }"))     // 外カメでは 広くに ならない

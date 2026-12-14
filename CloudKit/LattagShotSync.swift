@@ -298,7 +298,7 @@ enum ShotUploadRules {
     /// 今日の フィルムの バー:上の 行(何枚)。小さく なった バーは これ だけ
     static func pendingTitle(_ n: Int) -> String? { n > 0 ? String(localized: "\(n)枚、送る準備中") : nil }
     /// 今日の フィルムの バー:下の 行(いつ 送るか)。「電波がもどったら」は 電波が ない 時 だけ(ほかは 本当で ない)
-    static func pendingSub(_ cause: WaitCause) -> String { cause == .offline ? String(localized: "電波がもどったら送ります") : String(localized: "少ししたら、もう一度送ります") }
+    static func pendingSub(_ cause: WaitCause) -> String { cause == .offline ? String(localized: "電波が戻ったら送ります") : String(localized: "少ししたら、もう一度送ります") }
     /// シート ・ VoiceOver は 1行に つなげる
     static func pendingLine(_ n: Int, cause: WaitCause) -> String? { pendingTitle(n).map { String(localized: "\($0)・\(pendingSub(cause))") } }
 
@@ -312,7 +312,7 @@ enum ShotUploadRules {
         switch first {
         case .stale: return String(localized: "\(title)・日をまたいだため")
         case .lightsOff: return String(localized: "\(title)・撮れる時間の外だったため")
-        case .dailyLimit: return String(localized: "\(title)・今日の3枚をこえたため")
+        case .dailyLimit: return String(localized: "\(title)・今日の3枚を超えたため")
         case .rejected: return title
         }
     }
@@ -555,7 +555,7 @@ enum LattagShotSync {
         NotificationCenter.default.addObserver(forName: ConnectivityMonitor.changed, object: nil, queue: .main) { n in
             let online = n.userInfo?["online"] as? Bool ?? true
             Task { @MainActor in
-                if online, !wasOnline { kick("電波がもどった") }
+                if online, !wasOnline { kick("電波が戻った") }
                 wasOnline = online
             }
         }

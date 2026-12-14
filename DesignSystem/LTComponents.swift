@@ -317,12 +317,12 @@ struct MutualFriendsV152: View {
                     }
                 }
                 if !facesOnly {
-                    Text(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "・"))も友だち"))      // 質問11 の 答えまで「友だち」
+                    Text(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "・"))も友達"))      // 質問11 の 答えまで「友だち」
                         .font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "、"))も友だち"))
+            .accessibilityLabel(String(localized: "\(faces.prefix(3).map(\.name).joined(separator: LTLang.isEnglish ? ", " : "、"))も友達"))
         }
     }
 }
@@ -378,12 +378,12 @@ struct DesignSystemPreviewV152: View {
                 HStack { ForEach(0..<6, id: \.self) { i in LTAvatar(name: "あ", id: "u\(i)", size: 36, ring: i == 0 ? .new : (i == 1 ? .pending : .none)) } }
                 HStack { TagChip(text: "朝型", hashColor: LTColor.tagPink); TagChip(text: "散歩", hashColor: LTColor.tagSky); TagChip(text: "カフェ", hashColor: LTColor.tagYellow) }
                 DateStamp(text: "'26 11 25")
-                HStack { LTChip("すべて", style: .filter(selected: true)); LTChip("友だち", style: .filter(selected: false)); LTChip("公開", style: .status, systemImage: "globe") }
+                HStack { LTChip("すべて", style: .filter(selected: true)); LTChip("友達", style: .filter(selected: false)); LTChip("公開", style: .status, systemImage: "globe") }
                 PrimaryButton(title: "撮る", systemImage: "camera") {}
                 PrimaryButton(title: "撮る", kind: .white, size: .hero) {}
                 PrimaryButton(title: "あとで", kind: .gray) {}
                 HStack { LTCloseButton {}; LTBackButton {}; LTCircleButton(systemImage: "ellipsis", label: "メニュー", style: .glass) {} }
-                LTSheetHeader(title: "友だちをよぶ", subtitle: "リンクを送ると、すぐ友だちになれます") {}
+                LTSheetHeader(title: "友達を招待", subtitle: "リンクを送ると、すぐ友達になれます") {}
                 Button {} label: { Text("段のあるボタン").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk).padding(.horizontal, 20).frame(height: 50) }
                     .buttonStyle(.lt(.ledge(face: LTColor.lime, ledge: LTColor.limeLo)))
                 LTEmpty(text: "まだありません") { PrimaryButton(title: "撮る") {} }

@@ -39,9 +39,9 @@ struct S106OwnRevealRuleTests {
         #expect(firstOpen)
         // カードの 1行:「ぜんぶ」は 本当に ぜんぶ の 時 だけ
         let card = HomeV134Rules.yesterdayCard(opened: expected, total: yesterday, shots: shots, night: false)
-        #expect((card.line1 == "きのうは、ぜんぶひらいた") == (expected == yesterday))
-        if expected == 0 { #expect(card.line1 == "1枚撮ると、きのうの1枚がひらく") }
-        if expected > 0, expected < yesterday { #expect(card.line2 == "あと1枚撮ると、もう1枚ひらく") }
+        #expect((card.line1 == "昨日は、全部開いた") == (expected == yesterday))
+        if expected == 0 { #expect(card.line1 == "1枚撮ると、昨日の1枚が開く") }
+        if expected > 0, expected < yesterday { #expect(card.line2 == "あと1枚撮ると、もう1枚開く") }
     }
 
     @Test("サーバーが 2枚 ひらいても、今日 1枚 なら 1枚 だけ(サーバーの えらんだ 1枚)")

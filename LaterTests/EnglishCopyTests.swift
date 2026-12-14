@@ -61,7 +61,7 @@ struct EnglishCopyTests {
         #expect(LTCopy.text("friend.became", ["name": "Yui"], english: true) == "You and Yui are now friends")
         #expect(LTCopy.text("friend.became", ["name": "ゆい"], english: false) == "ゆいと友だちになりました")
         #expect(LTCopy.raw("friend.became.short", english: true) == "You're now friends")
-        #expect(LTCopy.raw("friend.became.short", english: false) == "友だちになりました")
+        #expect(LTCopy.raw("friend.became.short", english: false) == "友達になりました")
         #expect(LTLang.isEnglish(preferred: ["en-US"]))
         #expect(!LTLang.isEnglish(preferred: ["ja-JP"]))
     }

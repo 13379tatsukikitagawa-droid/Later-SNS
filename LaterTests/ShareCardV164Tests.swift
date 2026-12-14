@@ -17,7 +17,7 @@ struct ShareCardV164Tests {
 
     @Test func og_の字() {
         #expect(ShareCardRulesV164.friendTitle(name: "たつき") == "たつきから Lattag の招待")
-        #expect(ShareCardRulesV164.friendDescription == "撮った写真は、あしたの9:00 にいっしょにひらく。")
+        #expect(ShareCardRulesV164.friendDescription == "撮った写真は、明日の9:00に一緒に開く。")
         #expect(ShareCardRulesV164.tripTitle(from: "たつき", trip: "沖縄") == "たつきから Trip「沖縄」の招待")
         #expect(ShareCardRulesV164.tripDescription(start: day(2026, 12, 20), end: day(2026, 12, 23)) == "12/20〜12/23 の4日間。撮った写真は次の日の9:00 にひらく。")
         #expect(ShareCardRulesV164.tripDescription(start: day(2026, 12, 12), end: day(2026, 12, 12)) == "12/12 の1日だけ。撮った写真は次の日の9:00 にひらく。")

@@ -84,7 +84,7 @@ struct LiveAfterNineTests {
         #expect(!LattagLiveCopy.showsOpened(phase: .film, isStale: true))
         #expect(!LattagLiveCopy.showsOpened(phase: .opened, isStale: true))
         #expect(LattagLiveCopy.openedTitle == "9:00になりました")
-        #expect(LattagLiveCopy.openedSub == "1枚撮るとひらく")
+        #expect(LattagLiveCopy.openedSub == "1枚撮ると開く")
     }
 
     @Test func staleDateが_来なくても_9時をすぎたら_すぎた形() {
@@ -128,7 +128,7 @@ struct CameraNoticeTests {
     }
 
     @Test func 文と_ボタン() {
-        #expect(CameraNoticeRulesV21.button(.denied) == "設定をひらく")
+        #expect(CameraNoticeRulesV21.button(.denied) == "設定を開く")
         #expect(CameraNoticeRulesV21.secondaryButton(.denied) == "もう一度")       // 設定をひらく + もう一度
         #expect(CameraNoticeRulesV21.button(.failed) == "もう一度")
         #expect(CameraNoticeRulesV21.secondaryButton(.failed) == nil)
@@ -245,14 +245,14 @@ struct ShotUploadRulesTests {
         #expect(ShotUploadRules.pendingLine(1, cause: .offline) == "1枚、送る準備中・電波がもどったら送ります")
         #expect(ShotUploadRules.pendingLine(1, cause: .later) == "1枚、送る準備中・少ししたら、もう一度送ります")
         #expect(ShotUploadRules.pendingTitle(2) == "2枚、送る準備中")
-        #expect(ShotUploadRules.pendingSub(.offline) == "電波がもどったら送ります")
+        #expect(ShotUploadRules.pendingSub(.offline) == "電波が戻ったら送ります")
         #expect(ShotUploadRules.pendingSub(.later) == "少ししたら、もう一度送ります")
         #expect(ShotUploadRules.pendingLine(0, cause: .offline) == nil && ShotUploadRules.pendingTitle(0) == nil)
     }
 
     /// バーの 読み上げは 画面と 同じ じゅん(準備中 → 送れなかった 1行 → ふだんの 下の 行)
     @Test func バーの_読み上げ() {
-        let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "ひらくまで", target: Date(), lensLocked: false, night: false)
+        let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "開くまで", target: Date(), lensLocked: false, night: false)
         let drop = "2枚、送れませんでした・日をまたいだため"
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil) == "今日のフィルム。1枚、送る準備中・電波がもどったら送ります")
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .later, dropLine: drop) == "今日のフィルム。1枚、送る準備中・少ししたら、もう一度送ります")

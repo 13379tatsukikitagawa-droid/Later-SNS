@@ -47,8 +47,8 @@ struct Stage54CopyTests {
 
     @Test("9:00 の 1文:長い 形と 短い 形(撮らないと ひらかない ことを 言う)")
     func nineRule() {
-        #expect(LTCopy.s54RuleOpen == "あしたの9:00から、1枚撮るたびに1枚ひらく")
-        #expect(LTCopy.s54RuleShort == "撮るとひらく")
+        #expect(LTCopy.s54RuleOpen == "明日の9:00から、1枚撮るたびに1枚開く")
+        #expect(LTCopy.s54RuleShort == "撮ると開く")
         #expect(LTCopy.filmDoneAfter == LTCopy.s54RuleOpen)
         for s in [LTCopy.zeroSub, LTCopy.zeroSubShot, LTCopy.onboardingFinishFirstShot,
                   LTCopy.filmSubShot, LTCopy.filmSubShotShort, LTCopy.notYetDevelop, LTCopy.s54LandingPhotoA11y, LTCopy.s54DevelopingA11y(time: "9:12"),
@@ -65,19 +65,19 @@ struct Stage54CopyTests {
     func tableDoesNotPromiseAutoOpen() {
         for (k, v) in LTCopy.table {
             #expect(!v.contains("同時に"), "\(k): \(v)")
-            if v.contains("9:00にひらく") || v.contains("9:00にひらき") { #expect(k.hasPrefix("trip."), "\(k): \(v)") }
+            if v.contains("9:00に開く") || v.contains("9:00に開き") { #expect(k.hasPrefix("trip."), "\(k): \(v)") }
         }
         // 友だちの 写真は のせた 時から(見る 人が 撮ったかは 見ない ・ サーバーの /feed は 友だちに なった 時から 今日 のせた 分を 返す)。
         // だから「のせた」を 言う 文に「あした」を 付けない(友だちに なった 直後の 1行も)
         #expect(LTCopy.joinedLine(name: "ゆい") == "ゆいの写真は、投稿した時から見られる")
         #expect(LTCopy.s54RuleFriend.contains("投稿した時から"))
         for (k, v) in LTCopy.table where v.contains("投稿した") {
-            #expect(!v.contains("あした") && !v.contains("9:00から"), "\(k): \(v)")
+            #expect(!v.contains("明日") && !v.contains("9:00から"), "\(k): \(v)")
         }
         // 外へ 送る 文(共有の 文 ・ ストーリーの 画像)も「9:00に いっしょに ひらく / 見る」と 言わない
         let share = ShareTextV108.friend(name: "ゆい", handle: "yui_0612") ?? ""
         for s in [share, LTCopy.s54ShareStory] {
-            #expect(!s.contains("9:00に") && !s.contains("いっしょにひら") && !s.contains("いっしょに見"), "\(s)")
+            #expect(!s.contains("9:00に") && !s.contains("一緒に開") && !s.contains("一緒に見"), "\(s)")
         }
         if let story = Stage54Scan.text("Today/V134/InviteCardSheetV136.swift") {
             #expect(!story.contains("いっしょに見よう"))
@@ -185,9 +185,9 @@ struct Stage54CopyTests {
             #expect(!t.contains("\"9:00にひらく\"") && !t.contains("\"あしたの9:00にひらく\"") && !t.contains("9:00ひらく\""), "\(p)")
             // 過去形も 同じ(きのうの 写真は 9:00 に ひとりでに ひらいた のでは なく、撮って ひらいた)
             let code = t.split(separator: "\n").map(String.init).filter { !Stage03aSource.isCommentLine($0) }.map(Stage03aSource.codePart).joined(separator: "\n")
-            #expect(!code.contains("9:00にひらいた") && !code.contains("9:00にひらき"), "\(p)")
+            #expect(!code.contains("9:00に開いた") && !code.contains("9:00に開き"), "\(p)")
         }
-        #expect(LTCopy.s54WidgetYesterdayLine == "きのうの写真" && LTCopy.s54WidgetYesterdayDesc == "友だちが投稿した、きのうの写真")
+        #expect(LTCopy.s54WidgetYesterdayLine == "昨日の写真" && LTCopy.s54WidgetYesterdayDesc == "友達が投稿した、昨日の写真")
         #expect(WidgetCopy.text(.tomorrow) == LTCopy.filmSubShot && WidgetCopy.text(.beforeNine) == LTCopy.notYetDevelop)
     }
 

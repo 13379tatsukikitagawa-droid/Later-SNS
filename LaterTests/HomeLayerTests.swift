@@ -24,29 +24,29 @@ struct HomeLayerTests {
     }
 
     @Test func おわりの文() {
-        #expect(HomeLayerRules.endLines(.first).title == "ここから、はじまる。")
+        #expect(HomeLayerRules.endLines(.first).title == "ここから、始まる。")
         #expect(HomeLayerRules.endLines(.first).body == "まず、1枚。それだけで、いい。")
         for state in [HomeState.dawn, .deciding(shotAt: shot), .ready(shotAt: shot)] {
             #expect(HomeLayerRules.endLines(state).title == "ここまで。")
-            #expect(HomeLayerRules.endLines(state).body == "つづきは、撮ったあとに。")
+            #expect(HomeLayerRules.endLines(state).body == "続きは、撮った後に。")
         }
         for state in [HomeState.opened(shotAt: shot), .more(shotAt: shot, remaining: 1), .night, .rest] {
             #expect(HomeLayerRules.endLines(state).title == "ここまで。")
-            #expect(HomeLayerRules.endLines(state).body == "つづきは、あした9:00。")
+            #expect(HomeLayerRules.endLines(state).body == "続きは、明日9:00。")
         }
     }
 
     @Test func Friendの見出しは夜だけきのう_firstはわたしとよぶだけ() {
         for state in allStates {
-            #expect(HomeLayerRules.friendsTitle(state) == (state.isNight ? "きのう" : "Friend"))
+            #expect(HomeLayerRules.friendsTitle(state) == (state.isNight ? "昨日" : "Friend"))
             #expect(HomeLayerRules.showsFriends(state) == (state != .first))
         }
     }
 
     @Test func ロック中のことば_夜はあした9時_昼はタグ1つ() {
-        #expect(HomeLayerRules.lockCaption(.night, tag: "夕焼け") == "あした9:00")
+        #expect(HomeLayerRules.lockCaption(.night, tag: "夕焼け") == "明日9:00")
         #expect(HomeLayerRules.lockCaption(.dawn, tag: "夕焼け") == "#夕焼け")
-        #expect(HomeLayerRules.lockToast(.dawn) == "今日を撮ると、ひらく")
+        #expect(HomeLayerRules.lockToast(.dawn) == "今日を撮ると、開く")
         for state in allStates where HomeLayerRules.yesterdayMode(state) == .locked {
             #expect(!HomeLayerRules.lockToast(state).isEmpty)
         }

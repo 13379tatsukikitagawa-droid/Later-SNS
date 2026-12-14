@@ -343,7 +343,7 @@ enum AppHapticsSetting {
         var title: String {
             switch self {
             case .strong: return String(localized: "しっかり")
-            case .normal: return String(localized: "ひかえめ")
+            case .normal: return String(localized: "控えめ")
             case .off: return String(localized: "オフ")
             }
         }

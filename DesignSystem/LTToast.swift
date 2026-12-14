@@ -142,7 +142,7 @@ struct LTToastView: View {
                 .multilineTextAlignment(.center).lineSpacing(3)
                 .lineLimit(3).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAction(named: "とじる", onClose)
+                .accessibilityAction(named: "閉じる", onClose)
             if let b = item.button {
                 Button(action: onButton) {
                     Text(b.label).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.limeInk)

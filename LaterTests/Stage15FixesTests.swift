@@ -20,8 +20,8 @@ private func hit(_ name: String, _ handle: String) -> UserDirectoryService.Hit {
 struct Stage15SearchStateTests {
     @Test("欄の字と注意(質問28 = B:名前か@IDでさがす・名前で出ない人も@IDをぜんぶ入れると出ます)")
     func copyMatchesV170() {
-        #expect(FriendSearchV170.placeholder == "名前か@IDでさがす")
-        #expect(FriendSearchV170.searchNote == "名前で出ない人も、@IDをぜんぶ入れると出ます")
+        #expect(FriendSearchV170.placeholder == "名前か@IDで探す")
+        #expect(FriendSearchV170.searchNote == "名前で出ない人も、@IDを全部入れると出ます")
         #expect(FriendSearchV170.notFoundText == "見つかりませんでした。招待リンクを送りましょう")
         #expect(FriendSearchV170.mineTitle == "これはあなたのIDです")
         #expect(FriendSearchV170.failedTitle == "つながりませんでした")
@@ -106,7 +106,7 @@ struct Stage15SearchStateTests {
         #expect(v.contains("try? await Task.sleep(for: PeopleSearchRules.debounce)"))
         #expect(v.contains(".disabled(busy ||"))
         #expect(!v.contains("FriendIDSearchSheet") && !v.contains("showsID"))
-        #expect(!v.contains("名前 か @ID で さがす"))
+        #expect(!v.contains("名前か@IDで探す"))
         #expect(!dbg.contains("FriendIDSearchSheet") && dbg.contains("FriendsV68View("))
     }
 }

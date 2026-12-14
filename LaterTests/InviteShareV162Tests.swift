@@ -12,7 +12,7 @@ struct InviteShareV162Tests {
         let t = ShareTextV108.friend(name: "ゆい", link: link)
         #expect(t == "ゆいが Lattag で待ってる\nhttps://lattag.app/i/\(code)")                  // 1行 + 改行 1つ + リンク
         #expect(!t.contains("\n\n") && !t.contains("タップで") && !t.contains("openExternalBrowser"))
-        #expect(!t.contains("9:00") && !t.contains("あした"))                                  // 日付・時刻は 文に 書かない
+        #expect(!t.contains("9:00") && !t.contains("明日"))                                  // 日付・時刻は 文に 書かない
         #expect(!t.contains("firebaseapp.com") && !t.contains("/u/") && !t.contains("workers.dev"))
         print("【共有文の例】\n" + t + "\n")
     }

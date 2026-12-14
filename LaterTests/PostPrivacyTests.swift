@@ -15,14 +15,14 @@ struct PostPrivacyTests {
         let photo = LaterPhoto(imageData: Data([1, 2, 3]), captureDate: Date(), unlockDate: Date(), owner: nil)
         photo.isPosted = posted
         photo.tags = ["エモい"]
-        photo.caption = "ひとこと"
+        photo.caption = "一言"
         photo.locationName = "どこか"
         photo.groupNameCache = "グループ"
         photo.approxLatitude = 35.6
         photo.approxLongitude = 139.7
         photo.mosaicTiny = Data([9])
         photo.authorCloudKitUserRecordName = "_me"
-        photo.applyMusic(MusicPick(title: "曲", artist: "だれか", artworkURL: nil, link: "https://music.apple.com/x", service: .apple))
+        photo.applyMusic(MusicPick(title: "曲", artist: "誰か", artworkURL: nil, link: "https://music.apple.com/x", service: .apple))
         return photo
     }
 

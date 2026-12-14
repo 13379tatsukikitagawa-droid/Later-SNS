@@ -51,7 +51,7 @@ struct V14Tests {
         #expect(TodayFilmRules.moonTitle(shots: 0) == "今日を撮る")
         #expect(TodayFilmRules.moonTitle(shots: 1) == "もう1枚撮る")
         #expect(TodayFilmRules.moonSubtitle(shots: 1) == "●●○  のこり2枚")
-        #expect(TodayFilmRules.moonTitle(shots: 3) == "あしたの9:00から、撮るとひらく")   // 段階54
+        #expect(TodayFilmRules.moonTitle(shots: 3) == "明日の9:00から、撮ると開く")   // 段階54
         #expect(TodayFilmRules.moonSubtitle(shots: 3) == "今日は、ここまで")
         let r = TodayFilmRules.remaining(now: date(0, 16, 30))
         #expect(r.hours == 16 && r.minutes == 30)

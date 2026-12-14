@@ -39,9 +39,9 @@ struct Stage49MonoCaptureTests {
 
     @Test("文:つけずに撮る ・ いま人気 ・ 読み上げ")
     func copy() {
-        #expect(LTCopy.tagShootBare == "つけずに撮る")
-        #expect(LTCopy.tagShootBareA11y == "タグをつけずに撮る")
-        #expect(LTCopy.tagPopular == "いま人気")
+        #expect(LTCopy.tagShootBare == "付けずに撮る")
+        #expect(LTCopy.tagShootBareA11y == "タグを付けずに撮る")
+        #expect(LTCopy.tagPopular == "今人気")
         #expect(LTCopy.tagShoot == "撮る")        // 段階77
     }
 

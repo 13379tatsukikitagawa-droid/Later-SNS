@@ -35,7 +35,7 @@ struct Stage74FriendsBeRealTests {
             #expect(!t.contains("追加"), "友だちに「追加」は 使わない: \(t)")
             #expect(t.range(of: #"[ぁ-んァ-ヶ一-龠] [ぁ-んァ-ヶ一-龠]"#, options: .regularExpression) == nil, "わかち書き: \(t)")
         }
-        #expect(LTCopy.s74FriendsInvite == "Lattagに友だちを招待")
+        #expect(LTCopy.s74FriendsInvite == "Lattagに友達を招待")
         #expect(LTCopy.s74FriendsMore == "もっと見る")
     }
 
