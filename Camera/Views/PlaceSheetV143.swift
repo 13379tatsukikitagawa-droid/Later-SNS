@@ -59,7 +59,7 @@ struct PlaceSheetV143: View {
             Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             // 位置の 共有を グループごとに オンに した 時だけ、約500mに 丸めた 位置も 届く(今の 仕組み)
             Text(verbatim: String(localized: "詳しい場所は保存しません。友達に見えるのは、区・市・町・村まで。") + " " + String(localized: "位置の共有をオンにしたグループには、約500mの範囲も届きます。"))
-                .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineSpacing(1.5)
+                .ltText(.caption).foregroundStyle(LTColor.ink2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -77,8 +77,8 @@ struct PlaceSheetV143: View {
         HStack(spacing: 14) {
             SettingsIconS116(symbol: symbol, tint: enabled ? LTColor.ink : LTColor.ink2)      // S116E:設定と 同じ 角丸の 印
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(LTFont.ui(17, weight: .regular)).foregroundStyle(enabled ? LTColor.ink : LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)
-                Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).ltText(.body).foregroundStyle(enabled ? LTColor.ink : LTColor.ink2).lineLimit(1).minimumScaleFactor(0.7)
+                Text(sub).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 8)
             check(selected)
@@ -97,7 +97,7 @@ struct PlaceSheetV143: View {
             .accessibilityAddTraits(wordsSelected ? .isSelected : [])
             if wordsSelected {
                 TextField("", text: $words, prompt: Text("場所の言葉").foregroundColor(LTColor.ink2))
-                    .font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).tint(LTColor.lime).focused($wordsFocused)
+                    .ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.lime).focused($wordsFocused)
                     .padding(.horizontal, 14).frame(height: 44).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .onChange(of: words) { _, v in
                         let c = PlaceChoiceStore.clean(v)

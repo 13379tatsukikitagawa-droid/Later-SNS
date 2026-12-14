@@ -47,10 +47,10 @@ struct TagMusicButton: View {
                             .frame(width: 34, height: 34)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(pick.title)
-                                .font(.system(size: 12, weight: .heavy))
+                                .font(LTFont.fixed(12, weight: .bold))          // S118T3:写真の 上の 札(大きく しない ・ 日本語は W6)
                                 .foregroundStyle(.white)
                             Text(pick.artist)
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(LTFont.fixed(10.5, weight: .regular))
                                 .foregroundStyle(.white.opacity(0.6))
                         }
                         .lineLimit(1)
@@ -192,7 +192,7 @@ struct MusicSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     DisplayTitle(text: "Music", size: 52)
-                    Text("友達が写真を開いた時に、15秒ながれる").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text("友達が写真を開いた時に、15秒ながれる").ltText(.body).foregroundStyle(LTColor.ink2)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24).padding(.horizontal, 20)
                 content
             }
@@ -223,7 +223,7 @@ struct MusicSheet: View {
                 .frame(width: 84, height: 84)
                 .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
-            Text("曲を付ける").font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 20)
+            Text("曲を付ける").ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 20)
                 .accessibilityAddTraits(.isHeader)
             PrimaryButton(title: String(localized: "Apple Musicとつなぐ"), kind: .white, size: .hero, haptic: nil) {
                 Task {
@@ -240,7 +240,7 @@ struct MusicSheet: View {
 
     private func fallback(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(text).font(Typo.ui(600, 13)).foregroundStyle(grey).lineSpacing(4)
+            Text(text).ltText(.caption).foregroundStyle(grey)
             linkField
             if let linkPick { row(linkPick, previewURL: linkPick.previewURL.flatMap(URL.init(string:))) }
         }.padding(20)
@@ -255,7 +255,7 @@ struct MusicSheet: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if !term.isEmpty {
                         if searching && results.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(.top, 30) }
-                        else if results.isEmpty && libraryHits.isEmpty { Text("見つかりませんでした").font(Typo.ui(600, 13)).foregroundStyle(grey).padding(20) }
+                        else if results.isEmpty && libraryHits.isEmpty { Text("見つかりませんでした").ltText(.caption).foregroundStyle(grey).padding(20) }
                         list(results)
                         if !libraryHits.isEmpty { head(String(localized: "ライブラリ")); list(libraryHits) }
                     } else if tab == 0 {
@@ -273,13 +273,13 @@ struct MusicSheet: View {
         }
     }
 
-    private var empty: some View { Text("まだありません").font(Typo.ui(600, 13)).foregroundStyle(grey).padding(20) }
-    private func head(_ t: String) -> some View { Text(t).font(Typo.ui(800, 15)).foregroundStyle(.white).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 8) }
+    private var empty: some View { Text("まだありません").ltText(.caption).foregroundStyle(grey).padding(20) }
+    private func head(_ t: String) -> some View { Text(t).ltText(.segment).foregroundStyle(.white).padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 8) }
 
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .bold)).foregroundStyle(grey)
-            TextField("曲名・アーティスト", text: $term).font(Typo.ui(700, 15)).foregroundStyle(.white).submitLabel(.search).autocorrectionDisabled()
+            TextField("曲名・アーティスト", text: $term).ltText(.body).foregroundStyle(.white).submitLabel(.search).autocorrectionDisabled()
                 .onChange(of: term) { _, v in scheduleSearch(v) }.onSubmit { scheduleSearch(term, now: true) }
             if searching { ProgressView().scaleEffect(0.8) }
         }.padding(.horizontal, 16).frame(height: 46).background(.white.opacity(0.08), in: Capsule())
@@ -289,7 +289,7 @@ struct MusicSheet: View {
         HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
                 Button { Haptics.play(.sel); withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = i } } label: {
-                    Text(t).font(Typo.ui(800, 14)).foregroundStyle(tab == i ? Color(hex: "0B0C0D") : .white.opacity(0.7)).frame(maxWidth: .infinity).frame(height: 40)
+                    Text(t).ltText(.buttonSmall).foregroundStyle(tab == i ? Color(hex: "0B0C0D") : .white.opacity(0.7)).frame(maxWidth: .infinity).frame(height: 40)
                         .background { if tab == i { Capsule().fill(.white).matchedGeometryEffect(id: "tab", in: tabNS) } }
                 }.buttonStyle(.ltPlain)
             }
@@ -303,8 +303,8 @@ struct MusicSheet: View {
                     Button { choosePlay(f.pick, f.previewURL) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             art(f.pick, 132, 18, f.id)
-                            Text(f.pick.title).font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1)
-                            Text(f.pick.artist).font(Typo.ui(600, 11.5)).foregroundStyle(grey).lineLimit(1)
+                            Text(f.pick.title).ltText(.name).foregroundStyle(.white).lineLimit(1)
+                            Text(f.pick.artist).ltText(.caption).foregroundStyle(grey).lineLimit(1)
                         }.frame(width: 132)
                     }.buttonStyle(.ltPlain)
                 }
@@ -334,8 +334,8 @@ struct MusicSheet: View {
             HStack(spacing: 12) {
                 art(p, 52, 12, key(p))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(p.title).font(Typo.ui(800, 15)).foregroundStyle(on ? HV.lime : .white)
-                    Text(p.artist).font(Typo.ui(600, 12.5)).foregroundStyle(grey)
+                    Text(p.title).ltText(.name).foregroundStyle(on ? HV.lime : .white)
+                    Text(p.artist).ltText(.caption).foregroundStyle(grey)
                 }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 14, weight: .bold))
                     .foregroundStyle(playing ? Color(hex: "0B0C0D") : .white).frame(width: 44, height: 44)
@@ -348,7 +348,7 @@ struct MusicSheet: View {
     private var linkField: some View {
         HStack(spacing: 8) {
             Image(systemName: "link").foregroundStyle(grey)
-            TextField("music.apple.comのリンクを貼る", text: $linkText).font(Typo.ui(600, 14)).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField("music.apple.comのリンクを貼る", text: $linkText).ltText(.body).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onChange(of: linkText) { _, v in readLink(v) }
             if linkLoading { ProgressView().scaleEffect(0.8) }
         }.padding(.horizontal, 16).frame(height: 46).background(.white.opacity(0.08), in: Capsule())
@@ -360,15 +360,15 @@ struct MusicSheet: View {
             if let sel = selected {
                 HStack(spacing: 10) {
                     art(sel, 40, 9, key(sel))
-                    VStack(alignment: .leading, spacing: 2) { Text(sel.title).font(Typo.ui(800, 14)).foregroundStyle(.white); Text("プレビュー").font(Typo.label(9)).tracking(1.5).foregroundStyle(grey) }.lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) { Text(sel.title).ltText(.name).foregroundStyle(.white); Text("プレビュー").ltText(.caption).foregroundStyle(grey) }.lineLimit(1)
                     Spacer()
                 }.padding(.horizontal, 6)
             }
             Button(action: choose) {
-                Text(selected == nil ? "曲を選んでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
+                Text(selected == nil ? "曲を選んでください" : "この曲にする").ltText(.button).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
                     .frame(maxWidth: .infinity).frame(height: 56).background(selected == nil ? Color.white.opacity(0.08) : HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(selected == nil)
-            if current != nil { Button(action: remove) { Text("曲を付けない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.ltPlain) }
+            if current != nil { Button(action: remove) { Text("曲を付けない").ltText(.button).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.ltPlain) }
         }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
             .background(LinearGradient(colors: [bg.opacity(0), bg, bg], startPoint: .top, endPoint: .bottom))
     }

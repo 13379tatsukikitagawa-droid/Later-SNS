@@ -96,7 +96,7 @@ struct CaptureModeRow: View {
         return Button { if enabled, !selected { onChange(value) } } label: {
             VStack(spacing: 5) {
                 Text(value == .photo ? LTCopy.captureModePhoto : LTCopy.captureModeVideo)
-                    .font(LTFont.ui(15, weight: .heavy)).tracking(2.1)
+                    .ltText(.segment)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Circle().frame(width: 5, height: 5).opacity(selected ? 1 : 0)
             }

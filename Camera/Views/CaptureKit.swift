@@ -342,8 +342,7 @@ struct DymoTape: View {
 
     private func label(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: fontSize, weight: .heavy))
-            .tracking(fontSize * 0.08)
+            .font(.system(size: fontSize, weight: .bold))        // S118T3:日本語の タグは W6 ・ 字間 0
             .lineLimit(1)
             .truncationMode(.tail)
     }

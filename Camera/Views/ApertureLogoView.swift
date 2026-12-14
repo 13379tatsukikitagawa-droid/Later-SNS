@@ -5,7 +5,7 @@ import SwiftUI
 struct ApertureLogoView: View {
     var tint: Color = Color(red: 1.0, green: 0.62, blue: 0.32)
     var wordmarkColor: Color? = nil
-    var wordmarkWeight: Font.Weight = .light
+    var wordmarkWeight: Font.Weight = .bold      // S118T3:大きな 字は 細く しない
     var isAnimated: Bool = true
 
     @State private var isPulsing = false
@@ -32,7 +32,7 @@ struct ApertureLogoView: View {
                     .frame(width: 92, height: 92)
 
                 Image(systemName: "camera.aperture")
-                    .font(.system(size: 40, weight: .light))
+                    .font(.system(size: 40, weight: .regular))
                     .foregroundStyle(tint)
                     .scaleEffect(isPulsing ? 1.06 : 0.96)
             }

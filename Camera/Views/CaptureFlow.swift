@@ -178,9 +178,9 @@ struct CaptureFlow: View {
             TagScreenBackground().ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("おやすみの時間")
-                    .font(CaptureFont.heading(26))
+                    .ltText(.heading(26))
                 Text("9:00になると、また撮れます")
-                    .font(.system(size: 13, weight: .medium))
+                    .ltText(.caption)
                     .foregroundStyle(Color(hex: "9A9AA2"))
             }
             .foregroundStyle(.white)

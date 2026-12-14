@@ -112,7 +112,7 @@ struct ExposureCameraView: View {
                     VStack(spacing: 16) {
                         Spacer()
                         Text("カメラを開けませんでした")
-                            .font(.system(size: 20, weight: .bold))
+                            .ltText(.title)
                             .foregroundStyle(.white)
                         Button("もう一度試す") { LTHaptics.play(.tap); camera.retry() }
                             .buttonStyle(.bordered)
@@ -454,7 +454,7 @@ struct ExposureCameraView: View {
 
     private func tagText(_ tag: String) -> some View {
         (Text("#").foregroundColor(Color(hex: "FF8A3D")) + Text(tag).foregroundColor(.white))
-            .font(.system(size: 15, weight: .heavy))
+            .font(.system(size: 15, weight: .bold))
             .lineLimit(1)
             .background(GeometryReader { geometry in
                 Color.clear.preference(key: CameraTagChipFrameKey.self, value: [tag: geometry.frame(in: .named("shootFlow"))])
@@ -743,16 +743,13 @@ struct ExposedNoticeView: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(.system(size: 28, weight: .bold))
-                .tracking(-0.04 * 28)
+                .ltText(.heading(28))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white)
                 .padding(.top, 24)
 
             Text(message)
-                .font(.system(size: 14))
-                .tracking(-0.01 * 14)
-                .lineSpacing(4)
+                .ltText(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color(hex: "BCBBC0"))
                 .padding(.top, 12)
@@ -761,7 +758,7 @@ struct ExposedNoticeView: View {
 
             if let footer {
                 Text(footer)
-                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .ltText(.caption)
                     .foregroundStyle(LTColor.ink2OnPhoto)
                     .padding(.bottom, 24)
             }

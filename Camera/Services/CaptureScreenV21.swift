@@ -262,7 +262,7 @@ struct CaptureScreenV21: View {
                         .opacity(recording && !reduceMotion && Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 != 0 ? 0.3 : 1)
                 }
                 Text(VideoShutterRules.timerText(recording ? gesture.elapsed : 0))
-                    .font(LTFont.ui(13, weight: .bold, design: .monospaced)).foregroundStyle(LTColor.ink)
+                    .font(LTFont.ui(13, weight: .bold).monospacedDigit()).foregroundStyle(LTColor.ink)
                     .lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 12)
@@ -490,7 +490,7 @@ struct CaptureScreenV21: View {
     private var hint: some View {
         let text = hintOverride ?? ShutterRules.hint(mode: mode, left: left, recording: gesture.isRecording, elapsed: gesture.elapsed, holdingPhoto: isHoldingPhoto)
         return Text(text)
-            .font(.system(size: 13, weight: .bold))
+            .font(LTFont.fixed(LTText.caption.size, weight: LTText.caption.weight))      // S118T3:BeReal の 補足(13 ふつう)・ 撮影画面の 1行は 大きく しない
             .foregroundStyle(hintOverride != nil ? .white : LTColor.ink2)
             .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8)
             .frame(width: layout.size.width - 20)
@@ -790,15 +790,15 @@ struct CameraNoticeV21: View {
                 .overlay(Circle().strokeBorder(LTColor.hairline2, lineWidth: 1))
                 .accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text(CameraNoticeRulesV21.title(kind)).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink)
-                Text(CameraNoticeRulesV21.sub(kind)).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(CameraNoticeRulesV21.title(kind)).ltText(.title).foregroundStyle(LTColor.ink)
+                Text(CameraNoticeRulesV21.sub(kind)).ltText(.body).foregroundStyle(LTColor.ink2)
             }
             .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(CameraNoticeRulesV21.spoken(kind))
             // 主ボタン(段階49:白い 面 + 黒い 字 ・ 高さ 56 ・ 角丸 18 ・ 下の 段に しずむ。撮影画面は 白黒)
             Button { action() } label: {
-                Text(CameraNoticeRulesV21.button(kind)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.bg)
+                Text(CameraNoticeRulesV21.button(kind)).ltText(.button).foregroundStyle(LTColor.bg)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
             }
@@ -807,7 +807,7 @@ struct CameraNoticeV21: View {
             // 字の ボタン(仕様 8.1:14 heavy ・ ink2 ・ 高さ 44 以上)
             if let label = CameraNoticeRulesV21.secondaryButton(kind), let secondaryAction {
                 Button { secondaryAction() } label: {
-                    Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                    Text(label).ltText(.button).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 20).frame(minHeight: 44).contentShape(Rectangle())
                 }
@@ -869,7 +869,7 @@ struct CaptureFirstTakeIntroS117: View {
             VStack(spacing: 14) {
                 OBFirstTakeS116(k: Rules.k, write: reduceMotion ? 1 : write, inked: inked, dot: dot, reduceMotion: reduceMotion, ink: .white)
                 Text(LTCopy.s117TakeIntroLine)
-                    .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white)
+                    .ltText(.body).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .offset(y: lineIn || reduceMotion ? 0 : 6)
                     .opacity(lineIn ? 1 : 0)

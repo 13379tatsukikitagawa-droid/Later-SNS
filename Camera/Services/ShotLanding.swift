@@ -149,14 +149,14 @@ struct MilkCheki: View {
                     HStack {
                         if isVideo, let duration {
                             Text("▶ \(Self.durationText(duration))")
-                                .font(.system(size: max(8, w * 0.06), weight: .bold, design: .monospaced))
+                                .font(.system(size: max(8, w * 0.06), weight: .bold).monospacedDigit())
                                 .foregroundStyle(Color(hex: "FF8A2A"))
                         } else {
                             // S117F:撮った 1枚は 撮りなおせない「First Take.」(紙の 下の 左に 小さく ・ 写真は 見せない まま)
                             OBFirstTakeS116(k: OBFirstTakeS116.k(capHeight: w * 0.055), ink: LTColor.paperInk, dotInk: LTColor.limeLo)
                         }
                         Spacer(minLength: 0)
-                        Text(stamp).font(LTFont.stamp(max(9.5, w * 0.06))).foregroundStyle(Color(hex: "FF7A1A")).lineLimit(1).fixedSize()   // S117G:手書き(Caveat)を やめ、写真の 日付と 同じ SF Mono
+                        Text(stamp).font(LTFont.fixed(max(9.5, w * 0.06), weight: .semibold).monospacedDigit()).foregroundStyle(Color(hex: "FF7A1A")).lineLimit(1).fixedSize()   // S117G:手書き(Caveat)を やめ、写真の 日付と 同じ SF Mono
                     }
                     .padding(.top, pad * 0.6)
                     Spacer(minLength: 0)

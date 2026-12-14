@@ -34,7 +34,7 @@ struct ChekiPhotoFrame: View {
                     Image(systemName: "mappin")
                         .font(.system(size: 8, weight: .regular))
                     Text(locationName)
-                        .font(.system(size: 9, weight: .regular, design: .monospaced))
+                        .font(.system(size: 9, weight: .regular))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -42,7 +42,7 @@ struct ChekiPhotoFrame: View {
                 Spacer(minLength: 4)
 
                 Text(dateString)
-                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .font(.system(size: 9, weight: .regular).monospacedDigit())
                     .fixedSize()
             }
             .foregroundStyle(Color.black.opacity(0.62))
