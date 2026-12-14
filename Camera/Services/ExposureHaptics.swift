@@ -480,6 +480,8 @@ enum Haptics {
         case shotFire
         /// v169［撮って招待］を 押した 瞬間:medium(v169 の 強さの まま)
         case invitePress
+        /// S118J こすって 現像:指が 24pt 動く ごとの 粒(ザラッ)0.25 / 1.0。下の 続く 振動は LTHaptics.swift の RubTexture
+        case rubGrain
         /// LTHaptics の 成功(のせた ・ 申請した ・ 承認した ・ ひらいた):今の まま システムの 成功の 振動。
         /// CHHaptic の success に そろえるのは 手ごたえが 変わるので 質問18 の あと
         case notifySuccess
@@ -513,7 +515,7 @@ enum Haptics {
     enum Tuning {
         typealias Beat = (time: TimeInterval, intensity: Float, sharpness: Float)
         /// 最短の間(秒)。これより早い2回目は鳴らさない
-        static let gaps: [Kind: TimeInterval] = [.land: 0.1, .projector: 0.2, .tick: 0.055, .sel: 0.08, .detent: 0.08, .pop: 0.09, .click: 0.1, .thud: 0.12, .soft: 0.08, .double: 0.2, .heart: 0.15, .burst: 0.25, .success: 0.25, .warn: 0.25, .buzz: 0.2, .vui: 0.4, .notch: 0.055, .edge: 0.1, .stretch: 0.05, .knock: 0.12, .sig: 0.4, .notifySuccess: 0.25, .notifyWarning: 0.25]
+        static let gaps: [Kind: TimeInterval] = [.land: 0.1, .projector: 0.2, .tick: 0.055, .sel: 0.08, .detent: 0.08, .pop: 0.09, .click: 0.1, .thud: 0.12, .soft: 0.08, .double: 0.2, .heart: 0.15, .burst: 0.25, .success: 0.25, .warn: 0.25, .buzz: 0.2, .vui: 0.4, .notch: 0.055, .edge: 0.1, .stretch: 0.05, .knock: 0.12, .sig: 0.4, .notifySuccess: 0.25, .notifyWarning: 0.25, .rubGrain: 0.045]
         /// スクロールで鳴らす tick の最短の間
         static let scrollGap: TimeInterval = 0.07
         /// 長押し中の heart の間隔:520ms → 190ms
@@ -555,6 +557,7 @@ enum Haptics {
             case .nineAM: return [(0, 0.5, 0.2), (0.12, 0.5, 0.2), (0.24, 0.5, 0.2)]
             case .hour: return [(0, 1.0, 0.55)]
             case .iris: return [(0, 1.0, 0.6)]
+            case .rubGrain: return [(0, 0.25, 1.0)]
             case .printTicket, .sheet, .peek, .react, .friendPosted, .tear, .developingPeek, .pinned, .peekPile,
                  .chekiSoak, .chekiDone, .enter, .lensPress, .lensDone, .shotFire, .invitePress, .notifySuccess, .notifyWarning,
                  .homeSwitch, .oldLight, .oldMedium, .oldHeavy, .oldRigid, .oldSoft, .oldSelection, .oldError: return []
@@ -691,7 +694,7 @@ enum Haptics {
     private static func fallback(_ kind: Kind, scale: Float) {
         let k = CGFloat(scale)
         switch kind {
-        case .tick, .detent, .notch: selection.selectionChanged(); selection.prepare()
+        case .tick, .detent, .notch, .rubGrain: selection.selectionChanged(); selection.prepare()
         case .edge: rigid.impactOccurred(intensity: k * 0.6); rigid.prepare()
         case .stretch: light.impactOccurred(intensity: k * 0.6); light.prepare()
         case .knock:

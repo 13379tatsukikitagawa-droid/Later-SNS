@@ -6,6 +6,8 @@ import SwiftUI
 // 写真が ミルク色から 現像される(`filmDevelop`)。何もしなくても 9秒で ひらき、写真を おさえている 間は 1.4秒の 速さ。
 // ひらいたら 触感「トトトン」→ 下から「あと2枚は、今日撮るたびにひらきます」+ ライム「投稿する」/ しずかな「自分だけにする」(段階96)。
 // 段階56:下の 段は「のせる / 自分だけ」+ 1行 だけ(消す は 右上の「…」・ 24:00 の きまりは はじめての 1回 ・ のこりの 枚数は 写真の 下)。紙の 上の 日付は paperInk2。
+// S118J:写真を 指で こすると 速く 現像(おさえる だけ = 8倍 ・ こする = 指の 速さで 8〜16倍)。こする 間は ザラザラの 続く 振動 + 24pt ごとの 粒 ・ 指の 下に 光る 点 1つ。
+// はじめての 1回 だけ 写真の 下に「写真をこすると、はやく現像できます」。VoiceOver は 今の まま(あたためる の 動作)。
 // どの 写真が ひらくか ・ いくつ ひらくかは 今までの まま(呼ぶ 側が 決める)。結果は .posted(のせる)/ .skipped(自分だけ)/ .later(下へ 払う)。
 
 struct ReleaseRevealV89View: View {
@@ -22,6 +24,8 @@ struct ReleaseRevealV89View: View {
     var captured: Date? = nil
     /// 段階40:動画なら ひらいた あと ポスターの 上で 流す(消音 ・ 右下で 音)
     var video: ShotVideoSource? = nil
+    /// S118J:DEBUG の 見本どり(はじめての 1行 / こすって いる 所)。時計を 止めて 撮る
+    var debugRub: RubDebugS118? = nil
     var onFinish: (YesterdayRevealView.Outcome) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,6 +52,10 @@ struct ReleaseRevealV89View: View {
     /// 段階20(F-B-19):はじめて ひらく 時だけ「どの1枚がひらくかは、ひらくまでわからない」(この 画面の 間は 出しておく)
     @State private var showsRandomHint = false
     @AppStorage(ReleaseRevealV89View.randomHintSeenKey) private var randomHintSeen = false
+    /// S118J:こすって 現像(指の 動き ・ 続く 振動 ・ 光る 点)。点 だけが 読む(体 全体を 毎回 描きなおさない)
+    @State private var rub = RubSessionS118()
+    @State private var showsRubHint = false
+    @AppStorage(RubDevelopRules.hintSeenKey) private var rubHintSeen = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -85,9 +93,11 @@ struct ReleaseRevealV89View: View {
                         .offset(y: flying == true ? -proxy.size.height : (flying == false ? 160 : 0))
                         .animation(.easeIn(duration: 0.62), value: flying)
                     // 段階56:ひらいた あとは 写真の 下に「あと1枚は、今日撮るたびにひらく」(高さは はじめから とって おく ・ チェキが ずれない)
-                    Text(opened ? restLine : " ").font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2)
+                    // S118J:ひらく 前 + はじめての 1回 だけ、同じ 場所に こする ヒント
+                    Text(opened ? restLine : (showsRubHint ? Self.rubHint : " ")).font(LTFont.ui(13, weight: .medium)).foregroundStyle(LTColor.ink2)
                         .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 16).padding(.top, 14)
-                        .opacity(opened ? 1 : 0)
+                        .opacity(opened || showsRubHint ? 1 : 0)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: showsRubHint)
                         .accessibilityHidden(!opened)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { hintH = $0 }
                     Spacer(minLength: 12)
@@ -110,7 +120,7 @@ struct ReleaseRevealV89View: View {
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .onAppear(perform: begin)
-        .onDisappear { task?.cancel(); settleTask?.cancel(); haptics.stop(); LTHaptics.endHold() }
+        .onDisappear { task?.cancel(); settleTask?.cancel(); haptics.stop(); stopRub(); LTHaptics.endHold() }
         .accessibilityAction(.escape) { finish(.later) }
     }
 
@@ -214,10 +224,12 @@ struct ReleaseRevealV89View: View {
                 }
             }
             .frame(width: photoW, height: photoH).clipped()
+            .overlay(alignment: .topLeading) { RubGlowS118(session: rub) }          // S118J:指の 下の 光る 点(位置 = offset ・ 出る = opacity)
             .overlay { if opened, let video { ShotVideoView(source: video).transition(.opacity) } }
             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
             .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: 60, maximumDistance: 400, perform: {}, onPressingChanged: { pressing in setWarming(pressing) })
+            // S118J:おさえる(= あたためる 8倍)+ こする(指の 速さで 8〜16倍)。ひらいた あとは 外して 下へ 払う を 通す
+            .gesture(rubGesture, including: canRub ? .all : .subviews)
             .accessibilityLabel(opened ? String(localized: "きのうの写真") : String(localized: "きのうの写真。") + LTCopy.a11yPhotoLocked)
             .accessibilityAction(named: "あたためる") { setWarming(true) }
             HStack {
@@ -311,6 +323,14 @@ struct ReleaseRevealV89View: View {
         if Self.showsPostRule(seen: postRuleSeen) { showsPostRule = true }       // 「見た」は ひらいた 時(didOpen)
         latentImage = Self.latent(of: image)
         guard playsReveal else { opened = true; frozen = true; didOpen(); return }
+        if RubDevelopRules.showsHint(seen: rubHintSeen, playsReveal: playsReveal) { showsRubHint = true; rubHintSeen = true }
+        if let debugRub {
+            // DEBUG の 見本:時計を 止めて(現像の とちゅう)、ヒント / こすって いる 所を 出す
+            showsRubHint = debugRub == .hint
+            clock.start(at: Date().addingTimeInterval(-debugRub.clockValue)); clock.setRate(0)
+            if debugRub == .rubbing { warming = true; rub.point = CGPoint(x: 150, y: 210) }
+            return
+        }
         clock.start(); haptics.start(reduceMotion: reduceMotion); scheduleDone()
     }
 
@@ -330,11 +350,68 @@ struct ReleaseRevealV89View: View {
     private func setWarming(_ on: Bool) {
         guard !opened, !finished, playsReveal, on != warming else { return }
         warming = on
-        let r = on ? RevealTiming.warmRate : 1
+        applyRate(on ? RevealTiming.warmRate : 1)
+        if on { LTHaptics.beginHold() } else { LTHaptics.endHold() }
+    }
+
+    /// 時計 ・ ひらく 振動(AHAP)を 同じ 倍率に して、「ひらいた」の 時刻を 計算しなおす
+    private func applyRate(_ r: Double) {
         clock.setRate(r)
         haptics.setRate(Float(r) * (reduceMotion ? RevealHapticsV145.reducedRate : 1))
-        if on { LTHaptics.beginHold() } else { LTHaptics.endHold() }
         scheduleDone()
+    }
+
+    // MARK: S118J こすって 現像
+
+    static let rubHint = String(localized: "写真をこすると、はやく現像できます")
+
+    private var canRub: Bool { playsReveal && !opened && !finished && debugRub == nil }
+
+    private var rubGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { v in rubChanged(v.location, time: v.time.timeIntervalSinceReferenceDate) }
+            .onEnded { _ in stopRub(); setWarming(false) }
+    }
+
+    /// 指が ふれた = あたためる(今の まま)。8pt 動いたら こする:長押しの ramp を ザラザラに 替え、速さで 時計を 速く する
+    private func rubChanged(_ p: CGPoint, time t: TimeInterval) {
+        guard canRub else { return }
+        guard rub.active else {
+            rub.active = true; rub.tracker.begin(at: p, time: t)
+            setWarming(true)
+            return
+        }
+        let grains = rub.tracker.move(to: p, time: t)
+        guard rub.tracker.isRubbing else { return }
+        if !rub.rubbing { beginRubbing() }
+        rub.point = p
+        if grains > 0 { rub.texture.grain() }
+    }
+
+    private func beginRubbing() {
+        rub.rubbing = true
+        LTHaptics.endHold()
+        rub.texture.start()
+        rubHintSeen = true
+        rub.loop?.cancel()
+        // 40ms ごとに 速さを 見て、続く 振動の 強さと 時計の 倍率を 合わせる(指が 止まれば 8倍 に もどる)
+        rub.loop = Task { @MainActor in
+            while !Task.isCancelled {
+                let now = Date().timeIntervalSinceReferenceDate
+                let v = rub.tracker.speed(at: now)
+                rub.texture.update(speed: v, now: now)
+                let r = RubDevelopRules.rate(speed: v)
+                if warming, !opened, abs(r - clock.rate) >= RubDevelopRules.rateStep { applyRate(r) }
+                try? await Task.sleep(for: .seconds(RubDevelopRules.updateInterval))
+            }
+        }
+    }
+
+    private func stopRub() {
+        rub.loop?.cancel(); rub.loop = nil
+        rub.texture.stop()
+        rub.active = false; rub.rubbing = false
+        if rub.point != nil { rub.point = nil }
     }
 
     /// 「ひらいた」を 出す 時刻を、今の 速さで 計算しなおす
@@ -349,6 +426,7 @@ struct ReleaseRevealV89View: View {
     }
 
     private func complete() {
+        stopRub()
         warming = false; clock.setRate(1); haptics.setRate(1); LTHaptics.endHold()
         LTHaptics.play(.opened)                                   // ひらいた:トトトン
         withAnimation(.easeOut(duration: 0.4)) { opened = true }
@@ -366,7 +444,45 @@ struct ReleaseRevealV89View: View {
 
     private func finish(_ o: YesterdayRevealView.Outcome) {
         guard !finished else { return }
-        finished = true; task?.cancel(); settleTask?.cancel(); haptics.stop(); LTHaptics.endHold()
+        finished = true; task?.cancel(); settleTask?.cancel(); haptics.stop(); stopRub(); LTHaptics.endHold()
         onFinish(o)
+    }
+}
+
+// MARK: - S118J こすって 現像の 部品
+
+/// こする 間の 状態。`point` だけ 見える(光る 点が 読む)・ のこりは 描きなおしに 関わらない
+@Observable @MainActor
+final class RubSessionS118 {
+    var point: CGPoint?
+    @ObservationIgnored var tracker = RubTracker()
+    @ObservationIgnored let texture = RubTexture()
+    @ObservationIgnored var loop: Task<Void, Never>?
+    @ObservationIgnored var active = false
+    @ObservationIgnored var rubbing = false
+    nonisolated init() {}
+}
+
+/// DEBUG の 見本どり(`-debugRoute revealRub` / `revealRubbing`)
+enum RubDebugS118 {
+    case hint, rubbing
+    /// 止める 時計の 位置(秒):ヒント = 膜の 上 ・ こする = 現像の とちゅう
+    var clockValue: TimeInterval { self == .hint ? 1.2 : 5.5 }
+}
+
+/// 指の 下の 光る 点(大きさは 変えない ・ 位置は offset ・ 出る / 消えるは opacity)
+struct RubGlowS118: View {
+    let session: RubSessionS118
+    static let size: CGFloat = 64
+
+    var body: some View {
+        let p = session.point ?? .zero
+        Circle()
+            .fill(RadialGradient(colors: [Color.white.opacity(0.5), Color.white.opacity(0)], center: .center, startRadius: 0, endRadius: Self.size / 2))
+            .frame(width: Self.size, height: Self.size)
+            .offset(x: p.x - Self.size / 2, y: p.y - Self.size / 2)
+            .opacity(session.point == nil ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

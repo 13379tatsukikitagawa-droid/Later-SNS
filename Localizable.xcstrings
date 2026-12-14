@@ -17475,6 +17475,22 @@
         }
       }
     },
+    "写真をこすると、はやく現像できます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rub the photo to develop it faster"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真をこすると、はやく現像できます"
+          }
+        }
+      }
+    },
     "写真を送れませんでした" : {
       "localizations" : {
         "en" : {
