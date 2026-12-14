@@ -78,7 +78,7 @@ struct LaterWeekCircle: View {
                     .rotationEffect(.degrees(Double(i) * 360 / 7))
             }
             Text("7")
-                .font(WFont.system(size: 13, weight: .semibold, design: .rounded))
+                .font(WFont.system(size: 13, weight: .bold))
                 .opacity(0.9)
         }
         .widgetAccentable()
@@ -125,7 +125,7 @@ struct LaterRectangularView: View {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(LaterWidgetCopy.title(state.phase, short: true))
-                        .font(WFont.system(size: 14, weight: .semibold))
+                        .font(WFont.ja(.name))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Group {
@@ -136,7 +136,7 @@ struct LaterRectangularView: View {
                         }
                     }
                     // 細い字は溶けやすい:semibold・不透明度 0.9
-                    .font(WFont.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(WFont.ja(.caption))
                     .monospacedDigit()
                     .opacity(0.9)
                     .lineLimit(1)
@@ -161,7 +161,7 @@ struct LaterInlineView: View {
 
     var body: some View {
         content
-            .font(WFont.system(size: 11, weight: .semibold, design: .monospaced))
+            .font(WFont.ja(.caption))
             .monospacedDigit()
     }
 

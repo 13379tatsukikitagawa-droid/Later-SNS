@@ -368,45 +368,53 @@ extension Color {
 
 // MARK: - 書体(拡張でも 使える。LF と 同じ 名前)
 
-enum WFont {
-    static func inter(_ weight: Int, _ size: CGFloat) -> Font {
-        let name: String
-        switch weight {
-        case ..<600: name = "Inter-Medium"
-        case 600..<750: name = "Inter-Bold"
-        case 750..<850: name = "Inter-ExtraBold"
-        default: name = "Inter-Black"
+/// S118T3:ウィジェット ・ ライブ アクティビティの 日本語の 字の 役割。アプリの `LTText`(BeReal の 実測)と 同じ 値を 写す
+/// (拡張からは LTText が 見えない)。システム書体 ・ 日本語の 太さは 2段(ふつう = W3 ・ 太字 = W6)・ 行間 ・ 字間は 足さない。
+/// 使い方:`Text("昨日が開いた").font(WFont.ja(.caption))`
+enum WText: Hashable {
+    /// 本文 15 ふつう(複数行の 説明)
+    case body
+    /// 補足 13 ふつう(時刻 ・ 2行目 ・ 小さな 説明)
+    case caption
+    /// 見出し 17 太字
+    case title
+    /// 名前 14 semibold(写真の 上の 名前 ・ 行の 1行目)
+    case name
+    /// ボタン 15 太字
+    case button
+    /// 小さな ボタン ・ 札 13 太字
+    case buttonSmall
+    /// BeReal に ない 大きな 見出し(Trip 名 ・ 9:00になりました)。太字
+    case heading(CGFloat)
+
+    var size: CGFloat {
+        switch self {
+        case .body, .button: return 15
+        case .name: return 14
+        case .caption, .buttonSmall: return 13
+        case .title: return 17
+        case .heading(let s): return s
         }
-        return .custom(name, fixedSize: size)
     }
+    var weight: Font.Weight {
+        switch self {
+        case .body, .caption: return .regular
+        case .name: return .semibold
+        case .title, .button, .buttonSmall, .heading: return .bold
+        }
+    }
+}
 
-    /// 英語の 大きな 数字(Barlow Condensed)。ウィジェットでは 大きく しない
-    static func display(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
-
-    /// システム書体(ウィジェットの 字は ここから。今の 大きさの まま)
+enum WFont {
+    /// システム書体(ウィジェットの 字は ここから。今の 大きさの まま)。
+    /// S118T3:ほかの 書体(英字の 飾り ・ 等幅 ・ 手書き)の 入口は 消した(ウィジェットの 字は ぜんぶ SF)。
+    /// 大きな 数字 ・ 時計(20pt 以上)は `.bold`(細い 字に しない)
     static func system(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
         .system(size: size, weight: weight, design: design)
     }
 
-    static func mono(_ size: CGFloat, bold: Bool = true) -> Font {
-        .custom(bold ? "SpaceMono-Bold" : "SpaceMono-Regular", fixedSize: size)
-    }
-
-    static func serif(_ size: CGFloat, italic: Bool = false) -> Font {
-        cascaded(italic ? "InstrumentSerif-Italic" : "InstrumentSerif-Regular", "LaterMincho-Black", size)
-    }
-
-    static func hand(_ size: CGFloat) -> Font { cascaded("Caveat-SemiBold", "KleeOne-SemiBold", size) }
-
-    private static func cascaded(_ base: String, _ fallback: String, _ size: CGFloat) -> Font {
-        #if canImport(UIKit)
-        guard let b = UIFont(name: base, size: size) else { return .system(size: size) }
-        guard let f = UIFont(name: fallback, size: size) else { return Font(b) }
-        return Font(UIFont(descriptor: b.fontDescriptor.addingAttributes([.cascadeList: [f.fontDescriptor]]), size: size))
-        #else
-        return .custom(base, fixedSize: size)
-        #endif
-    }
+    /// S118T3:日本語の 字の 役割(`WText`)。ウィジェット ・ ライブ アクティビティでは 大きく しない
+    static func ja(_ role: WText) -> Font { .system(size: role.size, weight: role.weight) }
 }
 
 // MARK: - 大きな 日本語の 書体(Later Mincho 3MB ・ Klee One)は 拡張に 入れず、アプリが App Group へ 1回 コピーし、拡張が 読みこむ

@@ -27,23 +27,23 @@ struct LattagLensView: View {
             WMark(size: 36)
             Spacer(minLength: 6)
             if model.beforeNine {
-                Text(LTCopy.filmLeadNight).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                Text(LTCopy.filmLeadNight).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                 WTimer(from: model.now, to: model.opensAt).font(WFont.system(size: 30, weight: .bold)).foregroundStyle(WInk.primary)
-                Text(model.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary)
+                Text(model.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             } else if done {
-                Text(String(localized: "今日はここまで")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
-                Text(LTCopy.filmSubShot).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).padding(.top, 2)
+                Text(String(localized: "今日はここまで")).font(WFont.ja(.title)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.filmSubShot).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).padding(.top, 2)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(LTCopy.filmLeadZero).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.filmLeadZero).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 Text(verbatim: "\(model.remaining)").font(WFont.system(size: 44, weight: .bold)).foregroundStyle(WInk.primary)
                     .contentTransition(.numericText(value: Double(model.remaining)))
                 HStack(spacing: 4) {
                     Text(String(localized: "24:00まで"))
                     WTimer(from: model.now, to: model.lightsOutAt)
                 }
-                .font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary)
+                .font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -95,7 +95,7 @@ struct LattagUntil9View: View {
                 WFrames(taken: model.shots, limit: model.limit, ink: ink, w: 9, h: 13)
             }
             Spacer(minLength: 4)
-            Text(night ? String(localized: "24:00まで") : LTCopy.filmLeadShot).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(ink.opacity(0.7))
+            Text(night ? String(localized: "24:00まで") : LTCopy.filmLeadShot).font(WFont.ja(.caption)).foregroundStyle(ink.opacity(0.7))
             WTimer(from: model.now, to: target)
                 .font(WFont.system(size: 34, weight: .bold)).foregroundStyle(ink).widgetAccentable()
             WProgressBar(value: progress, fill: ink, track: ink.opacity(0.18)).padding(.top, 8)
@@ -141,9 +141,9 @@ struct LattagFriendView: View {
             WPhotoFill(name: p.thumb).privacySensitive()
             WScrim()
             VStack(alignment: .leading, spacing: 1) {
-                Text(p.name).font(WFont.system(size: 15, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Text(p.name).font(WFont.ja(.name)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                 if !p.time.isEmpty {
-                    Text(LTCopy.s54ShotAt(time: p.time)).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+                    Text(LTCopy.s54ShotAt(time: p.time)).font(WFont.ja(.caption)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
                 }
             }
             .privacySensitive()
@@ -158,7 +158,7 @@ struct LattagFriendView: View {
             VStack(spacing: 10) {
                 WLockBadge(size: 36)
                 // F-F-05:「1枚撮るとひらく」は 撮って いなくて ひらく 写真が ある 時 だけ。撮った 友だちは 数で なく 同じ 形の 顔の 丸
-                Text(WidgetCopy.text(WidgetCopy.openLine(m))).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                Text(WidgetCopy.text(WidgetCopy.openLine(m))).font(WFont.ja(.caption)).foregroundStyle(.white)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.9)
                 if let f = m.friends.first(where: { $0.shotsToday > 0 }) { WFaceStack(front: f, tint: WColor.hex(f.colorHex), size: 22, edge: .black.opacity(0.45)) }
             }

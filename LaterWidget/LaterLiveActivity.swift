@@ -21,14 +21,14 @@ struct LaterLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(timerInterval: Date()...context.attributes.developAt, countsDown: true, showsHours: true)
-                        .font(WFont.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(WFont.system(size: 15, weight: .bold))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 72)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(ready ? "昨日が、開けます" : "現像中")
-                        .font(WFont.system(size: 15, weight: .semibold))
+                        .font(WFont.ja(.title))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
@@ -45,7 +45,7 @@ struct LaterLiveActivity: Widget {
                 LaterActivityDisc(ready: ready, size: 16)
             } compactTrailing: {
                 Text(timerInterval: Date()...context.attributes.developAt, countsDown: true, showsHours: true)
-                    .font(WFont.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: 12, weight: .bold))
                     .monospacedDigit()
                     .frame(width: 50)
             } minimal: {
@@ -71,13 +71,12 @@ struct LaterActivityBanner: View {
             LaterActivityDisc(ready: state.isReady, size: 44)
             VStack(alignment: .leading, spacing: 6) {
                 Text(state.isReady ? "昨日が、開けます" : "現像中")
-                    .font(WFont.system(size: 15, weight: .semibold))
+                    .font(WFont.ja(.title))
                     .foregroundStyle(.white)
                 // 大きな数字:あしたの 9:00 までの残り(自動更新)。semibold・丸ゴシック 34pt
                 Text(timerInterval: Date()...attributes.developAt, countsDown: true, showsHours: true)
-                    .font(WFont.system(size: 34, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: 34, weight: .bold))          // S118T3:大きな 数字は SF の 太字(細く しない ・ 字間 0)
                     .monospacedDigit()
-                    .tracking(-0.03 * 34)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -88,7 +87,7 @@ struct LaterActivityBanner: View {
                 }
                 .tint(LaterWidgetPalette.orange)
                 Text("明日の朝9:00")
-                    .font(WFont.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(WFont.ja(.caption))
                     .foregroundStyle(.white.opacity(0.82))
             }
             if state.isReady {
@@ -104,7 +103,7 @@ struct LaterOpenYesterdayLink: View {
     var body: some View {
         Link(destination: LaterWidgetShared.deepLink(.R)) {
             Text("昨日を開く")
-                .font(WFont.system(size: 13, weight: .semibold))
+                .font(WFont.ja(.buttonSmall))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 12)
                 .frame(height: 32)

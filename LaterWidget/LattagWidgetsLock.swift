@@ -23,7 +23,7 @@ struct LattagLockRingView: View {
             Text(String(localized: "残り\(left)"))
         } currentValueLabel: {
             VStack(spacing: -1) {
-                Text(verbatim: "\(left)").font(WFont.system(size: 24, weight: .bold, design: .rounded))
+                Text(verbatim: "\(left)").font(WFont.system(size: 24, weight: .bold)).monospacedDigit()
                     .contentTransition(.numericText(value: Double(left)))
                 Image(systemName: "camera.fill").font(WFont.system(size: 10, weight: .semibold))
             }
@@ -56,7 +56,7 @@ struct LattagLockOpenView: View {
         Gauge(value: progress) {
             Text(verbatim: "9:00")
         } currentValueLabel: {
-            WTimer(from: model.now, to: model.opensAt).font(WFont.system(size: 13, weight: .semibold, design: .rounded))
+            WTimer(from: model.now, to: model.opensAt).font(WFont.system(size: 13, weight: .bold))
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
@@ -87,19 +87,19 @@ struct LattagLockRectView: View {
             if model.part == .day, let y = model.yesterday, y.count > 0 {
                 // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
                 head(LTCopy.s54WidgetYesterdayLine)
-                Text(model.unlocked ? String(localized: "昨日が開いた") : WidgetCopy.text(.shootToOpen)).font(WFont.system(size: 17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(model.unlocked ? String(localized: "昨日が開いた") : WidgetCopy.text(.shootToOpen)).font(WFont.ja(.title)).lineLimit(1).minimumScaleFactor(0.8)
                     .widgetAccentable()
                 if let tag = y.tag {
-                    Text(verbatim: "#" + tag).font(WFont.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
+                    Text(verbatim: "#" + tag).font(WFont.ja(.caption)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
                 }
             } else {
                 // 0:00〜9:00 と 撮り終えた 日は 9:00 まで ・ それ 以外は 24:00 まで(のこりの 枚数)
                 let wait9 = model.part == .lightsOut || model.isDone
                 head(wait9 ? LTCopy.filmLeadNight : String(localized: "24:00まで"))
-                WTimer(from: model.now, to: wait9 ? model.opensAt : model.lightsOutAt).font(WFont.system(size: 20, weight: .semibold, design: .rounded))
+                WTimer(from: model.now, to: wait9 ? model.opensAt : model.lightsOutAt).font(WFont.system(size: 20, weight: .bold))
                     .widgetAccentable()
                 Text(wait9 ? (model.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight) : String(localized: "残り\(model.remaining)枚"))
-                    .font(WFont.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                    .font(WFont.ja(.caption)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,7 +108,7 @@ struct LattagLockRectView: View {
     private func head(_ s: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "number").font(WFont.system(size: 12, weight: .heavy))
-            Text(s).font(WFont.system(size: 13, weight: .bold)).lineLimit(1)
+            Text(s).font(WFont.ja(.buttonSmall)).lineLimit(1)
         }
     }
 }

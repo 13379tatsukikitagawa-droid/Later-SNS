@@ -226,7 +226,7 @@ struct WFaceStack: View {
             Circle().fill(tint)
             if let f = front {
                 if let img = WImage.load(f.avatar) { Image(uiImage: img).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill() }
-                else { Text(f.initial).font(WFont.system(size: max(11, size * 0.44), weight: .bold, design: .rounded)).foregroundStyle(.white) }
+                else { Text(f.initial).font(WFont.system(size: max(11, size * 0.44), weight: .bold)).foregroundStyle(.white) }
             }
         }
         .frame(width: size, height: size).clipShape(Circle()).overlay(Circle().strokeBorder(edge, lineWidth: max(1.5, size * 0.06)))

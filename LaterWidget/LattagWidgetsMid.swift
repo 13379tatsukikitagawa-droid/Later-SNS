@@ -25,7 +25,7 @@ private struct WHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             WMark(size: 18)
-            Text(title).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).lineLimit(1)
+            Text(title).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1)
             Spacer(minLength: 0)
         }
     }
@@ -55,23 +55,23 @@ struct LattagFriendsView: View {
             WHeader(title: LTCopy.s59WidgetFriends)
             Spacer(minLength: 6)
             if model.friends.isEmpty {
-                Text(String(localized: "友達を招待すると、ここに並びます")).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WInk.primary).lineLimit(2)
+                Text(String(localized: "友達を招待すると、ここに並びます")).font(WFont.ja(.body)).foregroundStyle(WInk.primary).lineLimit(2)
             } else if let f = first {
                 HStack(spacing: 12) {
                     WFaceStack(front: f, tint: WColor.hex(f.colorHex), size: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "\(f.name)が撮った")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(String(localized: "\(f.name)が撮った")).font(WFont.ja(.title)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
                             .privacySensitive()
-                        Text(nextLine).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(2)
+                        Text(nextLine).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(2)
                     }
                 }
             } else {
-                Text(String(localized: "まだ誰も撮っていない")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1)
-                Text(nextLine).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(2).padding(.top, 2)
+                Text(String(localized: "まだ誰も撮っていない")).font(WFont.ja(.title)).foregroundStyle(WInk.primary).lineLimit(1)
+                Text(nextLine).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(2).padding(.top, 2)
             }
             Spacer(minLength: 6)
             HStack(alignment: .firstTextBaseline) {
-                Text(LTCopy.filmLeadShot).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                Text(LTCopy.filmLeadShot).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                 Spacer(minLength: 8)
                 WTimer(from: model.now, to: model.opensAt).font(WFont.system(size: 17, weight: .semibold)).foregroundStyle(WInk.primary)
                     .frame(maxWidth: 110, alignment: .trailing)
@@ -115,24 +115,24 @@ struct LattagYesterdayView: View {
             if locked {
                 VStack(spacing: 8) {
                     WLockBadge(size: 34)
-                    Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.ja(.caption)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     WMark(size: 18)
-                    Text(LTCopy.s54WidgetYesterdayLine).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(LTCopy.s54WidgetYesterdayLine).font(WFont.ja(.caption)).foregroundStyle(.white.opacity(0.85))
                     Spacer(minLength: 0)
                 }
                 Spacer(minLength: 0)
                 if !locked, let f = first {
-                    Text(String(localized: "\(f.name)の昨日")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).privacySensitive()
+                    Text(String(localized: "\(f.name)の昨日")).font(WFont.ja(.title)).foregroundStyle(.white).lineLimit(1).privacySensitive()
                     if let w = Self.waited(f.time) {
                         HStack(spacing: 4) {
                             Text(w).foregroundStyle(.white)
                             Text(String(localized: "見ないで待った")).foregroundStyle(.white.opacity(0.8))
                         }
-                        .font(WFont.system(size: 12, weight: .semibold)).lineLimit(1).padding(.top, 1)
+                        .font(WFont.ja(.caption)).lineLimit(1).padding(.top, 1)
                     }
                 }
             }
@@ -162,7 +162,7 @@ struct LattagTripEmpty: View {
         VStack(alignment: .leading, spacing: 0) {
             WHeader(title: "Trip")
             Spacer(minLength: 6)
-            Text(LTCopy.s59WidgetTripEmpty).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WInk.primary).lineLimit(3)
+            Text(LTCopy.s59WidgetTripEmpty).font(WFont.ja(.body)).foregroundStyle(WInk.primary).lineLimit(3)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .wMargins()
@@ -178,13 +178,13 @@ struct LattagTripView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // 段階59 レビュー:中身の 字は 12pt 以上(縮めない)
                 Text(verbatim: "Trip · DAY \(trip.day)").font(WFont.system(size: 12, weight: .semibold)).foregroundStyle(WInk.secondary).lineLimit(1)
-                Text(trip.title).font(WFont.system(size: 20, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(2).padding(.top, 3)
-                Text(trip.sub).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(1).padding(.top, 2)
+                Text(trip.title).font(WFont.ja(.heading(20))).foregroundStyle(WInk.primary).lineLimit(2).padding(.top, 3)
+                Text(trip.sub).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1).padding(.top, 2)
                 Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: "\(trip.count)").font(WFont.system(size: 28, weight: .bold)).foregroundStyle(WInk.primary)
                         .contentTransition(.numericText(value: Double(trip.count)))
-                    Text(LTCopy.s59WidgetTripCount(total: "\(trip.total)")).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(1)
+                    Text(LTCopy.s59WidgetTripCount(total: "\(trip.total)")).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1)
                 }
                 cells.padding(.top, 6)
             }
@@ -239,7 +239,7 @@ struct LattagBoardView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(LTCopy.s54WidgetYesterdayLine).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1)
+            Text(LTCopy.s54WidgetYesterdayLine).font(WFont.ja(.title)).foregroundStyle(WInk.primary).lineLimit(1)
             Spacer(minLength: 4)
             if locked {
                 // 0:00〜9:00 は 9:00 まで(撮れるのは 9:00 から)・ それ 以外は 24:00 まで
@@ -248,9 +248,9 @@ struct LattagBoardView: View {
                     Text(night ? LTCopy.filmLeadNight : String(localized: "24:00まで"))
                     WTimer(from: model.now, to: night ? model.opensAt : model.lightsOutAt)
                 }
-                .font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).frame(maxWidth: 170, alignment: .trailing)
+                .font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).frame(maxWidth: 170, alignment: .trailing)
             } else {
-                Text(String(localized: "昨日が開いた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)      // F-F-05:人数は 出さない
+                Text(String(localized: "昨日が開いた")).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)      // F-F-05:人数は 出さない
             }
         }
     }
@@ -283,7 +283,7 @@ struct LattagBoardView: View {
             if locked || ppl.isEmpty {
                 VStack(spacing: 10) {
                     if locked { WLockBadge(size: 40) }
-                    Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    Text(WidgetCopy.text(WidgetCopy.openLine(model))).font(WFont.ja(.body)).foregroundStyle(.white)
                         .multilineTextAlignment(.center).lineLimit(2)
                 }
                 .padding(.horizontal, 16)
@@ -298,7 +298,7 @@ struct LattagBoardView: View {
             WPhotoFill(name: p.thumb, blur: locked ? 10 : 0)
             if locked { Color.black.opacity(0.3) } else {
                 WScrim(strength: 0.55)
-                Text(p.name).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1).padding(8)
+                Text(p.name).font(WFont.ja(.name)).foregroundStyle(.white).lineLimit(1).padding(8)
             }
         }
         .clipShape(shape)
@@ -312,14 +312,14 @@ struct LattagBoardView: View {
         return HStack(spacing: 12) {
             WMark(size: 36)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(WFont.ja(.name)).foregroundStyle(WInk.primary).lineLimit(1).minimumScaleFactor(0.8)
                 Group {
                     if let sub = item?.sub { Text(sub) }
                     else if night { HStack(spacing: 4) { Text(LTCopy.filmLeadNight); WTimer(from: model.now, to: model.opensAt) } }
                     else if model.remaining == 0 { Text(LTCopy.filmSubShot) }
                     else { HStack(spacing: 4) { Text(String(localized: "24:00まで")); WTimer(from: model.now, to: model.lightsOutAt) } }
                 }
-                .font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(1)
+                .font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.tertiary)

@@ -16,7 +16,7 @@ struct LiveBadge: View {
     /// ラストコール:色を ふやさず、白の 字で 強める
     var strong = false
     var body: some View {
-        Text(text).font(WFont.system(size: 13, weight: strong ? .bold : .semibold)).foregroundStyle(strong ? WInk.primary : WInk.secondary).lineLimit(1)
+        Text(text).font(WFont.ja(.buttonSmall)).foregroundStyle(strong ? WInk.primary : WInk.secondary).lineLimit(1)
     }
 }
 
@@ -47,7 +47,7 @@ struct LiveCountdown: View {
     var tint: Color = .white
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(caption).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).lineLimit(1)
+            Text(caption).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1)
             WTimer(from: now, to: endsAt, showsHours: showsHours).font(WFont.system(size: size, weight: .bold)).foregroundStyle(tint)
         }
     }
@@ -58,7 +58,7 @@ struct LiveShootButton: View {
     var body: some View {
         Button(intent: OpenCameraIntent()) {
             Label(String(localized: "撮る"), systemImage: "camera.fill")
-                .font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WColor.ground)
+                .font(WFont.ja(.button)).foregroundStyle(WColor.ground)
                 .padding(.horizontal, 16).frame(height: 40).background(WColor.lime, in: Capsule())
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
@@ -118,13 +118,13 @@ struct LiveOpeningView: View {
             HStack(alignment: .bottom) {
                 if s.phase == .opened {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(LTCopy.s59LiveOpened).font(WFont.system(size: 22, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-                        Text(String(localized: "昨日が開いた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                        Text(LTCopy.s59LiveOpened).font(WFont.ja(.heading(22))).foregroundStyle(.white).lineLimit(1)
+                        Text(String(localized: "昨日が開いた")).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         LiveCountdown(caption: LTCopy.filmLeadShot, endsAt: s.endsAt, now: now)
-                        Text(LTCopy.s54LiveYesterday).font(WFont.system(size: 13, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(LTCopy.s54LiveYesterday).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
                 Spacer(minLength: 8)
@@ -165,8 +165,8 @@ struct LiveWaitingView: View {
             if stale {
                 // F-F-03:9:00 を すぎたら「0:00」「9:00まで」を 出さない
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LattagLiveCopy.openedTitle).font(WFont.system(size: 22, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(LattagLiveCopy.openedSub).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                    Text(LattagLiveCopy.openedTitle).font(WFont.ja(.heading(22))).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(LattagLiveCopy.openedSub).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                 }
             } else {
                 LiveCountdown(caption: LTCopy.filmLeadShot, endsAt: s.endsAt, now: now, size: 36)
@@ -178,7 +178,7 @@ struct LiveWaitingView: View {
                         Spacer(minLength: 8)
                         Text(LTCopy.notYetDevelop).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary)
+                    .font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                 }
             }
         }
@@ -196,10 +196,10 @@ struct LiveSmallView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 WMark(size: 18)
-                Text(LiveIsland.shortCaption(s, opened: opened)).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).lineLimit(1)
+                Text(LiveIsland.shortCaption(s, opened: opened)).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary).lineLimit(1)
             }
             if opened {
-                Text(s.phase == .opened ? LTCopy.s59LiveOpened : LattagLiveCopy.openedSub).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                Text(s.phase == .opened ? LTCopy.s59LiveOpened : LattagLiveCopy.openedSub).font(WFont.ja(.title)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 WTimer(from: now, to: s.endsAt, showsHours: s.phase != .lastCall).font(WFont.system(size: 28, weight: .bold))
                     .foregroundStyle(.white)
@@ -239,7 +239,7 @@ enum LiveIsland {
 /// まん中:「9:00になりました」(時計の 0:00 は 出さない)
 struct LiveIslandOpenedCenter: View {
     var body: some View {
-        Text(LattagLiveCopy.openedTitle).font(WFont.system(size: 20, weight: .bold)).foregroundStyle(.white)
+        Text(LattagLiveCopy.openedTitle).font(WFont.ja(.heading(20))).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.6)
     }
 }
@@ -250,7 +250,7 @@ struct LiveIslandOpenedBottom: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 LiveIslandOpenedCenter()
-                Text(LattagLiveCopy.openedSub).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                Text(LattagLiveCopy.openedSub).font(WFont.ja(.caption)).foregroundStyle(WInk.secondary)
                     .lineLimit(1).minimumScaleFactor(0.85)
             }
             Spacer(minLength: 8)
@@ -368,7 +368,7 @@ struct LattagLiveWidget: Widget {
                 LiveCompactTrailing(s: s, opened: opened, tint: s.phase == .lastCall ? WColor.lime : .white)
             } minimal: {
                 if s.phase == .film || s.phase == .lastCall {
-                    Text(verbatim: "\(max(0, 3 - s.shotsTaken))").font(WFont.system(size: 15, weight: .bold, design: .rounded))
+                    Text(verbatim: "\(max(0, 3 - s.shotsTaken))").font(WFont.system(size: 15, weight: .bold))
                         .foregroundStyle(s.phase == .lastCall ? WColor.lime : .white)
                 } else {
                     WMark(style: .glyph(WColor.lime), size: 18)
