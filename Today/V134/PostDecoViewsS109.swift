@@ -213,10 +213,10 @@ struct DecoChipS109: View {
         HStack(spacing: 8) {
             LTAvatar(name: deco.authorName, id: deco.authorID, image: store.faces[deco.authorID], size: 24)
             Text(LTCopy.s109DecoBy(name: deco.mine ? String(localized: "あなた") : deco.authorName))
-                .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                .ltText(.caption).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
             if let onRemove {
                 Button(action: onRemove) {
-                    Text(LTCopy.s109DecoRemove).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(.white.opacity(0.92))
+                    Text(LTCopy.s109DecoRemove).ltText(.buttonSmall).foregroundStyle(.white.opacity(0.92))
                         .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.lt(.button))
@@ -334,8 +334,8 @@ struct DecoPeekViewS109: View {
             HStack(spacing: 10) {
                 LTAvatar(name: c.name, id: c.friendID, image: c.avatar, size: 34)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(c.name).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
-                    if let l = c.shotLine { Text(l).font(LTFont.ui(12, weight: .medium)).foregroundStyle(LTColor.ink2).lineLimit(1) }
+                    Text(c.name).ltText(.name).foregroundStyle(.white).lineLimit(1)
+                    if let l = c.shotLine { Text(l).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
             }
@@ -363,7 +363,7 @@ struct DecoPeekViewS109: View {
 
     private func details(_ c: DecoPeekContentS109) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let t = c.caption { Text(t).font(LTFont.ui(17, weight: .bold)).foregroundStyle(.white).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+            if let t = c.caption { Text(t).ltText(.body).foregroundStyle(.white).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
             if !c.tags.isEmpty || c.music != nil {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 14) { tagRow(c.tags); if let m = c.music { FeedSongV97(line: m) } }

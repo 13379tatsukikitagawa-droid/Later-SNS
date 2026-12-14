@@ -61,7 +61,7 @@ struct ShareCardArt: View {
                 .padding(.top, 8).padding(.horizontal, 8).padding(.bottom, 0)
                 .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .padding(.top, 28)
-                Text(LTCopy.s59ShareWaited).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 16)
+                Text(LTCopy.s59ShareWaited).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 16)
                 waitedText(unit: 18).font(LTFont.display(54)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 // 段階59:SHOT と OPENED は 1行の まま(折らない)。入らない 時は 2段に
                 ViewThatFits(in: .horizontal) {
@@ -94,7 +94,7 @@ struct ShareCardArt: View {
             VStack(alignment: .leading, spacing: 2) {
                 Spacer()
                 waitedText(unit: 22).font(LTFont.display(72)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text(LTCopy.s59ShareWaitedOne).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text(LTCopy.s59ShareWaitedOne).ltText(.caption).foregroundStyle(.white.opacity(0.85))
                 HStack {
                     FirstTakeLockupS117(height: 12, ink: .white)
                     Spacer()
@@ -110,7 +110,7 @@ struct ShareCardArt: View {
             VStack(spacing: 0) {
                 photo(226, 302).clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous)).padding(.top, 34)
                 HStack {
-                    if let tag, !tag.isEmpty { Text("#\(tag)").font(LTFont.ui(12, weight: .heavy)).foregroundStyle(Color(hex6: 0x2A2A2E)) }
+                    if let tag, !tag.isEmpty { Text("#\(tag)").ltText(.buttonSmall).foregroundStyle(Color(hex6: 0x2A2A2E)) }
                     Spacer()
                     DateStamp(text: HomeV134Rules.stamp(captured), size: 10)
                 }.frame(width: 226).padding(.top, 12)
@@ -147,7 +147,7 @@ struct ShareCardScreenV134: View {
             HStack(spacing: 4) {
                 ForEach(ShareCardKind.allCases) { k in
                     Button { if kind != k { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { kind = k } } } label: {
-                        Text(k.rawValue).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(kind == k ? LTColor.bg : LTColor.ink2)
+                        Text(k.rawValue).ltText(.buttonSmall).foregroundStyle(kind == k ? LTColor.bg : LTColor.ink2)
                             .frame(maxWidth: .infinity).frame(height: 44).background(kind == k ? LTColor.ink : .clear, in: Capsule())
                     }.buttonStyle(LTPressStyle(.button, haptic: kind == k ? nil : .select)).accessibilityAddTraits(kind == k ? [.isSelected] : [])
                 }

@@ -155,7 +155,7 @@ struct ContactInviteV144View: View {
             ShareSheet(activityItems: shareItem.map { [$0] as [Any] } ?? [shareText ?? ""]) { done in if done, let p = shareFor { model.markInvited(p.id); NotifAskCenter.inviteSent() }; shareText = nil; shareItem = nil }
         }
         .overlay(alignment: .top) {
-            if let failNote { Text(failNote).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10).ltGlass(in: Capsule()).padding(.top, 16).padding(.horizontal, 24).transition(.opacity) }
+            if let failNote { Text(failNote).ltText(.body).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal, 16).padding(.vertical, 10).ltGlass(in: Capsule()).padding(.top, 16).padding(.horizontal, 24).transition(.opacity) }
         }
     }
 
@@ -170,25 +170,25 @@ struct ContactInviteV144View: View {
                 Image(systemName: "person.badge.plus").font(.system(size: 17, weight: .bold)).foregroundStyle(LTColor.limeInk).frame(width: 46, height: 46)
                     .background(LTColor.lime, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4)).offset(x: 38, y: 34)
             }.frame(height: 130).padding(.top, 36).accessibilityHidden(true)
-            Text("連絡先から、招待する").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Text("連絡先から、招待する").ltText(.heading(26)).foregroundStyle(.white).multilineTextAlignment(.center)
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(Array(ContactInviteRulesV144.explainLines.enumerated()), id: \.offset) { i, t in
                     HStack(spacing: 14) {
                         Image(systemName: ["lock", "eye.slash", "gearshape"][i]).font(.system(size: 17, weight: .semibold)).foregroundStyle(LTColor.ink2).frame(width: 28)
-                        Text(t).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                        Text(t).ltText(.body).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }.padding(.top, 6)
             Button { LTHaptics.play(.tap); Task { await model.requestAccess() } } label: {
-                Text("連絡先を開く").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
+                Text("連絡先を開く").ltText(.button).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
                     .background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
             }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
-            Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").ltText(.button).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
 
     private func circle(_ ch: String, _ color: Color) -> some View {
-        Text(ch).font(LTFont.ui(34, weight: .heavy)).foregroundStyle(.white).frame(width: 84, height: 84).background(color, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4))
+        Text(ch).ltText(.heading(34)).foregroundStyle(.white).frame(width: 84, height: 84).background(color, in: Circle()).overlay(Circle().strokeBorder(Color(hex6: 0x0B0B0D), lineWidth: 4))
     }
 
     // MARK: 一覧(招待する の 欄だけ・07d の 下半分)
@@ -197,11 +197,11 @@ struct ContactInviteV144View: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 DisplayTitle(text: "Contacts", size: 48); Spacer()
-                Button { LTHaptics.play(.tap); onClose() } label: { Text("完了").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 22).frame(height: 48).background(LTColor.surface3, in: Capsule()) }.buttonStyle(PressShrinkStyle())
+                Button { LTHaptics.play(.tap); onClose() } label: { Text("完了").ltText(.button).foregroundStyle(.white).padding(.horizontal, 22).frame(height: 48).background(LTColor.surface3, in: Capsule()) }.buttonStyle(PressShrinkStyle())
             }.padding(.top, 22)
-            HStack { Text("招待する").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2); Spacer(); Text("\(model.people.count)人").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2) }.padding(.top, 14)
+            HStack { Text("招待する").ltText(.segment).foregroundStyle(LTColor.ink2); Spacer(); Text("\(model.people.count)人").ltText(.segment).foregroundStyle(LTColor.ink2) }.padding(.top, 14)
             if model.people.isEmpty {
-                Text("電話番号のある連絡先が、見つかりませんでした。ID・QR・リンクでも招待できます。").font(LTFont.ui(14.5, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 20)
+                Text("電話番号のある連絡先が、見つかりませんでした。ID・QR・リンクでも招待できます。").ltText(.body).foregroundStyle(LTColor.ink2).padding(.top, 20)
             } else {
                 LazyVStack(spacing: 0) { ForEach(model.people) { row($0) } }
             }
@@ -211,14 +211,14 @@ struct ContactInviteV144View: View {
     private func row(_ p: ContactInviteRulesV144.Person) -> some View {
         let done = model.invited.contains(p.id)
         return HStack(spacing: 14) {
-            Text(String(p.name.prefix(1))).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white).frame(width: 54, height: 54).background(LTColor.surface3, in: Circle())
+            Text(String(p.name.prefix(1))).ltText(.heading(22)).foregroundStyle(.white).frame(width: 54, height: 54).background(LTColor.surface3, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(p.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                Text(done ? "招待済み" : "まだ招待していない").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(p.name).ltText(.name).foregroundStyle(.white).lineLimit(1)
+                Text(done ? "招待済み" : "まだ招待していない").ltText(.caption).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 6)
             Button { invite(p) } label: {
-                Text(done ? "招待済み" : "招待").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(done ? LTColor.ink2 : .white).frame(width: 96, height: 44).background(LTColor.surface3, in: Capsule())
+                Text(done ? "招待済み" : "招待").ltText(.buttonSmall).foregroundStyle(done ? LTColor.ink2 : .white).frame(width: 96, height: 44).background(LTColor.surface3, in: Capsule())
             }.buttonStyle(PressShrinkStyle()).accessibilityLabel(done ? "\(p.name)に招待済み" : "\(p.name)を招待")
         }.padding(.vertical, 8).frame(minHeight: 68)
     }
@@ -270,13 +270,13 @@ struct ContactInviteV144View: View {
                 if let onSearchID { deniedButton("magnifyingglass", String(localized: "IDで探す")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
                 if let onShowQR { deniedButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
             }
-            Button { LTHaptics.play(.tap); onClose() } label: { Text("閉じる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("閉じる").ltText(.button).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
 
     private func deniedButton(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button { LTHaptics.play(.tap); run() } label: {
-            HStack(spacing: 10) { Image(systemName: symbol); Text(title) }.font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 58)
+            HStack(spacing: 10) { Image(systemName: symbol); Text(title) }.ltText(.button).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 58)
                 .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
         }.buttonStyle(PressShrinkStyle())
     }

@@ -134,7 +134,7 @@ struct TripRecapV143View: View {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.black.opacity(0.4), in: Circle())
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 8).accessibilityLabel("閉じる")
             if model.paused { Image(systemName: "pause.fill").font(.system(size: 34)).foregroundStyle(.white.opacity(0.8)).allowsHitTesting(false) }
-            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 110) }
+            if let toast { Text(toast).ltText(.body).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 110) }
         }
         .preferredColorScheme(.dark)
         .animation(reduceMotion ? .easeInOut(duration: 0.25) : .easeOut(duration: 0.2), value: model.index)
@@ -179,8 +179,8 @@ struct TripRecapV143View: View {
             VStack(spacing: 8) {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
                 Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
-                Text(name).font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text("\(range)・\(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+                Text(name).ltText(.heading(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                Text("\(range)・\(people)人").ltText(.body).foregroundStyle(.white.opacity(0.8))
             }.padding(.horizontal, 24)
         }
     }
@@ -214,8 +214,8 @@ struct TripRecapV143View: View {
             }
             .padding(.horizontal, 14).background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: LTRadius.cheki, style: .continuous))
             .overlay(alignment: .bottom) {
-                HStack(spacing: 6) { Text(p.takenBy).font(LTFont.ui(14, weight: .heavy)); if !p.place.isEmpty { Text("·"); Text(p.place) } }
-                    .font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 32).ltGlass(in: Capsule()).padding(.bottom, 10)
+                HStack(spacing: 6) { Text(p.takenBy).ltText(.name); if !p.place.isEmpty { Text("·"); Text(p.place) } }
+                    .ltText(.caption).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 32).ltGlass(in: Capsule()).padding(.bottom, 10)
             }
         }
         .accessibilityLabel("\(p.takenBy)が\(p.time)に撮った写真")
@@ -225,7 +225,7 @@ struct TripRecapV143View: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 14) {
-                Text(n.map { "みんなの\($0)日目" } ?? "みんなの旅").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white)
+                Text(n.map { "みんなの\($0)日目" } ?? "みんなの旅").ltText(.heading(26)).foregroundStyle(.white)
                 RecapGridV143(photos: ps).padding(.horizontal, 16)
             }
         }
@@ -236,8 +236,8 @@ struct TripRecapV143View: View {
             Color.black.ignoresSafeArea()
             VStack(spacing: 14) {
                 Image("HashGlyph").renderingMode(.template).resizable().scaledToFit().frame(width: 56).foregroundStyle(LTColor.lime)
-                Text(name).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white)
-                Text("\(count)枚・\(people)人で撮った").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                Text(name).ltText(.heading(30)).foregroundStyle(.white)
+                Text("\(count)枚・\(people)人で撮った").ltText(.body).foregroundStyle(LTColor.ink2)
                 HStack(spacing: 10) {
                     endButton("arrow.counterclockwise", String(localized: "もう一度")) { LTHaptics.play(.tap); model.restart() }
                     endButton("arrow.down.to.line", exporting ? String(localized: "書き出し中…") : String(localized: "保存")) { exportVideo(save: true) }
@@ -249,7 +249,7 @@ struct TripRecapV143View: View {
 
     private func endButton(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: 6) { Image(systemName: symbol).font(.system(size: 18, weight: .bold)); Text(title).font(LTFont.ui(13, weight: .heavy)) }
+            VStack(spacing: 6) { Image(systemName: symbol).font(.system(size: 18, weight: .bold)); Text(title).ltText(.buttonSmall) }
                 .foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 64)
                 .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
@@ -285,7 +285,7 @@ struct TripRecapV143View: View {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(16, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
                 Text(destCode).font(LTFont.display(96)).foregroundStyle(.white)
                 RecapGridV143(photos: grid).padding(.horizontal, 28)
-                Text("\(name) · \(range)").font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text("\(name) · \(range)").ltText(.heading(20)).foregroundStyle(.white.opacity(0.85))
             }
         }.frame(width: 360, height: 640) }
         guard let img else { return }

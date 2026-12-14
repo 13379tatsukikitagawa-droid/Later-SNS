@@ -113,7 +113,7 @@ struct ProfileV143View: View {
                         Button { LTHaptics.play(.tap); onChooseID() } label: {
                             HStack(spacing: 6) {
                                 Text("@").font(LTFont.stamp(11))
-                                Text("IDを決めよう").font(LTFont.ui(12, weight: .heavy))
+                                Text("IDを決めよう").ltText(.buttonSmall)
                             }
                             .foregroundStyle(LTColor.lime).padding(.horizontal, 12).frame(minHeight: 44)
                             .overlay(Capsule().strokeBorder(LTColor.lime.opacity(0.5), lineWidth: 1).frame(height: 30))
@@ -145,7 +145,7 @@ struct ProfileV143View: View {
             .onReceive(NotificationCenter.default.publisher(for: .lattagFriendAnnounce)) { _ in newFriendIDs = FriendAnnounceStoreV165.newUIDs() }
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, v in scrollY = v }     // 上に 引くと マイナス(カバーが のびる)
             topBar
-            if let note { Text(note).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }
+            if let note { Text(note).ltText(.body).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 110).transition(.opacity) }
         }
         .preferredColorScheme(.dark)
         .onAppear { withAnimation(LTMotion.motion(ProfileEntranceRulesS100.animation, reduceMotion: reduceMotion)) { shown = true } }
@@ -187,7 +187,7 @@ struct ProfileV143View: View {
             ZStack {
                 if showsHandleInBar && barShown {
                     // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
-                    Button { onCopyID() } label: { Text("@\(data.username)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44) }
+                    Button { onCopyID() } label: { Text("@\(data.username)").ltText(.title).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 44) }
                         .buttonStyle(.ltPlain).transition(.opacity).accessibilityLabel("IDをコピー")
                 }
             }.frame(maxWidth: .infinity)
@@ -279,13 +279,13 @@ struct ProfileHeaderV144: View {
             // v147 S9:頭は 大きな チェキ(Friend と 同じ 部品)。写真を 押すと 写真を かえる。名前は チェキの 手書き
             ProfileHeroCardV147(name: data.name, initial: String(data.name.prefix(1)), hue: AvatarHueV147.of(data.recordName ?? data.username),
                                 photo: data.avatar, photoDate: nil, action: { LTHaptics.play(.sheet); onEdit() })
-            Text("@" + data.username).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 18)
+            Text("@" + data.username).ltText(.name).foregroundStyle(LTColor.ink2).lineLimit(1).truncationMode(.middle).padding(.top, 18)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { idBottom = $0 }      // 上の バーに @ID を 出す 目安
 
             let colors = [LTColor.tagPink, LTColor.tagSky, LTColor.tagYellow]
             HStack(spacing: 6) {
                 ForEach(Array(data.tags.prefix(3).enumerated()), id: \.offset) { i, t in
-                    (Text("#").foregroundColor(colors[i % 3]) + Text(t).foregroundColor(.white)).font(LTFont.ui(14, weight: .heavy)).lineLimit(1)
+                    (Text("#").foregroundColor(colors[i % 3]) + Text(t).foregroundColor(.white)).font(LTText.buttonSmall.font).lineLimit(1)
                         .padding(.horizontal, 12).frame(height: 36).background(LTColor.surface1, in: Capsule())
                 }
             }.padding(.top, 14)
@@ -304,12 +304,12 @@ struct ProfileHeaderV144: View {
 
     private var editButton: some View {
         Button { LTHaptics.play(.tap); onEdit() } label: {
-            Text("編集").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.surface2, in: Capsule())
+            Text("編集").ltText(.button).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.surface2, in: Capsule())
         }.buttonStyle(PressShrinkStyle())
     }
     private var sendButton: some View {
         Button { LTHaptics.play(.tap); onSend() } label: {
-            Label("送る", systemImage: "square.and.arrow.up").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.lime, in: Capsule())
+            Label("送る", systemImage: "square.and.arrow.up").ltText(.button).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity, minHeight: 44).background(LTColor.lime, in: Capsule())
         }.buttonStyle(PressShrinkStyle()).accessibilityLabel("プロフィールを送る")
     }
     private var qrButton: some View {
@@ -350,9 +350,9 @@ struct WaitWeekCardV144: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(monthLabel).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                Text(monthLabel).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
                 Spacer(minLength: 8)
-                Label("自分だけ", systemImage: "lock.fill").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).labelStyle(.titleAndIcon).imageScale(.small)
+                Label("自分だけ", systemImage: "lock.fill").ltText(.caption).foregroundStyle(LTColor.ink2).labelStyle(.titleAndIcon).imageScale(.small)
             }
             HStack(alignment: .bottom, spacing: 18) {
                 // S116A:数字は SF Pro Rounded の 太字 ・ 1色(グラデなし)・ 数字の 変化は numericText
@@ -370,7 +370,7 @@ struct WaitWeekCardV144: View {
                     }.frame(height: 56, alignment: .bottom).animation(.easeOut(duration: 0.6), value: shown)
                     HStack(spacing: 8) {
                         ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                            Text(d.label).font(LTFont.ui(11, weight: .semibold)).foregroundStyle(i == days.count - 1 ? Color.white : LTColor.ink2).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(d.label).ltText(.caption).foregroundStyle(i == days.count - 1 ? Color.white : LTColor.ink2).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                 }
@@ -512,7 +512,7 @@ struct ProfileEditSheetV143: View {
     private var fields: some View {
         VStack(spacing: 0) {
             row(String(localized: "名前")) {
-                TextField("", text: $text).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                TextField("", text: $text).ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                     .focused($focus, equals: .name).submitLabel(.done)
                     .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } }
                     .accessibilityIdentifier("edit.name")
@@ -525,7 +525,7 @@ struct ProfileEditSheetV143: View {
                         Text(username).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right").font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink3)
-                    }.font(LTFont.ui(18, weight: .heavy))
+                    }.ltText(.body)
                 }
                 .contentShape(Rectangle())
             }
@@ -539,7 +539,7 @@ struct ProfileEditSheetV143: View {
 
     private func row<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 12) {
-            Text(label).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(width: 64, alignment: .leading)
+            Text(label).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.6).frame(width: 64, alignment: .leading)
             content()
         }
         .padding(.horizontal, 16).frame(minHeight: ProfileEditRulesS96.rowHeight)
@@ -558,7 +558,7 @@ struct ProfileEditSheetV143: View {
                             Text(t).foregroundStyle(LTColor.ink)
                             Image(systemName: "xmark").font(LTFont.fixed(10, weight: .bold)).foregroundStyle(LTColor.ink3)
                         }
-                        .font(LTFont.ui(15, weight: .heavy)).lineLimit(1).fixedSize()
+                        .ltText(.buttonSmall).lineLimit(1).fixedSize()
                         .padding(.horizontal, 12).frame(height: 44)
                         .background(LTColor.surface1, in: Capsule())
                         .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
@@ -569,7 +569,7 @@ struct ProfileEditSheetV143: View {
                 if chips.count < TagRules.maxCount {
                     HStack(spacing: 6) {
                         Image(systemName: "plus").font(LTFont.fixed(12, weight: .bold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
-                        TextField("", text: $newTag, prompt: Text("タグ").foregroundColor(LTColor.ink2)).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
+                        TextField("", text: $newTag, prompt: Text("タグ").foregroundColor(LTColor.ink2)).ltText(.body).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                             .focused($focus, equals: .tag).submitLabel(.done).onSubmit { addTag() }
                             .accessibilityIdentifier("edit.tagField")
                     }
@@ -592,7 +592,7 @@ struct ProfileEditSheetV143: View {
                     PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
                         VStack(spacing: 6) {
                             Image(systemName: "photo.badge.plus").font(LTFont.fixed(20, weight: .semibold))
-                            Text(LTCopy.s96EditPick).font(LTFont.ui(11, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(LTCopy.s96EditPick).ltText(.buttonSmall).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                         }
                         .foregroundStyle(LTColor.ink)
                         .padding(.horizontal, 6)
@@ -637,7 +637,7 @@ struct ProfileEditSheetV143: View {
                     let on = emoji == e
                     if i > 0 { Spacer(minLength: 2) }
                     Button { LTHaptics.play(.select); emoji = e } label: {
-                        Group { if e.isEmpty { Text("なし").font(LTFont.fixed(12, weight: .heavy)).foregroundStyle(on ? LTColor.ink : LTColor.ink2) } else { Text(e).font(LTFont.fixed(20)) } }
+                        Group { if e.isEmpty { Text("なし").ltText(.buttonSmall).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(on ? LTColor.ink : LTColor.ink2) } else { Text(e).font(LTFont.fixed(20)) } }
                             .frame(width: ProfileEditRulesS96.emojiSize, height: ProfileEditRulesS96.emojiSize)
                             .background(on ? LTColor.surface3 : LTColor.surface1, in: Circle())
                             .overlay(Circle().strokeBorder(on ? LTColor.ink : LTColor.hairline2, lineWidth: on ? 2 : 1))
@@ -673,7 +673,7 @@ struct ProfileEditSheetV143: View {
 
     private func section<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 4)
+            Text(label).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.leading, 4)
             content()
         }
     }
@@ -738,10 +738,10 @@ struct SelfQRSheetV143: View {
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
                 TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読み込むと、友達リクエストが届く"))
-                Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
+                Text(name).ltText(.heading(24)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読み込むと、友達リクエストが届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読み込むと、友達リクエストが届く").ltText(.body) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", String(localized: "コピー")) { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash(String(localized: "コピーしました")) }
                 pill("paperplane", String(localized: "送る")) { LTHaptics.play(.tap); showShare = true }
@@ -750,13 +750,13 @@ struct SelfQRSheetV143: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity).background(LTColor.sheet.ignoresSafeArea()).preferredColorScheme(.dark)
-        .overlay(alignment: .top) { if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 8) } }
+        .overlay(alignment: .top) { if let toast { Text(toast).ltText(.body).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).padding(.top, 8) } }
         .sheet(isPresented: $showShare) { ShareSheet(activityItems: [link]) { _ in showShare = false } }
     }
 
     private func pill(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack(spacing: 8) { Image(systemName: symbol); Text(title) }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 54)
+            HStack(spacing: 8) { Image(systemName: symbol); Text(title) }.ltText(.button).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 54)
                 .background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
         }.buttonStyle(PressShrinkStyle())
     }

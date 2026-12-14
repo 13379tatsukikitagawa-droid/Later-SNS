@@ -170,12 +170,12 @@ struct MyYesterdayViewerV143: View {
             HStack(spacing: 10) {
                 LTAvatar(name: user?.name ?? String(localized: "あなた"), size: 38)      // 段階56:人の 丸は 1つの 部品
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("あなた").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                    Text("あなた").ltText(.name).foregroundStyle(.white)
                     if let c = current, c.locked {
-                        Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured))).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     } else if let c = current, !noPhoto {
                         Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : String(localized: "自分だけ・友達には出ていない"))
-                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                            .ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
                 Spacer()
@@ -193,7 +193,7 @@ struct MyYesterdayViewerV143: View {
         HStack(spacing: 8) {
             if let t = current?.tag { TagChip(text: t) }
             if let p = current?.place, !p.isEmpty {
-                HStack(spacing: 6) { Image(systemName: "mappin").font(.system(size: 12, weight: .semibold)); Text(p).font(LTFont.ui(13, weight: .semibold)) }
+                HStack(spacing: 6) { Image(systemName: "mappin").font(.system(size: 12, weight: .semibold)); Text(p).ltText(.caption) }
                     .foregroundStyle(.white).padding(.horizontal, 12).frame(height: 28).background(Color.white.opacity(0.12), in: Capsule())
             }
             Spacer()
@@ -213,7 +213,7 @@ struct MyYesterdayViewerV143: View {
             Image(systemName: "lock.fill").font(LTFont.fixed(24, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 64, height: 64).ltGlass(in: Circle())
             Text(Self.lockedLine(need: current?.need ?? 1, night: night))
-                .font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+                .ltText(.title).foregroundStyle(.white).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.85).padding(.horizontal, 32)
         }
         .allowsHitTesting(false)

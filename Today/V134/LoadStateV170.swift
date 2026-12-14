@@ -62,7 +62,7 @@ struct OfflineBandV170: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "wifi.slash").font(LTFont.fixed(12, weight: .bold))
-            Text(LoadStateRulesV170.offlineLine(asOf: asOf)).font(LTFont.ui(13, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(LoadStateRulesV170.offlineLine(asOf: asOf)).ltText(.caption).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(LTColor.ink)
         .padding(.horizontal, 14).frame(minHeight: 30)

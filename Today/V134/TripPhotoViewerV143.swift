@@ -44,7 +44,7 @@ struct TripPhotoViewerV143: View {
                 bottom.padding(.horizontal, 16).padding(.bottom, 12)
             }
             if let toast {
-                Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule())
+                Text(toast).ltText(.body).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule())
                     .frame(maxHeight: .infinity, alignment: .top).padding(.top, 70).transition(.opacity)
             }
         }
@@ -61,7 +61,7 @@ struct TripPhotoViewerV143: View {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
             }.buttonStyle(PressShrinkStyle()).accessibilityLabel("閉じる")
             Spacer()
-            Text("\(dayNumber)日目・\(min(index + 1, max(1, photos.count))) / \(photos.count)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).monospacedDigit()
+            Text("\(dayNumber)日目・\(min(index + 1, max(1, photos.count))) / \(photos.count)").ltText(.title, monospacedDigit: true).foregroundStyle(.white).monospacedDigit()
             Spacer()
             Button { save() } label: {
                 Image(systemName: "arrow.down.to.line").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
@@ -73,12 +73,12 @@ struct TripPhotoViewerV143: View {
         HStack(spacing: 12) {
             if let photo {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(photo.author).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                    Text([HomeV134Rules.clock(photo.captured), photo.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(photo.author).ltText(.name).foregroundStyle(.white)
+                    Text([HomeV134Rules.clock(photo.captured), photo.place].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")).ltText(.caption).foregroundStyle(LTColor.ink2)
                 }
                 Spacer()
                 Button { LTHaptics.play(.tap); onTalk(photo) } label: {
-                    HStack(spacing: 6) { Image(systemName: "bubble.left"); Text("トークで話す") }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+                    HStack(spacing: 6) { Image(systemName: "bubble.left"); Text("トークで話す") }.ltText(.button).foregroundStyle(.white)
                         .padding(.horizontal, 16).frame(height: 48).overlay(Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1.2))
                 }.buttonStyle(PressShrinkStyle())
             }

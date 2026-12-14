@@ -142,7 +142,7 @@ struct TripNewV143View: View {
                     .accessibilityElement().accessibilityLabel(HomeV134Rules.spokenStep(step, of: 4))      // F-Z-24:「4段のうち1段目」
             }.padding(.horizontal, 12).padding(.trailing, 8).padding(.top, 4)
             ticket.padding(.horizontal, 16).padding(.top, 12)
-            Text(titles[step]).font(LTFont.ui(30, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 16)
+            Text(titles[step]).ltText(.heading(30)).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 16)
                 .accessibilityAddTraits(.isHeader)
             ZStack {
                 switch step {
@@ -191,7 +191,7 @@ struct TripNewV143View: View {
             HStack(spacing: 10) {
                 Image(systemName: "airplane").foregroundStyle(LTColor.ink2)
                 TextField("", text: $name, prompt: Text("行き先か、旅の名前").foregroundColor(LTColor.ink2))
-                    .font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($focused).submitLabel(.done)
+                    .ltText(.heading(19)).foregroundStyle(LTColor.ink).tint(LTColor.ink).focused($focused).submitLabel(.done)
                     .onChange(of: name) { _, v in if v.count > TripNewV143Rules.maxName { name = String(v.prefix(TripNewV143Rules.maxName)) } }
                 Text("\(cleanName.count)/\(TripNewV143Rules.maxName)").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).monospacedDigit()
             }
@@ -204,7 +204,7 @@ struct TripNewV143View: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(TripNewV143Rules.Rows.all.enumerated()), id: \.offset) { _, row in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(row.title).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
+                            Text(row.title).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.horizontal, 20)
                             MarqueeChipRow(words: row.words, secondsPerLoop: row.seconds, reversed: row.reverse, selected: cleanName,
                                            active: step == 0, margin: 20) { w in name = w; focused = false }
                         }
@@ -220,12 +220,12 @@ struct TripNewV143View: View {
         let weeks = TripNewV143Rules.weeks(from: today)
         let wd = [String(localized: "月"), String(localized: "火"), String(localized: "水"), String(localized: "木"), String(localized: "金"), String(localized: "土"), String(localized: "日")]
         return VStack(spacing: 8) {
-            HStack { ForEach(wd, id: \.self) { Text($0).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 12).padding(.top, 14)
+            HStack { ForEach(wd, id: \.self) { Text($0).ltText(.caption).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity) } }.padding(.horizontal, 12).padding(.top, 14)
             ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
                 HStack(spacing: 0) { ForEach(week, id: \.self) { d in dayCell(d) } }.padding(.horizontal, 12)
             }
             Text(start == nil ? "出発の日を選んでください" : "\(TripNewV143Rules.dayCount(start: start, end: end))日間・1日\(TripV143Rules.perDay)枚をみんなで分けて撮る")
-                .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 12)
+                .ltText(.body).foregroundStyle(LTColor.ink2).padding(.top, 12)
             Spacer(minLength: 0)
         }
     }
@@ -260,16 +260,16 @@ struct TripNewV143View: View {
                     ProgressView().tint(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 28)
                         .accessibilityLabel(LTCopy.a11yLoading)
                 } else if TripNewFriendsS80.showsEmpty(count: list.count, loading: rosterLoading) {
-                    Text(LTCopy.tripNewNoFriends).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.tripNewNoFriends).ltText(.body).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 14)
                 } else {
                     ForEach(list) { f in
                         let on = invited.contains(f.id)
                         Button { LTHaptics.play(.select); if on { invited.remove(f.id) } else { invited.insert(f.id) } } label: {
                             HStack(spacing: 12) {
-                                Group { if let i = f.avatar { Image(uiImage: i).resizable().scaledToFill() } else if let d = f.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(f.name)).overlay(Text(f.initial).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)) } }
+                                Group { if let i = f.avatar { Image(uiImage: i).resizable().scaledToFill() } else if let d = f.avatarData, let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFill() } else { Circle().fill(HomeV134Parts.color(f.name)).overlay(Text(f.initial).ltText(.title).foregroundStyle(.white)) } }
                                     .frame(width: 44, height: 44).clipShape(Circle())
-                                Text(f.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(f.name).ltText(.name).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 8)
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(LTFont.fixed(24)).foregroundStyle(on ? LTColor.ink : Color.white.opacity(0.3))
                             }
@@ -293,14 +293,14 @@ struct TripNewV143View: View {
             }.padding(.horizontal, 16).padding(.top, 12)
             Spacer(minLength: 0)
             if let m = issueFail.message {                                                          // F-F-15:次に 押すまで のこす(時間で 消さない)
-                Label(m, systemImage: "exclamationmark.circle").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink)
+                Label(m, systemImage: "exclamationmark.circle").ltText(.caption).foregroundStyle(LTColor.ink)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 20).padding(.bottom, 10).transition(.opacity)
             }
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous).fill(LTColor.lime.opacity(creating ? 0.4 : 1))
                 GeometryReader { g in Rectangle().fill(Color.white.opacity(0.35)).frame(width: g.size.width * holdProgress) }.clipShape(RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous))
-                Text(creating ? "作っています…" : "長押しで発券").font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity)
+                Text(creating ? "作っています…" : "長押しで発券").ltText(.button).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity)
             }
             .frame(height: 64).padding(.horizontal, 16).padding(.bottom, 16)
             .holdToConfirm(duration: 1.5, progress: $holdProgress, isEnabled: !creating, haptics: HoldHaptics(begin: { LTHaptics.play(.printTicket); issueFail.pressBegan() }, update: { _ in }, end: {}), maximumDistance: 60,
@@ -314,8 +314,8 @@ struct TripNewV143View: View {
         HStack(spacing: 14) {
             Image(systemName: symbol).font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.ink).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
-                Text(sub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(title).ltText(.title).foregroundStyle(.white)
+                Text(sub).ltText(.caption).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 0)
         }.padding(.horizontal, 14).frame(height: 68).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -387,7 +387,7 @@ struct TripNewV143View: View {
                 // 最後の 画面の 見出し(2.05秒で 下から)
                 VStack(spacing: 6) {
                     DisplayTitle(text: "Welcome aboard", size: 48)
-                    Text("「\(cleanName)」のTripができました").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    Text("「\(cleanName)」のTripができました").ltText(.title).foregroundStyle(.white).multilineTextAlignment(.center)
                 }
                 .padding(.top, 70).frame(height: 168, alignment: .top)
                 .opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 24)
@@ -406,17 +406,17 @@ struct TripNewV143View: View {
                 VStack(spacing: 4) {
                     HStack(spacing: 10) {
                         Button { LTHaptics.play(.tap); showShare = true } label: {
-                            HStack(spacing: 8) { Image(systemName: "link"); Text("リンクで追加") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                            HStack(spacing: 8) { Image(systemName: "link"); Text("リンクで追加") }.ltText(.button).foregroundStyle(LTColor.limeInk)
                                 .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         }.buttonStyle(.lt(.button, haptic: nil))
                         Button { saveStub() } label: {
-                            HStack(spacing: 8) { Image(systemName: "arrow.down.to.line"); Text("QRを保存") }.font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
+                            HStack(spacing: 8) { Image(systemName: "arrow.down.to.line"); Text("QRを保存") }.ltText(.button).foregroundStyle(.white)
                                 .frame(maxWidth: .infinity).frame(height: 56).background(LTColor.surface1, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(LTColor.hairline2, lineWidth: 1))
                         }.buttonStyle(.lt(.button, haptic: nil))
                     }
                     // 字だけの ボタン(「あとで」は なくした。同じ 所へ 行く ので)
                     Button { LTHaptics.play(.tap); openTrip() } label: {
-                        Text("Tripを見る").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44)
+                        Text("Tripを見る").ltText(.button).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 44)
                     }.buttonStyle(.ltPlain).padding(.top, 4)
                 }
                 .padding(.horizontal, 16).padding(.bottom, 14).opacity(finalShown ? 1 : 0).offset(y: finalShown ? 0 : 20)

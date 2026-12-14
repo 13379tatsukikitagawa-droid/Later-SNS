@@ -171,7 +171,7 @@ struct FilmCountdownBlockV170<S: ShapeStyle>: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Text(lead).ltFont(14, weight: .heavy).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+            Text(lead).ltText(.body).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             FilmCountdownV170(target: target, font: font, style: style, unitFont: unitFont)
         }
         .frame(maxWidth: .infinity)

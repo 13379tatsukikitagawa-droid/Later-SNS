@@ -228,7 +228,7 @@ struct TripRoomV143View: View {
         HStack(spacing: 4) {
             LTBackButton { onClose() }
             Spacer()
-            Text(data.name).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
+            Text(data.name).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7).opacity(scrolled ? 1 : 0)
                 .accessibilityHidden(!scrolled)
             Spacer()
             LTCircleButton(systemImage: "qrcode", label: LTCopy.s58PassQrA11y(name: data.name), haptic: .sheet) { onQR() }
@@ -280,8 +280,8 @@ struct TripRoomV143View: View {
                 Image(systemName: "bubble.left.and.bubble.right.fill").font(LTFont.fixed(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                     .frame(width: 36, height: 36).background(Color.white.opacity(0.1), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(LTCopy.s58RoomChatTitle).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
-                    Text(line).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text(LTCopy.s58RoomChatTitle).ltText(.name).foregroundStyle(LTColor.ink)
+                    Text(line).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if data.unread > 0 {
@@ -378,9 +378,9 @@ struct TripRoomV143View: View {
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
-                        HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+                        HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).ltText(.caption).foregroundStyle(LTColor.ink2) }
                     }
-                    (Text("\(used)").font(LTFont.fixed(44, weight: .semibold, design: .rounded)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTFont.ui(15, weight: .medium)).foregroundColor(LTColor.ink2))      // S116E:細長い 書体を やめ SF の 数字
+                    (Text("\(used)").font(LTFont.fixed(44, weight: .semibold, design: .rounded)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTText.body.font).foregroundColor(LTColor.ink2))      // S116E:細長い 書体を やめ SF の 数字
                         .contentTransition(.numericText())
                     TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)
                 }
@@ -393,7 +393,7 @@ struct TripRoomV143View: View {
 
     /// まだ 1枚も ない 日:点線の 枠(共通の 空の コマ)
     private var emptyPile: some View {
-        LTEmptySlot(number: nil, cornerRadius: 4) { Text(LTCopy.s58RoomPileEmpty).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2) }
+        LTEmptySlot(number: nil, cornerRadius: 4) { Text(LTCopy.s58RoomPileEmpty).ltText(.caption).foregroundStyle(LTColor.ink2) }
             .frame(width: 82, height: 114).padding(.top, 8).padding(.leading, 8)
             .frame(width: 106, height: 130, alignment: .topLeading)
             .accessibilityLabel(LTCopy.s58RoomPileEmpty)
@@ -422,7 +422,7 @@ struct TripRoomV143View: View {
                 Button { onRecap(day.number) } label: {
                     TripPass(size: .small, code: "Recap", name: LTCopy.s58PassDay(day: "\(day.number)"), showsLabel: false) {
                         HStack(spacing: 12) {
-                            Text("みんなの\(list.count)枚で、自動で作った").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+                            Text("みんなの\(list.count)枚で、自動で作った").ltText(.caption).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
                             Spacer(minLength: 4)
                             Image(systemName: "play.fill").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40).background(LTColor.paperInk, in: Circle())
                         }
@@ -456,9 +456,9 @@ struct TripRoomV143View: View {
 
     private var waitingPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(TripV143Rules.waitingLine(day: day.date, now: now)).font(LTFont.ui(20, weight: .bold)).foregroundStyle(LTColor.ink)
+            Text(TripV143Rules.waitingLine(day: day.date, now: now)).ltText(.title).foregroundStyle(LTColor.ink)
             TripFilmBarV147(parts: [], capacity: TripV143Rules.perDay)                       // 空の 帯だけ(コマの 列は 出さない)
-            Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+            Text("1日\(TripV143Rules.perDay)枚までみんなで撮れて、次の朝9:00にまとめて見られます。").ltText(.caption).foregroundStyle(LTColor.ink2)
         }
         .padding(16).background(LTColor.surface2, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
         .notYetLift(trigger: shake)

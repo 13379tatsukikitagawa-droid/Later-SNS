@@ -197,7 +197,7 @@ struct StoryV134View: View {
                 LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom)
                 VStack(spacing: 12) {
                     Image(systemName: "lock.fill").font(LTFont.fixed(26, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-                    Text("\(current.name)は、まだ開いていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                    Text("\(current.name)は、まだ開いていません").ltText(.title).foregroundStyle(.white)
                 }
             } else if let p = shown {
                 FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
@@ -261,14 +261,14 @@ struct StoryV134View: View {
                 LTAvatar(name: current.name, id: current.friendID, image: current.avatar, size: 38)      // 段階56:人の 丸は 1つの 部品
                     .onTapGesture { openProfile() }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(current.name).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).onTapGesture { openProfile() }
+                    Text(current.name).ltText(.name).foregroundStyle(.white).onTapGesture { openProfile() }
                     // 段階56:「待った」は 写真が 出てから(黒い 板の 上に 出さない)。区切りは「・」
                     if onTeaser, let t = current.teaser {      // 段階95:予告は 撮った 時刻 ・ 場所
                         Text(DevelopingView.shotLine(time: LTCopy.clock(t.takenAt), place: t.place))
-                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                            .ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     } else if let p = shown, let c = p.captured, p.opened, !waitingPhoto {
                         Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c))
-                            .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                            .ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                             .transition(.opacity)
                     }
                 }
@@ -318,7 +318,7 @@ struct StoryV134View: View {
                     .accessibilityIdentifier("story.teaserStop")
             } else if DirectMessages.canChat(with: current.friendID, isFriend: !current.followed) {        // 段階81:返信は DM(相互の 友だち だけ ・ フォロー中の 公開の 写真には 出さない ・ 出さない 時は 同じ 高さを あける)
                 Button { LTHaptics.play(.tap); task?.cancel(); let p = current; onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { onReply(p.friendID, p.name) } } label: {
-                    HStack { Text("\(current.name)に返信").font(LTFont.ui(16)).foregroundStyle(LTColor.ink2); Spacer() }
+                    HStack { Text("\(current.name)に返信").ltText(.body).foregroundStyle(LTColor.ink2); Spacer() }
                         .padding(.horizontal, 20).frame(height: 52).overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1.2))
                 }.buttonStyle(.lt(.button, haptic: nil)).accessibilityLabel("\(current.name)に返信")
             }

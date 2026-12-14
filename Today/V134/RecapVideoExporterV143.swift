@@ -35,8 +35,8 @@ struct RecapStillV143: View {
                 VStack(spacing: 8) {
                     Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
                     Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
-                    Text(name).font(LTFont.ui(28, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                    Text("\(range)・\(people)人").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white.opacity(0.8))
+                    Text(name).ltText(.heading(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                    Text("\(range)・\(people)人").ltText(.body).foregroundStyle(.white.opacity(0.8))
                 }.padding(.horizontal, 24)
             case .day(let n, let d):
                 LTColor.paper
@@ -54,13 +54,13 @@ struct RecapStillV143: View {
                 }
                 .padding(.horizontal, 14).background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: LTRadius.cheki, style: .continuous))
                 .overlay(alignment: .bottom) {
-                    HStack(spacing: 6) { Text(p.takenBy).font(LTFont.ui(14, weight: .heavy)); if !p.place.isEmpty { Text("·"); Text(p.place) } }
-                        .font(LTFont.ui(14, weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 32).background(Color.black.opacity(0.55), in: Capsule()).padding(.bottom, 10)
+                    HStack(spacing: 6) { Text(p.takenBy).ltText(.name); if !p.place.isEmpty { Text("·"); Text(p.place) } }
+                        .ltText(.caption).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 32).background(Color.black.opacity(0.55), in: Capsule()).padding(.bottom, 10)
                 }
             case .grid(let ps, let n):
                 Color.black
                 VStack(spacing: 14) {
-                    Text(n.map { "みんなの\($0)日目" } ?? "みんなの旅").font(LTFont.ui(26, weight: .heavy)).foregroundStyle(.white)
+                    Text(n.map { "みんなの\($0)日目" } ?? "みんなの旅").ltText(.heading(26)).foregroundStyle(.white)
                     RecapGridV143(photos: ps, instant: true).padding(.horizontal, 16)
                 }
             case .end:

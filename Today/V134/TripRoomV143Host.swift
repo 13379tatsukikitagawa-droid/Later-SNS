@@ -41,7 +41,7 @@ struct TripRoomV143Host: View {
             onOpenMyProfile: { showMine = true }
         )
         .overlay(alignment: .top) {
-            if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 38).ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity) }
+            if let toast { Text(toast).ltText(.body).foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 38).ltGlass(in: Capsule()).padding(.top, 70).transition(.opacity) }
         }
         .fullScreenCover(isPresented: $showMine) { ProfileV82Host(onBack: { showMine = false }, onShoot: { showMine = false }) }       // v147 S12:自分の 顔 → 自分の Profile(もどると 同じ 日・同じ 場所)
         .fullScreenCover(isPresented: $showQR) { TripQRChekiHostV147(group: group, me: me) { showQR = false } }       // v147 S13:プロフィール QR と 同じ 全画面

@@ -88,7 +88,7 @@ private enum Stage26Source {
               let header = Stage26Source.text("Today/LaterHeader.swift"),
               let moon = Stage26Source.text("Today/HomeMoon.swift") else { return }
         #expect(dev.contains(".ltFont(13.5)"))
-        #expect(cd.contains("Text(lead).ltFont(14, weight: .heavy)"))
+        #expect(cd.contains("Text(lead).ltText(.body)"))
         #expect(header.contains("LTFont.fixed(31, weight: .black)"))
         #expect(moon.contains(".font(LTFont.fixed(25, weight: .black))") && !moon.contains(".font(Typo.ui(900, 25))"))
     }

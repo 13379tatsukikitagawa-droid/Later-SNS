@@ -151,7 +151,7 @@ struct TripStubView: View {
             }.frame(height: 22)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(code3).font(TripPassRules.codeFont(.medium)).tracking(TripPassRules.codeTracking(.medium))
-                Text(destination).font(LTFont.ui(16, weight: .semibold)).lineLimit(1)
+                Text(destination).ltText(.heading(16)).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(dates).font(LTFont.stamp(12)).foregroundStyle(LTColor.paperInk2).lineLimit(1)
             }.padding(.top, 4)
@@ -161,9 +161,9 @@ struct TripStubView: View {
             switch style {
             case .issued:
                 Text(shortCode).font(LTFont.stamp(15)).tracking(1.8).padding(.top, 12)
-                Text("読み込むと、このTripに参加できる").font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
+                Text("読み込むと、このTripに参加できる").ltText(.caption).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
             case .sheet(let n):
-                Text("\(n)人が参加中").font(LTFont.ui(13, weight: .regular)).foregroundStyle(Color(hex6: 0x6E6A61)).padding(.top, 12)
+                Text("\(n)人が参加中").ltText(.caption).foregroundStyle(Color(hex6: 0x6E6A61)).padding(.top, 12)
             }
         }
         .foregroundStyle(LTColor.paperInk)

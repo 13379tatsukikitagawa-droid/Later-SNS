@@ -79,13 +79,13 @@ struct PostDecoEditorS109: View {
     private var topBar: some View {
         HStack(spacing: 4) {
             Button(LTCopy.s109DecoCancel) { cancel() }
-                .font(LTFont.ui(16, weight: .bold)).foregroundStyle(LTColor.ink)
+                .ltText(.button).foregroundStyle(LTColor.ink)
                 .frame(minWidth: 64, minHeight: 44).contentShape(Rectangle())
                 .buttonStyle(.lt(.button))
                 .accessibilityIdentifier("deco.cancel")
             Spacer(minLength: 4)
             Text(LTCopy.s109DecoLeft(count: "\(remaining)"))
-                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(remaining == 0 ? LTColor.ink2 : LTColor.ink)
+                .ltText(.title).foregroundStyle(remaining == 0 ? LTColor.ink2 : LTColor.ink)
                 .monospacedDigit().contentTransition(.numericText()).animation(.snappy, value: remaining)
                 .accessibilityIdentifier("deco.left")
             Spacer(minLength: 4)
@@ -101,7 +101,7 @@ struct PostDecoEditorS109: View {
             Button { send() } label: {
                 Group {
                     if sending { ProgressView().tint(LTColor.limeInk) }
-                    else { Text(LTCopy.s109DecoDone).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.limeInk) }
+                    else { Text(LTCopy.s109DecoDone).ltText(.button).foregroundStyle(LTColor.limeInk) }
                 }
                 .padding(.horizontal, 18).frame(minWidth: 76, minHeight: 44)
                 .background(LTColor.lime, in: Capsule())                   // ライムは ここ 1つ
@@ -175,7 +175,7 @@ struct PostDecoEditorS109: View {
                 .background(Color.black.opacity(overTrash ? 0.8 : 0.5), in: Circle())
                 .overlay(Circle().strokeBorder(.white.opacity(overTrash ? 0.9 : 0.35), lineWidth: 1.5))
                 .scaleEffect(overTrash ? 1.18 : 1)
-            Text(LTCopy.s109DecoTrash).font(LTFont.ui(11, weight: .semibold)).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2)
+            Text(LTCopy.s109DecoTrash).ltText(.caption).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2)
         }
         .position(x: size.width / 2, y: size.height - 58)
         .allowsHitTesting(false)
@@ -254,7 +254,7 @@ struct PostDecoEditorS109: View {
                 case .stamps: stampGrid
                 case .text: textRow
                 case .pen:
-                    Text(LTCopy.s109DecoPenHint).font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s109DecoPenHint).ltText(.body).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity, minHeight: 112)
                 }
             }
@@ -274,7 +274,7 @@ struct PostDecoEditorS109: View {
                     typing = m == .text
                 } label: {
                     Label(title(m), systemImage: icon(m)).labelStyle(.titleAndIcon)
-                        .font(LTFont.ui(15, weight: .semibold))
+                        .ltText(.buttonSmall)
                         .foregroundStyle(mode == m ? LTColor.ink : LTColor.ink2)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(mode == m ? LTColor.surface3 : .clear, in: Capsule())
@@ -337,7 +337,7 @@ struct PostDecoEditorS109: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 TextField(LTCopy.s109DecoTextPlaceholder, text: $draft)
-                    .font(LTFont.ui(17, weight: .bold)).foregroundStyle(LTColor.ink)
+                    .ltText(.body).foregroundStyle(LTColor.ink)
                     .focused($typing)
                     .submitLabel(.done)
                     .onSubmit { addText() }
@@ -346,7 +346,7 @@ struct PostDecoEditorS109: View {
                     .background(LTColor.surface3, in: Capsule())
                     .accessibilityIdentifier("deco.text.field")
                 Button { addText() } label: {
-                    Text(LTCopy.s109DecoTextAdd).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s109DecoTextAdd).ltText(.buttonSmall).foregroundStyle(LTColor.ink)
                         .padding(.horizontal, 16).frame(minHeight: 44)
                         .background(LTColor.surface3, in: Capsule())
                 }

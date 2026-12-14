@@ -81,7 +81,7 @@ struct GoodMorningV134: View {
                         // F-Z-12:ひらく 瞬間に 待った 時間(「16時間20分待った」)
                         VStack(spacing: 8) {
                             MilkFilmV134(time: HomeV134Rules.clock(t), width: 96, sheen: i == 0, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil)
-                            Text(HomeV134Rules.waitedLabel(captured: t)).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                            Text(HomeV134Rules.waitedLabel(captured: t)).ltText(.caption).foregroundStyle(LTColor.ink2)
                                 .lineLimit(1).minimumScaleFactor(0.85).accessibilityHidden(true)
                         }
                         .frame(maxWidth: .infinity)
@@ -91,16 +91,16 @@ struct GoodMorningV134: View {
                     }
                 }
                 VStack(spacing: 6) {
-                    if waiting > 0 { Text(LTCopy.morningLead(count: "\(waiting)")).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white) }
-                    Text(LTCopy.morningSub).font(LTFont.ui(14)).foregroundStyle(LTColor.ink2)
+                    if waiting > 0 { Text(LTCopy.morningLead(count: "\(waiting)")).ltText(.title).foregroundStyle(.white) }
+                    Text(LTCopy.morningSub).ltText(.body).foregroundStyle(LTColor.ink2)
                 }.frame(maxWidth: .infinity).padding(.top, 24).accessibilityElement(children: .combine)
                 VStack(spacing: 14) {
                     // F-B-11:名前は 見えて いる 字(音声コントロールで 押せる)。下の 字は 2回 読まない ・ F-Z-06:「あとで」の 上に 1行
                     // F-Z-16:アプリの 印(平ら)・押すと 段の 分 しずむ
                     Button { onShoot() } label: { LTAppMark(size: 84) }.buttonStyle(LTAppMarkSinkStyle(size: 84)).accessibilityLabel(LTCopy.filmSubWaiting)
-                    Text(LTCopy.filmSubWaiting).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
+                    Text(LTCopy.filmSubWaiting).ltText(.title).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
                     Button { LTHaptics.play(.tap); onLater() } label: {
-                        Text("あとで").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
+                        Text("あとで").ltText(.button).foregroundStyle(LTColor.ink2).frame(width: 120, height: 44)
                     }.buttonStyle(.ltPlain)
                 }.frame(maxWidth: .infinity).padding(.top, 34).padding(.bottom, 24)
             }.padding(.horizontal, 22)
@@ -143,7 +143,7 @@ extension GoodMorningV134 {
                         .scaleEffect(on ? 1.08 : 1).padding(.trailing, -8)
                 }
                 Text(litWho > 0 ? list.prefix(litWho).map(\.name).joined(separator: String(localized: "・")) + String(localized: "が開いた") : "")
-                    .font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.leading, 20)
+                    .ltText(.caption).foregroundStyle(LTColor.ink2).padding(.leading, 20)
                     .opacity(litWho > 0 ? 1 : 0).animation(.easeOut(duration: 0.3), value: litWho)
             }
             .frame(minHeight: 34).accessibilityElement(children: .ignore)
@@ -166,12 +166,12 @@ struct LightsOutV134: View {
     var body: some View {
         LTEveryMinute { _ in                                     // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             VStack(spacing: 0) {
-                Text(LTCopy.filmLeadNight).font(LTFont.ui(14, weight: .heavy)).tracking(1).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)   // 段階72:ガラスの 字
+                Text(LTCopy.filmLeadNight).ltText(.caption).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)   // 段階72:ガラスの 字
                 FilmCountdownV170(target: target, font: LTFont.display(86), style: LTGlassText.fill(), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階72:ガラスの 字
                     .ltGlassText()
                     .padding(.top, 6)
-                Text(HomeV134Rules.nightLead(shots: times.count)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)
-                    .multilineTextAlignment(.center).lineSpacing(5).padding(.top, 14)
+                Text(HomeV134Rules.nightLead(shots: times.count)).ltText(.body).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)
+                    .multilineTextAlignment(.center).padding(.top, 14)
                 if !compact {
                     HStack(spacing: 12) {
                         ForEach(Array(times.prefix(3).enumerated()), id: \.offset) { i, t in MilkFilmV134(time: HomeV134Rules.clock(t), width: 62, videoMs: videoMs.indices.contains(i) ? videoMs[i] : nil) }

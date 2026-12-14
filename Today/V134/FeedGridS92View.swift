@@ -95,7 +95,7 @@ struct FeedPullHintS92: View {
         let d = pull.distance, p = FeedGridRulesS92.progress(d), armed = FeedGridRulesS92.armed(d)
         HStack(spacing: 7) {
             Image(systemName: armed ? "square.grid.3x3.fill" : "square.grid.3x3").font(LTFont.fixed(13, weight: .bold))
-            Text(armed ? LTCopy.s92GridRelease : LTCopy.s92GridPull).font(LTFont.ui(13, weight: .heavy)).lineLimit(1)
+            Text(armed ? LTCopy.s92GridRelease : LTCopy.s92GridPull).ltText(.caption).lineLimit(1)
         }
         .foregroundStyle(armed ? LTColor.bg : LTColor.ink)
         .padding(.horizontal, 14).frame(height: 34)
@@ -133,7 +133,7 @@ struct FeedGridS92View: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text(LTCopy.s92GridTitle).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink)
+                Text(LTCopy.s92GridTitle).ltText(.title).foregroundStyle(LTColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 HStack {
                     Spacer()
@@ -146,7 +146,7 @@ struct FeedGridS92View: View {
             ScrollView {
                 if posts.isEmpty || shown.isEmpty {
                     Text(posts.isEmpty ? LTCopy.s92GridEmpty : LTCopy.s92GridNomatch)
-                        .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2)
+                        .ltText(.body).foregroundStyle(LTColor.ink2)
                         .frame(maxWidth: .infinity).padding(.top, 80)
                 } else {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: FeedGridRulesS92.spacing), count: FeedGridRulesS92.columns),
@@ -172,7 +172,7 @@ struct FeedGridS92View: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").font(LTFont.fixed(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
             TextField(LTCopy.s92GridSearch, text: $query)
-                .font(LTFont.ui(16)).foregroundStyle(LTColor.ink)
+                .ltText(.body).foregroundStyle(LTColor.ink)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.search).focused($searching)
             if !query.isEmpty {
@@ -205,10 +205,10 @@ struct FeedGridTileS92: View {
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(post.name).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
+                    Text(post.name).ltText(.name).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                     let sub = FeedGridRulesS92.subtitle(post)
                     if !sub.isEmpty {
-                        Text(sub).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(sub).ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
                 .padding(.horizontal, 8).padding(.bottom, 7)

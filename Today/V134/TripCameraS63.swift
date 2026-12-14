@@ -250,7 +250,7 @@ struct TripCameraS63Host: View {
                 }
                 Spacer(minLength: 0)
                 if refusal == .night || refusal == .ended {
-                    Text(refusal == .ended ? endedLine : LTCopy.s63CameraNight).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(refusal == .ended ? endedLine : LTCopy.s63CameraNight).ltText(.caption).foregroundStyle(LTColor.ink)
                         .padding(.horizontal, 14).frame(minHeight: 32).ltGlass(in: Capsule())
                         .padding(.bottom, 12)
                 }
@@ -291,7 +291,7 @@ struct TripCameraS63Host: View {
             Spacer(minLength: 4)
             Button { select(.album) } label: {
                 Text(TripCameraRulesS63.label(name: group.name, day: day))
-                    .font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    .ltText(.buttonSmall).foregroundStyle(LTColor.ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, 14).frame(minHeight: 34)
                     .ltGlass(in: Capsule(), interactive: true)
@@ -614,7 +614,7 @@ struct TripCameraSwitchS63: View {
     private func segment(_ p: TripCameraPageS63, _ title: String) -> some View {
         let on = page == p
         return Button { onSelect(p) } label: {
-            Text(title).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(on ? LTColor.bg : LTColor.ink)
+            Text(title).ltText(.buttonSmall).foregroundStyle(on ? LTColor.bg : LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .padding(.horizontal, 16).frame(minWidth: 72, minHeight: 44)
                 .background { if on { Capsule().fill(LTColor.ink).matchedGeometryEffect(id: "on", in: ns) } }

@@ -38,7 +38,7 @@ struct InviteCardArtV136: View {
                     Image("LattagWordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 13)
                         .foregroundStyle(Color(hex6: 0x2B2823)).opacity(0.42).padding(.trailing, 16).padding(.bottom, 20).accessibilityHidden(true)
                 }
-            if !handle.isEmpty { Text("@\(handle)").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.top, 16) }
+            if !handle.isEmpty { Text("@\(handle)").ltText(.name).foregroundStyle(LTColor.ink2).padding(.top, 16) }
             if !tags.isEmpty {
                 HStack(spacing: 14) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { _, t in ProfileTagChipV147(text: t) } }.padding(.top, 10)
             }
@@ -54,7 +54,7 @@ struct InviteCardStoryV148: View {
             Color.black
             VStack(spacing: 22) {
                 InviteCardArtV136(name: name, handle: handle, tags: tags, photo: photo)
-                Text(LTCopy.s54ShareStory).font(LTFont.ui(14, weight: .heavy)).foregroundStyle(.white.opacity(0.85))
+                Text(LTCopy.s54ShareStory).ltText(.body).foregroundStyle(.white.opacity(0.85))
             }
         }.frame(width: 270, height: 480)
     }
@@ -86,7 +86,7 @@ struct InviteCardSheetV136: View {
             // v172 C2:見出しは 英語の セリフ(読み上げは「友だちをよぶ」)。段階59:つまみは システム(.ltSheet)
             Text(LTCopy.inviteSheetHeading).font(Typo.title(34)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 26)
                 .accessibilityLabel(LTCopy.inviteSheetTitle).accessibilityAddTraits(.isHeader)
-            Text(LTCopy.inviteSheetSub).font(LTFont.ui(12.5, weight: .heavy)).foregroundStyle(LTColor.ink2).lineSpacing(3)
+            Text(LTCopy.inviteSheetSub).ltText(.caption).foregroundStyle(LTText.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.bottom, 4)
             group(LTCopy.inviteSheetDirect)
             // 段階59:共有先は ShareTarget の 行(緑は LINE だけ)
@@ -99,7 +99,7 @@ struct InviteCardSheetV136: View {
             group(LTCopy.inviteSheetApprove)
             ShareTargetRow(target: .story, title: LTCopy.inviteSheetStory, note: LTCopy.inviteSheetApprove, showsDivider: false) { shareStory() }.accessibilityIdentifier("invite.story")
             Button { LTHaptics.play(.tap); dismiss() } label: {
-                Text(LTCopy.inviteSheetLater).font(LTFont.ui(14, weight: .black)).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).frame(minHeight: 44)
+                Text(LTCopy.inviteSheetLater).ltText(.button).foregroundStyle(LTColor.ink2).padding(.horizontal, 20).frame(minHeight: 44)
             }.buttonStyle(.ltPlain).frame(maxWidth: .infinity).padding(.top, 6)
         }
         .padding(.horizontal, 22).padding(.bottom, 8)
@@ -117,7 +117,7 @@ struct InviteCardSheetV136: View {
     /// 行の まとまりの 見出し(「すぐ友だち」「承認してから」+ 点線)
     private func group(_ t: String) -> some View {
         HStack(spacing: 8) {
-            Text(t).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).fixedSize()
+            Text(t).ltText(.segment).foregroundStyle(LTColor.ink2).fixedSize()
             Line().stroke(LTColor.hairline, style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1)
         }
         .padding(.top, 14).padding(.bottom, 2)
