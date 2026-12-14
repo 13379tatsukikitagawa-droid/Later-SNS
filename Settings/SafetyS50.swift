@@ -79,7 +79,7 @@ struct BlockedListS50: View {
                     Spacer()
                     LTCloseButton { onClose() }
                 }.padding(.top, 20)
-                Text(LTCopy.s50BlockedTitle).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
+                Text(LTCopy.s50BlockedTitle).ltText(.segment).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
                 content.padding(.top, 6)
             }
             .padding(.horizontal, 16).padding(.bottom, 30)
@@ -242,10 +242,10 @@ struct ContactSheetS50: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(LTCopy.s50ContactKindHead).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s50ContactKindHead).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: cols, spacing: 8) { ForEach(ContactKindS50.allCases) { kindChip($0) } }
             TextField(LTCopy.s50ContactPlaceholder, text: $text, axis: .vertical)
-                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .ltText(.body).foregroundStyle(LTColor.ink)
                 .lineLimit(5...9).focused($focused)
                 .padding(.horizontal, 16).padding(.vertical, 14)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -268,7 +268,7 @@ struct ContactSheetS50: View {
     private func kindChip(_ k: ContactKindS50) -> some View {
         let on = kind == k
         return Button { Haptics.play(.tick); kind = k } label: {
-            Text(k.label).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(on ? LTColor.bg : LTColor.ink)
+            Text(k.label).ltText(.buttonSmall).foregroundStyle(on ? LTColor.bg : LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity).frame(height: 44)
                 .background(on ? LTColor.ink : Color.white.opacity(0.12), in: Capsule())      // S116E:えらんで いない 方は 塗り だけ(ふちの 線 なし)
@@ -379,8 +379,8 @@ struct BirthYearStepS50: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(LTCopy.s50AgeTitle).font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 6).accessibilityAddTraits(.isHeader)
-            Text(LTCopy.s50AgeLead).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(LTCopy.s50AgeTitle).ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 6).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s50AgeLead).ltText(.caption).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
             Picker(LTCopy.s50AgeTitle, selection: $year) {
                 Text(LTCopy.s50AgePick).tag(Int?.none)
                 ForEach(AgeGateS50.years(), id: \.self) { y in Text(LTCopy.s50AgeYearLabel(year: String(y))).tag(Int?.some(y)) }
@@ -396,7 +396,7 @@ struct BirthYearStepS50: View {
             .buttonStyle(PrimaryButtonStyle(kind: .lime(if: year != nil), haptic: nil)).disabled(year == nil || busy)
             .accessibilityIdentifier("age.next")
             Button { Haptics.play(.tick); onCancel() } label: {
-                Text("やめる").font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
+                Text("やめる").ltText(.button).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
             }.buttonStyle(.lt(.button, haptic: nil)).disabled(busy)
         }
     }

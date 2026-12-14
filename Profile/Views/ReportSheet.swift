@@ -175,7 +175,7 @@ struct ReportSheet: View {
     private var formBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if subject.shots.count > 1 { photoPicker.padding(.top, 16) }
-            Text(LTCopy.s50ReportReasonHead).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 6)
+            Text(LTCopy.s50ReportReasonHead).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 18).padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(Array(ReportReasonS50.allCases.enumerated()), id: \.element) { i, r in
@@ -185,7 +185,7 @@ struct ReportSheet: View {
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             TextField(LTCopy.s50ReportNotePlaceholder, text: $note, axis: .vertical)
-                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .ltText(.body).foregroundStyle(LTColor.ink)
                 .lineLimit(1...4).focused($noteFocused)
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
                 .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -193,7 +193,7 @@ struct ReportSheet: View {
                 .padding(.top, 12)
                 .accessibilityIdentifier("report.note")
             if SocialBackend.isAPI {
-                Text(LTCopy.s50ReportMuteNote).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s50ReportMuteNote).ltText(.caption).foregroundStyle(LTColor.ink2)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             }
             // 段階66:主ボタンは 部品。理由を えらぶ までは 灰(うすい ライムに しない)・ 送る 間は 小さな ぐるぐる
@@ -211,7 +211,7 @@ struct ReportSheet: View {
         let on = reason == r
         return Button { Haptics.play(.tick); reason = r } label: {
             HStack(spacing: 12) {
-                Text(r.label).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text(r.label).ltText(.body).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 ZStack {
                     Circle().strokeBorder(on ? LTColor.ink : LTColor.hairline2, lineWidth: on ? 2 : 1.5).frame(width: 22, height: 22)
@@ -228,7 +228,7 @@ struct ReportSheet: View {
     /// 投稿の 3枚から えらぶ(えらんだ 1枚は 白い ふち)
     private var photoPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(LTCopy.s50ReportPickPhoto).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s50ReportPickPhoto).ltText(.caption).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
                 ForEach(Array(subject.shots.enumerated()), id: \.element.id) { i, s in
                     let on = picked == s.id
@@ -250,8 +250,8 @@ struct ReportSheet: View {
     private var doneView: some View {
         VStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill").font(LTFont.fixed(40, weight: .semibold)).foregroundStyle(LTColor.ink).accessibilityHidden(true)
-            Text(LTCopy.s50ReportDoneTitle).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
-            Text(LTCopy.s50ReportDoneBody).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
+            Text(LTCopy.s50ReportDoneTitle).ltText(.title).foregroundStyle(LTColor.ink).accessibilityAddTraits(.isHeader)
+            Text(LTCopy.s50ReportDoneBody).ltText(.body).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             PrimaryButton(title: LTCopy.actionClose, kind: .gray) { dismiss() }
                 .padding(.top, 10)

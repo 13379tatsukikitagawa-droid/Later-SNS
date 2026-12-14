@@ -55,7 +55,7 @@ struct AccountDeletionView: View {
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(LTFont.ui(13, weight: .bold))
+                        .ltText(.caption)
                         .foregroundStyle(Self.red)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
@@ -94,9 +94,9 @@ struct AccountDeletionView: View {
     /// 1行の 印(字の ベースラインに そろう「•」・ 決めうちの offset なし)+ 文(14 semibold ink)
     private func bullet(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("•").font(LTFont.ui(14, weight: .heavy)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
+            Text("•").ltText(.body).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             Text(text)
-                .font(LTFont.ui(14, weight: .semibold))
+                .ltText(.body)
                 .foregroundStyle(LTColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -123,7 +123,7 @@ struct AccountDeletionView: View {
                         ProgressView().tint(Self.red)
                     } else {
                         Text("押し続けて、削除する")
-                            .font(LTFont.ui(16, weight: .heavy))
+                            .ltText(.button)
                             .foregroundStyle(Self.red)
                     }
                 }

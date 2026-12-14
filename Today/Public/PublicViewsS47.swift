@@ -9,7 +9,7 @@ import UIKit
 /// 名前の 横の「フォロー中」(友だちでは ない 印)。かたむけない ・ ライムに しない
 struct FollowingTagS47: View {
     var body: some View {
-        Text(LTCopy.publicFollowing).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2)
+        Text(LTCopy.publicFollowing).ltText(.caption).foregroundStyle(LTColor.ink2)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 8).frame(height: 22)
             .background(LTColor.surface3, in: Capsule()).overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
@@ -34,7 +34,7 @@ struct FollowedSectionHeadS47: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Following").font(LTFont.display(28)).foregroundStyle(.white)
-            Text(LTCopy.publicFeedSub).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.publicFeedSub).ltText(.caption).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -55,7 +55,7 @@ struct FriendsOnlyChipS47: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: isOn ? "lock.fill" : "lock.open").font(LTFont.fixed(iconOnly ? 15 : 12, weight: .bold))
-                if !iconOnly { Text(LTCopy.publicChipFriendsOnly).font(LTFont.ui(13, weight: .heavy)).lineLimit(1).fixedSize() }
+                if !iconOnly { Text(LTCopy.publicChipFriendsOnly).ltText(.buttonSmall).lineLimit(1).fixedSize() }
             }
             .foregroundStyle(isOn ? LTColor.ink : LTColor.ink2)
             .padding(.horizontal, iconOnly ? 0 : 12).frame(width: iconOnly ? 44 : nil, height: iconOnly ? 44 : 32)
@@ -95,7 +95,7 @@ struct VisibilitySheetS47: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(LTCopy.publicSettingsTitle).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text(LTCopy.publicSettingsTitle).ltText(.title).foregroundStyle(LTColor.ink)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
                 option(.private, icon: "lock.fill", title: LTCopy.publicOptionPrivate, sub: LTCopy.publicOptionPrivateSub)
@@ -106,7 +106,7 @@ struct VisibilitySheetS47: View {
                     .transition(.opacity)
             } else if let t = target, t != current { confirm(t).transition(.opacity) }
             if let note {
-                Text(note).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(note).ltText(.caption).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 12)
@@ -130,8 +130,8 @@ struct VisibilitySheetS47: View {
                     Spacer(minLength: 4)
                     if v == current { Image(systemName: "checkmark").font(LTFont.fixed(13, weight: .black)).foregroundStyle(LTColor.ink2).accessibilityHidden(true) }
                 }
-                Text(title).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                Text(sub).font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(title).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1)
+                Text(sub).ltText(.caption).foregroundStyle(LTColor.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .padding(14).frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -150,15 +150,15 @@ struct VisibilitySheetS47: View {
     private func confirm(_ t: AccountVisibilityS47) -> some View {
         let lines = VisibilityConfirmS47.lines(to: t)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(VisibilityConfirmS47.title(to: t)).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink).padding(.top, 6)
+            Text(VisibilityConfirmS47.title(to: t)).ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 6)
             ForEach(lines, id: \.text) { l in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: l.icon).font(LTFont.fixed(13, weight: .bold)).foregroundStyle(LTColor.ink2).frame(width: 18).accessibilityHidden(true)
-                    Text(l.text).font(LTFont.ui(14, weight: .semibold)).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(l.text).ltText(.body).foregroundStyle(LTColor.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Button { Task { await apply(t) } } label: {
-                Text(VisibilityConfirmS47.button(to: t)).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.limeInk)
+                Text(VisibilityConfirmS47.button(to: t)).ltText(.button).foregroundStyle(LTColor.limeInk)
                     .opacity(busy ? 0 : 1)
                     .frame(maxWidth: .infinity).frame(height: 54)
                     .background(LTColor.lime, in: Capsule())
@@ -167,7 +167,7 @@ struct VisibilitySheetS47: View {
             .buttonStyle(PressScaleV147()).disabled(busy).padding(.top, 6)
             .accessibilityIdentifier("visibility.confirm")
             Button { Haptics.play(.tick); target = nil } label: {
-                Text("やめる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44)
+                Text("やめる").ltText(.button).foregroundStyle(LTColor.ink).frame(maxWidth: .infinity).frame(height: 44)
             }.buttonStyle(.ltPlain).disabled(busy)
         }
     }
@@ -285,7 +285,7 @@ struct FollowListS47: View {
                 LTCloseButton { onClose() }                     // 段階66:とじるは 部品(設定 ・ ブロックした人 と 同じ 丸)
             }.padding(.horizontal, 18).padding(.top, 14)
             Text(mode == .followers ? LTCopy.publicFollowersSub : LTCopy.publicFollowingSub)
-                .font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                .ltText(.caption).foregroundStyle(LTColor.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 2)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
@@ -293,7 +293,7 @@ struct FollowListS47: View {
                     if loading { LoadingSkeletonV171(rows: 3, onRetry: { Task { await load(reset: true) } }).padding(.top, 8) }
                     else if people.isEmpty, !failed {
                         Text(mode == .followers ? LTCopy.publicListEmptyFollowers : LTCopy.publicListEmptyFollowing)
-                            .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 60)
+                            .ltText(.body).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).padding(.top, 60)
                     }
                     ForEach(people) { p in
                         row(p).onAppear { if p.id == people.last?.id { Task { await loadMore() } } }
@@ -396,7 +396,7 @@ struct FollowButtonS47: View {
                 if person.isFollowing { Haptics.play(.tick); asking = true } else { Task { await doFollow(toast) } }
             } label: {
                 Text(person.isFollowing ? LTCopy.publicFollowing : LTCopy.publicFollow)
-                    .font(LTFont.ui(17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                    .ltText(.button).lineLimit(1).minimumScaleFactor(0.8)
                     .opacity(busy ? 0 : 1)
                     .foregroundStyle(person.isFollowing || outlined ? LTColor.ink : LTColor.limeInk)
                     .frame(maxWidth: .infinity).frame(height: outlined ? 48 : 54)
@@ -456,19 +456,19 @@ struct PublicShotsSectionS47: View {
             HStack(alignment: .lastTextBaseline) {
                 Text("Recent").font(LTFont.display(22)).foregroundStyle(.white)
                 Spacer()
-                Text(LTCopy.publicRecentNote).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Text(LTCopy.publicRecentNote).ltText(.caption).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 20).padding(.top, 26).padding(.bottom, 12)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             if person.publicLocked {
                 VStack(spacing: 10) {
                     LazyVGrid(columns: cols, spacing: 10) { ForEach(0..<3, id: \.self) { _ in lockedCell } }
-                    Text(LTCopy.publicRecentLocked).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.publicRecentLocked).ltText(.caption).foregroundStyle(LTColor.ink2)
                 }
                 .padding(.horizontal, 20)
                 .accessibilityElement(children: .ignore).accessibilityLabel(LTCopy.publicRecentLocked)
             } else if person.publicShots.isEmpty {
-                Text(LTCopy.publicRecentEmpty).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.publicRecentEmpty).ltText(.caption).foregroundStyle(LTColor.ink2)
                     .frame(maxWidth: .infinity).padding(.vertical, 18)
             } else {
                 LazyVGrid(columns: cols, spacing: 12) {
@@ -540,7 +540,7 @@ struct PublicShotViewerS47: View {
             HStack {
                 LTCloseButton { onClose() }                     // 段階66:とじるは 部品(右の「…」と 同じ 丸 40 ・ 押せる 所 48)
                 Spacer()
-                Text(owner.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
+                Text(owner.name).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1)
                 Spacer()
                 Menu {
                     Button { reporting = true } label: { Label(LTCopy.s50MenuReportPhoto, systemImage: "exclamationmark.bubble") }   // 段階50:この 写真(shot)を 通報
