@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// S118M:First Take の 見本どり。
-/// `-debugRoute firsttakecam`(撮影画面。`-debugShotsUsed 0` = 今日の 1枚目 → 暗い ファインダー ・ `1` = ふつうの カメラ)
+/// `-debugRoute firsttakecam`(撮影画面。`-debugShotsUsed 0` = 今日の 1枚目 → 暗い ファインダー ・ `1` = ふつうの カメラ ・ S119S:`-debugCamTags 放課後,部活` = 見本の タグ)
 /// `-debugRoute firsttakelatent`(現像中:1枚目 = First Take は 気配なし + 札 ・ 2枚目は 気配。`-debugDevelopingPage 1` で 2枚目)
 /// `-debugRoute firsttakereveal`(9:00 の First Take。`-debugFTFreeze 0.5` で 現像の とちゅう ・ `-debugFTIndex 1` で 2枚目)
 @MainActor
@@ -58,7 +58,7 @@ struct FirstTakeCamDebugS118: View {
     var body: some View {
         GeometryReader { g in
             CaptureScreenV21(camera: camera, layout: CaptureLayout.fullScreen(size: g.size, insets: g.safeAreaInsets),
-                             tags: ["朝"], place: "目黒区", left: FilmCounter.shared.remaining, firstTake: firstTake, mode: $mode,
+                             tags: UserDefaults.standard.string(forKey: "debugCamTags").map { $0.split(separator: ",").map(String.init) } ?? ["朝"], place: "目黒区", left: FilmCounter.shared.remaining, firstTake: firstTake, mode: $mode,
                              onBack: {}, onEditTags: {}, onPhoto: { _ in }, onRecorded: { _ in })
         }
         .background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark)

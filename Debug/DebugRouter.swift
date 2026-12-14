@@ -160,7 +160,7 @@ enum DebugRouter {
         case let n where DebugRoutesS118M.names.contains(n): showRaw(DebugRoutesS118M.view(n))   // S118M:First Take(暗い ファインダー ・ 気配なしの プリント ・ 9:00 の 現像)
         case let n where DebugRoutesS107.names.contains(n): showRaw(DebugRoutesS107.view(n))   // S107:場所の シート ・ QR を 読む ・ 案内
         case let n where DebugRoutesS118L.names.contains(n): showRaw(DebugRoutesS118L.view(n))   // S118L:お題 ・ Sync
-        case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : []).background(Color.black).preferredColorScheme(.dark))
+        case "tag": showRaw(TagDebugHostV153(initial: UserDefaults.standard.string(forKey: "debugTagList").map { $0.split(separator: ",").map(String.init) } ?? (UserDefaults.standard.bool(forKey: "debugTags") ? ["エモい", "天気よすぎ"] : [])).background(Color.black).preferredColorScheme(.dark))   // S119S:`-debugTagList 放課後,部活` = 見本の タグ
         default: return false
         }
         return true
