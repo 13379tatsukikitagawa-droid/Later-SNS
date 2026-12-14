@@ -54,12 +54,15 @@ struct PromiseRulesV170Tests {
         let picks = ProfileRevealRulesV170.iconPicks(photos, now: now, ownCaptureDates: [old] + y + [today], calendar: tokyo)
         #expect(picks.map(\.id) == ["t", "y1", "y0", "old"])                  // 同じ 1枚の 写しは 1つ・新しい 順
         #expect(picks.first { $0.id == "t" }?.locked == true)                  // 今日の 分(9:00 まで)
-        #expect(picks.first { $0.id == "y0" }?.locked == false)                // 今日 1枚 撮った → きのうの 古い 1枚だけ ひらく
-        #expect(picks.first { $0.id == "y1" }?.locked == true)
+        #expect(picks.first { $0.id == "y0" }?.locked == false)                // S118M:きのうの First Take(1枚目)は 9:00 から ひらく
+        #expect(picks.first { $0.id == "y1" }?.locked == false)                // 今日 1枚 撮った → のこりの 1枚も ひらく
         #expect(picks.first { $0.id == "old" }?.locked == false)
-        // 今日 まだ 撮って いない:きのうの 分は ぜんぶ 鍵
+        // 今日 まだ 撮って いない:きのうの 分は First Take の ほかは 鍵
         let none = ProfileRevealRulesV170.iconPicks(photos.filter { $0.id.first != "t" }, now: now, ownCaptureDates: [old] + y, calendar: tokyo)
-        #expect(none.filter(\.locked).map(\.id) == ["y1", "y0"])
+        #expect(none.filter(\.locked).map(\.id) == ["y1"])
+        // 9:00 まえ(夜):きのうの 分は ぜんぶ 鍵(First Take も まだ)
+        let night = ProfileRevealRulesV170.iconPicks(photos.filter { $0.id.first == "y" }, now: date(21, 3), ownCaptureDates: y, calendar: tokyo)
+        #expect(night.filter(\.locked).map(\.id) == ["y1", "y0"])
     }
 
     @Test func iconPicksKeepRoomForOpenedPhotos() {
@@ -74,14 +77,15 @@ struct PromiseRulesV170Tests {
 
     // MARK: F-E-05 プロフィールの 日
 
-    @Test("プロフィールの 日も OwnReveal:今日 撮って いなければ きのうは 鍵")
+    @Test("プロフィールの 日も OwnReveal:9:00 まえは きのうは 鍵 ・ 9:00 から First Take ・ 撮ると のこりも(S118M)")
     func profileDayFollowsOwnReveal() {
         let y = [date(20, 10), date(20, 13)]
         let now = date(21, 12)
-        #expect(ProfileRevealRulesV170.isLockedDay(y, now: now, ownCaptureDates: y, calendar: tokyo))
+        #expect(ProfileRevealRulesV170.isLockedDay(y, now: date(21, 3), ownCaptureDates: y, calendar: tokyo))           // 夜は 鍵
+        #expect(!ProfileRevealRulesV170.isLockedDay(y, now: now, ownCaptureDates: y, calendar: tokyo))                  // 9:00 から First Take
+        #expect(ProfileRevealRulesV170.openDates(y, now: now, ownCaptureDates: y, calendar: tokyo) == [y[0]])
         let shot = y + [date(21, 11)]
-        #expect(!ProfileRevealRulesV170.isLockedDay(y, now: now, ownCaptureDates: shot, calendar: tokyo))
-        #expect(ProfileRevealRulesV170.openDates(y, now: now, ownCaptureDates: shot, calendar: tokyo) == [y[0]])
+        #expect(ProfileRevealRulesV170.openDates(y, now: now, ownCaptureDates: shot, calendar: tokyo) == y)
         #expect(!ProfileRevealRulesV170.isLockedDay([], now: now, calendar: tokyo))
         #expect(ProfileRevealRulesV170.lockedNote == "1枚撮ると開く")
     }
@@ -137,9 +141,10 @@ struct PromiseRulesV170Tests {
         #expect(ProfileRevealRulesV170.note(for: .developing, now: day, calendar: tokyo) == "9:00に開く")
         #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: day, calendar: tokyo) == "1枚撮ると開く")
         #expect(ProfileRevealRulesV170.note(for: .waiting(shots: 1), now: night, calendar: tokyo) == "9:00の後、1枚撮ると開く")
-        // 昼:きのうの 写真(今日 0枚)は「1枚撮るとひらく」
-        let y = [date(20, 10)]
-        #expect(ProfileRevealRulesV170.dayNote(y, now: day, ownCaptureDates: y, calendar: tokyo) == "1枚撮ると開く")
+        // 昼:きのうの 2枚目 から(今日 0枚)は「1枚撮ると開く」(1枚目 = First Take は 9:00 から 開いて いる ・ S118M)
+        let y = [date(20, 10), date(20, 15)]
+        #expect(ProfileRevealRulesV170.dayNote([y[1]], now: day, ownCaptureDates: y, calendar: tokyo) == "1枚撮ると開く")
+        #expect(ProfileRevealRulesV170.dayNote(y, now: day, ownCaptureDates: y, calendar: tokyo) == nil)
         // 夜 3:00:前の 日の 昼の 写真は 現像中(撮っても ひらかない)
         let lastDay = [date(21, 15)]
         #expect(ProfileRevealRulesV170.dayNote(lastDay, now: night, ownCaptureDates: lastDay, calendar: tokyo) == "9:00に開く")

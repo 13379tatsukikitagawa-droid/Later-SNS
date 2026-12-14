@@ -15,9 +15,11 @@ struct ProfileArchiveRulesTests {
     @Test func yesterdayIsLockedBeforeNine() {
         let before = ProfileArchiveRules.cells([at(21, 18)], now: at(22, 8), cal: cal)
         #expect(before[1].kind == .locked && before[1].count == 1)
-        // S106:9:00 を すぎても、今日 撮る までは ひらかない(1枚 撮ったら 1枚)
+        // S118M:9:00 を すぎたら First Take(その日の 1枚目)は 撮らなくても ひらく ・ 2枚目 から は 1枚 撮ったら 1枚(S106)
         let noShot = ProfileArchiveRules.cells([at(21, 18)], now: at(22, 9), cal: cal)
-        #expect(noShot[1].kind == .locked)
+        #expect(noShot[1].kind == .opened && noShot[1].count == 1)
+        let two = ProfileArchiveRules.cells([at(21, 12), at(21, 18)], now: at(22, 9), cal: cal)
+        #expect(two[1].kind == .opened && two[1].count == 1 && two[1].coverIndex == 0)
         let after = ProfileArchiveRules.cells([at(21, 18), at(22, 9)], now: at(22, 9), cal: cal)
         #expect(after[1].kind == .opened && after[1].coverIndex == 0)
         #expect(ProfileArchiveRules.openedDays(before) == 0)

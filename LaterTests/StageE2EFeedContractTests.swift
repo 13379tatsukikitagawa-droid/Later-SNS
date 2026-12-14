@@ -75,7 +75,8 @@ struct StageE2EFeedContractTests {
         let raw = try #require(try JSONSerialization.jsonObject(with: E2EFixture.data("feed_pending")) as? [String: Any])
         let row = try #require((raw["pending"] as? [[String: Any]])?.first)
         // 段階41:動画の ▶ の ため kind ・ durationMs も 来る(videoUrl は ぼかしの 間 いつも null)
-        #expect(Set(row.keys) == ["id", "owner", "blurUrl", "place", "kind", "durationMs", "videoUrl", "takenAt", "tags", "song"])
+        #expect(Set(row.keys) == ["id", "owner", "blurUrl", "place", "kind", "durationMs", "videoUrl", "takenAt", "tags", "song", "firstTake"])     // S118M:その 日の 1枚目 だけ firstTake
+        #expect(row["firstTake"] as? Bool == true)
         #expect(row["url"] == nil)
         #expect(post.locked.first?.tags == ["夕焼け"])
         #expect(row["kind"] as? String == "photo")

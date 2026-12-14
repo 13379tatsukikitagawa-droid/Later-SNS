@@ -23,7 +23,7 @@ enum ProfileArchiveRules {
         var out = [ProfileDayCell(day: today, kind: .today, count: byDay[today]?.count ?? 0, coverIndex: nil)]
         for day in byDay.keys.filter({ $0 < today }).sorted(by: >) {
             let photos = byDay[day] ?? []
-            // S106:きのうの 1枚は 今日 撮った 枚数だけ(OwnReveal ・ 9:00 だけでは ひらかない)
+            // S106:きのうの 1枚は 今日 撮った 枚数だけ(OwnReveal)。S118M:1枚目(First Take)は 9:00 から
             let developed = photos.filter { OwnReveal.isOpen(takenAt: $0.1, now: now, ownCaptureDates: dates, calendar: cal) }
             if let first = developed.min(by: { $0.1 < $1.1 }) {
                 out.append(ProfileDayCell(day: day, kind: .opened, count: developed.count, coverIndex: first.0))
