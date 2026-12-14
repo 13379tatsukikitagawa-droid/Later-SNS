@@ -1,0 +1,23 @@
+# 段階53(2-A):生の material(.ultraThinMaterial など)が まだ のこる ファイルと その 数の 上限。
+# ガラスは .ltGlass(in:interactive:) 1つから 出す(DESIGN_SPEC 4.3)。シートと カードの 地は 1色(LTColor.sheet ・ surface)。
+# ここに ない ファイルで 使う ・ 数が ふえる と Stage53DesignSystemTests が 落ちる。直したら 数を へらす(消して よい)。DesignSystem/ ・ Debug/ ・ テストは のぞく。
+Camera/Services/CaptureScreenV21.swift	1
+Camera/Views/CaptureRetroViews.swift	1
+Camera/Views/ExposureCameraView.swift	1
+Camera/Views/MusicSheet.swift	1
+Camera/Views/TagScreen.swift	1
+Onboarding/V64/OnboardingV143Parts.swift	1
+Onboarding/V64/OnboardingV64Parts.swift	1
+Today/CameraOpenRule.swift	1
+Today/FriendQRScanView.swift	2
+Today/GroupInvite.swift	1
+Today/GroupLeave.swift	1
+Today/HomeKeptStyles.swift	1
+Today/QRScanView.swift	7
+Today/UnlockPostView.swift	1
+Today/V145/DevelopingView.swift	3
+Today/V147/PinViewerV147.swift	1
+Today/V64/MEV86View.swift	1
+Today/V64/SelfQRChekiV92View.swift	1
+Today/V64/YesterdayV64View.swift	1
+Today/YesterdayViewer.swift	3

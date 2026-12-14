@@ -34,17 +34,17 @@ struct UserDetailView: View {
 
                         VStack(spacing: 4) {
                             Text(user.name)
-                                .font(.title2.bold())
+                                .ltText(.heading(22))
                                 .foregroundStyle(.white)
 
                             Text("@\(user.username)")
-                                .font(.subheadline)
+                                .ltText(.caption)
                                 .foregroundStyle(.secondary)
                         }
 
                         if !user.bio.isEmpty {
                             Text(user.bio)
-                                .font(.body)
+                                .ltText(.body)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal)
@@ -58,7 +58,7 @@ struct UserDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: { dismiss() }) {
+                    Button(action: { LTPressRules.fire(haptic: .tap) { dismiss() } }) {   // 段階83
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }

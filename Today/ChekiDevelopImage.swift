@@ -135,7 +135,7 @@ struct ChekiDevelopImage: View {
 
     /// もやの中を、うすい白い雲がゆっくり動く(周期9秒・12秒)
     private func clouds(_ d: Double) -> some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             GeometryReader { proxy in
                 let w = proxy.size.width, h = proxy.size.height
@@ -197,7 +197,7 @@ struct DevelopDotRing: View {
     var isAnimating = true
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let pulse = DevelopDots.pulse(context.date.timeIntervalSinceReferenceDate)
             Canvas { ctx, size in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)

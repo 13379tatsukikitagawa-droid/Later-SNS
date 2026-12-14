@@ -6,18 +6,15 @@ struct EmptyYesterdayView: View {
     enum Kind: Equatable {
         case everyone
         case mine
-        case mondo
     }
 
     let kind: Kind
     /// 「自分」のとき、みんなに1枚以上あるか(「みんなの昨日を見る ›」を出す)
     let everyoneHasPhotos: Bool
-    let isReloading: Bool
     /// 今日の1枚を撮ったか(今日のカードを出す)
     let showsTodayCard: Bool
     let haptics: ExposureHaptics
     let onSeeEveryone: () -> Void
-    let onReload: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -32,11 +29,9 @@ struct EmptyYesterdayView: View {
     static func copy(_ kind: Kind) -> Copy {
         switch kind {
         case .everyone:
-            return Copy(kicker: "YESTERDAY ・ 0 LIGHTS", title: "昨日の写真は\nありません。", body: "グループの誰も、撮っていない日でした。")
+            return Copy(kicker: String(localized: "YESTERDAY・0 LIGHTS"), title: String(localized: "昨日の写真は\nありません。"), body: String(localized: "グループの誰も、撮っていない日でした。"))
         case .mine:
-            return Copy(kicker: "YOU ・ 0 LIGHTS", title: "昨日は\n撮っていません。", body: "自分の写真は、ありませんでした。")
-        case .mondo:
-            return Copy(kicker: "MONDO", title: "まだ写真が\n届いていません。", body: "時間をおいて、もう一度ひらいてください。")
+            return Copy(kicker: String(localized: "YOU・0 LIGHTS"), title: String(localized: "昨日は\n撮っていません。"), body: String(localized: "自分の写真は、ありませんでした。"))
         }
     }
 
@@ -95,16 +90,13 @@ struct EmptyYesterdayView: View {
                 .tracking(0.24 * 10.5)
                 .foregroundStyle(HomePalette.orange)
             Text(c.title)
-                .font(.system(size: 30, weight: .bold))
-                .tracking(-0.05 * 30)
-                .lineSpacing(30 * 0.3 - 6)
+                .ltText(.heading(30))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(.white)
             Text(c.body)
-                .font(.system(size: 14))
-                .lineSpacing(14 * 0.85 - 4)
+                .ltText(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(HomePalette.subText)
         }
@@ -119,14 +111,9 @@ struct EmptyYesterdayView: View {
     private var destinationButton: some View {
         switch kind {
         case .mine where everyoneHasPhotos:
-            pillButton("みんなの昨日を見る ›", enabled: true) {
+            pillButton(String(localized: "みんなの昨日を見る ›"), enabled: true) {
                 haptics.playTransient(intensity: 0.3, sharpness: 0.4)
                 onSeeEveryone()
-            }
-        case .mondo:
-            pillButton(isReloading ? "読みこみ中…" : "もう一度読みこむ", enabled: !isReloading) {
-                haptics.playTransient(intensity: 0.3, sharpness: 0.4)
-                onReload()
             }
         default:
             Color.clear.frame(height: 44)
@@ -136,14 +123,14 @@ struct EmptyYesterdayView: View {
     private func pillButton(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .ltText(.button)
                 .foregroundStyle(.white.opacity(enabled ? 1 : 0.5))
                 .padding(.horizontal, 22)
                 .frame(height: 44)
                 .background(Capsule().fill(.white.opacity(0.08)))
                 .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.ltPlain)
         .disabled(!enabled)
         .transition(.opacity)
     }
@@ -154,12 +141,12 @@ struct EmptyYesterdayView: View {
         HStack(spacing: 14) {
             CrescentIcon().frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text("TODAY ・ 9:00")
+                Text("TODAY・9:00")
                     .font(.system(size: 9.5, design: .monospaced))
                     .tracking(0.2 * 9.5)
                     .foregroundStyle(Color(hex: "8E8E93"))
-                Text("今日の1枚は、あしたの朝にひらきます")
-                    .font(.system(size: 13, weight: .semibold))
+                Text("今日の1枚は、明日の朝に開きます")
+                    .ltText(.caption)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -171,7 +158,7 @@ struct EmptyYesterdayView: View {
         .background(Capsule().fill(.white.opacity(0.055)))
         .overlay(Capsule().strokeBorder(.white.opacity(0.07), lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("今日の1枚は、あしたの朝にひらきます")
+        .accessibilityLabel("今日の1枚は、明日の朝に開きます")
     }
 }
 
@@ -185,7 +172,7 @@ struct NewMoon: View {
     let flashStart: Date?
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating && !isFlashing(Date()))) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating && !isFlashing(Date()), stopsForReduceMotion: false) { context in
             let t = isAnimating ? context.date.timeIntervalSinceReferenceDate : 0
             let flash = flashAmount(context.date)
             ZStack {
@@ -253,7 +240,7 @@ struct NewMoon: View {
             Circle().strokeBorder(.white.opacity(0.07), lineWidth: 1)
         }
         .frame(width: 168, height: 168)
-        .shadow(color: .black.opacity(0.8), radius: 18, y: 10)
+        .shadow(color: .black.opacity(0.35), radius: 16, y: 8)      // S117G:影は やわらかく
     }
 
     /// ふちの光(太さ1.5pt・約1/3周)。あたたかい白の先端から、うすく伸びる。48秒で1周。
@@ -288,7 +275,7 @@ struct EmptyStarfield: View {
     let avoid: CGRect
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: 1.0 / 20, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 var g = SeededGenerator(seed: "empty-yesterday-stars")

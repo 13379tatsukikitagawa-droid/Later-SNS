@@ -45,7 +45,7 @@ enum CameraOpenRule {
         return .open
     }
 
-    /// 撮影画面をひらけるか(HomeState の canShoot と、のこりのこま)
+    /// 撮影画面をひらけるか(HomeState の canShoot と、のこりの枚数)
     static func canOpen(canShoot: Bool, shotsToday: Int) -> Bool {
         canShoot && FilmRoll.shotsRemaining(shotsToday: shotsToday) > 0
     }
@@ -53,8 +53,8 @@ enum CameraOpenRule {
     /// ことわりのカードの言葉(太字, 小)
     static func deniedCopy(_ decision: Decision) -> (title: String, detail: String)? {
         switch decision {
-        case .deniedShotsUsed: return ("今日は、ここまで", "3こま、撮りました")
-        case .deniedNight: return ("おやすみの時間", "9:00に、3こま届く")
+        case .deniedShotsUsed: return (LTCopy.cameraDeniedUsedTitle, LTCopy.cameraDeniedUsedDetail)
+        case .deniedNight: return (LTCopy.cameraDeniedNightTitle, LTCopy.cameraDeniedNightDetail)
         default: return nil
         }
     }
@@ -62,8 +62,8 @@ enum CameraOpenRule {
     /// VoiceOver 用のことわり
     static func deniedSpoken(_ decision: Decision) -> String? {
         switch decision {
-        case .deniedShotsUsed: return "今日は、ここまで。あしたの9:00に3こま届く"
-        case .deniedNight: return "おやすみの時間。9:00に、3こま届く"
+        case .deniedShotsUsed: return LTCopy.cameraDeniedUsedSpoken
+        case .deniedNight: return LTCopy.cameraDeniedNightSpoken
         default: return nil
         }
     }
@@ -79,10 +79,10 @@ struct CameraDeniedCard: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 20, weight: .bold))
+                .ltText(.title)
                 .foregroundStyle(.white)
             Text(detail)
-                .font(.system(size: 14))
+                .ltText(.body)
                 .foregroundStyle(.white.opacity(0.7))
         }
         .multilineTextAlignment(.center)

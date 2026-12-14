@@ -21,14 +21,14 @@ struct LaterLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(timerInterval: Date()...context.attributes.developAt, countsDown: true, showsHours: true)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(WFont.system(size: 15, weight: .bold))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 72)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(ready ? "昨日が、ひらけます" : "現像中")
-                        .font(.system(size: 15, weight: .semibold))
+                    Text(ready ? "昨日が、開けます" : "現像中")
+                        .font(WFont.ja(.title))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
@@ -45,7 +45,7 @@ struct LaterLiveActivity: Widget {
                 LaterActivityDisc(ready: ready, size: 16)
             } compactTrailing: {
                 Text(timerInterval: Date()...context.attributes.developAt, countsDown: true, showsHours: true)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: 12, weight: .bold))
                     .monospacedDigit()
                     .frame(width: 50)
             } minimal: {
@@ -70,14 +70,13 @@ struct LaterActivityBanner: View {
         HStack(spacing: 14) {
             LaterActivityDisc(ready: state.isReady, size: 44)
             VStack(alignment: .leading, spacing: 6) {
-                Text(state.isReady ? "昨日が、ひらけます" : "現像中")
-                    .font(.system(size: 15, weight: .semibold))
+                Text(state.isReady ? "昨日が、開けます" : "現像中")
+                    .font(WFont.ja(.title))
                     .foregroundStyle(.white)
                 // 大きな数字:あしたの 9:00 までの残り(自動更新)。semibold・丸ゴシック 34pt
                 Text(timerInterval: Date()...attributes.developAt, countsDown: true, showsHours: true)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .font(WFont.system(size: 34, weight: .bold))          // S118T3:大きな 数字は SF の 太字(細く しない ・ 字間 0)
                     .monospacedDigit()
-                    .tracking(-0.03 * 34)
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -87,8 +86,8 @@ struct LaterActivityBanner: View {
                     EmptyView()
                 }
                 .tint(LaterWidgetPalette.orange)
-                Text("あしたの朝 9:00")
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                Text("明日の朝9:00")
+                    .font(WFont.ja(.caption))
                     .foregroundStyle(.white.opacity(0.82))
             }
             if state.isReady {
@@ -103,8 +102,8 @@ struct LaterActivityBanner: View {
 struct LaterOpenYesterdayLink: View {
     var body: some View {
         Link(destination: LaterWidgetShared.deepLink(.R)) {
-            Text("昨日をひらく")
-                .font(.system(size: 13, weight: .semibold))
+            Text("昨日を開く")
+                .font(WFont.ja(.buttonSmall))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 12)
                 .frame(height: 32)
@@ -133,26 +132,29 @@ struct LaterActivityDisc: View {
     }
 }
 
-// MARK: - コントロール(iOS 18):左「今日を撮る」/ 右「昨日をひらく」
+// MARK: - コントロール(iOS 18 ・ コントロールセンター ・ ロック画面の ボタン ・ アクションボタン)
+// S116D:記号は 意味の ある SF Symbols(撮る = カメラ ・ きのう = 写真の 束)。名前は アプリと 同じ「きのう」。説明を つける
 
 struct LaterShootControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "LaterShootControl") {
-            ControlWidgetButton(action: OpenURLIntent(LaterWidgetShared.deepLink(.U))) {
-                Label("今日を撮る", systemImage: "circle.circle")
+            ControlWidgetButton(action: OpenURLIntent(LattagShared.Link.shoot)) {
+                Label("今日を撮る", systemImage: "camera.fill")
             }
         }
         .displayName("今日を撮る")
+        .description(LocalizedStringResource(stringLiteral: LTCopy.s59WidgetLensDesc))
     }
 }
 
 struct LaterOpenControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "LaterOpenControl") {
-            ControlWidgetButton(action: OpenURLIntent(LaterWidgetShared.deepLink(.R))) {
-                Label("昨日をひらく", systemImage: "circle.dashed")
+            ControlWidgetButton(action: OpenURLIntent(LattagShared.Link.yesterday())) {
+                Label(LTCopy.s54WidgetYesterdayLine, systemImage: "photo.stack.fill")
             }
         }
-        .displayName("昨日をひらく")
+        .displayName(LocalizedStringResource(stringLiteral: LTCopy.s54WidgetYesterdayLine))
+        .description(LocalizedStringResource(stringLiteral: LTCopy.s54WidgetYesterdayDesc))
     }
 }

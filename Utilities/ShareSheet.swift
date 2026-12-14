@@ -22,92 +22,67 @@ struct ShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
-enum LinkInviteGenerator {
-    static func profileInviteURL(for id: UUID, code: String? = nil) -> URL {
-        if let code, !code.isEmpty {
-            return URL(string: "https://later.app/i/\(code)")!
-        } else {
-            return URL(string: "https://later.app/user/\(id.uuidString)")!
-        }
-    }
-}
-final class ProfileShareItem: NSObject, UIActivityItemSource {
-    private let name: String
-    private let username: String
-    private let url: URL
-    private let descriptionText: String?
+// MARK: - 共有の 中身(v111 §2 ・ Friend と Trip で 1つ)
 
-    init(name: String, username: String, url: URL, description: String? = nil) {
-        self.name = name
-        self.username = username
-        self.url = url
-        self.descriptionText = description
-    }
+/// 共有シートに 渡す 物。送る 中身は 文と URL のまま、共有シートの 左上の 絵だけ Lattag の アイコン(Assets の `AppIconShare` ・ 1024px ・ 角丸は iOS が つける)に する。
+final class LattagShareItem: NSObject, UIActivityItemSource {
+    let text: String
+    let title: String
+    let url: URL?
+    /// F-D-03(決まり5):すぐ友だちに なる リンクの 文(text)は メッセージ・LINE・AirDrop・コピーにだけ。
+    /// ほかの 行き先(SNS など)には この 申請の リンクの 文を わたす。nil = 行き先で 分けない(Trip・古い 版)
+    let storyText: String?
 
-    // MARK: - UIActivityItemSource
-    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        return url
-    }
-
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        return url
-    }
-
-    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        return "\(name) (@\(username)) on Later"
-    }
-
-    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
-        let metadata = LPLinkMetadata()
-        metadata.originalURL = url
-        metadata.url = url
-        if let desc = descriptionText, !desc.isEmpty {
-            metadata.title = "\(name) (@\(username)) — \(desc)"
-        } else {
-            metadata.title = "\(name) (@\(username)) on Later"
-        }
-        return metadata
-    }
-}
-
-/// グループ招待リンクの共有用。プレーンテキストとして共有する(URLオブジェクトのまま
-/// 渡すと、LINE等一部アプリの共有シートで「Cannot issue sandbox extension」エラーに
-/// なり共有自体が失敗することがあったため)。ただし、プレーンテキストのままだと
-/// UIActivityViewControllerのプレビューが汎用の「A」アイコンになってしまうため、
-/// activityViewControllerLinkMetadata(_:)でLaterのロゴ入りLPLinkMetadataを返し、
-/// プレビューにアプリらしいアイコン・タイトルが出るようにする。
-final class ShareLinkItemSource: NSObject, UIActivityItemSource {
-    private let text: String
-    private let title: String
-
-    init(text: String, title: String) {
+    init(text: String, title: String, url: URL? = nil, storyText: String? = nil) {
         self.text = text
         self.title = title
+        self.url = url ?? Self.firstURL(in: text)
+        self.storyText = storyText
     }
 
-    // MARK: - UIActivityItemSource
-    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        text
+    /// 友だちの 招待(API):行き先で direct / story の リンクを 分ける。題は v164 の「{名前}から Lattag の招待」
+    static func friendInvite(name: String, direct: URL, story: URL) -> LattagShareItem {
+        LattagShareItem(text: ShareCardRulesV164.friendText(name: name, link: direct), title: name.isEmpty ? String(localized: "Lattagの招待") : ShareCardRulesV164.friendTitle(name: name),
+                        url: direct, storyText: ShareCardRulesV164.friendText(name: name, link: story))
     }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        text
+    /// 行き先ごとの 文(テストでも 使う)
+    func text(for activityType: UIActivity.ActivityType?) -> String {
+        guard let storyText else { return text }
+        return ShareTargetRulesV170.isDirect(activityType) ? text : storyText
     }
 
-    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        title
+    /// 友だち(CloudKit の 古い 道):題は friendInvite と 同じ v164 の「{名前}から Lattag の招待」(Friend の 字は 使わない)
+    static func friend(text: String, name: String) -> LattagShareItem {
+        LattagShareItem(text: text, title: name.isEmpty ? String(localized: "Lattagの招待") : ShareCardRulesV164.friendTitle(name: name))
     }
+
+    /// Trip:「『修学旅行』の Trip に 招待」
+    static func trip(text: String, groupName: String) -> LattagShareItem {
+        LattagShareItem(text: text, title: String(localized: "『\(groupName)』のTripに招待"))
+    }
+
+    static func firstURL(in text: String) -> URL? {
+        guard let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
+        let r = NSRange(text.startIndex..., in: text)
+        return d.firstMatch(in: text, options: [], range: r)?.url
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any { text }
+
+    func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? { text(for: activityType) }
+
+    func activityViewController(_ activityViewController: UIActivityViewController, subjectForActivityType activityType: UIActivity.ActivityType?) -> String { title }
 
     func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
         let metadata = LPLinkMetadata()
         metadata.title = title
-        // Media.xcassets内の"Later"(通常のimageset、AppIcon本体と同じシャッターロゴ)を使う。
-        // AppIcon.appiconset自体はUIImage(named:)経由での取得が保証されないため、
-        // 通常のimageset経由でロゴ画像を用意している。
-        if let icon = UIImage(named: "Later") {
+        metadata.originalURL = url
+        metadata.url = url
+        if let icon = UIImage(named: "AppIconShare") {
             metadata.iconProvider = NSItemProvider(object: icon)
+            metadata.imageProvider = NSItemProvider(object: icon)
         }
         return metadata
     }
 }
-

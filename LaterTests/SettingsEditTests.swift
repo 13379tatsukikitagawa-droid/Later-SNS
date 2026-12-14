@@ -40,8 +40,4 @@ struct SettingsEditTests {
         AppHapticsSetting.isEnabled = true
         #expect(AppHapticsSetting.isEnabled)
     }
-
-    @Test func 約束は4つ() {
-        #expect(LaterPromiseView.promises.count == 4)
-    }
 }

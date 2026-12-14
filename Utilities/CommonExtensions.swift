@@ -1,34 +1,6 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Haptic Feedback Extensions
-
-extension View {
-    /// Provides light haptic feedback
-    func lightHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurredIfEnabled()
-    }
-    
-    /// Provides medium haptic feedback
-    func mediumHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurredIfEnabled()
-    }
-    
-    /// Provides heavy haptic feedback
-    func heavyHaptic() {
-        let generator = UIImpactFeedbackGenerator(style: .heavy)
-        generator.impactOccurredIfEnabled()
-    }
-    
-    /// Provides swipe feedback (light haptic)
-    func swipeFeedback() {
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurredIfEnabled()
-    }
-}
-
 // MARK: - Array Safe Subscript
 
 extension Array {

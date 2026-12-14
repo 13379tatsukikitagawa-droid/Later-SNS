@@ -1,0 +1,26 @@
+{
+  "Version": 1.0,
+  "Metadata": {
+    "Project": "Lattag v145",
+    "Description": "ひらく：現像液がひろがる（スーッ）→ 影が出た（トッ）→ 色が来た（トッ）。ひらいた（トトトン）は .success を別に鳴らす。あたためる間は playbackRate = 8"
+  },
+  "Pattern": [
+    { "Event": { "Time": 0.0, "EventType": "HapticContinuous", "EventDuration": 0.7,
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.35 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.10 } ] } },
+    { "ParameterCurve": { "ParameterID": "HapticIntensityControl", "Time": 0.0,
+        "ParameterCurveControlPoints": [
+          { "Time": 0.0,  "ParameterValue": 0.30 },
+          { "Time": 0.35, "ParameterValue": 1.00 },
+          { "Time": 0.70, "ParameterValue": 0.43 } ] } },
+    { "Event": { "Time": 4.20, "EventType": "HapticTransient",
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.45 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.20 } ] } },
+    { "Event": { "Time": 6.81, "EventType": "HapticTransient",
+        "EventParameters": [
+          { "ParameterID": "HapticIntensity", "ParameterValue": 0.70 },
+          { "ParameterID": "HapticSharpness", "ParameterValue": 0.30 } ] } }
+  ]
+}

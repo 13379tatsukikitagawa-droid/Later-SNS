@@ -7,7 +7,7 @@ import Testing
 struct QRScanTests {
     @Test func ロックの動きの順番() {
         let start = QRScanView.Morph(tau: 0, reduceMotion: false)
-        #expect(start.cornerRadius == 44 && start.blackout == 0 && start.labels == 0)
+        #expect(start.cornerRadius == 32 && start.blackout == 0 && start.labels == 0)
         // 0.25秒で縁がオレンジに光りきる
         #expect(QRScanView.Morph(tau: 0.25, reduceMotion: false).edgeGlow == 1)
         // 0.55秒で丸になる。まだ動かない

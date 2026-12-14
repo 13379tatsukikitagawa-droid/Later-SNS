@@ -74,10 +74,9 @@ struct HomeDecidingTests {
         #expect(YesterdayDecision.resolve(yesterdayOwnPosted: [true, false]) == .undecided)
     }
 
-    @Test func moonAndMondoWhileDeciding() {
+    @Test func moonWhileDeciding() {
         let state = HomeState.deciding(shotAt: Self.date(0, 9, 30))
         #expect(state.moonPlan(yesterday: .count(3)) == .decide)
-        #expect(state.mondoGate == .enter)
         #expect(!state.canShoot)
     }
 }

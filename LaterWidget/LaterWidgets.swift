@@ -6,11 +6,19 @@ import WidgetKit
 @main
 struct LaterWidgetBundle: WidgetBundle {
     var body: some Widget {
-        LaterSceneWidget()
-        LaterTodayWidget()
-        LaterYesterdayWidget()
-        LaterWeekWidget()
-        LaterLiveActivity()
+        // v96:新しい ウィジェット(S1〜S4 ・ ロック 4種)
+        LattagLensWidget()
+        LattagUntil9Widget()
+        LattagFriendWidget()
+        LattagFriendsWidget()
+        LattagYesterdayWidget()
+        LattagTripWidget()
+        LattagBoardWidget()
+        LattagLockRingWidget()
+        LattagLockOpenWidget()
+        LattagLockRectWidget()
+        LattagLockInlineWidget()
+        LattagLiveWidget()
         LaterShootControl()
         LaterOpenControl()
     }
@@ -23,8 +31,8 @@ struct LaterSceneWidget: Widget {
         StaticConfiguration(kind: LaterWidgetShared.sceneKind, provider: LaterProvider()) { entry in
             LaterSceneEntryView(entry: entry)
         }
-        .configurationDisplayName("Later")
-        .description("ひとつの光。一日のなかで、景色が変わります。")
+        .configurationDisplayName("Lattag")
+        .description("ひとつの光。一日の中で、景色が変わります。")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
         .contentMarginsDisabled()
     }
@@ -60,7 +68,7 @@ struct LaterTodayWidget: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("今日")
-        .description("撮る前は、のこり時間で点が減ります。撮ったあとは、現像の進みで点が増えます。")
+        .description("撮る前は、残り時間で点が減ります。撮った後は、現像の進みで点が増えます。")
         .supportedFamilies([.accessoryCircular])
     }
 }

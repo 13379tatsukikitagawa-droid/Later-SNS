@@ -57,7 +57,7 @@ struct DevelopSheet: View {
             // 小さい機種:チェキの全体を縮める(下の部分は縮めない)
             let available = proxy.size.height - 12 - 17 - 18 - Layout.lowerHeight
             let scale = min(1, max(0.5, available / Layout.block.height))
-            TimelineView(.animation(paused: !isPlaying)) { context in
+            PausableTimeline(minimumInterval: nil, paused: !isPlaying, stopsForReduceMotion: false) { context in
                 let fraction = targetFraction * playbackProgress(at: context.date)
                 content(fraction: fraction, scale: scale)
             }
@@ -121,8 +121,7 @@ struct DevelopSheet: View {
                 .padding(.bottom, 12)
 
             Text(isDeveloped ? "昨日の1枚" : "今日の1枚")
-                .font(.system(size: 10.5, design: .monospaced))
-                .tracking(0.2 * 10.5)
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "8E8E93"))
 
             printBlock(density: d, lit: lit, developed: developedNow, shownNow: shownNow)
@@ -131,12 +130,11 @@ struct DevelopSheet: View {
                 .padding(.top, 4)
 
             VStack(spacing: 6) {
-                Text(isDeveloped ? "今日を撮ると、ひらきます" : "9:00 に、仕上がります")
-                    .font(.system(size: 17, weight: .bold))
-                    .tracking(-0.03 * 17)
+                Text(isDeveloped ? "今日を撮ると、開きます" : "9:00に、見られます")
+                    .ltText(.title)
                     .foregroundStyle(.white)
                 Text("色だけが、濃くなっていきます。まだ見られません")
-                    .font(.system(size: 12))
+                    .ltText(.caption)
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .multilineTextAlignment(.center)
             }
@@ -146,20 +144,20 @@ struct DevelopSheet: View {
                 .padding(.top, 14)
 
             Button { replay() } label: {
-                Text("もういちど、現像を見る")
-                    .font(.system(size: 12.5, weight: .semibold))
+                Text("もう一度、現像を見る")
+                    .ltText(.buttonSmall)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
                     .background(Capsule().fill(.white.opacity(0.1)))
                     .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ltPlain)
             .padding(.top, 12)
             .opacity(reduceMotion ? 0 : 1)
 
             Text("押し続けると、写真の鼓動が伝わる")
-                .font(.system(size: 10, design: .monospaced))
+                .ltText(.caption)
                 .foregroundStyle(Color(hex: "6B6B70"))
                 .padding(.top, 10)
 
@@ -174,7 +172,6 @@ struct DevelopSheet: View {
     private func printBlock(density d: Double, lit: Int, developed: Bool, shownNow: Date) -> some View {
         let tiltActive = !reduceMotion && !isHolding
         let tx = tiltActive ? tilt.x : 0
-        let ty = tiltActive ? tilt.y : 0
         return ZStack(alignment: .topLeading) {
             // チェキの後ろに、写真の色がぼんやり映る(濃さは現像の濃さにそろえる)
             if showsColorGlow {
@@ -193,16 +190,13 @@ struct DevelopSheet: View {
 
             chekiPrint(density: d, developed: developed, shownNow: shownNow, glossAngle: 135 + 50 * tx)
                 .frame(width: Layout.print.width, height: Layout.print.height)
-                .rotationEffect(.degrees(-2.2), anchor: .bottom)
                 .scaleEffect(beatScale, anchor: .center)
                 .offset(x: Layout.printOrigin.x, y: Layout.printOrigin.y)
                 .offset(y: isPrintShown || reduceMotion ? 0 : -70)
                 .opacity(isPrintShown ? 1 : 0)
         }
         .frame(width: Layout.block.width, height: Layout.block.height, alignment: .topLeading)
-        // 傾き(パララックス):左右 ±6度・上下 ±5度。長押しの鼓動のあいだは止める
-        .rotation3DEffect(.degrees(6 * tx), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-        .rotation3DEffect(.degrees(-5 * ty), axis: (x: 1, y: 0, z: 0), perspective: 0.45)
+        // S116A:写真は 傾けない(前の 傾きの パララックスは やめた。つやの 向き だけ 端末の 傾きで 動く)
         .animation(.easeOut(duration: 0.2), value: isHolding)
     }
 
@@ -228,7 +222,7 @@ struct DevelopSheet: View {
                 .frame(width: Layout.print.width, height: Layout.print.height, alignment: .bottom)
         }
         .clipShape(paper)
-        .shadow(color: .black.opacity(0.65), radius: 22, y: 22)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 10)   // S117G:影は やわらかく
         .shadow(color: HomePalette.orange.opacity(0.14), radius: 28)
         .contentShape(paper)
         .gesture(heartbeatGesture)
@@ -255,24 +249,22 @@ struct DevelopSheet: View {
             HStack(alignment: .lastTextBaseline) {
                 if developed {
                     Text("READY")
-                        .font(.system(size: 27, design: .monospaced))
+                        .font(LTFont.fixed(27, weight: .bold))
                         .tracking(0.06 * 27)
                         .foregroundStyle(Color(hex: "C8742F"))
                 } else {
                     Text(DevelopDensity.remainingText(capturedAt: capturedAt, now: shownNow))
-                        .font(.system(size: 36, weight: .light, design: .monospaced))
-                        .tracking(-0.07 * 36)
+                        .font(LTFont.fixed(36, weight: .bold).monospacedDigit())
                         .monospacedDigit()
                         .foregroundStyle(Color(hex: "4B473F"))
                 }
                 Spacer(minLength: 0)
-                Text(isDeveloped ? "きのう" : "きょう")
-                    .font(.system(size: 15).italic())
+                Text(isDeveloped ? "昨日" : "今日")
+                    .ltText(.body)
                     .foregroundStyle(Color(hex: "8A867B"))
             }
-            Text("\(Self.filmDate(capturedAt)) ・ \(developed ? "現像ずみ" : "9:00 まで")")
-                .font(.system(size: 9, design: .monospaced))
-                .tracking(0.14 * 9)
+            Text("\(Self.filmDate(capturedAt))・\(developed ? String(localized: "現像ずみ") : String(localized: "9:00 まで"))")
+                .ltText(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(hex: "A09C91"))
         }
     }
@@ -306,11 +298,11 @@ struct DevelopSheet: View {
                 .position(x: x, y: 20)
             if !developed {
                 HStack {
-                    Text("\(Self.clock(capturedAt)) に預けた")
+                    Text("\(Self.clock(capturedAt))に預けた")
                     Spacer()
-                    Text("9:00 仕上がり")
+                    Text("9:00に開く")
                 }
-                .font(.system(size: 9, design: .monospaced))
+                .ltText(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(hex: "6B6B70"))
                 .frame(width: w)
                 .offset(y: 31)
@@ -363,9 +355,9 @@ struct DevelopSheet: View {
     // MARK: - 表記・読み上げ
 
     private var accessibilityText: String {
-        if isDeveloped { return "昨日の1枚、現像ずみ。今日を撮ると、ひらきます" }
+        if isDeveloped { return String(localized: "昨日の1枚、現像済み。今日を撮ると、開きます") }
         let minutes = max(0, Int(DevelopProgress.finishDate(capturedAt: capturedAt).timeIntervalSince(now) / 60))
-        return "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で仕上がります"
+        return String(localized: "今日の1枚、あと\(minutes / 60)時間\(minutes % 60)分で見られます")
     }
 
     private static func clock(_ date: Date) -> String {
@@ -388,7 +380,7 @@ struct SealDotFrame: View {
     let isAnimating: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !isAnimating)) { context in
+        PausableTimeline(minimumInterval: nil, paused: !isAnimating, stopsForReduceMotion: false) { context in
             let pulse = isAnimating ? DevelopDots.pulse(context.date.timeIntervalSinceReferenceDate) : 0
             Canvas { ctx, size in
                 let rect = CGRect(origin: .zero, size: size)

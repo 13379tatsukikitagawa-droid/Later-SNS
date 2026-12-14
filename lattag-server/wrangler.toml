@@ -1,0 +1,77 @@
+# lattag-server(新しい サーバー)。本番の social-worker / 本番の D1 には さわらない。
+# 12/17 まで:dev だけを 動かす。production は 書いて あるだけ(12/17 の あとに あなたが デプロイ)。
+name = "lattag-api"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+workers_dev = false
+
+# ---- dev(TestFlight・自分の テスト用)----
+[env.dev]
+name = "lattag-api-dev"
+workers_dev = true            # dev だけ *.workers.dev で 試せる(production は false)
+
+[env.dev.triggers]
+crons = ["5 * * * *"]
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "lattag-dev"
+database_id = "352426ca-11f7-4b12-b6f3-dee0700cae1e"   # lattag-dev(アカウント b8f2…)
+
+[[env.dev.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "lattag-media-dev"
+
+[env.dev.vars]
+ENV = "dev"                    # dev だけ X-Debug-Now(時刻の 上書き)が 効く
+FIREBASE_PROJECT_ID = "later-app-f2606"
+APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
+APNS_ENVIRONMENT = "development"
+API_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"
+INVITE_ORIGIN = "https://lattag-api-dev.aihack-tatsuki.workers.dev"   # dev は ドメインを 持たないので workers.dev で 進める(lattag.app は 本番で)
+# 秘密(`wrangler secret put --env dev`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
+
+# ---- production(本番)----
+# いまは workers.dev のアドレスで 動かす(lattag.app は まだ 買って いない)。ドメインを 買ったら
+#   routes = [{ pattern = "api.lattag.app", custom_domain = true }] を 足して、API_ORIGIN / INVITE_ORIGIN を かえる(docs/production.md)。
+# dev の 道具(X-Debug-Now・X-Dev-Uid・/admin/dev/*・push-test)は ENV が "production" の 間は 効かない(test/production.test.ts)。
+# デプロイ前に `npm run check:prod`。秘密(`wrangler secret put --env production`):MEDIA_SIGNING_SECRET ・ ADMIN_TOKEN ・ APNS_KEY_ID ・ APNS_TEAM_ID ・ APNS_PRIVATE_KEY
+[env.production]
+name = "lattag-api"
+workers_dev = true
+preview_urls = false          # バージョンごとの 別アドレス(プレビュー URL)は 作らない(本番の 入口を 1つに)
+# 2026-12-03:lattag.app を 買った(Cloudflare・アカウント b8f2…)。API は api.lattag.app、招待ページ・AASA は lattag.app。
+# workers.dev の アドレスも しばらく のこす(workers_dev = true)。古い アプリ・古い 署名つき URL が まだ 使う
+routes = [
+  { pattern = "api.lattag.app", custom_domain = true },
+  { pattern = "lattag.app", custom_domain = true },
+]
+
+# LP(site/)を lattag.app の トップに 出す(production だけ。dev には 入れない)。Worker が 先に 受けて、src/site.ts が
+# 予約パス(/i/ /.well-known/ /v1/ ...)・api. ・workers.dev を 除いて 静的ファイルに 回す。/privacy → privacy.html(.html は /privacy に 転送)
+[env.production.assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[env.production.triggers]
+crons = ["5 * * * *"]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "lattag-prod"
+database_id = "c5222362-f67f-46c9-9bbf-2a52cf866bf5"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA"
+bucket_name = "lattag-media-prod"
+
+[env.production.vars]
+ENV = "production"             # X-Debug-Now・X-Dev-Uid・/admin/dev/*・push-test は 無効
+FIREBASE_PROJECT_ID = "later-app-f2606"
+APNS_BUNDLE_ID = "com.tatsukikitagawa.laternew2"
+APNS_ENVIRONMENT = "production"
+API_ORIGIN = "https://api.lattag.app"
+INVITE_ORIGIN = "https://lattag.app"

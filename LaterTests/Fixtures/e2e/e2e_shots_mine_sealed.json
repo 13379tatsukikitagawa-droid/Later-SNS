@@ -1,0 +1,22 @@
+{
+  "shots": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "state": "sealed",
+      "takenAt": "2026-12-01T11:00:00.000Z",
+      "unlockAt": "2026-12-02T00:00:00.000Z",
+      "tags": [
+        "夕焼け"
+      ],
+      "place": "目黒区",
+      "url": null,
+      "pinned": false,
+      "kept": false,
+      "kind": "photo",
+      "durationMs": null,
+      "videoUrl": null,
+      "hasFull": true,
+      "hasBlur": true
+    }
+  ]
+}

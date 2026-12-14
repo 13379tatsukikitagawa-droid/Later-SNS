@@ -5,7 +5,7 @@ import SwiftData
 /// 位置の共有(グループごと・一人ひとり)の、端末の中の記録と保存の処理。
 /// 緯度経度は、取った時点で約500mの格子に丸める。正確な GPS は、どこにも持たない。
 
-/// 撮影画面で取れた位置を、丸めた値でだけ、メモリに持つ(MondoPlaceCache と同じ考え方)。
+/// 撮影画面で取れた位置を、丸めた値でだけ、メモリに持つ。
 @MainActor
 enum ApproxLocationCache {
     static var latest: (latitude: Double, longitude: Double, at: Date)?
@@ -62,8 +62,12 @@ enum GroupLocationService {
     }
 
     static func clearStoredLocations(in group: LaterGroup, of user: UserProfile, context: ModelContext) {
+        // 段階63:Trip カメラの 1枚は owner が ない(撮った 人の CloudKit の 名前 ・ 端末の 記録で 自分の 物と わかる)
+        let myRecord = CloudKitManager.current?.currentUserRecordName ?? user.cloudKitUserRecordName
         let mine = group.photos.filter { photo in
-            photo.owner?.id == user.id && (photo.approxLatitude != nil || photo.approxLongitude != nil)
+            let isMine = photo.owner?.id == user.id || TripShotLedgerS63.contains(photo.id)
+                || (photo.owner == nil && myRecord != nil && photo.authorCloudKitUserRecordName == myRecord)
+            return isMine && (photo.approxLatitude != nil || photo.approxLongitude != nil)
         }
         guard !mine.isEmpty else { return }
         for photo in mine {
@@ -76,50 +80,6 @@ enum GroupLocationService {
             for photo in mine { await manager.markForUpload(photo: photo, in: group) }
             manager.markGroupDirty(group.id)
             await manager.sendPendingChangesNow()
-        }
-    }
-}
-
-/// 地図に出す「撮った場所」のピン
-struct SharedPlacePin: Identifiable, Equatable {
-    let id: String
-    let latitude: Double
-    let longitude: Double
-    let authorSeed: UUID
-    let isMine: Bool
-    let capturedAt: Date
-    let tiny: Data?
-    let isUnlocked: Bool
-}
-
-enum SharedPlacePins {
-    /// 昨日・今日の窓の、位置つきの写真から作る。自分がオフのあいだは、他の人の分も出さない(おたがい様)。
-    static func pins(
-        group: LaterGroup,
-        myID: UUID?,
-        myMode: GroupLocationMode,
-        unlockedKeys: Set<String>,
-        now: Date
-    ) -> [SharedPlacePin] {
-        guard myMode != .off else { return [] }
-        let yesterday = DailyWindow.yesterday(for: now)
-        let today = DailyWindow.latest(for: now)
-        var seen = Set<String>()
-        return group.photos.compactMap { photo -> SharedPlacePin? in
-            guard let lat = photo.approxLatitude, let lon = photo.approxLongitude,
-                  photo.captureDate >= yesterday.open, photo.captureDate < max(today.close, yesterday.close),
-                  seen.insert(photo.dedupeKey).inserted else { return nil }
-            let isMine = photo.owner?.id == myID
-            return SharedPlacePin(
-                id: photo.dedupeKey,
-                latitude: lat,
-                longitude: lon,
-                authorSeed: photo.owner?.id ?? photo.id,
-                isMine: isMine,
-                capturedAt: photo.captureDate,
-                tiny: photo.mosaicTiny,
-                isUnlocked: isMine || unlockedKeys.contains(photo.dedupeKey)
-            )
         }
     }
 }

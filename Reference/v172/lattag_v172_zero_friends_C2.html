@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Lattag 0人Home 案C2 封筒</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(fonts/InstrumentSerif-Regular.ttf)}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url(fonts/InstrumentSerif-Italic.ttf)}
+@font-face{font-family:"Yusei";src:url(fonts/YuseiMagic-Later.ttf)}
+@font-face{font-family:"SpaceMonoL";src:url(fonts/SpaceMono-Bold.ttf)}
+:root{
+  --bg:#000; --sheet:#111113; --ink:#fff; --ink2:rgba(255,255,255,.64); --hair:rgba(255,255,255,.12);
+  --lime:#C8F25A; --limeInk:#0B0D06; --stamp:#FF9A3C; --line:#06C755;
+  --serif:"Instrument Serif","Hiragino Mincho ProN",serif;
+  --ui:-apple-system,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000}
+.phone{position:relative;width:390px;height:844px;background:var(--bg);overflow:hidden;color:var(--ink);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+/* モックだけ:時計の 行 */
+.status{position:absolute;top:0;left:0;right:0;height:47px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 36px;font:700 16px var(--ui)}
+.status i{display:inline-block;width:25px;height:12px;border:1.5px solid rgba(255,255,255,.5);border-radius:4px;position:relative}
+.status i:after{content:"";position:absolute;inset:1.5px;right:5px;background:#fff;border-radius:1.5px}
+/* 上の バー(今の まま) */
+.top{position:absolute;top:50px;left:12px;right:12px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.glass{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14)}
+.bell{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;position:relative}
+.bell .n{position:absolute;top:2px;right:0;min-width:19px;height:19px;border-radius:10px;background:#FF4F98;border:2px solid #000;font:800 11px/15px var(--ui);text-align:center;display:none}
+.logo{font:900 30px/1 var(--ui);letter-spacing:-.02em}
+.me{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c9a98a,#6b4c3b 60%,#2b1d16);border:2px solid rgba(255,255,255,.2)}
+/* 下の バー(今の まま) */
+.bottom{position:absolute;left:12px;right:12px;bottom:18px;height:56px;display:flex;gap:8px;align-items:center}
+.filmbar{position:absolute;left:12px;right:12px;top:707px;height:48px;border-radius:24px;display:flex;align-items:center;padding:0 16px;gap:12px}
+.filmbar .sq{display:flex;gap:4px}.filmbar .sq b{width:14px;height:22px;border:1.5px solid rgba(255,255,255,.35);border-radius:3px}.filmbar .sq b.on{background:#EDE9DF;border-color:#EDE9DF}
+.filmbar .c{flex:1;text-align:center;line-height:1.25}.filmbar .c b{display:block;font:900 14px var(--ui)}.filmbar .c small{font:800 11.5px var(--ui);color:var(--ink2)}
+.filmbar .tm{font:900 24px var(--ui);font-variant-numeric:tabular-nums}
+.pill{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font:800 15px var(--ui)}
+.fr{padding:0 18px}
+.film{flex:1;gap:10px}
+.film .sq{display:flex;gap:4px}
+.film .sq b{width:11px;height:14px;border:1.5px solid rgba(255,255,255,.7);border-radius:2px}
+.film .sq b.on{background:#fff}
+.film span{font:800 14px var(--ui);color:var(--ink2)} .film span em{font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
+.hash{width:56px;border-radius:50%;font:900 24px var(--ui)}
+
+
+
+:root{--paperT:#FCFBF7;--paperM:#F2EFE7;--paperB:#E5E0D3;--ink0:#1E1E1A;--inkP:rgba(30,30,26,.62);--rule:rgba(30,30,26,.26)}
+.head{position:absolute;top:150px;left:0;right:0;text-align:center}
+.head h1{margin:0;font:400 48px/1 var(--serif);letter-spacing:-.01em}
+.head h1 em{font-style:italic}
+.head p{margin:12px 0 0;font:800 14.5px/1.4 var(--ui);color:var(--ink2)}
+.paper{background:
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .09  0 0 0 0 .07  0 0 0 .2 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"),
+  radial-gradient(130% 100% at 50% 0%,transparent 62%,rgba(120,100,70,.16)),
+  linear-gradient(var(--paperT),var(--paperM) 55%,var(--paperB));color:var(--ink0)}
+.mono{font-family:"SpaceMonoL",ui-monospace,monospace;font-weight:700;letter-spacing:.04em}
+/* 写真の 窓(撮る前 = シャッター ・ 撮った後 = ぼかし + 鍵) */
+.shot{position:relative;overflow:hidden;cursor:pointer;background:radial-gradient(circle at 50% 42%,#2a2620,#0b0a08 78%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.7),inset 0 8px 18px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+.shutter{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);display:grid;place-items:center}
+.shutter i{width:34px;height:34px;border-radius:50%;background:#EDE9DF}
+.shot .t{font:800 12px var(--ui);color:rgba(255,255,255,.84);position:relative}
+.blurph{position:absolute;inset:-20px;background:radial-gradient(circle at 35% 40%,#c98f62,transparent 55%),radial-gradient(circle at 70% 70%,#5d6f8c,transparent 60%),#3b302a;filter:blur(14px);opacity:0}
+.lock{display:none;position:relative}
+.sealed .blurph{opacity:1} .sealed .shutter{display:none} .sealed .lock{display:block} .sealed .t{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.stamp{position:absolute;right:6px;bottom:5px;font:700 9.5px "SpaceMonoL",ui-monospace,monospace;color:var(--stamp);text-shadow:0 0 2px rgba(255,120,30,.7)}
+/* ボタン(3案 共通):クリームの 紙の 札 + ライムの 小さな 丸の 矢印。下に 段(押すと しずむ)。光らない */
+.cta{position:absolute;left:24px;right:24px;height:56px;border-radius:28px;border:none;cursor:pointer;padding:0 8px 0 24px;
+  background:linear-gradient(var(--paperT),var(--paperM));color:var(--ink0);
+  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25),inset 0 1px 0 #fff,0 4px 0 rgba(229,224,211,.32);
+  display:flex;align-items:center;justify-content:space-between;transition:transform .1s,box-shadow .1s}
+.cta:active{transform:translateY(3px);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25),inset 0 1px 0 #fff,0 1px 0 rgba(229,224,211,.32)}
+.cta .lbl{font:800 18px var(--ui);letter-spacing:-.01em}
+.cta .go{width:40px;height:40px;border-radius:50%;background:var(--lime);display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.3)}
+.sub2{position:absolute;left:0;right:0;text-align:center;font:800 12.5px var(--ui);color:var(--ink2)}
+
+.ev{position:absolute;top:392px;left:31px;width:328px;height:200px;transform:rotate(-1.5deg);color:var(--ink0);cursor:pointer;transition:transform .14s}
+.ev:not(.open){top:360px}
+.ev .bk{position:absolute;inset:0;border-radius:3px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.22),0 26px 40px -16px #000,0 2px 6px rgba(0,0,0,.45);filter:brightness(.86)}
+.ev .pic{position:absolute;left:112px;top:-78px;z-index:2;transform:rotate(-4deg);padding:6px 6px 22px;border-radius:2px;box-shadow:0 6px 14px rgba(0,0,0,.5);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ev .pic .cap{position:absolute;bottom:3px;left:0;right:0;text-align:center;font:400 13px "Yusei",var(--ui);color:var(--ink0)}
+.ev .fr{position:absolute;inset:0;z-index:3;border-radius:3px;clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%)}
+.ev .fr:before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49.6%,rgba(90,70,40,.16) 50%,transparent 53%) left top/50% 52% no-repeat,linear-gradient(to bottom left,transparent 49.6%,rgba(90,70,40,.16) 50%,transparent 53%) right top/50% 52% no-repeat}
+.ev .fl{position:absolute;z-index:4;left:0;right:0;top:0;height:54%;clip-path:polygon(0 0,100% 0,53% 97%,50% 100%,47% 97%);transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ev .fl:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.2),rgba(90,70,40,.18))}
+.ev .flsh{position:absolute;z-index:4;left:0;right:0;top:3px;height:54%;clip-path:polygon(0 0,100% 0,53% 97%,50% 100%,47% 97%);background:rgba(0,0,0,.18);filter:blur(2px)}
+.ev.open .fl{transform:scaleY(-1);z-index:1;filter:brightness(.9)} .ev.open .flsh{display:none}
+.ev:not(.open) .pic{transform:translateY(96px) rotate(-4deg)}
+.ev .sl{position:absolute;z-index:5;left:50%;top:54%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:47% 53% 50% 50%/52% 48% 52% 48%;
+  background:radial-gradient(circle at 50% 50%,#1E1E1A 54%,#3a3a3c 62%,#1E1E1A 70%,#0b0a08 100%);box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.18),inset 0 -2px 3px rgba(0,0,0,.6);display:grid;place-items:center;color:rgba(237,233,223,.8);font-size:11px;text-shadow:0 -1px 0 rgba(0,0,0,.8)}
+.ev.open .sl{display:none}
+.ev .stp{position:absolute;z-index:5;right:18px;top:16px;width:34px;height:42px;background:var(--lime);display:grid;place-items:center;font:900 19px var(--ui);color:#0B0D06;transform:rotate(3deg);
+  border:2.5px dotted #F2EFE7;background-clip:padding-box;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ev.open .stp{opacity:0}
+.ev .ad{position:absolute;z-index:5;left:26px;right:26px;bottom:22px;display:grid;grid-template-columns:44px 1fr;row-gap:12px;align-items:end}
+.ev .ad .k{font-size:10.5px;letter-spacing:.14em;color:var(--inkP);padding-bottom:3px}
+.ev .ad .v{font:400 18px/1 "Yusei",var(--ui);border-bottom:.75px solid var(--rule);height:26px;display:flex;align-items:flex-end;padding:0 0 4px 2px}
+.ev .ad .v.e{border-bottom-color:var(--inkP);font:800 13px var(--ui);color:rgba(30,30,26,.45)}
+.tap{position:absolute;left:0;right:0;text-align:center;font:800 12.5px var(--ui);color:var(--ink2)}
+/* シート:紙の 台帳(行は 細い 罫線 ・ 色の 箱は 出さない) */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:40px;background:#111113;border:1px solid var(--hair);padding:10px 22px 12px;transform:translateY(110%);transition:transform .38s cubic-bezier(.2,.9,.25,1);z-index:11}
+.open .scrim{opacity:1;pointer-events:auto} .open .sheet{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 16px}
+.sheet h2{margin:0;font:400 34px/1 var(--serif)}
+.sheet .sub{margin:8px 0 16px;font:800 12.5px/1.55 var(--ui);color:var(--ink2)}
+.grp{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font:700 10.5px "SpaceMonoL",ui-monospace,monospace;letter-spacing:.06em;color:var(--ink2)}
+.grp i{flex:1;border-top:1px dashed rgba(255,255,255,.18)}
+.row{display:flex;align-items:center;gap:14px;height:54px;border-bottom:1px solid var(--hair);cursor:pointer}
+.row .ic{width:26px;display:grid;place-items:center}
+.row .ic.line{width:26px;height:26px;border-radius:7px;background:var(--line);font:900 7.5px var(--ui);color:#fff}
+.row b{flex:1;font:800 16px var(--ui)}
+.row .go{font:400 22px/1 var(--serif);color:var(--ink2)}
+.later{display:block;margin:8px auto 0;height:44px;padding:0 20px;background:none;border:none;color:var(--ink2);font:900 14px var(--ui)}
+.opensheet .scrim{opacity:1;pointer-events:auto}.opensheet .sheet{transform:none}</style>
+</head>
+<body>
+<div class="phone" id="ph">
+<div class="status"><span>17:25</span><i></i></div>
+  <div class="top">
+    <div class="bell glass"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="n" id="bn">1</span></div>
+    <div class="logo">Lattag</div>
+    <div class="me"></div>
+  </div>
+
+  <div class="head"><h1>Open it <em>together.</em></h1><p id="sub">きょうの1枚は、あしたの9:00に同時にひらく。</p></div>
+
+<div class="ev open" id="ev" role="button" aria-label="友だちをよぶ">
+  <div class="bk paper"></div>
+  <div class="pic paper"><div class="shot " id="win" style="width:100px;height:128px"><div class="blurph"></div><div class="shutter"><i></i></div><svg class="lock" width="16" height="20" viewBox="0 0 22 26" fill="none" stroke="#fff" stroke-width="2.4"><rect x="2" y="11" width="18" height="13" rx="3"/><path d="M6 11V7a5 5 0 0 1 10 0v4"/></svg><div class="t" id="wint">タップで撮る</div><div class="stamp">'26 12 08</div></div><div class="cap">シム</div></div>
+  <div class="fl paper"></div><div class="flsh"></div>
+  <div class="fr paper"></div>
+  <div class="sl mono">9:00</div>
+  <div class="stp">#</div>
+  <div class="ad mono"><span class="k">FROM</span><span class="v">シム</span><span class="k">TO</span><span class="v e" id="to">だれに送る？</span></div>
+</div>
+<div class="tap" id="tap" style="top:622px">タップして送る</div>
+<div class="scrim" onclick="closeSheet()"></div>
+  <div class="sheet" role="dialog" aria-label="友だちをよぶ">
+    <div class="grab"></div>
+    <h2>Bring someone.</h2>
+    <p class="sub">LINE・QR・リンクは、来たらすぐ友だち。<br>ストーリーから来た人は、あなたが承認してから。</p>
+    <div class="grp">すぐ友だち<i></i></div>
+    <div class="row"><span class="ic line">LINE</span><b>LINEで送る</b><span class="go">→</span></div>
+    <div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span><b>QRを見せる</b><span class="go">→</span></div>
+    <div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/></svg></span><b>リンクをコピー</b><span class="go">→</span></div>
+    <div class="grp">承認してから<i></i></div>
+    <div class="row" style="border-bottom:none"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 9v6M9 12h6"/></svg></span><b>ストーリーに貼る</b><span class="go">→</span></div>
+    <button class="later" onclick="closeSheet()">あとで</button>
+  </div>
+<div class="filmbar glass"><span class="sq" id="sq"><b></b><b></b><b></b></span><span class="c"><b id="ft">今日のフィルム</b><small id="fs">24:00まで、あと3枚撮れる</small></span><span class="tm">6:34</span></div>
+  <div class="bottom">
+    <div class="pill glass" style="flex:1;justify-content:space-around"><span style="color:var(--lime)">Friends</span><span>Trip</span></div>
+    <div class="pill hash glass">#</div>
+  </div>
+
+  </div>
+<script>
+const $=id=>document.getElementById(id); $('ev').onclick=e=>{ if(!e.target.closest('.pic')||!$('ev').classList.contains('open')) $('ph').classList.add('opensheet') }; document.querySelector('.scrim').onclick=()=>$('ph').classList.remove('opensheet');
+if(location.hash.includes('sheet')){ document.getElementById('ph').classList.add('opensheet'); }
+if(location.hash.includes('shot')){ $('win').classList.add('sealed'); $('wint').textContent='9:00までひみつ'; $('sub').textContent='この1枚は、あしたの9:00にひらく。';
+ document.querySelector('#sq b').classList.add('on'); $('ft').textContent='今日のフィルム 1/3'; $('fs').textContent='あした9:00にひらく'; $('ev').classList.remove('open'); $('tap').style.top='590px'; }
+</script>
+</body></html>

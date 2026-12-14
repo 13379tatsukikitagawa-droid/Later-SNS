@@ -14,8 +14,20 @@
           { "key": "Referrer-Policy", "value": "no-referrer" },
           { "key": "X-Robots-Tag", "value": "noindex" }
         ]
+      },
+      {
+        "source": "/{u,t}/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store" },
+          { "key": "Referrer-Policy", "value": "no-referrer" },
+          { "key": "X-Robots-Tag", "value": "noindex" }
+        ]
       }
     ],
-    "rewrites": [{ "source": "/g/**", "destination": "/g/index.html" }]
+    "rewrites": [
+      { "source": "/g/**", "destination": "/g/index.html" },
+      { "source": "/u/**", "destination": "/u.html" },
+      { "source": "/t/**", "destination": "/t.html" }
+    ]
   }
 }

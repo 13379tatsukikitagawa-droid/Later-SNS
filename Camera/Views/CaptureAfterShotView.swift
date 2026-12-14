@@ -144,8 +144,7 @@ struct CaptureFilmAdvanceLayer: View {
                 }
 
                 Text(CaptureAfterShot.nextOpeningText)
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .tracking(0.9)
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(CaptureRetro.accent)
                     .frame(width: 390)
                     .opacity(frame.nextOpening * frame.fade)
