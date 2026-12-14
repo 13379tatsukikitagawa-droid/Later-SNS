@@ -221,24 +221,24 @@ struct OBButtonStyle: ButtonStyle {
         Group {
             switch kind {
             case .primary:
-                label.font(Typo.ui(800, 16.5)).tracking(0.165)
+                label.ltText(.button)
                     .foregroundStyle(enabled ? LTColor.paperInk : OB.sub)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity).frame(minHeight: 60)                         // 段階6:大きな 文字でも 字が 切れない
                     .background(enabled ? Color.white : OB.line, in: Capsule())
             case .lime:
-                label.font(Typo.ui(800, 16.5)).tracking(0.165)
+                label.ltText(.button)
                     .foregroundStyle(enabled ? LTColor.limeInk : OB.sub)
                     .frame(maxWidth: .infinity).frame(height: 60)
                     .background(enabled ? LTColor.lime : OB.line, in: Capsule())
             case .secondary:
-                label.font(Typo.ui(800, 16)).foregroundStyle(.white)
+                label.ltText(.button).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity).frame(minHeight: 56)
                     .background(Color.white.opacity(0.08), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1))
             case .plain:
-                label.font(Typo.ui(700, 13.5)).foregroundStyle(OB.sub)
+                label.ltText(.buttonSmall).foregroundStyle(OB.sub)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity).frame(minHeight: 36)
                     .contentShape(Rectangle().inset(by: -4))   // 押せる 広さは 44pt

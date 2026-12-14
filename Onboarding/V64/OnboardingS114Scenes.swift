@@ -23,7 +23,7 @@ struct OBLensAvatarS114: View {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
                     .id(ObjectIdentifier(image)).transition(.opacity)
             } else {
-                Text(initial).font(LTFont.fixed(size * 0.42, weight: .black)).foregroundStyle(.white)
+                Text(initial).font(LTFont.fixed(size * 0.42, weight: .bold)).foregroundStyle(.white)
                     .contentTransition(.opacity)
             }
             // 現像の 膜(写真が 入った 時に 1 → 0)
@@ -79,12 +79,12 @@ struct OBKineticNameS114: View {
         let size = Self.size(for: name, width: width, maxSize: maxSize)
         ZStack {
             if chars.isEmpty {
-                Text(verbatim: "Name").font(Typo.title(maxSize, italic: true)).foregroundStyle(LTColor.ink3)   // 飾りの字(打つ 前の 見本)
+                Text(verbatim: "Name").font(LTFont.fixed(maxSize, weight: .bold)).foregroundStyle(LTColor.ink3)   // 飾りの字(打つ 前の 見本)
                     .transition(.opacity)
             } else {
                 HStack(spacing: 0) {
                     ForEach(Array(chars.enumerated()), id: \.offset) { i, c in
-                        Text(String(c)).font(LGFont.mincho(size)).foregroundStyle(.white)
+                        Text(String(c)).font(LTFont.fixed(size, weight: LTText.heading(size).weight)).foregroundStyle(.white)
                             .transition(reduceMotion ? .opacity : .asymmetric(insertion: .modifier(active: OBDropS114(p: 0), identity: OBDropS114(p: 1)), removal: .opacity))
                     }
                 }
@@ -121,7 +121,7 @@ struct OBHandlePosterS114: View {
         let k: CGFloat = compact ? 0.72 : 1
         VStack(spacing: 4 * k) {
             ZStack {
-                Text(verbatim: "@").font(Typo.title(76, italic: true)).foregroundStyle(LTColor.ink2).scaleEffect(k)
+                Text(verbatim: "@").font(LTFont.fixed(76, weight: .bold)).foregroundStyle(LTColor.ink2).scaleEffect(k)
                     .opacity(stamp > 0 ? 0 : 1).scaleEffect(stamp > 0 ? 0.6 : 1)
                     .animation(.easeOut(duration: OBStampRulesS114.wait + OBStampRulesS114.slam), value: stamp > 0)
                 OBClaimSealS116(size: 72)
@@ -227,7 +227,7 @@ struct OBPrintS114: View {
                 if let p = model.photo {
                     Image(uiImage: p).resizable().scaledToFill().frame(width: photo, height: photo).id(ObjectIdentifier(p)).transition(.opacity)
                 } else {
-                    Text(model.initial).font(LTFont.fixed(84, weight: .black)).foregroundStyle(.white)
+                    Text(model.initial).font(LTFont.fixed(84, weight: .bold)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 Image(uiImage: OBFilmPanel.milkWindow).resizable().opacity(milk)
@@ -248,7 +248,7 @@ struct OBPrintS114: View {
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             // 下の 白い ふち:名前(明朝)と @ID
             HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text(model.name).font(LGFont.mincho(19)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.5)
+                Text(model.name).font(LTFont.fixed(19, weight: LTText.heading(19).weight)).foregroundStyle(LTColor.handInk).lineLimit(1).minimumScaleFactor(0.5)
                 Spacer(minLength: 4)
                 if !model.handle.isEmpty {
                     Text(verbatim: "@\(model.handle)").font(LTFont.fixed(10, weight: .heavy)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.6)
@@ -273,7 +273,7 @@ struct OBStickerS114: View {
     var size: CGFloat = 13
 
     var body: some View {
-        Text(text).font(LTFont.fixed(size, weight: .heavy)).foregroundStyle(fg).lineLimit(1).fixedSize()
+        Text(text).font(LTFont.fixed(size, weight: .bold)).foregroundStyle(fg).lineLimit(1).fixedSize()
             .padding(.horizontal, size * 0.8).frame(height: size * 2.15)
             .background(bg, in: Capsule())
             .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
@@ -345,7 +345,7 @@ struct OBFriendSeatsS116: View {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    Text(initial).font(LTFont.fixed(me * 0.42, weight: .black)).foregroundStyle(.white)
+                    Text(initial).font(LTFont.fixed(me * 0.42, weight: .bold)).foregroundStyle(.white)
                 }
             }
             .frame(width: me, height: me)
@@ -424,7 +424,7 @@ struct OBLockScreenS114: View {
                     Spacer(minLength: 4)
                     Text(verbatim: "9:00").font(LTFont.fixed(11.5 * k, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
                 }
-                Text(NotifScheduleV170.morningBody).font(LTFont.fixed(12.5 * k, weight: .semibold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(NotifScheduleV170.morningBody).font(LTFont.fixed(LTText.caption.size * k, weight: LTText.caption.weight)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.white)
         }
@@ -483,14 +483,14 @@ struct OBShutterGoS114: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 8)
-            Text(verbatim: clock).font(Typo.title(118 * k)).foregroundStyle(.white).tracking(-3 * k)
+            Text(verbatim: clock).font(LTFont.fixed(118 * k, weight: .bold)).foregroundStyle(.white)      // S118T3:大きな 時計は SF の 太字
                 .contentTransition(.numericText()).monospacedDigit()
                 .animation(reduceMotion ? nil : .timingCurve(0.3, 0.9, 0.3, 1, duration: 0.22), value: clock)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityHidden(true)
             Spacer(minLength: 18 * k)
             shutter
-            Text(String(localized: "長押しで、明日へ")).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(String(localized: "長押しで、明日へ")).ltText(.button).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 26 * k)
                 .accessibilityHidden(true)
             Spacer(minLength: 8)

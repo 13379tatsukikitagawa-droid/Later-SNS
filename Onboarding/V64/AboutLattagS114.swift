@@ -134,9 +134,9 @@ struct AboutLattagBannerS114: View {
             HStack(spacing: 12) {
                 LTAppMark(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LTCopy.s114AboutTitle).font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink)
+                    Text(LTCopy.s114AboutTitle).ltText(.title).foregroundStyle(LTColor.ink)
                         .lineLimit(1).minimumScaleFactor(0.75)
-                    Text(LTCopy.s114AboutLine).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s114AboutLine).ltText(.caption).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 4)
@@ -185,7 +185,7 @@ struct AboutLattagCardS114: View {
             // S116C:合言葉(サインインと 同じ 字の 線 ・ 最後の「.」は ライム)
             OBFirstTakeS116(k: 0.62)
                 .padding(.top, 18)
-            Text(LTCopy.s114AboutLine).font(LTFont.ui(17, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s114AboutLine).ltText(.body).foregroundStyle(LTColor.ink2)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             PrimaryButton(title: LTCopy.s114AboutWatch, systemImage: "play.fill", haptic: nil) { watch() }

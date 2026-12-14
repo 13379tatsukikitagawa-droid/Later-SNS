@@ -45,17 +45,13 @@ struct OnboardingHeadline: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
-                .font(.system(size: 28, weight: .bold))
-                .tracking(-0.04 * 28)
-                .lineSpacing(28 * 0.38 - 10)
+                .ltText(.heading(28))
                 .foregroundStyle(titleColor)
                 .fixedSize(horizontal: false, vertical: true)
                 .floatIn(phase, index: 0, reduceMotion: reduceMotion)
             if let sub {
                 Text(sub)
-                    .font(.system(size: 15))
-                    .tracking(-0.01 * 15)
-                    .lineSpacing(15 * 0.65 - 4)
+                    .ltText(.body)
                     .foregroundStyle(OnboardingPalette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .floatIn(phase, index: 1, reduceMotion: reduceMotion)
@@ -77,8 +73,7 @@ struct OnboardingPrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
-                .tracking(-0.025 * 17)
+                .ltText(.button)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(.black)
@@ -102,7 +97,7 @@ struct OnboardingTextButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .medium))
+                .ltText(.button)
                 .foregroundStyle(OnboardingPalette.secondaryText)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 44)
@@ -402,7 +397,6 @@ struct TypewriterText: View {
                     reduceMotion: reduceMotion,
                     showsCaret: !reduceMotion && !showsEverything && (typing || (lingering && blinkOn))
                 ))
-                .lineSpacing(fontSize * 0.42)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -422,8 +416,7 @@ struct TypewriterText: View {
             attributed += segment
         }
         return Text(attributed)
-            .font(.system(size: fontSize, weight: .semibold))
-            .tracking(-0.04 * fontSize)
+            .font(LTText.heading(fontSize).font)
     }
 }
 
@@ -529,14 +522,13 @@ struct OnboardingHoldButton: View {
             .accessibilityAction(named: accessibilityActionName) { complete() }
 
             Text(label)
-                .font(.system(size: 14.5, weight: .semibold))
-                .tracking(-0.02 * 14.5)
+                .ltText(.button)
                 .foregroundStyle(.white)
                 .padding(.top, 16)
                 .accessibilityHidden(true)
 
             Text(sublabel)
-                .font(.system(size: 9.5, design: .monospaced))
+                .font(.system(size: 9.5))
                 .tracking(0.14 * 9.5)
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -940,15 +932,12 @@ struct RetakeCountUp: View {
             let value = currentValue(at: context.date)
             VStack(alignment: .leading, spacing: 2) {
                 Text("約\(value.formatted())回、")
-                    .font(.system(size: 40, weight: .bold, design: .monospaced))
-                    .tracking(-0.03 * 40)
-                    .monospacedDigit()
+                    .ltText(.heading(40), monospacedDigit: true)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(OnboardingPalette.quietText)
                 Text("撮り直すことになります。")
-                    .font(.system(size: 27, weight: .semibold))
-                    .tracking(-0.04 * 27)
+                    .ltText(.heading(27))
                     .foregroundStyle(OnboardingPalette.quietText)
             }
         }
@@ -1014,7 +1003,7 @@ struct SelfTagPicker: View {
                         toggle(tag)
                     } label: {
                         Text("#\(tag)")
-                            .font(.system(size: 14, weight: .semibold))
+                            .ltText(.buttonSmall)
                             .foregroundStyle(isSelected ? .black : .white)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 8)
@@ -1032,7 +1021,7 @@ struct SelfTagPicker: View {
                         isAddingCustomTag = true
                     } label: {
                         Text("+ 自由に追加")
-                            .font(.system(size: 14, weight: .medium))
+                            .ltText(.buttonSmall)
                             .foregroundStyle(OnboardingPalette.subText)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 8)
@@ -1044,7 +1033,7 @@ struct SelfTagPicker: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text("\(selectedTags.count) / \(OnboardingRules.maxSelfTags)")
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(OnboardingPalette.subText)
                 .accessibilityLabel("タグ\(selectedTags.count)個、最大\(OnboardingRules.maxSelfTags)個")
         }

@@ -143,7 +143,7 @@ struct OBWordmarkHeroS116: View {
             OBFirstTakeS116(k: k, write: reduceMotion ? 1 : write, inked: inked, dot: dot, reduceMotion: reduceMotion)
                 .padding(.top, 2 * k)
             Text("昨日を共有するSNS")
-                .font(LTFont.ui(Rules.lineSize, weight: .semibold)).foregroundStyle(LTColor.ink2)      // 読める 濃さ(ink3 は 字に 使わない)
+                .ltText(.body).foregroundStyle(LTColor.ink2)      // 読める 濃さ(ink3 は 字に 使わない)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .offset(y: lineIn || reduceMotion ? 0 : 6)
                 .opacity(lineIn ? 1 : 0)

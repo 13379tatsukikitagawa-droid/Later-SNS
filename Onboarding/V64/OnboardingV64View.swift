@@ -289,7 +289,7 @@ struct OnboardingV64View: View {
             VStack(spacing: 0) {
                 nameField
                 if !editing {
-                    Text("\(Brand.name)で表示される名前").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
+                    Text("\(Brand.name)で表示される名前").ltText(.caption).foregroundStyle(OB.sub)
                         .lineLimit(1).minimumScaleFactor(0.75).padding(.top, 10).transition(.opacity)
                 }
             }
@@ -301,7 +301,7 @@ struct OnboardingV64View: View {
                     .modifier(IDFieldShakeV144(count: idShake))
                 // 下の 1行(使える 字。キーボードが 出たら 消す)。何に 使うか・変えられるかは 入力欄の すぐ 下(F-A-08)
                 if !editing, handleState != .taken {                                                   // 使われてる 時は 候補の 列が ここに 来る
-                    Text("半角の英数字と _ . ・3〜20文字").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                    Text("半角の英数字と _ . ・3〜20文字").ltText(.caption).foregroundStyle(LTColor.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.top, 14).transition(.opacity)
                 }
@@ -321,7 +321,7 @@ struct OnboardingV64View: View {
         case .fr:
             VStack(spacing: 0) {
                 // 段階59:見出しは よぶシートと 同じ「友だちをよぶ」(1行)。下は よぶシートと 同じ 共有先の 行(LINE は 下の 主ボタン)
-                Text(LTCopy.s59OnbFrHeading).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white)
+                Text(LTCopy.s59OnbFrHeading).ltText(.title).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.75).accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 12)
                 if let codeInvite { codeInviteRow(codeInvite).padding(.bottom, 8) }  // F-A-05:/i/ の コードで 来た(古い /u/ の 行より 先)
@@ -336,7 +336,7 @@ struct OnboardingV64View: View {
             .padding(.horizontal, 24).padding(.bottom, 12)
         case .nt:
             // 段階59:9:00 は 上の 見本の 時計 だけ。1行(来る 物:朝 ・ ラストコール ・ 友だち ・ Trip)
-            Text(LTCopy.onboardingNotifySub).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.onboardingNotifySub).ltText(.caption).foregroundStyle(LTColor.ink2)
                 .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.75)
                 .accessibilityLabel(LTCopy.s59OnbNtHeading).accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 28).padding(.bottom, 18)
@@ -347,7 +347,7 @@ struct OnboardingV64View: View {
     private var nameField: some View {
         VStack(alignment: .trailing, spacing: 0) {
             TextField("", text: $name, prompt: Text("名前").foregroundColor(OB.sub.opacity(0.6)))
-                .font(Typo.ui(800, 19)).foregroundStyle(.white).tint(OB.accent).multilineTextAlignment(.center)
+                .ltText(.title).foregroundStyle(.white).tint(OB.accent).multilineTextAlignment(.center)
                 .submitLabel(.next).focused($focus, equals: .name)
                 .onSubmit { if validName { next() } }
                 .onChange(of: name) { _, v in
@@ -373,7 +373,7 @@ struct OnboardingV64View: View {
                 .monospacedDigit().contentTransition(.numericText(value: Double(tags.count)))
                 .foregroundStyle(tags.count == OnboardingTagRulesS59.needed ? LTColor.ink : LTColor.ink2)
         }
-        .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white)
+        .ltText(.segment).foregroundStyle(.white)
         .animation(reduceMotion ? nil : LTMotion.tap, value: tags.count)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LTCopy.s59OnbTagCount(need: "\(OnboardingTagRulesS59.needed)", n: "\(tags.count)"))
@@ -413,7 +413,7 @@ struct OnboardingV64View: View {
         ForEach(OB.tags + custom, id: \.self) { t in
             let on = tags.contains(String(t.dropFirst()))
             Button { toggleTag(String(t.dropFirst())) } label: {
-                Text(t).font(Typo.ui(800, 14)).foregroundStyle(on ? LTColor.ink2 : .white)
+                Text(t).ltText(.buttonSmall).foregroundStyle(on ? LTColor.ink2 : .white)
                     .padding(.horizontal, 14).frame(height: 38)
                     .background(on ? Color.clear : LTColor.surface3, in: Capsule())
                     .overlay(Capsule().strokeBorder(on ? LTColor.hairline2 : Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.4, dash: on ? [4, 4] : [])))
@@ -424,9 +424,9 @@ struct OnboardingV64View: View {
         }
         if addingTag {
             ZStack(alignment: .leading) {
-                if customDraft.isEmpty { Text("#自分で").font(Typo.ui(800, 14)).foregroundStyle(OB.sub.opacity(0.5)) }
+                if customDraft.isEmpty { Text("#自分で").ltText(.buttonSmall).foregroundStyle(OB.sub.opacity(0.5)) }
                 TextField("", text: $customDraft)
-                    .font(Typo.ui(800, 14)).foregroundStyle(.white).tint(OB.accent)
+                    .ltText(.buttonSmall).foregroundStyle(.white).tint(OB.accent)
                     .focused($focus, equals: .tag).submitLabel(.done).onSubmit(commitCustomTag)
             }
             .padding(.horizontal, 14).frame(width: 120, height: 38)
@@ -434,7 +434,7 @@ struct OnboardingV64View: View {
                 .frame(minHeight: 44)
         } else {
             Button { Haptics.play(.sel); addingTag = true; focus = .tag } label: {
-                Text("+ 自分で").font(Typo.ui(800, 14)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 38)
+                Text("+ 自分で").ltText(.buttonSmall).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 38)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.4))
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -458,17 +458,17 @@ struct OnboardingV64View: View {
 
     private func inviteRow(_ n: String) -> some View {
         HStack(spacing: 12) {
-            Text(String(n.prefix(1))).font(LTFont.fixed(15, weight: .heavy)).foregroundStyle(.white)
+            Text(String(n.prefix(1))).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 40, height: 40).background(LinearGradient(colors: [colors.0, colors.1], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
-                Text(n).font(Typo.ui(800, 15)).foregroundStyle(.white)
-                Text("招待してくれた").font(Typo.ui(500, 12)).foregroundStyle(OB.sub)
+                Text(n).ltText(.name).foregroundStyle(.white)
+                Text("招待してくれた").ltText(.caption).foregroundStyle(OB.sub)
             }
             Spacer(minLength: 0)
             Button {
                 requestedInvite.toggle(); Haptics.play(requestedInvite ? .pop : .tick)
             } label: {
-                Text(requestedInvite ? LTCopy.actionRequested : LTCopy.actionRequest).font(Typo.ui(900, 13))
+                Text(requestedInvite ? LTCopy.actionRequested : LTCopy.actionRequest).ltText(.buttonSmall)
                     .foregroundStyle(requestedInvite ? OB.sub : LTColor.paperInk).padding(.horizontal, 16).frame(height: 36)
                     .background(requestedInvite ? Color.clear : Color.white, in: Capsule())
                     .overlay(Capsule().strokeBorder(requestedInvite ? OB.line : .clear, lineWidth: 1.2))
@@ -490,11 +490,11 @@ struct OnboardingV64View: View {
                     VStack(spacing: 0) {
                         OBAppleCircle(busy: busy, glow: appleGlow, reduceMotion: reduceMotion) { startApple() }
                         // 2026-12-09:下の かたまり = 丸 → 字 → スイッチ → 説明 → 規約(あきは 4 / 22 / 8 / 4 ・ ライムは 丸の 輪と スイッチ だけ)
-                        Text("Appleで続ける").font(Typo.ui(800, 15)).tracking(0.3).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 4)
+                        Text("Appleで続ける").ltText(.button).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 4)
                         HStack(spacing: 10) {
                             Image(systemName: hideEmail ? "eye.slash" : "eye").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                                 .contentTransition(.symbolEffect(.replace)).frame(width: 20)
-                            Text("メールは隠す").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
+                            Text("メールは隠す").ltText(.buttonSmall).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
                             Toggle("メールは隠す", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
@@ -506,14 +506,14 @@ struct OnboardingV64View: View {
                         .accessibilityLabel("メールは隠す").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
                         Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスを受け取りません" : "Appleの画面でメールの扱いを選べます"))
-                            .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 8).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
+                            .ltText(.caption).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 8).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
                         // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)").fixedSize() }
                             VStack(spacing: 0) { legalLinksRow; Text("に同意(13歳以上)") }   // 字は 1行の 時と 同じ キー
                         }
-                        .font(Typo.ui(500, 13)).foregroundStyle(LTColor.ink2).buttonStyle(.ltPlain)
+                        .ltText(.caption).foregroundStyle(LTColor.ink2).buttonStyle(.ltPlain)
                     }
                     .padding(.bottom, 4)
                 case .mail, .sent, .q, .why: EmptyView()
@@ -962,12 +962,12 @@ struct OnboardingV64View: View {
         HStack(spacing: 12) {
             AvatarViewV147(name: inv.name, id: inv.handle, image: codeInviteFace, size: 40).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(inv.name).font(Typo.ui(800, 15)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                Text(inv.handle.isEmpty ? "招待してくれた" : "@\(inv.handle)").font(Typo.ui(500, 12)).foregroundStyle(OB.sub).lineLimit(1)
+                Text(inv.name).ltText(.name).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Text(inv.handle.isEmpty ? "招待してくれた" : "@\(inv.handle)").ltText(.caption).foregroundStyle(OB.sub).lineLimit(1)
             }
             Spacer(minLength: 0)
             Button { acceptCodeInvite() } label: {
-                Text(inv.buttonTitle).font(Typo.ui(900, 13)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(inv.buttonTitle).ltText(.buttonSmall).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(inv.done ? OB.sub : LTColor.limeInk).padding(.horizontal, 16).frame(height: 36)
                     .background(inv.done ? Color.clear : LTColor.lime, in: Capsule())
                     .overlay(Capsule().strokeBorder(inv.done ? OB.line : .clear, lineWidth: 1.2))

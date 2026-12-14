@@ -14,23 +14,23 @@ struct AppleReconnectSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             Capsule().fill(.white.opacity(0.2)).frame(width: 36, height: 4).padding(.top, 8).accessibilityHidden(true)
-            Text(LTCopy.reconnectTitle).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(.white).padding(.top, 8)
+            Text(LTCopy.reconnectTitle).ltText(.title).foregroundStyle(.white).padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 6) {
-                Text(LTCopy.reconnectLead).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink)
-                Text(LTCopy.reconnectKeep).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.reconnectLead).ltText(.body).foregroundStyle(LTColor.ink)
+                Text(LTCopy.reconnectKeep).ltText(.caption).foregroundStyle(LTColor.ink2)
             }
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             Button(action: start) {
                 HStack(spacing: 8) { Image(systemName: "apple.logo"); Text(LTCopy.reconnectTitle) }
-                    .font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.black).lineLimit(1).minimumScaleFactor(0.7)
+                    .ltText(.button).foregroundStyle(.black).lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity).frame(minHeight: 52).background(.white, in: Capsule())
             }
             .buttonStyle(.plain).disabled(busy).accessibilityIdentifier("appleReconnect.connect")
-            if let message { Text(message).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(HV.red).multilineTextAlignment(.center) }
+            if let message { Text(message).ltText(.caption).foregroundStyle(HV.red).multilineTextAlignment(.center) }
             Button(LTCopy.reconnectLater) { Haptics.play(.tick); dismiss() }
-                .font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2).frame(minWidth: 88, minHeight: 44)
+                .ltText(.button).foregroundStyle(LTColor.ink2).frame(minWidth: 88, minHeight: 44)
                 .accessibilityIdentifier("appleReconnect.later")
         }
         .padding(.horizontal, 24).padding(.bottom, 12).frame(maxWidth: .infinity)

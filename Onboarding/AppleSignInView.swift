@@ -90,7 +90,7 @@ struct AppleSignInView: View {
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.caption)
+                        .ltText(.caption)
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 40)
