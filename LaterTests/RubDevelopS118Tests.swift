@@ -101,6 +101,6 @@ struct RubDevelopS118Tests {
         #expect(!RubDevelopRules.showsHint(seen: true, playsReveal: true))
         #expect(!RubDevelopRules.showsHint(seen: false, playsReveal: false))
         let en = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
-        if let en { #expect(en.localizedString(forKey: "写真をこすると、はやく現像できます", value: nil, table: nil) == "Rub the photo to develop it faster") }
+        if let en { #expect(en.localizedString(forKey: "写真をこすると、早く浮かび上がります", value: nil, table: nil) == "Rub the photo to bring it up faster") }
     }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 // ひらいたら 触感「トトトン」→ 下から「あと2枚は、今日撮るたびにひらきます」+ ライム「投稿する」/ しずかな「自分だけにする」(段階96)。
 // 段階56:下の 段は「のせる / 自分だけ」+ 1行 だけ(消す は 右上の「…」・ 24:00 の きまりは はじめての 1回 ・ のこりの 枚数は 写真の 下)。紙の 上の 日付は paperInk2。
 // S118J:写真を 指で こすると 速く 現像(おさえる だけ = 8倍 ・ こする = 指の 速さで 8〜16倍)。こする 間は ザラザラの 続く 振動 + 24pt ごとの 粒 ・ 指の 下に 光る 点 1つ。
-// はじめての 1回 だけ 写真の 下に「写真をこすると、はやく現像できます」。VoiceOver は 今の まま(あたためる の 動作)。
+// はじめての 1回 だけ 写真の 下に「写真をこすると、早く浮かび上がります」。VoiceOver は 今の まま(あたためる の 動作)。
 // どの 写真が ひらくか ・ いくつ ひらくかは 今までの まま(呼ぶ 側が 決める)。結果は .posted(のせる)/ .skipped(自分だけ)/ .later(下へ 払う)。
 
 struct ReleaseRevealV89View: View {
@@ -363,7 +363,7 @@ struct ReleaseRevealV89View: View {
 
     // MARK: S118J こすって 現像
 
-    static let rubHint = String(localized: "写真をこすると、はやく現像できます")
+    static let rubHint = String(localized: "写真をこすると、早く浮かび上がります")
 
     private var canRub: Bool { playsReveal && !opened && !finished && debugRub == nil }
 

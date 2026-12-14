@@ -17324,18 +17324,18 @@
         }
       }
     },
-    "写真をこすると、はやく現像できます" : {
+    "写真をこすると、早く浮かび上がります" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rub the photo to develop it faster"
+            "value" : "Rub the photo to bring it up faster"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真をこすると、はやく現像できます"
+            "value" : "写真をこすると、早く浮かび上がります"
           }
         }
       }
