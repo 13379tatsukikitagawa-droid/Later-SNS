@@ -352,7 +352,7 @@ struct UnlockPostView: View {
                 .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
             Text(verbatim: clockLit ? Darkroom.time(capturedAt) : "88:88")
-                .font(LTFont.fixed(22, weight: .bold, design: .monospaced))
+                .font(LTFont.fixed(22, weight: .bold).monospacedDigit())
                 .monospacedDigit()
                 .foregroundStyle(clockLit ? LTColor.stamp : LTColor.paperLabel)
                 .opacity(clockLit ? 1 : 0.5)
@@ -382,7 +382,7 @@ struct UnlockPostView: View {
                     .foregroundStyle(LTColor.ink2)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
-                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.fixed(21, weight: .semibold))
+                (Text(verbatim: "\(Int((developProgress * 100).rounded()))").font(LTFont.fixed(21, weight: .bold))
                  + Text(verbatim: "%").font(LTFont.fixed(15, weight: .medium)).foregroundColor(LTColor.ink2))
                     .foregroundStyle(LTColor.ink).monospacedDigit()                                   // S117G:数字は SF(斜体の セリフを やめた)
             }

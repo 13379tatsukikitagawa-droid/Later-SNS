@@ -380,7 +380,7 @@ struct TripRoomV143View: View {
                     if used > 0 {   // ひらく 物が ない 日は「9:00にひらく」と 言わない(Q8 ・ F-F-17)
                         HStack(spacing: 7) { Circle().fill(LTColor.ink2).frame(width: 7, height: 7); Text(LTCopy.tripRoomOpensAt).ltText(.caption).foregroundStyle(LTColor.ink2) }
                     }
-                    (Text("\(used)").font(LTFont.fixed(44, weight: .semibold, design: .rounded)).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTText.body.font).foregroundColor(LTColor.ink2))      // S116E:細長い 書体を やめ SF の 数字
+                    (Text("\(used)").font(LTFont.fixed(44, weight: .bold).monospacedDigit()).foregroundColor(LTColor.ink) + Text(" / \(TripV143Rules.perDay)枚").font(LTText.body.font).foregroundColor(LTColor.ink2))      // S116E:細長い 書体を やめ SF の 数字
                         .contentTransition(.numericText())
                     TripFilmBarV147(parts: barParts, capacity: TripV143Rules.perDay)
                 }

@@ -62,7 +62,7 @@ struct ShareCardArt: View {
                 .background(LTColor.chekiFrame, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .padding(.top, 28)
                 Text(LTCopy.s59ShareWaited).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 16)
-                waitedText(unit: 18).font(LTFont.display(54)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                waitedText(unit: 18).font(LTFont.fixed(54, weight: .bold)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 // 段階59:SHOT と OPENED は 1行の まま(折らない)。入らない 時は 2段に
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -77,7 +77,7 @@ struct ShareCardArt: View {
                 HStack(spacing: 6) {
                     FirstTakeLockupS117(height: 13, ink: .white)
                     Spacer()
-                    Text(HomeV134Rules.dayLabel(captured).prefix(5)).font(LTFont.display(15)).foregroundStyle(LTColor.ink2)
+                    Text(HomeV134Rules.dayLabel(captured).prefix(5)).font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 8)
                 Spacer(minLength: 0)
             }.padding(.horizontal, 22)
@@ -93,7 +93,7 @@ struct ShareCardArt: View {
             LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
                 Spacer()
-                waitedText(unit: 22).font(LTFont.display(72)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                waitedText(unit: 22).font(LTFont.fixed(72, weight: .bold)).accessibilityLabel(HomeV134Rules.waitedLabel(captured: captured)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 Text(LTCopy.s59ShareWaitedOne).ltText(.caption).foregroundStyle(.white.opacity(0.85))
                 HStack {
                     FirstTakeLockupS117(height: 12, ink: .white)

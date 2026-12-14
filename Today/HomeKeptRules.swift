@@ -171,10 +171,10 @@ enum MEImageLoader {
 enum Darkroom {
     // 段階60:色(bg ・ card ・ weak ・ stamp …)と 禁止の 緑(orange ・ paleGreen)は 使う 所が なくなったので 消した。色は LTColor
 
-    /// 見出し:英字は Instrument Serif、日本語が 入れば ヒラギノ明朝 W6
+    /// 見出し:S118T2 英字も 日本語も システムの 太字(セリフ ・ 明朝 なし)
     static func title(_ text: String, size: CGFloat) -> Font {
         let japanese = text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
-        return japanese ? LTText.heading(size * 0.82).font : LTFont.face(.serif, size)
+        return japanese ? LTText.heading(size * 0.82).font : LTFont.fixed(size, weight: .bold)
     }
 
     /// ラベル(大文字・字間 広め)

@@ -870,8 +870,8 @@ struct FilmBarBodyV55: View {
 
 /// S117G:今日の フィルムの 帯の 数字の 字(SF Pro ・ 大きく しない ・ 数字の 幅は そろえる)。Barlow の 26pt は やめた
 enum FilmBarTypeS117 {
-    static let number = LTFont.fixed(17, weight: .semibold)
-    static let numberCompact = LTFont.fixed(15, weight: .semibold)
+    static let number = LTFont.fixed(17, weight: .bold)
+    static let numberCompact = LTFont.fixed(15, weight: .bold)
     static let unit = LTFont.fixed(13, weight: .medium)
 }
 

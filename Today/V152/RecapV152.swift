@@ -241,7 +241,7 @@ struct RecapV152View: View {
             Spacer()
             Text("見ないで待った").ltText(.body).foregroundStyle(LTColor.ink2)                                // S117G:字の 段を Apple の 形に
             Color.clear.frame(height: 0).modifier(CountUpV152(value: hours))
-            Text("HOURS").font(LTFont.fixed(20, weight: .semibold)).foregroundStyle(LTColor.ink2)                                 // S117G
+            Text("HOURS").font(LTFont.fixed(20, weight: .bold)).foregroundStyle(LTColor.ink2)                                 // S117G
             Text("\(stats.days)日ぶん").ltText(.title).foregroundStyle(LTColor.ink).padding(.top, 8)      // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 20)
@@ -272,7 +272,7 @@ struct RecapV152View: View {
                 .frame(width: 180, height: 250).overlay(alignment: .bottomTrailing) { DateStamp(text: stats.longest?.stamp ?? "", size: 11).padding(12) }
                 .opacity(shown ? 1 : 0)
             if let l = stats.longest {
-                LTDurationText.styled(.init(hours: l.h, minutes: l.m), unitFont: LTFont.fixed(28, weight: .semibold)).font(RecapTypeS117.big).monospacedDigit().foregroundStyle(LTColor.ink)      // 段階77:小文字の h ・ m(Home と 同じ)・ S117G:白 1色
+                LTDurationText.styled(.init(hours: l.h, minutes: l.m), unitFont: LTFont.fixed(28, weight: .bold)).font(RecapTypeS117.big).monospacedDigit().foregroundStyle(LTColor.ink)      // 段階77:小文字の h ・ m(Home と 同じ)・ S117G:白 1色
             }
             Text("写真は7日で消えた。\n待った時間だけ、残る。").ltText(.body).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
             Spacer(); Spacer()
@@ -410,7 +410,7 @@ struct RecapCardV152: View {
         HStack {
             Text(l).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.ink2)                                  // S117G
             Spacer()
-            Text(v).font(LTFont.fixed(22 * k, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)   // S117G
+            Text(v).font(LTFont.fixed(22 * k, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)   // S117G
         }.padding(.vertical, 8 * k).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
     }
 }

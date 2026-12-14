@@ -35,7 +35,7 @@ struct TripTicketV147: View {
                         duration(sec)
                     }
                     Spacer(minLength: 8)
-                    TripPassField(label: LTCopy.s58PassTomorrow, value: "9:00", alignment: .trailing, valueFont: LTFont.display(31))
+                    TripPassField(label: LTCopy.s58PassTomorrow, value: "9:00", alignment: .trailing, valueFont: LTFont.fixed(31, weight: .bold))
                 }
                 Capsule().fill(LTColor.paperInk.opacity(0.13))
                     .overlay(alignment: .leading) { Capsule().fill(LTColor.paperInk).scaleEffect(x: max(0.001, progress), y: 1, anchor: .leading) }
@@ -46,16 +46,16 @@ struct TripTicketV147: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(LTCopy.s58PassDepartIn).ltText(.caption).foregroundStyle(LTColor.paperLabel)
-                    (Text("\(days)").font(LTFont.display(31)) + Text("日").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
+                    (Text("\(days)").font(LTFont.fixed(31, weight: .bold)) + Text("日").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
                 }
                 Spacer(minLength: 8)
-                TripPassField(label: LTCopy.s58PassStartDay, value: date, alignment: .trailing, valueFont: LTFont.display(31))
+                TripPassField(label: LTCopy.s58PassStartDay, value: date, alignment: .trailing, valueFont: LTFont.fixed(31, weight: .bold))
             }
         case let .finished(total):
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(LTCopy.s58PassFilm).ltText(.caption).foregroundStyle(LTColor.paperLabel)
-                    (Text("\(total)").font(LTFont.display(31)) + Text("枚").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
+                    (Text("\(total)").font(LTFont.fixed(31, weight: .bold)) + Text("枚").font(LTText.buttonSmall.font)).foregroundStyle(LTColor.paperInk)
                 }
                 Spacer(minLength: 8)
                 Text(LTCopy.s58PassAllOpened).ltText(.heading(20)).foregroundStyle(LTColor.paperInk2)
@@ -65,7 +65,7 @@ struct TripTicketV147: View {
 
     /// 「20時間29分」：数字は大きく、単位は小さく(段階54:アプリ全体で 同じ 形 ・ 1時間を 切ったら「59:12」)
     private func duration(_ sec: TimeInterval) -> some View {
-        FilmCountdownV170(target: HomeClockV170.now().addingTimeInterval(sec), font: LTFont.display(31), style: LTColor.paperInk, minimumScale: 0.7, unitFont: LTFont.ui(13, weight: .heavy))
+        FilmCountdownV170(target: HomeClockV170.now().addingTimeInterval(sec), font: LTFont.fixed(31, weight: .bold), style: LTColor.paperInk, minimumScale: 0.7, unitFont: LTFont.ui(13, weight: .heavy))
     }
 }
 

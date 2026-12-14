@@ -107,6 +107,23 @@ private func png(_ view: some View) -> (size: CGSize, data: Data) {
         "Today/V64/TripChatV129.swift", "Today/V64/TripSeatsV98.swift", "Today/V64/TripSettingsV106.swift",
         "Today/V64/WidgetHowToV104.swift", "Today/V64/WidgetOfferV104.swift",
         "Today/V64/HandleChangeSheetV94.swift", "Today/V64/MEV86View.swift", "Today/V64/RecapPlayerV86View.swift", "Today/V64/TripHubView.swift",
+        // S118T2:Today(直下 ・ V134 ・ V145 ・ V147 ・ V149 ・ V152 ・ V153 ・ V161 ・ V165 ・ V172)
+        "Today/AppLanguage.swift", "Today/CameraOpenRule.swift", "Today/DevelopPager.swift", "Today/DevelopSheet.swift",
+        "Today/EmptyYesterdayView.swift", "Today/FirstHint.swift", "Today/FriendQRScanView.swift", "Today/GroupChatRoom.swift",
+        "Today/GroupCircleViews.swift", "Today/GroupJoinFlow.swift", "Today/GroupLeave.swift", "Today/GroupSheet.swift", "Today/HomeKeptRules.swift",
+        "Today/HomeKeptStyles.swift", "Today/HomeMoon.swift", "Today/QRScanPartsS107.swift", "Today/QRScanView.swift", "Today/TodayView.swift",
+        "Today/UnlockPostView.swift", "Today/YesterdayViewer.swift", "Today/V134/ContactInviteV144.swift", "Today/V134/FeedGridS92View.swift",
+        "Today/V134/FilmCountdownV170.swift", "Today/V134/LoadStateV170.swift", "Today/V134/MorningNightV134.swift",
+        "Today/V134/MyYesterdayViewerV143.swift", "Today/V134/PostDecoEditorS109.swift", "Today/V134/PostDecoViewsS109.swift",
+        "Today/V134/PostRailV91.swift", "Today/V134/ShareInviteV134.swift", "Today/V134/StoryV134.swift", "Today/V134/TripCameraS63.swift",
+        "Today/V134/TripNewV143.swift", "Today/V134/TripPhotoViewerV143.swift", "Today/V134/TripRoomV143.swift", "Today/V134/TripRoomV143Host.swift",
+        "Today/V134/TripStubV144.swift", "Today/V145/DevelopingView.swift", "Today/V147/FriendProfileV147.swift",
+        "Today/V147/FriendTodayCardS92.swift", "Today/V147/MyPinsV147.swift", "Today/V147/OwnTodayCardS92.swift", "Today/V147/PinStageV147.swift",
+        "Today/V147/PinViewerV147.swift", "Today/V147/ProfileBeRealV148.swift", "Today/V147/ProfileCTAS92.swift",
+        "Today/V147/ProfileHeroCardV147.swift", "Today/V147/TripInsideV147.swift", "Today/V149/ProfileHeadV149.swift",
+        "Today/V149/RecapEntryV152.swift", "Today/V152/RecapV152.swift", "Today/V152/TeaserV152.swift", "Today/V153/InviteLinkSheetV153.swift",
+        "Today/V161/ProfileCoverV161.swift", "Today/V165/FriendNoticeV165.swift", "Today/V165/FriendRequestRowV170.swift",
+        "Today/V172/RollViewsS118.swift",
     ]
 
     @Test("試しの 画面:mincho ・ serif ・ Typo.title ・ lineSpacing ・ 日本語の heavy が ない")

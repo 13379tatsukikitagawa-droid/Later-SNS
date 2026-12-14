@@ -249,13 +249,12 @@ struct DevelopSheet: View {
             HStack(alignment: .lastTextBaseline) {
                 if developed {
                     Text("READY")
-                        .font(.system(size: 27, design: .monospaced))
+                        .font(LTFont.fixed(27, weight: .bold))
                         .tracking(0.06 * 27)
                         .foregroundStyle(Color(hex: "C8742F"))
                 } else {
                     Text(DevelopDensity.remainingText(capturedAt: capturedAt, now: shownNow))
-                        .font(.system(size: 36, weight: .light, design: .monospaced))
-                        .tracking(-0.07 * 36)
+                        .font(LTFont.fixed(36, weight: .bold).monospacedDigit())
                         .monospacedDigit()
                         .foregroundStyle(Color(hex: "4B473F"))
                 }

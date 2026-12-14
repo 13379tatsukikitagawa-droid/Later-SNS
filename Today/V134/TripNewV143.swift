@@ -175,9 +175,9 @@ struct TripNewV143View: View {
         return TripPass(size: .small, code: cleanName.isEmpty ? "—" : code, name: cleanName.isEmpty ? nil : cleanName,
                         status: String(localized: "\(max(1, TripNewV143Rules.dayCount(start: start, end: end)))日間")) {
             HStack(spacing: 8) {
-                Text(start.map { f.string(from: $0) } ?? "—").font(LTFont.display(22))
+                Text(start.map { f.string(from: $0) } ?? "—").font(LTFont.fixed(22, weight: .bold))
                 Image(systemName: "airplane").font(LTFont.fixed(12, weight: .bold)).accessibilityHidden(true)
-                Text(end.map { f.string(from: $0) } ?? (start == nil ? "—" : f.string(from: start!))).font(LTFont.display(22))
+                Text(end.map { f.string(from: $0) } ?? (start == nil ? "—" : f.string(from: start!))).font(LTFont.fixed(22, weight: .bold))
                 Spacer(minLength: 0)
             }.foregroundStyle(LTColor.paperInk2)
         }

@@ -653,7 +653,7 @@ struct TodaysFilmSheetV134: View {
             if let drop = ShotUploadRules.dropLine(seenDrops + LattagUploadStatus.shared.unseenDrops) {
                 statusRow("exclamationmark.circle", drop)
             }
-            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.fixed(64, weight: .light), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .regular))      // S116E:時計と 同じ 細い SF の 数字
+            FilmCountdownBlockV170(lead: status.lead, target: status.target, font: LTFont.fixed(64, weight: .bold), style: LTColor.ink, unitFont: LTFont.ui(22, weight: .bold))      // S118T2:大きな 数字は 太い SF(細い 字は 小さな 字 だけ)
                 .padding(.top, 24)
             Text(status.sub).ltText(.body).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).padding(.top, 6)
         }

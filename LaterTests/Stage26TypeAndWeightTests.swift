@@ -62,10 +62,10 @@ private enum Stage26Source {
     @Test("ふつうの 大きさでは 環境を 読む 字(ltFont ・ typeSize)も 前と 画素まで 同じ")
     func envFontMatchesAtDefault() {
         for (s, w) in [(CGFloat(13.5), Font.Weight.bold), (14, .heavy), (17.5, .heavy)] {
-            let old = ImageRenderer(content: Text(Self.sample).font(.system(size: s, weight: w)).fixedSize()).uiImage?.pngData()
+            let old = ImageRenderer(content: Text(Self.sample).font(.system(size: s, weight: LTFont.jaWeight(w))).fixedSize()).uiImage?.pngData()
             let new = ImageRenderer(content: Text(Self.sample).ltFont(s, weight: w).fixedSize().environment(\.dynamicTypeSize, .large)).uiImage?.pngData()
             #expect(old != nil && old == new, "\(s)pt")
-            #expect(LTFont.ui(s, weight: w, typeSize: .large) == LTFont.fixed(s, weight: w))
+            #expect(LTFont.ui(s, weight: w, typeSize: .large) == LTFont.fixed(s, weight: LTFont.jaWeight(w)))
         }
     }
 
@@ -96,8 +96,8 @@ private enum Stage26Source {
     @Test("ロゴと 地球の 字は .large の Typo と 画素まで 同じ")
     func fixedEqualsTypoAtLarge() {
         LTTypeScale.$override.withValue(.large) {
-            #expect(LTFont.fixed(31, weight: .black) == Typo.ui(900, 31))
-            #expect(LTFont.fixed(25, weight: .black) == Typo.ui(900, 25))
+            #expect(LTFont.fixed(31, weight: LTFont.jaWeight(.black)) == Typo.ui(900, 31))
+            #expect(LTFont.fixed(25, weight: LTFont.jaWeight(.black)) == Typo.ui(900, 25))
             // S118H:ラベルも 日本語の 太さ 2段(heavy → bold)
             #expect(LTFont.fixed(10.5, weight: .bold).monospacedDigit() == Typo.label(10.5, bold: true))
         }

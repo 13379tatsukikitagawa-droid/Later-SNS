@@ -90,7 +90,7 @@ struct TeaserCardV152: View {
             print(k, big: false).padding(.top, 18 * k)
             VStack(spacing: 0) {
                 Text(LTCopy.s54TeaserOpens).font(LTFont.ui(LTText.caption.size * k, weight: LTText.caption.weight)).foregroundStyle(LTColor.ink2)
-                Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:ロック画面の 時計と 同じ SF の 数字 ・ 白 1色
+                Text("9:00").font(LTFont.fixed(80 * k, weight: .bold)).foregroundStyle(LTColor.ink)      // S116E:ロック画面の 時計と 同じ SF の 数字 ・ 白 1色
             }.padding(.top, 20 * k)
             Text(tags.prefix(3).map { "#" + $0 }.joined(separator: " ")).font(LTFont.ui(LTText.name.size * k, weight: LTText.name.weight)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 6 * k)
             Spacer()
@@ -437,7 +437,7 @@ struct TeaserStoryCardV175: View {
                         print(width: 220 * k).padding(.top, 18 * k)
                         if sealed {
                             Text(LTCopy.s54TeaserOpens).ltText(.caption).foregroundStyle(LTColor.ink2).padding(.top, 24 * k)
-                            Text("9:00").font(LTFont.fixed(80 * k, weight: .semibold)).foregroundStyle(LTColor.ink)      // S116E:SF の 数字 ・ 白 1色
+                            Text("9:00").font(LTFont.fixed(80 * k, weight: .bold)).foregroundStyle(LTColor.ink)      // S116E:SF の 数字 ・ 白 1色
                         } else {
                             Text("なに撮ったと思う？").font(LTFont.fixed(26 * k, weight: .bold)).foregroundStyle(LTColor.limeInk).padding(.top, 26 * k)
                             Text(LTCopy.s54TeaserGuessAnswer).ltText(.caption).foregroundStyle(LTColor.limeInk.opacity(0.7)).padding(.top, 8)

@@ -34,7 +34,7 @@ struct RecapStillV143: View {
                 }.blur(radius: 14).opacity(0.5)
                 VStack(spacing: 8) {
                     Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
-                    Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
+                    Text(destCode).font(LTFont.fixed(110, weight: .bold)).foregroundStyle(.white)
                     Text(name).ltText(.heading(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                     Text("\(range)・\(people)人").ltText(.body).foregroundStyle(.white.opacity(0.8))
                 }.padding(.horizontal, 24)
@@ -42,8 +42,8 @@ struct RecapStillV143: View {
                 LTColor.paper
                 VStack(spacing: 10) {
                     Text("DAY").font(LTFont.ui(18, weight: .heavy)).tracking(4).foregroundStyle(LTColor.paperLabel)
-                    Text("\(n)").font(LTFont.display(180)).foregroundStyle(LTColor.paperInk)
-                    Text({ let f = DateFormatter(); f.dateFormat = "yyyy.MM.dd"; return f.string(from: d) }()).font(LTFont.stamp(20)).foregroundStyle(LTColor.paperInk2)
+                    Text("\(n)").font(LTFont.fixed(180, weight: .bold)).foregroundStyle(LTColor.paperInk)
+                    Text({ let f = DateFormatter(); f.dateFormat = "yyyy.MM.dd"; return f.string(from: d) }()).font(LTFont.fixed(20, weight: .bold).monospacedDigit()).foregroundStyle(LTColor.paperInk2)
                 }
             case .photo(let p, _):
                 Color.black

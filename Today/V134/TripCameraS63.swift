@@ -217,14 +217,14 @@ struct TripCameraS63Host: View {
             preview
             TripShutterFlashS63(trigger: shots)
             if let countdown {
-                Text("\(countdown)").font(LTFont.display(120)).foregroundStyle(LTColor.ink).monospacedDigit()
+                Text("\(countdown)").font(LTFont.fixed(120, weight: .bold)).foregroundStyle(LTColor.ink).monospacedDigit()
                     .shadow(color: LTColor.bg.opacity(0.4), radius: 12)
                     .contentTransition(.numericText(countsDown: true))
                     .allowsHitTesting(false)
                     .accessibilityLabel(LTCopy.s63CameraTimerOn(n: "\(countdown)"))
             } else {
                 Text(verbatim: TripCameraRulesS63.centerCode(group.name))
-                    .font(LTFont.display(TripCameraRulesS63.codeSize)).tracking(4).foregroundStyle(LTColor.ink)
+                    .font(LTFont.fixed(TripCameraRulesS63.codeSize, weight: .bold)).tracking(4).foregroundStyle(LTColor.ink)
                     .lineLimit(1).fixedSize()
                     .shadow(color: LTColor.bg.opacity(0.35), radius: 8)
                     .rotationEffect(.degrees(90))

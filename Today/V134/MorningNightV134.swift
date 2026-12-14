@@ -70,9 +70,9 @@ struct GoodMorningV134: View {
                         Text(word).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(LTColor.ink)
                     }
                 }
-                .font(LTFont.display(84)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
+                .font(LTFont.fixed(84, weight: .bold)).padding(.top, 70).accessibilityElement(children: .combine).accessibilityLabel(headline.joined(separator: " ")).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
-                    Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.display(24)).foregroundStyle(LTColor.ink2)
+                    Text(HomeV134Rules.dayLabel(now).replacingOccurrences(of: " ", with: " · ")).font(LTFont.fixed(24, weight: .bold)).foregroundStyle(LTColor.ink2)
                 }.padding(.top, 4)
                 whoOpened.padding(.top, 18)
                 Spacer(minLength: 16)
@@ -167,7 +167,7 @@ struct LightsOutV134: View {
         LTEveryMinute { _ in                                     // 段階68:TimelineView を 使わない(iOS 27.3 の 起動 フリーズ)
             VStack(spacing: 0) {
                 Text(LTCopy.filmLeadNight).ltText(.caption).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)   // 段階72:ガラスの 字
-                FilmCountdownV170(target: target, font: LTFont.display(86), style: LTGlassText.fill(), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階72:ガラスの 字
+                FilmCountdownV170(target: target, font: LTFont.fixed(86, weight: .bold), style: LTGlassText.fill(), minimumScale: 0.6, unitFont: LTFont.ui(24, weight: .heavy))   // 段階72:ガラスの 字
                     .ltGlassText()
                     .padding(.top, 6)
                 Text(HomeV134Rules.nightLead(shots: times.count)).ltText(.body).foregroundStyle(LTGlassText.fill(0.72)).ltGlassText(0.72)

@@ -356,7 +356,7 @@ struct WaitWeekCardV144: View {
             }
             HStack(alignment: .bottom, spacing: 18) {
                 // S116A:数字は SF Pro Rounded の 太字 ・ 1色(グラデなし)・ 数字の 変化は numericText
-                (Text("\(shown ? totalHours : 0)").font(LTFont.ui(48, weight: .bold, design: .rounded)) + Text("h").font(LTFont.ui(22, weight: .semibold, design: .rounded)))
+                (Text("\(shown ? totalHours : 0)").font(LTFont.ui(48, weight: .bold)) + Text("h").font(LTFont.ui(22, weight: .bold)))
                     .foregroundStyle(LTColor.ink).monospacedDigit()
                     .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.6)

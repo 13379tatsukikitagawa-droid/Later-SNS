@@ -178,7 +178,7 @@ struct TripRecapV143View: View {
             }.blur(radius: 18).opacity(0.5).ignoresSafeArea()
             VStack(spacing: 8) {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(13, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
-                Text(destCode).font(LTFont.display(110)).foregroundStyle(.white)
+                Text(destCode).font(LTFont.fixed(110, weight: .bold)).foregroundStyle(.white)
                 Text(name).ltText(.heading(28)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                 Text("\(range)・\(people)人").ltText(.body).foregroundStyle(.white.opacity(0.8))
             }.padding(.horizontal, 24)
@@ -191,8 +191,8 @@ struct TripRecapV143View: View {
             LTColor.paper.ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("DAY").font(LTFont.ui(18, weight: .heavy)).tracking(4).foregroundStyle(LTColor.paperLabel)
-                Text("\(n)").font(LTFont.display(180)).foregroundStyle(LTColor.paperInk)
-                Text(f.string(from: date)).font(LTFont.stamp(20)).foregroundStyle(LTColor.paperInk2)
+                Text("\(n)").font(LTFont.fixed(180, weight: .bold)).foregroundStyle(LTColor.paperInk)
+                Text(f.string(from: date)).font(LTFont.fixed(20, weight: .bold).monospacedDigit()).foregroundStyle(LTColor.paperInk2)
             }
         }
     }
@@ -283,7 +283,7 @@ struct TripRecapV143View: View {
             Color.black
             VStack(spacing: 18) {
                 Text("LATTAG TRIP RECAP").font(LTFont.ui(16, weight: .heavy)).tracking(2).foregroundStyle(.white.opacity(0.8))
-                Text(destCode).font(LTFont.display(96)).foregroundStyle(.white)
+                Text(destCode).font(LTFont.fixed(96, weight: .bold)).foregroundStyle(.white)
                 RecapGridV143(photos: grid).padding(.horizontal, 28)
                 Text("\(name) · \(range)").ltText(.heading(20)).foregroundStyle(.white.opacity(0.85))
             }

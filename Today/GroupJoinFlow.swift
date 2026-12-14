@@ -380,7 +380,7 @@ struct PassphraseEntryView: View {
                 .foregroundStyle(LTColor.ink2)
                 .accessibilityHidden(true)
             TextField("", text: $input, prompt: Text("例:OSA-7Q2K").foregroundStyle(LTColor.ink2))
-                .font(LTFont.stamp(22))
+                .font(LTFont.fixed(22, weight: .bold).monospacedDigit())
                 .foregroundStyle(LTColor.ink)
                 .tint(LTColor.ink)
                 .textInputAutocapitalization(.never)

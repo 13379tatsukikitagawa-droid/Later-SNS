@@ -143,7 +143,7 @@ struct DevelopPager: View {
             .clipped()
             HStack(alignment: .firstTextBaseline) {
                 Text(TodayFilmRules.timeText(shot.takenAt))
-                    .font(.system(size: 34, design: .monospaced))
+                    .font(LTFont.fixed(34, weight: .bold).monospacedDigit())
                 Spacer()
                 Text(shot.city ?? "")
                     .ltText(.body)

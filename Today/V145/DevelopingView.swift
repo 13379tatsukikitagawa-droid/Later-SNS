@@ -253,8 +253,8 @@ struct DevelopingView: View {
 
     // MARK: カウントダウン(段階7 F-B-04:バー ・ シートと 同じ 部品。ふだんは「7時間5分」、1時間を 切ったら「59:12」。数字の 上に 何までか)
     private func countdown(lead: String = LTCopy.filmLeadShot, to opens: Date, now: Date, compact: Bool) -> some View {
-        // S116E:時計(Apple の タイマー)と 同じ 細い SF の 大きな 数字 ・ 白 1色(グラデを やめた)
-        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.fixed(compact ? 40 : 48, weight: .light),
+        // S118T2:大きな 数字は 太い SF(細い 字は 小さな 字 だけ)・ 白 1色
+        FilmCountdownBlockV170(lead: lead, target: opens, font: LTFont.fixed(compact ? 40 : 48, weight: .bold),
                                style: LTColor.ink, unitFont: LTFont.ui(compact ? 15 : 17, weight: .regular))
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)                  // F-C-03:大きな 字でも 写真の 列を つぶさない
         .accessibilityElement(children: .combine)
