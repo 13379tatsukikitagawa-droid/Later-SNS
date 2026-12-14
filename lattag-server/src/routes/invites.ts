@@ -37,7 +37,7 @@ inviteWeb.get("/v1/invites/:code", async (c) => {
 // 入れると その 版の 人は アプリが ひらいて 何も 起きない。/t/ は 下の ページに 着き、「アプリで開く」(lattag://t/<KEY>)は 古い 版も 新しい 版も 読める。
 // 古い 版が いなくなるか、最低バージョンを 強制 してから /t/* を 足す
 inviteWeb.get("/.well-known/apple-app-site-association", (c) =>
-  c.body(JSON.stringify({ applinks: { details: [{ appIDs: [APP_ID], components: [{ "/": "/i/*", comment: "Lattag の 招待リンク" }] }] } }), 200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }));
+  c.body(JSON.stringify({ applinks: { details: [{ appIDs: [APP_ID], components: [{ "/": "/i/*", comment: "Lattagの招待リンク" }] }] } }), 200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }));
 inviteWeb.get("/apple-app-site-association", (c) => c.redirect("/.well-known/apple-app-site-association", 301));
 
 // LINE などの プレビューカードの 絵(1200×630・黒地・ライム・チェキ2枚)。Worker が 返す(静的ファイルの ない dev でも 同じ)
@@ -69,7 +69,7 @@ var t=document.createElement("textarea");t.value=u;t.setAttribute("readonly","")
 return true}`;
 
 function page(opts: { title: string; desc: string; body: string; noindex?: boolean; origin: string; path: string; image?: string; alt?: string }) {
-  const img = opts.image ?? `${opts.origin}${OG_INVITE_PATH}`, alt = opts.alt ?? "Lattag で友だちに なろう";
+  const img = opts.image ?? `${opts.origin}${OG_INVITE_PATH}`, alt = opts.alt ?? "Lattagで友達になろう";
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(opts.title)}</title><meta name="description" content="${esc(opts.desc)}"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="${esc(opts.title)}"><meta property="og:description" content="${esc(opts.desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Lattag"><meta property="og:url" content="${esc(opts.origin + opts.path)}">
@@ -117,8 +117,8 @@ inviteWeb.get("/i/:code", async (c) => {
   const body = `<div class="card">${av}<h1>${esc(p.name)}</h1><p class="sub">@${esc(p.handle)}</p><p class="how">${lines(how)}</p>
 ${store}<a class="btn g" href="lattag://i/${esc(code)}">${esc(copy("invite.page.open"))}</a>${hint}<small>${esc(copy("invite.page.about"))}</small></div>`;
   const hasCard = !!(await c.env.MEDIA.head(cardKey(code)));
-  return c.html(page({ title: `${p.name}から Lattag の招待`, desc: copy("s117_invite.ogDesc"), origin, path, body,
-    ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が ひらきました` } : {}) }), 200, h);
+  return c.html(page({ title: `${p.name}からLattagの招待`, desc: copy("s117_invite.ogDesc"), origin, path, body,
+    ...(hasCard ? { image: `${origin}/og/i/${code}.jpg`, alt: `${p.name}との写真が開きました` } : {}) }), 200, h);
 });
 
 // F-F-11:Trip の 招待ページ(/t/<KEY>)。AASA に /t/* は まだ ない ので いつも この ページに 着き、「アプリで開く」(lattag://t/<KEY>)で アプリへ(KEY は ログイン後に アプリが /v1/trip-invites/resolve で 引く)。

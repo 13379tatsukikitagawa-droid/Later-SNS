@@ -171,7 +171,7 @@ test("招待ページに og:image(1200×630)・og:url・twitter:card が ある�
 
 test("招待で 友だちに なった 時の 通知の 文:「〇〇がLattagに来ました。友だちになりました」(文字列表 ・ つめて書く)", async () => {
   const { PUSH_TEXT } = await import("../src/push.ts");
-  assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんがLattagに来ました。友だちになりました" });
+  assert.deepEqual(PUSH_TEXT.invite_accepted("ぼたん"), { title: "Lattag", body: "ぼたんがLattagに来ました。友達になりました" });
 });
 
 // ---- v165b:リンクの 種類(direct / story) ----

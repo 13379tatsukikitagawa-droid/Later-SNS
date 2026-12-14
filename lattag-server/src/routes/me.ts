@@ -261,6 +261,6 @@ meRoutes.post("/dev/push-test", async (c) => {
   const rows = (await c.env.DB.prepare("SELECT token, env FROM devices WHERE uid = ?1").bind(c.get("uid")).all<{ token: string; env: string }>()).results ?? [];
   if (!rows.length) return c.json({ devices: 0, results: [] });
   const results = [];
-  for (const d of rows) results.push(await sendPushDetailed(c.env, d, { title: "Lattag", body: "dev からの テスト通知です", kind: "test" }));
+  for (const d of rows) results.push(await sendPushDetailed(c.env, d, { title: "Lattag", body: "devからのテスト通知です", kind: "test" }));
   return c.json({ devices: rows.length, results });
 });

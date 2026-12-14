@@ -26,6 +26,14 @@ test("文字列表:わかち書き しない(文は つめて 書く)", () => {
   assert.deepEqual(hits, []);
 });
 
+// S118N(2026-12-14 ユーザーの 依頼:BeReal と 同じ ふつうの 日本語):漢字で 書く 言葉を ひらがなで 書かない
+export const KANA_WORDS = /きのう|きょう(?!だい)|あした|ひら[いかきくけこ]|友だち|ともだち|えら[ばびぶべぼん]|さが[さしすせそ]|とじ[てたるま]|つく[らりるれろっ]|ぬけ|のこ[らりるれろっ]/;
+
+test("文字列表:漢字で 書く 言葉(昨日 ・ 今日 ・ 明日 ・ 開く ・ 友達 …)を ひらがなで 書かない", () => {
+  const hits = entries.filter(([, v]) => KANA_WORDS.test(v)).map(([k, v]) => `${k}: ${v}`);
+  assert.deepEqual(hits, []);
+});
+
 test("目の テスト:わかち書きと 禁止語の 見つけ方", () => {
   for (const s of ["Apple で つづける", "長押しで 撮る", "9:00 に ひらく", "あと 10分"]) assert.ok(WAKACHI.test(s), s);
   for (const s of ["Appleでつづける", "きのうの投稿はここまで · 次は、あしたの9:00", "GOOD MORNING", "1/3 · 9:00"]) assert.ok(!WAKACHI.test(s), s);
@@ -34,9 +42,9 @@ test("目の テスト:わかち書きと 禁止語の 見つけ方", () => {
 });
 
 test("通知の 文は 文字列表から 出す(題は Lattag ・ 4種)", () => {
-  assert.deepEqual(PUSH_TEXT.request("ゆい"), { title: "Lattag", body: "ゆいから友だちリクエストが届きました" });
-  assert.deepEqual(PUSH_TEXT.accepted("ゆい"), { title: "Lattag", body: "ゆいと友だちになりました" });
-  assert.deepEqual(PUSH_TEXT.invite_accepted("ゆい"), { title: "Lattag", body: "ゆいがLattagに来ました。友だちになりました" });
+  assert.deepEqual(PUSH_TEXT.request("ゆい"), { title: "Lattag", body: "ゆいから友達リクエストが届きました" });
+  assert.deepEqual(PUSH_TEXT.accepted("ゆい"), { title: "Lattag", body: "ゆいと友達になりました" });
+  assert.deepEqual(PUSH_TEXT.invite_accepted("ゆい"), { title: "Lattag", body: "ゆいがLattagに来ました。友達になりました" });
   assert.deepEqual(PUSH_TEXT.dm("ゆい"), { title: "Lattag", body: "ゆいからメッセージ" });
   for (const k of ["request", "accepted", "invite_accepted", "dm"] as const) {
     const key = ({ request: "push.request", accepted: "friend.became", invite_accepted: "push.inviteAccepted", dm: "push.dm" } as const)[k];
@@ -45,8 +53,8 @@ test("通知の 文は 文字列表から 出す(題は Lattag ・ 4種)", () =>
 });
 
 test("差しこみは 1回だけ(名前の 中の {name} を もう一度 ひらかない)", () => {
-  assert.equal(copy("friend.became", { name: "{name}" }), "{name}と友だちになりました");
-  assert.equal(copy("friend.became"), "{name}と友だちになりました");
+  assert.equal(copy("friend.became", { name: "{name}" }), "{name}と友達になりました");
+  assert.equal(copy("friend.became"), "{name}と友達になりました");
 });
 
 test("アプリの Shared/LTCopy.swift は この 表と 同じ(scripts/gen_copy.py で 作る)", () => {
