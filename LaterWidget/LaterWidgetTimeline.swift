@@ -46,9 +46,9 @@ enum LaterWidgetCopy {
     static func title(_ phase: LaterWidgetPhase, short: Bool = false) -> String {
         switch phase {
         case .U: return String(localized: "今日を撮る")
-        case .R: return short ? String(localized: "昨日をひらく") : String(localized: "昨日が、ひらけます")
+        case .R: return short ? String(localized: "昨日を開く") : String(localized: "昨日が、開けます")
         case .D: return String(localized: "現像中")
-        case .M: return String(localized: "24:00をすぎました")
+        case .M: return String(localized: "24:00を過ぎました")
         }
     }
 
@@ -56,8 +56,8 @@ enum LaterWidgetCopy {
         switch state.phase {
         case .U: return String(localized: "24:00まで")
         case .R: return String(localized: "今日の1枚現像\(state.developPercent)%")
-        case .D: return String(localized: "あしたの朝9:00")
-        case .M: return String(localized: "あしたの朝09:00")
+        case .D: return String(localized: "明日の朝9:00")
+        case .M: return String(localized: "明日の朝09:00")
         }
     }
 }

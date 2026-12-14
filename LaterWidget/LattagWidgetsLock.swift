@@ -20,7 +20,7 @@ struct LattagLockRingView: View {
     private var left: Int { model.beforeNine ? 0 : model.remaining }
     var body: some View {
         Gauge(value: Double(left), in: 0...Double(max(1, model.limit))) {
-            Text(String(localized: "のこり\(left)"))
+            Text(String(localized: "残り\(left)"))
         } currentValueLabel: {
             VStack(spacing: -1) {
                 Text(verbatim: "\(left)").font(WFont.system(size: 24, weight: .bold, design: .rounded))
@@ -31,7 +31,7 @@ struct LattagLockRingView: View {
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
         .accessibilityLabel(LTCopy.s59WidgetCount)
-        .accessibilityValue(String(localized: "のこり\(left)枚"))
+        .accessibilityValue(String(localized: "残り\(left)枚"))
     }
 }
 
@@ -87,7 +87,7 @@ struct LattagLockRectView: View {
             if model.part == .day, let y = model.yesterday, y.count > 0 {
                 // F-F-05:人数は 出さない(ロック画面は 人にも 見られる)
                 head(LTCopy.s54WidgetYesterdayLine)
-                Text(model.unlocked ? String(localized: "きのうがひらいた") : WidgetCopy.text(.shootToOpen)).font(WFont.system(size: 17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(model.unlocked ? String(localized: "昨日が開いた") : WidgetCopy.text(.shootToOpen)).font(WFont.system(size: 17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     .widgetAccentable()
                 if let tag = y.tag {
                     Text(verbatim: "#" + tag).font(WFont.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
@@ -98,7 +98,7 @@ struct LattagLockRectView: View {
                 head(wait9 ? LTCopy.filmLeadNight : String(localized: "24:00まで"))
                 WTimer(from: model.now, to: wait9 ? model.opensAt : model.lightsOutAt).font(WFont.system(size: 20, weight: .semibold, design: .rounded))
                     .widgetAccentable()
-                Text(wait9 ? (model.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight) : String(localized: "のこり\(model.remaining)枚"))
+                Text(wait9 ? (model.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight) : String(localized: "残り\(model.remaining)枚"))
                     .font(WFont.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             }
         }
@@ -136,7 +136,7 @@ struct LattagLockInlineView: View {
             }
         } else {
             Label {
-                Text(String(localized: "のこり\(model.remaining)枚")) + Text(verbatim: "  ") + Text(timerInterval: model.now...max(model.lightsOutAt, model.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true)
+                Text(String(localized: "残り\(model.remaining)枚")) + Text(verbatim: "  ") + Text(timerInterval: model.now...max(model.lightsOutAt, model.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: true)
             } icon: {
                 Image(systemName: "camera.fill")
             }

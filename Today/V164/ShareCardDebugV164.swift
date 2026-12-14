@@ -11,14 +11,14 @@ enum ShareCardSamplesV164 {
 
     struct Sample: Identifiable { let id: String; let title: String; let view: AnyView }
     static func friend() -> [Sample] { [
-        Sample(id: "friend_named", title: "友だち・名前入り", view: AnyView(LockCardV164(name: "たつき"))),
-        Sample(id: "friend_fixed", title: "友だち・名前なし(固定の絵 og/invite.jpg)", view: AnyView(LockCardV164(name: nil))),
-        Sample(id: "friend_long", title: "友だち・長い名前(10字こえ)", view: AnyView(LockCardV164(name: "きたがわたつきひろしのすけ"))),
+        Sample(id: "friend_named", title: "友達・名前入り", view: AnyView(LockCardV164(name: "たつき"))),
+        Sample(id: "friend_fixed", title: "友達・名前なし(固定の絵og/invite.jpg)", view: AnyView(LockCardV164(name: nil))),
+        Sample(id: "friend_long", title: "友達・長い名前(10字超え)", view: AnyView(LockCardV164(name: "きたがわたつきひろしのすけ"))),
     ] }
     static func trip() -> [Sample] { [
         Sample(id: "ticket_4days", title: "搭乗券・4日(沖縄)", view: AnyView(TicketCardV164(tripName: "沖縄", start: date(2026, 12, 20), end: date(2026, 12, 23), members: 4, fromName: "たつき"))),
         Sample(id: "ticket_1day", title: "搭乗券・1日(鎌倉)", view: AnyView(TicketCardV164(tripName: "鎌倉", start: date(2026, 12, 12), end: date(2026, 12, 12), members: 3, fromName: "たつき"))),
-        Sample(id: "ticket_longtrip", title: "搭乗券・長い Trip 名", view: AnyView(TicketCardV164(tripName: "卒業旅行 大阪 食べ歩きと温泉めぐりの旅", start: date(2027, 3, 25), end: date(2027, 3, 27), members: 6, fromName: "たつき"))),
+        Sample(id: "ticket_longtrip", title: "搭乗券・長いTrip名", view: AnyView(TicketCardV164(tripName: "卒業旅行 大阪 食べ歩きと温泉めぐりの旅", start: date(2027, 3, 25), end: date(2027, 3, 27), members: 6, fromName: "たつき"))),
         Sample(id: "ticket_longname", title: "搭乗券・長い名前(FROM)", view: AnyView(TicketCardV164(tripName: "夏合宿", start: date(2027, 8, 1), end: date(2027, 8, 7), members: 12, fromName: "きたがわたつきひろしのすけくん"))),
     ] }
 }
@@ -32,15 +32,15 @@ struct ShareCardDebugV164: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                Text("シェアカード v164").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                Text("シェアカードv164").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
                 section("送る文の例")
                 VStack(alignment: .leading, spacing: 10) {
-                    sampleText("友だち", ShareTextV108.friend(name: "たつき", link: ShareCardSamplesV164.link))
+                    sampleText("友達", ShareTextV108.friend(name: "たつき", link: ShareCardSamplesV164.link))
                     sampleText("Trip", ShareTextV108.trip(host: "たつき", name: "沖縄", dates: nil, members: nil, key: "#maple24"))
                 }
-                section("友だち(C ロック画面)")
+                section("友達(Cロック画面)")
                 ForEach(ShareCardSamplesV164.friend()) { card($0) }
-                section("Trip(A 搭乗券)").id("trip")
+                section("Trip(A搭乗券)").id("trip")
                 ForEach(ShareCardSamplesV164.trip()) { card($0) }
                 if !exported.isEmpty { Text("書き出し:" + exported.joined(separator: ", ")).font(.system(size: 11)).foregroundStyle(.gray) }
             }.padding(16)
@@ -98,7 +98,7 @@ struct ShareCardDebugV164: View {
             try? d.write(to: dir.appendingPathComponent("\(s.id).jpg"))
             done.append("\(s.id) \(Int(size.width))x\(Int(size.height)) \(d.count / 1024)KB")
         }
-        let texts = "友だち:\n" + ShareTextV108.friend(name: "たつき", link: ShareCardSamplesV164.link) + "\n\nTrip:\n" + ShareTextV108.trip(host: "たつき", name: "沖縄", dates: nil, members: nil, key: "#maple24") + "\n"
+        let texts = "友達:\n" + ShareTextV108.friend(name: "たつき", link: ShareCardSamplesV164.link) + "\n\nTrip:\n" + ShareTextV108.trip(host: "たつき", name: "沖縄", dates: nil, members: nil, key: "#maple24") + "\n"
         try? texts.write(to: dir.appendingPathComponent("texts.txt"), atomically: true, encoding: .utf8)
         exported = done
         print("[ShareCards] \(done.joined(separator: " | "))")

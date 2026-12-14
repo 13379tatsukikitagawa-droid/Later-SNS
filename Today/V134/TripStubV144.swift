@@ -40,7 +40,7 @@ struct TripStyledQR: View {
     var ink = LTColor.limeInk
     var a11yValue: String
 
-    init(text: String, correction: LattagQR.Correction = .h, a11yValue: String = String(localized: "読みこむと、このTripに参加できる")) {
+    init(text: String, correction: LattagQR.Correction = .h, a11yValue: String = String(localized: "読み込むと、このTripに参加できる")) {
         matrix = TripQRMatrix(text, correction: correction)
         self.a11yValue = a11yValue
     }
@@ -161,7 +161,7 @@ struct TripStubView: View {
             switch style {
             case .issued:
                 Text(shortCode).font(LTFont.stamp(15)).tracking(1.8).padding(.top, 12)
-                Text("読みこむと、このTripに参加できる").font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
+                Text("読み込むと、このTripに参加できる").font(LTFont.ui(12, weight: .regular)).foregroundStyle(LTColor.paperInk2).padding(.top, 4)
             case .sheet(let n):
                 Text("\(n)人が参加中").font(LTFont.ui(13, weight: .regular)).foregroundStyle(Color(hex6: 0x6E6A61)).padding(.top, 12)
             }

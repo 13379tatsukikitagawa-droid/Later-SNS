@@ -11,7 +11,7 @@ import UIKit
 struct IMESafeTagField: UIViewRepresentable {
     @Binding var text: String
     @Binding var focused: Bool
-    var placeholder: String = String(localized: "じぶんで書く")
+    var placeholder: String = String(localized: "自分で書く")
     /// 段階68:空の 欄に うすい 字で 書いて 見せる 見本(1字ずつ 出て 消える)。placeholder が 空の 時 だけ
     var ghostWords: [String] = []
     /// 段階49:字の 大きさ(タグ画面の 大きな 箱では 大きく)

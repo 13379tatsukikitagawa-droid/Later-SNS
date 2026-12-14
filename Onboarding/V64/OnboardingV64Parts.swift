@@ -291,5 +291,5 @@ enum OnboardingInviteRulesV170 {
         }
     }
     /// 下の 字だけの ボタン:だれかと つながった(申請した)なら「つぎへ」、まだ なら「あとで」
-    static func skipTitle(connected: Bool) -> String { connected ? String(localized: "つぎへ") : String(localized: "あとで") }
+    static func skipTitle(connected: Bool) -> String { connected ? String(localized: "次へ") : String(localized: "あとで") }
 }

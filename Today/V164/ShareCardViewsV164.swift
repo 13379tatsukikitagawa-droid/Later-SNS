@@ -96,8 +96,8 @@ struct LockCardV164: View {
     }
 
     private var line: String {
-        if let name { return String(localized: "\(ShareCardRulesV164.notificationName(name))との写真が ひらきました") }
-        return String(localized: "きのうの写真が ひらきました")
+        if let name { return String(localized: "\(ShareCardRulesV164.notificationName(name))との写真が開きました") }
+        return String(localized: "昨日の写真が開きました")
     }
 
     private var notification: some View {
@@ -105,7 +105,7 @@ struct LockCardV164: View {
             Text("#").font(CardFontV164.mono(36)).foregroundStyle(CardInkV164.limeInk)
                 .frame(width: 62, height: 62).background(CardInkV164.lime, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 8) {
-                Text("LATTAG · いま").font(CardFontV164.mono(18)).tracking(18 * 0.08).foregroundStyle(.white.opacity(0.75))
+                Text("LATTAG · 今").font(CardFontV164.mono(18)).tracking(18 * 0.08).foregroundStyle(.white.opacity(0.75))
                 Text(line).font(CardFontV164.ui(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)

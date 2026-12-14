@@ -114,7 +114,7 @@ struct FriendProfileV147View: View {
                         if mode(p) == .publicStranger { PublicShotsSectionS47(person: p) }        // 段階47:公開の 写真(9:00 まえは 鍵の マス)
                         // 段階100:友だち前は Pinned ごと 出さない(鍵は 上の 今日の カードに 1回 だけ)
                         if p.isFriend {
-                            SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
+                            SectionHeadV148(title: "Pinned", note: String(localized: "友達だけ"))
                             pinsArea(p)
                         }
                         }
@@ -170,7 +170,7 @@ struct FriendProfileV147View: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topLeading) {
-            CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる")) { Haptics.play(.tick); onClose() }
+            CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "閉じる")) { Haptics.play(.tick); onClose() }
                 .padding(.horizontal, 16).padding(.top, 2)
         }
         .animation(.easeOut(duration: 0.25), value: loadFailed)
@@ -186,14 +186,14 @@ struct FriendProfileV147View: View {
                 .ignoresSafeArea(edges: .top)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("なまえ なまえ").font(LTFont.ui(44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
+                Text("名前 名前").font(LTFont.ui(44, weight: .heavy)).lineLimit(1).minimumScaleFactor(24.0 / 44.0)
                 Text("@lattag_user").font(LTFont.stamp(12.5)).lineLimit(1)
             }
             .foregroundStyle(.white)
             .redacted(reason: .placeholder)
             .padding(.horizontal, 20).padding(.top, 10)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("読みこみ中")
+            .accessibilityLabel("読み込み中")
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -368,8 +368,8 @@ struct FriendProfileV147View: View {
             // 段階100:自分の プロフィールと 同じ 大きさ(52pt ・ アイコン 20)・ 同じ 位置
             if scrolled {
                 Button { LTHaptics.play(.tap); onClose() } label: { Image(systemName: "chevron.down").font(LTFont.fixed(ProfileTopBarRulesV179.icon, weight: .semibold)).frame(width: ProfileTopBarRulesV179.button, height: ProfileTopBarRulesV179.button) }
-                    .background(LTColor.surface3, in: Circle()).accessibilityLabel("とじる")
-            } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "とじる"), size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
+                    .background(LTColor.surface3, in: Circle()).accessibilityLabel("閉じる")
+            } else { CoverGlassButtonV161(symbol: "chevron.down", label: String(localized: "閉じる"), size: ProfileTopBarRulesV179.button, iconSize: ProfileTopBarRulesV179.icon) { LTHaptics.play(.tap); onClose() } }     // 段階92:全画面で 下から 出る ので ↓(BeReal と 同じ)
             Spacer()
             if scrolled {
                 if let h = p.handle, !h.isEmpty { Text("@\(h)").font(LTFont.ui(15, weight: .heavy)) } else { Text(p.name).font(LTFont.ui(15, weight: .heavy)) }
@@ -423,11 +423,11 @@ struct FriendMenuSheetV147: View {
                 Spacer()
             }
             VStack(spacing: 0) {
-                if person.isFriend { row("person.badge.minus", String(localized: "友だちをやめる"), String(localized: "相手には知らされません"), red: false) { ask = .unfriend } }
+                if person.isFriend { row("person.badge.minus", String(localized: "友達をやめる"), String(localized: "相手には知らされません"), red: false) { ask = .unfriend } }
                 if let onUnfollow { row("person.badge.minus", LTCopy.publicUnfollowButton, LTCopy.publicUnfollowNote, red: false) { dismiss(); onUnfollow() } }
                 if person.isFriend, let onMute { row(MutedFriendsStore.ids.contains(person.id) ? "speaker.wave.2" : "speaker.slash", MutedFriendsStore.ids.contains(person.id) ? String(localized: "ミュートをやめる") : String(localized: "ミュート"), String(localized: "Homeに写真が出なくなります。相手には知らされません"), red: false) { dismiss(); onMute() } }
                 row("flag", String(localized: "報告する"), String(localized: "Lattagのチームが確認します"), red: true) { dismiss(); onReport() }
-                row("nosign", String(localized: "ブロック"), String(localized: "友だちから外れて、おたがいの写真が見えなくなります"), red: true) { ask = .block }
+                row("nosign", String(localized: "ブロック"), String(localized: "友達から外れて、お互いの写真が見えなくなります"), red: true) { ask = .block }
             }
             .background(LTColor.surface2, in: RoundedRectangle(cornerRadius: 18))
             Button("やめる") { LTPressRules.fire(haptic: .tap) { dismiss() } }.font(LTFont.ui(15, weight: .heavy)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
@@ -437,10 +437,10 @@ struct FriendMenuSheetV147: View {
         .alert(item: $ask) { a in
             switch a {
             case .unfriend:
-                Alert(title: Text("\(person.name)と友だちをやめますか？"), message: Text("おたがいの写真とピンが見えなくなります。相手には知らされません。"),
-                      primaryButton: .destructive(Text("やめる")) { dismiss(); onUnfriend() }, secondaryButton: .cancel(Text("もどる")))
+                Alert(title: Text("\(person.name)と友達をやめますか？"), message: Text("お互いの写真とピンが見えなくなります。相手には知らされません。"),
+                      primaryButton: .destructive(Text("やめる")) { dismiss(); onUnfriend() }, secondaryButton: .cancel(Text("戻る")))
             case .block:
-                Alert(title: Text("\(person.name)をブロックしますか？"), message: Text("友だちから外れて、おたがいの写真が見えなくなります。あとから設定で解除できます。"),
+                Alert(title: Text("\(person.name)をブロックしますか？"), message: Text("友達から外れて、お互いの写真が見えなくなります。あとから設定で解除できます。"),
                       primaryButton: .destructive(Text("ブロック")) { dismiss(); onBlock() }, secondaryButton: .cancel(Text("やめる")))
             }
         }

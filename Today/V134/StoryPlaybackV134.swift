@@ -70,8 +70,8 @@ struct StoryPlaybackV134: Equatable {
 
     /// まだ ひらいて いない 人の 値(画面の「◯◯は、まだひらいていません」と 同じ。名前は 別の 人へ めくった 直後 だけ)
     static func pendingValue(name: String? = nil) -> String {
-        guard let name, !name.isEmpty else { return String(localized: "まだひらいていません") }
-        return String(localized: "\(name)は、まだひらいていません")
+        guard let name, !name.isEmpty else { return String(localized: "まだ開いていません") }
+        return String(localized: "\(name)は、まだ開いていません")
     }
 }
 

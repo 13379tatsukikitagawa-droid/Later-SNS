@@ -40,7 +40,7 @@ struct RecapEntryV152: View {
         Button {
             if open { LTHaptics.tap(); onOpen() }
             else {
-                NotYetV171.touch(condition: String(localized: "12.31 9:00にひらく")); nudge += 1
+                NotYetV171.touch(condition: String(localized: "12.31 9:00に開く")); nudge += 1
             }
         } label: {
             HStack(spacing: asRow ? 12 : 14) {
@@ -52,7 +52,7 @@ struct RecapEntryV152: View {
                 }.notYetLift(trigger: nudge).frame(width: asRow ? 64 : nil, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Recap \(String(year))").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white)
-                    Text(open ? "\(String(year))年が、ひらきました" : "12.31 9:00にひらく").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(open ? "\(String(year))年が、開きました" : "12.31 9:00に開く").font(LTFont.ui(12.5, weight: .bold)).foregroundStyle(LTColor.ink2)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: open ? "chevron.right" : "lock.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(LTColor.ink3)
@@ -64,6 +64,6 @@ struct RecapEntryV152: View {
         }
         .buttonStyle(PressScaleV147(scale: 0.98))
         .padding(.horizontal, asRow ? 0 : 20)
-        .accessibilityLabel(open ? "Recap \(String(year))。ひらく" : "Recap \(String(year))。12月31日の9時にひらきます")
+        .accessibilityLabel(open ? "Recap \(String(year))。開く" : "Recap \(String(year))。12月31日の9時に開きます")
     }
 }

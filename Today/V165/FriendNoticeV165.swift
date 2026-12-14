@@ -118,16 +118,16 @@ struct FriendNoticeDebugV165: View {
             switch mode {
             case "search":
                 // F-D-22:本物の 検索欄(Friends の 上)に @ID を 入れて「検索」を 押した 所
-                FriendsV68View(myName: "じぶん", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "")
+                FriendsV68View(myName: "自分", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "")
                     .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
             case "namesearch":
-                FriendsV68View(myName: "じぶん", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "たつ", debugSearchHits: Self.nameSamples)
+                FriendsV68View(myName: "自分", friends: [], groups: [], onClose: {}, injectedRequests: [], debugSearchSeed: UserDefaults.standard.string(forKey: "debugV165Seed") ?? "たつ", debugSearchHits: Self.nameSamples)
                     .modelContainer(for: [UserProfile.self, LaterGroup.self], inMemory: true)
             case "invite":
                 InviteLinkSheetV153(code: UserDefaults.standard.string(forKey: "debugV165Code") ?? "")
             default:
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Friends(いまの一覧)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.gray)
+                    Text("Friends(今の一覧)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.gray)
                     ForEach(roster, id: \.self) { Text($0).font(.system(size: 20, weight: .heavy)).foregroundStyle(.white) }
                     if roster.isEmpty { Text("(まだいない)").foregroundStyle(.gray) }
                     Spacer()

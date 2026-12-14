@@ -141,7 +141,7 @@ struct VisibilitySheetS47: View {
         .buttonStyle(PressScaleV147(scale: 0.97))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title)。\(sub)")
-        .accessibilityValue(v == current ? "いまの設定" : "")
+        .accessibilityValue(v == current ? "今の設定" : "")
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("visibility.\(v.rawValue)")
     }

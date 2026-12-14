@@ -16,7 +16,7 @@ struct DebugDataVolumeView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("端末(SwiftData ・ ファイル)") {
+                Section("端末(SwiftData・ファイル)") {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                         HStack(alignment: .firstTextBaseline) { Text(l.0); Spacer(); Text(l.1).font(.system(.body, design: .monospaced)).multilineTextAlignment(.trailing) }
                     }
@@ -25,9 +25,9 @@ struct DebugDataVolumeView: View {
                     if busy { ProgressView() }
                     ForEach(zoneLines, id: \.self) { Text($0).font(.system(size: 12, design: .monospaced)) }
                 }
-                Section { Button("数字を コピー") { UIPasteboard.general.string = report } }
+                Section { Button("数字をコピー") { UIPasteboard.general.string = report } }
             }
-            .navigationTitle("データの 量")
+            .navigationTitle("データの量")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
             .task { await load() }
@@ -61,13 +61,13 @@ struct DebugDataVolumeView: View {
         let groups = (try? modelContext.fetch(FetchDescriptor<LaterGroup>())) ?? []
         let personal = groups.filter(\.isPersonalSpace).count
         let shared = groups.count - personal
-        out.append(("グループ(Trip) ・ ふつう / ME", "\(shared) / \(personal)"))
-        if let oldest = groups.map(\.creationDate).min() { out.append(("いちばん 古い グループ", oldest.formatted(date: .numeric, time: .omitted))) }
+        out.append(("グループ(Trip)・普通 / ME", "\(shared) / \(personal)"))
+        if let oldest = groups.map(\.creationDate).min() { out.append(("一番古いグループ", oldest.formatted(date: .numeric, time: .omitted))) }
         let photos = (try? modelContext.fetch(FetchDescriptor<LaterPhoto>())) ?? []
         let total = photos.reduce(Int64(0)) { $0 + Int64($1.imageData.count) }
-        out.append(("写真の 数 ・ 大きさ", "\(photos.count) 枚 ・ \(bytes(total))"))
-        if let big = photos.map({ $0.imageData.count }).max() { out.append(("いちばん 大きい 1枚", bytes(Int64(big)))) }
-        if let oldest = photos.map(\.captureDate).min() { out.append(("いちばん 古い 写真", oldest.formatted(date: .numeric, time: .omitted))) }
+        out.append(("写真の数・大きさ", "\(photos.count)枚・\(bytes(total))"))
+        if let big = photos.map({ $0.imageData.count }).max() { out.append(("一番大きい1枚", bytes(Int64(big)))) }
+        if let oldest = photos.map(\.captureDate).min() { out.append(("一番古い写真", oldest.formatted(date: .numeric, time: .omitted))) }
         let profiles = (try? modelContext.fetch(FetchDescriptor<UserProfile>())) ?? []
         out.append(("プロフィール", "\(profiles.count)"))
         lines = out
@@ -77,7 +77,7 @@ struct DebugDataVolumeView: View {
         for (label, db) in [("private", c.privateCloudDatabase), ("shared", c.sharedCloudDatabase)] {
             do {
                 let zones = try await db.allRecordZones()
-                zl.append("[\(label)] ゾーン \(zones.count) 個")
+                zl.append("[\(label)] ゾーン \(zones.count)個")
                 for z in zones.prefix(60) {
                     zl.append("  \(z.zoneID.zoneName.prefix(28)) ・ owner \(z.zoneID.ownerName.prefix(10))")
                 }

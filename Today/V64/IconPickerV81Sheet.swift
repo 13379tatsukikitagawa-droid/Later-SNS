@@ -212,7 +212,7 @@ struct IconPickerV81Sheet: View {
                 .foregroundStyle(LTColor.paperInk2).padding(.horizontal, 5)
             }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("まだひらいていない写真。\(note)")
+        .accessibilityElement(children: .ignore).accessibilityLabel("まだ開いていない写真。\(note)")
     }
 
     /// チェキの 紙(写真の 窓 72 ・ 下に 1行)
@@ -232,7 +232,7 @@ struct IconPickerV81Sheet: View {
         let byID = Dictionary(photos.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { a, _ in a })
         return ProfileRevealRulesV170.iconPicks(photos.map { (id: $0.id.uuidString, takenAt: $0.captureDate) }, now: now).map { pick in
             guard !pick.locked, let p = byID[pick.id] else { return (id: pick.id, image: nil, label: pick.note, locked: true) }    // 鍵の 時の label = その 写真の 1行
-            return (id: pick.id, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? String(localized: "きのう") : nil, locked: false)
+            return (id: pick.id, image: V64Images.image(key: "ip\(p.id)", data: p.imageData, maxPixel: 240), label: Calendar.current.isDateInYesterday(p.captureDate) ? String(localized: "昨日") : nil, locked: false)
         }
     }
 

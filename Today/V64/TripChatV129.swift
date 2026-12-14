@@ -383,7 +383,7 @@ struct TripChatV129View: View {
             Text(TripChatRules.photoNote).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).padding(.top, 10)
             let photos = TripChatRules.sendable(group.photos.filter { $0.ckRecordName != nil }, takenAt: \.captureDate, now: now)
             if photos.isEmpty {
-                LTEmptyLine(text: String(localized: "まだひらいた写真はありません")).frame(maxWidth: .infinity, minHeight: 70)
+                LTEmptyLine(text: String(localized: "まだ開いた写真はありません")).frame(maxWidth: .infinity, minHeight: 70)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 8) {
@@ -392,7 +392,7 @@ struct TripChatV129View: View {
                                 ChekiFrame(caption: "", captionSize: 10, tilt: 0) { ChatPhotoThumb(photo: p, maxPixel: 200) }
                                     .frame(width: 82).environment(\.dynamicTypeSize, .medium)
                             }
-                            .buttonStyle(.lt(.card, haptic: nil)).accessibilityLabel("ひらいた写真を送る")
+                            .buttonStyle(.lt(.card, haptic: nil)).accessibilityLabel("開いた写真を送る")
                         }
                     }
                     .padding(.horizontal, 12)
@@ -425,7 +425,7 @@ struct TripChatV129View: View {
         if kind == .text, let refusal = ChatRules.check(text) { LayerHaptics.softDouble(); show(refusal); return }
         if kind == .photo {
             // きょうの 写真は 送れない(一覧に 出さない + ここでも 止める)
-            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show(String(localized: "きょうの写真は、あしたの9:00から送れます")); return }
+            guard let photo, TripChatRules.canSendPhoto(takenAt: photo.captureDate, now: Date()), photo.ckRecordName != nil else { show(String(localized: "今日の写真は、明日の9:00から送れます")); return }
             tray = nil
         }
         if kind == .sticker { tray = nil }
@@ -444,7 +444,7 @@ struct TripChatV129View: View {
     private func person(_ senderId: String) -> UserProfile? {
         group.members.first { ($0.cloudKitUserRecordName ?? "local_\($0.id.uuidString)") == senderId }
     }
-    private func name(of senderId: String) -> String { senderId == me ? String(localized: "あなた") : (person(senderId)?.name ?? String(localized: "だれか")) }
+    private func name(of senderId: String) -> String { senderId == me ? String(localized: "あなた") : (person(senderId)?.name ?? String(localized: "誰か")) }
     private func image(of senderId: String) -> UIImage? {
         let data = person(senderId)?.profileImageData
         return V64Images.image(key: "tcf\(senderId)\(data?.count ?? 0)", data: data, maxPixel: 96)
@@ -475,7 +475,7 @@ struct TripChatV129View: View {
             do {
                 try await ChatReport.submit(messageID: m.id, senderId: m.senderId, groupName: group.name, reason: reason, textCopy: copy, reporter: me)
                 show(String(localized: "通報しました。24時間以内に確認します"), kind: .success)
-            } catch { show(String(localized: "通報を送れませんでした。電波のよい所でもう一度"), kind: .error) }
+            } catch { show(String(localized: "通報を送れませんでした。電波の良い所でもう一度"), kind: .error) }
         }
     }
 

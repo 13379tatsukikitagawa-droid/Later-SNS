@@ -86,7 +86,7 @@ struct TagMusicButton: View {
             }
         }
         .animation(.spring(response: 0.5, dampingFraction: 0.72), value: pick)
-        .accessibilityLabel(pick.map { "音楽:\($0.title)、\($0.artist)。かえる" } ?? "音楽をつける")
+        .accessibilityLabel(pick.map { "音楽:\($0.title)、\($0.artist)。変える" } ?? "音楽を付ける")
     }
 }
 
@@ -192,7 +192,7 @@ struct MusicSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     DisplayTitle(text: "Music", size: 52)
-                    Text("友だちが写真をひらいた時に、15秒ながれる").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
+                    Text("友達が写真を開いた時に、15秒ながれる").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 24).padding(.horizontal, 20)
                 content
             }
@@ -223,7 +223,7 @@ struct MusicSheet: View {
                 .frame(width: 84, height: 84)
                 .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
-            Text("曲をつける").font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 20)
+            Text("曲を付ける").font(LTFont.ui(22, weight: .bold)).foregroundStyle(LTColor.ink).padding(.top, 20)
                 .accessibilityAddTraits(.isHeader)
             PrimaryButton(title: String(localized: "Apple Musicとつなぐ"), kind: .white, size: .hero, haptic: nil) {
                 Task {
@@ -260,7 +260,7 @@ struct MusicSheet: View {
                         if !libraryHits.isEmpty { head(String(localized: "ライブラリ")); list(libraryHits) }
                     } else if tab == 0 {
                         if !recs.isEmpty { head(String(localized: "あなたへのおすすめ")); recsRow }
-                        if !charts.isEmpty { head(String(localized: "いま人気")); list(charts) }
+                        if !charts.isEmpty { head(String(localized: "今人気")); list(charts) }
                         if recs.isEmpty && charts.isEmpty { empty }
                     } else if tab == 1 {
                         head(String(localized: "最近聴いた曲")); if recent.isEmpty { empty } else { list(recent) }
@@ -348,7 +348,7 @@ struct MusicSheet: View {
     private var linkField: some View {
         HStack(spacing: 8) {
             Image(systemName: "link").foregroundStyle(grey)
-            TextField("music.apple.comのリンクをはる", text: $linkText).font(Typo.ui(600, 14)).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
+            TextField("music.apple.comのリンクを貼る", text: $linkText).font(Typo.ui(600, 14)).foregroundStyle(.white).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onChange(of: linkText) { _, v in readLink(v) }
             if linkLoading { ProgressView().scaleEffect(0.8) }
         }.padding(.horizontal, 16).frame(height: 46).background(.white.opacity(0.08), in: Capsule())
@@ -365,10 +365,10 @@ struct MusicSheet: View {
                 }.padding(.horizontal, 6)
             }
             Button(action: choose) {
-                Text(selected == nil ? "曲をえらんでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
+                Text(selected == nil ? "曲を選んでください" : "この曲にする").font(Typo.ui(800, 16)).foregroundStyle(selected == nil ? grey : Color(hex: "0B0C0D"))
                     .frame(maxWidth: .infinity).frame(height: 56).background(selected == nil ? Color.white.opacity(0.08) : HV.lime, in: Capsule())
             }.buttonStyle(HVPress(scale: 0.97)).disabled(selected == nil)
-            if current != nil { Button(action: remove) { Text("曲をつけない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.ltPlain) }
+            if current != nil { Button(action: remove) { Text("曲を付けない").font(Typo.ui(700, 13)).foregroundStyle(grey).frame(maxWidth: .infinity).frame(height: 36) }.buttonStyle(.ltPlain) }
         }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
             .background(LinearGradient(colors: [bg.opacity(0), bg, bg], startPoint: .top, endPoint: .bottom))
     }

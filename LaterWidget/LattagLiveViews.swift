@@ -119,7 +119,7 @@ struct LiveOpeningView: View {
                 if s.phase == .opened {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LTCopy.s59LiveOpened).font(WFont.system(size: 22, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-                        Text(String(localized: "きのうがひらいた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
+                        Text(String(localized: "昨日が開いた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 2) {

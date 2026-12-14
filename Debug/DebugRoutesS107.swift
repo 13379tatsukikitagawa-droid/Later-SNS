@@ -64,8 +64,8 @@ private struct HintGalleryS107: View {
                 HintStateS107(symbol: "person.fill.questionmark", sentence: FriendSearchV170.notFoundText,
                               buttonTitle: LTCopy.s57FriendsSendLink, buttonSymbol: "square.and.arrow.up", action: {})
                 Rectangle().fill(LTColor.hairline).frame(height: 1)
-                HintStateS107(symbol: "video.slash.fill", title: String(localized: "カメラがつかえません"), message: String(localized: "友だちのQRを読むには、カメラの許可がいります"),
-                              buttonTitle: String(localized: "設定をひらく"), action: {})
+                HintStateS107(symbol: "video.slash.fill", title: String(localized: "カメラが使えません"), message: String(localized: "友達のQRを読むには、カメラの許可がいります"),
+                              buttonTitle: String(localized: "設定を開く"), action: {})
                 Rectangle().fill(LTColor.hairline).frame(height: 1)
                 HintStateS107(symbol: "bell.fill", title: InboxRulesV136.emptyTitle, message: InboxRulesV136.comingLines.joined(separator: LTCopy.s54Sep))
             }.padding(.top, 50)

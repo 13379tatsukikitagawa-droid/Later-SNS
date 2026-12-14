@@ -86,7 +86,7 @@ struct ShareBusyV164: ViewModifier {
             .overlay { if busy { ProgressView().controlSize(.small).tint(.white) } }
             .allowsHitTesting(!busy)
             .animation(.easeOut(duration: 0.15), value: busy)
-            .accessibilityValue(busy ? "じゅんびしています" : "")
+            .accessibilityValue(busy ? "準備しています" : "")
     }
 }
 extension View {

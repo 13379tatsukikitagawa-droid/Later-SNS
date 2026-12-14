@@ -31,14 +31,14 @@ enum ShareCardRulesV164 {
     }
 
     // MARK: カードの 下の 字(1)= サーバーの og:title / og:description と 同じ
-    static func friendTitle(name: String) -> String { String(localized: "\(name)から Lattag の招待") }
-    static let friendDescription = String(localized: "撮った写真は、あしたの9:00 にいっしょにひらく。")
-    static func tripTitle(from name: String, trip: String) -> String { String(localized: "\(name)から Trip「\(trip)」の招待") }
+    static func friendTitle(name: String) -> String { String(localized: "\(name)からLattagの招待") }
+    static let friendDescription = String(localized: "撮った写真は、明日の9:00に一緒に開く。")
+    static func tripTitle(from name: String, trip: String) -> String { String(localized: "\(name)からTrip「\(trip)」の招待") }
     static func tripDescription(start: Date, end: Date, calendar: Calendar = .current) -> String {
         let n = days(start: start, end: end, calendar: calendar)
         let a = calendar.dateComponents([.month, .day], from: start), b = calendar.dateComponents([.month, .day], from: end)
-        if n <= 1 { return String(localized: "\(a.month ?? 0)/\(a.day ?? 0) の1日だけ。撮った写真は次の日の9:00 にひらく。") }
-        return String(localized: "\(a.month ?? 0)/\(a.day ?? 0)〜\(b.month ?? 0)/\(b.day ?? 0) の\(n)日間。撮った写真は次の日の9:00 にひらく。")
+        if n <= 1 { return String(localized: "\(a.month ?? 0)/\(a.day ?? 0)の1日だけ。撮った写真は次の日の9:00に開く。") }
+        return String(localized: "\(a.month ?? 0)/\(a.day ?? 0)〜\(b.month ?? 0)/\(b.day ?? 0)の\(n)日間。撮った写真は次の日の9:00に開く。")
     }
 
     // MARK: 日付

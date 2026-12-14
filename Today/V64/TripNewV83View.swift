@@ -49,7 +49,7 @@ enum TripCreator {
         }
         var link = await makeLink(for: group, context: context)
         if link == nil { try? await Task.sleep(for: .seconds(1)); link = await makeLink(for: group, context: context) }
-        guard let link else { return .failure(lastLinkFailureReason ?? String(localized: "リンクをつくれませんでした")) }
+        guard let link else { return .failure(lastLinkFailureReason ?? String(localized: "リンクを作れませんでした")) }
         let share = InviteConfig.shareURL(from: link) ?? link
         let key = (try? await GroupInviteService.passphrase(for: group, context: context)) ?? ""
         // 段階80:えらんだ 人へ 招待。サーバーの 友だち(uid)は Worker(KEY を 登録 した あと)・ CloudKit の 人は 招待カード
@@ -75,7 +75,7 @@ enum TripCreator {
         do {
             return try await GroupInviteService.link(for: group, context: context)
         } catch {
-            CloudDiagnostics.record("招待リンクをつくる", CloudDiagnostics.report(error) + "\n(\(String(describing: error)))")
+            CloudDiagnostics.record("招待リンクを作る", CloudDiagnostics.report(error) + "\n(\(String(describing: error)))")
             lastLinkFailureReason = GroupCreateFailureText.reason(for: error)
             return nil
         }

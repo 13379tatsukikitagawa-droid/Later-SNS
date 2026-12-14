@@ -70,7 +70,7 @@ struct OwnTodayCardS92: View {
             }
             .buttonStyle(.lt(.card, haptic: .sheet))
             .accessibilityLabel(LTCopy.s92TodayTitle)
-            .accessibilityValue([HomeV134Rules.clock(latest.captured), String(localized: "9:00にひらく"), LTCopy.s92GridShotsA11y(count: "\(shots.count)")].joined(separator: "。"))
+            .accessibilityValue([HomeV134Rules.clock(latest.captured), String(localized: "9:00に開く"), LTCopy.s92GridShotsA11y(count: "\(shots.count)")].joined(separator: "。"))
             .accessibilityIdentifier("profile.me.today")
         } else {
             TodayCardEmptyS92(text: LTCopy.s92TodayNone) {
@@ -103,7 +103,7 @@ struct OwnTodayCardS92: View {
     @ViewBuilder private func info(_ s: OwnTodayRulesS92.Shot) -> some View {
         Text(HomeV134Rules.clock(s.captured)).font(LTFont.ui(26, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit().lineLimit(1)
         HStack(spacing: 6) {
-            Text("9:00にひらく").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+            Text("9:00に開く").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
             LTCountdownText(end: OwnTodayRulesS92.revealAt(now: now))
                 .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink).monospacedDigit()
         }

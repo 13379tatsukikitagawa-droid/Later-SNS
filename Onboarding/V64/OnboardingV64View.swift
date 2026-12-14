@@ -249,7 +249,7 @@ struct OnboardingV64View: View {
         .scaleEffect(k)
         .frame(width: natural.width * k, height: natural.height * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityLabel(String(localized: "写真をえらぶ"))
+        .accessibilityLabel(String(localized: "写真を選ぶ"))
         .accessibilityIdentifier("ob.print")
     }
 
@@ -289,7 +289,7 @@ struct OnboardingV64View: View {
             VStack(spacing: 0) {
                 nameField
                 if !editing {
-                    Text("\(Brand.name)でよばれるなまえ").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
+                    Text("\(Brand.name)で表示される名前").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(OB.sub)
                         .lineLimit(1).minimumScaleFactor(0.75).padding(.top, 10).transition(.opacity)
                 }
             }
@@ -346,7 +346,7 @@ struct OnboardingV64View: View {
     /// 名前の 入力欄 + 字数(欄の 下 ・ 右)
     private var nameField: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            TextField("", text: $name, prompt: Text("なまえ").foregroundColor(OB.sub.opacity(0.6)))
+            TextField("", text: $name, prompt: Text("名前").foregroundColor(OB.sub.opacity(0.6)))
                 .font(Typo.ui(800, 19)).foregroundStyle(.white).tint(OB.accent).multilineTextAlignment(.center)
                 .submitLabel(.next).focused($focus, equals: .name)
                 .onSubmit { if validName { next() } }
@@ -400,7 +400,7 @@ struct OnboardingV64View: View {
                     .overlay(Circle().stroke(.white, lineWidth: photo != nil ? 2.5 : 0).padding(photo != nil ? -4 : 0))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel("写真をえらぶ")
+            .buttonStyle(.plain).accessibilityLabel("写真を選ぶ")
         }
         .frame(maxWidth: .infinity)
         .animation(.timingCurve(0.3, 1.6, 0.4, 1, duration: 0.3), value: col)
@@ -424,7 +424,7 @@ struct OnboardingV64View: View {
         }
         if addingTag {
             ZStack(alignment: .leading) {
-                if customDraft.isEmpty { Text("#じぶんで").font(Typo.ui(800, 14)).foregroundStyle(OB.sub.opacity(0.5)) }
+                if customDraft.isEmpty { Text("#自分で").font(Typo.ui(800, 14)).foregroundStyle(OB.sub.opacity(0.5)) }
                 TextField("", text: $customDraft)
                     .font(Typo.ui(800, 14)).foregroundStyle(.white).tint(OB.accent)
                     .focused($focus, equals: .tag).submitLabel(.done).onSubmit(commitCustomTag)
@@ -434,7 +434,7 @@ struct OnboardingV64View: View {
                 .frame(minHeight: 44)
         } else {
             Button { Haptics.play(.sel); addingTag = true; focus = .tag } label: {
-                Text("+ じぶんで").font(Typo.ui(800, 14)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 38)
+                Text("+ 自分で").font(Typo.ui(800, 14)).foregroundStyle(.white).padding(.horizontal, 14).frame(height: 38)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.4))
                     .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -445,7 +445,7 @@ struct OnboardingV64View: View {
     /// F-Z-03:規約 ・ プライバシーの リンク。別々の ボタンで、当たりは それぞれ 幅 ・ 高さ 44pt 以上(「・」の ぶん 間を あける)
     private var legalLinksRow: some View {
         HStack(spacing: 0) {
-            Text("つづけると ").fixedSize()
+            Text("続けると ").fixedSize()
             Button { legalLink = .terms } label: {
                 Text("利用規約").underline().fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }.accessibilityAddTraits(.isLink).accessibilityLabel("利用規約")
@@ -490,12 +490,12 @@ struct OnboardingV64View: View {
                     VStack(spacing: 0) {
                         OBAppleCircle(busy: busy, glow: appleGlow, reduceMotion: reduceMotion) { startApple() }
                         // 2026-12-09:下の かたまり = 丸 → 字 → スイッチ → 説明 → 規約(あきは 4 / 22 / 8 / 4 ・ ライムは 丸の 輪と スイッチ だけ)
-                        Text("Appleでつづける").font(Typo.ui(800, 15)).tracking(0.3).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 4)
+                        Text("Appleで続ける").font(Typo.ui(800, 15)).tracking(0.3).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 4)
                         HStack(spacing: 10) {
                             Image(systemName: hideEmail ? "eye.slash" : "eye").font(LTFont.fixed(14, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                                 .contentTransition(.symbolEffect(.replace)).frame(width: 20)
-                            Text("メールはかくす").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
-                            Toggle("メールはかくす", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
+                            Text("メールは隠す").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).accessibilityHidden(true)   // スイッチが 同じ 名前を 読む
+                            Toggle("メールは隠す", isOn: $hideEmail).labelsHidden().tint(HV.lime).scaleEffect(0.85)
                                 .onChange(of: hideEmail) { _, _ in Haptics.play(.sel) }
                         }
                         .padding(.leading, 16).padding(.trailing, 6).frame(minHeight: 44)
@@ -503,9 +503,9 @@ struct OnboardingV64View: View {
                         .overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1))
                         .padding(.top, 18)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("メールはかくす").accessibilityValue(hideEmail ? "オン" : "オフ")
+                        .accessibilityLabel("メールは隠す").accessibilityValue(hideEmail ? "オン" : "オフ")
                         .accessibilityAddTraits(.isButton).accessibilityAction { hideEmail.toggle() }
-                        Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスをうけとりません" : "Appleの画面でメールのあつかいをえらべます"))
+                        Text(appleError ? "サインインできませんでした。もう一度どうぞ" : (hideEmail ? "Lattagはメールアドレスを受け取りません" : "Appleの画面でメールの扱いを選べます"))
                             .font(Typo.ui(500, appleError ? 13 : 12)).foregroundStyle(appleError ? LTColor.danger : OB.sub).multilineTextAlignment(.center).padding(.top, 8).frame(minHeight: 16)   // F-A-01:失敗の 文は 13pt
                         // F-Z-03:規約と プライバシーは 13pt ・ ink2 の 別々の ボタン(幅も 高さも 44pt 以上・マイナスの padding なし)。
                         // 1行に 入らない 幅(SE)では「に同意(13歳以上)」を 2行目に 送る(字は 変えない)
@@ -518,11 +518,11 @@ struct OnboardingV64View: View {
                     .padding(.bottom, 4)
                 case .mail, .sent, .q, .why: EmptyView()
                 case .name:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 8)
+                    Button { next() } label: { Text("次へ") }.buttonStyle(OBButtonStyle()).disabled(!validName).padding(.bottom, editing ? 10 : 8)
                 case .id:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(HandleService.canSubmit(handleState, checked: handleChecked) && !busy ? 1 : 0.45).padding(.bottom, editing ? 10 : 8)
+                    Button { next() } label: { Text("次へ") }.buttonStyle(OBButtonStyle()).opacity(HandleService.canSubmit(handleState, checked: handleChecked) && !busy ? 1 : 0.45).padding(.bottom, editing ? 10 : 8)
                 case .tag:
-                    Button { next() } label: { Text("つぎへ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 8)
+                    Button { next() } label: { Text("次へ") }.buttonStyle(OBButtonStyle()).opacity(tags.count == 3 ? 1 : 0.45).padding(.bottom, 8)
                 case .fr:
                     // F-A-04:やって ほしい［LINEで送る］(direct の リンク)を ライムの 主ボタンに。「あとで」は かくさず 字だけの ボタン
                     VStack(spacing: 10) {
@@ -608,7 +608,7 @@ struct OnboardingV64View: View {
             confirmHandle()
         case .tag:
             // v144 F1-4:TAG は 3つ そろうまで 進めない(押したら .warning)
-            guard tags.count == 3 else { LTHaptics.play(.warning); say(String(localized: "タグを3つえらんでください"), .error); return }
+            guard tags.count == 3 else { LTHaptics.play(.warning); say(String(localized: "タグを3つ選んでください"), .error); return }
             confirmTags(); go(.fr)
         case .fr: sendFriendRequest(); go(.nt)
         default: break
@@ -1196,7 +1196,7 @@ struct OBAppleCircle: View {
         }
         .buttonStyle(OBApplePress())
         .disabled(busy)
-        .accessibilityLabel("Appleでつづける").accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Appleで続ける").accessibilityAddTraits(.isButton)
         .onAppear {
             withAnimation(.timingCurve(0.2, 1.3, 0.4, 1, duration: 0.9).delay(0.35)) { entered = true }
             withAnimation(.easeOut(duration: 1.4).delay(0.7)) { rippled = true }

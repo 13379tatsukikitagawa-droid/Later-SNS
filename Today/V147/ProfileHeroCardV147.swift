@@ -79,7 +79,7 @@ struct ProfileHeroCardV147: View {
         .frame(width: photoW, height: photoH)
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .accessibilityElement()
-        .accessibilityLabel(ring == .none ? "\(name)の写真" : "\(name)のきのうの写真を見る")
+        .accessibilityLabel(ring == .none ? "\(name)の写真" : "\(name)の昨日の写真を見る")
     }
 
     @ViewBuilder private var ringView: some View {

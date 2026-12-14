@@ -36,8 +36,8 @@ final class CKShareLabModel: ObservableObject {
 
     // 共通
     func loadMe() async {
-        do { myRecordName = try await container.userRecordID().recordName; say("私の userRecordName = \(myRecordName)") }
-        catch { say("userRecordID 失敗:\(error.localizedDescription)(iCloud に サインイン してる?)") }
+        do { myRecordName = try await container.userRecordID().recordName; say("私のuserRecordName = \(myRecordName)") }
+        catch { say("userRecordID失敗:\(error.localizedDescription)(iCloudにサインインしてる?)") }
     }
 
     // ---- 持ち主(A)----
@@ -51,18 +51,18 @@ final class CKShareLabModel: ObservableObject {
             share.publicPermission = .readWrite                         // いまの Trip と 同じ
             share[CKShare.SystemFieldKey.title] = "ShareLab"
             let (results, _) = try await privateDB.modifyRecords(saving: [root, share], deleting: [])
-            for (_, r) in results { if case .failure(let e) = r { say("保存 失敗:\(e)"); return } }
+            for (_, r) in results { if case .failure(let e) = r { say("保存失敗:\(e)"); return } }
             zoneID = zone
             let saved = try await privateDB.record(for: share.recordID) as? CKShare
-            shareURL = saved?.url?.absoluteString ?? "(URL なし)"
-            say("① 共有を 作った(publicPermission = .readWrite)。URL を B に 送る:\(shareURL)")
-        } catch { say("共有を 作れない:\(error)") }
+            shareURL = saved?.url?.absoluteString ?? "(URLなし)"
+            say("① 共有を作った(publicPermission = .readWrite)。URLをBに送る:\(shareURL)")
+        } catch { say("共有を作れない:\(error)") }
     }
 
     private func fetchMyShare() async throws -> CKShare {
-        guard let rootID else { throw NSError(domain: "lab", code: 1, userInfo: [NSLocalizedDescriptionKey: "先に 共有を 作る"]) }
+        guard let rootID else { throw NSError(domain: "lab", code: 1, userInfo: [NSLocalizedDescriptionKey: "先に共有を作る"]) }
         let root = try await privateDB.record(for: rootID)
-        guard let ref = root.share, let share = try await privateDB.record(for: ref.recordID) as? CKShare else { throw NSError(domain: "lab", code: 2, userInfo: [NSLocalizedDescriptionKey: "CKShare が ない"]) }
+        guard let ref = root.share, let share = try await privateDB.record(for: ref.recordID) as? CKShare else { throw NSError(domain: "lab", code: 2, userInfo: [NSLocalizedDescriptionKey: "CKShareがない"]) }
         return share
     }
 
@@ -71,10 +71,10 @@ final class CKShareLabModel: ObservableObject {
             let share = try await fetchMyShare()
             share.publicPermission = p
             let (results, _) = try await privateDB.modifyRecords(saving: [share], deleting: [], savePolicy: .ifServerRecordUnchanged)
-            for (_, r) in results { if case .failure(let e) = r { say("権限の 変更 失敗:\(e)"); return } }
-            say("② publicPermission を \(name) に かえた")
+            for (_, r) in results { if case .failure(let e) = r { say("権限の変更失敗:\(e)"); return } }
+            say("② publicPermissionを\(name)に変えた")
             await refreshParticipants()
-        } catch { say("権限の 変更 失敗:\(error)") }
+        } catch { say("権限の変更失敗:\(error)") }
     }
 
     func refreshParticipants() async {
@@ -83,9 +83,9 @@ final class CKShareLabModel: ObservableObject {
             say("publicPermission = \(share.publicPermission.rawValue)(0 unknown / 1 none / 2 readOnly / 3 readWrite)")
             for p in share.participants {
                 let id = p.userIdentity.userRecordID?.recordName ?? "(なし)"
-                say("  参加者 role=\(p.role.rawValue) 状態=\(p.acceptanceStatus.rawValue)(1 pending / 2 accepted / 3 removed) 権限=\(p.permission.rawValue) userRecordName=\(id)")
+                say("  参加者role=\(p.role.rawValue)状態=\(p.acceptanceStatus.rawValue)(1 pending / 2 accepted / 3 removed)権限=\(p.permission.rawValue) userRecordName=\(id)")
             }
-        } catch { say("参加者の 取得 失敗:\(error)") }
+        } catch { say("参加者の取得失敗:\(error)") }
     }
 
     /// 1. 参加者を 足す(userRecordID で。入らなければ メールで ためす)
@@ -95,7 +95,7 @@ final class CKShareLabModel: ObservableObject {
             let info: CKUserIdentity.LookupInfo
             if let name, !name.isEmpty { info = CKUserIdentity.LookupInfo(userRecordID: CKRecord.ID(recordName: name)) }
             else if let email, !email.isEmpty { info = CKUserIdentity.LookupInfo(emailAddress: email) }
-            else { say("userRecordName か メールを 入れて"); return }
+            else { say("userRecordNameかメールを入れて"); return }
             let participants: [CKShare.Participant] = try await withCheckedThrowingContinuation { cont in
                 var found: [CKShare.Participant] = []
                 let op = CKFetchShareParticipantsOperation(userIdentityLookupInfos: [info])
@@ -105,26 +105,26 @@ final class CKShareLabModel: ObservableObject {
                 }
                 container.add(op)
             }
-            guard let p = participants.first else { say("③ 参加者が 見つからない(lookup は 通ったが 0件)"); return }
-            say("lookup 成功:状態=\(p.acceptanceStatus.rawValue) userRecordName=\(p.userIdentity.userRecordID?.recordName ?? "なし")")
+            guard let p = participants.first else { say("③ 参加者が見つからない(lookupは通ったが0件)"); return }
+            say("lookup成功:状態=\(p.acceptanceStatus.rawValue) userRecordName=\(p.userIdentity.userRecordID?.recordName ?? "なし")")
             p.permission = .readWrite
             share.addParticipant(p)
             let (results, _) = try await privateDB.modifyRecords(saving: [share], deleting: [], savePolicy: .ifServerRecordUnchanged)
-            for (_, r) in results { if case .failure(let e) = r { say("参加者を 足す 保存 失敗:\(e)"); return } }
-            say("③ 参加者を 足した(あとは B が URL を 受けいれる)")
+            for (_, r) in results { if case .failure(let e) = r { say("参加者を足す保存失敗:\(e)"); return } }
+            say("③ 参加者を足した(あとはBがURLを受け入れる)")
             await refreshParticipants()
-        } catch { say("③ 参加者を 足せない:\(error)") }
+        } catch { say("③ 参加者を足せない:\(error)") }
     }
 
     func deleteZone() async {
         guard let zoneID else { return }
-        do { _ = try await privateDB.modifyRecordZones(saving: [], deleting: [zoneID]); self.zoneID = nil; shareURL = ""; say("ゾーンを 消した") }
-        catch { say("ゾーンを 消せない:\(error)") }
+        do { _ = try await privateDB.modifyRecordZones(saving: [], deleting: [zoneID]); self.zoneID = nil; shareURL = ""; say("ゾーンを消した") }
+        catch { say("ゾーンを消せない:\(error)") }
     }
 
     // ---- 入る 側(B)----
     func accept() async {
-        guard let url = URL(string: inputURL.trimmingCharacters(in: .whitespacesAndNewlines)) else { say("URL が 正しくない"); return }
+        guard let url = URL(string: inputURL.trimmingCharacters(in: .whitespacesAndNewlines)) else { say("URLが正しくない"); return }
         do {
             let meta: CKShare.Metadata = try await withCheckedThrowingContinuation { cont in
                 var got: CKShare.Metadata?
@@ -132,7 +132,7 @@ final class CKShareLabModel: ObservableObject {
                 op.shouldFetchRootRecord = false
                 op.perShareMetadataResultBlock = { _, result in if case .success(let m) = result { got = m } }
                 op.fetchShareMetadataResultBlock = { result in
-                    switch result { case .success: if let got { cont.resume(returning: got) } else { cont.resume(throwing: NSError(domain: "lab", code: 3, userInfo: [NSLocalizedDescriptionKey: "metadata が 空"])) }
+                    switch result { case .success: if let got { cont.resume(returning: got) } else { cont.resume(throwing: NSError(domain: "lab", code: 3, userInfo: [NSLocalizedDescriptionKey: "metadataが空"])) }
                     case .failure(let e): cont.resume(throwing: e) }
                 }
                 container.add(op)
@@ -145,20 +145,20 @@ final class CKShareLabModel: ObservableObject {
                 container.add(op)
             }
             joinedMeta = meta
-            say("④ 受けいれた(参加できた)")
+            say("④ 受け入れた(参加できた)")
             await readRoot()
-        } catch { say("④ 受けいれ 失敗(入れない):\(error)") }
+        } catch { say("④ 受け入れ失敗(入れない):\(error)") }
     }
 
     func readRoot() async {
-        guard let id = joinedMeta?.hierarchicalRootRecordID ?? joinedMeta?.rootRecordID else { say("まだ 参加して いない"); return }
-        do { let r = try await sharedDB.record(for: id); say("共有の 中身を 読めた:name=\(r["name"] as? String ?? "?")") }
-        catch { say("共有の 中身を 読めない:\(error)") }
+        guard let id = joinedMeta?.hierarchicalRootRecordID ?? joinedMeta?.rootRecordID else { say("まだ参加していない"); return }
+        do { let r = try await sharedDB.record(for: id); say("共有の中身を読めた:name=\(r["name"] as? String ?? "?")") }
+        catch { say("共有の中身を読めない:\(error)") }
     }
 
     func leave() async {
-        guard let zone = joinedMeta?.rootRecordID.zoneID else { say("参加して いない"); return }
-        do { _ = try await sharedDB.modifyRecordZones(saving: [], deleting: [zone]); joinedMeta = nil; say("⑤ 抜けた(この ゾーンの 共有を 手ばなした)") }
+        guard let zone = joinedMeta?.rootRecordID.zoneID else { say("参加していない"); return }
+        do { _ = try await sharedDB.modifyRecordZones(saving: [], deleting: [zone]); joinedMeta = nil; say("⑤ 抜けた(このゾーンの共有を手放した)") }
         catch { say("抜けられない:\(error)") }
     }
 }
@@ -168,33 +168,33 @@ struct CKShareLabView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("CKShare ラボ(DEBUG)").font(.title2.bold())
+                Text("CKShareラボ(DEBUG)").font(.title2.bold())
                 Text("私: \(m.myRecordName)").font(.footnote.monospaced()).textSelection(.enabled)
                 Group {
                     Text("持ち主(A)").font(.headline)
-                    btn("1 共有を 作る(.readWrite)") { await m.makeShare() }
+                    btn("1共有を作る(.readWrite)") { await m.makeShare() }
                     if !m.shareURL.isEmpty {
                         Text(m.shareURL).font(.caption2.monospaced()).textSelection(.enabled)
-                        Button("URL を コピー") { UIPasteboard.general.string = m.shareURL }
+                        Button("URLをコピー") { UIPasteboard.general.string = m.shareURL }
                     }
-                    btn("参加者を 見る") { await m.refreshParticipants() }
-                    btn("2 公開権限を .none に") { await m.setPermission(.none, name: ".none") }
-                    btn("(戻す)公開権限を .readWrite に") { await m.setPermission(.readWrite, name: ".readWrite") }
-                    TextField("B の userRecordName", text: $m.inputRecordName).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    TextField("(だめなら)B の Apple ID メール", text: $m.inputEmail).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    btn("3 B を 参加者に 足す") { await m.addParticipant(byRecordName: m.inputRecordName, email: m.inputEmail) }
-                    btn("ゾーンを 消す(あとかたづけ)") { await m.deleteZone() }
+                    btn("参加者を見る") { await m.refreshParticipants() }
+                    btn("2公開権限を .noneに") { await m.setPermission(.none, name: ".none") }
+                    btn("(戻す)公開権限を .readWriteに") { await m.setPermission(.readWrite, name: ".readWrite") }
+                    TextField("BのuserRecordName", text: $m.inputRecordName).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField("(だめなら)BのApple IDメール", text: $m.inputEmail).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    btn("3 Bを参加者に足す") { await m.addParticipant(byRecordName: m.inputRecordName, email: m.inputEmail) }
+                    btn("ゾーンを消す(あとかたづけ)") { await m.deleteZone() }
                 }
                 Divider()
                 Group {
-                    Text("入る 人(B)").font(.headline)
-                    TextField("A の 共有 URL", text: $m.inputURL).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    btn("4 URL で 参加する") { await m.accept() }
-                    btn("中身を 読む") { await m.readRoot() }
-                    btn("5 抜ける") { await m.leave() }
+                    Text("入る人(B)").font(.headline)
+                    TextField("Aの共有URL", text: $m.inputURL).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    btn("4 URLで参加する") { await m.accept() }
+                    btn("中身を読む") { await m.readRoot() }
+                    btn("5抜ける") { await m.leave() }
                 }
                 Divider()
-                Button("ログを コピー") { UIPasteboard.general.string = m.log.reversed().joined(separator: "\n") }
+                Button("ログをコピー") { UIPasteboard.general.string = m.log.reversed().joined(separator: "\n") }
                 ForEach(Array(m.log.enumerated()), id: \.offset) { _, l in Text(l).font(.caption.monospaced()).textSelection(.enabled) }
             }.padding(16)
         }

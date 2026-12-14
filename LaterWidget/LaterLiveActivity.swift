@@ -27,7 +27,7 @@ struct LaterLiveActivity: Widget {
                         .frame(width: 72)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(ready ? "昨日が、ひらけます" : "現像中")
+                    Text(ready ? "昨日が、開けます" : "現像中")
                         .font(WFont.system(size: 15, weight: .semibold))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -70,7 +70,7 @@ struct LaterActivityBanner: View {
         HStack(spacing: 14) {
             LaterActivityDisc(ready: state.isReady, size: 44)
             VStack(alignment: .leading, spacing: 6) {
-                Text(state.isReady ? "昨日が、ひらけます" : "現像中")
+                Text(state.isReady ? "昨日が、開けます" : "現像中")
                     .font(WFont.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                 // 大きな数字:あしたの 9:00 までの残り(自動更新)。semibold・丸ゴシック 34pt
@@ -87,7 +87,7 @@ struct LaterActivityBanner: View {
                     EmptyView()
                 }
                 .tint(LaterWidgetPalette.orange)
-                Text("あしたの朝9:00")
+                Text("明日の朝9:00")
                     .font(WFont.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.82))
             }
@@ -103,7 +103,7 @@ struct LaterActivityBanner: View {
 struct LaterOpenYesterdayLink: View {
     var body: some View {
         Link(destination: LaterWidgetShared.deepLink(.R)) {
-            Text("昨日をひらく")
+            Text("昨日を開く")
                 .font(WFont.system(size: 13, weight: .semibold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 12)

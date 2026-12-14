@@ -137,7 +137,7 @@ struct RecapPlayer: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 cell("\(recap.shots)", "SHOTS"); cell("\(recap.days)", "DAYS"); cell("\(recap.kept)", "KEPT ★"); cell(recap.peakHour.map { "\($0):00" } ?? "—", String(localized: "よく撮る時間"))
             }.padding(.top, 22)
-            if let tag = recap.topTag { HStack { Text("いちばん多いタグ").font(Typo.ui(700, 13)).foregroundStyle(HV.ink.opacity(0.7)); Spacer(); Text("#\(tag)").font(Typo.ui(900, 18)).foregroundStyle(HV.ink) }.padding(.horizontal, 18).frame(height: 56).background(HV.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 8) }
+            if let tag = recap.topTag { HStack { Text("一番多いタグ").font(Typo.ui(700, 13)).foregroundStyle(HV.ink.opacity(0.7)); Spacer(); Text("#\(tag)").font(Typo.ui(900, 18)).foregroundStyle(HV.ink) }.padding(.horizontal, 18).frame(height: 56).background(HV.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.top, 8) }
             Spacer()
             HStack(spacing: 8) {
                 endButton(exporting ? String(localized: "作っています…") : String(localized: "保存"), white: false) { save() }
@@ -162,7 +162,7 @@ struct RecapPlayer: View {
         Task {
             let url = try? await RecapVideoExporter.export(recap: r, shots: imgs)
             exporting = false
-            if let url { exportURL = url; then(url) } else { flash(String(localized: "動画をつくれませんでした")) }
+            if let url { exportURL = url; then(url) } else { flash(String(localized: "動画を作れませんでした")) }
         }
     }
     private func save() {

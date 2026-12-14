@@ -19,11 +19,11 @@ enum ShareTargetRulesV170 {
 /// F-E-02・F-E-05:自分の 写真が「ひらいて いるか」は Home と 同じ OwnReveal で 決める(時計だけで 決めない)
 enum ProfileRevealRulesV170 {
     /// まだ ひらかない 物を 押した 時の 1行(F-E-05・F-Z-15)。撮れる 時間で、撮ると ひらく 物
-    static let lockedNote = String(localized: "1枚撮るとひらく")
+    static let lockedNote = String(localized: "1枚撮ると開く")
     /// 今日の 分(つぎの 9:00 まで 現像中。撮っても ひらかない)
-    static let developingNote = String(localized: "9:00にひらく")
+    static let developingNote = String(localized: "9:00に開く")
     /// 夜(0:00〜9:00)は 撮れない ので、撮ると ひらく 物も 9:00 の あと
-    static let nightNote = String(localized: "9:00のあと、1枚撮るとひらく")
+    static let nightNote = String(localized: "9:00の後、1枚撮ると開く")
 
     /// うそを 言わない 1行:OwnReveal の 状態と いまの 時刻で えらぶ(ひらいて いれば nil)
     static func note(for status: OwnReveal.Status, now: Date, calendar: Calendar = .current) -> String? {
@@ -87,11 +87,11 @@ enum CoverVisibilityRulesV170 {
 
 /// F-G-03:招待リンクを 作りなおす(前の リンクは 止まる。いまの 友だちは そのまま)
 enum InviteRegenRulesV170 {
-    static let rowTitle = String(localized: "招待リンクを作りなおす")
-    static let confirmTitle = String(localized: "招待リンクを作りなおしますか?")
-    static let confirmMessage = String(localized: "前のリンクは使えなくなります。いまの友だちはそのまま")
-    static let confirmButton = String(localized: "作りなおす")
+    static let rowTitle = String(localized: "招待リンクを作り直す")
+    static let confirmTitle = String(localized: "招待リンクを作り直しますか?")
+    static let confirmMessage = String(localized: "前のリンクは使えなくなります。今の友達はそのまま")
+    static let confirmButton = String(localized: "作り直す")
     static let doneNote = String(localized: "新しいリンクにしました")
-    static let failedNote = String(localized: "作りなおせませんでした。電波のよい所でもう一度")
-    static let busyNote = String(localized: "作りなおしています")
+    static let failedNote = String(localized: "作り直せませんでした。電波の良い所でもう一度")
+    static let busyNote = String(localized: "作り直しています")
 }

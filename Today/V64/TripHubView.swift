@@ -246,7 +246,7 @@ struct TripHubView: View {
             }
         }
         .buttonStyle(.lt(.card))
-        .accessibilityLabel("\(t.name)をひらく。\(status)。きょう\(t.shotsToday)枚、\(t.perDay)枚まで")
+        .accessibilityLabel("\(t.name)を開く。\(status)。今日\(t.shotsToday)枚、\(t.perDay)枚まで")
         .accessibilityIdentifier("trip.hub.front")
         .accessibilityAction(named: LTCopy.s58PassQrA11y(name: t.name)) { onQR(t.id) }   // 半券の # は 券の 中の ボタン。読み上げでは 動作で 出す
     }
@@ -411,7 +411,7 @@ struct TripHubView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
-        }.buttonStyle(.lt(.card)).accessibilityLabel(t.photoCount > 0 ? "\(t.name)。おわったTrip。Recapあり" : "\(t.name)。おわったTrip")
+        }.buttonStyle(.lt(.card)).accessibilityLabel(t.photoCount > 0 ? "\(t.name)。終わったTrip。Recapあり" : "\(t.name)。終わったTrip")
     }
 }
 

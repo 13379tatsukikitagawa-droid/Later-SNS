@@ -32,7 +32,7 @@ struct DesignSystemPreview: View {
                     }
                 }
 
-                Text("ガラス ・ 押す").font(Typo.label(11)).foregroundStyle(.secondary)
+                Text("ガラス・押す").font(Typo.label(11)).foregroundStyle(.secondary)
                 ZStack {
                     LinearGradient(colors: [LTColor.limeLo, LTColor.lime, LTColor.tagPink], startPoint: .topLeading, endPoint: .bottomTrailing)
                     HStack(spacing: 14) {

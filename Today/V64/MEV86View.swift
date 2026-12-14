@@ -93,7 +93,7 @@ struct MEV86View: View {
             Button { Haptics.play(.tick); onBack() } label: {
                 Image(systemName: "chevron.left").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44)
                     .background(.white.opacity(0.1), in: Circle()).overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1))
-            }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("もどる")
+            }.buttonStyle(HVPress(scale: 0.92)).accessibilityLabel("戻る")
             Text("ME").font(Typo.ui(900, 40)).tracking(-2).foregroundStyle(.white).padding(.leading, 12)
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
@@ -158,7 +158,7 @@ struct MEV86View: View {
                 VStack(spacing: -2) { Text("\(b.dayNumber)").font(Typo.ui(900, 17)).foregroundStyle(.white); Text("/7").font(Typo.label(9)).foregroundStyle(.white.opacity(0.5)) }
             }.frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 4) {
-                Text("次のRecapをつくっています").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                Text("次のRecapを作っています").font(Typo.ui(800, 13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
                 Text("あと\(b.daysLeft)日・\(b.dueText)").font(Typo.label(10.5)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 0)

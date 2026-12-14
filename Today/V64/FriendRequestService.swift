@@ -73,7 +73,7 @@ enum FriendRequests {
         if LattagFriends.on {   // lattag-server(DEBUG の API モード・ID は サーバーの uid)
             guard let o = outcome(await LattagFriends.send(toUID: other)) else { return nil }
             NotifAskCenter.post(.friend)
-            await FriendFeedStore.shared.refresh(o == .friends ? "友だち" : "申請")
+            await FriendFeedStore.shared.refresh(o == .friends ? "友達" : "申請")
             return o
         }
         if SocialFlag.useWorker {   // v108 (2):Worker(切りかえの スイッチ オン の とき だけ)

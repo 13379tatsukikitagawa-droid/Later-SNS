@@ -180,7 +180,7 @@ struct ContactInviteV144View: View {
                 }
             }.padding(.top, 6)
             Button { LTHaptics.play(.tap); Task { await model.requestAccess() } } label: {
-                Text("連絡先をひらく").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
+                Text("連絡先を開く").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity).frame(height: 60)
                     .background(LTColor.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).shadow(color: LTColor.lime.opacity(0.35), radius: 12, y: 6)
             }.buttonStyle(PressShrinkStyle()).padding(.top, 12)
             Button { LTHaptics.play(.tap); onClose() } label: { Text("あとで").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
@@ -214,12 +214,12 @@ struct ContactInviteV144View: View {
             Text(String(p.name.prefix(1))).font(LTFont.ui(22, weight: .heavy)).foregroundStyle(.white).frame(width: 54, height: 54).background(LTColor.surface3, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.name).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(.white).lineLimit(1)
-                Text(done ? "招待ずみ" : "まだ招待していない").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(done ? "招待済み" : "まだ招待していない").font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2)
             }
             Spacer(minLength: 6)
             Button { invite(p) } label: {
-                Text(done ? "招待ずみ" : "招待").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(done ? LTColor.ink2 : .white).frame(width: 96, height: 44).background(LTColor.surface3, in: Capsule())
-            }.buttonStyle(PressShrinkStyle()).accessibilityLabel(done ? "\(p.name)に招待ずみ" : "\(p.name)を招待")
+                Text(done ? "招待済み" : "招待").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(done ? LTColor.ink2 : .white).frame(width: 96, height: 44).background(LTColor.surface3, in: Capsule())
+            }.buttonStyle(PressShrinkStyle()).accessibilityLabel(done ? "\(p.name)に招待済み" : "\(p.name)を招待")
         }.padding(.vertical, 8).frame(minHeight: 68)
     }
 
@@ -262,15 +262,15 @@ struct ContactInviteV144View: View {
     private var denied: some View {
         VStack(spacing: 14) {
             // S107:案内の かたまり(設定を ひらく は 灰の カプセル)。ほかの 道(ID ・ QR)は その 下に
-            HintStateS107(symbol: "person.crop.circle.badge.xmark", title: String(localized: "連絡先が、ひらけません"), message: String(localized: "ID・QR・リンクでも、友だちを追加できます。"),
-                          buttonTitle: String(localized: "設定をひらく"), buttonSymbol: "gearshape.fill",
+            HintStateS107(symbol: "person.crop.circle.badge.xmark", title: String(localized: "連絡先が、開けません"), message: String(localized: "ID・QR・リンクでも、友達を追加できます。"),
+                          buttonTitle: String(localized: "設定を開く"), buttonSymbol: "gearshape.fill",
                           action: { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } })
                 .padding(.top, 30)
             VStack(spacing: 10) {
-                if let onSearchID { deniedButton("magnifyingglass", String(localized: "IDでさがす")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
+                if let onSearchID { deniedButton("magnifyingglass", String(localized: "IDで探す")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onSearchID() } } }
                 if let onShowQR { deniedButton("qrcode", String(localized: "QRを見せる")) { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onShowQR() } } }
             }
-            Button { LTHaptics.play(.tap); onClose() } label: { Text("とじる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
+            Button { LTHaptics.play(.tap); onClose() } label: { Text("閉じる").font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity).frame(height: 48) }.buttonStyle(.ltPlain)
         }
     }
 

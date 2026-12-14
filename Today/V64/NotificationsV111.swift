@@ -60,7 +60,7 @@ enum NotifSwitchRulesV170 {
     /// 設定 › 通知 の 行の 説明。出す スイッチと そろえる(DM が 閉じて いる 間は「メッセージ」と 言わない)
     static func settingsSubtitle(isAPI: Bool, dmEnabled: Bool = DirectMessages.isEnabled) -> String {
         guard isAPI else { return String(localized: "9:00と、ラストコール") }
-        return dmEnabled ? String(localized: "9:00と、友だちリクエスト・メッセージ") : LTCopy.s51SettingsNotifSub
+        return dmEnabled ? String(localized: "9:00と、友達リクエスト・メッセージ") : LTCopy.s51SettingsNotifSub
     }
     /// サーバーの 値を 受けとった 時:一度も 保存されて いない(updatedAt == nil)なら 端末の 値を 上げる。保存ずみなら サーバーの 値を 使う
     /// localPending(端末の 変更が まだ 届いて いない)の 時も 端末の 値を 上げる(サーバーの 古い「オン」で もどさない)
@@ -286,7 +286,7 @@ struct NotifAskSheetV111: View {
                     Text(LTCopy.friendBecame(name: String(localized: "ようこ"))).font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
-                Text("いま").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
+                Text("今").font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)
             }
             .padding(12).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .padding(.horizontal, 20).padding(.top, 24).accessibilityHidden(true)
@@ -319,12 +319,12 @@ struct NotifSettingsV111View: View {
     private var rows: [(WritableKeyPath<NotifPrefs, Bool>, String, String)] {
         NotifSwitchRulesV170.visibleRows(isAPI: SocialBackend.isAPI).map { r in
             switch r {
-            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, String(localized: "友だちリクエストが届いた時"))
+            case .friendRequest: return (\.friend_request, LTCopy.friendRequests, String(localized: "友達リクエストが届いた時"))
             case .friendAccepted: return (\.friend_accepted, String(localized: "\(LTCopy.wordFriend)になった"), String(localized: "相手が承認した時"))
-            case .dm: return (\.dm, String(localized: "メッセージ"), String(localized: "友だちから届いた時"))
+            case .dm: return (\.dm, String(localized: "メッセージ"), String(localized: "友達から届いた時"))
             case .newFollower: return (\.new_follower, LTCopy.publicPrefNewFollower, LTCopy.publicPrefNewFollowerSub)      // 段階47
             case .friendPost: return (\.friend_post, LTCopy.s91NotifFriendPost, LTCopy.s91NotifFriendPostSub)                // 段階91
-            case .tripInvite: return (\.trip_invite, String(localized: "Tripの招待"), String(localized: "Tripによばれた時"))
+            case .tripInvite: return (\.trip_invite, String(localized: "Tripの招待"), String(localized: "Tripに招待された時"))
             case .tripChat: return (\.trip_chat, String(localized: "Tripのチャット"), String(localized: "みんなが書いた時"))
             case .opened: return (\.opened, LTCopy.notifSettingMorningTitle, LTCopy.notifSettingMorningSub)     // 段階7:本当の 送り方(きのう 撮った 日だけ)
             case .lastcall: return (\.lastcall, LTCopy.notifLastCallTitle, LTCopy.notifSettingLastCallSub)

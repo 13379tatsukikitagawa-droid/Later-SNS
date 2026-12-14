@@ -296,7 +296,7 @@ enum WidgetCopy {
     static func text(_ line: OpenLine) -> String {
         switch line {
         case .beforeNine: return LTCopy.notYetDevelop
-        case .shootToOpen: return String(localized: "1枚撮るとひらく")
+        case .shootToOpen: return String(localized: "1枚撮ると開く")
         case .shootToday: return String(localized: "今日の1枚を撮ろう")
         case .tomorrow: return LTCopy.filmSubShot
         }
@@ -313,7 +313,7 @@ enum WidgetCopy {
     static func lensSpeech(_ m: WidgetModel) -> String {
         // S116D:0:00〜9:00 は 撮れない(画面と 同じ「9:00から撮れる」/ 撮った 日は「9:00から、撮るとひらく」)
         if m.beforeNine && !m.isDone { return "Lattag。" + (m.shots > 0 ? LTCopy.notYetDevelop : LTCopy.filmSubNight) }
-        guard m.isDone else { return String(localized: "Lattag。撮る。今日のこり\(m.remaining)枚") }
+        guard m.isDone else { return String(localized: "Lattag。撮る。今日残り\(m.remaining)枚") }
         // 0:00〜9:00 は まだ 同じ 日(LaterDay)。ひらくのは けさの 9:00
         return String(localized: "Lattag。今日は、ここまで。") + (m.beforeNine ? text(.beforeNine) : LTCopy.filmSubShot)
     }
@@ -329,12 +329,12 @@ enum WidgetCopy {
 
     /// S3 Friendの 1枚(ひらいた 時)
     static func friendOpenSpeech(name: String, time: String) -> String {
-        time.isEmpty ? String(localized: "Lattag。\(name)のきのうの1枚") : String(localized: "Lattag。\(name)のきのうの1枚。\(time)に撮った")
+        time.isEmpty ? String(localized: "Lattag。\(name)の昨日の1枚") : String(localized: "Lattag。\(name)の昨日の1枚。\(time)に撮った")
     }
 
     /// S3 Friendの 1枚(ロック中)。撮った 友だちが いても 数は 読まない
     static func friendLockedSpeech(_ m: WidgetModel) -> String {
-        "Lattag。" + text(openLine(m)) + (m.friendsShot > 0 ? String(localized: "。今日撮った友だちがいる") : "")
+        "Lattag。" + text(openLine(m)) + (m.friendsShot > 0 ? String(localized: "。今日撮った友達がいる") : "")
     }
 }
 

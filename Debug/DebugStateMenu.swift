@@ -15,17 +15,17 @@ struct DebugStateMenu: View {
 
     /// (名前, route, 一時の 起動フラグ)
     static let screens: [(String, String, [String: Any])] = [
-        ("Friends:はじめて", "friends", ["debugFriendsMode": "first"]),
+        ("Friends:初めて", "friends", ["debugFriendsMode": "first"]),
         ("Friends:Friend 0人", "friends", ["debugFriendsMode": "nofriends"]),
-        ("Friends:自分の きのう なし", "friends", ["debugFriendsMode": "noown"]),
-        ("Trip タブ", "yesterday", ["debugTab": 1]),
-        ("ひらく(新)", "reveal", [:]),
-        ("音楽:つなぐ まえ", "music", [:]),
+        ("Friends:自分の昨日なし", "friends", ["debugFriendsMode": "noown"]),
+        ("Tripタブ", "yesterday", ["debugTab": 1]),
+        ("開く(新)", "reveal", [:]),
+        ("音楽:つなぐ前", "music", [:]),
         ("設定", "settings", [:]),
         ("QR(チェキ)", "qr", [:]),
-        ("プロフィール 編集", "profileedit", [:]),
+        ("プロフィール編集", "profileedit", [:]),
         ("現像", "develop", [:]),
-        ("Trip を つくる", "trip", [:]),
+        ("Tripを作る", "trip", [:]),
         ("シェアカード(v164)", "sharecardv164", [:]),
     ]
 
@@ -39,7 +39,7 @@ struct DebugStateMenu: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("今日 撮った 枚数") {
+                Section("今日撮った枚数") {
                     Picker("枚数", selection: $shots) {
                         ForEach(0...3, id: \.self) { Text("\($0)").tag($0) }
                     }
@@ -47,15 +47,15 @@ struct DebugStateMenu: View {
                     .onChange(of: shots) { _, v in state.setShots(v) }
                 }
                 Section("状態") {
-                    Toggle("はじめての 日(⇄ いつも)", isOn: $state.firstDay)
+                    Toggle("初めての日(⇄ いつも)", isOn: $state.firstDay)
                     Picker("Friend", selection: $state.friends) {
                         Text("0人").tag(0); Text("3人").tag(3)
                     }.pickerStyle(.segmented)
-                    Toggle("申請が とどく", isOn: $state.requests)
-                    Toggle("Trip を つくる(見本の Trip)", isOn: $state.trip)
-                    Toggle("招待が とどく", isOn: $state.invite)
-                    Toggle("翌朝 9:00 に する", isOn: $state.nextMorning)
-                    Toggle("見本データを 使う(写真・Friend)", isOn: $state.sampleData)
+                    Toggle("申請が届く", isOn: $state.requests)
+                    Toggle("Tripを作る(見本のTrip)", isOn: $state.trip)
+                    Toggle("招待が届く", isOn: $state.invite)
+                    Toggle("翌朝 9:00にする", isOn: $state.nextMorning)
+                    Toggle("見本データを使う(写真・Friend)", isOn: $state.sampleData)
                 }
                 Section("昼 ⇄ 夜") {
                     Picker("テーマ", selection: Binding(get: { state.theme }, set: { state.setTheme($0) })) {
@@ -64,42 +64,42 @@ struct DebugStateMenu: View {
                         Text("夜").tag(ThemeOverride.night)
                     }.pickerStyle(.segmented)
                 }
-                Section("やりなおし") {
-                    Button("オープニングを もう一度") { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { state.replayOpening() } }
-                    Button("はじめての 設定を もう一度") { state.replayOnboarding(); dismiss() }
-                    Button("ぜんぶ 最初から", role: .destructive) { state.resetAll(); shots = 0 }
+                Section("やり直し") {
+                    Button("オープニングをもう一度") { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { state.replayOpening() } }
+                    Button("初めての設定をもう一度") { state.replayOnboarding(); dismiss() }
+                    Button("全部最初から", role: .destructive) { state.resetAll(); shots = 0 }
                 }
-                Section("はじめての 設定の 画面へ(O03〜O11)") {
+                Section("初めての設定の画面へ(O03〜O11)") {
                     ForEach(["intro", "in", "name", "id", "tag", "fr", "nt", "go"], id: \.self) { step in
                         Button(step) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { state.jumpToOnboarding(step) } }
                     }
                 }
-                Section("画面を ひらく(見本どおりの 状態)") {
+                Section("画面を開く(見本どおりの状態)") {
                     ForEach(DebugStateMenu.screens, id: \.0) { item in
                         Button(item.0) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { DebugStateMenu.open(item) } }
                     }
                 }
-                Section("データの 量(v106)") {
-                    Button("データの 量を 見る") { showVolume = true }
+                Section("データの量(v106)") {
+                    Button("データの量を見る") { showVolume = true }
                 }
-                Section("自分の uid(USE_WORKER_UIDS 用 ・ v111)") {
+                Section("自分のuid(USE_WORKER_UIDS用・v111)") {
                     let uid = UserDefaults.standard.string(forKey: "firebaseUID") ?? ""
-                    Text(uid.isEmpty ? "(まだ ログインして いません)" : uid).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                    Button("uid を コピー") { UIPasteboard.general.string = uid; Haptics.play(.success) }.disabled(uid.isEmpty)
-                    Text("リモート設定 useWorker = \(UserDefaults.standard.bool(forKey: SocialFlag.remoteKey) ? "オン" : "オフ")").font(.footnote).foregroundStyle(.secondary)
+                    Text(uid.isEmpty ? "(まだログインしていません)" : uid).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                    Button("uidをコピー") { UIPasteboard.general.string = uid; Haptics.play(.success) }.disabled(uid.isEmpty)
+                    Text("リモート設定useWorker = \(UserDefaults.standard.bool(forKey: SocialFlag.remoteKey) ? "オン" : "オフ")").font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Friendの Worker(v108)") {
-                    Toggle("Worker を つかう(切りかえ ・ 再起動)", isOn: Binding(get: { SocialFlag.useWorker }, set: { UserDefaults.standard.set($0, forKey: SocialFlag.key) }))
+                Section("FriendのWorker(v108)") {
+                    Toggle("Workerを使う(切り替え・再起動)", isOn: Binding(get: { SocialFlag.useWorker }, set: { UserDefaults.standard.set($0, forKey: SocialFlag.key) }))
                 }
                 Section("質感(v107)") {
-                    Button("焼いた 写真 ・ 動画を すぐ 見る") { showFilmCompare = true }
-                    Button("質感の 数字") { showFilmMetrics = true }
+                    Button("焼いた写真・動画をすぐ見る") { showFilmCompare = true }
+                    Button("質感の数字") { showFilmMetrics = true }
                 }
                 Section("確かめる") {
-                    Button("書体 ・ バイブ ・ ガラス の プレビュー") { showPreview = true }
+                    Button("書体・バイブ・ガラスのプレビュー") { showPreview = true }
                 }
             }
-            .navigationTitle("DEBUG 状態メニュー")
+            .navigationTitle("DEBUG状態メニュー")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
             .sheet(isPresented: $showPreview) { DesignSystemPreview() }

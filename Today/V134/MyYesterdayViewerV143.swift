@@ -65,7 +65,7 @@ struct MyYesterdayViewerV143: View {
     /// S106:まだの 1枚の 1行(あと 1枚 =「撮ると1枚ひらく」・ 夜は 9:00 から)
     static func lockedLine(need: Int, night: Bool) -> String {
         if night { return String(localized: "9:00から撮れます") }
-        return need <= 1 ? LTCopy.s55CardShootShort : String(localized: "あと\(need)枚撮るとひらく")
+        return need <= 1 ? LTCopy.s55CardShootShort : String(localized: "あと\(need)枚撮ると開く")
     }
 
     var body: some View {
@@ -103,7 +103,7 @@ struct MyYesterdayViewerV143: View {
         .confirmationDialog("この写真を消しますか?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("消す", role: .destructive) { deleteCurrent() }
             Button("やめる", role: .cancel) {}
-        } message: { Text("友だちのHomeからも消えます。もとにもどせません。") }
+        } message: { Text("友達のHomeからも消えます。元に戻せません。") }
     }
 
     // MARK: データ
@@ -174,7 +174,7 @@ struct MyYesterdayViewerV143: View {
                     if let c = current, c.locked {
                         Text(LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured))).font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     } else if let c = current, !noPhoto {
-                        Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : String(localized: "自分だけ・友だちには出ていない"))
+                        Text(c.posted ? LTCopy.s54ShotAt(time: HomeV134Rules.clock(c.captured)) + LTCopy.s54Sep + HomeV134Rules.waitedLabel(captured: c.captured) : String(localized: "自分だけ・友達には出ていない"))
                             .font(LTFont.ui(13)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
@@ -232,7 +232,7 @@ struct MyYesterdayViewerV143: View {
     @ViewBuilder private var caption: some View {
         if isLocked {
             // S106:まだの 1枚。ひらく 条件を 1行(状態の 行と 同じ 場所 ・ 同じ 部品)
-            PostStatusLineS96(text: String(localized: "きのうの写真は、今日撮った枚数だけひらく"), systemImage: "lock.fill", tint: LTColor.ink2)
+            PostStatusLineS96(text: String(localized: "昨日の写真は、今日撮った枚数だけ開く"), systemImage: "lock.fill", tint: LTColor.ink2)
                 .accessibilityIdentifier("myyesterday.lockedStatus")
         } else { postedCaption }
     }

@@ -39,7 +39,7 @@ enum TagWords {
     ]
     static let row2 = [
         String(localized: "チル"), String(localized: "尊い"), String(localized: "ガチ"), String(localized: "推ししか勝たん"), String(localized: "しんどい"), String(localized: "映え"), String(localized: "あざとい"), String(localized: "草"), String(localized: "まじむり"),
-        String(localized: "ちょうどいい"), String(localized: "神"), String(localized: "わかる"), String(localized: "ウケる"), String(localized: "沼"), String(localized: "いとおかし"), String(localized: "ハピ"), String(localized: "ばえ"),
+        String(localized: "ちょうどいい"), String(localized: "神"), String(localized: "分かる"), String(localized: "ウケる"), String(localized: "沼"), String(localized: "いとおかし"), String(localized: "ハピ"), String(localized: "ばえ"),
     ]
     static var all: Set<String> { Set(row1 + row2) }
 
@@ -350,7 +350,7 @@ struct TagChipRow: View {
                     .opacity(hidden.contains(tag) ? 0 : 1)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .ltOnTap(haptic: onTapTag == nil ? nil : .select) { onTapTag?(tag) }
-                    .accessibilityLabel("\(tag)。タップではずす")
+                    .accessibilityLabel("\(tag)。タップで外す")
                     .accessibilityAddTraits(.isButton)
             }
         }

@@ -22,7 +22,7 @@ enum TripNewV143Rules {
         static let holiday = [String(localized: "テーマパーク"), String(localized: "スキー合宿"), String(localized: "ライブ遠征"), String(localized: "週末ドライブ"), String(localized: "キャンプ"), String(localized: "日帰り旅")]
         /// 段階63:段ごとに 向きを かえて ゆっくり 流す(左 → 右 → 左 → 右)
         static let all: [(title: String, words: [String], seconds: Double, reverse: Bool)] = [
-            (String(localized: "場所"), places, 44, false), (String(localized: "学校の行事"), school, 40, true), (String(localized: "季節やできごと"), season, 36, false), (String(localized: "休み"), holiday, 48, true)]
+            (String(localized: "場所"), places, 44, false), (String(localized: "学校の行事"), school, 40, true), (String(localized: "季節や出来事"), season, 36, false), (String(localized: "休み"), holiday, 48, true)]
     }
 
     /// 段階58:上限は GroupNameRules.maxLength 1つ(設定 ・ 保存と 同じ)
@@ -107,7 +107,7 @@ struct TripNewV143View: View {
     private var canNext: Bool {
         switch step { case 0: return !cleanName.isEmpty; case 1: return start != nil; default: return true }
     }
-    private let titles = [String(localized: "どこへ行く?"), String(localized: "いつ?"), String(localized: "だれと行く?"), String(localized: "これで発券する")]
+    private let titles = [String(localized: "どこへ行く?"), String(localized: "いつ?"), String(localized: "誰と行く?"), String(localized: "これで発券する")]
 
     var body: some View {
         ZStack {
@@ -162,9 +162,9 @@ struct TripNewV143View: View {
 
     private var nextButton: some View {
         Button {
-            if canNext { go(step + 1) } else { LTHaptics.play(.warning); toastCenter.show(step == 0 ? String(localized: "行き先か、旅の名前を入れてください") : String(localized: "日にちをえらんでください"), kind: .error) }
+            if canNext { go(step + 1) } else { LTHaptics.play(.warning); toastCenter.show(step == 0 ? String(localized: "行き先か、旅の名前を入れてください") : String(localized: "日にちを選んでください"), kind: .error) }
         } label: {
-            Text("つぎへ")
+            Text("次へ")
         }.buttonStyle(PrimaryButtonStyle(kind: canNext ? .white : .gray, haptic: nil))
     }
 
@@ -224,7 +224,7 @@ struct TripNewV143View: View {
             ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
                 HStack(spacing: 0) { ForEach(week, id: \.self) { d in dayCell(d) } }.padding(.horizontal, 12)
             }
-            Text(start == nil ? "出発の日をえらんでください" : "\(TripNewV143Rules.dayCount(start: start, end: end))日間・1日\(TripV143Rules.perDay)枚をみんなで分けて撮る")
+            Text(start == nil ? "出発の日を選んでください" : "\(TripNewV143Rules.dayCount(start: start, end: end))日間・1日\(TripV143Rules.perDay)枚をみんなで分けて撮る")
                 .font(LTFont.ui(15, weight: .heavy)).foregroundStyle(LTColor.ink2).padding(.top, 12)
             Spacer(minLength: 0)
         }
@@ -287,9 +287,9 @@ struct TripNewV143View: View {
         VStack(spacing: 0) {
             VStack(spacing: 10) {
                 rule("camera.on.rectangle", String(localized: "1日\(TripV143Rules.perDay)枚まで"), String(localized: "みんなで分けて撮る"))
-                rule("sunrise", String(localized: "次の朝9:00に、みんなでひらく"), String(localized: "撮った日は、だれも見られない"))
+                rule("sunrise", String(localized: "次の朝9:00に、みんなで開く"), String(localized: "撮った日は、誰も見られない"))
                 rule("qrcode", String(localized: "このTripだけのQR"), String(localized: "あとからでも、メンバーを追加できる"))
-                rule("play.rectangle", String(localized: "Recapが自動でできる"), String(localized: "ひらいた日ごとに、みんなの写真で"))
+                rule("play.rectangle", String(localized: "Recapが自動でできる"), String(localized: "開いた日ごとに、みんなの写真で"))
             }.padding(.horizontal, 16).padding(.top, 12)
             Spacer(minLength: 0)
             if let m = issueFail.message {                                                          // F-F-15:次に 押すまで のこす(時間で 消さない)
@@ -300,7 +300,7 @@ struct TripNewV143View: View {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous).fill(LTColor.lime.opacity(creating ? 0.4 : 1))
                 GeometryReader { g in Rectangle().fill(Color.white.opacity(0.35)).frame(width: g.size.width * holdProgress) }.clipShape(RoundedRectangle(cornerRadius: LTRadius.button + 4, style: .continuous))
-                Text(creating ? "つくっています…" : "長押しで発券").font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity)
+                Text(creating ? "作っています…" : "長押しで発券").font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.limeInk).frame(maxWidth: .infinity)
             }
             .frame(height: 64).padding(.horizontal, 16).padding(.bottom, 16)
             .holdToConfirm(duration: 1.5, progress: $holdProgress, isEnabled: !creating, haptics: HoldHaptics(begin: { LTHaptics.play(.printTicket); issueFail.pressBegan() }, update: { _ in }, end: {}), maximumDistance: 60,

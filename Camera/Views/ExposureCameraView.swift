@@ -114,7 +114,7 @@ struct ExposureCameraView: View {
                         Text("カメラを開けませんでした")
                             .font(.system(size: 20, weight: .bold))
                             .foregroundStyle(.white)
-                        Button("もう一度ためす") { LTHaptics.play(.tap); camera.retry() }
+                        Button("もう一度試す") { LTHaptics.play(.tap); camera.retry() }
                             .buttonStyle(.bordered)
                             .tint(.white)
                         Spacer()
@@ -666,7 +666,7 @@ struct ExposureCameraView: View {
     private var announcement: String {
         switch purpose {
         case .daily: return String(localized: "今日の1枚を預けました。") + LTCopy.filmSubShot
-        case .profilePhoto: return String(localized: "あなたの1枚は、次の9:00に入れかわります。")
+        case .profilePhoto: return String(localized: "あなたの1枚は、次の9:00に入れ替わります。")
         }
     }
 
@@ -684,7 +684,7 @@ struct ExposureCameraView: View {
 
     private var failedMessage: String {
         purpose == .daily
-            ? String(localized: "今日の1枚は、まだ撮れます。\n少し時間をおいて、もう一度。")
+            ? String(localized: "今日の1枚は、まだ撮れます。\n少し時間を置いて、もう一度。")
             : String(localized: "プロフィールの画像は、\nあとから撮り直せます。")
     }
 

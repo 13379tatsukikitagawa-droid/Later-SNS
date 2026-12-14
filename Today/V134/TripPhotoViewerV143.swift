@@ -59,7 +59,7 @@ struct TripPhotoViewerV143: View {
         HStack {
             Button { LTHaptics.play(.tap); onClose() } label: {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle())
-            }.buttonStyle(PressShrinkStyle()).accessibilityLabel("とじる")
+            }.buttonStyle(PressShrinkStyle()).accessibilityLabel("閉じる")
             Spacer()
             Text("\(dayNumber)日目・\(min(index + 1, max(1, photos.count))) / \(photos.count)").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white).monospacedDigit()
             Spacer()

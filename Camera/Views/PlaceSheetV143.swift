@@ -26,7 +26,7 @@ struct PlaceSheetV143: View {
             .padding(.top, 16)
 
             VStack(spacing: 0) {
-                row(symbol: "location.fill", title: provider.cityName ?? String(localized: "いまいる場所"), sub: cityKind,
+                row(symbol: "location.fill", title: provider.cityName ?? String(localized: "今いる場所"), sub: cityKind,
                     selected: choice == .city, enabled: provider.cityName != nil) { pick(.city) }
                 divider
                 row(symbol: "map.fill", title: provider.areaName ?? String(localized: "もっと大まかに"), sub: String(localized: "もっと大まかに"),
@@ -34,7 +34,7 @@ struct PlaceSheetV143: View {
                 divider
                 wordsRow
                 divider
-                row(symbol: "eye.slash.fill", title: String(localized: "場所をつけない"), sub: String(localized: "だれにも出ない"),
+                row(symbol: "eye.slash.fill", title: String(localized: "場所を付けない"), sub: String(localized: "誰にも出ない"),
                     selected: choice == .none, enabled: true) { pick(.none) }
             }
             .background(LTColor.surface3, in: RoundedRectangle(cornerRadius: LTRadius.card, style: .continuous))
@@ -50,7 +50,7 @@ struct PlaceSheetV143: View {
 
     private var cityKind: String {
         guard let c = provider.cityName else { return String(localized: "位置情報がオフです") }
-        return c.hasSuffix("区") ? String(localized: "いまいる区") : String(localized: "いまいる市・町・村")
+        return c.hasSuffix("区") ? String(localized: "今いる区") : String(localized: "今いる市・町・村")
     }
 
     /// くわしい 場所は 保存しない(鍵 + 2文を 1かたまりに)
@@ -58,7 +58,7 @@ struct PlaceSheetV143: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: "lock.fill").font(LTFont.fixed(11, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityHidden(true)
             // 位置の 共有を グループごとに オンに した 時だけ、約500mに 丸めた 位置も 届く(今の 仕組み)
-            Text(verbatim: String(localized: "くわしい場所は保存しません。友だちに見えるのは、区・市・町・村まで。") + " " + String(localized: "位置の共有をオンにしたグループには、約500mの範囲も届きます。"))
+            Text(verbatim: String(localized: "詳しい場所は保存しません。友達に見えるのは、区・市・町・村まで。") + " " + String(localized: "位置の共有をオンにしたグループには、約500mの範囲も届きます。"))
                 .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -90,13 +90,13 @@ struct PlaceSheetV143: View {
     private var wordsRow: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { LTHaptics.play(.select); provider.choice = .words(PlaceChoiceStore.clean(words)); wordsFocused = true } label: {
-                rowLabel(symbol: "character.cursor.ibeam", title: String(localized: "ことばで書く"), sub: String(localized: "例:屋上、いつもの公園(地図には出ません)"),
+                rowLabel(symbol: "character.cursor.ibeam", title: String(localized: "言葉で書く"), sub: String(localized: "例:屋上、いつもの公園(地図には出ません)"),
                          selected: wordsSelected, enabled: true)
             }
             .buttonStyle(.ltPlain)
             .accessibilityAddTraits(wordsSelected ? .isSelected : [])
             if wordsSelected {
-                TextField("", text: $words, prompt: Text("場所のことば").foregroundColor(LTColor.ink2))
+                TextField("", text: $words, prompt: Text("場所の言葉").foregroundColor(LTColor.ink2))
                     .font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).tint(LTColor.lime).focused($wordsFocused)
                     .padding(.horizontal, 14).frame(height: 44).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .onChange(of: words) { _, v in
@@ -121,7 +121,7 @@ struct PlaceSheetV143: View {
         case .allowed: LTCopy.s64PlaceRetry
         }
         return HintStateS107(symbol: "location.slash.fill", title: String(localized: "位置情報がオフです"),
-                             message: String(localized: "位置情報がオフのときは、ことばで書くか、つけないを選べます。"),
+                             message: String(localized: "位置情報がオフのときは、言葉で書くか、付けないを選べます。"),
                              buttonTitle: title, buttonSymbol: access == .denied ? "gearshape.fill" : nil, action: {
             LTHaptics.play(.select)
             if access == .denied {

@@ -103,7 +103,7 @@ struct HandleField: View {
     /// F-A-08:たしかめた 結果を VoiceOver で 1回 読む 文(入力の とちゅうの きまり違反は 読まない)
     static func resultSpoken(_ r: HandleService.Availability, text: String) -> String? {
         switch r {
-        case .ok, .mine: return String(localized: "@\(text)はつかえます")
+        case .ok, .mine: return String(localized: "@\(text)は使えます")
         case .taken: return String(localized: "@\(text)は、もうつかわれています")
         case .invalid: return nil
         case .unknown: return LTCopy.handleOffline
@@ -121,7 +121,7 @@ struct HandleField: View {
     /// F-G-08:先へ 進めない 時に 読み上げる 理由(ゆれ と 振動 だけに しない)
     static func blockedReason(_ state: HandleService.Availability, text: String) -> String {
         switch state {
-        case .ok, .mine: return String(localized: "たしかめています")
+        case .ok, .mine: return String(localized: "確かめています")
         case .taken: return String(localized: "@\(text)は、もうつかわれています")
         case .invalid(let p): return text.isEmpty ? String(localized: "IDを入れてください") : p.message
         case .unknown: return LTCopy.handleOffline
@@ -130,12 +130,12 @@ struct HandleField: View {
 
     @ViewBuilder private var statusLine: some View {
         Group {
-            if checking { Text("たしかめています…").foregroundStyle(LTColor.ink2) }
+            if checking { Text("確かめています…").foregroundStyle(LTColor.ink2) }
             else {
                 switch state {
-                case .ok, .mine: Text("@\(text)はつかえます").foregroundStyle(lime)
+                case .ok, .mine: Text("@\(text)は使えます").foregroundStyle(lime)
                 case .taken: Text("もうつかわれています").foregroundStyle(red)
-                case .invalid(let p): if text.isEmpty { Text("英小文字・数字・ _・. ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
+                case .invalid(let p): if text.isEmpty { Text("英小文字・数字・_・. ／ \(HandleRules.minLength)〜\(HandleRules.maxLength)文字").foregroundStyle(LTColor.ink2) } else { Text(p.message).foregroundStyle(red) }
                 case .unknown:
                     // 段階77:時間切れ ・ 電波なしは 押すと もう一度 たしかめる(shortStatus の 右の 字と 同じ)
                     if offline {

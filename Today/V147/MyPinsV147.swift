@@ -106,7 +106,7 @@ struct MyPinsSectionV147: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeadV148(title: "Pinned", note: String(localized: "友だちだけ"))
+            SectionHeadV148(title: "Pinned", note: String(localized: "友達だけ"))
             PinRowV147(owner: me, pins: pins, editable: true, liftedPinID: viewerIndex.map { pins[$0].id }, namespace: ns,
                        onOpen: { i in withAnimation(.spring(duration: 0.5, bounce: 0.1)) { viewerIndex = i } }, onAdd: { picking = true })
         }
@@ -139,7 +139,7 @@ struct MyPinsSectionV147: View {
                     Text(PinFormatV147.day(p.takenAt)).font(LTFont.stamp(12)).foregroundStyle(LTColor.ink)
                     Text(p.tags.map { "#" + $0 }.joined(separator: " ")).foregroundStyle(LTColor.ink2)
                 } else {
-                    Text("投稿した写真から、えらべます").foregroundStyle(LTColor.ink2)
+                    Text("投稿した写真から、選べます").foregroundStyle(LTColor.ink2)
                 }
             }
             .font(LTFont.ui(13, weight: .bold))
@@ -289,7 +289,7 @@ struct PinPickerSheetV147: View {
         ScrollView {
             let ms = months
             if ms.isEmpty {
-                Text("投稿した写真から、えらべます").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
+                Text("投稿した写真から、選べます").font(LTFont.ui(14, weight: .bold)).foregroundStyle(LTColor.ink2)
                     .frame(maxWidth: .infinity).padding(.top, 120)
             } else {
                 VStack(alignment: .leading, spacing: 22) {          // 7日 ぶん だけ なので 遅延の 列に しない(下から ひらく 時に 空白が 出ない)
@@ -328,7 +328,7 @@ struct PinPickerSheetV147: View {
     /// S116A:Apple の ナビの 形(左に もどる ・ まんなかに 題 17pt)
     private var header: some View {
         HStack(spacing: 8) {
-            LTCircleButton(systemImage: "chevron.left", label: String(localized: "もどる"), style: .glass, size: 44) { dismiss() }
+            LTCircleButton(systemImage: "chevron.left", label: String(localized: "戻る"), style: .glass, size: 44) { dismiss() }
             Text("ピンする写真").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
@@ -406,7 +406,7 @@ struct PinPickerSheetV147: View {
 
     private var footnote: some View {
         VStack(spacing: 4) {
-            Label("投稿した写真から3枚まで。友だちだけに見えます", systemImage: "lock")
+            Label("投稿した写真から3枚まで。友達だけに見えます", systemImage: "lock")
             Text("ピンしている間は、7日たっても消えません")
         }
         .font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2)

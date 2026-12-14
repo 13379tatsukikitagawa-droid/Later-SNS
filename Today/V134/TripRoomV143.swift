@@ -33,7 +33,7 @@ enum TripV143Rules {
     static func chipSub(day: Date, now: Date, cal: Calendar = .current) -> String {
         let f = TripRoomFormatS63.monthDay
         let tail: String
-        switch state(of: day, now: now, cal: cal) { case .opened: tail = String(localized: "ひらいた"); case .today: tail = String(localized: "きょう"); case .tomorrow: tail = String(localized: "あした"); case .future: tail = String(localized: "まだ") }
+        switch state(of: day, now: now, cal: cal) { case .opened: tail = String(localized: "開いた"); case .today: tail = String(localized: "今日"); case .tomorrow: tail = String(localized: "明日"); case .future: tail = String(localized: "まだ") }
         return f.string(from: day) + LTCopy.s54Sep + tail
     }
 
@@ -43,7 +43,7 @@ enum TripV143Rules {
     /// 待つ カードの 文言
     static func waitingLine(day: Date, now: Date, cal: Calendar = .current) -> String {
         let f = TripRoomFormatS63.monthDay
-        return state(of: day, now: now, cal: cal) == .tomorrow ? String(localized: "あしたの9:00から撮れる") : String(localized: "\(f.string(from: day))の9:00から撮れる")
+        return state(of: day, now: now, cal: cal) == .tomorrow ? String(localized: "明日の9:00から撮れる") : String(localized: "\(f.string(from: day))の9:00から撮れる")
     }
 
     /// 見出しの 3文字 コード(行き先 → OSA など)
@@ -123,7 +123,7 @@ enum TripRoomV143Builder {
                 let mine = TripCameraRulesS63.isMine(ownerID: owner?.id, authorRecord: p.authorCloudKitUserRecordName, photoID: p.id, myID: myID, myRecord: myRecord, ledger: ledger)
                 let who = owner.flatMap { index[$0.id.uuidString] } ?? p.authorCloudKitUserRecordName.flatMap { recordIndex[$0] }
                 // v147 S12:写真・サムネイルは 9:00 まで 読まない(ひらいた 写真だけ データを 持つ)
-                return .init(id: p.id.uuidString, captured: p.captureDate, author: mine ? String(localized: "あなた") : (owner?.name ?? p.authorNameCache ?? String(localized: "だれか")),
+                return .init(id: p.id.uuidString, captured: p.captureDate, author: mine ? String(localized: "あなた") : (owner?.name ?? p.authorNameCache ?? String(localized: "誰か")),
                              authorIndex: mine ? 0 : (who ?? 1), place: p.locationName, imageData: developed ? p.imageData : nil,
                              developed: developed, latentKey: LatentKey.of(p), isMine: mine,
                              video: developed ? ShotVideoSource.laterPhoto(p) : nil)
@@ -261,7 +261,7 @@ struct TripRoomV143View: View {
             chatBar
             if canShoot, let onShoot {
                 TripLensButtonV147(dest: data.name, left: TripV143Rules.remaining(shots: day.photos.count), action: { onShoot() },
-                                   onFull: { flash(String(localized: "きょうの\(TripV143Rules.perDay)枚は、撮りきりました。あしたの9:00から、また撮れる")) })
+                                   onFull: { flash(String(localized: "今日の\(TripV143Rules.perDay)枚は、撮りきりました。明日の9:00から、また撮れる")) })
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -422,12 +422,12 @@ struct TripRoomV143View: View {
                 Button { onRecap(day.number) } label: {
                     TripPass(size: .small, code: "Recap", name: LTCopy.s58PassDay(day: "\(day.number)"), showsLabel: false) {
                         HStack(spacing: 12) {
-                            Text("みんなの\(list.count)枚で、自動でつくった").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+                            Text("みんなの\(list.count)枚で、自動で作った").font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
                             Spacer(minLength: 4)
                             Image(systemName: "play.fill").font(LTFont.fixed(15, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40).background(LTColor.paperInk, in: Circle())
                         }
                     }
-                }.buttonStyle(.lt(.card, haptic: .sheet)).accessibilityLabel("\(day.number)日目のRecap。みんなの\(list.count)枚で、自動でつくった")
+                }.buttonStyle(.lt(.card, haptic: .sheet)).accessibilityLabel("\(day.number)日目のRecap。みんなの\(list.count)枚で、自動で作った")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: TripRoomV58Rules.albumColumns), spacing: 18) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, p in
                         Button { onOpenPhoto(day.number, i) } label: { photoCell(p, index: i) }.buttonStyle(.lt(.card, haptic: .select))
@@ -436,7 +436,7 @@ struct TripRoomV143View: View {
                 }
                 .padding(.horizontal, 4)
                 if list.count > shown.count {
-                    PrimaryButton(title: String(localized: "ぜんぶ見る(\(list.count)枚)"), kind: .gray) { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showAll = true } }
+                    PrimaryButton(title: String(localized: "全部見る(\(list.count)枚)"), kind: .gray) { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { showAll = true } }
                 }
             } else {
                 emptyDay(String(localized: "この日の写真は、まだありません"))

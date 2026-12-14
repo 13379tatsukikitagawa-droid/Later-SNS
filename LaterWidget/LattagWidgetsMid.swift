@@ -55,7 +55,7 @@ struct LattagFriendsView: View {
             WHeader(title: LTCopy.s59WidgetFriends)
             Spacer(minLength: 6)
             if model.friends.isEmpty {
-                Text(String(localized: "友だちを招待すると、ここにならびます")).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WInk.primary).lineLimit(2)
+                Text(String(localized: "友達を招待すると、ここに並びます")).font(WFont.system(size: 15, weight: .semibold)).foregroundStyle(WInk.primary).lineLimit(2)
             } else if let f = first {
                 HStack(spacing: 12) {
                     WFaceStack(front: f, tint: WColor.hex(f.colorHex), size: 40)
@@ -66,7 +66,7 @@ struct LattagFriendsView: View {
                     }
                 }
             } else {
-                Text(String(localized: "まだだれも撮っていない")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1)
+                Text(String(localized: "まだ誰も撮っていない")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(WInk.primary).lineLimit(1)
                 Text(nextLine).font(WFont.system(size: 12, weight: .medium)).foregroundStyle(WInk.secondary).lineLimit(2).padding(.top, 2)
             }
             Spacer(minLength: 6)
@@ -89,7 +89,7 @@ struct LattagYesterdayWidget: Widget {
             LattagYesterdayView(model: e.model).widgetURL(LattagYesterdayView.locked(e.model) ? e.model.openTarget : LattagShared.Link.yesterday())
                 .containerBackground(for: .widget) { WColor.ground }
         }
-        .configurationDisplayName("きのう").description(Text(LTCopy.s54WidgetYesterdayDesc))
+        .configurationDisplayName("昨日").description(Text(LTCopy.s54WidgetYesterdayDesc))
         .supportedFamilies([.systemMedium]).contentMarginsDisabled()       // 写真を 地いっぱいに(字は wMargins)
     }
 }
@@ -126,7 +126,7 @@ struct LattagYesterdayView: View {
                 }
                 Spacer(minLength: 0)
                 if !locked, let f = first {
-                    Text(String(localized: "\(f.name)のきのう")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).privacySensitive()
+                    Text(String(localized: "\(f.name)の昨日")).font(WFont.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).privacySensitive()
                     if let w = Self.waited(f.time) {
                         HStack(spacing: 4) {
                             Text(w).foregroundStyle(.white)
@@ -250,7 +250,7 @@ struct LattagBoardView: View {
                 }
                 .font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary).frame(maxWidth: 170, alignment: .trailing)
             } else {
-                Text(String(localized: "きのうがひらいた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)      // F-F-05:人数は 出さない
+                Text(String(localized: "昨日が開いた")).font(WFont.system(size: 13, weight: .semibold)).foregroundStyle(WInk.secondary)      // F-F-05:人数は 出さない
             }
         }
     }
@@ -308,7 +308,7 @@ struct LattagBoardView: View {
     private var nextRow: some View {
         let item = model.next
         let night = model.beforeNine
-        let title = item?.title ?? (night ? LTCopy.filmSubNight : (model.remaining > 0 ? String(localized: "のこり\(model.remaining)枚・撮る") : String(localized: "今日はここまで")))
+        let title = item?.title ?? (night ? LTCopy.filmSubNight : (model.remaining > 0 ? String(localized: "残り\(model.remaining)枚・撮る") : String(localized: "今日はここまで")))
         return HStack(spacing: 12) {
             WMark(size: 36)
             VStack(alignment: .leading, spacing: 1) {

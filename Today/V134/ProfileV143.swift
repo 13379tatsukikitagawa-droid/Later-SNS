@@ -119,7 +119,7 @@ struct ProfileV143View: View {
                             .overlay(Capsule().strokeBorder(LTColor.lime.opacity(0.5), lineWidth: 1).frame(height: 30))
                         }
                         .buttonStyle(.ltPlain).padding(.top, 6)
-                        .accessibilityLabel("IDを決めよう。友だちがさがす時に使うIDです")
+                        .accessibilityLabel("IDを決めよう。友達が探す時に使うIDです")
                     }
                     // 段階100:カバーの 下は 見出し(Today ・ Pinned ・ Memories)の 同じ リズム(上 32 ・ 下 12 ・ 左右 20)。
                     // 最初の 1回 だけ 下から ふわっと(視差を へらす では 動かさない)
@@ -183,7 +183,7 @@ struct ProfileV143View: View {
     private var topBar: some View {
         // 段階87:右の カプセルが 3つに なった ので、@ID は 左の 丸と カプセルの 間に 並べる(重ねない ・ 長い ID は 小さく)
         HStack(spacing: 8) {
-            circle("chevron.down", String(localized: "とじる")) { LTHaptics.play(.sheet); onBack() }
+            circle("chevron.down", String(localized: "閉じる")) { LTHaptics.play(.sheet); onBack() }
             ZStack {
                 if showsHandleInBar && barShown {
                     // F-Z-08:押した カチは 鳴らさない(onCopyID が 成功の 振動を 鳴らす。同じ 瞬間の 2つめは 40ms の 間引きで 消える ため、1つの 操作 = 1つの 振動)
@@ -511,7 +511,7 @@ struct ProfileEditSheetV143: View {
 
     private var fields: some View {
         VStack(spacing: 0) {
-            row(String(localized: "なまえ")) {
+            row(String(localized: "名前")) {
                 TextField("", text: $text).font(LTFont.ui(18, weight: .heavy)).foregroundStyle(LTColor.ink).tint(LTColor.lime)
                     .focused($focus, equals: .name).submitLabel(.done)
                     .onChange(of: text) { _, v in if v.count > OnboardingRules.nameMaxLength { text = String(v.prefix(OnboardingRules.nameMaxLength)) } }
@@ -563,7 +563,7 @@ struct ProfileEditSheetV143: View {
                         .background(LTColor.surface1, in: Capsule())
                         .overlay(Capsule().strokeBorder(LTColor.hairline2, lineWidth: 1))
                     }
-                    .buttonStyle(.ltPlain).accessibilityLabel("\(t)をはずす")
+                    .buttonStyle(.ltPlain).accessibilityLabel("\(t)を外す")
                     .accessibilityIdentifier("edit.tag")
                 }
                 if chips.count < TagRules.maxCount {
@@ -631,7 +631,7 @@ struct ProfileEditSheetV143: View {
 
     /// 段階96:丸い チップ 1列(なし ・ 🌙🫧🍋📷🎧🌷)。えらんだ ものは 白い 輪(ライムの 面は 下の 保存 だけ)
     private var emojiSection: some View {
-        section(String(localized: "名前のとなり")) {
+        section(String(localized: "名前の隣")) {
             HStack(spacing: 0) {
                 ForEach(Array(([""] + CoverRulesV161.emojis).enumerated()), id: \.offset) { i, e in
                     let on = emoji == e
@@ -737,11 +737,11 @@ struct SelfQRSheetV143: View {
                     Spacer()
                     Text("@\(username)").font(LTFont.stamp(15)).foregroundStyle(LTColor.paperInk)
                 }
-                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読みこむと、友だちリクエストが届く"))
+                TripQRView(text: link, correction: link.count > 70 ? .m : .h, size: 220, spokenValue: String(localized: "読み込むと、友達リクエストが届く"))
                 Text(name).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.paperInk).lineLimit(1).minimumScaleFactor(0.6)
             }
             .padding(20).frame(maxWidth: 360).background(LTColor.paper, in: RoundedRectangle(cornerRadius: LTRadius.pass, style: .continuous)).padding(.horizontal, 24).padding(.top, 20)
-            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読みこむと、友だちリクエストが届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
+            HStack(spacing: 8) { Image(systemName: "lock").font(LTFont.fixed(13, weight: .semibold)); Text("読み込むと、友達リクエストが届く").font(LTFont.ui(15, weight: .semibold)) }.foregroundStyle(LTColor.ink2)
             HStack(spacing: 10) {
                 pill("link", String(localized: "コピー")) { UIPasteboard.general.string = link; LTHaptics.play(.tap); flash(String(localized: "コピーしました")) }
                 pill("paperplane", String(localized: "送る")) { LTHaptics.play(.tap); showShare = true }

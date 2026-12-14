@@ -172,7 +172,7 @@ struct RecapV152View: View {
                     Label("Recap \(String(year))", systemImage: "number").labelStyle(RecapLabelStyle())
                     Spacer()
                     Button { LTHaptics.tap(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(LTColor.surface3, in: Circle()) }
-                        .accessibilityLabel("とじる")
+                        .accessibilityLabel("閉じる")
                 }.padding(.horizontal, 16).padding(.top, 6)
                 Spacer()
             }
@@ -266,7 +266,7 @@ struct RecapV152View: View {
     private var pageLongest: some View {
         VStack(spacing: 14) {
             Spacer()
-            Text("いちばん長く待った1枚").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                        // S117G
+            Text("一番長く待った1枚").font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)                        // S117G
             ZStack { RoundedRectangle(cornerRadius: 7).fill(LTColor.chekiFrame)
                 RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [LTColor.milkTop, LTColor.milkBottom], startPoint: .top, endPoint: .bottom)).padding(.init(top: 12, leading: 12, bottom: 54, trailing: 12)) }
                 .frame(width: 180, height: 250).overlay(alignment: .bottomTrailing) { DateStamp(text: stats.longest?.stamp ?? "", size: 11).padding(12) }
@@ -274,7 +274,7 @@ struct RecapV152View: View {
             if let l = stats.longest {
                 LTDurationText.styled(.init(hours: l.h, minutes: l.m), unitFont: LTFont.fixed(28, weight: .semibold)).font(RecapTypeS117.big).monospacedDigit().foregroundStyle(LTColor.ink)      // 段階77:小文字の h ・ m(Home と 同じ)・ S117G:白 1色
             }
-            Text("写真は7日で消えた。\n待った時間だけ、のこる。").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
+            Text("写真は7日で消えた。\n待った時間だけ、残る。").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
             Spacer(); Spacer()
         }
     }
@@ -295,7 +295,7 @@ struct RecapV152View: View {
                 }
             }.frame(height: 90, alignment: .bottom).padding(.top, 18)
             HStack { ForEach(["0", "6", "12", "18", "24"], id: \.self) { Text($0).frame(maxWidth: .infinity) } }.font(LTFont.ui(12, weight: .regular)).monospacedDigit().foregroundStyle(LTColor.ink2)   // S117G:目盛りは SF
-            if let p = stats.peakHour { Text("いちばん撮ったのは、\(p)時台").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 6) }   // S117G
+            if let p = stats.peakHour { Text("一番撮ったのは、\(p)時台").font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.ink).padding(.top, 6) }   // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -315,7 +315,7 @@ struct RecapV152View: View {
                     }
                 }
             }
-            Text("えらんだ1枚は、\(String(year + 1))年もここに").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
+            Text("選んだ1枚は、\(String(year + 1))年もここに").font(LTFont.ui(15, weight: .regular)).foregroundStyle(LTColor.ink2).multilineTextAlignment(.center)   // S117G
             Spacer(); Spacer()
         }.padding(.horizontal, 12)
     }

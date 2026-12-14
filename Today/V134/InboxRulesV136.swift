@@ -21,7 +21,7 @@ enum InboxRulesV136 {
         switch p {
         case .on: return nil
         case .unset: return PermissionCard(title: LTCopy.notifUndecided, body: body, button: String(localized: "オンにする"), action: .turnOn)
-        case .off: return PermissionCard(title: String(localized: "通知がオフになっています"), body: body, button: String(localized: "設定をひらく"), action: .openSettings)
+        case .off: return PermissionCard(title: String(localized: "通知がオフになっています"), body: body, button: String(localized: "設定を開く"), action: .openSettings)
         }
     }
     /// 段階57 の レビュー:お知らせの 細い 帯の 1行と 絵。オフの 時に「すぐ届きます」と 言わない(うそに なる)

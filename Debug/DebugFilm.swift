@@ -148,16 +148,16 @@ struct DebugFilmCompareView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("焼いた 写真 ・ 動画(filmVersion \(FilmLook.version))").font(.headline)
+                    Text("焼いた写真・動画(filmVersion \(FilmLook.version))").font(.headline)
                     PhotosPicker(selection: $pick, matching: .images) {
-                        Label(busy ? "焼いて います…" : "写真を えらんで 今 焼く", systemImage: "photo.badge.plus")
+                        Label(busy ? "焼いています…" : "写真を選んで今焼く", systemImage: "photo.badge.plus")
                     }
-                    if index.photos.isEmpty { Text("まだ 記録が ありません。撮るか、上で えらぶと ここに 出ます。").font(.footnote).foregroundStyle(.secondary) }
+                    if index.photos.isEmpty { Text("まだ記録がありません。撮るか、上で選ぶとここに出ます。").font(.footnote).foregroundStyle(.secondary) }
                     ForEach(index.photos) { p in photoRow(p) }
-                    if let v = index.video { videoRow(v) } else { Text("動画は まだ 記録が ありません。").font(.footnote).foregroundStyle(.secondary) }
+                    if let v = index.video { videoRow(v) } else { Text("動画はまだ記録がありません。").font(.footnote).foregroundStyle(.secondary) }
                 }.padding(16)
             }
-            .navigationTitle("焼いた 写真 ・ 動画")
+            .navigationTitle("焼いた写真・動画")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
             .onChange(of: pick) { _, item in Task { await bake(item) } }
@@ -172,7 +172,7 @@ struct DebugFilmCompareView: View {
                 column("元", img(p.original))
                 column("焼いた", img(p.baked))
             }
-            Text(String(format: "%@ ・ %.0f ms ・ 山 +%.0f MB ・ %.2f MB", p.date.formatted(date: .omitted, time: .standard), p.ms, p.peakMB, Double(p.bytes) / 1_048_576))
+            Text(String(format: "%@ ・ %.0f ms・山 +%.0f MB ・ %.2f MB", p.date.formatted(date: .omitted, time: .standard), p.ms, p.peakMB, Double(p.bytes) / 1_048_576))
                 .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
         }
     }
@@ -193,7 +193,7 @@ struct DebugFilmCompareView: View {
                 VStack { LoopPlayer(url: DebugFilm.folder.appendingPathComponent(v.original)).aspectRatio(3.0 / 4.0, contentMode: .fit); Text("元").font(.caption) }
                 VStack { LoopPlayer(url: DebugFilm.folder.appendingPathComponent(v.baked)).aspectRatio(3.0 / 4.0, contentMode: .fit); Text("焼いた").font(.caption) }
             }
-            Text(String(format: "%.1f 秒の 動画 ・ 書き出し %.1f 秒 ・ %.2f MB", v.clipSeconds, v.seconds, Double(v.bytes) / 1_048_576))
+            Text(String(format: "%.1f秒の動画・書き出し%.1f秒・%.2f MB", v.clipSeconds, v.seconds, Double(v.bytes) / 1_048_576))
                 .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
         }
     }
@@ -227,16 +227,16 @@ struct DebugFilmMetricsView: View {
     @State private var index = DebugFilm.load()
 
     private var report: String {
-        var l = ["写真(新しい 順)ms / 山MB / MB"]
+        var l = ["写真(新しい順)ms / 山MB / MB"]
         for p in index.photos { l.append(String(format: "%.0f / %.0f / %.2f", p.ms, p.peakMB, Double(p.bytes) / 1_048_576)) }
-        if let v = index.video { l.append(String(format: "動画 %.1fs の 書き出し %.1f 秒 / 山 %.0f MB / %.2f MB", v.clipSeconds, v.seconds, v.peakMB, Double(v.bytes) / 1_048_576)) }
+        if let v = index.video { l.append(String(format: "動画 %.1fsの書き出し%.1f秒 / 山 %.0f MB / %.2f MB", v.clipSeconds, v.seconds, v.peakMB, Double(v.bytes) / 1_048_576)) }
         return l.joined(separator: "\n")
     }
 
     var body: some View {
         NavigationStack {
             List {
-                Section("さいごの 写真(最大 10)") {
+                Section("最後の写真(最大 10)") {
                     row("時刻", "焼く(ms)", "山(MB)", "大きさ(MB)", header: true)
                     ForEach(index.photos) { p in
                         row(p.date.formatted(date: .omitted, time: .standard), String(format: "%.0f", p.ms), String(format: "+%.0f", p.peakMB), String(format: "%.2f", Double(p.bytes) / 1_048_576))
@@ -247,20 +247,20 @@ struct DebugFilmMetricsView: View {
                         row("平均 / 最大", String(format: "%.0f / %.0f", ms.reduce(0, +) / Double(ms.count), ms.max() ?? 0), String(format: "+%.0f", index.photos.map(\.peakMB).max() ?? 0), "", header: true)
                     }
                 }
-                Section("さいごの 動画") {
+                Section("最後の動画") {
                     if let v = index.video {
-                        row("動画の 長さ", String(format: "%.1f 秒", v.clipSeconds), "", "")
-                        row("書き出し 時間", String(format: "%.1f 秒", v.seconds), "", "")
-                        row("メモリの 山", String(format: "+%.0f MB", v.peakMB), "", "")
+                        row("動画の長さ", String(format: "%.1f秒", v.clipSeconds), "", "")
+                        row("書き出し時間", String(format: "%.1f秒", v.seconds), "", "")
+                        row("メモリの山", String(format: "+%.0f MB", v.peakMB), "", "")
                         row("大きさ", String(format: "%.2f MB", Double(v.bytes) / 1_048_576), "", "")
                     } else { Text("記録なし").foregroundStyle(.secondary) }
                 }
                 Section {
-                    Button("数字を コピー") { UIPasteboard.general.string = report }
-                    Button("記録を 消す", role: .destructive) { try? FileManager.default.removeItem(at: DebugFilm.folder); index = DebugFilm.load() }
+                    Button("数字をコピー") { UIPasteboard.general.string = report }
+                    Button("記録を消す", role: .destructive) { try? FileManager.default.removeItem(at: DebugFilm.folder); index = DebugFilm.load() }
                 }
             }
-            .navigationTitle("質感の 数字")
+            .navigationTitle("質感の数字")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("閉じる") { dismiss() } } }
             .onAppear { index = DebugFilm.load() }

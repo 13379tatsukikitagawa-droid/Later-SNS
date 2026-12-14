@@ -189,7 +189,7 @@ enum SignInPerf {
         let total = now - start
         let delta = now - (last ?? start)
         last = now
-        let line = String(format: "[SignInPerf] %@  +%.3fs (T0から %.3fs)", label, delta, total)
+        let line = String(format: "[SignInPerf] %@  +%.3fs (T0から%.3fs)", label, delta, total)
         logger.notice("\(line, privacy: .public)")
         print(line)
     }

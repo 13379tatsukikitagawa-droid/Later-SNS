@@ -59,7 +59,7 @@ struct LaterYesterdayCircle: View {
         }
         .widgetAccentable()
         .accessibilityElement()
-        .accessibilityLabel(open ? "昨日が、ひらけます" : (state.hasYesterday ? "昨日・封をされています" : "昨日はありません"))
+        .accessibilityLabel(open ? "昨日が、開けます" : (state.hasYesterday ? "昨日・封をされています" : "昨日はありません"))
     }
 }
 
@@ -175,11 +175,11 @@ struct LaterInlineView: View {
                 Image(systemName: "moon.fill")
             }
         case .R:
-            Label("昨日が、ひらけます", systemImage: "circle.dashed")
+            Label("昨日が、開けます", systemImage: "circle.dashed")
         case .D:
             Label("現像中\(state.developPercent)%", systemImage: "circle.circle")
         case .M:
-            Label("24:00をすぎました", systemImage: "moon.zzz")
+            Label("24:00を過ぎました", systemImage: "moon.zzz")
         }
     }
 }

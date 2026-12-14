@@ -111,7 +111,7 @@ struct MemoriesStripV148: View {
                 Text(monthWord).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 Spacer()
                 Button { LTHaptics.play(.sheet); onAll() } label: {
-                    HStack(spacing: 4) { Text("ぜんぶ見る"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                    HStack(spacing: 4) { Text("全部見る"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
                         .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 12).frame(minHeight: 44)
                 }.buttonStyle(PressScaleV147())
             }.padding(.horizontal, 20)

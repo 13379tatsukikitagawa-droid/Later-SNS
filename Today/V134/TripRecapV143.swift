@@ -132,7 +132,7 @@ struct TripRecapV143View: View {
             }
             Button { model.stop(); LTHaptics.play(.tap); onClose() } label: {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(Color.black.opacity(0.4), in: Circle())
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 8).accessibilityLabel("とじる")
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.trailing, 14).padding(.top, 8).accessibilityLabel("閉じる")
             if model.paused { Image(systemName: "pause.fill").font(.system(size: 34)).foregroundStyle(.white.opacity(0.8)).allowsHitTesting(false) }
             if let toast { Text(toast).font(LTFont.ui(13, weight: .heavy)).foregroundStyle(.white).padding(.horizontal, 16).frame(height: 38).ltGlass(in: Capsule()).frame(maxHeight: .infinity, alignment: .top).padding(.top, 110) }
         }

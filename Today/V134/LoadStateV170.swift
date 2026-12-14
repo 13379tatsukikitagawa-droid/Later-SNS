@@ -6,7 +6,7 @@ internal import Combine
 // ・失敗(nil)は「まだありません」と 言わない。前に 読めた 分を のこして 上に 小さく「読みこめませんでした」［もう一度］
 // ・電波なしは Home の いちばん 上に「オフライン・〇時〇分の分」(VoiceOver にも 1回 読む)。もどったら 自動で 取りなおす
 enum LoadStateRulesV170 {
-    static let failedTitle = String(localized: "読みこめませんでした")
+    static let failedTitle = String(localized: "読み込めませんでした")
     static let retry = String(localized: "もう一度")
 
     /// 失敗した 時は 前に 読めた 分を のこす(空で 上書きしない)。失敗の しるしは failed

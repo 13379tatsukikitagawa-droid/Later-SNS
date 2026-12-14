@@ -152,7 +152,7 @@ struct TripDevelopingPileV147: View {
         }
         .simultaneousGesture(TapGesture().onEnded { hint = true; onHint() })    // さっと押した時：「長押しで、あなたの写真をのぞける」（トースト）
         .accessibilityElement()
-        .accessibilityLabel("まだひらいていない\(shots.count)枚")
+        .accessibilityLabel("まだ開いていない\(shots.count)枚")
         .accessibilityHint(mine.isEmpty ? "あなたの写真は、まだない" : "ダブルタップで、あなたの\(mine.count)枚の時刻と場所")
         .accessibilityAction { showForVoiceOver() }
     }
@@ -272,7 +272,7 @@ struct TripLensButtonV147: View {
                 .frame(minWidth: 56, minHeight: 56)
         }
         .buttonStyle(.lt(.icon, haptic: nil))
-        .accessibilityLabel(left > 0 ? "\(dest)のフィルムで撮る(あと\(left)枚)" : "\(dest)のフィルムは、きょうは撮りきった")
+        .accessibilityLabel(left > 0 ? "\(dest)のフィルムで撮る(あと\(left)枚)" : "\(dest)のフィルムは、今日は撮りきった")
         .accessibilityIdentifier("trip.room.lens")
     }
 }
@@ -345,7 +345,7 @@ struct TripMemberRowV147: View {
             .frame(minWidth: 52).contentShape(Rectangle())
         }
         .buttonStyle(.lt(.icon))
-        .accessibilityLabel(n > 0 ? "\(name)のプロフィール(きょう\(n)枚)" : "\(name)のプロフィール")
+        .accessibilityLabel(n > 0 ? "\(name)のプロフィール(今日\(n)枚)" : "\(name)のプロフィール")
     }
 
     private var addButton: some View {
@@ -370,7 +370,7 @@ struct TripDayChipV147: View {
     let selected: Bool
     let action: () -> Void
 
-    private var word: String { switch state { case .opened: String(localized: "ひらいた"); case .today: String(localized: "きょう"); case .tomorrow: String(localized: "あした"); case .later: String(localized: "まだ") } }
+    private var word: String { switch state { case .opened: String(localized: "開いた"); case .today: String(localized: "今日"); case .tomorrow: String(localized: "明日"); case .later: String(localized: "まだ") } }
 
     var body: some View {
         Button(action: action) {

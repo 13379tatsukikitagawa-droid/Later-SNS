@@ -103,13 +103,13 @@ enum EmailSignInFailure: Equatable {
 
     var message: String {
         switch self {
-        case .network: return String(localized: "通信を確かめて、\nもう一度ためしてください。")
+        case .network: return String(localized: "通信を確かめて、\nもう一度試してください。")
         case .expiredLink: return String(localized: "リンクの期限が切れています。\nもう一度、送ってください。")
         case .missingEmail: return String(localized: "同じアドレスを、\nもう一度入れてください。")
-        case .tooManyRequests: return String(localized: "しばらくしてから、\nもう一度ためしてください。")
+        case .tooManyRequests: return String(localized: "しばらくしてから、\nもう一度試してください。")
         case .providerDisabled: return String(localized: "この方法は、今は使えません。\n開発者にお知らせください。")
         case .invalidEmail: return String(localized: "メールアドレスの形を、\n確かめてください。")
-        case .other: return String(localized: "もう一度、\nためしてください。")
+        case .other: return String(localized: "もう一度、\n試してください。")
         }
     }
 
@@ -141,8 +141,8 @@ enum OnboardingCopy {
     static let tagAddTitle = String(localized: "タグを\n追加してください。")
     static let tagAddSub = String(localized: "1〜12文字。空白は使えません。")
     // ①
-    static let accountTitle = String(localized: "今日を撮ると、\nみんなの昨日がひらく。")
-    static let accountSub = String(localized: "1日1枚。7日で消える、\n友だちとだけの写真アプリ。")
+    static let accountTitle = String(localized: "今日を撮ると、\nみんなの昨日が開く。")
+    static let accountSub = String(localized: "1日1枚。7日で消える、\n友達とだけの写真アプリ。")
     // ②
     static let nameTitle = String(localized: "ニックネームを\n決めてください。")
     static let nameSub = String(localized: "本名でなくて大丈夫です。\nあとから変えられます。")
@@ -168,7 +168,7 @@ enum OnboardingCopy {
     /// 毎朝9:00の通知の本文(⑥の見本カードも、この定数を使う)
     static let dailyNotificationBody = String(localized: "9:00になりました。今日を撮れます。")
 
-    static let appleSignInFailed = String(localized: "Appleでのサインインができませんでした。もう一度ためしてください。")
+    static let appleSignInFailed = String(localized: "Appleでのサインインができませんでした。もう一度試してください。")
 }
 
 // MARK: - 入力ルール

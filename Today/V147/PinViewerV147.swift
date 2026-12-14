@@ -72,7 +72,7 @@ struct PinViewerV147: View {
             Button("やめる", role: .cancel) {}
             Button("外す", role: .destructive) { onUnpin(pin) }
         } message: {
-            Text("7日をすぎているので、外すと消えます。カレンダーの1枚はのこります。")
+            Text("7日を過ぎているので、外すと消えます。カレンダーの1枚は残ります。")
         }
         .accessibilityAction(.escape, onClose)
     }
@@ -115,7 +115,7 @@ struct CloseGlassButtonV147: View {
             Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).frame(width: 40, height: 40)
         }
         .modifier(GlassCircleV147())
-        .accessibilityLabel("とじる")
+        .accessibilityLabel("閉じる")
     }
 }
 struct GlassCircleV147: ViewModifier {

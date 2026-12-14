@@ -82,7 +82,7 @@ struct LaterSceneView: View {
                     .widgetAccentable()
             }
             if family == .systemLarge {
-                Text(open ? "昨日が、ひらけます" : "昨日・封をされています")
+                Text(open ? "昨日が、開けます" : "昨日・封をされています")
                     .font(WFont.system(size: 9.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.75))
                     .fixedSize()

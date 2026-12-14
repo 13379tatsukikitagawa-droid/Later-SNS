@@ -64,10 +64,10 @@ enum DevAdmin {
 
     static func describe(_ e: Error) -> String {
         switch e {
-        case Failure.disabled: return "つなぎ先が ありません(Debug ビルドか 確認)"
-        case Failure.noToken: return "ADMIN_TOKEN が 未保存です(欄に 貼って 保存)"
-        case Failure.notDev: return "dev の Worker ではないので 送りません"
-        case Failure.http(let s, let c): return "\(s) \(c)" + (s == 403 ? "(ADMIN_TOKEN が ちがう)" : (s == 404 ? "(その ユーザーが dev に いない / production)" : ""))
+        case Failure.disabled: return "つなぎ先がありません(Debugビルドか確認)"
+        case Failure.noToken: return "ADMIN_TOKENが未保存です(欄に貼って保存)"
+        case Failure.notDev: return "devのWorkerではないので送りません"
+        case Failure.http(let s, let c): return "\(s) \(c)" + (s == 403 ? "(ADMIN_TOKENが違う)" : (s == 404 ? "(そのユーザーがdevにいない / production)" : ""))
         default: return e.localizedDescription
         }
     }

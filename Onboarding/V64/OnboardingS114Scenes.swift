@@ -490,7 +490,7 @@ struct OBShutterGoS114: View {
                 .accessibilityHidden(true)
             Spacer(minLength: 18 * k)
             shutter
-            Text(String(localized: "長押しで、あしたへ")).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(String(localized: "長押しで、明日へ")).font(LTFont.ui(17, weight: .heavy)).foregroundStyle(LTColor.ink2)
                 .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 26 * k)
                 .accessibilityHidden(true)
             Spacer(minLength: 8)
@@ -519,8 +519,8 @@ struct OBShutterGoS114: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).onChanged { _ in begin() }.onEnded { _ in end() })
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "長押しで、あしたへ")).accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: String(localized: "あしたへ進む")) { LTHaptics.play(.nineAM); complete() }
+        .accessibilityLabel(String(localized: "長押しで、明日へ")).accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: String(localized: "明日へ進む")) { LTHaptics.play(.nineAM); complete() }
         .accessibilityIdentifier("ob.shutter")
         #if DEBUG
         // 見本どり:-debugOnbDemo hold で ながおしの 途中を 見る(n.object 秒 おして はなす)

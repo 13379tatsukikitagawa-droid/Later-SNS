@@ -197,7 +197,7 @@ struct StoryV134View: View {
                 LinearGradient(colors: [Color(hex6: 0x6E6660), Color(hex6: 0x2A2624)], startPoint: .top, endPoint: .bottom)
                 VStack(spacing: 12) {
                     Image(systemName: "lock.fill").font(LTFont.fixed(26, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-                    Text("\(current.name)は、まだひらいていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
+                    Text("\(current.name)は、まだ開いていません").font(LTFont.ui(18, weight: .heavy)).foregroundStyle(.white)
                 }
             } else if let p = shown {
                 FeedPhotoReaderV25(photo: p) { shownImage in       // 段階25:友だちの 写真は 出て いる 間 だけ にぎる
