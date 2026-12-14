@@ -131,7 +131,7 @@ struct Stage13NotYetTests {
         ]
         for (p, anchor) in sites {
             guard let t = Stage13Source.text(p), let r = t.range(of: anchor) else { continue }
-            let part = String(t[r.lowerBound...].prefix(2500))
+            let part = String(t[r.lowerBound...].prefix(6000))   // S118P:YesterdayCardV134 が BeReal の 形で 長く なった
             #expect(!part.contains("play(.warning)") && !part.contains("cannot()"), "\(p)")
             #expect(part.contains("NotYetV171.touch"), "\(p)")
         }
