@@ -53,7 +53,7 @@ struct Stage17WidgetCopyTests {
         }
         #expect(WidgetCopy.friendLockedSpeech(m).contains("友達"))
         #expect(!WidgetCopy.friendLockedSpeech(m).contains("4"))
-        #expect(WidgetCopy.until9Speech(model(shots: 0, yesterdayCount: 3, h: 2)) == "Lattag。きのうの写真は、9:00から撮るとひらく。あと7時間")
+        #expect(WidgetCopy.until9Speech(model(shots: 0, yesterdayCount: 3, h: 2)) == "Lattag。昨日の写真は、9:00から撮ると開く。あと7時間")
     }
 
     @Test("0:00〜9:00 は「あしたの9:00」と 言わない(ひらくのは けさの 9:00)")
@@ -61,7 +61,7 @@ struct Stage17WidgetCopyTests {
         // 0:00〜8:59 は 前の 日の つづき(LaterDay)なので 3枚 撮った まま
         let night = model(shots: 3, yesterdayCount: 3, day: 1, h: 3)
         #expect(night.beforeNine && night.isDone)
-        #expect(WidgetCopy.lensSpeech(night) == "Lattag。今日は、ここまで。9:00から、撮るとひらく")
+        #expect(WidgetCopy.lensSpeech(night) == "Lattag。今日は、ここまで。9:00から、撮ると開く")
         #expect(WidgetCopy.lensSpeech(model(shots: 3, yesterdayCount: 3, h: 22)).hasSuffix(LTCopy.filmSubShot))
     }
 
@@ -96,15 +96,15 @@ struct Stage17LiveCopyTests {
 
     @Test("単位は 枚 ・ 用語(EXP ・ 現像 ・ DEV)と 人数は 読まない")
     func liveSpeech() {
-        #expect(LattagLiveCopy.remainingText(shotsTaken: 1) == "のこり2枚")
-        #expect(LattagLiveCopy.remainingText(shotsTaken: 5) == "のこり0枚")
+        #expect(LattagLiveCopy.remainingText(shotsTaken: 1) == "残り2枚")
+        #expect(LattagLiveCopy.remainingText(shotsTaken: 5) == "残り0枚")
         for p in [LattagLiveAttributes.Phase.film, .lastCall, .opening, .opened, .waiting] {
             let s = LattagLiveCopy.speech(state(p, friends: 1), stale: false)
             #expect(s.hasPrefix("Lattag。"))
             for w in ["こま", "人", "EXP", "現像", "DEV", "%"] { #expect(!s.contains(w), "\(p): \(s)") }
         }
-        #expect(LattagLiveCopy.speech(state(.waiting, endsIn: -60), stale: true) == "Lattag。9:00になりました。1枚撮るとひらく")
-        #expect(LattagLiveCopy.speech(state(.lastCall, shots: 1), stale: false).contains("のこり2枚"))
+        #expect(LattagLiveCopy.speech(state(.waiting, endsIn: -60), stale: true) == "Lattag。9:00になりました。1枚撮ると開く")
+        #expect(LattagLiveCopy.speech(state(.lastCall, shots: 1), stale: false).contains("残り2枚"))
     }
 }
 

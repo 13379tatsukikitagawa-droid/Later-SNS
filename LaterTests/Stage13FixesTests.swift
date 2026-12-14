@@ -77,7 +77,7 @@ struct Stage13FilmBarTests {
     @Test("0枚の 日:きのうの 写真が 待って いれば「きのうの2枚が待ってる・撮るとひらく」(短い 形は 段階7 の 文)")
     func waitingYesterdayLine() {
         let s = HomeV134Rules.filmStatus(shots: 0, now: at(12, 0), yesterdayWaiting: 2, calendar: tokyo)
-        #expect(s.sub == "きのうの2枚が待ってる・撮るとひらく" && s.subShort == LTCopy.filmSubWaiting && !s.lensLocked)
+        #expect(s.sub == "昨日の2枚が待ってる・撮ると開く" && s.subShort == LTCopy.filmSubWaiting && !s.lensLocked)
         #expect(HomeV134Rules.filmStatus(shots: 0, now: at(12, 0), yesterdayWaiting: 0, calendar: tokyo).sub == LTCopy.filmSubZero)
         #expect(HomeV134Rules.filmStatus(shots: 1, now: at(12, 0), yesterdayWaiting: 2, calendar: tokyo).sub == LTCopy.filmSubShot)
         #expect(HomeV134Rules.filmStatus(shots: 0, now: at(8, 0), yesterdayWaiting: 2, calendar: tokyo).sub == LTCopy.filmSubNight)

@@ -13,9 +13,9 @@ struct S110SuggestRulesTests {
     @Test("「〇〇と友だち」:名前は 2人まで ・ 空の 名前は 飛ばす ・ 名前が ない 時は nil ・ 数字を 出さない")
     func mutualLine() {
         #expect(FriendSuggestRulesS73.mutualLine(person("a")) == nil)
-        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: ["ゆうな"])) == "ゆうなと友だち")
-        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: ["ゆうな", "かいと"])) == "ゆうな、かいとと友だち")
-        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: [" ", "かいと", "そうた"])) == "かいと、そうたと友だち")
+        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: ["ゆうな"])) == "ゆうなと友達")
+        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: ["ゆうな", "かいと"])) == "ゆうな、かいとと友達")
+        #expect(FriendSuggestRulesS73.mutualLine(person("a", names: [" ", "かいと", "そうた"])) == "かいと、そうたと友達")
         let line = FriendSuggestRulesS73.mutualLine(person("a", names: ["A", "B", "C", "D"], count: 9)) ?? ""
         #expect(!line.contains("C") && !line.contains("9") && !line.contains("他") && !line.contains("ほか"))
     }

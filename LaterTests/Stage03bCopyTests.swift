@@ -88,7 +88,7 @@ struct Stage03bCopyTests {
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         var table: [String: String] = [:]
         for (k, v) in json where !k.hasPrefix("_") { table[k] = v as? String }
-        #expect(table == LTCopy.table, "表が ずれた:python3 -I scripts/gen_copy.py で 作りなおす")
+        #expect(table == LTCopy.table, "表がずれた:python3 -I scripts/gen_copy.pyで作り直す")
     }
 
     @Test("表の 文:使わない 言葉と わかち書きが ない")
@@ -109,7 +109,7 @@ struct Stage03bCopyTests {
 
     @Test("差しこみは 1回だけ(名前の 中の {name} を もう一度 ひらかない)")
     func substitutionIsSinglePass() {
-        #expect(LTCopy.friendBecame(name: "ゆい") == "ゆいと友だちになりました")
+        #expect(LTCopy.friendBecame(name: "ゆい") == "ゆいと友達になりました")
         #expect(LTCopy.friendBecame(name: "{name}") == "{name}と友達になりました")
         #expect(LTCopy.text("no.such.key") == "no.such.key")
     }

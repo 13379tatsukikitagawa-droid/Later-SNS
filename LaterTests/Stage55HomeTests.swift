@@ -97,7 +97,7 @@ struct Stage55HomeTests {
 
     @Test("まだの 人の 読み上げは 名前 + まだひらいていない(数を 言わない)")
     func pendingCopy() {
-        #expect(LTCopy.s55PendingA11y(name: "ひなた") == "ひなた。まだひらいていない")
+        #expect(LTCopy.s55PendingA11y(name: "ひなた") == "ひなた。まだ開いていない")
         #expect(LTCopy.s55PendingTitle == "まだ開いていない")
     }
 

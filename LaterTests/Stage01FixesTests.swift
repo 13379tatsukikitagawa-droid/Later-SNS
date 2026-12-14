@@ -133,7 +133,7 @@ struct CameraNoticeTests {
         #expect(CameraNoticeRulesV21.button(.failed) == "もう一度")
         #expect(CameraNoticeRulesV21.secondaryButton(.failed) == nil)
         #expect(CameraNoticeRulesV21.spoken(.denied) == "カメラがオフになっています。設定でカメラをオンにすると撮れます")
-        #expect(CameraNoticeRulesV21.spoken(.failed) == "カメラをひらけませんでした。少し待ってから、もう一度ためしてください")
+        #expect(CameraNoticeRulesV21.spoken(.failed) == "カメラを開けませんでした。少し待ってから、もう一度試してください")
     }
 
     /// 音量ボタンの 1回だけの 案内は カメラが 動いて いる 時 だけ(許可なし ・ 失敗の 案内に かぶせない ・ その 間に 使いきらない)
@@ -242,7 +242,7 @@ struct ShotUploadRulesTests {
     @Test func バーと_シートの_文は_止まった_わけで_かわる() {
         #expect(ShotUploadRules.waitCause(online: false) == .offline)
         #expect(ShotUploadRules.waitCause(online: true) == .later)
-        #expect(ShotUploadRules.pendingLine(1, cause: .offline) == "1枚、送る準備中・電波がもどったら送ります")
+        #expect(ShotUploadRules.pendingLine(1, cause: .offline) == "1枚、送る準備中・電波が戻ったら送ります")
         #expect(ShotUploadRules.pendingLine(1, cause: .later) == "1枚、送る準備中・少ししたら、もう一度送ります")
         #expect(ShotUploadRules.pendingTitle(2) == "2枚、送る準備中")
         #expect(ShotUploadRules.pendingSub(.offline) == "電波が戻ったら送ります")
@@ -254,7 +254,7 @@ struct ShotUploadRulesTests {
     @Test func バーの_読み上げ() {
         let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "開くまで", target: Date(), lensLocked: false, night: false)
         let drop = "2枚、送れませんでした・日をまたいだため"
-        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil) == "今日のフィルム。1枚、送る準備中・電波がもどったら送ります")
+        #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil) == "今日のフィルム。1枚、送る準備中・電波が戻ったら送ります")
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .later, dropLine: drop) == "今日のフィルム。1枚、送る準備中・少ししたら、もう一度送ります")
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: drop) == "今日のフィルム。\(drop)")
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil) == "今日のフィルム。あしたの9:00にひらく")
@@ -267,7 +267,7 @@ struct ShotUploadRulesTests {
         #expect(ShotUploadRules.dropLine([.stale]) == "1枚、送れませんでした・日をまたいだため")
         #expect(ShotUploadRules.dropLine([.stale, .stale]) == "2枚、送れませんでした・日をまたいだため")
         #expect(ShotUploadRules.dropLine([.lightsOff]) == "1枚、送れませんでした・撮れる時間の外だったため")
-        #expect(ShotUploadRules.dropLine([.dailyLimit]) == "1枚、送れませんでした・今日の3枚をこえたため")
+        #expect(ShotUploadRules.dropLine([.dailyLimit]) == "1枚、送れませんでした・今日の3枚を超えたため")
         #expect(ShotUploadRules.dropLine([.rejected]) == "1枚、送れませんでした")
         #expect(ShotUploadRules.dropLine([.stale, .dailyLimit]) == "2枚、送れませんでした")
     }

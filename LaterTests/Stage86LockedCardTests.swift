@@ -72,9 +72,9 @@ struct Stage86LockedCardTests {
         var ph = YesterdayV64Input.Photo(id: "p", image: nil, time: "", tag: "朝", music: MusicPick(title: "Lemon", artist: "米津玄師", artworkURL: nil, link: nil, service: .apple, songID: nil), opened: false, place: "目黒区")
         ph.tags = ["朝"]
         post.locked = [ph]
-        #expect(LTCopy.s86LockedA11y(name: "ようこ") == "ようこの投稿。まだひらいていない")
-        #expect(LockedPostV86.spokenValue(ph, post: post) == "目黒区。#朝。Lemon — 米津玄師。ようこが撮るとひらく")
-        #expect(LTCopy.s86LockedToast(name: "ようこ") == "ようこが今日撮って、投稿するとひらく")
+        #expect(LTCopy.s86LockedA11y(name: "ようこ") == "ようこの投稿。まだ開いていない")
+        #expect(LockedPostV86.spokenValue(ph, post: post) == "目黒区。#朝。Lemon — 米津玄師。ようこが撮ると開く")
+        #expect(LTCopy.s86LockedToast(name: "ようこ") == "ようこが今日撮って、投稿すると開く")
     }
 
     @Test("ぼかしの 絵は 1回 だけ 作る(同じ id は キャッシュ)")

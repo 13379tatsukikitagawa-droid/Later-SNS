@@ -347,7 +347,7 @@ struct StoryPlaybackTests {
         #expect(StoryPlaybackV134.spokenValue(index: 2, captured: at(18, 5), opened: false, note: "自分だけ", calendar: tokyo) == "3枚目。自分だけ")
         // まだ ひらいて いない 人(画面の 文と 同じ)
         #expect(StoryPlaybackV134.pendingValue() == "まだ開いていません")
-        #expect(StoryPlaybackV134.pendingValue(name: "れな") == "れなは、まだひらいていません")
+        #expect(StoryPlaybackV134.pendingValue(name: "れな") == "れなは、まだ開いていません")
     }
 
     @Test func 待った時間の読み上げは_時間と分() {

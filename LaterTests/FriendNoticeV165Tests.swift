@@ -20,7 +20,7 @@ struct FriendNoticeV165Tests {
         let d = fresh()
         _ = FriendAnnounceStoreV165.update(friends: [("a", "あかり")], defaults: d)
         #expect(FriendAnnounceStoreV165.update(friends: [("a", "あかり"), ("n", "んn")], defaults: d) == ["んn"])
-        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "んnと友だちになりました")
+        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "んnと友達になりました")
         #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == nil)                       // 2回めは 出ない
         #expect(FriendAnnounceStoreV165.update(friends: [("a", "あかり"), ("n", "んn")], defaults: d).isEmpty)   // 同じ 一覧を もう一度 取っても 出ない
     }
@@ -37,7 +37,7 @@ struct FriendNoticeV165Tests {
         let d = fresh()
         _ = FriendAnnounceStoreV165.update(friends: [], defaults: d)
         _ = FriendAnnounceStoreV165.update(friends: [("a", "あかり"), ("b", "ぼたん"), ("c", "ちあき")], defaults: d)
-        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "あかり、ぼたんほかと友だちになりました")   // F-B-01:数は 出さない
+        #expect(FriendAnnounceStoreV165.takePendingMessage(defaults: d) == "あかり、ぼたんほかと友達になりました")   // F-B-01:数は 出さない
         FriendAnnounceStoreV165.clear(defaults: d)
         #expect(FriendAnnounceStoreV165.seen(d) == nil)
     }

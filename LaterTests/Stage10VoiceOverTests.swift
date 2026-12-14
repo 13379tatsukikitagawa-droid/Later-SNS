@@ -47,7 +47,7 @@ struct Stage10VoiceOverTests {
         let shot = at(16, 40, day: 9)                     // あくる日の 9:00 まで 16時間20分
         #expect(HomeV134Rules.cardSpokenValue(index: 1, count: 3, captured: shot, opened: true, calendar: cal) == "16時間20分待った。3枚中2枚")
         #expect(HomeV134Rules.cardSpokenValue(index: 0, count: 1, captured: shot, opened: true, calendar: cal) == "16時間20分待った")
-        #expect(HomeV134Rules.cardSpokenValue(index: 2, count: 3, captured: shot, opened: false, calendar: cal) == "まだひらいていません。3枚中3枚")
+        #expect(HomeV134Rules.cardSpokenValue(index: 2, count: 3, captured: shot, opened: false, calendar: cal) == "まだ開いていません。3枚中3枚")
     }
 
     @Test("ID の 段:説明は いつも 出す 1行・電波なしは「電波をたしかめて、もう一度」と 読む")
@@ -55,7 +55,7 @@ struct Stage10VoiceOverTests {
         #expect(LTCopy.handleHint == "友達が探す時に使う・14日ごとに変えられる")
         #expect(HandleField.blockedReason(.unknown, text: "yui") == LTCopy.handleOffline)
         #expect(HandleField.resultSpoken(.unknown, text: "yui") == "電波を確かめて、もう一度")
-        #expect(HandleField.resultSpoken(.ok, text: "yui") == "@yuiはつかえます")
+        #expect(HandleField.resultSpoken(.ok, text: "yui") == "@yuiは使えます")
         #expect(HandleField.resultSpoken(.taken, text: "yui") == "@yuiは、もうつかわれています")
         #expect(HandleField.resultSpoken(.invalid(.tooShort), text: "y") == nil)   // 入力の とちゅうは 読まない
     }

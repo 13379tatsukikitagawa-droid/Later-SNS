@@ -13,7 +13,7 @@ private func source(_ path: String) throws -> String {
 struct Stage96PostEditTests {
     @Test("ことば:画面に 出る「のせる」は「投稿する」へ(のこるのは Trip の 搭乗「友だちをのせよう」だけ)・ 通知は「First Takeを投稿しました」(S117F)")
     func wording() {
-        let left = LTCopy.table.filter { $0.value.contains("のせ") }.map(\.key).sorted()
+        let left = LTCopy.table.filter { $0.value.contains("のせ") || $0.value.contains("載せ") }.map(\.key).sorted()
         #expect(left == ["trip.boarding.title"], "\(left)")
         #expect(LTCopy.pushFPost == "First Takeを投稿しました" && LTCopy.pushFPostVideo == "First Takeの動画を投稿しました")     // S117F
         #expect(LTCopy.s96PostCta == "投稿する" && LTCopy.s96PostStop == "投稿をやめる" && LTCopy.s59ShareTitle == "ストーリーに投稿")

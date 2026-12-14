@@ -65,7 +65,7 @@ struct S106OwnRevealRuleTests {
     @Test("ビューアの まだの 1行(1枚 =「撮ると1枚ひらく」・ 2枚 以上 ・ 夜)")
     func lockedLine() {
         #expect(MyYesterdayViewerV143.lockedLine(need: 1, night: false) == LTCopy.s55CardShootShort)
-        #expect(MyYesterdayViewerV143.lockedLine(need: 2, night: false) == "あと2枚撮るとひらく")
+        #expect(MyYesterdayViewerV143.lockedLine(need: 2, night: false) == "あと2枚撮ると開く")
         #expect(MyYesterdayViewerV143.lockedLine(need: 1, night: true) == "9:00から撮れます")
     }
 

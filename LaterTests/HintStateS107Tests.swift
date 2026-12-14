@@ -51,7 +51,7 @@ import Foundation
             #expect(trip.contains(part), "Trip: \(part)")
             #expect(friend.contains(part), "友だち: \(part)")
         }
-        #expect(trip.contains("\"TripのQRを読む\"") && trip.contains("\"TripのQRをわくに\""))
+        #expect(trip.contains("\"TripのQRを読む\"") && trip.contains("\"TripのQRを枠に\""))
         #expect(trip.contains("title: \"KEY\"") && trip.contains("showingPassphrase = true"))           // v98:招待は KEY 1つ(右の ボタン)
         #expect(trip.contains("TripQRChekiHostV147(group:"))                                            // まん中 = いまの Trip の QR
         #expect(!trip.contains("QRを枠に入れる") && !trip.contains("struct ScanBrackets"))           // 前の わく ・ 見出しは 消した

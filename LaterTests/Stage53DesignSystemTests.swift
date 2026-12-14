@@ -352,7 +352,7 @@ struct Stage53DesignSystemTests {
         #expect(!base.isEmpty)
         let now = Stage53Source.counts(#"\.(?:interpolating)?[sS]pring\("#)
         let over = now.filter { $0.value > (base[$0.key] ?? 0) }.map { "\($0.key): \($0.value) > \(base[$0.key] ?? 0)" }.sorted()
-        #expect(over.isEmpty, "生の ばねが ふえた: \(over.prefix(10))")
+        #expect(over.isEmpty, "生のばねが増えた: \(over.prefix(10))")
     }
 
     @Test("生の material は RawMaterialBaseline.txt の 数まで(ガラスは .ltGlass ・ 地は 1色)")

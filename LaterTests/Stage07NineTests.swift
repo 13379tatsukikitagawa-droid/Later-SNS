@@ -17,7 +17,7 @@ struct Stage07NineTests {
         #expect(!z.sub.contains("9:00") && !z.lead.contains("9:00"))           // 24:00 まで 数えて いるのに 9:00 と 言わない
         let w = HomeV134Rules.filmStatus(shots: 0, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
         // F-Z-06 ・ F-B-08(段階13 と 合わせた):長い 形は きのうの 枚数、せまい 時は「撮るとひらく・24:00まで」。数える 先は 24:00
-        #expect(w.sub == "きのうの2枚が待ってる・撮るとひらく" && w.subShort == "撮ると開く・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
+        #expect(w.sub == "昨日の2枚が待ってる・撮ると開く" && w.subShort == "撮ると開く・24:00まで" && w.target == date(0, 0, day: 27) && w.endLabel == "24:00")
         let one = HomeV134Rules.filmStatus(shots: 1, now: date(16, 58), yesterdayWaiting: 2, calendar: cal)
         #expect(one.lead == "9:00まで" && one.target == date(9, 0, day: 27) && one.endLabel == "明日の9:00" && one.sub == LTCopy.filmSubShot)
         let n = HomeV134Rules.filmStatus(shots: 0, now: date(2, 0), calendar: cal)
@@ -64,7 +64,7 @@ struct Stage07NineTests {
         #expect(HomeV134Rules.nightLead(shots: 1) == "9:00から、\n1枚撮るたびに1枚開く")
         #expect(HomeV134Rules.nightLead(shots: 3) == HomeV134Rules.nightLead(shots: 1))
         #expect(HomeV134Rules.nightSpoken(shots: 0, now: now, target: target) == "9:00まで、あと7時間5分。9:00から、今日の3枚が撮れる")
-        #expect(HomeV134Rules.nightSpoken(shots: 1, now: now, target: target) == "9:00まで、あと7時間5分。9:00から、1枚撮るたびに1枚ひらく")
+        #expect(HomeV134Rules.nightSpoken(shots: 1, now: now, target: target) == "9:00まで、あと7時間5分。9:00から、1枚撮るたびに1枚開く")
         #expect(HomeV134Rules.nightSpoken(shots: 3, now: now, target: target).hasSuffix("1枚撮るたびに1枚開く"))
         for n in [0, 1, 3] { #expect(!HomeV134Rules.nightLead(shots: n).contains("1枚は") && !HomeV134Rules.nightLead(shots: n).contains("{")) }
     }
@@ -92,7 +92,7 @@ struct Stage07NineTests {
         #expect(HomeV134Rules.morningWaiting(yesterday: 3, shotsToday: 1) == 2)
         #expect(HomeV134Rules.morningWaiting(yesterday: 0, shotsToday: 0) == 0)
         #expect(HomeV134Rules.morningWaiting(yesterday: 1, shotsToday: 3) == 0)
-        #expect(LTCopy.morningLead(count: "2") == "きのうの2枚が待ってる")
+        #expect(LTCopy.morningLead(count: "2") == "昨日の2枚が待ってる")
     }
 
     // MARK: F-F-01 ・ F-F-04 通知の 予約

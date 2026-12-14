@@ -132,16 +132,16 @@ struct Stage14RevealWaitTests {
     @Test("ひらけなかった1枚は、今日のフィルムのバーに「1枚、ひらく準備中」")
     func preparingCopy() {
         #expect(RevealPrepRules.title(0) == nil)
-        #expect(RevealPrepRules.title(1) == "1枚、ひらく準備中")
+        #expect(RevealPrepRules.title(1) == "1枚、開く準備中")
         #expect(RevealPrepRules.sub(offline: true) == "電波が戻ったら開きます")
         #expect(RevealPrepRules.sub(offline: false) == "少ししたら、もう一度開きます")
         #expect(LattagReveal.offlineNote == "電波が戻ったら開きます")
         let s = HomeV134Rules.FilmStatus(title: "今日のフィルム 1/3", sub: "あしたの9:00にひらく", shortLabel: "", target: Date(), lensLocked: false, night: false)
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 0, cause: .later, dropLine: nil, revealLine: RevealPrepRules.line(1, offline: true))
-                == "今日のフィルム。1枚、ひらく準備中・電波がもどったらひらきます")
+                == "今日のフィルム。1枚、開く準備中・電波が戻ったら開きます")
         // 送る 準備中が ある 時は そちらが 先
         #expect(HomeV134Rules.filmAccessibilityLabel(s, waiting: 1, cause: .offline, dropLine: nil, revealLine: RevealPrepRules.line(1, offline: true))
-                == "今日のフィルム。1枚、送る準備中・電波がもどったら送ります")
+                == "今日のフィルム。1枚、送る準備中・電波が戻ったら送ります")
     }
 
     @Test("「N枚、ひらく準備中」は本当の枚数")
@@ -149,7 +149,7 @@ struct Stage14RevealWaitTests {
         #expect(RevealPrepRules.preparingCount(owedHint: 2, hasOwedImage: false) == 2)
         #expect(RevealPrepRules.preparingCount(owedHint: 1, hasOwedImage: true) == 2)
         #expect(RevealPrepRules.preparingCount(owedHint: 0, hasOwedImage: false) == 1)
-        #expect(RevealPrepRules.title(2) == "2枚、ひらく準備中")
+        #expect(RevealPrepRules.title(2) == "2枚、開く準備中")
     }
 
     @Test("画像のとりなおしと失敗のくり返しは上限で終わる")
@@ -205,7 +205,7 @@ struct Stage14PermissionCopyTests {
     func permissionStrings() {
         guard Stage14Source.text("InfoPlist.xcstrings") != nil else { return }
         let camera = localized("NSCameraUsageDescription")
-        #expect(camera["ja"] == "撮った1枚を、あしたの9:00に友だちとひらくためと、友だちのQRコードを読むためにカメラを使います。")
+        #expect(camera["ja"] == "撮った1枚を、明日の9:00に友達と開くためと、友達のQRコードを読むためにカメラを使います。")
         #expect(camera["en"].map { !hasJapanese($0) && $0.contains("9:00") && $0.contains("QR") } == true)
         #expect(camera["ja"]?.contains("QR") == true)                                   // QR を 読む ときも カメラを 使う
         let photos = localized("NSPhotoLibraryUsageDescription")

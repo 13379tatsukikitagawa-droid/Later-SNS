@@ -72,7 +72,7 @@ struct Stage60CleanupTests {
     @Test func 解禁の_ボタンは_のせる_と_自分だけ() {
         #expect(LTCopy.s60UnlockPost == "投稿する")
         #expect(LTCopy.s60UnlockKeep == "自分だけ")
-        #expect(LTCopy.s60UnlockCount(n: "3") == "きのう・1/3")
+        #expect(LTCopy.s60UnlockCount(n: "3") == "昨日・1/3")
         for t in [LTCopy.s60UnlockShake, LTCopy.s60UnlockKeepShaking, LTCopy.s60JoinInvitation] {
             #expect(!t.contains(" ") && !t.contains("現像") && !t.contains("こま"))
         }

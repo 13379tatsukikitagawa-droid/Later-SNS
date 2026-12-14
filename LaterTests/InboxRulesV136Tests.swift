@@ -43,10 +43,10 @@ struct InboxRulesV136Tests {
         let s = LTCopy.activityFriend(name: InboxRulesV136.names(["りく", "さき"], mark: true))
         let seg = InboxRulesV136.segments(s)
         #expect(seg.filter(\.bold).map(\.text) == ["りく", "さき"])
-        #expect(seg.map(\.text).joined() == "りく、さきと友だちになりました。")
-        #expect(InboxRulesV136.plain(s) == "りく、さきと友だちになりました。")
+        #expect(seg.map(\.text).joined() == "りく、さきと友達になりました。")
+        #expect(InboxRulesV136.plain(s) == "りく、さきと友達になりました。")
         #expect(InboxRulesV136.names(["a", "b", "c", "d"]) == "a、b、c")
-        #expect(LTCopy.activityRequestsLine(names: InboxRulesV136.names(["A", "B", "C"])) == "A、B、Cから友だちリクエストが届きました。")
+        #expect(LTCopy.activityRequestsLine(names: InboxRulesV136.names(["A", "B", "C"])) == "A、B、Cから友達リクエストが届きました。")
     }
     @Test("同じ 日に 友だちに なった 人は 1行(同じ 人は 1回)")
     func groupFriendDays() {

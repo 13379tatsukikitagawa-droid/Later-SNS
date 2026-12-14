@@ -49,7 +49,7 @@ struct S116ZeroRulesTests {
     func suggest() {
         let five = (0..<5).map { person("p\($0)") }
         #expect(R.suggestRows(five).count == 3 && R.suggestHasMore(five) && !R.suggestHasMore(Array(five.prefix(3))))
-        #expect(R.suggestSub(person("a", handle: "aa", names: ["ゆうな"])) == "ゆうなと友だち")
+        #expect(R.suggestSub(person("a", handle: "aa", names: ["ゆうな"])) == "ゆうなと友達")
         #expect(R.suggestSub(person("a", handle: "aa")) == "@aa")
         #expect(R.suggestSub(person("a")) == nil)
         #expect(R.handleLine(person("a", handle: "mio.photo")) == "@mio.photo" && R.handleLine(person("a")) == nil)

@@ -51,7 +51,7 @@ struct Stage73SuggestTests {
         #expect(FriendSuggestRulesS73.homeLine(names: ["りこ"]) == "りこ")
         #expect(FriendSuggestRulesS73.homeLine(names: ["りこ", "さき"]) == "りこ、さき")
         #expect(FriendSuggestRulesS73.homeLine(names: ["りこ", "さき", "はると", "みお"]) == "りこ、さきほか")
-        #expect(FriendSuggestRulesS73.homeLine(names: ["", "さき"]) == "友だち、さき")
+        #expect(FriendSuggestRulesS73.homeLine(names: ["", "さき"]) == "友達、さき")
     }
 
     @Test("行の 下の 1行は @ID だけ(理由は 見出しに 1回)。共通の 友だちの 数は 字に しない")

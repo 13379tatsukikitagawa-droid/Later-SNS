@@ -29,7 +29,7 @@ struct Stage28ReviewFixesTests {
         #expect(HomeV134Rules.myYesterdayShots(photos, window: win, openedCount: 5).allSatisfy { $0.opened })
         // カードは 枚数 ・ ひらいた 数で「はじめての1枚を撮ろう」に ならない
         let card = HomeV134Rules.yesterdayCard(opened: 1, total: s.count, shots: 1, night: false)
-        #expect(card.line1 == "1枚ひらいた")
+        #expect(card.line1 == "1枚開いた")
     }
 
     @Test("Host:あなたのきのう を 名前で しぼらず、自分の 写真(OwnReveal)から 作る")
