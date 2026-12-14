@@ -101,7 +101,7 @@ struct BoardingGateV111: View {
         .onTapGesture { skip() }                                // どこを タップしても スキップ
         .overlay(alignment: .topTrailing) {
             Button { skip() } label: {
-                Text(LTCopy.s58GateSkip).font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink2)
+                Text(LTCopy.s58GateSkip).ltText(.button).foregroundStyle(LTText.secondaryInk)
                     .padding(.horizontal, 16).frame(minHeight: 44).background(Color.white.opacity(0.1), in: Capsule())
             }
             .buttonStyle(.lt(.button))
@@ -197,9 +197,9 @@ struct BoardingGateV111: View {
                         if keepsTop && !seated { avatar(44).matchedGeometryEffect(id: "me", in: flight) }
                     }
                     .frame(width: 50, height: 50)
-                    TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTFont.ui(17, weight: .semibold))
+                    TripPassField(label: LTCopy.s58GatePassenger, value: myName, valueFont: LTText.heading(17).font)
                     Spacer(minLength: 4)
-                    TripPassField(label: LTCopy.s58GateSeat, value: seatName, alignment: .trailing, valueFont: LTFont.fixed(24, weight: .semibold))      // S116E:Wallet の パスと 同じ SF の 数字
+                    TripPassField(label: LTCopy.s58GateSeat, value: seatName, alignment: .trailing, valueFont: LTFont.fixed(24, weight: .bold))      // S116E:Wallet の パスと 同じ SF の 数字
                 }
                 // 半券の 切り取り線(ここで ビリッ)。# の 消印は この 線に またがる
                 TripPassPerforation()
@@ -207,7 +207,7 @@ struct BoardingGateV111: View {
                     .overlay { inkStamp.padding(.leading, 96) }
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.passSpace)).midY } action: { if keepsTop { tearY = $0 } }
                 HStack(alignment: .bottom, spacing: 14) {
-                    TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.fixed(24, weight: .semibold))
+                    TripPassField(label: LTCopy.s58GateOpens, value: "9:00", valueFont: LTFont.fixed(24, weight: .bold))
                     Spacer(minLength: 4)            // S117G:作り物の バーコード(読めない 飾り)は やめた(Trip の 半券と 同じ)
                 }
             }
@@ -244,7 +244,7 @@ struct BoardingGateV111: View {
 
     private var seats: some View {
         VStack(spacing: 10) {
-            Text(LTCopy.s58GateFront).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
+            Text(LTCopy.s58GateFront).ltText(.caption).foregroundStyle(LTText.secondaryInk)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                 ForEach(0..<seatCount, id: \.self) { i in seat(i) }
             }
@@ -265,7 +265,7 @@ struct BoardingGateV111: View {
             VStack(spacing: 4) {
                 if mine && seated {
                     avatar(34).matchedGeometryEffect(id: "me", in: flight)
-                    Text(myName).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(myName).ltText(.name).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                 } else if taken {
                     Circle().fill(PopColor.tripCycle[i % 4]).frame(width: 34, height: 34)
                     Text(Self.label(i)).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2)
@@ -308,7 +308,7 @@ struct BoardingGateV111: View {
             }
             welcomeLine(4) {
                 HStack(spacing: 10) {
-                    Text(tripName).font(LTFont.ui(20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(tripName).ltText(.heading(20)).lineLimit(1).minimumScaleFactor(0.6)
                     Text("\(dateText)・\(seatName)").font(LTFont.stamp(13)).tracking(1.6)
                         .padding(.horizontal, 10).frame(minHeight: 28)
                         .overlay(Capsule().strokeBorder(LTColor.limeInk, lineWidth: 1.5))

@@ -116,11 +116,11 @@ struct TripChatV129View: View {
             LTBackButton(style: .glass) { focused = false; onClose() }
                 .accessibilityIdentifier("chat.back")
             VStack(alignment: .leading, spacing: 2) {
-                Text(group.name).font(LTFont.ui(20, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(group.name).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
                     Circle().fill(tint).frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text("\(group.members.count)人・\(dayText)").font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2).lineLimit(1)
+                    Text("\(group.members.count)人・\(dayText)").ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
@@ -323,7 +323,7 @@ struct TripChatV129View: View {
             if let replyPhoto {
                 HStack(spacing: 10) {
                     ChatPhotoThumb(photo: replyPhoto, maxPixel: 120).frame(width: 36, height: 44).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    Text(LTCopy.s61ChatReply).font(LTFont.ui(13, weight: .bold)).foregroundStyle(LTColor.ink2)
+                    Text(LTCopy.s61ChatReply).ltText(.caption).foregroundStyle(LTText.secondaryInk)
                     Spacer()
                     LTCircleButton(systemImage: "xmark", label: LTCopy.s61ChatReplyCancel, size: 32) { self.replyPhoto = nil }
                 }
@@ -380,7 +380,7 @@ struct TripChatV129View: View {
     /// ひらいた 写真 だけ(きょうの 分は あした 9:00 から)
     private var photoTray: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(TripChatRules.photoNote).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2).padding(.horizontal, 14).padding(.top, 10)
+            Text(TripChatRules.photoNote).ltText(.caption).foregroundStyle(LTText.secondaryInk).padding(.horizontal, 14).padding(.top, 10)
             let photos = TripChatRules.sendable(group.photos.filter { $0.ckRecordName != nil }, takenAt: \.captureDate, now: now)
             if photos.isEmpty {
                 LTEmptyLine(text: String(localized: "まだ開いた写真はありません")).frame(maxWidth: .infinity, minHeight: 70)

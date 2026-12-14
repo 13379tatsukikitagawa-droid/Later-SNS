@@ -227,7 +227,7 @@ struct Stage44TripEmptyTests {
                      "repeatForever", ".shadow(", ".blur(", "TripEmptyPassV173", "TripEmptyMotionV174", "TripEmptySheenV174", "airplane"] {
             #expect(n(gone) == 0, "\(gone)")
         }
-        #expect(n("Typo.title(") == 2, "セリフは 見出し だけ")
+        #expect(n("Typo.title(") == 0 && n("LTFont.display(") == 2, "S118:見出しは システム書体の 太字(セリフを 使わない)")
         #expect(src.contains(".accessibilityIdentifier(\"trip.empty.card\")") && src.contains("LTCopy.tripEmptyCreate"))
         // 券の 面は 平らな 1色(粒子 ・ 反りの 光なし)・ 封筒の 絵は もう ない
         let pass = Stage44Source.text("Pop/TripPass.swift")

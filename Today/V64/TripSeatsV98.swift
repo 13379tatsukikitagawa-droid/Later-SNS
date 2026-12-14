@@ -59,7 +59,7 @@ struct TripSeatMap: View {
                         .overlay(Image(systemName: "plus").font(.system(size: 13, weight: .regular)).foregroundStyle(LattagPalette.lime))
                 }
             }
-            Text(p?.name ?? code(i)).font(Typo.label(12)).tracking(0.4).lineLimit(1).frame(maxWidth: 64)          // 段階21:12pt ・ ink2 以上
+            Text(p?.name ?? code(i)).ltText(.caption).lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: 64)          // 段階21:12pt ・ ink2 以上
                 .foregroundStyle(on ? LattagPalette.lime : LTColor.ink2)
         }
         .padding(.top, 8).padding(.bottom, 6).frame(maxWidth: .infinity)
@@ -84,7 +84,7 @@ struct TripInvitePreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("送ると、こう見える").font(Typo.label(12)).tracking(1.7).foregroundStyle(LTColor.ink2)       // F-F-13:12pt ・ ink2
+            Text("送ると、こう見える").ltText(.caption).foregroundStyle(LTText.secondaryInk)       // F-F-13:12pt ・ ink2
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Group {
@@ -94,9 +94,9 @@ struct TripInvitePreview: View {
                     .frame(width: 92).frame(maxHeight: .infinity).clipped()
                     VStack(alignment: .leading, spacing: 2) {
                         Text("TRIP PASS").font(Typo.label(12)).tracking(1.6).foregroundStyle(LTColor.paperInk2)             // 紙の 上:paperInk2(言葉は 質問7)
-                        Text(name).font(Typo.ui(900, 19)).tracking(-0.4).lineLimit(2).minimumScaleFactor(0.7).foregroundStyle(Color(hex: "111111"))
+                        Text(name).ltText(.heading(19)).lineLimit(2).minimumScaleFactor(0.7).foregroundStyle(Color(hex: "111111"))
                         Spacer(minLength: 0)
-                        Text("\(date)\nKEY \(key.hasPrefix("#") ? key : "#" + key)").font(Typo.label(12)).lineSpacing(2).foregroundStyle(LTColor.paperInk2).lineLimit(2).minimumScaleFactor(0.85)
+                        Text("\(date)\nKEY \(key.hasPrefix("#") ? key : "#" + key)").ltText(.caption, monospacedDigit: true).foregroundStyle(LTColor.paperInk2).lineLimit(2).minimumScaleFactor(0.85)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(hex: "F4F1EA"))
@@ -115,7 +115,7 @@ struct TripInvitePreview: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20, style: .continuous))
             .shadow(color: .black.opacity(0.5), radius: 10, y: 10)
             .frame(maxWidth: .infinity, alignment: .trailing)
-            Text("\(me)からTripの招待 ✈︎").font(Typo.ui(600, 12)).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity, alignment: .trailing)
+            Text("\(me)からTripの招待 ✈︎").ltText(.caption).foregroundStyle(LTText.secondaryInk).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.top, 4)
     }
@@ -130,8 +130,8 @@ struct TripSendButton: View {
             HStack(spacing: 12) {
                 Image(systemName: "paperplane").font(.system(size: 21, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("招待リンクを送る").font(Typo.ui(900, 16.5))
-                    Text(sub).font(Typo.ui(700, 12)).opacity(0.72)
+                    Text("招待リンクを送る").ltText(.button)
+                    Text(sub).ltText(.caption).opacity(0.72)
                 }
                 Spacer(minLength: 0)
             }
@@ -151,7 +151,7 @@ struct TripTwoButtons: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { Haptics.play(.tick); onQR() } label: {
-                HStack(spacing: 8) { Image(systemName: "qrcode").font(.system(size: 16, weight: .semibold)).foregroundStyle(LattagPalette.lime); Text("QRを見せる").font(Typo.ui(800, 13.5)) }
+                HStack(spacing: 8) { Image(systemName: "qrcode").font(.system(size: 16, weight: .semibold)).foregroundStyle(LattagPalette.lime); Text("QRを見せる").ltText(.button) }
                     .foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 50)
                     .background(Capsule().fill(Color(hex: "1C1C1F"))).overlay(Capsule().strokeBorder(.white.opacity(0.07), lineWidth: 1))
             }.buttonStyle(HVPress(scale: 0.97))
@@ -185,14 +185,14 @@ struct TripBoardingView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("BOARDING・\(people.count) / 8").font(Typo.label(10)).tracking(2.2).foregroundStyle(LattagPalette.lime)
-                Text(LTCopy.tripBoardingTitle).font(Typo.ui(900, 28)).tracking(-0.8).foregroundStyle(.white).padding(.top, -6)
-                Text("入ると、ここで話せる・1日23枚をみんなで").font(Typo.ui(600, 12.5)).foregroundStyle(LTColor.ink2).padding(.top, -6)
+                Text(LTCopy.tripBoardingTitle).ltText(.heading(28)).foregroundStyle(.white).padding(.top, -6)
+                Text("入ると、ここで話せる・1日23枚をみんなで").ltText(.caption).foregroundStyle(LTText.secondaryInk).padding(.top, -6)
                 TripSeatMap(people: people)
                 TripInvitePreview(name: name, date: date, key: key, cover: cover, me: me)
                 TripSendButton(action: onSend)
                 TripTwoButtons(key: key, onQR: onQR)
                 Text(LTCopy.tripBoardingLinkNote)                                                                  // 段階21:12pt ・ ink2
-                    .font(Typo.ui(600, 12)).lineSpacing(3).multilineTextAlignment(.center).foregroundStyle(LTColor.ink2).frame(maxWidth: .infinity)
+                    .ltText(.caption).multilineTextAlignment(.center).foregroundStyle(LTText.secondaryInk).frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 40)
         }

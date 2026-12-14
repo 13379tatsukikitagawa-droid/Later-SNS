@@ -114,7 +114,7 @@ struct TripHubView: View {
                     Text(verbatim: TripWeekBandFormat.month.string(from: days[3]).uppercased())
                         .font(LTFont.display(30)).foregroundStyle(LTColor.ink).lineLimit(1).minimumScaleFactor(0.6)
                     Text(verbatim: "\(f.string(from: days[0])) 〜 \(f.string(from: days[6]))")
-                        .font(LTFont.ui(13, weight: .heavy)).monospacedDigit().foregroundStyle(LTColor.ink2).lineLimit(1)
+                        .ltText(.caption, monospacedDigit: true).foregroundStyle(LTText.secondaryInk).lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 4)
@@ -163,7 +163,7 @@ struct TripHubView: View {
         let today = cal.isDate(d, inSameDayAs: now)
         let n = cal.component(.day, from: d)
         return VStack(spacing: 6) {
-            Text(verbatim: TripWeekBandFormat.weekdays[i]).font(LTFont.ui(11, weight: .heavy)).foregroundStyle(LTColor.ink2)
+            Text(verbatim: TripWeekBandFormat.weekdays[i]).ltText(.caption).foregroundStyle(LTText.secondaryInk)
             Text(verbatim: "\(n)").font(LTFont.ui(15, weight: .heavy)).monospacedDigit()
                 .foregroundStyle(today ? LTColor.bg : LTColor.ink)
                 .frame(width: 32, height: 32)
@@ -185,7 +185,7 @@ struct TripHubView: View {
                                        bottomTrailingRadius: s.endsHere ? 3 : 0, topTrailingRadius: s.endsHere ? 3 : 0, style: .continuous)
                     .fill(tint)
                     .frame(width: max(0, col * CGFloat(bar) - 6), height: 6)
-                Text(t.name).font(LTFont.ui(12, weight: .heavy)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.8)
+                Text(t.name).ltText(.buttonSmall).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 3).padding(.top, 6)
             .frame(width: max(0, col * CGFloat(label)), alignment: .leading)
@@ -238,7 +238,7 @@ struct TripHubView: View {
                             HStack(spacing: -10) { ForEach(Array(t.memberImages.prefix(4).enumerated()), id: \.offset) { i, img in ticketFace(img, t.memberNames[safe: i] ?? "", 32) } }
                             Spacer(minLength: 4)
                             (Text(LTCopy.s58PassToday).foregroundColor(LTColor.paperInk2) + Text("\(t.shotsToday)").font(LTFont.display(22)).foregroundColor(LTColor.paperInk) + Text(" / \(t.perDay)枚").foregroundColor(LTColor.paperInk2))
-                                .font(LTFont.ui(13, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                                .font(LTText.caption.font).lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                     qrStub(t)
@@ -298,7 +298,7 @@ struct TripHubView: View {
             Button { onOpen(t.id) } label: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(t.openedDay > 0 ? LTCopy.s58HubOpened(day: "\(t.openedDay)", n: "\(t.openedCount)") : LTCopy.s58HubNotYet)
-                        .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                        .ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8)
                     HStack(spacing: 6) {
                         ForEach(Array(t.openedThumbs.enumerated()), id: \.offset) { _, img in thumb(img) }
                         if t.hasLocked { lockedThumb(t.lockedThumb) }
@@ -357,9 +357,9 @@ struct TripHubView: View {
 
     private func section(_ title: String, sub: String?) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(LTFont.ui(24, weight: .heavy)).foregroundStyle(LTColor.ink)
+            Text(title).ltText(.segment).foregroundStyle(LTColor.ink)
             Spacer()
-            if let sub { Text(sub).font(LTFont.ui(13.5, weight: .semibold)).foregroundStyle(LTColor.ink2) }
+            if let sub { Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk) }
         }.padding(.horizontal, 20).padding(.bottom, 12)
     }
 
@@ -370,7 +370,7 @@ struct TripHubView: View {
         return Button { onOpen(t.id) } label: {
             TripPass(size: .small, code: TripV143Rules.destinationCode(t.name), name: t.name, status: dayText(t), showsLabel: false) {
                 Text(range.isEmpty ? "—" : range)
-                    .font(LTFont.ui(13, weight: .heavy)).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
+                    .ltText(.caption).foregroundStyle(LTColor.paperInk2).lineLimit(1).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -398,8 +398,8 @@ struct TripHubView: View {
                     .frame(maxWidth: .infinity).aspectRatio(3.0 / 4.0, contentMode: .fit).clipped()
                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t.name).font(LTFont.ui(19, weight: .heavy)).foregroundStyle(LTColor.ink).lineLimit(1)
-                    Text("\(range)・\(t.members)人・\(t.photoCount)枚").font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(t.name).ltText(.title).foregroundStyle(LTColor.ink).lineLimit(1)
+                    Text("\(range)・\(t.members)人・\(t.photoCount)枚").ltText(.caption).foregroundStyle(LTColor.ink2OnPhoto).lineLimit(1).minimumScaleFactor(0.7)
                 }.padding(12)
             }
             .overlay(alignment: .topLeading) {
@@ -561,7 +561,7 @@ struct TripEmptyV173: View {
                 TripEmptyHeadingV173(size: TripEmptyLayoutV173.headingSmall)
             }
             Text(LTCopy.tripEmptyLine(n: "\(TripV143Rules.perDay)"))
-                .font(LTFont.ui(15, weight: .regular)).foregroundStyle(backdrop == nil ? LTColor.ink2 : LTColor.ink2OnPhoto)
+                .ltText(.body).foregroundStyle(backdrop == nil ? LTText.secondaryInk : LTColor.ink2OnPhoto)
                 .multilineTextAlignment(.center)
                 .lineLimit(typeSize.isAccessibilitySize ? 4 : TripEmptyLayoutV173.lineLimit).minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
@@ -574,7 +574,7 @@ struct TripEmptyV173: View {
     private var create: some View {
         Button { onNew() } label: {
             Label(LTCopy.tripEmptyCreate, systemImage: "plus")
-                .font(LTFont.ui(17, weight: .semibold)).foregroundStyle(LTColor.limeInk)
+                .ltText(.button).foregroundStyle(LTColor.limeInk)
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: TripEmptyLayoutV173.createHeight)
                 .background(LTColor.lime, in: Capsule())
@@ -597,7 +597,7 @@ struct TripEmptyV173: View {
     private func joinButton(_ title: String, symbol: String, a11y: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
-                .font(LTFont.ui(15, weight: .semibold)).foregroundStyle(LTColor.ink)
+                .ltText(.button).foregroundStyle(LTColor.ink)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .frame(maxWidth: .infinity, minHeight: TripEmptyLayoutV173.joinHeight)
                 .background(LTColor.surface3, in: Capsule())
@@ -609,13 +609,13 @@ struct TripEmptyV173: View {
     }
 }
 
-/// 見出し:英語の セリフ(Instrument Serif)。斜体は 1語(somewhere.)だけ
+/// 見出し:英語の 大きな 題(S118:大きな 字は システム書体の 太字。セリフを やめた)。斜体は 1語(somewhere.)だけ
 struct TripEmptyHeadingV173: View {
     var size: CGFloat
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: size * 0.24) {
-            Text(LTCopy.tripEmptyHeadingLead).font(Typo.title(size))
-            Text(LTCopy.tripEmptyHeadingEm).font(Typo.title(size, italic: true))
+            Text(LTCopy.tripEmptyHeadingLead).font(LTFont.display(size))
+            Text(LTCopy.tripEmptyHeadingEm).font(LTFont.display(size).italic())
         }
         .tracking(-size * 0.01)
         .foregroundStyle(LTColor.ink).lineLimit(1).fixedSize()

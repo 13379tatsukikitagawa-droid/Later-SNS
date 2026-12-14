@@ -153,7 +153,7 @@ struct SelfQRChekiV92View: View {
                             .accessibilityAction { toggleFlip() }
                             .padding(.top, QRChekiLayoutRules.overhang(trip: isTrip))
                         // ヒントの 行。段階59 レビュー:トーストは ここに 出さない(2行の 知らせが 36pt の 行から はみ出して カード ・ 共有の 列に 重なった)
-                        Text(flipped ? "もう1回タップでQR" : "タップで裏返す").font(LTFont.ui(SelfQRDecorRulesV21.hintSize, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
+                        Text(flipped ? "もう1回タップでQR" : "タップで裏返す").ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8)   // F-D-19:ink2 の 13pt
                             .frame(height: QRChekiLayoutRules.belowCard - 8).padding(.top, 8)
                         Spacer(minLength: 0)
                     }.frame(width: g.size.width, height: g.size.height)
@@ -227,7 +227,7 @@ struct SelfQRChekiV92View: View {
                 qrBoard(board).padding(.horizontal, QRChekiLayoutRules.profileInset).padding(.top, 66)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(name).font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
+                        Text(name).ltText(.heading(26)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
                         Text("@\(username)").font(Typo.label(11)).tracking(0.9).foregroundStyle(ink.opacity(0.55)).lineLimit(1)
                     }
                     Spacer(minLength: 8)
@@ -246,11 +246,11 @@ struct SelfQRChekiV92View: View {
                 ZStack(alignment: .bottomLeading) {
                     if let photo { Image(uiImage: photo).resizable().scaledToFill() } else { LinearGradient(colors: [Color(hex: "61D278"), Color(hex: "EE5E9C")], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(Text(String(name.prefix(1))).font(Typo.ui(900, 110)).foregroundStyle(.white.opacity(0.9))) }
                     HStack(spacing: 6) { ForEach(Array(tags.prefix(3).enumerated()), id: \.offset) { i, t in
-                        Text("#\(t)").font(Typo.ui(900, 13)).foregroundStyle(i == 1 ? .white : ink).padding(.horizontal, 10).frame(height: 28).background([HV.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i % 3], in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        Text("#\(t)").ltText(.buttonSmall).foregroundStyle(i == 1 ? .white : ink).padding(.horizontal, 10).frame(height: 28).background([HV.lime, Color(hex: "EE5E9C"), Color(hex: "9ED8FF")][i % 3], in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     } }.padding(10)
                 }.frame(width: QRChekiLayoutRules.maxBoard(trip: false), height: board + 26).clipped().padding(.top, 20)   // 段階36:表の 板と 同じだけ 小さく なる(大きい 時は 274 × 300)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(name).font(LTFont.fixed(26, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
+                    Text(name).ltText(.heading(26)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)   // S117G:名前は SF(手書きを やめた)
                     Text(verbatim: "LATTAG").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55))
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).frame(maxHeight: .infinity)
             }
@@ -275,7 +275,7 @@ struct SelfQRChekiV92View: View {
                         }
                         .accessibilityLabel("Tripのコード\(t.code)").accessibilityHint("長押しでコピー")
                 }.frame(height: 44).padding(.horizontal, 20).padding(.top, 44)
-                Text(t.dest).font(LTFont.ui(40, weight: .black)).tracking(-0.8).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20)
+                Text(t.dest).ltText(.heading(40)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, 20)
                     .frame(height: 50, alignment: .leading)
                 HStack(spacing: 10) {
                     Text(t.code3).font(LTFont.display(18)).foregroundStyle(ink)
@@ -294,7 +294,7 @@ struct SelfQRChekiV92View: View {
                             AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30).overlay(Circle().strokeBorder(paper, lineWidth: 2))
                         }
                     }
-                    Text("\(t.members.count)人が参加中").font(LTFont.ui(13, weight: .heavy)).foregroundStyle(ink)
+                    Text("\(t.members.count)人が参加中").ltText(.caption).foregroundStyle(ink)
                     Spacer(minLength: 6)
                     Text(Self.dateStamp).font(Typo.label(12)).foregroundStyle(LTColor.stamp)
                 }.lineLimit(1).padding(.horizontal, 20).frame(height: 46)
@@ -320,17 +320,17 @@ struct SelfQRChekiV92View: View {
 
     private func tripBackList(_ t: TripQRContentV147, members: Int, days: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(t.dest).font(LTFont.ui(26, weight: .black)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 26)
+            Text(t.dest).ltText(.heading(26)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 26)
             Text("MEMBERS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 4)
             ForEach(Array(t.members.prefix(members).enumerated()), id: \.offset) { _, m in
-                HStack(spacing: 10) { AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30); Text(m.name).font(LTFont.ui(15, weight: .heavy)).foregroundStyle(ink).lineLimit(1) }
+                HStack(spacing: 10) { AvatarViewV147(name: m.name, id: m.name, image: m.avatar, size: 30); Text(m.name).ltText(.name).foregroundStyle(ink).lineLimit(1) }
             }
             if days > 0 && !t.days.isEmpty {
                 Text("DAYS").font(Typo.label(10.5)).tracking(1.5).foregroundStyle(ink.opacity(0.55)).padding(.top, 6)
                 ForEach(Array(t.days.prefix(days).enumerated()), id: \.offset) { _, d in Text(d).font(LTFont.stamp(13)).foregroundStyle(ink) }
             }
             Spacer(minLength: 0)
-            Text("読み込んだ人は、このTripに参加できる").font(LTFont.ui(12.5, weight: .semibold)).foregroundStyle(ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 22)
+            Text("読み込んだ人は、このTripに参加できる").ltText(.caption).foregroundStyle(ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8).padding(.bottom, 22)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
     }
 
@@ -496,9 +496,9 @@ struct SelfQRChekiHost: View {
                         Color.black.ignoresSafeArea()
                         VStack(spacing: 16) {
                             if apiFailed {
-                                Text(FriendRules.linkFailedMessage).font(.system(size: 15, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
-                                Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.font(.system(size: 15, weight: .heavy)).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
-                            } else { ProgressView().tint(.white); Text("リンクを作っています").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.6)) }
+                                Text(FriendRules.linkFailedMessage).ltText(.body).foregroundStyle(.white).multilineTextAlignment(.center)
+                                Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.ltText(.button).foregroundStyle(.black).padding(.horizontal, 22).frame(height: 44).background(.white, in: Capsule())
+                            } else { ProgressView().tint(.white); Text("リンクを作っています").ltText(.caption).foregroundStyle(.white.opacity(0.6)) }
                         }.padding(24)
                     }
                     .task { if let u = await LattagInvite.myLink(timeout: 6) { apiLink = u } else { apiFailed = true } }
@@ -573,7 +573,7 @@ struct TripQRChekiHostV147: View {
                                    onScan: { onClose(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: .joinFlowRequested, object: JoinFlowStart.scan) } },
                                    trip: content, codeActions: codeActions, onClose: onClose)
             } else if failed {
-                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRを作れませんでした").font(LTFont.ui(16, weight: .heavy)).foregroundStyle(.white); Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.foregroundStyle(LTColor.lime) } }
+                ZStack { Color.black.ignoresSafeArea(); VStack(spacing: 14) { Text("QRを作れませんでした").ltText(.title).foregroundStyle(.white); Button("閉じる") { LTPressRules.fire(haptic: .tap) { onClose() } }.foregroundStyle(LTColor.lime) } }
             } else { ZStack { Color.black.ignoresSafeArea(); ProgressView().tint(.white) } }
         }
         .task {

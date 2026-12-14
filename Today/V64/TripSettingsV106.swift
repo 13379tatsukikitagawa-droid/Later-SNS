@@ -129,7 +129,7 @@ struct TripSettingsV106Sheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { withAnimation(LTMotion.tap) { pulse = false } }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(LTFont.ui(13, weight: .semibold)).foregroundStyle(LTColor.ink2).accessibilityAddTraits(.isHeader) }
+    private func label(_ t: String) -> some View { Text(t).ltText(.caption).foregroundStyle(LTText.secondaryInk).accessibilityAddTraits(.isHeader) }
 
     private var field: some Shape { RoundedRectangle(cornerRadius: LTRadius.button, style: .continuous) }
 
@@ -139,7 +139,7 @@ struct TripSettingsV106Sheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picker, matching: .images) {
-                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text(LTCopy.s58SettingsPickPhoto).font(LTFont.ui(12, weight: .bold)).multilineTextAlignment(.center) }
+                        VStack(spacing: 6) { Image(systemName: "photo.on.rectangle").font(LTFont.fixed(22, weight: .semibold)); Text(LTCopy.s58SettingsPickPhoto).ltText(.buttonSmall).multilineTextAlignment(.center) }
                             .foregroundStyle(LTColor.ink).padding(.horizontal, 6).frame(width: 84, height: 112).background(LTColor.surface3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     ForEach(tripPhotos, id: \.id) { p in
@@ -169,8 +169,8 @@ struct TripSettingsV106Sheet: View {
         VStack(alignment: .leading, spacing: 10) {
             label(LTCopy.s58SettingsName)
             HStack {
-                TextField("", text: $name, prompt: Text(LTCopy.s58SettingsNamePlaceholder).foregroundColor(LTColor.ink2)).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink).focused($focused)
-                Text("\(name.count) / \(GroupNameRules.maxLength)").font(LTFont.label(13)).foregroundStyle(LTColor.ink2)
+                TextField("", text: $name, prompt: Text(LTCopy.s58SettingsNamePlaceholder).foregroundColor(LTColor.ink2)).ltText(.body).foregroundStyle(LTColor.ink).focused($focused)
+                Text("\(name.count) / \(GroupNameRules.maxLength)").ltText(.caption, monospacedDigit: true).foregroundStyle(LTColor.ink2)
             }.padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
         }
     }
@@ -182,19 +182,19 @@ struct TripSettingsV106Sheet: View {
             VStack(spacing: 0) {
                 if hasDates {
                     HStack {
-                        Text(LTCopy.s58SettingsStart).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink)
+                        Text(LTCopy.s58SettingsStart).ltText(.body).foregroundStyle(LTColor.ink)
                         Spacer()
                         DatePicker("", selection: $start, displayedComponents: .date).labelsHidden().tint(LTColor.ink)
                     }.padding(.horizontal, 16).frame(minHeight: 52)
                     Divider().overlay(LTColor.hairline)
                     HStack {
-                        Text(LTCopy.s58SettingsEnd).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink)
+                        Text(LTCopy.s58SettingsEnd).ltText(.body).foregroundStyle(LTColor.ink)
                         Spacer()
                         DatePicker("", selection: $end, in: start..., displayedComponents: .date).labelsHidden().tint(LTColor.ink)
                     }.padding(.horizontal, 16).frame(minHeight: 52)
                 } else {
                     Button { withAnimation(LTMotion.motion(LTMotion.list, reduceMotion: reduceMotion)) { hasDates = true } } label: {
-                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text(LTCopy.s58SettingsAddDates).font(LTFont.ui(17, weight: .regular)); Spacer() }
+                        HStack { Image(systemName: "calendar.badge.plus").font(LTFont.fixed(16, weight: .semibold)); Text(LTCopy.s58SettingsAddDates).ltText(.body); Spacer() }
                             .foregroundStyle(LTColor.ink).padding(.horizontal, 16).frame(minHeight: 54).contentShape(Rectangle())
                     }.buttonStyle(.lt(.button, haptic: .select))
                 }
@@ -227,14 +227,14 @@ struct TripSettingsV106Sheet: View {
                     ForEach(group.members, id: \.id) { m in
                         VStack(spacing: 6) {
                             LTAvatar(name: m.name, id: m.cloudKitUserRecordName ?? "", image: m.profileImageData.flatMap { V64Images.image(key: "tm\(m.id)", data: $0, maxPixel: 96) }, size: 40)
-                            Text(m.name).font(LTFont.ui(12, weight: .semibold)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8).frame(width: 56)
+                            Text(m.name).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8).frame(width: 56)
                         }
                     }
                     Button { showQR = true } label: {
                         VStack(spacing: 6) {
                             Image(systemName: "plus").font(LTFont.fixed(16, weight: .bold)).foregroundStyle(LTColor.ink).frame(width: 40, height: 40)
                                 .overlay(Circle().strokeBorder(LTColor.hairline2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                            Text(LTCopy.s58SettingsInvite).font(LTFont.ui(12, weight: .bold)).foregroundStyle(LTColor.ink2)
+                            Text(LTCopy.s58SettingsInvite).ltText(.buttonSmall).foregroundStyle(LTColor.ink2)
                         }.frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())
                     }.buttonStyle(.lt(.icon, haptic: .sheet)).accessibilityLabel(LTCopy.s58RoomMenuInvite)
                 }
@@ -251,8 +251,8 @@ struct TripSettingsV106Sheet: View {
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.2.circlepath").font(LTFont.fixed(16, weight: .semibold))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(TripKeyRegenRules.rowTitle).font(LTFont.ui(17, weight: .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(regenBusy ? TripKeyRegenRules.busyNote : TripKeyRegenRules.rowSub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(TripKeyRegenRules.rowTitle).ltText(.body).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(regenBusy ? TripKeyRegenRules.busyNote : TripKeyRegenRules.rowSub).ltText(.caption).foregroundStyle(LTText.secondaryInk).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 if regenBusy { ProgressView().tint(LTColor.ink) }
@@ -283,7 +283,7 @@ struct TripSettingsV106Sheet: View {
     private var noticeRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             label(LTCopy.s58SettingsNotice)
-            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).font(LTFont.ui(17, weight: .regular)).foregroundStyle(LTColor.ink) }   // F-F-20:していること(この Trip の チャットの 通知)
+            Toggle(isOn: $chatOn) { Text(LTCopy.tripChatNotifyRow).ltText(.body).foregroundStyle(LTColor.ink) }   // F-F-20:していること(この Trip の チャットの 通知)
                 .tint(PopColor.trip(color))      // 段階58:ライムは 保存 だけ。スイッチは この Trip の 色
                 .padding(.horizontal, 16).frame(minHeight: 54).background(LTColor.surface3, in: field)
                 .onChange(of: chatOn) { _, on in GroupChatStore.shared.setMuted(group.id, !on); LTHaptics.play(.select) }
@@ -297,7 +297,7 @@ struct TripSettingsV106Sheet: View {
         }.padding(.top, 6)
     }
     private func redLabel(_ t: String, _ sub: String) -> some View {
-        HStack { Text(t).font(LTFont.ui(17, weight: .regular)); Spacer(); Text(sub).font(LTFont.ui(13, weight: .regular)).foregroundStyle(LTColor.ink2) }
+        HStack { Text(t).ltText(.body); Spacer(); Text(sub).ltText(.caption).foregroundStyle(LTText.secondaryInk) }
             .foregroundStyle(LTColor.danger).padding(.horizontal, 16).frame(minHeight: 54)
             .background(LTColor.danger.opacity(0.12), in: field)
     }
